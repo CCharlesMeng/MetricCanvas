@@ -16,7 +16,7 @@ import { createDqeGateway } from '../packages/engine/data-gateway/src/index';
 import { type EffectiveQuery } from '../packages/page/src/query';
 import { createPartnerHealthPreview, partnerHealthResult } from './fixtures/partner-health/gateway';
 
-describe('partner-health-current-page', () => {
+describe('partner-health-current-page', (): void => {
   const document = JSON.parse(readFileSync('pages/partner-health.json', 'utf8'));
   const parsed = parsePage(document);
   if (!parsed.ok) {
@@ -26,15 +26,15 @@ describe('partner-health-current-page', () => {
 
   it.each(['region-table', 'representative-table'])(
     '%s defaults to descending computed health score before pagination',
-    (id) => {
-      const table = flattenPageComponents(page).find((component) => component.id === id);
+    (id): void => {
+      const table = flattenPageComponents(page).find((component): boolean => component.id === id);
       if (table?.type !== 'table') {
         throw Error(`missing ${id}`);
       }
       const controller = createTableController(
         page,
-        () => null,
-        () => {},
+        (): null => null,
+        (): void => {},
       );
       try {
         const rows = [8, 2, 12, 4, 10, 6, 1, 9, 3, 11, 5, 7].map((score) => ({
@@ -58,7 +58,7 @@ describe('partner-health-current-page', () => {
 
   it.each(['geo', 'region-dept', 'office'])(
     'explicit global selection at %s keeps regional comparison and overall cards',
-    (level) => {
+    (level): void => {
       const filters = initialFilterValues(page.filters ?? []);
       filters.set('region', {
         type: 'dimension',
@@ -68,22 +68,22 @@ describe('partner-health-current-page', () => {
       });
       const projection = compilePresentation(page).evaluate({ filters });
       const components = flattenPageComponents({ ...page, sections: projection.sections });
-      const tabs = components.find((component) => component.id === 'regional-comparison-tabs');
+      const tabs = components.find((component): boolean => component.id === 'regional-comparison-tabs');
       if (tabs?.type !== 'tabContainer') {
         throw Error('missing comparison tabs');
       }
-      expect(tabs.props.tabs.map((tab) => tab.id)).toEqual(['region', 'representative']);
+      expect(tabs.props.tabs.map((tab): string => tab.id)).toEqual(['region', 'representative']);
       expect(
         components
           .filter((component) => component.type === 'metricCard')
-          .map((card) => card.data?.main),
+          .map((card): string => card.data?.main),
       ).toEqual(Array(5).fill('health-overview'));
     },
   );
 
   it.each(['国内', '海外'])(
     'global cards use the %s overall score rather than the first organization',
-    async (scope) => {
+    async (scope): Promise<void> => {
       const { createDqeGateway } = await import('../packages/data-execution/src/dqe/dqe');
       const { createSourceProgram } = await import('../packages/data-execution/src/runtime');
       const { currentHealthResult } = await import('./fixtures/partner-health/current-responses');
@@ -101,7 +101,7 @@ describe('partner-health-current-page', () => {
       });
       const bodies: unknown[] = [];
       const gateway = createDqeGateway({
-        fetchImpl: async (_input, init) => {
+        fetchImpl: async (_input, init): Promise<Response> => {
           const body = JSON.parse(String(init?.body));
           bodies.push(body);
           return Response.json({
@@ -160,7 +160,7 @@ describe('partner-health-current-page', () => {
       tabs: ['representative'],
     },
     { level: 'office', values: [], source: 'health-overview', tabs: ['region', 'representative'] },
-  ])('preserves actual organization and clear behavior: $level $values', (scope) => {
+  ])('preserves actual organization and clear behavior: $level $values', (scope): void => {
     const filters = initialFilterValues(page.filters ?? []);
     filters.set('region', {
       type: 'dimension',
@@ -173,17 +173,17 @@ describe('partner-health-current-page', () => {
     expect(
       components
         .filter((component) => component.type === 'metricCard')
-        .map((card) => card.data?.main),
+        .map((card): string => card.data?.main),
     ).toEqual(Array(5).fill(scope.source));
-    const tabs = components.find((component) => component.id === 'regional-comparison-tabs');
+    const tabs = components.find((component): boolean => component.id === 'regional-comparison-tabs');
     if (tabs?.type !== 'tabContainer') {
       throw Error('missing comparison tabs');
     }
-    expect(tabs.props.tabs.map((tab) => tab.id)).toEqual(scope.tabs);
+    expect(tabs.props.tabs.map((tab): string => tab.id)).toEqual(scope.tabs);
   });
 });
 
-describe('partner-health-interactions', () => {
+describe('partner-health-interactions', (): void => {
   const parsePage = __m_parsePage_2;
   const path = 'pages/capabilities/table/table-joins-union-and-recovery.json';
   const document = JSON.parse(readFileSync(path, 'utf8'));
@@ -193,8 +193,8 @@ describe('partner-health-interactions', () => {
   }
   const page = parsed.page;
 
-  describe('partner health interaction contract', () => {
-    it('does not treat raw query rows as detail-title declarations', () => {
+  describe('partner health interaction contract', (): void => {
+    it('does not treat raw query rows as detail-title declarations', (): void => {
       expect(
         capabilityFloorErrors({
           schemaVersion: '6.100',
@@ -204,9 +204,9 @@ describe('partner-health-interactions', () => {
         }),
       ).toEqual([]);
     });
-    it('sorts computed scores across the whole local result before pagination without a query', () => {
+    it('sorts computed scores across the whole local result before pagination without a query', (): void => {
       const table = flattenPageComponents(page).find(
-        (component) => component.id === 'region-table',
+        (component): boolean => component.id === 'region-table',
       );
       if (table?.type !== 'table') {
         throw Error('missing table');
@@ -217,10 +217,10 @@ describe('partner-health-interactions', () => {
       }
       const rows = applyComputation(source.compute!, source.source.rows);
       const changed = vi.fn();
-      const controller = createTableController(page, () => null, changed);
+      const controller = createTableController(page, (): null => null, changed);
       controller.sort(table, [{ field: 'total-score', direction: 'asc' }]);
       expect(controller.present(table, rows).rows.map((row) => row.region)).toEqual(
-        Array.from({ length: 10 }, (_, i) => `合成地区部${String(i + 1).padStart(2, '0')}`),
+        Array.from({ length: 10 }, (_, i): string => `合成地区部${String(i + 1).padStart(2, '0')}`),
       );
       controller.page(table, 1);
       expect(controller.present(table, rows).rows.map((row) => row.region)).toEqual([
@@ -232,9 +232,9 @@ describe('partner-health-interactions', () => {
       expect(changed).toHaveBeenCalled();
       controller.dispose();
     });
-    it('displays stack totals including negative risk scores', () => {
+    it('displays stack totals including negative risk scores', (): void => {
       const chart = flattenPageComponents(page).find(
-        (component) => component.id === 'regional-chart',
+        (component): boolean => component.id === 'regional-chart',
       );
       if (chart?.type !== 'barChart') {
         throw Error('missing chart');
@@ -260,7 +260,7 @@ describe('partner-health-interactions', () => {
     });
     it.each(['unknown', 'conflict', 'old-version', 'empty', 'expression', 'other-slot'])(
       'rejects invalid detail title: %s',
-      (kind) => {
+      (kind): void => {
         const input = structuredClone(document) as {
           schemaVersion: string;
           sections: Array<{
@@ -272,8 +272,8 @@ describe('partner-health-interactions', () => {
           }>;
         };
         const detail = input.sections
-          .find((s) => s.id === 'partner-health-interactions')!
-          .components.find((c) => c.id === 'region-table')!.props.columns[2].openDetail!;
+          .find((s): boolean => s.id === 'partner-health-interactions')!
+          .components.find((c): boolean => c.id === 'region-table')!.props.columns[2].openDetail!;
         if (kind === 'unknown') {
           detail.title = { parts: [{ field: 'not-a-field' }] };
         }
@@ -295,16 +295,16 @@ describe('partner-health-interactions', () => {
         const result = parsePage(input);
         expect(result.ok).toBe(false);
         if (!result.ok) {
-          expect(result.errors.some((error) => error.path.includes('title'))).toBe(true);
+          expect(result.errors.some((error): boolean => error.path.includes('title'))).toBe(true);
         }
       },
     );
   });
 });
 
-describe('partner-health-object-preview', () => {
-  describe('伙伴健康度粘贴页面的预览查询', () => {
-    it('对象查询保留原始输出字段，不把它当成指标查询', () => {
+describe('partner-health-object-preview', (): void => {
+  describe('伙伴健康度粘贴页面的预览查询', (): void => {
+    it('对象查询保留原始输出字段，不把它当成指标查询', (): void => {
       const result = partnerHealthResult({
         query_type: 'object',
         object_type: 'Partner Health/Partner Deduction Score',
@@ -315,7 +315,7 @@ describe('partner-health-object-preview', () => {
       expect(result.data).toHaveLength(4);
     });
 
-    it('代表处指标查询与对象查询使用相同的组织行键', () => {
+    it('代表处指标查询与对象查询使用相同的组织行键', (): void => {
       const metric = partnerHealthResult({
         output_dims: ['代表处'],
         output_metrics: ['伙伴声音闭环率得分'],
@@ -327,14 +327,14 @@ describe('partner-health-object-preview', () => {
       });
       expect(metric.code).toBe('SUCCESS');
       expect(object.code).toBe('SUCCESS');
-      expect(metric.data.map((row) => row['代表处'])).toEqual(
-        object.data.map((row) => row['代表处']),
+      expect(metric.data.map((row): string | number | null => row['代表处'])).toEqual(
+        object.data.map((row): string | number | null => row['代表处']),
       );
       expect(metric.data).toHaveLength(8);
       expect(object.data[0]).toEqual({ 代表处: '上海代表处', 合作意愿感知评分: 23 });
     });
 
-    it('对象查询按声明的字段条件筛选，未知对象明确返回不支持', () => {
+    it('对象查询按声明的字段条件筛选，未知对象明确返回不支持', (): void => {
       expect(
         partnerHealthResult({
           query_type: 'object',
@@ -362,7 +362,7 @@ describe('partner-health-object-preview', () => {
       ).toBe('DQE_SIM_UNSUPPORTED_QUERY');
     });
 
-    it('指标和对象查询同批请求后均通过实际DQE字段归一化', async () => {
+    it('指标和对象查询同批请求后均通过实际DQE字段归一化', async (): Promise<void> => {
       const { dataGateway } = createPartnerHealthPreview();
       const fields = {
         region: { queryField: '地区部', type: 'string', role: 'dimension' },
@@ -401,7 +401,7 @@ describe('partner-health-object-preview', () => {
       expect(object.totalCount).toBe(4);
     });
 
-    it('columns为null不影响映射，数值漏返置空，维度漏返仍失败', async () => {
+    it('columns为null不影响映射，数值漏返置空，维度漏返仍失败', async (): Promise<void> => {
       const results = [
         {
           code: 'SUCCESS',
@@ -418,7 +418,7 @@ describe('partner-health-object-preview', () => {
         { code: 'SUCCESS', columns: null, data: [{ 客户对伙伴的评价得分: 27 }], total_count: 1 },
       ];
       const gateway = createDqeGateway({
-        fetchImpl: async (_input, init) => {
+        fetchImpl: async (_input, init): Promise<Response> => {
           expect(JSON.parse(String(init?.body)).dsl_list).toHaveLength(1);
           return Response.json({ retCode: 'CBC.0000', results: [results.shift()] });
         },
@@ -476,7 +476,7 @@ describe('partner-health-object-preview', () => {
   });
 });
 
-describe('partner-health-scores', () => {
+describe('partner-health-scores', (): void => {
   const parsePage = __m_parsePage_3;
   // 冻结原得分计算修订；当前业务页面由用户提供的完整新文档替换。
   const document = JSON.parse(
@@ -512,8 +512,8 @@ describe('partner-health-scores', () => {
     Object.entries(scoreValues).map(([field, value]) => ['raw-' + field, value]),
   );
 
-  describe('伙伴健康度使用实际页面声明计算', () => {
-    it.each(sources)('%s 在同一组织内相加，负数直接参与且不重复乘权重', (id) => {
+  describe('伙伴健康度使用实际页面声明计算', (): void => {
+    it.each(sources)('%s 在同一组织内相加，负数直接参与且不重复乘权重', (id): void => {
       const rows = [
         { region: '甲', ...score },
         { region: '乙', ...score, 'raw-perception-feedback': 0 },
@@ -529,7 +529,7 @@ describe('partner-health-scores', () => {
       expect(result[1]['total-score']).toBe(67);
       expect(rows[0]).not.toHaveProperty('total-score');
     });
-    it.each(sources)('%s 部分缺项与全部缺项均按零计算', (id) => {
+    it.each(sources)('%s 部分缺项与全部缺项均按零计算', (id): void => {
       const result = applyComputation(page.dataSources[id].compute!, [
         { region: '甲', 'raw-perception-willingness': 20, 'raw-risk-control': -2 },
         { region: '乙' },
@@ -549,7 +549,7 @@ describe('partner-health-scores', () => {
         'total-score': 0,
       });
     });
-    it('顶部整体查询不按地区分组；中国区/海外只绑定顶部，组织层级与日期共享', () => {
+    it('顶部整体查询不按地区分组；中国区/海外只绑定顶部，组织层级与日期共享', (): void => {
       const overview = document.dataSources['health-overview'].source.query;
       expect(overview.body.dsl_list[0].output_dims).toEqual([]);
       expect(overview.body.dsl_list[0].output_metrics).toHaveLength(11);
@@ -566,8 +566,8 @@ describe('partner-health-scores', () => {
     });
   });
 
-  describe('字段求和的缺项策略与兼容边界', () => {
-    it('新策略不把非法非空值或溢出伪装为零，不为无行结果造行', () => {
+  describe('字段求和的缺项策略与兼容边界', (): void => {
+    it('新策略不把非法非空值或溢出伪装为零，不为无行结果造行', (): void => {
       const op = {
         op: 'sumFields',
         fields: ['a', 'b'],
@@ -591,7 +591,7 @@ describe('partner-health-scores', () => {
         applyComputation([{ ...operator, onMissing: 'null' }], [{ a: 8, b: null }])[0].total,
       ).toBeNull();
     });
-    it('新声明不能进入6.70及以下，空输入和错误策略拒绝', () => {
+    it('新声明不能进入6.70及以下，空输入和错误策略拒绝', (): void => {
       for (const schemaVersion of ['6.69', '6.70']) {
         expect(parsePage({ ...document, schemaVersion }).ok).toBe(false);
       }

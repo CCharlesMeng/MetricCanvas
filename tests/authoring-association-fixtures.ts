@@ -167,7 +167,7 @@ export function linkedFixture() {
   const draft = runAnalysisOperation('page.analyze', input).data as AnalysisReport;
   const fieldMap = { region: 'region-output', value: 'value-output' };
   const links = draft.uses
-    .filter((use) => use.source === 'sales' && use.field)
+    .filter((use): string | false | undefined => use.source === 'sales' && use.field)
     .map((use) => ({
       requirementId: 'sales-report',
       dataRequestId: request.dataSourceId,
@@ -245,7 +245,7 @@ export function auxiliaryFixture() {
   const base = rawInput(document);
   const draft = runAnalysisOperation('page.analyze', base).data as AnalysisReport;
   const links = draft.uses
-    .filter((use) => use.source === 'previous' && use.field)
+    .filter((use): string | false | undefined => use.source === 'previous' && use.field)
     .map((use) => ({
       requirementId: 'sales-report',
       dataRequestId: fixture.request.dataSourceId,
@@ -326,7 +326,7 @@ export function pinnedFixture() {
   const base = rawInput(document);
   const draft = runAnalysisOperation('page.analyze', base).data as AnalysisReport;
   const links = draft.uses
-    .filter((use) => use.source === 'summary' && use.field)
+    .filter((use): string | false | undefined => use.source === 'summary' && use.field)
     .map((use) => ({
       requirementId: 'sales-report',
       dataRequestId: record.request.dataSourceId,

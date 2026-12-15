@@ -28,14 +28,14 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { gunzipSync } from 'node:zlib';
 import { referenceProjection } from '../tools/scripts/local-authoring/local-authoring-projection';
 
-describe('local-authoring-skill', () => {
+describe('local-authoring-skill', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const isolated = mkdtempSync(path.join(tmpdir(), 'metriccanvas-local-skill-'));
   const folder = path.join(isolated, 'skill');
   const script = path.join(folder, 'scripts/cli.mjs');
   const files = new Map<string, string>();
   const snapshotFolders = new Set<string>();
-  beforeAll(async () => {
+  beforeAll(async (): Promise<void> => {
     await cp(source, folder, { recursive: true });
     for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
       if (entry.isFile()) {
@@ -47,10 +47,10 @@ describe('local-authoring-skill', () => {
       }
     }
   });
-  afterAll(async () => {
+  afterAll(async (): Promise<void> => {
     await rm(isolated, { recursive: true, force: true });
     await Promise.all(
-      [...snapshotFolders].map((directory) => rm(directory, { recursive: true, force: true })),
+      [...snapshotFolders].map((directory): Promise<void> => rm(directory, { recursive: true, force: true })),
     );
   });
   const run = (args: string[]) =>
@@ -74,8 +74,8 @@ describe('local-authoring-skill', () => {
     return receipt;
   }
 
-  describe('独立本地创作 Skill', () => {
-    it('仓外使用复数正式声明，并保留 6.52 单数旧拼写的读取与版本约束', async () => {
+  describe('独立本地创作 Skill', (): void => {
+    it('仓外使用复数正式声明，并保留 6.52 单数旧拼写的读取与版本约束', async (): Promise<void> => {
       const page = JSON.parse(
         files.get('references/page-metadata/examples/report-ai-summary.json')!,
       );
@@ -104,7 +104,7 @@ describe('local-authoring-skill', () => {
         expect.objectContaining({ message: expect.stringContaining('6.52') }),
       );
     });
-    it('仓外安装能校验区域摘要与顶部位置，不依赖仓库源码', async () => {
+    it('仓外安装能校验区域摘要与顶部位置，不依赖仓库源码', async (): Promise<void> => {
       const page = JSON.parse(
         files.get('references/page-metadata/examples/report-ai-summary-regions.json')!,
       );
@@ -129,7 +129,7 @@ describe('local-authoring-skill', () => {
       ['report', 'dashboard', 1],
       [undefined, 'dashboard', 1],
       [undefined, 'report', 0],
-    ] as const)('仓外按确认形态核对：文档 %s，确认 %s', async (layout, expected, status) => {
+    ] as const)('仓外按确认形态核对：文档 %s，确认 %s', async (layout, expected, status): Promise<void> => {
       const page = JSON.parse(files.get('references/page-metadata/examples/inline-report.json')!);
       delete page.layoutForm;
       if (layout) {
@@ -157,12 +157,12 @@ describe('local-authoring-skill', () => {
       }
     });
 
-    it('拒绝未知或缺失的确认形态参数', () => {
+    it('拒绝未知或缺失的确认形态参数', (): void => {
       expect(run(['--expected-layout', 'unknown', 'page.json']).status).toBe(2);
       expect(run(['--expected-layout']).status).toBe(2);
     });
 
-    it('仓外安装递归校验嵌套目录，并拒绝跨目录同名页面', async () => {
+    it('仓外安装递归校验嵌套目录，并拒绝跨目录同名页面', async (): Promise<void> => {
       const directory = await mkdtemp(path.join(isolated, 'nested-pages-'));
       const document = JSON.parse(
         files.get('references/page-metadata/examples/inline-report.json')!,
@@ -181,7 +181,7 @@ describe('local-authoring-skill', () => {
       expect(duplicate.stderr).toContain(`重复页面 ID ${document.id}`);
     });
 
-    it('成型页面范式覆盖真实布局和全部嵌套组件，且仓外知识仅保留结构', async () => {
+    it('成型页面范式覆盖真实布局和全部嵌套组件，且仓外知识仅保留结构', async (): Promise<void> => {
       for (const source of pagePatternSources) {
         const content = await readFile(pageFilesById('pages').get(source.pageId)!, 'utf8');
         const parsed = parsePage(JSON.parse(content));
@@ -196,8 +196,8 @@ describe('local-authoring-skill', () => {
         });
         expect(pattern.layout).toBe(source.layout);
         expect(
-          pattern.sections.map((section: { columnTracks?: number[] }) => section.columnTracks),
-        ).toEqual(parsed.page.sections.map((section) => section.columnTracks));
+          pattern.sections.map((section: { columnTracks?: number[] }): number[] | undefined => section.columnTracks),
+        ).toEqual(parsed.page.sections.map((section): number[] | undefined => section.columnTracks));
         // Generic object traversal is independent of the projection's container dispatch.
         const types: string[] = [];
         const visit = (value: unknown): void => {
@@ -245,7 +245,7 @@ describe('local-authoring-skill', () => {
       expect(detail.layout).toBe('dashboard');
     });
 
-    it('范式生成拒绝形态漂移、损坏页面与身份错配，且不复制自由文本', async () => {
+    it('范式生成拒绝形态漂移、损坏页面与身份错配，且不复制自由文本', async (): Promise<void> => {
       const source = pagePatternSources[5];
       const page = JSON.parse(await readFile(pageFilesById('pages').get(source.pageId)!, 'utf8'));
       page.sections[0].components[0].props.title = 'PRIVATE-CONTENT-MUST-STAY-IN-SOURCE';
@@ -268,7 +268,7 @@ describe('local-authoring-skill', () => {
       { kind: '结构错误', expected: 1 },
       { kind: '缺少数值字段', expected: 0 },
       { kind: '缺少维度字段', expected: 1 },
-    ])('查询标量仓外校验：$kind', async ({ kind, expected }) => {
+    ])('查询标量仓外校验：$kind', async ({ kind, expected }): Promise<void> => {
       const sourcePage = files.get(
         'references/page-metadata/examples/query-numeric-tolerance.json',
       );
@@ -296,7 +296,7 @@ describe('local-authoring-skill', () => {
       expect(run([target]).status).toBe(expected);
     });
 
-    it('仓外支持独立置顶槽，并拒绝将明细主槽作为汇总', async () => {
+    it('仓外支持独立置顶槽，并拒绝将明细主槽作为汇总', async (): Promise<void> => {
       const page = JSON.parse(
         files.get('references/page-metadata/examples/table-pinned-summary-page.json')!,
       );
@@ -309,7 +309,7 @@ describe('local-authoring-skill', () => {
     });
 
     // Three cold CLI processes, each still bounded by run()'s 10s deadline.
-    it('仓外支持 output_dims 现成计数作为度量，并拒绝旧版本及维度系列', async () => {
+    it('仓外支持 output_dims 现成计数作为度量，并拒绝旧版本及维度系列', async (): Promise<void> => {
       const document = JSON.parse(
         files.get('references/page-metadata/examples/stored-count-measures.json')!,
       );
@@ -327,7 +327,7 @@ describe('local-authoring-skill', () => {
       expect(run([target]).status).toBe(1);
     }, 30_000);
 
-    it('仓外Skill携带同源Report组合参考，并由报表创作入口触发读取', async () => {
+    it('仓外Skill携带同源Report组合参考，并由报表创作入口触发读取', async (): Promise<void> => {
       const canonical = await readFile('tools/mc-content/layouts/report-composition.md', 'utf8');
       expect(files.get('references/page-patterns/report-composition.md')).toBe(canonical);
       expect(files.get('references/report-patterns.md')).toContain(
@@ -336,13 +336,13 @@ describe('local-authoring-skill', () => {
       const manifest = JSON.parse(files.get('references/knowledge.json')!);
       expect(
         manifest.files.some(
-          (entry: { file: string }) =>
+          (entry: { file: string }): boolean =>
             entry.file === 'references/page-patterns/report-composition.md',
         ),
       ).toBe(true);
     });
 
-    it('整目录复制后知识链接与机器索引闭合，所有生成内容有一致的版本和哈希', () => {
+    it('整目录复制后知识链接与机器索引闭合，所有生成内容有一致的版本和哈希', (): void => {
       validateReferenceLinks(files);
       const manifest = JSON.parse(files.get('references/knowledge.json')!);
       expect(manifest.schemaVersion).toBe(versionPolicy.current);
@@ -385,7 +385,7 @@ describe('local-authoring-skill', () => {
       ['missing', 2],
       ['empty-directory', 2],
       ['directory', 0],
-    ] as const)('无仓库和依赖的 CLI 场景：%s', async (scenario, status) => {
+    ] as const)('无仓库和依赖的 CLI 场景：%s', async (scenario, status): Promise<void> => {
       const caseFolder = await mkdtemp(path.join(isolated, 'cli-'));
       const page = JSON.parse(files.get('references/page-metadata/examples/inline-report.json')!);
       let target = path.join(caseFolder, `${page.id}.json`);
@@ -421,7 +421,7 @@ describe('local-authoring-skill', () => {
       }
     });
 
-    it('治理黄金样例与短片段均可通过产品校验，地名清单无仓外依赖', async () => {
+    it('治理黄金样例与短片段均可通过产品校验，地名清单无仓外依赖', async (): Promise<void> => {
       const page = JSON.parse(
         files.get('references/governed/examples/golden-dashboard-ioc-overview.json')!,
       );
@@ -459,7 +459,7 @@ describe('local-authoring-skill', () => {
       }
     });
 
-    it('默认快照在页面发现树之外，返回的文件路径可直接校验', async () => {
+    it('默认快照在页面发现树之外，返回的文件路径可直接校验', async (): Promise<void> => {
       const pages = await mkdtemp(path.join(isolated, 'pages-'));
       const content = files.get('references/page-metadata/examples/inline-report.json')!;
       const target = path.join(pages, `${JSON.parse(content).id}.json`);
@@ -476,7 +476,7 @@ describe('local-authoring-skill', () => {
       expect((await stat(path.join(receipt.folder, 'snapshot-manifest.txt'))).mode & 0o222).toBe(0);
     });
 
-    it('连续默认快照使用不同目录，且不改变工作页面', async () => {
+    it('连续默认快照使用不同目录，且不改变工作页面', async (): Promise<void> => {
       const target = path.join(isolated, 'repeat.json');
       const bytes = Buffer.from('{"id":"repeat"}\n');
       await writeFile(target, bytes);
@@ -489,7 +489,7 @@ describe('local-authoring-skill', () => {
       expect(await readFile(target)).toEqual(bytes);
     });
 
-    it('默认快照保留无法解析的原始字节及哈希，工作页修复不改失败样本', async () => {
+    it('默认快照保留无法解析的原始字节及哈希，工作页修复不改失败样本', async (): Promise<void> => {
       const target = path.join(isolated, 'invalid-bytes.json');
       const bytes = Buffer.concat([
         Buffer.from([0xef, 0xbb, 0xbf]),
@@ -506,7 +506,7 @@ describe('local-authoring-skill', () => {
       expect(await readFile(receipt.file)).toEqual(bytes);
     });
 
-    it('显式尝试快照保留错误字节、拒绝覆盖并检测篡改', async () => {
+    it('显式尝试快照保留错误字节、拒绝覆盖并检测篡改', async (): Promise<void> => {
       const target = path.join(isolated, 'broken.json');
       const attempt = path.join(isolated, 'attempt-1');
       await writeFile(target, '{broken bytes');
@@ -522,7 +522,7 @@ describe('local-authoring-skill', () => {
       expect(snapshot(['--check', attempt]).status).toBe(1);
     });
 
-    it('快照拒绝已有空目录和缺失父目录，不隐式复用或创建父目录', async () => {
+    it('快照拒绝已有空目录和缺失父目录，不隐式复用或创建父目录', async (): Promise<void> => {
       const target = path.join(isolated, 'explicit.json');
       await writeFile(target, '{}');
       const existing = await mkdtemp(path.join(isolated, 'existing-attempt-'));
@@ -531,7 +531,7 @@ describe('local-authoring-skill', () => {
       expect(snapshot([target, path.join(isolated, 'missing-parent', 'attempt')]).status).toBe(1);
     });
 
-    it('仓外安装支持绝对值阈值示例，并拒绝非正数配置', async () => {
+    it('仓外安装支持绝对值阈值示例，并拒绝非正数配置', async (): Promise<void> => {
       const page = JSON.parse(
         await readFile(
           'packages/page/fixtures/contract-valid/table-absolute-display-limit.json',
@@ -551,7 +551,7 @@ describe('local-authoring-skill', () => {
       );
     });
 
-    it('独立打包校验器与当前产品对所有契约向量给出相同结果', async () => {
+    it('独立打包校验器与当前产品对所有契约向量给出相同结果', async (): Promise<void> => {
       const vectors: Array<{
         name: string;
         fileName: string;
@@ -564,7 +564,7 @@ describe('local-authoring-skill', () => {
       ];
       const batches = await Promise.all(
         folders.map(async (prefix) => {
-          const names = (await readdir(prefix)).filter((name) => name.endsWith('.json'));
+          const names = (await readdir(prefix)).filter((name): boolean => name.endsWith('.json'));
           return Promise.all(
             names.map(async (name) => ({
               prefix,
@@ -613,7 +613,7 @@ console.log(JSON.stringify(out));
       // The isolated process retains its 20s deadline; include collection/serialization in the host budget.
     }, 30_000);
 
-    it('仓外安装携带治理后 Dashboard 知识树、L1 黄金样例、scaffold-table.mjs 与 --lint 静态诊断', async () => {
+    it('仓外安装携带治理后 Dashboard 知识树、L1 黄金样例、scaffold-table.mjs 与 --lint 静态诊断', async (): Promise<void> => {
       expect(files.has('references/governed/mc-content.md')).toBe(true);
       expect(files.has('references/governed/catalog.json')).toBe(true);
       const catalog = JSON.parse(files.get('references/governed/catalog.json')!) as {
@@ -624,7 +624,7 @@ console.log(JSON.stringify(out));
       expect(catalog.examples.length).toBeGreaterThanOrEqual(10);
       expect(files.has('references/governed/components/index.md')).toBe(true);
       const componentCards = [...files.keys()].filter(
-        (key) =>
+        (key): boolean =>
           key.startsWith('references/governed/components/') &&
           key.endsWith('.md') &&
           key !== 'references/governed/components/index.md',
@@ -829,7 +829,7 @@ const scenarios: Scenario[] = [
   },
 ];
 
-describe('local-authoring-consumption-scenarios', () => {
+describe('local-authoring-consumption-scenarios', (): void => {
   const install = mkdtempSync(path.join(tmpdir(), 'authoring-consumption-matrix-'));
   const skill = path.join(install, 'skill');
   const telemetry = new Map<string, { calls: number; bytes: number; max: number }>();
@@ -888,7 +888,7 @@ describe('local-authoring-consumption-scenarios', () => {
     const responses = pages(name, ['show', '--id', id, '--select', 'text']);
     const actual = responses
       .flatMap((response) => response.items)
-      .map((item) => item.text)
+      .map((item): string | undefined => item.text)
       .join('');
     expect(actual).toBe(semanticText(id));
   }
@@ -902,7 +902,7 @@ describe('local-authoring-consumption-scenarios', () => {
       '--query',
       scenario.semantic,
     ]);
-    const selected = found.items.find((item) => item.title === scenario.title);
+    const selected = found.items.find((item): boolean => item.title === scenario.title);
     expect(selected, scenario.title).toBeDefined();
     expect(found.scope).toContain('module-level');
     if (!selected) {
@@ -911,14 +911,14 @@ describe('local-authoring-consumption-scenarios', () => {
     readWholeSemantic(scenario.name, selected.id);
   }
 
-  beforeAll(() => {
+  beforeAll((): void => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true });
     const envelope = JSON.parse(
       readFileSync(path.join(skill, 'references/authoring-knowledge/model.json'), 'utf8'),
     );
     model = JSON.parse(gunzipSync(Buffer.from(envelope.data, 'base64')).toString());
   });
-  afterAll(() => {
+  afterAll((): void => {
     if (process.env.METRICCANVAS_SCENARIO_REPORT) {
       writeFileSync(
         process.env.METRICCANVAS_SCENARIO_REPORT,
@@ -929,8 +929,8 @@ describe('local-authoring-consumption-scenarios', () => {
   });
 
   // Deterministic CLI coverage and byte receipts; this is not an independent model-cost trial.
-  describe('跨能力的仓外CLI渐进消费场景', () => {
-    it.each(scenarios)('$name：发现、定位片段并完整读取实际关联规则', (scenario) => {
+  describe('跨能力的仓外CLI渐进消费场景', (): void => {
+    it.each(scenarios)('$name：发现、定位片段并完整读取实际关联规则', (scenario): void => {
       const original = readFileSync(exampleFile(scenario.page));
       const found = read(scenario.name, [
         'find',
@@ -946,7 +946,7 @@ describe('local-authoring-consumption-scenarios', () => {
       const outlines = pages(scenario.name, ['show', '--id', id, '--select', 'outline']);
       const component = outlines
         .flatMap((outline) => outline.items)
-        .find((item) => item.id === scenario.component);
+        .find((item): boolean => item.id === scenario.component);
       expect(component).toMatchObject({ id: scenario.component, type: scenario.owner });
       const at = scenario.rootAt ?? component!.path + scenario.at;
       const snippet = read(scenario.name, ['show', '--id', id, '--select', 'snippet', '--at', at]);
@@ -957,7 +957,7 @@ describe('local-authoring-consumption-scenarios', () => {
       expect(telemetry.get(scenario.name)!.bytes).toBeGreaterThan(0);
     });
 
-    it('多来源目录的末页包含第二成员，不把首屏或not-assessed当完成', () => {
+    it('多来源目录的末页包含第二成员，不把首屏或not-assessed当完成', (): void => {
       const args = [
         'show',
         '--id',
@@ -976,12 +976,12 @@ describe('local-authoring-consumption-scenarios', () => {
         total: 6,
       });
       const items = responses.flatMap((response) => response.items);
-      expect(items.filter((item) => item.kind === 'source').map((item) => item.id)).toEqual([
+      expect(items.filter((item): boolean => item.kind === 'source').map((item): string => item.id)).toEqual([
         'opinions',
         'contract',
         'commercial',
       ]);
-      expect(items.filter((item) => item.kind === 'field').map((item) => item.field)).toEqual([
+      expect(items.filter((item): boolean => item.kind === 'field').map((item): string | undefined => item.field)).toEqual([
         'approver',
         'memberId',
         'localRowId',
@@ -989,7 +989,7 @@ describe('local-authoring-consumption-scenarios', () => {
       expect(responses.at(-1)!.items).toContainEqual(
         expect.objectContaining({ id: 'commercial', type: 'query' }),
       );
-      const changedArgs = args.map((value) =>
+      const changedArgs = args.map((value): string =>
         value === '/sections/1/components/0/props/columns/0'
           ? '/sections/1/components/0/props/columns/1'
           : value,
@@ -999,7 +999,7 @@ describe('local-authoring-consumption-scenarios', () => {
       expect(changed.stderr).toContain('Stale');
     });
 
-    it('共享筛选与补列依赖都来自真实关系，查询正文不进入目录', () => {
+    it('共享筛选与补列依赖都来自真实关系，查询正文不进入目录', (): void => {
       const chart = pages('图表局部筛选依赖', [
         'show',
         '--id',
@@ -1027,8 +1027,8 @@ describe('local-authoring-consumption-scenarios', () => {
       expect(
         join
           .flatMap((page) => page.items)
-          .filter((item) => item.kind === 'source')
-          .map((item) => item.id),
+          .filter((item): boolean => item.kind === 'source')
+          .map((item): string => item.id),
       ).toEqual(['rejection-overview', 'rejection-details', 'business-basic']);
       expect(join.flatMap((page) => page.items)).toContainEqual(
         expect.objectContaining({
@@ -1039,7 +1039,7 @@ describe('local-authoring-consumption-scenarios', () => {
       );
     });
 
-    it('未登记关联不会臆造语义；明确缺口允许全局发现，而非把空目录当不支持', () => {
+    it('未登记关联不会臆造语义；明确缺口允许全局发现，而非把空目录当不支持', (): void => {
       const scoped = read('无关联与显式回退', [
         'find',
         '--kind',
@@ -1074,7 +1074,7 @@ describe('local-authoring-consumption-scenarios', () => {
       ).toBe(1);
     });
 
-    it('CLI大目标的嵌套槽位不泄漏载荷，冲突owner与缺判别条件不得猜测', () => {
+    it('CLI大目标的嵌套槽位不泄漏载荷，冲突owner与缺判别条件不得猜测', (): void => {
       const target = JSON.parse(readFileSync(exampleFile('chart-local-filter-page'), 'utf8'));
       target.dataSources.private = {
         source: { type: 'inline', rows: [{ note: 'PRIVATE_SCENARIO_ROW'.repeat(10_000) }] },
@@ -1126,10 +1126,10 @@ describe('local-authoring-consumption-scenarios', () => {
   });
 });
 
-describe('local-authoring-table-filter-search', () => {
+describe('local-authoring-table-filter-search', (): void => {
   it.each(['dynamic', 'static', 'current'])(
     'preserves candidate search when projecting %s examples with a legacy toolbar',
-    (kind) => {
+    (kind): void => {
       const document = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/table-header-filter-search.json',

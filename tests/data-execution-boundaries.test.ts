@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-it('shared execution owns pure policies and imports no presentation or encoding modules', () => {
+it('shared execution owns pure policies and imports no presentation or encoding modules', (): void => {
   const files: string[] = [];
-  function walk(dir: string) {
+  function walk(dir: string): void {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {

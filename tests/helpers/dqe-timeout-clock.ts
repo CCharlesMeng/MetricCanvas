@@ -5,7 +5,7 @@ export function useDqeTimeoutClock(): void {
   vi.useFakeTimers();
   vi.spyOn(AbortSignal, 'timeout').mockImplementation(milliseconds => {
     const controller = new AbortController();
-    setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), milliseconds);
+    setTimeout((): void => controller.abort(new DOMException('Timed out', 'TimeoutError')), milliseconds);
     return controller.signal;
   });
 }

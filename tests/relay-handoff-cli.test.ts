@@ -7,8 +7,8 @@ import { buildRelayHandoffBundle } from '../tools/authoring-governance/relay-han
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
-describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', () => {
-  it('packs deterministic <400KB pure-JS archives and installs via zero-dependency install.mjs', () => {
+describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
+  it('packs deterministic <400KB pure-JS archives and installs via zero-dependency install.mjs', (): void => {
     const tmp = mkdtempSync(join(tmpdir(), 'mc-handoff-test-'));
     try {
       const outDir = join(tmp, 'handoff');

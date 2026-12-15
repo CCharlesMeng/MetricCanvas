@@ -30,17 +30,17 @@ const parity: { cases: ScanVector[] } = JSON.parse(
   readFileSync('tools/fixtures/local-authoring-data/scan-parity.json', 'utf8'),
 );
 const isolated = mkdtempSync(path.join(tmpdir(), 'authoring-data-core-'));
-beforeAll(() =>
+beforeAll((): void =>
   cpSync(
     'metriccanvas-authoring/skill/metriccanvas-local-authoring',
     path.join(isolated, 'skill'),
     { recursive: true },
   ),
 );
-afterAll(() => rmSync(isolated, { recursive: true, force: true }));
+afterAll((): void => rmSync(isolated, { recursive: true, force: true }));
 
-describe('product authoring scan/scope preserve the frozen CLI behavior', () => {
-  it.each(parity.cases)('complete ordered output and unchanged inputs: $page', (vector) => {
+describe('product authoring scan/scope preserve the frozen CLI behavior', (): void => {
+  it.each(parity.cases)('complete ordered output and unchanged inputs: $page', (vector): void => {
     const page = vector.document ?? JSON.parse(readFileSync(vector.page, 'utf8'));
     const before = JSON.stringify({ page, schema });
     const scan = scanPageData(page, schema);
@@ -49,7 +49,7 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', () => 
     expect(legacyScan(page, schema)).toEqual(scan);
     const input = path.join(isolated, 'page.json');
     writeFileSync(input, JSON.stringify(page));
-    const args = vector.components.flatMap((id) => ['--component', id]);
+    const args = vector.components.flatMap((id): string[] => ['--component', id]);
     const cli = spawnSync(
       process.execPath,
       [path.join(isolated, 'skill/scripts/cli.mjs'), 'scan', '--page', input, ...args],
@@ -69,7 +69,7 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', () => 
     expect(JSON.stringify({ page, schema })).toBe(before);
   });
 
-  it('the shared dependency graph needs no Node or filesystem adapter', () => {
+  it('the shared dependency graph needs no Node or filesystem adapter', (): void => {
     const result = buildSync({
       entryPoints: [
         'metriccanvas-authoring/core/page/data-scan.ts',
@@ -82,13 +82,13 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', () => 
       write: false,
       metafile: true,
     });
-    expect(Object.keys(result.metafile.inputs).some((file) => file.startsWith('tools/'))).toBe(
+    expect(Object.keys(result.metafile.inputs).some((file): boolean => file.startsWith('tools/'))).toBe(
       false,
     );
     expect(result.outputFiles).toHaveLength(2);
   });
 
-  it('projection does not expose inline rows or query initial rows', () => {
+  it('projection does not expose inline rows or query initial rows', (): void => {
     const sources = {
       a: { fields: {}, source: { type: 'inline', rows: [{ secret: 'inline' }] } },
       b: { fields: {}, source: { type: 'query', query: { initial: [{ secret: 'query' }] } } },
@@ -100,7 +100,7 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', () => 
   });
 });
 
-it('includes source-candidate outputs in complete scans and component reading closures', () => {
+it('includes source-candidate outputs in complete scans and component reading closures', (): void => {
   const page = JSON.parse(
     readFileSync(
       'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
@@ -110,7 +110,7 @@ it('includes source-candidate outputs in complete scans and component reading cl
   const scan = scanPageData(page, schema);
   expect(
     scan.uses
-      .filter((use) => use.path.includes('/candidates/'))
+      .filter((use): boolean => use.path.includes('/candidates/'))
       .map((use) => [use.source, use.field]),
   ).toEqual([
     ['office-options', 'office'],

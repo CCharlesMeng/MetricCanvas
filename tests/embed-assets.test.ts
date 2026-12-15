@@ -6,7 +6,7 @@ import { build } from 'vite';
 import { expect, it } from 'vitest';
 import config from '../packages/embed/vite.config';
 
-it('embeds large images once across import suffixes without resource URLs', async () => {
+it('embeds large images once across import suffixes without resource URLs', async (): Promise<void> => {
   const root = await mkdtemp(resolve(tmpdir(), 'embed-image-budget-'));
   try {
     const payload = createHash('shake256', { outputLength: 96_000 })
@@ -45,11 +45,11 @@ it('embeds large images once across import suffixes without resource URLs', asyn
       throw new Error('Expected an ESM build');
     }
     const images = bundle.output.filter(
-      (file) => file.type === 'asset' && file.fileName.endsWith('.svg'),
+      (file): boolean => file.type === 'asset' && file.fileName.endsWith('.svg'),
     );
     expect(images).toHaveLength(0);
-    expect(bundle.output.find((file) => file.fileName.endsWith('.png'))).toBeUndefined();
-    const entry = bundle.output.find((file) => file.type === 'chunk' && file.isEntry);
+    expect(bundle.output.find((file): boolean => file.fileName.endsWith('.png'))).toBeUndefined();
+    const entry = bundle.output.find((file): boolean => file.type === 'chunk' && file.isEntry);
     if (!entry || entry.type !== 'chunk') {
       throw new Error('Missing image consumer entry');
     }
@@ -66,7 +66,7 @@ it('embeds large images once across import suffixes without resource URLs', asyn
   }
 }, 30_000);
 
-it('embeds decorative images on both sides of the former 8 KiB boundary', async () => {
+it('embeds decorative images on both sides of the former 8 KiB boundary', async (): Promise<void> => {
   const root = await mkdtemp(resolve(tmpdir(), 'embed-small-images-'));
   try {
     const left = resolve('packages/engine/widgets/src/assets/section-title-left.svg');
@@ -97,10 +97,10 @@ it('embeds decorative images on both sides of the former 8 KiB boundary', async 
       throw new Error('Expected an ESM build');
     }
     const assets = bundle.output.filter(
-      (file) => file.type === 'asset' && file.fileName.endsWith('.svg'),
+      (file): boolean => file.type === 'asset' && file.fileName.endsWith('.svg'),
     );
     expect(assets).toHaveLength(0);
-    const entry = bundle.output.find((file) => file.type === 'chunk' && file.isEntry);
+    const entry = bundle.output.find((file): boolean => file.type === 'chunk' && file.isEntry);
     if (!entry || entry.type !== 'chunk') {
       throw new Error('Missing image consumer entry');
     }
@@ -116,7 +116,7 @@ it('embeds decorative images on both sides of the former 8 KiB boundary', async 
 
 it.each([1, 2])(
   'rejects oversized image chunks with %i source image(s) before writing output',
-  async (count) => {
+  async (count): Promise<void> => {
     const root = await mkdtemp(resolve(tmpdir(), 'embed-image-overflow-'));
     try {
       const entries: string[] = [];
@@ -142,7 +142,7 @@ it.each([1, 2])(
             reportCompressedSize: false,
             lib: { ...(config.build!.lib as object), entry: resolve(root, 'entry.js') },
           },
-        }).then(() => undefined),
+        }).then((): undefined => undefined),
       ).rejects.toThrow(/exceeds the 1,000,000-byte JS limit/);
     } finally {
       await rm(root, { recursive: true, force: true });

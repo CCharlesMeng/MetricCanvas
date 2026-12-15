@@ -51,8 +51,8 @@ function withTempContentDir<T>(fn: (dir: string) => T): T {
   }
 }
 
-describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails', () => {
-  it('passes all DATA_SELF_TESTS including raw DQE success & non-SUCCESS failure without mutating inputs', () => {
+describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails', (): void => {
+  it('passes all DATA_SELF_TESTS including raw DQE success & non-SUCCESS failure without mutating inputs', (): void => {
     expect(ERROR_CODES).toContain('DQE_EXECUTION_FAILED');
     expect(DATA_SELF_TESTS.length).toBeGreaterThanOrEqual(5);
     for (const vector of DATA_SELF_TESTS) {
@@ -66,7 +66,7 @@ describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails',
     }
   });
 
-  it('normalizes raw DQE payload with gateway tracing metadata losslessly and preserves input immutability', () => {
+  it('normalizes raw DQE payload with gateway tracing metadata losslessly and preserves input immutability', (): void => {
     const base = cloneHarnessInput(0);
     const payload = {
       ...base,
@@ -111,7 +111,7 @@ describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails',
     expect(coverage[0]?.returnedCount).toBe(2);
   });
 
-  it('intercepts non-SUCCESS DQE code with DQE_EXECUTION_FAILED and never treats empty data as empty result', () => {
+  it('intercepts non-SUCCESS DQE code with DQE_EXECUTION_FAILED and never treats empty data as empty result', (): void => {
     const base = cloneHarnessInput(0);
     const payload = {
       ...base,
@@ -136,7 +136,7 @@ describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails',
     expect(String(receipt.diagnostics[0]?.message)).toContain('后端查询超时（30s）');
   });
 
-  it('rejects mixing canonical rows/totalCount with raw DQE data', () => {
+  it('rejects mixing canonical rows/totalCount with raw DQE data', (): void => {
     const base = cloneHarnessInput(0);
     const mixedRowsAndData = runDataOperation('results.normalize.v2', {
       ...base,
@@ -157,8 +157,8 @@ describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails',
   });
 });
 
-describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', () => {
-  it('surfaces allowedValues on additionalProperties and enum, missingProperty on required, and schema hints', () => {
+describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', (): void => {
+  it('surfaces allowedValues on additionalProperties and enum, missingProperty on required, and schema hints', (): void => {
     const extraFieldInput = cloneHarnessInput(0);
     (extraFieldInput.spec as Record<string, unknown>).unexpectedKey = true;
     const extraRes = runDataOperation('query.prepare', extraFieldInput);
@@ -197,12 +197,12 @@ describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', (
   });
 });
 
-describe('Track B3: content.read explicit 4-branch oneOf outputSchema', () => {
-  it('validates all four content.read output shapes and rejects mixed or malformed payloads', () => {
+describe('Track B3: content.read explicit 4-branch oneOf outputSchema', (): void => {
+  it('validates all four content.read output shapes and rejects mixed or malformed payloads', (): void => {
     const ajv = new Ajv({ allErrors: true, strict: false });
     const validateOutput = ajv.compile(CONTENT_OPERATIONS['content.read'].outputSchema);
 
-    withTempContentDir((dir) => {
+    withTempContentDir((dir): void => {
       const indexRes = runContentReadOperation(dir, { topic: 'index' });
       expect(indexRes.status).toBe('ok');
       expect(validateOutput(indexRes.data)).toBe(true);
@@ -236,8 +236,8 @@ describe('Track B3: content.read explicit 4-branch oneOf outputSchema', () => {
   });
 });
 
-describe('Track B4: page.normalize authoring tolerance operator', () => {
-  it('registers page.normalize and page.bind in GOVERNANCE_OPERATIONS and passes all GOVERNANCE_SELF_TESTS', () => {
+describe('Track B4: page.normalize authoring tolerance operator', (): void => {
+  it('registers page.normalize and page.bind in GOVERNANCE_OPERATIONS and passes all GOVERNANCE_SELF_TESTS', (): void => {
     expect(Object.keys(GOVERNANCE_OPERATIONS)).toEqual([
       'page.lint',
       'table.scaffold',
@@ -256,7 +256,7 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
     }
   });
 
-  it('cleans optional nulls, defaults top-level layout, wraps defaultSort, normalizes iocHeader back, and preserves data rows/enumValues', () => {
+  it('cleans optional nulls, defaults top-level layout, wraps defaultSort, normalizes iocHeader back, and preserves data rows/enumValues', (): void => {
     const rawDoc = {
       schemaVersion: versionPolicy.current,
       id: 'normalize-full-test',
@@ -354,7 +354,7 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
     expect(receipt.data.errors).toEqual([]);
 
     const adjustments = receipt.data.adjustments as Array<{ code: string; path: string }>;
-    const codes = new Set(adjustments.map((item) => item.code));
+    const codes = new Set(adjustments.map((item): string => item.code));
     expect(codes.has('OPTIONAL_NULL_OMITTED')).toBe(true);
     expect(codes.has('COMPONENT_LAYOUT_DEFAULTED')).toBe(true);
     expect(codes.has('DEFAULT_SORT_WRAPPED')).toBe(true);
@@ -389,7 +389,7 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
     ]);
   });
 
-  it('applies LEGACY_DOCUMENT_NORMALIZED for layoutForm upgrade and legacy root iocHeader migration', () => {
+  it('applies LEGACY_DOCUMENT_NORMALIZED for layoutForm upgrade and legacy root iocHeader migration', (): void => {
     const legacyDoc = {
       schemaVersion: '6.120',
       id: 'legacy-ioc-page',
@@ -413,8 +413,8 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
     expect(receipt.data.ok).toBe(true);
 
     const adjustments = receipt.data.adjustments as Array<{ code: string; path: string }>;
-    expect(adjustments.some((item) => item.code === 'IOC_HEADER_BACK_NORMALIZED')).toBe(true);
-    expect(adjustments.some((item) => item.code === 'LEGACY_DOCUMENT_NORMALIZED')).toBe(true);
+    expect(adjustments.some((item): boolean => item.code === 'IOC_HEADER_BACK_NORMALIZED')).toBe(true);
+    expect(adjustments.some((item): boolean => item.code === 'LEGACY_DOCUMENT_NORMALIZED')).toBe(true);
 
     const doc = receipt.data.document as {
       layout?: string;
@@ -433,8 +433,8 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
 const staleBindingDiagnosticTitle =
   'reports BIND_ALIGNMENT_REQUIRED with candidates for stale filterBindings, ordering, and component field bindings without silently stuffing invalid entries';
 
-describe('Track B5: page.bind deterministic data source binding', () => {
-  it('binds results.normalize.v2 output via sourceMap, preserves valid bindings, and keeps inputs immutable', () => {
+describe('Track B5: page.bind deterministic data source binding', (): void => {
+  it('binds results.normalize.v2 output via sourceMap, preserves valid bindings, and keeps inputs immutable', (): void => {
     const rawNormalizeInput = {
       ...cloneHarnessInput(0),
       executions: [
@@ -581,7 +581,7 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     });
   });
 
-  it(staleBindingDiagnosticTitle, () => {
+  it(staleBindingDiagnosticTitle, (): void => {
     const templateDoc = {
       schemaVersion: versionPolicy.current,
       id: 'bind-alignment-required',
@@ -677,22 +677,22 @@ describe('Track B5: page.bind deterministic data source binding', () => {
 
     expect(bound.status).toBe('error');
     expect(bound.data.ok).toBe(false);
-    const alignmentDiags = bound.diagnostics.filter((d) => d.code === 'BIND_ALIGNMENT_REQUIRED');
+    const alignmentDiags = bound.diagnostics.filter((d): boolean => d.code === 'BIND_ALIGNMENT_REQUIRED');
     // Stale filterBindings ('部门'), stale ordering ('old_revenue'), and stale component columns ('old_dept', 'old_revenue')
     expect(
       alignmentDiags.some(
-        (d) => d.path === '/dataSources/sales/source/query/filterBindings/dept_filter',
+        (d): boolean => d.path === '/dataSources/sales/source/query/filterBindings/dept_filter',
       ),
     ).toBe(true);
     expect(
       alignmentDiags.some(
-        (d) => d.missing === '部门' && (d.candidates as string[]).includes('区域'),
+        (d): boolean => d.missing === '部门' && (d.candidates as string[]).includes('区域'),
       ),
     ).toBe(true);
-    expect(alignmentDiags.some((d) => String(d.path).includes('/ordering/'))).toBe(true);
+    expect(alignmentDiags.some((d): boolean => String(d.path).includes('/ordering/'))).toBe(true);
     expect(
       alignmentDiags.some(
-        (d) =>
+        (d): boolean =>
           d.missing === 'old_dept' &&
           (d.candidates as string[]).includes('field-1') &&
           (d.candidates as string[]).includes('field-2'),
@@ -714,7 +714,7 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     expect(boundDoc.dataSources.sales.source.ordering).toBeUndefined();
   });
 
-  it('skips binding preservation when preserveBindings is false', () => {
+  it('skips binding preservation when preserveBindings is false', (): void => {
     const templateDoc = {
       schemaVersion: versionPolicy.current,
       id: 'bind-no-preserve',
@@ -812,7 +812,7 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     expect(boundSource.query.filterBindings).toBeUndefined();
   });
 
-  it('preserves valid resultBindings, reports stale resultBindings & unmapped sourceMap as partial/BIND_ALIGNMENT_REQUIRED', () => {
+  it('preserves valid resultBindings, reports stale resultBindings & unmapped sourceMap as partial/BIND_ALIGNMENT_REQUIRED', (): void => {
     const templateDoc = {
       schemaVersion: versionPolicy.current,
       id: 'bind-result-bindings',
@@ -942,7 +942,7 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     expect(resultBindings).toHaveLength(1);
     expect(
       bound.diagnostics.some(
-        (d) =>
+        (d): boolean =>
           d.code === 'BIND_ALIGNMENT_REQUIRED' &&
           d.path === '/dataSources/downstream/source/query/resultBindings/1' &&
           d.missing === '已失效维度',
@@ -951,8 +951,8 @@ describe('Track B5: page.bind deterministic data source binding', () => {
   });
 });
 
-describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () => {
-  it('content.read 读取 JSON 返回 json，兼容 key="index"，缺失 key 附带 availableKeys', () => {
+describe('content.read 韧性与 dataSource.build 零 initial 接数算子', (): void => {
+  it('content.read 读取 JSON 返回 json，兼容 key="index"，缺失 key 附带 availableKeys', (): void => {
     const dir = mkdtempSync(join(tmpdir(), 'mc-content-read-test-'));
     try {
       mkdirSync(join(dir, 'examples'), { recursive: true });
@@ -1030,7 +1030,7 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
     };
   }
 
-  it('dataSource.build 直接消费自由 DQE DSL 与样本行产出零 initial 合规数据源，且可直连 page.bind', () => {
+  it('dataSource.build 直接消费自由 DQE DSL 与样本行产出零 initial 合规数据源，且可直连 page.bind', (): void => {
     const built = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'region-norms',
       dsl: {
@@ -1105,7 +1105,7 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
     expect('initial' in boundDoc.dataSources['region-norms'].source).toBe(false);
   });
 
-  it('hard-blocks DQE silent-failure filter.dims/metrics, untrusted bare dimension filters, and groupedQueryFields', () => {
+  it('hard-blocks DQE silent-failure filter.dims/metrics, untrusted bare dimension filters, and groupedQueryFields', (): void => {
     const badDims = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'bad-dims',
       dsl: {
@@ -1115,7 +1115,7 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
       },
     });
     expect(badDims.status).toBe('error');
-    expect(badDims.diagnostics.some((d) => d.code === 'FILTER_DIMS_INVALID')).toBe(true);
+    expect(badDims.diagnostics.some((d): boolean => d.code === 'FILTER_DIMS_INVALID')).toBe(true);
 
     const badMetrics = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'bad-metrics',
@@ -1129,7 +1129,7 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
       },
     });
     expect(badMetrics.status).toBe('error');
-    expect(badMetrics.diagnostics.some((d) => d.code === 'FILTER_METRICS_INVALID')).toBe(true);
+    expect(badMetrics.diagnostics.some((d): boolean => d.code === 'FILTER_METRICS_INVALID')).toBe(true);
 
     const goodDsl = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'good-dsl',

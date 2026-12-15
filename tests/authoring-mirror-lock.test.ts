@@ -6,10 +6,10 @@ import {
   UNTRACKED_MIRROR_TREES,
 } from '../tools/scripts/authoring-contracts/authoring-mirror-lock';
 
-describe('authoring-mirror-lock', () => {
+describe('authoring-mirror-lock', (): void => {
   const identity = { productContractVersion: '0.1.0', pageSchemaVersion: '6.142' };
 
-  it('produces identical deterministic lock regardless of insertion order', () => {
+  it('produces identical deterministic lock regardless of insertion order', (): void => {
     const treeA = new Map([
       ['b.json', '{"b":2}\n'],
       ['a.json', '{"a":1}\n'],
@@ -43,7 +43,7 @@ describe('authoring-mirror-lock', () => {
     });
   });
 
-  it('changes treeSha256 on any file content or path change', () => {
+  it('changes treeSha256 on any file content or path change', (): void => {
     const base = new Map([['a.json', '{"v":1}\n']]);
     const modifiedContent = new Map([['a.json', '{"v":2}\n']]);
     const renamedFile = new Map([['b.json', '{"v":1}\n']]);
@@ -56,7 +56,7 @@ describe('authoring-mirror-lock', () => {
     );
   });
 
-  it('selectSubtree strips the prefix and keeps only matching entries', () => {
+  it('selectSubtree strips the prefix and keeps only matching entries', (): void => {
     const all = new Map([
       ['page/schema.json', '{}'],
       ['page/reference/README.md', '# Ref'],

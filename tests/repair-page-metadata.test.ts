@@ -15,7 +15,7 @@ const standaloneValidator = resolve(
 const sample = JSON.parse(
   readFileSync('packages/page/fixtures/contract-valid/url-navigation-page.json', 'utf8'),
 );
-afterAll(() => rmSync(folder, { recursive: true, force: true }));
+afterAll((): void => rmSync(folder, { recursive: true, force: true }));
 
 function run(args: string[], entrypoint = script) {
   return spawnSync(process.execPath, ['--import', 'tsx', entrypoint, ...args], {
@@ -25,15 +25,15 @@ function run(args: string[], entrypoint = script) {
   });
 }
 
-function fixture(name: string, document: unknown = sample) {
+function fixture(name: string, document: unknown = sample): string {
   const directory = mkdtempSync(join(folder, 'case-'));
   const file = join(directory, name);
   writeFileSync(file, JSON.stringify(document));
   return file;
 }
 
-describe('repair-page-metadata real CLI', () => {
-  it('starts against current product exports and accepts external URL navigation without target pages', () => {
+describe('repair-page-metadata real CLI', (): void => {
+  it('starts against current product exports and accepts external URL navigation without target pages', (): void => {
     const file = fixture(`${sample.id}.json`);
     const before = readFileSync(file);
     const result = run([file]);
@@ -47,7 +47,7 @@ describe('repair-page-metadata real CLI', () => {
 
   it.each([true, false])(
     'shares ordered static diagnostics with the standalone validator (valid=%s)',
-    (valid) => {
+    (valid): void => {
       const file = fixture(valid ? `${sample.id}.json` : 'wrong-name.json');
       const repository = run([file]);
       const standalone = spawnSync(process.execPath, [standaloneValidator, 'validate', file], {
@@ -64,7 +64,7 @@ describe('repair-page-metadata real CLI', () => {
 
   it.each(['filename', 'version', 'url', 'binding'])(
     'keeps product ordered errors for %s',
-    (mode) => {
+    (mode): void => {
       const page = structuredClone(sample);
       page.schemaVersion = versionPolicy.current;
       if (mode === 'version') {
@@ -88,7 +88,7 @@ describe('repair-page-metadata real CLI', () => {
     },
   );
 
-  it('reports invalid JSON without changing its original bytes', () => {
+  it('reports invalid JSON without changing its original bytes', (): void => {
     const file = fixture('broken.json');
     writeFileSync(file, '{ invalid');
     const result = run([file]);
@@ -99,7 +99,7 @@ describe('repair-page-metadata real CLI', () => {
     expect(readFileSync(file, 'utf8')).toBe('{ invalid');
   });
 
-  it('recursively discovers nested pages and rejects cross-directory duplicate IDs', () => {
+  it('recursively discovers nested pages and rejects cross-directory duplicate IDs', (): void => {
     const directory = mkdtempSync(join(folder, 'tree-'));
     mkdirSync(join(directory, 'nested'));
     writeFileSync(join(directory, 'nested', `${sample.id}.json`), JSON.stringify(sample));
@@ -114,7 +114,7 @@ describe('repair-page-metadata real CLI', () => {
 
   it.each(['missing', 'empty', 'extension', 'arguments'])(
     'returns invocation error for %s',
-    (mode) => {
+    (mode): void => {
       let args = [join(folder, 'absent.json')];
       if (mode === 'empty') {
         args = [mkdtempSync(join(folder, 'empty-'))];

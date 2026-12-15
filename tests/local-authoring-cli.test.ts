@@ -5,7 +5,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 
-describe('local-authoring-context-cli', () => {
+describe('local-authoring-context-cli', (): void => {
   const root = mkdtempSync(path.join(tmpdir(), 'authoring-context-installed-'));
   const skill = path.join(root, 'skill');
   const bridge = path.join(root, 'mc-content');
@@ -116,14 +116,14 @@ describe('local-authoring-context-cli', () => {
     });
   }
 
-  beforeAll(() => {
+  beforeAll((): void => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true });
     cpSync('metriccanvas-authoring/mc-content', bridge, { recursive: true });
   });
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-  describe('仓外安装的目标文档知识查询', () => {
-    it('直接消费整体非法的原始 JSON，按嵌套 Tab 的具体槽位区分格式身份', () => {
+  describe('仓外安装的目标文档知识查询', (): void => {
+    it('直接消费整体非法的原始 JSON，按嵌套 Tab 的具体槽位区分格式身份', (): void => {
       const field = find(document(), `${firstTable}/props/columns/0/field/format`);
       expect(field.documentContext).toEqual({
         status: 'resolved',
@@ -149,7 +149,7 @@ describe('local-authoring-context-cli', () => {
       expect(placement.path).toBe('tableComponent.props.toolbar.export.format');
     });
 
-    it('Tab 单组件 property 与组件数组项返回同一真实组件定义，而非包装属性', () => {
+    it('Tab 单组件 property 与组件数组项返回同一真实组件定义，而非包装属性', (): void => {
       const raw = document();
       for (const at of [firstTable, secondTable]) {
         const result = find(raw, at);
@@ -160,7 +160,7 @@ describe('local-authoring-context-cli', () => {
       }
     });
 
-    it('未声明的列外层 format 返回准确父对象，不猜成 field.format', () => {
+    it('未声明的列外层 format 返回准确父对象，不猜成 field.format', (): void => {
       const at = `${firstTable}/props/columns/0/format`;
       const result = find(document(), at);
       expect(result).toMatchObject({
@@ -175,7 +175,7 @@ describe('local-authoring-context-cli', () => {
       expect(result.id).toBeUndefined();
     });
 
-    it('重复 id 的第二张表按原始路径读取，不误选第一张表', () => {
+    it('重复 id 的第二张表按原始路径读取，不误选第一张表', (): void => {
       const raw = document();
       raw.sections[0].components[0].props.tabs[1].component.type = 'metricCard';
       raw.sections[0].components[0].props.tabs[1].component.props = {};
@@ -193,7 +193,7 @@ describe('local-authoring-context-cli', () => {
       expect(second.documentContext.documentAt).toBe(`${secondTable}/props/title`);
     });
 
-    it('未知 type 明确要求上下文，候选目录可分页而不选择第一分支', () => {
+    it('未知 type 明确要求上下文，候选目录可分页而不选择第一分支', (): void => {
       const raw = document();
       raw.sections[0].components[0].props.tabs[1].component.type = 'unrecognized';
       const result = find(raw, `${secondTable}/props/title`, ['--limit', '1']);
@@ -223,15 +223,15 @@ describe('local-authoring-context-cli', () => {
       ['find', '--document', 'TARGET', '--at', '/sections/-/components'],
       ['find', '--document', 'TARGET', '--at', '/sections/9/components'],
       ['find', '--document', 'TARGET', '--at', `${firstTable}/props/columns/01/width`],
-    ])('拒绝错误参数或数组位置 %j', (...args) => {
+    ])('拒绝错误参数或数组位置 %j', (...args): void => {
       const file = target(document());
-      const result = execute(args.map((arg) => (arg === 'TARGET' ? file : arg)));
+      const result = execute(args.map((arg): string => (arg === 'TARGET' ? file : arg)));
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');
       expect(result.stderr).not.toMatch(/PRIVATE_ROWS|RAW_QUERY/u);
     });
 
-    it('分页游标绑定原始目标内容，即使修改不改变 Schema 候选也拒绝旧游标', () => {
+    it('分页游标绑定原始目标内容，即使修改不改变 Schema 候选也拒绝旧游标', (): void => {
       const raw = document();
       const at = firstTable;
       const args = [
@@ -257,7 +257,7 @@ describe('local-authoring-context-cli', () => {
       expect(stale.stderr).toContain('Stale or mismatched query cursor');
     });
 
-    it('无需 at 即可先读安全组件目录，再按范围和类型找准确目标', () => {
+    it('无需 at 即可先读安全组件目录，再按范围和类型找准确目标', (): void => {
       const raw = document();
       raw.sections[0].components[0].props.tabs[0].label = '合同归档';
       const file = target(raw);
@@ -294,7 +294,7 @@ describe('local-authoring-context-cli', () => {
       expect(execute(['find', '--kind', 'component']).status).toBe(1);
     });
 
-    it('从返回示例 id 限定真实模块语义，时间标题先于正文偶然匹配并绑定游标', () => {
+    it('从返回示例 id 限定真实模块语义，时间标题先于正文偶然匹配并绑定游标', (): void => {
       const examples = read([
         'find',
         '--kind',
@@ -311,7 +311,7 @@ describe('local-authoring-context-cli', () => {
       expect(scoped.items[0].title).toContain('时间');
       expect(
         scoped.items.every(
-          (item: { owner: string }) => item.owner === 'field-bindings-and-formats',
+          (item: { owner: string }): boolean => item.owner === 'field-bindings-and-formats',
         ),
       ).toBe(true);
       const args = ['find', '--kind', 'semantic', '--example', id, '--limit', '1'];
@@ -352,14 +352,14 @@ describe('local-authoring-context-cli', () => {
         '--at',
         '',
       ],
-    ])('拒绝错误的 semantic --example 组合 %j', (...args) => {
+    ])('拒绝错误的 semantic --example 组合 %j', (...args): void => {
       const file = target(document());
-      const result = execute(args.map((arg) => (arg === 'TARGET' ? file : arg)));
+      const result = execute(args.map((arg): string => (arg === 'TARGET' ? file : arg)));
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');
     });
 
-    it('独立复制的 MC JSON bridge 接受同一 raw 文档并返回相同规范身份', () => {
+    it('独立复制的 MC JSON bridge 接受同一 raw 文档并返回相同规范身份', (): void => {
       const raw = document();
       const at = `${firstTable}/props/columns/0/field/format`;
       const local = find(raw, at);
@@ -375,7 +375,7 @@ describe('local-authoring-context-cli', () => {
   });
 });
 
-describe('local-authoring-continuation-cli', () => {
+describe('local-authoring-continuation-cli', (): void => {
   const root = mkdtempSync(path.join(tmpdir(), 'authoring-continuation-'));
   const install = path.join(root, 'skill');
   const script = path.join(install, 'scripts/cli.mjs');
@@ -407,10 +407,10 @@ describe('local-authoring-continuation-cli', () => {
     expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(8192);
     return JSON.parse(result.stdout);
   }
-  function resetPage() {
+  function resetPage(): void {
     cpSync('pages/capabilities/data/data-formats-and-compute.json', target);
   }
-  beforeAll(async () => {
+  beforeAll(async (): Promise<void> => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', install, {
       recursive: true,
     });
@@ -425,12 +425,12 @@ describe('local-authoring-continuation-cli', () => {
       logLevel: 'silent',
     });
   });
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-  describe('知识CLI的命令帮助与续读兼容', () => {
+  describe('知识CLI的命令帮助与续读兼容', (): void => {
     it.each(['resolve', 'find', 'show', 'list'])(
       '%s --help无需页面参数或知识包即可读取',
-      (command) => {
+      (command): void => {
         const emptyInstall = path.join(root, 'without-knowledge');
         mkdirSync(path.join(emptyInstall, 'scripts'), { recursive: true });
         cpSync(path.join(install, 'scripts'), path.join(emptyInstall, 'scripts'), {
@@ -441,13 +441,13 @@ describe('local-authoring-continuation-cli', () => {
         expect(result.status, result.stderr).toBe(0);
         const help = JSON.parse(result.stdout);
         expect(help.commands.length).toBeGreaterThan(0);
-        expect(help.commands.every((usage: string) => usage.startsWith(command + ' '))).toBe(true);
+        expect(help.commands.every((usage: string): boolean => usage.startsWith(command + ' '))).toBe(true);
         expect(help.continuation).toContain('--cursor');
         expect(help.continuation).toContain('--next');
       },
     );
 
-    it('正常数值读取逐页字节不增加，完整读取次数保持不变', () => {
+    it('正常数值读取逐页字节不增加，完整读取次数保持不变', (): void => {
       resetPage();
       const args = base.slice(0, -2);
       let next: string | undefined;
@@ -467,7 +467,7 @@ describe('local-authoring-continuation-cli', () => {
       expect(pages).toBeGreaterThan(0);
     });
 
-    it('next别名与cursor生成逐字相同续页，不改变规范化后的请求身份', () => {
+    it('next别名与cursor生成逐字相同续页，不改变规范化后的请求身份', (): void => {
       resetPage();
       const first = read(base);
       expect(first.next).toEqual(expect.any(String));
@@ -482,7 +482,7 @@ describe('local-authoring-continuation-cli', () => {
       );
     });
 
-    it('别名仍绑定页面内容和读取参数，不能绕过过期或串用检查', () => {
+    it('别名仍绑定页面内容和读取参数，不能绕过过期或串用检查', (): void => {
       resetPage();
       const first = read(base);
       const differentAspect = [...base];
@@ -498,7 +498,7 @@ describe('local-authoring-continuation-cli', () => {
       expect(stale.stderr).toContain('Stale or mismatched');
     });
 
-    it('同时提供next和cursor拒绝歧义，空next和未知命令帮助保持调用错误', () => {
+    it('同时提供next和cursor拒绝歧义，空next和未知命令帮助保持调用错误', (): void => {
       resetPage();
       const first = read(base);
       expect(execute([...base, '--next', first.next, '--cursor', first.next]).status).toBe(1);
@@ -509,7 +509,7 @@ describe('local-authoring-continuation-cli', () => {
   });
 });
 
-describe('local-authoring-contract-cli', () => {
+describe('local-authoring-contract-cli', (): void => {
   const root = mkdtempSync(path.join(tmpdir(), 'authoring-contract-installed-'));
   const skill = path.join(root, 'skill');
   const bridge = path.join(root, 'mc');
@@ -558,17 +558,17 @@ describe('local-authoring-contract-cli', () => {
       readFileSync('pages/capabilities/data/data-formats-and-compute.json', 'utf8'),
     );
   }
-  function save(value: unknown) {
+  function save(value: unknown): void {
     writeFileSync(target, JSON.stringify(value));
   }
-  beforeAll(() => {
+  beforeAll((): void => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true });
     cpSync('metriccanvas-authoring/mc-content', bridge, { recursive: true });
   });
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-  describe('仓外安装的目标关联契约', () => {
-    it('真实数字字段一次到达结构和原文；不要求先检索示例', () => {
+  describe('仓外安装的目标关联契约', (): void => {
+    it('真实数字字段一次到达结构和原文；不要求先检索示例', (): void => {
       save(original());
       const result = resolve();
       expect(result.kind).toBe('contract');
@@ -578,7 +578,7 @@ describe('local-authoring-contract-cli', () => {
       expect(JSON.stringify(result)).toContain('missingText');
     });
 
-    it('同名导出format不冒充字段格式，未登记返回缺口', () => {
+    it('同名导出format不冒充字段格式，未登记返回缺口', (): void => {
       const page = original();
       page.sections[10].components[3].props.toolbar = { export: { format: 'xlsx' } };
       save(page);
@@ -596,7 +596,7 @@ describe('local-authoring-contract-cli', () => {
       expect(result.stdout).not.toContain('小数末尾零');
     });
 
-    it('大无关载荷不会进入输出；同输入原文分页精确重建，变更后游标失效', () => {
+    it('大无关载荷不会进入输出；同输入原文分页精确重建，变更后游标失效', (): void => {
       const page = original();
       save(page);
       const full = allItems('30');
@@ -625,7 +625,7 @@ describe('local-authoring-contract-cli', () => {
       expect(stale.stderr).toContain('Stale');
     });
 
-    it('MC与local消费同一关联，且源页面字节不变', () => {
+    it('MC与local消费同一关联，且源页面字节不变', (): void => {
       const page = original();
       save(page);
       const before = readFileSync(target, 'utf8');
@@ -666,14 +666,14 @@ describe('local-authoring-contract-cli', () => {
         'shape',
       ],
       ['find', '--document', target, '--at', at, '--aspect', 'numeric-format'],
-    ])('拒绝错误请求 %j', (...args) => {
+    ])('拒绝错误请求 %j', (...args): void => {
       save(original());
       expect(execute(args).status).toBe(1);
     });
   });
 });
 
-describe('local-authoring-query-cli', () => {
+describe('local-authoring-query-cli', (): void => {
   const install = mkdtempSync(path.join(tmpdir(), 'authoring-query-cli-'));
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const execute = (args: string[]) =>
@@ -689,15 +689,15 @@ describe('local-authoring-query-cli', () => {
     expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(args[0] === 'find' ? 1024 : 2048);
     return JSON.parse(result.stdout);
   }
-  beforeAll(() => cpSync(source, install, { recursive: true }));
-  afterAll(() => rmSync(install, { recursive: true, force: true }));
+  beforeAll((): void => cpSync(source, install, { recursive: true }));
+  afterAll((): void => rmSync(install, { recursive: true, force: true }));
 
-  describe('installed knowledge workflow', () => {
-    it('finds a time example then reads only its precise format and required field contract', () => {
+  describe('installed knowledge workflow', (): void => {
+    it('finds a time example then reads only its precise format and required field contract', (): void => {
       const result = read(['find', '--kind', 'example', '--owner', 'table', '--query', '时间格式']);
       const id = result.items[0].id;
       const outline = read(['show', '--id', id, '--select', 'outline']);
-      const table = outline.items.find((item: { type: string }) => item.type === 'table');
+      const table = outline.items.find((item: { type: string }): boolean => item.type === 'table');
       const at = table.path + '/props/columns/1';
       const snippet = read(['show', '--id', id, '--select', 'snippet', '--at', at]);
       expect(snippet.value.field.format).toEqual({ type: 'time', pattern: 'YYYY-MM-DD HH:mm:ss' });
@@ -708,7 +708,7 @@ describe('local-authoring-query-cli', () => {
       const dependencies = read(['show', '--id', id, '--select', 'dependencies', '--at', at]);
       expect(
         dependencies.items.some(
-          (item: { kind: string; field: string }) =>
+          (item: { kind: string; field: string }): boolean =>
             item.kind === 'field' && item.field === 'createdAt',
         ),
       ).toBe(true);
@@ -717,7 +717,7 @@ describe('local-authoring-query-cli', () => {
       expect(JSON.stringify(dependencies)).not.toContain('2026-11-09T18:30:00Z');
     });
 
-    it('resolves tableColumn.field.format without the unrelated export.format', () => {
+    it('resolves tableColumn.field.format without the unrelated export.format', (): void => {
       const found = read([
         'find',
         '--kind',
@@ -728,7 +728,7 @@ describe('local-authoring-query-cli', () => {
         'format',
       ]);
       const field = found.items.find(
-        (item: { path: string }) => item.path === 'tableColumn.field.format',
+        (item: { path: string }): boolean => item.path === 'tableColumn.field.format',
       );
       expect(field).toBeDefined();
       const placement = read([
@@ -744,21 +744,21 @@ describe('local-authoring-query-cli', () => {
       expect(placement.parentRequired).toEqual(['field']);
       expect(
         placement.contextRules.some(
-          (item: { id: string }) => item.id === 'rule:table-column-binding-unique',
+          (item: { id: string }): boolean => item.id === 'rule:table-column-binding-unique',
         ),
       ).toBe(true);
       const shape = read(['show', '--id', field.id, '--owner', field.owner, '--select', 'shape']);
-      expect(shape.items.some((item: { kind: string }) => item.kind === 'branch')).toBe(true);
+      expect(shape.items.some((item: { kind: string }): boolean => item.kind === 'branch')).toBe(true);
     });
 
-    it('discovers and reads time semantics even when old topic headings omit them', () => {
+    it('discovers and reads time semantics even when old topic headings omit them', (): void => {
       const found = read(['find', '--kind', 'semantic', '--query', 'UTC+8']);
       expect(found.items.length).toBeGreaterThan(0);
       const text = read(['show', '--id', found.items[0].id, '--select', 'text']);
-      expect(text.items.some((item: { text: string }) => item.text.includes('UTC+8'))).toBe(true);
+      expect(text.items.some((item: { text: string }): boolean => item.text.includes('UTC+8'))).toBe(true);
     });
 
-    it('rejects wrong parameters and detects altered example content before exposing it', () => {
+    it('rejects wrong parameters and detects altered example content before exposing it', (): void => {
       for (const args of [
         ['find', '--select', 'shape'],
         ['find', '--limit', '0'],
@@ -785,7 +785,7 @@ describe('local-authoring-query-cli', () => {
       }
     });
 
-    it('shares bounded queries with the MC bridge while preserving its legacy pointer interface', () => {
+    it('shares bounded queries with the MC bridge while preserving its legacy pointer interface', (): void => {
       const bridge = 'metriccanvas-authoring/mc-content/scripts/read-knowledge.mjs';
       const invoke = (input: unknown) =>
         spawnSync(process.execPath, [bridge], {
@@ -801,7 +801,7 @@ describe('local-authoring-query-cli', () => {
       expect(legacy.status, legacy.stderr).toBe(0);
       expect(
         JSON.parse(legacy.stdout).nodes.some(
-          (node: { pointer: string }) => node.pointer === '#/definitions/staticFieldBinding',
+          (node: { pointer: string }): boolean => node.pointer === '#/definitions/staticFieldBinding',
         ),
       ).toBe(true);
       expect(invoke({ command: 'find', kind: 'example', limit: 0 }).status).toBe(1);

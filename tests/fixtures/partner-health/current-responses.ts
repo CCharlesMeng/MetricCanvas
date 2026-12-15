@@ -29,7 +29,7 @@ export function currentHealthResult(query: JsonObject, state = 'ready') {
   ) {
     const data = [
       '全球',
-      ...indices.map((index) => `合成地区部${String(index).padStart(2, '0')}`),
+      ...indices.map((index): string => `合成地区部${String(index).padStart(2, '0')}`),
     ].map((value) => ({ [fields[0]]: value }));
     return { code: 'SUCCESS', data, total_count: data.length };
   }
@@ -43,7 +43,7 @@ export function currentHealthResult(query: JsonObject, state = 'ready') {
   const data = state === 'empty' ? [] : rows;
   return { code: 'SUCCESS', data, total_count: data.length };
 }
-function cell(field: string, index: number, organization: boolean) {
+function cell(field: string, index: number, organization: boolean): string | number {
   if (field === '国内或海外') {
     return index === 2 ? '海外' : '国内';
   }

@@ -51,7 +51,7 @@ function setup(region: string) {
 
 it.each(['region-dept=全球', 'region=全球&region.level=geo', ''])(
   'shows all four chart filters at global scope: %s',
-  (region) => {
+  (region): void => {
     const { filters, presentation, query } = setup(region);
     for (const [filterId, sourceId] of charts) {
       expect(
@@ -75,7 +75,7 @@ it.each(['region-dept=全球', 'region=全球&region.level=geo', ''])(
 
 it.each(['region-dept=海外地区部', 'rep-office=巴黎代表处'])(
   'pauses hidden site predicates and restores independent selections: %s',
-  (region) => {
+  (region): void => {
     const { filters, presentation, query } = setup(region);
     filters.set('biz-decision-site', {
       type: 'dimension',

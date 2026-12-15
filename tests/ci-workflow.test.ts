@@ -31,8 +31,8 @@ function gate(results: unknown) {
   });
 }
 
-describe('parallel CI keeps a complete required gate', () => {
-  it('fails closed for failed, cancelled, skipped and missing results', () => {
+describe('parallel CI keeps a complete required gate', (): void => {
+  it('fails closed for failed, cancelled, skipped and missing results', (): void => {
     for (const result of ['failure', 'cancelled', 'skipped', undefined]) {
       expect(gate({ tests: { result } }).status).toBe(1);
     }
@@ -41,7 +41,7 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(gate({ tests: { result: 'success' }, build: { result: 'success' } }).status).toBe(0);
   });
 
-  it('requires the per-change jobs for pull requests and pushes to main', () => {
+  it('requires the per-change jobs for pull requests and pushes to main', (): void => {
     expect(regular.on).toEqual({ pull_request: null, push: { branches: ['main'] } });
     expect(regular.concurrency).toEqual({
       group: 'ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}',
@@ -61,14 +61,14 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(ci.steps.at(-1).run).toBe('node tools/scripts/check-ci-results.mjs');
     expect(checks.types.steps.at(-1).run).toBe('pnpm check');
     const architectureCommands = checks.architecture.steps.map(
-      (step: { run?: string }) => step.run ?? '',
+      (step: { run?: string }): string => step.run ?? '',
     );
     expect(architectureCommands).toContain('pnpm hygiene:check');
     expect(architectureCommands).toContain('pnpm lint');
     expect(architectureCommands).toContain('pnpm design:facts:check');
     expect(architectureCommands).toContain('pnpm docs:check');
     expect(architectureCommands).toContain('pnpm test:governance:check');
-    const architecture = checks.architecture.steps.find((step: { run?: string }) =>
+    const architecture = checks.architecture.steps.find((step: { run?: string }): boolean | undefined =>
       step.run?.includes('pnpm architecture:check'),
     );
     expect(architecture.env.METRICCANVAS_ARCHITECTURE_BASE).toBe(
@@ -90,7 +90,7 @@ describe('parallel CI keeps a complete required gate', () => {
     }
   });
 
-  it('shards the frequent suite and defers only the listed files to the complete suite', () => {
+  it('shards the frequent suite and defers only the listed files to the complete suite', (): void => {
     const sharding = { 'fail-fast': false, matrix: { shard: [1, 2, 3] } };
     const run = 'pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3';
     expect(regular.jobs.tests.strategy).toEqual(sharding);
@@ -106,18 +106,18 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(full.jobs.tests.steps.at(-1).run).toBe(run);
     expect(
       regular.jobs.tests.steps.some(
-        (step: { run?: string }) => step.run === 'pnpm authoring:materialize',
+        (step: { run?: string }): boolean => step.run === 'pnpm authoring:materialize',
       ),
     ).toBe(true);
     expect(
       full.jobs.tests.steps.some(
-        (step: { run?: string }) => step.run === 'pnpm authoring:materialize',
+        (step: { run?: string }): boolean => step.run === 'pnpm authoring:materialize',
       ),
     ).toBe(true);
     expect(full.jobs.types.steps.at(-1).run).toBe('pnpm check');
   });
 
-  it('runs the full release checks on schedule and on demand, with a separate result', () => {
+  it('runs the full release checks on schedule and on demand, with a separate result', (): void => {
     expect(full.on).toEqual({ schedule: [{ cron: '17 18 * * *' }], workflow_dispatch: null });
     const { 'ci-full': gate, ...checks } = full.jobs;
     expect([...gate.needs].sort()).toEqual(Object.keys(checks).sort());
@@ -140,37 +140,37 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(distribution.needs).toBe('authoring-distribution');
     expect(distribution.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
     const downloadNames = distribution.steps
-      .filter((step: { uses?: string }) => step.uses === 'actions/download-artifact@v4')
-      .map((step: { with: { name: string } }) => step.with.name);
+      .filter((step: { uses?: string }): boolean => step.uses === 'actions/download-artifact@v4')
+      .map((step: { with: { name: string } }): string => step.with.name);
     expect(downloadNames).toContain('mc-content-${{ github.sha }}');
     expect(downloadNames).toContain('metriccanvas-local-authoring-${{ github.sha }}');
     expect(
-      distribution.steps.some((step: { run?: string }) =>
+      distribution.steps.some((step: { run?: string }): boolean | undefined =>
         step.run?.includes('skill-release.py verify --archive'),
       ),
     ).toBe(true);
     expect(
-      distribution.steps.some((step: { run?: string }) =>
+      distribution.steps.some((step: { run?: string }): boolean | undefined =>
         step.run?.includes('mc-content-pack.py verify --archive'),
       ),
     ).toBe(true);
   });
 
-  it('uses the CI-only compatibility profile and uploads diagnostics without workspace dependencies', () => {
+  it('uses the CI-only compatibility profile and uploads diagnostics without workspace dependencies', (): void => {
     const steps = full.jobs.compatibility.steps;
     const setupPythonIndex = steps.findIndex(
-      (step: { uses?: string; with?: Record<string, string> }) =>
+      (step: { uses?: string; with?: Record<string, string> }): boolean =>
         step.uses === 'actions/setup-python@v5' &&
         step.with?.['python-version'] === '3.12' &&
         step.with?.cache === 'pip' &&
         step.with?.['cache-dependency-path'] === 'metriccanvas-authoring/tool/requirements.lock',
     );
     const pipInstallIndex = steps.findIndex(
-      (step: { run?: string }) =>
+      (step: { run?: string }): boolean =>
         step.run ===
         'python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock',
     );
-    const compatCheckIndex = steps.findIndex((step: { run?: string }) =>
+    const compatCheckIndex = steps.findIndex((step: { run?: string }): boolean | undefined =>
       step.run?.includes('compatibility:check'),
     );
     expect(setupPythonIndex).toBeGreaterThan(-1);
@@ -186,9 +186,9 @@ describe('parallel CI keeps a complete required gate', () => {
     }
   });
 
-  it('keeps authoring consistency in the regular workflow and archives in the full workflow', () => {
+  it('keeps authoring consistency in the regular workflow and archives in the full workflow', (): void => {
     const commands = regular.jobs.authoring.steps
-      .map((step: { run?: string }) => step.run ?? '')
+      .map((step: { run?: string }): string => step.run ?? '')
       .join('\n');
     expect(commands).not.toMatch(
       /^\s*pnpm (?:test|skills:check|skills:repair:check|authoring:check)\b/m,
@@ -202,7 +202,7 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(rootScripts['authoring:verify']).toContain('--verify-all');
     expect(rootScripts['authoring:verify']).toContain('--no-cache');
     const archiveCommands = full.jobs['authoring-distribution'].steps
-      .map((step: { run?: string }) => step.run ?? '')
+      .map((step: { run?: string }): string => step.run ?? '')
       .join('\n');
     expect(archiveCommands).toContain('pnpm authoring:materialize');
     expect(archiveCommands).toContain('pnpm authoring:contracts:check');
@@ -214,8 +214,8 @@ describe('parallel CI keeps a complete required gate', () => {
   it('builds chart fixtures in the same job before the selected Embed specs run', (): void => {
     const steps: Array<{ if?: string; run?: string; env?: Record<string, string> }> =
       regular.jobs.build.steps;
-    const fixtures = steps.findIndex((step) => step.run === 'pnpm authoring:page-reference');
-    const browser = steps.findIndex((step) => step.env?.EMBED_SPECS);
+    const fixtures = steps.findIndex((step): boolean => step.run === 'pnpm authoring:page-reference');
+    const browser = steps.findIndex((step): string | undefined => step.env?.EMBED_SPECS);
     expect(fixtures).toBeGreaterThan(-1);
     expect(fixtures).toBeLessThan(browser);
     expect(steps[fixtures].if).toBe(
@@ -223,9 +223,9 @@ describe('parallel CI keeps a complete required gate', () => {
     );
   });
 
-  it('keeps basic Embed browser and size checks fast and requires both native release builds', () => {
+  it('keeps basic Embed browser and size checks fast and requires both native release builds', (): void => {
     const commands = regular.jobs.build.steps
-      .map((step: { run?: string }) => step.run ?? '')
+      .map((step: { run?: string }): string => step.run ?? '')
       .join('\n');
     expect(commands).toContain('pnpm build');
     expect(commands).toContain('pnpm packages:check');
@@ -245,22 +245,22 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(distribution.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
     expect(
       distribution.steps.some(
-        (step: { run?: string }) => step.run === 'pnpm test tests/embed-chunking.test.ts',
+        (step: { run?: string }): boolean => step.run === 'pnpm test tests/embed-chunking.test.ts',
       ),
     ).toBe(true);
     expect(
       distribution.steps.some(
-        (step: { run?: string }) => step.run === 'pnpm --filter @metriccanvas/embed build',
+        (step: { run?: string }): boolean => step.run === 'pnpm --filter @metriccanvas/embed build',
       ),
     ).toBe(true);
     expect(
       distribution.steps.some(
-        (step: { run?: string }) =>
+        (step: { run?: string }): boolean =>
           step.run ===
           'pnpm --filter @metriccanvas/embed exec playwright install --with-deps chrome',
       ),
     ).toBe(true);
-    const runs = distribution.steps.map((step: { run?: string }) => step.run);
+    const runs = distribution.steps.map((step: { run?: string }): string | undefined => step.run);
     const playwrightRun = runs.indexOf(
       'pnpm --filter @metriccanvas/embed exec playwright test --workers=1',
     );
@@ -271,51 +271,51 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(distribution.steps.at(-1).with.path).toBe('packages/embed/dist');
   });
 
-  it('builds and verifies pure-JS dual Relay handoff packs without Python', () => {
+  it('builds and verifies pure-JS dual Relay handoff packs without Python', (): void => {
     const job = full.jobs['relay-release'];
-    const commands = job.steps.flatMap((step: { run?: string }) => (step.run ? [step.run] : []));
+    const commands = job.steps.flatMap((step: { run?: string }): string[] => (step.run ? [step.run] : []));
     expect(
-      job.steps.some((step: { uses?: string }) => step.uses === 'actions/setup-python@v5'),
+      job.steps.some((step: { uses?: string }): boolean => step.uses === 'actions/setup-python@v5'),
     ).toBe(false);
-    expect(commands.some((command: string) => command.startsWith('pnpm relay:handoff '))).toBe(
+    expect(commands.some((command: string): boolean => command.startsWith('pnpm relay:handoff '))).toBe(
       true,
     );
     expect(commands).toContain('pnpm exec vitest run tests/profile-pack.test.ts');
     const upload = job.steps.find(
-      (step: { uses?: string }) => step.uses === 'actions/upload-artifact@v4',
+      (step: { uses?: string }): boolean => step.uses === 'actions/upload-artifact@v4',
     );
     expect(upload.with.name).toBe('relay-handoff-${{ github.sha }}');
     expect(upload.with.path).toBe('${{ runner.temp }}/relay-handoff');
     expect(full.jobs['ci-full'].needs).toContain('relay-release');
   });
 
-  it('verifies pure-JS Relay handoff on native Node 22 consumers with zero Python', () => {
+  it('verifies pure-JS Relay handoff on native Node 22 consumers with zero Python', (): void => {
     const job = full.jobs['relay-distribution'];
     expect(job.needs).toBe('relay-release');
     expect(job.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
     expect(job['runs-on']).toBe('${{ matrix.os }}');
     expect(
-      job.steps.find((step: { uses?: string }) => step.uses === 'actions/setup-node@v4').with[
+      job.steps.find((step: { uses?: string }): boolean => step.uses === 'actions/setup-node@v4').with[
         'node-version'
       ],
     ).toBe(22);
     expect(
-      job.steps.some((step: { uses?: string }) => step.uses === 'actions/setup-python@v5'),
+      job.steps.some((step: { uses?: string }): boolean => step.uses === 'actions/setup-python@v5'),
     ).toBe(false);
     const download = job.steps.find(
-      (step: { uses?: string }) => step.uses === 'actions/download-artifact@v4',
+      (step: { uses?: string }): boolean => step.uses === 'actions/download-artifact@v4',
     );
     expect(download.with.name).toBe('relay-handoff-${{ github.sha }}');
-    const commands = job.steps.flatMap((step: { run?: string }) => (step.run ? [step.run] : []));
+    const commands = job.steps.flatMap((step: { run?: string }): string[] => (step.run ? [step.run] : []));
     expect(
       commands.some(
-        (command: string) => command.includes('install.mjs') && command.includes('--dest'),
+        (command: string): boolean => command.includes('install.mjs') && command.includes('--dest'),
       ),
     ).toBe(true);
-    expect(commands.some((command: string) => command.includes('pythonRequired'))).toBe(true);
+    expect(commands.some((command: string): boolean => command.includes('pythonRequired'))).toBe(true);
     expect(
       commands.some(
-        (command: string) =>
+        (command: string): boolean =>
           command.includes('pnpm') || command.includes('pip ') || command.includes('python '),
       ),
     ).toBe(false);
@@ -323,8 +323,8 @@ describe('parallel CI keeps a complete required gate', () => {
   });
 });
 
-describe('compatibility source validation', () => {
-  it('keeps release provenance isolated from the source checkout and exposes tree changes', () => {
+describe('compatibility source validation', (): void => {
+  it('keeps release provenance isolated from the source checkout and exposes tree changes', (): void => {
     const sandbox = mkdtempSync(join(tmpdir(), 'compatibility-history-'));
     const git = (cwd: string, ...args: string[]): string =>
       execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -356,27 +356,27 @@ describe('compatibility source validation', () => {
       writeFileSync(join(copy, 'sample'), 'tracked');
       expect(git(copy, 'status', '--porcelain')).toBe('');
       expect(readFileSync(join(source, 'sample'), 'utf8')).toBe('unrelated');
-      expect(() => prepareSourceHistory(source, copy, commit)).toThrow();
+      expect((): void => prepareSourceHistory(source, copy, commit)).toThrow();
     } finally {
       rmSync(sandbox, { recursive: true, force: true });
     }
   });
 
-  it('keeps standalone test/check/build as the default full profile', () => {
+  it('keeps standalone test/check/build as the default full profile', (): void => {
     expect(sourceCheckCommands('full', {})).toEqual(['test', 'check', 'build']);
-    expect(() => sourceCheckCommands('skip', context)).toThrow();
+    expect((): string[] => sourceCheckCommands('skip', context)).toThrow();
   });
 
-  it('delegates tests/types only for the same GitHub commit and source tree', () => {
+  it('delegates tests/types only for the same GitHub commit and source tree', (): void => {
     expect(sourceCheckCommands('ci', context)).toEqual(['build']);
-    expect(() => sourceCheckCommands('ci', { ...context, githubActions: 'false' })).toThrow(
+    expect((): string[] => sourceCheckCommands('ci', { ...context, githubActions: 'false' })).toThrow(
       'GitHub Actions',
     );
-    expect(() => sourceCheckCommands('ci', { ...context, ci: 'false' })).toThrow('GitHub Actions');
-    expect(() => sourceCheckCommands('ci', { ...context, githubSha: 'c'.repeat(40) })).toThrow(
+    expect((): string[] => sourceCheckCommands('ci', { ...context, ci: 'false' })).toThrow('GitHub Actions');
+    expect((): string[] => sourceCheckCommands('ci', { ...context, githubSha: 'c'.repeat(40) })).toThrow(
       'GitHub SHA',
     );
-    expect(() => sourceCheckCommands('ci', { ...context, sourceTree: 'd'.repeat(40) })).toThrow(
+    expect((): string[] => sourceCheckCommands('ci', { ...context, sourceTree: 'd'.repeat(40) })).toThrow(
       'source tree',
     );
   });
@@ -406,7 +406,7 @@ const TEST_FILE_SUFFIXES = [
 ];
 
 function isTestFileName(name: string): boolean {
-  if (TEST_FILE_SUFFIXES.some((suffix) => name.endsWith(suffix))) {
+  if (TEST_FILE_SUFFIXES.some((suffix): boolean => name.endsWith(suffix))) {
     return true;
   }
   return name.startsWith('test_') && name.endsWith('.py');
@@ -465,7 +465,7 @@ function collectExpandedCiCommands(): string {
   ]);
   const queue = [regular.jobs, full.jobs]
     .flatMap((jobs) => Object.values(jobs as Record<string, { steps?: Array<{ run?: string }> }>))
-    .flatMap((job) => (job.steps ?? []).map((step) => step.run ?? ''))
+    .flatMap((job): string[] => (job.steps ?? []).map((step): string => step.run ?? ''))
     .filter(Boolean);
   const visited = new Set<string>();
   const collected: string[] = [];
@@ -486,7 +486,7 @@ function collectExpandedCiCommands(): string {
 }
 
 function globToRegExp(glob: string): RegExp {
-  const regex = glob.replace(/\*\*\/|\*\*|\*|[.+?^${}()|[\]\\]/g, (token) => {
+  const regex = glob.replace(/\*\*\/|\*\*|\*|[.+?^${}()|[\]\\]/g, (token): string => {
     if (token === '**/') {
       return '(?:.+/)?';
     }
@@ -559,7 +559,7 @@ function isBrowserFileCovered(filePath: string, ciCommands: string): boolean {
     );
   }
   const rule = BROWSER_SURFACE_RULES.find(
-    (entry) => filePath.startsWith(entry.prefix) && filePath.endsWith(entry.suffix),
+    (entry): boolean => filePath.startsWith(entry.prefix) && filePath.endsWith(entry.suffix),
   );
   if (!rule) {
     return false;
@@ -567,7 +567,7 @@ function isBrowserFileCovered(filePath: string, ciCommands: string): boolean {
   if (rule.allowedFiles && !rule.allowedFiles.has(filePath)) {
     return false;
   }
-  return rule.commands.every((cmd) => ciCommands.includes(cmd));
+  return rule.commands.every((cmd): boolean => ciCommands.includes(cmd));
 }
 
 function isTestFileCovered(
@@ -577,7 +577,7 @@ function isTestFileCovered(
 ): boolean {
   if (filePath.endsWith('.test.ts')) {
     return (
-      ciCommands.includes('vitest run') && vitestPatterns.some((pattern) => pattern.test(filePath))
+      ciCommands.includes('vitest run') && vitestPatterns.some((pattern): boolean => pattern.test(filePath))
     );
   }
   if (filePath.endsWith('.test.mjs')) {
@@ -598,54 +598,54 @@ function isTestFileCovered(
   return isBrowserFileCovered(filePath, ciCommands);
 }
 
-describe('zero-blackhole layered CI & zero orphan test suites', () => {
-  it('prunes regular CI browser suites by changed path with Playwright cache and safe env passing', () => {
+describe('zero-blackhole layered CI & zero orphan test suites', (): void => {
+  it('prunes regular CI browser suites by changed path with Playwright cache and safe env passing', (): void => {
     const buildJob = regular.jobs.build;
     expect(buildJob).not.toHaveProperty('if');
-    const stepIds = buildJob.steps.map((s: { id?: string }) => s.id).filter(Boolean);
+    const stepIds = buildJob.steps.map((s: { id?: string }): string | undefined => s.id).filter(Boolean);
     expect(stepIds).toContain('targets');
     expect(
-      buildJob.steps.some((s: { uses?: string }) => s.uses?.startsWith('actions/cache@')),
+      buildJob.steps.some((s: { uses?: string }): boolean | undefined => s.uses?.startsWith('actions/cache@')),
     ).toBe(true);
-    const buildCommands = buildJob.steps.map((s: { run?: string }) => s.run ?? '').join('\n');
+    const buildCommands = buildJob.steps.map((s: { run?: string }): string => s.run ?? '').join('\n');
     expect(buildCommands).toContain('tools/scripts/select-pr-browser-targets.mjs');
     expect(buildCommands).not.toContain('${{ steps.targets.outputs');
     expect(
-      buildJob.steps.some((s: { env?: Record<string, string> }) =>
+      buildJob.steps.some((s: { env?: Record<string, string> }): boolean | undefined =>
         s.env?.PLAYGROUND_SPECS?.includes('playground_specs'),
       ),
     ).toBe(true);
     expect(
-      buildJob.steps.some((s: { env?: Record<string, string> }) =>
+      buildJob.steps.some((s: { env?: Record<string, string> }): boolean | undefined =>
         s.env?.EMBED_SPECS?.includes('embed_specs'),
       ),
     ).toBe(true);
     expect(
       buildJob.steps.some(
-        (s: { if?: string; run?: string }) =>
+        (s: { if?: string; run?: string }): boolean =>
           s.if === "steps.targets.outputs.platform_embed == 'true'" &&
           (s.run ?? '').includes('pnpm --filter platform pack:embed') &&
           (s.run ?? '').includes('pnpm --filter platform test:embed'),
       ),
     ).toBe(true);
     expect(
-      regular.jobs.authoring.steps.map((s: { run?: string }) => s.run ?? '').join('\n'),
+      regular.jobs.authoring.steps.map((s: { run?: string }): string => s.run ?? '').join('\n'),
     ).toContain('check-governance.test.mjs');
     expect(
-      regular.jobs.architecture.steps.map((s: { run?: string }) => s.run ?? '').join('\n'),
+      regular.jobs.architecture.steps.map((s: { run?: string }): string => s.run ?? '').join('\n'),
     ).toContain('optimize-svg.test.mjs');
   });
 
-  it('covers full Playground/UI/MetricCanvas/Platform/Embed browser shards and core Stryker smoke in CI full', () => {
+  it('covers full Playground/UI/MetricCanvas/Platform/Embed browser shards and core Stryker smoke in CI full', (): void => {
     const playgroundJob = full.jobs['playground-browser'];
     expect(playgroundJob.strategy.matrix.shard).toEqual([1, 2, 3, 4]);
-    const playgroundRuns = playgroundJob.steps.map((s: { run?: string }) => s.run ?? '').join('\n');
+    const playgroundRuns = playgroundJob.steps.map((s: { run?: string }): string => s.run ?? '').join('\n');
     expect(playgroundRuns).toContain(
       'playwright test --project=default --shard=${{ matrix.shard }}/4',
     );
     expect(playgroundRuns).toContain('playwright test --project=perf --no-deps');
     const platformRuns = full.jobs['platform-distribution'].steps
-      .map((s: { run?: string }) => s.run ?? '')
+      .map((s: { run?: string }): string => s.run ?? '')
       .join('\n');
     expect(platformRuns).toContain(
       'pnpm --filter @metriccanvas/ui exec playwright test --project=chrome',
@@ -657,23 +657,23 @@ describe('zero-blackhole layered CI & zero orphan test suites', () => {
     expect(platformRuns).toContain('pnpm --filter platform test:microfrontend');
     expect(platformRuns).toContain('pnpm --filter platform test:microfrontend:debug');
     const authoringRuns = full.jobs['authoring-distribution'].steps
-      .map((s: { run?: string }) => s.run ?? '')
+      .map((s: { run?: string }): string => s.run ?? '')
       .join('\n');
     expect(authoringRuns).toContain('tools/authoring-e2e');
     expect(authoringRuns).toContain('pnpm mutation:audit -- --core');
   });
 
-  it('has 0 orphan test suites across all workspace packages, apps and tools', () => {
+  it('has 0 orphan test suites across all workspace packages, apps and tools', (): void => {
     const includes = ((vitestConfig as { test?: { include?: string[] } }).test?.include ?? []).map(
       globToRegExp,
     );
     const ciCommands = collectExpandedCiCommands();
-    const allFiles = ['apps', 'packages', 'tests', 'tools'].flatMap((dir) =>
+    const allFiles = ['apps', 'packages', 'tests', 'tools'].flatMap((dir): string[] =>
       walkRepoTestFiles(resolve(root, dir)),
     );
     expect(allFiles.length).toBeGreaterThan(500);
     const orphans = allFiles.filter(
-      (filePath) => !isTestFileCovered(filePath, includes, ciCommands),
+      (filePath): boolean => !isTestFileCovered(filePath, includes, ciCommands),
     );
     expect(orphans).toEqual([]);
   });

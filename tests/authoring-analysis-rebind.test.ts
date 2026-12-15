@@ -48,7 +48,7 @@ const adopted = JSON.parse(
   readFileSync('tests/fixtures/authoring-first-release-page-operations.json', 'utf8'),
 );
 const root = mkdtempSync(path.join(tmpdir(), 'authoring-association-'));
-beforeAll(async () => {
+beforeAll(async (): Promise<void> => {
   for (const [file, text] of [
     ...(await authoringPageProgramOutputs(process.cwd())),
     ...(await localAssociationOutputs(process.cwd())),
@@ -65,7 +65,7 @@ beforeAll(async () => {
     ].join(''),
   );
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
 function invoke(operation: string, input: unknown) {
   const run = spawnSync(
@@ -94,7 +94,7 @@ interface TestReceipt<T> {
   diagnostics: Array<{ code: string; type?: string } | { type: string; code?: string }>;
 }
 function codes(receipt: TestReceipt<unknown>): string[] {
-  return receipt.diagnostics.map((entry) => {
+  return receipt.diagnostics.map((entry): string => {
     const code = entry.code ?? entry.type;
     assert.isDefined(code);
     return code;
@@ -110,8 +110,8 @@ function rebind(input: unknown): TestReceipt<ReturnType<typeof rebindPageSource>
   >;
 }
 
-describe('report core and exact baseline identity', () => {
-  it('preserves the frozen draft bytes and full ordered legacy rejection list', () => {
+describe('report core and exact baseline identity', (): void => {
+  it('preserves the frozen draft bytes and full ordered legacy rejection list', (): void => {
     const pageText = readFileSync(parity.page, 'utf8');
     const page = JSON.parse(pageText);
     const schema = frozenSchema;
@@ -125,7 +125,7 @@ describe('report core and exact baseline identity', () => {
     expect(JSON.stringify({ page, schema, report: parity.badReport })).toBe(before);
   });
 
-  it('uses the current product Schema identity while preserving the legacy draft semantics', () => {
+  it('uses the current product Schema identity while preserving the legacy draft semantics', (): void => {
     const pageText = readFileSync(parity.page, 'utf8');
     const page = JSON.parse(pageText);
     const md = readFileSync(parity.md, 'utf8');
@@ -136,7 +136,7 @@ describe('report core and exact baseline identity', () => {
     expect(checkAnalysis(parity.badReport, current, md)).toEqual(parity.errors);
   });
 
-  it('has no Node/engine dependency in pure analysis, association or replacement rules', () => {
+  it('has no Node/engine dependency in pure analysis, association or replacement rules', (): void => {
     const built = buildSync({
       entryPoints: [
         'metriccanvas-authoring/core/page/analysis-report.ts',
@@ -152,22 +152,22 @@ describe('report core and exact baseline identity', () => {
     });
     expect(
       Object.keys(built.metafile.inputs).some(
-        (file) => file.startsWith('tools/') || file.includes('packages/engine/'),
+        (file): boolean => file.startsWith('tools/') || file.includes('packages/engine/'),
       ),
     ).toBe(false);
   });
 
-  it('keeps stable semantic uses across component and column reorder, with current pointers', () => {
+  it('keeps stable semantic uses across component and column reorder, with current pointers', (): void => {
     const document = ordinaryPage();
     const first = analyze(rawInput(document));
     document.sections[0]!.components.reverse();
     document.sections[0]!.components.forEach((component) => component.props.columns.reverse());
     const second = analyze(rawInput(document));
-    expect(second.data.uses.map((u) => u.useId).sort()).toEqual(
-      first.data.uses.map((u) => u.useId).sort(),
+    expect(second.data.uses.map((u): string => u.useId).sort()).toEqual(
+      first.data.uses.map((u): string => u.useId).sort(),
     );
     const valuePointers = (report: AnalysisReport): string[] => {
-      const use = report.uses.find((u) => u.componentId === 'table-a' && u.field === 'value');
+      const use = report.uses.find((u): boolean => u.componentId === 'table-a' && u.field === 'value');
       assert.isDefined(use);
       return use.pointers;
     };
@@ -175,14 +175,14 @@ describe('report core and exact baseline identity', () => {
     expect(codes(second)).not.toContain('ANALYSIS_USE_AMBIGUOUS');
   });
 
-  it('aggregates legitimate repeated field references and refuses truly ambiguous component identities', () => {
+  it('aggregates legitimate repeated field references and refuses truly ambiguous component identities', (): void => {
     const document = ordinaryPage();
     (
       document.sections[0]!.components[0]!.props.columns[1] as { secondaryField?: string }
     ).secondaryField = 'region';
     const result = analyze(rawInput(document));
     const use = result.data.uses.find(
-      (u) => u.componentId === 'table-a' && u.field === 'region' && u.kind === 'field',
+      (u): boolean => u.componentId === 'table-a' && u.field === 'region' && u.kind === 'field',
     );
     assert.isDefined(use);
     expect(use.pointers.length).toBeGreaterThanOrEqual(3);
@@ -191,12 +191,12 @@ describe('report core and exact baseline identity', () => {
     duplicate.sections[0]!.components[1]!.id = 'table-a';
     const scan = scanPageData(duplicate, pageSchema);
     const identified = identifyDataUses(duplicate, scan.uses);
-    expect(identified.diagnostics.some((entry) => entry.code === 'ANALYSIS_USE_AMBIGUOUS')).toBe(
+    expect(identified.diagnostics.some((entry): boolean => entry.code === 'ANALYSIS_USE_AMBIGUOUS')).toBe(
       true,
     );
   });
 
-  it('anchors raw whitespace, unsaved changes, Schema, binding, work version and material independently', () => {
+  it('anchors raw whitespace, unsaved changes, Schema, binding, work version and material independently', (): void => {
     const input = rawInput();
     const first = analyze(input);
     const compact = { ...input, documentJson: JSON.stringify(JSON.parse(input.documentJson)) };
@@ -247,13 +247,13 @@ describe('report core and exact baseline identity', () => {
     ).toContain('ANALYSIS_BASELINE_STALE');
   });
 
-  it('retains complete coverage under reading scope and never copies record/initial rows into report', () => {
+  it('retains complete coverage under reading scope and never copies record/initial rows into report', (): void => {
     const fixture = linkedFixture();
     fixture.record.rows[0]!['成交额'] = 987654321;
     const result = analyze(fixture.analyze);
     expect(result.data.reading.sourceIds).toEqual(['sales']);
-    expect(result.data.uses.some((use) => use.componentId === 'table-b')).toBe(true);
-    expect(result.data.uses.some((use) => use.componentId === 'unrelated-table')).toBe(true);
+    expect(result.data.uses.some((use): boolean => use.componentId === 'table-b')).toBe(true);
+    expect(result.data.uses.some((use): boolean => use.componentId === 'unrelated-table')).toBe(true);
     expect(result.data.indexes.byRequirement['sales-report']).toHaveLength(
       fixture.analyze.links.length,
     );
@@ -266,12 +266,12 @@ describe('report core and exact baseline identity', () => {
     expect(result.data.execution).toBe('not-run');
     expect(JSON.stringify(result.data)).not.toContain('987654321');
     expect(JSON.stringify(result.data.results)).not.toContain('rows');
-    expect(result.data.gaps.some((gap) => gap.code === 'ANALYSIS_USE_UNMAPPED')).toBe(true);
+    expect(result.data.gaps.some((gap): boolean => gap.code === 'ANALYSIS_USE_UNMAPPED')).toBe(true);
   });
 
   it.each(['binding', 'dataContextVersion', 'validationPolicy', 'request', 'status', 'resultRef'])(
     'rejects a supplied wrong or stale result %s',
-    (field) => {
+    (field): void => {
       const fixture = linkedFixture();
       const record = fixture.analyze.resultRecords[fixture.record.resultRef];
       if (field === 'binding') {
@@ -287,7 +287,7 @@ describe('report core and exact baseline identity', () => {
     },
   );
 
-  it('preserves material quotes and refuses absent or stale source evidence', () => {
+  it('preserves material quotes and refuses absent or stale source evidence', (): void => {
     const input = {
       ...rawInput(),
       requirements: [
@@ -301,7 +301,7 @@ describe('report core and exact baseline identity', () => {
     );
   });
 
-  it('projects grouped result field declarations through the same product contract', () => {
+  it('projects grouped result field declarations through the same product contract', (): void => {
     const fixture = linkedFixture();
     const record: MutableResult = fixture.analyze.resultRecords[fixture.record.resultRef];
     const fields = record.source.fields;
@@ -328,8 +328,8 @@ describe('report core and exact baseline identity', () => {
   });
 });
 
-describe('atomic ordinary source replacement', () => {
-  it('reads the complete query dependency closure and clears only affected initial snapshots', () => {
+describe('atomic ordinary source replacement', (): void => {
+  it('reads the complete query dependency closure and clears only affected initial snapshots', (): void => {
     const fixture = dependentFixture();
     const analysis = analyze(fixture.analyze);
     expect(analysis.status).not.toBe('error');
@@ -349,7 +349,7 @@ describe('atomic ordinary source replacement', () => {
     expect(output.data.impact.sourceIds).toEqual(expect.arrayContaining(['sales', 'dependent']));
   });
 
-  it('refuses an affected computed consumer without shrinking the dependency closure', () => {
+  it('refuses an affected computed consumer without shrinking the dependency closure', (): void => {
     const fixture = dependentFixture();
     const document = JSON.parse(fixture.input.documentJson);
     document.dataSources.dependent.compute = [
@@ -365,7 +365,7 @@ describe('atomic ordinary source replacement', () => {
     expect(codes(output)).toContain('REBIND_DEPENDENT_UNSUPPORTED');
   });
 
-  it('preserves every component, column, format, source/field ID and unrelated initial while replacing only the selected source', () => {
+  it('preserves every component, column, format, source/field ID and unrelated initial while replacing only the selected source', (): void => {
     const fixture = linkedFixture();
     const before = JSON.stringify(fixture.rebind);
     const output = rebind(fixture.rebind);
@@ -405,7 +405,7 @@ describe('atomic ordinary source replacement', () => {
     'parameter-binding',
     'period',
     'aggregation',
-  ])('refuses %s without any partial candidate or input mutation', (kind) => {
+  ])('refuses %s without any partial candidate or input mutation', (kind): void => {
     const fixture = linkedFixture();
     const input: {
       fieldMap: Partial<typeof fixture.fieldMap>;
@@ -441,9 +441,9 @@ describe('atomic ordinary source replacement', () => {
     }
     if (kind === 'missing-consumer') {
       input.report.links = input.report.links.filter(
-        (link) =>
+        (link): boolean =>
           !input.report.uses.find(
-            (use) => use.useId === link.useId && use.componentId === 'table-b',
+            (use): boolean => use.useId === link.useId && use.componentId === 'table-b',
           ),
       );
     }
@@ -473,7 +473,7 @@ describe('atomic ordinary source replacement', () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 
-  it('preserves grouped field declarations while mapping every stable field through the shared product projection', () => {
+  it('preserves grouped field declarations while mapping every stable field through the shared product projection', (): void => {
     const fixture = linkedFixture();
     const document = JSON.parse(fixture.input.documentJson);
     const old = document.dataSources.sales.fields;
@@ -499,7 +499,7 @@ describe('atomic ordinary source replacement', () => {
     expect(output.data.document.sections).toEqual(document.sections);
   });
 
-  it('keeps declared filter consumers and interactions while checking their exact query bindings', () => {
+  it('keeps declared filter consumers and interactions while checking their exact query bindings', (): void => {
     const fixture = linkedFixture();
     const document = JSON.parse(fixture.input.documentJson);
     const record: MutableResult = structuredClone(fixture.record);
@@ -536,7 +536,7 @@ describe('atomic ordinary source replacement', () => {
 
   it.each(['duplicate', 'null', 'missing', 'partial', 'unknown'])(
     'checks row identity for an ordinary auxiliary slot shared by two tables: %s',
-    (kind) => {
+    (kind): void => {
       const fixture = auxiliaryFixture();
       const record: MutableResult = fixture.rebind.resultRecords[fixture.record.resultRef];
       expect(rebind(fixture.rebind).status).toBe('ok');
@@ -559,12 +559,12 @@ describe('atomic ordinary source replacement', () => {
       const output = rebind(fixture.rebind);
       expect(output.status).toBe('error');
       expect(output.data.document).toBeNull();
-      expect(codes(output).some((code) => code.startsWith('REBIND_ROW_KEY_'))).toBe(true);
+      expect(codes(output).some((code): boolean => code.startsWith('REBIND_ROW_KEY_'))).toBe(true);
       expect(JSON.stringify(fixture.rebind)).toBe(before);
     },
   );
 
-  it('checks pinned zero/one-row evidence without imposing the main rowKey', () => {
+  it('checks pinned zero/one-row evidence without imposing the main rowKey', (): void => {
     const fixture = pinnedFixture();
     const record: MutableResult = fixture.rebind.resultRecords[fixture.record.resultRef];
     const one = rebind(fixture.rebind);
@@ -584,11 +584,11 @@ describe('atomic ordinary source replacement', () => {
 
   it.each(['source', 'field', 'removed-use', 'removed-link'])(
     'reconstructs all shared consumers and refuses forged report %s',
-    (kind) => {
+    (kind): void => {
       const fixture = linkedFixture();
       const report = fixture.rebind.report;
       const position = report.uses.find(
-        (use) => use.source === 'sales' && use.componentId === 'table-b' && use.field === 'value',
+        (use): boolean => use.source === 'sales' && use.componentId === 'table-b' && use.field === 'value',
       );
       assert.isDefined(position);
       if (kind === 'source') {
@@ -598,16 +598,16 @@ describe('atomic ordinary source replacement', () => {
         position.field = 'region';
       }
       if (kind === 'removed-use') {
-        report.uses = report.uses.filter((use) => use !== position);
+        report.uses = report.uses.filter((use): boolean => use !== position);
       }
       if (kind === 'removed-link') {
-        report.links = report.links.filter((link) => link.useId !== position.useId);
+        report.links = report.links.filter((link): boolean => link.useId !== position.useId);
       }
       const output = rebind(fixture.rebind);
       expect(output.status).toBe('error');
       expect(output.data.document ?? null).toBeNull();
       expect(
-        codes(output).some((code) =>
+        codes(output).some((code): boolean =>
           ['ANALYSIS_POSITION_STALE', 'REBIND_CONSUMER_UNMAPPED'].includes(code),
         ),
       ).toBe(true);
@@ -620,7 +620,7 @@ describe('atomic ordinary source replacement', () => {
     'requirements-null',
     'source-fields-missing',
     'filter-null',
-  ])('rejects malformed nested shape as a product refusal: %s', (kind) => {
+  ])('rejects malformed nested shape as a product refusal: %s', (kind): void => {
     const fixture = linkedFixture();
     const value: {
       report: { uses: unknown; requirements: unknown };
@@ -649,7 +649,7 @@ describe('atomic ordinary source replacement', () => {
     expect(codes(output)).toContain('ANALYSIS_INPUT_INVALID');
   });
 
-  it('does not treat the same pageId or stable uses as permission to adopt a stale report', () => {
+  it('does not treat the same pageId or stable uses as permission to adopt a stale report', (): void => {
     const fixture = linkedFixture();
     const changed = JSON.parse(fixture.input.documentJson);
     changed.meta.title = '未保存修改';
@@ -657,7 +657,7 @@ describe('atomic ordinary source replacement', () => {
     expect(codes(rebind(input))).toContain('ANALYSIS_BASELINE_STALE');
   });
 
-  it('accepts explicitly empty complete results and does not infer readiness for a failed record', () => {
+  it('accepts explicitly empty complete results and does not infer readiness for a failed record', (): void => {
     const fixture = linkedFixture();
     const record: MutableResult = fixture.rebind.resultRecords[fixture.record.resultRef];
     record.status = 'empty';
@@ -669,7 +669,7 @@ describe('atomic ordinary source replacement', () => {
     expect(codes(rebind(fixture.rebind))).toContain('RESULT_NOT_READY');
   });
 
-  it('requires attributed baseline scope for inline conversion and never overrides observable query scope', () => {
+  it('requires attributed baseline scope for inline conversion and never overrides observable query scope', (): void => {
     const fixture = linkedFixture();
     const document = JSON.parse(fixture.input.documentJson);
     document.dataSources.sales.source = { type: 'inline', rows: [{ region: 'CN', value: 10 }] };
@@ -703,8 +703,8 @@ describe('atomic ordinary source replacement', () => {
   });
 });
 
-describe('standalone Node and adopted contract compatibility', () => {
-  it('replays fixed positive and negative release vectors against the standalone Node program', () => {
+describe('standalone Node and adopted contract compatibility', (): void => {
+  it('replays fixed positive and negative release vectors against the standalone Node program', (): void => {
     const ajv = new Ajv({ strict: false, allErrors: true });
     for (const vector of extensionSelfTests()) {
       const result = invoke(vector.operation, vector.input);
@@ -721,13 +721,13 @@ describe('standalone Node and adopted contract compatibility', () => {
     }
   }, 20_000);
 
-  it('keeps all five adopted page operation descriptions byte-equivalent as JSON values', () => {
+  it('keeps all five adopted page operation descriptions byte-equivalent as JSON values', (): void => {
     for (const [id, description] of Object.entries(adopted.operations)) {
       expect(OPERATIONS[id as keyof typeof OPERATIONS]).toEqual(description);
     }
   });
 
-  it('runs analyze/rebind from a clean cwd under deny-network and the local wrapper uses the exact original file bytes', () => {
+  it('runs analyze/rebind from a clean cwd under deny-network and the local wrapper uses the exact original file bytes', (): void => {
     const fixture = linkedFixture();
     expect(invoke('page.analyze', fixture.analyze)).toEqual(
       JSON.parse(JSON.stringify(analyze(fixture.analyze))),

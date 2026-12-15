@@ -77,7 +77,7 @@ function createDeadPid(): number {
   return result.pid;
 }
 
-afterEach(() => {
+afterEach((): void => {
   while (spawnedPids.length > 0) {
     const pid = spawnedPids.pop();
     if (pid && isProcessAlive(pid)) {
@@ -86,12 +86,12 @@ afterEach(() => {
   }
 });
 
-afterAll(() => {
+afterAll((): void => {
   rmSync(SANDBOX, { recursive: true, force: true });
 });
 
-describe('verify-metriccanvas session primitives', () => {
-  it('probes distinct free loopback ports that remain closed after probing', async () => {
+describe('verify-metriccanvas session primitives', (): void => {
+  it('probes distinct free loopback ports that remain closed after probing', async (): Promise<void> => {
     const [first, second] = await probeDistinctFreePorts(2, DEFAULT_HOST);
     expect(first).toBeGreaterThan(0);
     expect(first).toBeLessThan(65_536);
@@ -102,7 +102,7 @@ describe('verify-metriccanvas session primitives', () => {
     expect(await isPortOpen(second, DEFAULT_HOST)).toBe(false);
   });
 
-  it('writes and reads session.json cleanly and rejects missing or malformed sessions', () => {
+  it('writes and reads session.json cleanly and rejects missing or malformed sessions', (): void => {
     const repoRoot = makeFakeRepo('session-rw');
     const session: VerifySession = {
       runId: 'run-alpha',
@@ -118,19 +118,19 @@ describe('verify-metriccanvas session primitives', () => {
     const file = writeSession(repoRoot, session);
     expect(existsSync(file)).toBe(true);
     expect(readSession(repoRoot, 'run-alpha')).toEqual(session);
-    expect(() => readSession(repoRoot, 'missing-run')).toThrow(/Session file not found/);
+    expect((): VerifySession => readSession(repoRoot, 'missing-run')).toThrow(/Session file not found/);
 
     const malformedDir = sessionDirFor(repoRoot, 'run-malformed');
     mkdirSync(malformedDir, { recursive: true });
     writeFileSync(join(malformedDir, 'session.json'), '{"surface":"playground"}\n', 'utf8');
-    expect(() => readSession(repoRoot, 'run-malformed')).toThrow(
+    expect((): VerifySession => readSession(repoRoot, 'run-malformed')).toThrow(
       /missing required runId\/repoRoot/,
     );
   });
 });
 
-describe('verify-metriccanvas doctor ownership and health checks', () => {
-  it('passes when recorded PIDs, port cwds, and HTTP probes all belong to the current checkout', async () => {
+describe('verify-metriccanvas doctor ownership and health checks', (): void => {
+  it('passes when recorded PIDs, port cwds, and HTTP probes all belong to the current checkout', async (): Promise<void> => {
     const repoRoot = makeFakeRepo('doctor-ok');
     const dqe = await spawnTestServer(repoRoot);
     const app = await spawnTestServer(repoRoot);
@@ -153,7 +153,7 @@ describe('verify-metriccanvas doctor ownership and health checks', () => {
     expect(payload.failures).toEqual([]);
   });
 
-  it('rejects a session pointing to a dead PID with non-zero exit code', async () => {
+  it('rejects a session pointing to a dead PID with non-zero exit code', async (): Promise<void> => {
     const repoRoot = makeFakeRepo('doctor-dead');
     const deadPid = createDeadPid();
     const unusedPort = await probeFreePort(DEFAULT_HOST);
@@ -173,12 +173,12 @@ describe('verify-metriccanvas doctor ownership and health checks', () => {
     expect(result.status).toBe(1);
     const payload = JSON.parse(result.stdout);
     expect(payload.ok).toBe(false);
-    expect(payload.failures.some((item: { name: string }) => item.name === `pid:${deadPid}`)).toBe(
+    expect(payload.failures.some((item: { name: string }): boolean => item.name === `pid:${deadPid}`)).toBe(
       true,
     );
   });
 
-  it('rejects a session forged for another checkout repoRoot', async () => {
+  it('rejects a session forged for another checkout repoRoot', async (): Promise<void> => {
     const currentRepo = makeFakeRepo('doctor-current');
     const otherRepo = makeFakeRepo('doctor-other');
     const app = await spawnTestServer(currentRepo);
@@ -198,12 +198,12 @@ describe('verify-metriccanvas doctor ownership and health checks', () => {
     expect(result.status).toBe(1);
     const payload = JSON.parse(result.stdout);
     expect(payload.ok).toBe(false);
-    expect(payload.failures.some((item: { name: string }) => item.name === 'checkout:match')).toBe(
+    expect(payload.failures.some((item: { name: string }): boolean => item.name === 'checkout:match')).toBe(
       true,
     );
   });
 
-  it('rejects a live port whose listening process cwd belongs to a foreign checkout', async () => {
+  it('rejects a live port whose listening process cwd belongs to a foreign checkout', async (): Promise<void> => {
     const currentRepo = makeFakeRepo('doctor-port-owner');
     const foreignCheckout = makeFakeRepo('doctor-foreign-worktree');
     const foreignServer = await spawnTestServer(foreignCheckout);
@@ -223,12 +223,12 @@ describe('verify-metriccanvas doctor ownership and health checks', () => {
     expect(result.status).toBe(1);
     const payload = JSON.parse(result.stdout);
     expect(payload.ok).toBe(false);
-    expect(payload.failures.some((item: { name: string }) => item.name === 'port:app')).toBe(true);
+    expect(payload.failures.some((item: { name: string }): boolean => item.name === 'port:app')).toBe(true);
   });
 });
 
-describe('verify-metriccanvas cleanup isolation', () => {
-  it('terminates only recorded PIDs, releases their ports, writes cleanedAt, and preserves evidence', async () => {
+describe('verify-metriccanvas cleanup isolation', (): void => {
+  it('terminates only recorded PIDs, releases their ports, writes cleanedAt, and preserves evidence', async (): Promise<void> => {
     const repoRoot = makeFakeRepo('cleanup-iso');
     const target = await spawnTestServer(repoRoot);
     const bystander = await spawnTestServer(repoRoot);

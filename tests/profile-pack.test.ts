@@ -44,9 +44,9 @@ function invokeContentRead(packDir: string, cwd: string, input: Record<string, u
   );
 }
 
-describe('profile-scoped 4-artifact packs (Phase 3)', () => {
-  it('builds deterministic, lean report and dashboard packs strictly containing 4 artifacts', () => {
-    withTempDir((tmp) => {
+describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
+  it('builds deterministic, lean report and dashboard packs strictly containing 4 artifacts', (): void => {
+    withTempDir((tmp): void => {
       const reportOut = join(tmp, 'report-a');
       const reportOut2 = join(tmp, 'report-b');
       const dashOut = join(tmp, 'dashboard');
@@ -166,7 +166,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
           }),
         );
         expect(stRes.status).toBe('ok');
-        expect(stRes.checks.every((c: { passed: boolean }) => c.passed)).toBe(true);
+        expect(stRes.checks.every((c: { passed: boolean }): boolean => c.passed)).toBe(true);
       }
 
       // Verify 100% lossless partitioned page schema slices + materialized tool input schemas

@@ -53,7 +53,7 @@ import {
 import { scoreMetrics } from './fixtures/partner-health/data';
 import { fieldValue } from '../packages/engine/widgets/src/shared/component-data';
 
-describe('partner-health-union', () => {
+describe('partner-health-union', (): void => {
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
   const document = JSON.parse(
     readFileSync('tests/fixtures/partner-health/page-20261102.json', 'utf8'),
@@ -66,7 +66,7 @@ describe('partner-health-union', () => {
 
   async function readScores(grain: string, state = 'ready') {
     const table = flattenPageComponents(page).find(
-      (c) => c.id === `${grain}-table`,
+      (c): boolean => c.id === `${grain}-table`,
     ) as TableComponent;
     const sourceId = table.data.main;
     const program = createSourceProgram(page, {
@@ -89,10 +89,10 @@ describe('partner-health-union', () => {
     return { table, sourceId, snapshot };
   }
 
-  describe('partner-health 正式页面使用完整组织并集', () => {
+  describe('partner-health 正式页面使用完整组织并集', (): void => {
     it.each(['region', 'representative'])(
       '%s：1/10/13 => 15，缺项 —、真实0和负数保留',
-      async (grain) => {
+      async (grain): Promise<void> => {
         const { table, sourceId, snapshot } = await readScores(grain);
         const fixture = grain === 'representative' ? mock.representative : mock;
         const prefix = grain === 'representative' ? 'REP' : 'ORG';
@@ -119,18 +119,18 @@ describe('partner-health-union', () => {
         const aligned = projectTableRows(data, table.props);
         const columns = tableColumnLeaves(table.props.columns);
         const total = columns.find(
-          (c) =>
+          (c): boolean =>
             typeof c.field === 'object' && 'field' in c.field && c.field.field === 'total-score',
         )!;
         expect(
           alignedCellText(
             total.field,
             data,
-            aligned.find((r) => r.main.region === `${prefix}-03`)!,
+            aligned.find((r): boolean => r.main.region === `${prefix}-03`)!,
           ),
         ).toBe('0');
         const missing = columns.find(
-          (c) =>
+          (c): boolean =>
             typeof c.field === 'object' &&
             'field' in c.field &&
             c.field.field === 'satisfaction-evaluation',
@@ -139,7 +139,7 @@ describe('partner-health-union', () => {
           alignedCellText(
             missing.field,
             data,
-            aligned.find((r) => r.main.region === `${prefix}-04`)!,
+            aligned.find((r): boolean => r.main.region === `${prefix}-04`)!,
           ),
         ).toBe('—');
       },
@@ -147,15 +147,15 @@ describe('partner-health-union', () => {
     it.each([
       ['emptyMain', 14],
       ['empty', 0],
-    ])('%s 不依赖主查询构造行集合', async (state, count) => {
+    ])('%s 不依赖主查询构造行集合', async (state, count): Promise<void> => {
       const { snapshot } = await readScores('region', state);
       expect(snapshot?.status).toBe(count ? 'ready' : 'empty');
       expect(snapshot && 'totalCount' in snapshot ? snapshot.totalCount : undefined).toBe(count);
     });
-    it.each(['error', 'truncated', 'duplicate'])('%s 保持错误，不冒充缺项零分', async (state) => {
+    it.each(['error', 'truncated', 'duplicate'])('%s 保持错误，不冒充缺项零分', async (state): Promise<void> => {
       expect((await readScores('region', state)).snapshot?.status).toBe('error');
     });
-    it('Mock 入口明确隔离；正式查询不被模拟网关接管', () => {
+    it('Mock 入口明确隔离；正式查询不被模拟网关接管', (): void => {
       expect(pageExternalInputs('partner-health')).toBeUndefined();
       expect(pageExternalInputs('partner-health-union-null-probe')).toBe('organization-union');
       const real = {
@@ -184,7 +184,7 @@ describe('partner-health-union', () => {
     });
   });
 
-  describe('DQE 数字归一化与展示', () => {
+  describe('DQE 数字归一化与展示', (): void => {
     it.each([
       [0, '0', 5],
       [null, '—', 5],
@@ -193,7 +193,7 @@ describe('partner-health-union', () => {
       ['0', '0', 5],
       [-2, '-2', 3],
       ['坏值', '坏值', 5],
-    ])('%s 的显示和求和', (input, text, total) => {
+    ])('%s 的显示和求和', (input, text, total): void => {
       const fields = { score: { type: 'number', role: 'measure', queryField: '得分' } } as const;
       const result = normalizeQueryRows([{ 得分: input }], fields);
       if (!result.ok) {
@@ -222,7 +222,7 @@ describe('partner-health-union', () => {
         expect(result.warnings?.[0].code).toBe('INVALID_NUMERIC_VALUE');
       }
     });
-    it('省略数值属性保留空值，省略维度属性仍是映射错误', () => {
+    it('省略数值属性保留空值，省略维度属性仍是映射错误', (): void => {
       expect(
         normalizeQueryRows([{}], {
           score: { type: 'number', role: 'measure', queryField: '得分' },
@@ -244,7 +244,7 @@ describe('partner-health-union', () => {
   });
 });
 
-describe('partner-health-http', () => {
+describe('partner-health-http', (): void => {
   const parsePage = __m_parsePage_2;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
   const parsed = parsePage(document);
@@ -271,18 +271,18 @@ describe('partner-health-http', () => {
   }
   const server = createDqeSimServer({ logger: false });
   let endpoint = '';
-  beforeAll(async () => {
+  beforeAll(async (): Promise<void> => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}${DQE_EXECUTE_PATH}`;
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation((): void => {});
   });
-  afterAll(async () => {
+  afterAll(async (): Promise<void> => {
     vi.restoreAllMocks();
     server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve) => server.close((): void => resolve()));
   });
 
-  it.each(['ready', 'zeroTotal'])('%s：真实 HTTP 回执经过查询运行时得到15行并集', async (state) => {
+  it.each(['ready', 'zeroTotal'])('%s：真实 HTTP 回执经过查询运行时得到15行并集', async (state): Promise<void> => {
     const gateway = httpGateway({ endpoint: `${endpoint}?fixture=partner-health&state=${state}` });
     const program = createSourceProgram(page, { gateway });
     const updates = new Map<string, SourceUpdate>();
@@ -300,14 +300,14 @@ describe('partner-health-http', () => {
         if (snapshot?.status !== 'ready') {
           throw Error(JSON.stringify(snapshot));
         }
-        expect(snapshot.rows.find((row) => row.region === `${prefix}-01`)).toMatchObject({
+        expect(snapshot.rows.find((row): boolean => row.region === `${prefix}-01`)).toMatchObject({
           'perception-feedback': 0,
         });
-        expect(snapshot.rows.find((row) => row.region === `${prefix}-03`)).toMatchObject({
+        expect(snapshot.rows.find((row): boolean => row.region === `${prefix}-03`)).toMatchObject({
           'satisfaction-evaluation': null,
           'total-score': 0,
         });
-        expect(snapshot.rows.find((row) => row.region === `${prefix}-15`)).toMatchObject({
+        expect(snapshot.rows.find((row): boolean => row.region === `${prefix}-15`)).toMatchObject({
           'total-score': grain === 'representative' ? 5 : 10,
         });
       }
@@ -319,9 +319,9 @@ describe('partner-health-http', () => {
         'voice-closure-score',
         'customer-eval-score',
         'perception-willingness-score',
-      ].map((id) => updates.get(`${id}-region`)?.raw);
+      ].map((id): DataSnapshot | undefined => updates.get(`${id}-region`)?.raw);
       expect(
-        counts.map((snapshot) =>
+        counts.map((snapshot): number | undefined =>
           snapshot && 'rows' in snapshot ? snapshot.rows?.length : undefined,
         ),
       ).toEqual([1, 10, 13]);
@@ -335,7 +335,7 @@ describe('partner-health-http', () => {
     }
   });
 
-  it('未知查询不会由 HTTP Mock 冒充成功', async () => {
+  it('未知查询不会由 HTTP Mock 冒充成功', async (): Promise<void> => {
     const response = await fetch(`${endpoint}?fixture=partner-health`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -346,11 +346,11 @@ describe('partner-health-http', () => {
     });
   });
 
-  it('三种粒度按独立请求执行、查询不重复，顶部对象只投影得分和国内或海外', async () => {
+  it('三种粒度按独立请求执行、查询不重复，顶部对象只投影得分和国内或海外', async (): Promise<void> => {
     const batches: JsonObject[][] = [];
     const gateway = httpGateway({
       endpoint: `${endpoint}?fixture=partner-health`,
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         batches.push(JSON.parse(String(init?.body)).dsl_list);
         return fetch(input, init);
       },
@@ -365,13 +365,13 @@ describe('partner-health-http', () => {
       }
       const items = batches.flat();
       expect(items).toHaveLength(33);
-      expect(new Set(items.map((item) => JSON.stringify(item))).size).toBe(33);
+      expect(new Set(items.map((item): string => JSON.stringify(item))).size).toBe(33);
       expect(batches).toHaveLength(33);
-      expect(batches.every((batch) => batch.length === 1)).toBe(true);
+      expect(batches.every((batch): boolean => batch.length === 1)).toBe(true);
       const overview = items.filter(isOverviewItem);
       expect(overview).toHaveLength(11);
       expect(JSON.stringify(overview)).not.toContain('data_site_type');
-      const objects = overview.filter((item) => item.query_type === 'object');
+      const objects = overview.filter((item): boolean => item.query_type === 'object');
       expect(objects).toHaveLength(4);
       expect(objects).toContainEqual({
         query_type: 'object',
@@ -392,11 +392,11 @@ describe('partner-health-http', () => {
     }
   });
 
-  it('顶部中国区与海外切换复用两组整体结果，不重发顶部请求', async () => {
+  it('顶部中国区与海外切换复用两组整体结果，不重发顶部请求', async (): Promise<void> => {
     const items: JsonObject[] = [];
     const gateway = httpGateway({
       endpoint: `${endpoint}?fixture=partner-health&state=zeroTotal`,
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         items.push(...JSON.parse(String(init?.body)).dsl_list);
         return fetch(input, init);
       },
@@ -404,16 +404,16 @@ describe('partner-health-http', () => {
     const filters = createFilterState(initialFilterValues(page.filters ?? []));
     const stream = orchestrate(page, gateway, filters);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     try {
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(snapshots.get('health-overview')).toMatchObject({
           status: 'ready',
           rows: [expect.objectContaining({ 'total-score': 35 })],
         }),
       );
-      await vi.waitFor(() => expect(snapshots.get('health-scores-region')?.status).toBe('ready'));
-      await vi.waitFor(() =>
+      await vi.waitFor((): void => expect(snapshots.get('health-scores-region')?.status).toBe('ready'));
+      await vi.waitFor((): void =>
         expect(snapshots.get('health-scores-representative')?.status).toBe('ready'),
       );
       expect(items.filter(isOverviewItem)).toHaveLength(11);
@@ -425,7 +425,7 @@ describe('partner-health-http', () => {
         dimension: 'china-overseas',
         values: ['海外'],
       });
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(snapshots.get('health-overview')).toMatchObject({
           status: 'ready',
           rows: [expect.objectContaining({ 'total-score': 30 })],
@@ -440,7 +440,7 @@ describe('partner-health-http', () => {
         dimension: 'china-overseas',
         values: ['中国区'],
       });
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(snapshots.get('health-overview')).toMatchObject({
           status: 'ready',
           rows: [expect.objectContaining({ 'total-score': 35 })],
@@ -467,11 +467,11 @@ describe('partner-health-http', () => {
       regions: ['ORG-06'],
       representatives: ['REP-06'],
     },
-  ])('$field 节点通过真实HTTP下推对应组织谓词', async (scope) => {
+  ])('$field 节点通过真实HTTP下推对应组织谓词', async (scope): Promise<void> => {
     const items: JsonObject[] = [];
     const gateway = httpGateway({
       endpoint: `${endpoint}?fixture=partner-health&state=zeroTotal`,
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         items.push(...JSON.parse(String(init?.body)).dsl_list);
         return fetch(input, init);
       },
@@ -510,10 +510,10 @@ describe('partner-health-http', () => {
     }
   });
 
-  it('图表和表格页签切换复用已加载的同一份代表处结果', async () => {
+  it('图表和表格页签切换复用已加载的同一份代表处结果', async (): Promise<void> => {
     const components = flattenPageComponents(page);
-    const chart = components.find((component) => component.id === 'representative-chart');
-    const table = components.find((component) => component.id === 'representative-table');
+    const chart = components.find((component): boolean => component.id === 'representative-chart');
+    const table = components.find((component): boolean => component.id === 'representative-table');
     if (chart?.type !== 'barChart' || table?.type !== 'table') {
       throw Error('缺少正式页面组件');
     }
@@ -522,17 +522,17 @@ describe('partner-health-http', () => {
     const bodies: string[] = [];
     const gateway = httpGateway({
       endpoint: `${endpoint}?fixture=partner-health&state=zeroTotal`,
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         bodies.push(String(init?.body));
         return fetch(input, init);
       },
     });
     const stream = orchestrate(page, gateway);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     try {
-      await vi.waitFor(() => expect(snapshots.get('health-scores-region')?.status).toBe('ready'));
-      await vi.waitFor(() =>
+      await vi.waitFor((): void => expect(snapshots.get('health-scores-region')?.status).toBe('ready'));
+      await vi.waitFor((): void =>
         expect(snapshots.get('health-scores-representative')?.status).toBe('ready'),
       );
       const initialCalls = bodies.length;
@@ -540,7 +540,7 @@ describe('partner-health-http', () => {
         'regional-comparison-tabs': 'representative',
         'detail-tabs': 'region',
       });
-      await vi.waitFor(() => expect(snapshots.get(chart.data.main)?.status).toBe('ready'));
+      await vi.waitFor((): void => expect(snapshots.get(chart.data.main)?.status).toBe('ready'));
       expect(bodies.join('')).toContain('代表处');
       expect(bodies).toHaveLength(initialCalls);
       const shared = snapshots.get(chart.data.main);
@@ -590,11 +590,11 @@ describe('partner-health-http', () => {
     }
   });
 
-  it.each(['中国区', '海外'])('%s：下方对象查询保留组织粒度且不消费顶部范围', async (scope) => {
+  it.each(['中国区', '海外'])('%s：下方对象查询保留组织粒度且不消费顶部范围', async (scope): Promise<void> => {
     const items: JsonObject[] = [];
     const gateway = httpGateway({
       endpoint: `${endpoint}?fixture=partner-health`,
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         items.push(...JSON.parse(String(init?.body)).dsl_list);
         return fetch(input, init);
       },
@@ -614,7 +614,7 @@ describe('partner-health-http', () => {
       })) {
         snapshots.set(update.sourceId, update);
       }
-      const objects = items.filter((item) => item.query_type === 'object');
+      const objects = items.filter((item): boolean => item.query_type === 'object');
       expect(objects).toHaveLength(8);
       for (const item of objects) {
         expect(item.output_fields).not.toContain('国内或海外');
@@ -622,7 +622,7 @@ describe('partner-health-http', () => {
         expect(item.filter).toEqual({ fields: [] });
       }
       const customer = objects.find(
-        (item) =>
+        (item): boolean =>
           item.object_type === 'Partner Health/Custormer Partner Evaluation Score' &&
           Array.isArray(item.output_fields) &&
           item.output_fields.includes('地区部'),
@@ -642,7 +642,7 @@ describe('partner-health-http', () => {
   });
 });
 
-describe('partner-health-overview', () => {
+describe('partner-health-overview', (): void => {
   const parsePage = __m_parsePage_3;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
   const document = JSON.parse(
@@ -682,10 +682,10 @@ describe('partner-health-overview', () => {
     return { snapshot, requests: preview.requests, updates };
   }
 
-  describe('顶部中国区/海外整体记录的合成验收', () => {
+  describe('顶部中国区/海外整体记录的合成验收', (): void => {
     it.each(['中国区', '海外'] as const)(
       '%s 从一次取回的国内/海外整体记录选取分数',
-      async (scope) => {
+      async (scope): Promise<void> => {
         const { snapshot, requests } = await readOverview(scope);
         expect(snapshot?.status).toBe('ready');
         if (snapshot?.status !== 'ready') {
@@ -706,7 +706,7 @@ describe('partner-health-overview', () => {
         }
       },
     );
-    it('缺项保留null，真实0保留，负分直接参与计算', async () => {
+    it('缺项保留null，真实0保留，负分直接参与计算', async (): Promise<void> => {
       const { snapshot, updates } = await readOverview('中国区');
       expect(snapshot?.status).toBe('ready');
       if (snapshot?.status !== 'ready') {
@@ -730,7 +730,7 @@ describe('partner-health-overview', () => {
         ]),
       });
     });
-    it('全缺项：单项与分类空，总分0', async () => {
+    it('全缺项：单项与分类空，总分0', async (): Promise<void> => {
       const { snapshot } = await readOverview('海外', 'overviewMissing');
       expect(snapshot?.status).toBe('ready');
       if (snapshot?.status !== 'ready') {
@@ -744,7 +744,7 @@ describe('partner-health-overview', () => {
         'total-score': 0,
       });
     });
-    it('真实全0：5张卡均为0', async () => {
+    it('真实全0：5张卡均为0', async (): Promise<void> => {
       const { snapshot } = await readOverview('中国区', 'overviewZero');
       expect(snapshot?.status).toBe('ready');
       if (snapshot?.status !== 'ready') {
@@ -758,13 +758,13 @@ describe('partner-health-overview', () => {
         'total-score': 0,
       });
     });
-    it('成功无记录为空态，不制造整体记录或零分', async () => {
+    it('成功无记录为空态，不制造整体记录或零分', async (): Promise<void> => {
       expect((await readOverview('中国区', 'empty')).snapshot?.status).toBe('empty');
     });
-    it.each(['error', 'duplicate', 'truncated'])('%s 不输出部分或伪造整体分数', async (state) => {
+    it.each(['error', 'duplicate', 'truncated'])('%s 不输出部分或伪造整体分数', async (state): Promise<void> => {
       expect((await readOverview('海外', state)).snapshot?.status).toBe('error');
     });
-    it('保留正式页顶部布局，5张卡缺项均显式为--', () => {
+    it('保留正式页顶部布局，5张卡缺项均显式为--', (): void => {
       const presentation = compilePresentation(page).evaluate({
         filters: initialFilterValues(page.filters ?? []),
       });
@@ -786,7 +786,7 @@ describe('partner-health-overview', () => {
   });
 });
 
-describe('partner-health-preview', () => {
+describe('partner-health-preview', (): void => {
   // 冻结原得分计算修订；用户覆盖业务页面不应改变已有计算能力的回归输入。
   const document = JSON.parse(readFileSync('tests/fixtures/partner-health-scoring.json', 'utf8'));
   const parsed = parsePage(document);
@@ -814,7 +814,7 @@ describe('partner-health-preview', () => {
     const rows = response.data.map((raw) =>
       Object.fromEntries(
         Object.entries(source.fields)
-          .filter(([, field]) => 'queryField' in field)
+          .filter(([, field]): boolean => 'queryField' in field)
           .map(([id, field]) => [
             id,
             'queryField' in field && typeof field.queryField === 'string'
@@ -826,8 +826,8 @@ describe('partner-health-preview', () => {
     return applyComputation(source.compute!, rows);
   }
 
-  describe('伙伴健康度完整预览使用页面协议', () => {
-    it('模拟原始指标与实际页面查询一致，由页面计算总分', () => {
+  describe('伙伴健康度完整预览使用页面协议', (): void => {
+    it('模拟原始指标与实际页面查询一致，由页面计算总分', (): void => {
       expect(
         document.dataSources['health-overview'].source.query.body.dsl_list[0].output_metrics,
       ).toEqual(scoreMetrics);
@@ -841,22 +841,22 @@ describe('partner-health-preview', () => {
       expect(computed(query())[0]!['total-score']).toBeCloseTo(81.3);
       expect(computed(query([], 'data_site_type', ['海外']))[0]!['total-score']).toBeCloseTo(70.8);
     });
-    it('按地区部/代表处切分，组织筛选真正限制结果集合', () => {
-      expect(partnerHealthResult(query(['地区部'])).data.map((row) => row['地区部'])).toEqual([
+    it('按地区部/代表处切分，组织筛选真正限制结果集合', (): void => {
+      expect(partnerHealthResult(query(['地区部'])).data.map((row): string | number | null => row['地区部'])).toEqual([
         '华东地区部',
         '华南地区部',
       ]);
       expect(partnerHealthResult(query(['地区部'], 'data_site_type', [])).data).toHaveLength(4);
       expect(
         partnerHealthResult(query(['rep_office_name_cn_fin'], '地区部', ['华东地区部'])).data.map(
-          (row) => row.rep_office_name_cn_fin,
+          (row): string | number | null => row.rep_office_name_cn_fin,
         ),
       ).toEqual(['上海代表处', '杭州代表处']);
       expect(
         computed(query([], 'rep_office_name_cn_fin', ['上海代表处']))[0]!['total-score'],
       ).toBeCloseTo(89.4);
     });
-    it('部分缺项和全部缺项经过真实页面compute归零；空范围不造行', () => {
+    it('部分缺项和全部缺项经过真实页面compute归零；空范围不造行', (): void => {
       expect(
         computed(query([], 'rep_office_name_cn_fin', ['广州代表处']))[0]![
           'csp-customer-payment-ratio'
@@ -867,7 +867,7 @@ describe('partner-health-preview', () => {
       ).toMatchObject({ 'perception-score': 0, 'contribution-score': 0, 'total-score': 0 });
       expect(partnerHealthResult(query([], '地区部', ['不存在'])).data).toEqual([]);
     });
-    it('年份/月变化改变源分数；候选值来自同一组织字典', () => {
+    it('年份/月变化改变源分数；候选值来自同一组织字典', (): void => {
       expect(
         computed(query([], 'data_site_type', ['中国区'], '2026-09'))[0]!['total-score'],
       ).not.toBe(computed(query())[0]!['total-score']);
@@ -881,7 +881,7 @@ describe('partner-health-preview', () => {
         partnerHealthResult({ output_dims: ['rep_office_name_cn_fin'], output_metrics: [] }).data,
       ).toHaveLength(8);
     });
-    it('测试夹具不接管业务入口，不为未知查询伪造成功', async () => {
+    it('测试夹具不接管业务入口，不为未知查询伪造成功', async (): Promise<void> => {
       expect(pageExternalInputs('partner-health')).toBeUndefined();
       expect(partnerHealthResult({ output_dims: [], output_metrics: ['未知指标'] }).code).toBe(
         'DQE_SIM_UNSUPPORTED_QUERY',
@@ -897,7 +897,7 @@ describe('partner-health-preview', () => {
   });
 });
 
-describe('partner-health-scope', () => {
+describe('partner-health-scope', (): void => {
   const parsePage = __m_parsePage_4;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
   const parsed = parsePage(document);
@@ -934,7 +934,7 @@ describe('partner-health-scope', () => {
       tabs: ['representative'],
       buttons: false,
     },
-  ])('$label 的指标卡、图表页签和表格页签符合组织视角', async (scope) => {
+  ])('$label 的指标卡、图表页签和表格页签符合组织视角', async (scope): Promise<void> => {
     const filters = initialFilterValues(page.filters ?? []);
     filters.set('region', {
       type: 'dimension',
@@ -946,15 +946,15 @@ describe('partner-health-scope', () => {
     const visible = flattenPageComponents({ ...page, sections: presentation.sections });
     const cards = visible.filter((component) => component.type === 'metricCard');
     expect(cards).toHaveLength(5);
-    expect(cards.map((card) => card.data?.main)).toEqual(Array(5).fill(scope.source));
+    expect(cards.map((card): string => card.data?.main)).toEqual(Array(5).fill(scope.source));
     expect(presentation.component('china-overseas-buttons').eligible).toBe(scope.buttons);
-    const chart = visible.find((component) => component.id === 'regional-comparison-tabs');
-    const table = visible.find((component) => component.id === 'detail-tabs');
+    const chart = visible.find((component): boolean => component.id === 'regional-comparison-tabs');
+    const table = visible.find((component): boolean => component.id === 'detail-tabs');
     if (chart?.type !== 'tabContainer' || table?.type !== 'tabContainer') {
       throw Error('缺少页签区域');
     }
-    expect(chart.props.tabs.map((tab) => tab.id)).toEqual(scope.tabs);
-    expect(table.props.tabs.map((tab) => tab.id)).toEqual(['region', 'representative']);
+    expect(chart.props.tabs.map((tab): string => tab.id)).toEqual(scope.tabs);
+    expect(table.props.tabs.map((tab): string => tab.id)).toEqual(['region', 'representative']);
     const total = cards[0];
     if (total?.type !== 'metricCard' || total.props.variant !== 'compactStack') {
       throw Error('缺少总分卡');
@@ -985,7 +985,7 @@ describe('partner-health-scope', () => {
     }
   });
 
-  it('清空代表处选择回到全球，仍保留两套图表与表格页签', () => {
+  it('清空代表处选择回到全球，仍保留两套图表与表格页签', (): void => {
     const filters = initialFilterValues(page.filters ?? []);
     filters.set('region', {
       type: 'dimension',
@@ -1004,7 +1004,7 @@ describe('partner-health-scope', () => {
   });
 });
 
-describe('partner-health-zero-total', () => {
+describe('partner-health-zero-total', (): void => {
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
   const parsed = parsePage(
     JSON.parse(readFileSync('tests/fixtures/partner-health/page-20261102.json', 'utf8')),
@@ -1014,9 +1014,9 @@ describe('partner-health-zero-total', () => {
   }
   const page = parsed.page;
 
-  beforeEach(() => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+  beforeEach((): void => {
+    vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    vi.spyOn(console, 'error').mockImplementation((): void => {});
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -1054,14 +1054,14 @@ describe('partner-health-zero-total', () => {
 
   it.each(['region', 'representative'])(
     '%s：零总数响应仍生成组织、分类和总分，并保留原始计数诊断',
-    async (grain) => {
+    async (grain): Promise<void> => {
       const expected = await readScores(grain, 'ready');
       const actual = await readScores(grain, 'zeroTotal');
       expect(rows(actual.snapshot)).toEqual(rows(expected.snapshot));
       expect(actual.snapshot).toMatchObject({ status: 'ready', totalCount: 15 });
       expect(
         rows(actual.snapshot).find(
-          (row) => row.region === (grain === 'representative' ? 'REP-06' : 'ORG-06'),
+          (row): boolean => row.region === (grain === 'representative' ? 'REP-06' : 'ORG-06'),
         )?.['total-score'],
       ).toBe(grain === 'representative' ? 3 : 6);
       const source = actual.updates.get(`perception-willingness-score-${grain}`);
@@ -1074,13 +1074,13 @@ describe('partner-health-zero-total', () => {
     },
   );
 
-  it('兼容显示不会放宽对象完整读取的计数要求', async () => {
+  it('兼容显示不会放宽对象完整读取的计数要求', async (): Promise<void> => {
     await expect(readScores('region', 'zeroTotal', 'complete')).rejects.toThrow(
       'object 完整结果行数超过 totalCount',
     );
   });
 
-  it('对象主源和关联源均为零总数时可显示，但原始回执仍不能驱动结果绑定', () => {
+  it('对象主源和关联源均为零总数时可显示，但原始回执仍不能驱动结果绑定', (): void => {
     const source = page.dataSources['perception-willingness-score-region'];
     if (!isQueryDataSource(source)) {
       throw Error('测试需要对象查询');

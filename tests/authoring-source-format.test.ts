@@ -3,8 +3,8 @@ import vectors from '../metriccanvas-authoring/contracts/authored/source-format.
 import { formatValue } from '../packages/engine/widgets/src/shared/formatting/value-format';
 import { isValueFormatPreset } from '../packages/page/src/fields/field';
 
-for (const entry of vectors.cases.filter((value) => value.accepted)) {
-  it(`renders accepted normalized source scale: ${entry.name}`, () => {
+for (const entry of vectors.cases.filter((value): boolean => value.accepted)) {
+  it(`renders accepted normalized source scale: ${entry.name}`, (): void => {
     if (!isValueFormatPreset(entry.format)) {
       throw Error('Unknown format in shared source vector');
     }

@@ -23,7 +23,7 @@ interface ReadResponse extends Record<string, unknown> {
   complete: boolean;
 }
 
-describe('local-authoring-data-read', () => {
+describe('local-authoring-data-read', (): void => {
   type Json = Record<string, unknown>;
   const schema = JSON.parse(
     readFileSync(
@@ -120,10 +120,10 @@ describe('local-authoring-data-read', () => {
     return facts;
   }
 
-  describe('已有scan的有预算局部读取', () => {
+  describe('已有scan的有预算局部读取', (): void => {
     it.each(['config', 'bindings', 'fields', 'consumers'])(
       '%s无关载荷增长不改变事实、预算或输入',
-      (select) => {
+      (select): void => {
         const small = page(1);
         const large = page();
         const before = JSON.stringify(large);
@@ -134,7 +134,7 @@ describe('local-authoring-data-read', () => {
         expect(JSON.stringify(large)).toBe(before);
       },
     );
-    it('字段契约按白名单读取，实际槽和共享消费者独立返回', () => {
+    it('字段契约按白名单读取，实际槽和共享消费者独立返回', (): void => {
       const document = page();
       expect(facet(document, 'fields', { '--field': ['amount'] }).items).toEqual([
         expect.objectContaining({
@@ -162,7 +162,7 @@ describe('local-authoring-data-read', () => {
         { componentId: 'other', type: 'metricCard', at: '/sections/0/components/1' },
       ]);
     });
-    it('重名id不能猜，实际路径和子配置不受重排影响', () => {
+    it('重名id不能猜，实际路径和子配置不受重排影响', (): void => {
       const document = page();
       document.sections[0].components[1].id = 'same';
       expect(() =>
@@ -194,21 +194,21 @@ describe('local-authoring-data-read', () => {
       '/sections/0/components/00',
       '/sections/0/components/0/props/missing',
       '/sections/0/components/0/props/~2',
-    ])('拒绝非组件或不合法位置%s', (at) => {
-      expect(() => facet(page(), 'config', { '--at': [at] })).toThrow(TypeError);
+    ])('拒绝非组件或不合法位置%s', (at): void => {
+      expect((): ReadResponse => facet(page(), 'config', { '--at': [at] })).toThrow(TypeError);
     });
-    it('未知字段/来源、跨组件范围或错参数不静默回退', () => {
-      expect(() => facet(page(), 'fields', { '--field': ['missing'] })).toThrow(
+    it('未知字段/来源、跨组件范围或错参数不静默回退', (): void => {
+      expect((): ReadResponse => facet(page(), 'fields', { '--field': ['missing'] })).toThrow(
         'Unknown selected field',
       );
-      expect(() => facet(page(), 'fields', { '--source': ['unrelated'] })).toThrow('outside');
-      expect(() => facet(page(), 'bindings', { '--field': ['missing'] })).toThrow(
+      expect((): ReadResponse => facet(page(), 'fields', { '--source': ['unrelated'] })).toThrow('outside');
+      expect((): ReadResponse => facet(page(), 'bindings', { '--field': ['missing'] })).toThrow(
         'Unknown selected field',
       );
-      expect(() => facet(page(), 'bogus')).toThrow('Unknown');
-      expect(() => facet(page(), 'consumers', { '--field': ['amount'] })).toThrow('--field');
+      expect((): ReadResponse => facet(page(), 'bogus')).toThrow('Unknown');
+      expect((): ReadResponse => facet(page(), 'consumers', { '--field': ['amount'] })).toThrow('--field');
     });
-    it('配置收窄后可读，长标量和大字段契约可完整分页重建', () => {
+    it('配置收窄后可读，长标量和大字段契约可完整分页重建', (): void => {
       const document = page();
       document.sections[0].components[0].props.caption = '长文😀'.repeat(800);
       const directory = facet(document, 'config');
@@ -240,7 +240,7 @@ describe('local-authoring-data-read', () => {
         document.dataSources.main.fields.amount,
       );
     });
-    it('超预算列目录包含有限身份，不必逐列读取正文才能定位', () => {
+    it('超预算列目录包含有限身份，不必逐列读取正文才能定位', (): void => {
       const document = page();
       document.sections[0].components[0].props.columns = Array.from({ length: 30 }, (_, index) => ({
         title: '列' + index,
@@ -256,7 +256,7 @@ describe('local-authoring-data-read', () => {
       });
       expect(JSON.stringify(result)).not.toContain('PRIVATE_COLUMN_BODY');
     });
-    it('分页绑定文档、schema、字段选择及方面', () => {
+    it('分页绑定文档、schema、字段选择及方面', (): void => {
       const document = page();
       const first = facet(document, 'fields', { '--limit': ['1'] });
       expect(first.next).toEqual(expect.any(String));
@@ -268,10 +268,10 @@ describe('local-authoring-data-read', () => {
         throw Error('Expected unrelated inline rows');
       }
       unrelatedRows.push({ text: 'changed' });
-      expect(() =>
+      expect((): ReadResponse =>
         facet(document, 'fields', { '--limit': ['1'], '--cursor': [first.next] }),
       ).toThrow('Stale');
-      expect(() =>
+      expect((): ReadResponse =>
         facet(page(), 'bindings', { '--limit': ['1'], '--cursor': [first.next] }),
       ).toThrow('Stale');
       expect(() =>
@@ -284,9 +284,9 @@ describe('local-authoring-data-read', () => {
         ),
       ).toThrow('Stale');
     });
-    it('样本必须显式声明范围、数量，保留空值且不执行查询', () => {
+    it('样本必须显式声明范围、数量，保留空值且不执行查询', (): void => {
       const document = page();
-      expect(() => facet(document, 'samples')).toThrow('requires explicit');
+      expect((): ReadResponse => facet(document, 'samples')).toThrow('requires explicit');
       const samples = facet(document, 'samples', {
         '--source': ['main'],
         '--field': ['amount'],
@@ -317,7 +317,7 @@ describe('local-authoring-data-read', () => {
         }),
       ).toMatchObject({ origin: 'source-initial', execution: 'not-run' });
     });
-    it('长样本只回可见元信息，不打印嵌套记录或长字符串', () => {
+    it('长样本只回可见元信息，不打印嵌套记录或长字符串', (): void => {
       const document = page();
       const source = document.dataSources.main.source;
       if (!source) {
@@ -334,7 +334,7 @@ describe('local-authoring-data-read', () => {
       expect(result.items[0].values.amount).toMatchObject({ status: 'omitted', type: 'object' });
       expect(JSON.stringify(result)).not.toMatch(/PRIVATE_LONG|PRIVATE_NESTED/);
     });
-    it('危险契约键不进入字段事实，配置不能读取rows或query正文', () => {
+    it('危险契约键不进入字段事实，配置不能读取rows或query正文', (): void => {
       const document = page();
       Object.assign(document.dataSources.main.fields.amount, {
         rows: ['PRIVATE_FIELD'],
@@ -349,11 +349,11 @@ describe('local-authoring-data-read', () => {
       expect(
         JSON.stringify(facet(document, 'config', { '--at': [tableAt + '/props/source/query'] })),
       ).not.toContain('PRIVATE_QUERY');
-      expect(() => facet(document, 'config', { '--at': [tableAt + '/props/source/rows'] })).toThrow(
+      expect((): ReadResponse => facet(document, 'config', { '--at': [tableAt + '/props/source/rows'] })).toThrow(
         'payload',
       );
     });
-    it('同名rows/initial/body按实际位置区分，保留指标卡配置与导航参数', () => {
+    it('同名rows/initial/body按实际位置区分，保留指标卡配置与导航参数', (): void => {
       const document = page();
       const cardAt = '/sections/0/components/1';
       const rows = document.sections[0].components[1].props.rows;
@@ -379,7 +379,7 @@ describe('local-authoring-data-read', () => {
         JSON.stringify(facet(document, 'config', { '--at': [tableAt + '/props/source'] })),
       ).not.toMatch(/PRIVATE_EMBEDDED|PRIVATE_INITIAL/);
     });
-    it('异常字符串data槽不按字符猜来源，原始扫描诊断不进入局部输出', () => {
+    it('异常字符串data槽不按字符猜来源，原始扫描诊断不进入局部输出', (): void => {
       const document = page();
       document.sections[0].components[0].data = 'main';
       document.dataSources.m = {
@@ -396,7 +396,7 @@ describe('local-authoring-data-read', () => {
       document.sections[0].components[0].data = { main: ['unrelated'] };
       expect(facet(document, 'fields').items).toEqual([]);
     });
-    it('每个方面提供有界页面身份，绑定首页先显示相关来源类型', () => {
+    it('每个方面提供有界页面身份，绑定首页先显示相关来源类型', (): void => {
       const document = page();
       const result = facet(document, 'bindings');
       expect(result.page).toEqual({ id: 'test', schemaVersion: '6.107', layout: 'dashboard' });
@@ -416,7 +416,7 @@ describe('local-authoring-data-read', () => {
       expect(Buffer.byteLength(JSON.stringify(bounded)) + 1).toBeLessThanOrEqual(2048);
       expect(JSON.stringify(bounded)).not.toMatch(/PRIVATE_PAGE_ID|PRIVATE_META/);
     });
-    it('缺失或无类型来源明确标为unknown与未完整，不猜inline', () => {
+    it('缺失或无类型来源明确标为unknown与未完整，不猜inline', (): void => {
       const document = page();
       delete document.dataSources.main;
       const missing = facet(document, 'bindings');
@@ -432,7 +432,7 @@ describe('local-authoring-data-read', () => {
       expect(untyped.items[0]).toMatchObject({ type: 'unknown', status: 'unknown' });
       expect(untyped.complete).toBe(false);
     });
-    it('字符同名来源不能使异常data成为共享消费者，非法图形状明确未解决', () => {
+    it('字符同名来源不能使异常data成为共享消费者，非法图形状明确未解决', (): void => {
       const document = page();
       document.dataSources.m = structuredClone(document.dataSources.main);
       document.sections[0].components[0].data = { main: 'm' };
@@ -463,7 +463,7 @@ describe('local-authoring-data-read', () => {
       expect(partial.unresolved).toContainEqual({ type: 'UNRESOLVED_SOURCE_GRAPH', source: 'm' });
       expect(JSON.stringify(partial)).not.toContain('PRIVATE_PAYLOAD');
     });
-    it('真实多来源导航按Schema识别行绑定，不把row判别值当来源', () => {
+    it('真实多来源导航按Schema识别行绑定，不把row判别值当来源', (): void => {
       const document = JSON.parse(
         readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'),
       );
@@ -483,7 +483,7 @@ describe('local-authoring-data-read', () => {
         expect.objectContaining({ kind: 'source-field', source: 'row' }),
       );
       expect(
-        scan.diagnostics.filter((diagnostic) =>
+        scan.diagnostics.filter((diagnostic): boolean =>
           ['UNKNOWN_FIELD', 'UNKNOWN_SOURCE'].includes(diagnostic.type),
         ),
       ).toEqual([]);
@@ -492,11 +492,11 @@ describe('local-authoring-data-read', () => {
         '--select': ['bindings'],
       });
       expect(
-        result.items.filter((item: Json) => item.kind === 'source').map((item: Json) => item.id),
+        result.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json) => item.id),
       ).toEqual(['stages', 'basic', 'headcount']);
       expect(result.status).not.toBe('unresolved');
     });
-    it('真实名为row的数据源仍保留，导航filter/param只产生其实际角色', () => {
+    it('真实名为row的数据源仍保留，导航filter/param只产生其实际角色', (): void => {
       const document = JSON.parse(
         readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'),
       );
@@ -551,10 +551,10 @@ describe('local-authoring-data-read', () => {
       );
       expect(
         scan.uses
-          .filter((use) => [nav + '/scope', nav + '/office'].includes(use.path))
-          .every((use) => use.field === undefined && use.source === undefined),
+          .filter((use): boolean => [nav + '/scope', nav + '/office'].includes(use.path))
+          .every((use): boolean => use.field === undefined && use.source === undefined),
       ).toBe(true);
-      expect(scan.diagnostics.filter((diagnostic) => diagnostic.type === 'UNKNOWN_FIELD')).toEqual(
+      expect(scan.diagnostics.filter((diagnostic): boolean => diagnostic.type === 'UNKNOWN_FIELD')).toEqual(
         [],
       );
       const bindings = read(document, {
@@ -562,27 +562,27 @@ describe('local-authoring-data-read', () => {
         '--select': ['bindings'],
       });
       expect(
-        bindings.items.filter((item: Json) => item.kind === 'source').map((item: Json) => item.id),
+        bindings.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json) => item.id),
       ).toContain('row');
     });
-    it('旧scan与完整报告命令保持原范围，新选项仅scan可用', () => {
+    it('旧scan与完整报告命令保持原范围，新选项仅scan可用', (): void => {
       const document = page();
       const scan = scanPageData(document, schema);
       const scoped = scopePageData(document, scan, ['same']);
       expect(scoped.sources.main.fields.amount.defaultFormat).toBe('number-2');
       expect(scoped.filters).toEqual(document.filters);
-      expect(() =>
+      expect((): void =>
         validateDataReadCommand('draft', { '--at': [tableAt], '--select': ['fields'] }),
       ).toThrow('scan-only');
-      expect(() => validateDataReadCommand('scan', { '--at': [tableAt] })).toThrow(
+      expect((): void => validateDataReadCommand('scan', { '--at': [tableAt] })).toThrow(
         'require --select',
       );
-      expect(() => facet(document, 'fields', { '--limit': ['0'] })).toThrow('limit');
+      expect((): ReadResponse => facet(document, 'fields', { '--limit': ['0'] })).toThrow('limit');
     });
   });
 });
 
-describe('local-authoring-data-read-cli', () => {
+describe('local-authoring-data-read-cli', (): void => {
   type Json = Record<string, unknown>;
   const install = mkdtempSync(path.join(tmpdir(), 'authoring-local-read-installed-'));
   const skill = path.join(install, 'skill');
@@ -754,13 +754,13 @@ describe('local-authoring-data-read-cli', () => {
     expect(Buffer.byteLength(result.stdout + result.stderr)).toBeLessThanOrEqual(2048);
   }
 
-  beforeAll(() =>
+  beforeAll((): void =>
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true }),
   );
-  afterAll(() => rmSync(install, { recursive: true, force: true }));
+  afterAll((): void => rmSync(install, { recursive: true, force: true }));
 
-  describe('独立安装的目标事实局部读取', () => {
-    it('从安全目录发现scan，重复业务id用返回的第二个实际路径读取', () => {
+  describe('独立安装的目标事实局部读取', (): void => {
+    it('从安全目录发现scan，重复业务id用返回的第二个实际路径读取', (): void => {
       const file = target(document(220_000));
       const found = execute('read-knowledge', [
         'find',
@@ -779,7 +779,7 @@ describe('local-authoring-data-read-cli', () => {
         positionFlag: '--at',
       });
       expect(directory.read.facets).toContain('fields');
-      const second = directory.items.find((item: Json) => item.documentAt === secondAt);
+      const second = directory.items.find((item: Json): boolean => item.documentAt === secondAt);
       expect(second).toBeDefined();
       expect(read(file, second.documentAt, 'config')).toMatchObject({
         componentAt: secondAt,
@@ -791,7 +791,7 @@ describe('local-authoring-data-read-cli', () => {
 
     it.each(['fields', 'bindings'])(
       '%s默认事实不随无关载荷增长，不带全局状态或数据体',
-      (select) => {
+      (select): void => {
         const small = target(document());
         const first = allPages(small, select);
         const big = target(document(240_000));
@@ -804,7 +804,7 @@ describe('local-authoring-data-read-cli', () => {
       },
     );
 
-    it('bindings先给出真实source目录；缺失来源明确unknown且不伪造完整', () => {
+    it('bindings先给出真实source目录；缺失来源明确unknown且不伪造完整', (): void => {
       const page = document();
       const file = target(page);
       const known = read(file, firstAt, 'bindings', ['--limit', '2']);
@@ -826,7 +826,7 @@ describe('local-authoring-data-read-cli', () => {
       expect(missing.unresolved).toContainEqual({ type: 'UNKNOWN_SOURCE', source: 'remote' });
     });
 
-    it('页面身份缺失时仅标partial，不为读取根属性启动自由投影', () => {
+    it('页面身份缺失时仅标partial，不为读取根属性启动自由投影', (): void => {
       const page = document();
       delete page.id;
       const result = read(target(page), firstAt + '/props/columns/1', 'config');
@@ -838,14 +838,14 @@ describe('local-authoring-data-read-cli', () => {
       expect(result.value).toEqual({ field: 'amount' });
     });
 
-    it('字段白名单保留实际defaultFormat与nullable，而不扩大到其他字段', () => {
+    it('字段白名单保留实际defaultFormat与nullable，而不扩大到其他字段', (): void => {
       const pages = allPages(target(document(220_000)), 'fields', [
         '--source',
         'records',
         '--field',
         'amount',
       ]);
-      const fields = pages.flatMap((page) => page.items);
+      const fields = pages.flatMap((page): ReadItem[] => page.items);
       expect(fields).toEqual([
         {
           source: 'records',
@@ -857,8 +857,8 @@ describe('local-authoring-data-read-cli', () => {
       reject(target(document()), ['--at', firstAt, '--select', 'fields', '--field', 'invented']);
     });
 
-    it('共享消费者仅返回真实组件身份及位置，不读取props全文', () => {
-      const result = allPages(target(document()), 'consumers').flatMap((page) => page.items);
+    it('共享消费者仅返回真实组件身份及位置，不读取props全文', (): void => {
+      const result = allPages(target(document()), 'consumers').flatMap((page): ReadItem[] => page.items);
       expect(result).toContainEqual({
         componentId: 'summary',
         type: 'metricCard',
@@ -868,7 +868,7 @@ describe('local-authoring-data-read-cli', () => {
       expect(result).not.toContainEqual(expect.objectContaining({ props: expect.anything() }));
     });
 
-    it('大配置先返回目录，显式收窄后读字段绑定，输入全程不变', () => {
+    it('大配置先返回目录，显式收窄后读字段绑定，输入全程不变', (): void => {
       const page = document(220_000);
       page.sections[0].components[0].props.tabs[0].component.props.description = 'long'.repeat(
         10_000,
@@ -884,7 +884,7 @@ describe('local-authoring-data-read-cli', () => {
       expect(readFileSync(file)).toEqual(original);
     });
 
-    it('配置中的数据体显式排除，直接请求query body或source树被拒绝', () => {
+    it('配置中的数据体显式排除，直接请求query body或source树被拒绝', (): void => {
       const page = document();
       page.sections[0].components[0].props.tabs[0].component.props.debug = {
         inline: { source: { type: 'inline', rows: ['PRIVATE_QUERY_BODY'] } },
@@ -906,7 +906,7 @@ describe('local-authoring-data-read-cli', () => {
       reject(file, ['--at', '/dataSources/remote/source/query/body', '--select', 'config']);
     });
 
-    it('合法指标卡rows与导航body参数保留，不按同名key误删配置', () => {
+    it('合法指标卡rows与导航body参数保留，不按同名key误删配置', (): void => {
       const page = document();
       page.sections[0].components[0].props.tabs[0].component.props.columns[1].navigate = {
         href: '/target',
@@ -926,11 +926,11 @@ describe('local-authoring-data-read-cli', () => {
       { args: ['--source', 'records'] },
       { args: ['--field', 'amount', '--limit', '1'] },
       { args: ['--source', 'records', '--field', 'amount'] },
-    ])('样本缺少显式范围时拒绝：$args', ({ args }) => {
+    ])('样本缺少显式范围时拒绝：$args', ({ args }): void => {
       reject(target(document()), ['--at', firstAt, '--select', 'samples', ...args]);
     });
 
-    it('显式样本保留null/零，标注声明来源且不执行远程查询', () => {
+    it('显式样本保留null/零，标注声明来源且不执行远程查询', (): void => {
       const result = read(target(document()), firstAt, 'samples', [
         '--source',
         'records',
@@ -965,7 +965,7 @@ describe('local-authoring-data-read-cli', () => {
       });
     });
 
-    it('长样本只返回类型和大小，范围外来源不得读取', () => {
+    it('长样本只返回类型和大小，范围外来源不得读取', (): void => {
       const page = document();
       page.dataSources.records.source.rows[0].note = 'PRIVATE_SAMPLE_LONG_' + 'x'.repeat(20_000);
       const result = read(target(page), firstAt, 'samples', [
@@ -993,13 +993,13 @@ describe('local-authoring-data-read-cli', () => {
       ]);
     });
 
-    it('游标续读覆盖全部字段，参数或页面改变后明确拒绝旧游标', () => {
+    it('游标续读覆盖全部字段，参数或页面改变后明确拒绝旧游标', (): void => {
       const file = target(document());
       const first = read(file, firstAt, 'fields', ['--limit', '1']);
       expect(first.next).toEqual(expect.any(String));
       const pages = allPages(file, 'fields', ['--limit', '1']);
       expect(
-        pages.flatMap((page) => page.items).map((item) => item.source + ':' + item.field),
+        pages.flatMap((page): ReadItem[] => page.items).map((item): string => item.source + ':' + item.field),
       ).toEqual(['records:id', 'records:amount', 'records:rate', 'records:note', 'remote:id']);
       reject(file, [
         '--at',
@@ -1017,7 +1017,7 @@ describe('local-authoring-data-read-cli', () => {
       reject(file, ['--at', firstAt, '--select', 'fields', '--limit', '1', '--cursor', first.next]);
     }, 15_000);
 
-    it('旧scan仍含共享闭包，draft拒绝局部选项而保持全页范围', () => {
+    it('旧scan仍含共享闭包，draft拒绝局部选项而保持全页范围', (): void => {
       const page = document();
       const file = target(page);
       const legacy = execute('analyze-data', ['scan', '--page', file, '--component', 'summary']);

@@ -46,8 +46,8 @@ if(args[1]==='view')console.log(JSON.stringify({
   }
 }
 
-describe('one quiet CI watcher', () => {
-  it('discovers once, watches once, reads the final result once and suppresses repeated progress', () => {
+describe('one quiet CI watcher', (): void => {
+  it('discovers once, watches once, reads the final result once and suppresses repeated progress', (): void => {
     const { result, calls } = waitFixture();
     expect(result.status).toBe(0);
     expect(calls.map((args) => args[1])).toEqual(['list', 'watch', 'view']);
@@ -55,16 +55,16 @@ describe('one quiet CI watcher', () => {
     expect(result.stdout.match(/✓ Build/g)).toHaveLength(1);
     expect(result.stdout).toContain('"conclusion": "success"');
   });
-  it.each(['failure', 'cancelled'])('returns failure for a completed %s', (conclusion) => {
+  it.each(['failure', 'cancelled'])('returns failure for a completed %s', (conclusion): void => {
     expect(waitFixture(conclusion).result.status).toBe(1);
   });
-  it('rejects a different commit before watching and rejects an unfinished final result', () => {
+  it('rejects a different commit before watching and rejects an unfinished final result', (): void => {
     const wrong = waitFixture('success', 'b'.repeat(40));
     expect(wrong.result.status).toBe(1);
     expect(wrong.calls.map((args) => args[1])).toEqual(['list']);
     expect(waitFixture('success', sha, 'in_progress').result.status).toBe(1);
   });
-  it('reads a run that already finished without starting another watcher', () => {
+  it('reads a run that already finished without starting another watcher', (): void => {
     const { result, calls } = waitFixture('success', sha, 'completed', 'completed');
     expect(result.status).toBe(0);
     expect(calls.map((args) => args[1])).toEqual(['list', 'view']);

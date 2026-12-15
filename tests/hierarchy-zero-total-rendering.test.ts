@@ -23,8 +23,8 @@ function fixture() {
   const gateway = createZeroTotalPreview().dataGateway;
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
     () => filters,
     () => ({}),
     () => ({ filters, params: new Map(), gateway }),
@@ -60,8 +60,8 @@ async function parentSnapshot(
   return snapshot;
 }
 
-it('keeps zero-total object rows ready through the real source and hierarchy controller, including local pagination', async () => {
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+it('keeps zero-total object rows ready through the real source and hierarchy controller, including local pagination', async (): Promise<void> => {
+  vi.spyOn(console, 'warn').mockImplementation((): void => {});
   const { page, table, gateway, controller } = fixture();
   try {
     const snapshot = await parentSnapshot(page, gateway);
@@ -80,8 +80,8 @@ it('keeps zero-total object rows ready through the real source and hierarchy con
   }
 });
 
-it('projects a selected parent from the same provisional parent rows', async () => {
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
+it('projects a selected parent from the same provisional parent rows', async (): Promise<void> => {
+  vi.spyOn(console, 'warn').mockImplementation((): void => {});
   const { page, table, filters, gateway, controller } = fixture();
   try {
     const snapshot = await parentSnapshot(page, gateway);
@@ -92,7 +92,7 @@ it('projects a selected parent from the same provisional parent rows', async () 
       values: ['乙地区部'],
     });
     controller.captureTables(page.sections);
-    await vi.waitFor(() => expect(controller.hierarchy(table)?.status).toBe('selected'));
+    await vi.waitFor((): void => expect(controller.hierarchy(table)?.status).toBe('selected'));
     expect(controller.hierarchySnapshot(table, snapshot)).toBe(snapshot);
     expect(controller.hierarchyRows(table, snapshot.rows)).toEqual([
       { region: '乙地区部', score: -2 },
@@ -104,7 +104,7 @@ it('projects a selected parent from the same provisional parent rows', async () 
 
 it.each([-1, 1, 3])(
   'still rejects parent totals other than the zero-count compatibility case: %s',
-  (totalCount) => {
+  (totalCount): void => {
     const { table, controller } = fixture();
     try {
       expect(
@@ -122,7 +122,7 @@ it.each([-1, 1, 3])(
 
 it.each<Row[][]>([[[{ region: '甲地区部' }, { region: '甲地区部' }]], [[{}]]])(
   'still rejects duplicate or missing parent row keys: %j',
-  (rows) => {
+  (rows): void => {
     const { table, controller } = fixture();
     try {
       expect(
@@ -134,7 +134,7 @@ it.each<Row[][]>([[[{ region: '甲地区部' }, { region: '甲地区部' }]], [[
   },
 );
 
-it('refuses a complete parent-child export of the displayed zero-total object receipt', async () => {
+it('refuses a complete parent-child export of the displayed zero-total object receipt', async (): Promise<void> => {
   const { page, table, filters, gateway, controller } = fixture();
   try {
     await expect(
@@ -153,8 +153,8 @@ it('refuses a complete parent-child export of the displayed zero-total object re
   }
 });
 
-it('renders an expanded child whose object receipt also reports zero total', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+it('renders an expanded child whose object receipt also reports zero total', async (): Promise<void> => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
   const { page, table, filters, gateway, controller } = fixture();
   const fetch = vi.spyOn(gateway, 'fetchData');
   const expansion = createRowExpansionController(
@@ -163,7 +163,7 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     gateway,
     filters,
     new Map(),
-    () => {},
+    (): void => {},
   );
   try {
     const snapshot = await parentSnapshot(page, gateway);
@@ -171,7 +171,7 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     expansion.sync(rows, { filters, params: new Map() }, controller.hierarchy(table));
     expansion.toggle(rows[0]!);
     const child = expansion.get(rows[0]!)!;
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(child.snapshots.get(child.table.data.main)).toMatchObject({
         status: 'ready',
         totalCount: 0,

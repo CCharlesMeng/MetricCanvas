@@ -15,7 +15,7 @@ const authoringSchema = JSON.parse(
 );
 const validateAuthoring = new Ajv({ allErrors: true, strict: false }).compile(authoringSchema);
 
-describe('deterministic table.scaffold builder (Phase 2)', () => {
+describe('deterministic table.scaffold builder (Phase 2)', (): void => {
   const kinds: TableScaffoldKind[] = [
     'multi-metric-paged-join',
     'multi-metric-record-join',
@@ -24,7 +24,7 @@ describe('deterministic table.scaffold builder (Phase 2)', () => {
   ];
 
   for (const kind of kinds) {
-    it(`generates a valid 6.143 canonical page with zero linter warnings for ${kind}`, () => {
+    it(`generates a valid 6.143 canonical page with zero linter warnings for ${kind}`, (): void => {
       const doc = scaffoldTablePage({
         kind,
         pageId: `scaffold-${kind}`,
@@ -41,7 +41,7 @@ describe('deterministic table.scaffold builder (Phase 2)', () => {
     });
   }
 
-  it('prevents non-page-selecting supplement columns from becoming sortable in records mode', () => {
+  it('prevents non-page-selecting supplement columns from becoming sortable in records mode', (): void => {
     const doc = scaffoldTablePage({
       kind: 'multi-metric-record-join',
       pageId: 'scaffold-records-safe',

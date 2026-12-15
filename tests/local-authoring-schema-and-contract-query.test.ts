@@ -29,7 +29,7 @@ import {
 } from '../tools/scripts/local-authoring/local-authoring-semantic-query';
 import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
 
-describe('local-authoring-schema-query', () => {
+describe('local-authoring-schema-query', (): void => {
   const formatPointer = '#/definitions/fieldBinding/anyOf/1/properties/format';
   const formatId = `schema:${formatPointer}`;
 
@@ -128,8 +128,8 @@ describe('local-authoring-schema-query', () => {
     };
   }
 
-  describe('按对象读取 Schema 契约', () => {
-    it('沿 field 引用和联合分支找到格式，保留真实使用位置与必填配套项', () => {
+  describe('按对象读取 Schema 契约', (): void => {
+    it('沿 field 引用和联合分支找到格式，保留真实使用位置与必填配套项', (): void => {
       const result = findSchema(model(), { owner: 'tableColumn', query: 'format' });
       expect(result.items).toEqual([
         expect.objectContaining({
@@ -143,7 +143,7 @@ describe('local-authoring-schema-query', () => {
       expect(JSON.stringify(result)).not.toContain('exportOptions');
     });
 
-    it('中文任务词能匹配字段说明，同名导出属性仍由 owner 隔离', () => {
+    it('中文任务词能匹配字段说明，同名导出属性仍由 owner 隔离', (): void => {
       expect(findSchema(model(), { owner: 'tableColumn', query: '单元格展示格式' }).items).toEqual([
         expect.objectContaining({ id: formatId }),
       ]);
@@ -152,7 +152,7 @@ describe('local-authoring-schema-query', () => {
       ]);
     });
 
-    it('无 owner 搜索保留两个不同身份，不合并相同 key', () => {
+    it('无 owner 搜索保留两个不同身份，不合并相同 key', (): void => {
       const result = findSchema(model(), { query: 'format' });
       expect(result.items).toEqual(
         expect.arrayContaining([
@@ -162,7 +162,7 @@ describe('local-authoring-schema-query', () => {
       );
     });
 
-    it('shape 先返回联合分支目录，选择 time 后只返回该分支的准确结构', () => {
+    it('shape 先返回联合分支目录，选择 time 后只返回该分支的准确结构', (): void => {
       const document = model();
       const before = JSON.stringify(document);
       const directory = showSchema(document, {
@@ -196,7 +196,7 @@ describe('local-authoring-schema-query', () => {
       expect(JSON.stringify(document)).toBe(before);
     });
 
-    it('placement 保留选择对象，不能让不相关 owner 使用该节点', () => {
+    it('placement 保留选择对象，不能让不相关 owner 使用该节点', (): void => {
       expect(
         showSchema(model(), { id: formatId, owner: 'tableColumn', select: 'placement' }),
       ).toMatchObject({
@@ -212,7 +212,7 @@ describe('local-authoring-schema-query', () => {
       );
     });
 
-    it('shape 原样保留 type、零值 const/default 和标量边界', () => {
+    it('shape 原样保留 type、零值 const/default 和标量边界', (): void => {
       const document = model();
       document.schema.definitions.bounded = {
         type: 'number',
@@ -232,7 +232,7 @@ describe('local-authoring-schema-query', () => {
       });
     });
 
-    it('allOf 共同约束单独保留，不能与某一分支的 required 混为一组', () => {
+    it('allOf 共同约束单独保留，不能与某一分支的 required 混为一组', (): void => {
       const document = model();
       document.schema.definitions.composed = {
         type: 'object',
@@ -260,7 +260,7 @@ describe('local-authoring-schema-query', () => {
       });
     });
 
-    it('oneOf 分支不合并兄弟约束，后续直接读取子节点仍保留共同 required', () => {
+    it('oneOf 分支不合并兄弟约束，后续直接读取子节点仍保留共同 required', (): void => {
       const document = model();
       document.schema.definitions.choice = {
         type: 'object',
@@ -277,7 +277,7 @@ describe('local-authoring-schema-query', () => {
       expect(JSON.stringify(selected)).not.toContain('right');
     });
 
-    it('不支持的位置或消费参数显式拒绝，不假装已按参数过滤', () => {
+    it('不支持的位置或消费参数显式拒绝，不假装已按参数过滤', (): void => {
       expect(() => showSchema(model(), { id: formatId, at: '/field', select: 'shape' })).toThrow(
         'does not accept --at',
       );
@@ -292,7 +292,7 @@ describe('local-authoring-schema-query', () => {
       );
     });
 
-    it('rules 和 example 只返回可继续读取的相关引用', () => {
+    it('rules 和 example 只返回可继续读取的相关引用', (): void => {
       const options = { id: formatId, branch: `${formatId}/anyOf/1` };
       expect(showSchema(model(), { ...options, select: 'rules' }).items).toEqual([
         { id: 'semantic:fields:1', title: 'Time format' },
@@ -305,7 +305,7 @@ describe('local-authoring-schema-query', () => {
       );
     });
 
-    it('注册的使用与定义规则在 card、placement、shape 中出现，没有 owner 时不贴使用规则', () => {
+    it('注册的使用与定义规则在 card、placement、shape 中出现，没有 owner 时不贴使用规则', (): void => {
       const document = model();
       document.schema.definitions.box = {
         type: 'object',
@@ -342,7 +342,7 @@ describe('local-authoring-schema-query', () => {
       ]);
     });
 
-    it('没有注册不回退附带模块规则，rules 仍保留相关 semantic 引用', () => {
+    it('没有注册不回退附带模块规则，rules 仍保留相关 semantic 引用', (): void => {
       const document = model();
       document.modules.fields!.rules = [{ id: 'not-linked', description: '不应因为同模块就附带' }];
       expect(
@@ -370,7 +370,7 @@ describe('local-authoring-schema-query', () => {
       ]);
     });
 
-    it('递归引用终止，未知身份、非法指针和非子分支明确失败', () => {
+    it('递归引用终止，未知身份、非法指针和非子分支明确失败', (): void => {
       expect(findSchema(model(), { owner: 'recursive', query: 'format' }).items).toEqual([
         expect.objectContaining({ path: 'recursive.format' }),
       ]);
@@ -388,7 +388,7 @@ describe('local-authoring-schema-query', () => {
       ).toThrow('Unknown branch');
     });
 
-    it('真实生成知识可定位表格格式，并读取 time 分支所需的父字段', () => {
+    it('真实生成知识可定位表格格式，并读取 time 分支所需的父字段', (): void => {
       const document = decodeKnowledge(
         readFileSync(
           'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/model.json',
@@ -409,7 +409,7 @@ describe('local-authoring-schema-query', () => {
   });
 });
 
-describe('local-authoring-contract-query', () => {
+describe('local-authoring-contract-query', (): void => {
   const source: QueryKnowledge = decodeKnowledge(
     readFileSync(
       'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/model.json',
@@ -468,13 +468,13 @@ describe('local-authoring-contract-query', () => {
   }
   function semanticText(result: ReturnType<typeof resolve>, id: string): string {
     return (result.items as Array<Record<string, unknown>>)
-      .filter((item) => item.kind === 'semantic' && item.source === id)
+      .filter((item): boolean => item.kind === 'semantic' && item.source === id)
       .map((item) => item.text)
       .join('');
   }
 
-  describe('目标字段关联的结构和行为契约', () => {
-    it('直接关联绑定位置，不先找例子，返回完整原文而不读取数据行', () => {
+  describe('目标字段关联的结构和行为契约', (): void => {
+    it('直接关联绑定位置，不先找例子，返回完整原文而不读取数据行', (): void => {
       const document = page();
       const before = JSON.stringify(document);
       const result = resolve(document);
@@ -486,7 +486,7 @@ describe('local-authoring-contract-query', () => {
         acceptance: 'not-assessed',
         unresolved: [],
       });
-      const entry = model.contracts!.find((item) => item.aspect === 'numeric-format')!;
+      const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
       for (const semantic of entry.semantics) {
         expect(semanticText(result, semantic.id)).toBe(
           model.modules[semantic.module]!.semantics[semantic.section],
@@ -501,10 +501,10 @@ describe('local-authoring-contract-query', () => {
       );
     });
 
-    it('普通精度保留产品边界，创作工具与符号方向留在各自章节', () => {
+    it('普通精度保留产品边界，创作工具与符号方向留在各自章节', (): void => {
       const result = resolve();
-      const entry = model.contracts!.find((item) => item.aspect === 'numeric-format')!;
-      const text = entry.semantics.map((source) => semanticText(result, source.id)).join('\n');
+      const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
+      const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
       expect(text).toContain('组件绑定的显式format优先');
       expect(text).toContain('0.42不自动变42%');
       expect(text).toContain('6.106 及更早版本不能声明新预设');
@@ -518,10 +518,10 @@ describe('local-authoring-contract-query', () => {
       expect(text).not.toContain('变化箭头');
     });
 
-    it('signed一次关联共同规则和符号方向，无需先消费numeric', () => {
+    it('signed一次关联共同规则和符号方向，无需先消费numeric', (): void => {
       const result = resolve(page(), 'signed-number');
-      const entry = model.contracts!.find((item) => item.aspect === 'signed-number')!;
-      const text = entry.semantics.map((source) => semanticText(result, source.id)).join('\n');
+      const entry = model.contracts!.find((item): boolean => item.aspect === 'signed-number')!;
+      const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
       expect(text).toContain('组件绑定的显式format优先');
       expect(text).toContain('missingText');
       expect(text).toContain('6.107');
@@ -537,7 +537,7 @@ describe('local-authoring-contract-query', () => {
       }
     });
 
-    it('紧凑枚举保留全部合法值，不以缩短输出删除格式', () => {
+    it('紧凑枚举保留全部合法值，不以缩短输出删除格式', (): void => {
       const result = resolve();
       const items = result.items as Array<{
         kind: string;
@@ -551,31 +551,31 @@ describe('local-authoring-contract-query', () => {
         value?: unknown;
       }>;
       expect(structure.enum).toEqual(
-        original.filter((item) => item.kind === 'enum').map((item) => item.value),
+        original.filter((item): boolean => item.kind === 'enum').map((item) => item.value),
       );
-      expect(structure.items).toEqual(original.filter((item) => item.kind !== 'enum'));
+      expect(structure.items).toEqual(original.filter((item): boolean => item.kind !== 'enum'));
     });
 
-    it('旧6.106页面读取高精度规则保留版本下限，不等于能力已通过验收', () => {
+    it('旧6.106页面读取高精度规则保留版本下限，不等于能力已通过验收', (): void => {
       const document = page({ data: 'main', field: 'amount', format: 'number-5' });
       document.schemaVersion = '6.106';
       const before = JSON.stringify(document);
       const result = resolve(document);
-      const entry = model.contracts!.find((item) => item.aspect === 'numeric-format')!;
-      const text = entry.semantics.map((source) => semanticText(result, source.id)).join('\n');
+      const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
+      const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
       expect(text).toContain('6.106 及更早版本不能声明新预设');
       expect(text).toContain('6.107');
       expect(result.acceptance).toBe('not-assessed');
       expect(JSON.stringify(document)).toBe(before);
     });
 
-    it('字符串绑定和未声明format的对象绑定均可查，不要求提前修改页面', () => {
+    it('字符串绑定和未声明format的对象绑定均可查，不要求提前修改页面', (): void => {
       expect(resolve(page('amount')).status).toBe('resolved');
       expect(resolve(page(), 'numeric-format', fieldAt + '/format').status).toBe('resolved');
       expect(resolve(page(), 'time-format').status).toBe('resolved');
     });
 
-    it('不把导出format、列标题或导航职责当作数值格式', () => {
+    it('不把导出format、列标题或导航职责当作数值格式', (): void => {
       const base = '/sections/0/components/0/props';
       for (const at of [
         base + '/toolbar/export/format',
@@ -594,7 +594,7 @@ describe('local-authoring-contract-query', () => {
       );
     });
 
-    it('位置未解析和缺登记分别给出缺口，未知aspect不回退宽搜', () => {
+    it('位置未解析和缺登记分别给出缺口，未知aspect不回退宽搜', (): void => {
       expect(() => resolve(page(), 'not-registered')).toThrow('available:');
       expect(
         resolve(page(), 'numeric-format', '/sections/0/components/0/props/columns/0/format'),
@@ -607,7 +607,7 @@ describe('local-authoring-contract-query', () => {
       );
     });
 
-    it('重复组件id按实际位置选择，并保持无关载荷增长不影响输出', () => {
+    it('重复组件id按实际位置选择，并保持无关载荷增长不影响输出', (): void => {
       const document = page();
       document.sections[0].components.push({
         type: 'text',
@@ -622,7 +622,7 @@ describe('local-authoring-contract-query', () => {
       );
     });
 
-    it('带符号精度与时间规则各自关联，明确未评估运行效果', () => {
+    it('带符号精度与时间规则各自关联，明确未评估运行效果', (): void => {
       const signed = JSON.stringify(resolve(page(), 'signed-number'));
       expect(signed).toContain('number-5-signed');
       expect(signed).toContain('6.107');
@@ -639,7 +639,7 @@ describe('local-authoring-contract-query', () => {
       expect(unit.unresolved).not.toEqual([]);
     });
 
-    it('条件字段仅给具体静态case位置，不宣称普通格式规则已覆盖选择关系', () => {
+    it('条件字段仅给具体静态case位置，不宣称普通格式规则已覆盖选择关系', (): void => {
       const document = page({
         byFilter: {
           filterId: 'currency',
@@ -666,7 +666,7 @@ describe('local-authoring-contract-query', () => {
       expect(resolve(malformed).complete).toBe(false);
     });
 
-    it('指标卡与图表真实绑定位置复用契约，常量格式保留未登记', () => {
+    it('指标卡与图表真实绑定位置复用契约，常量格式保留未登记', (): void => {
       const document = page();
       document.sections[0].components.push({
         type: 'metricCard',
@@ -698,7 +698,7 @@ describe('local-authoring-contract-query', () => {
       ).toMatchObject({ status: 'unregistered', coverage: 'partial', complete: false });
     });
 
-    it('登记标题、owner、结构和示例漂移均使生成失败', () => {
+    it('登记标题、owner、结构和示例漂移均使生成失败', (): void => {
       const original = registrations['numeric-format']!;
       expect(() =>
         buildContractBindings(source, { broken: { ...original, owners: ['missing'] } }),
@@ -726,9 +726,9 @@ describe('local-authoring-contract-query', () => {
       ).toThrow('module');
     });
 
-    it('已生成正文身份漂移不能静默继续读取', () => {
+    it('已生成正文身份漂移不能静默继续读取', (): void => {
       const changed = structuredClone(model);
-      const selected = changed.contracts!.find((entry) => entry.aspect === 'numeric-format')!
+      const selected = changed.contracts!.find((entry): boolean => entry.aspect === 'numeric-format')!
         .semantics[0]!;
       changed.modules[selected.module]!.semantics[selected.section] += '\nchanged';
       expect(() =>
@@ -738,7 +738,7 @@ describe('local-authoring-contract-query', () => {
   });
 });
 
-describe('local-authoring-query-rules', () => {
+describe('local-authoring-query-rules', (): void => {
   function fixture(): QueryKnowledge {
     return {
       schemaVersion: '6.107',
@@ -766,8 +766,8 @@ describe('local-authoring-query-rules', () => {
     };
   }
 
-  describe('precise product rule associations', () => {
-    it('resolves component owners through the component slot despite duplicate discriminator values', () => {
+  describe('precise product rule associations', (): void => {
+    it('resolves component owners through the component slot despite duplicate discriminator values', (): void => {
       const model = fixture();
       model.schema.definitions = {
         legend: { properties: { type: { const: 'box' } } },
@@ -780,7 +780,7 @@ describe('local-authoring-query-rules', () => {
       expect(componentSchemaOwner(model, 'missing')).toBeUndefined();
       expect(componentSchemaOwner(fixture(), 'box')).toBeUndefined();
     });
-    it('derives wording and witnesses from product rules and attaches only registered owners', () => {
+    it('derives wording and witnesses from product rules and attaches only registered owners', (): void => {
       const model = fixture();
       model.ruleBindings = buildRuleBindings(model, {
         'binding-unique': { owners: ['box', 'value'] },
@@ -805,7 +805,7 @@ describe('local-authoring-query-rules', () => {
       ]);
     });
 
-    it('fails unknown rule and owner references at generation and keeps old knowledge readable', () => {
+    it('fails unknown rule and owner references at generation and keeps old knowledge readable', (): void => {
       expect(() => buildRuleBindings(fixture(), { missing: { owners: ['box'] } })).toThrow(
         'Unknown authoring rule',
       );
@@ -818,9 +818,9 @@ describe('local-authoring-query-rules', () => {
   });
 });
 
-describe('local-authoring-query-budget', () => {
-  describe('small incremental knowledge responses', () => {
-    it('pages all items within the wire budget and binds cursors to request and content', () => {
+describe('local-authoring-query-budget', (): void => {
+  describe('small incremental knowledge responses', (): void => {
+    it('pages all items within the wire budget and binds cursors to request and content', (): void => {
       const items = Array.from({ length: 20 }, (_, index) => ({
         id: String(index),
         title: '知识'.repeat(40),
@@ -859,7 +859,7 @@ describe('local-authoring-query-budget', () => {
       ).toThrow('Stale');
     });
 
-    it('does not pretend an oversized atom was emitted or return an infinite same-position cursor', () => {
+    it('does not pretend an oversized atom was emitted or return an infinite same-position cursor', (): void => {
       const item = { id: 'huge', pointer: '/long', text: '大'.repeat(2000) };
       const response = queryPage({ id: 'example:big', items: [item] }, {}, 'show');
       expect(response.status).toBe('needs-expand');
@@ -870,7 +870,7 @@ describe('local-authoring-query-budget', () => {
       expect(jsonBytes(response)).toBeLessThanOrEqual(2048);
     });
 
-    it('rejects a previous knowledge edition cursor even when this selected result stayed unchanged', () => {
+    it('rejects a previous knowledge edition cursor even when this selected result stayed unchanged', (): void => {
       const model: QueryKnowledge = {
         schemaVersion: '6.107',
         schema: {},
@@ -895,7 +895,7 @@ describe('local-authoring-query-budget', () => {
         ],
       };
       const options = { kind: 'rule' as const, limit: 1 };
-      const load = () => {
+      const load = (): never => {
         throw new Error('Rules must not load an example');
       };
       const first = queryKnowledge(model, 'find', options, load);
@@ -905,7 +905,7 @@ describe('local-authoring-query-budget', () => {
       ).toThrow('Stale');
     });
 
-    it('retains incomplete dependency and refinement states even on an empty or final page', () => {
+    it('retains incomplete dependency and refinement states even on an empty or final page', (): void => {
       const empty = queryPage({ status: 'needs-expand', items: [] }, {}, 'show');
       expect(empty.complete).toBe(false);
       const dependencies = queryPage(
@@ -917,7 +917,7 @@ describe('local-authoring-query-budget', () => {
       expect(dependencies.next).toBeUndefined();
     });
 
-    it('gives precise child positions for explicitly selected large payload objects', () => {
+    it('gives precise child positions for explicitly selected large payload objects', (): void => {
       const result = {
         id: 'example:big',
         at: '/dataSources/main/source/query',
@@ -938,7 +938,7 @@ describe('local-authoring-query-budget', () => {
       expect(jsonBytes(page)).toBeLessThanOrEqual(2048);
     });
 
-    it('can discover new semantics outside an old curated topic and reconstruct every original character', () => {
+    it('can discover new semantics outside an old curated topic and reconstruct every original character', (): void => {
       const text =
         '## 时间格式与 UTC+8\n\n' +
         '转换😀保留输入。'.repeat(700) +
@@ -975,15 +975,15 @@ describe('local-authoring-query-budget', () => {
         parts.push(...(page.items as Array<{ text: string }>));
         cursor = page.next as string | undefined;
       } while (cursor);
-      expect(parts.map((part) => part.text).join('')).toBe(text);
+      expect(parts.map((part): string => part.text).join('')).toBe(text);
       expect(
-        model.passages.some((passage) =>
+        model.passages.some((passage): boolean =>
           text.slice(passage.start, passage.end).includes('```json\n'),
         ),
       ).toBe(true);
     });
 
-    it('fails invalid cursors and unknown semantic resources explicitly', () => {
+    it('fails invalid cursors and unknown semantic resources explicitly', (): void => {
       expect(() => queryPage({ items: [] }, { cursor: 'malformed' }, 'find')).toThrow('cursor');
       const model: QueryKnowledge = {
         schemaVersion: '6',
@@ -998,7 +998,7 @@ describe('local-authoring-query-budget', () => {
       );
     });
 
-    it('discovers 6.151 dataSource.rowFilter via semantic, schema, example, and governed cards', () => {
+    it('discovers 6.151 dataSource.rowFilter via semantic, schema, example, and governed cards', (): void => {
       const skillRoot = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
       const live = decodeKnowledge(
         readFileSync(`${skillRoot}/references/authoring-knowledge/model.json`, 'utf8'),
@@ -1009,18 +1009,18 @@ describe('local-authoring-query-budget', () => {
         title: string;
       }>;
       expect(
-        semRowFilter.some((item) => item.owner === 'data-sources' && item.title.includes('行过滤')),
+        semRowFilter.some((item): boolean => item.owner === 'data-sources' && item.title.includes('行过滤')),
       ).toBe(true);
       const semRegionWhitelist = findSemantic(live, { query: '地区部 白名单' }).items as Array<{
         owner: string;
       }>;
-      expect(semRegionWhitelist.some((item) => item.owner === 'data-sources')).toBe(true);
+      expect(semRegionWhitelist.some((item): boolean => item.owner === 'data-sources')).toBe(true);
 
       const schemaMatches = findSchema(live, { query: '地区部 白名单' }).items as Array<{
         id: string;
       }>;
       expect(
-        schemaMatches.slice(0, 2).some((item) => item.id.includes('/properties/rowFilter')),
+        schemaMatches.slice(0, 2).some((item): boolean => item.id.includes('/properties/rowFilter')),
       ).toBe(true);
 
       const exampleMatches = queryKnowledge(
@@ -1029,7 +1029,7 @@ describe('local-authoring-query-budget', () => {
         { kind: 'example', query: 'rowFilter' },
         () => ({}),
       ).items as Array<{ id: string }>;
-      expect(exampleMatches.some((item) => item.id === 'example:data-source-row-filter')).toBe(
+      expect(exampleMatches.some((item): boolean => item.id === 'example:data-source-row-filter')).toBe(
         true,
       );
       const exampleRegionMatches = queryKnowledge(
@@ -1039,7 +1039,7 @@ describe('local-authoring-query-budget', () => {
         () => ({}),
       ).items as Array<{ id: string }>;
       expect(
-        exampleRegionMatches.some((item) => item.id === 'example:data-source-row-filter'),
+        exampleRegionMatches.some((item): boolean => item.id === 'example:data-source-row-filter'),
       ).toBe(true);
 
       for (const rel of [

@@ -38,9 +38,9 @@ import {
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
-describe('local-authoring-build-cache', () => {
+describe('local-authoring-build-cache', (): void => {
   const temporary = mkdtempSync(path.join(tmpdir(), 'metriccanvas-build-cache-test-'));
-  afterAll(() => rm(temporary, { recursive: true, force: true }));
+  afterAll((): Promise<void> => rm(temporary, { recursive: true, force: true }));
 
   async function fixture(name: string): Promise<string> {
     const root = path.join(temporary, name);
@@ -77,8 +77,8 @@ describe('local-authoring-build-cache', () => {
     };
   }
 
-  describe.sequential('local deterministic bundle cache', () => {
-    it('canonicalizes shared pnpm dependency paths containing dot segments before recording them', async () => {
+  describe.sequential('local deterministic bundle cache', (): void => {
+    it('canonicalizes shared pnpm dependency paths containing dot segments before recording them', async (): Promise<void> => {
       const installed = await fixture('dot-installed');
       const root = await fixture('dot-consumer');
       await mkdir(path.join(installed, 'node_modules/.bin'), { recursive: true });
@@ -96,7 +96,7 @@ describe('local-authoring-build-cache', () => {
       expect(delta(before).hits).toBe(1);
     });
 
-    it('validates an external NODE_PATH probe against its own installation', async () => {
+    it('validates an external NODE_PATH probe against its own installation', async (): Promise<void> => {
       const root = await fixture('external-node-path');
       const installedScope = path.join(root, 'node_modules/.pnpm/node_modules');
       const externalScope = path.join(temporary, 'external-tools/node_modules/.pnpm/node_modules');
@@ -123,7 +123,7 @@ describe('local-authoring-build-cache', () => {
       }
     });
 
-    it('reuses identical graphs across directories and matches uncached output byte for byte', async () => {
+    it('reuses identical graphs across directories and matches uncached output byte for byte', async (): Promise<void> => {
       const first = await fixture('cross-first');
       const second = await fixture('cross-second');
       const cache = path.join(temporary, 'cross-cache');
@@ -137,7 +137,7 @@ describe('local-authoring-build-cache', () => {
       expect([...hot.values()].join('\n')).not.toContain(temporary);
     });
 
-    it('invalidates transitive bytes, new preferred modules, new imports, locks and resolver config', async () => {
+    it('invalidates transitive bytes, new preferred modules, new imports, locks and resolver config', async (): Promise<void> => {
       const root = await fixture('invalidations');
       const cache = path.join(temporary, 'invalidations-cache');
       await execute(root, cache);
@@ -161,7 +161,7 @@ describe('local-authoring-build-cache', () => {
       }
     });
 
-    it('does not rebuild for edits to unrelated README or example bytes', async () => {
+    it('does not rebuild for edits to unrelated README or example bytes', async (): Promise<void> => {
       const root = await fixture('unrelated');
       const cache = path.join(temporary, 'unrelated-cache');
       await writeFile(path.join(root, 'README.md'), 'first');
@@ -175,7 +175,7 @@ describe('local-authoring-build-cache', () => {
       expect(delta(before).hits).toBe(1);
     });
 
-    it('recovers corrupt, deleted and unverifiable cached outputs and supports environment bypass', async () => {
+    it('recovers corrupt, deleted and unverifiable cached outputs and supports environment bypass', async (): Promise<void> => {
       const root = await fixture('recovery');
       const cache = path.join(temporary, 'recovery-cache');
       const original = await execute(root, cache);
@@ -207,7 +207,7 @@ describe('local-authoring-build-cache', () => {
       }
     });
 
-    it('tracks actual dependency bytes, metadata, licenses and a newly nearer package', async () => {
+    it('tracks actual dependency bytes, metadata, licenses and a newly nearer package', async (): Promise<void> => {
       const root = await fixture('dependencies');
       const cache = path.join(temporary, 'dependency-cache');
       const dependency = path.join(root, 'node_modules/example-dependency');
@@ -247,10 +247,10 @@ describe('local-authoring-build-cache', () => {
       expect([...actual]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('detects a re-pointed installed package while old dependency bytes remain available', async () => {
+    it('detects a re-pointed installed package while old dependency bytes remain available', async (): Promise<void> => {
       const root = await fixture('symlink');
       const cache = path.join(temporary, 'symlink-cache');
-      const packages = ['version-one', 'version-two'].map((version) =>
+      const packages = ['version-one', 'version-two'].map((version): string =>
         path.join(root, 'node_modules/.pnpm', version, 'node_modules/dependency'),
       );
       for (const [index, folder] of packages.entries()) {
@@ -278,12 +278,12 @@ describe('local-authoring-build-cache', () => {
       expect([...second]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('detects transitive package resolution changes in a shared external pnpm installation', async () => {
+    it('detects transitive package resolution changes in a shared external pnpm installation', async (): Promise<void> => {
       const root = await fixture('transitive-package');
       const cache = path.join(temporary, 'transitive-package-cache');
       const installed = path.join(temporary, 'shared-install/node_modules');
       const outer = path.join(installed, '.pnpm/outer/node_modules/outer');
-      const inners = ['one', 'two'].map((name) =>
+      const inners = ['one', 'two'].map((name): string =>
         path.join(installed, `.pnpm/${name}/node_modules/inner`),
       );
       for (const [index, folder] of [outer, ...inners].entries()) {
@@ -316,10 +316,10 @@ describe('local-authoring-build-cache', () => {
       expect([...actual]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('invalidates a whole node_modules scope retargeted to different bytes at identical pnpm paths', async () => {
+    it('invalidates a whole node_modules scope retargeted to different bytes at identical pnpm paths', async (): Promise<void> => {
       const root = await fixture('scope-retarget');
       const cache = path.join(temporary, 'scope-retarget-cache');
-      const installations = ['install-a', 'install-b'].map((name) =>
+      const installations = ['install-a', 'install-b'].map((name): string =>
         path.join(temporary, name, 'node_modules'),
       );
       for (const [index, installation] of installations.entries()) {
@@ -359,7 +359,7 @@ describe('local-authoring-build-cache', () => {
       expect([...actual]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('detects a re-pointed source symlink imported without an extension', async () => {
+    it('detects a re-pointed source symlink imported without an extension', async (): Promise<void> => {
       const root = await fixture('source-symlink');
       const cache = path.join(temporary, 'source-symlink-cache');
       await writeFile(path.join(root, 'tools/scripts/one.js'), 'export const value = 1;');
@@ -376,7 +376,7 @@ describe('local-authoring-build-cache', () => {
       expect([...actual]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('tracks configured alias targets and inherited configuration', async () => {
+    it('tracks configured alias targets and inherited configuration', async (): Promise<void> => {
       const root = await fixture('aliases');
       const cache = path.join(temporary, 'alias-cache');
       await mkdir(path.join(root, 'aliases'));
@@ -406,7 +406,7 @@ describe('local-authoring-build-cache', () => {
       expect([...changed]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('keeps concurrent cache writes atomic and an unwritable cache optional', async () => {
+    it('keeps concurrent cache writes atomic and an unwritable cache optional', async (): Promise<void> => {
       const root = await fixture('concurrent');
       const cache = path.join(temporary, 'concurrent-cache');
       const results = await Promise.all([
@@ -424,7 +424,7 @@ describe('local-authoring-build-cache', () => {
       expect([...(await execute(root, blocked))]).toEqual([...results[0]]);
     });
 
-    it('uses a cold build when a resolver config outside the checkout can affect resolution', async () => {
+    it('uses a cold build when a resolver config outside the checkout can affect resolution', async (): Promise<void> => {
       const root = await fixture('external-config/checkout');
       const cache = path.join(temporary, 'external-config-cache');
       await writeFile(
@@ -437,7 +437,7 @@ describe('local-authoring-build-cache', () => {
       expect([...actual]).toEqual([...(await execute(root, cache, false))]);
     });
 
-    it('accepts a checkout reached through a directory symlink in the generic cache API', async () => {
+    it('accepts a checkout reached through a directory symlink in the generic cache API', async (): Promise<void> => {
       const actual = await fixture('generic-root');
       const linked = path.join(temporary, 'generic-linked');
       await symlink(actual, linked);
@@ -454,7 +454,7 @@ describe('local-authoring-build-cache', () => {
       expect(builds).toBe(1);
     });
 
-    it('uses build options and never hides a cold build failure behind a stale record', async () => {
+    it('uses build options and never hides a cold build failure behind a stale record', async (): Promise<void> => {
       const root = await fixture('failure');
       const cache = path.join(temporary, 'failure-cache');
       await execute(root, cache);
@@ -478,7 +478,7 @@ describe('local-authoring-build-cache', () => {
     ).get('examples/sample.json')!;
   }
 
-  it('retains the bytes and version of a valid example when the current minor changes independently', () => {
+  it('retains the bytes and version of a valid example when the current minor changes independently', (): void => {
     const document = {
       schemaVersion: '6.51',
       id: 'stable-example',
@@ -500,7 +500,7 @@ describe('local-authoring-build-cache', () => {
     expect(document.schemaVersion).not.toBe(versionPolicy.current);
   });
 
-  it('still upgrades examples that actually require a capability floor or legacy header migration', () => {
+  it('still upgrades examples that actually require a capability floor or legacy header migration', (): void => {
     const document = {
       schemaVersion: '6.51',
       id: 'upgrade-example',
@@ -528,7 +528,7 @@ describe('local-authoring-build-cache', () => {
     expect(document.schemaVersion).toBe('6.51');
   });
 
-  it('migrates a legacy root IOC header even when its declared version is still accepted', () => {
+  it('migrates a legacy root IOC header even when its declared version is still accepted', (): void => {
     const document = {
       schemaVersion: '6.51',
       id: 'legacy-header',
@@ -563,7 +563,7 @@ describe('local-authoring-build-cache', () => {
       await mkdir(path.dirname(path.join(root, relative)), { recursive: true });
       await cp(path.join(source, relative), path.join(root, relative), {
         recursive: true,
-        filter: (file) => !ignored.has(path.basename(file)),
+        filter: (file): boolean => !ignored.has(path.basename(file)),
       });
     }
     await symlink(path.join(source, 'node_modules'), path.join(root, 'node_modules'));
@@ -573,7 +573,7 @@ describe('local-authoring-build-cache', () => {
     );
   }
 
-  it('reuses a real heavy validator across an isolated shared-install checkout and matches an uncached build', async () => {
+  it('reuses a real heavy validator across an isolated shared-install checkout and matches an uncached build', async (): Promise<void> => {
     const root = path.join(temporary, 'real-validator-checkout');
     const cacheDir = path.join(temporary, 'real-validator-cache');
     await copyRealValidatorTree(root);
@@ -582,7 +582,7 @@ describe('local-authoring-build-cache', () => {
     const out = 'scripts/validate-page.mjs';
     const original = await localValidatorOutputs(process.cwd(), entry, out, { cacheDir });
     const priming = delta(beforePrime);
-    const records = await readdir(cacheDir).catch(() => []);
+    const records = await readdir(cacheDir).catch((): never[] => []);
     let before = getLocalBuildCacheStats();
     const isolated = await localValidatorOutputs(root, entry, out, { cacheDir });
     expect(
@@ -615,7 +615,7 @@ describe('local-authoring-build-cache', () => {
     expect(delta(before).hits).toBe(1);
   }, 30_000);
 
-  it('migrates 5.x recommendation examples to the lowest supported 6.x capability version', () => {
+  it('migrates 5.x recommendation examples to the lowest supported 6.x capability version', (): void => {
     const document = {
       schemaVersion: '5.4',
       id: 'legacy-five',
@@ -635,8 +635,8 @@ describe('local-authoring-build-cache', () => {
   });
 });
 
-describe('local-authoring-generation-cache', () => {
-  it('reuses independent knowledge parts and rebuilds only changed inputs or algorithms', async () => {
+describe('local-authoring-generation-cache', (): void => {
+  it('reuses independent knowledge parts and rebuilds only changed inputs or algorithms', async (): Promise<void> => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'knowledge-parts-'));
     try {
       let builds = 0;
@@ -660,7 +660,7 @@ describe('local-authoring-generation-cache', () => {
     }
   });
 
-  it('rejects corrupt cache bytes and has a cache-independent reference execution', async () => {
+  it('rejects corrupt cache bytes and has a cache-independent reference execution', async (): Promise<void> => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'knowledge-parts-corrupt-'));
     try {
       let builds = 0;
@@ -685,8 +685,8 @@ describe('local-authoring-generation-cache', () => {
   });
 });
 
-describe('local-authoring-output-sync', () => {
-  it('preserves equal output bytes and mtime while pruning only the owned stale files', async () => {
+describe('local-authoring-output-sync', (): void => {
+  it('preserves equal output bytes and mtime while pruning only the owned stale files', async (): Promise<void> => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'knowledge-sync-'));
     try {
       const tree = path.join(root, 'owned');
@@ -719,7 +719,7 @@ describe('local-authoring-output-sync', () => {
     }
   });
 
-  it('rejects escaping paths and symlink parents without touching outside content', async () => {
+  it('rejects escaping paths and symlink parents without touching outside content', async (): Promise<void> => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'knowledge-sync-safe-'));
     try {
       const tree = path.join(root, 'owned');
@@ -741,7 +741,7 @@ describe('local-authoring-output-sync', () => {
   });
 });
 
-describe('local-authoring-finish-edit', () => {
+describe('local-authoring-finish-edit', (): void => {
   const root = mkdtempSync(path.join(tmpdir(), 'finish-edit-'));
   const skill = path.join(root, 'skill');
   const target = path.join(root, 'data-formats-and-compute.json');
@@ -786,16 +786,16 @@ describe('local-authoring-finish-edit', () => {
       ...more,
     ]);
   }
-  beforeAll(() =>
+  beforeAll((): void =>
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true }),
   );
-  afterAll(() => {
+  afterAll((): void => {
     for (const folder of snapshots) {
       rmSync(folder, { recursive: true, force: true });
     }
     rmSync(root, { recursive: true, force: true });
   });
-  it('仓外一次返回范围比较、冻结产物和完整校验，数字写法/键序不触发伪差异', () => {
+  it('仓外一次返回范围比较、冻结产物和完整校验，数字写法/键序不触发伪差异', (): void => {
     const base = baseline();
     edit();
     const bytes = readFileSync(target);
@@ -813,7 +813,7 @@ describe('local-authoring-finish-edit', () => {
     expect(readFileSync(result.receipt.snapshot.file)).toEqual(bytes);
     expect(readFileSync(target)).toEqual(bytes);
   });
-  it('范围外修改即使页面合法也拒绝，保留候选快照', () => {
+  it('范围外修改即使页面合法也拒绝，保留候选快照', (): void => {
     const base = baseline();
     const page = edit();
     page.meta.title = 'unwanted';
@@ -824,7 +824,7 @@ describe('local-authoring-finish-edit', () => {
     expect(result.receipt.validation.receipt.ok).toBe(true);
     expect(readFileSync(result.receipt.snapshot.file, 'utf8')).toContain('unwanted');
   });
-  it('允许范围内非法格式仍被完整产品校验拒绝', () => {
+  it('允许范围内非法格式仍被完整产品校验拒绝', (): void => {
     const base = baseline();
     const page = edit();
     page.sections[10].components[2].props.columns[1].field.format = 'invented';
@@ -835,21 +835,21 @@ describe('local-authoring-finish-edit', () => {
     expect(result.receipt.validation.exitCode).toBe(1);
     expect(result.receipt.validation.receipt.errors.length).toBeGreaterThan(0);
   });
-  it('不接受变化的原件身份', () => {
+  it('不接受变化的原件身份', (): void => {
     const base = baseline();
     edit();
     const result = finish({ ...base, sha256: '0'.repeat(64) });
     expect(result.code).toBe(2);
     expect(result.receipt.error).toContain('Baseline identity mismatch');
   });
-  it('不能用页面根作为允许范围绕过局部检查', () => {
+  it('不能用页面根作为允许范围绕过局部检查', (): void => {
     const base = baseline();
     edit();
     const result = finish(base, ['--allow', '/']);
     expect(result.code).toBe(2);
     expect(result.receipt.error).toContain('non-root');
   });
-  it('非法JSON仍冻结失败现场，比较和完整校验均不通过', () => {
+  it('非法JSON仍冻结失败现场，比较和完整校验均不通过', (): void => {
     const base = baseline();
     writeFileSync(target, '{invalid');
     const result = finish(base);
@@ -858,7 +858,7 @@ describe('local-authoring-finish-edit', () => {
     expect(result.receipt.validation.exitCode).toBe(1);
     expect(readFileSync(result.receipt.snapshot.file, 'utf8')).toBe('{invalid');
   });
-  it('类型和数组顺序变化不会被数值/文本等价掩盖', () => {
+  it('类型和数组顺序变化不会被数值/文本等价掩盖', (): void => {
     const base = baseline();
     const page = edit();
     page.sections[10].components[2].props.columns.reverse();
@@ -867,12 +867,12 @@ describe('local-authoring-finish-edit', () => {
     expect(result.code).toBe(1);
     expect(result.receipt.scope.unexpectedCount).toBeGreaterThan(0);
   });
-  it.each(['target', 'snapshot'])('校验期间%s变化时不返回成功回执', async (mode) => {
+  it.each(['target', 'snapshot'])('校验期间%s变化时不返回成功回执', async (mode): Promise<void> => {
     const base = baseline();
     edit();
     let captured = '';
     const origLog = console.log;
-    console.log = (msg: string) => {
+    console.log = (msg: string): void => {
       captured = String(msg);
     };
     try {
@@ -890,7 +890,7 @@ describe('local-authoring-finish-edit', () => {
           'dashboard',
         ],
         {
-          afterSnapshot: (snapshotFile) => {
+          afterSnapshot: (snapshotFile): void => {
             const victim = mode === 'target' ? target : snapshotFile;
             chmodSync(victim, 0o644);
             appendFileSync(victim, '\n');
@@ -907,7 +907,7 @@ describe('local-authoring-finish-edit', () => {
       console.log = origLog;
     }
   });
-  it('布尔true不与数值1视为相同的范围外数据', () => {
+  it('布尔true不与数值1视为相同的范围外数据', (): void => {
     baseline();
     const original = JSON.parse(readFileSync(target, 'utf8'));
     original.dataSources['numv-sample'].source.rows[0].amount = 1;
@@ -923,7 +923,7 @@ describe('local-authoring-finish-edit', () => {
       '/dataSources/numv-sample/source/rows/0/amount',
     );
   });
-  it('两个明确目标允许一次验收，保留各自差异路径', () => {
+  it('两个明确目标允许一次验收，保留各自差异路径', (): void => {
     const base = baseline();
     const page = edit();
     page.sections[10].components[2].props.columns[2].field = {

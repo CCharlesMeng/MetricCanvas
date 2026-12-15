@@ -24,7 +24,7 @@ import {
 import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
 import { parsePage } from '../packages/page/src/validate';
 
-describe('local-authoring-tools', () => {
+describe('local-authoring-tools', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const model = decodeKnowledge(
     readFileSync(`${source}/references/authoring-knowledge/model.json`, 'utf8'),
@@ -53,8 +53,8 @@ describe('local-authoring-tools', () => {
       { cwd: tmpdir(), encoding: 'utf8', timeout: 10_000, env: { PATH: process.env.PATH } },
     );
   };
-  beforeAll(() => cpSync(source, path.join(isolated, 'skill'), { recursive: true }));
-  afterAll(() => rmSync(isolated, { recursive: true, force: true }));
+  beforeAll((): void => cpSync(source, path.join(isolated, 'skill'), { recursive: true }));
+  afterAll((): void => rmSync(isolated, { recursive: true, force: true }));
 
   const scopedPage = () =>
     JSON.parse(
@@ -66,22 +66,22 @@ describe('local-authoring-tools', () => {
   const scopedScan = (document: Parameters<typeof scanPageData>[0], ids: string[]) =>
     scopePageData(document, scanPageData(document, model.schema), ids);
 
-  describe('局部读取保持共享消费者与完整验收边界', () => {
-    it('只读相关源及两表用数，剔除独立内容与所有数据行', () => {
+  describe('局部读取保持共享消费者与完整验收边界', (): void => {
+    it('只读相关源及两表用数，剔除独立内容与所有数据行', (): void => {
       const document = scopedPage();
       const before = JSON.stringify(document);
       const scan = scopedScan(document, ['region-table']);
       expect(Object.keys(scan.sources)).toEqual(['voice-closure']);
-      expect(scan.selectedComponents.map((c) => c.id)).toEqual(['region-table']);
-      expect(scan.consumers.map((c) => c.id)).toEqual(['region-table', 'review-table']);
-      expect(scan.uses.filter((use) => use.field === 'rate').map((use) => use.componentId)).toEqual(
+      expect(scan.selectedComponents.map((c): string => c.id)).toEqual(['region-table']);
+      expect(scan.consumers.map((c): string => c.id)).toEqual(['region-table', 'review-table']);
+      expect(scan.uses.filter((use): boolean => use.field === 'rate').map((use): string => use.componentId)).toEqual(
         ['region-table', 'review-table'],
       );
       expect(JSON.stringify(scan)).not.toContain('东区');
       expect(JSON.stringify(scan)).not.toContain('999');
       expect(JSON.stringify(document)).toBe(before);
     });
-    it('重复选择去重，容器选中其子项，保留祖先条件与全页诊断', () => {
+    it('重复选择去重，容器选中其子项，保留祖先条件与全页诊断', (): void => {
       const document = scopedPage();
       const children = document.sections[0].components;
       document.sections[0].components = [
@@ -96,7 +96,7 @@ describe('local-authoring-tools', () => {
       document.filters = [{ id: 'region', type: 'select', dimension: 'region' }];
       document.params = [{ id: 'year', value: 2026 }];
       const scan = scopedScan(document, ['group', 'group']);
-      expect(scan.selectedComponents.map((c) => c.id)).toEqual([
+      expect(scan.selectedComponents.map((c): string => c.id)).toEqual([
         'group',
         'region-table',
         'review-table',
@@ -104,14 +104,14 @@ describe('local-authoring-tools', () => {
       expect(scan.scope.requestedComponents).toEqual(['group']);
       expect(scan.filters).toEqual(document.filters);
       expect(scan.params).toEqual(document.params);
-      expect(scan.diagnostics.some((d) => d.type === 'UNKNOWN_COMPONENT')).toBe(true);
+      expect(scan.diagnostics.some((d): boolean => d.type === 'UNKNOWN_COMPONENT')).toBe(true);
       expect(
         scopedScan(document, ['region-table']).uses.some(
-          (use) => use.componentId === 'group' && use.kind === 'filter-reference',
+          (use): boolean => use.componentId === 'group' && use.kind === 'filter-reference',
         ),
       ).toBe(true);
     });
-    it('沿查询结果、计算和组合源引用展开，循环终止并保留缺失源诊断', () => {
+    it('沿查询结果、计算和组合源引用展开，循环终止并保留缺失源诊断', (): void => {
       const document = scopedPage();
       document.dataSources['voice-closure'].compute = [{ op: 'joinAggregate', source: 'upstream' }];
       document.dataSources.upstream = {
@@ -141,7 +141,7 @@ describe('local-authoring-tools', () => {
       expect(scan.diagnostics).toContainEqual({ type: 'UNKNOWN_SOURCE', source: 'missing' });
       expect(JSON.stringify(scan)).not.toContain('secret');
     });
-    it('静态组件不拉入无关源，详情视图中的共享消费者仍被找到', () => {
+    it('静态组件不拉入无关源，详情视图中的共享消费者仍被找到', (): void => {
       const document = scopedPage();
       document.sections.push({
         id: 'notes',
@@ -154,14 +154,14 @@ describe('local-authoring-tools', () => {
         },
       ];
       expect(Object.keys(scopedScan(document, ['note']).sources)).toEqual([]);
-      expect(scopedScan(document, ['region-table']).consumers.map((c) => c.id)).toContain(
+      expect(scopedScan(document, ['region-table']).consumers.map((c): string => c.id)).toContain(
         'detail-table',
       );
       expect(scopedScan(document, ['detail-table']).selectedComponents[0].path).toBe(
         '/detailViews/0/components/0',
       );
     });
-    it('未知或重复组件身份明确失败，不能返回假成功的空范围', () => {
+    it('未知或重复组件身份明确失败，不能返回假成功的空范围', (): void => {
       const document = scopedPage();
       expect(() => scopedScan(document, ['missing'])).toThrow('expected one component, found 0');
       document.sections[0].components[1].id = 'region-table';
@@ -169,7 +169,7 @@ describe('local-authoring-tools', () => {
         'expected one component, found 2',
       );
     });
-    it('新增共享消费者携带其比较槽、祖先条件和其他引用的完整上下文', () => {
+    it('新增共享消费者携带其比较槽、祖先条件和其他引用的完整上下文', (): void => {
       const document = scopedPage();
       const shared = {
         id: 'shared-card',
@@ -197,18 +197,18 @@ describe('local-authoring-tools', () => {
       expect(Object.keys(scan.sources)).toEqual(['voice-closure', 'independent-summary']);
       expect(
         scan.uses.some(
-          (use) =>
+          (use): boolean =>
             use.componentId === 'shared-card' && use.slot === 'compare' && use.field === 'count',
         ),
       ).toBe(true);
       expect(
         scan.uses.some(
-          (use) => use.componentId === 'shared-parent' && use.kind === 'filter-reference',
+          (use): boolean => use.componentId === 'shared-parent' && use.kind === 'filter-reference',
         ),
       ).toBe(true);
-      expect(scan.consumers.map((c) => c.id)).toContain('other-card');
+      expect(scan.consumers.map((c): string => c.id)).toContain('other-card');
     });
-    it('仓外支持多组件扫描，报告命令拒绝范围参数，原文件保持不变', () => {
+    it('仓外支持多组件扫描，报告命令拒绝范围参数，原文件保持不变', (): void => {
       const file = path.join(isolated, 'scope.json');
       const content = JSON.stringify(scopedPage());
       writeFileSync(file, content);
@@ -222,7 +222,7 @@ describe('local-authoring-tools', () => {
         'review-table',
       ]);
       expect(result.status, result.stderr).toBe(0);
-      expect(JSON.parse(result.stdout).selectedComponents.map((c: { id: string }) => c.id)).toEqual(
+      expect(JSON.parse(result.stdout).selectedComponents.map((c: { id: string }): string => c.id)).toEqual(
         ['region-table', 'review-table'],
       );
       for (const command of ['draft', 'check', 'prepare']) {
@@ -241,8 +241,8 @@ describe('local-authoring-tools', () => {
     }, 40_000);
   });
 
-  describe('按需协议知识', () => {
-    it('压缩知识使用与平台无关的 gzip 头，并兼容已有平台编码', () => {
+  describe('按需协议知识', (): void => {
+    it('压缩知识使用与平台无关的 gzip 头，并兼容已有平台编码', (): void => {
       const content = encodeKnowledge(model);
       const envelope = JSON.parse(content);
       const compressed = Buffer.from(envelope.data, 'base64');
@@ -258,25 +258,25 @@ describe('local-authoring-tools', () => {
         expect(encodeKnowledge(decoded)).toBe(content);
       }
     });
-    it('压缩知识可无损还原，损坏的编码明确失败', () => {
+    it('压缩知识可无损还原，损坏的编码明确失败', (): void => {
       expect(decodeKnowledge(encodeKnowledge(model))).toEqual(model);
       expect(() => decodeKnowledge('{"encoding":"unknown","data":""}')).toThrow(
         'Invalid knowledge encoding',
       );
       expect(() => decodeKnowledge('{"encoding":"gzip-base64","data":"broken"}')).toThrow();
     });
-    it('新增或重命名语义章节要求显式复核路由，而不是悄悄漏读', () => {
-      expect(() => validateSemanticHeadings('x.md', ['# X', '## New\nrule'], [])).toThrow(
+    it('新增或重命名语义章节要求显式复核路由，而不是悄悄漏读', (): void => {
+      expect((): void => validateSemanticHeadings('x.md', ['# X', '## New\nrule'], [])).toThrow(
         'page/reference/x.md',
       );
-      expect(() => validateSemanticHeadings('x.md', ['# X', '## New\nrule'], ['Old'])).toThrow(
+      expect((): void => validateSemanticHeadings('x.md', ['# X', '## New\nrule'], ['Old'])).toThrow(
         'semantic headings changed',
       );
-      expect(() =>
+      expect((): void =>
         validateSemanticHeadings('x.md', ['# X', '## New\nrule'], ['New']),
       ).not.toThrow();
     });
-    it('接口帮助无需加载全部知识或阅读压缩脚本', () => {
+    it('接口帮助无需加载全部知识或阅读压缩脚本', (): void => {
       expect(JSON.parse(run('read-knowledge', ['--help']).stdout).commands.length).toBeGreaterThan(
         0,
       );
@@ -284,30 +284,30 @@ describe('local-authoring-tools', () => {
         'never writes',
       );
     });
-    it('窄属性保留父约束、语义与未展开引用，避免整册加载', () => {
+    it('窄属性保留父约束、语义与未展开引用，避免整册加载', (): void => {
       const result = knowledgeSelection(model, ['table.width']) as {
         nodes: Array<{ pointer: string; facts: Record<string, unknown> }>;
         semantics: Array<{ blocks: string[] }>;
         scope: string;
       };
-      const width = result.nodes.find((node) => node.pointer.endsWith('/properties/width'));
+      const width = result.nodes.find((node): boolean => node.pointer.endsWith('/properties/width'));
       if (!width) {
         throw Error('Expected a width schema node');
       }
       expect(width.facts.minimum).toBe(1);
-      expect(result.nodes.some((n) => n.pointer.endsWith('/properties/pagination'))).toBe(false);
+      expect(result.nodes.some((n): boolean => n.pointer.endsWith('/properties/pagination'))).toBe(false);
       expect(result.semantics[0].blocks.join('\n')).toContain('columns');
       expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThan(16384);
       expect(result.scope).toContain('partial');
     });
-    it('多主题去重，循环和未知主题明确失败', () => {
+    it('多主题去重，循环和未知主题明确失败', (): void => {
       expect(topicClosure(model, ['table.width', 'table.width'])).toEqual(['table.width']);
-      expect(() => topicClosure(model, ['missing'])).toThrow('Unknown topic');
+      expect((): string[] => topicClosure(model, ['missing'])).toThrow('Unknown topic');
       const changed = structuredClone(model);
       changed.topics['table.width'].dependencies = ['table.width'];
-      expect(() => topicClosure(changed, ['table.width'])).toThrow('Cyclic');
+      expect((): string[] => topicClosure(changed, ['table.width'])).toThrow('Cyclic');
     });
-    it('旧主题保持完整，新定点接口遵守小读预算，全部模块可发现语义', () => {
+    it('旧主题保持完整，新定点接口遵守小读预算，全部模块可发现语义', (): void => {
       const map = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8'));
       for (const [id, topic] of Object.entries(map.authoringTopics) as Array<
         [string, { roots: string[] }]
@@ -318,7 +318,7 @@ describe('local-authoring-tools', () => {
             model,
             'show',
             { id: `schema:${pointer}`, select: 'shape' },
-            () => {
+            (): never => {
               throw new Error('Schema query must not load examples');
             },
           );
@@ -328,13 +328,13 @@ describe('local-authoring-tools', () => {
       for (const [id, module] of Object.entries(model.modules)) {
         const sections = new Set(
           Object.values(model.topics)
-            .filter((t) => t.module === id)
-            .flatMap((t) => t.sections),
+            .filter((t): boolean => t.module === id)
+            .flatMap((t): number[] => t.sections),
         );
         expect(sections.size, id).toBe(module.semantics.length);
       }
     });
-    it('仓外脚本可查阅，混装哈希失败且不输出全量知识', () => {
+    it('仓外脚本可查阅，混装哈希失败且不输出全量知识', (): void => {
       const result = run('read-knowledge', ['show', '--topic', 'table.width']);
       expect(result.status, result.stderr).toBe(0);
       expect(JSON.parse(result.stdout).topics).toEqual(['table.width']);
@@ -350,13 +350,13 @@ describe('local-authoring-tools', () => {
     });
   });
 
-  describe('页面用数和指标材料', () => {
-    it('嵌套图例与表格同名时仍识别真实组件及其字段', () => {
+  describe('页面用数和指标材料', (): void => {
+    it('嵌套图例与表格同名时仍识别真实组件及其字段', (): void => {
       const fixture = JSON.parse(
         readFileSync('pages/capabilities/chart/charts-presentation-and-series.json', 'utf8'),
       );
-      const section = fixture.sections.find((s: { id: string }) => s.id === 'left');
-      const component = section.components.find((c: { id: string }) => c.id === 'left-pie');
+      const section = fixture.sections.find((s: { id: string }): boolean => s.id === 'left');
+      const component = section.components.find((c: { id: string }): boolean => c.id === 'left-pie');
       const category = component.props.categoryField;
       const value = component.props.valueField;
       component.type = 'table';
@@ -364,13 +364,13 @@ describe('local-authoring-tools', () => {
       fixture.sections = [{ id: 'table', components: [component] }];
       const scan = scanPageData(fixture, model.schema);
       expect(scan.diagnostics).toEqual([]);
-      expect(scan.uses.filter((use) => use.kind === 'field').map((use) => use.field)).toEqual([
+      expect(scan.uses.filter((use): boolean => use.kind === 'field').map((use): string | undefined => use.field)).toEqual([
         category,
         value,
       ]);
     });
 
-    it('合流后的独立筛选按钮组可查阅，卡内与正文绑定均被发现', () => {
+    it('合流后的独立筛选按钮组可查阅，卡内与正文绑定均被发现', (): void => {
       const result = knowledgeSelection(model, ['filterGroup.core']) as {
         semantics: Array<{ blocks: string[] }>;
       };
@@ -384,16 +384,16 @@ describe('local-authoring-tools', () => {
       const scan = scanPageData(fixture, model.schema);
       expect(scan.diagnostics).toEqual([]);
       const filterIds = scan.uses
-        .filter((use) => use.componentType === 'filterGroup')
+        .filter((use): boolean => use.componentType === 'filterGroup')
         .map((use) => use.declaration?.filterId);
       expect(filterIds).toContain('fgs-channel');
       expect(filterIds).toContain('card-region');
     });
-    it('递归覆盖容器，保留字段标签，不把初始行或演示行传给模型', () => {
+    it('递归覆盖容器，保留字段标签，不把初始行或演示行传给模型', (): void => {
       const scan = scanPageData(page, model.schema);
-      expect(scan.uses.filter((use) => use.field).map((use) => use.field)).toContain('amount');
+      expect(scan.uses.filter((use): string | undefined => use.field).map((use): string | undefined => use.field)).toContain('amount');
       expect(
-        scan.uses.find((use) => use.field === 'amount' && use.componentId === 'amount-card')?.label,
+        scan.uses.find((use): boolean => use.field === 'amount' && use.componentId === 'amount-card')?.label,
       ).toBe('签约金额');
       expect(scan.diagnostics).toEqual([]);
       expect(JSON.stringify(scan)).not.toContain('华东示范区');
@@ -406,12 +406,12 @@ describe('local-authoring-tools', () => {
         props: { tabs: [{ id: 'one', label: '明细', component: table }] },
       });
       expect(
-        scanPageData(nested, model.schema).uses.some((use) =>
+        scanPageData(nested, model.schema).uses.some((use): boolean =>
           use.path.includes('/tabs/0/component/'),
         ),
       ).toBe(true);
     });
-    it('多槽、筛选分支、行条件、动态文字及关联数据保留各自来源', () => {
+    it('多槽、筛选分支、行条件、动态文字及关联数据保留各自来源', (): void => {
       const document = structuredClone(page);
       const card = document.sections[0].components[0];
       card.data.compare = 'other';
@@ -432,25 +432,25 @@ describe('local-authoring-tools', () => {
       const scan = scanPageData(document, model.schema);
       expect(
         scan.uses.some(
-          (use) => use.slot === 'compare' && use.source === 'other' && use.field === 'amount',
+          (use): boolean => use.slot === 'compare' && use.source === 'other' && use.field === 'amount',
         ),
       ).toBe(true);
-      expect(scan.uses.some((use) => use.kind === 'related-data' && use.source === 'other')).toBe(
+      expect(scan.uses.some((use): boolean => use.kind === 'related-data' && use.source === 'other')).toBe(
         true,
       );
-      expect(scan.uses.some((use) => use.kind === 'filter-reference')).toBe(true);
+      expect(scan.uses.some((use): boolean => use.kind === 'filter-reference')).toBe(true);
     });
-    it('未知组件与损坏引用给出诊断，不静默忽略', () => {
+    it('未知组件与损坏引用给出诊断，不静默忽略', (): void => {
       const changed = structuredClone(page);
       changed.sections[0].components[0].type = 'unknown';
       expect(scanPageData(changed, model.schema).diagnostics[0].type).toBe('UNKNOWN_COMPONENT');
       changed.sections[0].components[0].type = 'metricCard';
       changed.sections[0].components[0].data.main = 'missing';
       expect(
-        scanPageData(changed, model.schema).diagnostics.some((d) => d.type === 'UNKNOWN_FIELD'),
+        scanPageData(changed, model.schema).diagnostics.some((d): boolean => d.type === 'UNKNOWN_FIELD'),
       ).toBe(true);
     });
-    it('MD 分块保留行号，代码块中的标题不是新章节；检索不把同名候选消歧', () => {
+    it('MD 分块保留行号，代码块中的标题不是新章节；检索不把同名候选消歧', (): void => {
       const blocks = markdownBlocks(md);
       for (const block of blocks) {
         expect(
@@ -461,16 +461,16 @@ describe('local-authoring-tools', () => {
         ).toBe(block.text);
       }
       expect(findBlocks(blocks, ['签约金额'], 30).blocks.length).toBeGreaterThan(1);
-      expect(markdownBlocks('# A\n```\n# code\n```\n## B').some((b) => b.heading === 'code')).toBe(
+      expect(markdownBlocks('# A\n```\n# code\n```\n## B').some((b): boolean => b.heading === 'code')).toBe(
         false,
       );
       expect(findBlocks(blocks, ['签约金额'], 1).omittedMatches).toBeGreaterThan(0);
     });
-    it('草稿覆盖全部字段位置、去重共性问题；同名命中仍未匹配/未执行', () => {
+    it('草稿覆盖全部字段位置、去重共性问题；同名命中仍未匹配/未执行', (): void => {
       const draft = draftAnalysis(page, model.schema, hashBytes(pageText), md);
       expect(
         draft.entries.every(
-          (e: { matching: string; execution: string }) =>
+          (e: { matching: string; execution: string }): boolean =>
             e.matching === 'unresolved' && e.execution === 'not-run',
         ),
       ).toBe(true);
@@ -479,7 +479,7 @@ describe('local-authoring-tools', () => {
     });
     it.each(['stale', 'missing-use', 'quote', 'range', 'attest', 'gap', 'duplicate', 'identity'])(
       '拒绝错误报告：%s',
-      (mode) => {
+      (mode): void => {
         const draft = draftAnalysis(page, model.schema, hashBytes(pageText), md);
         const report = structuredClone(draft);
         if (mode === 'stale') {
@@ -509,7 +509,7 @@ describe('local-authoring-tools', () => {
         expect(checkAnalysis(report, draft, md).length).toBeGreaterThan(0);
       },
     );
-    it('有据匹配可形成静态查询候选，仍不冒充执行；无据 queryField 被拒绝', () => {
+    it('有据匹配可形成静态查询候选，仍不冒充执行；无据 queryField 被拒绝', (): void => {
       const single = structuredClone(page);
       single.sections[0].components = single.sections[0].components.slice(0, 1);
       const data = single.dataSources['business-summary'];
@@ -569,7 +569,7 @@ describe('local-authoring-tools', () => {
       expect(run('analyze-data', args).status).toBe(1);
       expect(readFileSync(file, 'utf8')).toBe(content);
     });
-    it('仓外 draft/check/prepare 不修改页面；未解决匹配阻止候选', () => {
+    it('仓外 draft/check/prepare 不修改页面；未解决匹配阻止候选', (): void => {
       const file = path.join(isolated, `${page.id}.json`);
       const doc = path.join(isolated, 'metrics.md');
       const reportFile = path.join(isolated, 'report.json');
@@ -600,7 +600,7 @@ describe('local-authoring-tools', () => {
   });
 });
 
-describe('local-authoring-row-expansion', () => {
+describe('local-authoring-row-expansion', (): void => {
   const schema = JSON.parse(
     readFileSync(
       'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
@@ -616,14 +616,14 @@ describe('local-authoring-row-expansion', () => {
     );
   const expansionPath = '/sections/0/components/0/props/rowExpansion';
   const isolated = mkdtempSync(path.join(tmpdir(), 'local-authoring-row-expansion-'));
-  beforeAll(() =>
+  beforeAll((): void =>
     cpSync(
       'metriccanvas-authoring/skill/metriccanvas-local-authoring',
       path.join(isolated, 'skill'),
       { recursive: true },
     ),
   );
-  afterAll(() => rmSync(isolated, { recursive: true, force: true }));
+  afterAll((): void => rmSync(isolated, { recursive: true, force: true }));
   const aliases: Record<string, string> = {
     'customer-id': 'customer_id',
     'customer-name': 'customer_name',
@@ -752,15 +752,15 @@ describe('local-authoring-row-expansion', () => {
     return { status: result.status, receipt: JSON.parse(result.stdout) };
   }
 
-  describe('行展开用数保留父行与子表的独立字段上下文', () => {
-    it('真实查询示例保留模板源、父行绑定和子表字段，局部读取能找到模板源', () => {
+  describe('行展开用数保留父行与子表的独立字段上下文', (): void => {
+    it('真实查询示例保留模板源、父行绑定和子表字段，局部读取能找到模板源', (): void => {
       const page = fixture('query');
       const before = JSON.stringify(page);
       expect(parsePage(page).ok).toBe(true);
       const scan = scanPageData(page, schema);
       expect(scan.diagnostics).toEqual([]);
       expect(
-        scan.uses.filter((use) => use.kind === 'row-expansion-source').map((use) => use.source),
+        scan.uses.filter((use): boolean => use.kind === 'row-expansion-source').map((use): string | undefined => use.source),
       ).toEqual(['orders-default', 'orders-optional']);
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
@@ -784,7 +784,7 @@ describe('local-authoring-row-expansion', () => {
           field: 'product',
         }),
       );
-      expect(scan.uses.some((use) => use.source === 'row')).toBe(false);
+      expect(scan.uses.some((use): boolean => use.source === 'row')).toBe(false);
       const scoped = scopePageData(page, scan, ['customers-default']);
       expect(scoped.sources).toHaveProperty('orders-default');
       expect(scoped.diagnostics).toEqual([]);
@@ -792,7 +792,7 @@ describe('local-authoring-row-expansion', () => {
       expect(JSON.stringify(page)).toBe(before);
     });
 
-    it('真实 recordList 示例按项契约解析分组列、行键和搜索，不输出嵌套数据行', () => {
+    it('真实 recordList 示例按项契约解析分组列、行键和搜索，不输出嵌套数据行', (): void => {
       const page = fixture('inline');
       const table = page.sections[1].components[0].props.rowExpansion.table;
       table.columns = [{ kind: 'group', id: 'details', title: '明细', children: table.columns }];
@@ -836,7 +836,7 @@ describe('local-authoring-row-expansion', () => {
       expect(JSON.stringify(page)).toBe(before);
     });
 
-    it('报告区分父子同名字段契约和缺口，检查拒绝篡改 recordList 上下文', () => {
+    it('报告区分父子同名字段契约和缺口，检查拒绝篡改 recordList 上下文', (): void => {
       const page = fixture('inline');
       const fields = page.dataSources.customers.fields;
       fields.amount.label = '父行金额';
@@ -845,10 +845,10 @@ describe('local-authoring-row-expansion', () => {
       const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), md);
       const entries = report.entries as AnalysisEntry[];
       const parent = entries.find(
-        (entry) => entry.use.field === 'amount' && !entry.use.recordListField,
+        (entry): boolean => entry.use.field === 'amount' && !entry.use.recordListField,
       )!;
       const child = entries.find(
-        (entry) => entry.use.field === 'amount' && entry.use.recordListField === 'orders',
+        (entry): boolean => entry.use.field === 'amount' && entry.use.recordListField === 'orders',
       )!;
       expect(parent.fieldContract).toEqual(fields.amount);
       expect(child.fieldContract).toEqual(fields.orders.items.fields.amount);
@@ -857,14 +857,14 @@ describe('local-authoring-row-expansion', () => {
       expect(checkAnalysis(report, report, md)).toEqual([]);
       const changed = structuredClone(report);
       (changed.entries as AnalysisEntry[]).find(
-        (entry) => entry.use.recordListField === 'orders',
+        (entry): boolean => entry.use.recordListField === 'orders',
       )!.use.recordListField = 'other';
       expect(checkAnalysis(changed, report, md)).toContainEqual(
         expect.stringContaining('changed use identity recordListField'),
       );
     });
 
-    it('子表未知字段不会退回同名父字段，仍给出可定位的错误', () => {
+    it('子表未知字段不会退回同名父字段，仍给出可定位的错误', (): void => {
       const page = fixture('inline');
       page.dataSources.customers.fields.product = { type: 'string', role: 'dimension' };
       delete page.dataSources.customers.fields.orders.items.fields.product;
@@ -878,12 +878,12 @@ describe('local-authoring-row-expansion', () => {
       const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), '');
       expect(
         (report.entries as AnalysisEntry[]).find(
-          (entry) => entry.use.path === expansionPath + '/table/columns/1/field',
+          (entry): boolean => entry.use.path === expansionPath + '/table/columns/1/field',
         )!.fieldContract,
       ).toBeNull();
     });
 
-    it('查询展开的筛选和参数输入保留引用，不把来源类别当页面数据源', () => {
+    it('查询展开的筛选和参数输入保留引用，不把来源类别当页面数据源', (): void => {
       const page = fixture('query');
       const input = page.sections[0].components[0].props.rowExpansion.data;
       input.bindings.region = { source: 'filter', id: 'region' };
@@ -910,12 +910,12 @@ describe('local-authoring-row-expansion', () => {
           declaration: { filterId: 'customer-default' },
         }),
       );
-      expect(scan.uses.some((use) => ['row', 'filter', 'param'].includes(use.source ?? ''))).toBe(
+      expect(scan.uses.some((use): boolean => ['row', 'filter', 'param'].includes(use.source ?? ''))).toBe(
         false,
       );
     });
 
-    it('损坏或无法识别的展开上下文给出诊断，不按父表字段静默解释', () => {
+    it('损坏或无法识别的展开上下文给出诊断，不按父表字段静默解释', (): void => {
       const page = fixture('query');
       page.sections[0].components[0].props.rowExpansion.data = { type: 'unknown' };
       const scan = scanPageData(page, schema);
@@ -923,7 +923,7 @@ describe('local-authoring-row-expansion', () => {
         path: expansionPath + '/data',
         type: 'INVALID_ROW_EXPANSION_CONTEXT',
       });
-      expect(scan.uses.some((use) => use.path.startsWith(expansionPath + '/table'))).toBe(false);
+      expect(scan.uses.some((use): boolean => use.path.startsWith(expansionPath + '/table'))).toBe(false);
       const missingSchema = structuredClone(schema);
       delete missingSchema.definitions.rowExpansionTable;
       expect(scanPageData(fixture('query'), missingSchema).diagnostics).toContainEqual({
@@ -945,7 +945,7 @@ describe('local-authoring-row-expansion', () => {
         1,
         'customers/orders/items/amount: queryField requires cited document evidence',
       ],
-    ] as const)('仓外 prepare 按字段上下文核验证据：%s', (mode, status, error) => {
+    ] as const)('仓外 prepare 按字段上下文核验证据：%s', (mode, status, error): void => {
       const page = fixture('inline');
       const candidate = queryCandidate(page);
       if (mode === 'parent-from-child') {
@@ -969,7 +969,7 @@ describe('local-authoring-row-expansion', () => {
       }
     });
 
-    it('真实兼容分组字段页面不误报未知字段，保留 queryField 和原用数路径', () => {
+    it('真实兼容分组字段页面不误报未知字段，保留 queryField 和原用数路径', (): void => {
       const page = JSON.parse(
         readFileSync('pages/business/report/customer/customer-activity-risk-briefing.json', 'utf8'),
       );
@@ -981,7 +981,7 @@ describe('local-authoring-row-expansion', () => {
         queryField: 'NA客户数',
         role: 'measure',
       });
-      for (const use of scan.uses.filter((use) => use.field)) {
+      for (const use of scan.uses.filter((use): string | undefined => use.field)) {
         const value = use.path
           .slice(1)
           .split('/')
@@ -995,7 +995,7 @@ describe('local-authoring-row-expansion', () => {
       expect(JSON.stringify(page)).toBe(before);
     });
 
-    it('仓外 prepare 接受产品兼容的分组字段声明，并保留原候选写法', () => {
+    it('仓外 prepare 接受产品兼容的分组字段声明，并保留原候选写法', (): void => {
       const page = fixture('inline');
       const candidate = queryCandidate(page);
       for (const section of page.sections) {

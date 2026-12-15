@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { bundleLockOutputs } from '../tools/scripts/authoring-contracts/bundle-lock';
 const identity = { bundleVersion: 'test', pageSchemaVersion: '6.114' };
 const artifact = (file: string) => ({ file, sha256: 'a'.repeat(64) });
-it('separates owners, preserves all hashes and keeps deterministic bounded roots and groups', () => {
+it('separates owners, preserves all hashes and keeps deterministic bounded roots and groups', (): void => {
   const artifacts = [
     'contracts/a',
     'contract-snapshot/b',
@@ -24,7 +24,7 @@ it('separates owners, preserves all hashes and keeps deterministic bounded roots
     expect(createHash('sha256').update(content).digest('hex')).toBe(group.sha256);
     return JSON.parse(content).artifacts;
   });
-  expect(index.groups.map((group: { id: string }) => group.id)).toEqual([
+  expect(index.groups.map((group: { id: string }): string => group.id)).toEqual([
     'contracts',
     'distribution',
     'mc-content',
@@ -32,13 +32,13 @@ it('separates owners, preserves all hashes and keeps deterministic bounded roots
     'skill-local',
   ]);
   expect(
-    combined.sort((a: { file: string }, b: { file: string }) => a.file.localeCompare(b.file)),
-  ).toEqual([...artifacts].sort((a, b) => a.file.localeCompare(b.file)));
+    combined.sort((a: { file: string }, b: { file: string }): number => a.file.localeCompare(b.file)),
+  ).toEqual([...artifacts].sort((a, b): number => a.file.localeCompare(b.file)));
   expect([...bundleLockOutputs(identity, [...artifacts].reverse())]).toEqual([...outputs]);
 });
-it('refuses an oversized owner instead of cutting it into arbitrary numbered pieces', () => {
+it('refuses an oversized owner instead of cutting it into arbitrary numbered pieces', (): void => {
   const artifacts = Array.from({ length: 7000 }, (_, index) =>
     artifact('mc-content/' + String(index).padStart(5, '0') + 'x'.repeat(100)),
   );
-  expect(() => bundleLockOutputs(identity, artifacts)).toThrow(/refine its ownership boundary/);
+  expect((): Map<string, string> => bundleLockOutputs(identity, artifacts)).toThrow(/refine its ownership boundary/);
 });

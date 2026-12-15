@@ -32,7 +32,7 @@ import {
 } from '../tools/scripts/local-authoring/local-authoring-semantic-query';
 import { queryKnowledge } from '../tools/scripts/local-authoring/local-authoring-query';
 
-describe('local-authoring-guide-query', () => {
+describe('local-authoring-guide-query', (): void => {
   function fixture(repeats = 1) {
     const content = JSON.stringify({
       schemaVersion: '6.107',
@@ -85,7 +85,7 @@ describe('local-authoring-guide-query', () => {
     };
     const guide = examples[0]!.guides![0]!;
     let reads = 0;
-    const read = () => {
+    const read = (): string => {
       reads++;
       return index.references.get(guide.content.file)!;
     };
@@ -94,7 +94,7 @@ describe('local-authoring-guide-query', () => {
       guide,
       index,
       read,
-      reads: () => reads,
+      reads: (): number => reads,
     };
   }
 
@@ -110,8 +110,8 @@ describe('local-authoring-guide-query', () => {
       cursor = typeof page.next === 'string' ? page.next : undefined;
       expect(page.complete).toBe(cursor === undefined);
     } while (cursor);
-    const text = windows.map((window) => window.text).join('');
-    windows.forEach((window, index) => {
+    const text = windows.map((window): string => window.text).join('');
+    windows.forEach((window, index): void => {
       expect(window.text).toBe(text.slice(window.start, window.end));
       expect(window.length).toBe(text.length);
       if (index) {
@@ -121,8 +121,8 @@ describe('local-authoring-guide-query', () => {
     return text;
   }
 
-  describe('渐进任务指南查询', () => {
-    it('按任务关键词及焦点组件类型发现，不读正文、不泄露业务行', () => {
+  describe('渐进任务指南查询', (): void => {
+    it('按任务关键词及焦点组件类型发现，不读正文、不泄露业务行', (): void => {
       const { model, read, reads } = fixture();
       const found = findGuides(model, { kind: 'guide', owner: 'table', query: '业务标签 分页' });
       expect(found.items).toHaveLength(1);
@@ -142,7 +142,7 @@ describe('local-authoring-guide-query', () => {
       expect(reads()).toBe(0);
     });
 
-    it('完整原文经预算与游标多页无损返回，作者声明不变成本轮验收', () => {
+    it('完整原文经预算与游标多页无损返回，作者声明不变成本轮验收', (): void => {
       const { model, guide, read, index } = fixture(500);
       const expected = exampleGuideText(
         guide,
@@ -153,12 +153,12 @@ describe('local-authoring-guide-query', () => {
       const result = showGuide(model, { id: guide.id, select: 'expectations' }, read);
       expect(result.verification).toEqual({ basis: 'author-declared', current: 'not-assessed' });
       expect(result.verified).toEqual(['structure', 'sim']);
-      expect(() => showGuide(model, { id: guide.id, select: 'purpose' }, () => 'changed')).toThrow(
+      expect((): QueryResult => showGuide(model, { id: guide.id, select: 'purpose' }, (): string => 'changed')).toThrow(
         'content mismatch',
       );
     });
 
-    it('未维护的角色明确 not-provided，不调用加载器也不宣称规则完整', () => {
+    it('未维护的角色明确 not-provided，不调用加载器也不宣称规则完整', (): void => {
       const { model, guide, read, reads } = fixture();
       guide.fields.boundary = { status: 'not-provided', summary: '', passages: [] };
       const result = queryPage(
@@ -171,13 +171,13 @@ describe('local-authoring-guide-query', () => {
       expect(String(result.scope)).toContain('protocol rules');
     });
 
-    it('示例发现能命中指南用途和边界，短卡与指南目录不带长正文', () => {
+    it('示例发现能命中指南用途和边界，短卡与指南目录不带长正文', (): void => {
       const { model, guide } = fixture(500);
       const result = findExamples(model, { owner: 'table', query: '业务标签 分页' });
       expect(result.items).toEqual([
         expect.objectContaining({ id: 'example:sample', guideCount: 1 }),
       ]);
-      const unread = () => {
+      const unread = (): never => {
         throw new Error('Page should stay local');
       };
       const directory = showExample(model, { id: 'example:sample', select: 'guides' }, unread);
@@ -200,10 +200,10 @@ describe('local-authoring-guide-query', () => {
       }
     });
 
-    it('没有指南的示例保持旧适用性与预期响应', () => {
+    it('没有指南的示例保持旧适用性与预期响应', (): void => {
       const { model } = fixture();
       delete model.examples![0]!.guides;
-      const unread = () => {
+      const unread = (): never => {
         throw new Error('Page should stay local');
       };
       expect(showExample(model, { id: 'example:sample', select: 'applicability' }, unread)).toEqual(
@@ -237,22 +237,22 @@ describe('local-authoring-guide-query', () => {
       { query: 'business' },
       { branch: 'x' },
       { kind: 'example' },
-    ] satisfies KnowledgeQuery[])('拒绝不受支持的指南 show 参数 %s', (options) => {
+    ] satisfies KnowledgeQuery[])('拒绝不受支持的指南 show 参数 %s', (options): void => {
       const { model, guide, read } = fixture();
-      expect(() => showGuide(model, { id: guide.id, ...options }, read)).toThrow(/guide/i);
+      expect((): QueryResult => showGuide(model, { id: guide.id, ...options }, read)).toThrow(/guide/i);
     });
 
-    it('未知指南和 find 的 facet 参数不会静默降级', () => {
+    it('未知指南和 find 的 facet 参数不会静默降级', (): void => {
       const { model, read } = fixture();
-      expect(() => showGuide(model, { id: 'guide:missing' }, read)).toThrow('Unknown guide');
-      expect(() => findGuides(model, { select: 'purpose' })).toThrow('Unsupported guide find');
-      expect(() => findGuides(model, { kind: 'example' })).toThrow('require kind guide');
-      expect(() => findGuides(model, { id: 'guide:sample:labels' })).toThrow(
+      expect((): QueryResult => showGuide(model, { id: 'guide:missing' }, read)).toThrow('Unknown guide');
+      expect((): QueryResult => findGuides(model, { select: 'purpose' })).toThrow('Unsupported guide find');
+      expect((): QueryResult => findGuides(model, { kind: 'example' })).toThrow('require kind guide');
+      expect((): QueryResult => findGuides(model, { id: 'guide:sample:labels' })).toThrow(
         'Unsupported guide find',
       );
     });
 
-    it('多个指南卡经 find 预算可继续分页，不用裁剪正文或遗漏指南', () => {
+    it('多个指南卡经 find 预算可继续分页，不用裁剪正文或遗漏指南', (): void => {
       const { model, guide } = fixture();
       model.examples![0]!.guides = Array.from({ length: 30 }, (_, index) => ({
         ...guide,
@@ -264,7 +264,7 @@ describe('local-authoring-guide-query', () => {
       do {
         const page = queryPage(response, { kind: 'guide', cursor }, 'find');
         expect(jsonBytes(page)).toBeLessThanOrEqual(FIND_BYTES);
-        ids.push(...(page.items as Array<{ id: string }>).map((item) => item.id));
+        ids.push(...(page.items as Array<{ id: string }>).map((item): string => item.id));
         cursor = typeof page.next === 'string' ? page.next : undefined;
       } while (cursor);
       expect(new Set(ids).size).toBe(30);
@@ -272,7 +272,7 @@ describe('local-authoring-guide-query', () => {
   });
 });
 
-describe('local-authoring-example-query', () => {
+describe('local-authoring-example-query', (): void => {
   function examplePage(payloadSize = 0) {
     return {
       schemaVersion: '6.107',
@@ -355,7 +355,7 @@ describe('local-authoring-example-query', () => {
       nodes: [],
       examples,
     };
-    const read = (options: KnowledgeQuery) =>
+    const read = (options: KnowledgeQuery): QueryResult =>
       showExample(model, { id: 'example:time-example', ...options }, () => page);
     return { page, content, model, read };
   }
@@ -383,8 +383,8 @@ describe('local-authoring-example-query', () => {
     return windows;
   }
 
-  describe('可复用示例渐进查询', () => {
-    it.each([10_000, 20_000])('索引大示例时仅保留目录，支持按组件与用途发现 %s', (payloadSize) => {
+  describe('可复用示例渐进查询', (): void => {
+    it.each([10_000, 20_000])('索引大示例时仅保留目录，支持按组件与用途发现 %s', (payloadSize): void => {
       const { model, content } = fixture(payloadSize);
       expect(Buffer.byteLength(content)).toBeGreaterThan(100_000);
       expect(JSON.stringify(model.examples)).not.toContain('PRIVATE_ROW_');
@@ -399,7 +399,7 @@ describe('local-authoring-example-query', () => {
       expect(findExamples(model, { owner: 'pieChart' }).items).toEqual([]);
     });
 
-    it('目录后读取准确片段及字段契约，不读取无关行或查询', () => {
+    it('目录后读取准确片段及字段契约，不读取无关行或查询', (): void => {
       const { page, read } = fixture(20_000);
       const before = JSON.stringify(page);
       expect(read({ select: 'snippet' }).status).toBe('needs-context');
@@ -434,7 +434,7 @@ describe('local-authoring-example-query', () => {
       expect(JSON.stringify(page)).toBe(before);
     });
 
-    it('运行依赖包含实际查询绑定、上游源、参数及缺失引用', () => {
+    it('运行依赖包含实际查询绑定、上游源、参数及缺失引用', (): void => {
       const { page, read } = fixture();
       Reflect.set(page.dataSources, 'records', {
         fields: {},
@@ -473,7 +473,7 @@ describe('local-authoring-example-query', () => {
       expect(JSON.stringify(result)).not.toContain('QUERY_BODY');
     });
 
-    it('源、行和查询不会因普通片段读取自动返回，显式数据读取可定位单元格', () => {
+    it('源、行和查询不会因普通片段读取自动返回，显式数据读取可定位单元格', (): void => {
       const { read } = fixture(20_000);
       expect(read({ select: 'snippet', at: '/dataSources/records' }).status).toBe('needs-expand');
       expect(read({ select: 'snippet', at: '/dataSources/records/source/rows' })).toMatchObject({
@@ -487,10 +487,10 @@ describe('local-authoring-example-query', () => {
       expect(
         read({ select: 'data', at: '/dataSources/records/source/rows/0/createdAt' }).value,
       ).toBe('2026-11-09T18:30:00Z');
-      expect(() => read({ select: 'query', at: columnAt })).toThrow('requires a query position');
+      expect((): QueryResult => read({ select: 'query', at: columnAt })).toThrow('requires a query position');
     });
 
-    it('小文件中读取 source 及其父层也不会绕过查询和数据保护', () => {
+    it('小文件中读取 source 及其父层也不会绕过查询和数据保护', (): void => {
       const { page, read } = fixture();
       Reflect.set(page.dataSources, 'fields', page.dataSources.unrelated);
       const positions = [
@@ -513,7 +513,7 @@ describe('local-authoring-example-query', () => {
       ).toMatchObject({ status: 'needs-selection', required: ['query'] });
     });
 
-    it('真实时间格式示例的 source.type 标量可继续读取，源对象仍受保护', () => {
+    it('真实时间格式示例的 source.type 标量可继续读取，源对象仍受保护', (): void => {
       const content = readFileSync(
         'packages/page/fixtures/contract-valid/table-time-format.json',
         'utf8',
@@ -528,7 +528,7 @@ describe('local-authoring-example-query', () => {
         nodes: [],
         examples,
       };
-      const read = (at: string) =>
+      const read = (at: string): QueryResult =>
         showExample(model, { id: 'example:table-time-format', select: 'snippet', at }, () => page);
       expect(read('/dataSources/records/source/type')).toMatchObject({
         complete: true,
@@ -543,7 +543,7 @@ describe('local-authoring-example-query', () => {
 
     it.each(['snippet', 'data', 'query'])(
       '长 %s 标量经预算分页无损重建，编码和源偏移保持准确',
-      (select) => {
+      (select): void => {
         const { page, read } = fixture();
         const text = '中文🙂"\\\n\t'.repeat(1000);
         Reflect.set(page.meta, 'description', text);
@@ -557,10 +557,10 @@ describe('local-authoring-example-query', () => {
         const at = paths[select]!;
         const windows = readTextPages(read, { select, at, limit: 2 });
         expect(windows.length).toBeGreaterThan(1);
-        expect(windows.map((window) => window.text).join('')).toBe(text);
+        expect(windows.map((window): string => window.text).join('')).toBe(text);
         expect(windows[0]!.start).toBe(0);
         expect(windows.at(-1)!.end).toBe(text.length);
-        windows.forEach((window, index) => {
+        windows.forEach((window, index): void => {
           expect(window.length).toBe(text.length);
           expect(window.text).toBe(text.slice(window.start, window.end));
           if (index) {
@@ -576,7 +576,7 @@ describe('local-authoring-example-query', () => {
       },
     );
 
-    it('按实际数据位置判断 payload，同名 rows 配置与 fields 名称不串层', () => {
+    it('按实际数据位置判断 payload，同名 rows 配置与 fields 名称不串层', (): void => {
       const { page, read } = fixture();
       Reflect.set(page.dataSources.records.fields, 'rows', { type: 'string', role: 'dimension' });
       Reflect.set(page.sections[0]!.components[0]!.props, 'rows', [
@@ -590,12 +590,12 @@ describe('local-authoring-example-query', () => {
         complete: true,
         value: [{ label: '呈现配置' }],
       });
-      expect(() => read({ select: 'data', at: '/sections/0/components/0/props/rows' })).toThrow(
+      expect((): QueryResult => read({ select: 'data', at: '/sections/0/components/0/props/rows' })).toThrow(
         'requires a data position',
       );
     });
 
-    it('容器内的字段按各自数据槽解析，保留祖先条件入口', () => {
+    it('容器内的字段按各自数据槽解析，保留祖先条件入口', (): void => {
       const { page, read } = fixture();
       Reflect.set(page.sections[0]!.components[0]!, 'visibleWhen', {
         filter: 'enabled',
@@ -622,7 +622,7 @@ describe('local-authoring-example-query', () => {
       expect(JSON.stringify(nested)).not.toContain('"missing":true');
     });
 
-    it('包含 section、选中组件自身及父容器条件，循环依赖终止并报告缺失源', () => {
+    it('包含 section、选中组件自身及父容器条件，循环依赖终止并报告缺失源', (): void => {
       const { page, read } = fixture();
       Reflect.set(page.sections[0]!, 'visibleWhen', {
         filter: 'section-visible',
@@ -660,13 +660,13 @@ describe('local-authoring-example-query', () => {
         ]),
       );
       expect(
-        (result.items as unknown[]).filter((item) =>
+        (result.items as unknown[]).filter((item): boolean =>
           JSON.stringify(item).includes('"kind":"source"'),
         ),
       ).toHaveLength(3);
     });
 
-    it('动态键不能读取原型，未知参数和不适用的 branch 明确拒绝', () => {
+    it('动态键不能读取原型，未知参数和不适用的 branch 明确拒绝', (): void => {
       const { page, read, model } = fixture();
       Reflect.set(page.sections[0]!.components[0]!.props.tabs[0]!.component, 'data', {
         main: 'constructor',
@@ -684,23 +684,23 @@ describe('local-authoring-example-query', () => {
         '/dataSources/constructor',
         '/dataSources/__proto__',
       ]) {
-        expect(() => read({ select: 'snippet', at })).toThrow('Unknown example position');
+        expect((): QueryResult => read({ select: 'snippet', at })).toThrow('Unknown example position');
       }
-      expect(() => read({ branch: 'time' })).toThrow('Unsupported example show option: branch');
-      expect(() => read({ owner: 'table' })).toThrow('Unsupported example show option: owner');
-      expect(() =>
+      expect((): QueryResult => read({ branch: 'time' })).toThrow('Unsupported example show option: branch');
+      expect((): QueryResult => read({ owner: 'table' })).toThrow('Unsupported example show option: owner');
+      expect((): QueryResult =>
         showExample(
           model,
           Object.assign({ id: 'example:time-example' }, { unknown: 'x' }),
           () => page,
         ),
       ).toThrow('Unsupported example show option: unknown');
-      expect(() => findExamples(model, { select: 'snippet' })).toThrow(
+      expect((): QueryResult => findExamples(model, { select: 'snippet' })).toThrow(
         'Unsupported example find option: select',
       );
     });
 
-    it('过大对象返回子目录，未知位置与身份错误明确失败', () => {
+    it('过大对象返回子目录，未知位置与身份错误明确失败', (): void => {
       const { page, read, model } = fixture();
       Object.assign(page.sections[0]!.components[0]!, { note: 'LONG_CONFIG'.repeat(500) });
       const result = read({ select: 'snippet', at: '/sections/0/components/0' });
@@ -709,16 +709,16 @@ describe('local-authoring-example-query', () => {
         expect.arrayContaining([expect.objectContaining({ at: '/sections/0/components/0/props' })]),
       );
       expect(JSON.stringify(result)).not.toContain('LONG_CONFIG');
-      expect(() => read({ select: 'snippet', at: '/sections/9' })).toThrow(
+      expect((): QueryResult => read({ select: 'snippet', at: '/sections/9' })).toThrow(
         'Unknown example position',
       );
-      expect(() => read({ select: 'snippet', at: '/constructor' })).toThrow(
+      expect((): QueryResult => read({ select: 'snippet', at: '/constructor' })).toThrow(
         'Unknown example position',
       );
-      expect(() => showExample(model, { id: 'example:missing' }, () => page)).toThrow(
+      expect((): QueryResult => showExample(model, { id: 'example:missing' }, () => page)).toThrow(
         'Unknown example',
       );
-      expect(() =>
+      expect((): QueryResult =>
         showExample(model, { id: 'example:time-example', select: 'outline' }, () => ({
           ...page,
           id: 'wrong',
@@ -726,10 +726,10 @@ describe('local-authoring-example-query', () => {
       ).toThrow('identity mismatch');
     });
 
-    it('卡片不加载全文，未提供作者条件或行为证据时不伪造验收状态', () => {
+    it('卡片不加载全文，未提供作者条件或行为证据时不伪造验收状态', (): void => {
       const { model, read } = fixture();
       expect(
-        showExample(model, { id: 'example:time-example' }, () => {
+        showExample(model, { id: 'example:time-example' }, (): never => {
           throw Error('must not load');
         }),
       ).toMatchObject({ kind: 'example' });
@@ -740,7 +740,7 @@ describe('local-authoring-example-query', () => {
       });
     });
 
-    it('依赖目录读完即complete，但空目录也不宣称依赖已解决或可移植', () => {
+    it('依赖目录读完即complete，但空目录也不宣称依赖已解决或可移植', (): void => {
       const { page, read } = fixture();
       const regular = read({ select: 'dependencies', at: columnAt });
       expect(regular).toMatchObject({ complete: true, dependenciesResolved: 'not-assessed' });
@@ -755,7 +755,7 @@ describe('local-authoring-example-query', () => {
       expect(empty.next).toBeUndefined();
     });
 
-    it('片段和依赖携带实际组件owner的已登记规则，不拼入其他模块或宣称满足约束', () => {
+    it('片段和依赖携带实际组件owner的已登记规则，不拼入其他模块或宣称满足约束', (): void => {
       const { model, read } = fixture();
       model.schema.definitions = {
         unrelatedLegend: { properties: { type: { const: 'table' } } },
@@ -802,7 +802,7 @@ describe('local-authoring-example-query', () => {
       ).not.toHaveProperty('contextRules');
     });
 
-    it('旧知识包未登记规则时保持兼容，返回空上下文规则而非补造规则', () => {
+    it('旧知识包未登记规则时保持兼容，返回空上下文规则而非补造规则', (): void => {
       const { read } = fixture();
       expect(read({ select: 'snippet', at: columnAt })).toMatchObject({
         contextRules: [],
@@ -810,14 +810,14 @@ describe('local-authoring-example-query', () => {
       });
     });
 
-    it('只索引完整页面，目录顺序确定，JSON Pointer 对转义键可精确读取', () => {
+    it('只索引完整页面，目录顺序确定，JSON Pointer 对转义键可精确读取', (): void => {
       const { page } = fixture();
       const reference = new Map([
         ['examples/fragment.json', '{"type":"table"}'],
         ['examples/z.json', JSON.stringify(page)],
         ['examples/a.json', JSON.stringify(page)],
       ]);
-      expect(buildExampleIndex(reference).map((entry) => entry.id)).toEqual([
+      expect(buildExampleIndex(reference).map((entry): string => entry.id)).toEqual([
         'example:a',
         'example:z',
       ]);
@@ -842,7 +842,7 @@ describe('local-authoring-example-query', () => {
   });
 });
 
-describe('local-authoring-semantic-query', () => {
+describe('local-authoring-semantic-query', (): void => {
   const timeFile = 'references/page-metadata/examples/time.json';
   function example(id: string, file: string): KnowledgeExample {
     return {
@@ -902,16 +902,16 @@ describe('local-authoring-semantic-query', () => {
   function unusedLoader(): never {
     throw new Error('Semantic queries must not load example data');
   }
-  function query(document: QueryKnowledge, options: KnowledgeQuery) {
+  function query(document: QueryKnowledge, options: KnowledgeQuery): QueryResult {
     return queryKnowledge(document, 'find', { kind: 'semantic', ...options }, unusedLoader);
   }
 
-  describe('示例关联范围内发现语义', () => {
-    it('只用模块登记的完整文件路径精确关联，排除同名段落和相同 basename', () => {
+  describe('示例关联范围内发现语义', (): void => {
+    it('只用模块登记的完整文件路径精确关联，排除同名段落和相同 basename', (): void => {
       const result = findSemantic(model(), { example: 'example:time', query: '时间' });
       expect(result).toMatchObject({ kind: 'semantic', example: 'example:time' });
       expect(result.scope).toContain('module-level');
-      expect((result.items as Array<{ owner: string }>).map((item) => item.owner)).toEqual([
+      expect((result.items as Array<{ owner: string }>).map((item): string => item.owner)).toEqual([
         'formats',
         'formats',
         'formats',
@@ -922,15 +922,15 @@ describe('local-authoring-semantic-query', () => {
       ).toEqual([]);
     });
 
-    it('标题命中优先于更早登记的正文偶然命中，空查询保持确定顺序', () => {
+    it('标题命中优先于更早登记的正文偶然命中，空查询保持确定顺序', (): void => {
       const result = findSemantic(model(), { query: '时间' });
       const items = result.items as Array<{ title: string; owner: string }>;
       expect(items[0]!.title).toBe('时间格式与固定 UTC+8');
-      expect(items.findIndex((item) => item.owner === 'enums')).toBeGreaterThan(
-        items.findIndex((item) => item.title === '时间精度'),
+      expect(items.findIndex((item): boolean => item.owner === 'enums')).toBeGreaterThan(
+        items.findIndex((item): boolean => item.title === '时间精度'),
       );
       expect(
-        (findSemantic(model(), {}).items as Array<{ id: string }>).map((item) => item.id),
+        (findSemantic(model(), {}).items as Array<{ id: string }>).map((item): string => item.id),
       ).toEqual([
         'semantic:enums:0',
         'semantic:formats:0',
@@ -940,7 +940,7 @@ describe('local-authoring-semantic-query', () => {
       ]);
     });
 
-    it('语义匹配仍在关联范围内按 query 筛选，不把模块关系说成段落关系', () => {
+    it('语义匹配仍在关联范围内按 query 筛选，不把模块关系说成段落关系', (): void => {
       const result = findSemantic(model(), { example: 'example:time', query: '毫秒' });
       expect(result.items).toEqual([
         expect.objectContaining({ id: 'semantic:formats:2', title: '时间精度' }),
@@ -950,26 +950,26 @@ describe('local-authoring-semantic-query', () => {
       );
     });
 
-    it('缺少登记关联不回退全局或按示例 id 猜模块，未知 id 明确报错', () => {
+    it('缺少登记关联不回退全局或按示例 id 猜模块，未知 id 明确报错', (): void => {
       const result = findSemantic(model(), { example: 'example:unlinked', query: '时间' });
       expect(result.items).toEqual([]);
       expect(result.scope).toContain('registered examples');
-      expect(() => findSemantic(model(), { example: 'example:missing', query: '时间' })).toThrow(
+      expect((): QueryResult => findSemantic(model(), { example: 'example:missing', query: '时间' })).toThrow(
         'Unknown example',
       );
     });
 
-    it('新参数只允许无目标文档的 semantic find', () => {
+    it('新参数只允许无目标文档的 semantic find', (): void => {
       const document = model();
       for (const kind of ['schema', 'example', 'guide', 'rule', 'component'] as const) {
-        expect(() =>
+        expect((): QueryResult =>
           queryKnowledge(document, 'find', { kind, example: 'example:time' }, unusedLoader),
         ).toThrow('only accepted');
       }
-      expect(() =>
+      expect((): QueryResult =>
         queryKnowledge(document, 'find', { example: 'example:time' }, unusedLoader),
       ).toThrow('only accepted');
-      expect(() =>
+      expect((): QueryResult =>
         queryKnowledge(
           document,
           'show',
@@ -977,7 +977,7 @@ describe('local-authoring-semantic-query', () => {
           unusedLoader,
         ),
       ).toThrow('only accepted');
-      expect(() =>
+      expect((): QueryResult =>
         queryKnowledge(
           document,
           'find',
@@ -986,29 +986,29 @@ describe('local-authoring-semantic-query', () => {
           { document: {} },
         ),
       ).toThrow('only accepted');
-      expect(() =>
+      expect((): QueryResult =>
         showSemantic(document, { id: 'semantic:formats:1', example: 'example:time' }),
       ).toThrow('accepts');
     });
 
-    it('游标绑定 example 与 query，即使两个示例登记的是同一个文件也不可互换', () => {
+    it('游标绑定 example 与 query，即使两个示例登记的是同一个文件也不可互换', (): void => {
       const document = model();
       const options = { example: 'example:time', query: '时间', limit: 1 };
       const first = query(document, options);
       expect(first.total).toBe(3);
       expect(first.next).toEqual(expect.any(String));
       expect(query(document, { ...options, cursor: String(first.next) }).offset).toBe(1);
-      expect(() =>
+      expect((): QueryResult =>
         query(document, { ...options, example: 'example:time-alias', cursor: String(first.next) }),
       ).toThrow('Stale');
-      expect(() =>
+      expect((): QueryResult =>
         query(document, { ...options, query: '毫秒', cursor: String(first.next) }),
       ).toThrow('Stale');
     });
   });
 });
 
-describe('local-authoring-example-guides', () => {
+describe('local-authoring-example-guides', (): void => {
   function page(id: string, components = ['table']): string {
     return JSON.stringify({
       id,
@@ -1044,8 +1044,8 @@ describe('local-authoring-example-guides', () => {
     );
   }
 
-  describe('README example guides', () => {
-    it('预读发现仅返回显式页面身份并去重，沿用生成的语法与重复关联检查', () => {
+  describe('README example guides', (): void => {
+    it('预读发现仅返回显式页面身份并去重，沿用生成的语法与重复关联检查', (): void => {
       const text =
         '## 旧页\n/pages/unrelated\n' +
         scenario('first') +
@@ -1053,22 +1053,22 @@ describe('local-authoring-example-guides', () => {
         scenario('first', 'other');
       const readmes = new Map([['pages/demo/README.md', text]]);
       expect(declaredExampleGuidePages(readmes)).toEqual(['first', 'second']);
-      expect(() =>
+      expect((): string[] =>
         declaredExampleGuidePages(
           new Map([['README.md', scenario('first').replace('components=table', 'unknown=value')]]),
         ),
       ).toThrow('Unknown or duplicate');
-      expect(() =>
+      expect((): string[] =>
         declaredExampleGuidePages(
           new Map([['README.md', scenario('first').replace('components=table', 'page=first')]]),
         ),
       ).toThrow('Unknown or duplicate');
-      expect(() =>
+      expect((): string[] =>
         declaredExampleGuidePages(new Map([['README.md', scenario('first') + scenario('first')]])),
       ).toThrow('Duplicate example-guide association');
     });
 
-    it('只提取显式关联，默认候选且不从校验通过推断验证层级', () => {
+    it('只提取显式关联，默认候选且不从校验通过推断验证层级', (): void => {
       const index = build('## 历史\n/pages/first 校验通过、浏览器成功。\n' + scenario('first'));
       const guide = index.byPageId.get('first')![0]!;
       expect(index.byPageId.size).toBe(1);
@@ -1085,12 +1085,12 @@ describe('local-authoring-example-guides', () => {
         '可观察预期与环境：点击筛选，再导出。\n\n第二步切换 Tab，状态保持。',
       );
       expect(content).not.toContain('浏览器成功');
-      expect(() => exampleGuideText(guide, 'expectations', content + 'changed')).toThrow(
+      expect((): string => exampleGuideText(guide, 'expectations', content + 'changed')).toThrow(
         'content mismatch',
       );
     });
 
-    it('同一大 README 局部编辑只改变对应页，不把其他章节灌入索引', () => {
+    it('同一大 README 局部编辑只改变对应页，不把其他章节灌入索引', (): void => {
       const before = build(scenario('first') + scenario('second'));
       const after = build(
         scenario('first').replace('格式显示。', '时间显示。') + scenario('second'),
@@ -1106,18 +1106,18 @@ describe('local-authoring-example-guides', () => {
       expect(JSON.stringify(before.byPageId.get('second'))).not.toContain('first');
     });
 
-    it('允许同页多个稳定任务与同节多页，各自身份唯一', () => {
+    it('允许同页多个稳定任务与同节多页，各自身份唯一', (): void => {
       const shared = scenario('first').replace(
         '入口 /pages/first',
         '<!-- example-guide: task=shared; page=second; components=table -->\n\n入口 /pages/first 和 /pages/second',
       );
       const index = build(shared + scenario('first', 'other'));
-      expect(index.byPageId.get('first')!.map((guide) => guide.task)).toEqual(['task', 'other']);
+      expect(index.byPageId.get('first')!.map((guide): string => guide.task)).toEqual(['task', 'other']);
       expect(index.byPageId.get('second')![0]!.id).toBe('guide:second:shared');
       expect(index.references.size).toBe(3);
     });
 
-    it('缺项保留 not-provided，显式验证仅记录作者声明', () => {
+    it('缺项保留 not-provided，显式验证仅记录作者声明', (): void => {
       const text =
         '## 缺项\n<!-- example-guide: task=one; page=first; verified=structure,sim -->\n/pages/first\n\n复用用途：用途。\n';
       const guide = build(text).byPageId.get('first')![0]!;
@@ -1130,7 +1130,7 @@ describe('local-authoring-example-guides', () => {
       expect(guide.verification.current).toBe('not-assessed');
     });
 
-    it('代码围栏及行内标记样例不成为声明，围栏内标题不切断场景', () => {
+    it('代码围栏及行内标记样例不成为声明，围栏内标题不切断场景', (): void => {
       const sample =
         '## 写法示例\n```md\n<!-- example-guide: task=sample; page=missing -->\n### 示例标题\n~~~\n```\n\n行内 `<!-- example-guide: task=inline; page=missing -->`。\n';
       const index = build(sample + scenario('first'));
@@ -1138,7 +1138,7 @@ describe('local-authoring-example-guides', () => {
       expect(index.byPageId.get('first')![0]!.task).toBe('task');
     });
 
-    it('作者声明关联实际页面内容，页面变化也不冒充本轮验收', () => {
+    it('作者声明关联实际页面内容，页面变化也不冒充本轮验收', (): void => {
       const text = scenario('first');
       const before = build(text).byPageId.get('first')![0]!;
       const changed = page('first').replace('"props":{}', '"props":{"title":"changed"}');
@@ -1151,7 +1151,7 @@ describe('local-authoring-example-guides', () => {
       expect(after.verification.current).toBe('not-assessed');
     });
 
-    it('推荐要求完整角色、焦点与明确层级，且不隐含真实服务', () => {
+    it('推荐要求完整角色、焦点与明确层级，且不隐含真实服务', (): void => {
       const complete = scenario('first').replace(
         'components=table',
         'components=table; lifecycle=recommended; verified=structure',
@@ -1165,7 +1165,7 @@ describe('local-authoring-example-guides', () => {
       );
     });
 
-    it('分发局部副本把仓内链接与 localhost 入口保留为文字来源', () => {
+    it('分发局部副本把仓内链接与 localhost 入口保留为文字来源', (): void => {
       const input = scenario('first').replace(
         '格式显示。',
         '[页面](first.json)、[入口](http://localhost:5173/pages/first)。',
@@ -1189,11 +1189,11 @@ describe('local-authoring-example-guides', () => {
       ['task=task', 'task=../bad', 'Invalid example-guide task'],
       ['/pages/first', '/pages/second', 'Missing example-guide route'],
       ['example-guide:', 'example-guide ', 'Malformed example-guide marker'],
-    ])('错误声明 %s → %s 阻断生成', (from, to, error) => {
+    ])('错误声明 %s → %s 阻断生成', (from, to, error): void => {
       expect(() => build(scenario('first').replace(from, to))).toThrow(error);
     });
 
-    it('重复关联、页面身份、歧义组件或缺标题均阻断生成', () => {
+    it('重复关联、页面身份、歧义组件或缺标题均阻断生成', (): void => {
       expect(() => build(scenario('first') + scenario('first'))).toThrow(
         'Duplicate example-guide association',
       );
@@ -1215,7 +1215,7 @@ describe('local-authoring-example-guides', () => {
       );
     });
 
-    it('消费真实时间格式与枚举维护样板，保留操作、依赖与未验边界', () => {
+    it('消费真实时间格式与枚举维护样板，保留操作、依赖与未验边界', (): void => {
       const readme = 'pages/capabilities/table/README.md';
       const pages = new Map([
         [
@@ -1234,13 +1234,13 @@ describe('local-authoring-example-guides', () => {
       ]);
       const searchGuides = index.byPageId.get('table-search-and-filters')!;
       const presGuides = index.byPageId.get('table-presentation-and-columns')!;
-      const enums = searchGuides.find((item) => item.task === 'column-enums')!;
-      const placeholder = searchGuides.find((item) => item.task === 'placeholder-last')!;
-      const time = presGuides.find((item) => item.task === 'time-format')!;
-      const limit = presGuides.find((item) => item.task === 'absolute-display-limit')!;
+      const enums = searchGuides.find((item): boolean => item.task === 'column-enums')!;
+      const placeholder = searchGuides.find((item): boolean => item.task === 'placeholder-last')!;
+      const time = presGuides.find((item): boolean => item.task === 'time-format')!;
+      const limit = presGuides.find((item): boolean => item.task === 'absolute-display-limit')!;
       expect(time.components).toEqual(['times']);
       expect(enums.components).toEqual(['business-types']);
-      expect(Object.values(time.fields).every((field) => field.status === 'provided')).toBe(true);
+      expect(Object.values(time.fields).every((field): boolean => field.status === 'provided')).toBe(true);
       expect(time.fields.boundary.summary).toContain('保留查询、筛选、分页与导出关系');
       expect(enums.fields.expectations.summary).toContain('真实查询的下推行为另');
       expect(time.verified).toEqual([]);

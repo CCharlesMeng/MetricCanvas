@@ -50,9 +50,9 @@ async function read(
   return updates;
 }
 
-describe('零总数但有返回行：显示并告警', () => {
-  it('保留零值、负值和原始总数，不丢行、不造initial，并输出组件位置', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+describe('零总数但有返回行：显示并告警', (): void => {
+  it('保留零值、负值和原始总数，不丢行、不造initial，并输出组件位置', async (): Promise<void> => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
     const updates = await read();
     expect(updates.at(-1)?.snapshot).toEqual(ready);
     expect(updates.at(-1)?.initial).toBeUndefined();
@@ -82,8 +82,8 @@ describe('零总数但有返回行：显示并告警', () => {
     expect(warn.mock.calls[0]?.[1]).not.toHaveProperty('rows');
   });
 
-  it('辅助槽总数为零不把已成功的整表投影为空', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('辅助槽总数为零不把已成功的整表投影为空', async (): Promise<void> => {
+    vi.spyOn(console, 'warn').mockImplementation((): void => {});
     const updates = await read('screen', ['normal', 'qztd-zero']);
     const slots = new Map(
       updates.map((update) => [update.sourceId === 'normal' ? 'main' : 'aux', update.snapshot]),
@@ -92,8 +92,8 @@ describe('零总数但有返回行：显示并告警', () => {
     expect(slots.get('aux')).toEqual(ready);
   });
 
-  it('总数与返回行均为零是正常空结果，不告警', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('总数与返回行均为零是正常空结果，不告警', async (): Promise<void> => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
     expect((await read('screen', ['empty'])).at(-1)?.snapshot).toEqual({
       status: 'empty',
       totalCount: 0,
@@ -101,13 +101,13 @@ describe('零总数但有返回行：显示并告警', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('完整导出仍拒绝矛盾总数', async () => {
+  it('完整导出仍拒绝矛盾总数', async (): Promise<void> => {
     await expect(read('complete')).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
   });
 
-  it('零总数与数值漏返共同出现时保留行和空值', async () => {
+  it('零总数与数值漏返共同出现时保留行和空值', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: async () =>
+      fetchImpl: async (): Promise<Response> =>
         Response.json({
           retCode: 'CBC.0000',
           results: [{ code: 'SUCCESS', data: [{ 地区部: '甲地区部' }], total_count: 0 }],
@@ -120,9 +120,9 @@ describe('零总数但有返回行：显示并告警', () => {
     });
   });
 
-  it('维度映射缺失仍失败，不使用总数容错掩盖', async () => {
+  it('维度映射缺失仍失败，不使用总数容错掩盖', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: async () =>
+      fetchImpl: async (): Promise<Response> =>
         Response.json({
           retCode: 'CBC.0000',
           results: [{ code: 'SUCCESS', data: [{ 得分: 1 }], total_count: 0 }],
@@ -134,7 +134,7 @@ describe('零总数但有返回行：显示并告警', () => {
     });
   });
 
-  it('非零矛盾总数与非法总数保持失败', () => {
+  it('非零矛盾总数与非法总数保持失败', (): void => {
     const source = page.dataSources['qztd-zero']!;
     expect(
       checkOrdinaryRange(source, { ...ready, totalCount: 1 }, undefined, undefined, {
@@ -148,7 +148,7 @@ describe('零总数但有返回行：显示并告警', () => {
     ).toBe('error');
   });
 
-  it('完整结果绑定不能消费仅供显示的零总数行', () => {
+  it('完整结果绑定不能消费仅供显示的零总数行', (): void => {
     const downstream = structuredClone(page.dataSources.normal!) as QueryDataSource;
     downstream.source.query.resultBindings = [
       {
@@ -168,7 +168,7 @@ describe('零总数但有返回行：显示并告警', () => {
     ).toBe('terminal');
   });
 
-  it('跨源计算拒绝将显示回执作为完整依赖', () => {
+  it('跨源计算拒绝将显示回执作为完整依赖', (): void => {
     const downstream = structuredClone(page.dataSources.normal!);
     downstream.fields.total = { type: 'number', role: 'measure' };
     downstream.compute = [

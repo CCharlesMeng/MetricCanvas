@@ -29,13 +29,13 @@ const parameter = JSON.parse(
 const zones = ['UTC', 'Pacific/Honolulu', 'Asia/Tokyo'];
 const shanghai = { instant: '2026-12-31T16:30:00Z', timeZone: 'Asia/Shanghai' };
 const losAngeles = { ...shanghai, timeZone: 'America/Los_Angeles' };
-beforeAll(async () => {
+beforeAll(async (): Promise<void> => {
   for (const [file, content] of await authoringPageProgramOutputs(process.cwd())) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
   }
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
 function invoke(operation: string, input: unknown, TZ: string) {
   const child = spawnSync(
@@ -72,8 +72,8 @@ function boundaryDocument() {
   return document;
 }
 
-describe('explicit instant and business time zone', () => {
-  it('offers the same semantic checker to program-only non-page routes', () => {
+describe('explicit instant and business time zone', (): void => {
+  it('offers the same semantic checker to program-only non-page routes', (): void => {
     expect(acrossZones('internal.evaluation.validate', { evaluation: shanghai })).toEqual({
       status: 'ok',
       data: { ok: true },
@@ -100,7 +100,7 @@ describe('explicit instant and business time zone', () => {
     ['2028-02-29T23:30:00Z', 'Asia/Shanghai', '2028-03-01T07:30'],
     ['2026-03-08T10:30:00Z', 'America/Los_Angeles', '2026-03-08T03:30'],
     ['2026-01-01T00:30:00+08:00', 'America/Los_Angeles', '2025-12-31T08:30'],
-  ])('uses Gregorian calendar at %s in %s', (instant, timeZone, expected) => {
+  ])('uses Gregorian calendar at %s in %s', (instant, timeZone, expected): void => {
     const evaluation = { instant, timeZone };
     expect(temporalEvaluationIssue(evaluation)).toBeUndefined();
     expect(evaluationTimeValue('datetime', evaluation)).toBe(expected);
@@ -118,14 +118,14 @@ describe('explicit instant and business time zone', () => {
     { instant: '2026-01-01T00:00:00Z', timeZone: 'Not/AZone' },
     { instant: '2026-01-01T00:00:00Z', timeZone: '+08:00' },
     { instant: '2026-01-01T00:00:00Z', timeZone: 'UTC', extra: 1 },
-  ])('refuses invalid contexts without consulting machine defaults: %j', (evaluation) => {
+  ])('refuses invalid contexts without consulting machine defaults: %j', (evaluation): void => {
     expect(temporalEvaluationIssue(evaluation)).toEqual(expect.any(String));
     expect(
       runAuthoringPageOperation('page.validate', { document: source, evaluation }),
     ).toMatchObject({ status: 'error', diagnostics: [{ code: 'INVALID_EVALUATION_CONTEXT' }] });
   });
 
-  it('requires a context only for time-sensitive public operations', () => {
+  it('requires a context only for time-sensitive public operations', (): void => {
     for (const operation of ['page.validate', 'page.project', 'page.upgrade']) {
       expect(acrossZones(operation, { document: source })).toMatchObject({
         status: 'error',
@@ -144,13 +144,13 @@ describe('explicit instant and business time zone', () => {
 
   it.each(['page.validate', 'page.upgrade', 'page.project'])(
     'retains full ordered %s results across process zones',
-    (operation) => {
+    (operation): void => {
       const document = boundaryDocument();
       const accepted = acrossZones(operation, { document, evaluation: shanghai });
       expect(accepted.status).toBe('ok');
       const rejected = acrossZones(operation, { document, evaluation: losAngeles });
       expect(rejected.diagnostics).toHaveLength(2);
-      expect(rejected.diagnostics.map((item: { path: string }) => item.path)).toEqual([
+      expect(rejected.diagnostics.map((item: { path: string }): string => item.path)).toEqual([
         '/filters/0/default',
         '/filters/1/default',
       ]);
@@ -160,7 +160,7 @@ describe('explicit instant and business time zone', () => {
 
   it.each(['extract', 'prepare'])(
     'retains full %s results across process zones',
-    (action) => {
+    (action): void => {
       const document = boundaryDocument();
       const input = {
         action,
@@ -177,7 +177,7 @@ describe('explicit instant and business time zone', () => {
     20_000,
   );
 
-  it('applies time-range parameters at the business month boundary and preserves originals', () => {
+  it('applies time-range parameters at the business month boundary and preserves originals', (): void => {
     const suppliedValues = {
       ...parameter.originalValues,
       'report-period': { start: '2027-01', end: '2027-01' },
@@ -205,7 +205,7 @@ describe('explicit instant and business time zone', () => {
     ).toBe('ok');
   }, 20_000);
 
-  it('keeps period, month and date boundaries on the same explicit calendar', () => {
+  it('keeps period, month and date boundaries on the same explicit calendar', (): void => {
     expect(
       validateTimePointValue('2027-01', 'month', undefined, true, undefined, shanghai),
     ).toBeUndefined();

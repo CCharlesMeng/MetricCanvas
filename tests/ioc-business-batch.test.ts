@@ -24,9 +24,9 @@ function load(id: string) {
   }
   return parsed.page;
 }
-it('model candidates depend only on the date range, preserving unrelated selection', () => {
+it('model candidates depend only on the date range, preserving unrelated selection', (): void => {
   const page = load('ioc-header-models');
-  const model = page.filters!.find((f) => f.id === 'model')!;
+  const model = page.filters!.find((f): boolean => f.id === 'model')!;
   if (model.type !== 'dimension') {
     throw Error();
   }
@@ -36,7 +36,7 @@ it('model candidates depend only on the date range, preserving unrelated selecti
   expect(model.candidateContext?.filterIds).toEqual(['range']);
   expect(before.constraints.times.range.to).toBe('2026-09-30');
 });
-it('required multiple preserves a discrete month set, rejects clear, and keeps single strict', () => {
+it('required multiple preserves a discrete month set, rejects clear, and keeps single strict', (): void => {
   const page = load('ioc-header-months');
   const state = createFilterState(initialFilterValues(page.filters!), page.filters);
   expect(state.blocked().size).toBe(0);
@@ -54,17 +54,17 @@ it('required multiple preserves a discrete month set, rejects clear, and keeps s
     'ioc-header-inputs',
     'ioc-header-models',
   ]) {
-    expect(load(id).filters!.find((f) => f.id === 'region')).toMatchObject({
+    expect(load(id).filters!.find((f): boolean => f.id === 'region')).toMatchObject({
       selection: { mode: 'single' },
     });
   }
 });
-it('currency change clears both original preset ranges in one transaction', () => {
+it('currency change clears both original preset ranges in one transaction', (): void => {
   const page = load('ioc-header-currency');
   const state = createFilterState(initialFilterValues(page.filters!), page.filters);
   state.write('amount', { type: 'numberRange', from: 2000000, to: 10000000 });
   let changes = 0;
-  const stop = state.subscribe(() => changes++);
+  const stop = state.subscribe((): number => changes++);
   state.write('currency', { type: 'dimension', dimension: 'currency', values: ['USD'] });
   expect(changes).toBe(2);
   expect(state.toURL()).not.toContain('2000000');
@@ -73,12 +73,12 @@ it('currency change clears both original preset ranges in one transaction', () =
   if (amount.type !== 'numberRange') {
     throw Error();
   }
-  expect(Object.values(amount.units!.cases).map((unit) => unit.presets?.length)).toEqual([5, 4]);
+  expect(Object.values(amount.units!.cases).map((unit): number | undefined => unit.presets?.length)).toEqual([5, 4]);
 });
-it('calendar options use the explicit anchor and never fill skipped selections', () => {
-  expect(recentMonthOptions('2026-10').map((o) => o.value)).toEqual(
-    load('ioc-header-months').filters!.flatMap((f) =>
-      f.type === 'dimension' ? f.options!.map((o) => o.value) : [],
+it('calendar options use the explicit anchor and never fill skipped selections', (): void => {
+  expect(recentMonthOptions('2026-10').map((o): string => o.value)).toEqual(
+    load('ioc-header-months').filters!.flatMap((f): string[] =>
+      f.type === 'dimension' ? f.options!.map((o): string => o.value) : [],
     ),
   );
   expect(() => recentMonthOptions('2026-13')).toThrow();

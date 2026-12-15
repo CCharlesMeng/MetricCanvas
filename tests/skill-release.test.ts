@@ -15,32 +15,32 @@ const python = resolveMetricCanvasPython(process.cwd());
 function run(args: string[], env?: NodeJS.ProcessEnv) {
   return spawnSync(python, [script, ...args], { encoding: 'utf8', timeout: 30_000, env });
 }
-function install(archivePath: string, destination: string) {
+function install(archivePath: string, destination: string): string {
   rmSync(destination, { recursive: true, force: true });
   mkdirSync(destination);
   const result = spawnSync('tar', ['-xzf', archivePath, '-C', destination], { encoding: 'utf8' });
   expect(result.status, result.stderr).toBe(0);
   return join(destination, 'metriccanvas-local-authoring');
 }
-beforeAll(() => {
+beforeAll((): void => {
   const result = run(['pack', '--source', source, '--output', archive]);
   expect(result.status, result.stderr).toBe(0);
 }, 35_000);
-afterAll(() => rmSync(directory, { recursive: true, force: true }));
+afterAll((): void => rmSync(directory, { recursive: true, force: true }));
 
-describe('standalone Skill release archive', () => {
-  it('records the complete install tree and verifies the actual archive outside the repo', () => {
+describe('standalone Skill release archive', (): void => {
+  it('records the complete install tree and verifies the actual archive outside the repo', (): void => {
     const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
     expect(receipt.files['SKILL.md']).toBe(createHash('sha256').update(readFileSync(join(source, 'SKILL.md'))).digest('hex'));
     expect(receipt.source.commit).toMatch(/^[a-f0-9]{40}$/);
     expect(typeof receipt.source.uncommitted).toBe('boolean');
-    expect(receipt.checks.map((check: { exitCode: number }) => check.exitCode)).toEqual([0, 0, 1]);
+    expect(receipt.checks.map((check: { exitCode: number }): number => check.exitCode)).toEqual([0, 0, 1]);
     const verified = run(['verify', '--archive', archive]);
     expect(verified.status, verified.stderr).toBe(0);
     expect(JSON.parse(verified.stdout)).toMatchObject({ verified: true, deployment: 'not_run' });
   }, 30_000);
 
-  it('rejects archive corruption and author-file receipt drift', () => {
+  it('rejects archive corruption and author-file receipt drift', (): void => {
     const corrupt = join(directory, 'corrupt.tar.gz');
     writeFileSync(corrupt, Buffer.concat([readFileSync(archive), Buffer.from('corrupt')]));
     expect(run(['verify', '--archive', corrupt, '--receipt', receiptFile]).status).toBe(2);
@@ -53,7 +53,7 @@ describe('standalone Skill release archive', () => {
     expect(result.stderr).toContain('differs from release receipt');
   }, 30_000);
 
-  it('rejects a downloaded receipt from a different CI commit', () => {
+  it('rejects a downloaded receipt from a different CI commit', (): void => {
     const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
     const result = run(['verify', '--archive', archive], { ...process.env, GITHUB_SHA: '0'.repeat(40) });
     expect(receipt.source.commit).not.toBe('0'.repeat(40));
@@ -61,7 +61,7 @@ describe('standalone Skill release archive', () => {
     expect(result.stderr).toContain('differs from CI SHA');
   });
 
-  it('rejects stale generated files, external symlinks, and overwrite attempts', () => {
+  it('rejects stale generated files, external symlinks, and overwrite attempts', (): void => {
     const copy = join(directory, 'source');
     cpSync(source, copy, { recursive: true });
     const example = join(copy, 'references/governed/examples/golden-dashboard-ioc-overview.json');
@@ -79,7 +79,7 @@ describe('standalone Skill release archive', () => {
     expect(readFileSync(archive)).toEqual(before);
   }, 30_000);
 
-  it('replaces and rolls back the whole installation without leaving newer files behind', () => {
+  it('replaces and rolls back the whole installation without leaving newer files behind', (): void => {
     const next = join(directory, 'next-source');
     cpSync(source, next, { recursive: true });
     const entry = readFileSync(join(next, 'SKILL.md'), 'utf8');

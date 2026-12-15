@@ -11,7 +11,7 @@ import {
 
 const cleanup: Array<() => Promise<void>> = [];
 const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
-afterEach(async () => {
+afterEach(async (): Promise<void> => {
   for (const close of cleanup.splice(0).reverse()) {
     await close();
   }
@@ -25,8 +25,8 @@ it.each([
   { app: 'playground', cookie: '' },
   { app: 'platform', cookie: 'session=configured; route=gray==' },
   { app: 'platform', cookie: '' },
-])('$app gray 代理实际转发 cftk 与 Cookie（配置 %j）', async ({ app, cookie }) => {
-  const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+])('$app gray 代理实际转发 cftk 与 Cookie（配置 %j）', async ({ app, cookie }): Promise<void> => {
+  const log = vi.spyOn(console, 'info').mockImplementation((): void => {});
   const received: Array<{
     cftk: unknown;
     cookie: unknown;
@@ -34,7 +34,7 @@ it.each([
     method: unknown;
     body: string;
   }> = [];
-  const upstream = createHttpServer(async (request, response) => {
+  const upstream = createHttpServer(async (request, response): Promise<void> => {
     let body = '';
     for await (const chunk of request) {
       body += chunk;
@@ -57,9 +57,9 @@ it.each([
   upstream.listen(0, '127.0.0.1');
   await once(upstream, 'listening');
   cleanup.push(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        upstream.close((error) => (error ? reject(error) : resolve()));
+    (): Promise<void> =>
+      new Promise<void>((resolve, reject): void => {
+        upstream.close((error): void => (error ? reject(error) : resolve()));
       }),
   );
   Object.defineProperty(process, 'platform', { value: 'win32' });
@@ -96,7 +96,7 @@ it.each([
     },
     logLevel: 'silent',
   });
-  cleanup.push(() => frontend.close());
+  cleanup.push((): Promise<void> => frontend.close());
   await frontend.listen();
   const origin = `http://127.0.0.1:${(frontend.httpServer!.address() as AddressInfo).port}`;
   const requests = [
@@ -155,8 +155,8 @@ it.each([
   }
 });
 
-it('两个前端通过同源路径代理 DQE 和 SSE，平台远端目标使用本地服务替身', async () => {
-  const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+it('两个前端通过同源路径代理 DQE 和 SSE，平台远端目标使用本地服务替身', async (): Promise<void> => {
+  const log = vi.spyOn(console, 'info').mockImplementation((): void => {});
   const upstream = createDqeSimServer({
     logger: false,
     aiSummaryText: '完成',
@@ -165,9 +165,9 @@ it('两个前端通过同源路径代理 DQE 和 SSE，平台远端目标使用�
   upstream.listen(0, '127.0.0.1');
   await once(upstream, 'listening');
   cleanup.push(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        upstream.close((error) => (error ? reject(error) : resolve()));
+    (): Promise<void> =>
+      new Promise<void>((resolve, reject): void => {
+        upstream.close((error): void => (error ? reject(error) : resolve()));
       }),
   );
   vi.stubEnv('DQE_SIM_PORT', String((upstream.address() as AddressInfo).port));
@@ -203,7 +203,7 @@ it('两个前端通过同源路径代理 DQE 和 SSE，平台远端目标使用�
       },
       logLevel: 'silent',
     });
-    cleanup.push(() => frontend.close());
+    cleanup.push((): Promise<void> => frontend.close());
     await frontend.listen();
     const origin = `http://127.0.0.1:${(frontend.httpServer!.address() as AddressInfo).port}`;
     const response = await fetch(origin + DQE_EXECUTE_PATH, {

@@ -28,7 +28,7 @@ const document = JSON.parse(
   readFileSync('packages/page/fixtures/contract-valid/query-dashboard.json', 'utf8'),
 );
 
-beforeAll(async () => {
+beforeAll(async (): Promise<void> => {
   for (const [file, content] of await authoringPageProgramOutputs(process.cwd())) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), content);
@@ -40,7 +40,7 @@ const deny = () => { throw Error('Network forbidden'); }; globalThis.fetch = den
 net.connect = deny; net.createConnection = deny; tls.connect = deny; http.request = deny; http.get = deny; https.request = deny; https.get = deny;\n`,
   );
 });
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
 function invoke(operation: string, input: unknown) {
   const child = spawnSync(
@@ -65,8 +65,8 @@ function invoke(operation: string, input: unknown) {
   return receipt;
 }
 
-describe('standalone deterministic authoring program', () => {
-  it('validates complete ordered diagnostics and file/layout guards without mutating inputs', () => {
+describe('standalone deterministic authoring program', (): void => {
+  it('validates complete ordered diagnostics and file/layout guards without mutating inputs', (): void => {
     const invalid = { ...document, id: 3, sections: 'invalid' };
     const before = JSON.stringify(invalid);
     expect(invoke('page.validate', { document: invalid })).toEqual(
@@ -86,7 +86,7 @@ describe('standalone deterministic authoring program', () => {
     ).toHaveLength(2);
   });
 
-  it('uses the release schema, preserves partial diagnostics, and refuses ambiguous scope', () => {
+  it('uses the release schema, preserves partial diagnostics, and refuses ambiguous scope', (): void => {
     const input = { document };
     const before = JSON.stringify(input);
     expect(invoke('page.scan', input).data).toEqual(scanPageData(document, pageSchema));
@@ -100,7 +100,7 @@ describe('standalone deterministic authoring program', () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 
-  it('projects the existing inspection with no rows or query bodies', () => {
+  it('projects the existing inspection with no rows or query bodies', (): void => {
     const source = structuredClone(document);
     const first = Object.values(source.dataSources)[0] as {
       source: { initial?: { capturedAt: string; rows: Array<{ secret: string }> } };
@@ -115,7 +115,7 @@ describe('standalone deterministic authoring program', () => {
     expect(output.data).toHaveProperty('fieldUses');
   });
 
-  it('uses the release compiled target and preserves complete upgrade failures', () => {
+  it('uses the release compiled target and preserves complete upgrade failures', (): void => {
     const before = JSON.stringify(document);
     expect(invoke('page.upgrade', { document }).data).toEqual(upgradePageDocument(document));
     const unsupported = { ...document, schemaVersion: '99.0' };
@@ -126,7 +126,7 @@ describe('standalone deterministic authoring program', () => {
     expect(JSON.stringify(document)).toBe(before);
   });
 
-  it('prepares and resolves the frozen full parameter vector with original values intact', () => {
+  it('prepares and resolves the frozen full parameter vector with original values intact', (): void => {
     const before = JSON.stringify(vector);
     const extract = { action: 'extract' as const, document: vector.input, context: vector.context };
     expect(invoke('page.parameters', extract).data).toEqual(runPageParameterProgram(extract));
@@ -159,7 +159,7 @@ describe('standalone deterministic authoring program', () => {
     expect(JSON.stringify(vector)).toBe(before);
   }, 20_000); // Four cold standalone processes need a shared budget on constrained CI runners.
 
-  it.each(SELF_TESTS)('ships executable fixed self-test $operation', (test) => {
+  it.each(SELF_TESTS)('ships executable fixed self-test $operation', (test): void => {
     expect(invoke(test.operation, test.input).status).toBe(test.expectedStatus);
   });
 
@@ -168,7 +168,7 @@ describe('standalone deterministic authoring program', () => {
     ['page.parameters', { action: 'prepare', document }],
     ['page.scan', { document, schema: pageSchema }],
     ['missing', { document }],
-  ])('rejects malformed explicit input for %s', (operation, input) => {
+  ])('rejects malformed explicit input for %s', (operation, input): void => {
     const rejected = invoke(operation as string, input);
     expect(rejected.status).toBe('error');
     expect(rejected.diagnostics).toEqual(
@@ -178,7 +178,7 @@ describe('standalone deterministic authoring program', () => {
     );
   });
 
-  it('exports deterministic code and contracts with no dependency install on the consumer', async () => {
+  it('exports deterministic code and contracts with no dependency install on the consumer', async (): Promise<void> => {
     const twice = await authoringPageProgramOutputs(process.cwd());
     for (const [file, content] of twice) {
       expect(readFileSync(path.join(root, file), 'utf8')).toBe(content);

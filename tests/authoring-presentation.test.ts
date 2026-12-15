@@ -50,19 +50,19 @@ function document(format = 'compact-million-1', unit = 'Tokens') {
   };
 }
 
-describe('AI authoring presentation policy, not page legality', () => {
-  it('retains general engine support while reporting non-Tokens authoring scale conflict', () => {
+describe('AI authoring presentation policy, not page legality', (): void => {
+  it('retains general engine support while reporting non-Tokens authoring scale conflict', (): void => {
     const parsed = parsePage(document('compact-million-1', '元'));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
       throw new Error('fixture invalid');
     }
-    expect(inspectAuthoringPresentation(parsed.page).findings.map((f) => f.code)).toEqual([
+    expect(inspectAuthoringPresentation(parsed.page).findings.map((f): string => f.code)).toEqual([
       'PRESENTATION_TOKENS_SCALE_CONFLICT',
       'PRESENTATION_TOKENS_SCALE_CONFLICT',
     ]);
   });
-  it('uses final explicit binding, retaining compatible source defaults', () => {
+  it('uses final explicit binding, retaining compatible source defaults', (): void => {
     const raw = document('percent-2', '%');
     raw.sections[0]!.components[0]!.props.series![0]!.field = {
       data: 'main',
@@ -75,20 +75,20 @@ describe('AI authoring presentation policy, not page legality', () => {
       throw new Error('fixture invalid');
     }
     const findings = inspectAuthoringPresentation(parsed.page).findings;
-    expect(findings.map((f) => f.code)).toEqual(['PRESENTATION_PERCENT_UNIT_CONFLICT']);
+    expect(findings.map((f): string => f.code)).toEqual(['PRESENTATION_PERCENT_UNIT_CONFLICT']);
     expect(findings[0]!.path).toContain('/series/0/field');
   });
-  it('never scales already scaled declared units again', () => {
+  it('never scales already scaled declared units again', (): void => {
     const parsed = parsePage(document('compact-million-1', '百万Tokens'));
     if (!parsed.ok) {
       throw new Error('fixture invalid');
     }
-    expect(inspectAuthoringPresentation(parsed.page).findings.map((f) => f.code)).toEqual([
+    expect(inspectAuthoringPresentation(parsed.page).findings.map((f): string => f.code)).toEqual([
       'PRESENTATION_DOUBLE_SCALE',
       'PRESENTATION_DOUBLE_SCALE',
     ]);
   });
-  it('actual chart axes separate scale units while labels and tooltips retain scalar formatting', () => {
+  it('actual chart axes separate scale units while labels and tooltips retain scalar formatting', (): void => {
     for (const type of ['barChart', 'lineChart'] as const) {
       const raw = document();
       const chart = raw.sections[0]!.components[0]!;
@@ -118,8 +118,8 @@ describe('AI authoring presentation policy, not page legality', () => {
   });
 });
 
-describe('scoped authoring review preserves old independent views', () => {
-  it('title and width edits do not rewrite or report old money million settings', () => {
+describe('scoped authoring review preserves old independent views', (): void => {
+  it('title and width edits do not rewrite or report old money million settings', (): void => {
     const raw = document('compact-million-1', '元');
     const prior = parsePage(raw);
     if (!prior.ok) {
@@ -136,7 +136,7 @@ describe('scoped authoring review preserves old independent views', () => {
     );
     expect(raw.dataSources.values.fields.amount.defaultFormat).toBe('compact-million-1');
   });
-  it('new conflicting number view is reported and explicit raw intent is honored', () => {
+  it('new conflicting number view is reported and explicit raw intent is honored', (): void => {
     const raw = document('percent-2', '%');
     const prior = parsePage(raw);
     if (!prior.ok) {
@@ -152,7 +152,7 @@ describe('scoped authoring review preserves old independent views', () => {
       throw new Error('invalid candidate');
     }
     const findings = inspectAuthoringPresentation(current.page, { baseline: prior.page }).findings;
-    expect(findings.map((f) => f.code)).toEqual(['PRESENTATION_PERCENT_UNIT_CONFLICT']);
+    expect(findings.map((f): string => f.code)).toEqual(['PRESENTATION_PERCENT_UNIT_CONFLICT']);
     expect(
       inspectAuthoringPresentation(current.page, {
         baseline: prior.page,
@@ -160,7 +160,7 @@ describe('scoped authoring review preserves old independent views', () => {
       }).findings,
     ).toEqual([]);
   });
-  it('changed shared numeric contracts review every real consumer', () => {
+  it('changed shared numeric contracts review every real consumer', (): void => {
     const raw = document('compact-million-1', 'Tokens');
     const prior = parsePage(raw);
     if (!prior.ok) {
@@ -177,7 +177,7 @@ describe('scoped authoring review preserves old independent views', () => {
   });
 });
 
-it('preserves preexisting percentage raw views on unrelated title edits', () => {
+it('preserves preexisting percentage raw views on unrelated title edits', (): void => {
   const raw = document('number-1', '%');
   const prior = parsePage(raw);
   if (!prior.ok) {
@@ -192,7 +192,7 @@ it('preserves preexisting percentage raw views on unrelated title edits', () => 
   expect(raw.dataSources.values.fields.amount.defaultFormat).toBe('number-1');
 });
 
-it('raw intent never exempts scaled compact or adaptive currency formats', () => {
+it('raw intent never exempts scaled compact or adaptive currency formats', (): void => {
   for (const format of ['compact-wan-1', 'cny-adaptive']) {
     const raw = document('percent-2', '%');
     raw.sections[0]!.components[0]!.props.series![0]!.field = {
@@ -213,7 +213,7 @@ it('raw intent never exempts scaled compact or adaptive currency formats', () =>
   }
 });
 
-it('uses real Schema bindings for arrays, secondary, pinned and escaped byFilter cases', () => {
+it('uses real Schema bindings for arrays, secondary, pinned and escaped byFilter cases', (): void => {
   const binding = { data: 'main', field: 'amount', format: 'number-1' };
   const table = {
     id: 'table',
@@ -233,7 +233,7 @@ it('uses real Schema bindings for arrays, secondary, pinned and escaped byFilter
       ],
     },
   };
-  const paths = scanPresentationBindings(table, pageSchema, '/component').map((use) => use.path);
+  const paths = scanPresentationBindings(table, pageSchema, '/component').map((use): string => use.path);
   expect(paths).toContain('/component/props/columns/0/secondaryField');
   expect(paths).toContain('/component/props/columns/0/pinnedTop/field/byFilter/cases/a~1b');
   expect(paths).toContain('/component/props/columns/0/pinnedTop/badgeField');
@@ -248,13 +248,13 @@ it('uses real Schema bindings for arrays, secondary, pinned and escaped byFilter
     },
   };
   const rankingPaths = scanPresentationBindings(ranking, pageSchema, '/ranking').map(
-    (use) => use.path,
+    (use): string => use.path,
   );
   expect(rankingPaths).toContain('/ranking/props/badgeFields/0');
   expect(rankingPaths).toContain('/ranking/props/changeField');
 });
 
-it('detects actual secondary binding overrides and row-expansion private fields', () => {
+it('detects actual secondary binding overrides and row-expansion private fields', (): void => {
   const raw = document('percent-2', '%');
   Object.assign(raw.sections[0]!.components[1]!.props.columns![0]!, {
     secondaryField: { data: 'main', field: 'amount', format: 'number-1' },
@@ -263,7 +263,7 @@ it('detects actual secondary binding overrides and row-expansion private fields'
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));
   }
-  expect(inspectAuthoringPresentation(parsed.page).findings.map((f) => f.path)).toEqual([
+  expect(inspectAuthoringPresentation(parsed.page).findings.map((f): string => f.path)).toEqual([
     '/sections/0/components/1/props/columns/0/secondaryField',
   ]);
   const expansion = JSON.parse(
@@ -287,13 +287,13 @@ it('detects actual secondary binding overrides and row-expansion private fields'
     throw new Error(JSON.stringify(expanded.errors));
   }
   expect(
-    inspectAuthoringPresentation(expanded.page).findings.some((f) =>
+    inspectAuthoringPresentation(expanded.page).findings.some((f): boolean =>
       f.path.includes('/props/rowExpansion/table/columns/'),
     ),
   ).toBe(true);
 });
 
-it('component moves and JSON object key order keep existing numeric settings stable', () => {
+it('component moves and JSON object key order keep existing numeric settings stable', (): void => {
   const raw = document('compact-million-1', '元');
   const baseline = parsePage(raw);
   if (!baseline.ok) {
@@ -313,7 +313,7 @@ it('component moves and JSON object key order keep existing numeric settings sta
   ).toEqual([]);
 });
 
-it('shares declaration and recommendation boundary vectors with the Python authoring profile', async () => {
+it('shares declaration and recommendation boundary vectors with the Python authoring profile', async (): Promise<void> => {
   const vectors = JSON.parse(
     readFileSync('metriccanvas-authoring/core/presentation/conformance.json', 'utf8'),
   );

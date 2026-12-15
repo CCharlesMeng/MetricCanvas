@@ -67,11 +67,11 @@ function makeQueryRecord(
     amount: { queryField: 'amount', type: 'number', role: 'measure', nullable: false },
   };
   const dims = Object.entries(fields)
-    .filter(([, f]) => f.role === 'dimension')
-    .map(([, f]) => f.queryField);
+    .filter(([, f]): boolean => f.role === 'dimension')
+    .map(([, f]): string => f.queryField);
   const metrics = Object.entries(fields)
-    .filter(([, f]) => f.role === 'measure')
-    .map(([, f]) => f.queryField);
+    .filter(([, f]): boolean => f.role === 'measure')
+    .map(([, f]): string => f.queryField);
   const dslItem: RecordMap = { output_dims: dims, output_metrics: metrics };
   if (options.order) {
     dslItem.order = options.order;
@@ -239,8 +239,8 @@ function makeInlineBaseline(): RecordMap {
   };
 }
 
-describe('MULTISLOT_OPERATIONS descriptors and self-tests', () => {
-  it('exports compact standalone descriptors for page.compose.v2 and page.edit.v2', () => {
+describe('MULTISLOT_OPERATIONS descriptors and self-tests', (): void => {
+  it('exports compact standalone descriptors for page.compose.v2 and page.edit.v2', (): void => {
     expect(Object.keys(MULTISLOT_OPERATIONS)).toEqual(['page.compose.v2', 'page.edit.v2']);
     for (const op of ['page.compose.v2', 'page.edit.v2'] as const) {
       const desc = MULTISLOT_OPERATIONS[op];
@@ -253,7 +253,7 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', () => {
     }
   });
 
-  it('passes all 6 MULTISLOT_SELF_TESTS without mutating inputs', () => {
+  it('passes all 6 MULTISLOT_SELF_TESTS without mutating inputs', (): void => {
     expect(MULTISLOT_SELF_TESTS).toHaveLength(6);
     for (const vector of MULTISLOT_SELF_TESTS) {
       const snapshot = structuredClone(vector);
@@ -267,7 +267,7 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', () => {
     }
   });
 
-  it('passes all POSTPROCESS_SELF_TESTS and merges presentation findings in order', () => {
+  it('passes all POSTPROCESS_SELF_TESTS and merges presentation findings in order', (): void => {
     for (const vector of POSTPROCESS_SELF_TESTS) {
       const merged = applyPostprocess(
         vector.operation,
@@ -295,8 +295,8 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', () => {
   });
 });
 
-describe('layer1_replay report chain parity', () => {
-  it('executes compose.v2 barChart + edit.v2 add_multislot_table and passes validate + lint with 0 warnings', () => {
+describe('layer1_replay report chain parity', (): void => {
+  it('executes compose.v2 barChart + edit.v2 add_multislot_table and passes validate + lint with 0 warnings', (): void => {
     const fields = {
       region: {
         queryField: '区域',
@@ -396,8 +396,8 @@ describe('layer1_replay report chain parity', () => {
   });
 });
 
-describe('multislot table rules, coverage, pagination, and extend_multislot_table', () => {
-  it('computes slot alignment coverage and allows empty auxiliary or empty main+aux slots', () => {
+describe('multislot table rules, coverage, pagination, and extend_multislot_table', (): void => {
+  it('computes slot alignment coverage and allows empty auxiliary or empty main+aux slots', (): void => {
     const payload = makeMultislotComposePayload();
     const res = runMultislotOperation('page.compose.v2', payload);
     expect(res.status).toBe('ok');
@@ -415,7 +415,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     ).toBe(2);
   });
 
-  it('enforces duplicate/invalid keys, period mismatch, missing evidence, and query pagination windows', () => {
+  it('enforces duplicate/invalid keys, period mismatch, missing evidence, and query pagination windows', (): void => {
     const cases: Array<[() => RecordMap, string]> = [
       [
         () => {
@@ -486,7 +486,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     expect(okQueryPaged.status).toBe('ok');
   });
 
-  it('extends an existing table while preserving manual column overrides and layout span', () => {
+  it('extends an existing table while preserving manual column overrides and layout span', (): void => {
     const payload = makeMultislotComposePayload();
     const composed = runMultislotOperation('page.compose.v2', payload);
     const baseline = structuredClone(composed.data.document as TableDocument);
@@ -524,8 +524,8 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
   });
 });
 
-describe('component families, presentations, filters, and controlled edits', () => {
-  it('composes metricCard (metric-summary + match), barChart, lineChart, pieChart, rankingCard, table, and text', () => {
+describe('component families, presentations, filters, and controlled edits', (): void => {
+  it('composes metricCard (metric-summary + match), barChart, lineChart, pieChart, rankingCard, table, and text', (): void => {
     const kpiFields = {
       region: {
         queryField: 'region',
@@ -668,12 +668,12 @@ describe('component families, presentations, filters, and controlled edits', () 
     });
     expect(res.status).toBe('ok');
     const doc = res.data.document as SampleDocument;
-    const types = doc.sections[1].components.map((c) => c.type);
+    const types = doc.sections[1].components.map((c): string => c.type);
     expect(types).toEqual(['metricCard', 'lineChart', 'pieChart', 'rankingCard', 'text']);
     expect(runAuthoringPageOperation('page.validate', { document: doc }).status).toBe('ok');
   });
 
-  it('supports text, fieldText, mapChart, compositeCard, tabContainer, aiSummary, and presentation edits', () => {
+  it('supports text, fieldText, mapChart, compositeCard, tabContainer, aiSummary, and presentation edits', (): void => {
     const baseline = makeInlineBaseline();
     const relatedSales = {
       sales: {
@@ -792,7 +792,7 @@ describe('component families, presentations, filters, and controlled edits', () 
     expect(runAuthoringPageOperation('page.validate', { document: doc }).status).toBe('ok');
   });
 
-  it('isolates query-paginated sources on add_result_component and refreshes scopeAnnotations', () => {
+  it('isolates query-paginated sources on add_result_component and refreshes scopeAnnotations', (): void => {
     const pagedRecord = makeQueryRecord(
       [
         { region: '华东', amount: 10 },
@@ -881,7 +881,7 @@ describe('component families, presentations, filters, and controlled edits', () 
     expect((edited.data.document as SampleDocument).layout).toBe('dashboard');
   });
 
-  it('handles date/dimension filters, section ops, partial rollback, input tolerance, and evaluation checks', () => {
+  it('handles date/dimension filters, section ops, partial rollback, input tolerance, and evaluation checks', (): void => {
     const record = makeQueryRecord([{ region: '华东', amount: 10 }]);
     record.source.source.query.body.dsl_list[0].filter = {
       time: { period: 'month', start: '2026-01', end: '2026-01' },
@@ -990,7 +990,7 @@ describe('component families, presentations, filters, and controlled edits', () 
     expect(unsupported.diagnostics[0]!.code).toBe('OPERATION_UNSUPPORTED');
   });
 
-  it('bundles cleanly with esbuild into a standalone ESM module with zero runtime fs reads', async () => {
+  it('bundles cleanly with esbuild into a standalone ESM module with zero runtime fs reads', async (): Promise<void> => {
     const result = await build({
       entryPoints: ['metriccanvas-authoring/core/multislot/operations.ts'],
       bundle: true,
@@ -1006,7 +1006,7 @@ describe('component families, presentations, filters, and controlled edits', () 
     expect(code.includes('page.edit.v2')).toBe(true);
   });
 
-  it('matches invokeMultislotOperation status and diagnostics on single-source compose', () => {
+  it('matches invokeMultislotOperation status and diagnostics on single-source compose', (): void => {
     const payload = makeMultislotComposePayload();
     const block = payload.request.sections[0].blocks[0];
     delete block.tableSlots;

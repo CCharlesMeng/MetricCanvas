@@ -48,8 +48,8 @@ const unsupported = () => ({
 const result = (data: RawRow[]) => ({ code: 'SUCCESS', data, total_count: data.length });
 
 function selectedOffices(item: PartnerHealthQuery): Office[] {
-  return offices.filter((office) =>
-    (item.filter?.dims ?? []).every((predicate) =>
+  return offices.filter((office): boolean =>
+    (item.filter?.dims ?? []).every((predicate): boolean =>
       predicate.dim_value_list.includes(organizationFields(office)[predicate.dim_name]!),
     ),
   );
@@ -58,11 +58,11 @@ function presetScores(group: readonly Office[]): ScoreVector {
   if (group.length === 1) {
     return group[0]!.scores;
   }
-  const departments = new Set(group.map((office) => office.department));
+  const departments = new Set(group.map((office): string => office.department));
   if (departments.size === 1) {
     return scopeScores[group[0]!.department]!;
   }
-  const sites = new Set(group.map((office) => office.site));
+  const sites = new Set(group.map((office): string => office.site));
   if (sites.size === 1) {
     return scopeScores[group[0]!.site]!;
   }
@@ -81,12 +81,12 @@ function scoreRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
   const groups = new Map<string, Office[]>();
   for (const office of selected) {
     const values = organizationFields(office);
-    const key = JSON.stringify(item.output_dims.map((dimension) => values[dimension]));
+    const key = JSON.stringify(item.output_dims.map((dimension): string => values[dimension]));
     const group = groups.get(key) ?? [];
     group.push(office);
     groups.set(key, group);
   }
-  return [...groups.values()].map((group) => {
+  return [...groups.values()].map((group): RawRow => {
     const fields = organizationFields(group[0]!);
     const row: RawRow = Object.fromEntries(item.output_dims.map((dim) => [dim, fields[dim]!]));
     const scores = presetScores(group);
@@ -118,18 +118,18 @@ function objectResult(item: PartnerHealthObjectQuery) {
   const score = objectScores[item.object_type];
   if (
     !score ||
-    !item.output_fields.every((field) => field === score.field || organizationDimensions.has(field))
+    !item.output_fields.every((field): boolean => field === score.field || organizationDimensions.has(field))
   ) {
     return unsupported();
   }
   const conditions = item.filter?.fields ?? [];
   if (
-    conditions.some((condition) => condition.operator !== undefined && condition.operator !== 'in')
+    conditions.some((condition): boolean => condition.operator !== undefined && condition.operator !== 'in')
   ) {
     return unsupported();
   }
   const metricQuery: PartnerHealthQuery = {
-    output_dims: item.output_fields.filter((field) => field !== score.field),
+    output_dims: item.output_fields.filter((field): boolean => field !== score.field),
     output_metrics: [score.metric],
     filter: {
       dims: conditions.map((condition) => ({
@@ -158,9 +158,9 @@ export function partnerHealthResult(item: PreviewQuery) {
   const selected = selectedOffices(item);
   if (
     item.output_metrics.length &&
-    item.output_metrics.every((metric) => scoreMetrics.includes(metric))
+    item.output_metrics.every((metric): boolean => scoreMetrics.includes(metric))
   ) {
-    if (!item.output_dims.every((dim) => organizationDimensions.has(dim))) {
+    if (!item.output_dims.every((dim): boolean => organizationDimensions.has(dim))) {
       return unsupported();
     }
     return result(scoreRows(item, selected));
@@ -171,18 +171,18 @@ export function partnerHealthResult(item: PreviewQuery) {
     organizationDimensions.has(item.output_dims[0]!)
   ) {
     const dimension = item.output_dims[0]!;
-    const values = [...new Set(selected.map((office) => organizationFields(office)[dimension]!))];
+    const values = [...new Set(selected.map((office): string => organizationFields(office)[dimension]!))];
     return result(values.map((value) => ({ [dimension]: value })));
   }
   const detail = detailFields(offices[0]!, 0);
   if (
-    [...item.output_dims, ...item.output_metrics].every((field) => Object.hasOwn(detail, field))
+    [...item.output_dims, ...item.output_metrics].every((field): boolean => Object.hasOwn(detail, field))
   ) {
     return result(detailRows(item, selected));
   }
   return unsupported();
 }
-const previewFetch: typeof fetch = async (_input, init) => {
+const previewFetch: typeof fetch = async (_input, init): Promise<Response> => {
   init?.signal?.throwIfAborted();
   const body = JSON.parse(String(init?.body)) as { dsl_list: PreviewQuery[] };
   return Response.json({ retCode: 'CBC.0000', results: body.dsl_list.map(partnerHealthResult) });

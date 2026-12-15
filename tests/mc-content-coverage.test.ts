@@ -26,7 +26,7 @@ const content = tree('metriccanvas-authoring/mc-content');
 const product = tree('metriccanvas-authoring/contract-snapshot');
 const authoring = new Map(
   [...tree('metriccanvas-authoring/contracts')].filter(
-    ([file]) => !file.startsWith('exported/') || file.endsWith('.json'),
+    ([file]): boolean => !file.startsWith('exported/') || file.endsWith('.json'),
   ),
 );
 const snapshot = JSON.parse(content.get('mc-closed-sets/snapshot.json')!);
@@ -38,49 +38,49 @@ const raw = {
   ),
 };
 const map = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8'));
-const check = (outputs: Outputs, denominator = map) =>
+const check = (outputs: Outputs, denominator = map): object =>
   checkMcCoverage(outputs, product, authoring, raw, denominator);
 
-describe('MC coverage uses the product denominator', () => {
-  it('covers the independent product, authoring, topic, tool and component registries', () => {
+describe('MC coverage uses the product denominator', (): void => {
+  it('covers the independent product, authoring, topic, tool and component registries', (): void => {
     expect(check(content)).toMatchObject({
       counts: { tools: toolNames.length, components: snapshot.componentCatalog.length },
     });
   });
-  it('detects a category omitted by the generator even with a self-consistent index', () => {
-    const broken = new Map([...content].filter(([file]) => !file.startsWith('knowledge/')));
+  it('detects a category omitted by the generator even with a self-consistent index', (): void => {
+    const broken = new Map([...content].filter(([file]): boolean => !file.startsWith('knowledge/')));
     broken.set('index.json', JSON.stringify(indexFor(broken)));
-    expect(() => check(broken)).toThrow(/MC coverage/);
+    expect((): object => check(broken)).toThrow(/MC coverage/);
   });
-  it('detects a newly registered source module instead of counting only generated files', () => {
+  it('detects a newly registered source module instead of counting only generated files', (): void => {
     const denominator = {
       ...map,
       modules: { ...map.modules, 'unselected-module.md': { sources: [] } },
     };
-    expect(() => check(content, denominator)).toThrow(/missing registered module/);
+    expect((): object => check(content, denominator)).toThrow(/missing registered module/);
   });
-  it('detects an unreachable layout or semantic topic', () => {
+  it('detects an unreachable layout or semantic topic', (): void => {
     const broken = new Map(content);
     const index = JSON.parse(broken.get('index.json')!);
     delete index.layout.dashboard;
     broken.set('index.json', JSON.stringify(index));
-    expect(() => check(broken)).toThrow(/unreachable layout/);
+    expect((): object => check(broken)).toThrow(/unreachable layout/);
   });
-  it('detects a tool branch lost after registration', () => {
+  it('detects a tool branch lost after registration', (): void => {
     const broken = new Map(content);
     const tool = JSON.parse(broken.get('tool-contracts/edit_page.json')!);
     delete tool.inputSchema.properties.request;
     broken.set('tool-contracts/edit_page.json', JSON.stringify(tool));
-    expect(() => check(broken)).toThrow(/tool registration drift/);
+    expect((): object => check(broken)).toThrow(/tool registration drift/);
   });
-  it('detects omission of the reviewed Report composition reference', () => {
+  it('detects omission of the reviewed Report composition reference', (): void => {
     const broken = new Map(content);
     broken.delete('layouts/report-composition.md');
     broken.set('index.json', JSON.stringify(indexFor(broken)));
-    expect(() => check(broken)).toThrow(/unreachable layout: report-composition/);
+    expect((): object => check(broken)).toThrow(/unreachable layout: report-composition/);
   });
-  it('requires every product component to explicitly declare authoring support', () => {
-    expect(() =>
+  it('requires every product component to explicitly declare authoring support', (): void => {
+    expect((): object =>
       checkMcCoverage(
         content,
         product,

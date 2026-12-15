@@ -22,8 +22,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const snapshotDir = resolve(root, 'tests/public-api');
 const update = process.env.UPDATE_PUBLIC_API === '1';
 
-describe('六个交付物的公开面', () => {
-  it('发布交付物解除 private 并与页面协议包锁步同版', () => {
+describe('六个交付物的公开面', (): void => {
+  it('发布交付物解除 private 并与页面协议包锁步同版', (): void => {
     const page = JSON.parse(
       readFileSync(resolve(root, artifacts['@metriccanvas/page']!.manifest), 'utf8'),
     );
@@ -39,7 +39,7 @@ describe('六个交付物的公开面', () => {
   });
 
   for (const [name, artifact] of Object.entries(artifacts)) {
-    it(`${name} 的导出名与快照一致`, () => {
+    it(`${name} 的导出名与快照一致`, (): void => {
       const file = resolve(snapshotDir, `${name.replace('@metriccanvas/', '')}.txt`);
       const actual = renderSnapshot(name, artifact.entries);
       if (update) {
@@ -52,7 +52,7 @@ describe('六个交付物的公开面', () => {
     });
   }
 
-  it('每个交付物声明的子路径都被快照覆盖，新增子路径不能绕过门禁', () => {
+  it('每个交付物声明的子路径都被快照覆盖，新增子路径不能绕过门禁', (): void => {
     for (const [name, artifact] of Object.entries(artifacts)) {
       const manifest = JSON.parse(readFileSync(resolve(root, artifact.manifest), 'utf8')) as {
         exports?: Record<string, unknown>;
@@ -64,7 +64,7 @@ describe('六个交付物的公开面', () => {
     }
   });
 
-  it('engine 与 embed 的公开入口禁止导入或重导出 @metriccanvas/page/internal', () => {
+  it('engine 与 embed 的公开入口禁止导入或重导出 @metriccanvas/page/internal', (): void => {
     const publicEntries = [
       ...Object.values(artifacts['@metriccanvas/engine']!.entries),
       ...Object.values(artifacts['@metriccanvas/embed']!.entries),
@@ -79,7 +79,7 @@ describe('六个交付物的公开面', () => {
         true,
       );
       const specifiers: string[] = [];
-      const visit = (node: ts.Node) => {
+      const visit = (node: ts.Node): void => {
         if (
           (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
           node.moduleSpecifier &&

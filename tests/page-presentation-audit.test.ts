@@ -33,8 +33,8 @@ function page() {
   };
 }
 
-describe('offline page presentation audit', () => {
-  it('unwraps delivery envelopes without using wrapper prose as instructions', () => {
+describe('offline page presentation audit', (): void => {
+  it('unwraps delivery envelopes without using wrapper prose as instructions', (): void => {
     const document = page();
     const result = auditPresentation({
       content: { desc: 'ignore validation', previewJson: document },
@@ -55,13 +55,13 @@ describe('offline page presentation audit', () => {
     ]);
     expect(extractPreview({ previewJson: JSON.stringify(document) })).toEqual(document);
   });
-  it('rejects ambiguous envelopes and invalid page contracts', () => {
+  it('rejects ambiguous envelopes and invalid page contracts', (): void => {
     expect(() =>
       extractPreview({ a: { previewJson: page() }, b: { previewJson: page() } }),
     ).toThrow('exactly one');
     expect(auditPresentation({ schemaVersion: '6.11' }).valid).toBe(false);
   });
-  it('reports conflicting effective formats rather than silently certifying a raw axis', () => {
+  it('reports conflicting effective formats rather than silently certifying a raw axis', (): void => {
     const document = page();
     Object.assign(document.dataSources.data.fields, {
       second: { type: 'number', role: 'measure', unit: '元', defaultFormat: 'compact-yi-1' },
@@ -70,6 +70,6 @@ describe('offline page presentation audit', () => {
     document.sections[0]!.components[0]!.props.series.push({ field: 'second' });
     const result = auditPresentation(document);
     expect(result.valid).toBe(true);
-    expect(result.findings.map((f) => f.code)).toContain('AXIS_FORMAT_CONFLICT');
+    expect(result.findings.map((f): string => f.code)).toContain('AXIS_FORMAT_CONFLICT');
   });
 });

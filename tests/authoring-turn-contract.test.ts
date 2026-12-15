@@ -3,7 +3,7 @@ import vectors from '../metriccanvas-authoring/contracts/authored/authoring-turn
 import { validateAuthoringTurn } from '../metriccanvas-authoring/contracts/authored/authoring-turn-contract';
 
 for (const vector of vectors.cases) {
-  it(`trusted authoring turn structure: ${vector.name}`, () => {
+  it(`trusted authoring turn structure: ${vector.name}`, (): void => {
     expect(validateAuthoringTurn(vector.input)).toBe(vector.valid);
   });
 }
@@ -12,7 +12,7 @@ import bytes from '../metriccanvas-authoring/contracts/authored/authoring-turn.b
 import { canonicalizeJson } from '../packages/page/src/canonical-json';
 import { createHash } from 'node:crypto';
 for (const vector of bytes.cases) {
-  it(`trusted authoring snapshot bytes: ${vector.name}`, () => {
+  it(`trusted authoring snapshot bytes: ${vector.name}`, (): void => {
     expect(canonicalizeJson(vector.input)).toBe(vector.documentJson);
     expect(createHash('sha256').update(vector.documentJson, 'utf8').digest('hex')).toBe(
       vector.sha256,

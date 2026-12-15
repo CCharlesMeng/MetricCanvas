@@ -16,7 +16,7 @@ function chunkFor(id: string) {
   if (!output || Array.isArray(output) || typeof output.codeSplitting !== 'object') {
     throw new Error('Expected the actual embed code-splitting groups');
   }
-  return output.codeSplitting.groups?.find((group) => matches(group.test, id))?.name;
+  return output.codeSplitting.groups?.find((group): boolean => matches(group.test, id))?.name;
 }
 
 const modules = [
@@ -42,24 +42,24 @@ const modules = [
 ];
 
 const paths = [
-  { name: 'POSIX', path: (relative: string) => `/work/MetricCanvas/${relative}` },
+  { name: 'POSIX', path: (relative: string): string => `/work/MetricCanvas/${relative}` },
   {
     name: 'Windows forward slash',
-    path: (relative: string) => `D:/Code/AI辅助研发/MetricCanvas/${relative}`,
+    path: (relative: string): string => `D:/Code/AI辅助研发/MetricCanvas/${relative}`,
   },
   {
     name: 'Windows backslash',
-    path: (relative: string) => `D:/Code/AI辅助研发/MetricCanvas/${relative}`.replaceAll('/', '\\'),
+    path: (relative: string): string => `D:/Code/AI辅助研发/MetricCanvas/${relative}`.replaceAll('/', '\\'),
   },
   {
     name: 'Windows mixed separators',
-    path: (relative: string) =>
+    path: (relative: string): string =>
       `D:\\Code\\AI辅助研发\\MetricCanvas/${relative.replaceAll('node_modules/', 'node_modules\\')}`,
   },
 ];
 
-describe.each(paths)('embed chunk ownership with $name module IDs', ({ path }) => {
-  it.each(modules)('%s keeps its own modules', (expected, relative) => {
+describe.each(paths)('embed chunk ownership with $name module IDs', ({ path }): void => {
+  it.each(modules)('%s keeps its own modules', (expected, relative): void => {
     expect(chunkFor(path(relative))).toBe(expected);
   });
 });

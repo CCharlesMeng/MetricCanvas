@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { copyConsumerFixtures } from '../tools/package-build/consumer-fixtures.mjs';
 
-it('the actual isolated content service starts and serves IOC region candidates without workspace files', async () => {
+it('the actual isolated content service starts and serves IOC region candidates without workspace files', async (): Promise<void> => {
   const temporary = await mkdtemp(join(tmpdir(), 'metriccanvas-consumer-closure-'));
   const consumer = join(temporary, 'consumer');
   await mkdir(consumer);
@@ -24,7 +24,7 @@ it('the actual isolated content service starts and serves IOC region candidates 
       throw Error('expected TCP port');
     }
     await new Promise<void>((resolve, reject) =>
-      reservation.close((error) => (error ? reject(error) : resolve())),
+      reservation.close((error): void => (error ? reject(error) : resolve())),
     );
     processUnderTest = spawn(process.execPath, ['packages/embed/tests/serve.mjs'], {
       cwd: consumer,
@@ -32,19 +32,19 @@ it('the actual isolated content service starts and serves IOC region candidates 
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve, reject): void => {
       const deadline = setTimeout(
-        () => reject(Error('Content service did not start: ' + output)),
+        (): void => reject(Error('Content service did not start: ' + output)),
         10000,
       );
-      const failed = (message: string) => {
+      const failed = (message: string): void => {
         clearTimeout(deadline);
         reject(Error(message + output));
       };
-      processUnderTest!.once('error', (error) => failed(error.message));
-      processUnderTest!.once('exit', (code) => failed('Content service exited ' + code + ': '));
-      processUnderTest!.stderr?.on('data', (chunk) => (output += chunk));
-      processUnderTest!.stdout?.on('data', (chunk) => {
+      processUnderTest!.once('error', (error): void => failed(error.message));
+      processUnderTest!.once('exit', (code): void => failed('Content service exited ' + code + ': '));
+      processUnderTest!.stderr?.on('data', (chunk): string => (output += chunk));
+      processUnderTest!.stdout?.on('data', (chunk): void => {
         output += chunk;
         if (output.includes('DQE 端点')) {
           clearTimeout(deadline);
@@ -65,7 +65,7 @@ it('the actual isolated content service starts and serves IOC region candidates 
   } finally {
     if (processUnderTest && processUnderTest.exitCode === null) {
       const closed = new Promise<void>((resolve) =>
-        processUnderTest!.once('exit', () => resolve()),
+        processUnderTest!.once('exit', (): void => resolve()),
       );
       processUnderTest.kill();
       await closed;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { appendIocComponentFixtures } from '../tools/scripts/page-conformance-sources';
 
-it('retains published IOC component resources after all four key-office pages migrate', () => {
+it('retains published IOC component resources after all four key-office pages migrate', (): void => {
   const names = [
     'key-office-filter-demo',
     'key-office-filter-target',
@@ -21,7 +21,7 @@ it('retains published IOC component resources after all four key-office pages mi
   }
   appendIocComponentFixtures(fixtures, outputs);
   expect([...outputs.keys()]).toEqual(
-    names.map((name) => `page/conformance/valid/ioc-component-${name}.json`),
+    names.map((name): string => `page/conformance/valid/ioc-component-${name}.json`),
   );
   for (const name of names) {
     const page = JSON.parse(outputs.get(`page/conformance/valid/ioc-component-${name}.json`)!);
@@ -30,7 +30,7 @@ it('retains published IOC component resources after all four key-office pages mi
   }
 });
 
-it('keeps legacy aliases without adding aliases for unrelated current component pages', () => {
+it('keeps legacy aliases without adding aliases for unrelated current component pages', (): void => {
   const page = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
   );

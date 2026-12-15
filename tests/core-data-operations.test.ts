@@ -176,8 +176,8 @@ function runPythonBatch(
   return JSON.parse(raw) as Array<{ name: string; result: unknown }>;
 }
 
-describe('core data operations: descriptors & self-tests', () => {
-  it('exposes compact descriptors and passes all DATA_SELF_TESTS without mutating inputs', () => {
+describe('core data operations: descriptors & self-tests', (): void => {
+  it('exposes compact descriptors and passes all DATA_SELF_TESTS without mutating inputs', (): void => {
     expect(Object.keys(DATA_OPERATIONS)).toEqual(['query.prepare', 'results.normalize.v2']);
     expect(DATA_OPERATIONS['query.prepare'].sideEffects).toBe('none');
     expect(DATA_OPERATIONS['results.normalize.v2'].sideEffects).toBe('none');
@@ -196,7 +196,7 @@ describe('core data operations: descriptors & self-tests', () => {
     }
   });
 
-  it('rejects unknown operations and malformed outer payloads cleanly', () => {
+  it('rejects unknown operations and malformed outer payloads cleanly', (): void => {
     const unknown = runDataOperation('query.unknown', {});
     expect(unknown).toEqual({
       status: 'error',
@@ -212,8 +212,8 @@ describe('core data operations: descriptors & self-tests', () => {
   });
 });
 
-describe('core data operations: semantic resolution, formulas, aliases & filters', () => {
-  it('resolves metric/dimension aliases, formula expressions, and compact time spellings', () => {
+describe('core data operations: semantic resolution, formulas, aliases & filters', (): void => {
+  it('resolves metric/dimension aliases, formula expressions, and compact time spellings', (): void => {
     const input = baseQueryInput();
     input.spec.units[0].metrics = [
       { kind: 'metric', name: '调用次数' },
@@ -256,7 +256,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
     });
   });
 
-  it('rejects formula units with whitespace-only question and ambiguous aliases', () => {
+  it('rejects formula units with whitespace-only question and ambiguous aliases', (): void => {
     const formulaInput = baseQueryInput();
     formulaInput.spec.question = '   ';
     formulaInput.spec.units[0].metrics = [
@@ -277,7 +277,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
     expect(ambigRes.diagnostics[0]?.candidates).toEqual(['Tokens请求量', 'Tokens输出量']);
   });
 
-  it('distinguishes relaxed delegation warnings from strict semantic errors on filters & measures', () => {
+  it('distinguishes relaxed delegation warnings from strict semantic errors on filters & measures', (): void => {
     const input = baseQueryInput();
     const schema = input.dataContext.executionEnvironments[0].schemas[0];
     delete schema.metrics[0].additivity;
@@ -304,7 +304,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
     expect(strict.diagnostics[0]?.code).toBe('METRIC_NOT_IN_DATA_CONTEXT');
   });
 
-  it('rejects time dimensions used in dimension filters and duplicate business domains', () => {
+  it('rejects time dimensions used in dimension filters and duplicate business domains', (): void => {
     const timeFilterInput = baseQueryInput();
     timeFilterInput.spec.units[0].filters = [{ dimension: '统计周期', values: ['2026-08'] }];
     const timeFilterRes = runDataOperation('query.prepare', timeFilterInput);
@@ -323,8 +323,8 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
   });
 });
 
-describe('core data operations: time range & spec closed-set validation', () => {
-  it('validates leap years, calendar bounds, reversed ranges, and closed sets', () => {
+describe('core data operations: time range & spec closed-set validation', (): void => {
+  it('validates leap years, calendar bounds, reversed ranges, and closed sets', (): void => {
     expect(normalizeTime({ granularity: 'day', start: '20240229', end: '2024-03-01' })).toEqual({
       granularity: 'day',
       start: '2024-02-29',
@@ -356,15 +356,15 @@ describe('core data operations: time range & spec closed-set validation', () => 
     badClosedSet.units[0].intent = 'invented';
     badClosedSet.units[0].pinnedComponent = 'inventedChart';
     const specIssues = validatePageBuildSpec(badClosedSet);
-    expect(specIssues.map((i) => [i.code, i.path])).toEqual([
+    expect(specIssues.map((i): string[] => [i.code, i.path])).toEqual([
       ['PAGE_BUILD_SPEC_CLOSED_SET_ERROR', '/units/0/intent'],
       ['PAGE_BUILD_SPEC_CLOSED_SET_ERROR', '/units/0/pinnedComponent'],
     ]);
   });
 });
 
-describe('core data operations: stableFieldIds & sourceDescriptions', () => {
-  it('allocates order-independent stableFieldIds and maps sourceDescriptions with conformance rules', () => {
+describe('core data operations: stableFieldIds & sourceDescriptions', (): void => {
+  it('allocates order-independent stableFieldIds and maps sourceDescriptions with conformance rules', (): void => {
     const inputA = baseQueryInput();
     inputA.spec.units[0].metrics.push({
       kind: 'formula',
@@ -381,7 +381,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
     const keysA = Object.keys((resA.data.units as PreparedUnit[])[0]!.fields).sort();
     const keysB = Object.keys((resB.data.units as PreparedUnit[])[0]!.fields).sort();
     expect(keysA).toEqual(keysB);
-    expect(keysA.every((k) => k.startsWith('result-field-identity-'))).toBe(true);
+    expect(keysA.every((k): boolean => k.startsWith('result-field-identity-'))).toBe(true);
 
     const missingDesc = runDataOperation('query.prepare', {
       ...baseQueryInput(),
@@ -410,7 +410,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
     }
   });
 
-  it('disambiguates colliding normalized ASCII names and promotes CNY money fields', () => {
+  it('disambiguates colliding normalized ASCII names and promotes CNY money fields', (): void => {
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
     const unit = prepared.units[0]!;
@@ -436,8 +436,8 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
   });
 });
 
-describe('core data operations: results.normalize.v2 presentation & row contracts', () => {
-  it('matches all shared authoring presentation conformance vectors and precision/conflict warnings', () => {
+describe('core data operations: results.normalize.v2 presentation & row contracts', (): void => {
+  it('matches all shared authoring presentation conformance vectors and precision/conflict warnings', (): void => {
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
     const templateUnit = prepared.units[0]!;
@@ -503,7 +503,7 @@ describe('core data operations: results.normalize.v2 presentation & row contract
     expect(conflictWarnings[0]?.code).toBe('PRESENTATION_FORMAT_ADJUSTED');
   });
 
-  it('enforces strict row mapping, nullability, finite numbers, and date vs datetime contracts', () => {
+  it('enforces strict row mapping, nullability, finite numbers, and date vs datetime contracts', (): void => {
     const missingExec = runDataOperation('results.normalize.v2', {
       ...baseQueryInput(),
       executions: [],
@@ -524,14 +524,14 @@ describe('core data operations: results.normalize.v2 presentation & row contract
       'SOURCE_ROW_TYPE_MISMATCH',
     );
 
-    expect(() =>
+    expect((): void =>
       validateMappedRows(
         { d: { queryField: 'd', type: 'date', role: 'dimension', nullable: false } },
         [{ d: '2026-09-03T08:00:00Z' }],
       ),
     ).toThrow('SOURCE_ROW_TYPE_MISMATCH');
 
-    expect(() =>
+    expect((): void =>
       validateMappedRows(
         { dt: { queryField: 'dt', type: 'datetime', role: 'dimension', nullable: false } },
         [{ dt: '2026-09-03' }],
@@ -640,8 +640,8 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   return cases;
 }
 
-describe('core data operations: exact JSON parity with Python & esbuild standalone closure', () => {
-  it('produces byte-identical JSON receipts to the Python reference implementation', () => {
+describe('core data operations: exact JSON parity with Python & esbuild standalone closure', (): void => {
+  it('produces byte-identical JSON receipts to the Python reference implementation', (): void => {
     const cases = buildParityCases();
     const pythonResults = runPythonBatch(cases);
     expect(pythonResults.length).toBe(cases.length);
@@ -663,7 +663,7 @@ describe('core data operations: exact JSON parity with Python & esbuild standalo
     expect(String(tsBadTime.diagnostics[0]?.hint ?? '')).toContain('schemas');
   });
 
-  it('bundles cleanly with esbuild for Node 22+ with zero runtime fs reads', () => {
+  it('bundles cleanly with esbuild for Node 22+ with zero runtime fs reads', (): void => {
     const built = buildSync({
       entryPoints: [resolve(worktreeRoot, 'metriccanvas-authoring/core/data/operations.ts')],
       bundle: true,

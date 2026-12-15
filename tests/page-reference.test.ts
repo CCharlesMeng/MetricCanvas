@@ -39,7 +39,7 @@ const authorMap = JSON.parse(
 ) as ReferenceMap;
 const inputs = new Map<string, string>();
 for (const example of new Set(
-  Object.values(authorMap.modules).flatMap((module) => module.examples),
+  Object.values(authorMap.modules).flatMap((module): string[] => module.examples),
 )) {
   if ((featureConformancePages as readonly string[]).includes(example)) {
     inputs.set(
@@ -119,7 +119,7 @@ function expectProjectedExample(content: string, actual: string, file: string): 
   const floor = Math.max(declared, requiredMinorVersion(normalized.document));
   expect(projected.schemaVersion, file).toBe(
     supportedVersions().find(
-      (version) => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+      (version): boolean => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
     ),
   );
   expect(validate(projected), file).toEqual([]);
@@ -149,8 +149,8 @@ function expectExampleComponent(
   }
 }
 
-describe('页面参考手册生成与分发', () => {
-  it('派生参考按实际能力选择稳定版本，不随生成器当前作者戳变化', () => {
+describe('页面参考手册生成与分发', (): void => {
+  it('派生参考按实际能力选择稳定版本，不随生成器当前作者戳变化', (): void => {
     const document = {
       schemaVersion: versionPolicy.current,
       id: 'stable-example',
@@ -176,7 +176,7 @@ describe('页面参考手册生成与分发', () => {
     expect(stable.schemaVersion).not.toBe(versionPolicy.current);
     expect(JSON.stringify(document)).toBe(before);
   });
-  it('退役参考全部保留在冻结来源', async () => {
+  it('退役参考全部保留在冻结来源', async (): Promise<void> => {
     const manifest = JSON.parse(
       await readFile(
         'docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json',
@@ -199,7 +199,7 @@ describe('页面参考手册生成与分发', () => {
       expect(createHash('sha256').update(bytes).digest('hex'), entry.reference).toBe(entry.sha256);
     }
   });
-  it('独立保留联合必填、动态键、数组项、const和递归引用，不无限展开', () => {
+  it('独立保留联合必填、动态键、数组项、const和递归引用，不无限展开', (): void => {
     const schema = {
       type: 'object',
       properties: { node: { $ref: '#/definitions/node' } },
@@ -239,18 +239,18 @@ describe('页面参考手册生成与分发', () => {
       fieldNotes: {},
       enumNotes: {},
     });
-    expect(nodes.filter((n) => n.pointer === '#/definitions/node')).toHaveLength(1);
-    expect(nodes.find((n) => n.path.endsWith('.value'))).toMatchObject({ required: '本分支必填' });
+    expect(nodes.filter((n): boolean => n.pointer === '#/definitions/node')).toHaveLength(1);
+    expect(nodes.find((n): boolean => n.path.endsWith('.value'))).toMatchObject({ required: '本分支必填' });
     expect(
-      nodes.find((n) => n.pointer.endsWith('/oneOf/1/properties/children/items'))?.schema.$ref,
+      nodes.find((n): boolean => n.pointer.endsWith('/oneOf/1/properties/children/items'))?.schema.$ref,
     ).toBe('#/definitions/node');
     expect(
-      nodes.find((n) => n.pointer.endsWith('/oneOf/1/additionalProperties'))?.schema.type,
+      nodes.find((n): boolean => n.pointer.endsWith('/oneOf/1/additionalProperties'))?.schema.type,
     ).toBe('number');
-    expect(nodes.some((n) => n.schema.const === 'leaf')).toBe(true);
+    expect(nodes.some((n): boolean => n.schema.const === 'leaf')).toBe(true);
     expect(() => referenceNodes(schema, { ...authorMap, modules: {} })).toThrow('Unowned');
   });
-  it('所有当前可达定义、组件和枚举都进入检索与文档，单独复制也无断链', async () => {
+  it('所有当前可达定义、组件和枚举都进入检索与文档，单独复制也无断链', async (): Promise<void> => {
     const index = JSON.parse(reference.get('index.json')!);
     expect(index.semanticGaps.fields).toEqual([]);
     expect(index.semanticGaps.enums).toEqual([]);
@@ -275,19 +275,19 @@ describe('页面参考手册生成与分发', () => {
         const excerpt = JSON.parse(reference.get(`errors/${path.posix.basename(file)}`)!);
         expect(excerpt.fullInput, file).toBe(file);
         expect(
-          new Set(excerpt.expected.flatMap((issue: { paths: string[] }) => issue.paths)),
+          new Set(excerpt.expected.flatMap((issue: { paths: string[] }): string[] => issue.paths)),
           file,
-        ).toEqual(new Set(vector.expected.map((issue: { path: string }) => issue.path)));
+        ).toEqual(new Set(vector.expected.map((issue: { path: string }): string => issue.path)));
       }
     }
     for (const definition of Object.keys(
       (pageSchema as { definitions?: Record<string, unknown> }).definitions ?? {},
     )) {
       expect(
-        index.nodes.some((n: { pointer: string }) => n.pointer === `#/definitions/${definition}`),
+        index.nodes.some((n: { pointer: string }): boolean => n.pointer === `#/definitions/${definition}`),
       ).toBe(true);
     }
-    expect(new Set(index.components.map((c: { type: string }) => c.type))).toEqual(
+    expect(new Set(index.components.map((c: { type: string }): string => c.type))).toEqual(
       new Set(componentCatalog.map((c) => c.type)),
     );
     validateReferenceLinks(new Map(reference));
@@ -304,11 +304,11 @@ describe('页面参考手册生成与分发', () => {
     expect(reference.get('components/gauge.md')).toContain('mini');
     expect(reference.get('components/table.md')).toContain('children');
   }, 30_000);
-  it('断链、缺锚点、错误JSON Pointer与未登记新定义均失败', () => {
-    expect(() => validateReferenceLinks(new Map([['README.md', '[missing](outside.md)']]))).toThrow(
+  it('断链、缺锚点、错误JSON Pointer与未登记新定义均失败', (): void => {
+    expect((): void => validateReferenceLinks(new Map([['README.md', '[missing](outside.md)']]))).toThrow(
       'Broken reference link',
     );
-    expect(() =>
+    expect((): void =>
       validateReferenceLinks(new Map([['README.md', '[missing](README.md#no-anchor)']])),
     ).toThrow('Missing reference anchor');
     expect(() => atPointer({ a: 1 }, '#/missing')).toThrow('Missing JSON Pointer');
@@ -323,18 +323,18 @@ describe('页面参考手册生成与分发', () => {
       ),
     ).toThrow();
   });
-  it('真实复制 Bundle 与独立 Skill 后，相对链接和页面样例仍独立闭合', async () => {
+  it('真实复制 Bundle 与独立 Skill 后，相对链接和页面样例仍独立闭合', async (): Promise<void> => {
     const temp = await mkdtemp(path.join(tmpdir(), 'page-reference-copy-'));
     try {
       await cp('metriccanvas-authoring', path.join(temp, 'bundle'), {
         recursive: true,
-        filter: (source) =>
+        filter: (source): boolean =>
           !source
             .split(path.sep)
-            .some((part) => ['__pycache__', '.venv', 'node_modules'].includes(part)),
+            .some((part): boolean => ['__pycache__', '.venv', 'node_modules'].includes(part)),
       });
       expect(bundle.skill.entrypoint).toBe('skill/metriccanvas-page-builder/SKILL.md');
-      expect(skills.map((skill) => skill.id)).toEqual([
+      expect(skills.map((skill): string => skill.id)).toEqual([
         'metriccanvas-page-builder',
         'metriccanvas-platform-authoring',
         'metriccanvas-local-authoring',
@@ -366,7 +366,7 @@ describe('页面参考手册生成与分发', () => {
           expect(standalone.has('workflows/edit.md')).toBe(true);
           expect(
             [...standalone.values()].reduce(
-              (total, content) => total + content.split('\n').length,
+              (total, content): number => total + content.split('\n').length,
               0,
             ),
           ).toBeLessThanOrEqual(10000);
@@ -401,7 +401,7 @@ describe('页面参考手册生成与分发', () => {
       await rm(temp, { recursive: true, force: true });
     }
   }, 30000);
-  it('产品与Bundle参考逐字一致，合法Skill示例保留来源版本，旧作者形状才迁移', async () => {
+  it('产品与Bundle参考逐字一致，合法Skill示例保留来源版本，旧作者形状才迁移', async (): Promise<void> => {
     for (const [file, content] of reference) {
       for (const prefix of [
         'contracts/metriccanvas/page/reference',
@@ -409,7 +409,7 @@ describe('页面参考手册生成与分发', () => {
       ]) {
         expect(await readFile(`${prefix}/${file}`, 'utf8'), `${prefix}/${file}`).toBe(content);
       }
-      for (const skill of skills.filter((skill) => skill.id === 'metriccanvas-page-builder')) {
+      for (const skill of skills.filter((skill): boolean => skill.id === 'metriccanvas-page-builder')) {
         const actual = await readFile(
           `metriccanvas-authoring/${path.dirname(skill.entrypoint)}/references/page-metadata/${file}`,
           'utf8',
@@ -424,11 +424,11 @@ describe('页面参考手册生成与分发', () => {
   });
 });
 
-it('standalone component examples retain the fixed controls required by their query graph', async () => {
+it('standalone component examples retain the fixed controls required by their query graph', async (): Promise<void> => {
   const source = JSON.parse(
     await readFile('packages/page/fixtures/contract-valid/chart-local-filter-page.json', 'utf8'),
   );
-  const component = flattenPageComponents(source).find((c) => c.type === 'mapChart');
+  const component = flattenPageComponents(source).find((c): boolean => c.type === 'mapChart');
   const map = minimalExample(source, component);
   expect(map).toBeDefined();
   if (!map) {
@@ -436,17 +436,17 @@ it('standalone component examples retain the fixed controls required by their qu
   }
   const controls = map.sections
     .flatMap((section) => section.components)
-    .filter((component) => component.type === 'filterGroup');
+    .filter((component): boolean => component.type === 'filterGroup');
   expect(controls.map((component) => component.props.filterId)).toEqual(['map-region']);
   expect(validate(map)).toEqual([]);
 });
 
-it('missing-constant branch witnesses do not become the default component example', () => {
+it('missing-constant branch witnesses do not become the default component example', (): void => {
   for (const type of ['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']) {
     const example = JSON.parse(reference.get(`examples/component-${type}.json`)!);
     const component = flattenPageComponents<{ type: string; props: Record<string, unknown> }>(
       example,
-    ).find((c) => c.type === type)!;
+    ).find((c): boolean => c.type === type)!;
     const props = component.props as Record<string, unknown>;
     if (Object.hasOwn(props, 'value')) {
       expect(props.value).not.toBeNull();

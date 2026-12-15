@@ -18,7 +18,7 @@ function observed(actual: string | null, expected: string): Surface {
 /** Structural options from real builders, not a second formatter. */
 function axisIndex(props: BarChartProps | LineChartProps, index: number): number {
   const explicit = props.series.some(
-    (series) =>
+    (series): boolean =>
       ('axis' in series && series.axis !== undefined) ||
       ('kind' in series && series.kind !== undefined),
   );
@@ -59,7 +59,7 @@ export function chartPresentationProbes(
     const axis = axes[axisIndex(props, index)];
     const expectedAxis = numericAxisPresentation(
       axisFields.filter(
-        (_, fieldIndex) => axisIndex(props, fieldIndex) === axisIndex(props, index),
+        (_, fieldIndex): boolean => axisIndex(props, fieldIndex) === axisIndex(props, index),
       ),
     );
     return {

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { scanPresentationBindings } from '../metriccanvas-authoring/core/page/data-scan';
 import { pageSchema } from '../packages/page/src/schema';
 
-describe('product Schema presentation binding discovery', () => {
-  it('includes every display binding in badges, changes and conditional cases', () => {
+describe('product Schema presentation binding discovery', (): void => {
+  it('includes every display binding in badges, changes and conditional cases', (): void => {
     const component = {
       id: 'ranking',
       type: 'rankingDetailCard',
@@ -26,7 +26,7 @@ describe('product Schema presentation binding discovery', () => {
       },
     };
     const bindings = scanPresentationBindings(component, pageSchema, '/ranking');
-    expect(bindings.map((entry) => entry.path)).toEqual([
+    expect(bindings.map((entry): string => entry.path)).toEqual([
       '/ranking/props/nameField',
       '/ranking/props/valueField',
       '/ranking/props/changeField',
@@ -39,7 +39,7 @@ describe('product Schema presentation binding discovery', () => {
     expect(bindings[4]?.binding).toBe('first');
   });
 
-  it('includes pinned display fields while leaving row keys and interaction references to their owners', () => {
+  it('includes pinned display fields while leaving row keys and interaction references to their owners', (): void => {
     const component = {
       id: 'table',
       type: 'table',
@@ -69,7 +69,7 @@ describe('product Schema presentation binding discovery', () => {
     };
     expect(
       scanPresentationBindings(component, pageSchema)
-        .map((entry) => entry.path)
+        .map((entry): string => entry.path)
         .sort(),
     ).toEqual(
       [

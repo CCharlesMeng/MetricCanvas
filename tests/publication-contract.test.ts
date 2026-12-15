@@ -25,7 +25,7 @@ const pageCheck = new PageAjv({ strict: false }).compile(pageSchema);
 const vectors = JSON.parse(
   readFileSync('metriccanvas-authoring/contracts/authored/publication-conformance.json', 'utf8'),
 );
-const validatePage = (value: unknown) => validate(value).length === 0;
+const validatePage = (value: unknown): boolean => validate(value).length === 0;
 const example = {
   kind: 'read',
   ref: {
@@ -35,8 +35,8 @@ const example = {
   },
 } satisfies Request;
 
-describe('publication/1 single-author contract', () => {
-  it('retains inferred consumer types and exact emitted snapshots', () => {
+describe('publication/1 single-author contract', (): void => {
+  it('retains inferred consumer types and exact emitted snapshots', (): void => {
     expect(validatePublicationStructure('Request', example)).toEqual([]);
     expect(
       JSON.parse(readFileSync('contracts/metriccanvas/authoring/publication.schema.json', 'utf8')),
@@ -57,7 +57,7 @@ describe('publication/1 single-author contract', () => {
     ).toEqual(readFileSync('contracts/metriccanvas/authoring/publication.schema.json', 'utf8'));
   });
   for (const vector of vectors.cases) {
-    it(vector.id, () => {
+    it(vector.id, (): void => {
       const check = ajv.compile({ $ref: `${publicationSchemaId}#/$defs/${vector.definition}` });
       expect(Boolean(check(vector.input)), JSON.stringify(check.errors)).toBe(
         vector.expected.structure,
@@ -84,9 +84,9 @@ describe('publication/1 single-author contract', () => {
       expect(errors.length === 0, JSON.stringify(errors)).toBe(vector.expected.relations);
     });
   }
-  it('review payload includes all eleven frozen fields and excludes document/hash outputs', () => {
+  it('review payload includes all eleven frozen fields and excludes document/hash outputs', (): void => {
     const candidate = vectors.cases.find(
-      (v: { id: string }) => v.id === 'candidate-dimension-bindings',
+      (v: { id: string }): boolean => v.id === 'candidate-dimension-bindings',
     ).input;
     const payload = candidateReviewPayload(candidate);
     expect(Object.keys(payload)).toEqual([...reviewFields]);

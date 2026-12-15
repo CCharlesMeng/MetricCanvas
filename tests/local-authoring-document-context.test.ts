@@ -14,7 +14,7 @@ import {
 } from '../tools/scripts/local-authoring/local-authoring-metric-tips';
 import { parsePage } from '../packages/page/src/validate';
 
-describe('local-authoring-document-context', () => {
+describe('local-authoring-document-context', (): void => {
   const model: QueryKnowledge = decodeKnowledge(
     readFileSync(
       'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/authoring-knowledge/model.json',
@@ -62,8 +62,8 @@ describe('local-authoring-document-context', () => {
     return resolveDocumentContext(model, document, at);
   }
 
-  describe('原始目标页面的准确 Schema 上下文', () => {
-    it('不依赖整页合法，区分字段格式和导出格式，保留完整祖先 owner', () => {
+  describe('原始目标页面的准确 Schema 上下文', (): void => {
+    it('不依赖整页合法，区分字段格式和导出格式，保留完整祖先 owner', (): void => {
       const document = page();
       const format = locate(document, `${tableAt}/props/columns/0/field/format`);
       expect(format).toMatchObject({
@@ -88,7 +88,7 @@ describe('local-authoring-document-context', () => {
       });
     });
 
-    it('区分页面 layout 与组件 layout，不把别处的同名 key 当作补属性', () => {
+    it('区分页面 layout 与组件 layout，不把别处的同名 key 当作补属性', (): void => {
       expect(locate(page(), '/layout')).toMatchObject({
         owner: 'page',
         id: 'schema:#/properties/layout',
@@ -106,7 +106,7 @@ describe('local-authoring-document-context', () => {
       });
     });
 
-    it('已有合法父对象允许补末端属性，不能越过缺失父对象', () => {
+    it('已有合法父对象允许补末端属性，不能越过缺失父对象', (): void => {
       expect(locate(page(), `${tableAt}/props/columns/0/width`)).toMatchObject({
         status: 'resolved',
         owner: 'tableColumn',
@@ -117,7 +117,7 @@ describe('local-authoring-document-context', () => {
       );
     });
 
-    it('按 Tab 与组合卡实际槽位递归，重复业务 id 不改变路径', () => {
+    it('按 Tab 与组合卡实际槽位递归，重复业务 id 不改变路径', (): void => {
       const metric = { id: 'repeated', type: 'metricCard', layout: { span: 6 }, props: {} };
       const composite: { id?: string; type: string; props: Record<string, unknown> } = {
         id: 'repeated',
@@ -157,7 +157,7 @@ describe('local-authoring-document-context', () => {
       });
     });
 
-    it('Tab 的单组件 property 槽位与数组项都定位到实际组件定义，普通格式属性仍保留', () => {
+    it('Tab 的单组件 property 槽位与数组项都定位到实际组件定义，普通格式属性仍保留', (): void => {
       const document = page({
         type: 'tabContainer',
         props: { tabs: [{ component: table() }, { components: [table()] }] },
@@ -199,7 +199,7 @@ describe('local-authoring-document-context', () => {
       });
     });
 
-    it('缺少必填判别字段时不能用待补叶子或旁边独有属性选中分支', () => {
+    it('缺少必填判别字段时不能用待补叶子或旁边独有属性选中分支', (): void => {
       const document = page();
       document.sections[0].components[0].props.columns[0].filterable = { showSelectAll: true };
       expect(locate(document, `${tableAt}/props/columns/0/filterable/showSelectAll`)).toMatchObject(
@@ -220,7 +220,7 @@ describe('local-authoring-document-context', () => {
       );
     });
 
-    it('支持独立详情视图中的真实组件槽位', () => {
+    it('支持独立详情视图中的真实组件槽位', (): void => {
       const document = { detailViews: [{ components: [table()] }] };
       expect(locate(document, '/detailViews/0/components/0/props/columns/0/width')).toMatchObject({
         status: 'resolved',
@@ -230,7 +230,7 @@ describe('local-authoring-document-context', () => {
 
     it.each([undefined, 'unknown-type'])(
       '缺失或未知组件 type (%s) 返回候选，不从 props 形状猜',
-      (type) => {
+      (type): void => {
         const component = table();
         if (type === undefined) {
           delete component.type;
@@ -261,7 +261,7 @@ describe('local-authoring-document-context', () => {
       },
     );
 
-    it('格式对象 type 缺失时不按 leaf key 推断对象分支，显式 type 后可定位对应分支属性', () => {
+    it('格式对象 type 缺失时不按 leaf key 推断对象分支，显式 type 后可定位对应分支属性', (): void => {
       const document = page();
       document.sections[0].components[0].props.columns[0].field.format = { pattern: 'YYYY-MM-DD' };
       expect(locate(document, `${tableAt}/props/columns/0/field/format/type`)).toMatchObject({
@@ -298,7 +298,7 @@ describe('local-authoring-document-context', () => {
       });
     });
 
-    it('数据源根据实际 source.type 判别，字段声明与任意记录键通过 Schema 槽位定位', () => {
+    it('数据源根据实际 source.type 判别，字段声明与任意记录键通过 Schema 槽位定位', (): void => {
       const document = {
         dataSources: { '账本/主~表': { source: { type: 'inline', rows: [] }, fields: {} } },
       };
@@ -318,15 +318,15 @@ describe('local-authoring-document-context', () => {
       '/sections/1/components',
       `${tableAt}/props/columns/1`,
       `${tableAt}/props/columns/-`,
-    ])('拒绝缺失或不合法数组位置 %s', (at) => {
+    ])('拒绝缺失或不合法数组位置 %s', (at): void => {
       expect(() => locate(page(), at)).toThrow(/array position/u);
     });
 
-    it.each(['#', 'sections/0', '/sections/~2'])('拒绝非 JSON Pointer %s', (at) => {
+    it.each(['#', 'sections/0', '/sections/~2'])('拒绝非 JSON Pointer %s', (at): void => {
       expect(() => locate(page(), at)).toThrow('JSON Pointer');
     });
 
-    it('交集中的引用属性保持规范身份，递归 Schema 沿有限文档路径继续', () => {
+    it('交集中的引用属性保持规范身份，递归 Schema 沿有限文档路径继续', (): void => {
       const composed: QueryKnowledge = {
         ...model,
         schema: {
@@ -364,7 +364,7 @@ describe('local-authoring-document-context', () => {
       });
     });
 
-    it('两个结构分支同时有依据时返回 ambiguous，不随意选择第一个', () => {
+    it('两个结构分支同时有依据时返回 ambiguous，不随意选择第一个', (): void => {
       const overlapping: QueryKnowledge = {
         ...model,
         schema: {
@@ -395,7 +395,7 @@ describe('local-authoring-document-context', () => {
       expect(result.id).toBeUndefined();
     });
 
-    it('定位只返回短规范身份，不泄露查询或数据行，且输入不变', () => {
+    it('定位只返回短规范身份，不泄露查询或数据行，且输入不变', (): void => {
       const document = page();
       document.dataSources = {
         rows: { source: { type: 'inline', rows: [{ secret: 'PRIVATE ROW' }] } },
@@ -414,7 +414,7 @@ describe('local-authoring-document-context', () => {
     });
   });
 
-  describe('通过真实已有属性排除禁止该属性的联合分支', () => {
+  describe('通过真实已有属性排除禁止该属性的联合分支', (): void => {
     function chart(series: Record<string, unknown>) {
       return page({
         type: 'barChart',
@@ -424,7 +424,7 @@ describe('local-authoring-document-context', () => {
     }
     const seriesAt = `${tableAt}/props/series/0`;
 
-    it('field/value按not:{}互斥声明定位，不借助不相关必填属性', () => {
+    it('field/value按not:{}互斥声明定位，不借助不相关必填属性', (): void => {
       expect(locate(chart({ field: 'amount' }), seriesAt + '/field')).toMatchObject({
         status: 'resolved',
         owner: 'barChartSeries',
@@ -438,14 +438,14 @@ describe('local-authoring-document-context', () => {
       expect(locate(chart({ value: null }), seriesAt + '/format').status).toBe('resolved');
     });
 
-    it('field/value同存或都缺时保持缺口，不选择第一分支', () => {
+    it('field/value同存或都缺时保持缺口，不选择第一分支', (): void => {
       expect(locate(chart({ field: 'amount', value: 0 }), seriesAt + '/field').status).not.toBe(
         'resolved',
       );
       expect(locate(chart({}), seriesAt + '/field').status).not.toBe('resolved');
     });
 
-    it('布尔false属性同样排除且不因缺少非判别必填字段拒绝局部修复', () => {
+    it('布尔false属性同样排除且不因缺少非判别必填字段拒绝局部修复', (): void => {
       const altered = structuredClone(model);
       const branches = altered.schema.definitions.barChartSeries.anyOf;
       branches[0].properties.value = false;
@@ -465,7 +465,7 @@ describe('local-authoring-document-context', () => {
   });
 });
 
-describe('local-authoring-document-components', () => {
+describe('local-authoring-document-components', (): void => {
   interface ComponentDirectory {
     dataSources: Record<string, unknown>;
     detailViews: unknown[];
@@ -553,10 +553,10 @@ describe('local-authoring-document-components', () => {
   const tableAt = '/sections/0/components/0/props/tabs/0/components/0';
   const compositeAt = '/sections/0/components/0/props/tabs/1/component';
 
-  describe('原始页面的安全组件目录', () => {
-    it('沿真实组件树列出两种 Tab、组合卡、详情视图，重复 id 保留准确路径', () => {
+  describe('原始页面的安全组件目录', (): void => {
+    it('沿真实组件树列出两种 Tab、组合卡、详情视图，重复 id 保留准确路径', (): void => {
       const result = findDocumentComponents(document());
-      expect(result.items.map((item) => item.documentAt)).toEqual([
+      expect(result.items.map((item): string => item.documentAt)).toEqual([
         '/sections/0/components/0',
         tableAt,
         compositeAt,
@@ -564,7 +564,7 @@ describe('local-authoring-document-components', () => {
         `${compositeAt}/props/components/1`,
         '/detailViews/0/components/0',
       ]);
-      expect(result.items.filter((item) => item.componentId === 'duplicate')).toHaveLength(2);
+      expect(result.items.filter((item): boolean => item.componentId === 'duplicate')).toHaveLength(2);
       expect(result.items[1]).toEqual({
         componentId: 'duplicate',
         type: 'table',
@@ -580,7 +580,7 @@ describe('local-authoring-document-components', () => {
 
     it.each(['duplicate', 'TABLE', '签约时间', '境内合同'])(
       '按组件 id、type、标题或祖先 Tab 标签搜索 %s',
-      (query) => {
+      (query): void => {
         const result = findDocumentComponents(document(), {
           query,
           owner: 'table',
@@ -591,7 +591,7 @@ describe('local-authoring-document-components', () => {
       },
     );
 
-    it('范围按 JSON Pointer 边界匹配，不把索引 1 当作 10 的前缀', () => {
+    it('范围按 JSON Pointer 边界匹配，不把索引 1 当作 10 的前缀', (): void => {
       const raw: { sections: Array<{ components: Array<{ id: string; type: string }> }> } =
         document();
       raw.sections[0].components = Array.from({ length: 11 }, (_, index) => ({
@@ -600,14 +600,14 @@ describe('local-authoring-document-components', () => {
       }));
       expect(
         findDocumentComponents(raw, { at: '/sections/0/components/1' }).items.map(
-          (item) => item.componentId,
+          (item): string | undefined => item.componentId,
         ),
       ).toEqual(['1']);
       expect(findDocumentComponents(document(), { at: compositeAt }).items).toHaveLength(3);
       expect(findDocumentComponents(document(), { at: '/absent' }).items).toEqual([]);
     });
 
-    it('修复中的嵌套 Tab 保留所有实际祖先标签，不读取标签对象正文', () => {
+    it('修复中的嵌套 Tab 保留所有实际祖先标签，不读取标签对象正文', (): void => {
       const raw = {
         sections: [
           {
@@ -638,7 +638,7 @@ describe('local-authoring-document-components', () => {
       ]);
     });
 
-    it('修复中的不完整页面与未知 type 可列出，动态文本不被求值或回传', () => {
+    it('修复中的不完整页面与未知 type 可列出，动态文本不被求值或回传', (): void => {
       const raw = {
         sections: [
           {
@@ -656,7 +656,7 @@ describe('local-authoring-document-components', () => {
       expect(findDocumentComponents(null).items).toEqual([]);
     });
 
-    it('只展示受控短 slot 引用，不读取源本体；过长或非法引用明确省略', () => {
+    it('只展示受控短 slot 引用，不读取源本体；过长或非法引用明确省略', (): void => {
       const raw = document();
       const table = raw.sections[0].components[0].props.tabs[0].components[0];
       if (!table) {
@@ -681,7 +681,7 @@ describe('local-authoring-document-components', () => {
       expect(JSON.stringify(item)).not.toMatch(/RAW_QUERY|PRIVATE_ROWS/u);
     });
 
-    it('长标题给短摘要但搜索仍覆盖完整标题，非标准 data 形态只给状态', () => {
+    it('长标题给短摘要但搜索仍覆盖完整标题，非标准 data 形态只给状态', (): void => {
       const raw = {
         sections: [
           {
@@ -702,7 +702,7 @@ describe('local-authoring-document-components', () => {
       expect(JSON.stringify(item)).not.toContain('PRIVATE_ROWS');
     });
 
-    it('IOC 页头使用静态身份标题，普通组件不把同名 identity 当作标题', () => {
+    it('IOC 页头使用静态身份标题，普通组件不把同名 identity 当作标题', (): void => {
       const raw = {
         sections: [
           {
@@ -717,7 +717,7 @@ describe('local-authoring-document-components', () => {
       expect(findDocumentComponents(raw).items[1]!.title).toBeUndefined();
     });
 
-    it('整个目录绝不复制 props、data、source、query、rows 或原始目标文档', () => {
+    it('整个目录绝不复制 props、data、source、query、rows 或原始目标文档', (): void => {
       const raw = document();
       const before = JSON.stringify(raw);
       const result = findDocumentComponents(raw);
@@ -734,7 +734,7 @@ describe('local-authoring-document-components', () => {
       });
     });
 
-    it('queryPage 集成逐页保持 1KiB，覆盖全部目录且游标绑定内容', () => {
+    it('queryPage 集成逐页保持 1KiB，覆盖全部目录且游标绑定内容', (): void => {
       const result = findDocumentComponents(document());
       const options = { at: '', limit: 1 };
       const received: unknown[] = [];
@@ -753,13 +753,13 @@ describe('local-authoring-document-components', () => {
       ).toThrow('Stale');
     });
 
-    it.each(['#', 'sections/0', '/sections/~2'])('拒绝非 JSON Pointer 范围 %s', (at) => {
+    it.each(['#', 'sections/0', '/sections/~2'])('拒绝非 JSON Pointer 范围 %s', (at): void => {
       expect(() => findDocumentComponents(document(), { at })).toThrow('JSON Pointer');
     });
   });
 });
 
-describe('local-authoring-metric-tips', () => {
+describe('local-authoring-metric-tips', (): void => {
   const businessResult = () =>
     JSON.parse(
       readFileSync('pages/business/dashboard/ioc/approval/rep-business-result.json', 'utf8'),
@@ -775,8 +775,8 @@ describe('local-authoring-metric-tips', () => {
     queries: [{ queryField, dimensions }],
   });
 
-  describe('批量匹配指标定义气泡', () => {
-    it('旧页仍允许使用名为 metricCode 的结果字段', () => {
+  describe('批量匹配指标定义气泡', (): void => {
+    it('旧页仍允许使用名为 metricCode 的结果字段', (): void => {
       const document = businessResult();
       document.dataSources['legacy-code-values'] = {
         fields: { metricCode: { type: 'string', role: 'dimension' } },
@@ -785,7 +785,7 @@ describe('local-authoring-metric-tips', () => {
       expect(parsePage(document).ok).toBe(true);
     });
 
-    it('开启气泡的指标行引用未知数据源时返回校验错误', () => {
+    it('开启气泡的指标行引用未知数据源时返回校验错误', (): void => {
       const document = businessResult();
       document.schemaVersion = '6.129';
       const card = document.sections[2].components[2];
@@ -800,7 +800,7 @@ describe('local-authoring-metric-tips', () => {
       });
     });
 
-    it('每个主次指标单独匹配，保留查询和无关字段，重复执行保持幂等', () => {
+    it('每个主次指标单独匹配，保留查询和无关字段，重复执行保持幂等', (): void => {
       const document = businessResult();
       document.schemaVersion = '6.129';
       const catalog = indexMetricDirectory({
@@ -814,10 +814,10 @@ describe('local-authoring-metric-tips', () => {
       expect(plan.changes).toBe(3);
       const card = (plan.candidate.sections as typeof document.sections)[2].components[2];
       expect(
-        card.props.rows.map((row: { showDefinition?: boolean }) => row.showDefinition),
+        card.props.rows.map((row: { showDefinition?: boolean }): boolean | undefined => row.showDefinition),
       ).toEqual([true]);
       expect(
-        card.props.secondaryRows.map((row: { showDefinition?: boolean }) => row.showDefinition),
+        card.props.secondaryRows.map((row: { showDefinition?: boolean }): boolean | undefined => row.showDefinition),
       ).toEqual([true, true]);
       expect(card.props).not.toHaveProperty('tipCode');
       const sources = plan.candidate.dataSources as typeof document.dataSources;
@@ -837,7 +837,7 @@ describe('local-authoring-metric-tips', () => {
       expect(planMetricTips(plan.candidate, catalog).changes).toBe(0);
     });
 
-    it('同一字段写一次，逐行开启，并跳过显式关闭和已配置旧版气泡的卡片', () => {
+    it('同一字段写一次，逐行开启，并跳过显式关闭和已配置旧版气泡的卡片', (): void => {
       const document = businessResult();
       document.schemaVersion = '6.129';
       const cards = document.sections[2].components;
@@ -865,7 +865,7 @@ describe('local-authoring-metric-tips', () => {
       );
       const result = (plan.candidate.sections as typeof document.sections)[2].components[1];
       expect(
-        result.props.rows.map((row: { showDefinition?: boolean }) => row.showDefinition),
+        result.props.rows.map((row: { showDefinition?: boolean }): boolean | undefined => row.showDefinition),
       ).toEqual([true, false, true]);
       const fields = (plan.candidate.dataSources as typeof document.dataSources)[
         'framework-execution'
@@ -875,7 +875,7 @@ describe('local-authoring-metric-tips', () => {
       expect(parsePage(plan.candidate).ok).toBe(true);
     });
 
-    it('歧义或手工编码冲突留待确认，确定的匹配可写回分组声明', () => {
+    it('歧义或手工编码冲突留待确认，确定的匹配可写回分组声明', (): void => {
       const document = businessResult();
       document.schemaVersion = '6.129';
       const source = document.dataSources['framework-execution'];
