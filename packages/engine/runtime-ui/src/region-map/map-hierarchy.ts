@@ -47,7 +47,7 @@ export function currentHierarchyLevelId(
     declaration,
     value?.type === 'dimension' ? value.level : undefined,
   );
-  return level?.id ?? declaration.defaultLevel ?? declaration.hierarchy[0]!.id;
+  return level?.id ?? declaration.defaultLevel ?? declaration.hierarchy[0].id;
 }
 
 export function resolveMapBasemap(
@@ -69,7 +69,7 @@ export function filterMapRows(
   value: FilterValue | undefined,
 ): Row[] {
   const levelId = currentHierarchyLevelId(declaration, value);
-  const firstLevel = declaration.hierarchy[0]!.id;
+  const firstLevel = declaration.hierarchy[0].id;
   const levelField = props.levelField ? fieldName(props.levelField) : undefined;
   const parentField = props.parentField ? fieldName(props.parentField) : undefined;
   const codeField = props.codeField ? fieldName(props.codeField) : undefined;
@@ -182,7 +182,7 @@ function resolveIocGlobalBackTarget(
   if (candidates.status !== 'ready') {
     return undefined;
   }
-  const defaultLevel = declaration.defaultLevel ?? declaration.hierarchy[0]!.id;
+  const defaultLevel = declaration.defaultLevel ?? declaration.hierarchy[0].id;
   const globalNode = candidates.candidates.find(
     (candidate) => isIocGlobalRegionValue(candidate.value) && !candidate.disabled,
   );
@@ -223,7 +223,7 @@ export function resolveIocRegionBackTarget(
       declaration,
       candidates.candidates,
       levelId,
-      value.values[0]!,
+      value.values[0],
     );
     if (parentTarget) {
       return parentTarget;
@@ -242,7 +242,7 @@ export function resolveHierarchyBackTarget(
   if (index <= 0) {
     return undefined;
   }
-  const previous = declaration.hierarchy[index - 1]!;
+  const previous = declaration.hierarchy[index - 1];
   const prefersParentValue = index > 1 || Boolean(declaration.selection?.required);
   if (
     prefersParentValue &&
@@ -254,7 +254,7 @@ export function resolveHierarchyBackTarget(
       declaration,
       candidates.candidates,
       levelId,
-      value.values[0]!,
+      value.values[0],
       previous.id,
     );
     if (parentTarget) {

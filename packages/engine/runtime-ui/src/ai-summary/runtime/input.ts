@@ -49,6 +49,23 @@ export function aiSummaryInputKey(question: string, contextInfo: AiSummaryContex
   return canonicalizeJson({ version: 1, question, contextInfo });
 }
 
+type RelatedDefinition = NonNullable<AiSummaryProps['relatedData']>[string];
+
+function readySummaryInputs(
+  related: Readonly<Record<string, RelatedDefinition>>,
+  snapshots: PageDataSnapshots,
+): Array<[string, RelatedDefinition, DataSnapshot]> | undefined {
+  const inputs: Array<[string, RelatedDefinition, DataSnapshot]> = [];
+  for (const [id, definition] of Object.entries(related)) {
+    const snapshot = snapshots.get(definition.source);
+    if (!snapshot || snapshot.status === 'loading') {
+      return;
+    }
+    inputs.push([id, definition, snapshot]);
+  }
+  return inputs;
+}
+
 export function assembleGenerationInput(
   props: AiSummaryProps,
   componentId: string,
@@ -63,11 +80,8 @@ export function assembleGenerationInput(
     return;
   }
   const related = aiSummaryRelatedData(runtime.page, props, runtime.tabs, componentId);
-  if (
-    Object.values(related).some(
-      (value) => !snapshots.get(value.source) || snapshots.get(value.source)?.status === 'loading',
-    )
-  ) {
+  const inputs = readySummaryInputs(related, snapshots);
+  if (!inputs) {
     return;
   }
   const question = `${props.promptTemplate ?? ''}\n\n${outputInstruction(runtime.locale)}`;
@@ -82,9 +96,9 @@ export function assembleGenerationInput(
         : [...(props.relatedSections ?? [])].sort(),
     ...(region ? { region } : {}),
     timeFilters: headerTimeFilters(runtime),
-    dataSources: Object.entries(related)
+    dataSources: inputs
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([id, definition]) => summaryDataSource(id, definition, snapshots, runtime)),
+      .map(([id, definition, snapshot]) => summaryDataSource(id, definition, snapshot, runtime)),
   };
   const inputKey = aiSummaryInputKey(question, contextInfo);
   const key = canonicalizeJson({ document: runtime.documentKey, input: inputKey });
@@ -102,14 +116,13 @@ function regionIdentity(page: Page, componentId: string) {
   return region ? { kind: region.kind, id: region.id, sectionId: region.sectionId } : undefined;
 }
 
-type RelatedDefinition = NonNullable<AiSummaryProps['relatedData']>[string];
 function summaryDataSource(
   id: string,
   definition: RelatedDefinition,
-  snapshots: PageDataSnapshots,
+  snapshot: DataSnapshot,
   runtime: AiSummaryRuntimeContext,
 ): AiSummaryDataSource {
-  const source = runtime.page.dataSources[definition.source]!;
+  const source = runtime.page.dataSources[definition.source];
   const available = resolveDataSourceFields(source);
   const fields = Object.fromEntries(
     definition.fields.map((binding) => [
@@ -118,7 +131,6 @@ function summaryDataSource(
     ]),
   );
   const query = runtime.queries.get(definition.source);
-  const snapshot = snapshots.get(definition.source)!;
   return {
     id: definition.source,
     description: definition.description || id,

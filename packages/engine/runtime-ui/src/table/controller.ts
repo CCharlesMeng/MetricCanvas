@@ -118,7 +118,7 @@ export function createTableController(
     syncCandidates: () => syncAllCandidates(ctx),
     candidateBinding: (table) => buildCandidateBinding(ctx, table),
     binding: (table, presentation) => buildTableRenderBinding(ctx, table, presentation),
-    present: (table, rows, complete = false, sortOrders) =>
+    present: (table, rows, complete = false, sortOrders?: SortOrders) =>
       presentTableRows(ctx, table, rows, complete, sortOrders),
     render: (table) => renderTableViewState(ctx, table),
     headers: (table) => readTableHeaders(ctx, table),

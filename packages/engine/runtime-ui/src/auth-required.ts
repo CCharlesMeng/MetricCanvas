@@ -63,7 +63,7 @@ async function abortable<T>(
 export function createAuthRequiredGateway(
   base: RuntimeDataGateway,
   observe: (event: AuthRequiredEvent) => void,
-) {
+): { gateway: RuntimeDataGateway; dispose(): void } {
   const lifetime = new AbortController();
   function receiveStatus(value: unknown) {
     const status = requiredStatus(value);

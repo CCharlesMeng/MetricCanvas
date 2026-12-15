@@ -46,12 +46,31 @@ function rowCount(data: NamedDataSlots): number {
   return Object.values(data).reduce((count, slot) => count + (slot?.snapshot.rows.length ?? 0), 0);
 }
 
+function evictOldest<T>(entries: Map<string, T>): void {
+  const oldest = entries.keys().next();
+  if (!oldest.done) {
+    entries.delete(oldest.value);
+  }
+}
+
+export type RetainedScreenData = {
+  clear: () => void;
+  forget(componentId: string): void;
+  select(page: Page, gateway: object | undefined, revision: string | undefined): void;
+  read(
+    component: Component,
+    data: NamedDataSlots,
+    snapshot: DataSnapshot,
+    table?: TableRenderBinding,
+  ): ScreenData;
+};
+
 /** Display receipts only. Never seed query execution, computations, candidates or exports. */
-export function createRetainedScreenData() {
+export function createRetainedScreenData(): RetainedScreenData {
   const pages = new Map<string, Map<string, Receipt>>();
   let current = new Map<string, Receipt>();
   let owner: object | undefined;
-  function clear() {
+  function clear(): void {
     pages.clear();
     current = new Map();
   }
@@ -70,7 +89,7 @@ export function createRetainedScreenData() {
       pages.delete(key);
       pages.set(key, current);
       while (pages.size > 4) {
-        pages.delete(pages.keys().next().value!);
+        evictOldest(pages);
       }
     },
     read(
@@ -95,7 +114,7 @@ export function createRetainedScreenData() {
           [...current.values()].reduce((count, receipt) => count + rowCount(receipt.data), 0) >
           20_000
         ) {
-          current.delete(current.keys().next().value!);
+          evictOldest(current);
         }
         return { data, retained: false };
       }
@@ -117,4 +136,3 @@ export function createRetainedScreenData() {
     },
   };
 }
-export type RetainedScreenData = ReturnType<typeof createRetainedScreenData>;

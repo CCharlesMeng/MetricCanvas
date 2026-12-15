@@ -14,7 +14,7 @@ import {
 export type { MapGeography } from '@metriccanvas/page/internal';
 export type { RegionMapDisplayNames } from '../../../widgets/src/internal';
 
-import type { DimensionValuesSnapshot, FilterValue } from '../../../runtime/src';
+import type { DimensionValuesSnapshot, FilterCandidate, FilterValue } from '../../../runtime/src';
 
 export interface RegionMapViewportRequest {
   level: IocOrganizationLevel;
@@ -50,7 +50,9 @@ export interface RegionMapContext {
   selection(): Pick<RegionMapViewportRequest, 'level' | 'value'> | undefined;
 }
 
-export function regionMapSelection(value: FilterValue | undefined) {
+export function regionMapSelection(
+  value: FilterValue | undefined,
+): Readonly<Pick<RegionMapViewportRequest, 'level' | 'value'>> | undefined {
   if (value?.type !== 'dimension' || value.values.length !== 1) {
     return;
   }
@@ -66,7 +68,7 @@ export function regionMapCandidate(
   level: IocOrganizationLevel,
   value: unknown,
   parent?: { value: unknown },
-) {
+): FilterCandidate | undefined {
   if (snapshot.status !== 'ready' || typeof value !== 'string') {
     return;
   }
@@ -117,6 +119,6 @@ export function selectedViewport(
   }
 }
 
-export function viewportKey(basemap: string, level?: string, value?: string) {
+export function viewportKey(basemap: string, level?: string, value?: string): string {
   return JSON.stringify([basemap, level, value]);
 }

@@ -37,6 +37,37 @@ const overlaps = (a: Bounds, b: Bounds): boolean =>
 const sortedUnique = (values: number[]): number[] =>
   [...new Set(values)].sort((left, right) => left - right);
 
+function largestVerticalGap(
+  left: number,
+  right: number,
+  ys: readonly number[],
+  blockers: readonly Bounds[],
+  bestArea: number,
+): SafeAreaRect | null {
+  const width = right - left;
+  let best: SafeAreaRect | null = null;
+  for (let topIndex = 0; topIndex < ys.length - 1; topIndex += 1) {
+    for (let bottomIndex = ys.length - 1; bottomIndex > topIndex; bottomIndex -= 1) {
+      const top = ys[topIndex];
+      const bottom = ys[bottomIndex];
+      const height = bottom - top;
+      const area = width * height;
+      if (height <= 0 || area <= bestArea) {
+        break;
+      }
+
+      const candidate: Bounds = { left, top, right, bottom };
+      if (blockers.some((overlay) => overlaps(candidate, overlay))) {
+        continue;
+      }
+
+      bestArea = area;
+      best = { x: left, y: top, width, height };
+    }
+  }
+  return best;
+}
+
 /**
  * backdrop 与浮层并集的差集里,面积最大的那个轴对齐矩形。
  *
@@ -79,31 +110,17 @@ export function backdropSafeArea(
 
   for (let leftIndex = 0; leftIndex < xs.length - 1; leftIndex += 1) {
     for (let rightIndex = xs.length - 1; rightIndex > leftIndex; rightIndex -= 1) {
-      const left = xs[leftIndex]!;
-      const right = xs[rightIndex]!;
+      const left = xs[leftIndex];
+      const right = xs[rightIndex];
       const width = right - left;
       if (width <= 0 || width * (frame.bottom - frame.top) <= bestArea) {
         break;
       }
 
-      for (let topIndex = 0; topIndex < ys.length - 1; topIndex += 1) {
-        for (let bottomIndex = ys.length - 1; bottomIndex > topIndex; bottomIndex -= 1) {
-          const top = ys[topIndex]!;
-          const bottom = ys[bottomIndex]!;
-          const height = bottom - top;
-          const area = width * height;
-          if (height <= 0 || area <= bestArea) {
-            break;
-          }
-
-          const candidate: Bounds = { left, top, right, bottom };
-          if (blockers.some((overlay) => overlaps(candidate, overlay))) {
-            continue;
-          }
-
-          bestArea = area;
-          best = { x: left, y: top, width, height };
-        }
+      const candidate = largestVerticalGap(left, right, ys, blockers, bestArea);
+      if (candidate) {
+        best = candidate;
+        bestArea = candidate.width * candidate.height;
       }
     }
   }

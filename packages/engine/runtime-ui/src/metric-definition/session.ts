@@ -24,10 +24,17 @@ export interface MetricDefinitionTips {
 
 export const METRIC_DEFINITION_TIPS = Symbol('metric-definition-tips');
 
+type MetricDefinitionSession = {
+  open: (target: TipTarget, fetch: FetchDefinitions) => void;
+  retry: () => Promise<void>;
+  close: () => void;
+  setFetch: (fetch: FetchDefinitions | undefined) => void;
+};
+
 export function createMetricDefinitionTip(
   publish: (next: MetricDefinitionTipState | undefined) => void,
   getLocale?: () => string | undefined,
-) {
+): MetricDefinitionSession {
   const cache = new Map<string, MetricDefinition>();
   let fetchDefinitions: FetchDefinitions | undefined;
   let active: TipTarget | undefined;

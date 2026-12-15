@@ -77,7 +77,7 @@ export function singleOptionSelected(
   options: readonly string[],
 ): boolean {
   return (
-    value?.type === 'dimension' && value.values.length === 1 && options.includes(value.values[0]!)
+    value?.type === 'dimension' && value.values.length === 1 && options.includes(value.values[0])
   );
 }
 

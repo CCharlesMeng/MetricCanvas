@@ -16,6 +16,7 @@ import {
 } from '@metriccanvas/page/internal';
 import type {
   createDimensionValuesLoader,
+  DimensionValuesSnapshot,
   DimensionValuesSnapshots,
   DisplaySnapshot,
   FilterValues,
@@ -45,7 +46,7 @@ export function sourceFilterCandidates(
   filterValues: FilterValues,
   dimensionCandidates: DimensionValuesSnapshots,
   candidateContext: FilterCandidateContext,
-) {
+): DimensionValuesSnapshot {
   const context = cascadeContext(declaration, declarations, filterValues, candidateContext);
   const levels = declaration.hierarchy;
   if (levels) {

@@ -79,7 +79,9 @@
       const nodes = Array.from(element.children) as HTMLElement[];
       const first = nodes[0]?.getBoundingClientRect().top ?? 0;
       const hidden = nodes.filter((node) => node.getBoundingClientRect().top > first + 2);
-      hiddenIds = hidden.map((node) => node.dataset.iocFilter!);
+      hiddenIds = hidden
+        .map((node) => node.dataset.iocFilter)
+        .filter((id) => id !== undefined);
       overflowing = hidden.length > 0;
       firstHeight = Math.max(
         0,
@@ -115,12 +117,12 @@
     }
   }
   function toggle() {
-    if (expanded) {
-      for (const details of filters!.querySelectorAll('details[open]')) {
+    if (expanded && filters) {
+      for (const details of filters.querySelectorAll('details[open]')) {
         details.removeAttribute('open');
       }
-      const active = (filters!.getRootNode() as Document | ShadowRoot).activeElement;
-      if (active && filters!.contains(active)) {
+      const active = (filters.getRootNode() as Document | ShadowRoot).activeElement;
+      if (active && filters.contains(active)) {
         (active as HTMLElement).blur();
       }
     }

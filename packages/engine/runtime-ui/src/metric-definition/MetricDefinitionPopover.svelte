@@ -55,12 +55,12 @@
       }
       place(trigger, element);
     };
-    function outside(event: PointerEvent) {
+    const outside = (event: PointerEvent): void => {
       const path = event.composedPath();
-      if (!path.includes(trigger) && !path.includes(element!)) {
+      if (!path.includes(trigger) && !path.includes(element)) {
         onclose();
       }
-    }
+    };
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) {
         return;

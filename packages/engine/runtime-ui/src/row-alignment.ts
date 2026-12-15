@@ -54,8 +54,8 @@ export function alignRowTracks(grid: HTMLElement): void {
   for (const entry of entries) {
     const group = groups.find(
       (candidate) =>
-        candidate[0]!.key === entry.key &&
-        Math.abs(candidate[0]!.top - entry.top) <= SAME_ROW_TOLERANCE,
+        candidate[0].key === entry.key &&
+        Math.abs(candidate[0].top - entry.top) <= SAME_ROW_TOLERANCE,
     );
     if (group) {
       group.push(entry);
@@ -67,7 +67,7 @@ export function alignRowTracks(grid: HTMLElement): void {
   for (const group of groups) {
     group.sort((left, right) => left.left - right.left);
     const stacked =
-      group.length >= 2 && Math.abs(group[0]!.left - group[1]!.left) <= SAME_ROW_TOLERANCE;
+      group.length >= 2 && Math.abs(group[0].left - group[1].left) <= SAME_ROW_TOLERANCE;
     if (group.length < 2 || stacked) {
       continue;
     }
@@ -82,7 +82,7 @@ export function alignRowTracks(grid: HTMLElement): void {
     }
     for (const [participantIndex, entry] of group.entries()) {
       entry.tracks.apply(
-        naturalHeights[participantIndex]!.map((_, index) => targets[index] ?? null),
+        naturalHeights[participantIndex].map((_, index) => targets[index] ?? null),
       );
     }
   }

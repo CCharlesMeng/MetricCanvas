@@ -1,6 +1,21 @@
 import { engineUiMessages, formatUiMessage, isEnglishLocale } from '@metriccanvas/page/internal';
 
-export function metricDefinitionMessagesFor(locale?: string) {
+type MetricDefinitionMessages = {
+  trigger: (title: string) => string;
+  loading: string;
+  error: string;
+  name: string;
+  definition: string;
+  formula: string;
+  manager: string;
+  updated: (date: string) => string;
+  more: string;
+  latest: string;
+  retry: string;
+  nameWithCode: (name: string, code: string) => string;
+};
+
+export function metricDefinitionMessagesFor(locale?: string): MetricDefinitionMessages {
   const ui = engineUiMessages(locale);
   const en = isEnglishLocale(locale);
   return {

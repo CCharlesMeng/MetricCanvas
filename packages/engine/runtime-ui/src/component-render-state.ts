@@ -165,13 +165,14 @@ export function resolveRenderState(
     screen,
     loadingCard,
   );
-  const mainData = { main: visibleData.main! } as MainDataSlots;
-  const metricData = {
-    main: visibleData.main!,
+  // Only data-backed dispatch targets consume these slots. Static components may have no main.
+  const tableData = visibleData as TableDataSlots;
+  const mainData = { main: visibleData.main } as MainDataSlots;
+  const metricData: MetricDataSlots = {
+    ...mainData,
     ...(visibleData.compare ? { compare: visibleData.compare } : {}),
     ...(visibleData.target ? { target: visibleData.target } : {}),
-  } as MetricDataSlots;
-  const tableData = visibleData as TableDataSlots;
+  };
   return {
     gate,
     screen,

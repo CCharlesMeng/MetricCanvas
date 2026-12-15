@@ -10,7 +10,7 @@ export function initialTabsFromSearch(page: Page, search: string): ReadonlyMap<s
     }
     const values = query.getAll(component.props.initialTabUrlParam);
     if (values.length === 1 && component.props.tabs.some((tab) => tab.id === values[0])) {
-      initialTabs.set(component.id, values[0]!);
+      initialTabs.set(component.id, values[0]);
     }
   });
   return initialTabs;

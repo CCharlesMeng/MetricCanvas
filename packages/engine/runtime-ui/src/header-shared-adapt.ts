@@ -355,18 +355,18 @@ function adaptDimensionSlot(
     const level =
       (slot.level ? declaration.hierarchy.find((item) => item.id === slot.level) : undefined) ??
       declaration.hierarchy.find((item) => item.id === declaration.defaultLevel) ??
-      declaration.hierarchy[0]!;
+      declaration.hierarchy[0];
     return {
       type: 'dimension',
       dimension: level.dimension,
       level: level.id,
-      values: mode === 'single' ? [filtered[0]!] : filtered,
+      values: mode === 'single' ? [filtered[0]] : filtered,
     };
   }
   return {
     type: 'dimension',
     dimension: declaration.dimension,
-    values: mode === 'single' ? [filtered[0]!] : filtered,
+    values: mode === 'single' ? [filtered[0]] : filtered,
   };
 }
 

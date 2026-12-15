@@ -26,14 +26,21 @@ export function withLocaleGateway(
   if (!getLocale) {
     return base;
   }
+  const {
+    fetchColumnCandidates,
+    fetchDimensionValues,
+    fetchFilterCandidates,
+    fetchMetricDefinitions,
+  } = base;
   const wrapped: RuntimeDataGateway = {
     fetchData(query, diagnosticContext, signal) {
       return base.fetchData(query, withLocaleDiagnostic(diagnosticContext, getLocale()), signal);
     },
-    ...(base.fetchColumnCandidates
+    ...(fetchColumnCandidates
       ? {
           fetchColumnCandidates(request, context, signal, onProgress) {
-            return base.fetchColumnCandidates!(
+            return fetchColumnCandidates.call(
+              base,
               request,
               withLocaleDiagnostic(context, getLocale()),
               signal,
@@ -42,30 +49,36 @@ export function withLocaleGateway(
           },
         }
       : {}),
-    ...(base.fetchDimensionValues
+    ...(fetchDimensionValues
       ? {
           fetchDimensionValues(dimension, options) {
             const locale = options?.locale ?? getLocale();
-            return base.fetchDimensionValues!(dimension, locale ? { ...options, locale } : options);
+            return fetchDimensionValues.call(
+              base,
+              dimension,
+              locale ? { ...options, locale } : options,
+            );
           },
         }
       : {}),
-    ...(base.fetchFilterCandidates
+    ...(fetchFilterCandidates
       ? {
           fetchFilterCandidates(request, options) {
             const locale = request.locale ?? getLocale();
-            return base.fetchFilterCandidates!(
+            return fetchFilterCandidates.call(
+              base,
               locale && !request.locale ? { ...request, locale } : request,
               options,
             );
           },
         }
       : {}),
-    ...(base.fetchMetricDefinitions
+    ...(fetchMetricDefinitions
       ? {
           fetchMetricDefinitions(metricCodes, options) {
             const locale = options?.locale ?? getLocale();
-            return base.fetchMetricDefinitions!(
+            return fetchMetricDefinitions.call(
+              base,
               metricCodes,
               locale ? { ...options, locale } : options,
             );

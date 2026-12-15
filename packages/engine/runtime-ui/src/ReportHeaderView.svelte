@@ -59,7 +59,7 @@
             title={active && exportErrorText ? exportErrorText : undefined}
             onclick={() => exporter.download(props, button)}>{#if active && exporter.busy}{(exporter.message || ui.preparingReport)}{:else if active && exporter.error}{ui.exportFailedRetry}{:else}{(button.label?.trim() || (button.format === 'pdf' ? ui.exportPdf : ui.exportPng))}{/if}</button>
         {/each}
-        {#if exportErrorText && buttons.includes(exporter.active!)}<span role="alert">{exportErrorText}</span>{/if}
+        {#if exportErrorText && exporter.active && buttons.includes(exporter.active)}<span role="alert">{exportErrorText}</span>{/if}
       </div>
     {/if}
   </div>

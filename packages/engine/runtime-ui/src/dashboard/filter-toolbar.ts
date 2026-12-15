@@ -1,7 +1,11 @@
 import type { CompositeCardComponent } from '@metriccanvas/page/internal';
 
 /** Only the explicit toolbar layout consumes the leading fixed controls. */
-export function compositeFilterToolbar(component: CompositeCardComponent) {
+export function compositeFilterToolbar(component: CompositeCardComponent): {
+  left: number[];
+  right: number[];
+  count: number;
+} {
   const left: number[] = [];
   const right: number[] = [];
   if (component.props.filterLayout !== 'toolbar') {

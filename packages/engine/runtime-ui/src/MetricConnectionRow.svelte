@@ -69,8 +69,8 @@
 <div class="connection-row" class:contained data-metric-connection-row={item.id} style={`grid-column:span ${item.span}`} bind:this={box}>
   <div class="connection-grid" class:stacked style={`--connection-columns:${columns}`} bind:this={grid}>
     {#each item.members as member, index (member.component.id)}
-      {#if index > 0}
-        {@const before = metricBefore(member.component)!}
+      {@const before = index > 0 ? metricBefore(member.component) : undefined}
+      {#if before}
         {#if onbeforeselect}
           <button type="button" class="connector" data-metric-connector={member.component.id}
             style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : index * 2}`}
