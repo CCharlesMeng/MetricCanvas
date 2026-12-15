@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 
 function fixture(name: string) {
-  return JSON.parse(readFileSync(new URL(`../../fixtures/contract-valid/${name}.json`, import.meta.url), 'utf8'));
+  return JSON.parse(
+    readFileSync(new URL(`../../fixtures/contract-valid/${name}.json`, import.meta.url), 'utf8'),
+  );
 }
 function invalidQueryExpansion() {
   const page = fixture('table-row-expansion-query');
@@ -30,7 +32,8 @@ function invalidInlineExpansion() {
   const table = page.sections[0].components[0];
   table.props.rowExpansion.data.field = 'amount';
   table.props.rowExpansion.table.pagination = { mode: 'query', pageSize: 10 };
-  page.dataSources[table.data.main].source.rows[1][table.props.rowKey] = page.dataSources[table.data.main].source.rows[0][table.props.rowKey];
+  page.dataSources[table.data.main].source.rows[1][table.props.rowKey] =
+    page.dataSources[table.data.main].source.rows[0][table.props.rowKey];
   return page;
 }
 function invalidPolicyPage() {
@@ -38,23 +41,43 @@ function invalidPolicyPage() {
   const table = page.sections[0].components[0];
   table.visibleWhen = { filter: 'missing', test: 'eq', value: true };
   table.props.rowVisibleWhen = { row: 'amount', test: 'eq', value: 'bad-type' };
-  table.props.actions = [{ id: 'select', label: '选择', writeFilter: 'missing', field: 'customer-id' }];
+  table.props.actions = [
+    { id: 'select', label: '选择', writeFilter: 'missing', field: 'customer-id' },
+  ];
   delete table.props.rowKey;
-  page.sections[0].components.push({ id: 'text', type: 'text', layout: { span: 12 }, props: {
-    body: 'conflict', parts: [{ id: 'part', body: 'one' }, { id: 'part', body: 'two' }],
-  } });
-  page.sections[0].components.push({ id: 'button', type: 'button', layout: { span: 12 }, props: {
-    label: '详情', action: { openDetail: { view: 'missing' } },
-  } });
+  page.sections[0].components.push({
+    id: 'text',
+    type: 'text',
+    layout: { span: 12 },
+    props: {
+      body: 'conflict',
+      parts: [
+        { id: 'part', body: 'one' },
+        { id: 'part', body: 'two' },
+      ],
+    },
+  });
+  page.sections[0].components.push({
+    id: 'button',
+    type: 'button',
+    layout: { span: 12 },
+    props: {
+      label: '详情',
+      action: { openDetail: { view: 'missing' } },
+    },
+  });
   return page;
 }
 
 /** Mutations exercise simultaneous errors through the public validation entry points. */
 export function hotspotCases() {
   return {
-    query: fixture('table-row-expansion-query'), inline: fixture('table-row-expansion-inline'),
+    query: fixture('table-row-expansion-query'),
+    inline: fixture('table-row-expansion-inline'),
     hierarchy: fixture('table-hierarchy-selection'),
-    invalidQuery: invalidQueryExpansion(), shared: sharedExpansionInputs(),
-    invalidInline: invalidInlineExpansion(), policies: invalidPolicyPage(),
+    invalidQuery: invalidQueryExpansion(),
+    shared: sharedExpansionInputs(),
+    invalidInline: invalidInlineExpansion(),
+    policies: invalidPolicyPage(),
   };
 }

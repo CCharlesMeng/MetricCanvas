@@ -13,518 +13,60 @@ import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { validate } from '../src';
 import { ERROR_TYPES } from '../src/errors';
-import { lintPageTables, type TableLintFinding, type TableLintReport } from '../src/lint/table-linter';
+import {
+  lintPageTables,
+  type TableLintFinding,
+  type TableLintReport,
+} from '../src/lint/table-linter';
 
 describe('structured-diagnostics', () => {
-function cloneDoc<T>(doc: T): T {
-  return structuredClone(doc);
-}
+  function cloneDoc<T>(doc: T): T {
+    return structuredClone(doc);
+  }
 
-function assertNoUnionNoise(errors: Array<{ code?: string; message: string }>): void {
-  expect(errors.some((error) => error.code === 'UNION_MISMATCH')).toBe(false);
-  expect(errors.some((error) => /oneOf|anyOf/.test(error.message))).toBe(false);
-}
+  function assertNoUnionNoise(errors: Array<{ code?: string; message: string }>): void {
+    expect(errors.some((error) => error.code === 'UNION_MISMATCH')).toBe(false);
+    expect(errors.some((error) => /oneOf|anyOf/.test(error.message))).toBe(false);
+  }
 
-describe('机器可读结构化诊断字段 (TypedError)', () => {
-  it('覆盖 required / additionalProperties / enum / type / minItems / minimum / pattern 诊断字段', () => {
-    const missingDoc = cloneDoc(inlineReport) as Record<string, unknown>;
-    delete missingDoc.id;
-    expect(parsePage(missingDoc).errors).toEqual([
-      {
-        type: 'SCHEMA_ERROR',
-        path: '/id',
-        message: '缺少必填字段 id',
-        code: 'MISSING_REQUIRED_FIELD',
-        expected: 'string matching /^[a-z0-9][a-z0-9-]*$/',
-        hint: '请补充必填字段 "id"，期望 string matching /^[a-z0-9][a-z0-9-]*$/',
-      },
-    ]);
-
-    const extraDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
-    const [extraError] = parsePage(extraDoc).errors;
-    expect(extraError).toEqual({
-      type: 'SCHEMA_ERROR',
-      path: '/unknownRootKey',
-      message: '存在未定义字段 unknownRootKey(拼写错误?)',
-      code: 'UNKNOWN_FIELD',
-      expected: 'only schema-defined properties',
-      allowedValues: expect.arrayContaining([
-        'dataSources',
-        'filters',
-        'id',
-        'layout',
-        'schemaVersion',
-        'sections',
-      ]),
-      hint: expect.stringContaining('当前对象允许的字段：'),
-    });
-    expect(extraError?.hint).toContain('unknownRootKey');
-    expect(extraError?.hint).toContain('schemaVersion');
-
-    const badEnumDoc = { ...cloneDoc(inlineReport), layout: 'kiosk' };
-    expect(parsePage(badEnumDoc).errors).toEqual([
-      {
-        type: 'SCHEMA_ERROR',
-        path: '/layout',
-        message: '取值不在允许范围:["report","dashboard"]',
-        code: 'INVALID_ENUM',
-        expected: 'report | dashboard',
-        allowedValues: ['report', 'dashboard'],
-        hint: '请将取值改为允许枚举值之一：report, dashboard',
-      },
-    ]);
-
-    const badPatternDoc = { ...cloneDoc(inlineReport), id: 'Bad ID!' };
-    expect(parsePage(badPatternDoc).errors).toEqual([
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/id',
-        code: 'PATTERN_MISMATCH',
-        expected: expect.stringContaining('string matching /'),
-        hint: expect.stringContaining('正则要求'),
-      }),
-    ]);
-
-    const emptySectionsDoc = { ...cloneDoc(inlineReport), sections: [] };
-    expect(parsePage(emptySectionsDoc).errors).toEqual([
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/sections',
-        code: 'INVALID_ARRAY_LENGTH',
-        expected: 'array with at least 1 item(s)',
-        hint: '数组至少需要 1 项',
-      }),
-    ]);
-
-    const badSpanDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badSpanDoc.sections[0].components[1].layout.span = 99;
-    expect(parsePage(badSpanDoc).errors).toEqual([
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/sections/0/components/1/layout/span',
-        code: 'OUT_OF_RANGE',
-        expected: 'number <= 12',
-        hint: '数值必须满足 <= 12',
-      }),
-    ]);
-
-    const badTypeDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badTypeDoc.sections[0].components[1].layout.span = 'twelve';
-    expect(parsePage(badTypeDoc).errors).toEqual([
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/sections/0/components/1/layout/span',
-        code: 'TYPE_MISMATCH',
-        expected: 'integer',
-        hint: '请将该字段值修正为 integer 类型',
-      }),
-    ]);
-  });
-
-  it('序列化 JSON 不包含 undefined 可选键', () => {
-    const typeDoc = cloneDoc(inlineReport);
-    (typeDoc.sections[0].components[1].layout as { span: unknown }).span = 'twelve';
-    const [typeError] = parsePage(typeDoc).errors;
-    expect(Object.keys(typeError)).not.toContain('allowedValues');
-    expect(Object.keys(typeError)).not.toContain('fixOptions');
-    expect(Object.keys(typeError)).not.toContain('relatedPaths');
-    expect(JSON.parse(JSON.stringify(typeError))).toEqual(typeError);
-
-    const unknownDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
-    const [unknownError] = parsePage(unknownDoc).errors;
-    expect(Object.keys(unknownError)).not.toContain('fixOptions');
-    expect(Object.keys(unknownError)).not.toContain('relatedPaths');
-    expect(JSON.parse(JSON.stringify(unknownError))).toEqual(unknownError);
-  });
-});
-
-describe('判别联合与形状联合收敛 (component / filterDeclaration / pageParam / fieldBinding)', () => {
-  it('component 未知判别值输出单条 INVALID_DISCRIMINATOR 且无 sibling 噪声', () => {
-    const doc = cloneDoc(inlineReport) as Record<string, any>;
-    doc.sections[0].components[1].type = 'metricCardTypo';
-    const before = JSON.stringify(doc);
-
-    const errors = parsePage(doc).errors;
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toEqual(
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/sections/0/components/1/type',
-        code: 'INVALID_DISCRIMINATOR',
-        allowedValues: expect.arrayContaining(['metricCard', 'barChart', 'table', 'tabContainer']),
-        hint: expect.stringContaining('metricCard'),
-      }),
-    );
-    assertNoUnionNoise(errors);
-    expect(JSON.stringify(doc)).toBe(before);
-  });
-
-  it('component 已知类型内字段拼写错误或缺失必填项仅报该分支错误（含 detailViews）', () => {
-    const doc = cloneDoc(inlineReport) as Record<string, any>;
-    doc.sections[0].components[1].props.unknownMetricProp = true;
-    const errors = parsePage(doc).errors;
-    expect(errors).toEqual([
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/sections/0/components/1/props/unknownMetricProp',
-        code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(errors);
-
-    const detailDoc = cloneDoc(inlineReport) as Record<string, any>;
-    detailDoc.detailViews = [
-      {
-        id: 'detail-view',
-        mode: 'snapshot',
-        components: [
-          {
-            id: 'detail-metric',
-            type: 'metricCard',
-            layout: { span: 12 },
-            data: { main: 'overview' },
-            props: {},
-          },
-        ],
-      },
-    ];
-    const detailErrors = parsePage(detailDoc).errors;
-    expect(detailErrors).toEqual([
-      expect.objectContaining({
-        type: 'SCHEMA_ERROR',
-        path: '/detailViews/0/components/0/props/rows',
-        code: 'MISSING_REQUIRED_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(detailErrors);
-  });
-
-  it('filterDeclaration 未知类型与已知类型内字段错误均无 sibling 噪声', () => {
-    const unknownFilterDoc = cloneDoc(queryDashboard) as Record<string, any>;
-    unknownFilterDoc.filters[0].type = 'dropdown';
-    const unknownErrors = parsePage(unknownFilterDoc).errors;
-    expect(unknownErrors).toHaveLength(1);
-    expect(unknownErrors[0]).toEqual(
-      expect.objectContaining({
-        path: '/filters/0/type',
-        code: 'INVALID_DISCRIMINATOR',
-        allowedValues: ['dimension', 'timeRange', 'timePoint', 'boolean', 'numberRange', 'search'],
-      }),
-    );
-    assertNoUnionNoise(unknownErrors);
-
-    const badPropDoc = cloneDoc(queryDashboard) as Record<string, any>;
-    badPropDoc.filters[0].typoOption = true;
-    const badPropErrors = parsePage(badPropDoc).errors;
-    expect(badPropErrors).toEqual([
-      expect.objectContaining({
-        path: '/filters/0/typoOption',
-        code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(badPropErrors);
-  });
-
-  it('pageParam 旧数组形态按容器形状与 type 收敛', () => {
-    const unknownParamDoc = {
-      ...cloneDoc(inlineReport),
-      params: [{ id: 'p1', type: 'dateRange' }],
-    };
-    const unknownErrors = parsePage(unknownParamDoc).errors;
-    expect(unknownErrors).toHaveLength(1);
-    expect(unknownErrors[0]).toEqual(
-      expect.objectContaining({
-        path: '/params/0/type',
-        code: 'INVALID_DISCRIMINATOR',
-        allowedValues: ['string', 'number', 'boolean', 'dimension', 'time', 'timeRange'],
-      }),
-    );
-    assertNoUnionNoise(unknownErrors);
-
-    const missingGranularityDoc = {
-      ...cloneDoc(inlineReport),
-      params: [{ id: 'report-month', type: 'time' }],
-    };
-    const missingErrors = parsePage(missingGranularityDoc).errors;
-    expect(missingErrors).toEqual([
-      expect.objectContaining({
-        path: '/params/0/granularity',
-        code: 'MISSING_REQUIRED_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(missingErrors);
-
-    const emptyParamsDoc = { ...cloneDoc(inlineReport), params: [] };
-    const emptyErrors = parsePage(emptyParamsDoc).errors;
-    expect(emptyErrors).toEqual([
-      expect.objectContaining({
-        path: '/params',
-        code: 'INVALID_ARRAY_LENGTH',
-      }),
-    ]);
-    assertNoUnionNoise(emptyErrors);
-  });
-
-  it('pageParam 分组形态（query.dimensions / query.times / display）错误无 params anyOf 噪声', () => {
-    const dimTypoDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
-    dimTypoDoc.params.query.dimensions[0].dimName = '区域';
-    const dimErrors = parsePage(dimTypoDoc).errors;
-    expect(dimErrors).toEqual([
-      expect.objectContaining({
-        path: '/params/query/dimensions/0/dimName',
-        code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(dimErrors);
-
-    const timeMissingDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
-    delete timeMissingDoc.params.query.times[0].granularity;
-    const timeErrors = parsePage(timeMissingDoc).errors;
-    expect(timeErrors).toEqual([
-      expect.objectContaining({
-        path: '/params/query/times/0/granularity',
-        code: 'MISSING_REQUIRED_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(timeErrors);
-
-    const displayBadTypeDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
-    displayBadTypeDoc.params.display = [{ id: 'note', type: 'date' }];
-    const displayErrors = parsePage(displayBadTypeDoc).errors;
-    expect(displayErrors).toEqual([
-      expect.objectContaining({
-        path: '/params/display/0/type',
-        code: 'INVALID_ENUM',
-        allowedValues: ['string', 'number', 'boolean'],
-      }),
-    ]);
-    assertNoUnionNoise(displayErrors);
-  });
-
-  it('fieldBinding 按运行时形态收敛（string / static object / byFilter / 非法类型）', () => {
-    const badStringDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badStringDoc.sections[0].components[1].props.rows[0].valueField = '123bad';
-    const stringErrors = parsePage(badStringDoc).errors;
-    expect(stringErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/rows/0/valueField',
-        code: 'PATTERN_MISMATCH',
-      }),
-    ]);
-    assertNoUnionNoise(stringErrors);
-
-    const badStaticDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badStaticDoc.sections[0].components[1].props.rows[0].valueField = {
-      field: 'gmv',
-      badBindingProp: true,
-    };
-    const staticErrors = parsePage(badStaticDoc).errors;
-    expect(staticErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/rows/0/valueField/badBindingProp',
-        code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(staticErrors);
-
-    const badFormatDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badFormatDoc.sections[0].components[1].props.rows[0].valueField = {
-      field: 'gmv',
-      format: 'number-99',
-    };
-    const formatErrors = parsePage(badFormatDoc).errors;
-    expect(formatErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/rows/0/valueField/format',
-        code: 'INVALID_ENUM',
-      }),
-    ]);
-    assertNoUnionNoise(formatErrors);
-
-    const badByFilterDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badByFilterDoc.sections[0].components[1].props.rows[0].valueField = {
-      byFilter: {
-        filterId: 'INVALID!',
-        cases: {
-          a: { field: 'gmv', typoKey: 1 },
+  describe('机器可读结构化诊断字段 (TypedError)', () => {
+    it('覆盖 required / additionalProperties / enum / type / minItems / minimum / pattern 诊断字段', () => {
+      const missingDoc = cloneDoc(inlineReport) as Record<string, unknown>;
+      delete missingDoc.id;
+      expect(parsePage(missingDoc).errors).toEqual([
+        {
+          type: 'SCHEMA_ERROR',
+          path: '/id',
+          message: '缺少必填字段 id',
+          code: 'MISSING_REQUIRED_FIELD',
+          expected: 'string matching /^[a-z0-9][a-z0-9-]*$/',
+          hint: '请补充必填字段 "id"，期望 string matching /^[a-z0-9][a-z0-9-]*$/',
         },
-      },
-    };
-    const byFilterErrors = parsePage(badByFilterDoc).errors;
-    expect(byFilterErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/rows/0/valueField/byFilter/filterId',
-        code: 'PATTERN_MISMATCH',
-      }),
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/rows/0/valueField/byFilter/cases/a/typoKey',
+      ]);
+
+      const extraDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
+      const [extraError] = parsePage(extraDoc).errors;
+      expect(extraError).toEqual({
+        type: 'SCHEMA_ERROR',
+        path: '/unknownRootKey',
+        message: '存在未定义字段 unknownRootKey(拼写错误?)',
         code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(byFilterErrors);
-
-    const badTypeDoc = cloneDoc(inlineReport) as Record<string, any>;
-    badTypeDoc.sections[0].components[1].props.rows[0].valueField = 123;
-    const typeErrors = parsePage(badTypeDoc).errors;
-    expect(typeErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/rows/0/valueField',
-        code: 'TYPE_MISMATCH',
-        expected: 'string | object',
-      }),
-    ]);
-    assertNoUnionNoise(typeErrors);
-  });
-});
-
-describe('嵌套容器子组件收敛与既有引导错误保持', () => {
-  it('tabContainer（components[] 与旧 component）子组件错误无 tabItem/tabContent 噪声且保留引导错误', () => {
-    const multiDoc = cloneDoc(inlineReport) as Record<string, any>;
-    multiDoc.sections[0].components[1] = {
-      id: 'tabs-main',
-      type: 'tabContainer',
-      layout: { span: 12 },
-      props: {
-        tabs: [
-          {
-            id: 'tab-1',
-            label: '概览',
-            components: [
-              {
-                id: 'nested-metric',
-                type: 'metricCard',
-                layout: { span: 12 },
-                data: { main: 'overview' },
-                props: { rows: [{ label: 'GMV', valueField: 'gmv' }], unknownTabChildProp: 1 },
-              },
-            ],
-          },
-        ],
-      },
-    };
-    const multiErrors = parsePage(multiDoc).errors;
-    expect(multiErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/tabs/0/components/0/props/unknownTabChildProp',
-        code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(multiErrors);
-
-    const legacySingleDoc = cloneDoc(inlineReport) as Record<string, any>;
-    legacySingleDoc.sections[0].components[1] = {
-      id: 'tabs-legacy',
-      type: 'tabContainer',
-      layout: { span: 12 },
-      props: {
-        tabs: [
-          {
-            id: 'tab-1',
-            label: '概览',
-            component: {
-              id: 'nested-metric',
-              type: 'bogusWidget',
-              layout: { span: 12 },
-              props: {},
-            },
-          },
-        ],
-      },
-    };
-    const legacyErrors = parsePage(legacySingleDoc).errors;
-    expect(legacyErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/tabs/0/component/type',
-        code: 'INVALID_DISCRIMINATOR',
-        allowedValues: expect.arrayContaining(['metricCard', 'compositeCard']),
-      }),
-    ]);
-    assertNoUnionNoise(legacyErrors);
-
-    const guidedTabDoc = cloneDoc(multiDoc);
-    guidedTabDoc.sections[0].components[1].props.tabs[0].components[0] = {
-      id: 'bad-header',
-      type: 'reportHeader',
-      layout: { span: 12 },
-      props: { title: '非法页头' },
-    };
-    expect(parsePage(guidedTabDoc).errors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/tabs/0/components/0',
-        message: expect.stringContaining('Tab 内容不得包含 reportHeader'),
-      }),
-    ]);
-  });
-
-  it('compositeCard 子组件错误无 compositeCardChild 噪声且保留白名单/纯容器引导错误', () => {
-    const validTypeBadProp = cloneDoc(inlineReport) as Record<string, any>;
-    validTypeBadProp.sections[0].components[1] = {
-      id: 'card-group',
-      type: 'compositeCard',
-      layout: { span: 12 },
-      props: {
-        components: [
-          {
-            id: 'inner-metric',
-            type: 'metricCard',
-            layout: { span: 12 },
-            data: { main: 'overview' },
-            props: { rows: [{ label: 'GMV', valueField: 'gmv' }], extraChildProp: true },
-          },
-        ],
-      },
-    };
-    const childErrors = parsePage(validTypeBadProp).errors;
-    expect(childErrors).toEqual([
-      expect.objectContaining({
-        path: '/sections/0/components/1/props/components/0/props/extraChildProp',
-        code: 'UNKNOWN_FIELD',
-      }),
-    ]);
-    assertNoUnionNoise(childErrors);
-
-    const disallowedChild = cloneDoc(validTypeBadProp);
-    disallowedChild.sections[0].components[1].data = { main: 'overview' };
-    disallowedChild.sections[0].components[1].props.components[0] = {
-      id: 'inner-table',
-      type: 'table',
-      layout: { span: 12 },
-      data: { main: 'overview' },
-      props: { columns: [] },
-    };
-    const guidedErrors = parsePage(disallowedChild).errors;
-    expect(guidedErrors).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          path: '/sections/0/components/1/data',
-          message: expect.stringContaining('组合卡是纯容器'),
-        }),
-        expect.objectContaining({
-          path: '/sections/0/components/1/props/components/0',
-          message: expect.stringContaining('组合卡子组件不在白名单内:table'),
-        }),
-      ]),
-    );
-  });
-});
-
-describe('validate-cli --json 透传结构化诊断字段', () => {
-  it('在 JSON 输出中保留 code / expected / allowedValues / hint 且省略未定义键', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'structured-diag-cli-'));
-    try {
-      const badDoc = { ...cloneDoc(inlineReport), layout: 'kiosk' };
-      writeFileSync(join(dir, 'bad.json'), JSON.stringify(badDoc), 'utf8');
-      const out: string[] = [];
-      const err: string[] = [];
-      const code = runValidateCli(['--json', 'bad.json'], {
-        cwd: dir,
-        stdout: (line) => out.push(line),
-        stderr: (line) => err.push(line),
+        expected: 'only schema-defined properties',
+        allowedValues: expect.arrayContaining([
+          'dataSources',
+          'filters',
+          'id',
+          'layout',
+          'schemaVersion',
+          'sections',
+        ]),
+        hint: expect.stringContaining('当前对象允许的字段：'),
       });
-      expect(code).toBe(1);
-      expect(err).toEqual([]);
-      const payload = JSON.parse(out.join('\n')) as ValidateJsonOutput;
-      expect(payload.results[0]?.errors).toEqual([
+      expect(extraError?.hint).toContain('unknownRootKey');
+      expect(extraError?.hint).toContain('schemaVersion');
+
+      const badEnumDoc = { ...cloneDoc(inlineReport), layout: 'kiosk' };
+      expect(parsePage(badEnumDoc).errors).toEqual([
         {
           type: 'SCHEMA_ERROR',
           path: '/layout',
@@ -535,239 +77,713 @@ describe('validate-cli --json 透传结构化诊断字段', () => {
           hint: '请将取值改为允许枚举值之一：report, dashboard',
         },
       ]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+
+      const badPatternDoc = { ...cloneDoc(inlineReport), id: 'Bad ID!' };
+      expect(parsePage(badPatternDoc).errors).toEqual([
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/id',
+          code: 'PATTERN_MISMATCH',
+          expected: expect.stringContaining('string matching /'),
+          hint: expect.stringContaining('正则要求'),
+        }),
+      ]);
+
+      const emptySectionsDoc = { ...cloneDoc(inlineReport), sections: [] };
+      expect(parsePage(emptySectionsDoc).errors).toEqual([
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/sections',
+          code: 'INVALID_ARRAY_LENGTH',
+          expected: 'array with at least 1 item(s)',
+          hint: '数组至少需要 1 项',
+        }),
+      ]);
+
+      const badSpanDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badSpanDoc.sections[0].components[1].layout.span = 99;
+      expect(parsePage(badSpanDoc).errors).toEqual([
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/sections/0/components/1/layout/span',
+          code: 'OUT_OF_RANGE',
+          expected: 'number <= 12',
+          hint: '数值必须满足 <= 12',
+        }),
+      ]);
+
+      const badTypeDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badTypeDoc.sections[0].components[1].layout.span = 'twelve';
+      expect(parsePage(badTypeDoc).errors).toEqual([
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/sections/0/components/1/layout/span',
+          code: 'TYPE_MISMATCH',
+          expected: 'integer',
+          hint: '请将该字段值修正为 integer 类型',
+        }),
+      ]);
+    });
+
+    it('序列化 JSON 不包含 undefined 可选键', () => {
+      const typeDoc = cloneDoc(inlineReport);
+      (typeDoc.sections[0].components[1].layout as { span: unknown }).span = 'twelve';
+      const [typeError] = parsePage(typeDoc).errors;
+      expect(Object.keys(typeError)).not.toContain('allowedValues');
+      expect(Object.keys(typeError)).not.toContain('fixOptions');
+      expect(Object.keys(typeError)).not.toContain('relatedPaths');
+      expect(JSON.parse(JSON.stringify(typeError))).toEqual(typeError);
+
+      const unknownDoc = { ...cloneDoc(inlineReport), unknownRootKey: 1 };
+      const [unknownError] = parsePage(unknownDoc).errors;
+      expect(Object.keys(unknownError)).not.toContain('fixOptions');
+      expect(Object.keys(unknownError)).not.toContain('relatedPaths');
+      expect(JSON.parse(JSON.stringify(unknownError))).toEqual(unknownError);
+    });
   });
-});
+
+  describe('判别联合与形状联合收敛 (component / filterDeclaration / pageParam / fieldBinding)', () => {
+    it('component 未知判别值输出单条 INVALID_DISCRIMINATOR 且无 sibling 噪声', () => {
+      const doc = cloneDoc(inlineReport) as Record<string, any>;
+      doc.sections[0].components[1].type = 'metricCardTypo';
+      const before = JSON.stringify(doc);
+
+      const errors = parsePage(doc).errors;
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toEqual(
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/sections/0/components/1/type',
+          code: 'INVALID_DISCRIMINATOR',
+          allowedValues: expect.arrayContaining([
+            'metricCard',
+            'barChart',
+            'table',
+            'tabContainer',
+          ]),
+          hint: expect.stringContaining('metricCard'),
+        }),
+      );
+      assertNoUnionNoise(errors);
+      expect(JSON.stringify(doc)).toBe(before);
+    });
+
+    it('component 已知类型内字段拼写错误或缺失必填项仅报该分支错误（含 detailViews）', () => {
+      const doc = cloneDoc(inlineReport) as Record<string, any>;
+      doc.sections[0].components[1].props.unknownMetricProp = true;
+      const errors = parsePage(doc).errors;
+      expect(errors).toEqual([
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/sections/0/components/1/props/unknownMetricProp',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(errors);
+
+      const detailDoc = cloneDoc(inlineReport) as Record<string, any>;
+      detailDoc.detailViews = [
+        {
+          id: 'detail-view',
+          mode: 'snapshot',
+          components: [
+            {
+              id: 'detail-metric',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'overview' },
+              props: {},
+            },
+          ],
+        },
+      ];
+      const detailErrors = parsePage(detailDoc).errors;
+      expect(detailErrors).toEqual([
+        expect.objectContaining({
+          type: 'SCHEMA_ERROR',
+          path: '/detailViews/0/components/0/props/rows',
+          code: 'MISSING_REQUIRED_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(detailErrors);
+    });
+
+    it('filterDeclaration 未知类型与已知类型内字段错误均无 sibling 噪声', () => {
+      const unknownFilterDoc = cloneDoc(queryDashboard) as Record<string, any>;
+      unknownFilterDoc.filters[0].type = 'dropdown';
+      const unknownErrors = parsePage(unknownFilterDoc).errors;
+      expect(unknownErrors).toHaveLength(1);
+      expect(unknownErrors[0]).toEqual(
+        expect.objectContaining({
+          path: '/filters/0/type',
+          code: 'INVALID_DISCRIMINATOR',
+          allowedValues: [
+            'dimension',
+            'timeRange',
+            'timePoint',
+            'boolean',
+            'numberRange',
+            'search',
+          ],
+        }),
+      );
+      assertNoUnionNoise(unknownErrors);
+
+      const badPropDoc = cloneDoc(queryDashboard) as Record<string, any>;
+      badPropDoc.filters[0].typoOption = true;
+      const badPropErrors = parsePage(badPropDoc).errors;
+      expect(badPropErrors).toEqual([
+        expect.objectContaining({
+          path: '/filters/0/typoOption',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(badPropErrors);
+    });
+
+    it('pageParam 旧数组形态按容器形状与 type 收敛', () => {
+      const unknownParamDoc = {
+        ...cloneDoc(inlineReport),
+        params: [{ id: 'p1', type: 'dateRange' }],
+      };
+      const unknownErrors = parsePage(unknownParamDoc).errors;
+      expect(unknownErrors).toHaveLength(1);
+      expect(unknownErrors[0]).toEqual(
+        expect.objectContaining({
+          path: '/params/0/type',
+          code: 'INVALID_DISCRIMINATOR',
+          allowedValues: ['string', 'number', 'boolean', 'dimension', 'time', 'timeRange'],
+        }),
+      );
+      assertNoUnionNoise(unknownErrors);
+
+      const missingGranularityDoc = {
+        ...cloneDoc(inlineReport),
+        params: [{ id: 'report-month', type: 'time' }],
+      };
+      const missingErrors = parsePage(missingGranularityDoc).errors;
+      expect(missingErrors).toEqual([
+        expect.objectContaining({
+          path: '/params/0/granularity',
+          code: 'MISSING_REQUIRED_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(missingErrors);
+
+      const emptyParamsDoc = { ...cloneDoc(inlineReport), params: [] };
+      const emptyErrors = parsePage(emptyParamsDoc).errors;
+      expect(emptyErrors).toEqual([
+        expect.objectContaining({
+          path: '/params',
+          code: 'INVALID_ARRAY_LENGTH',
+        }),
+      ]);
+      assertNoUnionNoise(emptyErrors);
+    });
+
+    it('pageParam 分组形态（query.dimensions / query.times / display）错误无 params anyOf 噪声', () => {
+      const dimTypoDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
+      dimTypoDoc.params.query.dimensions[0].dimName = '区域';
+      const dimErrors = parsePage(dimTypoDoc).errors;
+      expect(dimErrors).toEqual([
+        expect.objectContaining({
+          path: '/params/query/dimensions/0/dimName',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(dimErrors);
+
+      const timeMissingDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
+      delete timeMissingDoc.params.query.times[0].granularity;
+      const timeErrors = parsePage(timeMissingDoc).errors;
+      expect(timeErrors).toEqual([
+        expect.objectContaining({
+          path: '/params/query/times/0/granularity',
+          code: 'MISSING_REQUIRED_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(timeErrors);
+
+      const displayBadTypeDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
+      displayBadTypeDoc.params.display = [{ id: 'note', type: 'date' }];
+      const displayErrors = parsePage(displayBadTypeDoc).errors;
+      expect(displayErrors).toEqual([
+        expect.objectContaining({
+          path: '/params/display/0/type',
+          code: 'INVALID_ENUM',
+          allowedValues: ['string', 'number', 'boolean'],
+        }),
+      ]);
+      assertNoUnionNoise(displayErrors);
+    });
+
+    it('fieldBinding 按运行时形态收敛（string / static object / byFilter / 非法类型）', () => {
+      const badStringDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badStringDoc.sections[0].components[1].props.rows[0].valueField = '123bad';
+      const stringErrors = parsePage(badStringDoc).errors;
+      expect(stringErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/rows/0/valueField',
+          code: 'PATTERN_MISMATCH',
+        }),
+      ]);
+      assertNoUnionNoise(stringErrors);
+
+      const badStaticDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badStaticDoc.sections[0].components[1].props.rows[0].valueField = {
+        field: 'gmv',
+        badBindingProp: true,
+      };
+      const staticErrors = parsePage(badStaticDoc).errors;
+      expect(staticErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/rows/0/valueField/badBindingProp',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(staticErrors);
+
+      const badFormatDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badFormatDoc.sections[0].components[1].props.rows[0].valueField = {
+        field: 'gmv',
+        format: 'number-99',
+      };
+      const formatErrors = parsePage(badFormatDoc).errors;
+      expect(formatErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/rows/0/valueField/format',
+          code: 'INVALID_ENUM',
+        }),
+      ]);
+      assertNoUnionNoise(formatErrors);
+
+      const badByFilterDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badByFilterDoc.sections[0].components[1].props.rows[0].valueField = {
+        byFilter: {
+          filterId: 'INVALID!',
+          cases: {
+            a: { field: 'gmv', typoKey: 1 },
+          },
+        },
+      };
+      const byFilterErrors = parsePage(badByFilterDoc).errors;
+      expect(byFilterErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/rows/0/valueField/byFilter/filterId',
+          code: 'PATTERN_MISMATCH',
+        }),
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/rows/0/valueField/byFilter/cases/a/typoKey',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(byFilterErrors);
+
+      const badTypeDoc = cloneDoc(inlineReport) as Record<string, any>;
+      badTypeDoc.sections[0].components[1].props.rows[0].valueField = 123;
+      const typeErrors = parsePage(badTypeDoc).errors;
+      expect(typeErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/rows/0/valueField',
+          code: 'TYPE_MISMATCH',
+          expected: 'string | object',
+        }),
+      ]);
+      assertNoUnionNoise(typeErrors);
+    });
+  });
+
+  describe('嵌套容器子组件收敛与既有引导错误保持', () => {
+    it('tabContainer（components[] 与旧 component）子组件错误无 tabItem/tabContent 噪声且保留引导错误', () => {
+      const multiDoc = cloneDoc(inlineReport) as Record<string, any>;
+      multiDoc.sections[0].components[1] = {
+        id: 'tabs-main',
+        type: 'tabContainer',
+        layout: { span: 12 },
+        props: {
+          tabs: [
+            {
+              id: 'tab-1',
+              label: '概览',
+              components: [
+                {
+                  id: 'nested-metric',
+                  type: 'metricCard',
+                  layout: { span: 12 },
+                  data: { main: 'overview' },
+                  props: { rows: [{ label: 'GMV', valueField: 'gmv' }], unknownTabChildProp: 1 },
+                },
+              ],
+            },
+          ],
+        },
+      };
+      const multiErrors = parsePage(multiDoc).errors;
+      expect(multiErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/tabs/0/components/0/props/unknownTabChildProp',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(multiErrors);
+
+      const legacySingleDoc = cloneDoc(inlineReport) as Record<string, any>;
+      legacySingleDoc.sections[0].components[1] = {
+        id: 'tabs-legacy',
+        type: 'tabContainer',
+        layout: { span: 12 },
+        props: {
+          tabs: [
+            {
+              id: 'tab-1',
+              label: '概览',
+              component: {
+                id: 'nested-metric',
+                type: 'bogusWidget',
+                layout: { span: 12 },
+                props: {},
+              },
+            },
+          ],
+        },
+      };
+      const legacyErrors = parsePage(legacySingleDoc).errors;
+      expect(legacyErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/tabs/0/component/type',
+          code: 'INVALID_DISCRIMINATOR',
+          allowedValues: expect.arrayContaining(['metricCard', 'compositeCard']),
+        }),
+      ]);
+      assertNoUnionNoise(legacyErrors);
+
+      const guidedTabDoc = cloneDoc(multiDoc);
+      guidedTabDoc.sections[0].components[1].props.tabs[0].components[0] = {
+        id: 'bad-header',
+        type: 'reportHeader',
+        layout: { span: 12 },
+        props: { title: '非法页头' },
+      };
+      expect(parsePage(guidedTabDoc).errors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/tabs/0/components/0',
+          message: expect.stringContaining('Tab 内容不得包含 reportHeader'),
+        }),
+      ]);
+    });
+
+    it('compositeCard 子组件错误无 compositeCardChild 噪声且保留白名单/纯容器引导错误', () => {
+      const validTypeBadProp = cloneDoc(inlineReport) as Record<string, any>;
+      validTypeBadProp.sections[0].components[1] = {
+        id: 'card-group',
+        type: 'compositeCard',
+        layout: { span: 12 },
+        props: {
+          components: [
+            {
+              id: 'inner-metric',
+              type: 'metricCard',
+              layout: { span: 12 },
+              data: { main: 'overview' },
+              props: { rows: [{ label: 'GMV', valueField: 'gmv' }], extraChildProp: true },
+            },
+          ],
+        },
+      };
+      const childErrors = parsePage(validTypeBadProp).errors;
+      expect(childErrors).toEqual([
+        expect.objectContaining({
+          path: '/sections/0/components/1/props/components/0/props/extraChildProp',
+          code: 'UNKNOWN_FIELD',
+        }),
+      ]);
+      assertNoUnionNoise(childErrors);
+
+      const disallowedChild = cloneDoc(validTypeBadProp);
+      disallowedChild.sections[0].components[1].data = { main: 'overview' };
+      disallowedChild.sections[0].components[1].props.components[0] = {
+        id: 'inner-table',
+        type: 'table',
+        layout: { span: 12 },
+        data: { main: 'overview' },
+        props: { columns: [] },
+      };
+      const guidedErrors = parsePage(disallowedChild).errors;
+      expect(guidedErrors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: '/sections/0/components/1/data',
+            message: expect.stringContaining('组合卡是纯容器'),
+          }),
+          expect.objectContaining({
+            path: '/sections/0/components/1/props/components/0',
+            message: expect.stringContaining('组合卡子组件不在白名单内:table'),
+          }),
+        ]),
+      );
+    });
+  });
+
+  describe('validate-cli --json 透传结构化诊断字段', () => {
+    it('在 JSON 输出中保留 code / expected / allowedValues / hint 且省略未定义键', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'structured-diag-cli-'));
+      try {
+        const badDoc = { ...cloneDoc(inlineReport), layout: 'kiosk' };
+        writeFileSync(join(dir, 'bad.json'), JSON.stringify(badDoc), 'utf8');
+        const out: string[] = [];
+        const err: string[] = [];
+        const code = runValidateCli(['--json', 'bad.json'], {
+          cwd: dir,
+          stdout: (line) => out.push(line),
+          stderr: (line) => err.push(line),
+        });
+        expect(code).toBe(1);
+        expect(err).toEqual([]);
+        const payload = JSON.parse(out.join('\n')) as ValidateJsonOutput;
+        expect(payload.results[0]?.errors).toEqual([
+          {
+            type: 'SCHEMA_ERROR',
+            path: '/layout',
+            message: '取值不在允许范围:["report","dashboard"]',
+            code: 'INVALID_ENUM',
+            expected: 'report | dashboard',
+            allowedValues: ['report', 'dashboard'],
+            hint: '请将取值改为允许枚举值之一：report, dashboard',
+          },
+        ]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
 });
 
 describe('error-types', () => {
-describe('ERROR_TYPES 闭集与字段契约错误分类', () => {
-  it('ERROR_TYPES 闭集完整且与跨语言契约快照一致', () => {
-    const contractPath = resolve(
-      import.meta.dirname,
-      '../../../contracts/metriccanvas/page/error-types.json',
-    );
-    const contract = JSON.parse(readFileSync(contractPath, 'utf-8')) as {
-      types: string[];
-    };
-    expect([...ERROR_TYPES]).toEqual([
-      'SCHEMA_ERROR',
-      'CHART_OPTION_ERROR',
-      'FIELD_CONTRACT_ERROR',
-      'QUERY_MAPPING_ERROR',
-      'FILTER_BINDING_ERROR',
-      'DQE_PROTOCOL_ERROR',
-      'DQE_EXECUTION_ERROR',
-      'DATA_CONTEXT_ERROR',
-    ]);
-    expect(contract.types).toEqual([...ERROR_TYPES]);
-  });
-
-  it('inline 数据行违背结果字段契约时发射 FIELD_CONTRACT_ERROR', () => {
-    const document = structuredClone(inlineReport) as Record<string, any>;
-    document.dataSources.overview.source.rows = [
-      { gmv: 'not-number', unexpected: 1 },
-      {},
-      { gmv: null },
-    ];
-
-    const errors = validate(document);
-    expect(errors).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'FIELD_CONTRACT_ERROR',
-          path: '/dataSources/overview/source/rows/0/unexpected',
-        }),
-        expect.objectContaining({
-          type: 'FIELD_CONTRACT_ERROR',
-          path: '/dataSources/overview/source/rows/0/gmv',
-        }),
-        expect.objectContaining({
-          type: 'FIELD_CONTRACT_ERROR',
-          path: '/dataSources/overview/source/rows/1/gmv',
-        }),
-        expect.objectContaining({
-          type: 'FIELD_CONTRACT_ERROR',
-          path: '/dataSources/overview/source/rows/2/gmv',
-        }),
-      ]),
-    );
-  });
-
-  it('query 内嵌初始行缺少映射字段时发射 FIELD_CONTRACT_ERROR', () => {
-    const document = structuredClone(queryDashboard) as Record<string, any>;
-    document.dataSources.sales.source.initial = {
-      capturedAt: '2026-08-05T00:00:00+08:00',
-      rows: [{ gmv: 100 }],
-      totalCount: 1,
-    };
-
-    const errors = validate(document);
-    expect(errors).toContainEqual(
-      expect.objectContaining({
-        type: 'FIELD_CONTRACT_ERROR',
-        path: '/dataSources/sales/source/initial/rows/0/region',
-      }),
-    );
-  });
-
-  it('静态结构、图表配置、查询映射与筛选绑定分别发射对应错误类型', () => {
-    // SCHEMA_ERROR
-    expect(validate({ ...structuredClone(inlineReport), id: 'Invalid ID!' })).toContainEqual(
-      expect.objectContaining({ type: 'SCHEMA_ERROR', path: '/id' }),
-    );
-
-    // QUERY_MAPPING_ERROR
-    const badMapping = structuredClone(queryDashboard) as Record<string, any>;
-    badMapping.dataSources.sales.fields.region.queryField = 'nonexistent_output';
-    expect(validate(badMapping)).toContainEqual(
-      expect.objectContaining({
-        type: 'QUERY_MAPPING_ERROR',
-        path: '/dataSources/sales/fields/region/queryField',
-      }),
-    );
-
-    // FILTER_BINDING_ERROR
-    const badFilter = structuredClone(queryDashboard) as Record<string, any>;
-    badFilter.dataSources.sales.source.query.filterBindings = {
-      'unknown-filter': { target: 'dimension', queryField: 'region' },
-    };
-    expect(validate(badFilter)).toContainEqual(
-      expect.objectContaining({
-        type: 'FILTER_BINDING_ERROR',
-        path: '/dataSources/sales/source/query/filterBindings/unknown-filter',
-      }),
-    );
-
-    // CHART_OPTION_ERROR
-    const badChart = structuredClone(inlineReport) as Record<string, any>;
-    badChart.schemaVersion = '6.32';
-    badChart.sections[0].components.push({
-      id: 'trend',
-      type: 'lineChart',
-      layout: { span: 12 },
-      data: { main: 'overview' },
-      props: {
-        xField: 'gmv',
-        series: [{ field: 'gmv', label: 'GMV' }],
-        echartsOption: { series: [{ data: [1, 2, 3] }] },
-      },
+  describe('ERROR_TYPES 闭集与字段契约错误分类', () => {
+    it('ERROR_TYPES 闭集完整且与跨语言契约快照一致', () => {
+      const contractPath = resolve(
+        import.meta.dirname,
+        '../../../contracts/metriccanvas/page/error-types.json',
+      );
+      const contract = JSON.parse(readFileSync(contractPath, 'utf-8')) as {
+        types: string[];
+      };
+      expect([...ERROR_TYPES]).toEqual([
+        'SCHEMA_ERROR',
+        'CHART_OPTION_ERROR',
+        'FIELD_CONTRACT_ERROR',
+        'QUERY_MAPPING_ERROR',
+        'FILTER_BINDING_ERROR',
+        'DQE_PROTOCOL_ERROR',
+        'DQE_EXECUTION_ERROR',
+        'DATA_CONTEXT_ERROR',
+      ]);
+      expect(contract.types).toEqual([...ERROR_TYPES]);
     });
-    expect(validate(badChart)).toContainEqual(
-      expect.objectContaining({
-        type: 'CHART_OPTION_ERROR',
-        path: '/sections/0/components/2/props/echartsOption/series/0/data',
-      }),
-    );
+
+    it('inline 数据行违背结果字段契约时发射 FIELD_CONTRACT_ERROR', () => {
+      const document = structuredClone(inlineReport) as Record<string, any>;
+      document.dataSources.overview.source.rows = [
+        { gmv: 'not-number', unexpected: 1 },
+        {},
+        { gmv: null },
+      ];
+
+      const errors = validate(document);
+      expect(errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: 'FIELD_CONTRACT_ERROR',
+            path: '/dataSources/overview/source/rows/0/unexpected',
+          }),
+          expect.objectContaining({
+            type: 'FIELD_CONTRACT_ERROR',
+            path: '/dataSources/overview/source/rows/0/gmv',
+          }),
+          expect.objectContaining({
+            type: 'FIELD_CONTRACT_ERROR',
+            path: '/dataSources/overview/source/rows/1/gmv',
+          }),
+          expect.objectContaining({
+            type: 'FIELD_CONTRACT_ERROR',
+            path: '/dataSources/overview/source/rows/2/gmv',
+          }),
+        ]),
+      );
+    });
+
+    it('query 内嵌初始行缺少映射字段时发射 FIELD_CONTRACT_ERROR', () => {
+      const document = structuredClone(queryDashboard) as Record<string, any>;
+      document.dataSources.sales.source.initial = {
+        capturedAt: '2026-08-05T00:00:00+08:00',
+        rows: [{ gmv: 100 }],
+        totalCount: 1,
+      };
+
+      const errors = validate(document);
+      expect(errors).toContainEqual(
+        expect.objectContaining({
+          type: 'FIELD_CONTRACT_ERROR',
+          path: '/dataSources/sales/source/initial/rows/0/region',
+        }),
+      );
+    });
+
+    it('静态结构、图表配置、查询映射与筛选绑定分别发射对应错误类型', () => {
+      // SCHEMA_ERROR
+      expect(validate({ ...structuredClone(inlineReport), id: 'Invalid ID!' })).toContainEqual(
+        expect.objectContaining({ type: 'SCHEMA_ERROR', path: '/id' }),
+      );
+
+      // QUERY_MAPPING_ERROR
+      const badMapping = structuredClone(queryDashboard) as Record<string, any>;
+      badMapping.dataSources.sales.fields.region.queryField = 'nonexistent_output';
+      expect(validate(badMapping)).toContainEqual(
+        expect.objectContaining({
+          type: 'QUERY_MAPPING_ERROR',
+          path: '/dataSources/sales/fields/region/queryField',
+        }),
+      );
+
+      // FILTER_BINDING_ERROR
+      const badFilter = structuredClone(queryDashboard) as Record<string, any>;
+      badFilter.dataSources.sales.source.query.filterBindings = {
+        'unknown-filter': { target: 'dimension', queryField: 'region' },
+      };
+      expect(validate(badFilter)).toContainEqual(
+        expect.objectContaining({
+          type: 'FILTER_BINDING_ERROR',
+          path: '/dataSources/sales/source/query/filterBindings/unknown-filter',
+        }),
+      );
+
+      // CHART_OPTION_ERROR
+      const badChart = structuredClone(inlineReport) as Record<string, any>;
+      badChart.schemaVersion = '6.32';
+      badChart.sections[0].components.push({
+        id: 'trend',
+        type: 'lineChart',
+        layout: { span: 12 },
+        data: { main: 'overview' },
+        props: {
+          xField: 'gmv',
+          series: [{ field: 'gmv', label: 'GMV' }],
+          echartsOption: { series: [{ data: [1, 2, 3] }] },
+        },
+      });
+      expect(validate(badChart)).toContainEqual(
+        expect.objectContaining({
+          type: 'CHART_OPTION_ERROR',
+          path: '/sections/0/components/2/props/echartsOption/series/0/data',
+        }),
+      );
+    });
   });
-});
 });
 
 describe('data-source-diagnostics', () => {
-function multipleQueries() {
-  const document = structuredClone(queryDashboard);
-  const queries = document.dataSources.sales.source.query.body.dsl_list;
-  queries.push(
-    ...structuredClone(queries),
-    ...structuredClone(queries),
-    ...structuredClone(queries),
-  );
-  return document;
-}
-
-describe('页面数据源结构诊断', () => {
-  it('只报告已声明 query 分支的真实错误，不混入其他数据源的字段要求', () => {
-    const document = multipleQueries();
-    const before = JSON.stringify(document);
-    expect(parsePage(document).errors).toEqual([
-      {
-        type: 'SCHEMA_ERROR',
-        path: '/dataSources/sales/source/query/body/dsl_list',
-        message:
-          '每个查询定义必须且只能包含 1 条查询，当前为 4 条。请将多条查询拆为独立页面数据源，再按需关联展示。',
-        code: 'INVALID_ARRAY_LENGTH',
-        expected: 'array with exactly 1 item',
-        hint: '请将多条查询拆为独立页面数据源，保证每个 dsl_list 仅包含 1 条查询',
-      },
-    ]);
-    expect(JSON.stringify(document)).toBe(before);
-  });
-
-  it('保留独立数据源中的其他真实错误', () => {
-    const document = multipleQueries();
-    const other = structuredClone(document.dataSources.sales);
-    other.source.query.body.dsl_list = [];
-    const input = { ...document, dataSources: { ...document.dataSources, other } };
-    expect(parsePage(input).errors.map((error) => error.path)).toEqual([
-      '/dataSources/sales/source/query/body/dsl_list',
-      '/dataSources/other/source/query/body/dsl_list',
-    ]);
-  });
-
-  it('未知类型定位到 source.type，允许值由产品 Schema 提供', () => {
+  function multipleQueries() {
     const document = structuredClone(queryDashboard);
-    const source = { ...document.dataSources.sales.source, type: 'qurey' };
-    const input = {
-      ...document,
-      dataSources: { sales: { ...document.dataSources.sales, source } },
-    };
-    expect(parsePage(input).errors).toEqual([
-      expect.objectContaining({
-        path: '/dataSources/sales/source/type',
-        message: expect.stringContaining('query'),
-      }),
-    ]);
-  });
-
-  it('合法查询仍通过原有完整校验', () => {
-    expect(parsePage(queryDashboard).ok).toBe(true);
-  });
-
-  it('数据源以外的结构错误保留原位置，不为合法数据源制造诊断', () => {
-    const input = { ...structuredClone(queryDashboard), unexpected: true };
-    const before = JSON.stringify(input);
-    expect(parsePage(input).errors).toEqual([expect.objectContaining({ path: '/unexpected' })]);
-    expect(JSON.stringify(input)).toBe(before);
-  });
-
-  it('不隐藏同一查询中的独立字段错误', () => {
-    const document = multipleQueries();
-    const input = {
-      ...document,
-      dataSources: {
-        sales: {
-          ...document.dataSources.sales,
-          unexpected: true,
-        },
-      },
-    };
-    expect(parsePage(input).errors.map((error) => error.path)).toEqual([
-      '/dataSources/sales/unexpected',
-      '/dataSources/sales/source/query/body/dsl_list',
-    ]);
-  });
-
-  it('未声明 source.type 时保留原始结构失败，不猜测数据源类型', () => {
-    const document = structuredClone(queryDashboard);
-    const input = {
-      ...document,
-      dataSources: {
-        sales: {
-          ...document.dataSources.sales,
-          source: { query: document.dataSources.sales.source.query },
-        },
-      },
-    };
-    expect(parsePage(input).ok).toBe(false);
-    expect(parsePage(input).errors).toContainEqual(
-      expect.objectContaining({
-        path: '/dataSources/sales/source/type',
-      }),
+    const queries = document.dataSources.sales.source.query.body.dsl_list;
+    queries.push(
+      ...structuredClone(queries),
+      ...structuredClone(queries),
+      ...structuredClone(queries),
     );
+    return document;
+  }
+
+  describe('页面数据源结构诊断', () => {
+    it('只报告已声明 query 分支的真实错误，不混入其他数据源的字段要求', () => {
+      const document = multipleQueries();
+      const before = JSON.stringify(document);
+      expect(parsePage(document).errors).toEqual([
+        {
+          type: 'SCHEMA_ERROR',
+          path: '/dataSources/sales/source/query/body/dsl_list',
+          message:
+            '每个查询定义必须且只能包含 1 条查询，当前为 4 条。请将多条查询拆为独立页面数据源，再按需关联展示。',
+          code: 'INVALID_ARRAY_LENGTH',
+          expected: 'array with exactly 1 item',
+          hint: '请将多条查询拆为独立页面数据源，保证每个 dsl_list 仅包含 1 条查询',
+        },
+      ]);
+      expect(JSON.stringify(document)).toBe(before);
+    });
+
+    it('保留独立数据源中的其他真实错误', () => {
+      const document = multipleQueries();
+      const other = structuredClone(document.dataSources.sales);
+      other.source.query.body.dsl_list = [];
+      const input = { ...document, dataSources: { ...document.dataSources, other } };
+      expect(parsePage(input).errors.map((error) => error.path)).toEqual([
+        '/dataSources/sales/source/query/body/dsl_list',
+        '/dataSources/other/source/query/body/dsl_list',
+      ]);
+    });
+
+    it('未知类型定位到 source.type，允许值由产品 Schema 提供', () => {
+      const document = structuredClone(queryDashboard);
+      const source = { ...document.dataSources.sales.source, type: 'qurey' };
+      const input = {
+        ...document,
+        dataSources: { sales: { ...document.dataSources.sales, source } },
+      };
+      expect(parsePage(input).errors).toEqual([
+        expect.objectContaining({
+          path: '/dataSources/sales/source/type',
+          message: expect.stringContaining('query'),
+        }),
+      ]);
+    });
+
+    it('合法查询仍通过原有完整校验', () => {
+      expect(parsePage(queryDashboard).ok).toBe(true);
+    });
+
+    it('数据源以外的结构错误保留原位置，不为合法数据源制造诊断', () => {
+      const input = { ...structuredClone(queryDashboard), unexpected: true };
+      const before = JSON.stringify(input);
+      expect(parsePage(input).errors).toEqual([expect.objectContaining({ path: '/unexpected' })]);
+      expect(JSON.stringify(input)).toBe(before);
+    });
+
+    it('不隐藏同一查询中的独立字段错误', () => {
+      const document = multipleQueries();
+      const input = {
+        ...document,
+        dataSources: {
+          sales: {
+            ...document.dataSources.sales,
+            unexpected: true,
+          },
+        },
+      };
+      expect(parsePage(input).errors.map((error) => error.path)).toEqual([
+        '/dataSources/sales/unexpected',
+        '/dataSources/sales/source/query/body/dsl_list',
+      ]);
+    });
+
+    it('未声明 source.type 时保留原始结构失败，不猜测数据源类型', () => {
+      const document = structuredClone(queryDashboard);
+      const input = {
+        ...document,
+        dataSources: {
+          sales: {
+            ...document.dataSources.sales,
+            source: { query: document.dataSources.sales.source.query },
+          },
+        },
+      };
+      expect(parsePage(input).ok).toBe(false);
+      expect(parsePage(input).errors).toContainEqual(
+        expect.objectContaining({
+          path: '/dataSources/sales/source/type',
+        }),
+      );
+    });
   });
-});
 });
 
 describe('page lint behavior freeze', () => {
@@ -824,7 +840,9 @@ describe('page lint behavior freeze', () => {
     const report = lintPageTables(preconditionsOnlyDoc);
     expect(report.ok).toBe(true);
     expect(report.warnings).toEqual([]);
-    expect(report.runtimePreconditions.map((item) => ({ code: item.code, path: item.path }))).toEqual([
+    expect(
+      report.runtimePreconditions.map((item) => ({ code: item.code, path: item.path })),
+    ).toEqual([
       {
         code: 'GATEWAY_MULTI_FIELD_OR_SEARCH_REQUIRED',
         path: '/sections/0/components/0/props/toolbar/search/fields',
@@ -910,7 +928,9 @@ describe('page lint behavior freeze', () => {
               layout: { span: 12 },
               props: {
                 filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'],
-                filterRows: [{ filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'] }],
+                filterRows: [
+                  { filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'] },
+                ],
               },
             },
             {
@@ -1030,7 +1050,12 @@ describe('page lint behavior freeze', () => {
     const doc = {
       layout: 'dashboard',
       filters: [
-        { id: 'biz', type: 'dimension', emptyLabel: '全部业务', options: [{ label: 'A', value: 'a' }] },
+        {
+          id: 'biz',
+          type: 'dimension',
+          emptyLabel: '全部业务',
+          options: [{ label: 'A', value: 'a' }],
+        },
         { id: 'period', type: 'timeRange' },
       ],
       dataSources: {
@@ -1072,7 +1097,10 @@ describe('page lint behavior freeze', () => {
 });
 
 describe('unvalidated page diagnostics', (): void => {
-  const sibling = { type: 'tabContainer', props: { defaultTab: 'missing', tabs: [{ id: 'main' }] } };
+  const sibling = {
+    type: 'tabContainer',
+    props: { defaultTab: 'missing', tabs: [{ id: 'main' }] },
+  };
   const siblingWarning = {
     code: 'TAB_DEFAULT_NOT_FOUND',
     path: '/sections/0/components/1/props/defaultTab',
@@ -1095,11 +1123,15 @@ describe('unvalidated page diagnostics', (): void => {
       dataSources: { joined: { source } },
       sections: [{ components: [table, sibling] }],
     });
-    expect(report.warnings.filter((item): boolean => item.code === siblingWarning.code)).toMatchObject([siblingWarning]);
-    expect(report.runtimePreconditions).toMatchObject([{
-      code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
-      path: '/sections/0/components/0/props/pagination',
-    }]);
+    expect(
+      report.warnings.filter((item): boolean => item.code === siblingWarning.code),
+    ).toMatchObject([siblingWarning]);
+    expect(report.runtimePreconditions).toMatchObject([
+      {
+        code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
+        path: '/sections/0/components/0/props/pagination',
+      },
+    ]);
   });
 
   it('isolates a recordList missing items from scalar and sibling diagnostics', (): void => {
@@ -1161,7 +1193,11 @@ describe('unvalidated page diagnostics', (): void => {
       type: 'pieChart',
       layout: { span: 12 },
       data: { main: 'grouped' },
-      props: { categoryField: 'customer', valueField: 'revenue', legend: { type: 'table', columns } },
+      props: {
+        categoryField: 'customer',
+        valueField: 'revenue',
+        legend: { type: 'table', columns },
+      },
     };
     const document = {
       ...groupedFieldsPage,
@@ -1174,7 +1210,10 @@ describe('unvalidated page diagnostics', (): void => {
     columns.push({ label: '未声明', field: 'missing' });
     const report = lintPageTables({ ...document, sections: [{ components: [pie, sibling] }] });
     expect(report.warnings).toMatchObject([
-      { code: 'PIE_LEGEND_TABLE_MISSING_FIELD', path: '/sections/0/components/0/props/legend/columns/2/field' },
+      {
+        code: 'PIE_LEGEND_TABLE_MISSING_FIELD',
+        path: '/sections/0/components/0/props/legend/columns/2/field',
+      },
       siblingWarning,
     ]);
   });
@@ -1183,7 +1222,9 @@ describe('unvalidated page diagnostics', (): void => {
     const document = structuredClone(childTablePage);
     const props = document.sections[0]?.components[1]?.props;
     const exportOptions = props && 'toolbar' in props ? props.toolbar?.export : undefined;
-    if (!exportOptions?.rowExpansion) throw new Error('Expected the complete parent and child export fixture');
+    if (!exportOptions?.rowExpansion) {
+      throw new Error('Expected the complete parent and child export fixture');
+    }
     const headerWarning = {
       code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
       path: '/sections/0/components/0/props/filterIds',
@@ -1215,10 +1256,17 @@ describe('unvalidated page diagnostics', (): void => {
     const document = structuredClone(childTablePage);
     const props = document.sections[0]?.components[1]?.props;
     const scope = props && 'toolbar' in props ? props.toolbar?.export?.rowExpansion : undefined;
-    if (!scope || !props?.rowExpansion) throw new Error('Expected the complete parent and child export fixture');
-    if (parentFields) scope.parentFields = parentFields;
-    else Reflect.deleteProperty(props.rowExpansion, 'selection');
-    expect(lintPageTables(document).warnings.map((item): string => item.code)).toContain('TABLE_ROW_EXPANSION_EXPORT_CONFLICT');
+    if (!scope || !props?.rowExpansion) {
+      throw new Error('Expected the complete parent and child export fixture');
+    }
+    if (parentFields) {
+      scope.parentFields = parentFields;
+    } else {
+      Reflect.deleteProperty(props.rowExpansion, 'selection');
+    }
+    expect(lintPageTables(document).warnings.map((item): string => item.code)).toContain(
+      'TABLE_ROW_EXPANSION_EXPORT_CONFLICT',
+    );
   });
 
   it('counts filterGroup consumption through a binding condition even without a direct binding', (): void => {
@@ -1238,11 +1286,17 @@ describe('unvalidated page diagnostics', (): void => {
   });
 
   it('keeps conditional consumers separate from direct boolean bindings in IOC header order', (): void => {
-    const filters = [{ id: 'period', type: 'timeRange' }, { id: 'gate', type: 'boolean' }];
+    const filters = [
+      { id: 'period', type: 'timeRange' },
+      { id: 'gate', type: 'boolean' },
+    ];
     const header = { type: 'iocHeader', props: { filterIds: ['period', 'gate'] } };
     const filterBindings = {
       period: { target: 'time' },
-      site: { target: 'dimension', when: { not: { filter: 'gate', part: 'value', op: 'eq', value: false } } },
+      site: {
+        target: 'dimension',
+        when: { not: { filter: 'gate', part: 'value', op: 'eq', value: false } },
+      },
     };
     const document = {
       filters,
@@ -1253,7 +1307,10 @@ describe('unvalidated page diagnostics', (): void => {
 
     Object.assign(filterBindings, { gate: { target: 'boolean' } });
     expect(lintPageTables(document).warnings).toMatchObject([
-      { code: 'IOC_HEADER_FILTER_ORDER_MISMATCH', path: '/sections/0/components/0/props/filterIds' },
+      {
+        code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
+        path: '/sections/0/components/0/props/filterIds',
+      },
     ]);
   });
 
@@ -1285,8 +1342,11 @@ describe('unvalidated page diagnostics', (): void => {
       sections: [{ components: [breakdown] }],
       detailViews: [{ components: [pie] }, { components: [breakdown] }],
     });
-    expect(report.warnings.filter(item => item.code === 'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE')
-      .map(item => item.path)).toEqual([
+    expect(
+      report.warnings
+        .filter((item) => item.code === 'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE')
+        .map((item) => item.path),
+    ).toEqual([
       '/sections/0/components/0/props/swatches',
       '/detailViews/1/components/0/props/swatches',
     ]);
@@ -1305,13 +1365,20 @@ describe('page lint rule applicability', (): void => {
   };
   const leaf = { filter: 'absent', part: 'value', op: 'eq', value: true };
   const nested = { all: [{ permission: 'read' }, { any: [{ not: leaf }] }] };
-  const group = (children: unknown[]): object => ({ kind: 'group', id: 'g', title: '分组', children });
+  const group = (children: unknown[]): object => ({
+    kind: 'group',
+    id: 'g',
+    title: '分组',
+    children,
+  });
   const root = '/sections/0/components/0';
 
   it('checks authored summary references even when nonblank body bypasses generation at parse time', (): void => {
     const document = structuredClone(reportSummary);
     const summary = document.sections[1]?.components[0];
-    if (summary?.type !== 'aiSummary') throw new Error('Expected the provided summary fixture');
+    if (summary?.type !== 'aiSummary') {
+      throw new Error('Expected the provided summary fixture');
+    }
     Object.assign(summary.props, {
       body: '已有正文',
       promptTemplate: '总结',
@@ -1327,7 +1394,9 @@ describe('page lint rule applicability', (): void => {
     expect(lintPageTables(document).warnings).toMatchObject(warnings);
 
     Object.assign(summary.props, { body: '  \n ' });
-    expect(parsePage(document).errors.map((item): string => item.path)).toEqual(warnings.map((item): string => item.path));
+    expect(parsePage(document).errors.map((item): string => item.path)).toEqual(
+      warnings.map((item): string => item.path),
+    );
     expect(lintPageTables(document).warnings).toMatchObject(warnings);
   });
 
@@ -1360,20 +1429,31 @@ describe('page lint rule applicability', (): void => {
     const columns = [{ ...group([{ field: 'id', visibleWhen: nested }]), visibleWhen: leaf }];
     const table = { type: 'table', data, props: { columns, rowExpansion } };
     const report = lintPageTables({ dataSources: { joined }, sections: [{ components: [table] }] });
-    expect(report.warnings).toMatchObject([
-      'columns/0/visibleWhen/filter',
-      'columns/0/children/0/visibleWhen/all/1/any/0/not/filter',
-      'rowExpansion/table/columns/0/children/0/visibleWhen/filter',
-    ].map((path): Partial<TableLintFinding> => ({
-      code: 'TABLE_COLUMN_CONDITIONAL_MISSING_FILTER',
-      path: `${root}/props/${path}`,
-      relatedPaths: ['/filters'],
-      fixOptions: [expect.stringContaining(path.endsWith('visibleWhen/filter') ? 'visibleWhen.filter' : path)],
-    })));
+    expect(report.warnings).toMatchObject(
+      [
+        'columns/0/visibleWhen/filter',
+        'columns/0/children/0/visibleWhen/all/1/any/0/not/filter',
+        'rowExpansion/table/columns/0/children/0/visibleWhen/filter',
+      ].map(
+        (path): Partial<TableLintFinding> => ({
+          code: 'TABLE_COLUMN_CONDITIONAL_MISSING_FILTER',
+          path: `${root}/props/${path}`,
+          relatedPaths: ['/filters'],
+          fixOptions: [
+            expect.stringContaining(
+              path.endsWith('visibleWhen/filter') ? 'visibleWhen.filter' : path,
+            ),
+          ],
+        }),
+      ),
+    );
   });
 
   it('only resolves visibility references supplied by a bound IOC header or explicit filters', (): void => {
-    const components = ['regionFilter', 'periodFilter', 'keyOfficeFilter'].map((type): object => ({ type, props: {} }));
+    const components = ['regionFilter', 'periodFilter', 'keyOfficeFilter'].map((type): object => ({
+      type,
+      props: {},
+    }));
     const header = { type: 'iocHeader', props: { components } };
     const keys = ['region', 'mtime', 'key-national-only', 'missing'];
     const visibleWhen = { any: keys.map((filter): typeof leaf => ({ ...leaf, filter })) };
@@ -1384,23 +1464,30 @@ describe('page lint rule applicability', (): void => {
     const card = { type: 'metricCard', props: { rows: [{ changes }] } };
     const doc = { sections: [{ components: [header, text, table, card] }] };
     const snapshot = structuredClone(doc);
-    expect(lintPageTables(doc).warnings).toMatchObject([{
-      code: 'CONDITION_MISSING_FILTER_REF',
-      path: '/sections/0/components/1/visibleWhen/any/3/filter',
-    }]);
+    expect(lintPageTables(doc).warnings).toMatchObject([
+      {
+        code: 'CONDITION_MISSING_FILTER_REF',
+        path: '/sections/0/components/1/visibleWhen/any/3/filter',
+      },
+    ]);
     expect(doc).toEqual(snapshot);
     const misplaced = { sections: [{ components: [text, header] }] };
     expect(lintPageTables(misplaced).warnings).toMatchObject([
-      ...keys.map((_, i): Partial<TableLintFinding> => ({
-        code: 'CONDITION_MISSING_FILTER_REF',
-        path: `${root}/visibleWhen/any/${i}/filter`,
-      })),
+      ...keys.map(
+        (_, i): Partial<TableLintFinding> => ({
+          code: 'CONDITION_MISSING_FILTER_REF',
+          path: `${root}/visibleWhen/any/${i}/filter`,
+        }),
+      ),
       { code: 'IOC_HEADER_POSITION_NOT_FIRST', path: '/sections/0/components/1' },
     ]);
   });
 
   it('checks map hierarchy against the projected header without replacing explicit filters', (): void => {
-    const header = { type: 'iocHeader', props: { components: [{ type: 'regionFilter', props: {} }] } };
+    const header = {
+      type: 'iocHeader',
+      props: { components: [{ type: 'regionFilter', props: {} }] },
+    };
     const map = { type: 'mapChart', props: { hierarchyFilter: 'region' } };
     const missing = { type: 'mapChart', props: { hierarchyFilter: 'city' } };
     const document = { sections: [{ components: [header, map, missing] }] };
@@ -1410,12 +1497,20 @@ describe('page lint rule applicability', (): void => {
       relatedPaths: ['/filters'],
     });
     expect(lintPageTables(document).warnings).toMatchObject([warning(2)]);
-    expect(lintPageTables({ sections: [{ components: [map] }] }).warnings).toMatchObject([warning(0)]);
+    expect(lintPageTables({ sections: [{ components: [map] }] }).warnings).toMatchObject([
+      warning(0),
+    ]);
 
     const filters = [{ id: 'region', type: 'dimension', hierarchy: [{ id: 'only' }] }];
-    expect(lintPageTables({ ...document, filters }).warnings).toMatchObject([warning(1), warning(2)]);
+    expect(lintPageTables({ ...document, filters }).warnings).toMatchObject([
+      warning(1),
+      warning(2),
+    ]);
     const other = [{ id: 'region', type: 'boolean', hierarchy: [{ id: 'a' }, { id: 'b' }] }];
-    expect(lintPageTables({ ...document, filters: other }).warnings).toMatchObject([warning(1), warning(2)]);
+    expect(lintPageTables({ ...document, filters: other }).warnings).toMatchObject([
+      warning(1),
+      warning(2),
+    ]);
   });
 
   it('keeps distinct missing condition paths in source order across tabs and detail views', (): void => {
@@ -1428,14 +1523,18 @@ describe('page lint rule applicability', (): void => {
       detailViews: [{ components: [text] }],
     });
     const paths = [`${root}/props/tabs/0/components/0`, '/detailViews/0/components/0'];
-    expect(report.warnings).toMatchObject(paths.flatMap((prefix): Partial<TableLintFinding>[] =>
-      ['0/all/1/any/0/not', '3'].map((suffix): Partial<TableLintFinding> => ({
-        code: 'CONDITION_MISSING_FILTER_REF',
-        path: `${prefix}/visibleWhen/any/${suffix}/filter`,
-        relatedPaths: ['/filters'],
-        fixOptions: [expect.stringContaining(`${prefix}/visibleWhen/any/${suffix}/filter`)],
-      })),
-    ));
+    expect(report.warnings).toMatchObject(
+      paths.flatMap((prefix): Partial<TableLintFinding>[] =>
+        ['0/all/1/any/0/not', '3'].map(
+          (suffix): Partial<TableLintFinding> => ({
+            code: 'CONDITION_MISSING_FILTER_REF',
+            path: `${prefix}/visibleWhen/any/${suffix}/filter`,
+            relatedPaths: ['/filters'],
+            fixOptions: [expect.stringContaining(`${prefix}/visibleWhen/any/${suffix}/filter`)],
+          }),
+        ),
+      ),
+    );
   });
 });
 
@@ -1456,11 +1555,13 @@ describe('page diagnostics on partial input', (): void => {
     const table = { type: 'table', data, props: { defaultSort } };
     const { warnings } = lintPageTables(dashboard({ rowFilter }, table));
     expect(warnings).toMatchObject([
-      ...ids.map((id, i): Partial<TableLintFinding> => ({
-        code: 'DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET',
-        path: `/dataSources/sales/rowFilter/${i}/in`,
-        fixOptions: [expect.any(String), expect.stringContaining(`valueSets["${id}"]`)],
-      })),
+      ...ids.map(
+        (id, i): Partial<TableLintFinding> => ({
+          code: 'DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET',
+          path: `/dataSources/sales/rowFilter/${i}/in`,
+          fixOptions: [expect.any(String), expect.stringContaining(`valueSets["${id}"]`)],
+        }),
+      ),
       {
         code: 'DATASOURCE_ROW_FILTER_TYPO_SET_ID',
         path: '/dataSources/sales/rowFilter/3/in',
@@ -1479,32 +1580,57 @@ describe('page diagnostics on partial input', (): void => {
     { reason: 'missing projection', members: {}, projection: null },
     { reason: 'missing member map', members: null, projection: {} },
     { reason: 'absent field', members: {}, projection: {} },
-    { reason: 'absent member', members: { base: null }, projection: { name: { member: 'base', field: 'name' } } },
-    { reason: 'incomplete member', members: { base: {} }, projection: { name: { member: 'base', field: 'name' } } },
-    { reason: 'incomplete mapping', members: { base: { source: 'q' } }, projection: { name: { member: 'base' } } },
-  ])('keeps search and pagination findings distinct for a pagedJoin with $reason', ({ members, projection }): void => {
-    const sales = { source: { type: 'pagedJoin', members, projection } };
-    const props = { toolbar: { search: { fields: ['name'] } } };
-    const report = lintPageTables(dashboard(sales, { type: 'table', data, props }));
-    expect(report.warnings).toMatchObject([{
-      code: 'TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD',
-      path: `${root}/props/toolbar/search/fields`,
-      relatedPaths: ['/dataSources/sales/fields/name'],
-    }]);
-    expect(report.runtimePreconditions).toMatchObject([{
-      code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
-      path: `${root}/props/pagination`,
-    }]);
-  });
+    {
+      reason: 'absent member',
+      members: { base: null },
+      projection: { name: { member: 'base', field: 'name' } },
+    },
+    {
+      reason: 'incomplete member',
+      members: { base: {} },
+      projection: { name: { member: 'base', field: 'name' } },
+    },
+    {
+      reason: 'incomplete mapping',
+      members: { base: { source: 'q' } },
+      projection: { name: { member: 'base' } },
+    },
+  ])(
+    'keeps search and pagination findings distinct for a pagedJoin with $reason',
+    ({ members, projection }): void => {
+      const sales = { source: { type: 'pagedJoin', members, projection } };
+      const props = { toolbar: { search: { fields: ['name'] } } };
+      const report = lintPageTables(dashboard(sales, { type: 'table', data, props }));
+      expect(report.warnings).toMatchObject([
+        {
+          code: 'TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD',
+          path: `${root}/props/toolbar/search/fields`,
+          relatedPaths: ['/dataSources/sales/fields/name'],
+        },
+      ]);
+      expect(report.runtimePreconditions).toMatchObject([
+        {
+          code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
+          path: `${root}/props/pagination`,
+        },
+      ]);
+    },
+  );
 
   it('checks only named sortable columns and does not infer the page-selecting member', (): void => {
     const sales = { source: { type: 'pagedJoin', members: { other: {} } } };
-    const columns = [{ sortable: true }, { field: {}, sortable: true }, { field: 'name', sortable: true }];
+    const columns = [
+      { sortable: true },
+      { field: {}, sortable: true },
+      { field: 'name', sortable: true },
+    ];
     const document = dashboard(sales, { type: 'table', data, props: { columns } });
-    expect(lintPageTables(document).warnings).toMatchObject([{
-      code: 'TABLE_SORTABLE_NOT_IN_ORDERING',
-      path: `${root}/props/columns/2/sortable`,
-    }]);
+    expect(lintPageTables(document).warnings).toMatchObject([
+      {
+        code: 'TABLE_SORTABLE_NOT_IN_ORDERING',
+        path: `${root}/props/columns/2/sortable`,
+      },
+    ]);
   });
 
   it.each([
@@ -1512,40 +1638,76 @@ describe('page diagnostics on partial input', (): void => {
     { dimension: { type: 'string', queryField: '账务(month)' }, trend: true },
     { dimension: { type: 'string', label: '统计周期' }, trend: true },
     { dimension: { type: 'string' }, trend: false },
-  ])('distinguishes time and ordinary dimensions in report tables ($dimension)', ({ dimension, trend }): void => {
-    const fields = { key: { role: 'dimension', ...dimension }, value: { type: 'number', role: 'measure' } };
-    const source = { type: 'inline', rows: [1, 2, 3, 4].map((value): { key: string; value: number } => ({ key: `2026-01-0${value}`, value })) };
-    const columns = [{ kind: 'group', children: [{ field: 'key' }, { field: 'value' }] }];
-    const table = { type: 'table', data, props: { columns } };
-    const chart = { type: 'lineChart', data, props: { xField: 'key' } };
-    const sales = { source, fields };
-    const report = (components: object[]): TableLintReport => lintPageTables({ ...dashboard(sales, ...components), layout: 'report' });
-    expect(report([table]).warnings.map((item): string => item.code)).toEqual(trend ? ['TABLE_TIME_SERIES_WITHOUT_CHART'] : []);
-    expect(report([table, chart]).warnings).toEqual([]);
-    expect(report([{ ...table, props: { columns, variant: 'forecastMatrix' } }]).warnings).toEqual([]);
-  });
+  ])(
+    'distinguishes time and ordinary dimensions in report tables ($dimension)',
+    ({ dimension, trend }): void => {
+      const fields = {
+        key: { role: 'dimension', ...dimension },
+        value: { type: 'number', role: 'measure' },
+      };
+      const source = {
+        type: 'inline',
+        rows: [1, 2, 3, 4].map((value): { key: string; value: number } => ({
+          key: `2026-01-0${value}`,
+          value,
+        })),
+      };
+      const columns = [{ kind: 'group', children: [{ field: 'key' }, { field: 'value' }] }];
+      const table = { type: 'table', data, props: { columns } };
+      const chart = { type: 'lineChart', data, props: { xField: 'key' } };
+      const sales = { source, fields };
+      const report = (components: object[]): TableLintReport =>
+        lintPageTables({ ...dashboard(sales, ...components), layout: 'report' });
+      expect(report([table]).warnings.map((item): string => item.code)).toEqual(
+        trend ? ['TABLE_TIME_SERIES_WITHOUT_CHART'] : [],
+      );
+      expect(report([table, chart]).warnings).toEqual([]);
+      expect(
+        report([{ ...table, props: { columns, variant: 'forecastMatrix' } }]).warnings,
+      ).toEqual([]);
+    },
+  );
 
   it('preserves the exact positions of later records and legend fields after incomplete chart inputs', (): void => {
     const fields = { dimensions: { key: { type: 'string', queryField: 'city' }, unused: null } };
-    const sales = { fields, source: { ...query, initial: { rows: [null, { city: 'A' }, { city: 'A' }] } } };
+    const sales = {
+      fields,
+      source: { ...query, initial: { rows: [null, { city: 'A' }, { city: 'A' }] } },
+    };
     const series = [null, { field: {} }, { field: 'unknown' }, { field: 'key' }];
     const bar = { type: 'barChart', data, props: { categoryField: 'key', dualAxis: true, series } };
-    const pie = { type: 'pieChart', data, props: { legend: { type: 'table', columns: [null, { field: 'missing' }] } } };
+    const pie = {
+      type: 'pieChart',
+      data,
+      props: { legend: { type: 'table', columns: [null, { field: 'missing' }] } },
+    };
     const report = lintPageTables(dashboard(sales, bar, pie));
     expect(report.warnings).toMatchObject([
       { code: 'CHART_DUAL_AXIS_MISSING_UNIT', path: `${root}/props/series/3` },
-      { code: 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD', path: `${root}/props/categoryField` },
-      { code: 'PIE_LEGEND_TABLE_MISSING_FIELD', path: '/sections/0/components/1/props/legend/columns/1/field' },
+      {
+        code: 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD',
+        path: `${root}/props/categoryField`,
+      },
+      {
+        code: 'PIE_LEGEND_TABLE_MISSING_FIELD',
+        path: '/sections/0/components/1/props/legend/columns/1/field',
+      },
     ]);
   });
 
   it('pairs swatches only on matching source and field, without requiring chart data', (): void => {
-    const breakdown = { type: 'categoryBreakdown', data, props: { swatches: true, categoryField: 'city' } };
+    const breakdown = {
+      type: 'categoryBreakdown',
+      data,
+      props: { swatches: true, categoryField: 'city' },
+    };
     const pie = { type: 'pieChart', data, props: { categoryField: { field: 'city' } } };
     const other = { ...pie, data: { main: 'other' } };
     const missing = { ...pie, props: {} };
     const doc = dashboard({}, breakdown, other, missing);
-    expect(lintPageTables(doc).warnings).toMatchObject([{ code: 'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE' }]);
+    expect(lintPageTables(doc).warnings).toMatchObject([
+      { code: 'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE' },
+    ]);
     expect(lintPageTables(dashboard({}, breakdown, other, missing, pie)).warnings).toEqual([]);
   });
 
@@ -1555,7 +1717,9 @@ describe('page diagnostics on partial input', (): void => {
     const primary = { ...change, changes: [null, change] };
     const card = (props: object): object => ({ type: 'metricCard', data, props });
     const detail = card({ variant: 'primaryDetail', secondaryRows: [null, primary, change] });
-    const report = lintPageTables(dashboard(sales, detail, card({ rows: [change] }), card({ rows: [primary] })));
+    const report = lintPageTables(
+      dashboard(sales, detail, card({ rows: [change] }), card({ rows: [primary] })),
+    );
     expect(report.warnings).toMatchObject([
       { code: 'METRIC_SECONDARY_ROW_CHANGE_FIELD', path: `${root}/props/secondaryRows/2` },
       { code: 'METRIC_BARE_CHANGE_CARD', path: '/sections/0/components/1/props/rows/0' },
@@ -1570,30 +1734,41 @@ describe('page diagnostics on partial input', (): void => {
     };
     const dataSources = { empty: { source }, sales: { fields, source } };
     const report = lintPageTables({ layout: 'dashboard', dataSources });
-    expect(report.warnings).toMatchObject([{
-      code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
-      path: '/dataSources/sales/source/initial/rows',
-      relatedPaths: ['/dataSources/sales/fields/status'],
-      fixOptions: [expect.stringContaining('status/type'), expect.stringContaining('state')],
-    }]);
+    expect(report.warnings).toMatchObject([
+      {
+        code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
+        path: '/dataSources/sales/source/initial/rows',
+        relatedPaths: ['/dataSources/sales/fields/status'],
+        fixOptions: [expect.stringContaining('status/type'), expect.stringContaining('state')],
+      },
+    ]);
   });
 
   it('keeps a partial second filter row separate from the stacked header label rule', (): void => {
     const ids = ['city', 'status'];
-    const filters = ids.map((id): object => ({ id, type: 'dimension', options: [{ value: 'A', label: '甲' }] }));
+    const filters = ids.map((id): object => ({
+      id,
+      type: 'dimension',
+      options: [{ value: 'A', label: '甲' }],
+    }));
     const props = {
       filterIds: ids,
       filterRows: [null, { filterIds: [null, 'status'] }],
       presentation: { layout: 'stacked' },
     };
     const sales = { source: { ...query, query: { filterBindings: { city: {}, status: {} } } } };
-    const document = { ...dashboard(sales, { type: 'iocHeader', props }), filters: [null, ...filters] };
+    const document = {
+      ...dashboard(sales, { type: 'iocHeader', props }),
+      filters: [null, ...filters],
+    };
     expect(lintPageTables(document).warnings).toEqual([]);
     props.presentation.layout = 'inline';
-    expect(lintPageTables(document).warnings).toMatchObject([{
-      code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
-      path: `${root}/props/filterIds`,
-    }]);
+    expect(lintPageTables(document).warnings).toMatchObject([
+      {
+        code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+        path: `${root}/props/filterIds`,
+      },
+    ]);
   });
 
   it('does not invent chart bindings while flagging a bare chart in an incomplete section', (): void => {
@@ -1605,11 +1780,13 @@ describe('page diagnostics on partial input', (): void => {
     ];
     const dataSources = { sales: { source: { type: 'inline', rows: [{}, {}] } } };
     const sections = [{ container: 'plain' }, { container: 'plain', components }];
-    expect(lintPageTables({ layout: 'dashboard', dataSources, sections }).warnings).toMatchObject([{
-      code: 'PLAIN_SECTION_BARE_CHART',
-      path: '/sections/1/container',
-      message: expect.stringContaining('lineChart, barChart'),
-    }]);
+    expect(lintPageTables({ layout: 'dashboard', dataSources, sections }).warnings).toMatchObject([
+      {
+        code: 'PLAIN_SECTION_BARE_CHART',
+        path: '/sections/1/container',
+        message: expect.stringContaining('lineChart, barChart'),
+      },
+    ]);
   });
 
   it('keeps table findings on their original component when a report has incomplete data slots', (): void => {
@@ -1617,15 +1794,19 @@ describe('page diagnostics on partial input', (): void => {
     const components = [table, { ...table, data: { main: 'missing' } }, { ...table, data }];
     const sales = { source: { type: 'inline', rows: [{ name: 'first' }] } };
     const document = { ...dashboard(sales, ...components), layout: 'report' };
-    expect(lintPageTables(document).warnings).toMatchObject([{
-      code: 'TABLE_SINGLE_ROW_SNAPSHOT',
-      path: '/sections/0/components/2',
-    }]);
+    expect(lintPageTables(document).warnings).toMatchObject([
+      {
+        code: 'TABLE_SINGLE_ROW_SNAPSHOT',
+        path: '/sections/0/components/2',
+      },
+    ]);
     sales.source.rows.push({ name: 'next' });
-    expect(lintPageTables(document).warnings).toMatchObject([{
-      code: 'TABLE_TINY_NARROW_SNAPSHOT',
-      path: '/sections/0/components/2',
-    }]);
+    expect(lintPageTables(document).warnings).toMatchObject([
+      {
+        code: 'TABLE_TINY_NARROW_SNAPSHOT',
+        path: '/sections/0/components/2',
+      },
+    ]);
   });
 
   it('isolates query mode bindings from incomplete sibling cases and retains each case path', (): void => {
@@ -1634,10 +1815,15 @@ describe('page diagnostics on partial input', (): void => {
     const sales = { source: { ...query, query: { queryModes: { filterId: 'mode', cases } } } };
     const map = { type: 'mapChart', props: { hierarchyFilter: 'region' } };
     const mode = { type: 'filterGroup', props: { filterId: 'mode' } };
-    const filters = [{ id: 'mode' }, { id: 'region', type: 'dimension', hierarchy: [{ id: 'a' }, { id: 'b' }] }];
-    expect(lintPageTables({ ...dashboard(sales, map, mode), filters }).warnings).toMatchObject([{
-      code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
-      path: '/dataSources/sales/source/query/queryModes/cases/active/filterBindings/region',
-    }]);
+    const filters = [
+      { id: 'mode' },
+      { id: 'region', type: 'dimension', hierarchy: [{ id: 'a' }, { id: 'b' }] },
+    ];
+    expect(lintPageTables({ ...dashboard(sales, map, mode), filters }).warnings).toMatchObject([
+      {
+        code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+        path: '/dataSources/sales/source/query/queryModes/cases/active/filterBindings/region',
+      },
+    ]);
   });
 });
