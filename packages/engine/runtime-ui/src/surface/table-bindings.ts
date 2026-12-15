@@ -6,6 +6,7 @@ import {
   type DataSnapshot,
   fieldName,
   hierarchyLevelOf,
+  type NavigateAction,
   type OpenDetailAction,
   type PolicyNode,
   projectSnapshotRows,
@@ -425,7 +426,7 @@ export class SurfaceTableBindings {
     }
     const action =
       'actions' in component.props
-        ? component.props.actions?.find((a) => 'navigate' in a)
+        ? component.props.actions?.find((a): a is NavigateAction => 'navigate' in a)
         : undefined;
     if (action && 'navigate' in action) {
       this.deps.urlSync.navigateTarget(action.navigate, row, event);

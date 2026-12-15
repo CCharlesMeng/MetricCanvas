@@ -191,7 +191,33 @@ function dispatchMetricRowAction(
   };
 }
 
-function dispatchTable(ctx: ComponentDispatchContext<'table'>) {
+interface EmptyColumnsPlan extends DirectPlan<'table'> {
+  mode: 'emptyColumns';
+  props: {
+    data: TableDataSlots;
+    props: TableComponent['props'];
+    interactive: boolean;
+    view: { pageIndex: number; sort: never[]; headerFilters: Record<string, never> };
+  };
+}
+
+interface ExpandableTablePlan extends DirectPlan<'table'> {
+  mode: 'expandable';
+  props: {
+    component: TableComponent;
+    data: TableDataSlots;
+    binding: TableRenderBinding;
+    snapshot: RenderEntry['snapshot'];
+  };
+}
+
+type TablePlan =
+  | EmptyColumnsPlan
+  | ExpandableTablePlan
+  | { type: 'table'; host: WidgetHostEnvelope; mode: 'none'; props?: never }
+  | { type: 'table'; host: WidgetHostEnvelope; mode: 'standard'; props: StandardTableProps };
+
+function dispatchTable(ctx: ComponentDispatchContext<'table'>): TablePlan {
   const { component, entry, state, runtime } = ctx;
   if (component.props.columns.length === 0) {
     return {

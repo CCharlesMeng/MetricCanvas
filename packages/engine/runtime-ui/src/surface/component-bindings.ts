@@ -18,6 +18,7 @@ import {
   isIocOrganizationLevel,
   isIocRegionFilterId,
   type MapChartProps,
+  type NavigateAction,
   type NavigationTarget,
   type OpenDetailAction,
   type PolicyNode,
@@ -495,7 +496,9 @@ export class SurfaceComponentBindings {
     if (
       component.type !== 'metricCard' ||
       !this.componentCapability(component)?.actions ||
-      !component.props.actions?.some((action) => 'navigate' in action || 'openDetail' in action)
+      !component.props.actions?.some(
+        (action): action is NavigateAction | OpenDetailAction => 'navigate' in action || 'openDetail' in action,
+      )
     ) {
       return undefined;
     }

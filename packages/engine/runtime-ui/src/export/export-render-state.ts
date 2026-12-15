@@ -83,7 +83,8 @@ export function exportComponentSnapshot(
   );
   if (
     [...slots.values()].some(
-      (snapshot) => snapshot.status === 'ready' || snapshot.status === 'empty',
+      (snapshot): snapshot is Extract<DataSnapshot, { status: 'ready' | 'empty' }> =>
+        snapshot.status === 'ready' || snapshot.status === 'empty',
     )
   ) {
     return hostRenderSnapshot(component, available);

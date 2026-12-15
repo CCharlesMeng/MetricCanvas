@@ -1,5 +1,5 @@
 import type { FieldDefinition, Row } from '@metriccanvas/page/internal';
-import type { FilterValues } from '../../../runtime/src';
+import type { FilterValues, SearchFilterValue } from '../../../runtime/src';
 
 /**
  * inline 数据源上的 search 筛选器走客户端:对所有字符串字段做不区分大小写包含。
@@ -11,7 +11,7 @@ export function applySearchFilters(
   fields: Record<string, FieldDefinition>,
 ): Row[] {
   const queries = [...values.values()]
-    .filter((value) => value.type === 'search')
+    .filter((value): value is SearchFilterValue => value.type === 'search')
     .map((value): string => value.query.trim().toLowerCase())
     .filter((query): boolean => query.length > 0);
   if (queries.length === 0) {

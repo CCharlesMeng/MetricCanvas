@@ -1,4 +1,4 @@
-import type { FilterDeclaration, IocHeaderDeclaration } from '@metriccanvas/page/internal';
+import type { FilterDeclaration, IocHeaderDeclaration, SearchFilterDeclaration } from '@metriccanvas/page/internal';
 import { visibleFilterDeclarations } from '../filters/filter-bar';
 
 export interface HeaderFilterGroups {
@@ -54,8 +54,13 @@ export function headerFilterGroups(
   if (variant === 'compact' || visible.length <= STANDARD_INLINE_LIMIT) {
     return { primary: visible, overflow: [], content: [] };
   }
-  const content = visible.filter((declaration) => declaration.type === 'search');
-  const toolbar = visible.filter((declaration) => declaration.type !== 'search');
+  const content = visible.filter(
+    (declaration): declaration is SearchFilterDeclaration => declaration.type === 'search',
+  );
+  const toolbar = visible.filter(
+    (declaration): declaration is Exclude<FilterDeclaration, SearchFilterDeclaration> =>
+      declaration.type !== 'search',
+  );
   if (toolbar.length <= STANDARD_INLINE_LIMIT) {
     return { primary: toolbar, overflow: [], content };
   }

@@ -35,7 +35,10 @@ export function hierarchyTreeSnapshot(
     receipts = legacyHierarchyReceipts(levels, receipts);
   }
   const batches = levels.map((level): DimensionValuesSnapshot => receipts[level.id] ?? ({ status: 'loading' } as const));
-  const pending = batches.find((batch) => batch.status !== 'ready' && batch.status !== 'empty');
+  const pending = batches.find(
+    (batch): batch is Exclude<DimensionValuesSnapshot, { status: 'ready' | 'empty' }> =>
+      batch.status !== 'ready' && batch.status !== 'empty',
+  );
   if (pending) {
     return pending;
   }

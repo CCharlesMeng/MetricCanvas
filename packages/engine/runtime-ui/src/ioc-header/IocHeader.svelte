@@ -81,7 +81,7 @@
       const hidden = nodes.filter((node): boolean => node.getBoundingClientRect().top > first + 2);
       hiddenIds = hidden
         .map((node): string | undefined => node.dataset.iocFilter)
-        .filter((id) => id !== undefined);
+        .filter((id): id is string => id !== undefined);
       overflowing = hidden.length > 0;
       firstHeight = Math.max(
         0,

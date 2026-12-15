@@ -5,7 +5,7 @@ export const PNG_MAX_WIDTH = 8192;
 export const PNG_MAX_HEIGHT = 32_767;
 export const PNG_MAX_PIXELS = 128 * 1024 * 1024;
 const signature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
+const crcTable = Uint32Array.from({ length: 256 }, (_, index): number => {
   let crc = index;
   for (let bit = 0; bit < 8; bit++) {
     crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
@@ -18,7 +18,7 @@ function chunk(kind: string, bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   const view = new DataView(output.buffer);
   view.setUint32(0, bytes.length);
   output.set(
-    Array.from(kind, (char) => char.charCodeAt(0)),
+    Array.from(kind, (char): number => char.charCodeAt(0)),
     4,
   );
   output.set(bytes, 8);
@@ -50,17 +50,23 @@ export function assertPngByteLimit(bytes: number, byteLimit = PNG_FILE_LIMIT): v
   }
 }
 
+interface PngEncoder {
+  readonly rows: number;
+  push: (rgba: Uint8ClampedArray | Uint8Array, rowCount: number) => void;
+  finish: () => Blob;
+}
+
 /** One PNG, one zlib stream. Only bounded RGBA strips and compressed file chunks are retained.
  * Opaque screenshots use RGB8 + Sub filtering; row filtering never depends on block boundaries.
  */
-export function createPngEncoder(width: number, height: number, byteLimit = PNG_FILE_LIMIT) {
+export function createPngEncoder(width: number, height: number, byteLimit = PNG_FILE_LIMIT): PngEncoder {
   validatePngSize(width, height);
   const parts: Uint8Array<ArrayBuffer>[] = [signature];
   let bytes = signature.length;
   let rows = 0;
   let finished = false;
   let failed = false;
-  const append = (part: Uint8Array<ArrayBuffer>) => {
+  const append = (part: Uint8Array<ArrayBuffer>): void => {
     bytes += part.length;
     if (bytes > byteLimit) {
       failed = true;
@@ -76,7 +82,7 @@ export function createPngEncoder(width: number, height: number, byteLimit = PNG_
   header[8] = 8;
   header[9] = 2;
   append(chunk('IHDR', header));
-  const compressor = new Zlib({ level: 1 }, (data) => {
+  const compressor = new Zlib({ level: 1 }, (data): void => {
     if (data.length) {
       append(chunk('IDAT', data));
     }
@@ -85,10 +91,10 @@ export function createPngEncoder(width: number, height: number, byteLimit = PNG_
   const stripRows = 16;
   const filtered = new Uint8Array(stride * stripRows);
   return {
-    get rows() {
+    get rows(): number {
       return rows;
     },
-    push(rgba: Uint8ClampedArray | Uint8Array, rowCount: number) {
+    push(rgba: Uint8ClampedArray | Uint8Array, rowCount: number): void {
       if (
         finished ||
         failed ||

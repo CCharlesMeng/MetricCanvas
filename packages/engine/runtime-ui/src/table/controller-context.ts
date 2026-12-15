@@ -24,6 +24,7 @@ import {
   type TableComponent,
   type TableHeaderFilters,
   type TableQueryView,
+  type UnionKeysOperator,
   tableColumnLeaves,
   tableDefaultsRemote,
 } from '@metriccanvas/page/internal';
@@ -327,7 +328,7 @@ export function computedFailureBinding(
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
     return { onretry: (): void => ctx.stream()?.refreshQuery(table.data.main) };
   }
-  if (!source?.compute?.some((op) => op.op === 'unionKeys')) {
+  if (!source?.compute?.some((op): op is UnionKeysOperator => op.op === 'unionKeys')) {
     return {};
   }
   return {
@@ -345,7 +346,7 @@ export function tableFailureNotice(source: DataSource | undefined): string | und
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
     return '比较期数据加载或计算失败，结果暂不可用。请重试。';
   }
-  if (source?.compute?.some((op) => op.op === 'unionKeys')) {
+  if (source?.compute?.some((op): op is UnionKeysOperator => op.op === 'unionKeys')) {
     return '关联数据加载或计算失败，结果暂不可用。请重试。';
   }
   return source?.source.type === 'pagedUnion' ? '多来源数据加载失败，请刷新重试。' : undefined;

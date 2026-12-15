@@ -181,9 +181,14 @@ interface SeriesSignature {
   field: FieldBinding | null | undefined;
 }
 
-function chartPropsSemanticSignature(
-  component: Extract<Component, { type: 'barChart' | 'lineChart' }>,
-) {
+type SeriesChart = Extract<Component, { type: 'barChart' | 'lineChart' }>;
+type ChartSignature = NullableFields<SeriesChart['props'], 'seriesField' | 'actions'> & {
+  conditional: true;
+  axisField: FieldBinding;
+  series: SeriesSignature[];
+};
+
+function chartPropsSemanticSignature(component: SeriesChart): { conditional: false } | ChartSignature {
   const conditional = component.props.series.some((series): boolean => series.visibleWhen !== undefined);
   if (!conditional) {
     return { conditional: false };
@@ -211,7 +216,14 @@ interface MetricRowSignature {
   changes: MetricChangeSignature[] | undefined;
 }
 
-function metricCardPropsSemanticSignature(component: Extract<Component, { type: 'metricCard' }>) {
+type MetricCard = Extract<Component, { type: 'metricCard' }>;
+type MetricCardSignature = NullableFields<MetricCard['props'], 'actions'> & {
+  conditional: true;
+  rows: MetricRowSignature[];
+  progress: FieldBinding | null;
+};
+
+function metricCardPropsSemanticSignature(component: MetricCard): { conditional: false } | MetricCardSignature {
   const rows = [...component.props.rows, ...(component.props.secondaryRows ?? [])];
   const conditional = rows.some((row): boolean | undefined => row.changes?.some((c): boolean => c.visibleWhen !== undefined));
   if (!conditional) {
@@ -261,7 +273,19 @@ function tabContainerPropsSemanticSignature(
   };
 }
 
-function componentPropsSemanticSignature(component: Component): unknown {
+type ComponentPropsSignature =
+  | TableSignature
+  | ChartSignature
+  | MetricCardSignature
+  | { conditional: false }
+  | NullableFields<Extract<Component, { type: 'mapChart' }>['props'], 'hierarchyFilter'>
+  | TabSignature
+  | { filterId: string; optionValues: string[] | null }
+  | NullableFields<Extract<Component, { type: 'aiSummary' }>['props'], 'relatedData'>
+  | HeaderSignature
+  | null;
+
+function componentPropsSemanticSignature(component: Component): ComponentPropsSignature {
   switch (component.type) {
     case 'table':
       return tablePropsSemanticSignature(component);
@@ -288,16 +312,30 @@ function componentPropsSemanticSignature(component: Component): unknown {
   }
 }
 
-function collectComponentScopes(page: Page): Map<string, unknown> {
-  const scopes = new Map<string, unknown>();
+type ComponentScope =
+  | { kind: 'section'; visibleWhen: Condition | null }
+  | { kind: 'detailView'; id: string; mode: NonNullable<Page['detailViews']>[number]['mode'] };
+
+interface ComponentSignature {
+  id: string;
+  type: Component['type'];
+  visibleWhen: Condition | null;
+  data: NonNullable<Component['data']> | null;
+  fieldSelections: string[];
+  scope: ComponentScope | null;
+  props: ComponentPropsSignature;
+}
+
+function collectComponentScopes(page: Page): Map<string, ComponentScope> {
+  const scopes = new Map<string, ComponentScope>();
   for (const section of page.sections) {
-    const scope = { kind: 'section', visibleWhen: section.visibleWhen ?? null };
+    const scope: ComponentScope = { kind: 'section', visibleWhen: section.visibleWhen ?? null };
     for (const component of flattenPageComponents({ sections: [section] })) {
       scopes.set(component.id, scope);
     }
   }
   for (const detail of page.detailViews ?? []) {
-    const scope = { kind: 'detailView', id: detail.id, mode: detail.mode };
+    const scope: ComponentScope = { kind: 'detailView', id: detail.id, mode: detail.mode };
     for (const component of flattenPageComponents({ sections: [], detailViews: [detail] })) {
       scopes.set(component.id, scope);
     }
@@ -318,7 +356,7 @@ export function computeDataSemanticSignature(
 ): string {
   const scopes = collectComponentScopes(page);
   const components = flattenPageComponents(page)
-    .map((component) => ({
+    .map((component): ComponentSignature => ({
       id: component.id,
       type: component.type,
       visibleWhen: component.visibleWhen ?? null,

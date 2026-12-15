@@ -173,7 +173,7 @@ export function hostRenderSnapshot(
   if (error) {
     return error;
   }
-  if (values.some((snapshot) => snapshot.status === 'loading')) {
+  if (values.some((snapshot): snapshot is Extract<DataSnapshot, { status: 'loading' }> => snapshot.status === 'loading')) {
     return { status: 'loading' };
   }
   // 实际/预测边界规则只在创作期执行(validate.ts 对内嵌初始行校验)。

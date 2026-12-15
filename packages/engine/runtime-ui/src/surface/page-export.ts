@@ -19,6 +19,7 @@ import {
   nativeSourceFilterIds,
   type PolicyNode,
   projectFieldSelections,
+  type ReportHeaderComponent,
   type ReportHeaderProps,
   type Row,
   reportExportScale,
@@ -416,7 +417,7 @@ export class SurfaceExportController {
     const page = this.deps.getLocalizedPage?.() ?? current.page;
     const header = page.sections
       .flatMap((section): Component[] => section.components)
-      .find((component) => component.type === 'reportHeader');
+      .find((component): component is ReportHeaderComponent => component.type === 'reportHeader');
     const title = header?.props.title || page.meta?.title || '';
     const scale: 2 | 3 | 4 = options?.scale === 3 || options?.scale === 4 ? options.scale : 2;
     const completeData = options?.completeData === true;
