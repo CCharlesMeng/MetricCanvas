@@ -39,6 +39,12 @@ import { requiredMinorVersion, versionPolicy } from '../../packages/page/src/ver
 import { KnowledgePartCache } from '../../tools/scripts/local-authoring/local-authoring-generation-cache';
 import { syncGeneratedTree } from '../../tools/scripts/local-authoring/local-authoring-output-sync';
 
+interface ProjectedPage {
+  schemaVersion: string;
+  iocHeader?: object;
+  sections: Array<{ components: Array<{ type: string }> }>;
+}
+
 interface BuildFixture<Folder extends string = string> {
   outputs: Map<string, string>;
   files: string[];
@@ -193,7 +199,9 @@ describe('local-authoring-build-cache', (): void => {
         expect([...(await execute(root, cache))]).toEqual([...original]);
         expect(delta(before).misses).toBe(1);
       }
-      const parsed = JSON.parse(await readFile(record, 'utf8'));
+      const parsed: { outputs: Array<[string, string]> } = JSON.parse(
+        await readFile(record, 'utf8'),
+      );
       parsed.outputs[0][1] += 'corruption';
       await writeFile(record, JSON.stringify(parsed));
       expect([...(await execute(root, cache))]).toEqual([...original]);
@@ -529,7 +537,7 @@ describe('local-authoring-build-cache', (): void => {
       ],
     };
     expect(validate(document).length).toBeGreaterThan(0);
-    const upgraded = JSON.parse(projectExample(document));
+    const upgraded: ProjectedPage = JSON.parse(projectExample(document));
     expect(upgraded.schemaVersion).toBe(`6.${requiredMinorVersion(upgraded)}`);
     expect(validate(upgraded)).toEqual([]);
     expect(document.schemaVersion).toBe('6.51');
@@ -549,7 +557,7 @@ describe('local-authoring-build-cache', (): void => {
         },
       ],
     };
-    const upgraded = JSON.parse(projectExample(document));
+    const upgraded: ProjectedPage = JSON.parse(projectExample(document));
     expect(upgraded.schemaVersion).toBe(`6.${requiredMinorVersion(upgraded)}`);
     expect(upgraded.iocHeader).toBeUndefined();
     expect(upgraded.sections[0].components[0].type).toBe('iocHeader');
@@ -636,7 +644,7 @@ describe('local-authoring-build-cache', (): void => {
         },
       ],
     };
-    const upgraded = JSON.parse(projectExample(document));
+    const upgraded: ProjectedPage = JSON.parse(projectExample(document));
     expect(upgraded.schemaVersion).toBe('6.5');
     expect(validate(upgraded)).toEqual([]);
   });
@@ -678,7 +686,7 @@ describe('local-authoring-generation-cache', (): void => {
       };
       const expected = await cache.derive('module', {}, build);
       const file = path.join(directory, (await readdir(directory))[0]);
-      const record = JSON.parse(await readFile(file, 'utf8'));
+      const record: { value: ReturnType<typeof build> } = JSON.parse(await readFile(file, 'utf8'));
       record.value.complete = 'corrupt';
       await writeFile(file, JSON.stringify(record));
       expect(await cache.derive('module', {}, build)).toEqual(expected);
@@ -788,7 +796,9 @@ describe('local-authoring-finish-edit', (): void => {
       [path.join(skill, 'scripts/cli.mjs'), command, ...args],
       { cwd: root, encoding: 'utf8' },
     );
-    const receipt = JSON.parse(result.stdout || result.stderr);
+    const receipt: EditReceipts[K] & { snapshot?: EditSnapshot } = JSON.parse(
+      result.stdout || result.stderr,
+    );
     if (receipt.snapshot) {
       snapshots.push(receipt.snapshot.folder);
     }
@@ -801,7 +811,7 @@ describe('local-authoring-finish-edit', (): void => {
     return result;
   }
   function edit(): EditedPage {
-    const page = JSON.parse(readFileSync(target, 'utf8'));
+    const page: EditedPage = JSON.parse(readFileSync(target, 'utf8'));
     page.sections[10].components[2].props.columns[1].field.format = 'number-1';
     writeFileSync(target, JSON.stringify(page, null, 2));
     return page;
@@ -935,7 +945,11 @@ describe('local-authoring-finish-edit', (): void => {
           },
         },
       );
-      const receipt = JSON.parse(captured);
+      const receipt: {
+        snapshot?: EditSnapshot;
+        currentMatchesSnapshot: boolean;
+        snapshotIntact: boolean;
+      } = JSON.parse(captured);
       if (receipt.snapshot) {
         snapshots.push(receipt.snapshot.folder);
       }
@@ -947,7 +961,7 @@ describe('local-authoring-finish-edit', (): void => {
   });
   it('布尔true不与数值1视为相同的范围外数据', (): void => {
     baseline();
-    const original = JSON.parse(readFileSync(target, 'utf8'));
+    const original: EditedPage = JSON.parse(readFileSync(target, 'utf8'));
     original.dataSources['numv-sample'].source.rows[0].amount = 1;
     writeFileSync(target, JSON.stringify(original));
     const base = cli('snapshot', [target]).receipt;

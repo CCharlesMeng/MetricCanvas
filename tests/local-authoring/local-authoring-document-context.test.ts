@@ -453,7 +453,8 @@ describe('local-authoring-document-context', (): void => {
 
     it('布尔false属性同样排除且不因缺少非判别必填字段拒绝局部修复', (): void => {
       const altered = structuredClone(model);
-      const branches = altered.schema.definitions.barChartSeries.anyOf;
+      const branches: Array<{ properties: Record<string, object | boolean>; required: string[] }> =
+        altered.schema.definitions.barChartSeries.anyOf;
       branches[0].properties.value = false;
       branches[1].properties.field = false;
       branches[0].required.push('unrelatedRepairField');

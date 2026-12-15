@@ -1,3 +1,4 @@
+import type { JsonObject } from '../../packages/page/src/query';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -25,12 +26,85 @@ import {
 import { queryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query';
 import { parsePage } from '../../packages/page/src/validate';
 
+type PieField = string | { data: string; field: string };
+interface DraftEntry {
+  matching: string;
+  metricName?: string;
+  reason?: string;
+  missing: string[];
+  evidence: Array<{ from: number; to: number; quote: string }>;
+}
+
+interface SeriesComponent {
+  id: string;
+  type: string;
+  props: {
+    title?: string | object;
+    variant?: string;
+    identity?: object;
+    categoryField?: PieField;
+    valueField?: PieField;
+    columns?: Array<{ field: PieField } | { kind: 'group'; children: object[] }>;
+  };
+}
+interface SeriesInput {
+  sections: Array<{ id: string; components: SeriesComponent[] }>;
+}
+
 describe('local-authoring-tools', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const model = decodeKnowledge(
     readFileSync(`${source}/references/authoring-knowledge/model.json`, 'utf8'),
   );
-  const page = JSON.parse(
+  type DemoPage =
+    typeof import('../../tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json');
+  type DemoSource = DemoPage['dataSources']['business-summary'];
+  type DemoComponent = DemoPage['sections'][number]['components'][number];
+  interface TabFixture {
+    id: string;
+    type: 'tabContainer';
+    layout: { span: number };
+    props: {
+      tabs: Array<{ id: string; label: string; component: DemoComponent | TabFixture | undefined }>;
+    };
+  }
+  interface SummaryFixture {
+    id: string;
+    type: 'aiSummary';
+    layout: { span: number };
+    props: { promptTemplate: string; relatedDataSources: string[] };
+  }
+  interface MutableCard {
+    id: string;
+    type: string;
+    layout: { span: number };
+    data: { main: string; compare?: string };
+    props: {
+      rows: Array<{
+        valueField:
+          | { data: string; field: string; format: string }
+          | {
+              byFilter: {
+                filterId: string;
+                cases: Record<string, string | { data: string; field: string }>;
+              };
+            };
+      }>;
+    };
+    visibleWhen?: { filter: string; part: string; op: string; value: string };
+  }
+  interface AnalysisPage {
+    id: string;
+    dataSources: Record<
+      string,
+      Omit<DemoSource, 'fields'> & {
+        fields: Pick<DemoSource['fields'], 'amount'> & Partial<DemoSource['fields']>;
+      }
+    >;
+    sections: Array<{ components: DemoComponent[] }>;
+  }
+
+  const page: AnalysisPage = JSON.parse(
     readFileSync(
       'tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json',
       'utf8',
@@ -277,7 +351,7 @@ describe('local-authoring-tools', (): void => {
   describe('按需协议知识', (): void => {
     it('压缩知识使用与平台无关的 gzip 头，并兼容已有平台编码', (): void => {
       const content = encodeKnowledge(model);
-      const envelope = JSON.parse(content);
+      const envelope: { data: string } = JSON.parse(content);
       const compressed = Buffer.from(envelope.data, 'base64');
       expect(compressed[9]).toBe(255); // RFC 1952 OS=unknown; Darwin=19 and Unix=3 must not leak into artifact hashes.
       expect(compressed.readUInt32LE(4)).toBe(0);
@@ -341,7 +415,9 @@ describe('local-authoring-tools', (): void => {
       expect((): string[] => topicClosure(changed, ['table.width'])).toThrow('Cyclic');
     });
     it('旧主题保持完整，新定点接口遵守小读预算，全部模块可发现语义', (): void => {
-      const map = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8'));
+      const map: typeof import('../../docs/page-metadata/reference-map.json') = JSON.parse(
+        readFileSync('docs/page-metadata/reference-map.json', 'utf8'),
+      );
       for (const [id, topic] of Object.entries(map.authoringTopics) as Array<
         [string, { roots: string[] }]
       >) {
@@ -385,13 +461,19 @@ describe('local-authoring-tools', (): void => {
 
   describe('页面用数和指标材料', (): void => {
     it('嵌套图例与表格同名时仍识别真实组件及其字段', (): void => {
-      const fixture = JSON.parse(
+      const fixture: SeriesInput = JSON.parse(
         readFileSync('pages/capabilities/chart/charts-presentation-and-series.json', 'utf8'),
       );
-      const section = fixture.sections.find((s: { id: string }): boolean => s.id === 'left');
-      const component = section.components.find((c: { id: string }): boolean => c.id === 'left-pie');
-      const category = component.props.categoryField;
-      const value = component.props.valueField;
+      const section = requiredFixture(
+        fixture.sections.find((s: { id: string }): boolean => s.id === 'left'),
+        'left section',
+      );
+      const component = requiredFixture(
+        section.components.find((c: { id: string }): boolean => c.id === 'left-pie'),
+        'left pie',
+      );
+      const category = requiredFixture(component.props.categoryField, 'pie category');
+      const value = requiredFixture(component.props.valueField, 'pie value');
       component.type = 'table';
       component.props = { columns: [{ field: category }, { field: value }] };
       fixture.sections = [{ id: 'table', components: [component] }];
@@ -408,12 +490,13 @@ describe('local-authoring-tools', (): void => {
         semantics: Array<{ blocks: string[] }>;
       };
       expect(result.semantics[0].blocks.join('\n')).toContain('旧图表 `props.filter` 已移除');
-      const fixture = JSON.parse(
-        readFileSync(
-          'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
-          'utf8',
-        ),
-      );
+      const fixture: typeof import('../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json') =
+        JSON.parse(
+          readFileSync(
+            'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
+            'utf8',
+          ),
+        );
       const scan = scanPageData(fixture, model.schema);
       expect(scan.diagnostics).toEqual([]);
       const filterIds = scan.uses
@@ -430,7 +513,8 @@ describe('local-authoring-tools', (): void => {
       ).toBe('签约金额');
       expect(scan.diagnostics).toEqual([]);
       expect(JSON.stringify(scan)).not.toContain('华东示范区');
-      const nested = structuredClone(page);
+      const nested: { sections: Array<{ components: Array<DemoComponent | TabFixture> }> } =
+        structuredClone(page);
       const table = nested.sections[0].components.pop();
       nested.sections[0].components.push({
         id: 'tabs',
@@ -445,8 +529,10 @@ describe('local-authoring-tools', (): void => {
       ).toBe(true);
     });
     it('多槽、筛选分支、行条件、动态文字及关联数据保留各自来源', (): void => {
-      const document = structuredClone(page);
-      const card = document.sections[0].components[0];
+      const document: Omit<AnalysisPage, 'sections'> & {
+        sections: Array<{ components: Array<DemoComponent | SummaryFixture> }>;
+      } = structuredClone(page);
+      const card = document.sections[0].components[0] as MutableCard;
       card.data.compare = 'other';
       document.dataSources.other = structuredClone(document.dataSources['business-summary']);
       card.props.rows[0].valueField = {
@@ -555,7 +641,7 @@ describe('local-authoring-tools', (): void => {
       writeFileSync(file, content);
       writeFileSync(doc, md);
       const report = draftAnalysis(single, model.schema, hashBytes(content), md);
-      for (const entry of report.entries) {
+      for (const entry of report.entries as DraftEntry[]) {
         entry.matching = 'matched';
         entry.metricName = '当期签约金额';
         entry.reason = '本夹具指定当期口径，引用已声明的 DQE 标识';
@@ -634,7 +720,7 @@ describe('local-authoring-tools', (): void => {
 });
 
 describe('local-authoring-row-expansion', (): void => {
-  const schema = JSON.parse(
+  const schema: { definitions: Record<string, JsonObject> } = JSON.parse(
     readFileSync(
       'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
       'utf8',
@@ -1032,9 +1118,13 @@ describe('local-authoring-row-expansion', (): void => {
     });
 
     it('真实兼容分组字段页面不误报未知字段，保留 queryField 和原用数路径', (): void => {
-      const page = JSON.parse(
-        readFileSync('pages/business/report/customer/customer-activity-risk-briefing.json', 'utf8'),
-      );
+      const page: typeof import('../../pages/business/report/customer/customer-activity-risk-briefing.json') =
+        JSON.parse(
+          readFileSync(
+            'pages/business/report/customer/customer-activity-risk-briefing.json',
+            'utf8',
+          ),
+        );
       const before = JSON.stringify(page);
       const scan = scanPageData(page, schema);
       expect(parsePage(page).ok).toBe(true);

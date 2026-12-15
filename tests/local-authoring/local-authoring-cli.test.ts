@@ -453,7 +453,7 @@ describe('local-authoring-continuation-cli', (): void => {
         const entry = path.join(emptyInstall, 'scripts/cli.mjs');
         const result = execute(['knowledge', command, '--help'], entry);
         expect(result.status, result.stderr).toBe(0);
-        const help = JSON.parse(result.stdout);
+        const help: { commands: string[]; continuation: string } = JSON.parse(result.stdout);
         expect(help.commands.length).toBeGreaterThan(0);
         expect(help.commands.every((usage: string): boolean => usage.startsWith(`${command} `))).toBe(true);
         expect(help.continuation).toContain('--cursor');
@@ -489,7 +489,7 @@ describe('local-authoring-continuation-cli', (): void => {
       const alias = execute([...base, '--next', first.next]);
       expect(alias.status, alias.stderr).toBe(0);
       expect(alias.stdout).toBe(cursor.stdout);
-      const second = JSON.parse(alias.stdout);
+      const second: { next: string } = JSON.parse(alias.stdout);
       expect(second.next).toEqual(expect.any(String));
       expect(execute([...base, '--next', second.next]).stdout).toBe(
         execute([...base, '--cursor', second.next]).stdout,
@@ -504,7 +504,7 @@ describe('local-authoring-continuation-cli', (): void => {
       const mismatch = execute([...differentAspect, '--next', first.next]);
       expect(mismatch.status).toBe(1);
       expect(mismatch.stderr).toContain('Stale or mismatched');
-      const page = JSON.parse(readFileSync(target, 'utf8'));
+      const page: { title?: string } = JSON.parse(readFileSync(target, 'utf8'));
       page.title = 'changed input identity';
       writeFileSync(target, JSON.stringify(page));
       const stale = execute([...base, '--next', first.next]);

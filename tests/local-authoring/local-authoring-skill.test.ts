@@ -29,6 +29,70 @@ import {
 import { flattenPageComponents } from '../../packages/page/src/components/component-walk';
 import { referenceProjection } from '../../tools/scripts/local-authoring/local-authoring-projection';
 
+interface SummaryExample {
+  id: string;
+  schemaVersion: string;
+  sections: Array<{
+    components: Array<{
+      type: string;
+      props: {
+        title?: string | object;
+        relatedDataSources?: string[];
+        relatedDataSource?: string[];
+        body?: string;
+        mode?: string;
+      };
+    }>;
+  }>;
+}
+interface InlineExample {
+  id: string;
+  layout?: string;
+  layoutForm?: string;
+  sections: Array<{ components: Array<{ id: string }> }>;
+}
+interface KnowledgeManifest {
+  schemaVersion: string;
+  files: Array<{ file: string; sha256: string }>;
+}
+interface ReferenceWitness {
+  file?: string;
+  negativeWitness?: { file: string };
+}
+interface ReferenceIndex {
+  schemaVersion: string;
+  modules: Record<string, object>;
+  exampleCoverage: ReferenceWitness[];
+  branchCoverage: ReferenceWitness[];
+}
+interface ValidationReceipt {
+  ok: boolean;
+  errors: Array<{ type: string; path: string; message: string }>;
+}
+interface NumericRow {
+  容错样例?: string | null | { invalid: boolean };
+  容错数值?: number | { invalid: boolean };
+  容错明细: Array<{ 明细数值: number | number[] }>;
+}
+interface SearchExample {
+  schemaVersion: string;
+  dashboardToolbar?: string;
+  sections: Array<{
+    components: Array<{
+      props: {
+        columns: Array<{ title: string; filterable?: { mode: string; showSearch?: boolean } }>;
+      };
+    }>;
+  }>;
+}
+
+interface FirstComponent<T> {
+  sections: { 0: { components: { 0: { props: T } } } };
+}
+type AbsoluteLimitPage = FirstComponent<{
+  columns: { 2: { children: Array<{ absoluteDisplayLimit: number }> } };
+}> & { id: string };
+
 describe('local-authoring-skill', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const isolated = mkdtempSync(path.join(tmpdir(), 'metriccanvas-local-skill-'));
@@ -77,8 +141,11 @@ describe('local-authoring-skill', (): void => {
 
   describe('独立本地创作 Skill', (): void => {
     it('仓外使用复数正式声明，并保留 6.52 单数旧拼写的读取与版本约束', async (): Promise<void> => {
-      const page = JSON.parse(
-        requiredFixture(files.get('references/page-metadata/examples/report-ai-summary.json'), 'report-ai-summary.json'),
+      const page: SummaryExample = JSON.parse(
+        requiredFixture(
+          files.get('references/page-metadata/examples/report-ai-summary.json'),
+          'report-ai-summary.json',
+        ),
       );
       const target = path.join(await mkdtemp(path.join(isolated, 'summary-')), `${page.id}.json`);
       await writeFile(target, JSON.stringify(page));
@@ -106,8 +173,14 @@ describe('local-authoring-skill', (): void => {
       );
     });
     it('仓外安装能校验区域摘要与顶部位置，不依赖仓库源码', async (): Promise<void> => {
-      const page = JSON.parse(
-        requiredFixture(files.get('references/page-metadata/examples/report-ai-summary-regions.json'), 'report-ai-summary-regions.json'),
+      const page: {
+        id: string;
+        sections: { 3: { components: { 0: { props: { components: object[] } } } } };
+      } = JSON.parse(
+        requiredFixture(
+          files.get('references/page-metadata/examples/report-ai-summary-regions.json'),
+          'report-ai-summary-regions.json',
+        ),
       );
       const target = path.join(await mkdtemp(path.join(isolated, 'regions-')), `${page.id}.json`);
       await writeFile(target, JSON.stringify(page));
@@ -130,33 +203,41 @@ describe('local-authoring-skill', (): void => {
       ['report', 'dashboard', 1],
       [undefined, 'dashboard', 1],
       [undefined, 'report', 0],
-    ] as const)('仓外按确认形态核对：文档 %s，确认 %s', async (layout, expected, status): Promise<void> => {
-      const page = JSON.parse(requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json'));
-      delete page.layoutForm;
-      if (layout) {
-        page.layout = layout;
-      } else {
-        delete page.layout;
-      }
-      const target = path.join(await mkdtemp(path.join(isolated, 'layout-')), `${page.id}.json`);
-      await writeFile(target, JSON.stringify(page));
-      // The same document is a legal Page; failure must come from the user's expected form.
-      expect(parsePage(page).ok).toBe(true);
-      const result = run(['--expected-layout', expected, target]);
-      expect(result.status, result.stderr).toBe(status);
-      const receipt = JSON.parse(result.stdout);
-      if (status) {
-        expect(receipt.errors).toEqual([
-          {
-            type: 'SCHEMA_ERROR',
-            path: '/layout',
-            message: '布局形态与本次确认不一致：预期 dashboard，实际 report',
-          },
-        ]);
-      } else {
-        expect(receipt.errors).toEqual([]);
-      }
-    });
+    ] as const)(
+      '仓外按确认形态核对：文档 %s，确认 %s',
+      async (layout, expected, status): Promise<void> => {
+        const page: InlineExample = JSON.parse(
+          requiredFixture(
+            files.get('references/page-metadata/examples/inline-report.json'),
+            'inline-report.json',
+          ),
+        );
+        delete page.layoutForm;
+        if (layout) {
+          page.layout = layout;
+        } else {
+          delete page.layout;
+        }
+        const target = path.join(await mkdtemp(path.join(isolated, 'layout-')), `${page.id}.json`);
+        await writeFile(target, JSON.stringify(page));
+        // The same document is a legal Page; failure must come from the user's expected form.
+        expect(parsePage(page).ok).toBe(true);
+        const result = run(['--expected-layout', expected, target]);
+        expect(result.status, result.stderr).toBe(status);
+        const receipt: ValidationReceipt = JSON.parse(result.stdout);
+        if (status) {
+          expect(receipt.errors).toEqual([
+            {
+              type: 'SCHEMA_ERROR',
+              path: '/layout',
+              message: '布局形态与本次确认不一致：预期 dashboard，实际 report',
+            },
+          ]);
+        } else {
+          expect(receipt.errors).toEqual([]);
+        }
+      },
+    );
 
     it('拒绝未知或缺失的确认形态参数', (): void => {
       expect(run(['--expected-layout', 'unknown', 'page.json']).status).toBe(2);
@@ -165,8 +246,11 @@ describe('local-authoring-skill', (): void => {
 
     it('仓外安装递归校验嵌套目录，并拒绝跨目录同名页面', async (): Promise<void> => {
       const directory = await mkdtemp(path.join(isolated, 'nested-pages-'));
-      const document = JSON.parse(
-        requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json'),
+      const document: InlineExample = JSON.parse(
+        requiredFixture(
+          files.get('references/page-metadata/examples/inline-report.json'),
+          'inline-report.json',
+        ),
       );
       await mkdir(path.join(directory, 'business/report'), { recursive: true });
       await writeFile(
@@ -190,7 +274,13 @@ describe('local-authoring-skill', (): void => {
         if (!parsed.ok) {
           continue;
         }
-        const pattern = JSON.parse(requiredFixture(files.get(`references/page-patterns/${source.id}.json`), 'files entry'));
+        const pattern: {
+          source: { pageId: string };
+          layout: string;
+          sections: Array<{ columnTracks?: number[] }>;
+        } = JSON.parse(
+          requiredFixture(files.get(`references/page-patterns/${source.id}.json`), 'files entry'),
+        );
         expect(pattern.source).toEqual({
           pageId: source.pageId,
           sha256: createHash('sha256').update(content).digest('hex'),
@@ -229,10 +319,24 @@ describe('local-authoring-skill', (): void => {
           flattenPageComponents(parsed.page).map((component): typeof component.type => component.type),
         );
       }
-      const detail = JSON.parse(requiredFixture(files.get('references/page-patterns/dashboard-detail.json'), 'dashboard-detail.json'));
+      const detail: {
+        legacyHeader?: string;
+        layout: string;
+        sections: Array<{ components: Array<{ type: string; variant?: string }> }>;
+      } = JSON.parse(
+        requiredFixture(
+          files.get('references/page-patterns/dashboard-detail.json'),
+          'dashboard-detail.json',
+        ),
+      );
       expect(detail.legacyHeader).toBe('content');
       for (const id of ['dashboard-map', 'dashboard-analysis', 'dashboard-list']) {
-        const example = JSON.parse(requiredFixture(files.get(`references/page-patterns/${id}.json`), 'files entry'));
+        const example: {
+          iocHeader?: { hasIdentity: boolean; presentation: object };
+          dashboardToolbar?: object;
+        } = JSON.parse(
+          requiredFixture(files.get(`references/page-patterns/${id}.json`), 'files entry'),
+        );
         expect(example.iocHeader).toMatchObject({
           hasIdentity: true,
           presentation: { layout: 'inline', collapse: 'overflow' },
@@ -248,8 +352,18 @@ describe('local-authoring-skill', (): void => {
 
     it('范式生成拒绝形态漂移、损坏页面与身份错配，且不复制自由文本', async (): Promise<void> => {
       const source = pagePatternSources[5];
-      const page = JSON.parse(await readFile(requiredFixture(pageFilesById('pages').get(source.pageId), source.pageId), 'utf8'));
-      page.sections[0].components[0].props.title = 'PRIVATE-CONTENT-MUST-STAY-IN-SOURCE';
+      const page: {
+        id: string;
+        layout: string;
+        sections?: FirstComponent<{ title: string }>['sections'];
+      } = JSON.parse(
+        await readFile(
+          requiredFixture(pageFilesById('pages').get(source.pageId), source.pageId),
+          'utf8',
+        ),
+      );
+      requiredFixture(page.sections, 'pattern sections')[0].components[0].props.title =
+        'PRIVATE-CONTENT-MUST-STAY-IN-SOURCE';
       expect(JSON.stringify(pagePattern(source, JSON.stringify(page)))).not.toContain(
         'PRIVATE-CONTENT',
       );
@@ -274,7 +388,10 @@ describe('local-authoring-skill', (): void => {
         'references/page-metadata/examples/query-numeric-tolerance.json',
       );
       expect(sourcePage).toBeDefined();
-      const page = JSON.parse(requiredFixture(sourcePage, 'sourcePage'));
+      const page: {
+        id: string;
+        dataSources: { samples: { source: { initial: { rows: { 0: NumericRow } } } } };
+      } = JSON.parse(requiredFixture(sourcePage, 'sourcePage'));
       const target = path.join(await mkdtemp(path.join(isolated, 'scalar-')), `${page.id}.json`);
       const row = page.dataSources.samples.source.initial.rows[0];
       if (kind !== '原始页面') {
@@ -298,8 +415,11 @@ describe('local-authoring-skill', (): void => {
     });
 
     it('仓外支持独立置顶槽，并拒绝将明细主槽作为汇总', async (): Promise<void> => {
-      const page = JSON.parse(
-        requiredFixture(files.get('references/page-metadata/examples/table-pinned-summary-page.json'), 'table-pinned-summary-page.json'),
+      const page: FirstComponent<{ pinnedTop: { data: string } }> & { id: string } = JSON.parse(
+        requiredFixture(
+          files.get('references/page-metadata/examples/table-pinned-summary-page.json'),
+          'table-pinned-summary-page.json',
+        ),
       );
       const target = path.join(isolated, page.id + '.json');
       await writeFile(target, JSON.stringify(page));
@@ -311,8 +431,14 @@ describe('local-authoring-skill', (): void => {
 
     // Three cold CLI processes, each still bounded by run()'s 10s deadline.
     it('仓外支持 output_dims 现成计数作为度量，并拒绝旧版本及维度系列', async (): Promise<void> => {
-      const document = JSON.parse(
-        requiredFixture(files.get('references/page-metadata/examples/stored-count-measures.json'), 'stored-count-measures.json'),
+      const document: FirstComponent<{ series: Array<{ field: string }> }> & {
+        id: string;
+        schemaVersion: string;
+      } = JSON.parse(
+        requiredFixture(
+          files.get('references/page-metadata/examples/stored-count-measures.json'),
+          'stored-count-measures.json',
+        ),
       );
       const target = path.join(isolated, `${document.id}.json`);
       await writeFile(target, JSON.stringify(document));
@@ -334,7 +460,9 @@ describe('local-authoring-skill', (): void => {
       expect(files.get('references/report-patterns.md')).toContain(
         '](page-patterns/report-composition.md)',
       );
-      const manifest = JSON.parse(requiredFixture(files.get('references/knowledge.json'), 'knowledge.json'));
+      const manifest: KnowledgeManifest = JSON.parse(
+        requiredFixture(files.get('references/knowledge.json'), 'knowledge.json'),
+      );
       expect(
         manifest.files.some(
           (entry: { file: string }): boolean =>
@@ -345,7 +473,9 @@ describe('local-authoring-skill', (): void => {
 
     it('整目录复制后知识链接与机器索引闭合，所有生成内容有一致的版本和哈希', (): void => {
       validateReferenceLinks(files);
-      const manifest = JSON.parse(requiredFixture(files.get('references/knowledge.json'), 'knowledge.json'));
+      const manifest: KnowledgeManifest = JSON.parse(
+        requiredFixture(files.get('references/knowledge.json'), 'knowledge.json'),
+      );
       expect(manifest.schemaVersion).toBe(versionPolicy.current);
       for (const entry of manifest.files) {
         expect(files.has(entry.file), entry.file).toBe(true);
@@ -353,7 +483,9 @@ describe('local-authoring-skill', (): void => {
           entry.sha256,
         );
       }
-      const reference = JSON.parse(requiredFixture(files.get('references/page-metadata/index.json'), 'index.json'));
+      const reference: ReferenceIndex = JSON.parse(
+        requiredFixture(files.get('references/page-metadata/index.json'), 'index.json'),
+      );
       expect(reference.schemaVersion).toBe(manifest.schemaVersion);
       for (const module of Object.keys(reference.modules)) {
         expect(files.has(`references/page-metadata/${module}`), module).toBe(true);
@@ -388,7 +520,12 @@ describe('local-authoring-skill', (): void => {
       ['directory', 0],
     ] as const)('无仓库和依赖的 CLI 场景：%s', async (scenario, status): Promise<void> => {
       const caseFolder = await mkdtemp(path.join(isolated, 'cli-'));
-      const page = JSON.parse(requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json'));
+      const page: InlineExample = JSON.parse(
+        requiredFixture(
+          files.get('references/page-metadata/examples/inline-report.json'),
+          'inline-report.json',
+        ),
+      );
       let target = path.join(caseFolder, `${page.id}.json`);
       let expectedErrors: unknown[] | undefined;
       if (scenario === 'file-name') {
@@ -411,7 +548,7 @@ describe('local-authoring-skill', (): void => {
       expect(result.error, result.stderr).toBeUndefined();
       expect(result.status, result.stderr).toBe(status);
       if (status !== 2) {
-        const receipt = JSON.parse(result.stdout);
+        const receipt: ValidationReceipt = JSON.parse(result.stdout);
         expect(receipt.ok).toBe(status === 0);
         if (expectedErrors) {
           expect(receipt.errors).toEqual(expectedErrors);
@@ -423,11 +560,21 @@ describe('local-authoring-skill', (): void => {
     });
 
     it('治理黄金样例与短片段均可通过产品校验，地名清单无仓外依赖', async (): Promise<void> => {
-      const page = JSON.parse(
-        requiredFixture(files.get('references/governed/examples/golden-dashboard-ioc-overview.json'), 'golden-dashboard-ioc-overview.json'),
+      const page: {
+        schemaVersion: string;
+        id: string;
+        sections: object[];
+        dataSources: Record<string, object>;
+      } = JSON.parse(
+        requiredFixture(
+          files.get('references/governed/examples/golden-dashboard-ioc-overview.json'),
+          'golden-dashboard-ioc-overview.json',
+        ),
       );
       expect(parsePage(page).ok).toBe(true);
-      const names = JSON.parse(requiredFixture(files.get('references/map-regions.json'), 'map-regions.json'));
+      const names: { maps: { world: { regions: string[]; sourceSha256: string } } } = JSON.parse(
+        requiredFixture(files.get('references/map-regions.json'), 'map-regions.json'),
+      );
       expect(names.maps.world.regions).toContain('China');
       expect(names.maps.world.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
       const snippets = [
@@ -533,7 +680,7 @@ describe('local-authoring-skill', (): void => {
     });
 
     it('仓外安装支持绝对值阈值示例，并拒绝非正数配置', async (): Promise<void> => {
-      const page = JSON.parse(
+      const page: AbsoluteLimitPage = JSON.parse(
         await readFile(
           'packages/page/fixtures/contract-valid/table-absolute-display-limit.json',
           'utf8',
@@ -923,7 +1070,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
 
   beforeAll((): void => {
     cpSync('metriccanvas-authoring/skill/metriccanvas-local-authoring', skill, { recursive: true });
-    const envelope = JSON.parse(
+    const envelope: { data: string } = JSON.parse(
       readFileSync(path.join(skill, 'references/authoring-knowledge/model.json'), 'utf8'),
     );
     model = JSON.parse(gunzipSync(Buffer.from(envelope.data, 'base64')).toString());
@@ -1085,7 +1232,9 @@ describe('local-authoring-consumption-scenarios', (): void => {
     });
 
     it('CLI大目标的嵌套槽位不泄漏载荷，冲突owner与缺判别条件不得猜测', (): void => {
-      const target = JSON.parse(readFileSync(exampleFile('chart-local-filter-page'), 'utf8'));
+      const target: FirstComponent<{ components: Array<{ type?: string }> }> & {
+        dataSources: Record<string, object>;
+      } = JSON.parse(readFileSync(exampleFile('chart-local-filter-page'), 'utf8'));
       target.dataSources.private = {
         source: { type: 'inline', rows: [{ note: 'PRIVATE_SCENARIO_ROW'.repeat(10_000) }] },
       };
@@ -1140,7 +1289,7 @@ describe('local-authoring-table-filter-search', (): void => {
   it.each(['dynamic', 'static', 'current'])(
     'preserves candidate search when projecting %s examples with a legacy toolbar',
     (kind): void => {
-      const document = JSON.parse(
+      const document: SearchExample = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/table-header-filter-search.json',
           'utf8',
@@ -1150,15 +1299,26 @@ describe('local-authoring-table-filter-search', (): void => {
       document.schemaVersion = kind === 'current' ? '6.112' : '6.111';
       document.dashboardToolbar = 'hidden';
       document.sections[0].components = [document.sections[0].components[index]];
-      delete document.sections[0].components[0].props.columns[1].filterable.showSearch;
+      delete requiredFixture(
+        document.sections[0].components[0].props.columns[1].filterable,
+        'legacy filter',
+      ).showSearch;
       const raw = JSON.stringify(document);
       const file = 'page/reference/examples/legacy-search.json';
       const inputs = new Map([[file, raw]]);
-      const result = JSON.parse(requiredFixture(referenceProjection(inputs).get('examples/legacy-search.json'), 'legacy-search.json'));
-      expect(parsePage(result).ok).toBe(true);
-      expect(result.sections[0].components[0].props.columns[1].filterable.showSearch).toBe(
-        kind === 'dynamic' ? true : undefined,
+      const result: SearchExample = JSON.parse(
+        requiredFixture(
+          referenceProjection(inputs).get('examples/legacy-search.json'),
+          'legacy-search.json',
+        ),
       );
+      expect(parsePage(result).ok).toBe(true);
+      expect(
+        requiredFixture(
+          result.sections[0].components[0].props.columns[1].filterable,
+          'upgraded filter',
+        ).showSearch,
+      ).toBe(kind === 'dynamic' ? true : undefined);
       expect(document).toEqual(JSON.parse(raw));
       expect(inputs.get(file)).toBe(raw);
     },

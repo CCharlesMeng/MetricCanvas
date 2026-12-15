@@ -577,7 +577,8 @@ describe('local-authoring-example-query', (): void => {
         'packages/page/fixtures/contract-valid/table-time-format.json',
         'utf8',
       );
-      const page = JSON.parse(content);
+      const page: typeof import('../../packages/page/fixtures/contract-valid/table-time-format.json') =
+        JSON.parse(content);
       const examples = buildExampleIndex(new Map([['examples/table-time-format.json', content]]));
       const model: QueryKnowledge = {
         schemaVersion: page.schemaVersion,

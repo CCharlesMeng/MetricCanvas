@@ -12,6 +12,19 @@ import { hashBytes } from '../../tools/scripts/local-authoring/local-authoring-d
 import { scanPageData } from '../../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../../metriccanvas-authoring/core/page/data-scope';
 
+type QuerySource =
+  | { source: 'row'; field: string }
+  | { source: 'filter'; id: string; part?: string }
+  | { source: 'param'; id: string };
+type NavigationTable = {
+  data: { main: string };
+  props: { columns: { 4: { navigate: { query: Record<string, QuerySource> } } } };
+};
+type NavigationInput = {
+  dataSources: Record<string, { source: object }>;
+  sections: { 7: { components: object[] & { 1: NavigationTable } } };
+};
+
 interface ReadItem extends Record<string, unknown> {
   kind?: string;
   id?: string;
@@ -26,12 +39,13 @@ interface ReadResponse extends Record<string, unknown> {
 
 describe('local-authoring-data-read', (): void => {
   type Json = Record<string, unknown>;
-  const schema = JSON.parse(
-    readFileSync(
-      'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
-      'utf8',
-    ),
-  );
+  const schema: typeof import('../../metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json') =
+    JSON.parse(
+      readFileSync(
+        'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
+        'utf8',
+      ),
+    );
   const tableAt = '/sections/0/components/0';
   interface SourceFixture {
     fields: Record<string, Record<string, unknown>>;
@@ -471,9 +485,10 @@ describe('local-authoring-data-read', (): void => {
       expect(JSON.stringify(partial)).not.toContain('PRIVATE_PAYLOAD');
     });
     it('真实多来源导航按Schema识别行绑定，不把row判别值当来源', (): void => {
-      const document = JSON.parse(
-        readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'),
-      );
+      const document: typeof import('../../pages/capabilities/navigation/navigation-source-capabilities.json') =
+        JSON.parse(
+          readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'),
+        );
       const scan = scanPageData(document, schema);
       const navPath = '/sections/7/components/1/props/columns/4/navigate/query/project-name';
       expect(scan.uses).toContainEqual(
@@ -504,7 +519,7 @@ describe('local-authoring-data-read', (): void => {
       expect(result.status).not.toBe('unresolved');
     });
     it('真实名为row的数据源仍保留，导航filter/param只产生其实际角色', (): void => {
-      const document = JSON.parse(
+      const document: NavigationInput = JSON.parse(
         readFileSync('pages/capabilities/navigation/navigation-source-capabilities.json', 'utf8'),
       );
       document.dataSources.row = document.dataSources.stages;
@@ -786,7 +801,8 @@ describe('local-authoring-data-read-cli', (): void => {
         'shared-id',
       ]);
       expect(found.status, found.stderr).toBe(0);
-      const directory = JSON.parse(found.stdout);
+      const directory: { read: { facets: string[] }; items: Array<{ documentAt: string }> } =
+        JSON.parse(found.stdout);
       expect(directory.read).toMatchObject({
         script: 'cli.mjs',
         command: 'scan',
@@ -795,7 +811,9 @@ describe('local-authoring-data-read-cli', (): void => {
       expect(directory.read.facets).toContain('fields');
       const second = directory.items.find((item: Json): boolean => item.documentAt === secondAt);
       expect(second).toBeDefined();
-      expect(read(file, second.documentAt, 'config')).toMatchObject({
+      expect(
+        read(file, requiredFixture(second, 'second result').documentAt, 'config'),
+      ).toMatchObject({
         componentAt: secondAt,
         page: { id: 'sample', schemaVersion: '6.107', layout: 'dashboard' },
         value: { id: 'shared-id' },

@@ -68,15 +68,16 @@ describe('旧页面的显式创作期升级', (): void => {
     if (card.type === 'metricCard') {
       card.props.title = '继续开发：GMV';
     }
-    const demo = JSON.parse(
-      readFileSync('packages/page/fixtures/compat/schema-upgrade-demo.json', 'utf8'),
-    );
+    const demo: typeof import('../../packages/page/fixtures/compat/schema-upgrade-demo.json') =
+      JSON.parse(readFileSync('packages/page/fixtures/compat/schema-upgrade-demo.json', 'utf8'));
     expect(demo).toEqual(result.document);
     expect(parsePage(demo).ok).toBe(true);
   });
 
   it('同步最新协议后完整保留对象查询，不将新能力伪装成旧版本', (): void => {
-    const input = JSON.parse(
+    const input: typeof import('../../packages/page/fixtures/contract-valid/object-query-page.json') & {
+      dashboardToolbar?: string;
+    } = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/object-query-page.json', 'utf8'),
     );
     input.dashboardToolbar = 'hidden';
@@ -339,9 +340,11 @@ describe('仓外安装升级工具', (): void => {
     expect(migrated.status, migrated.stderr).toBe(0);
     expect(await readFile(source)).toEqual(bytes);
     expect(await readFile(path.join(output, 'original/schema-upgrade-demo.json'))).toEqual(bytes);
-    const report = JSON.parse(await readFile(path.join(output, 'migration.json'), 'utf8'));
+    const report: { inputSha256: string; output: string } = JSON.parse(
+      await readFile(path.join(output, 'migration.json'), 'utf8'),
+    );
     expect(report.inputSha256).toBe(createHash('sha256').update(bytes).digest('hex'));
-    const document = JSON.parse(await readFile(report.output, 'utf8'));
+    const document: { meta: { title: string } } = JSON.parse(await readFile(report.output, 'utf8'));
     document.meta.title = '继续开发成功';
     await writeFile(report.output, JSON.stringify(document));
     const validation = spawnSync(
@@ -397,7 +400,7 @@ describe('仓外安装升级工具', (): void => {
     original.layout = original.layoutForm;
     delete original.layoutForm;
     expect(parsePage(original).ok).toBe(true);
-    const premature = JSON.parse(JSON.stringify(original));
+    const premature: UpgradeDemo = JSON.parse(JSON.stringify(original));
     apply(premature);
     expect(parsePage(premature).ok).toBe(false);
 
@@ -407,8 +410,8 @@ describe('仓外安装升级工具', (): void => {
     const output = path.join(folder, `new-feature-${name}`);
     const migrated = run([source, '--out-dir', output]);
     expect(migrated.status, migrated.stderr).toBe(0);
-    const receipt = JSON.parse(migrated.stdout);
-    const upgraded = JSON.parse(await readFile(receipt.output, 'utf8'));
+    const receipt: { output: string } = JSON.parse(migrated.stdout);
+    const upgraded: UpgradeDemo = JSON.parse(await readFile(receipt.output, 'utf8'));
     expect(upgraded.schemaVersion).toBe(versionPolicy.current);
     apply(upgraded);
     await writeFile(source, JSON.stringify(upgraded));
@@ -434,7 +437,9 @@ describe('仓外安装升级工具', (): void => {
     await writeFile(source, bytes);
     const result = run([source, '--out-dir', output]);
     expect(result.status).toBe(1);
-    const report = JSON.parse(result.stdout);
+    const report: { ok: boolean; status: string; input: string; inputSha256: string } = JSON.parse(
+      result.stdout,
+    );
     expect(report).toMatchObject({
       ok: false,
       status: 'blocked',
