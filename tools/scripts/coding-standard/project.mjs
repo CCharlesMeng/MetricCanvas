@@ -1,5 +1,7 @@
 /** TypeScript project review. Use the project's actual roots, options and module resolution. */
+import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { BINDING_MESSAGES, bindingReview } from './bindings.mjs';
@@ -379,6 +381,9 @@ function diagnostics(items, root) {
     .filter((d) => d.category === ts.DiagnosticCategory.Error)
     .map((d) => {
       const result = { code: d.code };
+      if (d.code === 2578) {
+        result.reason = 'unused-expect-error';
+      }
       if (d.file) {
         result.file = sourcePath(root, d.file.fileName);
         const at = d.file.getLineAndCharacterOfPosition(d.start ?? 0);
@@ -415,6 +420,12 @@ function parseProject(path, root, result) {
     }
   }
   result.unresolved.push(...errors);
+  // The compiler replaces invalid byte sequences before parsing, even inside comments.
+  for (const file of parsed.fileNames) {
+    if (ts.sys.fileExists(file) && !isUtf8(readFileSync(file))) {
+      result.unresolved.push({ file: sourcePath(root, file), code: 'invalid-utf8' });
+    }
+  }
   const components = parsed.fileNames.filter((file) => file.endsWith('.svelte'));
   for (const file of components) {
     result.unresolved.push({ file: sourcePath(root, file), code: 'svelte' });

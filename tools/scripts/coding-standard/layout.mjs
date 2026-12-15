@@ -644,12 +644,15 @@ function comment(match, ctx) {
     ctx.literalLines.add(i);
   }
   const body = match[0].slice(2).replace(/\*\/$/, '');
+  if (/\b(?:TODO|FIXME)\b/i.test(body)) {
+    ctx.report('review-todo', match.index);
+  }
   const directive = /^\s*@ts-(?<tag>ignore|expect-error|check|nocheck)\b(?<reason>.*)/.exec(body);
   if (directive) {
     if (!/[\p{L}\p{N}]/u.test(directive.groups.reason)) {
       ctx.report('directive-reason', match.index, directive.groups.tag);
     }
-    if (!ctx.covered && directive.groups.tag === 'ignore') {
+    if (!ctx.directiveCovered && directive.groups.tag === 'ignore') {
       ctx.report('review-ts-ignore', match.index);
     }
     return;
@@ -660,9 +663,6 @@ function comment(match, ctx) {
   }
   if (/^[\p{L}\p{N}_]/u.test(body)) {
     ctx.report('comment-space', match.index);
-  }
-  if (/\b(?:TODO|FIXME)\b/i.test(body)) {
-    ctx.report('review-todo', match.index);
   }
 }
 
@@ -716,13 +716,13 @@ function lineReview(ctx) {
   }
 }
 
-export function createReview(ast, covered, declaration, report) {
+export function createReview(ast, directiveCovered, declaration, report) {
   const starts = ast.getLineStarts();
   const ctx = {
     ast,
     starts,
     text: ast.text,
-    covered,
+    directiveCovered,
     report,
     literals: [],
     literalLines: new Set(),

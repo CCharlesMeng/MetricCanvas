@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { analyze, scan } from '../check-coding-standard.mjs';
 
 function positions(rule, source, file = 'helper.ts') {
@@ -548,4 +550,89 @@ test('v27 G.FMT.01 retains template attribute offsets and multiline statement he
   assert.deepEqual(positions('statement-indent', loop), []);
   const fn = 'function f():\n  | string\n  | null {\n  return null;\n}';
   assert.deepEqual(positions('statement-indent', fn), []);
+});
+
+test('v29 G.PRJ.02 counts names once per directory, including generated and non-source files', () => {
+  const files = Array.from({ length: 48 }, (_, i) => `src/${i}.json`);
+  files.push('src/a.ts', 'src/Assets/a.svg', 'src/Assets/a.svg', 'src/Assets/b.svg');
+  const tree = new Map([['src/a.ts', '']]);
+  assert.deepEqual(scan(tree, files), []);
+  files.push('src/assets/c.svg');
+  assert.deepEqual(
+    scan(tree, files).map((r) => [r.rule, r.file, r.detail]),
+    [['directory-size', 'src/', '51']],
+  );
+});
+
+test('v29 G.PRJ.03 counts each line ending once, including a final unterminated line', () => {
+  for (const sep of ['\n', '\r', '\r\n', '\u2028', '\u2029']) {
+    const rows = sep.repeat(1999);
+    assert.deepEqual(analyze('example.ts', `${rows}// end`), []);
+    assert.deepEqual(analyze('example.ts', sep.repeat(2000)), []);
+    assert.deepEqual(
+      analyze('example.ts', `${sep.repeat(2000)}// end`).map((r) => [r.rule, r.detail]),
+      [['max-file-lines', '2001']],
+    );
+  }
+});
+
+test('v29 G.CMT.03 retains pending delivery notes in type directives', () => {
+  const tag = '// @ts-' + 'expect-error: TODO check version';
+  assert.deepEqual(positions('review-todo', tag), [[1, 1, '']]);
+  assert.deepEqual(positions('review-todo', 'const note = "TODO";'), []);
+});
+
+test('v29 G.AOD.05 keeps test component debugger review distinct from production hard findings', () => {
+  const component = '<script>debugger;</script>';
+  assert.deepEqual(positions('component-debugger', component, 'tests/App.svelte'), [[1, 9, '']]);
+  assert.deepEqual(positions('component-debugger', component, 'apps/example/src/App.svelte'), []);
+  assert.deepEqual(
+    positions('component-debugger', '<script>"debugger";</script>', 'tests/App.svelte'),
+    [],
+  );
+});
+
+test('v29 G.EXP.02 G.AOD.05 G.CMT.02-TS exercise the actual Biome and R10 rule union', (t) => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const scratch = join(root, '.scratch');
+  mkdirSync(scratch, { recursive: true });
+  const cwd = mkdtempSync(join(scratch, 'r10-coverage-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const file of ['biome.json', '.gitignore']) {
+    copyFileSync(join(root, file), join(cwd, file));
+  }
+  const prefix = 'packages/demo/src/';
+  mkdirSync(join(cwd, prefix), { recursive: true });
+  const extensions = ['ts', 'mts', 'js', 'mjs', 'cjs', 'cts', 'tsx', 'jsx'];
+  const source = [
+    '// @ts-' + 'ignore: example',
+    'if (x == y) debugger;',
+    'obj.hasOwnProperty(key);',
+  ].join('\n');
+  const tree = new Map(extensions.map((ext) => [`${prefix}example.${ext}`, source]));
+  for (const [file, text] of tree) {
+    writeFileSync(join(cwd, file), text);
+  }
+  const result = spawnSync(
+    join(root, 'node_modules/.bin/biome'),
+    ['lint', '--reporter=json', '--max-diagnostics=100', 'packages/'],
+    { cwd, encoding: 'utf8' },
+  );
+  assert.equal(result.status, 1, result.stderr);
+  const output = JSON.parse(result.stdout);
+  assert.equal(output.summary.diagnosticsNotPrinted, 0);
+  const byFile = Map.groupBy(output.diagnostics, (r) => r.location.path);
+  const fallback = Map.groupBy(scan(tree), (r) => r.file);
+  for (const file of tree.keys()) {
+    const biome = (byFile.get(file) ?? []).map((r) => r.category.split('/').at(-1));
+    const own = (fallback.get(file) ?? []).map((r) => r.rule);
+    for (const [upstream, local] of [
+      ['noDoubleEquals', 'no-double-equals'],
+      ['noDebugger', 'no-debugger'],
+      ['noPrototypeBuiltins', 'no-prototype-builtins'],
+      ['noTsIgnore', 'review-ts-ignore'],
+    ]) {
+      assert.ok(biome.includes(upstream) || own.includes(local), `${file}: ${upstream}`);
+    }
+  }
 });

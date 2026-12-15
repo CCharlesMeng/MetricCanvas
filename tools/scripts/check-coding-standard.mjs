@@ -20,7 +20,7 @@ import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v28';
+export const RULESET_VERSION = 'r10-v29';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -134,6 +134,12 @@ export const RULES = [
     message: '移除 debugger 断点语句',
     bad: 'debugger;',
     good: '// 删除断点语句',
+    match: (n) => (ts.isDebuggerStatement(n) ? { at: n } : undefined),
+  },
+  {
+    id: 'component-debugger',
+    level: 'hint',
+    message: 'G.AOD.05 非产品 Svelte 组件中有调试断点，核实是否保留在交付路径内',
     match: (n) => (ts.isDebuggerStatement(n) ? { at: n } : undefined),
   },
   {
@@ -356,6 +362,7 @@ function applicableRules(file, typed, covered) {
     (r) =>
       !(r.owner === 'biome' && covered) &&
       !(r.id === 'no-debugger' && nonProductComponent) &&
+      !(r.id === 'component-debugger' && !nonProductComponent) &&
       !(r.typedOnly && !typed),
   );
 }
@@ -381,12 +388,13 @@ export function analyze(file, text, { review = false, references } = {}) {
     push(FILE_LINES_RULE, 0, 'size', String(lineCount));
   }
   const covered = BIOME_COVERED.test(file) && !AUTHORING_SOURCE.test(file);
+  const directiveCovered = covered && !file.endsWith('.cjs');
   const report = review && layout.reviewReporter(text, lineStarts, push);
   for (const block of sourceBlocks(file, text)) {
     const { ast, root, offset } = parseBlock(file, text, block);
     const rules = applicableRules(file, block.typed, covered);
     const checks = review
-      ? layout.createReview(ast, covered, block.expression === false, (rule, at, detail) =>
+      ? layout.createReview(ast, directiveCovered, block.expression === false, (rule, at, detail) =>
           report(rule, offset + at, detail),
         )
       : undefined;

@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v28` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v29` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -35,7 +35,7 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | `no-double-equals` | 用 `===` / `!==` | 与 `null` 比较 | `a == b` | `a === b`、`a == null` |
 | `no-nested-ternary` | 三元的条件/两个分支不得直接再是三元（穿透括号） | 回调函数体内的独立三元不算嵌套 | `a ? b : c ? d : e` | 提前返回或 `if`、查表 |
 | `no-with` | 禁 `with` | — | `with (o) { run(); }` | `o.run();` |
-| `no-debugger` | 移除断点 | 非产品 Svelte 组件除外 | `debugger;` | 删除 |
+| `no-debugger` | 移除断点 | 非产品 Svelte 组件仅提示 | `debugger;` | 删除 |
 | `enum-initializer` | 枚举成员显式初值 | — | `enum M { A, B }` | `enum M { A = 'a', B = 'b' }` |
 | `no-prototype-builtins` | G.OBJ.05 不通过对象直接调用原型判断方法 | 安全借用 | `obj.hasOwnProperty(k)` | `Object.hasOwn(obj, k)` |
 | `no-chained-assignment` | G.DCL.04 同一赋值链只报最外层，含变量初始化和复合赋值 | 独立赋值、解构默认值 | `let a = b = 1;` | `b = 1; let a = b;` |
@@ -325,6 +325,14 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 - G.DCL.07 的 `binding-shadow` 新增具名函数实现和类声明。外层值按所在声明的作用域及别名解析，保留纯类型导入，重载签名不重复报告。命名表达式和声明合并另查。
 - G.TYP.02 的 `nan-alias` 识别关系或相等比较中由常量别名指向的标准库 NaN，保留同名用户声明。`property-self-comparison` 对直接、非可选的属性访问核实接收者与属性符号相同，仅覆盖声明的数据属性、属性签名或对象字段。显式访问器、不同接收者和动态下标不在此项提示内。代理和接口背后的运行时读值仍需验证。
 - G.OBJ.05 的 `indirect-prototype-call` 针对计算键或常量别名调用，要求实际签名与接收者对应的属性声明都指向标准库 Object 的三个既有方法。仅把自定义方法标成同一类型不满足条件。显式借用、独立静态方法以及直接调用保留原检查边界。解构别名和动态分发另查。
+
+## v29 检查清单与缺失输入
+
+- G.EXP.02、G.OBJ.05、G.AOD.05、G.CMT.02-TS 由仓内锁定的 Biome 与 R10 共同覆盖。定向测试复制仓内 Biome 配置及忽略规则，分别运行常用脚本与类型扩展名的样例。当前 Biome 在 `.cjs` 可以定位宽松比较、断点和三个原型方法，但同份样例的忽略类型指令未被定位。R10 对此扩展名补 `review-ts-ignore` 提示。原有的非产品 Svelte 组件断点例外保留，新增 `component-debugger` 提示，实际分发范围另核。
+- G.CMT.03 的 `review-todo` 保留类型指令注释中的待办词。源码定位不证明内容已经发布，交付检视需核对打包清单、转换结果及实际对外文件。过期类型预期错误指令的 TS2578 在项目检视中增加 `unused-expect-error` 来源说明，仍按诊断拒绝分析。
+- G.PRJ.01 除 Git 入口原字节解码外，项目入口在创建 Program 前核实实际项目根文件的 UTF-8 字节。含非法字节时记录 `invalid-utf8` 并退出 2，即使字节位于注释，也不接受编译器替换后的文本。合法的替换字符、UTF-8 BOM 仍有效。此处不延伸到未纳入的独立配置、HTML 或间接依赖。
+- G.PRJ.02 的直属名称按 Git 路径原样去重，目录与非源码文件均计入，同一子目录内多个文件不增加其父目录计数。G.PRJ.03 的物理行覆盖 CR、LF、CRLF、Unicode 行分隔和段分隔。最后一行没有换行符也计数，结尾换行不额外添加空行。
+- G.FUN.01-TS 的项目统计仍只覆盖 `roots`。统计项目并集时先按仓库相对路径去重，并保留每份配置各自的签名分类。间接依赖、未纳入项目、组件转换补查、构建副本和排除根分列，不能用其他项目成功代替本项目的未决结果。
 
 ## 仅保留人工检视的边界
 

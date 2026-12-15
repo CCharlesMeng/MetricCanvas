@@ -336,9 +336,41 @@ function registerSymbolCases(projectFixture) {
   });
 }
 
+function registerProjectInventoryCases(projectFixture) {
+  test('v29 G.PRJ.01 project roots reject invalid bytes even inside a comment', (t) => {
+    const { run, write } = projectFixture(t, {
+      'main.ts': 'export function stable() { return 1; }',
+    });
+    write('bad.ts', Buffer.from([47, 47, 32, 255]));
+    const failed = run();
+    assert.equal(failed.status, 2);
+    assert.equal(failed.state, 'unresolved');
+    assert.ok(
+      failed.unresolved.some((row) => row.code === 'invalid-utf8' && row.file.endsWith('/bad.ts')),
+    );
+    assert.deepEqual(failed.hints, []);
+    write('bad.ts', '\uFEFF// 中文\nexport const s = "�";');
+    assert.equal(run().status, 0);
+  });
+
+  test('v29 G.CMT.02-TS reports unused directives without accepting the project', (t) => {
+    const result = projectFixture(t, {
+      'main.ts': ['// @ts-' + 'expect-error: example', 'export const value = 1;'].join('\n'),
+    }).run();
+    assert.equal(result.status, 2);
+    assert.equal(result.state, 'unresolved');
+    assert.deepEqual(
+      result.unresolved.map((r) => [r.code, r.line, r.col, r.reason]),
+      [[2578, 1, 1, 'unused-expect-error']],
+    );
+    assert.deepEqual(result.hints, []);
+  });
+}
+
 export function registerProjectCases(projectFixture) {
   registerLifecycleCases(projectFixture);
   registerCompatibilityCases(projectFixture);
   registerBuildCases(projectFixture);
   registerSymbolCases(projectFixture);
+  registerProjectInventoryCases(projectFixture);
 }
