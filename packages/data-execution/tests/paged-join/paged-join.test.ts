@@ -336,8 +336,14 @@ describe('SourceProgram pagedJoin behavior', (): void => {
         expect(result?.status).toBe('ready');
         if (result?.status === 'ready') {
           expect(result.rows.at(-1)?.['rep-office-code']).toBe('SZ-01');
-          const tied = result.rows.filter((row): boolean => row['analysis-meeting-rate'] === 91.2);
+          const isTiedOffice = (row: Row): boolean =>
+            row['rep-office-code'] === 'BJ-01' || row['rep-office-code'] === 'SH-01';
+          const tied = result.rows.filter(isTiedOffice);
           expect(tied.map((row): FieldValue => row['rep-office-code'])).toEqual(['BJ-01', 'SH-01']);
+          const rate = (row: Row): FieldValue => row['analysis-meeting-rate'];
+          expect(tied.map(rate)).toEqual([91.2, 91.2]);
+          const remaining = result.rows.filter((row): boolean => !isTiedOffice(row));
+          expect(remaining.map(rate)).not.toContain(91.2);
         }
       }
     } finally {

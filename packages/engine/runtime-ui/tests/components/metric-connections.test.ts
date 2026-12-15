@@ -16,7 +16,9 @@ function cards(): MetricCardComponent[] {
   return requiredFixture(
     parsed.page.sections.find((section): boolean => section.id === 'equation'),
     'equation',
-  ).components.filter((component) => component.type === 'metricCard');
+  ).components.filter(
+    (component): component is MetricCardComponent => component.type === 'metricCard',
+  );
 }
 it('四卡连接保持原组件身份、索引与整行十二列', (): void => {
   const source = cards();

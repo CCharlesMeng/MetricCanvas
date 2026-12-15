@@ -5,7 +5,7 @@ import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
 import { createRejectionPreview } from '../../../../../apps/playground/fixtures/rejection-details/gateway';
-import type { Component } from '@metriccanvas/page/internal';
+import type { Component, TableComponent } from '@metriccanvas/page/internal';
 import type { PageSnapshotStream } from '../../../runtime/src';
 
 function scopedPage(sectionId: string): Page {
@@ -73,7 +73,7 @@ it('shows an unsupported record-source operation while retaining the valid page'
   const page = scopedPage('record-join-on-demand');
   const table = page.sections
     .flatMap((section): Component[] => section.components)
-    .find((component) => component.type === 'table');
+    .find((component): component is TableComponent => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('table');
   }

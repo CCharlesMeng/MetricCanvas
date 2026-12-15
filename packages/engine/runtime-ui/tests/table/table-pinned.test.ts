@@ -49,6 +49,8 @@ function setup(): { page: Page; component: TableComponent } {
   ).components[0] as TableComponent;
   return { page: parsed.page, component };
 }
+type DimensionFilter = Extract<EffectiveQuery['filterValues'][number], { target: 'dimension' }>;
+
 interface PinnedResult {
   rows: Row[];
   totalCount: number;
@@ -70,7 +72,7 @@ function gateway(calls: string[]): {
       const item = structuredClone(query.body.dsl_list[0]) as Record<string, unknown>;
       const filter = item.filter as Record<string, unknown>;
       filter.dims = query.filterValues
-        .filter((v) => v.target === 'dimension')
+        .filter((v): v is DimensionFilter => v.target === 'dimension')
         .map((v): { dim_name: string; dim_value_list: Array<string | number> } => ({
           dim_name: v.queryField,
           dim_value_list: v.values,
@@ -108,14 +110,14 @@ it('keeps two query roots independent: region/page changes reuse summary; common
   };
   try {
     await read();
-    expect(calls.filter((id) => id === 'summary')).toHaveLength(1);
+    expect(calls.filter((id): id is 'summary' => id === 'summary')).toHaveLength(1);
     conditions.set('tps-region', {
       type: 'dimension',
       dimension: 'region_code',
       values: ['region-1'],
     });
     await read();
-    expect(calls.filter((id) => id === 'summary')).toHaveLength(1);
+    expect(calls.filter((id): id is 'summary' => id === 'summary')).toHaveLength(1);
     expect(snapshots.get('regions')).toMatchObject({ status: 'ready', totalCount: 1 });
     conditions.set('product', {
       type: 'dimension',
@@ -123,7 +125,7 @@ it('keeps two query roots independent: region/page changes reuse summary; common
       values: ['premium'],
     });
     await read();
-    expect(calls.filter((id) => id === 'summary')).toHaveLength(2);
+    expect(calls.filter((id): id is 'summary' => id === 'summary')).toHaveLength(2);
   } finally {
     program.dispose();
   }
@@ -251,7 +253,7 @@ it('rejects shared main sources, truncated summaries and unsupported schema decl
   }
 });
 
-function unionPinnedPageDoc() {
+function unionPinnedPageDoc(): PageDocument {
   return {
     schemaVersion: versionPolicy.current,
     id: 'union-by-member-pinned',

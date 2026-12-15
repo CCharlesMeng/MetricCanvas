@@ -1,6 +1,6 @@
 import { type RuntimeDataGateway, withOperationMapRegion } from '@metriccanvas/data-execution';
-import { supportedVersions } from '@metriccanvas/page';
-import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import { type PageDocument, supportedVersions } from '@metriccanvas/page';
+import type { EffectiveQuery, FilterDeclaration } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { DisplaySnapshot } from '../../../runtime/src';
 import { createHeaderSharedState } from '../../src/header-shared-state';
@@ -8,6 +8,8 @@ import type { RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
 import { type FixtureBatch, type FixtureValues, requiredFixture } from '../../../runtime/tests/required-fixture';
+
+type FilterChange = Extract<RuntimeViewEvent, { type: 'filter-change' }>;
 
 interface ChildCandidate<Level extends string, Parent extends string> {
   value: string;
@@ -140,7 +142,7 @@ describe('surface/page-lifecycle', (): void => {
     expect(replaceSearch).not.toHaveBeenCalled();
     // Only initial resetForNewSession, never triggered again by completePreparation.
     expect(h.closeDetail).toHaveBeenCalledTimes(1);
-    expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toMatchObject({
+    expect(h.events.filter((e): e is FilterChange => e.type === 'filter-change').at(-1)).toMatchObject({
       filterRevision: 1,
     });
 
@@ -298,7 +300,7 @@ describe('surface/page-lifecycle', (): void => {
 
     // Default finalization initialization must not write replaceSearch or dump untouched filterGroup defaults into URL.
     expect(replaceSearch).not.toHaveBeenCalled();
-    const lastFilterEvent = h.events.filter((e) => e.type === 'filter-change').at(-1);
+    const lastFilterEvent = h.events.filter((e): e is FilterChange => e.type === 'filter-change').at(-1);
     expect(lastFilterEvent).toMatchObject({ filterRevision: 1 });
     expect(lastFilterEvent?.type === 'filter-change' && lastFilterEvent.search).toContain(
       'mtime=month%3A2026-11',
@@ -348,7 +350,7 @@ describe('surface/page-lifecycle', (): void => {
         custId: string;
         custOptions: string[];
       },
-    ) => ({
+    ): PageDocument => ({
       schemaVersion: '6.148',
       id,
       layout: 'dashboard',
@@ -372,7 +374,7 @@ describe('surface/page-lifecycle', (): void => {
                 label: '重点国代',
                 default: false,
               },
-            ]),
+            ] satisfies FilterDeclaration[]),
         {
           id: opts.custId,
           type: 'dimension',
@@ -601,7 +603,7 @@ describe('surface/page-lifecycle', (): void => {
   it('syncs IOC representative office across pages, backfills URL parentDept for officeNavigate overview, and safely unblocks unauthorized offices', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
-    const makeRegionDoc = (id: string, officeNavigateHref?: string) => ({
+    const makeRegionDoc = (id: string, officeNavigateHref?: string): PageDocument => ({
       schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id,
       layout: 'dashboard',

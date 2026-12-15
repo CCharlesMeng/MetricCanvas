@@ -284,7 +284,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     ]);
 
     const dynamicSets: ValueSets = {
-      'region-dept': (value) => value === '中国地区部' || value === '欧洲地区部',
+      'region-dept': (value): boolean => value === '中国地区部' || value === '欧洲地区部',
     };
     const frozenSets = freezeValueSets(cloneValueSets(dynamicSets), snapshots);
 

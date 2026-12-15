@@ -288,7 +288,7 @@ describe('surface/url-param-sync', (): void => {
       replaced: [],
     },
   ])('merges preserved host search for $label', ({ bound, incoming, session, replaced }): void => {
-    const replaceSearch = vi.fn();
+    const replaceSearch = vi.fn<NonNullable<RuntimeNavigation['replaceSearch']>>();
     const adapter: RuntimeNavigation = { replaceSearch };
     const h = createHarness({ navigation: adapter });
     if (bound) {
@@ -303,7 +303,7 @@ describe('surface/url-param-sync', (): void => {
     h.controller.syncPreservedHostSearch(h.page, incoming);
     expect(h.controller.getSessionSearch()).toBe(session);
     expect(h.controller.hasSessionSearch()).toBe(bound);
-    expect(replaceSearch.mock.calls.map(([search]) => search)).toEqual(replaced);
+    expect(replaceSearch.mock.calls.map(([search]): string => search)).toEqual(replaced);
     expect(h.events).toEqual([]);
   });
 

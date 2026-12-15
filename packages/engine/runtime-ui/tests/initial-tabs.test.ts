@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../../../page/fixtures/contract-valid/tab-url-initialization.json';
 import source from '../../../page/fixtures/contract-valid/tab-url-source.json';
 import { parsePage } from '@metriccanvas/page';
+import type { TabContainerComponent, TextComponent, TableComponent } from '@metriccanvas/page/internal';
 import { navigationHref } from '../../runtime/src/navigate';
 import { resolveActiveTab } from '../../widgets/src/components/tab-container/tabs';
 import { initialTabsFromSearch } from '../src/surface/initial-state/initial-tabs';
@@ -13,7 +14,7 @@ if (!parsed.ok) {
 }
 const page = parsed.page;
 const containers = page.sections[0].components.filter(
-  (component) => component.type === 'tabContainer',
+  (component): component is TabContainerComponent => component.type === 'tabContainer',
 );
 const active = (search: string): Array<string | undefined> => {
   const initial = initialTabsFromSearch(page, search);
@@ -68,10 +69,10 @@ describe('URL 到初始 Tab 的解析与链接闭合', (): void => {
       throw Error(JSON.stringify(parsedSource.errors));
     }
     const text = parsedSource.page.sections[0].components.find(
-      (component) => component.type === 'text',
+      (component): component is TextComponent => component.type === 'text',
     );
     const table = parsedSource.page.sections[0].components.find(
-      (component) => component.type === 'table',
+      (component): component is TableComponent => component.type === 'table',
     );
     if (!text || !table) {
       throw Error('Expected source components');

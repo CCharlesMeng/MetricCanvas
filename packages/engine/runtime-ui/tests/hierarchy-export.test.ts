@@ -216,7 +216,7 @@ it('exports every child when the combined row count exceeds 10000', async (): Pr
       ),
     ).toEqual([2501, 2501, 2501, 2501]);
     expect(childLimits.length).toBeGreaterThan(0);
-    expect(childLimits.every((limit) => limit === 1000)).toBe(true);
+    expect(childLimits.every((limit): boolean => limit === 1000)).toBe(true);
   } finally {
     await sim.close();
   }

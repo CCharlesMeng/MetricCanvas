@@ -255,7 +255,7 @@ it('exports all 1205 approvals and the 402 status-filtered rows with the origina
       filtered
         .getColumn(7)
         .values.slice(2)
-        .every((value) => value === '已关闭'),
+        .every((value): boolean => value === '已关闭'),
     ).toBe(true);
     expect(
       filtered

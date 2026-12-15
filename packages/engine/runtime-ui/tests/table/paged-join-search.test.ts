@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import document from '../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, EffectiveQuery } from '@metriccanvas/page/internal';
+import type { DataSnapshot, EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { createContractPreviewGateway } from '../../../../../apps/playground/fixtures/contract-closure-search';
 import { initialFilterValues } from '../../../../../packages/data-execution/src/runtime';
 import { orchestrate } from '../../../runtime/src/orchestrator';
@@ -10,6 +10,11 @@ import { requiredFixture } from '../../../runtime/tests/required-fixture';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
 import type { PageSnapshotStream } from '../../../runtime/src';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
+
+interface RowMatcher {
+  asymmetricMatch: (value: unknown) => boolean;
+  toAsymmetricMatcher: () => string;
+}
 
 it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async (): Promise<void> => {
   const parsed = parsePage(document);
@@ -21,7 +26,9 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     'paged-join-search',
   );
   const page = { ...parsed.page, sections: [section] };
-  const table = section.components.find((component) => component.type === 'table');
+  const table = section.components.find(
+    (component): component is TableComponent => component.type === 'table',
+  );
   if (table?.type !== 'table') {
     throw Error('table');
   }
@@ -69,7 +76,7 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
         status: 'ready',
         rows: [
           { 'contract-code': 'HT-202611-0026' },
-          ...Array.from({ length: 9 }, () => expect.anything()),
+          ...Array.from({ length: 9 }, (): RowMatcher => expect.anything()),
         ],
       }),
     );

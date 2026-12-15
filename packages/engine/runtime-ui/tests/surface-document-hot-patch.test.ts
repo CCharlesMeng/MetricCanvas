@@ -613,7 +613,7 @@ describe('surface/document-hot-patch', (): void => {
     };
     applyDocument(h.lifecycle, invalidDoc, gateway, emit);
     await expect.poll((): SurfaceLifecycleSnapshot['pageState']['phase'] => h.getState().pageState.phase).toBe('invalid');
-    expect(h.events.some((event) => event.type === 'invalid')).toBe(true);
+    expect(h.events.some((event): boolean => event.type === 'invalid')).toBe(true);
 
     h.lifecycle.dispose();
   });

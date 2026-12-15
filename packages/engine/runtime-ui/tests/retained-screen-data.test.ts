@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Component, DataSnapshot, Page } from '@metriccanvas/page/internal';
 import { createRetainedScreenData } from '../src/component-dispatch/retained-screen-data';
-import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
+import type { ComponentDataSlot, NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 const component = {
@@ -9,16 +9,18 @@ const component = {
   type: 'metricCard',
   data: { main: 'current', compare: 'previous' },
 } as Component;
-const data = (current: number, previous: number): NamedDataSlots =>
-  Object.fromEntries(
-    [
-      ['main', current],
-      ['compare', previous],
-    ].map(([slot, value]) => [
+const data = (current: number, previous: number): NamedDataSlots => {
+  const values: Array<[string, number]> = [
+    ['main', current],
+    ['compare', previous],
+  ];
+  return Object.fromEntries(
+    values.map(([slot, value]): [string, ComponentDataSlot] => [
       slot,
       { sourceStatus: 'ready', fields: {}, snapshot: { status: 'ready', rows: [{ value }] } },
     ]),
   );
+};
 const ready: Extract<DataSnapshot, { status: 'ready' }> = { status: 'ready', rows: [] };
 const loading = { status: 'loading' } as const;
 const page = (id: string): Page => ({ id }) as Page;

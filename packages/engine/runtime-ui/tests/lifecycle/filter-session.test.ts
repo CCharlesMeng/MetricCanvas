@@ -1,5 +1,5 @@
 import { type PageDocument, supportedVersions } from '@metriccanvas/page';
-import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import type { EffectiveQuery, FilterDeclaration } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeDataGateway } from '../../../runtime/src';
 import type { RuntimeNavigation, RuntimeViewEvent } from '../../src/types';
@@ -114,8 +114,8 @@ interface RegionSessionInput {
 }
 
 /** 区域筛选使用本地选项（不经候选门禁）；`remoteChannel` 追加一个走维度候选端口、不参与查询的筛选。 */
-function regionQueryDocument(id: string, remoteChannel = false) {
-  const region = {
+function regionQueryDocument(id: string, remoteChannel = false): PageDocument {
+  const region: FilterDeclaration = {
     id: 'region',
     type: 'dimension',
     dimension: 'region',
@@ -126,7 +126,7 @@ function regionQueryDocument(id: string, remoteChannel = false) {
       { value: 'west', label: '华西' },
     ],
   };
-  const channel = { id: 'channel', type: 'dimension', dimension: 'channel', label: '渠道' };
+  const channel: FilterDeclaration = { id: 'channel', type: 'dimension', dimension: 'channel', label: '渠道' };
   return {
     ...validInlineDocument(),
     id,
@@ -389,7 +389,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
           h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'rejected-page'),
         )
         .toBe(true);
-      expect(h.events.some((e) => e.type === 'invalid')).toBe(false);
+      expect(h.events.some((e): boolean => e.type === 'invalid')).toBe(false);
       expect(h.getState().pageState.phase).toBe('ready');
       expect(h.getState().preparingFilters).toEqual([]);
       expect(h.getState().filterValues.get('mtime')).toMatchObject({ type: 'timeRange' });

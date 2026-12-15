@@ -38,8 +38,8 @@ describe('单张流式PNG', (): void => {
       }
       offset += size + 12;
     }
-    expect(kinds.filter((kind) => kind === 'IHDR')).toHaveLength(1);
-    expect(kinds.filter((kind) => kind === 'IEND')).toHaveLength(1);
+    expect(kinds.filter((kind): kind is 'IHDR' => kind === 'IHDR')).toHaveLength(1);
+    expect(kinds.filter((kind): kind is 'IEND' => kind === 'IEND')).toHaveLength(1);
     expect(kinds.at(-1)).toBe('IEND');
     const rows = inflateSync(Buffer.concat(data));
     const stride = (width * 3) + 1;

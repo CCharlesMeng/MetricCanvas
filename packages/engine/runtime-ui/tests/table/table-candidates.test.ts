@@ -10,7 +10,7 @@ import { initialFilterValues } from '../../../runtime/src/filter-state';
 import joinFixture from '../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
-import type { Component, DisplaySnapshot } from '@metriccanvas/page/internal';
+import type { Component, DisplaySnapshot, TableComponent } from '@metriccanvas/page/internal';
 import type { PageSnapshotStream } from '../../../runtime/src';
 import type { ColumnCandidatesSnapshot } from '../../../runtime/src/internal';
 
@@ -72,7 +72,7 @@ it('reads candidates from the owning member despite a failed comparison suppleme
   }
   const table = parsed.page.sections
     .flatMap((section): Component[] => section.components)
-    .find((component) => component.type === 'table');
+    .find((component): component is TableComponent => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('table');
   }
@@ -133,7 +133,7 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   const page = { ...parsed.page, sections: candidateSections };
   const table = candidateSections
     .flatMap((section): Component[] => section.components)
-    .find((component) => component.type === 'table');
+    .find((component): component is TableComponent => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('table');
   }
@@ -179,7 +179,7 @@ it('refreshes only affected candidates and isolates same-source table state', as
   const page = { ...parsed.page, sections: candidateSections };
   const tables = candidateSections
     .flatMap((section): Component[] => section.components)
-    .filter((component) => component.type === 'table');
+    .filter((component): component is TableComponent => component.type === 'table');
   const first = tables[0];
   const second = tables[1];
   if (first.type !== 'table' || second.type !== 'table') {

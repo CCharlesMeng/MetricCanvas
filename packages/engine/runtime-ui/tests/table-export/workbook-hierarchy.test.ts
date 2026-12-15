@@ -23,7 +23,7 @@ function fixture(): WorkbookTable {
       { label: '=同名代表处', amount: 2.5 },
     ],
     [],
-  ].map((rows) => ({
+  ].map((rows): WorkbookTable => ({
     name: '子表明细',
     data: data(rows),
     component: {

@@ -149,7 +149,7 @@ describe('surface/page-lifecycle', (): void => {
     });
     expect(navigate).not.toHaveBeenCalled();
     expect(replaceSearch).not.toHaveBeenCalled();
-    expect(h.events.some((event) => event.type === 'navigate' || event.type === 'tab-change')).toBe(
+    expect(h.events.some((event): boolean => event.type === 'navigate' || event.type === 'tab-change')).toBe(
       false,
     );
     expect(h.getState().tableViews['tbl-1']).toMatchObject({

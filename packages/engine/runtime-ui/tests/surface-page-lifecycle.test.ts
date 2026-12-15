@@ -24,12 +24,14 @@ import {
   patchTouches,
   type SurfaceLifecycleSnapshot,
 } from '../src/surface/types';
-import type { AuthRequiredEvent } from '../src/types';
+import type { AuthRequiredEvent, RuntimeViewEvent } from '../src/types';
 import { pageWatchedURLKeys, samePageURLInputs } from '../src/url-search';
 import { createLifecycleHarness, validInlineDocument } from './lifecycle/harness';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 type FetchData = RuntimeDataGateway['fetchData'];
+
+type FilterChange = Extract<RuntimeViewEvent, { type: 'filter-change' }>;
 
 describe('surface/page-lifecycle', (): void => {
   it('validates documents and surfaces configuration/bootstrap/schema issues', (): void => {
@@ -331,7 +333,7 @@ describe('surface/page-lifecycle', (): void => {
 
     const state = h.getState();
     expect(state.pageState.phase).toBe('ready');
-    expect(h.events.some((event) => event.type === 'invalid')).toBe(false);
+    expect(h.events.some((event): boolean => event.type === 'invalid')).toBe(false);
     expect(state.filterValues.get('metric')).toEqual({
       type: 'dimension',
       dimension: 'region',
@@ -395,7 +397,7 @@ describe('surface/page-lifecycle', (): void => {
     );
 
     expect(h.getState().filterRevision).toBe(1);
-    expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toEqual({
+    expect(h.events.filter((e): e is FilterChange => e.type === 'filter-change').at(-1)).toEqual({
       type: 'filter-change',
       search: 'region=A',
       filterRevision: 1,
@@ -425,7 +427,7 @@ describe('surface/page-lifecycle', (): void => {
       expect(h.lifecycle.currentFilterState).toBeNull();
       expect(h.lifecycle.currentStream).toBeNull();
       expect(h.lifecycle.currentTableController).toBeUndefined();
-      expect(h.events.some((event) => event.type === 'ready' || event.type === 'invalid')).toBe(
+      expect(h.events.some((event): boolean => event.type === 'ready' || event.type === 'invalid')).toBe(
         false,
       );
     }
