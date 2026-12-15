@@ -10,7 +10,7 @@ import {
 } from '@metriccanvas/page/internal';
 import type { QueryRunner } from '../query-runner';
 import { intersectQueryFilters } from '../query/intersect-filters';
-import type { PagedJoinPlan } from './plan';
+import { joinMember, recordConfig, type PagedJoinPlan } from './plan';
 import { rowFailure } from './rows';
 export const recordLimit = (message: string) =>
   Object.assign(new Error(message), { code: 'DQE_QUERY_REJECTED' });
@@ -79,7 +79,7 @@ async function readRecordBatch(
   scope: string,
   budget: RecordBudget,
 ) {
-  const timeout = AbortSignal.timeout(dqeTimeoutMs(plan.source.source.records!.timeoutMs));
+  const timeout = AbortSignal.timeout(dqeTimeoutMs(recordConfig(plan).timeoutMs));
   const { signal, dispose } = linkAbortSignals([budget.signal, timeout]);
   try {
     const result = await runner.run(
@@ -116,7 +116,7 @@ export async function readRecordBatches(
     return [];
   }
   const rows: Row[] = [];
-  const limit = plan.source.source.records!.batchSize ?? 10;
+  const limit = recordConfig(plan).batchSize ?? 10;
   let expected: number | undefined;
   do {
     budget.signal.throwIfAborted();
@@ -134,7 +134,7 @@ export async function readRecordBatches(
     if (domain && budget.maxRows !== undefined && expected > budget.maxRows) {
       throw recordLimit('记录关联超过行数预算，请缩小筛选范围');
     }
-    validateRecordRows(batch.rows, plan.members.get(id)!.fields);
+    validateRecordRows(batch.rows, joinMember(plan.members, id).fields);
     chargeRows(budget, batch.rows, domain);
     rows.push(...batch.rows);
   } while (rows.length < expected);

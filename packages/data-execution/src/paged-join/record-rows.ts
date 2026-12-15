@@ -9,7 +9,7 @@ import {
   type Row,
   type EffectiveQuery,
 } from '@metriccanvas/page/internal';
-import type { PagedJoinPlan } from './plan';
+import { recordConfig, type PagedJoinPlan } from './plan';
 import { rowFailure } from './rows';
 import { memberKey } from './member-diagnostics';
 import { validateRecordRows } from './record-batches';
@@ -65,7 +65,7 @@ export function projectRecordRows(
 }
 export function filterRecordTimes(plan: PagedJoinPlan, rows: Row[], domain = false): Row[] {
   let result = rows;
-  for (const [id, binding] of Object.entries(plan.source.source.records!.timeFilters ?? {})) {
+  for (const [id, binding] of Object.entries(recordConfig(plan).timeFilters ?? {})) {
     const range = recordTimeRange(plan, id, binding.valueFormat);
     if (!range) {
       continue;

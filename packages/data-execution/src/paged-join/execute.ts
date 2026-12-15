@@ -9,7 +9,7 @@ import { evaluateTableView } from '../table/table-view';
 import { rawSnapshot } from '../snapshots';
 import { memberQuery, restrictKeys } from './member-query';
 import { memberRows, projectRows, ordinalRows, rowFailure } from './rows';
-import type { PagedJoinPlan } from './plan';
+import { pageSelection, type PagedJoinPlan } from './plan';
 import { executeQueryPagedJoin } from './query-page';
 import { executeAutoPage } from './auto-page';
 
@@ -46,16 +46,17 @@ async function executeSelectedJoin(
   signal?: AbortSignal,
   progress?: ScreenProgressSink,
 ): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> {
+  const owner = pageSelection(plan);
   let pageIndex = plan.view.pageIndex;
-  let selection = await run(plan.selection!, memberQuery(plan, plan.selection!, pageIndex));
+  let selection = await run(owner, memberQuery(plan, owner, pageIndex));
   if (selection.status === 'ready' || selection.status === 'empty') {
     const total = selection.totalCount;
     if (total !== undefined && pageIndex > 0 && pageIndex * plan.view.pageSize >= total) {
       pageIndex = Math.max(0, Math.ceil(total / plan.view.pageSize) - 1);
-      selection = await run(plan.selection!, memberQuery(plan, plan.selection!, pageIndex));
+      selection = await run(owner, memberQuery(plan, owner, pageIndex));
     }
   }
-  const selected = memberRows(plan, plan.selection!, selection, undefined, {
+  const selected = memberRows(plan, owner, selection, undefined, {
     offset: pageIndex * plan.view.pageSize,
     limit: plan.view.pageSize,
   });
@@ -74,7 +75,7 @@ async function executeSelectedJoin(
         progress(value);
       }),
   );
-  state.accept(plan.selection!, selected, keys);
+  state.accept(owner, selected, keys);
   const members = state.members;
   if (keys.length) {
     await Promise.all(

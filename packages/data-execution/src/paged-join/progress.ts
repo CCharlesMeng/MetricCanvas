@@ -16,7 +16,12 @@ export function createJoinProgress(
   plan: PagedJoinPlan,
   selected: SelectedRows,
   notify?: ScreenProgressSink,
-) {
+): {
+  members: Map<string, Map<Key, Row>>;
+  accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]): void;
+  fail(id: string, cause: unknown): void;
+  finish(): void;
+} {
   const members = new Map<string, Map<Key, Row>>();
   const resolved = new Map<string, Set<Key>>();
   const failures: unknown[] = [];

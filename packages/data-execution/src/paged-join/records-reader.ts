@@ -3,14 +3,14 @@ import { evaluateTableView } from '../table/table-view';
 import { rawSnapshot } from '../snapshots';
 import { assertCompleteRowLimit } from '../source-program/range-policy';
 import type { QueryRunner } from '../query-runner';
-import type { PagedJoinPlan } from './plan';
+import { recordConfig, type PagedJoinPlan } from './plan';
 import { memberQuery, restrictKeys } from './member-query';
 import { ordinalRows, rowFailure } from './rows';
 import { memberFailure, memberKey } from './member-diagnostics';
 import { chargeRows, readRecordBatches, type RecordBudget } from './record-batches';
 import { recordReadOrder, projectRecordRows, filterRecordTimes } from './record-rows';
 const readers = new WeakMap<QueryRunner, ReturnType<typeof createRecordReader>>();
-export function recordJoinReader(runner: QueryRunner) {
+export function recordJoinReader(runner: QueryRunner): ReturnType<typeof createRecordReader> {
   let reader = readers.get(runner);
   if (!reader) {
     reader = createRecordReader(runner);
@@ -82,7 +82,7 @@ async function collectRecords(
   signal: AbortSignal,
 ): Promise<Row[]> {
   const source = plan.source.source;
-  const config = source.records!;
+  const config = recordConfig(plan);
   const domainId = source.domainMember;
   const budget: RecordBudget = {
     rows: 0,
@@ -124,7 +124,7 @@ export async function supplementRows(
   accept?: (rows: Map<string | number, Row>, keys: readonly (string | number)[]) => void,
 ): Promise<Map<string | number, Row>> {
   const index = new Map<string | number, Row>();
-  const size = plan.source.source.records!.batchSize ?? 10;
+  const size = recordConfig(plan).batchSize ?? 10;
   for (let offset = 0; offset < keys.length; offset += size) {
     const query = memberQuery(plan, id);
     const member = plan.source.source.members[id];

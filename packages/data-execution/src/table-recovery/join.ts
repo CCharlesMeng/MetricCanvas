@@ -35,7 +35,7 @@ export function readRecoverableJoin(
   allowPartial = false,
   progress?: ScreenProgressSink,
   maxResultRows?: number,
-) {
+): Promise<ReturnType<typeof recoveryView>> {
   if (
     plan.strategy === 'queryPage' ||
     plan.strategy === 'autoPage' ||
@@ -61,7 +61,7 @@ export async function recoverJoin(
   signal?: AbortSignal,
   complete = false,
   maxResultRows?: number,
-) {
+): Promise<ReturnType<typeof recoveryView>> {
   const records = plan.source.source.records;
   const context = recoveryContext(
     plan.page.id,

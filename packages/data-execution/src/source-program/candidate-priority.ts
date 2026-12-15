@@ -18,6 +18,6 @@ export function candidateUnionReader(
   reader: ReturnType<typeof createUnionReader>,
   runner: QueryRunner,
   background = false,
-) {
+): ReturnType<typeof createUnionReader> {
   return background ? createUnionReader(runner) : reader;
 }

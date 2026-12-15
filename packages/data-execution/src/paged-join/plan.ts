@@ -36,6 +36,35 @@ export type PagedJoinPlan = {
   selection?: string;
   members: Map<string, QueryDataSource>;
 };
+
+export function joinMember(
+  members: ReadonlyMap<string, QueryDataSource>,
+  id: string,
+): QueryDataSource {
+  const member = members.get(id);
+  if (!member) {
+    throw pagedJoinUnavailable('组合查询缺少成员定义');
+  }
+  return member;
+}
+
+export function pageSelection(plan: PagedJoinPlan): string {
+  if (!plan.selection) {
+    throw pagedJoinUnavailable('查询分页计划无效');
+  }
+  return plan.selection;
+}
+
+export function recordConfig(
+  plan: PagedJoinPlan,
+): NonNullable<PagedJoinDataSource['source']['records']> {
+  const { records } = plan.source.source;
+  if (!records) {
+    throw pagedJoinUnavailable('记录关联缺少读取配置');
+  }
+  return records;
+}
+
 /** Dynamic execution order stays private; resultBindings are never rewritten. */
 export function compilePagedJoin(
   page: Page,
@@ -149,7 +178,7 @@ function recordPlan(plan: PagedJoinPlan): PagedJoinPlan {
 function queryPagePlan(plan: PagedJoinPlan): PagedJoinPlan {
   const view = reconcilePagedJoinView(plan.source, plan.view);
   const selection = pagedJoinViewOwner(plan.source, view);
-  const definition = plan.members.get(selection)!;
+  const definition = joinMember(plan.members, selection);
   const query = composeEffectiveQuery(
     {
       ...plan.context,
@@ -200,13 +229,13 @@ function selectPageMember(
   conditions: FilterValues,
   view: TableQueryView,
   now?: Date,
-) {
+): Pick<PagedJoinPlan, 'selection' | 'reason'> {
   const owners = new Set(view.sort.map((rule) => source.source.projection[rule.field]?.member));
   let selection = owners.size === 1 ? [...owners][0] : undefined;
   let reason: PagedJoinPlan['reason'] = selection ? 'single-owner' : 'multiple-owners';
   if (selection) {
     const member = source.source.members[selection];
-    const definition = members.get(selection)!;
+    const definition = joinMember(members, selection);
     const fields = [...view.sort.map((r) => r.field), ...view.predicates.map((p) => p.field)];
     if (
       !member.canSelectPage ||
@@ -226,7 +255,7 @@ function selectPageMember(
       reason = planSearchReason(view);
     } else {
       const query = composeEffectiveQuery(
-        { now, page: page, filters: page.filters, dataSource: definition },
+        { now, page, filters: page.filters, dataSource: definition },
         conditions,
         0,
         [],

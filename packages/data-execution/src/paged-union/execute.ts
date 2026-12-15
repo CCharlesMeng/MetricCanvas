@@ -2,6 +2,8 @@ import {
   queryResultFieldContract,
   restoreCellFallbacks,
   validateContractRows,
+  type DataSnapshot,
+  type TableQueryView,
   type Row,
   type RowContractIssue,
 } from '@metriccanvas/page/internal';
@@ -35,7 +37,18 @@ interface Progress {
   total: number;
 }
 const MAX_SCAN = 100_000;
-export function createUnionReader(runner: QueryRunner) {
+interface UnionReader {
+  read: (
+    plan: UnionPlan,
+    scope: string,
+    signal: AbortSignal,
+    complete?: boolean,
+    maxRows?: number,
+  ) => Promise<{ snapshot: DataSnapshot; viewCorrection: TableQueryView | undefined }>;
+  clear(): void;
+}
+
+export function createUnionReader(runner: QueryRunner): UnionReader {
   const checkpoints = new Map<string, Progress>();
   let serial = 0;
   async function read(
@@ -150,8 +163,11 @@ export function createUnionReader(runner: QueryRunner) {
   }
 }
 function trim<K, V>(map: Map<K, V>, size: number): void {
-  while (map.size > size) {
-    map.delete(map.keys().next().value!);
+  for (const key of map.keys()) {
+    if (map.size <= size) {
+      break;
+    }
+    map.delete(key);
   }
 }
 function cloneProgress(progress: Progress): Progress {
@@ -196,7 +212,7 @@ async function refill(
   const raw = result.status === 'ready' ? result.rows : [];
   restoreCellFallbacks(raw, result.status === 'ready' ? result.cellFallbacks : undefined);
   assertBatch(cursor, raw.length, result.totalCount, plan.batchSize);
-  cursor.total = result.totalCount!;
+  cursor.total = result.totalCount;
   const rows = projectedRows(plan, cursor, raw);
   for (const [index, row] of rows.entries()) {
     validateRowOrder(plan, cursor, row, cursor.offset + index + 1);
@@ -210,7 +226,7 @@ function assertBatch(
   length: number,
   total: number | undefined,
   batchSize: number,
-): void {
+): asserts total is number {
   if (total === undefined || !Number.isSafeInteger(total) || total < 0) {
     throw unionError('来源未返回准确匹配总数');
   }

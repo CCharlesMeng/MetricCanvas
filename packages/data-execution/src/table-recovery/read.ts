@@ -45,12 +45,12 @@ export async function withTableRecovery<T>(
     if (!recoverable(cause)) {
       throw cause;
     }
-    return recover().catch((cause) => {
+    return recover().catch((failure: unknown) => {
       signal?.throwIfAborted();
-      if (cause instanceof Error && cause.name === 'TimeoutError') {
+      if (failure instanceof Error && failure.name === 'TimeoutError') {
         throw Object.assign(new Error('异常数据整理已超时'), { code: 'DQE_TIMEOUT' });
       }
-      throw cause;
+      throw failure;
     });
   }
 }
@@ -60,7 +60,7 @@ export function recoveryContext(
   signal?: AbortSignal,
   timeout = MIN_DQE_TIMEOUT_MS,
   maxBytes = 64 * 1024 * 1024,
-) {
+): RecoveryContext & { dispose: () => void } {
   const linked = linkAbortSignals([signal, AbortSignal.timeout(dqeTimeoutMs(timeout))]);
   return {
     pageId,

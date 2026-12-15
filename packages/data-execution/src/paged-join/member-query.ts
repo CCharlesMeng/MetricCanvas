@@ -6,7 +6,7 @@ import {
   type TablePredicate,
 } from '@metriccanvas/page/internal';
 import { composeEffectiveQuery, bindQueryResultValues } from '../query/effective-query';
-import type { PagedJoinPlan } from './plan';
+import { joinMember, type PagedJoinPlan } from './plan';
 
 export function memberQuery(plan: PagedJoinPlan, id: string, pageIndex?: number): EffectiveQuery {
   const sort =
@@ -38,7 +38,7 @@ export function memberQuery(plan: PagedJoinPlan, id: string, pageIndex?: number)
       now: plan.now,
       page: plan.page,
       filters: plan.page.filters,
-      dataSource: plan.members.get(id)!,
+      dataSource: joinMember(plan.members, id),
       ...(pageIndex === undefined ? {} : { pagination: { limit: plan.view.pageSize } }),
     },
     plan.conditions,

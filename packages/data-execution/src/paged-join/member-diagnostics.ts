@@ -1,6 +1,6 @@
 import type { Row } from '@metriccanvas/page/internal';
 import { preservedQueryError } from '../query/query-error';
-import type { PagedJoinPlan } from './plan';
+import { joinMember, type PagedJoinPlan } from './plan';
 
 class MemberFailure extends Error {
   readonly code: ReturnType<typeof preservedQueryError>['code'];
@@ -29,7 +29,7 @@ export function memberKey(
 ): string | number {
   const field = plan.source.source.members[id].key.field;
   const key = row[field];
-  const type = plan.members.get(id)!.fields[field].type;
+  const type = joinMember(plan.members, id).fields[field].type;
   const label = memberKeyLabel(plan, id);
   if (
     typeof key === type &&
@@ -49,7 +49,7 @@ export function memberKey(
 
 export function memberKeyLabel(plan: PagedJoinPlan, id: string): string {
   const member = plan.source.source.members[id];
-  return plan.members.get(id)!.fields[member.key.field].label ?? member.key.queryField;
+  return joinMember(plan.members, id).fields[member.key.field].label ?? member.key.queryField;
 }
 function keyProblem(value: unknown): string {
   if (value == null || (typeof value === 'string' && !value.trim())) {

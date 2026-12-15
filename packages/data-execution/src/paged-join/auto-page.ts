@@ -1,5 +1,5 @@
-import type { Row } from '@metriccanvas/page/internal';
-import type { PagedJoinPlan } from './plan';
+import type { Row, TableQueryView } from '@metriccanvas/page/internal';
+import { pageSelection, recordConfig, type PagedJoinPlan } from './plan';
 import type { QueryRunner } from '../query-runner';
 import type { ScreenProgressSink } from '../screen-progress';
 import { rawSnapshot } from '../snapshots';
@@ -17,19 +17,20 @@ export async function executeAutoPage(
   scope: string,
   inputSignal?: AbortSignal,
   progress?: ScreenProgressSink,
-) {
+): Promise<{ snapshot: ReturnType<typeof rawSnapshot>; viewCorrection?: TableQueryView }> {
   const signal = inputSignal ?? new AbortController().signal;
+  const selection = pageSelection(plan);
   const budget: RecordBudget = {
     rows: 0,
     bytes: 0,
-    maxBytes: plan.source.source.records!.maxBytes,
+    maxBytes: recordConfig(plan).maxBytes,
     signal,
   };
   const selected = await selectPage(plan, runner, scope, signal);
   const keys = selectedKeys(plan, selected.rows);
   chargeRows(budget, selected.rows, true);
   const rowKeys = selected.rows.map(
-    (row) => row[plan.source.source.members[plan.selection!].key.field] as string | number,
+    (row) => row[plan.source.source.members[selection].key.field] as string | number,
   );
   const state = createJoinProgress(
     plan,
@@ -40,11 +41,7 @@ export async function executeAutoPage(
         progress(value);
       }),
   );
-  state.accept(
-    plan.selection!,
-    new Map(selected.rows.map((row, index) => [rowKeys[index], row])),
-    keys,
-  );
+  state.accept(selection, new Map(selected.rows.map((row, index) => [rowKeys[index], row])), keys);
   const members = new Map<string, Map<string | number, Row>>();
   await Promise.all(
     [...plan.members.keys()]

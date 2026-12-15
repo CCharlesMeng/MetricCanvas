@@ -12,7 +12,7 @@ import {
   type DataWarning,
   type Row,
 } from '@metriccanvas/page/internal';
-import type { PagedJoinPlan } from './plan';
+import { joinMember, type PagedJoinPlan } from './plan';
 import { memberFailure, memberKey, memberKeyLabel } from './member-diagnostics';
 import { withoutEmptySupplementKeys } from './supplement-keys';
 export const rowFailure = (message: string) =>
@@ -45,7 +45,7 @@ export function memberRows(
     const usable = withoutEmptySupplementKeys(plan, id, rows, warnings);
     const validation = validateContractRows(
       usable,
-      queryResultFields(plan.members.get(id)!.fields),
+      queryResultFields(joinMember(plan.members, id).fields),
     );
     if (!validation.ok) {
       throw rowFailure(
@@ -69,9 +69,10 @@ function indexMemberRows(
   const label = memberKeyLabel(plan, id);
   for (const [index, row] of rows.entries()) {
     const key = memberKey(plan, id, row, index);
-    if (result.has(key)) {
+    const previous = positions.get(key);
+    if (previous !== undefined) {
       throw rowFailure(
-        `第 ${index + 1} 行与第 ${positions.get(key)! + 1} 行的“${label}”重复，无法确定该使用哪条记录。请检查查询是否为每个编号只返回一条记录。`,
+        `第 ${index + 1} 行与第 ${previous + 1} 行的“${label}”重复，无法确定该使用哪条记录。请检查查询是否为每个编号只返回一条记录。`,
       );
     }
     if (keys && !keys.includes(key)) {
@@ -90,9 +91,9 @@ export function projectRows(
   keys: readonly (string | number)[],
   members: ReadonlyMap<string, Map<string | number, Row>>,
 ): Row[] {
-  const domain = members.get(plan.source.source.domainMember)!;
+  const domain = members.get(plan.source.source.domainMember);
   const rows = keys.map((key) => {
-    if (!domain.has(key)) {
+    if (!domain?.has(key)) {
       throw rowFailure('选页编码不在业务行域');
     }
     const row: Row = {};

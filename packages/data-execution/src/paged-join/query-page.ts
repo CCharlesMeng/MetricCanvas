@@ -16,7 +16,7 @@ import {
   type Row,
 } from '@metriccanvas/page/internal';
 import type { QueryRunner } from '../query-runner';
-import type { PagedJoinPlan } from './plan';
+import { joinMember, pageSelection, type PagedJoinPlan } from './plan';
 import { memberQuery, restrictKeys } from './member-query';
 import { memberRows, projectRows, ordinalRows, rowFailure } from './rows';
 import { projectRecordRows } from './record-rows';
@@ -44,7 +44,7 @@ async function runPageQuery(
   runner: QueryRunner,
   scope: string,
   input?: AbortSignal,
-) {
+): Promise<DataSnapshot> {
   const timeout = pageQueryTimeout(plan);
   const { signal, dispose } = linkAbortSignals([input, timeout]);
   try {
@@ -58,7 +58,7 @@ async function runPageQuery(
     return result;
   } catch (cause) {
     input?.throwIfAborted();
-    if (timeout && timeout.aborted) {
+    if (timeout?.aborted) {
       throw Object.assign(
         new Error(
           plan.source.source.records ? '记录分页单批查询超时' : '当前页比较查询超时，请重试',
@@ -79,10 +79,10 @@ function pageQueryTimeout(plan: PagedJoinPlan): AbortSignal | undefined {
   return milliseconds ? AbortSignal.timeout(dqeTimeoutMs(milliseconds)) : undefined;
 }
 
-function selectionQuery(plan: PagedJoinPlan, pageIndex: number) {
-  const query = memberQuery(plan, plan.selection!, pageIndex);
+function selectionQuery(plan: PagedJoinPlan, selection: string, pageIndex: number): EffectiveQuery {
+  const query = memberQuery(plan, selection, pageIndex);
   if (!plan.view.sort.length && !dqeDefaultSort(query.body.dsl_list[0]).length) {
-    const member = plan.source.source.members[plan.selection!];
+    const member = plan.source.source.members[selection];
     query.sort = [{ queryField: member.key.queryField, direction: 'asc' }];
   }
   return query;
@@ -93,9 +93,10 @@ export async function selectPage(
   runner: QueryRunner,
   scope: string,
   signal?: AbortSignal,
-) {
+): Promise<{ rows: Row[]; total: number; pageIndex: number }> {
+  const selection = pageSelection(plan);
   const run = (index: number) =>
-    runPageQuery(plan, plan.selection!, selectionQuery(plan, index), runner, scope, signal);
+    runPageQuery(plan, selection, selectionQuery(plan, selection, index), runner, scope, signal);
   let pageIndex = plan.view.pageIndex;
   let snapshot = await run(pageIndex);
   readyRows(snapshot);
@@ -117,7 +118,7 @@ export async function selectPage(
   ) {
     throw rowFailure('当前页没有完整窗口或准确总数');
   }
-  validateRecordRows(rows, plan.members.get(plan.selection!)!.fields);
+  validateRecordRows(rows, joinMember(plan.members, selection).fields);
   return { rows, total, pageIndex };
 }
 
@@ -130,7 +131,7 @@ async function fillMember(
   scope: string,
   signal: AbortSignal | undefined,
   accept: (rows: Map<string | number, Row>, keys: readonly (string | number)[]) => void,
-) {
+): Promise<Map<string | number, Row>> {
   const pagination = plan.source.source.pagination;
   if (!('batchSize' in pagination)) {
     throw rowFailure('查询分页缺少补列批次');
@@ -162,8 +163,9 @@ async function fillMember(
 }
 
 export function selectedKeys(plan: PagedJoinPlan, rows: Row[]): (string | number)[] {
-  const member = plan.source.source.members[plan.selection!];
-  const field = plan.members.get(plan.selection!)!.fields[member.key.field];
+  const selection = pageSelection(plan);
+  const member = plan.source.source.members[selection];
+  const field = joinMember(plan.members, selection).fields[member.key.field];
   if (!hasQueryFieldMapping(field)) {
     throw rowFailure('关联字段缺少查询映射');
   }
@@ -196,9 +198,10 @@ export async function executeQueryPagedJoin(
   }
   const selected = await selectPage(plan, runner, scope, signal);
   const keys = selectedKeys(plan, selected.rows);
+  const { selection } = plan;
   const warnings: DataWarning[] = [];
   const rowKeys = selected.rows.map(
-    (row) => row[plan.source.source.members[plan.selection!].key.field] as string | number,
+    (row) => row[plan.source.source.members[selection].key.field] as string | number,
   );
   const state = createJoinProgress(
     plan,
