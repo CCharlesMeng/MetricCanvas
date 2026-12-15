@@ -124,15 +124,13 @@ export function tableWorkbookCell(
     return { value: formatTableCell(value, resolved.format, undefined, { locale }), type: String };
   }
   if (typeof value === 'number') {
-    return numericWorkbookCell(
-      value,
-      resolved,
-      column.unit,
-      alignedCellArrow(column, data, row),
-      column.arrowRule?.position === 'after',
-      column.absoluteDisplayLimit,
+    return numericWorkbookCell(value, resolved, {
+      displayUnit: column.unit,
+      arrow: alignedCellArrow(column, data, row),
+      after: column.arrowRule?.position === 'after',
+      absoluteDisplayLimit: column.absoluteDisplayLimit,
       locale,
-    );
+    });
   }
   return valueCell(value, resolved.definition?.type);
 }

@@ -284,8 +284,7 @@ class ScrollStabilizeSession {
   constructor(
     private readonly resolveElement: () => HTMLElement | undefined,
     private readonly root: HTMLElement,
-    private readonly settleMs: number,
-    private readonly maxDurationMs: number,
+    private readonly timing: Readonly<Required<ScrollStabilizerOptions>>,
     smooth: boolean,
     private readonly onDone: () => void,
   ) {
@@ -294,7 +293,7 @@ class ScrollStabilizeSession {
 
   start(): void {
     this.attachObservers();
-    this.maxTimer = setTimeout((): void => this.finishOnTimeout(), this.maxDurationMs);
+    this.maxTimer = setTimeout((): void => this.finishOnTimeout(), this.timing.maxDurationMs);
     this.reconcile(false);
     if (!this.hasInitialScroll) {
       this.scheduleSettleCheck();
@@ -474,7 +473,7 @@ class ScrollStabilizeSession {
     if (this.settleTimer !== undefined) {
       clearTimeout(this.settleTimer);
     }
-    this.settleTimer = setTimeout((): void => this.onSettleTick(), this.settleMs);
+    this.settleTimer = setTimeout((): void => this.onSettleTick(), this.timing.settleMs);
   }
 
   private onSettleTick(): void {
@@ -516,8 +515,10 @@ class ScrollStabilizeSession {
  * 抗异步渲染与布局漂移（Layout Shift）的页内滚动定位器。
  */
 export function createScrollStabilizer(options: ScrollStabilizerOptions = {}): ScrollStabilizer {
-  const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
-  const maxDurationMs = options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS;
+  const timing = {
+    settleMs: options.settleMs ?? DEFAULT_SETTLE_MS,
+    maxDurationMs: options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS,
+  };
   let activeSession: ScrollStabilizeSession | undefined;
 
   function cancel(): void {
@@ -534,8 +535,7 @@ export function createScrollStabilizer(options: ScrollStabilizerOptions = {}): S
     const session = new ScrollStabilizeSession(
       resolveElement,
       root,
-      settleMs,
-      maxDurationMs,
+      timing,
       request.smooth !== false,
       (): void => {
         if (activeSession === session) {

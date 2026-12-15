@@ -221,15 +221,20 @@ function decorateNumber(code: string, style: NumberStyle, arrow: string, after: 
     .join(';');
 }
 
+interface NumericCellPresentation {
+  displayUnit: string | undefined;
+  arrow: string;
+  after: boolean;
+  absoluteDisplayLimit: number | undefined;
+  locale: string | undefined;
+}
+
 export function numericWorkbookCell(
   value: number,
   field: ResolvedField,
-  displayUnit: string | undefined,
-  arrow: string,
-  after: boolean,
-  absoluteDisplayLimit?: number,
-  locale?: string,
+  presentation: NumericCellPresentation,
 ): CellObject {
+  const { displayUnit, arrow, after, absoluteDisplayLimit, locale } = presentation;
   const style = numberStyle(field, value, displayUnit, locale);
   const limit =
     absoluteDisplayLimit === undefined
