@@ -136,7 +136,7 @@ function resolveReportInstance(
   if (target === undefined) {
     instance = singleMountedInstance(label);
   } else if (typeof target === 'string') {
-    const matched = liveMountedContainers().filter((container) => container.matches(target));
+    const matched = liveMountedContainers().filter((container): boolean => container.matches(target));
     if (matched.length > 1) {
       throw uniqueTargetError(target, matched.length);
     }
@@ -215,7 +215,7 @@ function sameNavigationShape(
     return true;
   }
   return (
-    NAV_CALLBACK_KEYS.every((key) => Boolean(left?.[key]) === Boolean(right?.[key])) &&
+    NAV_CALLBACK_KEYS.every((key): boolean => Boolean(left?.[key]) === Boolean(right?.[key])) &&
     left?.returnContext?.entryId === right?.returnContext?.entryId &&
     left?.returnContext?.label === right?.returnContext?.label &&
     Boolean(left?.returnContext?.back) === Boolean(right?.returnContext?.back)
@@ -248,7 +248,7 @@ function createForwardedNavigation(
     }
     (forwarded as Record<string, unknown>)[key] =
       key === 'resolveHref'
-        ? (href: string) => configuration.navigationInput?.resolveHref?.(href) ?? href
+        ? (href: string): string => configuration.navigationInput?.resolveHref?.(href) ?? href
         : (...args: unknown[]) =>
             (configuration.navigationInput?.[key] as ((...a: unknown[]) => unknown) | undefined)?.(
               ...args,
@@ -269,7 +269,7 @@ function readInput(input: RuntimeInput, configuration: MountConfiguration): Runt
 
 function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHandle {
   return {
-    update(input) {
+    update(input): void {
       if (!attached) {
         throw mountError('MetricCanvas 实例已销毁，不能再次更新。');
       }
@@ -278,19 +278,19 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
       }
       attached.root.update(readInput(input, attached.configuration));
     },
-    async downloadReport(options) {
+    async downloadReport(options): Promise<void> {
       if (!attached) {
         throw mountError('MetricCanvas 实例已销毁，无法下载报告。');
       }
       return attached.root.downloadReport(options);
     },
-    async downloadReportPdf() {
+    async downloadReportPdf(): Promise<void> {
       if (!attached) {
         throw mountError('MetricCanvas 实例已销毁，无法下载 PDF。');
       }
       return attached.root.downloadReportPdf();
     },
-    destroy() {
+    destroy(): void {
       const instance = attached;
       if (!instance) {
         return;
@@ -339,7 +339,7 @@ export function mount(target: string | HTMLElement, options: MountOptions): Runt
       target: shadow,
       props: {
         initialInput: readInput(options, configuration),
-        onEvent: (event: RuntimeEvent) => {
+        onEvent: (event: RuntimeEvent): void => {
           const { onEvent } = configuration;
           onEvent?.(event);
         },
@@ -360,7 +360,7 @@ export function mount(target: string | HTMLElement, options: MountOptions): Runt
   });
   instances.set(container, {
     handle,
-    update(nextOptions) {
+    update(nextOptions): void {
       configuration.onEvent = nextOptions.onEvent;
       handle.update(nextOptions);
     },
