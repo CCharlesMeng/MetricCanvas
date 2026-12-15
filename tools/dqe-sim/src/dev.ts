@@ -3,7 +3,7 @@ import {
   createDqeSimServer,
   DEFAULT_DQE_SIM_HOST,
   DEFAULT_DQE_SIM_PORT,
-  DQE_EXECUTE_PATH
+  DQE_EXECUTE_PATH,
 } from './server';
 
 const host = process.env.DQE_SIM_HOST ?? DEFAULT_DQE_SIM_HOST;
@@ -19,14 +19,16 @@ server.listen(port, host, () => {
   playground = spawn(invocation.command, invocation.args, {
     stdio: 'inherit',
     shell: false,
-    env: process.env
+    env: process.env,
   });
   playground.once('error', (error) => {
     console.error(`页面试验场启动失败:${error.message}`);
     shutdown('SIGTERM', 1);
   });
   playground.once('exit', (code, signal) => {
-    if (stopping) return;
+    if (stopping) {
+      return;
+    }
     console.log(`页面试验场已退出:${signal ?? code ?? 'unknown'}`);
     shutdown('SIGTERM', code ?? 1);
   });
@@ -40,25 +42,29 @@ function playgroundInvocation(): { command: string; args: string[] } {
   if (pnpmEntry) {
     return {
       command: process.execPath,
-      args: [pnpmEntry, '--filter', 'playground', 'dev']
+      args: [pnpmEntry, '--filter', 'playground', 'dev'],
     };
   }
   if (process.platform === 'win32') {
     return {
       command: process.env.ComSpec ?? 'cmd.exe',
-      args: ['/d', '/s', '/c', 'pnpm --filter playground dev']
+      args: ['/d', '/s', '/c', 'pnpm --filter playground dev'],
     };
   }
   return {
     command: 'pnpm',
-    args: ['--filter', 'playground', 'dev']
+    args: ['--filter', 'playground', 'dev'],
   };
 }
 
 function shutdown(signal: NodeJS.Signals, exitCode: number): void {
-  if (stopping) return;
+  if (stopping) {
+    return;
+  }
   stopping = true;
-  if (playground && !playground.killed) playground.kill(signal);
+  if (playground && !playground.killed) {
+    playground.kill(signal);
+  }
   server.close(() => {
     process.exitCode = exitCode;
   });

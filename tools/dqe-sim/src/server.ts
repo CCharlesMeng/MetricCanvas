@@ -2,8 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { executeDqeItem } from './execute';
 import { executePartnerHealth } from './partner-health';
 
-export const DQE_EXECUTE_PATH =
-  '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
+export const DQE_EXECUTE_PATH = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
 export const AI_SUMMARY_CONVERSATIONS_PATH = '/api/ai/conversations/';
 export const DEFAULT_DQE_SIM_PORT = 18228;
 export const DEFAULT_DQE_SIM_HOST = '0.0.0.0';
@@ -13,7 +12,7 @@ const DEFAULT_AI_SUMMARY_TEXT = [
   '',
   '2. **2026年未考察情况**：2026年无公司考察NA客户数据已纳入本次风险检查。',
   '',
-  '3. **TOP100项目客户未考察情况**：TOP100项目客户相关未考察数据已纳入重点跟踪。'
+  '3. **TOP100项目客户未考察情况**：TOP100项目客户相关未考察数据已纳入重点跟踪。',
 ].join('\n');
 
 type JsonRecord = Record<string, unknown>;
@@ -33,11 +32,10 @@ interface RouteResult {
 }
 
 export function createDqeSimServer(options: DqeSimServerOptions = {}) {
-  const logger = options.logger === false ? undefined : options.logger ?? console.log;
+  const logger = options.logger === false ? undefined : (options.logger ?? console.log);
   const now = options.now ?? Date.now;
   let requestSequence = 0;
-  const createRequestId =
-    options.createRequestId ?? (() => `dqe-sim-${++requestSequence}`);
+  const createRequestId = options.createRequestId ?? (() => `dqe-sim-${++requestSequence}`);
 
   return createServer((request, response) => {
     const startedAt = now();
@@ -47,7 +45,7 @@ export function createDqeSimServer(options: DqeSimServerOptions = {}) {
       void streamAiSummary(request, response, {
         requestId,
         text: options.aiSummaryText,
-        characterIntervalMs: options.aiSummaryCharacterIntervalMs ?? 35
+        characterIntervalMs: options.aiSummaryCharacterIntervalMs ?? 35,
       }).then(
         (result) => {
           logExchange(logger, requestId, request, result, now() - startedAt);
@@ -57,8 +55,8 @@ export function createDqeSimServer(options: DqeSimServerOptions = {}) {
             status: 500,
             body: {
               retCode: 'CBC.9999',
-              retDesc: `DQE Sim AI Summary 内部错误:${String(cause)}`
-            }
+              retDesc: `DQE Sim AI Summary 内部错误:${String(cause)}`,
+            },
           };
           if (!response.headersSent) {
             writeResponse(response, result.status, result.body, requestId, request);
@@ -66,7 +64,7 @@ export function createDqeSimServer(options: DqeSimServerOptions = {}) {
             response.destroy(cause instanceof Error ? cause : undefined);
           }
           logExchange(logger, requestId, request, result, now() - startedAt);
-        }
+        },
       );
       return;
     }
@@ -80,23 +78,25 @@ export function createDqeSimServer(options: DqeSimServerOptions = {}) {
           status: 500,
           body: {
             retCode: 'CBC.9999',
-            retDesc: `DQE Sim 内部错误:${String(cause)}`
-          }
+            retDesc: `DQE Sim 内部错误:${String(cause)}`,
+          },
         };
         writeResponse(response, result.status, result.body, requestId, request);
         logExchange(logger, requestId, request, result, now() - startedAt);
-      }
+      },
     );
   });
 }
 
 async function route(request: IncomingMessage): Promise<RouteResult> {
   const url = new URL(request.url ?? '/', 'http://dqe-sim');
-  if (request.method === 'OPTIONS') return { status: 204 };
+  if (request.method === 'OPTIONS') {
+    return { status: 204 };
+  }
   if (request.method === 'GET' && url.pathname === '/__health') {
     return {
       status: 200,
-      body: { status: 'ok', service: 'dqe-sim' }
+      body: { status: 'ok', service: 'dqe-sim' },
     };
   }
   if (request.method !== 'POST' || url.pathname !== DQE_EXECUTE_PATH) {
@@ -104,8 +104,8 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
       status: 404,
       body: {
         retCode: 'CBC.9404',
-        retDesc: `未知端点:${request.method ?? 'UNKNOWN'} ${url.pathname}`
-      }
+        retDesc: `未知端点:${request.method ?? 'UNKNOWN'} ${url.pathname}`,
+      },
     };
   }
 
@@ -114,19 +114,24 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
     return {
       status: 400,
       body: { retCode: 'CBC.9001', retDesc: '请求体不是合法 JSON' },
-      requestBody: parsed.raw
+      requestBody: parsed.raw,
     };
   }
   if (!isRecord(parsed.value) || !Array.isArray(parsed.value.dsl_list)) {
     return {
       status: 400,
       body: { retCode: 'CBC.9001', retDesc: '请求体必须包含 dsl_list 数组' },
-      requestBody: parsed.value
+      requestBody: parsed.value,
     };
   }
   // Temporary visual testing: only the loading demo opts into this delay.
   const loadingDemoDelayMs = Number(process.env.DQE_LOADING_DEMO_DELAY_MS ?? 0);
-  if (loadingDemoDelayMs > 0 && parsed.value.dsl_list.some(item => isRecord(item) && item.schema_id === 'MC_LOADING_STRUCTURE_DEMO')) {
+  if (
+    loadingDemoDelayMs > 0 &&
+    parsed.value.dsl_list.some(
+      (item) => isRecord(item) && item.schema_id === 'MC_LOADING_STRUCTURE_DEMO',
+    )
+  ) {
     await delay(loadingDemoDelayMs);
   }
   return {
@@ -134,9 +139,9 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
     body: {
       retCode: 'CBC.0000',
       retDesc: null,
-      results: parsed.value.dsl_list.map(item => executeHttpItem(item, url))
+      results: parsed.value.dsl_list.map((item) => executeHttpItem(item, url)),
     },
-    requestBody: parsed.value
+    requestBody: parsed.value,
   };
 }
 
@@ -152,7 +157,7 @@ function writeResponse(
   status: number,
   body: unknown,
   requestId: string,
-  request: IncomingMessage
+  request: IncomingMessage,
 ): void {
   cors(response, request);
   response.setHeader('x-request-id', requestId);
@@ -173,14 +178,16 @@ function cors(response: ServerResponse, request: IncomingMessage): void {
   }
   response.setHeader(
     'access-control-allow-headers',
-    'content-type,client,env,x-auth-token,x-operator-id,x-workspace-id'
+    'content-type,client,env,x-auth-token,x-operator-id,x-workspace-id',
   );
   response.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
   response.setHeader('access-control-expose-headers', 'x-request-id');
 }
 
 function isAiSummaryChatPath(pathname: string): boolean {
-  if (!pathname.startsWith(AI_SUMMARY_CONVERSATIONS_PATH)) return false;
+  if (!pathname.startsWith(AI_SUMMARY_CONVERSATIONS_PATH)) {
+    return false;
+  }
   const conversationRoute = pathname.slice(AI_SUMMARY_CONVERSATIONS_PATH.length);
   return /^[^/]+\/chat$/u.test(conversationRoute);
 }
@@ -192,14 +199,14 @@ async function streamAiSummary(
     requestId: string;
     text?: string;
     characterIntervalMs: number;
-  }
+  },
 ): Promise<RouteResult> {
   const parsed = await readJson(request);
   if (!parsed.ok) {
     const result: RouteResult = {
       status: 400,
       body: { retCode: 'CBC.9001', retDesc: '请求体不是合法 JSON' },
-      requestBody: parsed.raw
+      requestBody: parsed.raw,
     };
     writeResponse(response, result.status, result.body, input.requestId, request);
     return result;
@@ -208,7 +215,7 @@ async function streamAiSummary(
     const result: RouteResult = {
       status: 400,
       body: { retCode: 'CBC.9001', retDesc: '请求体必须是 JSON 对象' },
-      requestBody: parsed.value
+      requestBody: parsed.value,
     };
     writeResponse(response, result.status, result.body, input.requestId, request);
     return result;
@@ -220,7 +227,7 @@ async function streamAiSummary(
     'content-type': 'text/event-stream;charset=utf-8',
     'cache-control': 'no-cache,no-transform',
     connection: 'keep-alive',
-    'x-accel-buffering': 'no'
+    'x-accel-buffering': 'no',
   });
   response.flushHeaders();
 
@@ -228,9 +235,11 @@ async function streamAiSummary(
   const characters = Array.from(text);
   const characterIntervalMs = Math.max(0, input.characterIntervalMs);
   for (let index = 0; index < characters.length; index += 1) {
-    if (response.destroyed) break;
+    if (response.destroyed) {
+      break;
+    }
     response.write(
-      `data: ${JSON.stringify({ event: 'generate', content: characters[index] })}\n\n`
+      `data: ${JSON.stringify({ event: 'generate', content: characters[index] })}\n\n`,
     );
     if (index < characters.length - 1) {
       await delay(characterIntervalMs);
@@ -242,7 +251,7 @@ async function streamAiSummary(
   return {
     status: response.destroyed ? 499 : 200,
     body: { streamedCharacters: characters.length },
-    requestBody: parsed.value
+    requestBody: parsed.value,
   };
 }
 
@@ -255,23 +264,25 @@ function logExchange(
   requestId: string,
   request: IncomingMessage,
   result: RouteResult,
-  durationMs: number
+  durationMs: number,
 ): void {
-  if (!logger) return;
+  if (!logger) {
+    return;
+  }
   logger(
     `[DQE Sim][${requestId}] ${request.method ?? 'UNKNOWN'} ${request.url ?? '/'} ${result.status} ${durationMs}ms\n${JSON.stringify(
       {
         request: result.requestBody ?? null,
-        response: result.body ?? null
+        response: result.body ?? null,
       },
       null,
-      2
-    )}`
+      2,
+    )}`,
   );
 }
 
 async function readJson(
-  request: IncomingMessage
+  request: IncomingMessage,
 ): Promise<{ ok: true; value: unknown } | { ok: false; raw: string }> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
@@ -293,8 +304,6 @@ if (process.argv[1]?.endsWith('server.ts')) {
   const port = Number(process.env.DQE_SIM_PORT ?? DEFAULT_DQE_SIM_PORT);
   const host = process.env.DQE_SIM_HOST ?? DEFAULT_DQE_SIM_HOST;
   createDqeSimServer().listen(port, host, () => {
-    console.log(
-      `DQE Sim 已启动:http://${host}:${port}${DQE_EXECUTE_PATH}(Ctrl+C 停止)`
-    );
+    console.log(`DQE Sim 已启动:http://${host}:${port}${DQE_EXECUTE_PATH}(Ctrl+C 停止)`);
   });
 }

@@ -31,8 +31,8 @@ const iocDimensionValues: Readonly<Record<string, readonly DimensionValueCandida
   Object.fromEntries(
     Object.entries(iocFixture.dimensions).map(([name, declaration]) => [
       name,
-      declaration.values.map((entry) => candidate(entry.value, entry.label ?? entry.value))
-    ])
+      declaration.values.map((entry) => candidate(entry.value, entry.label ?? entry.value)),
+    ]),
   );
 
 /** 该下游维度声明的上游维度;没有级联关系时返回 undefined。 */
@@ -49,14 +49,16 @@ export function parentDimensionOf(name: string): string | undefined {
 export function narrowByParent(
   name: string,
   candidates: readonly DimensionValueCandidate[],
-  parentValues: readonly string[]
+  parentValues: readonly string[],
 ): readonly DimensionValueCandidate[] {
-  if (parentValues.length === 0) return candidates;
+  if (parentValues.length === 0) {
+    return candidates;
+  }
   const owners = new Map(
     (Object.hasOwn(iocFixture.dimensions, name)
-      ? iocFixture.dimensions[name]?.values ?? []
+      ? (iocFixture.dimensions[name]?.values ?? [])
       : []
-    ).flatMap((entry) => (entry.of === undefined ? [] : [[entry.value, entry.of] as const]))
+    ).flatMap((entry) => (entry.of === undefined ? [] : [[entry.value, entry.of] as const])),
   );
   const allowed = new Set(parentValues);
   return candidates.filter((item) => {
@@ -65,19 +67,16 @@ export function narrowByParent(
   });
 }
 
-export function dimensionValuesFor(
-  name: string
-): readonly DimensionValueCandidate[] | undefined {
-  const semanticValues = semanticSurface.flatMap(
-    (domain) =>
-      (findDimension(domain, name)?.values ?? []).map((value) => candidate(value))
+export function dimensionValuesFor(name: string): readonly DimensionValueCandidate[] | undefined {
+  const semanticValues = semanticSurface.flatMap((domain) =>
+    (findDimension(domain, name)?.values ?? []).map((value) => candidate(value)),
   );
-  const iocValues = Object.hasOwn(iocDimensionValues, name)
-    ? iocDimensionValues[name] ?? []
-    : [];
+  const iocValues = Object.hasOwn(iocDimensionValues, name) ? (iocDimensionValues[name] ?? []) : [];
   const values = new Map<string, DimensionValueCandidate>();
   for (const item of [...semanticValues, ...iocValues]) {
-    if (!values.has(item.value)) values.set(item.value, item);
+    if (!values.has(item.value)) {
+      values.set(item.value, item);
+    }
   }
   return values.size > 0 ? [...values.values()] : undefined;
 }

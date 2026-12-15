@@ -65,7 +65,9 @@ writeFileSync(resolve(dist, 'metriccanvas-workbench.global.js'), globalLoader);
 
 const artifacts = walk(dist).filter((path) => path !== resolve(dist, 'release.json'));
 const maps = artifacts.filter((path) => path.endsWith('.map'));
-if (!debug && maps.length) throw Error('生产目录不能包含 source map。');
+if (!debug && maps.length) {
+  throw Error('生产目录不能包含 source map。');
+}
 if (debug) {
   const entryPath = resolve(dist, 'metriccanvas-workbench.es.js');
   const scriptText = readFileSync(entryPath, 'utf8');
@@ -86,14 +88,28 @@ const jsContents = artifacts
   .join('\n')
   .replace(/^\s*\/\/#(?:end)?region[^\n]*$/gm, '');
 
-for (const forbidden of ['local-dev', 'developer-1', '__fixtures/', 'currentLoginUser', 'node_modules/', 'process.env.NODE_ENV', root]) {
-  if (jsContents.includes(forbidden)) throw Error(`产物包含禁止内容: ${forbidden}`);
+for (const forbidden of [
+  'local-dev',
+  'developer-1',
+  '__fixtures/',
+  'currentLoginUser',
+  'node_modules/',
+  'process.env.NODE_ENV',
+  root,
+]) {
+  if (jsContents.includes(forbidden)) {
+    throw Error(`产物包含禁止内容: ${forbidden}`);
+  }
 }
 
-const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
-  cwd: root,
-  encoding: 'utf8',
-})
+const tracked = execFileSync(
+  'git',
+  ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+  {
+    cwd: root,
+    encoding: 'utf8',
+  },
+)
   .split('\0')
   .filter(Boolean);
 const sourceFiles = [...new Set(tracked)]
@@ -121,7 +137,10 @@ const manifest = {
   profile,
   artifactKind: 'workbench-embed',
   baseCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
-  sourceDirty: !!execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim(),
+  sourceDirty: !!execFileSync('git', ['status', '--porcelain'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).trim(),
   sourceTreeSha256: sourceHash.digest('hex'),
   esEntry: 'metriccanvas-workbench.es.js',
   globalEntry: 'metriccanvas-workbench.global.js',
@@ -133,13 +152,22 @@ const manifest = {
 };
 
 writeFileSync(resolve(dist, 'release.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-const archive = resolve(appRoot, `dist/metriccanvas-workbench-${version}${debug ? '-debug' : ''}.tar.gz`);
+const archive = resolve(
+  appRoot,
+  `dist/metriccanvas-workbench-${version}${debug ? '-debug' : ''}.tar.gz`,
+);
 execFileSync('tar', ['-czf', archive, '-C', dist, '.']);
 const sha256 = hash(readFileSync(archive));
 writeFileSync(`${archive}.sha256`, `${sha256}  ${relative(resolve(appRoot, 'dist'), archive)}\n`);
 console.log(
   JSON.stringify(
-    { profile, archive, sha256, sourceTreeSha256: manifest.sourceTreeSha256, files: artifacts.length },
+    {
+      profile,
+      archive,
+      sha256,
+      sourceTreeSha256: manifest.sourceTreeSha256,
+      files: artifacts.length,
+    },
     null,
     2,
   ),

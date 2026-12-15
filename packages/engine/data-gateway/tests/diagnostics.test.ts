@@ -7,7 +7,7 @@ const SENTINEL = '哨兵客户机密9F3E';
 
 const consoleSpies = () =>
   (['debug', 'info', 'log', 'warn', 'error'] as const).map((level) =>
-    vi.spyOn(console, level).mockImplementation(() => {})
+    vi.spyOn(console, level).mockImplementation(() => {}),
   );
 
 afterEach(() => {
@@ -23,23 +23,21 @@ function sentinelQuery(): EffectiveQuery {
         period: 'month',
         is_aggregate: true,
         start: '2026-07',
-        end: '2026-07'
+        end: '2026-07',
       },
       dims: [{ dim_name: '客户名称', dim_value_list: [SENTINEL] }],
-      metrics: []
+      metrics: [],
     },
-    order: {}
+    order: {},
   };
   return {
     language: 'dqe',
     body: { dsl_list: [item] },
     fieldMappings: {
       customer: { queryField: '客户名称', type: 'string', role: 'dimension' },
-      count: { queryField: 'NA客户数', type: 'number', role: 'measure' }
+      count: { queryField: 'NA客户数', type: 'number', role: 'measure' },
     },
-    filterValues: [
-      { target: 'dimension', queryField: '客户名称', values: [SENTINEL] }
-    ]
+    filterValues: [{ target: 'dimension', queryField: '客户名称', values: [SENTINEL] }],
   };
 }
 
@@ -51,10 +49,10 @@ function successResponse(): Response {
         {
           code: 'SUCCESS',
           data: [{ 客户名称: SENTINEL, NA客户数: 15 }],
-          total_count: 1
-        }
-      ]
-    })
+          total_count: 1,
+        },
+      ],
+    }),
   );
 }
 
@@ -64,13 +62,13 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () => successResponse()) as typeof fetch
+      fetchImpl: (async () => successResponse()) as typeof fetch,
     });
 
     const result = await gateway.fetchData(sentinelQuery(), {
       pageId: 'na-customers',
       pageRevisionId: 'rev-7',
-      dataSourceIds: ['na-count', 'na-count-copy']
+      dataSourceIds: ['na-count', 'na-count-copy'],
     });
     expect(result.rows).toEqual([{ customer: SENTINEL, count: 15 }]);
 
@@ -88,7 +86,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
       'rowCount',
       'startedAt',
       'status',
-      'totalCount'
+      'totalCount',
     ]);
     expect(record).toMatchObject({
       pageId: 'na-customers',
@@ -96,7 +94,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
       dataSourceIds: ['na-count', 'na-count-copy'],
       status: 'success',
       rowCount: 1,
-      totalCount: 1
+      totalCount: 1,
     });
     expect(record.durationMs).toBeGreaterThanOrEqual(0);
 
@@ -115,17 +113,17 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
-            results: [{ code: 'SUCCESS', data: [], total_count: 0 }]
+            results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
           }),
-          { headers: { 'x-request-id': 'req-42' } }
-        )) as typeof fetch
+          { headers: { 'x-request-id': 'req-42' } },
+        )) as typeof fetch,
     });
 
     await gateway.fetchData(sentinelQuery());
     expect(diagnostics.records()[0]).toMatchObject({
       requestId: 'req-42',
       status: 'success',
-      rowCount: 0
+      rowCount: 0,
     });
   });
 
@@ -143,18 +141,18 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
                 code: 'FAILED',
                 message: `执行失败:${SENTINEL}`,
                 data: [{ 错误客户字段: SENTINEL, NA客户数: 15 }],
-                total_count: 0
-              }
-            ]
-          })
-        )) as typeof fetch
+                total_count: 0,
+              },
+            ],
+          }),
+        )) as typeof fetch,
     });
 
     const caught = await gateway
       .fetchData(sentinelQuery(), { pageId: 'na-customers', dataSourceIds: ['na-count'] })
       .then(
         () => undefined,
-        (cause: unknown) => cause as { code: string; message: string; detail?: unknown }
+        (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
       );
 
     expect(caught).toMatchObject({ code: 'DQE_FIELD_MAPPING_ERROR' });
@@ -162,12 +160,12 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     expect(diagnostics.records()[0]).toMatchObject({
       pageId: 'na-customers',
       status: 'error',
-      errorCode: 'DQE_FIELD_MAPPING_ERROR'
+      errorCode: 'DQE_FIELD_MAPPING_ERROR',
     });
     expect(JSON.stringify(diagnostics.records())).not.toContain(SENTINEL);
-    expect(
-      JSON.stringify({ message: caught!.message, detail: caught!.detail })
-    ).not.toContain(SENTINEL);
+    expect(JSON.stringify({ message: caught!.message, detail: caught!.detail })).not.toContain(
+      SENTINEL,
+    );
     for (const spy of spies) {
       expect(JSON.stringify(spy.mock.calls)).not.toContain(SENTINEL);
     }
@@ -182,27 +180,27 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
           JSON.stringify({
             retCode: 'CBC.9999',
             retDesc: `内部错误:${SENTINEL}`,
-            results: []
-          })
-        )) as typeof fetch
+            results: [],
+          }),
+        )) as typeof fetch,
     });
 
     const caught = await gateway.fetchData(sentinelQuery()).then(
       () => undefined,
-      (cause: unknown) => cause as { code: string; message: string; detail?: unknown }
+      (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
     );
     expect(caught).toMatchObject({
       code: 'DQE_ENVELOPE_ERROR',
-      detail: { retCode: 'CBC.9999' }
+      detail: { retCode: 'CBC.9999' },
     });
     expect(diagnostics.records()[0]).toMatchObject({
       status: 'error',
-      errorCode: 'DQE_ENVELOPE_ERROR'
+      errorCode: 'DQE_ENVELOPE_ERROR',
     });
     expect(JSON.stringify(diagnostics.records())).not.toContain(SENTINEL);
-    expect(
-      JSON.stringify({ message: caught!.message, detail: caught!.detail })
-    ).not.toContain(SENTINEL);
+    expect(JSON.stringify({ message: caught!.message, detail: caught!.detail })).not.toContain(
+      SENTINEL,
+    );
   });
 
   it('行契约失败:错误 detail 只描述类型,不回显字段值', async () => {
@@ -215,21 +213,21 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
               {
                 code: 'SUCCESS',
                 data: [{ 客户名称: { invalid: SENTINEL }, NA客户数: 1 }],
-                total_count: 1
-              }
-            ]
-          })
-        )) as typeof fetch
+                total_count: 1,
+              },
+            ],
+          }),
+        )) as typeof fetch,
     });
 
     const caught = await gateway.fetchData(sentinelQuery()).then(
       () => undefined,
-      (cause: unknown) => cause as { code: string; message: string; detail?: unknown }
+      (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
     );
     expect(caught).toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
-    expect(
-      JSON.stringify({ message: caught!.message, detail: caught!.detail })
-    ).not.toContain(SENTINEL);
+    expect(JSON.stringify({ message: caught!.message, detail: caught!.detail })).not.toContain(
+      SENTINEL,
+    );
   });
 
   it('进入批次前失败(配置错误)也落带错误分类的诊断记录', async () => {
@@ -238,20 +236,20 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
       diagnostics,
       fetchImpl: (async () => {
         throw new Error('不应发起请求');
-      }) as typeof fetch
+      }) as typeof fetch,
     });
     const query = sentinelQuery();
     // 故意构造违反「恰好一个查询项」约束的请求体。
     query.body = { dsl_list: [] } as unknown as EffectiveQuery['body'];
 
-    await expect(
-      gateway.fetchData(query, { pageId: 'na-customers' })
-    ).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
+    await expect(gateway.fetchData(query, { pageId: 'na-customers' })).rejects.toMatchObject({
+      code: 'DQE_CONFIG_ERROR',
+    });
     expect(diagnostics.records()).toHaveLength(1);
     expect(diagnostics.records()[0]).toMatchObject({
       pageId: 'na-customers',
       status: 'error',
-      errorCode: 'DQE_CONFIG_ERROR'
+      errorCode: 'DQE_CONFIG_ERROR',
     });
     expect(diagnostics.records()[0]!.batchId).toBeUndefined();
   });
@@ -264,9 +262,9 @@ describe('开发期明细通道的注入点(实现在平台侧,ADR-0071)', () =>
     const gateway = createDqeGateway({
       diagnostics,
       devDetail: {
-        record: (executionId, effectiveItem) => recorded.push({ executionId, effectiveItem })
+        record: (executionId, effectiveItem) => recorded.push({ executionId, effectiveItem }),
       },
-      fetchImpl: (async () => successResponse()) as typeof fetch
+      fetchImpl: (async () => successResponse()) as typeof fetch,
     });
 
     await gateway.fetchData(sentinelQuery());

@@ -1,18 +1,42 @@
 type Row = Record<string, unknown>;
-const record = (value: unknown): value is Row => !!value && typeof value === 'object' && !Array.isArray(value);
+const record = (value: unknown): value is Row =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** Sim accepts the service's single-field order, never the invented by array. */
-export function sortDqeRows<T extends Row>(rows: readonly T[], order: unknown, fields: readonly string[], compareStrings?: (a: string, b: string) => number): T[] | undefined {
-  if (order === undefined) return [...rows];
-  if (!record(order) || order.by !== undefined || order.orderByField !== undefined) return;
-  if (order.order_by_field === undefined && order.type === undefined) return [...rows];
-  if (typeof order.order_by_field !== 'string' || !fields.includes(order.order_by_field) ||
-      (order.type !== 'asc' && order.type !== 'desc')) return;
+export function sortDqeRows<T extends Row>(
+  rows: readonly T[],
+  order: unknown,
+  fields: readonly string[],
+  compareStrings?: (a: string, b: string) => number,
+): T[] | undefined {
+  if (order === undefined) {
+    return [...rows];
+  }
+  if (!record(order) || order.by !== undefined || order.orderByField !== undefined) {
+    return;
+  }
+  if (order.order_by_field === undefined && order.type === undefined) {
+    return [...rows];
+  }
+  if (
+    typeof order.order_by_field !== 'string' ||
+    !fields.includes(order.order_by_field) ||
+    (order.type !== 'asc' && order.type !== 'desc')
+  ) {
+    return;
+  }
   const field = order.order_by_field;
   const direction = order.type === 'asc' ? 1 : -1;
-  return [...rows].sort((left, right) => compare(left[field], right[field], direction, compareStrings));
+  return [...rows].sort((left, right) =>
+    compare(left[field], right[field], direction, compareStrings),
+  );
 }
-function compare(a: unknown, b: unknown, direction: number, compareStrings?: (a: string, b: string) => number): number {
+function compare(
+  a: unknown,
+  b: unknown,
+  direction: number,
+  compareStrings?: (a: string, b: string) => number,
+): number {
   if (a == null || b == null) {
     if (a == null) {
       if (b == null) {
@@ -22,9 +46,15 @@ function compare(a: unknown, b: unknown, direction: number, compareStrings?: (a:
     }
     return -1;
   }
-  if (!scalar(a) || !scalar(b)) return 0;
-  if (typeof a === 'string' && typeof b === 'string' && compareStrings) return direction * compareStrings(a, b);
-  if (a < b) return -direction;
+  if (!scalar(a) || !scalar(b)) {
+    return 0;
+  }
+  if (typeof a === 'string' && typeof b === 'string' && compareStrings) {
+    return direction * compareStrings(a, b);
+  }
+  if (a < b) {
+    return -direction;
+  }
   return direction * (a > b ? 1 : 0);
 }
 

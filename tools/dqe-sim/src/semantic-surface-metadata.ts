@@ -12,7 +12,7 @@ import type {
   BusinessDomain,
   SurfaceDimension,
   SurfaceMetric,
-  TimeAggregation
+  TimeAggregation,
 } from './semantic-surface';
 
 export interface MetadataField {
@@ -43,19 +43,14 @@ export interface MetadataMetricEntry {
 
 /** 业务域在 Schema 元数据中应声明的字段清单(维度与时间维度)。 */
 export function projectDomainFields(domain: BusinessDomain): MetadataField[] {
-  return [
-    ...domain.dimensions.map(projectDimensionField),
-    projectTimeDimensionField(domain)
-  ];
+  return [...domain.dimensions.map(projectDimensionField), projectTimeDimensionField(domain)];
 }
 
 /** 业务域在 Schema 元数据中应声明的指标条目清单。 */
-export function projectDomainMetrics(
-  domain: BusinessDomain
-): MetadataMetricEntry[] {
+export function projectDomainMetrics(domain: BusinessDomain): MetadataMetricEntry[] {
   const dimensions = [
     ...domain.dimensions.map((dimension) => dimension.name),
-    domain.timeDimension.name
+    domain.timeDimension.name,
   ];
   return domain.metrics.map((metric) => projectMetricEntry(metric, dimensions));
 }
@@ -68,7 +63,7 @@ function projectDimensionField(dimension: SurfaceDimension): MetadataField {
     ...aliasesOf(dimension.aliases),
     roleHints: ['dimension'],
     nullable: false,
-    sensitive: false
+    sensitive: false,
   };
 }
 
@@ -81,14 +76,11 @@ function projectTimeDimensionField(domain: BusinessDomain): MetadataField {
     roleHints: ['dimension', 'time'],
     granularity: domain.granularities.join(','),
     nullable: false,
-    sensitive: false
+    sensitive: false,
   };
 }
 
-function projectMetricEntry(
-  metric: SurfaceMetric,
-  dimensions: string[]
-): MetadataMetricEntry {
+function projectMetricEntry(metric: SurfaceMetric, dimensions: string[]): MetadataMetricEntry {
   return {
     name: metric.name,
     type: 'number',
@@ -100,7 +92,7 @@ function projectMetricEntry(
     isRatio: metric.isRatio,
     dimensions,
     nullable: false,
-    sensitive: false
+    sensitive: false,
   };
 }
 

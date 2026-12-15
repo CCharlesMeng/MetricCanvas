@@ -1,4 +1,4 @@
-import {iocNameFilterItem} from '../fixtures/ioc-name-filters.mjs';
+import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
 import { sortDqeRows } from './sort';
 import { executeTableEnhancements } from './table-enhancements';
 import { executeAuthorizationNorms } from './authorization-norms';
@@ -30,7 +30,7 @@ import {
   dimensionValuesFor,
   narrowByParent,
   parentDimensionOf,
-  type DimensionValueCandidate
+  type DimensionValueCandidate,
 } from './dimension-value-surface';
 import { runSemanticSurface } from './semantic-surface-execute';
 
@@ -109,12 +109,11 @@ export interface DqeSimItemResult {
 
 const customerActivityRiskFixtures = [
   customerActivityRiskFixtureJson,
-  customerActivityRiskTop100FixtureJson
+  customerActivityRiskTop100FixtureJson,
 ] as CustomerActivityRiskFixture[];
 const customerActivityInspectionFixture =
   customerActivityInspectionFixtureJson as CustomerActivityInspectionFixture;
-const flowAnalysisReportFixture =
-  flowAnalysisReportFixtureJson as FlowAnalysisReportFixture;
+const flowAnalysisReportFixture = flowAnalysisReportFixtureJson as FlowAnalysisReportFixture;
 /**
  * IOC 四张页面的数据源夹具。机会点清单单独一份(它先落地、且被嵌入测试
  * 宿主直接读),其余三张页面的十四个数据源合在一份里;执行分支对它们
@@ -123,31 +122,21 @@ const flowAnalysisReportFixture =
 const iocDatasets: readonly IocOpportunityListFixture[] = [
   iocOpportunityListFixtureJson as IocOpportunityListFixture,
   ...Object.values(
-    (iocPageDatasetsJson as { datasets: Record<string, IocOpportunityListFixture> }).datasets
-  )
+    (iocPageDatasetsJson as { datasets: Record<string, IocOpportunityListFixture> }).datasets,
+  ),
 ];
 const inspectionProgressMetrics = [
   'NA客户数',
   '无公司考察客户数',
   '未考察占比',
   '当年未公司考察客户数',
-  '当年未考察占比'
+  '当年未考察占比',
 ];
-const inspectionDetailDimensions = [
-  '客户名称',
-  '代表处',
-  '客户责任人',
-  '最近一次公司考察时间'
-];
-const customerActivityKeys: CustomerActivityKey[] = [
-  'inspection',
-  'visit',
-  'summit',
-  'inactive'
-];
+const inspectionDetailDimensions = ['客户名称', '代表处', '客户责任人', '最近一次公司考察时间'];
+const customerActivityKeys: CustomerActivityKey[] = ['inspection', 'visit', 'summit', 'inactive'];
 const customerActivityOffices = Array.from(
   { length: 153 },
-  (_, index) => `XX代表处${String(index + 1).padStart(2, '0')}`
+  (_, index) => `XX代表处${String(index + 1).padStart(2, '0')}`,
 );
 const customerActivityLevels = ['卓越', '战略', '核心'];
 const customerActivityDetailDimensions = [
@@ -159,31 +148,72 @@ const customerActivityDetailDimensions = [
   'owner-id',
   'last-inspection',
   'last-visit',
-  'last-summit'
+  'last-summit',
 ];
 
 /** Exact demo handlers retain their previous precedence. */
-function executeLocalDemo(item:unknown):DqeSimItemResult|undefined {
-  for(const execute of [executeBusinessResultMetrics,executeLoadingStructure,executeHierarchySelection,executeTableEnhancements,executeRejectionDetails,executeBusinessDecisionDetails,executeRecordQueryParams,executeAuthorizationNorms,executeObjectQuery,iocHeaderFixture,executeTableSearchOptions,executeRowExpansion,executeQueryModes,executeStoredCountMeasures,executeChartLocalFilter,executeNumericTolerance,executeMultiQueryTable,executeQueryResultWhere]){
-    const result=execute(item);if(result)return result;
+function executeLocalDemo(item: unknown): DqeSimItemResult | undefined {
+  for (const execute of [
+    executeBusinessResultMetrics,
+    executeLoadingStructure,
+    executeHierarchySelection,
+    executeTableEnhancements,
+    executeRejectionDetails,
+    executeBusinessDecisionDetails,
+    executeRecordQueryParams,
+    executeAuthorizationNorms,
+    executeObjectQuery,
+    iocHeaderFixture,
+    executeTableSearchOptions,
+    executeRowExpansion,
+    executeQueryModes,
+    executeStoredCountMeasures,
+    executeChartLocalFilter,
+    executeNumericTolerance,
+    executeMultiQueryTable,
+    executeQueryResultWhere,
+  ]) {
+    const result = execute(item);
+    if (result) {
+      return result;
+    }
   }
 }
 
 export function executeDqeItem(item: unknown): DqeSimItemResult {
-  item=iocNameFilterItem(item);
-  if (isRecord(item) && isRecord(item.order) && (item.order.by !== undefined || item.order.orderByField !== undefined)) return unsupported('DQE 不支持 order.by/orderByField；请使用 order_by_field/type');
-  const demo = executeLocalDemo(item); if (demo) return demo;
+  item = iocNameFilterItem(item);
+  if (
+    isRecord(item) &&
+    isRecord(item.order) &&
+    (item.order.by !== undefined || item.order.orderByField !== undefined)
+  ) {
+    return unsupported('DQE 不支持 order.by/orderByField；请使用 order_by_field/type');
+  }
+  const demo = executeLocalDemo(item);
+  if (demo) {
+    return demo;
+  }
   const sdt = executeBusinessSdt(item, process.env.DQE_SDT_SCENARIO);
-  if (sdt) return sdt;
+  if (sdt) {
+    return sdt;
+  }
   const exactResult = executeExactScenarios(item);
-  if (exactResult.code === 'SUCCESS' || !isRecord(item)) return exactResult;
+  if (exactResult.code === 'SUCCESS' || !isRecord(item)) {
+    return exactResult;
+  }
   // 维度候选值查询:只输出一个语义面维度、不取指标(issue #54)。
   const dimensionValuesResult = executeDimensionValuesQuery(item);
-  if (dimensionValuesResult) return dimensionValuesResult;
+  if (dimensionValuesResult) {
+    return dimensionValuesResult;
+  }
   // 组合式语义面兜底分支:全部精确匹配分支之后才尝试,面外组合保留既有拒答。
   const surface = runSemanticSurface(item);
-  if (surface.kind === 'out-of-surface') return exactResult;
-  if (surface.kind === 'rejected') return unsupported(surface.reason);
+  if (surface.kind === 'out-of-surface') {
+    return exactResult;
+  }
+  if (surface.kind === 'rejected') {
+    return unsupported(surface.reason);
+  }
   if (!validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
   }
@@ -192,20 +222,26 @@ export function executeDqeItem(item: unknown): DqeSimItemResult {
     orders: [],
     limit: -1,
     offset: -1,
-    sql: null
+    sql: null,
   });
 }
 
 function executeExactScenarios(item: unknown): DqeSimItemResult {
-  if (!isRecord(item)) return unsupported('查询项必须是 JSON 对象');
+  if (!isRecord(item)) {
+    return unsupported('查询项必须是 JSON 对象');
+  }
   const flowAnalysisResult = executeFlowAnalysisReport(item);
-  if (flowAnalysisResult) return flowAnalysisResult;
+  if (flowAnalysisResult) {
+    return flowAnalysisResult;
+  }
   const iocOpportunityResult = executeIocOpportunityList(item);
-  if (iocOpportunityResult) return iocOpportunityResult;
+  if (iocOpportunityResult) {
+    return iocOpportunityResult;
+  }
   const fixture = customerActivityRiskFixtures.find(
     (candidate) =>
       equalJson(item.output_metrics, candidate.query.output_metrics) &&
-      equalStrings(item.output_dims, candidate.query.output_dims)
+      equalStrings(item.output_dims, candidate.query.output_dims),
   );
   if (!fixture) {
     return (
@@ -214,15 +250,21 @@ function executeExactScenarios(item: unknown): DqeSimItemResult {
       executeSalesAnalytics(item)
     );
   }
-  if (!isRecord(item.filter)) return unsupported('缺少 filter 对象');
+  if (!isRecord(item.filter)) {
+    return unsupported('缺少 filter 对象');
+  }
   if (!matchesTime(item.filter.time, fixture.query.time)) {
     return unsupported(`仅支持账期 ${fixture.query.time.start}`);
   }
   if (!equalJson(item.filter.metrics, [])) {
     return unsupported('仅支持 filter.metrics=[]');
   }
-  if (!validOrder(item.order)) return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
-  if (!Array.isArray(item.filter.dims)) return unsupported('filter.dims 必须是数组');
+  if (!validOrder(item.order)) {
+    return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
+  }
+  if (!Array.isArray(item.filter.dims)) {
+    return unsupported('filter.dims 必须是数组');
+  }
   const dimensions = item.filter.dims.filter(isRecord);
   const expectedDimensionCount = Object.keys(fixture.query.dimensions).length + 1;
   if (
@@ -246,15 +288,17 @@ function executeExactScenarios(item: unknown): DqeSimItemResult {
   const rows = new Map(
     fixture.rows
       .filter((row) => typeof row.客户级别 === 'string')
-      .map((row) => [row.客户级别 as string, row])
+      .map((row) => [row.客户级别 as string, row]),
   );
   const unknown = levels.find((level) => !rows.has(level));
-  if (unknown) return unsupported(`不支持的客户级别:${unknown}`);
+  if (unknown) {
+    return unsupported(`不支持的客户级别:${unknown}`);
+  }
 
   return successResult(
     item,
     levels.map((level) => ({ ...rows.get(level)! })),
-    metadata(fixture)
+    metadata(fixture),
   );
 }
 
@@ -275,32 +319,35 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
   }
   const name = dimensions[0]!;
   const values = dimensionValuesFor(name);
-  if (!values) return undefined;
+  if (!values) {
+    return undefined;
+  }
   let constraints: Array<{ dimension: string; values: string[] }> = [];
   if (item.filter !== undefined) {
     if (!isRecord(item.filter)) {
       return unsupported('候选值查询的 filter 必须是对象');
     }
-    if (
-      Object.hasOwn(item.filter, 'metrics') &&
-      !equalJson(item.filter.metrics, [])
-    ) {
+    if (Object.hasOwn(item.filter, 'metrics') && !equalJson(item.filter.metrics, [])) {
       return unsupported('候选值查询仅支持 filter.metrics=[]');
     }
     const parsed = dimensionValueConstraints(item.filter.dims);
-    if ('error' in parsed) return parsed.error;
+    if ('error' in parsed) {
+      return parsed.error;
+    }
     constraints = parsed.constraints;
   }
   if (item.order !== undefined && !validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
   }
   const narrowed = narrowDimensionValues(name, values, constraints);
-  if ('error' in narrowed) return narrowed.error;
+  if ('error' in narrowed) {
+    return narrowed.error;
+  }
   return successResult(
     item,
     narrowed.values.map((candidate) => ({
       [name]: candidate.value,
-      [`${name}__label`]: candidate.label
+      [`${name}__label`]: candidate.label,
     })),
     {
       columns: [
@@ -309,14 +356,14 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
           id: `dqe-sim.${name}__label`,
           caption: `${name}显示名`,
           data_type: 'STRING',
-          type: 'dimension'
-        }
+          type: 'dimension',
+        },
       ],
       orders: [],
       limit: -1,
       offset: -1,
-      sql: null
-    }
+      sql: null,
+    },
   );
 }
 
@@ -327,9 +374,11 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
 function applyMetricRangeFilters(
   rows: JsonRecord[],
   metrics: unknown,
-  known: ReadonlySet<string>
+  known: ReadonlySet<string>,
 ): { rows: JsonRecord[] } | { error: DqeSimItemResult } {
-  if (metrics === undefined) return { rows };
+  if (metrics === undefined) {
+    return { rows };
+  }
   if (!Array.isArray(metrics)) {
     return { error: unsupported('filter.metrics 必须是数组') };
   }
@@ -337,7 +386,7 @@ function applyMetricRangeFilters(
     '>=': (left, right) => left >= right,
     '<=': (left, right) => left <= right,
     '>': (left, right) => left > right,
-    '<': (left, right) => left < right
+    '<': (left, right) => left < right,
   };
   let filtered = rows;
   for (const entry of metrics) {
@@ -366,11 +415,11 @@ function applyMetricRangeFilters(
 
 /** 候选值查询的级联约束:形状不合法直接拒答,不静默丢弃一条约束。 */
 function dimensionValueConstraints(
-  dims: unknown
-):
-  | { constraints: Array<{ dimension: string; values: string[] }> }
-  | { error: DqeSimItemResult } {
-  if (dims === undefined) return { constraints: [] };
+  dims: unknown,
+): { constraints: Array<{ dimension: string; values: string[] }> } | { error: DqeSimItemResult } {
+  if (dims === undefined) {
+    return { constraints: [] };
+  }
   if (!Array.isArray(dims)) {
     return { error: unsupported('候选值查询的 filter.dims 必须是数组') };
   }
@@ -382,7 +431,7 @@ function dimensionValueConstraints(
     const values = stringArray(entry.dim_value_list);
     if (!values) {
       return {
-        error: unsupported(`级联约束 ${entry.dim_name} 必须是字符串数组`)
+        error: unsupported(`级联约束 ${entry.dim_name} 必须是字符串数组`),
       };
     }
     constraints.push({ dimension: entry.dim_name, values });
@@ -397,18 +446,16 @@ function dimensionValueConstraints(
 function narrowDimensionValues(
   name: string,
   values: readonly DimensionValueCandidate[],
-  constraints: Array<{ dimension: string; values: string[] }>
-):
-  | { values: readonly DimensionValueCandidate[] }
-  | { error: DqeSimItemResult } {
+  constraints: Array<{ dimension: string; values: string[] }>,
+): { values: readonly DimensionValueCandidate[] } | { error: DqeSimItemResult } {
   let narrowed = values;
   for (const constraint of constraints) {
-    if (constraint.values.length === 0) continue;
+    if (constraint.values.length === 0) {
+      continue;
+    }
     if (parentDimensionOf(name) !== constraint.dimension) {
       return {
-        error: unsupported(
-          `维度 ${name} 不接受来自 ${constraint.dimension} 的级联约束`
-        )
+        error: unsupported(`维度 ${name} 不接受来自 ${constraint.dimension} 的级联约束`),
       };
     }
     narrowed = narrowByParent(name, narrowed, constraint.values);
@@ -416,71 +463,88 @@ function narrowDimensionValues(
   return { values: narrowed };
 }
 
-function executeFlowAnalysisReport(
-  item: JsonRecord
-): DqeSimItemResult | undefined {
+function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefined {
   const query = Object.values(flowAnalysisReportFixture.queries).find(
     (candidate) =>
       equalStrings(item.output_dims, candidate.output_dims) &&
-      equalStrings(item.output_metrics, candidate.output_metrics)
+      equalStrings(item.output_metrics, candidate.output_metrics),
   );
-  if (!query) return undefined;
+  if (!query) {
+    return undefined;
+  }
   if (!isRecord(item.filter)) {
     return unsupported('流水分析报告查询缺少 filter 对象');
   }
   const expectedMetrics =
     query.filter && !Object.hasOwn(query.filter, 'metrics')
       ? undefined
-      : query.filter?.metrics ?? [];
+      : (query.filter?.metrics ?? []);
   const expectedDims =
-    query.filter && !Object.hasOwn(query.filter, 'dims')
-      ? undefined
-      : query.filter?.dims ?? [];
+    query.filter && !Object.hasOwn(query.filter, 'dims') ? undefined : (query.filter?.dims ?? []);
   if (!equalJson(item.filter.metrics, expectedMetrics)) {
     return unsupported('流水分析报告 filter.metrics 与已验证查询不一致');
   }
   // 参数报告走受控扩展：样本属于北京代表处及夹具注明的期间。
   // 接受合法但无样本的条件并返回空，不能把旧行换个日期冒充新数据。
   const dims = item.filter.dims;
-  const office = Array.isArray(dims) && dims.length === 1 && isRecord(dims[0]) &&
-    dims[0].dim_name === '代表处' && Object.keys(dims[0]).every(k => ['dim_name','dim_value_list'].includes(k)) &&
-    Array.isArray(dims[0].dim_value_list) && dims[0].dim_value_list.length === 1 &&
-    typeof dims[0].dim_value_list[0] === 'string' && dims[0].dim_value_list[0].length > 0
-    ? dims[0].dim_value_list[0] : undefined;
+  const office =
+    Array.isArray(dims) &&
+    dims.length === 1 &&
+    isRecord(dims[0]) &&
+    dims[0].dim_name === '代表处' &&
+    Object.keys(dims[0]).every((k) => ['dim_name', 'dim_value_list'].includes(k)) &&
+    Array.isArray(dims[0].dim_value_list) &&
+    dims[0].dim_value_list.length === 1 &&
+    typeof dims[0].dim_value_list[0] === 'string' &&
+    dims[0].dim_value_list[0].length > 0
+      ? dims[0].dim_value_list[0]
+      : undefined;
   if (office !== undefined && (expectedDims === undefined || equalJson(expectedDims, []))) {
     const time = item.filter.time;
-    const month = (v: unknown): v is string => typeof v === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(v);
-    if (!isRecord(time) || !month(time.start) || !month(time.end) || time.start > time.end ||
-        !matchesTime(time, {...query.time,start:time.start,end:time.end})) {
+    const month = (v: unknown): v is string =>
+      typeof v === 'string' && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(v);
+    if (
+      !isRecord(time) ||
+      !month(time.start) ||
+      !month(time.end) ||
+      time.start > time.end ||
+      !matchesTime(time, { ...query.time, start: time.start, end: time.end })
+    ) {
       return unsupported('参数报告要求有效且有序的月份范围，并保留既有聚合粒度');
     }
     if (query.order ? !equalJson(item.order, query.order) : !validOrder(item.order)) {
       return unsupported('流水分析报告排序与已验证查询不一致');
     }
-    const normalizeMonth = (v: string) => /^\d{6}$/.test(v) ? `${v.slice(0,4)}-${v.slice(4)}` : v;
-    const hasSample = office === '北京代表处' && time.start === normalizeMonth(query.time.start) && time.end === normalizeMonth(query.time.end);
+    const normalizeMonth = (v: string) =>
+      /^\d{6}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4)}` : v;
+    const hasSample =
+      office === '北京代表处' &&
+      time.start === normalizeMonth(query.time.start) &&
+      time.end === normalizeMonth(query.time.end);
     const { start, end } = time;
     // 非聚合趋势按显式年月筛选已有行；跨年和缺失月份不补造、不换期。
     let rows: typeof query.rows;
     if (office === '北京代表处' && query.time.is_aggregate === false && query.rowMonths) {
       rows = query.rows.filter((_, index) => {
-          const rowMonth = query.rowMonths?.[index];
-          return rowMonth !== undefined && rowMonth >= start && rowMonth <= end;
-        });
+        const rowMonth = query.rowMonths?.[index];
+        return rowMonth !== undefined && rowMonth >= start && rowMonth <= end;
+      });
     } else if (hasSample) {
       rows = query.rows;
     } else {
       rows = [];
     }
-    return successResult(item, rows.map(row => ({...row})), flowAnalysisMetadata(query));
+    return successResult(
+      item,
+      rows.map((row) => ({ ...row })),
+      flowAnalysisMetadata(query),
+    );
   }
   if (!equalJson(item.filter.dims, expectedDims)) {
     return unsupported('流水分析报告 filter.dims 与已验证查询不一致');
   }
   if (!matchesTime(item.filter.time, query.time)) {
-    return unsupported(
-      `流水分析报告仅支持账期 ${query.time.start} 至 ${query.time.end}`
-    );
+    return unsupported(`流水分析报告仅支持账期 ${query.time.start} 至 ${query.time.end}`);
   }
   if (query.order ? !equalJson(item.order, query.order) : !validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
@@ -488,7 +552,7 @@ function executeFlowAnalysisReport(
   return successResult(
     item,
     query.rows.map((row) => ({ ...row })),
-    flowAnalysisMetadata(query)
+    flowAnalysisMetadata(query),
   );
 }
 
@@ -500,16 +564,18 @@ function executeFlowAnalysisReport(
  * 送来不同的 `dim_name`(geo_pc_code / region_dept_code / rep_office_code),
  * 这里据此各自命中——这正是层级绑定逐级声明谓词字段要验的东西。
  */
-function executeIocOpportunityList(
-  item: JsonRecord
-): DqeSimItemResult | undefined {
+function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefined {
   const fixture = iocDatasets.find(
     (candidate) =>
       equalStrings(item.output_dims, candidate.output_dims) &&
-      equalStrings(item.output_metrics, candidate.output_metrics)
+      equalStrings(item.output_metrics, candidate.output_metrics),
   );
-  if (!fixture) return undefined;
-  if (!isRecord(item.filter)) return unsupported('机会点清单缺少 filter 对象');
+  if (!fixture) {
+    return undefined;
+  }
+  if (!isRecord(item.filter)) {
+    return unsupported('机会点清单缺少 filter 对象');
+  }
   if (!Array.isArray(item.filter.dims)) {
     return unsupported('filter.dims 必须是数组');
   }
@@ -530,10 +596,14 @@ function executeIocOpportunityList(
     if (!values) {
       return unsupported(`维度筛选 ${name} 必须是字符串数组`);
     }
-    if (values.length === 0) continue;
+    if (values.length === 0) {
+      continue;
+    }
     // 带 operator 的维度谓词是表头区间筛选(ADR-0086);不带即集合包含。
     if (entry.operator !== undefined) {
-      if (values.length !== 1) return unsupported(`维度区间筛选 ${name} 需要单个端点`);
+      if (values.length !== 1) {
+        return unsupported(`维度区间筛选 ${name} 需要单个端点`);
+      }
       const bound = values[0]!;
       let passes: ((value: string) => boolean) | undefined;
       if (entry.operator === '>=') {
@@ -543,26 +613,35 @@ function executeIocOpportunityList(
       } else {
         passes = undefined;
       }
-      if (!passes) return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
+      if (!passes) {
+        return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
+      }
       rows = rows.filter((row) => passes(String(row[name] ?? '')));
       continue;
     }
     rows = rows.filter((row) => values.includes(String(row[name] ?? '')));
   }
   const sorted = sortDqeRows(rows, item.order, [...fixture.output_dims, ...fixture.output_metrics]);
-  if (!sorted) return unsupported('排序须使用已输出字段的 order_by_field/type 单字段格式');
+  if (!sorted) {
+    return unsupported('排序须使用已输出字段的 order_by_field/type 单字段格式');
+  }
   rows = sorted;
   const metricFiltered = applyMetricRangeFilters(
     rows,
     item.filter.metrics,
-    new Set(fixture.output_metrics)
+    new Set(fixture.output_metrics),
   );
-  if ('error' in metricFiltered) return metricFiltered.error;
+  if ('error' in metricFiltered) {
+    return metricFiltered.error;
+  }
   rows = metricFiltered.rows;
   const projected = rows.map((row) =>
     Object.fromEntries(
-      [...fixture.output_dims, ...fixture.output_metrics].map((field) => [field, row[field] ?? null])
-    )
+      [...fixture.output_dims, ...fixture.output_metrics].map((field) => [
+        field,
+        row[field] ?? null,
+      ]),
+    ),
   );
   return successResult(item, projected, {
     columns: [
@@ -570,46 +649,44 @@ function executeIocOpportunityList(
         id: `dqe-sim.${caption}`,
         caption,
         data_type: 'STRING' as const,
-        type: 'dimension' as const
+        type: 'dimension' as const,
       })),
       ...fixture.output_metrics.map((caption) => ({
         id: `dqe-sim.${caption}`,
         caption,
         data_type: 'NUMBER' as const,
-        type: 'metric' as const
-      }))
+        type: 'metric' as const,
+      })),
     ],
     orders: [],
     limit: -1,
     offset: -1,
-    sql: null
+    sql: null,
   });
 }
 
-function flowAnalysisMetadata(
-  query: FlowAnalysisQueryFixture
-): DqeSimItemResult['dqe'] {
+function flowAnalysisMetadata(query: FlowAnalysisQueryFixture): DqeSimItemResult['dqe'] {
   return {
     columns: [
       ...query.output_dims.map((caption) => ({
         id: `dqe-sim.${caption}`,
         caption,
         data_type: 'STRING' as const,
-        type: 'dimension' as const
+        type: 'dimension' as const,
       })),
       ...query.output_metrics.map((caption) => ({
         id: `dqe-sim.${caption}`,
         caption,
         data_type: query.rows.some((row) => typeof row[caption] === 'string')
-          ? 'STRING' as const
-          : 'NUMBER' as const,
-        type: 'metric' as const
-      }))
+          ? ('STRING' as const)
+          : ('NUMBER' as const),
+        type: 'metric' as const,
+      })),
     ],
     orders: [],
     limit: -1,
     offset: -1,
-    sql: null
+    sql: null,
   };
 }
 
@@ -638,7 +715,7 @@ function executeInspectionProgress(item: JsonRecord): DqeSimItemResult {
       period: 'month',
       is_aggregate: true,
       start: '2026-01-01',
-      end: '2026-06-01'
+      end: '2026-06-01',
     })
   ) {
     return unsupported('公司考察进展仅支持 2026-01-01 至 2026-06-01');
@@ -660,10 +737,15 @@ function executeInspectionProgress(item: JsonRecord): DqeSimItemResult {
   if (!top100 || top100.length !== 1 || !['是', '否'].includes(top100[0]!)) {
     return unsupported('是否TOP100项目客户必须为是或否');
   }
-  const rows = top100[0] === '是'
-    ? customerActivityInspectionFixture.top100Rows
-    : customerActivityInspectionFixture.nonTopRows;
-  return successResult(item, rows.map((row) => ({ ...row })), inspectionMetadata());
+  const rows =
+    top100[0] === '是'
+      ? customerActivityInspectionFixture.top100Rows
+      : customerActivityInspectionFixture.nonTopRows;
+  return successResult(
+    item,
+    rows.map((row) => ({ ...row })),
+    inspectionMetadata(),
+  );
 }
 
 function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
@@ -675,7 +757,7 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
       period: 'month',
       is_aggregate: true,
       start: '2026-07',
-      end: '2026-07'
+      end: '2026-07',
     })
   ) {
     return unsupported('公司考察明细仅支持账期 2026-07');
@@ -690,35 +772,28 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
   const office = dimensionValues(dimensions, '代表处')?.[0];
   const top100 = dimensionValues(dimensions, '是否TOP100项目客户')?.[0];
   const cutoff = dimensionValues(dimensions, '最近一次公司考察时间')?.[0];
-  const cutoffFilter = dimensions.find(
-    (entry) => entry.dim_name === '最近一次公司考察时间'
-  );
+  const cutoffFilter = dimensions.find((entry) => entry.dim_name === '最近一次公司考察时间');
   if (!office || !['是', '否'].includes(top100 ?? '')) {
     return unsupported('公司考察明细的代表处和TOP100标记无效');
   }
-  if (
-    !cutoff ||
-    !['2024-01-01', '2026-01-01'].includes(cutoff) ||
-    cutoffFilter?.operator !== '<'
-  ) {
+  if (!cutoff || !['2024-01-01', '2026-01-01'].includes(cutoff) || cutoffFilter?.operator !== '<') {
     return unsupported('公司考察明细截止日期必须使用 < 运算符');
   }
-  const progressRows = top100 === '是'
-    ? customerActivityInspectionFixture.top100Rows
-    : customerActivityInspectionFixture.nonTopRows;
+  const progressRows =
+    top100 === '是'
+      ? customerActivityInspectionFixture.top100Rows
+      : customerActivityInspectionFixture.nonTopRows;
   const progress = progressRows.find((row) => row.代表处 === office);
-  const countField = cutoff === '2024-01-01'
-    ? '无公司考察客户数'
-    : '当年未公司考察客户数';
-  const count = typeof progress?.[countField] === 'number'
-    ? Number(progress[countField])
-    : 0;
+  const countField = cutoff === '2024-01-01' ? '无公司考察客户数' : '当年未公司考察客户数';
+  const count = typeof progress?.[countField] === 'number' ? Number(progress[countField]) : 0;
   const rows = Array.from({ length: count }, (_, index) => ({
     客户名称: `${office}客户${String(index + 1).padStart(3, '0')}`,
     代表处: office,
     客户责任人: `客户责任人${(index % 8) + 1} ${String(10900001 + index)}`,
     最近一次公司考察时间:
-      index % 4 === 3 ? null : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`
+      index % 4 === 3
+        ? null
+        : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`,
   }));
   return successResult(item, rows, inspectionDetailMetadata());
 }
@@ -730,19 +805,19 @@ function inspectionMetadata(): DqeSimItemResult['dqe'] {
         id: 'dqe-sim.代表处',
         caption: '代表处',
         data_type: 'STRING',
-        type: 'dimension'
+        type: 'dimension',
       },
       ...inspectionProgressMetrics.map((caption) => ({
         id: `dqe-sim.${caption}`,
         caption,
-        data_type: caption.includes('占比') ? 'STRING' as const : 'NUMBER' as const,
-        type: 'metric' as const
-      }))
+        data_type: caption.includes('占比') ? ('STRING' as const) : ('NUMBER' as const),
+        type: 'metric' as const,
+      })),
     ],
     orders: [],
     limit: -1,
     offset: -1,
-    sql: null
+    sql: null,
   };
 }
 
@@ -752,21 +827,21 @@ function inspectionDetailMetadata(): DqeSimItemResult['dqe'] {
       id: `dqe-sim.${caption}`,
       caption,
       data_type: 'STRING' as const,
-      type: 'dimension' as const
+      type: 'dimension' as const,
     })),
     orders: [],
     limit: -1,
     offset: -1,
-    sql: null
+    sql: null,
   };
 }
 
-function executeCustomerActivityRisk(
-  item: JsonRecord
-): DqeSimItemResult | undefined {
+function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undefined {
   const dimensions = stringArray(item.output_dims);
   const metrics = stringArray(item.output_metrics);
-  if (!dimensions || !metrics) return undefined;
+  if (!dimensions || !metrics) {
+    return undefined;
+  }
 
   const annualKey = customerActivityKeys.find(
     (key) =>
@@ -775,56 +850,62 @@ function executeCustomerActivityRisk(
       equalStrings(metrics, [
         `${key}-annual-count`,
         `${key}-monthly-change`,
-        `${key}-completion-rate`
-      ])
+        `${key}-completion-rate`,
+      ]),
   );
   if (annualKey) {
     const rejected = validateCustomerActivityEnvelope(item, []);
-    if (rejected) return rejected;
+    if (rejected) {
+      return rejected;
+    }
     return customerActivitySuccess(item, [
       {
         [`${annualKey}-annual-count`]: 2000,
         [`${annualKey}-monthly-change`]: annualKey === 'summit' ? 888 : -888,
-        [`${annualKey}-completion-rate`]: 98.2
-      }
+        [`${annualKey}-completion-rate`]: 98.2,
+      },
     ]);
   }
 
   const progressKey = customerActivityKeys.find(
     (key) =>
       equalStrings(dimensions, ['representative-office']) &&
-      equalStrings(metrics, progressMetrics(key))
+      equalStrings(metrics, progressMetrics(key)),
   );
   if (progressKey) {
     const rejected = validateCustomerActivityEnvelope(item, []);
-    if (rejected) return rejected;
+    if (rejected) {
+      return rejected;
+    }
     return customerActivitySuccess(item, progressRows(progressKey));
   }
 
   const detailKey = customerActivityKeys.find(
     (key) =>
       equalStrings(dimensions, customerActivityDetailDimensions) &&
-      equalStrings(metrics, [`${key}-detail-row`])
+      equalStrings(metrics, [`${key}-detail-row`]),
   );
   if (detailKey) {
     const filters = customerActivityFilters(item);
-    if ('error' in filters) return filters.error;
+    if ('error' in filters) {
+      return filters.error;
+    }
     const office = filters.values['representative-office']?.[0] ?? customerActivityOffices[0]!;
     const scope = filters.values['customer-scope']?.[0] ?? 'NA';
-    return customerActivitySuccess(
-      item,
-      detailRows(detailKey, metrics[0]!, office, scope)
-    );
+    return customerActivitySuccess(item, detailRows(detailKey, metrics[0]!, office, scope));
   }
 
-  const topKey = customerActivityKeys.find((key) =>
-    equalStrings(dimensions, customerActivityDetailDimensions) &&
-    (equalStrings(metrics, [`${key}-na-top-row`]) ||
-      equalStrings(metrics, [`${key}-project-top-row`]))
+  const topKey = customerActivityKeys.find(
+    (key) =>
+      equalStrings(dimensions, customerActivityDetailDimensions) &&
+      (equalStrings(metrics, [`${key}-na-top-row`]) ||
+        equalStrings(metrics, [`${key}-project-top-row`])),
   );
   if (topKey) {
     const rejected = validateCustomerActivityEnvelope(item, []);
-    if (rejected) return rejected;
+    if (rejected) {
+      return rejected;
+    }
     const project = metrics[0]!.endsWith('-project-top-row');
     return customerActivitySuccess(
       item,
@@ -832,8 +913,8 @@ function executeCustomerActivityRisk(
         topKey,
         metrics[0]!,
         project ? customerActivityOffices[2]! : customerActivityOffices[1]!,
-        project ? 'TOP100' : 'NA'
-      ).slice(0, 10)
+        project ? 'TOP100' : 'NA',
+      ).slice(0, 10),
     );
   }
 
@@ -851,7 +932,7 @@ function progressMetrics(key: CustomerActivityKey): string[] {
     `${key}-top-missing`,
     `${key}-top-missing-rate`,
     `${key}-top-year-missing`,
-    `${key}-top-year-missing-rate`
+    `${key}-top-year-missing-rate`,
   ];
 }
 
@@ -870,16 +951,12 @@ function progressRows(key: CustomerActivityKey): JsonRecord[] {
       [`${key}-na-missing`]: naMissing,
       [`${key}-na-missing-rate`]: Number(((naMissing / naTotal) * 100).toFixed(1)),
       [`${key}-na-year-missing`]: naYearMissing,
-      [`${key}-na-year-missing-rate`]: Number(
-        ((naYearMissing / naTotal) * 100).toFixed(1)
-      ),
+      [`${key}-na-year-missing-rate`]: Number(((naYearMissing / naTotal) * 100).toFixed(1)),
       [`${key}-top-total`]: topTotal,
       [`${key}-top-missing`]: topMissing,
       [`${key}-top-missing-rate`]: Number(((topMissing / topTotal) * 100).toFixed(1)),
       [`${key}-top-year-missing`]: topYearMissing,
-      [`${key}-top-year-missing-rate`]: Number(
-        ((topYearMissing / topTotal) * 100).toFixed(1)
-      )
+      [`${key}-top-year-missing-rate`]: Number(((topYearMissing / topTotal) * 100).toFixed(1)),
     };
   });
 }
@@ -888,7 +965,7 @@ function detailRows(
   key: CustomerActivityKey,
   metric: string,
   office: string,
-  scope: string
+  scope: string,
 ): JsonRecord[] {
   return Array.from({ length: 153 }, (_, index) => {
     const sequence = index + 1;
@@ -900,19 +977,16 @@ function detailRows(
       'customer-scope': scope,
       'owner-name': '李四',
       'owner-id': `00${String(123456 + (index % 20)).padStart(6, '0')}`,
-      'last-inspection':
-        key === 'inspection' && sequence % 5 === 0 ? '无考察' : 'XXXX',
+      'last-inspection': key === 'inspection' && sequence % 5 === 0 ? '无考察' : 'XXXX',
       'last-visit': 'XXXX',
-      'last-summit': 'XXXX'
+      'last-summit': 'XXXX',
     };
   });
 }
 
 function customerActivityFilters(
-  item: JsonRecord
-):
-  | { values: Record<string, string[]> }
-  | { error: DqeSimItemResult } {
+  item: JsonRecord,
+): { values: Record<string, string[]> } | { error: DqeSimItemResult } {
   if (!isRecord(item.filter) || !equalJson(item.filter.metrics, [])) {
     return { error: unsupported('仅支持 filter.metrics=[]') };
   }
@@ -927,16 +1001,13 @@ function customerActivityFilters(
     if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
       return { error: unsupported('维度筛选格式无效') };
     }
-    if (
-      entry.dim_name !== 'representative-office' &&
-      entry.dim_name !== 'customer-scope'
-    ) {
+    if (entry.dim_name !== 'representative-office' && entry.dim_name !== 'customer-scope') {
       return { error: unsupported(`不支持的维度筛选:${entry.dim_name}`) };
     }
     const dimensionValues = stringArray(entry.dim_value_list);
     if (!dimensionValues || dimensionValues.length === 0) {
       return {
-        error: unsupported(`维度筛选 ${entry.dim_name} 必须是非空字符串数组`)
+        error: unsupported(`维度筛选 ${entry.dim_name} 必须是非空字符串数组`),
       };
     }
     values[entry.dim_name] = dimensionValues;
@@ -946,41 +1017,40 @@ function customerActivityFilters(
 
 function validateCustomerActivityEnvelope(
   item: JsonRecord,
-  expectedDimensions: string[]
+  expectedDimensions: string[],
 ): DqeSimItemResult | undefined {
   const filters = customerActivityFilters(item);
-  if ('error' in filters) return filters.error;
+  if ('error' in filters) {
+    return filters.error;
+  }
   return equalStrings(Object.keys(filters.values), expectedDimensions)
     ? undefined
     : unsupported(`仅支持维度筛选 ${JSON.stringify(expectedDimensions)}`);
 }
 
-function customerActivitySuccess(
-  item: JsonRecord,
-  data: JsonRecord[]
-): DqeSimItemResult {
+function customerActivitySuccess(item: JsonRecord, data: JsonRecord[]): DqeSimItemResult {
   const dimensions = stringArray(item.output_dims) ?? [];
   const metrics = stringArray(item.output_metrics) ?? [];
   return successResult(item, data, {
-      columns: [
-        ...dimensions.map((caption) => ({
-          id: `dqe-sim.${caption}`,
-          caption,
-          data_type: 'STRING' as const,
-          type: 'dimension' as const
-        })),
-        ...metrics.map((caption) => ({
-          id: `dqe-sim.${caption}`,
-          caption,
-          data_type: 'NUMBER' as const,
-          type: 'metric' as const
-        }))
-      ],
-      orders: [],
-      limit: -1,
-      offset: -1,
-      sql: null
-    });
+    columns: [
+      ...dimensions.map((caption) => ({
+        id: `dqe-sim.${caption}`,
+        caption,
+        data_type: 'STRING' as const,
+        type: 'dimension' as const,
+      })),
+      ...metrics.map((caption) => ({
+        id: `dqe-sim.${caption}`,
+        caption,
+        data_type: 'NUMBER' as const,
+        type: 'metric' as const,
+      })),
+    ],
+    orders: [],
+    limit: -1,
+    offset: -1,
+    sql: null,
+  });
 }
 
 function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
@@ -1014,7 +1084,9 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
     }
     const dimensionName = entry.dim_name;
     const values = stringArray(entry.dim_value_list);
-    if (!values) return unsupported(`维度筛选 ${dimensionName} 必须是字符串数组`);
+    if (!values) {
+      return unsupported(`维度筛选 ${dimensionName} 必须是字符串数组`);
+    }
     rows = rows.filter((row) => values.includes(String(row[dimensionName] ?? '')));
   }
   if (isRecord(item.filter.time)) {
@@ -1030,8 +1102,7 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
   for (const row of rows) {
     const key = JSON.stringify(dimensions.map((field) => row[field]));
     const target =
-      grouped.get(key) ??
-      Object.fromEntries(dimensions.map((field) => [field, row[field]]));
+      grouped.get(key) ?? Object.fromEntries(dimensions.map((field) => [field, row[field]]));
     for (const metric of metrics) {
       target[metric] = Number(target[metric] ?? 0) + Number(row[metric] ?? 0);
     }
@@ -1039,25 +1110,25 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
   }
   const data = [...grouped.values()];
   return successResult(item, data, {
-      columns: [
-        ...dimensions.map((caption) => ({
-          id: `dqe-sim.${caption}`,
-          caption,
-          data_type: 'STRING' as const,
-          type: 'dimension' as const
-        })),
-        ...metrics.map((caption) => ({
-          id: `dqe-sim.${caption}`,
-          caption,
-          data_type: 'NUMBER' as const,
-          type: 'metric' as const
-        }))
-      ],
-      orders: [],
-      limit: -1,
-      offset: -1,
-      sql: null
-    });
+    columns: [
+      ...dimensions.map((caption) => ({
+        id: `dqe-sim.${caption}`,
+        caption,
+        data_type: 'STRING' as const,
+        type: 'dimension' as const,
+      })),
+      ...metrics.map((caption) => ({
+        id: `dqe-sim.${caption}`,
+        caption,
+        data_type: 'NUMBER' as const,
+        type: 'metric' as const,
+      })),
+    ],
+    orders: [],
+    limit: -1,
+    offset: -1,
+    sql: null,
+  });
 }
 
 function unsupported(retDesc: string): DqeSimItemResult {
@@ -1066,14 +1137,14 @@ function unsupported(retDesc: string): DqeSimItemResult {
     retDesc,
     data: [],
     total_count: 0,
-    dqe: emptyMetadata()
+    dqe: emptyMetadata(),
   };
 }
 
 function successResult(
   item: JsonRecord,
   data: JsonRecord[],
-  dqe: DqeSimItemResult['dqe']
+  dqe: DqeSimItemResult['dqe'],
 ): DqeSimItemResult {
   const page = pageOrder(item.order, data.length);
   return {
@@ -1083,8 +1154,8 @@ function successResult(
     dqe: {
       ...dqe,
       limit: page.paginated ? page.limit : -1,
-      offset: page.paginated ? page.offset : -1
-    }
+      offset: page.paginated ? page.offset : -1,
+    },
   };
 }
 
@@ -1093,9 +1164,13 @@ function successResult(
  * 与 limit 成对且合法;单字段排序的形状由 `sortDqeRows` 单独判定。
  */
 function validOrder(value: unknown): boolean {
-  if (!isRecord(value)) return false;
+  if (!isRecord(value)) {
+    return false;
+  }
   const paginated = Object.hasOwn(value, 'offset') || Object.hasOwn(value, 'limit');
-  if (!paginated) return true;
+  if (!paginated) {
+    return true;
+  }
   return (
     Number.isInteger(value.offset) &&
     Number(value.offset) >= 0 &&
@@ -1106,7 +1181,7 @@ function validOrder(value: unknown): boolean {
 
 function pageOrder(
   value: unknown,
-  rowCount: number
+  rowCount: number,
 ): { offset: number; limit: number; paginated: boolean } {
   // 只声明了排序没声明分页时,整份结果都要返回(ADR-0086)。
   if (!isRecord(value) || !Object.hasOwn(value, 'limit')) {
@@ -1115,7 +1190,7 @@ function pageOrder(
   return {
     offset: Number(value.offset),
     limit: Number(value.limit),
-    paginated: true
+    paginated: true,
   };
 }
 
@@ -1126,7 +1201,7 @@ function metadata(fixture: CustomerActivityRiskFixture): DqeSimItemResult['dqe']
         id: `dqe-sim.${caption}`,
         caption,
         data_type: 'STRING' as const,
-        type: 'dimension' as const
+        type: 'dimension' as const,
       })),
       ...fixture.query.output_metrics.flatMap((metric) => {
         const caption = outputMetricName(metric);
@@ -1137,24 +1212,32 @@ function metadata(fixture: CustomerActivityRiskFixture): DqeSimItemResult['dqe']
                 id: `dqe-sim.${caption}`,
                 caption,
                 data_type: 'NUMBER' as const,
-                type: 'metric' as const
-              }
+                type: 'metric' as const,
+              },
             ];
-      })
+      }),
     ],
     orders: [],
     limit: -1,
     offset: -1,
-    sql: null
+    sql: null,
   };
 }
 
 function emptyMetadata(): DqeSimItemResult['dqe'] {
-  return { columns: [], orders: [], limit: -1, offset: -1, sql: null };
+  return {
+    columns: [],
+    orders: [],
+    limit: -1,
+    offset: -1,
+    sql: null,
+  };
 }
 
 function outputMetricName(metric: unknown): string | undefined {
-  if (typeof metric === 'string') return metric;
+  if (typeof metric === 'string') {
+    return metric;
+  }
   return isRecord(metric) && typeof metric.alias === 'string' ? metric.alias : undefined;
 }
 
@@ -1185,11 +1268,12 @@ function equalStrings(value: unknown, expected: string[]): boolean {
 }
 
 function equalJson(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
+  if (left === right) {
+    return true;
+  }
   if (Array.isArray(left) && Array.isArray(right)) {
     return (
-      left.length === right.length &&
-      left.every((entry, index) => equalJson(entry, right[index]))
+      left.length === right.length && left.every((entry, index) => equalJson(entry, right[index]))
     );
   }
   if (isRecord(left) && isRecord(right)) {
@@ -1197,9 +1281,7 @@ function equalJson(left: unknown, right: unknown): boolean {
     const rightKeys = Object.keys(right);
     return (
       leftKeys.length === rightKeys.length &&
-      leftKeys.every(
-        (key) => Object.hasOwn(right, key) && equalJson(left[key], right[key])
-      )
+      leftKeys.every((key) => Object.hasOwn(right, key) && equalJson(left[key], right[key]))
     );
   }
   return false;

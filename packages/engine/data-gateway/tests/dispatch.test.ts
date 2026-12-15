@@ -3,7 +3,7 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import type {
   DimensionValuesResult,
   QueryDiagnosticContext,
-  RuntimeDataGateway
+  RuntimeDataGateway,
 } from '../../runtime/src';
 import { DqeGatewayError, createDataGateway } from '../src';
 
@@ -13,9 +13,9 @@ function dqeEffectiveQuery(): EffectiveQuery {
     body: { dsl_list: [{ output_dims: ['区域'], output_metrics: ['销售额'] }] },
     fieldMappings: {
       region: { queryField: '区域', type: 'string', role: 'dimension' },
-      revenue: { queryField: '销售额', type: 'number', role: 'measure' }
+      revenue: { queryField: '销售额', type: 'number', role: 'measure' },
     },
-    filterValues: []
+    filterValues: [],
   };
 }
 
@@ -38,26 +38,23 @@ function adapterSpy(dimensionValues?: DimensionValuesResult): AdapterSpy {
         spy.fetchDataCalls.push({
           query,
           ...(diagnosticContext ? { diagnosticContext } : {}),
-          ...(signal ? { signal } : {})
+          ...(signal ? { signal } : {}),
         });
         return { rows: [{ region: '华东', revenue: 42 }], totalCount: 1 };
       },
       // 候选值能力可选:未提供结果的适配器不声明该端口。
       ...(dimensionValues
         ? {
-            async fetchDimensionValues(
-              dimension: string,
-              options?: { signal?: AbortSignal }
-            ) {
+            async fetchDimensionValues(dimension: string, options?: { signal?: AbortSignal }) {
               spy.dimensionCalls.push({
                 dimension,
-                ...(options?.signal ? { signal: options.signal } : {})
+                ...(options?.signal ? { signal: options.signal } : {}),
               });
               return dimensionValues;
-            }
+            },
           }
-        : {})
-    }
+        : {}),
+    },
   };
   return spy;
 }
@@ -69,7 +66,7 @@ describe('数据网关按 language 分发注册点', () => {
     const query = dqeEffectiveQuery();
     const diagnostics: QueryDiagnosticContext = {
       pageId: 'page-1',
-      dataSourceIds: ['sales']
+      dataSourceIds: ['sales'],
     };
     const controller = new AbortController();
 
@@ -77,7 +74,7 @@ describe('数据网关按 language 分发注册点', () => {
 
     expect(result).toEqual({
       rows: [{ region: '华东', revenue: 42 }],
-      totalCount: 1
+      totalCount: 1,
     });
     expect(dqe.fetchDataCalls).toHaveLength(1);
     expect(dqe.fetchDataCalls[0]!.query).toBe(query);
@@ -90,21 +87,19 @@ describe('数据网关按 language 分发注册点', () => {
     const gateway = createDataGateway({ dqe: dqe.gateway });
     const outside = {
       ...dqeEffectiveQuery(),
-      language: 'graphql'
+      language: 'graphql',
     } as unknown as EffectiveQuery;
 
     const rejection = await gateway.fetchData(outside).then(
       () => undefined,
-      (cause: unknown) => cause
+      (cause: unknown) => cause,
     );
 
     expect(rejection).toBeInstanceOf(DqeGatewayError);
     expect((rejection as DqeGatewayError).code).toBe('DQE_CONFIG_ERROR');
     // 错误消息与 detail 不回显集外 language 原文(不可信内容不进错误对象)。
     expect((rejection as DqeGatewayError).message).not.toContain('graphql');
-    expect(JSON.stringify((rejection as DqeGatewayError).detail)).not.toContain(
-      'graphql'
-    );
+    expect(JSON.stringify((rejection as DqeGatewayError).detail)).not.toContain('graphql');
     expect(dqe.fetchDataCalls).toHaveLength(0);
   });
 
@@ -114,24 +109,22 @@ describe('数据网关按 language 分发注册点', () => {
       candidates: [
         { value: 'east', label: '华东' },
         { value: 'south', label: '华南' },
-        { value: 'east', label: '重复华东' }
-      ]
+        { value: 'east', label: '重复华东' },
+      ],
     });
     const gateway = createDataGateway({ dqe: dqe.gateway });
     const controller = new AbortController();
 
     await expect(
-      gateway.fetchDimensionValues('区域', { signal: controller.signal })
+      gateway.fetchDimensionValues('区域', { signal: controller.signal }),
     ).resolves.toEqual({
       kind: 'values',
       candidates: [
         { value: 'east', label: '华东' },
-        { value: 'south', label: '华南' }
-      ]
+        { value: 'south', label: '华南' },
+      ],
     });
-    expect(dqe.dimensionCalls).toEqual([
-      { dimension: '区域', signal: controller.signal }
-    ]);
+    expect(dqe.dimensionCalls).toEqual([{ dimension: '区域', signal: controller.signal }]);
   });
 
   it('没有适配器声明候选值能力时返回不可用,不触达任何适配器', async () => {
@@ -139,7 +132,7 @@ describe('数据网关按 language 分发注册点', () => {
     const gateway = createDataGateway({ dqe: dqe.gateway });
 
     await expect(gateway.fetchDimensionValues('区域')).resolves.toEqual({
-      kind: 'unavailable'
+      kind: 'unavailable',
     });
     expect(dqe.dimensionCalls).toEqual([]);
   });
@@ -149,7 +142,7 @@ describe('数据网关按 language 分发注册点', () => {
     const gateway = createDataGateway({ dqe: dqe.gateway });
 
     await expect(gateway.fetchDimensionValues('未知维度')).resolves.toEqual({
-      kind: 'unavailable'
+      kind: 'unavailable',
     });
     expect(dqe.dimensionCalls).toEqual([{ dimension: '未知维度' }]);
   });
@@ -162,13 +155,13 @@ describe('数据网关按 language 分发注册点', () => {
         },
         async fetchDimensionValues() {
           throw new DqeGatewayError('DQE_TIMEOUT', 'DQE 请求超过 30000ms 未返回');
-        }
-      }
+        },
+      },
     });
 
     const rejection = await gateway.fetchDimensionValues('区域').then(
       () => undefined,
-      (cause: unknown) => cause
+      (cause: unknown) => cause,
     );
     expect(rejection).toBeInstanceOf(DqeGatewayError);
     expect((rejection as DqeGatewayError).code).toBe('DQE_TIMEOUT');
