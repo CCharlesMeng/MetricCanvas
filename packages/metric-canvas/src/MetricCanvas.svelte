@@ -44,7 +44,13 @@
   <RuntimeSurface {...runtime}>
     {#snippet sectionsContent(sections: readonly PageSection[], componentContent: ComponentContent)}
       {#each resolveAuthoringSections(sections, authoring?.draftSections) as section (section.id)}
-        <AuthoringSection {section} {authoring} {componentContent} {dragSource} onDragSourceChange={(source): AuthoringComponentLocator | null => dragSource = source} />
+        <AuthoringSection
+          {section}
+          {authoring}
+          {componentContent}
+          {dragSource}
+          onDragSourceChange={(source): AuthoringComponentLocator | null => dragSource = source}
+         />
       {/each}
     {/snippet}
   </RuntimeSurface>
@@ -182,18 +188,47 @@
 
   .metric-canvas :global(.authoring-cell:focus-visible) { outline: 2px solid var(--mc-authoring-accent); outline-offset: 3px; }
   .metric-canvas :global(.authoring-dragging) { opacity: .4; }
-  .metric-canvas :global(.authoring-toolbar) { position: absolute; top: -14px; right: 6px; z-index: 21; display: flex; gap: 2px; padding: 3px; background: var(--mc-color-surface); border: 1px solid #d8e6fa; border-radius: 5px; box-shadow: 0 2px 8px rgb(35 93 178 / .06); opacity: 0; pointer-events: none; }
+  .metric-canvas :global(.authoring-toolbar) {
+    position: absolute;
+    top: -14px;
+    right: 6px;
+    z-index: 21;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--mc-color-surface);
+    border: 1px solid #d8e6fa;
+    border-radius: 5px;
+    box-shadow: 0 2px 8px rgb(35 93 178 / .06);
+    opacity: 0;
+    pointer-events: none;
+  }
   .metric-canvas :global(.authoring-toolbar::after) { position: absolute; top: 100%; right: 0; left: 0; height: 8px; content: ''; }
   .metric-canvas :global(.authoring-cell:hover > .authoring-toolbar),
   .metric-canvas :global(.authoring-selected > .authoring-toolbar),
   .metric-canvas :global(.authoring-cell:focus-within > .authoring-toolbar) { opacity: 1; pointer-events: auto; }
-  .metric-canvas :global(.authoring-toolbar button) { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: transparent; border: 0; border-radius: 5px; color: #5b6474; cursor: pointer; }
+  .metric-canvas :global(.authoring-toolbar button) {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    color: #5b6474;
+    cursor: pointer;
+  }
   .metric-canvas :global(.authoring-toolbar button:hover) { background: #eff5ff; color: var(--mc-authoring-accent); }
   .metric-canvas :global(.authoring-toolbar button:focus-visible) { outline: 2px solid var(--mc-authoring-accent); }
   .metric-canvas :global(.authoring-toolbar .authoring-drag-handle),
   .metric-canvas :global(.authoring-controls .authoring-drag-handle) { cursor: grab; touch-action: none; }
   .metric-canvas :global(.authoring-toolbar .authoring-delete:hover) { background: #fff1f0; color: #d43838; }
-  .metric-canvas :global(.authoring-empty-drop-slot) { color: #6b7789; font-size: 12px; background: color-mix(in srgb, var(--mc-authoring-accent) 3%, transparent); }
+  .metric-canvas :global(.authoring-empty-drop-slot) {
+    color: #6b7789;
+    font-size: 12px;
+    background: color-mix(in srgb, var(--mc-authoring-accent) 3%, transparent);
+  }
 
   /* 创作态边界放在容器去镶边规则之后，确保三种内容分区都清晰可见。 */
   .metric-canvas :global(.container-plain .cell.authoring-cell),
@@ -217,5 +252,18 @@
     box-shadow: 0 2px 9px rgb(29 105 218 / .055);
   }
 
-  .metric-canvas :global(.authoring-selected::after) { content: ''; position:absolute; inset:-1px; padding:1.5px; border-radius:7px; background:var(--mc-authoring-selection); -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite:exclude; pointer-events:none; z-index:22; }
+  .metric-canvas :global(.authoring-selected::after) {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: 7px;
+    background: var(--mc-authoring-selection);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 22;
+  }
 </style>

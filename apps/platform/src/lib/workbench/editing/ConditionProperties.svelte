@@ -71,7 +71,14 @@
   {/if}
 </Dialog>
 <style>
-  section{display:grid;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--tv-color-border-divider,#f0f0f0);font-size:var(--tv-font-size-sm,12px);color:var(--tv-color-text-secondary,#595959)}
+  section {
+    display: grid;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--tv-color-border-divider,#f0f0f0);
+    font-size: var(--tv-font-size-sm,12px);
+    color: var(--tv-color-text-secondary,#595959)
+  }
   h5{margin:0;color:var(--tv-color-text,#191919);font-size:var(--tv-font-size-sm,12px);font-weight:600}p{margin:0;line-height:1.6;overflow-wrap:anywhere}
   .target-field{display:grid;gap:8px;margin-bottom:20px}
 </style>

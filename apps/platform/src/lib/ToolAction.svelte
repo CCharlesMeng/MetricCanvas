@@ -76,11 +76,38 @@
   data-testid={testId}
   {onclick}
 >
-  {#if icon}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d={paths[icon]}/></svg>{/if}
+  {#if icon}<svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d={paths[icon]} />
+    </svg>{/if}
   {#if children && !iconOnly}<span>{@render children()}</span>{/if}
 </button>
 <style>
-  .tool-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:3px 6px;border:0;border-radius:4px;background:transparent;color:#595959;font:inherit;font-size:14px;line-height:20px;white-space:nowrap;cursor:pointer;text-decoration:none}
+  .tool-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #595959;
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none
+  }
   .tool-action.icon-only{width:28px;padding:6px}.tool-action svg{width:16px;height:16px;flex:none}
   .tool-action:hover:not(:disabled){background:#f0f0f0;color:#191919}.tool-action.active{background:#f0f7ff;color:#1476ff}.tool-action.danger{color:#f23030}
   .tool-action:focus-visible{outline:2px solid #1476ff;outline-offset:2px}.tool-action:disabled{color:#c2c2c2;cursor:not-allowed}

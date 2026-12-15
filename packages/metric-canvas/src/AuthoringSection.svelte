@@ -444,13 +444,49 @@
           {#if !contextualActions && !selected(component.id) && (isAuthoringMovableComponent(component) || authoring.allowDelete)}
             <div class="authoring-toolbar">
               {#if isAuthoringMovableComponent(component)}
-                <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={(event): void => dragStart(event, component.id)}>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
+                <button
+                  type="button"
+                  class="authoring-drag-handle"
+                  draggable="true"
+                  aria-label={formatUiMessage(ui.authoringDragAria, component.id)}
+                  title={ui.authoringDragTitle}
+                  ondragstart={(event): void => dragStart(event, component.id)}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="5" cy="3" r="1.3"/>
+                    <circle cx="11" cy="3" r="1.3"/>
+                    <circle cx="5" cy="8" r="1.3"/>
+                    <circle cx="11" cy="8" r="1.3"/>
+                    <circle cx="5" cy="13" r="1.3"/>
+                    <circle cx="11" cy="13" r="1.3"/>
+                  </svg>
                 </button>
               {/if}
               {#if authoring.allowDelete}
-                <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={(): void => remove(component)}>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
+                <button
+                  type="button"
+                  class="authoring-delete"
+                  aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)}
+                  title={ui.authoringDeleteTitle}
+                  onclick={(): void => remove(component)}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    aria-hidden="true"
+                  ><path
+                    d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"
+                  /></svg>
                 </button>
               {/if}
             </div>
@@ -485,8 +521,28 @@
         {#if authoring && (authoring.inlineControls ?? true) && selected(component.id)}
           <div class="authoring-controls">
             {#if isAuthoringMovableComponent(component)}
-              <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={(event): void => dragStart(event, component.id)}>
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
+              <button
+                type="button"
+                class="authoring-drag-handle"
+                draggable="true"
+                aria-label={formatUiMessage(ui.authoringDragAria, component.id)}
+                title={ui.authoringDragTitle}
+                ondragstart={(event): void => dragStart(event, component.id)}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="3" r="1.3"/>
+                  <circle cx="11" cy="3" r="1.3"/>
+                  <circle cx="5" cy="8" r="1.3"/>
+                  <circle cx="11" cy="8" r="1.3"/>
+                  <circle cx="5" cy="13" r="1.3"/>
+                  <circle cx="11" cy="13" r="1.3"/>
+                </svg>
               </button>
             {/if}
             <label>
@@ -498,11 +554,32 @@
               />
             </label>
             <span class="authoring-span">{component.layout.span}/{columnCount}</span>
-            <button type="button" aria-label={ui.authoringShrink} disabled={component.type === 'iocHeader'} onclick={(): void => resize(component, -1)}>−</button>
+            <button
+              type="button"
+              aria-label={ui.authoringShrink}
+              disabled={component.type === 'iocHeader'}
+              onclick={(): void => resize(component, -1)}
+            >−</button>
             <button type="button" aria-label={ui.authoringWiden} disabled={component.type === 'iocHeader'} onclick={(): void => resize(component, 1)}>＋</button>
             {#if authoring.allowDelete}
-              <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={(): void => remove(component)}>
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
+              <button
+                type="button"
+                class="authoring-delete"
+                aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)}
+                title={ui.authoringDeleteTitle}
+                onclick={(): void => remove(component)}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  aria-hidden="true"
+                ><path
+                  d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"
+                /></svg>
               </button>
             {/if}
           </div>

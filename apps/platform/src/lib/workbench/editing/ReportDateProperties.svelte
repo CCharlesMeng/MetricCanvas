@@ -539,7 +539,14 @@
 <style>
   .date-properties { display:grid; gap:12px; margin-top:12px; }
   .section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .pending-badge { padding:1px 6px; border-radius:4px; background:var(--tv-color-warn-bg-light,#ffebd1); color:var(--warn-text,#a64d00); font-size:11px; font-weight:500; }
+  .pending-badge {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--tv-color-warn-bg-light,#ffebd1);
+    color: var(--warn-text,#a64d00);
+    font-size: 11px;
+    font-weight: 500;
+  }
   .hint { margin:0; font-size:12px; color:#808080; line-height:1.5; }
   h5 { margin:0; font-size:13px; font-weight:600; color:#191919; }
   .field { display:grid; gap:6px; font-size:12px; color:#595959; }

@@ -290,19 +290,51 @@
 </section>
 
 <style>
-  .inline-review { display: flex; flex-direction: column; gap: 16px; padding: 24px; max-width: 1080px; margin: 0 auto; color: var(--tv-color-text, #191919); font-size: 14px; }
+  .inline-review {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    max-width: 1080px;
+    margin: 0 auto;
+    color: var(--tv-color-text, #191919);
+    font-size: 14px;
+  }
   .review-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
   h2 { margin: 0; font-size: 18px; font-weight: 600; }
   h3 { margin: 0; font-size: 14px; font-weight: 600; }
   .subtitle, .muted { margin: 4px 0 0; font-size: 12px; color: var(--tv-color-text-weaken, #808080); }
-  .step-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--tv-color-bg-3, #ffffff); border: 1px solid var(--tv-color-border-divider, #f0f0f0); border-radius: var(--tv-border-radius-lg, 8px); }
+  .step-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: var(--tv-color-bg-3, #ffffff);
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: var(--tv-border-radius-lg, 8px);
+  }
   .candidate-list { display: flex; flex-direction: column; gap: 10px; }
-  .candidate-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--tv-color-border-divider, #f0f0f0); border-radius: 6px; background: var(--tv-color-bg, #fafafa); }
+  .candidate-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: 6px;
+    background: var(--tv-color-bg, #fafafa);
+  }
   .candidate-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .candidate-preview-input { margin-top: 4px; max-width: 360px; }
   .field-block { display: flex; flex-direction: column; gap: 6px; }
   .field-label { font-size: 12px; color: var(--tv-color-text-secondary, #595959); }
-  .sub-details { padding: 8px 10px; border: 1px solid var(--tv-color-border-divider, #f0f0f0); border-radius: 6px; background: var(--tv-color-bg, #fafafa); font-size: 12px; color: var(--tv-color-text-secondary, #595959); }
+  .sub-details {
+    padding: 8px 10px;
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: 6px;
+    background: var(--tv-color-bg, #fafafa);
+    font-size: 12px;
+    color: var(--tv-color-text-secondary, #595959);
+  }
   .sub-details summary { cursor: pointer; user-select: none; }
   .skipped-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
   .action-row { display: flex; gap: 12px; }

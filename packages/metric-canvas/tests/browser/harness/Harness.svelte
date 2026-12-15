@@ -112,7 +112,16 @@
 <output data-intents>{JSON.stringify(intents)}</output>
 <div id="canvas">
   {#if mounted}
-    <MetricCanvas document={current} dataGateway={canvasGateway} {selected} {enabled} {inlineControls} allowDelete={params.get('delete') === 'true'} {draftSections} {onintent} />
+    <MetricCanvas
+      document={current}
+      dataGateway={canvasGateway}
+      {selected}
+      {enabled}
+      {inlineControls}
+      allowDelete={params.get('delete') === 'true'}
+      {draftSections}
+      {onintent}
+     />
   {/if}
 </div>
 <div id="runtime"><RuntimeView document={current} dataGateway={runtimeGateway} /></div>

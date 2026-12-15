@@ -110,7 +110,16 @@
   .history-head { display: flex; flex-direction: column; gap: 2px; }
   .hint { margin: 0; font-size: 12px; color: var(--tv-color-text-weaken, #808080); }
   .notice { margin: 0; font-size: 12px; color: var(--tv-color-success-icon, #5cb300); }
-  .entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 6px; background: var(--tv-color-bg, #fafafa); font-size: 13px; }
+  .entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--tv-color-bg, #fafafa);
+    font-size: 13px;
+  }
   .entry-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .entry-title { color: var(--tv-color-text, #191919); font-weight: 500; }
   .entry-meta { color: var(--tv-color-text-weaken, #808080); font-size: 12px; }

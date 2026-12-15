@@ -16,6 +16,15 @@
 <span class="primary-action"><Button {variant} {disabled} {onclick}>{@render children()}</Button></span>
 <style>
   .primary-action{display:inline-flex}
-  .primary-action :global(button.mc-ui-button.mc-ui-button--primary),.primary-action :global(button.mc-ui-button.mc-ui-button--danger){height:32px;min-height:32px;min-width:96px;padding:0 16px;border-radius:6px;font-size:14px;line-height:20px;box-sizing:border-box}
+  .primary-action :global(button.mc-ui-button.mc-ui-button--primary),.primary-action :global(button.mc-ui-button.mc-ui-button--danger) {
+    height: 32px;
+    min-height: 32px;
+    min-width: 96px;
+    padding: 0 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    box-sizing: border-box
+  }
   .primary-action :global(button:focus-visible){outline:2px solid #1476ff;outline-offset:2px}
 </style>

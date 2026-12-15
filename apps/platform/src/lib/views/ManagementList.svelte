@@ -265,7 +265,18 @@
   a:focus-visible { outline: 2px solid #1476ff; outline-offset: 2px; border-radius: 2px; }
   .pagination { display: flex; justify-content: flex-end; margin-top: 24px; }
   time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .directory-description { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin: 2px 0 0; color: #808080; font-size: 12px; line-height: 18px; }
+  .directory-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin: 2px 0 0;
+    color: #808080;
+    font-size: 12px;
+    line-height: 18px;
+  }
   @media (max-width: 700px) {
     .management { padding: 16px; }
     .management-panel { padding: 16px; }
