@@ -11,25 +11,25 @@
     },
     "contracts/metriccanvas/page/reference": {
       "fileCount": 966,
-      "treeSha256": "67e2d4f023deb1c54260aed646b21b751e6d5492f8e037ec3f6324447afce2cc",
+      "treeSha256": "a7e3425a0fd93f416c7da48438a67f62bb9a8980415763e6c8ad03886ec95351",
       "pageSchemaVersion": "6.152",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/contract-snapshot": {
       "fileCount": 1916,
-      "treeSha256": "c6b32c7146c2a7b47e2de34e2001058a967dca3a170b36d945dd42eefac71c47",
+      "treeSha256": "b1d6373b19e49ae456e3ad1e71a89864b59b03b091c78724075f69155623443e",
       "pageSchemaVersion": "6.152",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/mc-content": {
       "fileCount": 2799,
-      "treeSha256": "48b09b7e4faaa040b6d5fe281f49f0a441b84563b4495de61d6bb29818f1a777",
+      "treeSha256": "0028d2ea04d494f36d7e40beacd94de8ae8a6f10111f0e80d1b97cbde9b0cacd",
       "pageSchemaVersion": "6.152",
       "productContractVersion": "1.0.0-rc.4"
     },
     "metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata": {
       "fileCount": 966,
-      "treeSha256": "b878480ce0e1e2a270b64af7a3bbaebd1b8bb93688cf55a2aa22bec8522454d9",
+      "treeSha256": "abcebebf2fedadd417e49b384aa5fe52be4b4a28f83e457387b1572ae84da42e",
       "pageSchemaVersion": "6.152",
       "productContractVersion": "1.0.0-rc.4"
     }
