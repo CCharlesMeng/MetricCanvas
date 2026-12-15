@@ -42,81 +42,108 @@ export function executeBusinessSdt(
   ) {
     return undefined;
   }
-  if (!record(value.filter) || !record(value.filter.time)) {
+  const request = sdtRequest(value);
+  if (!request) {
     return reject();
+  }
+  if (
+    same(value.output_dims, ['客户名称', '项目名称', '商务编号']) &&
+    same(value.output_metrics, ['SDT成员决策时长'])
+  ) {
+    return projectResult(value, request, scenario);
+  }
+  if (
+    same(value.output_dims, ['商务编号', '阶段名称']) &&
+    same(value.output_metrics, ['SDT成员决策时长', 'SDT成员决策次数'])
+  ) {
+    return stageResult(value, request, scenario);
+  }
+  return reject();
+}
+
+interface SdtRequest {
+  fixture: typeof september | typeof october;
+  dims: unknown[];
+  order: RecordValue;
+}
+
+function sdtRequest(value: RecordValue): SdtRequest | undefined {
+  if (!record(value.filter) || !record(value.filter.time)) {
+    return undefined;
   }
   const month = normalizeMonth(value.filter.time.start);
   const fixture = [september, october].find((candidate): boolean => candidate.month === month);
   if (!fixture) {
-    return reject();
+    return undefined;
   }
   if (
     'cascade' in value ||
     'pivot' in value ||
-    !record(value.filter) ||
-    !record(value.filter.time) ||
     value.filter.time.period !== 'month' ||
-    month !== fixture.month ||
     normalizeMonth(value.filter.time.end) !== fixture.month ||
     !Array.isArray(value.filter.dims) ||
     !Array.isArray(value.filter.metrics) ||
     value.filter.metrics.length ||
     !record(value.order)
   ) {
+    return undefined;
+  }
+  return { fixture, dims: value.filter.dims, order: value.order };
+}
+
+function projectResult(
+  value: RecordValue,
+  { fixture, dims, order }: SdtRequest,
+  scenario: string,
+): DqeSimItemResult {
+  if (
+    dims.length ||
+    order.order_by_field !== 'SDT成员决策时长' ||
+    !['asc', 'desc'].includes(String(order.type)) ||
+    order.limit !== 5 ||
+    'offset' in order
+  ) {
     return reject();
   }
-  let rows: RecordValue[];
+  const direction = order.type === 'asc' ? 1 : -1;
+  let rows = [...fixture.projects]
+    .sort((a, b): number => direction * (a['SDT成员决策时长'] - b['SDT成员决策时长']))
+    .slice(0, 5);
+  if (scenario === 'main-error') {
+    return reject();
+  }
+  if (scenario === 'empty') {
+    rows = [];
+  }
+  return sdtResult(value, rows);
+}
+
+function stageResult(
+  value: RecordValue,
+  { fixture, dims, order }: SdtRequest,
+  scenario: string,
+): DqeSimItemResult {
+  const dim = dims[0];
   if (
-    same(value.output_dims, ['客户名称', '项目名称', '商务编号']) &&
-    same(value.output_metrics, ['SDT成员决策时长'])
+    dims.length !== 1 ||
+    !record(dim) ||
+    dim.dim_name !== '商务编号' ||
+    !Array.isArray(dim.dim_value_list) ||
+    !dim.dim_value_list.length ||
+    Object.keys(order).length
   ) {
-    if (
-      value.filter.dims.length ||
-      value.order.order_by_field !== 'SDT成员决策时长' ||
-      !['asc', 'desc'].includes(String(value.order.type)) ||
-      value.order.limit !== 5 ||
-      'offset' in value.order
-    ) {
-      return reject();
-    }
-    const direction = value.order.type === 'asc' ? 1 : -1;
-    rows = [...fixture.projects]
-      .sort((a, b): number => direction * (a['SDT成员决策时长'] - b['SDT成员决策时长']))
-      .slice(0, 5);
-    if (scenario === 'main-error') {
-      return reject();
-    }
-    if (scenario === 'empty') {
-      rows = [];
-    }
-  } else if (
-    same(value.output_dims, ['商务编号', '阶段名称']) &&
-    same(value.output_metrics, ['SDT成员决策时长', 'SDT成员决策次数'])
+    return reject();
+  }
+  const ids = dim.dim_value_list;
+  if (
+    !ids.every((id): boolean =>
+      fixture.projects.some((project): boolean => project['商务编号'] === id),
+    )
   ) {
-    const dim = value.filter.dims[0];
-    if (
-      value.filter.dims.length !== 1 ||
-      !record(dim) ||
-      dim.dim_name !== '商务编号' ||
-      !Array.isArray(dim.dim_value_list) ||
-      !dim.dim_value_list.length ||
-      Object.keys(value.order).length
-    ) {
-      return reject();
-    }
-    const ids = dim.dim_value_list;
-    if (
-      !ids.every((id): boolean =>
-        fixture.projects.some((project): boolean => project['商务编号'] === id),
-      )
-    ) {
-      return reject();
-    }
-    rows = fixture.stages.filter((row): boolean => ids.includes(row['商务编号']));
-    if (scenario === 'detail-error') {
-      return reject();
-    }
-  } else {
+    return reject();
+  }
+  const rows = fixture.stages.filter((row): boolean => ids.includes(row['商务编号']));
+  if (scenario === 'detail-error') {
     return reject();
   }
   return sdtResult(value, rows);

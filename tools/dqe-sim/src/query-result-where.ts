@@ -1,6 +1,7 @@
-import { sortDqeRows } from './sort';
 import fixture from '../fixtures/query-result-where-paged.json';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
+
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -27,15 +28,11 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
   if (!record(value)) {
     return undefined;
   }
-  const main =
-    same(value.output_dims, ['项目编号', '项目名称', '状态', '启用', '日期', '采集时间']) &&
-    same(value.output_metrics, ['金额', '时长']);
-  const detail =
-    same(value.output_dims, ['项目编号', '项目名称']) &&
-    same(value.output_metrics, ['得分', '金额']);
-  if (!main && !detail) {
+  const kind = queryKind(value);
+  if (!kind) {
     return undefined;
   }
+  const main = kind === 'projects';
   if (
     !record(value.filter) ||
     !fixtureTime(value.filter.time) ||
@@ -50,12 +47,40 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
   const allowed = main
     ? ['项目编号', '项目名称', '状态', '启用', '日期', '采集时间', '金额', '时长']
     : ['项目编号', '项目名称', '金额', '得分'];
+  if (!validProjectWindow(order, main)) {
+    return reject();
+  }
+  const rows = queryPopulation(main, value.filter.dims);
+  if (!rows) {
+    return reject();
+  }
+  const sorted = sortDqeRows(rows, order, allowed, (a, b): number => a.localeCompare(b, 'zh-CN'));
+  if (!sorted) {
+    return reject();
+  }
+  return projectPage(main, sorted, order);
+}
+
+function queryKind(value: RecordValue): 'projects' | 'details' | undefined {
+  const main =
+    same(value.output_dims, ['项目编号', '项目名称', '状态', '启用', '日期', '采集时间']) &&
+    same(value.output_metrics, ['金额', '时长']);
+  const detail =
+    same(value.output_dims, ['项目编号', '项目名称']) &&
+    same(value.output_metrics, ['得分', '金额']);
+  if (main) {
+    return 'projects';
+  }
+  return detail ? 'details' : undefined;
+}
+
+function validProjectWindow(order: RecordValue, main: boolean): boolean {
   if (
     Object.keys(order).some(
       (key): boolean => !['order_by_field', 'type', 'limit', 'offset'].includes(key),
     )
   ) {
-    return reject();
+    return false;
   }
   const limit = order.limit;
   const offset = order.offset ?? 0;
@@ -66,46 +91,47 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
     (order.offset !== undefined && limit === undefined) ||
     (!main && (limit !== undefined || order.offset !== undefined))
   ) {
-    return reject();
+    return false;
   }
-  let rows: RecordValue[];
+  return true;
+}
+
+function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefined {
   if (main) {
-    if (value.filter.dims.length) {
-      return reject();
+    if (dims.length) {
+      return undefined;
     }
-    rows = fixture.projects;
-  } else {
-    const dim = value.filter.dims[0];
-    if (
-      value.filter.dims.length !== 1 ||
-      !record(dim) ||
-      dim.dim_name !== '项目编号' ||
-      !Array.isArray(dim.dim_value_list) ||
-      !dim.dim_value_list.length ||
-      'operator' in dim
-    ) {
-      return reject();
-    }
-    const ids = dim.dim_value_list;
-    if (
-      !ids.every((id): boolean => fixture.projects.some((row): boolean => row['项目编号'] === id))
-    ) {
-      return reject();
-    }
-    rows = fixture.details.filter((row): boolean => ids.includes(row['项目编号']));
+    return fixture.projects;
   }
-  const sorted = sortDqeRows(rows, order, allowed, (a, b): number => a.localeCompare(b, 'zh-CN'));
-  if (!sorted) {
-    return reject();
+  const dim = dims[0];
+  if (
+    dims.length !== 1 ||
+    !record(dim) ||
+    dim.dim_name !== '项目编号' ||
+    !Array.isArray(dim.dim_value_list) ||
+    !dim.dim_value_list.length ||
+    'operator' in dim
+  ) {
+    return undefined;
   }
-  rows = sorted;
+  const ids = dim.dim_value_list;
+  if (
+    !ids.every((id): boolean => fixture.projects.some((row): boolean => row['项目编号'] === id))
+  ) {
+    return undefined;
+  }
+  return fixture.details.filter((row): boolean => ids.includes(row['项目编号']));
+}
+
+function projectPage(main: boolean, rows: RecordValue[], order: RecordValue): DqeSimItemResult {
+  const limit = order.limit;
+  const offset = order.offset ?? 0;
   const total = rows.length;
-  if (limit !== undefined) {
-    rows = rows.slice(Number(offset), Number(offset) + Number(limit));
-  }
+  const page =
+    limit === undefined ? rows : rows.slice(Number(offset), Number(offset) + Number(limit));
   return {
     code: 'SUCCESS',
-    data: rows.map((row): { [x: string]: unknown } => ({ ...row })),
+    data: page.map((row): { [x: string]: unknown } => ({ ...row })),
     total_count: total,
     dqe: {
       columns: [

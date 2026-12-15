@@ -95,3 +95,29 @@ it.each([{ values: [] }, { values: ['UNKNOWN'] }, { values: ['C01', 'C02'] }])(
     expect(executeRowExpansion(query)?.code).toBe('DQE_SIM_UNSUPPORTED_QUERY');
   },
 );
+
+it('distinguishes unrelated output from a recognized parent without a bounded window', (): void => {
+  const query = {
+    output_dims: ['row_customer', 'row_order_id', 'row_product'],
+    output_metrics: ['row_amount'],
+    filter: {
+      dims: [{ dim_name: 'row_customer', dim_value_list: ['C01'] }],
+      metrics: [],
+    },
+    order: { offset: 0, limit: 1 },
+  };
+  expect(executeRowExpansion({ ...query, output_dims: ['row_customer'] })).toBeUndefined();
+  expect(executeRowExpansion(query)).toMatchObject({ code: 'SUCCESS', total_count: 25 });
+  for (const order of [
+    { limit: 1 },
+    { offset: 0 },
+    { offset: -1, limit: 1 },
+    { offset: 0, limit: 0 },
+  ]) {
+    expect(executeRowExpansion({ ...query, order })).toMatchObject({
+      code: 'DQE_SIM_UNSUPPORTED_QUERY',
+      data: [],
+      total_count: 0,
+    });
+  }
+});
