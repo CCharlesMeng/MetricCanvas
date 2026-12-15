@@ -98,13 +98,19 @@
     kind: 'metric' | 'dimension' | 'objectField',
     candidate: DataContextFieldCandidate,
   ): DocumentEditResult {
-    if (kind === 'metric') return addMetricToDataSource(draft, summary.id, candidate);
-    if (kind === 'dimension') return addDimensionToDataSource(draft, summary.id, candidate);
+    if (kind === 'metric') {
+      return addMetricToDataSource(draft, summary.id, candidate);
+    }
+    if (kind === 'dimension') {
+      return addDimensionToDataSource(draft, summary.id, candidate);
+    }
     return addObjectFieldToDataSource(draft, summary.id, candidate);
   }
 
   function addCatalogItem(kind: 'metric' | 'dimension' | 'objectField', queryField: string) {
-    if (!queryField) return;
+    if (!queryField) {
+      return;
+    }
     let list;
     if (kind === 'metric') {
       list = catalog.metrics;
@@ -124,11 +130,15 @@
     clearInput: () => void,
   ) {
     const queryField = rawInput.trim();
-    if (!queryField || verifying || busy) return;
+    if (!queryField || verifying || busy) {
+      return;
+    }
 
     const fromCatalog = findCatalogCandidate(catalogList, queryField);
     if (fromCatalog) {
-      if (applyResult(buildAddEdit(kind, fromCatalog), `已添加「${fromCatalog.label ?? queryField}」`)) {
+      if (
+        applyResult(buildAddEdit(kind, fromCatalog), `已添加「${fromCatalog.label ?? queryField}」`)
+      ) {
         clearInput();
       }
       return;

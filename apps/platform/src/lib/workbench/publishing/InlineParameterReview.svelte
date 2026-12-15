@@ -38,19 +38,33 @@
   const busy = $derived(['busy', 'queued', 'unknown', 'published'].includes(view.phase));
 
   function formatParamType(type: string): string {
-    if (type === 'time') return '时间区间';
-    if (type === 'dimension') return '维度取值';
-    if (type === 'number') return '数值';
-    if (type === 'boolean') return '布尔';
-    if (type === 'string') return '文本';
+    if (type === 'time') {
+      return '时间区间';
+    }
+    if (type === 'dimension') {
+      return '维度取值';
+    }
+    if (type === 'number') {
+      return '数值';
+    }
+    if (type === 'boolean') {
+      return '布尔';
+    }
+    if (type === 'string') {
+      return '文本';
+    }
     return type;
   }
 
   function formatOriginal(value: unknown): string {
-    if (Array.isArray(value)) return value.map(String).join('、');
+    if (Array.isArray(value)) {
+      return value.map(String).join('、');
+    }
     if (value && typeof value === 'object') {
       const obj = value as Record<string, unknown>;
-      if (typeof obj.start === 'string' && typeof obj.end === 'string') return `${obj.start} 至 ${obj.end}`;
+      if (typeof obj.start === 'string' && typeof obj.end === 'string') {
+        return `${obj.start} 至 ${obj.end}`;
+      }
       return JSON.stringify(value);
     }
     return value === undefined || value === null ? '—' : String(value);
@@ -59,7 +73,9 @@
   function syncStructuredInputs() {
     const next: Record<string, unknown> = {};
     for (const c of view.extraction?.candidates ?? []) {
-      if (!view.selected.includes(c.id)) continue;
+      if (!view.selected.includes(c.id)) {
+        continue;
+      }
       if (c.declaration.type === 'time') {
         const range = rangeInputs[c.id];
         if (range?.from && range?.to) {
@@ -68,9 +84,14 @@
         continue;
       }
       const raw = (fieldInputs[c.id] ?? '').trim();
-      if (!raw) continue;
+      if (!raw) {
+        continue;
+      }
       if (c.declaration.type === 'dimension') {
-        next[c.id] = raw.split(/[,，、]/).map((v) => v.trim()).filter(Boolean);
+        next[c.id] = raw
+          .split(/[,，、]/)
+          .map((v) => v.trim())
+          .filter(Boolean);
       } else if (c.declaration.type === 'number' && !Number.isNaN(Number(raw))) {
         next[c.id] = Number(raw);
       } else {
@@ -105,7 +126,9 @@
   }
 
   const messageType = $derived.by((): 'success' | 'warning' | 'info' => {
-    if (view.phase === 'published') return 'success';
+    if (view.phase === 'published') {
+      return 'success';
+    }
     return view.phase === 'unknown' ? 'warning' : 'info';
   });
 </script>

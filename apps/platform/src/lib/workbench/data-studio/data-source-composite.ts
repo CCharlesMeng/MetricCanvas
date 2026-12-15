@@ -29,7 +29,9 @@ function readCompositeMembers(
   source: Record<string, unknown>,
   fields: DataSourceFieldItem[],
 ): DataSourceCompositeMember[] {
-  if (source.type !== 'pagedJoin' && source.type !== 'pagedUnion') return [];
+  if (source.type !== 'pagedJoin' && source.type !== 'pagedUnion') {
+    return [];
+  }
   const membersObj = asObject(source.members) ?? {};
   const allSources = asObject(doc.dataSources) ?? {};
   return Object.entries(membersObj).map(([memberKey, rawMember]) => {
@@ -75,7 +77,9 @@ function readCompositeOrderingText(
 ): string | undefined {
   const ordering = asObject(source.ordering);
   const first = Array.isArray(ordering?.default) ? asObject(ordering.default[0]) : null;
-  if (!first || typeof first.field !== 'string') return undefined;
+  if (!first || typeof first.field !== 'string') {
+    return undefined;
+  }
   const label = fieldLabelOf(fields, first.field);
   const dir = first.direction === 'asc' ? '从低到高' : '从高到低';
   return `${label}（${dir}）`;
@@ -89,9 +93,12 @@ function collectCompositeFilterBindings(
   const allSources = asObject(doc.dataSources) ?? {};
   for (const member of members) {
     const childDs = asObject(allSources[member.sourceId]);
-    const childBindings = asObject(asObject(asObject(childDs?.source)?.query)?.filterBindings) ?? {};
+    const childBindings =
+      asObject(asObject(asObject(childDs?.source)?.query)?.filterBindings) ?? {};
     for (const [fid, binding] of Object.entries(childBindings)) {
-      if (!(fid in merged)) merged[fid] = binding;
+      if (!(fid in merged)) {
+        merged[fid] = binding;
+      }
     }
   }
   return merged;
@@ -106,7 +113,9 @@ export function buildCompositeMetadata(
   const compositeMembers = readCompositeMembers(doc, source, fields);
   const pageSize = asObject(source.pagination)?.pageSize;
   return {
-    compositeMode: (sourceType === 'pagedUnion' ? 'pagedUnion' : 'pagedJoin') as 'pagedJoin' | 'pagedUnion',
+    compositeMode: (sourceType === 'pagedUnion' ? 'pagedUnion' : 'pagedJoin') as
+      | 'pagedJoin'
+      | 'pagedUnion',
     compositeMembers,
     compositeOrdering: readCompositeOrderingText(source, fields),
     compositePageSize: typeof pageSize === 'number' ? pageSize : undefined,

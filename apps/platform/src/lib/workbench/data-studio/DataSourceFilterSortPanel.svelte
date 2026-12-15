@@ -83,7 +83,9 @@
   }
 
   function displayOperator(operator: string): string {
-    if (operator === 'in') return '=';
+    if (operator === 'in') {
+      return '=';
+    }
     return operator === 'not in' ? '!=' : operator;
   }
 </script>

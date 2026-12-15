@@ -13,7 +13,11 @@
     toggleDataSourceFilterBinding,
   } from './data-source-studio';
   import { executeDataSourcePreview, formatDataPreviewError } from './data-source-verify';
-  import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from '../editing/document-edit';
+  import type {
+    CanvasAuthoringDraft,
+    ComponentLocator,
+    DocumentEditResult,
+  } from '../editing/document-edit';
 
   let {
     open,
@@ -57,8 +61,12 @@
   });
 
   const activeSourceId = $derived(drilledSourceId ?? dataSourceId);
-  const rootSummary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId));
-  const summary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId));
+  const rootSummary = $derived(
+    inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId),
+  );
+  const summary = $derived(
+    inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId),
+  );
   const otherConsumers = $derived(
     (rootSummary?.consumers ?? []).filter((c) => c.componentId !== locator.componentId),
   );
@@ -82,7 +90,9 @@
   });
 
   $effect(() => {
-    if (!open || !summary) return;
+    if (!open || !summary) {
+      return;
+    }
     const controller = new AbortController();
     void resolveDataContextCatalog({
       document: draft.pageDocument as Record<string, unknown>,
@@ -91,7 +101,9 @@
       dataContextPort,
       signal: controller.signal,
     }).then((resolved) => {
-      if (!controller.signal.aborted) catalog = resolved;
+      if (!controller.signal.aborted) {
+        catalog = resolved;
+      }
     });
     return () => controller.abort();
   });
@@ -99,11 +111,15 @@
   function detachForCurrent() {
     const { result, newDataSourceId } = detachDataSourceForComponent(draft, locator, slot);
     onApplyDraft(result);
-    if (result.ok && newDataSourceId) onRebound?.(newDataSourceId);
+    if (result.ok && newDataSourceId) {
+      onRebound?.(newDataSourceId);
+    }
   }
 
   async function runPreview() {
-    if (!summary || previewLoading) return;
+    if (!summary || previewLoading) {
+      return;
+    }
     previewLoading = true;
     previewError = '';
     try {
@@ -124,7 +140,9 @@
   }
 
   function fieldRoleLabel(role: string, isComputed: boolean): string {
-    if (isComputed) return '公式列';
+    if (isComputed) {
+      return '公式列';
+    }
     return role === 'measure' ? '指标' : '维度';
   }
 </script>

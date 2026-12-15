@@ -2,7 +2,7 @@ import {
   adHocDefinitionsOf,
   promoteToDataApp,
   promoteToReport,
-  type PromoteResult
+  type PromoteResult,
 } from './promote';
 import type { FormulaTrace } from './promote';
 import { isTransientPageId } from '../transient-page';
@@ -34,13 +34,13 @@ export function buildPromotion(request: PromotionRequest): PromoteResult {
       document: request.document,
       pageId: request.pageId,
       acceptAdHocDefinitions: request.acceptAdHocDefinitions,
-      formulaTraces: request.formulaTraces
+      formulaTraces: request.formulaTraces,
     });
   }
   return promoteToReport({
     document: request.document,
     pageId: request.pageId,
-    formulaTraces: request.formulaTraces
+    formulaTraces: request.formulaTraces,
   });
 }
 
@@ -49,7 +49,9 @@ export function buildPromotion(request: PromotionRequest): PromoteResult {
  * 平台约定,不得被用作正式 id;占位符与格式合法性由纯函数改写统一裁决。
  */
 export function formalPageIdError(pageId: string): string | null {
-  if (pageId === '') return '请输入正式页面 id(小写字母、数字与连字符)';
+  if (pageId === '') {
+    return '请输入正式页面 id(小写字母、数字与连字符)';
+  }
   if (isTransientPageId(pageId)) {
     return '正式页面 id 不得使用临时页面 id 命名规范(ask-transient-*)';
   }
@@ -82,7 +84,7 @@ export interface PromotionSaveBody {
  */
 export function promotionSaveBody(
   document: Record<string, unknown>,
-  idempotencyKey: string
+  idempotencyKey: string,
 ): PromotionSaveBody {
   return { baseRevisionId: null, document, idempotencyKey, pageIdConfirmed: true };
 }

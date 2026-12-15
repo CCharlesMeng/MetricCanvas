@@ -65,13 +65,19 @@
   function handleOpChange(nextOp: string) {
     const typed = nextOp === 'ratio' || nextOp === 'sumFields' ? nextOp : 'delta';
     op = typed;
-    if (typed === 'ratio') format = 'percent';
-    else if (typed === 'delta') format = 'points';
-    else format = 'number';
+    if (typed === 'ratio') {
+      format = 'percent';
+    } else if (typed === 'delta') {
+      format = 'points';
+    } else {
+      format = 'number';
+    }
   }
 
   function submitFormula() {
-    if (busy || !leftFieldId || !rightFieldId || !label.trim()) return;
+    if (busy || !leftFieldId || !rightFieldId || !label.trim()) {
+      return;
+    }
     const result = addFormulaColumn(draft, summary.id, {
       op,
       leftFieldId,

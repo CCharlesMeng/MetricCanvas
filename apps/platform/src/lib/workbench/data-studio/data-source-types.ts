@@ -112,8 +112,15 @@ export function fieldLabelOf(fields: DataSourceFieldItem[], fieldId: string): st
   return fields.find((item) => item.fieldId === fieldId)?.label ?? fieldId;
 }
 
-export function resolveDataSourceKind(sourceType: string, dsl: Record<string, unknown>): DataSourceKind {
-  if (sourceType === 'inline') return 'inline';
-  if (sourceType === 'pagedJoin' || sourceType === 'pagedUnion') return 'composite';
+export function resolveDataSourceKind(
+  sourceType: string,
+  dsl: Record<string, unknown>,
+): DataSourceKind {
+  if (sourceType === 'inline') {
+    return 'inline';
+  }
+  if (sourceType === 'pagedJoin' || sourceType === 'pagedUnion') {
+    return 'composite';
+  }
   return dsl.query_type === 'object' ? 'object' : 'metric';
 }

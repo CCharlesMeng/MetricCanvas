@@ -3,10 +3,7 @@
   import PrimaryAction from '../../PrimaryAction.svelte';
   import { usePlatformServices } from '../../integration/services';
   const { pageAssets } = usePlatformServices();
-  import {
-    DATA_APP_ROLLING_TIME_LIMITATION,
-    pageIdConfirmationPayload,
-  } from './promote';
+  import { DATA_APP_ROLLING_TIME_LIMITATION, pageIdConfirmationPayload } from './promote';
   import type { FormulaTrace } from './promote';
   import {
     adHocDefinitionsOf,
@@ -47,7 +44,10 @@
   let saveError = $state('');
 
   function suggestPageId() {
-    const meta = document.meta && typeof document.meta === 'object' ? (document.meta as { title?: unknown }) : null;
+    const meta =
+      document.meta && typeof document.meta === 'object'
+        ? (document.meta as { title?: unknown })
+        : null;
     const raw = typeof meta?.title === 'string' ? meta.title : '';
     const ascii = raw
       .toLowerCase()
@@ -61,9 +61,7 @@
   const pageId = $derived(pageIdText.trim());
   const inputError = $derived(pageId === '' ? null : formalPageIdError(pageId));
   const adHocDefinitions = $derived(adHocDefinitionsOf(document, formulaTraces));
-  const needsAcceptance = $derived(
-    direction === 'dataApp' && adHocDefinitions.length > 0
-  );
+  const needsAcceptance = $derived(direction === 'dataApp' && adHocDefinitions.length > 0);
   /** 对当前输入实时试算纯函数改写;产物即最终保存的文档。 */
   const preview = $derived(
     pageId === '' || inputError !== null
@@ -73,33 +71,38 @@
           direction,
           pageId,
           acceptAdHocDefinitions: adHocAccepted,
-          formulaTraces
-        })
+          formulaTraces,
+        }),
   );
   /** 临时指标闸的问题由勾选块呈现,不重复列入问题清单。 */
   const issues = $derived(
     preview !== null && !preview.ok
       ? preview.issues.filter((issue) => issue.code !== 'AD_HOC_DEFINITIONS_NOT_ACCEPTED')
-      : []
+      : [],
   );
   const ready = $derived(preview?.ok === true);
   const confirmation = $derived(
-    preview?.ok === true ? pageIdConfirmationPayload(preview.document, pageId) : null
+    preview?.ok === true ? pageIdConfirmationPayload(preview.document, pageId) : null,
   );
 
   async function promote() {
-    if (preview?.ok !== true || saving) return;
+    if (preview?.ok !== true || saving) {
+      return;
+    }
     saving = true;
     saveError = '';
     try {
-      const revision = await pageAssets.saveRevision(pageId, promotionSaveBody(preview.document, crypto.randomUUID()));
+      const revision = await pageAssets.saveRevision(
+        pageId,
+        promotionSaveBody(preview.document, crypto.randomUUID()),
+      );
       onpromoted({
         direction,
         pageId,
         document: preview.document,
         revisionId: revision.revisionId,
         revisionNumber: revision.revisionNumber,
-        dataContextVersion: revision.dataContextVersion ?? null
+        dataContextVersion: revision.dataContextVersion ?? null,
       });
     } catch (cause) {
       saveError = cause instanceof Error ? cause.message : String(cause);

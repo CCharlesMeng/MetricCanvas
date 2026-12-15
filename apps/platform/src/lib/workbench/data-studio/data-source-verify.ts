@@ -31,12 +31,16 @@ export function executeDataSourcePreview(
   if (!parsed.ok) {
     return Promise.reject(new Error(parsed.errors[0]?.message ?? '数据配置校验未通过'));
   }
-  const page = resolved.ok ? initializePageParams(parsed.page, resolved.effectiveInputs) : parsed.page;
+  const page = resolved.ok
+    ? initializePageParams(parsed.page, resolved.effectiveInputs)
+    : parsed.page;
   return new Promise((resolve, reject) => {
     let stop = () => {};
     let settled = false;
     const finish = (cb: () => void) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       signal.removeEventListener('abort', abort);
       queueMicrotask(() => {
@@ -48,7 +52,9 @@ export function executeDataSourcePreview(
     signal.addEventListener('abort', abort, { once: true });
     stop = orchestrate(page, dataGateway).subscribe((snapshots) => {
       const snap = snapshots.get(targetId);
-      if (!snap || snap.status === 'loading') return;
+      if (!snap || snap.status === 'loading') {
+        return;
+      }
       if (snap.status === 'error') {
         const err =
           snap.error.code === 'UNKNOWN'
