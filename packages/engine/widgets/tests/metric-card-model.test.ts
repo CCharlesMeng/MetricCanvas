@@ -14,7 +14,7 @@ import {
   resolveMetricChangeDisplay,
   resolveMetricProgress,
   resolveMetricValueDisplay,
-  resolveRowDefinitionCode
+  resolveRowDefinitionCode,
 } from '../src/components/metric-card/metric-card-model';
 
 const require = createRequire(import.meta.url);
@@ -24,7 +24,7 @@ async function loadMetricCard(): Promise<Component<Record<string, unknown>>> {
   const bundled = await build({
     stdin: {
       resolveDir: srcDir,
-      contents: "export { default } from './components/metric-card/MetricCard.svelte';"
+      contents: "export { default } from './components/metric-card/MetricCard.svelte';",
     },
     bundle: true,
     write: false,
@@ -39,19 +39,22 @@ async function loadMetricCard(): Promise<Component<Record<string, unknown>>> {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
-              filename: args.path
+              filename: args.path,
             }).js.code,
-            loader: 'js'
+            loader: 'js',
           }));
-        }
-      }
-    ]
+        },
+      },
+    ],
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) => JSON.stringify(pathToFileURL(require.resolve(specifier)).href)
+    (_match, _quote, specifier: string) =>
+      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
-  const mod = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)) as {
+  const mod = (await import(
+    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+  )) as {
     default: Component<Record<string, unknown>>;
   };
   return mod.default;
@@ -61,20 +64,25 @@ const sampleData: MetricDataSlots = {
   main: {
     sourceStatus: 'ready',
     fields: {
-      revenue: { type: 'number', role: 'measure', metricCode: 'REV_001', defaultFormat: 'number-0' },
+      revenue: {
+        type: 'number',
+        role: 'measure',
+        metricCode: 'REV_001',
+        defaultFormat: 'number-0',
+      },
       yoy: { type: 'number', role: 'measure', defaultFormat: 'number-1-signed' },
       rate: { type: 'number', role: 'measure', defaultFormat: 'percent-1' },
-      label: { type: 'string', role: 'dimension' }
+      label: { type: 'string', role: 'dimension' },
     },
-    snapshot: { status: 'ready', rows: [{ revenue: 1280, yoy: 12.5, rate: 0.785, label: '华东' }] }
+    snapshot: { status: 'ready', rows: [{ revenue: 1280, yoy: 12.5, rate: 0.785, label: '华东' }] },
   },
   compare: {
     sourceStatus: 'loading',
     fields: {
-      delta: { type: 'number', role: 'measure', defaultFormat: 'number-1-signed' }
+      delta: { type: 'number', role: 'measure', defaultFormat: 'number-1-signed' },
     },
-    snapshot: { status: 'ready', rows: [{ delta: -3.2 }] }
-  }
+    snapshot: { status: 'ready', rows: [{ delta: -3.2 }] },
+  },
 };
 
 describe('metric-card-model pure helpers', () => {
@@ -90,7 +98,13 @@ describe('metric-card-model pure helpers', () => {
     expect(resolveRowDefinitionCode(row, sampleData, true)).toBe('REV_001');
     expect(resolveRowDefinitionCode(row, sampleData, false)).toBeUndefined();
     expect(resolveRowDefinitionCode({ ...row, label: '   ' }, sampleData, true)).toBeUndefined();
-    expect(resolveRowDefinitionCode({ label: '区域', valueField: 'label', showDefinition: true }, sampleData, true)).toBeUndefined();
+    expect(
+      resolveRowDefinitionCode(
+        { label: '区域', valueField: 'label', showDefinition: true },
+        sampleData,
+        true,
+      ),
+    ).toBeUndefined();
   });
 
   it('formats primary values, units, and explicit color rules', () => {
@@ -98,7 +112,7 @@ describe('metric-card-model pure helpers', () => {
       label: '营收',
       valueField: 'revenue',
       unit: '万元',
-      colorRule: { mode: 'sign', positive: 'green', negative: 'red' }
+      colorRule: { mode: 'sign', positive: 'green', negative: 'red' },
     };
     const display = resolveMetricValueDisplay(row, sampleData, false);
     expect(display.pending).toBe(false);
@@ -113,7 +127,7 @@ describe('metric-card-model pure helpers', () => {
       { label: '同比', field: 'yoy', unit: '天' },
       sampleData,
       false,
-      true
+      true,
     );
     expect(signedChange.direction).toBe('positive');
     expect(signedChange.showTrendArrow).toBe(true);
@@ -123,7 +137,7 @@ describe('metric-card-model pure helpers', () => {
       { label: '占比', field: 'rate', tone: 'positive' },
       sampleData,
       false,
-      true
+      true,
     );
     expect(percentChange.showTrendArrow).toBe(false);
   });
@@ -133,7 +147,7 @@ describe('metric-card-model pure helpers', () => {
     const progress = resolveMetricProgress(
       { valueField: { data: 'main', field: 'rate', format: 'percent-1' }, ringPercent: 78.5 },
       sampleData,
-      false
+      false,
     );
     expect(progress).toEqual({
       loading: false,
@@ -141,7 +155,7 @@ describe('metric-card-model pure helpers', () => {
       missingText: undefined,
       format: 'percent-1',
       ringPercent: 78.5,
-      label: '完成率'
+      label: '完成率',
     });
   });
 });
@@ -157,7 +171,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
       { variant: 'compactSummary', expectedClass: 'compact-summary' },
       { variant: 'dualSummary', expectedClass: 'dual-summary' },
       { variant: 'compactStrip', expectedClass: 'compact-strip' },
-      { variant: 'compactStack', expectedClass: 'compact-stack' }
+      { variant: 'compactStack', expectedClass: 'compact-stack' },
     ];
 
     for (const { variant, expectedClass } of variants) {
@@ -174,13 +188,14 @@ describe('MetricCard SSR variants and CSS injection', () => {
                 label: '营收',
                 valueField: 'revenue',
                 unit: '万元',
-                changes: [{ label: '同比', field: 'yoy' }]
-              }
+                changes: [{ label: '同比', field: 'yoy' }],
+              },
             ],
             secondaryRows: [{ label: '区域', valueField: 'label' }],
-            progress: variant === 'activityProgress' ? { valueField: 'rate', label: '达成率' } : undefined
-          } satisfies MetricCardProps
-        }
+            progress:
+              variant === 'activityProgress' ? { valueField: 'rate', label: '达成率' } : undefined,
+          } satisfies MetricCardProps,
+        },
       });
       expect(rendered.body, `variant=${variant ?? 'default'}`).toContain(expectedClass);
       expect(rendered.body, `variant=${variant ?? 'default'}`).toContain('1,280');
@@ -193,42 +208,43 @@ describe('MetricCard SSR variants and CSS injection', () => {
     const MetricCard = await loadMetricCard();
     const filterAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
-      filterTable: { componentId: 'detail-table', field: 'bizType', values: ['商务'] }
+      filterTable: { componentId: 'detail-table', field: 'bizType', values: ['商务'] },
     };
     const combinedAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
       selectTab: { componentId: 'detail-tabs', tabId: 'detail' },
-      filterTable: { componentId: 'detail-table', field: 'bizType', values: ['合同'] }
+      filterTable: { componentId: 'detail-table', field: 'bizType', values: ['合同'] },
     };
     const props: MetricCardProps = {
       variant: 'primaryDetail',
       title: '核心指标',
       secondaryTitle: '分项指标',
       rows: [{ label: '商务', valueField: 'revenue', unit: '万元', action: filterAction }],
-      secondaryRows: [{ label: '合同', valueField: 'label', action: combinedAction }]
+      secondaryRows: [{ label: '合同', valueField: 'label', action: combinedAction }],
     };
 
     const interactive = render(MetricCard, {
-      props: { data: sampleData, props, onaction: () => {} }
+      props: { data: sampleData, props, onaction: () => {} },
     });
-    const actionButtons = interactive.body.match(/<button\b[^>]*data-metric-row-action[^>]*>/g) ?? [];
+    const actionButtons =
+      interactive.body.match(/<button\b[^>]*data-metric-row-action[^>]*>/g) ?? [];
     expect(actionButtons).toHaveLength(2);
     expect(interactive.body).toContain('aria-label="商务 1,280"');
     expect(interactive.body).toContain('aria-label="合同 华东"');
 
     const staticExport = render(MetricCard, {
-      props: { data: sampleData, props }
+      props: { data: sampleData, props },
     });
     expect(staticExport.body).not.toContain('data-metric-row-action');
     expect(staticExport.body).not.toContain('<button');
 
     const rowsSource = readFileSync(
       new URL('../src/components/metric-card/MetricCardRows.svelte', import.meta.url),
-      'utf8'
+      'utf8',
     );
     const compiledClient = compile(rowsSource, {
       filename: 'MetricCardRows.svelte',
-      generate: 'client'
+      generate: 'client',
     });
     expect(compiledClient.js.code).toContain('onaction');
   });
@@ -238,17 +254,17 @@ describe('MetricCard SSR variants and CSS injection', () => {
     const changeAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
       selectTab: { componentId: 'norms-detail-tabs', tabId: 'decision-valid' },
-      filterTable: { componentId: 'decision-valid-table', field: 'biz-type', values: ['商务'] }
+      filterTable: { componentId: 'decision-valid-table', field: 'biz-type', values: ['商务'] },
     };
     const data: MetricDataSlots = {
       main: {
         fields: {
           rate: { type: 'number', role: 'measure', defaultFormat: 'percent-1' },
           numerator: { type: 'number', role: 'measure' },
-          missingCount: { type: 'number', role: 'measure' }
+          missingCount: { type: 'number', role: 'measure' },
         },
-        snapshot: { status: 'ready', rows: [{ rate: 80, numerator: 12, missingCount: null }] }
-      }
+        snapshot: { status: 'ready', rows: [{ rate: 80, numerator: 12, missingCount: null }] },
+      },
     };
     const props: MetricCardProps = {
       variant: 'compactStrip',
@@ -257,20 +273,33 @@ describe('MetricCard SSR variants and CSS injection', () => {
           label: '商务决策意见有效占比',
           valueField: 'rate',
           changes: [
-            { label: '有效商务决策次数', field: 'numerator', tone: 'neutral', action: changeAction },
-            { label: '有效商务决策意见分母', field: 'missingCount', tone: 'neutral', action: changeAction }
-          ]
-        }
-      ]
+            {
+              label: '有效商务决策次数',
+              field: 'numerator',
+              tone: 'neutral',
+              action: changeAction,
+            },
+            {
+              label: '有效商务决策意见分母',
+              field: 'missingCount',
+              tone: 'neutral',
+              action: changeAction,
+            },
+          ],
+        },
+      ],
     };
 
     const interactive = render(MetricCard, { props: { data, props, onaction: () => {} } });
-    const changeButtons = interactive.body.match(/<button\b[^>]*data-metric-change-action[^>]*>/g) ?? [];
+    const changeButtons =
+      interactive.body.match(/<button\b[^>]*data-metric-change-action[^>]*>/g) ?? [];
     expect(changeButtons).toHaveLength(1);
     expect(interactive.body).toContain('aria-label="有效商务决策次数 12"');
     expect(interactive.body).not.toContain('aria-label="有效商务决策意见分母');
 
-    const loadingRender = render(MetricCard, { props: { data, props, loading: true, onaction: () => {} } });
+    const loadingRender = render(MetricCard, {
+      props: { data, props, loading: true, onaction: () => {} },
+    });
     expect(loadingRender.body).not.toContain('data-metric-change-action');
 
     const staticExport = render(MetricCard, { props: { data, props } });
@@ -279,17 +308,31 @@ describe('MetricCard SSR variants and CSS injection', () => {
   });
 
   it('guards metric card panels against glued changes, fixed-height clipping, and rigid nowrap overflow', () => {
-    const metricCardCss = readFileSync(new URL('../src/components/metric-card/MetricCard.svelte', import.meta.url), 'utf8');
-    const summaryCss = readFileSync(new URL('../src/components/metric-card/MetricCardSummary.svelte', import.meta.url), 'utf8');
+    const metricCardCss = readFileSync(
+      new URL('../src/components/metric-card/MetricCard.svelte', import.meta.url),
+      'utf8',
+    );
+    const summaryCss = readFileSync(
+      new URL('../src/components/metric-card/MetricCardSummary.svelte', import.meta.url),
+      'utf8',
+    );
     const primaryDetailCss = readFileSync(
       new URL('../src/components/metric-card/MetricCardPrimaryDetail.svelte', import.meta.url),
-      'utf8'
+      'utf8',
     );
 
-    expect(metricCardCss).toMatch(/\.metric-panel :global\(\.changes\)\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/s);
-    expect(metricCardCss).toMatch(/\.metric-panel :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s);
+    expect(metricCardCss).toMatch(
+      /\.metric-panel :global\(\.changes\)\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;/s,
+    );
+    expect(metricCardCss).toMatch(
+      /\.metric-panel :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s,
+    );
     expect(metricCardCss).toContain('padding: var(--mc-metric-panel-padding, 10px 7px);');
-    expect(summaryCss).toMatch(/\.summary :global\(\.metric-row\)\s*\{[^}]*min-height:\s*100px;[^}]*height:\s*auto;/s);
-    expect(primaryDetailCss).toMatch(/\.primary-detail > \.metric-content :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s);
+    expect(summaryCss).toMatch(
+      /\.summary :global\(\.metric-row\)\s*\{[^}]*min-height:\s*100px;[^}]*height:\s*auto;/s,
+    );
+    expect(primaryDetailCss).toMatch(
+      /\.primary-detail > \.metric-content :global\(\.change\)\s*\{[^}]*flex-wrap:\s*wrap;/s,
+    );
   });
 });

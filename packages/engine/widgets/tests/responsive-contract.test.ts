@@ -10,18 +10,23 @@ const componentsPath = fileURLToPath(componentsDir);
 
 function componentSources(): Array<{ file: string; source: string }> {
   return readdirSync(componentsDir, { withFileTypes: true }).flatMap((entry) => {
-    if (!entry.isDirectory()) return [];
+    if (!entry.isDirectory()) {
+      return [];
+    }
     const directory = join(componentsPath, entry.name);
     return readdirSync(directory)
       .filter((file) => file.endsWith('.svelte'))
-      .map((file) => ({ file: `${entry.name}/${file}`, source: readFileSync(join(directory, file), 'utf8') }));
+      .map((file) => ({
+        file: `${entry.name}/${file}`,
+        source: readFileSync(join(directory, file), 'utf8'),
+      }));
   });
 }
 
 describe('Page Component 响应式架构契约', () => {
   it('测试侧目录覆盖 schema 的全部 20 种组件与 57 个 variant 分支', () => {
     expect(Object.keys(responsiveFixtures).sort()).toEqual(
-      componentCatalog.map(({ type }) => type).sort()
+      componentCatalog.map(({ type }) => type).sort(),
     );
     expect(Object.values(responsiveFixtures).flatMap(({ variants }) => variants)).toHaveLength(57);
   });
@@ -30,7 +35,7 @@ describe('Page Component 响应式架构契约', () => {
     for (const { file, source } of componentSources()) {
       expect(source, file).not.toMatch(/@media\s*\([^)]*(?:max-|min-)?width\s*:/m);
       expect(source, file).not.toMatch(
-        /ioc-(?:project-overview|opportunity-analysis|opportunity-list|project-detail)/
+        /ioc-(?:project-overview|opportunity-analysis|opportunity-list|project-detail)/,
       );
     }
   });
@@ -38,11 +43,14 @@ describe('Page Component 响应式架构契约', () => {
   it('每条离散尺寸容器查询都登记唯一响应契约', () => {
     const discovered: string[] = [];
     for (const { file, source } of componentSources()) {
-      const queryPattern = /\/\*\s*responsive-contract:\s*([a-z0-9-]+)\s*\*\/[\s\S]{0,120}?@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm;
+      const queryPattern =
+        /\/\*\s*responsive-contract:\s*([a-z0-9-]+)\s*\*\/[\s\S]{0,120}?@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm;
       const declaredQueries = [...source.matchAll(queryPattern)].map((match) => match[1]!);
-      const sizeQueries = [...source.matchAll(/@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm)];
+      const sizeQueries = [
+        ...source.matchAll(/@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm),
+      ];
       expect(declaredQueries, `${file} 的尺寸查询必须紧邻 responsive-contract 注释`).toHaveLength(
-        sizeQueries.length
+        sizeQueries.length,
       );
       discovered.push(...declaredQueries);
     }
@@ -60,15 +68,17 @@ describe('Page Component 响应式架构契约', () => {
   it('三个直接布局所有者都建立 mc-component-box', () => {
     const runtimeSection = readFileSync(
       new URL('../../runtime-ui/src/RuntimeSection.svelte', import.meta.url),
-      'utf8'
+      'utf8',
     );
     const sources = Object.fromEntries(componentSources().map((item) => [item.file, item.source]));
-    expect(runtimeSection).toMatch(/\.cell\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s);
+    expect(runtimeSection).toMatch(
+      /\.cell\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s,
+    );
     expect(sources['composite-card/CompositeCard.svelte']).toMatch(
-      /\.composite-slot\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s
+      /\.composite-slot\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s,
     );
     expect(sources['tab-container/TabContainer.svelte']).toMatch(
-      /\.tab-panel\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s
+      /\.tab-panel\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s,
     );
   });
 });

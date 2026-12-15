@@ -4,7 +4,7 @@ import {
   categoryDomain,
   colorListOrUndefined,
   parseColorList,
-  serialColor
+  serialColor,
 } from '../src/shared/charts/chart-palette';
 
 describe('parseColorList', () => {
@@ -13,14 +13,14 @@ describe('parseColorList', () => {
       '#5b72ea',
       '#3cc6c1',
       '#fec72a',
-      '#4ba0f7'
+      '#4ba0f7',
     ]);
   });
 
   it('函数式色值内部的逗号不切分', () => {
     expect(parseColorList('#7184e7, rgba(0, 0, 0, 0.05)')).toEqual([
       '#7184e7',
-      'rgba(0, 0, 0, 0.05)'
+      'rgba(0, 0, 0, 0.05)',
     ]);
   });
 
@@ -50,11 +50,7 @@ describe('colorListOrUndefined', () => {
 
 describe('categoryDomain', () => {
   it('按首次出现顺序去重', () => {
-    expect(categoryDomain(['华东', '华南', '华东', '华北'])).toEqual([
-      '华东',
-      '华南',
-      '华北'
-    ]);
+    expect(categoryDomain(['华东', '华南', '华东', '华北'])).toEqual(['华东', '华南', '华北']);
   });
 
   it('空值归一到空串,只占一个位置', () => {

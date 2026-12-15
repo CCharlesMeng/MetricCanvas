@@ -42,7 +42,8 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) => JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
+    (_match, _quote, specifier: string) =>
+      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
     `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
@@ -52,9 +53,13 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
 
 it('distinguishes pending fields from zero, confirmed missing values and failed supplements', () => {
   const data: NamedDataSlots = {
-    main: { fields: {}, sourceStatus: 'loading', progress: { pendingFields: ['pending'] },
-      snapshot: { status: 'ready', rows: [{ id: 'A', value: 0, missing: null, pending: null }] } },
-    extra: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } }
+    main: {
+      fields: {},
+      sourceStatus: 'loading',
+      progress: { pendingFields: ['pending'] },
+      snapshot: { status: 'ready', rows: [{ id: 'A', value: 0, missing: null, pending: null }] },
+    },
+    extra: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } },
   };
   const row = alignTableRows(data, 'id')[0]!;
   expect(alignedCellLoading('value', data, row)).toBe(false);
@@ -104,7 +109,9 @@ it('keeps ready hyperlink cells active in tbody while other columns are pending 
 
   expect(partialLoading.body).not.toMatch(/<tbody[^>]*\binert\b/);
   expect(partialLoading.body).toContain('href="/pages/detail?id=P1"');
-  expect(partialLoading.body).toMatch(/<a[^>]*href="\/pages\/detail\?id=P1"[^>]*aria-disabled="false"/);
+  expect(partialLoading.body).toMatch(
+    /<a[^>]*href="\/pages\/detail\?id=P1"[^>]*aria-disabled="false"/,
+  );
   expect(partialLoading.body).toMatch(/<button[^>]*class="selectable-cell[^"]*"[^>]*disabled/);
 
   const partialError = render(Table, {
@@ -127,7 +134,9 @@ it('keeps ready hyperlink cells active in tbody while other columns are pending 
     },
   });
   expect(partialError.body).not.toMatch(/<tbody[^>]*\binert\b/);
-  expect(partialError.body).toMatch(/<a[^>]*href="\/pages\/detail\?id=P2"[^>]*aria-disabled="false"/);
+  expect(partialError.body).toMatch(
+    /<a[^>]*href="\/pages\/detail\?id=P2"[^>]*aria-disabled="false"/,
+  );
 
   const fullLoading = render(Table, {
     props: {
@@ -155,7 +164,9 @@ describe('渐进补列期间的单元格交互', (): void => {
   const hidden = { eligible: false, enabled: false };
   const loading = { incomplete: true, loading: true, pendingFields: ['balance'] };
   const row = { name: '甲', balance: null };
-  const pending: Condition = { all: [{ permission: 'read' }, { not: { row: 'balance', op: 'isNull' } }] };
+  const pending: Condition = {
+    all: [{ permission: 'read' }, { not: { row: 'balance', op: 'isNull' } }],
+  };
   const column: TableColumn = { field: 'name', title: '名称', link: true };
   const navigate = { href: '/pages/detail' };
 
@@ -164,9 +175,15 @@ describe('渐进补列期间的单元格交互', (): void => {
     const enabled = { ...column, navigate: { ...navigate, enabledWhen: pending } };
     expect(gateTableCellProgress(open, visible, undefined, row, loading)).toEqual(hidden);
     expect(gateTableCellProgress(open, enabled, undefined, row, loading)).toEqual(disabled);
-    expect(gateTableCellProgress(open, visible, undefined, { ...row, balance: 0 }, loading)).toEqual(open);
-    expect(gateTableCellProgress(disabled, visible, undefined, { ...row, balance: 0 }, loading)).toEqual(disabled);
-    expect(gateTableCellProgress(open, visible, undefined, row, { ...loading, loading: false })).toEqual(hidden);
+    expect(
+      gateTableCellProgress(open, visible, undefined, { ...row, balance: 0 }, loading),
+    ).toEqual(open);
+    expect(
+      gateTableCellProgress(disabled, visible, undefined, { ...row, balance: 0 }, loading),
+    ).toEqual(disabled);
+    expect(
+      gateTableCellProgress(open, visible, undefined, row, { ...loading, loading: false }),
+    ).toEqual(hidden);
   });
 
   it('组件动作分别检查自身和目标条件，已有一个可用导航时仍允许交互', (): void => {

@@ -3,14 +3,14 @@ import {
   initialTableSort,
   shouldApplyTableHeaderFilter,
   shouldShowTablePaginationControls,
-  type TableSortRule
+  type TableSortRule,
 } from '../src/components/table/model/view-state';
 
 describe('initialTableSort', () => {
   it('复制本地表格排序状态，不污染调用方输入', () => {
     const orderBy: TableSortRule[] = [
       { field: 'hidden_metric', direction: 'desc' },
-      { field: 'visible_dimension', direction: 'asc' }
+      { field: 'visible_dimension', direction: 'asc' },
     ];
 
     const sort = initialTableSort(orderBy);
@@ -26,19 +26,18 @@ describe('table header date range draft', () => {
       shouldApplyTableHeaderFilter({
         mode: 'dateRange',
         from: '2026-07-01',
-        to: ''
-      })
+        to: '',
+      }),
     ).toBe(false);
     expect(
       shouldApplyTableHeaderFilter({
         mode: 'dateRange',
         from: '2026-07-01',
-        to: '2026-07-20'
-      })
+        to: '2026-07-20',
+      }),
     ).toBe(true);
     expect(shouldApplyTableHeaderFilter(null)).toBe(true);
   });
-
 });
 
 describe('table pagination controls', () => {

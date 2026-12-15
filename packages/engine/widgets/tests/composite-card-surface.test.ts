@@ -32,17 +32,10 @@ const WIDGET_FILES: Record<string, string> = {
   pieChart: 'pie-chart/PieChart.svelte',
   gauge: 'gauge/Gauge.svelte',
   keyValuePanel: 'key-value-panel/KeyValuePanel.svelte',
-  categoryBreakdown: 'category-breakdown/CategoryBreakdown.svelte'
+  categoryBreakdown: 'category-breakdown/CategoryBreakdown.svelte',
 };
 
-const SURFACE_SUFFIXES = [
-  '-surface',
-  '-padding',
-  '-radius',
-  '-border',
-  '-border-width',
-  '-shadow'
-];
+const SURFACE_SUFFIXES = ['-surface', '-padding', '-radius', '-border', '-border-width', '-shadow'];
 
 /** 压平值:表面必须真的消失,而不是换一个别的表面。 */
 const FLAT_VALUES = new Set(['transparent', 'none', '0', '0px']);
@@ -65,7 +58,9 @@ function sourceFiles(dir: string): string[] {
 }
 
 function isSurfaceToken(name: string): boolean {
-  if (name.startsWith('--mc-color-')) return false;
+  if (name.startsWith('--mc-color-')) {
+    return false;
+  }
   return SURFACE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
@@ -81,11 +76,13 @@ function flattenedInCardScope(): Map<string, string> {
   // 卡壳自己消费外框，子内容网格再压平指标外框；两处都是所有子组件的祖先。
   const scopes = [...css.matchAll(/^  \.(?:composite-card|composite-grid)\s*\{([^}]*)\}/gm)];
   expect(scopes, '组合卡卡壳与内容网格作用域必须存在').toHaveLength(2);
-  return new Map(scopes.flatMap(scope =>
-    [...scope[1]!.matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
-      .filter(match => isSurfaceToken(match[1]!))
-      .map(match => [match[1]!, match[2]!.trim()] as const)
-  ));
+  return new Map(
+    scopes.flatMap((scope) =>
+      [...scope[1]!.matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+        .filter((match) => isSurfaceToken(match[1]!))
+        .map((match) => [match[1]!, match[2]!.trim()] as const),
+    ),
+  );
 }
 
 describe('组合卡的卡内表面压平', () => {
@@ -93,7 +90,7 @@ describe('组合卡的卡内表面压平', () => {
     const metric = source('metric-card/MetricCard.svelte');
     const panel = /^  \.metric-panel\s*\{([^}]*)\}/m.exec(metric)?.[1] ?? '';
     expect(panel).toContain(
-      'background: var(--mc-metric-panel-surface, var(--mc-color-surface, #fff));'
+      'background: var(--mc-metric-panel-surface, var(--mc-color-surface, #fff));',
     );
     expect(flattenedInCardScope().get('--mc-metric-panel-surface')).toBe('transparent');
   });
@@ -103,7 +100,9 @@ describe('组合卡的卡内表面压平', () => {
     const missing: string[] = [];
     for (const [type, file] of Object.entries(WIDGET_FILES)) {
       for (const token of surfaceTokensRead(source(file))) {
-        if (!flattened.has(token)) missing.push(`${type}: ${token}`);
+        if (!flattened.has(token)) {
+          missing.push(`${type}: ${token}`);
+        }
       }
     }
     expect(missing).toEqual([]);
@@ -111,17 +110,13 @@ describe('组合卡的卡内表面压平', () => {
 
   it('压平清单里没有多余项：写下的每个量都真有子组件在读', () => {
     const read = new Set(
-      Object.values(WIDGET_FILES).flatMap((file) => surfaceTokensRead(source(file)))
+      Object.values(WIDGET_FILES).flatMap((file) => surfaceTokensRead(source(file))),
     );
-    expect([...flattenedInCardScope().keys()].filter((token) => !read.has(token))).toEqual(
-      []
-    );
+    expect([...flattenedInCardScope().keys()].filter((token) => !read.has(token))).toEqual([]);
   });
 
   it('压平值让表面真的消失，而不是换成另一张卡面', () => {
-    const kept = [...flattenedInCardScope()].filter(
-      ([, value]) => !FLAT_VALUES.has(value)
-    );
+    const kept = [...flattenedInCardScope()].filter(([, value]) => !FLAT_VALUES.has(value));
     expect(kept).toEqual([]);
   });
 
@@ -136,7 +131,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(surfaceTokensRead(panel)).toEqual([
       '--mc-key-value-panel-padding',
       '--mc-key-value-panel-radius',
-      '--mc-key-value-panel-surface'
+      '--mc-key-value-panel-surface',
     ]);
     // 报表形态的取值留在消费点的 var() 缺省值里:白底、16px 圆角、19px 内边距。
     expect(panel).toContain('var(--mc-key-value-panel-padding, 19px)');
@@ -151,11 +146,9 @@ describe('组合卡的卡内表面压平', () => {
    */
   it('信息面板的表面量只在卡内作用域被赋值：卡外两档形态都退回缺省值', () => {
     const definitions = sourceFiles(path.join(here, '../../')).filter((file) =>
-      /--mc-key-value-panel-[a-z-]+\s*:/.test(readFileSync(file, 'utf8'))
+      /--mc-key-value-panel-[a-z-]+\s*:/.test(readFileSync(file, 'utf8')),
     );
-    expect(definitions.map((file) => path.basename(file))).toEqual([
-      'CompositeCard.svelte'
-    ]);
+    expect(definitions.map((file) => path.basename(file))).toEqual(['CompositeCard.svelte']);
   });
 
   it('饼图与分类明细没有自己的表面，因此不需要压平', () => {
@@ -172,7 +165,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(card).toMatch(/\.composite-card\s*\{[^}]*min-height:\s*280px;/s);
     expect(metric).toContain('grid-auto-flow: var(--mc-compact-summary-flow, row);');
     expect(metric).toMatch(
-      /@container \(max-width: 230px\)[\s\S]*?\.metric-panel \.metric-values\s*\{[^}]*grid-auto-flow:\s*row;/
+      /@container \(max-width: 230px\)[\s\S]*?\.metric-panel \.metric-values\s*\{[^}]*grid-auto-flow:\s*row;/,
     );
   });
 
@@ -182,7 +175,7 @@ describe('组合卡的卡内表面压平', () => {
       'key-value-panel/KeyValuePanel.svelte',
       'composite-card/CompositeCard.svelte',
       'table/Table.svelte',
-      'field-text/FieldText.svelte'
+      'field-text/FieldText.svelte',
     ];
     const combined = files.map(source).join('\n');
 
@@ -209,9 +202,10 @@ describe('组合卡的卡内表面压平', () => {
     const css = source('key-value-panel/KeyValuePanel.svelte');
     const matrixList = /\.detail-norm-matrix dl\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     const matrixHeader = /\.detail-norm-matrix dt\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    const matrixValue = [...css.matchAll(/\.detail-norm-matrix dd\s*\{([^}]*)\}/g)]
-      .map((match) => match[1] ?? '')
-      .find((block) => block.includes('height: 58px;')) ?? '';
+    const matrixValue =
+      [...css.matchAll(/\.detail-norm-matrix dd\s*\{([^}]*)\}/g)]
+        .map((match) => match[1] ?? '')
+        .find((block) => block.includes('height: 58px;')) ?? '';
 
     expect(matrixList).toContain('min-height: 90px;');
     expect(matrixList).toContain('overflow: visible;');
@@ -257,13 +251,11 @@ describe('组合卡的卡内表面压平', () => {
     expect(table).not.toContain('@container mc-component-box');
     expect(narrative).not.toContain('@container mc-component-box');
     expect(table).toMatch(
-      /\.forecast-matrix > \.scroll\s*\{[^}]*width:\s*100%;[^}]*overflow-x:\s*auto;/s
+      /\.forecast-matrix > \.scroll\s*\{[^}]*width:\s*100%;[^}]*overflow-x:\s*auto;/s,
     );
-    expect(table).toContain(
-      'style:--table-content-min-width={`${columnWidthTotal}px`}'
-    );
+    expect(table).toContain('style:--table-content-min-width={`${columnWidthTotal}px`}');
     expect(table).toMatch(
-      /\.forecast-matrix > :where\(\.scroll,\.content-frame\) > table\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*var\(--table-content-min-width\);/s
+      /\.forecast-matrix > :where\(\.scroll,\.content-frame\) > table\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*var\(--table-content-min-width\);/s,
     );
     expect(table).not.toContain('1584px');
     expect(narrative).not.toContain('(max-width: 1678px)');
@@ -281,12 +273,10 @@ describe('组合卡的卡内表面压平', () => {
     for (const component of widgetSources) {
       expect(component).not.toContain('@media (max-width');
     }
-    expect(source('metric-card/MetricCard.svelte')).not.toContain(
-      '@container mc-component-box'
-    );
+    expect(source('metric-card/MetricCard.svelte')).not.toContain('@container mc-component-box');
     expect(source('metric-card/MetricCard.svelte')).toContain('@container (max-width: 230px)');
     expect(source('map-chart/MapChart.svelte')).toContain(
-      '@container mc-component-box (max-width: 960px)'
+      '@container mc-component-box (max-width: 960px)',
     );
     const mapChartSource = source('map-chart/MapChart.svelte');
     expect(mapChartSource).toContain('<svelte:options css="injected" />');
@@ -298,13 +288,17 @@ describe('组合卡的卡内表面压平', () => {
   it('报表形态统一卡片与图表标题 token、图表标题底距及表格字体继承，且不改变看板覆写', () => {
     const surface = source('../../../runtime-ui/src/surface/SurfacePageContent.svelte');
     const section = source('../../../runtime-ui/src/RuntimeSection.svelte');
-    const reportBlock = /\.page-content\[data-page-layout-form='report'\]\s*\{([^}]*)\}/.exec(surface)?.[1] ?? '';
-    const dashboardBlock = /\.page-content\.layout-dashboard\s*\{([\s\S]*?)\n  \}/.exec(surface)?.[1] ?? '';
+    const reportBlock =
+      /\.page-content\[data-page-layout-form='report'\]\s*\{([^}]*)\}/.exec(surface)?.[1] ?? '';
+    const dashboardBlock =
+      /\.page-content\.layout-dashboard\s*\{([\s\S]*?)\n  \}/.exec(surface)?.[1] ?? '';
 
     expect(reportBlock).toContain('--mc-card-title-font-size: 16px;');
     expect(reportBlock).toContain('--mc-card-title-font-weight: 600;');
     expect(reportBlock).toContain('--mc-card-title-line-height: 24px;');
-    expect(reportBlock).toContain('--mc-card-title-color: var(--mc-color-report-heading, #121e3b);');
+    expect(reportBlock).toContain(
+      '--mc-card-title-color: var(--mc-color-report-heading, #121e3b);',
+    );
     expect(reportBlock).toContain('--mc-card-title-margin-bottom: 14px;');
     expect(reportBlock).toContain('--mc-chart-title-margin-bottom: 16px;');
     expect(reportBlock).toContain('--mc-table-heading-min-height: 24px;');
@@ -315,13 +309,13 @@ describe('组合卡的卡内表面压平', () => {
 
     // 仅报表形态窄卡（3-4 列，内容宽 ≤ 380px）自动微降标题字号与间距；panel 内去重 padding
     expect(section).toMatch(
-      /@container mc-component-box \(max-width: 380px\)\s*\{\s*:global\(\[data-page-layout-form='report'\]\) \.cell > :global\(\*\)\s*\{[^}]*--mc-card-title-font-size:\s*14px;[^}]*--mc-card-title-line-height:\s*22px;[^}]*--mc-chart-title-margin-bottom:\s*12px;/s
+      /@container mc-component-box \(max-width: 380px\)\s*\{\s*:global\(\[data-page-layout-form='report'\]\) \.cell > :global\(\*\)\s*\{[^}]*--mc-card-title-font-size:\s*14px;[^}]*--mc-card-title-line-height:\s*22px;[^}]*--mc-chart-title-margin-bottom:\s*12px;/s,
     );
     expect(section).toMatch(
-      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='keyValuePanel'\],\s*:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='fieldText'\]\s*\{[^}]*padding:\s*0;/s
+      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='keyValuePanel'\],\s*:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='fieldText'\]\s*\{[^}]*padding:\s*0;/s,
     );
     expect(section).toMatch(
-      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='gauge'\]\s*\{[^}]*--mc-gauge-padding:\s*0;/s
+      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='gauge'\]\s*\{[^}]*--mc-gauge-padding:\s*0;/s,
     );
 
     for (const file of [

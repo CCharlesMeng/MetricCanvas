@@ -6,7 +6,7 @@ function dividers(spans: number[]) {
   return compositeCardFlow(spans).map((slot) => ({
     row: slot.row,
     above: slot.precededByRow,
-    before: slot.precededInRow
+    before: slot.precededInRow,
   }));
 }
 
@@ -32,8 +32,8 @@ describe('compositeCardFlow · 12 列自动流落位', () => {
         span: 12,
         precededInRow: false,
         followedInRow: false,
-        precededByRow: false
-      }
+        precededByRow: false,
+      },
     ]);
   });
 
@@ -47,7 +47,7 @@ describe('compositeCardFlow · 分隔线位置由结构派生', () => {
     expect(dividers([12, 6, 6])).toEqual([
       { row: 0, above: false, before: false },
       { row: 1, above: true, before: false },
-      { row: 1, above: true, before: true }
+      { row: 1, above: true, before: true },
     ]);
   });
 
@@ -56,7 +56,7 @@ describe('compositeCardFlow · 分隔线位置由结构派生', () => {
       { row: 0, above: false, before: false },
       { row: 0, above: false, before: true },
       { row: 1, above: true, before: false },
-      { row: 1, above: true, before: true }
+      { row: 1, above: true, before: true },
     ]);
   });
 
@@ -75,11 +75,11 @@ describe('compositeCardFlow · 分隔线位置由结构派生', () => {
 
   it('横线只向行内有邻居的那一侧跨过列间距,相邻两段因此连成一条', () => {
     expect(
-      compositeCardFlow([12, 6, 6]).map((slot) => [slot.precededInRow, slot.followedInRow])
+      compositeCardFlow([12, 6, 6]).map((slot) => [slot.precededInRow, slot.followedInRow]),
     ).toEqual([
       [false, false],
       [false, true],
-      [true, false]
+      [true, false],
     ]);
   });
 });

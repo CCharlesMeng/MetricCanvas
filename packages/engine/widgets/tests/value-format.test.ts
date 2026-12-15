@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { formatValue, hasDisplayValue, valuePolarity } from '../src/shared/formatting/value-format';
 
 describe('缺省文案判定', () => {
-  it.each([null, undefined, NaN, Infinity, -Infinity])('缺失值 %s 使用缺省文案', value => {
+  it.each([null, undefined, NaN, Infinity, -Infinity])('缺失值 %s 使用缺省文案', (value) => {
     expect(hasDisplayValue(value)).toBe(false);
     expect(formatValue(value, 'number', '暂无')).toBe('暂无');
   });
 
-  it.each([0, false, '', '—', '暂无'])('真实值 %s 不因文案相同而被禁用', value => {
+  it.each([0, false, '', '—', '暂无'])('真实值 %s 不因文案相同而被禁用', (value) => {
     expect(hasDisplayValue(value)).toBe(true);
     expect(formatValue(value, 'text', '暂无')).toBe(String(value));
   });
@@ -41,7 +41,7 @@ describe('formatValue', () => {
     [500_000, 'compact-million-1', '0.5百万'],
     ['2500000', 'compact-million-2', '2.5百万'],
     [null, 'compact-million-2', '—'],
-    ['暂无', 'compact-million-2', '暂无']
+    ['暂无', 'compact-million-2', '暂无'],
   ] as const)('百万格式 %s / %s → %s', (value, format, expected) => {
     expect(formatValue(value, format)).toBe(expected);
   });
@@ -62,7 +62,7 @@ describe('formatValue', () => {
     [-99_999_999, '-10,000万'],
     [-100_000_000, '-1亿'],
     [-999_999_999, '-10亿'],
-    [-1_000_000_000, '-10亿']
+    [-1_000_000_000, '-10亿'],
   ] as const)('cny-adaptive 按原始绝对值为 %s 选档后得到 %s', (value, expected) => {
     expect(formatValue(value, 'cny-adaptive')).toBe(expected);
   });
@@ -108,12 +108,17 @@ describe('valuePolarity', () => {
     ['number-grouped-signed', 0.0005, '+0.001', 'positive'],
     ['number-grouped-signed', -0.0005, '-0.001', 'negative'],
     ['number-grouped-signed', 1000, '+1,000', 'positive'],
-    ['number-grouped-signed', -1000, '-1,000', 'negative']
+    ['number-grouped-signed', -1000, '-1,000', 'negative'],
   ] as const)('%s renders %s with matching displayed polarity', (format, value, text, polarity) => {
     expect(formatValue(value, format)).toBe(text);
     expect(valuePolarity(value, format)).toBe(polarity);
   });
-  it.each(['number-signed', 'number-1-signed', 'number-2-signed', 'number-grouped-signed'] as const)('%s handles missing and negative zero', format => {
+  it.each([
+    'number-signed',
+    'number-1-signed',
+    'number-2-signed',
+    'number-grouped-signed',
+  ] as const)('%s handles missing and negative zero', (format) => {
     for (const value of [null, undefined, NaN, Infinity]) {
       expect(formatValue(value, format, '暂无')).toBe('暂无');
       expect(valuePolarity(value, format)).toBe('neutral');
@@ -122,12 +127,19 @@ describe('valuePolarity', () => {
     expect(formatValue(-0, format)).not.toMatch(/^[+-]/);
   });
   it.each([
-    [1.24, '+1.2', 'positive'], [-1.24, '-1.2', 'negative'],
-    [0.04, '0', 'neutral'], [-0.04, '0', 'neutral'],
-    [0.05, '+0.1', 'positive'], [-0.05, '-0.1', 'negative'],
-    [0, '0', 'neutral'], [-0, '0', 'neutral'],
-    ['0.04', '0', 'neutral'], ['-0.05', '-0.1', 'negative'],
-    [null, '—', 'neutral'], [Infinity, '—', 'neutral'], [NaN, '—', 'neutral']
+    [1.24, '+1.2', 'positive'],
+    [-1.24, '-1.2', 'negative'],
+    [0.04, '0', 'neutral'],
+    [-0.04, '0', 'neutral'],
+    [0.05, '+0.1', 'positive'],
+    [-0.05, '-0.1', 'negative'],
+    [0, '0', 'neutral'],
+    [-0, '0', 'neutral'],
+    ['0.04', '0', 'neutral'],
+    ['-0.05', '-0.1', 'negative'],
+    [null, '—', 'neutral'],
+    [Infinity, '—', 'neutral'],
+    [NaN, '—', 'neutral'],
   ] as const)('signed decimal text and direction agree for %s', (value, text, polarity) => {
     expect(formatValue(value, 'number-1-signed')).toBe(text);
     expect(valuePolarity(value, 'number-1-signed')).toBe(polarity);
@@ -174,40 +186,60 @@ it('formats percentage point differences without scaling and with rounded neutra
   expect(formatValue(null, 'points-1-signed')).toBe('—');
 });
 
-
 it.each([
-  [12, 'number-1', '12'], [12, 'number-2', '12'], [-12, 'number-2', '-12'],
-  [0, 'number-2', '0'], ['12.0', 'number-1', '12'],
-  [50, 'percent-1', '50%'], [100, 'percent-2', '100%'], [0, 'percent-2', '0%'],
-  [-50, 'percent-2-signed', '-50%'], [50, 'percent-2-signed', '+50%'],
-  [12, 'number-1-signed', '+12'], [10, 'points-1-signed', '+10P'],
-  [10000, 'compact-wan-1', '1万'], [1000000, 'compact-million-2', '1百万'],
-  [100000000, 'compact-yi-1', '1亿'], [10000, 'cny-adaptive', '1万'],
-  [12, 'usd-adaptive', '12美元'], [11.999, 'number-2', '12'],
-  [12.5, 'number-2', '12.5'], [12.5, 'percent-2', '12.5%']
+  [12, 'number-1', '12'],
+  [12, 'number-2', '12'],
+  [-12, 'number-2', '-12'],
+  [0, 'number-2', '0'],
+  ['12.0', 'number-1', '12'],
+  [50, 'percent-1', '50%'],
+  [100, 'percent-2', '100%'],
+  [0, 'percent-2', '0%'],
+  [-50, 'percent-2-signed', '-50%'],
+  [50, 'percent-2-signed', '+50%'],
+  [12, 'number-1-signed', '+12'],
+  [10, 'points-1-signed', '+10P'],
+  [10000, 'compact-wan-1', '1万'],
+  [1000000, 'compact-million-2', '1百万'],
+  [100000000, 'compact-yi-1', '1亿'],
+  [10000, 'cny-adaptive', '1万'],
+  [12, 'usd-adaptive', '12美元'],
+  [11.999, 'number-2', '12'],
+  [12.5, 'number-2', '12.5'],
+  [12.5, 'percent-2', '12.5%'],
 ] as const)('integer display %s / %s → %s', (value, format, expected) => {
   expect(formatValue(value, format)).toBe(expected);
 });
 
-it.each([null, undefined, NaN, Infinity, -Infinity])('missing %s uses a single em dash', value => {
-  expect(formatValue(value)).toBe('—');
-  expect(formatValue(value, 'percent-2')).toBe('—');
-  expect(formatValue(value, 'number-2', '暂无')).toBe('暂无');
-});
+it.each([null, undefined, NaN, Infinity, -Infinity])(
+  'missing %s uses a single em dash',
+  (value) => {
+    expect(formatValue(value)).toBe('—');
+    expect(formatValue(value, 'percent-2')).toBe('—');
+    expect(formatValue(value, 'number-2', '暂无')).toBe('暂无');
+  },
+);
 
-
-it.each(['--', '—', '- -'])('legacy missing placeholder %s uses a single em dash', missingText => {
-  expect(formatValue(null, 'percent-1', missingText)).toBe('—');
-  expect(formatValue(0, 'percent-1', missingText)).toBe('0%');
-  expect(formatValue(missingText, 'text', missingText)).toBe(missingText);
-});
-
+it.each(['--', '—', '- -'])(
+  'legacy missing placeholder %s uses a single em dash',
+  (missingText) => {
+    expect(formatValue(null, 'percent-1', missingText)).toBe('—');
+    expect(formatValue(0, 'percent-1', missingText)).toBe('0%');
+    expect(formatValue(missingText, 'text', missingText)).toBe(missingText);
+  },
+);
 
 it.each([
-  [1.2, 'number-2', '1.2'], [12.5, 'percent-2', '12.5%'],
-  [-12.5, 'percent-2-signed', '-12.5%'], [12.5, 'number-2-signed', '+12.5'],
-  [25000, 'cny-adaptive', '2.5万'], [12.5, 'usd-adaptive', '13美元'],
-  [2500000, 'compact-million-2', '2.5百万']
-] as const)('fractional display also strips trailing zeroes: %s / %s', (value, format, expected) => {
-  expect(formatValue(value, format)).toBe(expected);
-});
+  [1.2, 'number-2', '1.2'],
+  [12.5, 'percent-2', '12.5%'],
+  [-12.5, 'percent-2-signed', '-12.5%'],
+  [12.5, 'number-2-signed', '+12.5'],
+  [25000, 'cny-adaptive', '2.5万'],
+  [12.5, 'usd-adaptive', '13美元'],
+  [2500000, 'compact-million-2', '2.5百万'],
+] as const)(
+  'fractional display also strips trailing zeroes: %s / %s',
+  (value, format, expected) => {
+    expect(formatValue(value, format)).toBe(expected);
+  },
+);

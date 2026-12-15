@@ -3,12 +3,19 @@ import { formatValue, valuePolarity } from '../src/shared/formatting/value-forma
 import { numericAxisPresentation } from '../src/shared/charts/chart-axis-presentation';
 
 it.each([
-  [undefined, '12,345.6789012345'], ['number', '12,345.6789012345'],
-  ['number-0', '12,346'], ['number-2', '12,345.68'], ['number-5', '12,345.6789'],
-  ['number-grouped', '12,345.679'], ['number-2-signed', '+12,345.68'],
-  ['number-ungrouped', '12345.6789012345'], ['number-0-ungrouped', '12346'],
-  ['number-2-ungrouped', '12345.68'], ['number-5-ungrouped', '12345.6789'],
-  ['number-ungrouped-signed', '+12345.6789012345'], ['number-2-ungrouped-signed', '+12345.68']
+  [undefined, '12,345.6789012345'],
+  ['number', '12,345.6789012345'],
+  ['number-0', '12,346'],
+  ['number-2', '12,345.68'],
+  ['number-5', '12,345.6789'],
+  ['number-grouped', '12,345.679'],
+  ['number-2-signed', '+12,345.68'],
+  ['number-ungrouped', '12345.6789012345'],
+  ['number-0-ungrouped', '12346'],
+  ['number-2-ungrouped', '12345.68'],
+  ['number-5-ungrouped', '12345.6789'],
+  ['number-ungrouped-signed', '+12345.6789012345'],
+  ['number-2-ungrouped-signed', '+12345.68'],
 ] as const)('%s keeps its precision and sign independently of grouping', (format, text) => {
   expect(formatValue(12345.6789012345, format)).toBe(text);
   expect(formatValue(-12345.6789012345, format)).toBe(`-${text.replace(/^\+/, '')}`);
@@ -30,10 +37,16 @@ it('keeps text, percent, points, scientific notation and displayed polarity inta
 });
 
 it.each([
-  ['number-2', '12,345.68'], ['number-2-ungrouped', '12345.68'],
-  ['number-2-ungrouped-signed', '+12345.68'], ['percent-2', '12345.68%'],
-  ['points-1-signed', '+12345.7'], ['yoy-p-signed', '+1234568']
-] as const)('numeric axes respect %s without leaking grouping into percent or points', (format, text) => {
-  const axis = numericAxisPresentation([{ format }]);
-  expect(axis.axisLabel.formatter(12345.6789)).toBe(text);
-});
+  ['number-2', '12,345.68'],
+  ['number-2-ungrouped', '12345.68'],
+  ['number-2-ungrouped-signed', '+12345.68'],
+  ['percent-2', '12345.68%'],
+  ['points-1-signed', '+12345.7'],
+  ['yoy-p-signed', '+1234568'],
+] as const)(
+  'numeric axes respect %s without leaking grouping into percent or points',
+  (format, text) => {
+    const axis = numericAxisPresentation([{ format }]);
+    expect(axis.axisLabel.formatter(12345.6789)).toBe(text);
+  },
+);

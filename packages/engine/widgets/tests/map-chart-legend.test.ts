@@ -4,15 +4,10 @@ import type { MainDataSlots } from '../src/shared/component-data';
 import {
   mapLegendFrameStyle,
   mapLegendLevels,
-  mapLegendPieces
+  mapLegendPieces,
 } from '../src/components/map-chart/legend';
-import {
-  regionalOverviewFrameStyle
-} from '../src/components/map-chart/regional-overview';
-import {
-  mapTooltipMarkup,
-  mapTooltipRows
-} from '../src/components/map-chart/tooltip';
+import { regionalOverviewFrameStyle } from '../src/components/map-chart/regional-overview';
+import { mapTooltipMarkup, mapTooltipRows } from '../src/components/map-chart/tooltip';
 import { mapOption } from '../src/components/map-chart/options';
 import { projectionRect } from '../src/components/map-chart/options';
 
@@ -24,7 +19,7 @@ const bands = [
   { label: '0', from: 0 },
   { label: '1%~50%', from: 1 },
   { label: '51%~80%', from: 51 },
-  { label: '80%以上', from: 81 }
+  { label: '80%以上', from: 81 },
 ];
 
 describe('mapLegendLevels', () => {
@@ -33,7 +28,7 @@ describe('mapLegendLevels', () => {
       { label: '80%以上', from: 81 },
       { label: '51%~80%', from: 51, to: 81 },
       { label: '1%~50%', from: 1, to: 51 },
-      { label: '0', from: 0, to: 1 }
+      { label: '0', from: 0, to: 1 },
     ]);
   });
 
@@ -42,14 +37,12 @@ describe('mapLegendLevels', () => {
       ['80%以上', '#7184e7'],
       ['51%~80%', '#acb9f0'],
       ['1%~50%', '#d9dff6'],
-      ['0', 'rgba(0, 0, 0, 0.05)']
+      ['0', 'rgba(0, 0, 0, 0.05)'],
     ]);
   });
 
   it('声明顺序颠倒也按下界归一,不指望声明顺序', () => {
-    expect(mapLegendLevels([...bands].reverse(), scale)).toEqual(
-      mapLegendLevels(bands, scale)
-    );
+    expect(mapLegendLevels([...bands].reverse(), scale)).toEqual(mapLegendLevels(bands, scale));
   });
 
   it('色板缺席时档位无色(报表形态没有分档色)', () => {
@@ -64,7 +57,7 @@ describe('mapLegendLevels', () => {
       '#7184e7',
       '#acb9f0',
       '#acb9f0',
-      '#acb9f0'
+      '#acb9f0',
     ]);
   });
 });
@@ -75,7 +68,7 @@ describe('mapLegendPieces', () => {
       { gte: 81, label: '80%以上', color: '#7184e7' },
       { gte: 51, lt: 81, label: '51%~80%', color: '#acb9f0' },
       { gte: 1, lt: 51, label: '1%~50%', color: '#d9dff6' },
-      { gte: 0, lt: 1, label: '0', color: 'rgba(0, 0, 0, 0.05)' }
+      { gte: 0, lt: 1, label: '0', color: 'rgba(0, 0, 0, 0.05)' },
     ]);
   });
 });
@@ -84,9 +77,7 @@ describe('mapLegendFrameStyle', () => {
   it('消费与地图 option 同一份 projection rectangle', () => {
     const projection = projectionRect({ x: 628, y: 12, width: 532, height: 474 });
     expect(projection).toEqual({ x: 657, y: 12, width: 474, height: 474 });
-    expect(mapLegendFrameStyle(projection)).toBe(
-      'left:657px;top:12px;width:474px;height:474px;'
-    );
+    expect(mapLegendFrameStyle(projection)).toBe('left:657px;top:12px;width:474px;height:474px;');
   });
 
   it('安全区缺席或无正面积时不写局部几何，由 frame 的 inset 回退覆盖全图', () => {
@@ -98,17 +89,15 @@ describe('mapLegendFrameStyle', () => {
 describe('regionalOverviewFrameStyle', () => {
   it('从安全区派生横向受控、纵向对齐安全区底边的地域注释帧', () => {
     expect(regionalOverviewFrameStyle({ x: 580, y: 280, width: 1053, height: 642 })).toBe(
-      'left:620px;top:302px;width:980px;height:620px;'
+      'left:620px;top:302px;width:980px;height:620px;',
     );
   });
 
   it('安全区变窄时夹取宽度并保持底边，未就绪时使用右下回退', () => {
     expect(regionalOverviewFrameStyle({ x: 20, y: 30, width: 700, height: 500 })).toBe(
-      'left:60px;top:52px;width:628px;height:478px;'
+      'left:60px;top:52px;width:628px;height:478px;',
     );
-    expect(regionalOverviewFrameStyle()).toBe(
-      'right:33px;bottom:0;width:980px;height:502px;'
-    );
+    expect(regionalOverviewFrameStyle()).toBe('right:33px;bottom:0;width:980px;height:502px;');
   });
 });
 
@@ -118,22 +107,22 @@ const data: MainDataSlots = {
       status: 'ready',
       rows: [
         { region: '中国', rate: 92, deals: 46, amount: 40 },
-        { region: '德国', rate: 30, deals: 8, amount: 6 }
-      ]
+        { region: '德国', rate: 30, deals: 8, amount: 6 },
+      ],
     },
     fields: {
       region: { type: 'string', role: 'dimension', label: '国家' },
       rate: { type: 'number', role: 'measure', label: '管道支持率', defaultFormat: 'percent-0' },
       deals: { type: 'number', role: 'measure', label: '机会点数' },
-      amount: { type: 'number', role: 'measure', label: '预签金额' }
-    }
-  }
+      amount: { type: 'number', role: 'measure', label: '预签金额' },
+    },
+  },
 };
 
 const props: MapChartProps = {
   nameField: 'region',
   valueField: 'rate',
-  map: 'world'
+  map: 'world',
 };
 
 const centers = new Map<string, [number, number]>();
@@ -158,8 +147,8 @@ describe('mapOption · 分档着色由档位决定', () => {
         centers,
         undefined,
         false,
-        scale
-      )
+        scale,
+      ),
     );
 
     expect(mapped.type).toBe('piecewise');
@@ -167,7 +156,7 @@ describe('mapOption · 分档着色由档位决定', () => {
       [81, '#7184e7'],
       [51, '#acb9f0'],
       [1, '#d9dff6'],
-      [0, 'rgba(0, 0, 0, 0.05)']
+      [0, 'rgba(0, 0, 0, 0.05)'],
     ]);
     // 图例由组件用 DOM 画,图表库自己那块关掉,免得同一份档位画两遍
     expect(mapped.show).toBe(false);
@@ -176,7 +165,7 @@ describe('mapOption · 分档着色由档位决定', () => {
 
   it('没有分档色板时档位无色可配,退回原来的连续渐变', () => {
     const mapped = visualMap(
-      mapOption(data, { ...props, legend: { title: '管道支持率', bands } }, centers)
+      mapOption(data, { ...props, legend: { title: '管道支持率', bands } }, centers),
     );
 
     expect(mapped.type).toBe('continuous');
@@ -197,32 +186,30 @@ describe('mapTooltipRows / mapTooltipMarkup', () => {
     expect(
       mapTooltipRows({ deals: 46, amount: 40 }, [
         { label: '机会点数', field: 'deals' },
-        { label: '预签金额', field: 'amount' }
-      ])
+        { label: '预签金额', field: 'amount' },
+      ]),
     ).toEqual([
       { label: '机会点数', value: '46' },
-      { label: '预签金额', value: '40' }
+      { label: '预签金额', value: '40' },
     ]);
   });
 
   it('行缺席或字段缺值时走空值文本,不写出 undefined', () => {
     expect(mapTooltipRows(undefined, [{ label: '机会点数', field: 'deals' }])).toEqual([
-      { label: '机会点数', value: '—' }
+      { label: '机会点数', value: '—' },
     ]);
   });
 
   it('数据里的尖括号转义,不当成标签渲染', () => {
     expect(mapTooltipMarkup('<b>注入</b>', [{ label: '&', value: '"1"' }])).toBe(
-      '<div><b>&lt;b&gt;注入&lt;/b&gt;</b></div>' +
-        '<div>&amp;：<b>&quot;1&quot;</b></div>'
+      '<div><b>&lt;b&gt;注入&lt;/b&gt;</b></div>' + '<div>&amp;：<b>&quot;1&quot;</b></div>',
     );
   });
 });
 
 describe('mapOption · tooltip 追加字段', () => {
   function formatter(option: unknown) {
-    return (option as { tooltip: { formatter?: (params: unknown) => string } }).tooltip
-      .formatter;
+    return (option as { tooltip: { formatter?: (params: unknown) => string } }).tooltip.formatter;
   }
 
   it('声明了追加字段就自己组装 tooltip:地域名 + 主取值 + 追加项', () => {
@@ -232,17 +219,17 @@ describe('mapOption · tooltip 追加字段', () => {
         ...props,
         tooltipFields: [
           { label: '机会点数', field: 'deals' },
-          { label: '预签金额', field: 'amount' }
-        ]
+          { label: '预签金额', field: 'amount' },
+        ],
       },
-      centers
+      centers,
     );
 
     expect(formatter(option)?.({ name: '中国' })).toBe(
       '<div><b>中国</b></div>' +
         '<div>管道支持率：<b>92%</b></div>' +
         '<div>机会点数：<b>46</b></div>' +
-        '<div>预签金额：<b>40</b></div>'
+        '<div>预签金额：<b>40</b></div>',
     );
   });
 
@@ -252,31 +239,34 @@ describe('mapOption · tooltip 追加字段', () => {
       {
         ...props,
         nameMap: { 德国: 'Germany' },
-        tooltipFields: [{ label: '机会点数', field: 'deals' }]
+        tooltipFields: [{ label: '机会点数', field: 'deals' }],
       },
-      centers
+      centers,
     );
 
     expect(formatter(option)?.({ name: 'Germany' })).toBe(
-      '<div><b>德国</b></div><div>管道支持率：<b>30%</b></div><div>机会点数：<b>8</b></div>'
+      '<div><b>德国</b></div><div>管道支持率：<b>30%</b></div><div>机会点数：<b>8</b></div>',
     );
   });
 
   it('没有追加字段时 tooltip 仍是原来的 valueFormatter 形状', () => {
-    const tooltip = (mapOption(data, props, centers) as {
-      tooltip: Record<string, unknown>;
-    }).tooltip;
+    const tooltip = (
+      mapOption(data, props, centers) as {
+        tooltip: Record<string, unknown>;
+      }
+    ).tooltip;
 
     expect(tooltip.formatter).toBeUndefined();
     expect(typeof tooltip.valueFormatter).toBe('function');
   });
 });
 
-
 it('unformatted map values retain raw precision and separate missing dashes', () => {
   const raw = structuredClone(data);
   raw.main.fields.rate = { type: 'number', role: 'measure' };
-  const option = mapOption(raw, props, centers) as { tooltip: { valueFormatter: (value: unknown) => string } };
+  const option = mapOption(raw, props, centers) as {
+    tooltip: { valueFormatter: (value: unknown) => string };
+  };
   expect(option.tooltip.valueFormatter(null)).toBe('—');
   expect(option.tooltip.valueFormatter(12.3456)).toBe('12.3456');
 });
@@ -288,15 +278,15 @@ describe('mapOption · en-US hover tooltip & point label localization', () => {
         sourceStatus: 'ready',
         snapshot: {
           status: 'ready',
-          rows: [{ region: '中国', deals: 10_400, amount: 120_000_000, mom: 1.2 }]
+          rows: [{ region: '中国', deals: 10_400, amount: 120_000_000, mom: 1.2 }],
         },
         fields: {
           region: { type: 'string', role: 'dimension' },
           deals: { type: 'number', role: 'measure', defaultFormat: 'count-adaptive', unit: '家' },
           amount: { type: 'number', role: 'measure', defaultFormat: 'cny-adaptive' },
-          mom: { type: 'number', role: 'measure', defaultFormat: 'points-1-signed' }
-        }
-      }
+          mom: { type: 'number', role: 'measure', defaultFormat: 'points-1-signed' },
+        },
+      },
     };
     const option = mapOption(
       i18nData,
@@ -307,8 +297,8 @@ describe('mapOption · en-US hover tooltip & point label localization', () => {
         pointLabel: 'nameAndValue',
         tooltipRows: [
           { label: 'Deals', field: 'deals', comparison: { label: 'MoM', field: 'mom' } },
-          { label: 'Amount', field: 'amount' }
-        ]
+          { label: 'Amount', field: 'amount' },
+        ],
       },
       centers,
       undefined,
@@ -316,19 +306,25 @@ describe('mapOption · en-US hover tooltip & point label localization', () => {
       undefined,
       undefined,
       undefined,
-      'en-US'
+      'en-US',
     ) as {
       tooltip: { formatter?: (params: unknown) => string };
       series: Array<{ label?: { formatter?: (params: unknown) => string } }>;
     };
 
     const hoverHtml = option.tooltip.formatter?.({ name: '中国', seriesIndex: 1 }) ?? '';
-    expect(hoverHtml).toContain('Deals <span data-map-tooltip-value style="color:#000;font-weight:400">10.4K</span>');
-    expect(hoverHtml).toContain('MoM <span data-map-tooltip-value style="color:var(--mc-color-positive, #52c41a);font-weight:400">+1.2p</span>');
-    expect(hoverHtml).toContain('Amount <span data-map-tooltip-value style="color:#000;font-weight:400">¥120M</span>');
+    expect(hoverHtml).toContain(
+      'Deals <span data-map-tooltip-value style="color:#000;font-weight:400">10.4K</span>',
+    );
+    expect(hoverHtml).toContain(
+      'MoM <span data-map-tooltip-value style="color:var(--mc-color-positive, #52c41a);font-weight:400">+1.2p</span>',
+    );
+    expect(hoverHtml).toContain(
+      'Amount <span data-map-tooltip-value style="color:#000;font-weight:400">¥120M</span>',
+    );
     expect(option.series[1]?.label?.formatter?.({ name: '中国' })).toContain('10.4K');
     expect(mapTooltipMarkup('China', [{ label: 'Deals', value: '10.4K' }], 'en-US')).toBe(
-      '<div><b>China</b></div><div>Deals: <b>10.4K</b></div>'
+      '<div><b>China</b></div><div>Deals: <b>10.4K</b></div>',
     );
   });
 });

@@ -23,9 +23,9 @@ type ResponsiveRegistry = {
  * `satisfies` 拒绝不存在的 type/variant；下方 MissingVariants 让漏登记也编译失败。
  */
 export const responsiveFixtures = {
-  iocHeader: {behavior:'reflow',variants:['default']},
-  filterGroup: {behavior:'reflow',variants:['default']},
-  button: {behavior:'reflow',variants:['default']},
+  iocHeader: { behavior: 'reflow', variants: ['default'] },
+  filterGroup: { behavior: 'reflow', variants: ['default'] },
+  button: { behavior: 'reflow', variants: ['default'] },
   reportHeader: { behavior: 'reflow', variants: ['default', 'projectDetail'] },
   metricCard: {
     behavior: 'reflow',
@@ -37,35 +37,35 @@ export const responsiveFixtures = {
       'dualSummary',
       'compactStrip',
       'compactStack',
-      'primaryDetail'
-    ]
+      'primaryDetail',
+    ],
   },
   barChart: { behavior: 'fluid', variants: ['default', 'reportForecast'] },
   lineChart: { behavior: 'fluid', variants: ['default'] },
   pieChart: { behavior: 'reflow', variants: ['default', 'compactRing'] },
   table: {
     behavior: 'scroll-owner',
-    variants: ['default', 'reportCompact', 'embedded', 'forecastMatrix']
+    variants: ['default', 'reportCompact', 'embedded', 'forecastMatrix'],
   },
   mapChart: { behavior: 'reflow', variants: ['default', 'regionalOverview'] },
   gauge: { behavior: 'fluid', variants: ['default', 'mini'] },
   tabContainer: {
     behavior: 'layout-owner',
-    variants: ['default', 'compact', 'analysisStack']
+    variants: ['default', 'compact', 'analysisStack'],
   },
   compositeCard: {
     behavior: 'layout-owner',
-    variants: ['default', 'compact', 'projectNorms', 'metricGrid']
+    variants: ['default', 'compact', 'projectNorms', 'metricGrid'],
   },
   rankingCard: { behavior: 'fluid', variants: ['default'] },
   rankingDetailCard: { behavior: 'fluid', variants: ['default', 'report'] },
   keyValuePanel: {
     behavior: 'reflow',
-    variants: ['default', 'counterStrip', 'detailSummary', 'detailNormMatrix']
+    variants: ['default', 'counterStrip', 'detailSummary', 'detailNormMatrix'],
   },
   categoryBreakdown: {
     behavior: 'scroll-owner',
-    variants: ['default', 'compactList']
+    variants: ['default', 'compactList'],
   },
   fieldText: {
     behavior: 'fluid',
@@ -76,14 +76,14 @@ export const responsiveFixtures = {
       'narrativeShort',
       'narrativeMeeting',
       'narrativeRisk',
-      'narrativeProgress'
-    ]
+      'narrativeProgress',
+    ],
   },
   text: {
     behavior: 'fluid',
-    variants: ['default', 'plain', 'heading', 'insight', 'reportInline', 'riskNotice']
+    variants: ['default', 'plain', 'heading', 'insight', 'reportInline', 'riskNotice'],
   },
-  aiSummary: { behavior: 'scroll-owner', variants: ['default', 'reportInline'] }
+  aiSummary: { behavior: 'scroll-owner', variants: ['default', 'reportInline'] },
 } as const satisfies ResponsiveRegistry;
 
 type MissingVariants = {
@@ -106,5 +106,5 @@ export const responsiveQueryContracts = [
   'metric-summary-local-comfortable',
   'metric-summary-local-tight',
   'metric-activity-progress-local-tight',
-  'report-header-project-detail-flow'
+  'report-header-project-detail-flow',
 ] as const;

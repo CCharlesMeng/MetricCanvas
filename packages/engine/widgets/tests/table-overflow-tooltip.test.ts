@@ -5,29 +5,48 @@ function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
   const win = Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 });
   const doc = Object.assign(new EventTarget(), { defaultView: win });
   const anchor = Object.assign(new EventTarget(), {
-    scrollWidth: 400, clientWidth: 100, scrollHeight: 21, clientHeight: 21,
-    getBoundingClientRect: () => rect
+    scrollWidth: 400,
+    clientWidth: 100,
+    scrollHeight: 21,
+    clientHeight: 21,
+    getBoundingClientRect: () => rect,
   });
   let opened = false;
   const panel = Object.assign(new EventTarget(), {
-    textContent: '', style: { left: '', top: '' },
+    textContent: '',
+    style: { left: '', top: '' },
     matches: () => opened,
-    showPopover: vi.fn(() => { opened = true; }),
-    hidePopover: vi.fn(() => { opened = false; }),
+    showPopover: vi.fn(() => {
+      opened = true;
+    }),
+    hidePopover: vi.fn(() => {
+      opened = false;
+    }),
     contains: (target: EventTarget) => target === panel,
-    getBoundingClientRect: () => ({ width: 300, height: 100 })
+    getBoundingClientRect: () => ({ width: 300, height: 100 }),
   });
   const root = Object.assign(new EventTarget(), {
     ownerDocument: doc,
-    querySelector: (selector: string) => selector === '.cell-text' ? anchor : panel
+    querySelector: (selector: string) => (selector === '.cell-text' ? anchor : panel),
   });
-  return { anchor, panel, root, doc, win, action: overflowTooltip(root as unknown as HTMLElement, '审批意见全文\n最终结论') };
+  return {
+    anchor,
+    panel,
+    root,
+    doc,
+    win,
+    action: overflowTooltip(root as unknown as HTMLElement, '审批意见全文\n最终结论'),
+  };
 }
 
 describe('table overflow tooltip', () => {
   it('uses rendered overflow instead of a character-count threshold', () => {
-    expect(hasCellOverflow({ scrollWidth: 80, clientWidth: 80, scrollHeight: 21, clientHeight: 21 })).toBe(false);
-    expect(hasCellOverflow({ scrollWidth: 81, clientWidth: 80, scrollHeight: 21, clientHeight: 21 })).toBe(true);
+    expect(
+      hasCellOverflow({ scrollWidth: 80, clientWidth: 80, scrollHeight: 21, clientHeight: 21 }),
+    ).toBe(false);
+    expect(
+      hasCellOverflow({ scrollWidth: 81, clientWidth: 80, scrollHeight: 21, clientHeight: 21 }),
+    ).toBe(true);
   });
 
   it('shows plain full text on hover, fits the viewport and closes on data changes', () => {

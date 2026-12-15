@@ -73,21 +73,21 @@ const data: MetricDataSlots = {
   main: {
     snapshot: {
       status: 'ready',
-      rows: [{ actual: 120, reason: '下降<data>-12345.67</data>' }]
+      rows: [{ actual: 120, reason: '下降<data>-12345.67</data>' }],
     },
     fields: {
       actual: {
         type: 'number',
         role: 'measure',
         label: '实际值',
-        defaultFormat: 'number-grouped'
+        defaultFormat: 'number-grouped',
       },
       reason: {
         type: 'semanticHtml',
         role: 'detail',
-        label: '变动原因'
-      }
-    }
+        label: '变动原因',
+      },
+    },
   },
   compare: {
     snapshot: { status: 'ready', rows: [{ target: 100 }] },
@@ -96,17 +96,17 @@ const data: MetricDataSlots = {
         type: 'number',
         role: 'measure',
         label: '目标值',
-        defaultFormat: 'number'
-      }
-    }
-  }
+        defaultFormat: 'number',
+      },
+    },
+  },
 };
 
 describe('component named data slots', () => {
   it('字符串绑定固定解析到 main 槽', () => {
     expect(resolveField('actual', data)).toMatchObject({
       data: 'main',
-      field: 'actual'
+      field: 'actual',
     });
     expect(fieldValue('actual', data)).toBe(120);
     expect(fieldLabel('actual', data)).toBe('实际值');
@@ -124,7 +124,7 @@ describe('component named data slots', () => {
     const binding = {
       data: 'main',
       field: 'actual',
-      format: 'compact-wan-1' as const
+      format: 'compact-wan-1' as const,
     };
 
     expect(resolveField(binding, data).format).toBe('compact-wan-1');
@@ -135,17 +135,14 @@ describe('component named data slots', () => {
     expect(resolveField('reason', data)).toMatchObject({
       data: 'main',
       field: 'reason',
-      format: undefined
+      format: undefined,
     });
     expect(
-      resolveField(
-        { data: 'main', field: 'reason', format: 'cny-adaptive' },
-        data
-      )
+      resolveField({ data: 'main', field: 'reason', format: 'cny-adaptive' }, data),
     ).toMatchObject({
       data: 'main',
       field: 'reason',
-      format: 'cny-adaptive'
+      format: 'cny-adaptive',
     });
   });
 
@@ -156,14 +153,14 @@ describe('component named data slots', () => {
           status: 'ready',
           rows: [
             { 'customer-level': '卓越NA', 'na-customer-count': 15 },
-            { 'customer-level': '战略NA', 'na-customer-count': 12 }
-          ]
+            { 'customer-level': '战略NA', 'na-customer-count': 12 },
+          ],
         },
         fields: {
           'customer-level': { type: 'string', role: 'dimension' },
-          'na-customer-count': { type: 'number', role: 'measure' }
-        }
-      }
+          'na-customer-count': { type: 'number', role: 'measure' },
+        },
+      },
     };
 
     expect(
@@ -171,10 +168,10 @@ describe('component named data slots', () => {
         {
           data: 'main',
           field: 'na-customer-count',
-          match: { field: 'customer-level', equals: '战略NA' }
+          match: { field: 'customer-level', equals: '战略NA' },
         },
-        longTable
-      )
+        longTable,
+      ),
     ).toBe(12);
   });
 });
@@ -240,13 +237,17 @@ describe('cellFallbacks 非表格组件消费一致性', () => {
     expect((mixed.xAxis as { data: string[] }).data).toEqual(['2026-04']);
 
     const pie = pieOption(slots, { categoryField: 'period', valueField: 'amount' });
-    expect((pie.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe('2026-04');
+    expect((pie.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe(
+      '2026-04',
+    );
     const pieLegend = pieLegendData(slots, {
       categoryField: 'period',
       valueField: 'amount',
       legend: { type: 'table', columns: [{ label: '金额', field: 'amount' }] },
     });
-    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0]!.category).toBe('2026-04');
+    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0]!.category).toBe(
+      '2026-04',
+    );
 
     const detail = buildRankingDetailRows(slots, {
       nameField: 'period',
@@ -271,13 +272,17 @@ describe('cellFallbacks 非表格组件消费一致性', () => {
       { map: 'china', nameField: 'period', valueField: 'amount' },
       new Map(),
     );
-    expect((map.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe('2026-04');
+    expect((map.series as Array<{ data: Array<{ name: string }> }>)[0]!.data[0]!.name).toBe(
+      '2026-04',
+    );
   });
 
   it('RankingCard / KeyValuePanel / FieldText 渲染携带 cellFallbacks 的行时展示原文 2026-04 而非 —', async () => {
     const slots = degradedDateSlots();
     const RankingCard = await loadServerComponent('./components/ranking-card/RankingCard.svelte');
-    const KeyValuePanel = await loadServerComponent('./components/key-value-panel/KeyValuePanel.svelte');
+    const KeyValuePanel = await loadServerComponent(
+      './components/key-value-panel/KeyValuePanel.svelte',
+    );
     const FieldText = await loadServerComponent('./components/field-text/FieldText.svelte');
 
     const rankingHtml = render(RankingCard, {

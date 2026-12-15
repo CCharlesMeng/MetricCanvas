@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   normalizeProgressValue,
-  progressRingOption
+  progressRingOption,
 } from '../src/components/metric-card/ring-options';
 
 interface TestedProgressRingOption {
@@ -29,14 +29,14 @@ describe('progressRingOption', () => {
       startAngle: 225,
       endAngle: 315,
       radius: ['82%', '100%'],
-      data: [{ value: 1, itemStyle: { color: '#e5eaff', borderRadius: 999 } }]
+      data: [{ value: 1, itemStyle: { color: '#e5eaff', borderRadius: 999 } }],
     });
     expect(progress).toMatchObject({
       id: 'progress-ring-value',
       type: 'pie',
       startAngle: 225,
       radius: ['82%', '100%'],
-      data: [{ value: 1, itemStyle: { color: '#5b72ea', borderRadius: 999 } }]
+      data: [{ value: 1, itemStyle: { color: '#5b72ea', borderRadius: 999 } }],
     });
     expect(progress.endAngle).toBeCloseTo(319.86, 2);
   });
@@ -83,15 +83,25 @@ describe('progressRingOption', () => {
     );
 
     expect(progressRing).toContain('<div class="ring-dial">');
-    expect(progressRing).toMatch(/\.progress-ring\s*\{[^}]*display:\s*inline-flex;[^}]*flex-direction:\s*column;/s);
-    expect(progressRing).toMatch(/\.ring-dial\s*\{[^}]*display:\s*grid;[^}]*place-items:\s*center;/s);
-    expect(progressRing).toMatch(/\.label\s*\{[^}]*position:\s*static;[^}]*overflow-wrap:\s*anywhere;/s);
+    expect(progressRing).toMatch(
+      /\.progress-ring\s*\{[^}]*display:\s*inline-flex;[^}]*flex-direction:\s*column;/s,
+    );
+    expect(progressRing).toMatch(
+      /\.ring-dial\s*\{[^}]*display:\s*grid;[^}]*place-items:\s*center;/s,
+    );
+    expect(progressRing).toMatch(
+      /\.label\s*\{[^}]*position:\s*static;[^}]*overflow-wrap:\s*anywhere;/s,
+    );
     expect(progressRing).not.toContain('top: var(--progress-ring-number-top');
     expect(progressRing).not.toContain('bottom: var(--progress-ring-label-bottom');
 
-    expect(activityProgress).toMatch(/\.activity-progress\s*:global\(\.row-label\)\s*\{[^}]*position:\s*static;/s);
+    expect(activityProgress).toMatch(
+      /\.activity-progress\s*:global\(\.row-label\)\s*\{[^}]*position:\s*static;/s,
+    );
     expect(summary).toMatch(/\.summary\s+\.metric-content\s*\{[^}]*min-height:\s*128px;/s);
-    expect(gauge).toMatch(/\.mini\s+p\s*\{[^}]*position:\s*static;[^}]*overflow-wrap:\s*anywhere;/s);
+    expect(gauge).toMatch(
+      /\.mini\s+p\s*\{[^}]*position:\s*static;[^}]*overflow-wrap:\s*anywhere;/s,
+    );
     expect(gauge).not.toMatch(/\.mini\s+\.reading\s*\{[^}]*top:\s*48px;/s);
   });
 });

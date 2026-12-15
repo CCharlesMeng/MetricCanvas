@@ -19,7 +19,7 @@ describe('gauge 进度', () => {
 describe('Tab 当前项', () => {
   const tabs = [
     { id: 'overview', label: '概览' },
-    { id: 'initiated', label: 'TOP已立项项目' }
+    { id: 'initiated', label: 'TOP已立项项目' },
   ];
 
   it('优先已选,其次 defaultTab,最后第一项', () => {

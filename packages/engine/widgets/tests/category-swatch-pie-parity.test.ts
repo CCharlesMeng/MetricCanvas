@@ -19,7 +19,7 @@ const palette = ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'];
 const fields = {
   tier: { type: 'string', role: 'dimension', label: '项目分层' },
   count: { type: 'number', role: 'measure', label: '机会点数' },
-  amount: { type: 'number', role: 'measure', label: '预签金额' }
+  amount: { type: 'number', role: 'measure', label: '预签金额' },
 } as const;
 
 function slots(rows: Row[]): MainDataSlots {
@@ -29,7 +29,7 @@ function slots(rows: Row[]): MainDataSlots {
 const pieProps: PieChartProps = {
   categoryField: 'tier',
   valueField: 'amount',
-  ring: '58%'
+  ring: '58%',
 };
 
 const breakdownProps: CategoryBreakdownProps = {
@@ -37,8 +37,8 @@ const breakdownProps: CategoryBreakdownProps = {
   swatches: true,
   columns: [
     { label: '机会点', field: 'count' },
-    { label: '预签金额', field: 'amount' }
-  ]
+    { label: '预签金额', field: 'amount' },
+  ],
 };
 
 interface PieSlice {
@@ -48,9 +48,11 @@ interface PieSlice {
 
 /** 类别 → 颜色。两边都按类别归并,位置因此不进断言。 */
 function pieColors(rows: Row[]): Map<string, string | undefined> {
-  const series = (pieOption(slots(rows), pieProps, palette) as {
-    series: Array<{ data: PieSlice[] }>;
-  }).series[0]!;
+  const series = (
+    pieOption(slots(rows), pieProps, palette) as {
+      series: Array<{ data: PieSlice[] }>;
+    }
+  ).series[0]!;
   return new Map(series.data.map((slice) => [slice.name, slice.itemStyle?.color]));
 }
 
@@ -58,15 +60,15 @@ function swatchColors(rows: Row[]): Map<string, string | undefined> {
   return new Map(
     categoryBreakdownView(slots(rows), breakdownProps, palette).rows.map((row) => [
       row.category,
-      row.swatch
-    ])
+      row.swatch,
+    ]),
   );
 }
 
 const rows: Row[] = [
   { tier: '卓越', count: 46, amount: 40 },
   { tier: '战略', count: 38, amount: 20 },
-  { tier: '核心', count: 12, amount: 9 }
+  { tier: '核心', count: 12, amount: 9 },
 ];
 
 describe('分类明细色点 × 饼图扇区 · 同色同序', () => {
@@ -88,16 +90,12 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', () => {
     const repeated: Row[] = [
       { tier: '卓越', count: 46, amount: 40 },
       { tier: '战略', count: 38, amount: 20 },
-      { tier: '卓越', count: 7, amount: 3 }
+      { tier: '卓越', count: 7, amount: 3 },
     ];
 
     // 按位置取色的实现在这里就会露出来:两个「卓越」会拿到 0 号与 2 号两种色。
     const swatches = categoryBreakdownView(slots(repeated), breakdownProps, palette).rows;
-    expect(swatches.map((row) => row.swatch)).toEqual([
-      '#5b72ea',
-      '#3cc6c1',
-      '#5b72ea'
-    ]);
+    expect(swatches.map((row) => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
     expect(swatchColors(repeated)).toEqual(pieColors(repeated));
   });
 
@@ -105,16 +103,20 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', () => {
     const uncolored = new Map(
       categoryBreakdownView(slots(rows), breakdownProps).rows.map((row) => [
         row.category,
-        row.swatch
-      ])
+        row.swatch,
+      ]),
     );
     const uncoloredPie = new Map(
-      (pieOption(slots(rows), pieProps) as {
-        series: Array<{ data: PieSlice[] }>;
-      }).series[0]!.data.map((slice) => [slice.name, slice.itemStyle?.color])
+      (
+        pieOption(slots(rows), pieProps) as {
+          series: Array<{ data: PieSlice[] }>;
+        }
+      ).series[0]!.data.map((slice) => [slice.name, slice.itemStyle?.color]),
     );
 
     expect(uncolored).toEqual(uncoloredPie);
-    for (const color of uncolored.values()) expect(color).toBeUndefined();
+    for (const color of uncolored.values()) {
+      expect(color).toBeUndefined();
+    }
   });
 });

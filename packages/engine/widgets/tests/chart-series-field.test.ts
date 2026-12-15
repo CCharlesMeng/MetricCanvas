@@ -13,7 +13,13 @@ function longTableData(rows: Row[]): MainDataSlots {
       fields: {
         month: { type: 'string', role: 'dimension', label: '月份' },
         product: { type: 'string', role: 'dimension', label: '产品' },
-        amount: { type: 'number', role: 'measure', label: '销售额', unit: '万元', defaultFormat: 'number-0' },
+        amount: {
+          type: 'number',
+          role: 'measure',
+          label: '销售额',
+          unit: '万元',
+          defaultFormat: 'number-0',
+        },
       },
     },
   };
@@ -65,15 +71,27 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', () => {
     };
     const option = barOption(data, props);
     expect((option.xAxis as { data: string[] }).data).toEqual(['华东', '华南']);
-    const series = option.series as Array<{ name: string; data: unknown[]; markPoint?: { data: Array<{ value: number }> } }>;
+    const series = option.series as Array<{
+      name: string;
+      data: unknown[];
+      markPoint?: { data: Array<{ value: number }> };
+    }>;
     expect(series.map((s) => ({ name: s.name, data: s.data }))).toEqual([
       { name: '华为 NA', data: [2400, 1950] },
       { name: '商业客户', data: [1720, 1440] },
     ]);
     expect(series[1]?.markPoint?.data.map((p) => p.value)).toEqual([4120, 3390]);
 
-    const projected = barLegendProjection(option, data, props, { '华为 NA': true, 商业客户: false }, data.main.snapshot.rows);
-    const projectedSeries = projected.series as Array<{ markPoint?: { data: Array<{ value: number }> } }>;
+    const projected = barLegendProjection(
+      option,
+      data,
+      props,
+      { '华为 NA': true, 商业客户: false },
+      data.main.snapshot.rows,
+    );
+    const projectedSeries = projected.series as Array<{
+      markPoint?: { data: Array<{ value: number }> };
+    }>;
     expect(projectedSeries[0]?.markPoint?.data.map((p) => p.value)).toEqual([4120, 3390]);
     expect(projectedSeries[1]?.markPoint).toBeUndefined();
   });
