@@ -1,6 +1,9 @@
-import {upgradePageDocument} from '../packages/page/src/upgrade/upgrade-document';
-import {upgradeTableCandidateSearch} from '../packages/page/src/table/candidate-search';
-import {appendIocComponentFixtures,featureConformancePages} from '../tools/scripts/page-conformance-sources';
+import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
+import { upgradeTableCandidateSearch } from '../packages/page/src/table/candidate-search';
+import {
+  appendIocComponentFixtures,
+  featureConformancePages,
+} from '../tools/scripts/page-conformance-sources';
 import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
@@ -8,79 +11,222 @@ import { describe, expect, it } from 'vitest';
 import { readFile, readdir, access, cp, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { flattenPageComponents, pageSchema, componentCatalog, validate, versionPolicy, normalizePageDocument } from '../packages/page/src/internal';
-import { minimalExample, atPointer, buildPageReference, referenceNodes, validateReferenceLinks, stableGeneratedExample, type ReferenceMap } from '../tools/scripts/page-reference';
+import {
+  flattenPageComponents,
+  pageSchema,
+  componentCatalog,
+  validate,
+  versionPolicy,
+  normalizePageDocument,
+} from '../packages/page/src/internal';
+import {
+  minimalExample,
+  atPointer,
+  buildPageReference,
+  referenceNodes,
+  validateReferenceLinks,
+  stableGeneratedExample,
+  type ReferenceMap,
+} from '../tools/scripts/page-reference';
 import { requiredMinorVersion, supportedVersions } from '../packages/page/src/version';
 
 const root = process.cwd();
-const bundle = JSON.parse(await readFile('metriccanvas-authoring/bundle.json','utf8'));
-const skills: Array<{id:string;entrypoint:string;referenceProjection?:string}> = bundle.skills ?? [{id:'metriccanvas-page-builder',entrypoint:bundle.skill.entrypoint}];
-const authorMap = JSON.parse(await readFile('docs/page-metadata/reference-map.json', 'utf8')) as ReferenceMap;
-const inputs = new Map<string,string>();
-for(const example of new Set(Object.values(authorMap.modules).flatMap(module=>module.examples))){
-  if((featureConformancePages as readonly string[]).includes(example))inputs.set(`page/conformance/valid/${example}.json`,await readFile(pageFilesById('pages').get(`${example}`)!,'utf8'));
+const bundle = JSON.parse(await readFile('metriccanvas-authoring/bundle.json', 'utf8'));
+const skills: Array<{ id: string; entrypoint: string; referenceProjection?: string }> =
+  bundle.skills ?? [{ id: 'metriccanvas-page-builder', entrypoint: bundle.skill.entrypoint }];
+const authorMap = JSON.parse(
+  await readFile('docs/page-metadata/reference-map.json', 'utf8'),
+) as ReferenceMap;
+const inputs = new Map<string, string>();
+for (const example of new Set(
+  Object.values(authorMap.modules).flatMap((module) => module.examples),
+)) {
+  if ((featureConformancePages as readonly string[]).includes(example)) {
+    inputs.set(
+      `page/conformance/valid/${example}.json`,
+      await readFile(pageFilesById('pages').get(`${example}`)!, 'utf8'),
+    );
+  }
 }
 
-for (const file of await readdir('packages/page/fixtures/contract-valid')) if (file.endsWith('.json')) inputs.set(`page/conformance/valid/${file}`, await readFile(`packages/page/fixtures/contract-valid/${file}`, 'utf8'));
-appendIocComponentFixtures(new Map([...inputs].map(([file,content])=>[path.basename(file,'.json'),JSON.parse(content)])),inputs);
-inputs.set('page/conformance/coverage.json',await readFile('contracts/metriccanvas/page/conformance/coverage.json','utf8'));
-for(const file of await readdir('contracts/metriccanvas/page/conformance/invalid')) inputs.set(`page/conformance/invalid/${file}`,await readFile(`contracts/metriccanvas/page/conformance/invalid/${file}`,'utf8'));
-const reference = await buildPageReference(root, pageSchema, componentCatalog, inputs, versionPolicy.current);
+for (const file of await readdir('packages/page/fixtures/contract-valid')) {
+  if (file.endsWith('.json')) {
+    inputs.set(
+      `page/conformance/valid/${file}`,
+      await readFile(`packages/page/fixtures/contract-valid/${file}`, 'utf8'),
+    );
+  }
+}
+appendIocComponentFixtures(
+  new Map(
+    [...inputs].map(([file, content]) => [path.basename(file, '.json'), JSON.parse(content)]),
+  ),
+  inputs,
+);
+inputs.set(
+  'page/conformance/coverage.json',
+  await readFile('contracts/metriccanvas/page/conformance/coverage.json', 'utf8'),
+);
+for (const file of await readdir('contracts/metriccanvas/page/conformance/invalid')) {
+  inputs.set(
+    `page/conformance/invalid/${file}`,
+    await readFile(`contracts/metriccanvas/page/conformance/invalid/${file}`, 'utf8'),
+  );
+}
+const reference = await buildPageReference(
+  root,
+  pageSchema,
+  componentCatalog,
+  inputs,
+  versionPolicy.current,
+);
 
 function expectProjectedExample(content: string, actual: string, file: string): void {
-  const original=JSON.parse(content);
-  if(String(original.schemaVersion).startsWith('6.') && !original.iocHeader && !original.dashboardToolbar && validate(original).length===0) {
-    expect(actual,file).toBe(content);
+  const original = JSON.parse(content);
+  if (
+    String(original.schemaVersion).startsWith('6.') &&
+    !original.iocHeader &&
+    !original.dashboardToolbar &&
+    validate(original).length === 0
+  ) {
+    expect(actual, file).toBe(content);
     return;
   }
-  const upgraded=original.iocHeader || String(original.schemaVersion).startsWith('5.')?upgradePageDocument(original):undefined;
-  if(upgraded&&!upgraded.ok)throw Error(file);
-  const {dashboardToolbar:_legacyToolbar,...candidate}=upgraded?.ok?upgraded.document:original;
+  const upgraded =
+    original.iocHeader || String(original.schemaVersion).startsWith('5.')
+      ? upgradePageDocument(original)
+      : undefined;
+  if (upgraded && !upgraded.ok) {
+    throw Error(file);
+  }
+  const { dashboardToolbar: _legacyToolbar, ...candidate } = upgraded?.ok
+    ? upgraded.document
+    : original;
   upgradeTableCandidateSearch(candidate, []);
-  const normalized = normalizePageDocument({...candidate, schemaVersion: versionPolicy.current});
+  const normalized = normalizePageDocument({ ...candidate, schemaVersion: versionPolicy.current });
   expect(normalized.ok, file).toBe(true);
-  if (!normalized.ok) throw new Error(file);
-  const projected=JSON.parse(actual);
-  expect({...projected,schemaVersion:versionPolicy.current}, file).toEqual({...normalized.document, schemaVersion: versionPolicy.current});
-  const declared=String(original.schemaVersion).startsWith('6.')?Number(original.schemaVersion.split('.')[1]):0;
-  const floor=Math.max(declared,requiredMinorVersion(normalized.document));
-  expect(projected.schemaVersion,file).toBe(supportedVersions().find(version=>version.startsWith('6.') && Number(version.split('.')[1])>=floor));
+  if (!normalized.ok) {
+    throw new Error(file);
+  }
+  const projected = JSON.parse(actual);
+  expect({ ...projected, schemaVersion: versionPolicy.current }, file).toEqual({
+    ...normalized.document,
+    schemaVersion: versionPolicy.current,
+  });
+  const declared = String(original.schemaVersion).startsWith('6.')
+    ? Number(original.schemaVersion.split('.')[1])
+    : 0;
+  const floor = Math.max(declared, requiredMinorVersion(normalized.document));
+  expect(projected.schemaVersion, file).toBe(
+    supportedVersions().find(
+      (version) => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+    ),
+  );
   expect(validate(projected), file).toEqual([]);
-  expect(JSON.parse(actual),file).not.toHaveProperty('iocHeader');
-  expect(JSON.parse(actual),file).not.toHaveProperty('dashboardToolbar');
+  expect(JSON.parse(actual), file).not.toHaveProperty('iocHeader');
+  expect(JSON.parse(actual), file).not.toHaveProperty('dashboardToolbar');
 }
 
 describe('页面参考手册生成与分发', () => {
-  it('派生参考按实际能力选择稳定版本，不随生成器当前作者戳变化',()=>{
-    const document={schemaVersion:versionPolicy.current,id:'stable-example',layout:'dashboard',dataSources:{},
-      sections:[{id:'main',components:[{id:'note',type:'text',layout:{span:12},props:{body:'合成说明'}}]}]};
-    const before=JSON.stringify(document);
-    const stable=stableGeneratedExample(document);
-    const futureStamp={...document,schemaVersion:'6.'+(Number(versionPolicy.current.split('.')[1])+1)};
+  it('派生参考按实际能力选择稳定版本，不随生成器当前作者戳变化', () => {
+    const document = {
+      schemaVersion: versionPolicy.current,
+      id: 'stable-example',
+      layout: 'dashboard',
+      dataSources: {},
+      sections: [
+        {
+          id: 'main',
+          components: [
+            { id: 'note', type: 'text', layout: { span: 12 }, props: { body: '合成说明' } },
+          ],
+        },
+      ],
+    };
+    const before = JSON.stringify(document);
+    const stable = stableGeneratedExample(document);
+    const futureStamp = {
+      ...document,
+      schemaVersion: '6.' + (Number(versionPolicy.current.split('.')[1]) + 1),
+    };
     expect(stableGeneratedExample(futureStamp)).toEqual(stable);
     expect(validate(stable)).toEqual([]);
     expect(stable.schemaVersion).not.toBe(versionPolicy.current);
     expect(JSON.stringify(document)).toBe(before);
   });
   it('退役参考全部保留在冻结来源', async () => {
-    const manifest = JSON.parse(await readFile('docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json', 'utf8'));
+    const manifest = JSON.parse(
+      await readFile(
+        'docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json',
+        'utf8',
+      ),
+    );
     expect(manifest.files).toHaveLength(275);
     // Generated contract paths continue to evolve; verify the original bytes archived from sourceCommit.
-    const frozen = JSON.parse(gunzipSync(await readFile('docs/archive/authoring-foundation-2026-09/2026-09-15-unified-authoring-s0-frozen.json.gz')).toString('utf8'));
+    const frozen = JSON.parse(
+      gunzipSync(
+        await readFile(
+          'docs/archive/authoring-foundation-2026-09/2026-09-15-unified-authoring-s0-frozen.json.gz',
+        ),
+      ).toString('utf8'),
+    );
     for (const entry of manifest.files) {
-      const bytes = Object.hasOwn(frozen, entry.source) ? Buffer.from(frozen[entry.source], 'utf8') : await readFile(entry.retainedSource);
+      const bytes = Object.hasOwn(frozen, entry.source)
+        ? Buffer.from(frozen[entry.source], 'utf8')
+        : await readFile(entry.retainedSource);
       expect(createHash('sha256').update(bytes).digest('hex'), entry.reference).toBe(entry.sha256);
     }
   });
   it('独立保留联合必填、动态键、数组项、const和递归引用，不无限展开', () => {
-    const schema = {type:'object',properties:{node:{$ref:'#/definitions/node'}},required:['node'],definitions:{node:{oneOf:[{type:'object',properties:{kind:{const:'leaf'},value:{type:'string'}},required:['kind','value'],additionalProperties:false},{type:'object',properties:{kind:{const:'branch'},children:{type:'array',items:{$ref:'#/definitions/node'}}},required:['kind','children'],additionalProperties:{type:'number'}}]}}};
-    const nodes = referenceNodes(schema, {modules:{'page.md':{title:'page',definitions:['node'],keywords:[],examples:[],sources:[]}},fieldNotes:{},enumNotes:{}});
-    expect(nodes.filter(n=>n.pointer==='#/definitions/node')).toHaveLength(1);
-    expect(nodes.find(n=>n.path.endsWith('.value'))).toMatchObject({required:'本分支必填'});
-    expect(nodes.find(n=>n.pointer.endsWith('/oneOf/1/properties/children/items'))?.schema.$ref).toBe('#/definitions/node');
-    expect(nodes.find(n=>n.pointer.endsWith('/oneOf/1/additionalProperties'))?.schema.type).toBe('number');
-    expect(nodes.some(n=>n.schema.const==='leaf')).toBe(true);
-    expect(()=>referenceNodes(schema,{...authorMap,modules:{}})).toThrow('Unowned');
+    const schema = {
+      type: 'object',
+      properties: { node: { $ref: '#/definitions/node' } },
+      required: ['node'],
+      definitions: {
+        node: {
+          oneOf: [
+            {
+              type: 'object',
+              properties: { kind: { const: 'leaf' }, value: { type: 'string' } },
+              required: ['kind', 'value'],
+              additionalProperties: false,
+            },
+            {
+              type: 'object',
+              properties: {
+                kind: { const: 'branch' },
+                children: { type: 'array', items: { $ref: '#/definitions/node' } },
+              },
+              required: ['kind', 'children'],
+              additionalProperties: { type: 'number' },
+            },
+          ],
+        },
+      },
+    };
+    const nodes = referenceNodes(schema, {
+      modules: {
+        'page.md': {
+          title: 'page',
+          definitions: ['node'],
+          keywords: [],
+          examples: [],
+          sources: [],
+        },
+      },
+      fieldNotes: {},
+      enumNotes: {},
+    });
+    expect(nodes.filter((n) => n.pointer === '#/definitions/node')).toHaveLength(1);
+    expect(nodes.find((n) => n.path.endsWith('.value'))).toMatchObject({ required: '本分支必填' });
+    expect(
+      nodes.find((n) => n.pointer.endsWith('/oneOf/1/properties/children/items'))?.schema.$ref,
+    ).toBe('#/definitions/node');
+    expect(
+      nodes.find((n) => n.pointer.endsWith('/oneOf/1/additionalProperties'))?.schema.type,
+    ).toBe('number');
+    expect(nodes.some((n) => n.schema.const === 'leaf')).toBe(true);
+    expect(() => referenceNodes(schema, { ...authorMap, modules: {} })).toThrow('Unowned');
   });
   it('所有当前可达定义、组件和枚举都进入检索与文档，单独复制也无断链', async () => {
     const index = JSON.parse(reference.get('index.json')!);
@@ -88,48 +234,110 @@ describe('页面参考手册生成与分发', () => {
     expect(index.semanticGaps.enums).toEqual([]);
     expect(index.semanticGaps.examples).toEqual([]);
     expect(index.semanticGaps.branches).toEqual([]);
-    expect(index.branchCoverage.filter((b:any)=>b.negativeWitness)).toHaveLength(Object.keys(authorMap.branchExceptions??{}).length);
-    for(const example of index.exampleCoverage) {
-      const document=JSON.parse(reference.get(example.file)!);
-      expect(atPointer(document,example.pointer).type).toBe(example.type);
-      if(example.variant!==undefined)expect(atPointer(document,example.pointer).props.variant).toBe(example.variant);
+    expect(
+      index.branchCoverage.filter((b: { negativeWitness?: unknown }) => b.negativeWitness),
+    ).toHaveLength(Object.keys(authorMap.branchExceptions ?? {}).length);
+    for (const example of index.exampleCoverage) {
+      const document = JSON.parse(reference.get(example.file)!);
+      expect(atPointer(document, example.pointer).type).toBe(example.type);
+      if (example.variant !== undefined) {
+        expect(atPointer(document, example.pointer).props.variant).toBe(example.variant);
+      }
     }
-    for(const [file,content] of inputs)if(file.startsWith('page/conformance/invalid/')){
-      const vector=JSON.parse(content);
-      expect(validate(vector.input).map(({type,path})=>({type,path})),file).toEqual(vector.expected.map(({type,path}:any)=>({type,path})));
-      const excerpt=JSON.parse(reference.get(`errors/${path.posix.basename(file)}`)!);
-      expect(excerpt.fullInput,file).toBe(file);
-      expect(new Set(excerpt.expected.flatMap((issue:any)=>issue.paths)),file).toEqual(new Set(vector.expected.map((issue:any)=>issue.path)));
+    for (const [file, content] of inputs) {
+      if (file.startsWith('page/conformance/invalid/')) {
+        const vector = JSON.parse(content);
+        expect(
+          validate(vector.input).map(({ type, path }) => ({ type, path })),
+          file,
+        ).toEqual(
+          vector.expected.map(({ type, path }: { type: string; path: string }) => ({ type, path })),
+        );
+        const excerpt = JSON.parse(reference.get(`errors/${path.posix.basename(file)}`)!);
+        expect(excerpt.fullInput, file).toBe(file);
+        expect(
+          new Set(excerpt.expected.flatMap((issue: { paths: string[] }) => issue.paths)),
+          file,
+        ).toEqual(new Set(vector.expected.map((issue: { path: string }) => issue.path)));
+      }
     }
-    for (const definition of Object.keys((pageSchema as Record<string, any>).definitions ?? {})) expect(index.nodes.some((n: any)=>n.pointer===`#/definitions/${definition}`)).toBe(true);
-    expect(new Set(index.components.map((c:any)=>c.type))).toEqual(new Set(componentCatalog.map(c=>c.type)));
+    for (const definition of Object.keys(
+      (pageSchema as { definitions?: Record<string, unknown> }).definitions ?? {},
+    )) {
+      expect(
+        index.nodes.some((n: { pointer: string }) => n.pointer === `#/definitions/${definition}`),
+      ).toBe(true);
+    }
+    expect(new Set(index.components.map((c: { type: string }) => c.type))).toEqual(
+      new Set(componentCatalog.map((c) => c.type)),
+    );
     validateReferenceLinks(new Map(reference));
-    for (const module of Object.values(authorMap.modules)) for (const source of module.sources) await access(path.join(root,source));
-    for (const [file, content] of reference) if (file.startsWith('examples/') && file.endsWith('.json')) expect(validate(JSON.parse(content)),file).toEqual([]);
+    for (const module of Object.values(authorMap.modules)) {
+      for (const source of module.sources) {
+        await access(path.join(root, source));
+      }
+    }
+    for (const [file, content] of reference) {
+      if (file.startsWith('examples/') && file.endsWith('.json')) {
+        expect(validate(JSON.parse(content)), file).toEqual([]);
+      }
+    }
     expect(reference.get('components/gauge.md')).toContain('mini');
     expect(reference.get('components/table.md')).toContain('children');
   }, 30_000);
   it('断链、缺锚点、错误JSON Pointer与未登记新定义均失败', () => {
-    expect(()=>validateReferenceLinks(new Map([['README.md','[missing](outside.md)']]))).toThrow('Broken reference link');
-    expect(()=>validateReferenceLinks(new Map([['README.md','[missing](README.md#no-anchor)']]))).toThrow('Missing reference anchor');
-    expect(()=>atPointer({a:1},'#/missing')).toThrow('Missing JSON Pointer');
-    expect(atPointer({'a/b':{'~key':1}},'#/a~1b/~0key')).toBe(1);
-    expect(()=>referenceNodes({properties:{x:{$ref:'#/definitions/new'}},definitions:{new:{type:'string'}}},authorMap)).toThrow();
+    expect(() => validateReferenceLinks(new Map([['README.md', '[missing](outside.md)']]))).toThrow(
+      'Broken reference link',
+    );
+    expect(() =>
+      validateReferenceLinks(new Map([['README.md', '[missing](README.md#no-anchor)']])),
+    ).toThrow('Missing reference anchor');
+    expect(() => atPointer({ a: 1 }, '#/missing')).toThrow('Missing JSON Pointer');
+    expect(atPointer({ 'a/b': { '~key': 1 } }, '#/a~1b/~0key')).toBe(1);
+    expect(() =>
+      referenceNodes(
+        {
+          properties: { x: { $ref: '#/definitions/new' } },
+          definitions: { new: { type: 'string' } },
+        },
+        authorMap,
+      ),
+    ).toThrow();
   });
   it('真实复制 Bundle 与独立 Skill 后，相对链接和页面样例仍独立闭合', async () => {
-    const temp = await mkdtemp(path.join(tmpdir(),'page-reference-copy-'));
+    const temp = await mkdtemp(path.join(tmpdir(), 'page-reference-copy-'));
     try {
-      await cp('metriccanvas-authoring',path.join(temp,'bundle'),{recursive:true,filter:source=>!source.split(path.sep).some(part=>['__pycache__','.venv','node_modules'].includes(part))});
+      await cp('metriccanvas-authoring', path.join(temp, 'bundle'), {
+        recursive: true,
+        filter: (source) =>
+          !source
+            .split(path.sep)
+            .some((part) => ['__pycache__', '.venv', 'node_modules'].includes(part)),
+      });
       expect(bundle.skill.entrypoint).toBe('skill/metriccanvas-page-builder/SKILL.md');
-      expect(skills.map(skill=>skill.id)).toEqual(['metriccanvas-page-builder','metriccanvas-platform-authoring','metriccanvas-local-authoring']);
+      expect(skills.map((skill) => skill.id)).toEqual([
+        'metriccanvas-page-builder',
+        'metriccanvas-platform-authoring',
+        'metriccanvas-local-authoring',
+      ]);
       const prefixes = ['bundle/contract-snapshot/page/reference'];
       for (const skill of skills) {
         const directory = path.dirname(skill.entrypoint);
-        await cp(path.join('metriccanvas-authoring',directory),path.join(temp,skill.id),{recursive:true});
-        const standalone = new Map<string,string>();
-        for(const entry of await readdir(path.join(temp,skill.id),{recursive:true,withFileTypes:true})) if(entry.isFile()) {
-          const absolute = path.join(entry.parentPath,entry.name);
-          standalone.set(path.relative(path.join(temp,skill.id),absolute).split(path.sep).join('/'),await readFile(absolute,'utf8'));
+        await cp(path.join('metriccanvas-authoring', directory), path.join(temp, skill.id), {
+          recursive: true,
+        });
+        const standalone = new Map<string, string>();
+        for (const entry of await readdir(path.join(temp, skill.id), {
+          recursive: true,
+          withFileTypes: true,
+        })) {
+          if (entry.isFile()) {
+            const absolute = path.join(entry.parentPath, entry.name);
+            standalone.set(
+              path.relative(path.join(temp, skill.id), absolute).split(path.sep).join('/'),
+              await readFile(absolute, 'utf8'),
+            );
+          }
         }
         validateReferenceLinks(standalone);
         if (skill.id === 'metriccanvas-page-builder') {
@@ -137,55 +345,95 @@ describe('页面参考手册生成与分发', () => {
         } else if (skill.id === 'metriccanvas-platform-authoring') {
           expect(standalone.has('workflows/create.md')).toBe(true);
           expect(standalone.has('workflows/edit.md')).toBe(true);
-          expect([...standalone.values()].reduce((total, content) => total + content.split('\n').length, 0)).toBeLessThanOrEqual(10000);
+          expect(
+            [...standalone.values()].reduce(
+              (total, content) => total + content.split('\n').length,
+              0,
+            ),
+          ).toBeLessThanOrEqual(10000);
         } else {
           expect(standalone.has('references/knowledge.json')).toBe(true);
           expect(standalone.has('scripts/cli.mjs')).toBe(true);
         }
       }
-      for(const prefix of prefixes) {
-        const copied = new Map<string,string>();
-        for(const entry of await readdir(path.join(temp,prefix),{recursive:true,withFileTypes:true})) if(entry.isFile()) {
-          const absolute = path.join(entry.parentPath,entry.name);
-          copied.set(path.relative(path.join(temp,prefix),absolute).split(path.sep).join('/'),await readFile(absolute,'utf8'));
+      for (const prefix of prefixes) {
+        const copied = new Map<string, string>();
+        for (const entry of await readdir(path.join(temp, prefix), {
+          recursive: true,
+          withFileTypes: true,
+        })) {
+          if (entry.isFile()) {
+            const absolute = path.join(entry.parentPath, entry.name);
+            copied.set(
+              path.relative(path.join(temp, prefix), absolute).split(path.sep).join('/'),
+              await readFile(absolute, 'utf8'),
+            );
+          }
         }
         expect(copied.size).toBe(reference.size);
         validateReferenceLinks(copied);
-        for(const [file,content] of copied) if(file.startsWith('examples/')&&file.endsWith('.json')) expect(validate(JSON.parse(content)),file).toEqual([]);
+        for (const [file, content] of copied) {
+          if (file.startsWith('examples/') && file.endsWith('.json')) {
+            expect(validate(JSON.parse(content)), file).toEqual([]);
+          }
+        }
       }
-    } finally { await rm(temp,{recursive:true,force:true}); }
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
   }, 30000);
   it('产品与Bundle参考逐字一致，合法Skill示例保留来源版本，旧作者形状才迁移', async () => {
     for (const [file, content] of reference) {
-      for (const prefix of ['contracts/metriccanvas/page/reference','metriccanvas-authoring/contract-snapshot/page/reference']) {
-        expect(await readFile(`${prefix}/${file}`,'utf8'),`${prefix}/${file}`).toBe(content);
+      for (const prefix of [
+        'contracts/metriccanvas/page/reference',
+        'metriccanvas-authoring/contract-snapshot/page/reference',
+      ]) {
+        expect(await readFile(`${prefix}/${file}`, 'utf8'), `${prefix}/${file}`).toBe(content);
       }
-      for (const skill of skills.filter(skill => skill.id === 'metriccanvas-page-builder')) {
-        const actual = await readFile(`metriccanvas-authoring/${path.dirname(skill.entrypoint)}/references/page-metadata/${file}`, 'utf8');
+      for (const skill of skills.filter((skill) => skill.id === 'metriccanvas-page-builder')) {
+        const actual = await readFile(
+          `metriccanvas-authoring/${path.dirname(skill.entrypoint)}/references/page-metadata/${file}`,
+          'utf8',
+        );
         if (file.startsWith('examples/') && file.endsWith('.json')) {
           expectProjectedExample(content, actual, file);
-        } else expect(actual, file).toBe(content);
+        } else {
+          expect(actual, file).toBe(content);
+        }
       }
     }
   });
 });
 
-it('standalone component examples retain the fixed controls required by their query graph',async()=>{
- const source=JSON.parse(await readFile('packages/page/fixtures/contract-valid/chart-local-filter-page.json','utf8'));
- const component=flattenPageComponents(source).find(c=>c.type==='mapChart');
- const map=minimalExample(source,component);
- expect(map).toBeDefined();
- const controls=map.sections.flatMap((section:any)=>section.components).filter((component:any)=>component.type==='filterGroup');
- expect(controls.map((component:any)=>component.props.filterId)).toEqual(['map-region']);
- expect(validate(map)).toEqual([]);
+it('standalone component examples retain the fixed controls required by their query graph', async () => {
+  const source = JSON.parse(
+    await readFile('packages/page/fixtures/contract-valid/chart-local-filter-page.json', 'utf8'),
+  );
+  const component = flattenPageComponents(source).find((c) => c.type === 'mapChart');
+  const map = minimalExample(source, component);
+  expect(map).toBeDefined();
+  const controls = map.sections
+    .flatMap(
+      (section: { components: Array<{ type: string; props: Record<string, unknown> }> }) =>
+        section.components,
+    )
+    .filter((component: { type: string }) => component.type === 'filterGroup');
+  expect(
+    controls.map((component: { props: { filterId: string } }) => component.props.filterId),
+  ).toEqual(['map-region']);
+  expect(validate(map)).toEqual([]);
 });
 
 it('missing-constant branch witnesses do not become the default component example', () => {
- for (const type of ['barChart','lineChart','pieChart','mapChart','gauge']) {
-  const example=JSON.parse(reference.get(`examples/component-${type}.json`)!);
-  const component=flattenPageComponents<{type: string; props: Record<string, unknown>}>(example).find(c=>c.type===type)!;
-  const props=component.props as Record<string,unknown>;
-  if(Object.hasOwn(props,'value'))expect(props.value).not.toBeNull();
-  expect(validate(example)).toEqual([]);
- }
+  for (const type of ['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']) {
+    const example = JSON.parse(reference.get(`examples/component-${type}.json`)!);
+    const component = flattenPageComponents<{ type: string; props: Record<string, unknown> }>(
+      example,
+    ).find((c) => c.type === type)!;
+    const props = component.props as Record<string, unknown>;
+    if (Object.hasOwn(props, 'value')) {
+      expect(props.value).not.toBeNull();
+    }
+    expect(validate(example)).toEqual([]);
+  }
 });

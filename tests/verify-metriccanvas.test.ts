@@ -40,7 +40,9 @@ server.listen(port, '127.0.0.1');
 process.on('SIGTERM', () => server.close(() => process.exit(0)));
 `;
 
-async function spawnTestServer(cwd: string): Promise<{ pid: number; port: number; child: ChildProcess }> {
+async function spawnTestServer(
+  cwd: string,
+): Promise<{ pid: number; port: number; child: ChildProcess }> {
   const port = await probeFreePort(DEFAULT_HOST);
   const child = spawn(process.execPath, ['-e', TINY_SERVER_CODE], {
     cwd,
@@ -49,7 +51,9 @@ async function spawnTestServer(cwd: string): Promise<{ pid: number; port: number
     stdio: 'ignore',
   });
   child.unref();
-  if (!child.pid) throw new Error('Failed to spawn test HTTP server');
+  if (!child.pid) {
+    throw new Error('Failed to spawn test HTTP server');
+  }
   spawnedPids.push(child.pid);
   await waitForHttpReady(`http://${DEFAULT_HOST}:${port}/__health`, { timeoutMs: 8000 });
   return { pid: child.pid, port, child };
@@ -76,7 +80,9 @@ function createDeadPid(): number {
 afterEach(() => {
   while (spawnedPids.length > 0) {
     const pid = spawnedPids.pop();
-    if (pid && isProcessAlive(pid)) terminatePid(pid, 'SIGKILL');
+    if (pid && isProcessAlive(pid)) {
+      terminatePid(pid, 'SIGKILL');
+    }
   }
 });
 
@@ -117,7 +123,9 @@ describe('verify-metriccanvas session primitives', () => {
     const malformedDir = sessionDirFor(repoRoot, 'run-malformed');
     mkdirSync(malformedDir, { recursive: true });
     writeFileSync(join(malformedDir, 'session.json'), '{"surface":"playground"}\n', 'utf8');
-    expect(() => readSession(repoRoot, 'run-malformed')).toThrow(/missing required runId\/repoRoot/);
+    expect(() => readSession(repoRoot, 'run-malformed')).toThrow(
+      /missing required runId\/repoRoot/,
+    );
   });
 });
 

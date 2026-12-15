@@ -12,7 +12,40 @@ import { runGovernanceOperation } from '../metriccanvas-authoring/core/page/gove
 import { runAuthoringPageOperation } from '../metriccanvas-authoring/core/page/product';
 import { versionPolicy } from '../packages/page/src/version';
 
-type RecordMap = Record<string, any>;
+type RecordMap = Record<string, unknown>;
+interface SampleField extends RecordMap {
+  role: string;
+  queryField: string;
+}
+interface QuerySource {
+  type: string;
+  query: { language: string; body: { dsl_list: RecordMap[] } };
+  initial: RecordMap;
+  resultScope?: string;
+}
+interface QueryRecord extends RecordMap {
+  source: { fields: Record<string, SampleField>; source: QuerySource };
+  rows: RecordMap[];
+  totalCount: number | null;
+}
+interface QueryOperation extends RecordMap {
+  adjustments: Array<{ slots: Array<{ missingKeys: unknown; extraKeys: unknown }>; code: string }>;
+  issues: Array<{ code: string }>;
+}
+interface SampleDocument extends RecordMap {
+  sections: Array<{
+    components: Array<{ id: string; type: string; layout: { span: number }; props: RecordMap }>;
+  }>;
+}
+interface TableDocument extends RecordMap {
+  sections: Array<{
+    components: Array<{
+      data: { prior?: string };
+      layout: { span: number };
+      props: { columns: Array<{ title?: string; width?: number; field: unknown }> };
+    }>;
+  }>;
+}
 
 const PERIOD_JAN = { start: '2026-01', end: '2026-01', granularity: 'month' } as const;
 const PERIOD_AUG = { start: '2026-08', end: '2026-08', granularity: 'month' } as const;
@@ -25,23 +58,25 @@ function makeQueryRecord(
     period?: RecordMap;
     resultScope?: string | null;
     order?: RecordMap;
-    fields?: RecordMap;
+    fields?: Record<string, SampleField>;
     relations?: RecordMap[];
   } = {},
-): RecordMap {
+): QueryRecord {
   const fields = options.fields ?? {
     region: { queryField: 'region', type: 'string', role: 'dimension', nullable: false },
     amount: { queryField: 'amount', type: 'number', role: 'measure', nullable: false },
   };
   const dims = Object.entries(fields)
-    .filter(([, f]: [string, any]) => f.role === 'dimension')
-    .map(([, f]: [string, any]) => f.queryField);
+    .filter(([, f]) => f.role === 'dimension')
+    .map(([, f]) => f.queryField);
   const metrics = Object.entries(fields)
-    .filter(([, f]: [string, any]) => f.role === 'measure')
-    .map(([, f]: [string, any]) => f.queryField);
+    .filter(([, f]) => f.role === 'measure')
+    .map(([, f]) => f.queryField);
   const dslItem: RecordMap = { output_dims: dims, output_metrics: metrics };
-  if (options.order) dslItem.order = options.order;
-  const rawSource: RecordMap = {
+  if (options.order) {
+    dslItem.order = options.order;
+  }
+  const rawSource: QuerySource = {
     type: 'query',
     query: { language: 'dqe', body: { dsl_list: [dslItem] } },
     initial: {
@@ -64,7 +99,20 @@ function makeQueryRecord(
   };
 }
 
-function makeMultislotComposePayload(): RecordMap {
+function makeMultislotComposePayload(): {
+  pageId: string;
+  request: {
+    title: string;
+    layout: string;
+    sources: Record<string, string>;
+    sections: Array<{
+      id: string;
+      pattern: string;
+      blocks: Array<RecordMap & { pagination?: { mode: string; pageSize?: number } }>;
+    }>;
+  };
+  resultRecords: Record<string, QueryRecord>;
+} {
   return {
     pageId: 'multislot-test',
     request: {
@@ -242,7 +290,7 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', () => {
     };
     const audited = runMultislotOperation('page.compose.v2', payload);
     expect(audited.status).toBe('partial');
-    expect((audited.data.document as RecordMap).id).toBe('multislot-test');
+    expect((audited.data.document as SampleDocument).id).toBe('multislot-test');
     expect(audited.diagnostics.map((d) => d.code)).toContain('PRESENTATION_TOKENS_SCALE_CONFLICT');
   });
 });
@@ -303,7 +351,7 @@ describe('layer1_replay report chain parity', () => {
       resultRecords: records,
     });
     expect(composed.status).toBe('ok');
-    const composedDoc = composed.data.document as RecordMap;
+    const composedDoc = composed.data.document as SampleDocument;
     expect(composedDoc.schemaVersion).toBe(versionPolicy.current);
 
     const edited = runMultislotOperation('page.edit.v2', {
@@ -334,7 +382,7 @@ describe('layer1_replay report chain parity', () => {
       resultRecords: records,
     });
     expect(edited.status).toBe('ok');
-    const finalDoc = edited.data.document as RecordMap;
+    const finalDoc = edited.data.document as SampleDocument;
 
     const validated = runAuthoringPageOperation('page.validate', {
       document: finalDoc,
@@ -353,7 +401,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     const payload = makeMultislotComposePayload();
     const res = runMultislotOperation('page.compose.v2', payload);
     expect(res.status).toBe('ok');
-    const ops = res.data.operations as RecordMap[];
+    const ops = res.data.operations as QueryOperation[];
     const slots = ops[0]!.adjustments[0].slots;
     expect(slots[1].missingKeys).toBe(1);
     expect(slots[1].extraKeys).toBe(1);
@@ -363,7 +411,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     const emptyAuxRes = runMultislotOperation('page.compose.v2', emptyAux);
     expect(emptyAuxRes.status).toBe('ok');
     expect(
-      (emptyAuxRes.data.operations as RecordMap[])[0]!.adjustments[0].slots[1].missingKeys,
+      (emptyAuxRes.data.operations as QueryOperation[])[0]!.adjustments[0].slots[1].missingKeys,
     ).toBe(2);
   });
 
@@ -421,7 +469,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     for (const [buildPayload, expectedCode] of cases) {
       const res = runMultislotOperation('page.compose.v2', buildPayload());
       expect(res.status).toBe('error');
-      const opCode = (res.data.operations as RecordMap[])[0]!.issues[0].code;
+      const opCode = (res.data.operations as QueryOperation[])[0]!.issues[0].code;
       expect(opCode).toBe(expectedCode);
     }
 
@@ -441,7 +489,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
   it('extends an existing table while preserving manual column overrides and layout span', () => {
     const payload = makeMultislotComposePayload();
     const composed = runMultislotOperation('page.compose.v2', payload);
-    const baseline = structuredClone(composed.data.document as RecordMap);
+    const baseline = structuredClone(composed.data.document as TableDocument);
     const table = baseline.sections[1].components[0];
     delete table.data.prior;
     table.props.columns = table.props.columns.slice(0, 2);
@@ -466,7 +514,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
       resultRecords: payload.resultRecords,
     });
     expect(edited.status).toBe('ok');
-    const actual = (edited.data.document as RecordMap).sections[1].components[0];
+    const actual = (edited.data.document as TableDocument).sections[1].components[0];
     expect(actual.layout.span).toBe(6);
     expect(actual.props.columns.slice(0, 2)).toEqual(
       before.sections[1].components[0].props.columns,
@@ -528,7 +576,13 @@ describe('component families, presentations, filters, and controlled edits', () 
       ],
       {
         fields: {
-          dt: { queryField: 'dt', type: 'date', role: 'dimension', nullable: false, label: '月份' },
+          dt: {
+            queryField: 'dt',
+            type: 'date',
+            role: 'dimension',
+            nullable: false,
+            label: '月份',
+          },
           visits: {
             queryField: 'visits',
             type: 'number',
@@ -613,8 +667,8 @@ describe('component families, presentations, filters, and controlled edits', () 
       resultRecords: { kpi: kpiRecord, trend: trendRecord },
     });
     expect(res.status).toBe('ok');
-    const doc = res.data.document as RecordMap;
-    const types = doc.sections[1].components.map((c: RecordMap) => c.type);
+    const doc = res.data.document as SampleDocument;
+    const types = doc.sections[1].components.map((c) => c.type);
     expect(types).toEqual(['metricCard', 'lineChart', 'pieChart', 'rankingCard', 'text']);
     expect(runAuthoringPageOperation('page.validate', { document: doc }).status).toBe('ok');
   });
@@ -734,7 +788,7 @@ describe('component families, presentations, filters, and controlled edits', () 
       },
     });
     expect(richEdit.status).toBe('ok');
-    const doc = richEdit.data.document as RecordMap;
+    const doc = richEdit.data.document as SampleDocument;
     expect(runAuthoringPageOperation('page.validate', { document: doc }).status).toBe('ok');
   });
 
@@ -773,7 +827,7 @@ describe('component families, presentations, filters, and controlled edits', () 
       resultRecords: { 'paged-src': pagedRecord },
     });
     expect(composed.status).toBe('ok');
-    const baseDoc = composed.data.document as RecordMap;
+    const baseDoc = composed.data.document as SampleDocument;
     expect(baseDoc.sections[1].components[0].props.pagination).toEqual({ mode: 'query' });
 
     baseDoc.sections[1].components.push({
@@ -819,11 +873,12 @@ describe('component families, presentations, filters, and controlled edits', () 
       },
     });
     expect(edited.status).toBe('ok');
-    const opAdjustments = (edited.data.operations as RecordMap[])[0]!.adjustments as RecordMap[];
+    const opAdjustments = (edited.data.operations as QueryOperation[])[0]!
+      .adjustments as RecordMap[];
     expect(opAdjustments[0]!.code).toBe('SOURCE_ISOLATED_FOR_QUERY_PAGINATION');
     const pageAdjustments = (edited.data.adjustments as RecordMap[]).map((a) => a.code);
     expect(pageAdjustments).toContain('SCOPE_NOTE_REVIEW_REQUIRED');
-    expect((edited.data.document as RecordMap).layout).toBe('dashboard');
+    expect((edited.data.document as SampleDocument).layout).toBe('dashboard');
   });
 
   it('handles date/dimension filters, section ops, partial rollback, input tolerance, and evaluation checks', () => {
@@ -880,7 +935,7 @@ describe('component families, presentations, filters, and controlled edits', () 
     expect(adjustments).toContain('PRESENTATION_DEFAULTED');
     expect(adjustments).toContain('OPTIONAL_NULL_OMITTED');
 
-    const baseDoc = tolerantCompose.data.document as RecordMap;
+    const baseDoc = tolerantCompose.data.document as SampleDocument;
     const partialEdit = runMultislotOperation('page.edit.v2', {
       baseline: baseDoc,
       resultRecords: {},
@@ -920,7 +975,7 @@ describe('component families, presentations, filters, and controlled edits', () 
       },
     });
     expect(partialEdit.status).toBe('partial');
-    const statuses = (partialEdit.data.operations as RecordMap[]).map((o) => o.status);
+    const statuses = (partialEdit.data.operations as QueryOperation[]).map((o) => o.status);
     expect(statuses).toEqual(['applied', 'failed', 'skipped', 'applied']);
 
     const badEval = runMultislotOperation('page.compose.v2', {

@@ -40,7 +40,11 @@ function withTempContentDir<T>(fn: (dir: string) => T): T {
       'utf8',
     );
     writeFileSync(join(dir, 'intro.md'), '# Guide\nHello MetricCanvas\n', 'utf8');
-    writeFileSync(join(dir, 'spec.json'), JSON.stringify({ type: 'object', title: 'Spec' }), 'utf8');
+    writeFileSync(
+      join(dir, 'spec.json'),
+      JSON.stringify({ type: 'object', title: 'Spec' }),
+      'utf8',
+    );
     return fn(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -168,9 +172,7 @@ describe('Track B2: verbose Ajv inputIssues diagnostics & content.read hints', (
     expect(String(extraDiag.hint)).toContain('content.read(topic="schemas", key="spec")');
 
     const badEnumInput = cloneHarnessInput(0);
-    const units = (
-      badEnumInput.spec as { units: Array<{ time: Record<string, unknown> }> }
-    ).units;
+    const units = (badEnumInput.spec as { units: Array<{ time: Record<string, unknown> }> }).units;
     units[0]!.time.providedBy = 'unknown_actor';
     const enumRes = runDataOperation('query.prepare', badEnumInput);
     expect(enumRes.status).toBe('error');
@@ -361,7 +363,9 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
     const normalized = receipt.data.document as {
       dataSources: {
         sales: { source: { rows: Array<Record<string, unknown>> } };
-        queried: { source: { initial: { rows: Array<Record<string, unknown>>; totalCount?: unknown } } };
+        queried: {
+          source: { initial: { rows: Array<Record<string, unknown>>; totalCount?: unknown } };
+        };
       };
       sections: Array<{
         components: Array<{
@@ -425,6 +429,9 @@ describe('Track B4: page.normalize authoring tolerance operator', () => {
     expect(doc.sections[0]!.components[0]!.props.back).toBe(false);
   });
 });
+
+const staleBindingDiagnosticTitle =
+  'reports BIND_ALIGNMENT_REQUIRED with candidates for stale filterBindings, ordering, and component field bindings without silently stuffing invalid entries';
 
 describe('Track B5: page.bind deterministic data source binding', () => {
   it('binds results.normalize.v2 output via sourceMap, preserves valid bindings, and keeps inputs immutable', () => {
@@ -574,7 +581,7 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     });
   });
 
-  it('reports BIND_ALIGNMENT_REQUIRED with candidates for stale filterBindings, ordering, and component field bindings without silently stuffing invalid entries', () => {
+  it(staleBindingDiagnosticTitle, () => {
     const templateDoc = {
       schemaVersion: versionPolicy.current,
       id: 'bind-alignment-required',
@@ -672,8 +679,16 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     expect(bound.data.ok).toBe(false);
     const alignmentDiags = bound.diagnostics.filter((d) => d.code === 'BIND_ALIGNMENT_REQUIRED');
     // Stale filterBindings ('部门'), stale ordering ('old_revenue'), and stale component columns ('old_dept', 'old_revenue')
-    expect(alignmentDiags.some((d) => d.path === '/dataSources/sales/source/query/filterBindings/dept_filter')).toBe(true);
-    expect(alignmentDiags.some((d) => d.missing === '部门' && (d.candidates as string[]).includes('区域'))).toBe(true);
+    expect(
+      alignmentDiags.some(
+        (d) => d.path === '/dataSources/sales/source/query/filterBindings/dept_filter',
+      ),
+    ).toBe(true);
+    expect(
+      alignmentDiags.some(
+        (d) => d.missing === '部门' && (d.candidates as string[]).includes('区域'),
+      ),
+    ).toBe(true);
     expect(alignmentDiags.some((d) => String(d.path).includes('/ordering/'))).toBe(true);
     expect(
       alignmentDiags.some(
@@ -788,7 +803,9 @@ describe('Track B5: page.bind deterministic data source binding', () => {
     expect(bound.data.ok).toBe(true);
     const boundSource = (
       bound.data.document as {
-        dataSources: { sales: { source: { resultScope?: unknown; query: { filterBindings?: unknown } } } };
+        dataSources: {
+          sales: { source: { resultScope?: unknown; query: { filterBindings?: unknown } } };
+        };
       }
     ).dataSources.sales.source;
     expect(boundSource.resultScope).toBeUndefined();
@@ -965,6 +982,54 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
     }
   });
 
+  function inlineRegionTable(): Record<string, unknown> {
+    return {
+      schemaVersion: versionPolicy.current,
+      id: 'strip-initial-test',
+      layout: 'dashboard',
+      filters: [
+        {
+          id: 'period',
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: '统计期间',
+          required: true,
+          default: { mode: 'month' },
+        },
+      ],
+      dataSources: {
+        'region-norms': {
+          fields: {
+            region: { type: 'string', role: 'dimension' },
+            'norm-rate': { type: 'number', role: 'measure' },
+          },
+          source: { type: 'inline', rows: [{ region: '旧', 'norm-rate': 1 }] },
+        },
+      },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'tbl',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'region-norms' },
+              props: {
+                pagination: { mode: 'query' },
+                columns: [
+                  { field: 'region', title: '地区部' },
+                  { field: 'norm-rate', title: '规范率' },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+  }
+
   it('dataSource.build 直接消费自由 DQE DSL 与样本行产出零 initial 合规数据源，且可直连 page.bind', () => {
     const built = runGovernanceOperation('dataSource.build', {
       dataSourceId: 'region-norms',
@@ -989,7 +1054,10 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
       source: {
         type: string;
         initial?: unknown;
-        query: { language: string; body: { dsl_list: Array<{ order?: { offset?: number; limit?: number } }> } };
+        query: {
+          language: string;
+          body: { dsl_list: Array<{ order?: { offset?: number; limit?: number } }> };
+        };
       };
     };
     expect(ds.source.type).toBe('query');
@@ -1017,51 +1085,23 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
     });
     expect(localBuilt.status).toBe('ok');
     const localDs = localBuilt.data.dataSource as {
-      source: { resultScope?: string; query: { body: { dsl_list: Array<{ order?: Record<string, unknown> }> } } };
+      source: {
+        resultScope?: string;
+        query: { body: { dsl_list: Array<{ order?: Record<string, unknown> }> } };
+      };
     };
     expect(localDs.source.resultScope).toBe('complete');
     expect(localDs.source.query.body.dsl_list[0]?.order).toEqual({});
 
     const bound = runGovernanceOperation('page.bind', {
-      document: {
-        schemaVersion: versionPolicy.current,
-        id: 'strip-initial-test',
-        layout: 'dashboard',
-        filters: [
-          { id: 'period', type: 'timeRange', display: 'period', precision: 'month', label: '统计期间', required: true, default: { mode: 'month' } },
-        ],
-        dataSources: {
-          'region-norms': {
-            fields: { region: { type: 'string', role: 'dimension' }, 'norm-rate': { type: 'number', role: 'measure' } },
-            source: { type: 'inline', rows: [{ region: '旧', 'norm-rate': 1 }] },
-          },
-        },
-        sections: [
-          {
-            id: 'main',
-            components: [
-              {
-                id: 'tbl',
-                type: 'table',
-                layout: { span: 12 },
-                data: { main: 'region-norms' },
-                props: {
-                  pagination: { mode: 'query' },
-                  columns: [
-                    { field: 'region', title: '地区部' },
-                    { field: 'norm-rate', title: '规范率' },
-                  ],
-                },
-              },
-            ],
-          },
-        ],
-      },
+      document: inlineRegionTable(),
       sources: built.data.sources as Record<string, unknown>,
       stripInitial: true,
     });
     expect(bound.status).toBe('ok');
-    const boundDoc = bound.data.document as { dataSources: { 'region-norms': { source: Record<string, unknown> } } };
+    const boundDoc = bound.data.document as {
+      dataSources: { 'region-norms': { source: Record<string, unknown> } };
+    };
     expect('initial' in boundDoc.dataSources['region-norms'].source).toBe(false);
   });
 
@@ -1082,7 +1122,10 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
       dsl: {
         output_dims: ['代表处'],
         output_metrics: ['商务申请规范率'],
-        filter: { dims: [], metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.5 }] },
+        filter: {
+          dims: [],
+          metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.5 }],
+        },
       },
     });
     expect(badMetrics.status).toBe('error');
@@ -1120,7 +1163,9 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', () 
                     output_metrics: ['商务申请规范率'],
                     filter: {
                       dims: [{ name: '国内或海外', values: ['国内'] }],
-                      metrics: [{ metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.8 }],
+                      metrics: [
+                        { metric_name: '商务申请规范率', operator: '>', metric_value_list: 0.8 },
+                      ],
                     },
                   },
                 ],

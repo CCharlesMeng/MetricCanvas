@@ -14,7 +14,9 @@ import type { DataSnapshot } from '../packages/page/src/query/snapshot';
 const parsed = parsePage(
   JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8')),
 );
-if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+if (!parsed.ok) {
+  throw Error(JSON.stringify(parsed.errors));
+}
 const page = parsed.page;
 const ready: DataSnapshot = {
   status: 'ready',
@@ -39,8 +41,9 @@ async function read(
       conditions: new Map(),
       purpose,
       useInitial: false,
-    }))
+    })) {
       updates.push(update);
+    }
   } finally {
     program.dispose();
   }
@@ -148,7 +151,13 @@ describe('零总数但有返回行：显示并告警', () => {
   it('完整结果绑定不能消费仅供显示的零总数行', () => {
     const downstream = structuredClone(page.dataSources.normal!) as QueryDataSource;
     downstream.source.query.resultBindings = [
-      { source: 'qztd-zero', field: 'region', target: 'dimension', queryField: '地区部', maxValues: 10 },
+      {
+        source: 'qztd-zero',
+        field: 'region',
+        target: 'dimension',
+        queryField: '地区部',
+        maxValues: 10,
+      },
     ];
     expect(
       resolveQueryResultInputs(

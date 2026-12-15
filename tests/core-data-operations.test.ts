@@ -44,44 +44,77 @@ function assertPythonDependencies(): void {
   }
 }
 
-function baseQueryInput(): {
-  spec: Record<string, any>;
-  dataContext: Record<string, any>;
-} {
-  return structuredClone(DATA_SELF_TESTS[0]!.input) as {
-    spec: Record<string, any>;
-    dataContext: Record<string, any>;
+interface QueryFixture extends Record<string, unknown> {
+  spec: {
+    question: string;
+    units: Array<{
+      intent: string;
+      pinnedComponent?: string;
+      metrics: Array<
+        | { kind: 'metric'; name: string }
+        | { kind: 'formula'; label: string; expression: string; unit?: string }
+      >;
+      groupBy: string[];
+      filters: Array<{ dimension: string; values: string[] }>;
+      time: { granularity: string; start: string; end: string; providedBy: string };
+    }>;
+  };
+  dataContext: {
+    executionEnvironments: Array<{
+      schemas: Array<{
+        id: string;
+        metrics: Array<{
+          name: string;
+          aliases: string[];
+          additivity?: string;
+          unit?: string;
+          isRatio?: boolean;
+        }>;
+        objects: Array<{ fields: Array<Record<string, unknown>> }>;
+      }>;
+    }>;
+  };
+}
+interface NormalizeFixture extends QueryFixture {
+  executions: Array<{ rows: Array<Record<string, unknown>>; totalCount: number | null }>;
+}
+interface PreparedUnit {
+  fields: Record<string, FieldContract>;
+  query: {
+    body: {
+      dsl_list: Array<{
+        output_dims: string[];
+        output_metrics: unknown[];
+        filter: { dims: unknown[]; time: unknown };
+      }>;
+    };
   };
 }
 
-function baseNormalizeInput(): {
-  spec: Record<string, any>;
-  dataContext: Record<string, any>;
-  executions: Array<Record<string, any>>;
-} {
-  return structuredClone(DATA_SELF_TESTS[2]!.input) as {
-    spec: Record<string, any>;
-    dataContext: Record<string, any>;
-    executions: Array<Record<string, any>>;
-  };
+function baseQueryInput(): QueryFixture {
+  return structuredClone(DATA_SELF_TESTS[0]!.input) as QueryFixture;
+}
+
+function baseNormalizeInput(): NormalizeFixture {
+  return structuredClone(DATA_SELF_TESTS[2]!.input) as NormalizeFixture;
 }
 
 function makeSourceDescriptor(
-  effective: Record<string, any>,
+  effective: ReturnType<typeof effectiveQuery>,
   dataContextVersion: string,
   options: {
     logicalIds?: Record<string, string>;
     aliases?: Record<string, string>;
     overrides?: Record<string, Record<string, unknown>>;
   } = {},
-): Record<string, any> {
+): Record<string, unknown> & { fields: Array<Record<string, unknown>> } {
   const logicalIds = options.logicalIds ?? {
     区域: 'test-dimension-001',
     Tokens请求量: 'test-metric-002',
   };
   const aliases = options.aliases ?? {};
   const overrides = options.overrides ?? {};
-  const mappings = Object.values(effective.fieldMappings as Record<string, Record<string, any>>);
+  const mappings = Object.values(effective.fieldMappings as Record<string, FieldContract>);
   const fields = mappings.map((original) => {
     const semantic = String(original.queryField);
     const entry: Record<string, unknown> = {
@@ -197,7 +230,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
 
     const res = runDataOperation('query.prepare', input);
     expect(res.status).toBe('ok');
-    const unit = (res.data.units as Array<Record<string, any>>)[0]!;
+    const unit = (res.data.units as PreparedUnit[])[0]!;
     const dsl = unit.query.body.dsl_list[0];
     expect(dsl.output_dims).toEqual(['区域', '统计周期']);
     expect(dsl.output_metrics).toEqual([
@@ -345,8 +378,8 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
     const resB = runDataOperation('query.prepare', { ...inputB, stableFieldIds: true });
     expect(resA.status).toBe('ok');
     expect(resB.status).toBe('ok');
-    const keysA = Object.keys((resA.data.units as Array<Record<string, any>>)[0]!.fields).sort();
-    const keysB = Object.keys((resB.data.units as Array<Record<string, any>>)[0]!.fields).sort();
+    const keysA = Object.keys((resA.data.units as PreparedUnit[])[0]!.fields).sort();
+    const keysB = Object.keys((resB.data.units as PreparedUnit[])[0]!.fields).sort();
     expect(keysA).toEqual(keysB);
     expect(keysA.every((k) => k.startsWith('result-field-identity-'))).toBe(true);
 
@@ -394,7 +427,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
       requireSourceDescription: true,
     });
     expect(res.status).toBe('ok');
-    const fields = (res.data.units as Array<Record<string, any>>)[0]!.fields;
+    const fields = (res.data.units as PreparedUnit[])[0]!.fields;
     expect(Object.keys(fields).sort()).toEqual([
       'result-field-total-amount-test-dimension-001',
       'result-field-total-amount-test-metric-002',

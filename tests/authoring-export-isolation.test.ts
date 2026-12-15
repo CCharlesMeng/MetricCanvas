@@ -28,8 +28,11 @@ const versionedFiles = [
   'metriccanvas-authoring/contract-lock.json',
 ];
 afterAll(() => {
-  if (previousPythonEnv === undefined) delete process.env.METRICCANVAS_PYTHON;
-  else process.env.METRICCANVAS_PYTHON = previousPythonEnv;
+  if (previousPythonEnv === undefined) {
+    delete process.env.METRICCANVAS_PYTHON;
+  } else {
+    process.env.METRICCANVAS_PYTHON = previousPythonEnv;
+  }
   rmSync(isolated, { recursive: true, force: true });
 });
 
@@ -74,7 +77,9 @@ interface IsolatedBaseline {
 let baseline: IsolatedBaseline | undefined;
 
 async function loadIsolatedBaseline(): Promise<IsolatedBaseline> {
-  if (baseline) return baseline;
+  if (baseline) {
+    return baseline;
+  }
   process.env.METRICCANVAS_PYTHON = resolvedPython;
   const from = (relative: string) => path.join(isolated, relative);
   const [productMod, authoringMod, locksMod, skillMod, mcMod, localMod, sharedMod] =
@@ -120,18 +125,16 @@ async function runInProcess(
 ): Promise<ExportOutcome> {
   process.env.METRICCANVAS_PYTHON = resolvedPython;
   const base = await loadIsolatedBaseline();
-  const locks =
-    cwd === isolated
-      ? base.locks
-      : ((await import(
-          path.join(cwd, 'tools/scripts/authoring-contracts/locks-and-drift.ts'),
-        )) as LocksModule);
+  const lockFile = path.join(cwd, 'tools/scripts/authoring-contracts/locks-and-drift.ts');
+  const locks = cwd === isolated ? base.locks : ((await import(lockFile)) as LocksModule);
+  const counts = (): string =>
+    `${base.productOutputs.size} product, ${base.authoringOutputs.size} authoring, ${base.interfaceOutputs.size} interface files`;
   try {
     if (mode === 'write') {
       await locks.writeOutputs(base.productOutputs, base.authoringOutputs, base.interfaceOutputs);
       return {
         status: 0,
-        stdout: `exported authoring contracts (${base.productOutputs.size} product, ${base.authoringOutputs.size} authoring, ${base.interfaceOutputs.size} interface files)\n`,
+        stdout: `exported authoring contracts (${counts()})\n`,
         stderr: '',
       };
     }
@@ -143,7 +146,7 @@ async function runInProcess(
     );
     return {
       status: 0,
-      stdout: `authoring contract export current (${base.productOutputs.size} product, ${base.authoringOutputs.size} authoring, ${base.interfaceOutputs.size} interface files)\n`,
+      stdout: `authoring contract export current (${counts()})\n`,
       stderr: '',
     };
   } catch (error) {
@@ -188,10 +191,11 @@ it('完整 Bundle 来源锁文件不超过 1 MB', () => {
   const lock = readFileSync(path.join(root, 'metriccanvas-authoring/bundle.lock.json'));
   expect(lock.byteLength).toBeLessThanOrEqual(1_000_000);
   const index = JSON.parse(lock.toString()) as { groups: Array<{ file: string }> };
-  for (const group of index.groups)
+  for (const group of index.groups) {
     expect(
       readFileSync(path.join(root, 'metriccanvas-authoring', group.file)).byteLength,
     ).toBeLessThanOrEqual(1_000_000);
+  }
 });
 
 describe.sequential('当前契约检查无需旧服务源码', () => {
@@ -348,11 +352,15 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
   it(
     '拒绝参考手册作者漂移',
     async () => {
-      await withChangedFile('docs/page-metadata/components/gauge.md', '# changed reference\n', () => {
-        const result = runExport();
-        expect(result.status).not.toBe(0);
-        expect(result.stderr).toContain('page/reference/components/gauge.md');
-      });
+      await withChangedFile(
+        'docs/page-metadata/components/gauge.md',
+        '# changed reference\n',
+        () => {
+          const result = runExport();
+          expect(result.status).not.toBe(0);
+          expect(result.stderr).toContain('page/reference/components/gauge.md');
+        },
+      );
     },
     scenarioTimeout,
   );
@@ -828,7 +836,10 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         const generated = runExport([], folder);
         expect(generated.status, generated.stderr).toBe(0);
         const scripts = path.join(folder, 'metriccanvas-authoring/mc-content/scripts');
-        const input = path.join(folder, 'packages/page/fixtures/compat/mc-layout-business-report.json');
+        const input = path.join(
+          folder,
+          'packages/page/fixtures/compat/mc-layout-business-report.json',
+        );
         const before = readFileSync(input);
         const report = spawnSync(
           process.execPath,

@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
-import { scaffoldTablePage, type TableScaffoldKind } from '../metriccanvas-authoring/core/page/table-scaffold';
+import {
+  scaffoldTablePage,
+  type TableScaffoldKind,
+} from '../metriccanvas-authoring/core/page/table-scaffold';
 import { parsePage } from '../packages/page/src/index';
 import { lintPageTables } from '../packages/page/src/lint/table-linter';
 
@@ -44,8 +47,20 @@ describe('deterministic table.scaffold builder (Phase 2)', () => {
       pageId: 'scaffold-records-safe',
       title: '记录模式安全排序',
       columns: [
-        { field: 'approve-time', title: '审批时间', queryField: '审批时间', sortable: true, member: 'main' },
-        { field: 'owner', title: '责任人', queryField: '责任人', sortable: true, member: 'supplement' },
+        {
+          field: 'approve-time',
+          title: '审批时间',
+          queryField: '审批时间',
+          sortable: true,
+          member: 'main',
+        },
+        {
+          field: 'owner',
+          title: '责任人',
+          queryField: '责任人',
+          sortable: true,
+          member: 'supplement',
+        },
       ],
     });
     expect(parsePage(doc).ok).toBe(true);

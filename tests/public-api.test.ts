@@ -32,8 +32,9 @@ describe('六个交付物的公开面', () => {
       const manifest = JSON.parse(readFileSync(resolve(root, artifact.manifest), 'utf8'));
       expect(manifest.private, `${name} 必须允许发布`).not.toBe(true);
       expect(manifest.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
-      if (productReleaseGroup.includes(name))
+      if (productReleaseGroup.includes(name)) {
         expect(manifest.version, `${name} 必须与 @metriccanvas/page 同版`).toBe(page.version);
+      }
     }
   });
 

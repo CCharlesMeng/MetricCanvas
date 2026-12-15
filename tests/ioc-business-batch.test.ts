@@ -11,14 +11,25 @@ import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import { recentMonthOptions } from '../tools/scripts/recent-month-options';
 
 function load(id: string) {
-  const parsed = parsePage(JSON.parse(readFileSync(pageFilesById('packages/page/fixtures/compat/ioc-header-business').get(`${id}`)!, 'utf8')));
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  const parsed = parsePage(
+    JSON.parse(
+      readFileSync(
+        pageFilesById('packages/page/fixtures/compat/ioc-header-business').get(`${id}`)!,
+        'utf8',
+      ),
+    ),
+  );
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   return parsed.page;
 }
 it('model candidates depend only on the date range, preserving unrelated selection', () => {
   const page = load('ioc-header-models');
   const model = page.filters!.find((f) => f.id === 'model')!;
-  if (model.type !== 'dimension') throw Error();
+  if (model.type !== 'dimension') {
+    throw Error();
+  }
   const state = createFilterState(initialFilterValues(page.filters!), page.filters);
   const before = filterCandidatesRequest(model, page.filters!, initialFilterValues(page.filters!));
   state.write('key', { type: 'boolean', value: true });
@@ -42,10 +53,11 @@ it('required multiple preserves a discrete month set, rejects clear, and keeps s
     'ioc-header-dense',
     'ioc-header-inputs',
     'ioc-header-models',
-  ])
+  ]) {
     expect(load(id).filters!.find((f) => f.id === 'region')).toMatchObject({
       selection: { mode: 'single' },
     });
+  }
 });
 it('currency change clears both original preset ranges in one transaction', () => {
   const page = load('ioc-header-currency');
@@ -58,7 +70,9 @@ it('currency change clears both original preset ranges in one transaction', () =
   expect(state.toURL()).not.toContain('2000000');
   stop();
   const amount = page.filters!.find((f) => f.type === 'numberRange')!;
-  if (amount.type !== 'numberRange') throw Error();
+  if (amount.type !== 'numberRange') {
+    throw Error();
+  }
   expect(Object.values(amount.units!.cases).map((unit) => unit.presets?.length)).toEqual([5, 4]);
 });
 it('calendar options use the explicit anchor and never fill skipped selections', () => {

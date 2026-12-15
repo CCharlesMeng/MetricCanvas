@@ -165,7 +165,13 @@ describe('relay-eval cases & scorer', () => {
       caseDef: case01,
       packLabel: '1.0.4',
       pageDoc: strongDoc,
-      validation: { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] },
+      validation: {
+        valid: true,
+        errorCount: 0,
+        warningCount: 0,
+        errorCodes: [],
+        warningCodes: [],
+      },
       efficiency: eff,
     });
     expect(strongResult.quality.qualityScore).toBe(100);
@@ -298,14 +304,22 @@ describe('Dashboard EDD evidence and repeat accounting', () => {
     for (const id of Object.keys(doc.dataSources)) {
       const source = doc.dataSources[id].source;
       delete source.initial;
-      if (!range) delete source.query.filterBindings['bidding-amount'];
+      if (!range) {
+        delete source.query.filterBindings['bidding-amount'];
+      }
     }
     expect(parsePage(doc).ok).toBe(true);
     return scoreCaseOutput({
       caseDef,
       pageDoc: doc,
       packLabel: 'fixture',
-      validation: { valid: true, errorCount: 0, warningCount: 0, errorCodes: [], warningCodes: [] },
+      validation: {
+        valid: true,
+        errorCount: 0,
+        warningCount: 0,
+        errorCodes: [],
+        warningCodes: [],
+      },
       efficiency: computeEfficiencyMetrics([], 0),
     });
   }
@@ -327,7 +341,9 @@ describe('Dashboard EDD evidence and repeat accounting', () => {
       expect(summary.evaluation?.exitCode).toBe(exitCode);
       const md = renderComparisonReport({ runId: 'test', model: 'script', packs: [summary] });
       expect(md).toContain(status);
-      if (!range) expect(md).toContain('numberRange');
+      if (!range) {
+        expect(md).toContain('numberRange');
+      }
     },
   );
   it('keeps unobserved documents out of schema coverage', () => {
@@ -550,11 +566,12 @@ describe('offline feedback and first observable deviation', () => {
     const result = analyze([record([{ ...event, kind, proof }])]);
     expect(result.drafts.map((d) => d.owner)).toEqual(owner ? [owner] : []);
     expect(result.eligibleTasks).toBe(0);
-    if (owner)
+    if (owner) {
       expect(result.drafts[0]?.occurrences[0]).toMatchObject({
         turnId: '2',
         evidence: 'same-input',
       });
+    }
   });
   it('keeps multiple causes and repeated occurrences under one goal', () => {
     const batch = record([
@@ -784,8 +801,12 @@ describe('standalone Dashboard feedback adapter', () => {
       const review = read(input, 'review');
       const item = review.checks[0];
       const trace = read(input, 'trace');
-      if (probe === 'content-read') trace.observations[0].name = 'mc_read_knowledge';
-      if (probe === 'dependency-check') trace.observations[0].name = 'unified_dsl_execute';
+      if (probe === 'content-read') {
+        trace.observations[0].name = 'mc_read_knowledge';
+      }
+      if (probe === 'dependency-check') {
+        trace.observations[0].name = 'unified_dsl_execute';
+      }
       save(input, 'trace', trace);
       rmSync(join(input, 'review.json'));
       expect(invoke(input, out + '-first').status).toBe(0);
@@ -843,8 +864,9 @@ describe('standalone Dashboard feedback adapter', () => {
         unresolvedCriteria: 0,
       });
       expect(read(out, 'audit').audit.matchedPreviewIndices).toEqual([3]);
-      for (const file of readdirSync(out))
+      for (const file of readdirSync(out)) {
         expect(readFileSync(join(out, file), 'utf8')).not.toContain(page.title);
+      }
     });
   });
   it.each(['trace', 'review', 'selection', 'page', 'private', 'duplicate'])(
@@ -853,12 +875,24 @@ describe('standalone Dashboard feedback adapter', () => {
       withCase((input, out) => {
         const score = read(input, 'score');
         const review = read(input, 'review');
-        if (mode === 'trace') score.scores[0].metadata.target_trace_id = 'other';
-        if (mode === 'selection') score.scores.push({ ...score.scores[0], id: 'other' });
-        if (mode === 'review') review.key = 'stale';
-        if (mode === 'page') save(input, 'page', {});
-        if (mode === 'private') review.checks[0].actual = 'token=sample';
-        if (mode === 'duplicate') review.checks.push(review.checks[0]);
+        if (mode === 'trace') {
+          score.scores[0].metadata.target_trace_id = 'other';
+        }
+        if (mode === 'selection') {
+          score.scores.push({ ...score.scores[0], id: 'other' });
+        }
+        if (mode === 'review') {
+          review.key = 'stale';
+        }
+        if (mode === 'page') {
+          save(input, 'page', {});
+        }
+        if (mode === 'private') {
+          review.checks[0].actual = 'token=sample';
+        }
+        if (mode === 'duplicate') {
+          review.checks.push(review.checks[0]);
+        }
         save(input, 'review', review);
         save(input, 'score', score);
         expect(invoke(input, out).status).toBe(2);

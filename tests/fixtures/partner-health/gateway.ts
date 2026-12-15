@@ -55,15 +55,23 @@ function selectedOffices(item: PartnerHealthQuery): Office[] {
   );
 }
 function presetScores(group: readonly Office[]): ScoreVector {
-  if (group.length === 1) return group[0]!.scores;
+  if (group.length === 1) {
+    return group[0]!.scores;
+  }
   const departments = new Set(group.map((office) => office.department));
-  if (departments.size === 1) return scopeScores[group[0]!.department]!;
+  if (departments.size === 1) {
+    return scopeScores[group[0]!.department]!;
+  }
   const sites = new Set(group.map((office) => office.site));
-  if (sites.size === 1) return scopeScores[group[0]!.site]!;
+  if (sites.size === 1) {
+    return scopeScores[group[0]!.site]!;
+  }
   return scopeScores['全部']!;
 }
 function periodScore(value: number | null, item: PartnerHealthQuery): number | null {
-  if (value === null || value === 0) return value;
+  if (value === null || value === 0) {
+    return value;
+  }
   const start = item.filter?.time?.start ?? '2026-10';
   const month = Number(start.slice(5, 7)) || 1;
   const year = Number(start.slice(0, 4));
@@ -82,8 +90,9 @@ function scoreRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
     const fields = organizationFields(group[0]!);
     const row: RawRow = Object.fromEntries(item.output_dims.map((dim) => [dim, fields[dim]!]));
     const scores = presetScores(group);
-    for (const metric of item.output_metrics)
+    for (const metric of item.output_metrics) {
       row[metric] = periodScore(scores[scoreMetrics.indexOf(metric)]!, item);
+    }
     return row;
   });
 }
@@ -110,13 +119,15 @@ function objectResult(item: PartnerHealthObjectQuery) {
   if (
     !score ||
     !item.output_fields.every((field) => field === score.field || organizationDimensions.has(field))
-  )
+  ) {
     return unsupported();
+  }
   const conditions = item.filter?.fields ?? [];
   if (
     conditions.some((condition) => condition.operator !== undefined && condition.operator !== 'in')
-  )
+  ) {
     return unsupported();
+  }
   const metricQuery: PartnerHealthQuery = {
     output_dims: item.output_fields.filter((field) => field !== score.field),
     output_metrics: [score.metric],
@@ -141,13 +152,17 @@ function objectResult(item: PartnerHealthObjectQuery) {
 
 /** 模拟后端返回原始queryField，仍经过真实DQE归一化和页面compute，不在此处计算页面总分。 */
 export function partnerHealthResult(item: PreviewQuery) {
-  if ('query_type' in item) return objectResult(item);
+  if ('query_type' in item) {
+    return objectResult(item);
+  }
   const selected = selectedOffices(item);
   if (
     item.output_metrics.length &&
     item.output_metrics.every((metric) => scoreMetrics.includes(metric))
   ) {
-    if (!item.output_dims.every((dim) => organizationDimensions.has(dim))) return unsupported();
+    if (!item.output_dims.every((dim) => organizationDimensions.has(dim))) {
+      return unsupported();
+    }
     return result(scoreRows(item, selected));
   }
   if (
@@ -160,8 +175,11 @@ export function partnerHealthResult(item: PreviewQuery) {
     return result(values.map((value) => ({ [dimension]: value })));
   }
   const detail = detailFields(offices[0]!, 0);
-  if ([...item.output_dims, ...item.output_metrics].every((field) => Object.hasOwn(detail, field)))
+  if (
+    [...item.output_dims, ...item.output_metrics].every((field) => Object.hasOwn(detail, field))
+  ) {
     return result(detailRows(item, selected));
+  }
   return unsupported();
 }
 const previewFetch: typeof fetch = async (_input, init) => {

@@ -85,7 +85,9 @@ describe('parallel CI keeps a complete required gate', () => {
     );
     expect(testGovernance.run).toBe('pnpm test:governance:check');
     // Source checks execute independently, rather than serially behind other jobs.
-    for (const job of Object.values(checks)) expect(job).not.toHaveProperty('needs');
+    for (const job of Object.values(checks)) {
+      expect(job).not.toHaveProperty('needs');
+    }
   });
 
   it('shards the frequent suite and defers only the listed files to the complete suite', () => {
@@ -165,7 +167,8 @@ describe('parallel CI keeps a complete required gate', () => {
     );
     const pipInstallIndex = steps.findIndex(
       (step: { run?: string }) =>
-        step.run === 'python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock',
+        step.run ===
+        'python -m pip install --require-hashes -r metriccanvas-authoring/tool/requirements.lock',
     );
     const compatCheckIndex = steps.findIndex((step: { run?: string }) =>
       step.run?.includes('compatibility:check'),
@@ -178,7 +181,9 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(paths).toContain('${{ runner.temp }}/metriccanvas-compatibility/*/logs/**');
     expect(paths).toContain('${{ runner.temp }}/metriccanvas-compatibility/*/*.tgz');
     expect(paths).not.toContain('${{ runner.temp }}/metriccanvas-compatibility');
-    for (const path of paths) expect(path).not.toMatch(/node_modules|\/source(?:\/|$)/);
+    for (const path of paths) {
+      expect(path).not.toMatch(/node_modules|\/source(?:\/|$)/);
+    }
   });
 
   it('keeps authoring consistency in the regular workflow and archives in the full workflow', () => {
@@ -226,7 +231,9 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(commands).toContain('pnpm packages:check');
     expect(commands).toContain('check:dist');
     expect(commands).toContain('playwright test mount-lifecycle.spec.ts distribution.spec.ts');
-    expect(commands).toContain('pnpm --filter @metriccanvas/ui exec playwright test --project=chrome');
+    expect(commands).toContain(
+      'pnpm --filter @metriccanvas/ui exec playwright test --project=chrome',
+    );
     expect(commands).toContain('pnpm --filter @metriccanvas/metric-canvas exec playwright test');
     expect(commands).toContain('pnpm --filter platform test:browser');
     expect(commands).toContain('pnpm --filter platform pack:microfrontend');
@@ -254,7 +261,9 @@ describe('parallel CI keeps a complete required gate', () => {
       ),
     ).toBe(true);
     const runs = distribution.steps.map((step: { run?: string }) => step.run);
-    const playwrightRun = runs.indexOf('pnpm --filter @metriccanvas/embed exec playwright test --workers=1');
+    const playwrightRun = runs.indexOf(
+      'pnpm --filter @metriccanvas/embed exec playwright test --workers=1',
+    );
     expect(playwrightRun).toBeGreaterThan(-1);
     expect(runs.indexOf('pnpm authoring:page-reference')).toBeGreaterThan(-1);
     expect(runs.indexOf('pnpm authoring:page-reference')).toBeLessThan(playwrightRun);
@@ -268,7 +277,9 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(
       job.steps.some((step: { uses?: string }) => step.uses === 'actions/setup-python@v5'),
     ).toBe(false);
-    expect(commands.some((command: string) => command.startsWith('pnpm relay:handoff '))).toBe(true);
+    expect(commands.some((command: string) => command.startsWith('pnpm relay:handoff '))).toBe(
+      true,
+    );
     expect(commands).toContain('pnpm exec vitest run tests/profile-pack.test.ts');
     const upload = job.steps.find(
       (step: { uses?: string }) => step.uses === 'actions/upload-artifact@v4',
@@ -304,7 +315,8 @@ describe('parallel CI keeps a complete required gate', () => {
     expect(commands.some((command: string) => command.includes('pythonRequired'))).toBe(true);
     expect(
       commands.some(
-        (command: string) => command.includes('pnpm') || command.includes('pip ') || command.includes('python '),
+        (command: string) =>
+          command.includes('pnpm') || command.includes('pip ') || command.includes('python '),
       ),
     ).toBe(false);
     expect(full.jobs['ci-full'].needs).toContain('relay-distribution');
@@ -383,19 +395,32 @@ const IGNORED_TEST_DIRS = new Set([
   'test-results',
 ]);
 
-const TEST_FILE_SUFFIXES = ['.test.ts', '.test.mjs', '.test.js', '.spec.ts', '.spec.mjs', '.browser.ts', '-browser.mjs'];
+const TEST_FILE_SUFFIXES = [
+  '.test.ts',
+  '.test.mjs',
+  '.test.js',
+  '.spec.ts',
+  '.spec.mjs',
+  '.browser.ts',
+  '-browser.mjs',
+];
 
 function isTestFileName(name: string): boolean {
-  if (TEST_FILE_SUFFIXES.some((suffix) => name.endsWith(suffix))) return true;
+  if (TEST_FILE_SUFFIXES.some((suffix) => name.endsWith(suffix))) {
+    return true;
+  }
   return name.startsWith('test_') && name.endsWith('.py');
 }
 
 function walkRepoTestFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (IGNORED_TEST_DIRS.has(entry.name)) continue;
+    if (IGNORED_TEST_DIRS.has(entry.name)) {
+      continue;
+    }
     const fullPath = join(dir, entry.name);
-    if (entry.isDirectory()) walkRepoTestFiles(fullPath, out);
-    else if (entry.isFile() && isTestFileName(entry.name)) {
+    if (entry.isDirectory()) {
+      walkRepoTestFiles(fullPath, out);
+    } else if (entry.isFile() && isTestFileName(entry.name)) {
       out.push(relative(root, fullPath).replaceAll('\\', '/'));
     }
   }
@@ -403,20 +428,31 @@ function walkRepoTestFiles(dir: string, out: string[] = []): string[] {
 }
 
 function readScripts(relPath: string): Record<string, string> {
-  const pkg = JSON.parse(readFileSync(resolve(root, relPath), 'utf8')) as { scripts?: Record<string, string> };
+  const pkg = JSON.parse(readFileSync(resolve(root, relPath), 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
   return pkg.scripts ?? {};
 }
 
-function extractReferencedScripts(commandText: string, filterNames: Map<string, Record<string, string>>): string[] {
+function extractReferencedScripts(
+  commandText: string,
+  filterNames: Map<string, Record<string, string>>,
+): string[] {
   const expanded: string[] = [];
   for (const match of commandText.matchAll(/\bpnpm\s+(?:run\s+)?([a-z0-9:_-]+)\b/gi)) {
     const name = match[1];
     const rootScript = filterNames.get('__root__')?.[name];
-    if (rootScript) expanded.push(rootScript);
+    if (rootScript) {
+      expanded.push(rootScript);
+    }
   }
-  for (const match of commandText.matchAll(/\bpnpm\s+--filter\s+(\S+)\s+(?:run\s+)?([a-z0-9:_-]+)\b/gi)) {
+  for (const match of commandText.matchAll(
+    /\bpnpm\s+--filter\s+(\S+)\s+(?:run\s+)?([a-z0-9:_-]+)\b/gi,
+  )) {
     const script = filterNames.get(match[1])?.[match[2]];
-    if (script) expanded.push(script);
+    if (script) {
+      expanded.push(script);
+    }
   }
   return expanded;
 }
@@ -435,11 +471,15 @@ function collectExpandedCiCommands(): string {
   const collected: string[] = [];
   while (queue.length > 0) {
     const cmd = queue.shift()!;
-    if (visited.has(cmd)) continue;
+    if (visited.has(cmd)) {
+      continue;
+    }
     visited.add(cmd);
     collected.push(cmd);
     for (const next of extractReferencedScripts(cmd, scriptMaps)) {
-      if (!visited.has(next)) queue.push(next);
+      if (!visited.has(next)) {
+        queue.push(next);
+      }
     }
   }
   return collected.join('\n');
@@ -447,9 +487,15 @@ function collectExpandedCiCommands(): string {
 
 function globToRegExp(glob: string): RegExp {
   const regex = glob.replace(/\*\*\/|\*\*|\*|[.+?^${}()|[\]\\]/g, (token) => {
-    if (token === '**/') return '(?:.+/)?';
-    if (token === '**') return '.*';
-    if (token === '*') return '[^/]*';
+    if (token === '**/') {
+      return '(?:.+/)?';
+    }
+    if (token === '**') {
+      return '.*';
+    }
+    if (token === '*') {
+      return '[^/]*';
+    }
     return `\\${token}`;
   });
   return new RegExp(`^${regex}$`);
@@ -461,14 +507,33 @@ const BROWSER_SURFACE_RULES: ReadonlyArray<{
   commands: readonly string[];
   allowedFiles?: ReadonlySet<string>;
 }> = [
-  { prefix: 'packages/embed/tests/browser/', suffix: '.spec.ts', commands: ['pnpm --filter @metriccanvas/embed exec playwright test --workers=1'] },
-  { prefix: 'packages/metric-canvas/tests/browser/', suffix: '.spec.ts', commands: ['pnpm --filter @metriccanvas/metric-canvas exec playwright test'] },
-  { prefix: 'apps/platform/tests/workbench/', suffix: '.browser.ts', commands: ['pnpm --filter platform test:browser'] },
-  { prefix: 'apps/platform/tests/embed/', suffix: '.browser.ts', commands: ['pnpm --filter platform test:embed'] },
+  {
+    prefix: 'packages/embed/tests/browser/',
+    suffix: '.spec.ts',
+    commands: ['pnpm --filter @metriccanvas/embed exec playwright test --workers=1'],
+  },
+  {
+    prefix: 'packages/metric-canvas/tests/browser/',
+    suffix: '.spec.ts',
+    commands: ['pnpm --filter @metriccanvas/metric-canvas exec playwright test'],
+  },
+  {
+    prefix: 'apps/platform/tests/workbench/',
+    suffix: '.browser.ts',
+    commands: ['pnpm --filter platform test:browser'],
+  },
+  {
+    prefix: 'apps/platform/tests/embed/',
+    suffix: '.browser.ts',
+    commands: ['pnpm --filter platform test:embed'],
+  },
   {
     prefix: 'apps/platform/tests/microfrontend/',
     suffix: '.browser.ts',
-    commands: ['pnpm --filter platform test:microfrontend', 'pnpm --filter platform test:microfrontend:debug'],
+    commands: [
+      'pnpm --filter platform test:microfrontend',
+      'pnpm --filter platform test:microfrontend:debug',
+    ],
     allowedFiles: new Set([
       'apps/platform/tests/microfrontend/production-lifecycle.browser.ts',
       'apps/platform/tests/microfrontend/pangu-deployment.browser.ts',
@@ -484,27 +549,50 @@ const BROWSER_SURFACE_RULES: ReadonlyArray<{
 
 function isBrowserFileCovered(filePath: string, ciCommands: string): boolean {
   if (filePath === 'packages/ui/tests/browser/restore.spec.ts') {
-    return readFileSync(resolve(root, 'packages/ui/playwright.config.ts'), 'utf8').includes('SDD_RESTORE_COLLECTOR');
+    return readFileSync(resolve(root, 'packages/ui/playwright.config.ts'), 'utf8').includes(
+      'SDD_RESTORE_COLLECTOR',
+    );
   }
   if (filePath.startsWith('packages/ui/tests/browser/') && filePath.endsWith('.spec.ts')) {
-    return ciCommands.includes('pnpm --filter @metriccanvas/ui exec playwright test --project=chrome');
+    return ciCommands.includes(
+      'pnpm --filter @metriccanvas/ui exec playwright test --project=chrome',
+    );
   }
-  const rule = BROWSER_SURFACE_RULES.find((entry) => filePath.startsWith(entry.prefix) && filePath.endsWith(entry.suffix));
-  if (!rule) return false;
-  if (rule.allowedFiles && !rule.allowedFiles.has(filePath)) return false;
+  const rule = BROWSER_SURFACE_RULES.find(
+    (entry) => filePath.startsWith(entry.prefix) && filePath.endsWith(entry.suffix),
+  );
+  if (!rule) {
+    return false;
+  }
+  if (rule.allowedFiles && !rule.allowedFiles.has(filePath)) {
+    return false;
+  }
   return rule.commands.every((cmd) => ciCommands.includes(cmd));
 }
 
-function isTestFileCovered(filePath: string, vitestPatterns: RegExp[], ciCommands: string): boolean {
+function isTestFileCovered(
+  filePath: string,
+  vitestPatterns: RegExp[],
+  ciCommands: string,
+): boolean {
   if (filePath.endsWith('.test.ts')) {
-    return ciCommands.includes('vitest run') && vitestPatterns.some((pattern) => pattern.test(filePath));
+    return (
+      ciCommands.includes('vitest run') && vitestPatterns.some((pattern) => pattern.test(filePath))
+    );
   }
   if (filePath.endsWith('.test.mjs')) {
-    if (ciCommands.includes(filePath)) return true;
-    return filePath === 'packages/embed/tests/bundle-output.test.mjs' && ciCommands.includes('tests/bundle-output.test.mjs');
+    if (ciCommands.includes(filePath)) {
+      return true;
+    }
+    return (
+      filePath === 'packages/embed/tests/bundle-output.test.mjs' &&
+      ciCommands.includes('tests/bundle-output.test.mjs')
+    );
   }
   if (filePath.endsWith('.py')) {
-    if (filePath.startsWith('tools/authoring-e2e/')) return ciCommands.includes('tools/authoring-e2e');
+    if (filePath.startsWith('tools/authoring-e2e/')) {
+      return ciCommands.includes('tools/authoring-e2e');
+    }
     return false;
   }
   return isBrowserFileCovered(filePath, ciCommands);
@@ -516,44 +604,77 @@ describe('zero-blackhole layered CI & zero orphan test suites', () => {
     expect(buildJob).not.toHaveProperty('if');
     const stepIds = buildJob.steps.map((s: { id?: string }) => s.id).filter(Boolean);
     expect(stepIds).toContain('targets');
-    expect(buildJob.steps.some((s: { uses?: string }) => s.uses?.startsWith('actions/cache@'))).toBe(true);
+    expect(
+      buildJob.steps.some((s: { uses?: string }) => s.uses?.startsWith('actions/cache@')),
+    ).toBe(true);
     const buildCommands = buildJob.steps.map((s: { run?: string }) => s.run ?? '').join('\n');
     expect(buildCommands).toContain('tools/scripts/select-pr-browser-targets.mjs');
     expect(buildCommands).not.toContain('${{ steps.targets.outputs');
-    expect(buildJob.steps.some((s: { env?: Record<string, string> }) => s.env?.PLAYGROUND_SPECS?.includes('playground_specs'))).toBe(true);
-    expect(buildJob.steps.some((s: { env?: Record<string, string> }) => s.env?.EMBED_SPECS?.includes('embed_specs'))).toBe(true);
-    expect(buildJob.steps.some((s: { if?: string; run?: string }) =>
-      s.if === "steps.targets.outputs.platform_embed == 'true'"
-      && (s.run ?? '').includes('pnpm --filter platform pack:embed')
-      && (s.run ?? '').includes('pnpm --filter platform test:embed'),
-    )).toBe(true);
-    expect(regular.jobs.authoring.steps.map((s: { run?: string }) => s.run ?? '').join('\n')).toContain('check-governance.test.mjs');
-    expect(regular.jobs.architecture.steps.map((s: { run?: string }) => s.run ?? '').join('\n')).toContain('optimize-svg.test.mjs');
+    expect(
+      buildJob.steps.some((s: { env?: Record<string, string> }) =>
+        s.env?.PLAYGROUND_SPECS?.includes('playground_specs'),
+      ),
+    ).toBe(true);
+    expect(
+      buildJob.steps.some((s: { env?: Record<string, string> }) =>
+        s.env?.EMBED_SPECS?.includes('embed_specs'),
+      ),
+    ).toBe(true);
+    expect(
+      buildJob.steps.some(
+        (s: { if?: string; run?: string }) =>
+          s.if === "steps.targets.outputs.platform_embed == 'true'" &&
+          (s.run ?? '').includes('pnpm --filter platform pack:embed') &&
+          (s.run ?? '').includes('pnpm --filter platform test:embed'),
+      ),
+    ).toBe(true);
+    expect(
+      regular.jobs.authoring.steps.map((s: { run?: string }) => s.run ?? '').join('\n'),
+    ).toContain('check-governance.test.mjs');
+    expect(
+      regular.jobs.architecture.steps.map((s: { run?: string }) => s.run ?? '').join('\n'),
+    ).toContain('optimize-svg.test.mjs');
   });
 
   it('covers full Playground/UI/MetricCanvas/Platform/Embed browser shards and core Stryker smoke in CI full', () => {
     const playgroundJob = full.jobs['playground-browser'];
     expect(playgroundJob.strategy.matrix.shard).toEqual([1, 2, 3, 4]);
     const playgroundRuns = playgroundJob.steps.map((s: { run?: string }) => s.run ?? '').join('\n');
-    expect(playgroundRuns).toContain('playwright test --project=default --shard=${{ matrix.shard }}/4');
+    expect(playgroundRuns).toContain(
+      'playwright test --project=default --shard=${{ matrix.shard }}/4',
+    );
     expect(playgroundRuns).toContain('playwright test --project=perf --no-deps');
-    const platformRuns = full.jobs['platform-distribution'].steps.map((s: { run?: string }) => s.run ?? '').join('\n');
-    expect(platformRuns).toContain('pnpm --filter @metriccanvas/ui exec playwright test --project=chrome');
-    expect(platformRuns).toContain('pnpm --filter @metriccanvas/metric-canvas exec playwright test');
+    const platformRuns = full.jobs['platform-distribution'].steps
+      .map((s: { run?: string }) => s.run ?? '')
+      .join('\n');
+    expect(platformRuns).toContain(
+      'pnpm --filter @metriccanvas/ui exec playwright test --project=chrome',
+    );
+    expect(platformRuns).toContain(
+      'pnpm --filter @metriccanvas/metric-canvas exec playwright test',
+    );
     expect(platformRuns).toContain('pnpm --filter platform test:browser');
     expect(platformRuns).toContain('pnpm --filter platform test:microfrontend');
     expect(platformRuns).toContain('pnpm --filter platform test:microfrontend:debug');
-    const authoringRuns = full.jobs['authoring-distribution'].steps.map((s: { run?: string }) => s.run ?? '').join('\n');
+    const authoringRuns = full.jobs['authoring-distribution'].steps
+      .map((s: { run?: string }) => s.run ?? '')
+      .join('\n');
     expect(authoringRuns).toContain('tools/authoring-e2e');
     expect(authoringRuns).toContain('pnpm mutation:audit -- --core');
   });
 
   it('has 0 orphan test suites across all workspace packages, apps and tools', () => {
-    const includes = ((vitestConfig as { test?: { include?: string[] } }).test?.include ?? []).map(globToRegExp);
+    const includes = ((vitestConfig as { test?: { include?: string[] } }).test?.include ?? []).map(
+      globToRegExp,
+    );
     const ciCommands = collectExpandedCiCommands();
-    const allFiles = ['apps', 'packages', 'tests', 'tools'].flatMap((dir) => walkRepoTestFiles(resolve(root, dir)));
+    const allFiles = ['apps', 'packages', 'tests', 'tools'].flatMap((dir) =>
+      walkRepoTestFiles(resolve(root, dir)),
+    );
     expect(allFiles.length).toBeGreaterThan(500);
-    const orphans = allFiles.filter((filePath) => !isTestFileCovered(filePath, includes, ciCommands));
+    const orphans = allFiles.filter(
+      (filePath) => !isTestFileCovered(filePath, includes, ciCommands),
+    );
     expect(orphans).toEqual([]);
   });
 });

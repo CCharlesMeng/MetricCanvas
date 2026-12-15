@@ -21,8 +21,11 @@ function withTempDir<T>(fn: (dir: string) => T): T {
 function collectAllFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const abs = join(dir, entry.name);
-    if (entry.isDirectory()) collectAllFiles(abs, out);
-    else if (entry.isFile()) out.push(abs);
+    if (entry.isDirectory()) {
+      collectAllFiles(abs, out);
+    } else if (entry.isFile()) {
+      out.push(abs);
+    }
   }
   return out;
 }
@@ -190,7 +193,9 @@ describe('profile-scoped 4-artifact packs (Phase 3)', () => {
         for (const [, relPath] of schemaEntries) {
           const raw = readFileSync(join(outDir, 'mc-content', relPath));
           const parsed = JSON.parse(raw.toString('utf8'));
-          if (parsed.format !== 'metriccanvas-schema-slice/1') continue;
+          if (parsed.format !== 'metriccanvas-schema-slice/1') {
+            continue;
+          }
           for (const defKey of Object.keys(parsed.definitions ?? {})) {
             expect(seenDefs.has(defKey)).toBe(false);
             seenDefs.add(defKey);
