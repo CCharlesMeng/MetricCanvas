@@ -42,7 +42,7 @@
     pages.some((page): boolean => infoCache[page.resourceId]?.accessPath !== undefined),
   );
 
-  const visiblePages = $derived.by(() => {
+  const visiblePages = $derived.by((): AssetSummary[] => {
     const q = keyword.trim().toLowerCase();
     if (!q) {
       return pages;
@@ -66,7 +66,7 @@
     await navigate(managementHref(services.navigation.base, page, state));
   }
 
-  onMount(() => {
+  onMount((): (() => void) => {
     const old = services.workSession.snapshot();
     void load().then(async (): Promise<void> => {
       await tick();
@@ -77,7 +77,8 @@
       const sameDirectory =
         previous.pathname === initial.pathname &&
         ['page', 'state'].every(
-          (key): boolean => (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
+          (key): boolean =>
+            (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
         );
       if (!sameDirectory) {
         return;
@@ -102,7 +103,7 @@
           return false;
         }
       },
-      () => false,
+      (): false => false,
     );
     return (): void => {
       request++;
@@ -161,25 +162,29 @@
 
   async function loadInfo(items: AssetSummary[], id: number): Promise<void> {
     const results = await Promise.allSettled(
-      items.map((page) => services.pageInfo.read(page, controller.signal)),
+      items.map((page): Promise<PageInfoRecord> => services.pageInfo.read(page, controller.signal)),
     );
     if (id !== request || controller.signal.aborted) {
       return;
     }
-    const values = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
-    infoCache = Object.fromEntries(values.map((value) => [value.resourceId, value]));
+    const values = results.flatMap((result): PageInfoRecord[] =>
+      result.status === 'fulfilled' ? [result.value] : [],
+    );
+    infoCache = Object.fromEntries(
+      values.map((value): [string, PageInfoRecord] => [value.resourceId, value]),
+    );
   }
 </script>
 
 {#snippet statusHeader()}
-  <StatusColumnFilter value={status} onchange={(value) => change(1, value)} />
+  <StatusColumnFilter value={status} onchange={(value): Promise<void> => change(1, value)} />
 {/snippet}
 
 <section bind:this={list} class="management">
   <header><h1>页面管理</h1></header>
   <div class="management-panel">
     <div class="table-toolbar" aria-label="页面目录操作">
-      <PrimaryAction onclick={() => navigate(createHref(services.navigation.base, { newTask: true }))}>
+      <PrimaryAction onclick={(): Promise<boolean> => navigate(createHref(services.navigation.base, { newTask: true }))}>
         新建页面
       </PrimaryAction>
       <div class="search-box">
@@ -187,7 +192,7 @@
           label="搜索页面"
           placeholder="搜索页面名称或描述…"
           value={keyword}
-          oninput={(value) => (keyword = value)}
+          oninput={(value): string => (keyword = value)}
         />
       </div>
       <ToolAction icon="refresh" disabled={loading} onclick={load}>刷新</ToolAction>
@@ -197,7 +202,7 @@
       rows={visiblePages}
       headers={{ state: statusHeader }}
       {columns}
-      rowKey={(page) => page.resourceId}
+      rowKey={(page): string => page.resourceId}
       {loading}
       {error}
       emptyText={keyword.trim() ? '未找到匹配的页面，可清空搜索词重试。' : '当前筛选下暂无页面，可新建页面。'}
@@ -238,7 +243,7 @@
     </Grid>
     {#if error}<ToolAction onclick={load}>重试</ToolAction>{/if}
     <div class="pagination">
-      <Pagination page={pageNo} {total} disabled={loading} onchange={(page) => change(page, status)} />
+      <Pagination page={pageNo} {total} disabled={loading} onchange={(page): Promise<void> => change(page, status)} />
     </div>
   </div>
 </section>

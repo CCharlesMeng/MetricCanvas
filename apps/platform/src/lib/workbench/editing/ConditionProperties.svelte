@@ -19,7 +19,7 @@
   let editing = $state<string | null>(null);
   const configured = $derived(controls.filter((control): boolean => control.value !== undefined));
   const current = $derived(controls.find((control): boolean => control.id === editing));
-  function apply(value: unknown) {
+  function apply(value: unknown): ReturnType<typeof onEdit> {
     if (busy || !current) {
       return '页面当前不可编辑。';
     }
@@ -34,29 +34,38 @@
         <div>
           <b>{control.label}</b>
           <p>{conditionSummary(control.value as Condition, filters)}</p>
-          <ToolAction disabled={busy} onclick={() => (editing = control.id)}>编辑规则</ToolAction>
-          <ToolAction disabled={busy} onclick={() => onEdit({ ...control.target, value: undefined })}>移除规则</ToolAction>
+          <ToolAction disabled={busy} onclick={(): string => (editing = control.id)}>编辑规则</ToolAction>
+          <ToolAction
+            disabled={busy}
+            onclick={(): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: undefined })}
+          >移除规则</ToolAction>
         </div>
       {/each}
     {:else}<p>未设置附加条件，沿用页面默认行为。</p>{/if}
     <ToolAction
       disabled={busy}
-      onclick={() =>
-        (editing = controls.find((control) => control.value === undefined)?.id ?? controls[0].id)}
+      onclick={(): string =>
+        (editing = controls.find((control): boolean => control.value === undefined)?.id ?? controls[0].id)}
     >添加条件</ToolAction>
   </section>
 {/if}
-<Dialog open={!!current} title="配置条件规则" onclose={() => (editing = null)}>
+<Dialog open={!!current} title="配置条件规则" onclose={(): null => (editing = null)}>
   {#if current}
     <div class="target-field"><p>作用对象与条件</p><Select
       label="作用对象与条件"
       value={current.id}
-      options={controls.map((control) => ({ value: control.id, label: control.label }))}
+      options={controls.map((control): { value: string; label: string } => ({ value: control.id, label: control.label }))}
       disabled={busy}
-      onchange={(next) => (editing = next)}
+      onchange={(next): string => (editing = next)}
     /></div>
     {#key current.id + JSON.stringify(current.value)}
-      <ConditionRuleEditor value={current.value as Condition|undefined} {filters} {busy} onapply={apply} onclose={() => (editing = null)}/>
+      <ConditionRuleEditor
+        value={current.value as Condition|undefined}
+        {filters}
+        {busy}
+        onapply={apply}
+        onclose={(): null => (editing = null)}
+      />
     {/key}
     <p>应用后可在画布检查效果；确认保存后才会写入页面资产。无效条件不会覆盖原规则。</p>
   {/if}

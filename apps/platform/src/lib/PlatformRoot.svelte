@@ -10,11 +10,14 @@
   import PageReading from './views/PageReading.svelte';
   import PageInfoView from './views/PageInfoView.svelte';
   import PageAuthoringWorkbench from './PageAuthoringWorkbench.svelte';
+  type LabModule = { default: import('svelte').Component };
   let { services }: { services: PlatformServices } = $props();
-  untrack(() => setContext(PLATFORM_CONTEXT, services));
-  let url = $state(untrack(() => services.navigation.current()));
+  untrack((): PlatformServices => setContext(PLATFORM_CONTEXT, services));
+  let url = $state(untrack((): URL => services.navigation.current()));
   let active = $state(untrack((): boolean => services.session.isActive()));
-  let work = $state(untrack(() => services.workSession.snapshot()));
+  let work = $state(
+    untrack((): ReturnType<typeof services.workSession.snapshot> => services.workSession.snapshot()),
+  );
   let restored = $state(false);
   let opening = $state(false);
   let workError = $state('');
@@ -24,7 +27,7 @@
   const creating = $derived(route.kind === 'create');
   const key = $derived(platformRouteKey(route));
   const createRouteKey = $derived(route.kind === 'create' ? key : null);
-  onMount(() => {
+  onMount((): (() => void) => {
     const stopWork = services.workSession.subscribe((value): void => {
       work = value;
     });
@@ -48,17 +51,17 @@
       stopWork();
     };
   });
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!active || !restored || !createRouteKey || DevView) {
       return;
     }
-    const currentRoute = untrack(() => route);
+    const currentRoute = untrack((): typeof route => route);
     if (currentRoute.kind !== 'create') {
       return;
     }
     workError = '';
     opening = true;
-    const next = untrack(() => new URL(url));
+    const next = untrack((): URL => new URL(url));
     const from = services.navigation.checkpoint();
     const controller = new AbortController();
     void (async (): Promise<void> => {
@@ -109,15 +112,16 @@
           : 'MetricCanvas 指标画布';
     }
   });
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     DevView = null;
     if (import.meta.env.DEV) {
-      const labs: Record<string, () => Promise<{ default: import('svelte').Component }>> = {
-        '/dialogue': () => import('./views/labs/DialogueLab.svelte'),
-        '/language': () => import('./views/labs/LanguageLab.svelte'),
-        '/language-recovery': () => import('./views/labs/LanguageRecoveryLab.svelte'),
-        '/publication': () => import('./views/labs/PublicationLab.svelte'),
-        '/apply-page': () => import('./views/labs/ApplyPageLab.svelte'),
+      const labs: Record<string, () => Promise<LabModule>> = {
+        '/dialogue': (): Promise<LabModule> => import('./views/labs/DialogueLab.svelte'),
+        '/language': (): Promise<LabModule> => import('./views/labs/LanguageLab.svelte'),
+        '/language-recovery': (): Promise<LabModule> =>
+          import('./views/labs/LanguageRecoveryLab.svelte'),
+        '/publication': (): Promise<LabModule> => import('./views/labs/PublicationLab.svelte'),
+        '/apply-page': (): Promise<LabModule> => import('./views/labs/ApplyPageLab.svelte'),
       };
       let cancelled = false;
       if (labs[path]) {
@@ -150,8 +154,8 @@
           active={creating && work.current === task.key && !DevView && !opening && !workError}
         /></div>{/each}
       </div>
-      {#if creating && !work.current && !DevView && !opening && !workError}<section class="empty-workbench" aria-label="页面搭建工作台"><h1>页面搭建工作台</h1><p>尚无当前页面。点击新建页面开始创作，或从页面管理选择已有页面。</p><PrimaryAction onclick={() =>
-          services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}>新建页面</PrimaryAction><ToolAction onclick={()=>services.navigation.navigate(work.directory)}>页面管理</ToolAction></section>{/if}
+      {#if creating && !work.current && !DevView && !opening && !workError}<section class="empty-workbench" aria-label="页面搭建工作台"><h1>页面搭建工作台</h1><p>尚无当前页面。点击新建页面开始创作，或从页面管理选择已有页面。</p><PrimaryAction onclick={(): Promise<boolean> =>
+          services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}>新建页面</PrimaryAction><ToolAction onclick={(): Promise<boolean> => services.navigation.navigate(work.directory)}>页面管理</ToolAction></section>{/if}
     {/if}
     {#key key}
       {#if DevView}<DevView/>

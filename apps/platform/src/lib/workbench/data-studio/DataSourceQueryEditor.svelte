@@ -57,7 +57,12 @@
   );
   const filterFieldCandidates = $derived(
     summary.kind === 'object'
-      ? [...new Set([...summary.objectFields, ...catalog.objectFields.map((f): string => f.queryField)])]
+      ? [
+          ...new Set([
+            ...summary.objectFields,
+            ...catalog.objectFields.map((f): string => f.queryField),
+          ]),
+        ]
       : [...new Set([...summary.dimensions, ...catalog.dimensions.map((d): string => d.queryField)])],
   );
   const sortableFields = $derived(
@@ -239,9 +244,9 @@
       disabled={busy}
       {verifying}
       displayLabel={fieldDisplayLabel}
-      onAddCatalog={(val) => addCatalogItem('dimension', val)}
-      onRemove={(dim) => applyResult(removeDimensionFromDataSource(draft, summary.id, dim))}
-      onSubmitManual={() => submitManualField('dimension', manualDim, catalog.dimensions, () => (manualDim = ''))}
+      onAddCatalog={(val): void => addCatalogItem('dimension', val)}
+      onRemove={(dim): boolean => applyResult(removeDimensionFromDataSource(draft, summary.id, dim))}
+      onSubmitManual={(): Promise<void> => submitManualField('dimension', manualDim, catalog.dimensions, (): string => (manualDim = ''))}
     />
     <DataSourceFieldGroupCard
       title="统计指标"
@@ -259,9 +264,9 @@
       disabled={busy}
       {verifying}
       displayLabel={fieldDisplayLabel}
-      onAddCatalog={(val) => addCatalogItem('metric', val)}
-      onRemove={(metric) => applyResult(removeMetricFromDataSource(draft, summary.id, metric))}
-      onSubmitManual={() => submitManualField('metric', manualMetric, catalog.metrics, () => (manualMetric = ''))}
+      onAddCatalog={(val): void => addCatalogItem('metric', val)}
+      onRemove={(metric): boolean => applyResult(removeMetricFromDataSource(draft, summary.id, metric))}
+      onSubmitManual={(): Promise<void> => submitManualField('metric', manualMetric, catalog.metrics, (): string => (manualMetric = ''))}
     />
   {:else}
     <DataSourceFieldGroupCard
@@ -279,9 +284,9 @@
       disabled={busy}
       {verifying}
       displayLabel={fieldDisplayLabel}
-      onAddCatalog={(val) => addCatalogItem('objectField', val)}
-      onRemove={(field) => applyResult(removeObjectFieldFromDataSource(draft, summary.id, field))}
-      onSubmitManual={() => submitManualField('objectField', manualObjectField, catalog.objectFields, () => (manualObjectField = ''))}
+      onAddCatalog={(val): void => addCatalogItem('objectField', val)}
+      onRemove={(field): boolean => applyResult(removeObjectFieldFromDataSource(draft, summary.id, field))}
+      onSubmitManual={(): Promise<void> => submitManualField('objectField', manualObjectField, catalog.objectFields, (): string => (manualObjectField = ''))}
     />
   {/if}
 
@@ -310,7 +315,7 @@
               <button
                 type="button"
                 class="step-link"
-                onclick={() => onInspectSource?.(sourceId)}
+                onclick={(): void => onInspectSource?.(sourceId)}
               >编辑来源 ›</button>
             {/if}
           </li>

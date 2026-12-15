@@ -22,7 +22,9 @@
   } = $props();
 
   const numericFields = $derived(
-    summary.fields.filter((f): boolean => f.role === 'measure' && (f.type === 'number' || f.type === 'money')),
+    summary.fields.filter(
+      (f): boolean => f.role === 'measure' && (f.type === 'number' || f.type === 'money'),
+    ),
   );
 
   let op = $state<FormulaOp>('delta');
@@ -139,7 +141,7 @@
             value={format}
             disabled={busy}
             options={FORMAT_OPTIONS}
-            onchange={(v) => (format = v as NonNullable<FormulaColumnInput['format']>)}
+            onchange={(v): NonNullable<FormulaColumnInput['format']> => (format = v as NonNullable<FormulaColumnInput['format']>)}
           />
         </label>
       </div>
@@ -151,8 +153,8 @@
             label="公式字段 A"
             value={leftFieldId}
             disabled={busy}
-            options={numericFields.map((f) => ({ value: f.fieldId, label: f.label }))}
-            onchange={(v) => (leftFieldId = v)}
+            options={numericFields.map((f): { value: string; label: string } => ({ value: f.fieldId, label: f.label }))}
+            onchange={(v): string => (leftFieldId = v)}
           />
         </label>
         <label class="field">
@@ -161,8 +163,8 @@
             label="公式字段 B"
             value={rightFieldId}
             disabled={busy}
-            options={numericFields.map((f) => ({ value: f.fieldId, label: f.label }))}
-            onchange={(v) => (rightFieldId = v)}
+            options={numericFields.map((f): { value: string; label: string } => ({ value: f.fieldId, label: f.label }))}
+            onchange={(v): string => (rightFieldId = v)}
           />
         </label>
       </div>
@@ -173,8 +175,8 @@
           value={label}
           placeholder="填写新列名称，例如：毛利偏差、完成率"
           disabled={busy}
-          oninput={(v) => (label = v)}
-          oncommit={(v) => (label = v)}
+          oninput={(v): string => (label = v)}
+          oncommit={(v): string => (label = v)}
         />
         <Button
           variant="primary"
@@ -205,7 +207,7 @@
               class="del-btn"
               disabled={busy}
               aria-label={`删除公式列 ${item.outputLabel}`}
-              onclick={() => deleteFormula(item.computeIndex, item.outputLabel)}
+              onclick={(): void => deleteFormula(item.computeIndex, item.outputLabel)}
             >删除</button>
           </li>
         {/each}

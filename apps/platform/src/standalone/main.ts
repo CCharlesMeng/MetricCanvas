@@ -5,8 +5,12 @@ import { readAuthoringIntegration } from '../lib/dialogue/authoring-integration'
 if (import.meta.env.DEV) {
   installLocalDevRuntimeConfig();
 }
+const container = document.getElementById('app');
+if (!container) {
+  throw Error('平台挂载点 #app 不存在。');
+}
 const instance = await mountPlatform(
-  document.getElementById('app')!,
+  container,
   {
     routeBase: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
     readConfig: (): ReturnType<typeof readPageAssetsRuntimeConfig> => readPageAssetsRuntimeConfig(),

@@ -90,7 +90,7 @@
       busy = false;
     }
   }
-  onMount(() => {
+  onMount((): (() => void) => {
     void read();
     return (): void => controller.abort();
   });
@@ -106,7 +106,7 @@
     <details class="tech-ids"><summary>技术标识</summary>
       <dl><dt>页面 ID</dt><dd><code>{asset.pageId}</code></dd><dt>资源 ID</dt><dd><code>{asset.resourceId}</code></dd></dl>
     </details>
-    <details ontoggle={(event) => {
+    <details ontoggle={(event): void => {
         if (event.currentTarget.open) {
           void readHistory();
         }
@@ -114,19 +114,23 @@
       {#if historyLoading}<p role="status">正在读取历史…</p>{:else if historyError}<p role="alert">{historyError}</p><ToolAction onclick={readHistory}>重试</ToolAction>
       {:else if historyLoaded && !history.length}<p>暂无草稿历史。</p>{:else}{#each history as item(item.historyId)}<div class="history-row"><span>R{item.draftVersion} · {item.comment || item.description || '无备注'}</span>{#if allowMutation}<ToolAction
         disabled={disabled || busy}
-        onclick={() => {
+        onclick={(): void => {
           restoreVersion = item.draftVersion;
           confirmation = 'restore';
         }}
       >回退草稿</ToolAction>{/if}</div>{/each}{/if}
       <p class="hint">回退会将该历史版本载入为当前草稿。</p>
     </details>
-    {#if allowMutation}<div class="remove"><ToolAction danger disabled={disabled || busy} onclick={() => (confirmation = 'remove')}>删除当前记录</ToolAction>{#if disabled}<span class="hint">请先保存或处理未完成的修改。</span>{/if}</div>{/if}
+    {#if allowMutation}<div class="remove"><ToolAction
+        danger
+        disabled={disabled || busy}
+        onclick={(): string => (confirmation = 'remove')}
+      >删除当前记录</ToolAction>{#if disabled}<span class="hint">请先保存或处理未完成的修改。</span>{/if}</div>{/if}
   {/if}
   <Dialog
     open={confirmation !== null}
     title={confirmation === 'remove' ? '删除当前记录' : '回退草稿'}
-    onclose={() => {
+    onclose={(): void => {
       if (!busy) {
         confirmation = null;
       }
@@ -135,7 +139,7 @@
     <p>{confirmation === 'remove'
           ? '确认删除当前页面记录？删除后将从页面目录移除，请确认没有其他窗口正在编辑此页面。'
           : `确认将当前草稿回退到版本 R${restoreVersion}？未保存的画布修改将被替换，请确认没有其他窗口正在编辑此页面。`}</p>
-    {#snippet footer()}<ToolAction disabled={busy} onclick={() => (confirmation = null)}>取消</ToolAction><PrimaryAction variant={confirmation === 'remove' ? 'danger' : 'primary'} disabled={disabled || busy} onclick={confirm}>{busy?'处理中…':'确认'}</PrimaryAction>{/snippet}
+    {#snippet footer()}<ToolAction disabled={busy} onclick={(): null => (confirmation = null)}>取消</ToolAction><PrimaryAction variant={confirmation === 'remove' ? 'danger' : 'primary'} disabled={disabled || busy} onclick={confirm}>{busy ? '处理中…' : '确认'}</PrimaryAction>{/snippet}
   </Dialog>
 </section>
 <style>

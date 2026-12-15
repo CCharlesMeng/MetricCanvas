@@ -75,7 +75,7 @@
       busy = false;
     }
   }
-  onMount(() => {
+  onMount((): (() => void) => {
     void load();
     return (): void => controller.abort();
   });
@@ -95,7 +95,11 @@
           <small class="entry-meta">{[entry.origin, entry.createdAt].filter(Boolean).join(' · ')}</small>
         {/if}
       </div>
-      <ToolAction disabled={busy} ariaLabel={`恢复 ${entry.ref.revisionId}`} onclick={() => choose(entry.ref)}>恢复此版本</ToolAction>
+      <ToolAction
+        disabled={busy}
+        ariaLabel={`恢复 ${entry.ref.revisionId}`}
+        onclick={(): Promise<void> => choose(entry.ref)}
+      >恢复此版本</ToolAction>
     </div>
   {/each}
   {#if busy}<p class="hint" role="status">正在读取历史版本…</p>{/if}

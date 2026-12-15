@@ -68,7 +68,7 @@
 
   const isDashboardPreview = $derived(previewOpen && currentDocument?.layout === 'dashboard');
   let pageScrollEl = $state<HTMLElement | null>(null);
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!pageScrollEl) {
       return;
     }

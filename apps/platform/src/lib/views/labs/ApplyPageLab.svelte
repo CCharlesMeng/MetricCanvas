@@ -5,7 +5,7 @@
   import { installRuntimeConfig, readRuntimeConfig } from '$lib/runtime-config';
   import { createApplyPageFixture } from '$lib/workbench/ai-bridge/apply-page-fixture';
   let fixture = $state<ReturnType<typeof createApplyPageFixture> | null>(null);
-  onMount(() => {
+  onMount((): (() => void) | undefined => {
     if (!dev) {
       return;
     }

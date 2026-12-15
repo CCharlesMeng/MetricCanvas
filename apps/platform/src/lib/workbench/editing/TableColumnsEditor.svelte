@@ -42,7 +42,7 @@
   const asObj = (v: unknown): Record<string, unknown> | null =>
     v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
-  onMount(() => {
+  onMount((): (() => void) => {
     const controller = new AbortController();
     void services.pageAssets
       .list({ page: 1, pageSize: 50 }, controller.signal)
@@ -50,7 +50,7 @@
         if (controller.signal.aborted) {
           return;
         }
-        targetPages = res.items.map((item) => ({
+        targetPages = res.items.map((item): { value: string; label: string } => ({
           value: item.pageId,
           label: item.description ? `${item.pageId} · ${item.description.slice(0, 18)}` : item.pageId,
         }));
@@ -61,12 +61,12 @@
     return (): void => controller.abort();
   });
 
-  const pageFilters = $derived.by(() => {
+  const pageFilters = $derived.by((): Array<{ value: string; label: string }> => {
     const raw = (draft.canvasDocument as Record<string, unknown>).filters;
     return (Array.isArray(raw) ? raw : [])
       .map(asObj)
       .filter((f): f is Record<string, unknown> => f !== null && typeof f.id === 'string')
-      .map((f) => ({
+      .map((f): { value: string; label: string } => ({
         value: String(f.id),
         label: typeof f.label === 'string' && f.label ? f.label : String(f.id),
       }));
@@ -185,8 +185,8 @@
           role="option"
           tabindex="0"
           aria-selected={activeCol?.indices.join('-') === col.indices.join('-')}
-          onclick={() => (selectedIdx = idx)}
-          onkeydown={(e) => {
+          onclick={(): number => (selectedIdx = idx)}
+          onkeydown={(e): void => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               selectedIdx = idx;
@@ -204,7 +204,7 @@
                 class="move-btn"
                 aria-label={`上移 ${col.title}`}
                 disabled={busy || col.topIndex === 0}
-                onclick={(e) => {
+                onclick={(e): void => {
                   e.stopPropagation();
                   reorder(col, -1);
                 }}>↑</button>
@@ -213,7 +213,7 @@
                 class="move-btn"
                 aria-label={`下移 ${col.title}`}
                 disabled={busy || col.topIndex >= topColumnCount - 1}
-                onclick={(e) => {
+                onclick={(e): void => {
                   e.stopPropagation();
                   reorder(col, 1);
                 }}>↓</button>
@@ -232,7 +232,7 @@
             label="列名"
             value={activeCol.title}
             disabled={busy}
-            oncommit={(v) => patchColumn({ title: v })}
+            oncommit={(v): void => patchColumn({ title: v })}
           />
         </div>
         <div class="detail-grid">
@@ -243,7 +243,7 @@
               type="number"
               value={activeCol.width === undefined ? '' : String(activeCol.width)}
               disabled={busy}
-              oncommit={(v) => patchColumn({ width: v.trim() ? Number(v) : undefined })}
+              oncommit={(v): void => patchColumn({ width: v.trim() ? Number(v) : undefined })}
             />
           </div>
           <div class="detail-field">
@@ -257,7 +257,7 @@
                 { value: 'left', label: '左对齐' },
                 { value: 'right', label: '右对齐' },
               ]}
-              onchange={(v) => patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
+              onchange={(v): void => patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
             />
           </div>
         </div>
@@ -272,7 +272,7 @@
               { value: 'left', label: '固定左侧' },
               { value: 'right', label: '固定右侧' },
             ]}
-            onchange={(v) => patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
+            onchange={(v): void => patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
           />
         </div>
         <div class="switch-row">
@@ -281,7 +281,7 @@
             label="点击表头排序"
             value={activeCol.sortable}
             disabled={busy}
-            onchange={(checked) => patchColumn({ sortable: checked })}
+            onchange={(checked): void => patchColumn({ sortable: checked })}
           />
         </div>
         <div class="detail-field click-block">
@@ -295,7 +295,7 @@
               ...(pageFilters.length ? [{ value: 'filter', label: '联动筛选本页' }] : []),
               { value: 'navigate', label: '跳转目标页面' },
             ]}
-            onchange={(mode) => {
+            onchange={(mode): void => {
               if (mode === 'filter') {
                 patchColumn({ clickMode: 'filter', filterId: activeCol.filterId || pageFilters[0]?.value });
               } else if (mode === 'navigate') {
@@ -311,7 +311,7 @@
               value={activeCol.filterId}
               disabled={busy}
               options={pageFilters}
-              onchange={(fid) => patchColumn({ clickMode: 'filter', filterId: fid })}
+              onchange={(fid): void => patchColumn({ clickMode: 'filter', filterId: fid })}
             />
           {:else if activeCol.clickMode === 'navigate'}
             {#if targetPages.length > 0}
@@ -320,14 +320,14 @@
                 value={activeCol.targetPageId}
                 disabled={busy}
                 options={targetPages}
-                onchange={(pid) => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
+                onchange={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
               />
             {:else}
               <Input
                 label="目标页面 ID"
                 value={activeCol.targetPageId}
                 disabled={busy}
-                oncommit={(pid) => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
+                oncommit={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
               />
             {/if}
           {/if}

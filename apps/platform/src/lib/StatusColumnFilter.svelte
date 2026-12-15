@@ -69,7 +69,7 @@
     }
     items[index]?.focus();
   }
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!open) {
       return;
     }
@@ -94,9 +94,9 @@
     aria-describedby={descriptionId}
     aria-haspopup="listbox"
     aria-expanded={open}
-    title={`筛选状态：${options.find((option) => option.value === value)?.label}`}
+    title={`筛选状态：${options.find((option): boolean => option.value === value)?.label}`}
     onclick={toggle}
-    onkeydown={(event) => {
+    onkeydown={(event): void => {
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         if (!open) {
@@ -108,7 +108,7 @@
     <!-- OpenTiny IconFilter 3.32.0, Copyright TinyVue Authors / Huawei Cloud. MIT: packages/ui/LICENSE. -->
     <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M12.31 1.84H3.68c-.3 0-.59.11-.82.3l-.11.09c-.46.47-.5 1.22-.08 1.74l3.18 3.89v5.78c0 .28.23.5.5.5H9.72c.23-.05.41-.25.41-.5l-.01-5.78 3.19-3.89c.19-.23.3-.53.3-.82 0-.72-.59-1.31-1.3-1.31zm0 1c.16 0 .3.14.3.31 0 .06-.03.13-.07.18l-3.3 4.04-.05.07c-.04.07-.06.15-.06.24l-.01 5.46H6.85V7.68c0-.11-.03-.23-.11-.31L3.45 3.33c-.11-.12-.09-.31.04-.42.06-.04.12-.07.19-.07h8.63z"/></svg>
   </button>
-  <span class="sr-only" id={descriptionId}>当前筛选：{options.find((option) => option.value === value)?.label}</span>
+  <span class="sr-only" id={descriptionId}>当前筛选：{options.find((option): boolean => option.value === value)?.label}</span>
 </div>
 <div
   bind:this={panel}
@@ -119,7 +119,7 @@
   tabindex="-1"
   style:left="{left}px"
   style:top="{top}px"
-  ontoggle={() => (open = panel.matches(':popover-open'))}
+  ontoggle={(): boolean => (open = panel.matches(':popover-open'))}
   onkeydown={keys}
 >
   {#each options as option(option.value)}
@@ -128,7 +128,7 @@
       role="option"
       aria-selected={option.value === value}
       class:selected={option.value === value}
-      onclick={()=>{close(true);onchange(option.value);}}
+      onclick={(): void => { close(true); onchange(option.value); }}
     ><span class="radio" aria-hidden="true"></span>{option.label}</button>
   {/each}
 </div>

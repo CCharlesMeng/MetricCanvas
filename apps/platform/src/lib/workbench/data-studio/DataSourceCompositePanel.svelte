@@ -25,7 +25,7 @@
             {/if}
           </div>
           {#if onInspectSource && member.sourceId}
-            <Button onclick={() => onInspectSource?.(member.sourceId)}>编辑此来源 ›</Button>
+            <Button onclick={(): void => onInspectSource?.(member.sourceId)}>编辑此来源 ›</Button>
           {/if}
         </div>
         {#if member.objectType}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Page } from '@metriccanvas/page';
   import { createReadingRuntimeNavigation } from '../integration/reading-navigation';
   import { createHref } from '../integration/routes';
   import ReadingHeader from '../ReadingHeader.svelte';
@@ -23,7 +24,7 @@
   let loading = $state(true);
   let error = $state('');
   const controller = new AbortController();
-  const parsed = $derived.by(() => {
+  const parsed = $derived.by((): Page | null => {
     if (!revision) {
       return null;
     }
@@ -32,7 +33,7 @@
   });
   const title = $derived(parsed ? pageListEntry(parsed).title : pageId);
   const isDashboard = $derived(parsed?.layout === 'dashboard');
-  onMount(() => {
+  onMount((): (() => void) => {
     const stop = services.navigation.subscribe((url): void => {
       const query = new URLSearchParams(url.search);
       query.delete('resource');
@@ -83,14 +84,23 @@
   revision={revision?.revisionNumber}
   status={revisionStatus}
   backLabel="返回页面管理"
-  onback={()=>navigate(services.workSession.snapshot().directory)}
+  onback={(): Promise<boolean> => navigate(services.workSession.snapshot().directory)}
 >
-  {#if revision && editable}<a class="edit-link" aria-label="进入编辑" href={createHref(services.navigation.base, { pageId, resourceId: revision.resourceId! })}>编辑</a>{/if}
+  {#if revision && editable}<a class="edit-link" aria-label="进入编辑" href={createHref(services.navigation.base, { pageId, resourceId: revision.resourceId })}>编辑</a>{/if}
 </ReadingHeader>
 <div class="reading-content" class:dashboard-layout={isDashboard}>
 {#if error}<p role="alert">{error}</p>{/if}
 {#if loading}<p role="status">正在读取页面…</p>{:else if revision}
- {#key revision.revisionId}<RevisionPreview initialSearch={inputSearch} navigation={runtimeNavigation} {pageId} revisionId={revision.revisionId} readRevision={async()=>revision!}/>{/key}
+  {@const currentRevision = revision}
+  {#key currentRevision.revisionId}
+    <RevisionPreview
+      initialSearch={inputSearch}
+      navigation={runtimeNavigation}
+      {pageId}
+      revisionId={currentRevision.revisionId}
+      readRevision={async (): Promise<PageRevision> => currentRevision}
+    />
+  {/key}
 {:else}<ToolAction onclick={load}>重试</ToolAction>{/if}
 </div></section>
 <style>

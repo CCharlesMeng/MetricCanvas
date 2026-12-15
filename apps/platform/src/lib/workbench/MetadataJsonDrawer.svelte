@@ -22,7 +22,7 @@
 
   const sources = $derived(metadataInitialSources(document));
   const formatted = $derived(formatMetadataJson(document, new Set(includedInitialSourceIds)));
-  const copyLabel = $derived.by(() => {
+  const copyLabel = $derived.by((): string => {
     if (copyState === 'copied') {
       return '已复制';
     }
@@ -32,7 +32,7 @@
     return '复制 JSON';
   });
 
-  onMount(() => (): void => {
+  onMount((): (() => void) => (): void => {
     active = false;
     if (timer) {
       clearTimeout(timer);
@@ -74,7 +74,7 @@
   }
 </script>
 
-<Drawer open title="metadata.json" width="600px" onclose={() => onclose()}>
+<Drawer open title="metadata.json" width="600px" onclose={(): void => onclose()}>
   <div data-testid="metadata-json-drawer">
     <p class="subtitle" data-testid="metadata-json-subtitle">
       页面 ID：{pageId} · {transient ? '临时页面' : '当前工作副本'}
@@ -88,7 +88,7 @@
             <Checkbox
               value={includedInitialSourceIds.includes(source.id)}
               data-metadata-initial-source={source.id}
-              onchange={(checked) => toggleSource(source.id, checked)}
+              onchange={(checked): void => toggleSource(source.id, checked)}
             >
               <code>{source.id}</code>
             </Checkbox>

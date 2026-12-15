@@ -1,3 +1,10 @@
+/**
+ * 画布与配置面板的本地文档改写(#65 检查器):全部为纯函数,输入输出都是
+ * 创作态使用原子双投影：canvasDocument 允许内容分区暂时为空，
+ * pageDocument 非破坏性忽略空分区后整体 validate，是查询、Agent、保存、
+ * 沉淀与 metadata 的唯一输入。组件类型替换由工作台局部构造器推导 props，
+ * 不运行整页装配器；共同规则由浏览器/Python 共享用例验证。
+ */
 import { constructComponent, resultShapeOfUnit, type ComponentInput } from './component-building';
 import { retainChartConstants } from './chart-value-conversion';
 import { recommendComponents, type ComponentCandidate } from './component-selection';
@@ -8,14 +15,6 @@ import {
   type AuthoringDraftSection,
   type AuthoringDropTarget,
 } from '@metriccanvas/metric-canvas/types';
-
-/**
- * 画布与配置面板的本地文档改写(#65 检查器):全部为纯函数,输入输出都是
- * 创作态使用原子双投影：canvasDocument 允许内容分区暂时为空，
- * pageDocument 非破坏性忽略空分区后整体 validate，是查询、Agent、保存、
- * 沉淀与 metadata 的唯一输入。组件类型替换由工作台局部构造器推导 props，
- * 不运行整页装配器；共同规则由浏览器/Python 共享用例验证。
- */
 
 export interface ComponentLocator {
   sectionId: string;

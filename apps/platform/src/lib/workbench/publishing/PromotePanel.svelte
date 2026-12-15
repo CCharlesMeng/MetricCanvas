@@ -22,7 +22,6 @@
    * 试算结果;页面 id 的显式确认与 confirm_page_id 机制同源(载荷同构,
    * 确认翻译为保存命令的 pageIdConfirmed)。保存走既有修订通道。
    */
-
   let {
     document,
     formulaTraces,
@@ -151,7 +150,7 @@
             <Checkbox
               value={adHocAccepted}
               label="我已知晓并接受：沉淀为 Data App 后这些临时指标无人负责"
-              onchange={(checked) => (adHocAccepted = checked)}
+              onchange={(checked): boolean => (adHocAccepted = checked)}
             />
           </div>
         </Alert>
@@ -167,7 +166,7 @@
         label="正式页面标识"
         value={pageIdText}
         placeholder="例如 region-gmv-overview"
-        oninput={(value) => (pageIdText = value)}
+        oninput={(value): string => (pageIdText = value)}
       />
     </div>
 

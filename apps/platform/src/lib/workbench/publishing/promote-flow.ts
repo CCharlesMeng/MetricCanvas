@@ -1,3 +1,8 @@
+/**
+ * 沉淀的纯规则与保存命令：保留方向分发、正式页面 id 确认和临时指标留痕。
+ * 公共 Chat 产物接通前没有临时页面态入口；调用方须显式提供文档与留痕，
+ * 不再解析旧会话消息。后续产物接线复用这些规则。
+ */
 import {
   adHocDefinitionsOf,
   promoteToDataApp,
@@ -6,12 +11,6 @@ import {
 } from './promote';
 import type { FormulaTrace } from './promote';
 import { isTransientPageId } from '../transient-page';
-
-/**
- * 沉淀的纯规则与保存命令：保留方向分发、正式页面 id 确认和临时指标留痕。
- * 公共 Chat 产物接通前没有临时页面态入口；调用方须显式提供文档与留痕，
- * 不再解析旧会话消息。后续产物接线复用这些规则。
- */
 
 export type PromoteDirection = 'dataApp' | 'report';
 

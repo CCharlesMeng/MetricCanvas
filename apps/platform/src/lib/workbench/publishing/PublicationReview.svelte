@@ -14,13 +14,13 @@
     aiSummary?: PlatformServices['aiSummary'];
     runtime?: PlatformServices['runtime'];
   } = $props();
-  let view = $state(untrack(() => publication.snapshot()));
+  let view = $state(untrack((): ReturnType<typeof publication.snapshot> => publication.snapshot()));
   let retain = $state(true);
   let acknowledged = $state(false);
   let previewInputs = $state<Record<string, string>>({});
   let inputError = $state('');
   let candidateKey = '';
-  onMount(() =>
+  onMount((): (() => void) =>
     publication.subscribe((value): void => {
       view = value;
       const key = value.candidate?.reviewHash ?? '';
@@ -33,11 +33,11 @@
     }),
   );
   const busy = $derived(view.phase === 'busy' || view.phase === 'unknown');
-  function inputs() {
+  function inputs(): Record<string, unknown> {
     return Object.fromEntries(
       (view.candidate?.parameterSummary ?? [])
-        .filter((p) => p.selected && previewInputs[p.parameterId])
-        .map((p) => {
+        .filter((p): string | false => p.selected && previewInputs[p.parameterId])
+        .map((p): [string, unknown] => {
           const value = previewInputs[p.parameterId];
           if (p.valueType === 'timeRange') {
             return [p.parameterId, JSON.parse(value)];
@@ -63,9 +63,9 @@
 </script>
 <section aria-label="发布候选评审" class="review">
  <h2>准备发布</h2><p role="status" data-testid="publication-status">{view.message}</p>
- {#if view.phase === 'unknown'}<button onclick={()=>publication.lookup()}>查询原发布操作</button>{/if}
+ {#if view.phase === 'unknown'}<button onclick={(): Promise<void> => publication.lookup()}>查询原发布操作</button>{/if}
  {#if !view.candidate}
-  <label><input type="checkbox" bind:checked={retain} disabled={busy}/>发布时保留具体维度取值</label><button disabled={busy} onclick={()=>publication.prepare(retain)}>准备参数候选</button>
+  <label><input type="checkbox" bind:checked={retain} disabled={busy}/>发布时保留具体维度取值</label><button disabled={busy} onclick={(): Promise<void> => publication.prepare(retain)}>准备参数候选</button>
  {:else}
   {@const candidate=view.candidate}
   <p>来源修订：<code>{candidate.ref.source.revisionId}</code> · 候选版本：<code>{candidate.ref.candidateVersion}</code></p>
@@ -78,19 +78,21 @@
       aria-label={`选择参数 ${p.label}`}
       checked={p.selected}
       disabled={busy || p.extractionKind === null}
-      onchange={(event) =>
+      onchange={(event): Promise<void> =>
         publication.revise({
           parameterSelections: [{ parameterId: p.parameterId, selected: event.currentTarget.checked }],
         })}
     /></td>
-    <td>{p.label} · {p.valueType} · {p.required?'必填':'可选'}<small>{p.targets.map((t) => `${t.dataSourceId}.${t.queryField}`).join('、') || '页面内参数消费者'}</small></td>
+    <td>{p.label} · {p.valueType} · {p.required ? '必填' : '可选'}<small>{p.targets
+      .map((t): string => `${t.dataSourceId}.${t.queryField}`)
+      .join('、') || '页面内参数消费者'}</small></td>
     <td>{#if p.valueState === 'retained'}{JSON.stringify(p.defaultValue)}{:else if p.valueState === 'missing'}缺少默认取值{:else}未选择{/if}</td>
     <td>{#if p.selected}<input
       aria-label={`预览取值 ${p.label}`}
       bind:value={previewInputs[p.parameterId]}
       placeholder={p.valueType === 'string[]' ? '多个值用逗号分隔' : '本次预览取值'}
       disabled={busy}
-      oninput={() => {
+      oninput={(): void => {
         acknowledged = false;
         publication.clearPreview();
       }}
@@ -101,7 +103,7 @@
     type="checkbox"
     checked={candidate.retainDimensionValues}
     disabled={busy}
-    onchange={event=>publication.revise({retainDimensionValues:event.currentTarget.checked})}
+    onchange={(event): Promise<void> => publication.revise({ retainDimensionValues: event.currentTarget.checked })}
   />发布时保留具体维度取值</label>{:else}<p>发布保存无值模板；本次预览值不会保存。</p>{/if}
   {#each candidate.validation.issues as issue}<p role={issue.severity === 'blocking' ? 'alert' : 'status'}>{issue.severity === 'blocking' ? '阻断' : '提示'}：{issue.message} {issue.path ?? ''}</p>{/each}
   <button disabled={busy} onclick={preview}>预览当前候选</button>
@@ -123,7 +125,7 @@
   <label><input type="checkbox" bind:checked={acknowledged} disabled={busy || !view.preview || !candidate.validation.valid}/>我已核对当前候选、来源修订及保留取值选择</label>
   <button
     disabled={busy || !view.preview || !candidate.validation.valid || !acknowledged}
-    onclick={() => {
+    onclick={(): void => {
       acknowledged = false;
       void publication.confirmAndPublish();
     }}
@@ -132,7 +134,7 @@
  {/if}
   <button
     disabled={view.phase === 'published'}
-    onclick={() => {
+    onclick={(): void => {
       acknowledged = false;
       void publication.cancel();
     }}

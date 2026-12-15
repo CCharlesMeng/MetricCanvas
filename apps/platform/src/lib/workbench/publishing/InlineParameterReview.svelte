@@ -19,7 +19,7 @@
     runtime?: PlatformServices['runtime'];
   } = $props();
 
-  let view = $state(untrack(() => publication.snapshot()));
+  let view = $state(untrack((): ReturnType<typeof publication.snapshot> => publication.snapshot()));
   let confirmed = $state(false);
   let inputs = $state('{}');
   let inputError = $state('');
@@ -28,7 +28,7 @@
   let replacements = $state('{}');
   let replacementError = $state('');
 
-  onMount(() =>
+  onMount((): (() => void) =>
     publication.subscribe((s): void => {
       view = s;
       confirmed = false;
@@ -139,7 +139,7 @@
       <h2>页面参数模板</h2>
       <p class="subtitle">提取页面中可复用的动态参数，预览核对后保存为无默认值的参数模板。</p>
     </div>
-    <Button disabled={view.submissionStarted} onclick={() => publication.cancel()}>取消模板评审</Button>
+    <Button disabled={view.submissionStarted} onclick={(): void => publication.cancel()}>取消模板评审</Button>
   </header>
 
   {#if view.message}
@@ -156,7 +156,7 @@
     <div class="step-card">
       <p class="muted">系统将自动扫描当前页面查询中可抽取为模板参数的条件。</p>
       <div>
-        <PrimaryAction disabled={busy} onclick={() => publication.prepare()}>提取参数候选</PrimaryAction>
+        <PrimaryAction disabled={busy} onclick={(): Promise<void> => publication.prepare()}>提取参数候选</PrimaryAction>
       </div>
     </div>
   {:else}
@@ -171,9 +171,9 @@
                 value={checked}
                 label={`${c.declaration.label ?? c.id}（${c.id}，${c.declaration.type}）`}
                 disabled={busy}
-                onchange={(nextChecked) => {
+                onchange={(nextChecked): void => {
                   publication.select(
-                    nextChecked ? [...view.selected, c.id] : view.selected.filter((id) => id !== c.id),
+                    nextChecked ? [...view.selected, c.id] : view.selected.filter((id): boolean => id !== c.id),
                   );
                 }}
               />
@@ -191,7 +191,7 @@
                     range
                     value={rangeInputs[c.id] ?? null}
                     disabled={busy}
-                    onchange={(val) => {
+                    onchange={(val): void => {
                       rangeInputs = { ...rangeInputs, [c.id]: val };
                       syncStructuredInputs();
                     }}
@@ -202,7 +202,7 @@
                     value={fieldInputs[c.id] ?? ''}
                     placeholder="留空使用原值；多个值用顿号或逗号分隔"
                     disabled={busy}
-                    oninput={(val) => {
+                    oninput={(val): void => {
                       fieldInputs = { ...fieldInputs, [c.id]: val };
                       syncStructuredInputs();
                     }}
@@ -241,7 +241,11 @@
       {#if replacementError}<Alert type="error" compact role="alert">{replacementError}</Alert>{/if}
 
       <div class="action-row">
-        <Button variant="primary" disabled={busy || !!inputError || !!replacementError} onclick={() => publication.preview()}>
+        <Button
+          variant="primary"
+          disabled={busy || !!inputError || !!replacementError}
+          onclick={(): Promise<void> => publication.preview()}
+        >
           预览参数模板
         </Button>
       </div>
@@ -271,12 +275,12 @@
         value={confirmed}
         label="已核对本次参数、覆盖范围和预览，保存无值模板"
         disabled={busy || !view.previewDocument}
-        onchange={(checked) => (confirmed = checked)}
+        onchange={(checked): boolean => (confirmed = checked)}
       />
       <div>
         <PrimaryAction
           disabled={busy || !!inputError || !!replacementError || !confirmed || !view.previewDocument}
-          onclick={() => publication.confirmAndPublish()}
+          onclick={(): Promise<void> => publication.confirmAndPublish()}
         >
           确认保存模板
         </PrimaryAction>

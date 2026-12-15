@@ -15,9 +15,9 @@
   let historyFixture = $state(false);
   const historyPort = createAuthoringHistoryFixture();
   let syncMode = $state<SyncFixtureMode>('delay');
-  const stableSavePort = createStableSaveFixture(() => syncMode);
+  const stableSavePort = createStableSaveFixture((): SyncFixtureMode => syncMode);
   let result = $state('尚无页面');
-  onMount(() => {
+  onMount((): (() => void) | undefined => {
     if (!dev) {
       return;
     }

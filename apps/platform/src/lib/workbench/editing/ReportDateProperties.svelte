@@ -12,7 +12,7 @@
     periodPolicyPreview,
     type PeriodPolicyChoice,
   } from './period-policy-edit';
-  import type { DataSource, QueryPeriod, DqeFilterBinding } from '../../page-bridge';
+  import type { DataSource, QueryPeriod, DqeFilterBinding, TimeWindow } from '../../page-bridge';
   import type { CanvasAuthoringDraft, ComponentLocator } from './document-edit';
   import { dateBindingChoices, type ReportDateEdit } from './report-date-edit';
   let {
@@ -30,15 +30,15 @@
   let periodMode = $state<'year' | 'quarter' | 'month' | 'last12Months'>('month');
   let periodPrecision = $state<'month' | 'date'>('date');
   let filterId = $state(
-    untrack(() =>
+    untrack((): string =>
       draft.pageDocument.layout === 'dashboard' ? 'statistics-period' : 'report-period-filter',
     ),
   );
   let label = $state(
-    untrack(() => (draft.pageDocument.layout === 'dashboard' ? '统计期间' : '报告期间')),
+    untrack((): string => (draft.pageDocument.layout === 'dashboard' ? '统计期间' : '报告期间')),
   );
   let form = $state(
-    untrack(() => (draft.pageDocument.layout === 'dashboard' ? 'period' : 'monthRange')),
+    untrack((): string => (draft.pageDocument.layout === 'dashboard' ? 'period' : 'monthRange')),
   );
   let from = $state('');
   let to = $state('');
@@ -55,17 +55,19 @@
   let selected = $state<string[]>([]);
   let valueFormat = $state<'iso' | 'compact'>('iso');
   let dirty = $state(false);
-  const pageParams = $derived.by(() => {
+  const pageParams = $derived.by((): Array<{ value: string; label: string }> => {
     const raw = (draft.pageDocument as Record<string, unknown>).params;
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return [] as Array<{ value: string; label: string }>;
     }
-    return Object.entries(raw as Record<string, Record<string, unknown>>).map(([id, def]) => ({
-      value: id,
-      label: typeof def?.label === 'string' && def.label ? `${def.label}（${id}）` : id,
-    }));
+    return Object.entries(raw as Record<string, Record<string, unknown>>).map(
+      ([id, def]): { value: string; label: string } => ({
+        value: id,
+        label: typeof def?.label === 'string' && def.label ? `${def.label}（${id}）` : id,
+      }),
+    );
   });
-  const granularity = $derived.by(() => {
+  const granularity = $derived.by((): 'date' | 'month' => {
     if (form === 'period') {
       return periodPrecision;
     }
@@ -75,7 +77,7 @@
     return 'date' as const;
   });
   const range = $derived(form === 'period' || form.endsWith('Range'));
-  const window = $derived.by(() => {
+  const window = $derived.by((): TimeWindow => {
     if (windowKind === 'period') {
       return {
         kind: 'period' as const,
@@ -94,7 +96,9 @@
   const choices = $derived(dateBindingChoices(draft, granularity, range, window, form === 'period'));
   const incompletePeriod = $derived(
     form === 'period' &&
-      choices.some((choice): boolean => selected.includes(choice.id) && periodChoiceIncomplete(choice)),
+      choices.some(
+        (choice): boolean => selected.includes(choice.id) && periodChoiceIncomplete(choice),
+      ),
   );
   function periodChoiceIncomplete(choice: (typeof choices)[number]): boolean {
     const current = policies[choice.id] ?? periodPolicyChoice(choice.binding, false);
@@ -223,7 +227,7 @@
     }
     const bindings = choices
       .filter((c): boolean => selected.includes(c.id))
-      .map((c) => {
+      .map((c): NonNullable<ReportDateEdit['bindings']>[number] => {
         const original = loadedBindings[c.id];
         if (form === 'period') {
           const choice = policies[c.id] ?? periodPolicyChoice(c.binding, false);
@@ -253,9 +257,9 @@
     onEdit({ filterId, declaration, bindings });
   }
 </script>
-<section class="date-properties" aria-label={dashboard?'Dashboard 日期筛选配置':'报告日期筛选配置'}>
+<section class="date-properties" aria-label={dashboard ? 'Dashboard 日期筛选配置' : '报告日期筛选配置'}>
   <div class="section-head">
-    <h5>{dashboard?'看板日期筛选':'报告日期筛选'}</h5>
+    <h5>{dashboard ? '看板日期筛选' : '报告日期筛选'}</h5>
     {#if dirty}<span class="pending-badge">未应用</span>{/if}
   </div>
   <div class="field">
@@ -263,12 +267,12 @@
     <Select
       label="编辑已有筛选"
       disabled={busy}
-      value={filters.some((f) => f.id === filterId) ? filterId : ''}
+      value={filters.some((f): boolean => f.id === filterId) ? filterId : ''}
       options={[
         { value: '', label: '新增日期筛选' },
         ...filters
-          .filter((f) => ['timePoint', 'timeRange'].includes(String(f.type)))
-          .map((f) => ({ value: String(f.id), label: String(f.label ?? f.id) })),
+          .filter((f): boolean => ['timePoint', 'timeRange'].includes(String(f.type)))
+          .map((f): { value: string; label: string } => ({ value: String(f.id), label: String(f.label ?? f.id) })),
       ]}
       onchange={load}
     />
@@ -278,7 +282,7 @@
     <Input
       label="标签"
       value={label}
-      oninput={(value) => {
+      oninput={(value): void => {
         label = value;
         dirty = true;
       }}
@@ -297,7 +301,7 @@
         { value: 'dateRange', label: '日期范围' },
         ...(dashboard ? [{ value: 'period', label: '年／季／月／近一年' }] : []),
       ]}
-      onchange={(value) => {
+      onchange={(value): void => {
         if ((form === 'period') !== (value === 'period')) {
           from = '';
           to = '';
@@ -322,7 +326,7 @@
           { value: 'month', label: '月' },
           { value: 'last12Months', label: '近一年' },
         ]}
-        onchange={(value) => {
+        onchange={(value): void => {
           periodMode = value as typeof periodMode;
           from = '';
           initialParam = '';
@@ -342,7 +346,7 @@
         precision={form === 'period' && periodMode !== 'last12Months' ? periodMode : granularity}
         range={form === 'period' ? false : range}
         value={from ? { from, to: range ? to : from } : null}
-        onchange={(value) => {
+        onchange={(value): void => {
           from = value?.from ?? '';
           to = value?.to ?? '';
           dirty = true;
@@ -358,7 +362,7 @@
       type="checkbox"
       bind:group={selected}
       value={choice.id}
-      onchange={() => {
+      onchange={(): void => {
         dirty = true;
       }}
     />{choice.label}</label>
@@ -367,12 +371,12 @@
       <Select
         label={`${choice.dataSourceId} 查询期间策略`}
         value={current}
-        options={periodPolicyOptions.filter((option) =>
+        options={periodPolicyOptions.filter((option): boolean =>
           option.value === 'legacy'
             ? periodPolicyChoice(loadedBindings[choice.id], !!loadedBindings[choice.id]) === 'legacy'
             : option.value !== 'preserve' || !!loadedBindings[choice.id],
         )}
-        onchange={(value) => {
+        onchange={(value): void => {
           policies[choice.id] = value as PeriodPolicyChoice;
           policyChanged[choice.id] = true;
           supported[choice.id] ??= [];
@@ -386,7 +390,7 @@
             type="checkbox"
             value={period}
             bind:group={supported[choice.id]}
-            onchange={() => {
+            onchange={(): void => {
               policyChanged[choice.id] = true;
               dirty = true;
             }}
@@ -411,7 +415,7 @@
         <Input
           label="筛选器 ID"
           value={filterId}
-          oninput={(value) => {
+          oninput={(value): void => {
             filterId = value;
             dirty = true;
           }}
@@ -428,7 +432,7 @@
               { value: 'date', label: '日期' },
               { value: 'month', label: '月份' },
             ]}
-            onchange={(value) => {
+            onchange={(value): void => {
               periodPrecision = value as typeof periodPrecision;
               dirty = true;
             }}
@@ -444,7 +448,7 @@
               label="参数初值 ID（可选）"
               value={initialParam}
               options={[{ value: '', label: '不绑定（使用固定默认时间）' }, ...pageParams]}
-              onchange={(value) => {
+              onchange={(value): void => {
                 initialParam = value;
                 dirty = true;
               }}
@@ -455,7 +459,7 @@
               label="参数初值 ID（可选）"
               placeholder="留空使用默认时间"
               value={initialParam}
-              oninput={(value) => {
+              oninput={(value): void => {
                 initialParam = value;
                 dirty = true;
               }}
@@ -476,7 +480,7 @@
               { value: 'yearToDate', label: '年初至当前' },
               { value: 'lastN', label: '最近 N 期' },
             ]}
-            onchange={(value) => {
+            onchange={(value): void => {
               windowKind = value as typeof windowKind;
               windowChanged = true;
               dirty = true;
@@ -491,7 +495,7 @@
               label="期数"
               type="number"
               value={String(n)}
-              oncommit={(value) => {
+              oncommit={(value): void => {
                 n = Number(value);
                 windowChanged = true;
                 dirty = true;
@@ -509,7 +513,7 @@
               { value: 'iso', label: 'YYYY-MM / YYYY-MM-DD' },
               { value: 'compact', label: 'YYYYMM / YYYYMMDD' },
             ]}
-            onchange={(value) => {
+            onchange={(value): void => {
               valueFormat = value as typeof valueFormat;
               formatChanged = true;
               dirty = true;
@@ -522,10 +526,10 @@
   </details>
   <div class="date-actions">
     <PrimaryAction disabled={busy || !filterId || !selected.length || incompletePeriod} onclick={save}>应用日期配置</PrimaryAction>
-    {#if filters.some((f) => f.id === filterId)}<ToolAction
+    {#if filters.some((f): boolean => f.id === filterId)}<ToolAction
       danger
       disabled={busy}
-      onclick={() => {
+      onclick={(): void => {
         dirty = false;
         onEdit({ filterId, remove: true });
       }}

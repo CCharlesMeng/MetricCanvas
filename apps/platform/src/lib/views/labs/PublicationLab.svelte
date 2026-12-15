@@ -21,7 +21,7 @@
   let inlineFixture = $state<
     typeof import('$lib/workbench/publishing/InlineParameterFixture.svelte').default | null
   >(null);
-  onMount(() => {
+  onMount((): (() => void) | undefined => {
     if (!dev) {
       return;
     }
@@ -53,9 +53,9 @@
         };
         authoringPort = {
           capabilities: { ...confirmedPageAssetCapabilities, exactRead: true },
-          getLatest: async () => structuredClone(revision),
-          getRevision: async () => structuredClone(revision),
-          saveRevision: async () => {
+          getLatest: async (): Promise<PageRevision> => structuredClone(revision),
+          getRevision: async (): Promise<PageRevision> => structuredClone(revision),
+          saveRevision: async (): Promise<never> => {
             throw Error('fixture manual save unavailable');
           },
         };
@@ -64,8 +64,8 @@
         publication = createAuthoringPublication({
           port: fixture.port,
           human: fixture.human,
-          identity: () => fixture.identity,
-          synchronizedRef: () => fixture.ref,
+          identity: (): typeof fixture.identity => fixture.identity,
+          synchronizedRef: (): typeof fixture.ref => fixture.ref,
           scope: (): string => scope,
         });
         changeSource = (): void => {
@@ -90,7 +90,7 @@
 {#if dev}
  {#if inlineFixture}{@const InlineFixture=inlineFixture}<InlineFixture/>{:else}
  <main class:lab={!embedded}><label><input type="checkbox" bind:checked={embedded}/>嵌入工作台</label><p>明确的 Java / 人工确认边界替身，非真实服务。</p>
-  <label>验收场景<select aria-label="发布验收场景" bind:value={mode} onchange={()=>setMode?.(mode)}>{#each [
+  <label>验收场景<select aria-label="发布验收场景" bind:value={mode} onchange={(): void => setMode?.(mode)}>{#each [
       'success',
       'blocking',
       'expired',
@@ -101,7 +101,7 @@
       'conflict',
       'lost-ack',
     ] as option}<option>{option}</option>{/each}</select></label>
- <button onclick={()=>changeSource?.()}>模拟草稿已修改</button><output aria-label="替身调用计数">{counts}</output>
+ <button onclick={(): void => changeSource?.()}>模拟草稿已修改</button><output aria-label="替身调用计数">{counts}</output>
  {#if embedded && fixtureRef && authoringPort}<PageAuthoringWorkbench {authoringPort} publicationPort={fixtureRef.port} humanConfirmation={fixtureRef.human}/>{:else if publication}<PublicationReview {publication}/>{/if}</main>
  {/if}
 {:else}<p>发布组合验收入口仅供开发环境使用。</p>{/if}

@@ -102,7 +102,7 @@
     candidates.find((candidate): boolean => candidate.type === selectedView?.componentType),
   );
   const dataSlots = $derived(componentDataSlots(dateDraft ?? null, selected));
-  const selectedRawProps = $derived.by(() => {
+  const selectedRawProps = $derived.by((): Record<string, unknown> | null => {
     if (!dateDraft || !selected) {
       return null;
     }
@@ -125,7 +125,7 @@
   const schemaInspection = $derived(
     selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null,
   );
-  const coveredSchemaKeys = $derived.by(() => {
+  const coveredSchemaKeys = $derived.by((): Set<string> => {
     const keys = new Set(properties.map((p): string => p.id));
     if (keys.has('chart-empty')) {
       keys.add('emptyBehavior');
@@ -135,7 +135,9 @@
   const extraSchemaScalars = $derived(
     (schemaInspection?.scalars ?? []).filter((item): boolean => !coveredSchemaKeys.has(item.key)),
   );
-  const conditionControls = $derived(properties.filter((p): boolean => p.target.kind === 'presentation'));
+  const conditionControls = $derived(
+    properties.filter((p): boolean => p.target.kind === 'presentation'),
+  );
   let draggingId = $state<string | null>(null);
   let dropTarget = $state<{ componentId: string; after: boolean } | null>(null);
   let orderList = $state<HTMLUListElement | null>(null);
@@ -162,7 +164,11 @@
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
-  function listDropIntent(event: PointerEvent) {
+  type ListDropIntent = {
+    intent: Extract<AuthoringIntent, { type: 'move_component' }>;
+    target: { componentId: string; after: boolean };
+  };
+  function listDropIntent(event: PointerEvent): ListDropIntent | null {
     if (busy || !draggingId || !dateDraft) {
       return null;
     }
@@ -238,8 +244,13 @@
   <header>
     <div class="inspector-heading"><b>页面配置</b><span>{pageModel?.components.length ?? 0} 个组件</span></div>
     <div class="panel-tabs" role="group" aria-label="配置范围">
-      <button type="button" class:active={tab === 'component'} aria-pressed={tab === 'component'} onclick={() => tab = 'component'}>组件配置</button>
-      <button type="button" class:active={tab === 'page'} aria-pressed={tab === 'page'} onclick={() => tab = 'page'}>页面属性</button>
+      <button
+        type="button"
+        class:active={tab === 'component'}
+        aria-pressed={tab === 'component'}
+        onclick={(): string => tab = 'component'}
+      >组件配置</button>
+      <button type="button" class:active={tab === 'page'} aria-pressed={tab === 'page'} onclick={(): string => tab = 'page'}>页面属性</button>
     </div>
     {#if tab === 'component' && selected && pageModel}
       <div class="component-switch">
@@ -247,7 +258,7 @@
           label="切换组件"
           value={selected.componentId}
           disabled={busy}
-          options={pageModel.components.map((component) => ({
+          options={pageModel.components.map((component): { value: string; label: string } => ({
             value: component.componentId,
             label: component.title ?? component.componentLabel,
           }))}
@@ -298,13 +309,13 @@
                           },
                         ]
                       : []),
-                    ...availableCandidates.map((candidate) => ({
+                    ...availableCandidates.map((candidate): {value: ComponentCandidate['type'];label:string} => ({
                       value: candidate.type,
                       label: candidate.label + (candidate.recommended ? ' · 推荐' : ''),
                     })),
                   ]}
-                  onchange={(value) => {
-                    const candidate = availableCandidates.find((item) => item.type === value);
+                  onchange={(value): void => {
+                    const candidate = availableCandidates.find((item): boolean => item.type === value);
                     if (candidate) {
                       onSelectType(candidate.type);
                     }
@@ -320,21 +331,45 @@
 
             <label class="field">
               <span>组件标题</span>
-              <Input label="组件标题" value={selectedView.title ?? ''} placeholder="留空使用默认标题" disabled={busy} oncommit={value=>onEdit({title:value})}/>
+              <Input
+                label="组件标题"
+                value={selectedView.title ?? ''}
+                placeholder="留空使用默认标题"
+                disabled={busy}
+                oncommit={(value): void => onEdit({ title: value })}
+              />
             </label>
 
             {#if selectedSpan !== null}
               {@const currentSpan = selectedSpan}
               <div class="width-presets" role="group" aria-label="常用组件宽度">
                 {#each widthPresets as span}
-                  <button type="button" class:active={selectedSpan === span} aria-pressed={selectedSpan === span} disabled={busy} onclick={() => onEdit({span})}>{formatWidthPresetLabel(span, selectedColumnCount)}</button>
+                  <button
+                    type="button"
+                    class:active={selectedSpan === span}
+                    aria-pressed={selectedSpan === span}
+                    disabled={busy}
+                    onclick={(): void => onEdit({span})}
+                  >{formatWidthPresetLabel(span, selectedColumnCount)}</button>
                 {/each}
               </div>
               <div class="span-row">
                 <span>微调列宽</span>
-                <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy || selectedSpan <= 1} onclick={() => onEdit({ span: currentSpan - 1 })}/>
+                <ToolAction
+                  icon="minus"
+                  iconOnly
+                  ariaLabel="缩小组件"
+                  disabled={busy || selectedSpan <= 1}
+                  onclick={(): void => onEdit({ span: currentSpan - 1 })}
+                />
                 <b>{selectedSpan}/{selectedColumnCount}</b>
-                <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy || selectedSpan >= selectedColumnCount} onclick={() => onEdit({ span: currentSpan + 1 })}/>
+                <ToolAction
+                  icon="plus"
+                  iconOnly
+                  ariaLabel="加宽组件"
+                  disabled={busy || selectedSpan >= selectedColumnCount}
+                  onclick={(): void => onEdit({ span: currentSpan + 1 })}
+                />
               </div>
             {/if}
           </div>
@@ -353,7 +388,7 @@
                       {/if}
                     </div>
                     {#if onOpenDataStudio}
-                      <Button variant="primary" disabled={busy} onclick={() => onOpenDataStudio?.(slot)}>配置数据</Button>
+                      <Button variant="primary" disabled={busy} onclick={(): void => onOpenDataStudio?.(slot)}>配置数据</Button>
                     {/if}
                   </div>
                 {/each}
@@ -388,7 +423,12 @@
                   {#if field.kind === 'boolean'}
                     <div class="switch-row">
                       <span>{field.label}</span>
-                      <Switch label={field.label} value={field.value === true} disabled={busy} onchange={(checked) => commitSchemaScalar(field.key, checked)} />
+                      <Switch
+                        label={field.label}
+                        value={field.value === true}
+                        disabled={busy}
+                        onchange={(checked): void => commitSchemaScalar(field.key, checked)}
+                       />
                     </div>
                   {:else if field.kind === 'choice'}
                     <label class="field">
@@ -398,7 +438,7 @@
                         value={typeof field.value === 'string' ? field.value : ''}
                         disabled={busy}
                         options={[{ value: '', label: '默认' }, ...(field.choices ?? [])]}
-                        onchange={(val) => commitSchemaScalar(field.key, val === '' ? undefined : val)}
+                        onchange={(val): void => commitSchemaScalar(field.key, val === '' ? undefined : val)}
                       />
                     </label>
                   {:else if field.kind === 'number'}
@@ -410,7 +450,7 @@
                         value={typeof field.value === 'number' ? String(field.value) : ''}
                         placeholder="默认"
                         disabled={busy}
-                        oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : Number(val))}
+                        oncommit={(val): void => commitSchemaScalar(field.key, val.trim() === '' ? undefined : Number(val))}
                       />
                     </label>
                   {:else}
@@ -421,7 +461,7 @@
                         value={typeof field.value === 'string' ? field.value : ''}
                         placeholder="默认"
                         disabled={busy}
-                        oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : val.trim())}
+                        oncommit={(val): void => commitSchemaScalar(field.key, val.trim() === '' ? undefined : val.trim())}
                       />
                     </label>
                   {/if}
@@ -476,12 +516,12 @@
                 class:dragging={draggingId === component.componentId}
                 class:drop-before={dropTarget?.componentId === component.componentId && !dropTarget.after}
                 class:drop-after={dropTarget?.componentId === component.componentId && dropTarget.after}
-                onpointerdown={event => startListDrag(event, component.componentId)}
+                onpointerdown={(event): void => startListDrag(event, component.componentId)}
                 onpointermove={overListItem}
                 onpointerup={dropListItem}
                 onpointercancel={clearListDrag}
                 onlostpointercapture={clearListDrag}
-                onclick={event => selectListItem(event, component.componentId)}
+                onclick={(event): void => selectListItem(event, component.componentId)}
               >
                 <span class="entry-icon" aria-hidden="true">▤</span>
                 <span class="entry-copy"><b>{component.title ?? component.componentLabel}</b>

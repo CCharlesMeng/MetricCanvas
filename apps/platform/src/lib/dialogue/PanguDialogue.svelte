@@ -9,7 +9,7 @@
   }: { adapter: DialogueAdapter; context?: DialogueMountContext; onCollapse?: () => void } = $props();
   let container: HTMLDivElement;
   let error = $state('');
-  $effect(() => {
+  $effect((): (() => void) => {
     error = '';
     return attachDialogue(
       adapter,

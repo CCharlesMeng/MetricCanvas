@@ -14,7 +14,7 @@
   const { pageAuthoringPort } = usePlatformServices();
   let openedPage = false;
   let language: ReturnType<typeof createAuthoringLanguage> | null = null;
-  async function request(path: string, value: unknown, signal?: AbortSignal) {
+  async function request<T>(path: string, value: unknown, signal?: AbortSignal): Promise<T> {
     if (!dev) {
       throw Error('Development fixture only');
     }
@@ -30,11 +30,18 @@
     return result.json();
   }
   const port: LanguagePort = {
-    prepare: (requestBody, signal) => request('prepare', requestBody, signal),
-    run: (context, prompt, signal) => request('run', { context, prompt }, signal),
-    lookup: (context, signal) => request('lookup', { context }, signal),
-    read: async (draftId, signal) => {
-      const result = await request('read', { draftId }, signal);
+    prepare: (requestBody, signal): ReturnType<NonNullable<LanguagePort['prepare']>> =>
+      request('prepare', requestBody, signal),
+    run: (context, prompt, signal): ReturnType<LanguagePort['run']> =>
+      request('run', { context, prompt }, signal),
+    lookup: (context, signal): ReturnType<LanguagePort['lookup']> =>
+      request('lookup', { context }, signal),
+    read: async (draftId, signal): ReturnType<LanguagePort['read']> => {
+      const result = await request<Awaited<ReturnType<LanguagePort['read']>>>(
+        'read',
+        { draftId },
+        signal,
+      );
       openedPage = true;
       return result;
     },
@@ -42,12 +49,13 @@
   const authoringPort: AuthoringPort = {
     ...pageAuthoringPort,
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true, latestRead: true },
-    getLatest: (pageId, signal) => request('latest', { pageId }, signal),
-    getRevision: (pageId, revisionId, signal) =>
+    getLatest: (pageId, signal): ReturnType<AuthoringPort['getLatest']> =>
+      request('latest', { pageId }, signal),
+    getRevision: (pageId, revisionId, signal): ReturnType<AuthoringPort['getRevision']> =>
       request('revision', { ref: { pageId, revisionId, resourceId: 'resource-opaque' } }, signal),
   };
   const adapter: DialogueAdapter = {
-    async mount(element) {
+    async mount(element): Promise<() => void> {
       const label = document.createElement('p');
       label.textContent = '确定性 Relay 替身：调用真实内容与生命周期 MCP，非真实盘古。';
       const input = document.createElement('input');
@@ -64,7 +72,12 @@
   };
 </script>
 {#if dev}
-  <PageAuthoringWorkbench dialogueAdapter={adapter} languagePort={port} {authoringPort} onLanguageReady={(value) => { language = value; }} />
+  <PageAuthoringWorkbench
+    dialogueAdapter={adapter}
+    languagePort={port}
+    {authoringPort}
+    onLanguageReady={(value): void => { language = value; }}
+   />
 {:else}
   <p>语言组合验收入口仅供开发环境使用。</p>
 {/if}

@@ -5,8 +5,10 @@
   import { onMount, untrack } from 'svelte';
 
   let { children, path }: { children: import('svelte').Snippet; path: string } = $props();
-  let work = $state(untrack(() => services.workSession.snapshot()));
-  onMount(() => {
+  let work = $state(
+    untrack((): ReturnType<typeof services.workSession.snapshot> => services.workSession.snapshot()),
+  );
+  onMount((): (() => void) => {
     const stopWork = services.workSession.subscribe((value): void => {
       work = value;
     });
@@ -33,7 +35,7 @@
     {#each NAV as item (item.href)}
       <a
         href={item.href === '/create'
-            ? (work.tasks.find((task) => task.key === work.current)?.url ?? resolve('/create'))
+            ? (work.tasks.find((task): boolean => task.key === work.current)?.url ?? resolve('/create'))
             : work.directory}
         class="nav-link"
         class:active={isActive(item.href)}

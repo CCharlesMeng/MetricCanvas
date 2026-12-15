@@ -95,7 +95,7 @@
     <h4>固定过滤条件</h4>
     <Button
       disabled={busy}
-      onclick={() => {
+      onclick={(): void => {
         addingFilter = !addingFilter;
         if (addingFilter && !draftFilterField) {
           draftFilterField = filterFieldCandidates[0] ?? '';
@@ -122,16 +122,16 @@
               ...(filterFieldCandidates.includes(item.fieldName)
                 ? []
                 : [{ value: item.fieldName, label: displayLabel(item.fieldName) }]),
-              ...filterFieldCandidates.map((f) => ({ value: f, label: displayLabel(f) })),
+              ...filterFieldCandidates.map((f): { value: string; label: string } => ({ value: f, label: displayLabel(f) })),
             ]}
-            onchange={(v) => updateExistingFilter(item.index, { fieldName: v }, item)}
+            onchange={(v): void => updateExistingFilter(item.index, { fieldName: v }, item)}
           />
         {:else}
           <Input
             label={`过滤字段 ${item.index + 1}`}
             value={item.fieldName}
             disabled={busy}
-            oncommit={(v) => updateExistingFilter(item.index, { fieldName: v }, item)}
+            oncommit={(v): void => updateExistingFilter(item.index, { fieldName: v }, item)}
           />
         {/if}
         <Select
@@ -139,7 +139,7 @@
           value={displayOperator(item.operator)}
           disabled={busy}
           options={OP_OPTIONS}
-          onchange={(v) =>
+          onchange={(v): void =>
             updateExistingFilter(item.index, { operator: v as FilterConditionEdit['operator'] }, item)}
         />
         <Input
@@ -147,14 +147,14 @@
           value={item.values.join('、')}
           placeholder="多个值用顿号隔开"
           disabled={busy}
-          oncommit={(v) => updateExistingFilter(item.index, { values: parseFilterValues(v) }, item)}
+          oncommit={(v): void => updateExistingFilter(item.index, { values: parseFilterValues(v) }, item)}
         />
         <button
           type="button"
           class="icon-del"
           aria-label={`删除过滤条件 ${item.fieldName}`}
           disabled={busy}
-          onclick={() => onApplyResult(removeDataSourceFilterCondition(draft, summary.id, item.index))}
+          onclick={(): boolean => onApplyResult(removeDataSourceFilterCondition(draft, summary.id, item.index))}
         >×</button>
       </div>
     {/if}
@@ -168,8 +168,8 @@
             label="新增过滤字段"
             value={draftFilterField}
             disabled={busy}
-            options={filterFieldCandidates.map((f) => ({ value: f, label: displayLabel(f) }))}
-            onchange={(v) => (draftFilterField = v)}
+            options={filterFieldCandidates.map((f): { value: string; label: string } => ({ value: f, label: displayLabel(f) }))}
+            onchange={(v): string => (draftFilterField = v)}
           />
         {:else}
           <Input
@@ -177,8 +177,8 @@
             value={draftFilterField}
             placeholder="字段名称"
             disabled={busy}
-            oninput={(v) => (draftFilterField = v)}
-            oncommit={(v) => (draftFilterField = v)}
+            oninput={(v): string => (draftFilterField = v)}
+            oncommit={(v): string => (draftFilterField = v)}
           />
         {/if}
         <Select
@@ -186,15 +186,15 @@
           value={draftFilterOp}
           disabled={busy}
           options={OP_OPTIONS}
-          onchange={(v) => (draftFilterOp = v as FilterConditionEdit['operator'])}
+          onchange={(v): typeof draftFilterOp => (draftFilterOp = v as FilterConditionEdit['operator'])}
         />
         <Input
           label="新增过滤值"
           value={draftFilterValues}
           placeholder="填写取值（多个用顿号隔开）"
           disabled={busy}
-          oninput={(v) => (draftFilterValues = v)}
-          oncommit={(v) => (draftFilterValues = v)}
+          oninput={(v): string => (draftFilterValues = v)}
+          oncommit={(v): string => (draftFilterValues = v)}
         />
         <Button variant="primary" disabled={busy || !draftFilterField.trim() || !draftFilterValues.trim()} onclick={commitNewFilter}>确认</Button>
       </div>
@@ -213,9 +213,9 @@
         disabled={busy}
         options={[
           { value: '', label: '不排序' },
-          ...sortableFields.map((f) => ({ value: f, label: displayLabel(f) })),
+          ...sortableFields.map((f): { value: string; label: string } => ({ value: f, label: displayLabel(f) })),
         ]}
-        onchange={(v) => onApplyResult(updateDataSourceSort(draft, summary.id, { field: v }))}
+        onchange={(v): boolean => onApplyResult(updateDataSourceSort(draft, summary.id, { field: v }))}
       />
     </label>
     <label class="field">
@@ -228,7 +228,7 @@
           { value: 'desc', label: '从高到低' },
           { value: 'asc', label: '从低到高' },
         ]}
-        onchange={(v) =>
+        onchange={(v): boolean =>
           onApplyResult(updateDataSourceSort(draft, summary.id, { direction: v === 'asc' ? 'asc' : 'desc' }))}
       />
     </label>
@@ -241,7 +241,7 @@
           value={summary.sortConfig.limit ? String(summary.sortConfig.limit) : ''}
           placeholder="不限"
           disabled={busy}
-          oncommit={(v) => {
+          oncommit={(v): void => {
             const trimmed = v.trim();
             onApplyResult(
               updateDataSourceSort(draft, summary.id, { limit: trimmed ? Number(trimmed) : null }),
