@@ -169,3 +169,67 @@ describe('canvas-scroll-guard', () => {
     }
   });
 });
+
+describe('画布中的表格滚动边界', (): void => {
+  it('纵向滚动条只命中视口内的轨道', (): void => {
+    const { el } = createMockElement({ clientWidth: 400, scrollWidth: 800, offsetWidth: 416 });
+    expect(isPointOnScrollbar(el, 408, 50)).toBe(true);
+    expect(isPointOnScrollbar(el, 408, -1)).toBe(false);
+    expect(isPointOnScrollbar(el, 408, 201)).toBe(false);
+    expect(isPointOnScrollbar(el, 417, 50)).toBe(false);
+    expect(isPointOnScrollbar(el, 399, 50)).toBe(false);
+  });
+
+  it('只拦截表格横向越界和当前组件的左右键，保留普通点选及垂直滚动', (): void => {
+    class FakeElement {}
+    vi.stubGlobal('Element', FakeElement);
+    vi.stubGlobal('HTMLElement', FakeElement);
+    const root = createMockElement({ clientWidth: 400, scrollWidth: 400 });
+    const cell = createMockElement({
+      clientWidth: 400, scrollWidth: 400, parent: root.el, classes: ['authoring-cell'],
+    });
+    const table = createMockElement({
+      clientWidth: 400, scrollWidth: 800, parent: cell.el, overflowX: 'scroll',
+    });
+    const inner = createMockElement({
+      clientWidth: 350, scrollWidth: 700, parent: table.el, overflowX: 'hidden',
+    });
+    for (const { el } of [root, cell, table, inner]) Object.setPrototypeOf(el, FakeElement.prototype);
+    const dispose = installCanvasScrollGuard(root.el);
+    try {
+      const preventDefault = vi.fn();
+      const stopPropagation = vi.fn();
+      expect(findHorizontalScroller(null, root.el)).toBeNull();
+      expect(findHorizontalScroller(inner.el, root.el)).toBe(table.el);
+      table.el.scrollLeft = 400;
+      root.el.dispatch('wheel', { target: cell.el, deltaX: 40, deltaY: 0, preventDefault });
+      root.el.dispatch('wheel', { target: inner.el, deltaX: 10, deltaY: 40, preventDefault });
+      expect(preventDefault).not.toHaveBeenCalled();
+      root.el.dispatch('wheel', { target: inner.el, deltaX: 40, deltaY: 0, preventDefault });
+      expect(preventDefault).toHaveBeenCalledOnce();
+
+      for (const target of [null, root.el, cell.el, table.el]) {
+        root.setChild(target);
+        root.el.dispatch('click', { target, clientX: 100, clientY: 100, stopPropagation });
+      }
+      expect(stopPropagation).not.toHaveBeenCalled();
+
+      const left = { key: 'ArrowLeft', preventDefault };
+      for (const target of [null, table.el, cell.el]) root.el.dispatch('keydown', { ...left, target });
+      root.setChild(cell.el);
+      root.el.dispatch('keydown', { ...left, target: cell.el });
+      cell.setChild(inner.el);
+      root.el.dispatch('keydown', { ...left, target: cell.el });
+      cell.setChild(table.el);
+      root.el.dispatch('keydown', { target: cell.el, key: 'ArrowDown', preventDefault });
+      expect(table.el.scrollLeft).toBe(400);
+      expect(preventDefault).toHaveBeenCalledOnce();
+      root.el.dispatch('keydown', { ...left, target: cell.el });
+      expect(table.el.scrollLeft).toBe(304);
+      expect(preventDefault).toHaveBeenCalledTimes(2);
+    } finally {
+      dispose();
+      vi.unstubAllGlobals();
+    }
+  });
+});

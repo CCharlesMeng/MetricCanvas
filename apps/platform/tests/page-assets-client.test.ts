@@ -1,3 +1,7 @@
+import { normalizePageDocument } from '@metriccanvas/page';
+import { createPageAssetServices } from '../src/lib/page-assets';
+import * as storage from '../src/lib/workbench/session/authoring-storage';
+import documentFixture from './workbench/fixtures/document-edit.json';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPageAssetsClient } from '../src/lib/page-assets/java-adapter';
 import { createAuthoringCoordinator, confirmedPageAssetCapabilities } from '../src/lib/workbench/session/authoring-coordinator';
@@ -286,4 +290,196 @@ it('keeps a mismatched HTTP success unknown and prevents resubmission through th
   expect(coordinator.snapshot().ref?.resourceId).toBe('metadata-1');
   expect(coordinator.snapshot().draft?.pageDocument).toEqual(page);
   coordinator.dispose();
+});
+
+describe('页面资产读取与写入回执', (): void => {
+  const normalized = normalizePageDocument(documentFixture);
+  if (!normalized.ok) throw new Error('缺少修订样本');
+  const page = normalized.document;
+  const asset = { pageId: page.id, resourceId: 'metadata-1' };
+  const record = {
+    ...providerRevision,
+    page_id: page.id,
+    page_metadata_definition: page,
+    is_draft: true,
+  };
+  const current = { kind: 'existing', asset, revisionId: 'rev-0' } as const;
+  const create = { kind: 'new', pageId: page.id } as const;
+  const existing = { target: current, document: page, intent: 'saveDraft' } as const;
+
+  function reply(payload: object): ReturnType<typeof createPageAssetsClient> {
+    return createPageAssetsClient({
+      readConfig: (): typeof config => config,
+      fetchImpl: async (): Promise<Response> => Response.json({ retCode: '0', ...payload }),
+    });
+  }
+
+  it('列表字段只接收完整集合，按标签、名称和标识解析并去重', async (): Promise<void> => {
+    const valid = { metrics: [' 收入 ', { label: '收入' }, { name: '成本' }], dimensions: [{ id: '城市' }] };
+    const supported = [valid, null, [], { ...valid, metrics: false }, { ...valid, dimensions: [null] }, { ...valid, metrics: [' '] }];
+    const page_metadata_list = supported.map((fields, i): object => ({
+      ...record, page_metadata_id: String(i), supported_fields: JSON.stringify(fields),
+    }));
+    const service = reply({ page_metadata_list, total: supported.length });
+    const list = await service.list({ page: 1, pageSize: 10 });
+    expect(list.items[0].supportedFields).toEqual({ metrics: ['收入', '成本'], dimensions: ['城市'] });
+    for (const other of list.items.slice(1)) expect(other.supportedFields).toBeNull();
+    await expect(reply({ total: -1, page_metadata_list }).list({ page: 1, pageSize: 10 })).rejects.toMatchObject({
+      code: 'PAGE_ASSETS_RESPONSE_ERROR',
+    });
+  });
+
+  it('目录同页多记录时兼容列表仅显示最新修订，精确读取须先选择具体记录', async (): Promise<void> => {
+    const newer = { ...record, revision_number: 2, revision_id: 'rev-2', is_draft: false };
+    const service = reply({ page_metadata_list: [record, newer, record], total: 3 });
+    const list = await service.listPages();
+    expect(list.pages).toMatchObject([{
+      pageId: page.id, publishedRevision: { revisionId: 'rev-2' }, latestRevision: { revisionId: 'rev-2' },
+    }]);
+    await expect(service.resolve(page.id)).rejects.toMatchObject({ code: 'AMBIGUOUS_RESOURCE' });
+    await expect(service.resolve('absent')).rejects.toMatchObject({ code: 'PAGE_NOT_FOUND' });
+  });
+
+  it('草稿历史必须与资源和正整数版本匹配，缺失审计字段不从其他记录借用', async (): Promise<void> => {
+    const row = { page_metadata_id: asset.resourceId, history_id: 'h1', draft_version: 1 };
+    const full = {
+      ...row,
+      history_id: 'h2',
+      draft_version: 2,
+      created_by: 'author',
+      created_at: '2026-12-10',
+      comment: '修正',
+      description: '说明',
+    };
+    expect(await reply({ history_list: [row, full] }).history(asset)).toMatchObject([
+      {
+        historyId: 'h1',
+        draftVersion: 1,
+        createdBy: '',
+        comment: '',
+        description: '',
+      },
+      {
+        historyId: 'h2',
+        createdBy: 'author',
+        createdAt: '2026-12-10',
+        comment: '修正',
+        description: '说明',
+      },
+    ]);
+    for (const history_list of [null, [{ ...row, draft_version: 0 }], [{ ...row, page_metadata_id: 'other' }]]) {
+      await expect(reply({ history_list }).history(asset)).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
+    }
+  });
+
+  it.each([
+    { revision_number: 1.5 }, { revision_id: '' }, { page_metadata_definition: [] },
+    { page_metadata_definition: null }, { page_metadata_definition: '{' }, { page_metadata_id: 'other' },
+  ])('损坏的修订不能成为当前页面或被当作已保存（样本 %#）', async (patch): Promise<void> => {
+    const service = reply({ ...record, ...patch });
+    await expect(service.read(asset)).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
+    await expect(service.save(existing)).resolves.toMatchObject({ status: 'unknown' });
+  });
+
+  it('投递前拒绝无基线、非法版本和向新目标直接发布', async (): Promise<void> => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const service = createPageAssetsClient({ fetchImpl, readConfig: (): typeof config => config });
+    const invalid = { status: 'rejected', code: 'INVALID_REQUEST' };
+    expect(await service.save({ ...existing, target: { ...current, revisionId: '' } })).toMatchObject(invalid);
+    expect(await service.save({ ...existing, target: create, intent: 'publish' })).toMatchObject(invalid);
+    expect(await service.save({ ...existing, document: { ...page, sections: [] } })).toMatchObject(invalid);
+    expect(await service.restore({ asset, draftVersion: -1 })).toMatchObject(invalid);
+    expect(await service.remove({ ...asset, resourceId: '' })).toMatchObject(invalid);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [401, 'UNAUTHENTICATED'], [403, 'FORBIDDEN'], [404, 'REVISION_NOT_FOUND'],
+    [409, 'REVISION_CONFLICT'], [400, 'INVALID_REQUEST'],
+  ] as const)('明确拒绝 HTTP %s 不混同于写入结果未知', async (status, code): Promise<void> => {
+    const fetchImpl = vi.fn<typeof fetch>(async (): Promise<Response> => new Response(null, { status }));
+    const service = createPageAssetsClient({ fetchImpl, readConfig: (): typeof config => config });
+    expect(await service.save(existing)).toMatchObject({ status: 'rejected', code });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it('空回执或非标准异常不导致自动再投递，配置缺失则在本地拒绝', async (): Promise<void> => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(null)).mockRejectedValueOnce('断开');
+    const service = createPageAssetsClient({ fetchImpl, readConfig: (): typeof config => config });
+    expect(await service.save(existing)).toMatchObject({ status: 'unknown' });
+    expect(await service.save(existing)).toMatchObject({ status: 'unknown' });
+    const unavailable = createPageAssetsClient({ fetchImpl, readConfig: (): null => null });
+    expect(await unavailable.save(existing)).toMatchObject({ status: 'rejected', code: 'CONFIG_UNAVAILABLE' });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  describe('工作台资产端口', (): void => {
+    afterEach((): void => { vi.restoreAllMocks(); });
+
+    function start(): ReturnType<typeof createPageAssetServices> & {
+      read: ReturnType<typeof vi.fn>;
+      fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>;
+      readConfig: ReturnType<typeof vi.fn<() => typeof config | null>>;
+    } {
+      const read = vi.fn().mockResolvedValue(null);
+      vi.spyOn(storage, 'createIndexedAuthoringStorage').mockReturnValue({ read, write: vi.fn() });
+      const fetchImpl = vi.fn<typeof fetch>(async (): Promise<Response> => Response.json(record));
+      const readConfig = vi.fn((): typeof config | null => config);
+      const services = createPageAssetServices({ fetchImpl, readConfig });
+      return { ...services, read, fetchImpl, readConfig };
+    }
+
+    it.each(['sending', 'unknown'])('存在 %s 中的管理操作时拦截当前资源，不二次投递', async (status): Promise<void> => {
+      const { pageAssets, fetchImpl, read } = start();
+      read.mockResolvedValueOnce({ version: 1, value: { status } });
+      expect(await pageAssets.save(existing)).toMatchObject({ status: 'unknown' });
+      expect(read).toHaveBeenCalledWith(expect.objectContaining({
+        ...asset, channel: 'management', actorId: config.operatorId, workspaceId: config.workspaceId,
+      }));
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it('不能核实本地记录或读记录期间身份变化时不投递', async (): Promise<void> => {
+      const { pageAssets, readConfig, fetchImpl, read } = start();
+      readConfig.mockReturnValueOnce(null);
+      expect(await pageAssets.save(existing)).toMatchObject({ status: 'rejected', code: 'UNAUTHENTICATED' });
+      expect(read).not.toHaveBeenCalled();
+      read.mockRejectedValueOnce(new Error('记录不可用'));
+      expect(await pageAssets.save(existing)).toMatchObject({ status: 'rejected', code: 'STORAGE_UNAVAILABLE' });
+      for (const change of [{ workspaceId: 'other' }, { operatorId: 'other' }]) {
+        readConfig.mockReturnValueOnce(config).mockReturnValueOnce({ ...config, ...change });
+        expect(await pageAssets.save(existing)).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
+      }
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it('指定资源直接获取修订，省略时先解析目录，不能以当前内容代替历史', async (): Promise<void> => {
+      const { pageAuthoringPort, fetchImpl } = start();
+      const ref = { ...asset, revisionId: 'rev-1' };
+      expect(await pageAuthoringPort.getLatest(page.id, undefined, asset.resourceId)).toMatchObject(ref);
+      expect(fetchImpl).toHaveBeenCalledOnce();
+      fetchImpl.mockResolvedValueOnce(Response.json({ retCode: '0', page_metadata_list: [record] }));
+      expect(await pageAuthoringPort.getRevision(page.id, 'rev-1')).toMatchObject(ref);
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+      await expect(pageAuthoringPort.getRevision(page.id, 'rev-0', undefined, asset.resourceId))
+        .rejects.toMatchObject({ code: 'REVISION_NOT_FOUND' });
+    });
+
+    it('新建可保存草稿，直接发布会拒绝，存量目标必须拿到新修订', async (): Promise<void> => {
+      const { pageAuthoringPort, fetchImpl, read } = start();
+      const draft = { ...command, document: page };
+      await expect(pageAuthoringPort.saveRevision(page.id, { ...draft, isDraft: false }))
+        .rejects.toMatchObject({ code: 'INVALID_REQUEST' });
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(await pageAuthoringPort.saveRevision(page.id, draft)).toMatchObject({ ...asset, isDraft: true });
+      expect(read).not.toHaveBeenCalled();
+      fetchImpl.mockResolvedValueOnce(Response.json({ retCode: '0', page_metadata_list: [record], total: 1 }));
+      const edit = { ...draft, baseRevisionId: 'rev-0' };
+      expect(await pageAuthoringPort.saveRevision(page.id, edit)).toMatchObject({ ...asset, revisionId: 'rev-1' });
+      await expect(pageAuthoringPort.saveRevision(page.id, {
+        ...edit, resourceId: asset.resourceId, baseRevisionId: 'rev-1',
+      })).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+  });
 });

@@ -186,3 +186,42 @@ describe('页面修订编辑工作副本', () => {
     expect(edited.sections[0]?.components[0]?.layout.span).toBe(3);
   });
 });
+
+describe('组件编辑的无效操作和可选文本', (): void => {
+  it('空栈和等值提交保留同一份历史', (): void => {
+    const initial = createPageEditorHistory(document);
+    expect(undoPageEdit(initial)).toBe(initial);
+    expect(redoPageEdit(initial)).toBe(initial);
+    expect(commitPageEdit(initial, structuredClone(document))).toBe(initial);
+  });
+
+  it.each([
+    { sectionId: 'removed', componentId: 'header' },
+    { sectionId: 'overview', componentId: 'removed' },
+  ])('过期定位符 $sectionId/$componentId 不会改动相邻组件', (locator): void => {
+    expect(editComponent(document, locator, { title: '变更' })).toBe(document);
+    expect(moveComponent(document, locator, 1)).toBe(document);
+  });
+
+  it('首尾组件不能移到所在分区之外', (): void => {
+    const [first, last] = listEditableComponents(document);
+    expect(moveComponent(document, first.locator, -1)).toBe(document);
+    expect(moveComponent(document, last.locator, 1)).toBe(document);
+  });
+
+  it('可选正文和副标题清空后不留空属性，不为指标卡添加正文', (): void => {
+    const local = structuredClone(document);
+    local.sections[0].components.push({
+      id: 'note', type: 'text', layout: { span: 12 }, props: { body: '说明' },
+    });
+    const [header, metric, note] = listEditableComponents(local);
+    expect(note).toMatchObject({ title: '', detail: '说明', detailLabel: '正文' });
+    const edited = editComponent(local, note.locator, { detail: '', span: 18, title: '注释' });
+    expect(edited.sections[0].components.at(-1)?.props).toEqual({ title: '注释' });
+    expect(listEditableComponents(edited).at(-1)).toMatchObject({ detail: '', span: 12 });
+    const cleared = editComponent(edited, header.locator, { detail: '' });
+    expect(cleared.sections[0].components[0].props).toEqual({ title: '销售概览' });
+    expect(listEditableComponents(cleared)[0].detail).toBe('');
+    expect(editComponent(local, metric.locator, { detail: '说明' })).toEqual(local);
+  });
+});
