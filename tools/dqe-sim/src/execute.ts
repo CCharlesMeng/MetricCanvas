@@ -382,6 +382,8 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
   );
 }
 
+type FilteredRows = { rows: JsonRecord[] } | { error: DqeSimItemResult };
+
 /**
  * 数值区间谓词:`filter.metrics` 上的比较条目(ADR-0085)。只认封闭的四个
  * 比较算子与单值列表;算子看不懂、指标不在输出里都拒答,不静默放行。
@@ -390,7 +392,7 @@ function applyMetricRangeFilters(
   rows: JsonRecord[],
   metrics: unknown,
   known: ReadonlySet<string>,
-): { rows: JsonRecord[] } | { error: DqeSimItemResult } {
+): FilteredRows {
   if (metrics === undefined) {
     return { rows };
   }
@@ -490,70 +492,16 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
   if (!isRecord(item.filter)) {
     return unsupported('流水分析报告查询缺少 filter 对象');
   }
-  const expectedMetrics =
-    query.filter && !Object.hasOwn(query.filter, 'metrics')
-      ? undefined
-      : (query.filter?.metrics ?? []);
-  const expectedDims =
-    query.filter && !Object.hasOwn(query.filter, 'dims') ? undefined : (query.filter?.dims ?? []);
+  const expectedMetrics = reportFilter(query, 'metrics');
+  const expectedDims = reportFilter(query, 'dims');
   if (!equalJson(item.filter.metrics, expectedMetrics)) {
     return unsupported('流水分析报告 filter.metrics 与已验证查询不一致');
   }
   // 参数报告走受控扩展：样本属于北京代表处及夹具注明的期间。
   // 接受合法但无样本的条件并返回空，不能把旧行换个日期冒充新数据。
-  const dims = item.filter.dims;
-  const office =
-    Array.isArray(dims) &&
-    dims.length === 1 &&
-    isRecord(dims[0]) &&
-    dims[0].dim_name === '代表处' &&
-    Object.keys(dims[0]).every((k): boolean => ['dim_name', 'dim_value_list'].includes(k)) &&
-    Array.isArray(dims[0].dim_value_list) &&
-    dims[0].dim_value_list.length === 1 &&
-    typeof dims[0].dim_value_list[0] === 'string' &&
-    dims[0].dim_value_list[0].length > 0
-      ? dims[0].dim_value_list[0]
-      : undefined;
+  const office = reportOffice(item.filter.dims);
   if (office !== undefined && (expectedDims === undefined || equalJson(expectedDims, []))) {
-    const time = item.filter.time;
-    const month = (v: unknown): v is string =>
-      typeof v === 'string' && /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(v);
-    if (
-      !isRecord(time) ||
-      !month(time.start) ||
-      !month(time.end) ||
-      time.start > time.end ||
-      !matchesTime(time, { ...query.time, start: time.start, end: time.end })
-    ) {
-      return unsupported('参数报告要求有效且有序的月份范围，并保留既有聚合粒度');
-    }
-    if (query.order ? !equalJson(item.order, query.order) : !validOrder(item.order)) {
-      return unsupported('流水分析报告排序与已验证查询不一致');
-    }
-    const normalizeMonth = (v: string): string =>
-      /^\d{6}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4)}` : v;
-    const hasSample =
-      office === '北京代表处' &&
-      time.start === normalizeMonth(query.time.start) &&
-      time.end === normalizeMonth(query.time.end);
-    const { start, end } = time;
-    // 非聚合趋势按显式年月筛选已有行；跨年和缺失月份不补造、不换期。
-    let rows: typeof query.rows;
-    if (office === '北京代表处' && query.time.is_aggregate === false && query.rowMonths) {
-      rows = query.rows.filter((_, index): boolean => {
-        const rowMonth = query.rowMonths?.[index];
-        return rowMonth !== undefined && rowMonth >= start && rowMonth <= end;
-      });
-    } else if (hasSample) {
-      rows = query.rows;
-    } else {
-      rows = [];
-    }
-    return successResult(
-      item,
-      rows.map((row): { [x: string]: unknown } => ({ ...row })),
-      flowAnalysisMetadata(query),
-    );
+    return officeReport(item, query, office, item.filter.time);
   }
   if (!equalJson(item.filter.dims, expectedDims)) {
     return unsupported('流水分析报告 filter.dims 与已验证查询不一致');
@@ -569,6 +517,86 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
     query.rows.map((row): { [x: string]: unknown } => ({ ...row })),
     flowAnalysisMetadata(query),
   );
+}
+
+function reportFilter(
+  query: FlowAnalysisQueryFixture,
+  key: 'metrics' | 'dims',
+): unknown[] | undefined {
+  if (query.filter && !Object.hasOwn(query.filter, key)) {
+    return undefined;
+  }
+  return query.filter?.[key] ?? [];
+}
+
+function reportOffice(dims: unknown): string | undefined {
+  if (!Array.isArray(dims) || dims.length !== 1 || !isRecord(dims[0])) {
+    return undefined;
+  }
+  const dimension = dims[0];
+  if (
+    dimension.dim_name !== '代表处' ||
+    !Object.keys(dimension).every((key): boolean => ['dim_name', 'dim_value_list'].includes(key))
+  ) {
+    return undefined;
+  }
+  const values = dimension.dim_value_list;
+  return Array.isArray(values) &&
+    values.length === 1 &&
+    typeof values[0] === 'string' &&
+    values[0].length > 0
+    ? values[0]
+    : undefined;
+}
+
+function officeReport(
+  item: JsonRecord,
+  query: FlowAnalysisQueryFixture,
+  office: string,
+  time: unknown,
+): DqeSimItemResult {
+  const month = (v: unknown): v is string =>
+    typeof v === 'string' && /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(v);
+  if (
+    !isRecord(time) ||
+    !month(time.start) ||
+    !month(time.end) ||
+    time.start > time.end ||
+    !matchesTime(time, { ...query.time, start: time.start, end: time.end })
+  ) {
+    return unsupported('参数报告要求有效且有序的月份范围，并保留既有聚合粒度');
+  }
+  if (query.order ? !equalJson(item.order, query.order) : !validOrder(item.order)) {
+    return unsupported('流水分析报告排序与已验证查询不一致');
+  }
+  const rows = officeReportRows(query, office, time.start, time.end);
+  return successResult(
+    item,
+    rows.map((row): { [x: string]: unknown } => ({ ...row })),
+    flowAnalysisMetadata(query),
+  );
+}
+
+function officeReportRows(
+  query: FlowAnalysisQueryFixture,
+  office: string,
+  start: string,
+  end: string,
+): JsonRecord[] {
+  const normalizeMonth = (v: string): string =>
+    /^\d{6}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4)}` : v;
+  const hasSample =
+    office === '北京代表处' &&
+    start === normalizeMonth(query.time.start) &&
+    end === normalizeMonth(query.time.end);
+  // 非聚合趋势按显式年月筛选已有行；跨年和缺失月份不补造、不换期。
+  if (office === '北京代表处' && query.time.is_aggregate === false && query.rowMonths) {
+    return query.rows.filter((_, index): boolean => {
+      const rowMonth = query.rowMonths?.[index];
+      return rowMonth !== undefined && rowMonth >= start && rowMonth <= end;
+    });
+  }
+  return hasSample ? query.rows : [];
 }
 
 /**
@@ -597,59 +625,26 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
   if (!validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
   }
-  const filterable = new Set([...fixture.filterableDims, ...fixture.output_dims]);
-  let rows = fixture.rows;
-  for (const entry of item.filter.dims) {
-    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
-      return unsupported('维度筛选格式无效');
-    }
-    const name = entry.dim_name;
-    if (!filterable.has(name)) {
-      return unsupported(`机会点清单不支持的维度筛选:${name}`);
-    }
-    const values = stringArray(entry.dim_value_list);
-    if (!values) {
-      return unsupported(`维度筛选 ${name} 必须是字符串数组`);
-    }
-    if (values.length === 0) {
-      continue;
-    }
-    // 带 operator 的维度谓词是表头区间筛选(ADR-0086);不带即集合包含。
-    if (entry.operator !== undefined) {
-      if (values.length !== 1) {
-        return unsupported(`维度区间筛选 ${name} 需要单个端点`);
-      }
-      const bound = values[0];
-      let passes: ((value: string) => boolean) | undefined;
-      if (entry.operator === '>=') {
-        passes = (value: string): boolean => value >= bound;
-      } else if (entry.operator === '<=') {
-        passes = (value: string): boolean => value <= bound;
-      } else {
-        passes = undefined;
-      }
-      if (!passes) {
-        return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
-      }
-      rows = rows.filter((row): boolean => passes(String(row[name] ?? '')));
-      continue;
-    }
-    rows = rows.filter((row): boolean => values.includes(String(row[name] ?? '')));
+  const filtered = filterOpportunityDimensions(fixture, item.filter.dims);
+  if ('error' in filtered) {
+    return filtered.error;
   }
-  const sorted = sortDqeRows(rows, item.order, [...fixture.output_dims, ...fixture.output_metrics]);
+  const sorted = sortDqeRows(filtered.rows, item.order, [
+    ...fixture.output_dims,
+    ...fixture.output_metrics,
+  ]);
   if (!sorted) {
     return unsupported('排序须使用已输出字段的 order_by_field/type 单字段格式');
   }
-  rows = sorted;
   const metricFiltered = applyMetricRangeFilters(
-    rows,
+    sorted,
     item.filter.metrics,
     new Set(fixture.output_metrics),
   );
   if ('error' in metricFiltered) {
     return metricFiltered.error;
   }
-  rows = metricFiltered.rows;
+  const rows = metricFiltered.rows;
   const projected = rows.map((row): { [k: string]: {} | null } =>
     Object.fromEntries(
       [...fixture.output_dims, ...fixture.output_metrics].map((field): [string, {} | null] => [
@@ -682,6 +677,52 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
     offset: -1,
     sql: null,
   });
+}
+
+function filterOpportunityDimensions(
+  fixture: IocOpportunityListFixture,
+  dimensions: unknown[],
+): FilteredRows {
+  const filterable = new Set([...fixture.filterableDims, ...fixture.output_dims]);
+  let rows = fixture.rows;
+  for (const entry of dimensions) {
+    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
+      return { error: unsupported('维度筛选格式无效') };
+    }
+    const name = entry.dim_name;
+    if (!filterable.has(name)) {
+      return { error: unsupported(`机会点清单不支持的维度筛选:${name}`) };
+    }
+    const values = stringArray(entry.dim_value_list);
+    if (!values) {
+      return { error: unsupported(`维度筛选 ${name} 必须是字符串数组`) };
+    }
+    if (values.length === 0) {
+      continue;
+    }
+    // 带 operator 的维度谓词是表头区间筛选(ADR-0086);不带即集合包含。
+    if (entry.operator !== undefined) {
+      if (values.length !== 1) {
+        return { error: unsupported(`维度区间筛选 ${name} 需要单个端点`) };
+      }
+      const bound = values[0];
+      let passes: ((value: string) => boolean) | undefined;
+      if (entry.operator === '>=') {
+        passes = (value: string): boolean => value >= bound;
+      } else if (entry.operator === '<=') {
+        passes = (value: string): boolean => value <= bound;
+      } else {
+        passes = undefined;
+      }
+      if (!passes) {
+        return { error: unsupported(`不支持的维度比较算子:${String(entry.operator)}`) };
+      }
+      rows = rows.filter((row): boolean => passes(String(row[name] ?? '')));
+      continue;
+    }
+    rows = rows.filter((row): boolean => values.includes(String(row[name] ?? '')));
+  }
+  return { rows };
 }
 
 function flowAnalysisMetadata(query: FlowAnalysisQueryFixture): DqeSimItemResult['dqe'] {
@@ -1135,21 +1176,8 @@ function customerActivitySuccess(item: JsonRecord, data: JsonRecord[]): DqeSimIt
 }
 
 function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
-  const dimensions = stringArray(item.output_dims);
-  const rawMetrics = Array.isArray(item.output_metrics) ? item.output_metrics : undefined;
-  const metrics = rawMetrics?.flatMap((metric): string[] => {
-    const name = outputMetricName(metric);
-    return name ? [name] : [];
-  });
-  const supportedDimensions = new Set(['mtime', 'region', 'channel', 'city']);
-  const supportedMetrics = new Set(['gmv', 'order-count']);
-  if (
-    !dimensions ||
-    !metrics ||
-    rawMetrics?.length !== metrics.length ||
-    dimensions.some((field): boolean => !supportedDimensions.has(field)) ||
-    metrics.some((field): boolean => !supportedMetrics.has(field))
-  ) {
+  const fields = salesFields(item);
+  if (!fields) {
     return unsupported('不支持的 output_metrics/output_dims 组合');
   }
   if (!isRecord(item.filter) || !Array.isArray(item.filter.dims)) {
@@ -1158,39 +1186,12 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
   if (!validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
   }
-  let rows = salesAnalyticsFixture.rows as JsonRecord[];
-  for (const entry of item.filter.dims) {
-    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
-      return unsupported('维度筛选格式无效');
-    }
-    const dimensionName = entry.dim_name;
-    const values = stringArray(entry.dim_value_list);
-    if (!values) {
-      return unsupported(`维度筛选 ${dimensionName} 必须是字符串数组`);
-    }
-    rows = rows.filter((row): boolean => values.includes(String(row[dimensionName] ?? '')));
+  const filtered = filterSalesRows(item.filter.dims, item.filter.time);
+  if ('error' in filtered) {
+    return filtered.error;
   }
-  if (isRecord(item.filter.time)) {
-    const start = typeof item.filter.time.start === 'string' ? item.filter.time.start : '';
-    const end = typeof item.filter.time.end === 'string' ? item.filter.time.end : '';
-    rows = rows.filter((row): boolean => {
-      const value = String(row.mtime ?? '');
-      return (!start || value >= start) && (!end || value <= end);
-    });
-  }
-
-  const grouped = new Map<string, JsonRecord>();
-  for (const row of rows) {
-    const key = JSON.stringify(dimensions.map((field): unknown => row[field]));
-    const target =
-      grouped.get(key) ??
-      Object.fromEntries(dimensions.map((field): [string, unknown] => [field, row[field]]));
-    for (const metric of metrics) {
-      target[metric] = Number(target[metric] ?? 0) + Number(row[metric] ?? 0);
-    }
-    grouped.set(key, target);
-  }
-  const data = [...grouped.values()];
+  const { dimensions, metrics } = fields;
+  const data = groupSalesRows(filtered.rows, dimensions, metrics);
   return successResult(item, data, {
     columns: [
       ...dimensions.map(
@@ -1215,6 +1216,67 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
     offset: -1,
     sql: null,
   });
+}
+
+function salesFields(item: JsonRecord): { dimensions: string[]; metrics: string[] } | undefined {
+  const dimensions = stringArray(item.output_dims);
+  const rawMetrics = Array.isArray(item.output_metrics) ? item.output_metrics : undefined;
+  const metrics = rawMetrics?.flatMap((metric): string[] => {
+    const name = outputMetricName(metric);
+    return name ? [name] : [];
+  });
+  const supportedDimensions = new Set(['mtime', 'region', 'channel', 'city']);
+  const supportedMetrics = new Set(['gmv', 'order-count']);
+  if (
+    !dimensions ||
+    !metrics ||
+    rawMetrics?.length !== metrics.length ||
+    dimensions.some((field): boolean => !supportedDimensions.has(field)) ||
+    metrics.some((field): boolean => !supportedMetrics.has(field))
+  ) {
+    return undefined;
+  }
+  return { dimensions, metrics };
+}
+
+function filterSalesRows(dimensions: unknown[], time: unknown): FilteredRows {
+  let rows = salesAnalyticsFixture.rows as JsonRecord[];
+  for (const entry of dimensions) {
+    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
+      return { error: unsupported('维度筛选格式无效') };
+    }
+    const dimensionName = entry.dim_name;
+    const values = stringArray(entry.dim_value_list);
+    if (!values) {
+      return { error: unsupported(`维度筛选 ${dimensionName} 必须是字符串数组`) };
+    }
+    rows = rows.filter((row): boolean => values.includes(String(row[dimensionName] ?? '')));
+  }
+  if (isRecord(time)) {
+    const start = typeof time.start === 'string' ? time.start : '';
+    const end = typeof time.end === 'string' ? time.end : '';
+    rows = rows.filter((row): boolean => {
+      const value = String(row.mtime ?? '');
+      return (!start || value >= start) && (!end || value <= end);
+    });
+  }
+
+  return { rows };
+}
+
+function groupSalesRows(rows: JsonRecord[], dimensions: string[], metrics: string[]): JsonRecord[] {
+  const grouped = new Map<string, JsonRecord>();
+  for (const row of rows) {
+    const key = JSON.stringify(dimensions.map((field): unknown => row[field]));
+    const target =
+      grouped.get(key) ??
+      Object.fromEntries(dimensions.map((field): [string, unknown] => [field, row[field]]));
+    for (const metric of metrics) {
+      target[metric] = Number(target[metric] ?? 0) + Number(row[metric] ?? 0);
+    }
+    grouped.set(key, target);
+  }
+  return [...grouped.values()];
 }
 
 function unsupported(retDesc: string): DqeSimItemResult {

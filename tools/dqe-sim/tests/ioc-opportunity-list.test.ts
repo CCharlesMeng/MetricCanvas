@@ -184,6 +184,22 @@ describe('DQE Sim 机会点清单', (): void => {
     );
   });
 
+  it('维度区间先核实单个端点，再校验比较算子', (): void => {
+    const cases: Array<[string[], string]> = [
+      [['2025-12', '2026-01'], '维度区间筛选 create_time 需要单个端点'],
+      [['2025-12'], '不支持的维度比较算子:>'],
+    ];
+    for (const [values, retDesc] of cases) {
+      const item = query([{ dim_name: 'create_time', dim_value_list: values, operator: '>' }]);
+      expect(executeDqeItem(item)).toMatchObject({
+        code: 'DQE_SIM_UNSUPPORTED_QUERY',
+        retDesc,
+        data: [],
+        total_count: 0,
+      });
+    }
+  });
+
   it('候选值查询两侧也一致，含级联收窄与越界约束的拒答', (): void => {
     const candidates = (
       dimension: string,
