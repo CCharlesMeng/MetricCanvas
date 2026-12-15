@@ -9,7 +9,12 @@ import type { ExportRenderState } from '../export-render-state';
 
 import { createReportDocument } from './report-document';
 import { abortable } from './report-capture-view';
+import { reportScheduler } from './report-scheduler';
 interface ReportView {target:HTMLElement;signal:AbortSignal}
+interface ProgressiveExportView {
+  totalMountSteps(): number;
+  setMountedSteps(steps: number): void;
+}
 
 export async function withReportView<T>(input:{state:ExportRenderState;queries:ReadonlyMap<string,EffectiveQuery>;gateway:RuntimeDataGateway;sourceRoot:HTMLElement;controller:AbortController;scale?:number;completeData?:boolean;program?:import('@metriccanvas/data-execution/runtime').SourceProgram}, consume:(view:ReportView)=>Promise<T>):Promise<T> {
   const {state,controller,sourceRoot}=input;
@@ -50,10 +55,12 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
     await abortable(new Promise<void>(resolve=>setTimeout(resolve,0)),signal);
     const holder=document.holder;
     // Establish the visible box before charts mount; post-mount resizing can look like overflow.
-    instance=mount(ExportView,{target:holder,props:{state,width:contentWidth,padding,gap,scale:input.scale??2}});
+    // Mount the first step synchronously so RuntimeSection's injected <style> attaches to the iframe document.
+    instance=mount(ExportView,{target:holder,props:{state,width:contentWidth,padding,gap,scale:input.scale??2,initialMountStep:1}});
     await tick();
     const target=holder.querySelector<HTMLElement>('[data-export-view]');
     if(!target) throw new ExportViewError('EXPORT_RENDER_FAILED','导出视图未挂载');
+    await mountExportViewSteps(instance as ProgressiveExportView,target,signal);
     await abortable(prepareDom(target,signal,objectUrls),signal);
     signal.throwIfAborted();
     clearTimeout(timer); // Host PDF encoding and saving are outside the engine's deadline.
@@ -63,6 +70,25 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
     controller.abort(new ExportViewError('EXPORT_CANCELLED','导出视图生命周期已结束'));
     for(const url of objectUrls)URL.revokeObjectURL(url);
     try {if(instance)await unmount(instance);} finally {document?.dispose();}
+  }
+}
+async function waitForPendingTables(target:HTMLElement,signal:AbortSignal) {
+  while(target.querySelector('[data-export-table-pending="true"]')) {
+    await abortable(new Promise<void>(resolve=>setTimeout(resolve,0)),signal);
+  }
+}
+async function mountExportViewSteps(view:ProgressiveExportView,target:HTMLElement,signal:AbortSignal) {
+  await waitForPendingTables(target,signal);
+  const totalSteps=view.totalMountSteps();
+  if(totalSteps<=1) return;
+  const pause=reportScheduler(signal,4);
+  for(let step=2;step<=totalSteps;step++) {
+    const pending=pause();
+    if(pending) await abortable(pending,signal);
+    signal.throwIfAborted();
+    view.setMountedSteps(step);
+    await tick();
+    await waitForPendingTables(target,signal);
   }
 }
 async function frame(signal:AbortSignal) {

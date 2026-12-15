@@ -4,7 +4,7 @@
 
 ## 入口与模块清单
 
-- 视图与上下文：`report-export-context.ts`（导出上下文与文件名清洗）、`report-view.ts`（`withReportView`，准备完整数据快照并挂载 `../ExportView.svelte`）、`report-document.ts`（创建隔离 `iframe` 与透传 `--mc-*` 变量）、`report-fonts.ts`（在导出文档间传递已注册的字体资源）。
+- 视图与上下文：`report-export-context.ts`（导出上下文与文件名清洗）、`report-view.ts`（`withReportView`，准备完整数据快照并分步挂载 `../ExportView.svelte`）、`export-mount-plan.ts`（按组件/连接组切分导出挂载步骤，配合 `TableBody` 大表行分块让出主线程）、`report-document.ts`（创建隔离 `iframe` 与透传 `--mc-*` 变量）、`report-fonts.ts`（在导出文档间传递已注册的字体资源）。
 - 捕获与调度：`report-capture-view.ts`（冻结计算样式与渐变文字）、`report-scheduler.ts`（主线程分帧让出）、`report-pdf-capture.ts`（`tools/scripts/build-report-pdf.mjs` 由 `html2canvas` 生成的受控适配器）、`report-theme-properties.ts`（生成主题变量清单）。
 - PDF 流水线：`report-pdf-client.ts`、`report-pdf-pagination.ts`、`report-pdf-png.ts`、`report-pdf-protocol.ts`、`report-pdf-worker.ts`、`report-pdf-worker-entry.ts`、`report-pdf-worker-source.ts`（生成内联 Worker）。
 - PNG 流水线：`report-png-client.ts`、`report-png-encoder.ts`、`report-png-protocol.ts`、`report-png-worker-entry.ts`、`report-png-worker-source.ts`（生成内联 Worker）及共用 `report-worker.ts`。
@@ -19,5 +19,5 @@ Report 视图、PDF 编码文档和截图副本逐级传递字体。截图器在
 
 ## 验证与页面试验场样例
 
-- 单测：`packages/engine/runtime-ui/tests/report-pdf.test.ts`、`packages/engine/runtime-ui/tests/report-pdf-continuous.test.ts`、`packages/engine/runtime-ui/tests/report-pdf-png.test.ts`、`packages/engine/runtime-ui/tests/report-png.test.ts`、`packages/engine/runtime-ui/tests/report-scheduler.test.ts`
+- 单测：`packages/engine/runtime-ui/tests/export-mount-plan.test.ts`、`packages/engine/runtime-ui/tests/report-pdf.test.ts`、`packages/engine/runtime-ui/tests/report-pdf-continuous.test.ts`、`packages/engine/runtime-ui/tests/report-pdf-png.test.ts`、`packages/engine/runtime-ui/tests/report-png.test.ts`、`packages/engine/runtime-ui/tests/report-scheduler.test.ts`
 - 页面样例：`/pages/report-pdf-export`、`/pages/report-png-export`、`/pages/report-png-long-export`
