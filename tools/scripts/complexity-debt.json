@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "99c4ca27341f7a57ad0bb8a07de3136550f58d1f",
+  "sourceCommit": "2272f5ba0b96ff1a05e5cb337942d892eb26e7d6",
   "snapshot": "HEAD",
-  "inventorySha256": "d2745ff386de7390113b04daaca47c66aae3b3c8bf1fdf1275725c32bb76f45c",
+  "inventorySha256": "3673f7b584358613fbf7395255c733a00f6092aeb0ce8ea2ceffc7352ecf61bc",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -10,34 +10,6 @@
   "limit": 15,
   "subtreeLimit": 45,
   "violations": [
-    {
-      "file": "apps/platform/scripts/dev-page-assets.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@78:29>/handle",
-      "line": 97,
-      "selfCC": 41
-    },
-    {
-      "file": "apps/platform/src/lib/page-assets/management.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createAssetManagement/run",
-      "line": 47,
-      "selfCC": 22
-    },
-    {
-      "file": "apps/platform/src/lib/RevisionPreview.svelte",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@22:11>/<anonymous@31:11>",
-      "line": 31,
-      "selfCC": 19
-    },
-    {
-      "file": "metriccanvas-authoring/contracts/authored/authoring-turn-contract.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "matches",
-      "line": 17,
-      "selfCC": 38
-    },
     {
       "file": "metriccanvas-authoring/examples/adapter_template/environment.py",
       "language": "python",
@@ -438,41 +410,6 @@
       "selfCC": 24
     },
     {
-      "file": "packages/data-execution/src/compute/time-fill.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "timeFill",
-      "line": 12,
-      "selfCC": 19
-    },
-    {
-      "file": "packages/embed/tests/dqe-fixture-endpoint.mjs",
-      "language": "typescript-javascript",
-      "qualifiedName": "listResult",
-      "line": 44,
-      "selfCC": 27
-    },
-    {
-      "file": "packages/embed/tests/dqe-fixture-endpoint.mjs",
-      "language": "typescript-javascript",
-      "qualifiedName": "candidatesResult",
-      "line": 126,
-      "selfCC": 16
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/filter-text.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "filterText",
-      "line": 14,
-      "selfCC": 19
-    },
-    {
-      "file": "packages/engine/runtime-ui/src/filters/time-controls.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "timeControlLimits",
-      "line": 4,
-      "selfCC": 18
-    },
-    {
       "file": "packages/engine/runtime/src/navigate.ts",
       "language": "typescript-javascript",
       "qualifiedName": "navigationHref",
@@ -485,48 +422,6 @@
       "qualifiedName": "filterPart",
       "line": 34,
       "selfCC": 17
-    },
-    {
-      "file": "packages/engine/widgets/src/components/map-chart/options.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "mapOption",
-      "line": 95,
-      "selfCC": 18
-    },
-    {
-      "file": "packages/metric-canvas/src/authoring-layout.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "resolveAuthoringSections",
-      "line": 35,
-      "selfCC": 17
-    },
-    {
-      "file": "packages/page/src/condition.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "conditionTestTypeError",
-      "line": 66,
-      "selfCC": 17
-    },
-    {
-      "file": "packages/page/src/condition.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "testConditionValue",
-      "line": 76,
-      "selfCC": 28
-    },
-    {
-      "file": "packages/page/src/page.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "derivePageCapabilities",
-      "line": 338,
-      "selfCC": 16
-    },
-    {
-      "file": "packages/page/src/page.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "deriveComponentCapabilities",
-      "line": 376,
-      "selfCC": 22
     },
     {
       "file": "packages/ui/src/components/date-picker/calendar.ts",
@@ -555,174 +450,7 @@
       "qualifiedName": "popupKeys",
       "line": 136,
       "selfCC": 18
-    },
-    {
-      "file": "tools/design-facts/src/extract.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "extractDesignFacts",
-      "line": 211,
-      "selfCC": 34
-    },
-    {
-      "file": "tools/design-facts/src/html-scan.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "scanElements",
-      "line": 77,
-      "selfCC": 22
-    },
-    {
-      "file": "tools/dqe-sim/src/business-sdt.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeBusinessSdt",
-      "line": 14,
-      "selfCC": 38
-    },
-    {
-      "file": "tools/dqe-sim/src/chart-local-filter.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeChartLocalFilter",
-      "line": 5,
-      "selfCC": 18
-    },
-    {
-      "file": "tools/dqe-sim/src/execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeExactScenarios",
-      "line": 198,
-      "selfCC": 19
-    },
-    {
-      "file": "tools/dqe-sim/src/execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeFlowAnalysisReport",
-      "line": 418,
-      "selfCC": 39
-    },
-    {
-      "file": "tools/dqe-sim/src/execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeIocOpportunityList",
-      "line": 497,
-      "selfCC": 18
-    },
-    {
-      "file": "tools/dqe-sim/src/execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeInspectionDetail",
-      "line": 661,
-      "selfCC": 17
-    },
-    {
-      "file": "tools/dqe-sim/src/execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeCustomerActivityRisk",
-      "line": 760,
-      "selfCC": 16
-    },
-    {
-      "file": "tools/dqe-sim/src/execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeSalesAnalytics",
-      "line": 982,
-      "selfCC": 22
-    },
-    {
-      "file": "tools/dqe-sim/src/multi-query-table.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeMultiQueryTable",
-      "line": 52,
-      "selfCC": 38
-    },
-    {
-      "file": "tools/dqe-sim/src/query-result-where.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeQueryResultWhere",
-      "line": 10,
-      "selfCC": 39
-    },
-    {
-      "file": "tools/dqe-sim/src/row-expansion.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeRowExpansion",
-      "line": 11,
-      "selfCC": 24
-    },
-    {
-      "file": "tools/dqe-sim/src/semantic-surface-execute.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "runSemanticSurface",
-      "line": 50,
-      "selfCC": 20
-    },
-    {
-      "file": "tools/package-build/surface.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "exportedNames",
-      "line": 64,
-      "selfCC": 30
-    },
-    {
-      "file": "tools/scripts/verify-paged-join-real.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "main",
-      "line": 8,
-      "selfCC": 46
     }
   ],
-  "subtreeViolations": [
-    {
-      "file": "apps/platform/scripts/dev-page-assets.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "<anonymous@78:29>",
-      "line": 78,
-      "selfCC": 6,
-      "subtreeCC": 50,
-      "nestedFunctions": 8
-    },
-    {
-      "file": "apps/platform/src/lib/page-assets/java-adapter.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createPageAssetsClient",
-      "line": 69,
-      "selfCC": 1,
-      "subtreeCC": 68,
-      "nestedFunctions": 28
-    },
-    {
-      "file": "metriccanvas-authoring/contracts/authored/publication-contract.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "validateCandidateRelations",
-      "line": 157,
-      "selfCC": 11,
-      "subtreeCC": 76,
-      "nestedFunctions": 21
-    },
-    {
-      "file": "packages/page/src/table/validate-expansion.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "rowExpansionErrors",
-      "line": 16,
-      "selfCC": 4,
-      "subtreeCC": 72,
-      "nestedFunctions": 20
-    },
-    {
-      "file": "packages/page/src/table/validate-expansion.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "rowExpansionErrors/<anonymous@20:30>",
-      "line": 20,
-      "selfCC": 4,
-      "subtreeCC": 67,
-      "nestedFunctions": 17
-    },
-    {
-      "file": "tools/scripts/verify-paged-join-real.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "main",
-      "line": 8,
-      "selfCC": 46,
-      "subtreeCC": 49,
-      "nestedFunctions": 12
-    }
-  ]
+  "subtreeViolations": []
 }
