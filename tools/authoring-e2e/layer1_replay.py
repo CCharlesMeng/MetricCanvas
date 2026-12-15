@@ -339,6 +339,87 @@ def raw_lint_documents() -> dict:
     }
 
 
+def path_lint_documents() -> dict:
+    """One changed input per control, including a non-empty body and a disabled sort."""
+    missing = {"filter": "missing", "part": "value", "op": "eq", "value": True}
+    nested = {"all": [{"permission": "canView"}, {"any": [{"not": missing}]}]}
+    source = {"type": "pagedJoin", "ordering": {"sortableFields": ["id"]},
+              "members": {"m": {"source": "base", "canSelectPage": False}},
+              "projection": {"name": {"member": "m", "field": "name"}}}
+
+    def document(component, paged=False):
+        sources = {"s": {"source": source}} if paged else {}
+        return {"dataSources": sources, "sections": [{"components": [component]}]}
+
+    def summary(body):
+        props = {"body": body, "relatedDataSources": ["missing"], "relatedSections": ["missing"]}
+        return document({"type": "aiSummary", "props": props})
+
+    def table(column, *, paged=True, child=False):
+        group = {"kind": "group", "id": "g", "title": "组", "children": [{"field": "name", **column}]}
+        props = {"columns": [group]}
+        if child:
+            props = {"columns": [{"field": "id"}], "rowExpansion": {"table": props}}
+        return document({"type": "table", "data": {"main": "s"}, "props": props}, paged)
+
+    def ioc(include_header):
+        filters = ("region", "mtime", "key-national-only", "missing")
+        conditions = [{"filter": key, "op": "eq", "value": True} for key in filters]
+        header = {"type": "iocHeader", "props": {"components": [
+            {"type": kind, "props": {}} for kind in ("regionFilter", "periodFilter", "keyOfficeFilter")
+        ]}}
+        components = [header] if include_header else []
+        components.extend({"type": "text", "visibleWhen": when, "props": {}}
+                          for when in ({"any": conditions}, conditions[0]))
+        return {"sections": [{"components": components}]}
+
+    return {
+        "map-projected": {"sections": [{"components": [
+            {"type": "iocHeader", "props": {"components": [{"type": "regionFilter", "props": {}}]}},
+            {"type": "mapChart", "props": {"hierarchyFilter": "region"}},
+            {"type": "mapChart", "props": {"hierarchyFilter": "city"}},
+        ]}]},
+        "map-missing": {"sections": [{"components": [
+            {"type": "mapChart", "props": {"hierarchyFilter": "region"}},
+        ]}]},
+        "ioc-projected": ioc(True),
+        "ioc-missing": ioc(False),
+        "named-set": {
+            "dataSources": {"sales": {"rowFilter": [
+                {"in": key} for key in ("constructor", "toString", "__proto__", "region-dep")
+            ]}},
+            "sections": [{"components": [{"type": "table", "data": {"main": "sales"},
+                "props": {"defaultSort": [{"order": "constructor"}, {"order": "region-dep"}]}}]}],
+        },
+        "provided": summary("已有正文"),
+        "blank": summary("  "),
+        "group-sort": table({"sortable": True}),
+        "group-conditional": table({"visibleWhen": nested}, paged=False),
+        "component-conditional": document({"type": "text", "props": {"body": "正文"}, "visibleWhen": nested}),
+        "child-conditional": table({"sortable": True, "visibleWhen": missing}, child=True),
+        "group-control": table({"sortable": False, "visibleWhen": {"not": {"permission": "canView"}}}),
+    }
+
+
+def verify_lint_paths(pack: Path, controls: dict) -> dict:
+    documents = path_lint_documents()
+    expected = controls["pathCases"]
+    if documents.keys() != expected.keys():
+        raise ValueError("Incomplete page.lint path controls")
+    results = {}
+    for name, document in documents.items():
+        code, result = invoke_op(pack, controls["operation"], {"document": document}, name)
+        target = expected[name]
+        data = result.get("data") or {}
+        status = "ok" if target["ok"] else "partial"
+        results[name] = (
+            code == 0 and result.get("status") == status and data.get("ok") is target["ok"]
+            and all([[item["code"], item["path"]] for item in data[key]] == target[key]
+                    for key in ("warnings", "runtimePreconditions"))
+        )
+    return results
+
+
 def verify_page_lint_controls(pack: Path) -> dict:
     """Replay the same raw document boundary as the installed dashboard CLI."""
     controls = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["pageLintControls"]
@@ -399,7 +480,7 @@ def verify_page_lint_controls(pack: Path) -> dict:
             results[name] = results[name] and paths[-1:] == ["/sections/0/components/1/props/defaultTab"]
     if results.keys() != expected.keys():
         raise ValueError("Incomplete page.lint case list")
-    return results
+    return {**results, **verify_lint_paths(pack, controls)}
 
 
 def run_dashboard_chain(dashboard_pack: Path) -> dict:
