@@ -170,7 +170,7 @@ describe('period-execution', (): void => {
     vi.setSystemTime(new Date(2026, 10, 1));
     await prepareExportSnapshots(p, g, new Map(), conditions, new AbortController().signal);
     const query = g.fetchData.mock.calls.find(([q]): boolean =>
-      q.filterValues.some((v) => v.target === 'time'),
+      q.filterValues.some((v): v is Extract<typeof v, { target: 'time' }> => v.target === 'time'),
     )?.[0];
     expect(query?.filterValues).toContainEqual({
       target: 'time',
@@ -583,7 +583,27 @@ describe('period-filter', (): void => {
 
 describe('ioc-period-default', (): void => {
   const initialFilterValues = __m_initialFilterValues_2;
-  function periodFixture(legacy = false) {
+  interface PeriodFixture {
+    schemaVersion: string;
+    id: string;
+    filters: Array<{ id: string; type: string; precision?: string }>;
+    sections: Array<{ id: string; components: Array<{ id: string; type: string }> }>;
+    dashboardToolbar?: { variant: 'compact' };
+    dataSources: {
+      'quarter-query': {
+        source: {
+          type: 'query';
+          initial?: {
+            capturedAt: string;
+            rows: Array<{ 区域: string; Tokens消耗量: number }>;
+            totalCount: number;
+          };
+        };
+      };
+    };
+  }
+
+  function periodFixture(legacy = false): PeriodFixture {
     const input = JSON.parse(
       readFileSync('pages/capabilities/filters/filters-period-and-finalization.json', 'utf8'),
     );

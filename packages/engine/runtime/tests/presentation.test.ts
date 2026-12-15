@@ -49,7 +49,7 @@ describe('presentation', (): void => {
     expect(page.sections.find((s): boolean => s.id === 'retained-container')?.components).toHaveLength(1);
     const tabs = presentation.sections
       .flatMap((s): Component[] => s.components)
-      .find((c) => c.type === 'tabContainer');
+      .find((c): c is Extract<typeof c, { type: 'tabContainer' }> => c.type === 'tabContainer');
     expect(tabs?.props.tabs.map((t): string => t.id)).toEqual(['office']);
     const table = page.sections
       .flatMap((s): Component[] => s.components)
@@ -65,7 +65,9 @@ describe('presentation', (): void => {
   });
   it('preserves the parent even when all tab conditions deny', (): void => {
     const copy = structuredClone(page);
-    const tabs = copy.sections.flatMap((s): Component[] => s.components).find((c) => c.type === 'tabContainer');
+    const tabs = copy.sections
+      .flatMap((s): Component[] => s.components)
+      .find((c): c is Extract<typeof c, { type: 'tabContainer' }> => c.type === 'tabContainer');
     if (!tabs || tabs.type !== 'tabContainer') {
       throw Error('missing tabs');
     }
@@ -82,7 +84,7 @@ describe('presentation', (): void => {
     });
     const render = result.sections
       .flatMap((s): Component[] => s.components)
-      .find((c) => c.type === 'tabContainer');
+      .find((c): c is Extract<typeof c, { type: 'tabContainer' }> => c.type === 'tabContainer');
     expect(render?.props.tabs).toEqual([]);
   });
 
@@ -101,7 +103,10 @@ describe('presentation', (): void => {
     const copy = structuredClone(page);
     const button = copy.sections
       .flatMap((section): Component[] => section.components)
-      .find((component) => component.type === 'button');
+      .find(
+        (component): component is Extract<typeof component, { type: 'button' }> =>
+          component.type === 'button',
+      );
     if (!button || button.type !== 'button') {
       throw Error('missing button');
     }
@@ -544,7 +549,9 @@ describe('pending-period-and-slot-reservation', (): void => {
       result.sections.find((s): boolean => s.id === 'overview-content'),
       'page section',
     );
-    const nonMetrics = overview.components.filter((c) => c.type !== 'metricCard');
+    const nonMetrics = overview.components.filter(
+      (c): c is Exclude<typeof c, { type: 'metricCard' }> => c.type !== 'metricCard',
+    );
     expect(nonMetrics.map((c): string => `${c.type}:${c.id}`)).toEqual([
       'mapChart:world-map',
       'table:global-overview-table',
@@ -601,7 +608,9 @@ describe('pending-period-and-slot-reservation', (): void => {
       'page section',
     );
     expect(
-      overview.components.filter((c) => c.type !== 'metricCard').map((c): string => c.id),
+      overview.components
+        .filter((c): c is Exclude<typeof c, { type: 'metricCard' }> => c.type !== 'metricCard')
+        .map((c): string => c.id),
     ).toEqual(['office-overview-table']);
     expect(result.pendingSlots.get('overview-content')).toEqual([
       {

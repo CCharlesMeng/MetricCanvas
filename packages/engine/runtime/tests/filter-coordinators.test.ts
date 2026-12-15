@@ -118,7 +118,7 @@ describe('filter-coordinator', (): void => {
     it('recursively clears in one notification across old write/writeMany and requires explicit confirmation', (): void => {
       const state = createFilterState(initial(), declarations);
       let values: FilterValues = new Map();
-      const push = vi.fn((next) => (values = next));
+      const push = vi.fn((next: FilterValues): FilterValues => (values = next));
       state.subscribe(push);
       state.write('a', dim('a', ['2']));
       expect(push).toHaveBeenCalledTimes(2);
@@ -1251,6 +1251,15 @@ describe('region-url', (): void => {
   if (!fullParsed.ok) {
     throw Error(JSON.stringify(fullParsed.errors));
   }
+  type RegionSection = (typeof document.sections)[number];
+  type RawComponent = RegionSection['components'][number];
+  type WithFilters<T> = T extends RawComponent
+    ? Omit<T, 'props'> & { props: RawComponent['props'] & { filterIds: string[] } }
+    : never;
+  type RegionComponent = WithFilters<RawComponent>;
+  type HeaderSection<T = RegionSection> = T extends RegionSection
+    ? Omit<T, 'components'> & { components: RegionComponent[] }
+    : never;
   const rurlDocument = {
     ...document,
     params: undefined,
@@ -1258,11 +1267,11 @@ describe('region-url', (): void => {
     dataSources: { offices: document.dataSources.offices },
     sections: document.sections
       .filter((section): boolean => section.id === 'page-header-section' || section.id === 'rurl-results')
-      .map((section) =>
+      .map((section): RegionSection | HeaderSection =>
         section.id === 'page-header-section'
           ? {
               ...section,
-              components: section.components.map((component) => ({
+              components: section.components.map((component): RegionComponent => ({
                 ...component,
                 props: { ...component.props, filterIds: ['region'] },
               })),

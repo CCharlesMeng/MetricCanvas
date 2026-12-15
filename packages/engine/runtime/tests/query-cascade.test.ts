@@ -760,7 +760,10 @@ describe('query-result-where', (): void => {
     p.dataSources.unrelated = unrelated;
     const table = p.sections
       .flatMap((section): Component[] => section.components)
-      .find((component) => component.type === 'table');
+      .find(
+        (component): component is Extract<typeof component, { type: 'table' }> =>
+          component.type === 'table',
+      );
     if (!table) {
       throw Error('table');
     }

@@ -62,7 +62,10 @@ describe('ioc-opportunity-list', (): void => {
       expect(
         page.sections
           .flatMap((section): Component[] => section.components)
-          .some((component) => component.type === 'reportHeader'),
+          .some(
+            (component): component is Extract<typeof component, { type: 'reportHeader' }> =>
+              component.type === 'reportHeader',
+          ),
       ).toBe(false);
     });
 
@@ -81,7 +84,10 @@ describe('ioc-opportunity-list', (): void => {
       expect(page.filters).toHaveLength(10);
       const table = page.sections
         .flatMap((section): Component[] => section.components)
-        .find((component) => component.type === 'table');
+        .find(
+          (component): component is Extract<typeof component, { type: 'table' }> =>
+            component.type === 'table',
+        );
       if (!table || table.type !== 'table') {
         throw new Error('缺少清单表格');
       }
@@ -111,7 +117,12 @@ describe('ioc-opportunity-list', (): void => {
       restored.subscribe((next): void => {
         values = new Map(next);
       })();
-      expect(page.filters?.some((filter) => filter.type === 'search')).toBe(false);
+      expect(
+        page.filters?.some(
+          (filter): filter is Extract<typeof filter, { type: 'search' }> =>
+            filter.type === 'search',
+        ),
+      ).toBe(false);
       expect(values.get('key-office')).toEqual({ type: 'boolean', value: true });
       expect(values.get('region')).toMatchObject({ level: 'region-dept', values: ['R01'] });
       expect(values.get('mtime')).toMatchObject({ value: '2026-04' });
@@ -191,7 +202,10 @@ describe('ioc-opportunity-list', (): void => {
       const page = loadPage();
       const table = page.sections
         .flatMap((section): Component[] => section.components)
-        .find((component) => component.type === 'table');
+        .find(
+          (component): component is Extract<typeof component, { type: 'table' }> =>
+            component.type === 'table',
+        );
       if (!table || table.type !== 'table') {
         throw new Error('缺少清单表格');
       }

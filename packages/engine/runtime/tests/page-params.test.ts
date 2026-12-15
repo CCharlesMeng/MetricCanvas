@@ -219,7 +219,18 @@ describe('page-params', (): void => {
 });
 
 describe('grouped-params', (): void => {
-  const document = () =>
+  type GroupedDocument =
+    typeof import('../../../page/fixtures/contract-valid/grouped-params-page.json');
+  type GroupedTime = GroupedDocument['params']['query']['times'][number];
+  type GroupedFixture = Omit<GroupedDocument, 'params'> & {
+    params: {
+      query: Omit<GroupedDocument['params']['query'], 'times'> & {
+        times: Array<Omit<GroupedTime, 'start' | 'end'> & { start?: string; end?: string }>;
+      };
+    };
+  };
+
+  const document = (): GroupedFixture =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'),
     );
@@ -392,7 +403,7 @@ describe('grouped-params', (): void => {
 });
 
 describe('param-initialization', (): void => {
-  const document = () =>
+  const document = (): typeof import('../../../page/fixtures/contract-valid/dimension-params-page.json') =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/dimension-params-page.json', 'utf8'),
     );

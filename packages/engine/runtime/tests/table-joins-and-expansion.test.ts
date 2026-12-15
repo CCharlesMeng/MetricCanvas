@@ -3,6 +3,7 @@ import pagedJoinDocument from '../../../page/fixtures/contract-valid/paged-join-
 import { officeGateway } from '../../../data-execution/tests/fixtures/office-gateway';
 import { parsePage, resolvePageParams, type Page as __m_Page_2 } from '@metriccanvas/page';
 import {
+  type NavigationTarget,
   type FieldValue,
   type DataSnapshot,
   type EffectiveQuery,
@@ -60,7 +61,9 @@ describe('paged-join-session', (): void => {
     const p = page();
     const clone = structuredClone(p.dataSources[root]);
     p.dataSources.other = clone;
-    const table = p.sections[0].components.find((c) => c.type === 'table');
+    const table = p.sections[0].components.find(
+      (c): c is Extract<typeof c, { type: 'table' }> => c.type === 'table',
+    );
     if (!table) {
       throw Error('table');
     }
@@ -551,7 +554,10 @@ describe('row-expansion', (): void => {
     return { page, table, rows: source.source.rows };
   }
   function result(query: EffectiveQuery): OrderPage {
-    const id = query.filterValues.find((value) => value.target === 'dimension');
+    const id = query.filterValues.find(
+      (value): value is Extract<typeof value, { target: 'dimension' }> =>
+        value.target === 'dimension',
+    );
     const customer = id?.target === 'dimension' ? id.values[0] : 'none';
     const all = Array.from({ length: 25 }, (_, index): Order => ({
       'customer-id': String(customer),
@@ -856,7 +862,9 @@ describe('row-expansion', (): void => {
           status: 'ready',
           rows: [
             expect.objectContaining({ 'order-id': 'C01-10' }),
-            ...Array.from({ length: 9 }, () => expect.anything()),
+            ...Array.from({ length: 9 }, (): { asymmetricMatch: (other: unknown) => boolean } =>
+              expect.anything(),
+            ),
           ],
         });
       } finally {
@@ -1068,7 +1076,10 @@ describe('table-row-navigation', (): void => {
   const table = requiredFixture(
     page.sections.find((section): boolean => section.id === 'table-multi-source-navigation'),
     'navigation section',
-  ).components.find((component) => component.type === 'table');
+  ).components.find(
+    (component): component is Extract<typeof component, { type: 'table' }> =>
+      component.type === 'table',
+  );
   if (!table || table.type !== 'table') {
     throw Error('missing table');
   }
@@ -1084,7 +1095,9 @@ describe('table-row-navigation', (): void => {
     };
   }
   const rows = requiredFixture(slots.main, 'main source').snapshot.rows;
-  const column = table.props.columns.find((column) => 'navigate' in column && column.navigate);
+  const column = table.props.columns.find(
+    (column): false | NavigationTarget | undefined => 'navigate' in column && column.navigate,
+  );
   if (!column || !('navigate' in column) || !column.navigate) {
     throw Error('missing navigation');
   }

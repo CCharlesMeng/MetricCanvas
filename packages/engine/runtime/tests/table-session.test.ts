@@ -553,8 +553,8 @@ describe('progressive-columns', (): void => {
     );
     const scoped = { ...parsed.page, sections: [section] };
     const pending: Array<{
-      resolve(result: DataGatewayResult): void;
       result: Promise<DataGatewayResult>;
+      resolve(result: DataGatewayResult): void;
     }> = [];
     const preview = createPagedJoinPreview();
     const gateway: DataGateway = {

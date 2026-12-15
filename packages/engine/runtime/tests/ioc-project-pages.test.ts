@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
 import {
+  type NavigationTarget,
   type DataRow,
   type FieldBinding,
   type Component,
@@ -163,8 +164,15 @@ describe('ioc-project-overview', (): void => {
         'overview-tabs',
       ]);
 
-      const composites = board.components.filter((component) => component.type === 'compositeCard');
-      expect(composites.map((component): Array<string | number> => [component.id, component.layout.span])).toEqual([
+      const composites = board.components.filter(
+        (component): component is Extract<typeof component, { type: 'compositeCard' }> =>
+          component.type === 'compositeCard',
+      );
+      expect(
+        composites.map(
+          (component): Array<string | number> => [component.id, component.layout.span],
+        ),
+      ).toEqual([
         ['kpi-opportunity-outline', 1],
         ['kpi-initiation-management', 1],
         ['kpi-review', 1],
@@ -485,7 +493,10 @@ describe('ioc-project-overview', (): void => {
     it('地图使用四档图例和年度销售预测 tooltip，概览表按设计结构为八列', (): void => {
       const page = loadPage();
       const board = page.sections.find((section): boolean => section.id === 'map-board');
-      const map = board?.components.find((component) => component.type === 'mapChart');
+      const map = board?.components.find(
+        (component): component is Extract<typeof component, { type: 'mapChart' }> =>
+          component.type === 'mapChart',
+      );
       if (!map || map.type !== 'mapChart') {
         throw new Error('缺少地图');
       }
@@ -507,7 +518,8 @@ describe('ioc-project-overview', (): void => {
       ]);
 
       const compositeCards = board?.components.filter(
-        (component) => component.type === 'compositeCard',
+        (component): component is Extract<typeof component, { type: 'compositeCard' }> =>
+          component.type === 'compositeCard',
       );
       expect(compositeCards?.map((component): boolean | undefined => component.props.dividers)).toEqual([
         false,
@@ -515,7 +527,10 @@ describe('ioc-project-overview', (): void => {
         false,
       ]);
 
-      const tabs = board?.components.find((component) => component.type === 'tabContainer');
+      const tabs = board?.components.find(
+        (component): component is Extract<typeof component, { type: 'tabContainer' }> =>
+          component.type === 'tabContainer',
+      );
       if (!tabs || tabs.type !== 'tabContainer') {
         throw new Error('缺少 Tab 容器');
       }
@@ -918,7 +933,9 @@ describe('ioc-project-forecast', (): void => {
       if (table?.type !== 'table') {
         throw new Error('缺少销售预测表');
       }
-      const groups = table.props.columns.filter((column) => column.kind === 'group');
+      const groups = table.props.columns.filter(
+        (column): column is Extract<typeof column, { kind: 'group' }> => column.kind === 'group',
+      );
       expect(groups.map((group): string => group.title)).toEqual(
         months.map((_, index): string => `${index + 1}月`),
       );
@@ -1015,7 +1032,10 @@ describe('ioc-project-navigation', (): void => {
     if (table.type !== 'table') {
       throw new Error('不是表格');
     }
-    const action = table.props.actions?.find((candidate) => 'navigate' in candidate);
+    const action = table.props.actions?.find(
+      (candidate): candidate is Extract<typeof candidate, { navigate: NavigationTarget }> =>
+        'navigate' in candidate,
+    );
     if (!action || !('navigate' in action)) {
       throw new Error(`缺少详情导航 ${id}`);
     }

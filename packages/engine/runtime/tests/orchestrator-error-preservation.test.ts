@@ -1,19 +1,25 @@
 import type { Page } from '@metriccanvas/page';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted((): {
-  debugWarn: import('vitest').Mock;
-  readOverride: (() => AsyncGenerator<never>) | undefined;
-} => ({
-  debugWarn: vi.fn(),
-  readOverride: undefined as (() => AsyncGenerator<never>) | undefined,
-}));
+const mocks = vi.hoisted(
+  (): {
+    debugWarn: import('vitest').Mock<(...args: unknown[]) => void>;
+    readOverride: (() => AsyncGenerator<never>) | undefined;
+  } => ({
+    debugWarn: vi.fn(),
+    readOverride: undefined as (() => AsyncGenerator<never>) | undefined,
+  }),
+);
 
-vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal) => {
+type MockRuntime = Omit<typeof import('@metriccanvas/data-execution/runtime'), 'debugWarn'> & {
+  debugWarn: (...args: unknown[]) => void;
+};
+
+vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal): Promise<MockRuntime> => {
   const actual = await importOriginal<typeof import('@metriccanvas/data-execution/runtime')>();
   return {
     ...actual,
-    debugWarn: (...args: unknown[]) => mocks.debugWarn(...args),
+    debugWarn: (...args: unknown[]): void => mocks.debugWarn(...args),
     createSourceProgram: (
       page: Parameters<typeof actual.createSourceProgram>[0],
       config: Parameters<typeof actual.createSourceProgram>[1],
@@ -128,7 +134,7 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
     '当 program.read 抛出 %s 时保留结构化错误码与诊断消息，不吞没为 UNKNOWN',
     async (code, message): Promise<void> => {
       // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
-      mocks.readOverride = async function* failingRead() {
+      mocks.readOverride = async function* failingRead(): AsyncGenerator<never, never, unknown> {
         throw Object.assign(new Error(message), { code });
       };
 
@@ -157,7 +163,7 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
       [new Error(''), '页面取数未完成'],
     ] as const) {
       // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
-      mocks.readOverride = async function* failingRead() {
+      mocks.readOverride = async function* failingRead(): AsyncGenerator<never, never, unknown> {
         throw cause;
       };
 

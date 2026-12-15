@@ -906,7 +906,10 @@ describe('conditional-compute-demand', (): void => {
       ...resolvePeriodSelection({ mode: 'last12Months' }, now, 'date'),
     });
     const table = requiredFixture(
-      page.sections[1].components.find((component) => component.type === 'table'),
+      page.sections[1].components.find(
+        (component): component is Extract<typeof component, { type: 'table' }> =>
+          component.type === 'table',
+      ),
       'table',
     );
     table.props.columns.push({ title: '付费同比', field: 'paidChange' });

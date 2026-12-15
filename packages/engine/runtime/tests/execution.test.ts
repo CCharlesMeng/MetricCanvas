@@ -38,7 +38,63 @@ describe('execution', (): void => {
   const fixtures = JSON.parse(
     readFileSync('docs/archive/authoring-tickets-126/t04-contract-examples.json', 'utf8'),
   );
-  const scenario = (id: string) => {
+  type CaseId =
+    | 'execute-success'
+    | 'execute-partial'
+    | 'execute-empty'
+    | 'execute-missing-source'
+    | 'execute-wrong-conditions'
+    | 'execute-no-access';
+  type DraftTarget = Extract<ExecutionRequest['target'], { kind: 'draft' }>;
+  interface AccessDenial {
+    status: 'rejected';
+    code: 'NO_ACCESS_SCOPE';
+    retryable: false;
+    requestId: string;
+  }
+  interface ArchivedDocument {
+    schemaVersion: string;
+    sections: Array<{
+      components: Array<{
+        props: { rows: Array<{ showDefinition?: boolean; label: string; valueField: string }> };
+      }>;
+    }>;
+    dataSources: {
+      gmv: {
+        fields: Record<string, { queryField: string; type: string; role: string }>;
+        source: {
+          query: { body: { dsl_list: Array<{ output_metrics: string[]; output_dims: string[] }> } };
+        };
+      };
+    };
+    filters?: Array<{ id: string; type: 'dimension'; dimension: string; urlParams: boolean }>;
+  }
+  interface ArchivedSource {
+    status: 'success' | 'error';
+    conditionKey?: string;
+    error?: { code: string; message?: string; retryable?: boolean };
+    rowFormat?: 'query';
+    rows?: Row[];
+  }
+  interface ArchivedResponse {
+    status: 'success' | 'partial' | 'error';
+    operationId: string;
+    target: ExecutionRequest['target'];
+    conditionKey?: string;
+    document: ArchivedDocument;
+    dataSources: Record<string, ArchivedSource>;
+    filterValues: Record<string, { type: string; dimension: string; values: string[] }>;
+    appliedInputs: ExecutionRequest['explicitInputs'];
+  }
+  interface ArchivedStep<Id extends CaseId> {
+    request: ExecutionRequest;
+    response: Id extends 'execute-no-access' ? AccessDenial : ArchivedResponse;
+    expected: Id extends 'execute-success' | 'execute-empty' | 'execute-partial'
+      ? { decision: 'accept'; snapshots: Record<string, 'ready' | 'error' | 'empty'> }
+      : { decision: 'reject'; replaceCanvas: false };
+  }
+
+  const scenario = <Id extends CaseId>(id: Id): ArchivedStep<Id> => {
     const scenario = structuredClone(fixtures.cases.find((c: { id: string }): boolean => c.id === id).steps[0]);
     // Archived T04 examples retain their original version; current execution uses the supported compatibility version.
     if (scenario.response?.document) {
@@ -61,7 +117,7 @@ describe('execution', (): void => {
     'execute-missing-source',
     'execute-wrong-conditions',
     'execute-no-access',
-  ]) {
+  ] as const) {
     it(`消费T04 ${id}`, async (): Promise<void> => {
       const { request, response, expected } = scenario(id);
       if (expected.decision === 'reject') {
@@ -98,7 +154,7 @@ describe('execution', (): void => {
     (field): void => {
       const { request, response } = scenario('execute-success');
       if (field === 'target') {
-        response.target.ref.revisionId = 'latest';
+        (response.target as DraftTarget).ref.revisionId = 'latest';
       }
       if (field === 'operationId') {
         response.operationId = 'other';
@@ -162,14 +218,20 @@ describe('execution', (): void => {
       };
     }
     const b = prepareExecution(request, response);
-    expect([...b.snapshots.values()].every((s) => s.status === 'error')).toBe(true);
+    expect(
+      [...b.snapshots.values()].every(
+        (s): s is Extract<typeof s, { status: 'error' }> => s.status === 'error',
+      ),
+    ).toBe(true);
     expect(JSON.stringify([...b.snapshots.values()])).not.toContain('private');
   });
   it('能力缺席和无权限失败关闭；取消忽略迟到服务回执', async (): Promise<void> => {
     const { request, response } = scenario('execute-success');
     await expect(loadExecution(request)).rejects.toMatchObject({ code: 'CAPABILITY_UNAVAILABLE' });
     await expect(
-      loadExecution(request, { execute: async () => scenario('execute-no-access').response }),
+      loadExecution(request, {
+        execute: async (): Promise<AccessDenial> => scenario('execute-no-access').response,
+      }),
     ).rejects.toMatchObject({ code: 'NO_ACCESS_SCOPE' });
     const c = new AbortController();
     let resolve!: (v: unknown) => void;
@@ -187,10 +249,11 @@ describe('execution', (): void => {
     resolve(response);
     await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
   });
-  const dimensionDocument = () =>
-    JSON.parse(
-      readFileSync('packages/page/fixtures/contract-valid/dimension-params-page.json', 'utf8'),
-    );
+  const dimensionDocument =
+    (): typeof import('../../../page/fixtures/contract-valid/dimension-params-page.json') =>
+      JSON.parse(
+        readFileSync('packages/page/fixtures/contract-valid/dimension-params-page.json', 'utf8'),
+      );
   it.each(['explicit', 'history', 'default', 'permission-fallback'])(
     '权威%s取值被原样消费，不在浏览器重判权限/默认优先级',
     async (origin): Promise<void> => {
@@ -280,16 +343,16 @@ describe('execution', (): void => {
       );
     },
   );
-  it.each(['candidate', 'template'])('%s精确目标须包含来源修订且与实际页面一致', (kind): void => {
+  it.each(['candidate', 'template'] as const)('%s精确目标须包含来源修订且与实际页面一致', (kind): void => {
     const { request, response } = scenario('execute-success');
-    const source = request.target.ref;
+    const source = (request.target as DraftTarget).ref;
     request.target =
       kind === 'candidate'
         ? { kind, ref: { candidateId: 'candidate', candidateVersion: 'v1', source } }
         : { kind, ref: { templateId: 'template', templateRevisionId: 'v1', source } };
     response.target = structuredClone(request.target);
     expect(prepareExecution(request, response).target).toEqual(request.target);
-    delete request.target.ref.source;
+    delete (request.target.ref as Partial<typeof request.target.ref>).source;
     expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow(
       expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
     );

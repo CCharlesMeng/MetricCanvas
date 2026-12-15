@@ -524,7 +524,13 @@ describe('time-filter-default-boundary', (): void => {
 describe('time-param-initialization', (): void => {
   const createFilterState = __m_createFilterState_2;
   const orchestrate = __m_orchestrate_2;
-  const document = () =>
+  type FlowDocument =
+    typeof import('../../../page/fixtures/compat/flow-analysis-report-params.json');
+  type FlowFixture = FlowDocument & {
+    dataSources: { 'flow-kpis': { source: { initial?: { capturedAt: string; rows: never[] } } } };
+  };
+
+  const document = (): FlowFixture =>
     JSON.parse(
       readFileSync('packages/page/fixtures/compat/flow-analysis-report-params.json', 'utf8'),
     );
@@ -569,7 +575,11 @@ describe('time-param-initialization', (): void => {
       try {
         await vi.waitFor((): void => expect(queries).toHaveLength(queryCount));
         await vi.waitFor((): void =>
-          expect([...snapshots.values()].every((s) => s.status === 'empty')).toBe(true),
+          expect(
+            [...snapshots.values()].every(
+              (s): s is Extract<typeof s, { status: 'empty' }> => s.status === 'empty',
+            ),
+          ).toBe(true),
         );
         const items = queries.map(effectiveDqeItem);
         const times = items
@@ -708,7 +718,12 @@ describe('time-point-min-execution', (): void => {
 });
 
 describe('time-point-no-future', (): void => {
-  const page = () =>
+  type TimePointFixture = Omit<
+    typeof import('../../../page/fixtures/contract-valid/time-point-no-future.json'),
+    'filters'
+  > & { filters: Extract<FilterDeclaration, { type: 'timePoint' }>[] };
+
+  const page = (): TimePointFixture =>
     JSON.parse(
       readFileSync(
         new URL('../../../page/fixtures/contract-valid/time-point-no-future.json', import.meta.url),
