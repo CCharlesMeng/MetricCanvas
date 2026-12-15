@@ -1,7 +1,7 @@
 /**
  * Package-internal pure-TS widgets entry for `runtime-ui` within `@metriccanvas/engine`.
  * Symbols here are NOT part of the public `@metriccanvas/engine/widgets` API contract.
- * Intentionally excludes `.svelte` components (see `./internal-components.ts`) and heavy chart
+ * Intentionally excludes `.svelte` components (see `./internal-skeleton.ts` and `./internal-summary.ts`) and heavy chart
  * modules (BarChart/LineChart/PieChart/MapChart/Gauge/EChart) to preserve Node testability and
  * Embed code-splitting boundaries.
  */

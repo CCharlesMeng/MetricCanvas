@@ -29,7 +29,9 @@ const participants = new Set<RowAlignmentTracks>();
 const listeners = new Set<() => void>();
 
 function notify(): void {
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function publishRowAlignment(tracks: RowAlignmentTracks): RowAlignmentHandle {
@@ -38,10 +40,12 @@ export function publishRowAlignment(tracks: RowAlignmentTracks): RowAlignmentHan
   return {
     changed: notify,
     release: () => {
-      if (!participants.delete(tracks)) return;
+      if (!participants.delete(tracks)) {
+        return;
+      }
       tracks.apply([]);
       notify();
-    }
+    },
   };
 }
 

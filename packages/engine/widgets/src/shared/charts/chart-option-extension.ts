@@ -20,8 +20,12 @@ const record = (value: unknown): value is Record<string, unknown> =>
 
 /** Copies ordinary option trees while retaining the engine's internal formatter functions. */
 export function copyChartOption<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(copyChartOption) as T;
-  if (!record(value)) return value;
+  if (Array.isArray(value)) {
+    return value.map(copyChartOption) as T;
+  }
+  if (!record(value)) {
+    return value;
+  }
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, copyChartOption(child)]),
   ) as T;
@@ -29,8 +33,9 @@ export function copyChartOption<T>(value: T): T {
 
 function mergeObject(base: unknown, patch: Record<string, unknown>): Record<string, unknown> {
   const next = record(base) ? copyChartOption(base) : {};
-  for (const [key, value] of Object.entries(patch))
+  for (const [key, value] of Object.entries(patch)) {
     next[key] = record(value) ? mergeObject(next[key], value) : copyChartOption(value);
+  }
   return next;
 }
 
@@ -47,7 +52,9 @@ export function mergeChartOption(
     ),
   );
   for (const key of ['series', 'xAxis', 'yAxis'] as const) {
-    if (!Object.hasOwn(patch, key)) continue;
+    if (!Object.hasOwn(patch, key)) {
+      continue;
+    }
     const value = base[key];
     let entries: unknown[];
     if (value === undefined) {
@@ -78,11 +85,13 @@ export function chartSource(
   } catch (cause) {
     return { diagnostic, failure: { stage: 'build', cause } };
   }
-  if (!Object.hasOwn(props, 'echartsOption') || props.echartsOption === undefined)
+  if (!Object.hasOwn(props, 'echartsOption') || props.echartsOption === undefined) {
     return { base, diagnostic };
+  }
   const errors = chartOptionErrorsFor(diagnostic.componentType, props, diagnostic.path);
-  if (errors.length)
+  if (errors.length) {
     return { diagnostic, failure: { stage: 'validate', path: errors[0].path, cause: errors } };
+  }
   try {
     return {
       base,
@@ -114,6 +123,9 @@ export function logChartFailure(
     path: path ?? source.diagnostic?.path ?? '/props/echartsOption',
     cause,
   };
-  if (degraded) debugWarn(`[MetricCanvas][${code}] 自定义图表配置失败，回退基础配置`, details);
-  else console.error(`[MetricCanvas][${code}] 图表绘制失败`, details);
+  if (degraded) {
+    debugWarn(`[MetricCanvas][${code}] 自定义图表配置失败，回退基础配置`, details);
+  } else {
+    console.error(`[MetricCanvas][${code}] 图表绘制失败`, details);
+  }
 }

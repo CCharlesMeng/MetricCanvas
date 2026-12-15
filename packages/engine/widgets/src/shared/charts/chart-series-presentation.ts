@@ -22,7 +22,9 @@ export function cartesianChartSource(
     diagnostic,
     order.map((index) => chartSeriesIndex(props, index)),
   );
-  if (chartDeclaration(props) === props) return source;
+  if (chartDeclaration(props) === props) {
+    return source;
+  }
   return {
     ...source,
     base: source.base && reconcileChartSeries(source.base, props),
@@ -32,7 +34,9 @@ export function cartesianChartSource(
 
 /** A surviving series retains its declared palette slot when a preceding one disappears. */
 export function chartSeriesColor(props: CartesianChartProps, index: number, palette?: ColorList) {
-  if (chartDeclaration(props) === props) return undefined;
+  if (chartDeclaration(props) === props) {
+    return undefined;
+  }
   const colors = props.echartsOption?.color;
   const list =
     Array.isArray(colors) && colors.every((color) => typeof color === 'string')
@@ -64,9 +68,12 @@ export function reconcileChartSeries(
     series.map((item) => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
   );
   const projected = axes.map((axis, index) => {
-    if (!used.has(index)) return { ...axis, show: false, name: '', splitLine: { show: false } };
-    if (used.size === 1 && index > 0)
+    if (!used.has(index)) {
+      return { ...axis, show: false, name: '', splitLine: { show: false } };
+    }
+    if (used.size === 1 && index > 0) {
       return { ...axis, alignTicks: false, splitLine: { ...axis.splitLine, show: true } };
+    }
     return axis;
   });
   return {
@@ -77,6 +84,8 @@ export function reconcileChartSeries(
 }
 
 function asAxisArray<T>(value: T | T[] | undefined): T[] {
-  if (value === undefined) return [];
+  if (value === undefined) {
+    return [];
+  }
   return Array.isArray(value) ? value : [value];
 }

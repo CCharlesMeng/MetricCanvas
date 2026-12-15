@@ -1,4 +1,8 @@
-import { type EngineUiMessages, engineUiMessages, normalizeLocale } from '@metriccanvas/page/internal';
+import {
+  type EngineUiMessages,
+  engineUiMessages,
+  normalizeLocale,
+} from '@metriccanvas/page/internal';
 import { getContext } from 'svelte';
 
 export const RUNTIME_LOCALE_CONTEXT = Symbol('metriccanvas-runtime-locale');
@@ -22,7 +26,9 @@ export function useRuntimeLocale(): RuntimeLocaleReader {
  * 省略时自动读取当前 Svelte 实例上下文中的响应式语种。
  */
 export function currentWidgetLocale(explicit?: string): string {
-  if (explicit !== undefined) return normalizeLocale(explicit);
+  if (explicit !== undefined) {
+    return normalizeLocale(explicit);
+  }
   return normalizeLocale(useRuntimeLocale()());
 }
 

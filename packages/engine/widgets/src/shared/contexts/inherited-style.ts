@@ -12,19 +12,20 @@
 /** 计算样式里的像素长度。属性缺席、为空或非有限数即 `undefined`。 */
 export function readPixelLength(
   element: Element | null | undefined,
-  property: string
+  property: string,
 ): number | undefined {
-  if (!element) return undefined;
+  if (!element) {
+    return undefined;
+  }
   const raw = getComputedStyle(element).getPropertyValue(property).trim();
-  if (raw === '') return undefined;
+  if (raw === '') {
+    return undefined;
+  }
   const parsed = Number.parseFloat(raw);
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 /** 计算样式里的原始属性值(未解析)。属性缺席即空串。 */
-export function readCustomProperty(
-  element: Element | null | undefined,
-  property: string
-): string {
+export function readCustomProperty(element: Element | null | undefined, property: string): string {
   return element ? getComputedStyle(element).getPropertyValue(property) : '';
 }

@@ -38,31 +38,57 @@ const fixedEn: Readonly<Record<string, NumericScale>> = {
 
 /** 英文非金额与通用缩放档位（ADR-0133：1K / 10K / 1M / 100M / 1B）。 */
 function enCompactScale(magnitude: number, suffix = '', prefix?: string): NumericScale {
-  if (magnitude < 1e3) return scale(1, suffix, 0, prefix);
-  if (magnitude < 1e6) return scale(1e3, `K${suffix}`, magnitude < 1e5 ? 1 : 0, prefix);
-  if (magnitude < 1e9) return scale(1e6, `M${suffix}`, magnitude < 1e8 ? 1 : 0, prefix);
+  if (magnitude < 1e3) {
+    return scale(1, suffix, 0, prefix);
+  }
+  if (magnitude < 1e6) {
+    return scale(1e3, `K${suffix}`, magnitude < 1e5 ? 1 : 0, prefix);
+  }
+  if (magnitude < 1e9) {
+    return scale(1e6, `M${suffix}`, magnitude < 1e8 ? 1 : 0, prefix);
+  }
   return scale(1e9, `B${suffix}`, 1, prefix);
 }
 
 function cnyScale(magnitude: number, mobile: boolean, english: boolean): NumericScale {
-  if (english) return enCompactScale(magnitude, '', '¥');
-  if (magnitude < 1e4) return scale(1, '元', 0);
-  if (magnitude < 1e5) return scale(1e4, '万', mobile ? 1 : 2);
-  if (magnitude < 1e8) return scale(1e4, '万', 0);
-  if (magnitude < 1e9) return scale(1e8, '亿', 2);
+  if (english) {
+    return enCompactScale(magnitude, '', '¥');
+  }
+  if (magnitude < 1e4) {
+    return scale(1, '元', 0);
+  }
+  if (magnitude < 1e5) {
+    return scale(1e4, '万', mobile ? 1 : 2);
+  }
+  if (magnitude < 1e8) {
+    return scale(1e4, '万', 0);
+  }
+  if (magnitude < 1e9) {
+    return scale(1e8, '亿', 2);
+  }
   return scale(1e8, '亿', 1);
 }
 
 function usdScale(magnitude: number, english: boolean): NumericScale {
-  if (english) return enCompactScale(magnitude, '', '$');
-  if (magnitude < 1e4) return scale(1, '美元', 0);
-  if (magnitude < 1e6) return scale(1e3, 'K', 1);
-  if (magnitude < 1e8) return scale(1e3, 'K', 0);
+  if (english) {
+    return enCompactScale(magnitude, '', '$');
+  }
+  if (magnitude < 1e4) {
+    return scale(1, '美元', 0);
+  }
+  if (magnitude < 1e6) {
+    return scale(1e3, 'K', 1);
+  }
+  if (magnitude < 1e8) {
+    return scale(1e3, 'K', 0);
+  }
   return scale(1e6, 'M', 0);
 }
 
 function countScale(magnitude: number, unit: string, english: boolean): NumericScale {
-  if (english) return enCompactScale(magnitude);
+  if (english) {
+    return enCompactScale(magnitude);
+  }
   return magnitude < 1e4 ? scale(1, unit, 0) : scale(1e4, `万${unit}`, magnitude < 1e5 ? 1 : 0);
 }
 
@@ -77,24 +103,34 @@ function resourceScale(magnitude: number, unit: string, english: boolean): Numer
     const suffix = EN_RESOURCE_SUFFIX[unit.trim()] ?? (unit ? ` ${unit}` : '');
     return enCompactScale(magnitude, suffix);
   }
-  if (magnitude < 1e4) return scale(1, unit, 0);
+  if (magnitude < 1e4) {
+    return scale(1, unit, 0);
+  }
   return magnitude < 1e8 ? scale(1e4, `万${unit}`, 2) : scale(1e8, `亿${unit}`, 2);
 }
 
 function minuteScale(magnitude: number, english: boolean): NumericScale {
-  if (english) return enCompactScale(magnitude, ' min');
-  if (magnitude < 1000) return scale(1, '分钟', 0);
+  if (english) {
+    return enCompactScale(magnitude, ' min');
+  }
+  if (magnitude < 1000) {
+    return scale(1, '分钟', 0);
+  }
   return magnitude < 10000 ? scale(1000, '千分钟', 2) : scale(10000, '万分钟', 2);
 }
 
 function messageScale(magnitude: number, english: boolean): NumericScale {
-  if (english) return enCompactScale(magnitude);
+  if (english) {
+    return enCompactScale(magnitude);
+  }
   return magnitude < 10000 ? scale(1, '条', 0) : scale(10000, '万条', 2);
 }
 
 function byteScale(magnitude: number, unit: string): NumericScale {
   const match = /^([KMGTPEZY]?)(Bytes|bytes|B|bits|bit|b)(\/s|ps)?$/.exec(unit);
-  if (!match) return { ...scale(1, unit, 2), space: true };
+  if (!match) {
+    return { ...scale(1, unit, 2), space: true };
+  }
   const prefixes = ['', 'K', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y'];
   const input = prefixes.indexOf(match[1]!);
   const exponent = magnitude === 0 ? 0 : Math.floor(Math.log2(magnitude) / 10 + input);
@@ -106,16 +142,25 @@ function byteScale(magnitude: number, unit: string): NumericScale {
   } else {
     suffix = `${prefixes[output]}${bit ? 'b' : 'B'}`;
   }
-  return { ...scale(1024 ** (output - input), `${suffix}${match[3] ? '/s' : ''}`, output === 0 ? 0 : 2), space: true };
+  return {
+    ...scale(1024 ** (output - input), `${suffix}${match[3] ? '/s' : ''}`, output === 0 ? 0 : 2),
+    space: true,
+  };
 }
 
-type AdaptiveSelector = (magnitude: number, unit: string, mobile: boolean, english: boolean) => NumericScale;
+type AdaptiveSelector = (
+  magnitude: number,
+  unit: string,
+  mobile: boolean,
+  english: boolean,
+) => NumericScale;
 
 const adaptive: Readonly<Record<string, AdaptiveSelector>> = {
   'cny-adaptive': (magnitude, _unit, mobile, english) => cnyScale(magnitude, mobile, english),
   'usd-adaptive': (magnitude, _unit, _mobile, english) => usdScale(magnitude, english),
   'count-adaptive': (magnitude, unit, _mobile, english) => countScale(magnitude, unit, english),
-  'resource-adaptive': (magnitude, unit, _mobile, english) => resourceScale(magnitude, unit, english),
+  'resource-adaptive': (magnitude, unit, _mobile, english) =>
+    resourceScale(magnitude, unit, english),
   'bytes-adaptive': (magnitude, unit) => byteScale(magnitude, unit || 'Bytes'),
   'minutes-adaptive': (magnitude, _unit, _mobile, english) => minuteScale(magnitude, english),
   'messages-adaptive': (magnitude, _unit, _mobile, english) => messageScale(magnitude, english),
@@ -131,16 +176,26 @@ export function numericScale(
   mobile = false,
   locale?: string,
 ): NumericScale | undefined {
-  if (typeof format !== 'string') return undefined;
+  if (typeof format !== 'string') {
+    return undefined;
+  }
   const activeLocale = currentWidgetLocale(locale);
   const english = isEnglishLocale(activeLocale);
   if (english) {
-    if (EN_ADAPTIVE_FIXED.has(format)) return enCompactScale(magnitude);
-    if (fixedEn[format]) return fixedEn[format];
+    if (EN_ADAPTIVE_FIXED.has(format)) {
+      return enCompactScale(magnitude);
+    }
+    if (fixedEn[format]) {
+      return fixedEn[format];
+    }
   } else if (fixedZh[format]) {
     return fixedZh[format];
   }
-  if (format === 'cny-adaptive-trimmed' || format === 'cny-adaptive-trimmed-no-yuan' || format === 'usd-adaptive-km') {
+  if (
+    format === 'cny-adaptive-trimmed' ||
+    format === 'cny-adaptive-trimmed-no-yuan' ||
+    format === 'usd-adaptive-km'
+  ) {
     return { ...adaptiveMoneyScale(format, magnitude, activeLocale), grouped: true };
   }
   return adaptive[format]?.(magnitude, unit, mobile, english);
