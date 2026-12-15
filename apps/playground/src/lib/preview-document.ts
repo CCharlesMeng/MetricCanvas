@@ -12,7 +12,7 @@ type PageValidator = (document: unknown) => TypedError[];
 
 export function parsePreviewDocument(
   source: string,
-  validateDocument: PageValidator
+  validateDocument: PageValidator,
 ): PreviewDocumentResult {
   let document: unknown;
   try {
@@ -20,7 +20,7 @@ export function parsePreviewDocument(
   } catch (cause) {
     return {
       status: 'syntax-error',
-      message: cause instanceof Error ? cause.message : String(cause)
+      message: cause instanceof Error ? cause.message : String(cause),
     };
   }
 
@@ -38,7 +38,9 @@ export function parsePreviewDocument(
 }
 
 const defaultPreview = normalizePageDocument(defaultPreviewPage);
-if (!defaultPreview.ok) throw new Error('默认预览页面不符合页面契约');
+if (!defaultPreview.ok) {
+  throw new Error('默认预览页面不符合页面契约');
+}
 export const DEFAULT_PREVIEW_PAGE = defaultPreview.document;
 
 export const DEFAULT_PREVIEW_JSON = JSON.stringify(DEFAULT_PREVIEW_PAGE, null, 2);

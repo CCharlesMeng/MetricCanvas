@@ -2,11 +2,23 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { Select, Tabs } from '@metriccanvas/ui';
-  import { dataLayouts, featureHref, featureSearch, resolveFeature, type DataLayout, type FeatureView } from './data-directory';
+  import {
+    dataLayouts,
+    featureHref,
+    featureSearch,
+    resolveFeature,
+    type DataLayout,
+    type FeatureView,
+  } from './data-directory';
   import { dataTopics } from './scenario-directory';
 
-  let { features, layout, topic, query }: { features: FeatureView[]; layout: DataLayout; topic: string; query: string } = $props();
-  const grouped = $derived(features.filter(feature => feature.topic === topic));
+  let {
+    features,
+    layout,
+    topic,
+    query,
+  }: { features: FeatureView[]; layout: DataLayout; topic: string; query: string } = $props();
+  const grouped = $derived(features.filter((feature) => feature.topic === topic));
   const selected = $derived(resolveFeature(grouped, page.url.searchParams));
   const matches = $derived(featureSearch(features, query));
 
@@ -21,17 +33,27 @@
 
   function selectExample(id: string, search?: string) {
     const feature = selected.feature;
-    if (!feature) return;
-    const example = feature.entries.find(item => item.entry.id === id);
-    if (!example) return;
+    if (!feature) {
+      return;
+    }
+    const example = feature.entries.find((item) => item.entry.id === id);
+    if (!example) {
+      return;
+    }
     void goto(featureHref(feature, layout, example, search), { noScroll: true, keepFocus: true });
   }
 
   function featureLink(feature: FeatureView) {
-    const current = feature.entries.find(example => example.entry.id === selected.example?.entry.id);
-    return featureHref(feature, layout, current ?? feature.entries[0], current ? page.url.searchParams.get('exampleSearch') ?? undefined : undefined);
+    const current = feature.entries.find(
+      (example) => example.entry.id === selected.example?.entry.id,
+    );
+    return featureHref(
+      feature,
+      layout,
+      current ?? feature.entries[0],
+      current ? (page.url.searchParams.get('exampleSearch') ?? undefined) : undefined,
+    );
   }
-
 </script>
 
 <div class="data-heading">

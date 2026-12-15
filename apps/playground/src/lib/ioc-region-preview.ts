@@ -34,7 +34,9 @@ export function createDeferredRegionDisplayInputs(base: DisplayInputsSource): {
   };
   const unsubscribe = base.subscribe(() => {
     const next = read();
-    for (const run of listeners) run(next);
+    for (const run of listeners) {
+      run(next);
+    }
   });
   return {
     source: {
@@ -43,15 +45,21 @@ export function createDeferredRegionDisplayInputs(base: DisplayInputsSource): {
         listeners.add(run);
         return () => {
           listeners.delete(run);
-          if (listeners.size === 0) unsubscribe();
+          if (listeners.size === 0) {
+            unsubscribe();
+          }
         };
       },
     },
     release() {
-      if (released) return;
+      if (released) {
+        return;
+      }
       released = true;
       const next = read();
-      for (const run of listeners) run(next);
+      for (const run of listeners) {
+        run(next);
+      }
     },
   };
 }

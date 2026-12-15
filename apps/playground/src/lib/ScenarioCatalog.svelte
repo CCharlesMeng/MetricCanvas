@@ -4,8 +4,29 @@
   import { Input, Select, Tabs } from '@metriccanvas/ui';
   import { pageRepository } from './services';
   import { rememberDirectoryHref } from './directory-return';
-  import { dimensions, directoryTopics, directoryLocation, belongsTo, availableScenes, scenesForTopic, searchScenes, resolveScene, sceneRelations, sceneHomeHref, sceneBreadcrumb, catalogHref, type Dimension } from './scenario-directory';
-  import { dataLayout, featuresForLayout, resolveFeature, featureExamples, featureHref, type FeatureView } from './data-directory';
+  import {
+    dimensions,
+    directoryTopics,
+    directoryLocation,
+    belongsTo,
+    availableScenes,
+    scenesForTopic,
+    searchScenes,
+    resolveScene,
+    sceneRelations,
+    sceneHomeHref,
+    sceneBreadcrumb,
+    catalogHref,
+    type Dimension,
+  } from './scenario-directory';
+  import {
+    dataLayout,
+    featuresForLayout,
+    resolveFeature,
+    featureExamples,
+    featureHref,
+    type FeatureView,
+  } from './data-directory';
   import DataFeatureDirectory from './DataFeatureDirectory.svelte';
   import ScenarioWorkbench from './ScenarioWorkbench.svelte';
   import type { PlaygroundPageEntry } from './page-entry';
@@ -20,7 +41,11 @@
 
   function setQuery(value: string) {
     const url = new URL(page.url);
-    if (value) url.searchParams.set('q', value); else url.searchParams.delete('q');
+    if (value) {
+      url.searchParams.set('q', value);
+    } else {
+      url.searchParams.delete('q');
+    }
     void goto(url, { replaceState: true, noScroll: true, keepFocus: true });
   }
 
@@ -34,14 +59,30 @@
   }
 
   function selectExample(scene: Scene, example: string, search?: string) {
-    const target = new URL(catalogHref(location.dimension, location.topic.id, scene.id, example), page.url);
-    if (search !== undefined) target.searchParams.set('exampleSearch', search);
+    const target = new URL(
+      catalogHref(location.dimension, location.topic.id, scene.id, example),
+      page.url,
+    );
+    if (search !== undefined) {
+      target.searchParams.set('exampleSearch', search);
+    }
     void goto(target, { noScroll: true });
   }
-  function selectDataExample(feature: FeatureView, available: Scene[], pages: PlaygroundPageEntry[], id: string, search?: string) {
-    const example = featureExamples(feature, available, pages).find(item => item.entry.id === id);
-    if (!example) return;
-    void goto(featureHref(feature, example.entry.layoutForm, example, search), { noScroll: true, keepFocus: true });
+  function selectDataExample(
+    feature: FeatureView,
+    available: Scene[],
+    pages: PlaygroundPageEntry[],
+    id: string,
+    search?: string,
+  ) {
+    const example = featureExamples(feature, available, pages).find((item) => item.entry.id === id);
+    if (!example) {
+      return;
+    }
+    void goto(featureHref(feature, example.entry.layoutForm, example, search), {
+      noScroll: true,
+      keepFocus: true,
+    });
   }
 </script>
 

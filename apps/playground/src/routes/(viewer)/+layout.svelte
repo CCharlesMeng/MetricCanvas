@@ -3,12 +3,22 @@
   import { browser } from '$app/environment';
   import { readDirectoryHref } from '$lib/directory-return';
   import { mountPdfRuntimeFixture } from '$lib/pdf-runtime-fixture';
-  if (browser) Reflect.set(globalThis, '__mcMountPdfFixture', mountPdfRuntimeFixture);
+  if (browser) {
+    Reflect.set(globalThis, '__mcMountPdfFixture', mountPdfRuntimeFixture);
+  }
   const framed = browser && window.self !== window.top;
-  const directoryHref = $derived.by(() => { page.url.pathname; return readDirectoryHref(); });
+  const directoryHref = $derived.by(() => {
+    page.url.pathname;
+    return readDirectoryHref();
+  });
   $effect(() => {
     const href = page.url.href;
-    if (framed) window.parent.postMessage({ type: 'metriccanvas:preview-location', href }, window.location.origin);
+    if (framed) {
+      window.parent.postMessage(
+        { type: 'metriccanvas:preview-location', href },
+        window.location.origin,
+      );
+    }
   });
   let { children } = $props();
 </script>

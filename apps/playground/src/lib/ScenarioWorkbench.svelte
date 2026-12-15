@@ -12,8 +12,18 @@
   import { sceneCompanions, pageSearchInputs, type Scene } from '../../scenarios/catalog';
   import type { PlaygroundPageEntry } from './page-entry';
 
-  let { scene, entry, relations = [], focus = '', runtimeSearch, onexample }: {
-    scene: Scene; entry: PlaygroundPageEntry; focus?: string; runtimeSearch?: string;
+  let {
+    scene,
+    entry,
+    relations = [],
+    focus = '',
+    runtimeSearch,
+    onexample,
+  }: {
+    scene: Scene;
+    entry: PlaygroundPageEntry;
+    focus?: string;
+    runtimeSearch?: string;
     relations?: { title: string; href: string }[];
     onexample?: (id: string, search: string) => void;
   } = $props();
@@ -21,7 +31,9 @@
   const initialEntry = untrack(() => entry);
   const initialFocus = untrack(() => focus);
   const isolate = untrack(() => scene.isolateComponents);
-  const loaded = pageRepository.load(initialEntry.id).then(document => isolate ? isolatedDocument(document, initialFocus) : document);
+  const loaded = pageRepository
+    .load(initialEntry.id)
+    .then((document) => (isolate ? isolatedDocument(document, initialFocus) : document));
   const guide = readScenarioGuide(initialEntry);
   const environment = scenarioEnvironment(initialEntry.id);
   let mode = $state('interactive');
@@ -30,8 +42,15 @@
   let revision = $state(0);
   let frame = $state<HTMLIFrameElement>();
   const result = $derived(parsePreviewDocument(source, validate));
-  const frameHref = $derived(runtimeSearch === undefined ? exampleHref(entry.id) : `/pages/${encodeURIComponent(entry.id)}${runtimeSearch ? `?${runtimeSearch}` : ''}`);
-  const editOptions = [{ value: 'interactive', label: '交互演示' }, { value: 'edit', label: '在此基础上试改' }];
+  const frameHref = $derived(
+    runtimeSearch === undefined
+      ? exampleHref(entry.id)
+      : `/pages/${encodeURIComponent(entry.id)}${runtimeSearch ? `?${runtimeSearch}` : ''}`,
+  );
+  const editOptions = [
+    { value: 'interactive', label: '交互演示' },
+    { value: 'edit', label: '在此基础上试改' },
+  ];
 
   function initialize(document: unknown) {
     original = JSON.stringify(document, null, 2);
@@ -39,26 +58,51 @@
   }
   loaded.then(initialize).catch(() => {});
 
-  function resetDraft() { source = original; revision++; }
+  function resetDraft() {
+    source = original;
+    revision++;
+  }
 
   function trackFrame(event: Event) {
-    try { trackPage(event.currentTarget as HTMLIFrameElement); } catch { /* External frames cannot supply a catalog example. */ }
+    try {
+      trackPage(event.currentTarget as HTMLIFrameElement);
+    } catch {
+      /* External frames cannot supply a catalog example. */
+    }
   }
 
   function trackPage(frame: HTMLIFrameElement) {
     const url = frame.contentWindow?.location;
-    if (!url || url.origin !== window.location.origin) return;
+    if (!url || url.origin !== window.location.origin) {
+      return;
+    }
     const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
-    if (!match) return;
+    if (!match) {
+      return;
+    }
     const id = decodeURIComponent(match[1]!);
-    if (id !== entry.id && scene.pages.includes(id)) onexample?.(id, url.search.slice(1));
+    if (id !== entry.id && scene.pages.includes(id)) {
+      onexample?.(id, url.search.slice(1));
+    }
   }
 
   function trackMessage(event: MessageEvent) {
-    if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
-    if (event.data?.type !== 'metriccanvas:preview-location') return;
-    if (typeof event.data.href !== 'string') return;
-    try { if (frame) trackPage(frame); } catch { /* Ignore frames outside the current origin. */ }
+    if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) {
+      return;
+    }
+    if (event.data?.type !== 'metriccanvas:preview-location') {
+      return;
+    }
+    if (typeof event.data.href !== 'string') {
+      return;
+    }
+    try {
+      if (frame) {
+        trackPage(frame);
+      }
+    } catch {
+      /* Ignore frames outside the current origin. */
+    }
   }
 </script>
 

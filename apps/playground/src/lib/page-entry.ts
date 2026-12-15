@@ -1,8 +1,15 @@
 import { parsePage } from '@metriccanvas/page';
-import { documentLayoutForm, flattenPageComponents, pageListEntry } from '@metriccanvas/page/internal';
+import {
+  documentLayoutForm,
+  flattenPageComponents,
+  pageListEntry,
+} from '@metriccanvas/page/internal';
 import { playgroundComponents } from '../../scenarios/components';
 
-export const pageComponentTypes = playgroundComponents.map(entry => ({ id: entry.type, title: entry.label }));
+export const pageComponentTypes = playgroundComponents.map((entry) => ({
+  id: entry.type,
+  title: entry.label,
+}));
 
 export interface PlaygroundPageEntry {
   id: string;
@@ -22,12 +29,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function pageEntry(raw: unknown, fallbackId: string): PlaygroundPageEntry {
   const layoutForm = documentLayoutForm(raw);
   const parsed = parsePage(raw);
-  if (parsed.ok) return {
-    ...pageListEntry(parsed.page), layoutForm,
-    componentTypes: [...new Set(flattenPageComponents(parsed.page).map(component => component.type)),
-      ...(parsed.page.iocHeader ? ['iocHeader'] : [])],
-    dataKind: Object.values(parsed.page.dataSources).some(source => source.source.type !== 'inline') ? 'query' : 'inline'
-  };
+  if (parsed.ok) {
+    return {
+      ...pageListEntry(parsed.page),
+      layoutForm,
+      componentTypes: [
+        ...new Set(flattenPageComponents(parsed.page).map((component) => component.type)),
+        ...(parsed.page.iocHeader ? ['iocHeader'] : []),
+      ],
+      dataKind: Object.values(parsed.page.dataSources).some(
+        (source) => source.source.type !== 'inline',
+      )
+        ? 'query'
+        : 'inline',
+    };
+  }
 
   const document = isRecord(raw) ? raw : {};
   const id = typeof document.id === 'string' ? document.id : fallbackId;
@@ -38,6 +54,6 @@ export function pageEntry(raw: unknown, fallbackId: string): PlaygroundPageEntry
     layoutForm,
     componentTypes: [],
     dataKind: 'unknown',
-    ...(typeof meta.description === 'string' ? { description: meta.description } : {})
+    ...(typeof meta.description === 'string' ? { description: meta.description } : {}),
   };
 }

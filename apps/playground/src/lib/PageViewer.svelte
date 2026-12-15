@@ -17,10 +17,19 @@
   import { createContractPreviewGateway } from '../../fixtures/contract-closure-search';
   import { createPeriodComparisonPreview } from '../../fixtures/period-comparison';
   import { createQueryComparisonPreview } from '../../fixtures/query-comparison-gateway';
-  import { createFullQueryCandidatesPreview, createHttpCandidatePreview } from '../../fixtures/full-query-candidates';
+  import {
+    createFullQueryCandidatesPreview,
+    createHttpCandidatePreview,
+  } from '../../fixtures/full-query-candidates';
   import { createTableRecoveryPreview } from '../../fixtures/table-recovery';
-  import { createDeferredRegionDisplayInputs, withIocRegionCandidates } from '$lib/ioc-region-preview';
-  import { createKeyOfficeGateway, createKeyOfficePriorityGateway } from '../../fixtures/key-office-filter/gateway';
+  import {
+    createDeferredRegionDisplayInputs,
+    withIocRegionCandidates,
+  } from '$lib/ioc-region-preview';
+  import {
+    createKeyOfficeGateway,
+    createKeyOfficePriorityGateway,
+  } from '../../fixtures/key-office-filter/gateway';
   import { sharedKeyOfficeFilters } from '$lib/key-office-shared';
   import { onDestroy } from 'svelte';
   import { zeroTotalPreviewGateway } from '../../fixtures/zero-total-gateway';
@@ -30,7 +39,11 @@
   import { createUnionPreview } from '../../fixtures/decision-opinion/union-gateway';
   import { createDecisionOpinionPreview } from '../../fixtures/decision-opinion/preview';
   import { iocSelectionGateway } from '../../fixtures/selection-gateway';
-  import { pageExternalInputs, rejectionPreviewRowCount, rejectionPreviewDelay } from '../../fixtures/preview-inputs';
+  import {
+    pageExternalInputs,
+    rejectionPreviewRowCount,
+    rejectionPreviewDelay,
+  } from '../../fixtures/preview-inputs';
   import { createL2DataGateway, prepareCompositeKeyOfficePreview } from '../../fixtures/l2-preview';
   import { createDimensionOperatorPreview } from '../../fixtures/dimension-binding-operator';
   import { createCustomerSeriesPreview } from '../../fixtures/customer-series';
@@ -43,10 +56,24 @@
   import { page } from '$app/state';
   import PageDocument from '$lib/PageDocument.svelte';
   import { scopeDocumentToSections } from '$lib/section-scope';
-  import { documentLayoutForm, documentUsesRuntimeBackToolbar, normalizeLocale } from '@metriccanvas/page/internal';
-  import { projectNavigationInputs, withOperationMapRegion, type DataGateway, type PageRepository } from '@metriccanvas/engine';
+  import {
+    documentLayoutForm,
+    documentUsesRuntimeBackToolbar,
+    normalizeLocale,
+  } from '@metriccanvas/page/internal';
+  import {
+    projectNavigationInputs,
+    withOperationMapRegion,
+    type DataGateway,
+    type PageRepository,
+  } from '@metriccanvas/engine';
   import { createRegionMapFixture } from '../../../../packages/embed/examples/ioc-region-map-fixture.mjs';
-  import { RuntimeView, type DisplayInputsSource, type RuntimeNavigation, type RuntimeViewEvent } from '@metriccanvas/engine/ui';
+  import {
+    RuntimeView,
+    type DisplayInputsSource,
+    type RuntimeNavigation,
+    type RuntimeViewEvent,
+  } from '@metriccanvas/engine/ui';
   import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
   import { createPlaygroundPageReturn } from '$lib/page-return';
   import { aiSummary, dataGateway, headerSharedState, pageRepository } from '$lib/services';
@@ -67,22 +94,32 @@
   let visibilityInstance = $state(0);
   let returnRevision = $state(0);
 
-  const queryComparisonPreview = $derived(createQueryComparisonPreview(page.url.searchParams.get('state') ?? 'ready'));
-  const comparisonPreview = $derived(createPeriodComparisonPreview(page.url.searchParams.get('state') ?? 'ready'));
+  const queryComparisonPreview = $derived(
+    createQueryComparisonPreview(page.url.searchParams.get('state') ?? 'ready'),
+  );
+  const comparisonPreview = $derived(
+    createPeriodComparisonPreview(page.url.searchParams.get('state') ?? 'ready'),
+  );
   const activeDisplayInputs = $derived.by(() => {
     switch (pageExternalInputs(pageId)) {
       case 'contract-region-map':
         return deferredRegionFacts?.source ?? regionMapPreview.displayInputs;
       case 'region-map-viewport':
-      case 'l2-header-map': return regionMapPreview.displayInputs;
-      case 'query-comparison': return queryComparisonPreview.displayInputs;
+      case 'l2-header-map':
+        return regionMapPreview.displayInputs;
+      case 'query-comparison':
+        return queryComparisonPreview.displayInputs;
       case 'period-comparison':
-      case 'l2-data': return comparisonPreview.displayInputs;
+      case 'l2-data':
+        return comparisonPreview.displayInputs;
       case 'visibility':
       case 'l2-filters-controls':
-      case 'l2-report': return visibilityDemo.source;
-      case 'ioc-header': return headerPreview.displayInputs;
-      default: return undefined;
+      case 'l2-report':
+        return visibilityDemo.source;
+      case 'ioc-header':
+        return headerPreview.displayInputs;
+      default:
+        return undefined;
     }
   });
 
@@ -101,23 +138,38 @@
   let scrolledHashKey = '';
 
   function scrollHashTarget(hashId: string): boolean {
-    const target = Array.from(window.document.querySelectorAll<HTMLElement>('[data-section-id]'))
-      .find(element => element.dataset.sectionId === hashId) ?? window.document.getElementById(hashId);
-    if (!target) return false;
+    const target =
+      Array.from(window.document.querySelectorAll<HTMLElement>('[data-section-id]')).find(
+        (element) => element.dataset.sectionId === hashId,
+      ) ?? window.document.getElementById(hashId);
+    if (!target) {
+      return false;
+    }
     target.scrollIntoView({ block: 'start' });
     return true;
   }
 
   $effect(() => {
-    if (!browser || pageState.phase !== 'ready') return;
+    if (!browser || pageState.phase !== 'ready') {
+      return;
+    }
     const hash = location.hash;
-    if (hash.length <= 1) return;
+    if (hash.length <= 1) {
+      return;
+    }
     const key = `${pageId}:${hash}`;
-    if (scrolledHashKey === key) return;
+    if (scrolledHashKey === key) {
+      return;
+    }
     const hashId = decodeURIComponent(hash.slice(1));
-    if (scrollHashTarget(hashId)) { scrolledHashKey = key; return; }
+    if (scrollHashTarget(hashId)) {
+      scrolledHashKey = key;
+      return;
+    }
     const observer = new MutationObserver(() => {
-      if (!scrollHashTarget(hashId)) return;
+      if (!scrollHashTarget(hashId)) {
+        return;
+      }
       scrolledHashKey = key;
       observer.disconnect();
     });
@@ -125,116 +177,220 @@
     return () => observer.disconnect();
   });
 
-  const regionMapPreview = $derived(createRegionMapFixture(withOperationMapRegion, {
-    initialSearch, baseGateway: pageExternalInputs(pageId) === 'contract-region-map' ? dataGateway : undefined
-  }));
+  const regionMapPreview = $derived(
+    createRegionMapFixture(withOperationMapRegion, {
+      initialSearch,
+      baseGateway: pageExternalInputs(pageId) === 'contract-region-map' ? dataGateway : undefined,
+    }),
+  );
   const deferredRegionFacts = $derived(
     pageExternalInputs(pageId) === 'contract-region-map' &&
       page.url.searchParams.get('state') === 'fact-pending'
       ? createDeferredRegionDisplayInputs(regionMapPreview.displayInputs as DisplayInputsSource)
       : undefined,
   );
-  const hasRegionMap = $derived(['region-map-viewport', 'contract-region-map', 'l2-header-map'].includes(pageExternalInputs(pageId) ?? ''));
-  const layoutForm = $derived(pageState.phase === 'ready' ? documentLayoutForm(pageState.document) : 'report');
-  const compactRuntimeToolbar = $derived(pageState.phase === 'ready' && documentUsesRuntimeBackToolbar(pageState.document));
-  const returnHref = $derived.by(() => { returnRevision; page.url.href; return returns.current()?.sourceHref; });
+  const hasRegionMap = $derived(
+    ['region-map-viewport', 'contract-region-map', 'l2-header-map'].includes(
+      pageExternalInputs(pageId) ?? '',
+    ),
+  );
+  const layoutForm = $derived(
+    pageState.phase === 'ready' ? documentLayoutForm(pageState.document) : 'report',
+  );
+  const compactRuntimeToolbar = $derived(
+    pageState.phase === 'ready' && documentUsesRuntimeBackToolbar(pageState.document),
+  );
+  const returnHref = $derived.by(() => {
+    returnRevision;
+    page.url.href;
+    return returns.current()?.sourceHref;
+  });
 
   const navigation: RuntimeNavigation = $derived({
     ...createPlaygroundNavigation(repository, {
       baseURL: () => location.href,
       visit: (href, replace) => goto(href, { replaceState: replace }),
-      returns, onReturnChange: () => returnRevision++,
+      returns,
+      onReturnChange: () => returnRevision++,
       rememberSource: true,
-      routeBase
+      routeBase,
     }),
     replaceSearch(search) {
       const url = new URL(location.href);
       url.search = search;
       activeURL = url.href;
       preserveNavigationEntry(() => replaceState(url, page.state));
-    }
+    },
   });
 
-  const PLAYGROUND_VIEWER_PARAMS = ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels', 'locale', 'tips', 'section'] as const;
+  const PLAYGROUND_VIEWER_PARAMS = [
+    'revision',
+    'state',
+    'supplementKey',
+    'sourceFailure',
+    'rowFailure',
+    'recoveryState',
+    'mapLabels',
+    'locale',
+    'tips',
+    'section',
+  ] as const;
   let activeLoadKey = '';
 
   $effect(() => {
     const id = pageId;
     const url = new URL(page.url.href);
     const address = new URL(location.href);
-    if (address.pathname === url.pathname) url.search = address.search;
-    if (url.href === activeURL) return;
+    if (address.pathname === url.pathname) {
+      url.search = address.search;
+    }
+    if (url.href === activeURL) {
+      return;
+    }
     activeURL = url.href;
     initialSearch = url.searchParams.toString();
     pageRevisionId = url.searchParams.get('revision') ?? undefined;
     activeLocale = normalizeLocale(url.searchParams.get('locale') ?? undefined);
-    const loadKey = JSON.stringify([id, ...PLAYGROUND_VIEWER_PARAMS.map(key => url.searchParams.getAll(key))]);
-    if (loadKey === activeLoadKey) return;
+    const loadKey = JSON.stringify([
+      id,
+      ...PLAYGROUND_VIEWER_PARAMS.map((key) => url.searchParams.getAll(key)),
+    ]);
+    if (loadKey === activeLoadKey) {
+      return;
+    }
     activeLoadKey = loadKey;
     void loadPage(id);
   });
 
-  function periodQueryGateway(input: ReturnType<typeof pageExternalInputs>, state: string): DataGateway | undefined {
-    if (input === 'async-preparation') return createAsyncPreparationPreview(state).dataGateway;
-    if (input === 'finalization') return createFinalizationPreview(state).dataGateway;
-    if (input === 'dimension-operator') return createDimensionOperatorPreview(state).dataGateway;
-    if (input === 'customer-series') return createCustomerSeriesPreview(state).dataGateway;
-    if (input === 'binding-when') return createFilterBindingWhenPreview(state).dataGateway;
-    if (input === 'period-aggregation') return createPeriodAggregationPreview(state).dataGateway;
+  function periodQueryGateway(
+    input: ReturnType<typeof pageExternalInputs>,
+    state: string,
+  ): DataGateway | undefined {
+    if (input === 'async-preparation') {
+      return createAsyncPreparationPreview(state).dataGateway;
+    }
+    if (input === 'finalization') {
+      return createFinalizationPreview(state).dataGateway;
+    }
+    if (input === 'dimension-operator') {
+      return createDimensionOperatorPreview(state).dataGateway;
+    }
+    if (input === 'customer-series') {
+      return createCustomerSeriesPreview(state).dataGateway;
+    }
+    if (input === 'binding-when') {
+      return createFilterBindingWhenPreview(state).dataGateway;
+    }
+    if (input === 'period-aggregation') {
+      return createPeriodAggregationPreview(state).dataGateway;
+    }
   }
 
   function regionQueryGateway(input: ReturnType<typeof pageExternalInputs>): DataGateway | undefined {
-    if (input === 'region-map-viewport' || input === 'contract-region-map') return regionMapPreview.dataGateway;
-    if (input === 'region-url') return createRegionURLGateway();
-    if (input === 'ioc-region' || input === 'ioc-region-dept') return withIocRegionCandidates(dataGateway, input === 'ioc-region');
+    if (input === 'region-map-viewport' || input === 'contract-region-map') {
+      return regionMapPreview.dataGateway;
+    }
+    if (input === 'region-url') {
+      return createRegionURLGateway();
+    }
+    if (input === 'ioc-region' || input === 'ioc-region-dept') {
+      return withIocRegionCandidates(dataGateway, input === 'ioc-region');
+    }
   }
 
-  const manualCandidatePreview = $derived(['full-query-candidates', 'l2-table-search'].includes(pageExternalInputs(pageId) ?? '') &&
-    page.url.searchParams.get('state') === 'progressive-candidates');
+  const manualCandidatePreview = $derived(
+    ['full-query-candidates', 'l2-table-search'].includes(pageExternalInputs(pageId) ?? '') &&
+      page.url.searchParams.get('state') === 'progressive-candidates',
+  );
   let httpCandidatePreview: ReturnType<typeof createHttpCandidatePreview> | undefined;
 
   function fullQueryCandidatesGateway(state: string): DataGateway {
-    if (!manualCandidatePreview) return createFullQueryCandidatesPreview(state).dataGateway;
-    httpCandidatePreview = createHttpCandidatePreview(pageExternalInputs(pageId) === 'l2-table-search' ? 'tccq' : undefined);
+    if (!manualCandidatePreview) {
+      return createFullQueryCandidatesPreview(state).dataGateway;
+    }
+    httpCandidatePreview = createHttpCandidatePreview(
+      pageExternalInputs(pageId) === 'l2-table-search' ? 'tccq' : undefined,
+    );
     return httpCandidatePreview.dataGateway;
   }
 
   function releaseCandidateBatch(event: KeyboardEvent) {
-    if (!event.altKey || event.key !== 'Enter') return;
+    if (!event.altKey || event.key !== 'Enter') {
+      return;
+    }
     if (deferredRegionFacts) {
       event.preventDefault();
       deferredRegionFacts.release();
       return;
     }
-    if (!manualCandidatePreview) return;
+    if (!manualCandidatePreview) {
+      return;
+    }
     event.preventDefault();
     void httpCandidatePreview?.release().catch(() => {});
   }
 
   function queryTableGateway(input: ReturnType<typeof pageExternalInputs>): DataGateway | undefined {
-    if (input === 'metric-definition-tip') return page.url.searchParams.get('tips') === 'off'
-      ? dataGateway : createMetricDefinitionPreview(page.url.origin);
-    if (input === 'independent-requests') return createIndependentRequestsPreview().dataGateway;
-    if (input === 'child-keyless') return createKeylessChildPreview().dataGateway;
+    if (input === 'metric-definition-tip') {
+      return page.url.searchParams.get('tips') === 'off'
+        ? dataGateway
+        : createMetricDefinitionPreview(page.url.origin);
+    }
+    if (input === 'independent-requests') {
+      return createIndependentRequestsPreview().dataGateway;
+    }
+    if (input === 'child-keyless') {
+      return createKeylessChildPreview().dataGateway;
+    }
     const state = page.url.searchParams.get('state') ?? 'ready';
-    if (input === 'report-monthly') return createMonthlyReportPreview();
+    if (input === 'report-monthly') {
+      return createMonthlyReportPreview();
+    }
     const period = periodQueryGateway(input, state);
-    if (period) return period;
-    if (input === 'header-controls') return createIocHeaderControlsPreview().dataGateway;
-    if (input === 'source-candidates') return createSourceCandidatesPreview(state).dataGateway;
-    if (input === 'global-benchmark') return createGlobalBenchmarkPreview(state).dataGateway;
+    if (period) {
+      return period;
+    }
+    if (input === 'header-controls') {
+      return createIocHeaderControlsPreview().dataGateway;
+    }
+    if (input === 'source-candidates') {
+      return createSourceCandidatesPreview(state).dataGateway;
+    }
+    if (input === 'global-benchmark') {
+      return createGlobalBenchmarkPreview(state).dataGateway;
+    }
     const regional = regionQueryGateway(input);
-    if (regional) return regional;
-    if (input === 'row-cache') return createRowCachePreview().dataGateway;
-    if (input === 'full-query-candidates') return fullQueryCandidatesGateway(state);
+    if (regional) {
+      return regional;
+    }
+    if (input === 'row-cache') {
+      return createRowCachePreview().dataGateway;
+    }
+    if (input === 'full-query-candidates') {
+      return fullQueryCandidatesGateway(state);
+    }
     return combinationTableGateway(input);
   }
 
-  function combinationTableGateway(input: ReturnType<typeof pageExternalInputs>): DataGateway | undefined {
-    if (input === 'golden-l1') return createGoldenL1Preview().dataGateway;
-    if (input === 'execution-efficiency-tabs') return createExecutionEfficiencyTabPreview();
-    if (input === 'contract-search') return createContractPreviewGateway();
-    if (input === 'query-join') return createPagedJoinPreview(80, page.url.searchParams.get('supplementKey') ?? 'ready', page.url.searchParams.get('nulls') ?? 'none').dataGateway;
+  function combinationTableGateway(
+    input: ReturnType<typeof pageExternalInputs>,
+  ): DataGateway | undefined {
+    if (input === 'golden-l1') {
+      return createGoldenL1Preview().dataGateway;
+    }
+    if (input === 'execution-efficiency-tabs') {
+      return createExecutionEfficiencyTabPreview();
+    }
+    if (input === 'contract-search') {
+      return createContractPreviewGateway();
+    }
+    if (input === 'query-join') {
+      return createPagedJoinPreview(
+        80,
+        page.url.searchParams.get('supplementKey') ?? 'ready',
+        page.url.searchParams.get('nulls') ?? 'none',
+      ).dataGateway;
+    }
   }
 
   function l2GatewayOptions(state: string) {
@@ -251,43 +407,87 @@
       rowFailure: params.get('rowFailure'),
       sourceTimeout: params.get('sourceTimeout') === 'true',
       regionMapGateway: regionMapPreview.dataGateway,
-      fullQueryCandidatesGateway: manualCandidatePreview ? fullQueryCandidatesGateway(state) : undefined,
+      fullQueryCandidatesGateway: manualCandidatePreview
+        ? fullQueryCandidatesGateway(state)
+        : undefined,
       comparisonGateway: comparisonPreview.dataGateway,
-      queryComparisonGateway: queryComparisonPreview.dataGateway
+      queryComparisonGateway: queryComparisonPreview.dataGateway,
     };
   }
 
-  function legacyPreviewGateway(kind: ReturnType<typeof pageExternalInputs>, id: string): DataGateway {
+  function legacyPreviewGateway(
+    kind: ReturnType<typeof pageExternalInputs>,
+    id: string,
+  ): DataGateway {
     const params = page.url.searchParams;
     switch (kind) {
-      case 'key-office': return createKeyOfficeGateway();
-      case 'key-office-priority': return createKeyOfficePriorityGateway();
-      case 'table-recovery': return createTableRecoveryPreview(params.get('recoveryState') ?? 'mixed').dataGateway;
-      case 'record-join': return createRejectionPreview({ rows: rejectionPreviewRowCount(id), delayMs: rejectionPreviewDelay(id, params), failure: params.get('sourceFailure') === 'true' }).dataGateway;
-      case 'paged-union': return createUnionPreview({ failMember: params.get('sourceFailure') === 'commercial' ? 'commercial' : undefined, rowFailure: params.get('rowFailure') }).dataGateway;
-      case 'decision-opinion': return createDecisionOpinionPreview({ failMember: params.get('sourceFailure') }).dataGateway;
-      case 'selection': return iocSelectionGateway;
-      case 'ioc-header': return headerPreview.dataGateway;
-      case 'hierarchy': return createHierarchyGateway();
-      default: return dataGateway;
+      case 'key-office':
+        return createKeyOfficeGateway();
+      case 'key-office-priority':
+        return createKeyOfficePriorityGateway();
+      case 'table-recovery':
+        return createTableRecoveryPreview(params.get('recoveryState') ?? 'mixed').dataGateway;
+      case 'record-join':
+        return createRejectionPreview({
+          rows: rejectionPreviewRowCount(id),
+          delayMs: rejectionPreviewDelay(id, params),
+          failure: params.get('sourceFailure') === 'true',
+        }).dataGateway;
+      case 'paged-union':
+        return createUnionPreview({
+          failMember: params.get('sourceFailure') === 'commercial' ? 'commercial' : undefined,
+          rowFailure: params.get('rowFailure'),
+        }).dataGateway;
+      case 'decision-opinion':
+        return createDecisionOpinionPreview({ failMember: params.get('sourceFailure') }).dataGateway;
+      case 'selection':
+        return iocSelectionGateway;
+      case 'ioc-header':
+        return headerPreview.dataGateway;
+      case 'hierarchy':
+        return createHierarchyGateway();
+      default:
+        return dataGateway;
     }
   }
 
   function previewDataGateway(id: string): DataGateway {
     const kind = pageExternalInputs(id);
     const state = page.url.searchParams.get('state') ?? 'ready';
-    return createL2DataGateway(kind, l2GatewayOptions(state))
-      ?? queryTableGateway(kind)
-      ?? legacyPreviewGateway(kind, id);
+    return (
+      createL2DataGateway(kind, l2GatewayOptions(state)) ??
+      queryTableGateway(kind) ??
+      legacyPreviewGateway(kind, id)
+    );
   }
 
   function recordSharedFilters(event: RuntimeViewEvent) {
-    if (event.type === 'filter-change' && hasRegionMap) regionMapPreview.setSelection(event.search, event.filterRevision);
+    if (event.type === 'filter-change' && hasRegionMap) {
+      regionMapPreview.setSelection(event.search, event.filterRevision);
+    }
     const kind = pageExternalInputs(pageId) ?? '';
-    if (['dimension-operator', 'l2-filters-controls'].includes(kind)) window.dispatchEvent(new CustomEvent('metriccanvas:dimension-operator-runtime', { detail: event }));
-    if (['customer-series', 'l2-header-map'].includes(kind)) window.dispatchEvent(new CustomEvent('metriccanvas:customer-series-runtime', { detail: event }));
-    if (event.type !== 'filter-change' || pageState.phase !== 'ready' || !['key-office', 'key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(kind)) return;
-    sharedKeyOfficeFilters.recordSearch(projectNavigationInputs(pageState.document), event.search, sharedBindings);
+    if (['dimension-operator', 'l2-filters-controls'].includes(kind)) {
+      window.dispatchEvent(
+        new CustomEvent('metriccanvas:dimension-operator-runtime', { detail: event }),
+      );
+    }
+    if (['customer-series', 'l2-header-map'].includes(kind)) {
+      window.dispatchEvent(
+        new CustomEvent('metriccanvas:customer-series-runtime', { detail: event }),
+      );
+    }
+    if (
+      event.type !== 'filter-change' ||
+      pageState.phase !== 'ready' ||
+      !['key-office', 'key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(kind)
+    ) {
+      return;
+    }
+    sharedKeyOfficeFilters.recordSearch(
+      projectNavigationInputs(pageState.document),
+      event.search,
+      sharedBindings,
+    );
   }
 
   async function loadPage(id: string): Promise<void> {
@@ -316,7 +516,11 @@
         return;
       }
       const document = scopeDocumentToSections(rawDocument, page.url.searchParams.get('section'));
-      if (['key-office', 'key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(pageExternalInputs(id) ?? '')) {
+      if (
+        ['key-office', 'key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(
+          pageExternalInputs(id) ?? '',
+        )
+      ) {
         const inputs = projectNavigationInputs(document);
         initialSearch = sharedKeyOfficeFilters.initialSearch(inputs, initialSearch, sharedBindings);
         sharedKeyOfficeFilters.recordSearch(inputs, initialSearch, sharedBindings);
@@ -324,18 +528,26 @@
       pageState = {
         phase: 'ready',
         document,
-        dataGateway: zeroTotalPreviewGateway(id, previewDataGateway(id))
+        dataGateway: zeroTotalPreviewGateway(id, previewDataGateway(id)),
       };
-      if (pageExternalInputs(id) === 'period-comparison') pageState.dataGateway = comparisonPreview.dataGateway;
-      if (pageExternalInputs(id) === 'query-comparison') pageState.dataGateway = queryComparisonPreview.dataGateway;
-      pageState.dataGateway = partnerHealthUnionGateway(id, pageState.dataGateway, page.url.searchParams.get('state') ?? 'ready');
+      if (pageExternalInputs(id) === 'period-comparison') {
+        pageState.dataGateway = comparisonPreview.dataGateway;
+      }
+      if (pageExternalInputs(id) === 'query-comparison') {
+        pageState.dataGateway = queryComparisonPreview.dataGateway;
+      }
+      pageState.dataGateway = partnerHealthUnionGateway(
+        id,
+        pageState.dataGateway,
+        page.url.searchParams.get('state') ?? 'ready',
+      );
     } catch (cause) {
       if (signal.aborted) {
         return;
       }
       pageState = {
         phase: 'missing',
-        message: cause instanceof Error ? cause.message : String(cause)
+        message: cause instanceof Error ? cause.message : String(cause),
       };
     }
   }

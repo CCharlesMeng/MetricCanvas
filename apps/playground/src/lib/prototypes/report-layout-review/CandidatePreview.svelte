@@ -1,7 +1,38 @@
 <!-- THROWAWAY: native widgets plus explicitly scoped proposals for review. -->
 <script lang="ts">
-  import { MetricCard, Table, RankingDetailCard, PieChart, CategoryBreakdown, LineChart, BarChart, TabContainer } from '@metriccanvas/engine/widgets';
-  import { objectData, objectProps, matrixData, matrixProps, growthData, declineData, rankingProps, rankingData, rankingTable, stageData, groupedTable, stages, stageTable, categoryData, breakdownProps, categoryTable, history, historyTable, tableView, revenueCompositions, revenueBreakdownProps } from './model';
+  import {
+    MetricCard,
+    Table,
+    RankingDetailCard,
+    PieChart,
+    CategoryBreakdown,
+    LineChart,
+    BarChart,
+    TabContainer,
+  } from '@metriccanvas/engine/widgets';
+  import {
+    objectData,
+    objectProps,
+    matrixData,
+    matrixProps,
+    growthData,
+    declineData,
+    rankingProps,
+    rankingData,
+    rankingTable,
+    stageData,
+    groupedTable,
+    stages,
+    stageTable,
+    categoryData,
+    breakdownProps,
+    categoryTable,
+    history,
+    historyTable,
+    tableView,
+    revenueCompositions,
+    revenueBreakdownProps,
+  } from './model';
   let { id }: { id: string } = $props();
 </script>
 

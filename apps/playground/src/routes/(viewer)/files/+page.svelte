@@ -5,16 +5,32 @@
   import type { Snapshot } from '@sveltejs/kit';
   import { onDestroy, tick } from 'svelte';
   import { pageRepository } from '$lib/services';
-  import { pageComponentTypes, pageDataKinds, pageFolders, pageLayouts, filterPageDirectory, organizePageDirectory } from '$lib/page-directory';
-  import { normalizeDirectoryNavigationState, readDirectoryNavigationState, rememberDirectoryNavigationState, type DirectoryNavigationState } from '$lib/directory-navigation-state';
+  import {
+    pageComponentTypes,
+    pageDataKinds,
+    pageFolders,
+    pageLayouts,
+    filterPageDirectory,
+    organizePageDirectory,
+  } from '$lib/page-directory';
+  import {
+    normalizeDirectoryNavigationState,
+    readDirectoryNavigationState,
+    rememberDirectoryNavigationState,
+    type DirectoryNavigationState,
+  } from '$lib/directory-navigation-state';
 
   const directory = pageRepository.list().then(organizePageDirectory);
   const routeFolder = page.url.searchParams.get('scope');
   const routeComponent = page.url.searchParams.get('component');
   const revisiting = readDirectoryHref() === page.url.pathname + page.url.search;
-  const saved = (routeFolder || routeComponent) && !revisiting
-    ? normalizeDirectoryNavigationState({ folder: routeFolder ?? 'all', component: routeComponent ?? 'all' })
-    : readDirectoryNavigationState();
+  const saved =
+    (routeFolder || routeComponent) && !revisiting
+      ? normalizeDirectoryNavigationState({
+          folder: routeFolder ?? 'all',
+          component: routeComponent ?? 'all',
+        })
+      : readDirectoryNavigationState();
   let query = $state(saved.query);
   let layoutForm = $state(saved.layoutForm);
   let component = $state(saved.component);
@@ -23,28 +39,47 @@
   let restoreHistorySnapshot = false;
   $effect(() => rememberDirectoryHref(page.url.pathname + page.url.search));
   let mounted = true;
-  onDestroy(() => { mounted = false; });
+  onDestroy(() => {
+    mounted = false;
+  });
 
   function captureState(): DirectoryNavigationState {
-    return { query, layoutForm, component, dataKind, folder, scrollY: window.scrollY };
+    return {
+      query,
+      layoutForm,
+      component,
+      dataKind,
+      folder,
+      scrollY: window.scrollY,
+    };
   }
 
-  function rememberState() { rememberDirectoryNavigationState(captureState()); }
+  function rememberState() {
+    rememberDirectoryNavigationState(captureState());
+  }
   $effect(rememberState);
 
   async function restoreScroll(scrollY: number) {
     try {
       const groups = await directory;
-      if (!pageFolders(groups.flatMap(group => group.pages)).some(item => item.path === folder)) folder = 'all';
-    } catch { return; }
+      if (!pageFolders(groups.flatMap((group) => group.pages)).some((item) => item.path === folder)) {
+        folder = 'all';
+      }
+    } catch {
+      return;
+    }
     await tick();
-    if (mounted) window.scrollTo(0, scrollY);
+    if (mounted) {
+      window.scrollTo(0, scrollY);
+    }
   }
 
   beforeNavigate(rememberState);
   afterNavigate(({ type }) => {
     restoreHistorySnapshot = type === 'popstate';
-    if (type !== 'popstate') void restoreScroll(saved.scrollY);
+    if (type !== 'popstate') {
+      void restoreScroll(saved.scrollY);
+    }
   });
 
   export const snapshot: Snapshot<DirectoryNavigationState> = {
@@ -53,11 +88,15 @@
       const state = normalizeDirectoryNavigationState(restoreHistorySnapshot ? value : saved);
       ({ query, layoutForm, component, dataKind, folder } = state);
       void restoreScroll(state.scrollY);
-    }
+    },
   };
 
   function resetFilters() {
-    query = ''; layoutForm = 'all'; component = 'all'; dataKind = 'all'; folder = 'all';
+    query = '';
+    layoutForm = 'all';
+    component = 'all';
+    dataKind = 'all';
+    folder = 'all';
   }
 </script>
 

@@ -5,7 +5,9 @@
 
   $effect(() => {
     const href = legacyPageHref(page.url.pathname, page.url.search);
-    if (href) void goto(href, { replaceState: true });
+    if (href) {
+      void goto(href, { replaceState: true });
+    }
   });
 </script>
 

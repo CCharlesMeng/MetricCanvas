@@ -3,11 +3,26 @@
 <script lang="ts">
   import { Button } from '@metriccanvas/ui';
   import CandidatePreview from '$lib/prototypes/report-layout-review/CandidatePreview.svelte';
-  import { groups, candidates, decisions, initialReviews, reviewLabel, type Decision, type Review } from '$lib/prototypes/report-layout-review/model';
+  import {
+    groups,
+    candidates,
+    decisions,
+    initialReviews,
+    reviewLabel,
+    type Decision,
+    type Review,
+  } from '$lib/prototypes/report-layout-review/model';
   let reviews = $state<Record<string, Review>>(initialReviews());
   let copyState = $state('复制审核记录');
-  const reviewed = $derived(Object.values(reviews).filter(review => review.decision).length);
-  const records = $derived(candidates.map(option => ({ id: option.id, title: option.title, decision: reviews[option.id]?.decision ?? '待审核', note: reviews[option.id]?.note ?? '' })));
+  const reviewed = $derived(Object.values(reviews).filter((review) => review.decision).length);
+  const records = $derived(
+    candidates.map((option) => ({
+      id: option.id,
+      title: option.title,
+      decision: reviews[option.id]?.decision ?? '待审核',
+      note: reviews[option.id]?.note ?? '',
+    })),
+  );
   function choose(id: string, decision: Decision) {
     reviews[id] = { ...reviews[id], decision };
     copyState = '复制审核记录';
@@ -18,7 +33,9 @@
   }
   async function copyReview() {
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ kind: 'report-layout-review', date: '2026-10-27', records }, null, 2));
+      await navigator.clipboard.writeText(
+        JSON.stringify({ kind: 'report-layout-review', date: '2026-10-27', records }, null, 2),
+      );
       copyState = '已复制';
     } catch {
       copyState = '请从底部记录中手动复制';

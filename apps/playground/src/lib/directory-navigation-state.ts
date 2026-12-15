@@ -14,7 +14,9 @@ const STORAGE_KEY = 'metriccanvas:page-directory:v1';
 let memory: DirectoryNavigationState | undefined;
 
 export function normalizeDirectoryNavigationState(value: unknown): DirectoryNavigationState {
-  const state = (value && typeof value === 'object' ? value : {}) as Partial<DirectoryNavigationState>;
+  const state = (
+    value && typeof value === 'object' ? value : {}
+  ) as Partial<DirectoryNavigationState>;
   const selection = (value: unknown, items: readonly { id: string }[]) =>
     typeof value === 'string' && items.some((item) => item.id === value) ? value : 'all';
   return {
@@ -22,8 +24,18 @@ export function normalizeDirectoryNavigationState(value: unknown): DirectoryNavi
     layoutForm: selection(state.layoutForm, pageLayouts),
     component: selection(state.component, pageComponentTypes),
     dataKind: selection(state.dataKind, pageDataKinds),
-    folder: typeof state.folder === 'string' && (state.folder === '.' || state.folder.split('/').every(part => part && part !== '.' && part !== '..' && !/[\\\0]/.test(part))) ? state.folder : 'all',
-    scrollY: typeof state.scrollY === 'number' && Number.isFinite(state.scrollY) ? Math.max(0, state.scrollY) : 0
+    folder:
+      typeof state.folder === 'string' &&
+      (state.folder === '.' ||
+        state.folder
+          .split('/')
+          .every((part) => part && part !== '.' && part !== '..' && !/[\\\0]/.test(part)))
+        ? state.folder
+        : 'all',
+    scrollY:
+      typeof state.scrollY === 'number' && Number.isFinite(state.scrollY)
+        ? Math.max(0, state.scrollY)
+        : 0,
   };
 }
 

@@ -6,21 +6,16 @@
   import IocHeaderComponentExample from '$lib/prototypes/IocHeaderComponentExample.svelte';
   import ReportDateExample from '$lib/ReportDateExample.svelte';
   import { validate } from '@metriccanvas/page';
-  import {
-    DEFAULT_PREVIEW_JSON,
-    parsePreviewDocument
-  } from '$lib/preview-document';
+  import { DEFAULT_PREVIEW_JSON, parsePreviewDocument } from '$lib/preview-document';
   import { aiSummary, dataGateway, pageRepository } from '$lib/services';
   import { RuntimeView } from '@metriccanvas/engine/ui';
 
   let source = $state(DEFAULT_PREVIEW_JSON);
   const navigation = createPlaygroundNavigation(pageRepository, {
     baseURL: () => location.href,
-    visit: (href, replace) => void goto(href, { replaceState: replace })
+    visit: (href, replace) => void goto(href, { replaceState: replace }),
   });
-  let result = $derived(
-    parsePreviewDocument(source, validate)
-  );
+  let result = $derived(parsePreviewDocument(source, validate));
 </script>
 
 <svelte:head>

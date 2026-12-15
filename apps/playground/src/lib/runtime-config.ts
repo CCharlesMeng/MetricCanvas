@@ -9,9 +9,11 @@ import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 export function createPlaygroundDqeGateway(fetchImpl: typeof fetch = fetch) {
   return createInjectedDqeGateway((async (input, init) => {
     const cftk = import.meta.env.DEV ? import.meta.env.PLAYGROUND_CLOUDIOC_CFTK : undefined;
-    if (!cftk) return fetchImpl(input, init);
+    if (!cftk) {
+      return fetchImpl(input, init);
+    }
     const headers = new Headers(init?.headers);
     headers.set('cftk', cftk);
-    return fetchImpl(input, {...init, headers});
+    return fetchImpl(input, { ...init, headers });
   }) as typeof fetch);
 }
