@@ -21,13 +21,13 @@ type QueryItem = {
 
 function gate() {
   let release!: () => void;
-  const pending = new Promise<void>((resolve) => {
+  const pending = new Promise<void>((resolve): void => {
     release = resolve;
   });
   return { pending, release };
 }
 
-function fulfillRow(route: Route, row: Record<string, string | number | undefined>) {
+function fulfillRow(route: Route, row: Record<string, string | number | undefined>): Promise<void> {
   return route.fulfill({
     json: {
       retCode: 'CBC.0000',
@@ -43,7 +43,7 @@ async function routeQueries(page: Page) {
     finalizations: 0,
     business: [],
   };
-  await page.route(`**${endpoint}`, async (route) => {
+  await page.route(`**${endpoint}`, async (route): Promise<void> => {
     const { dsl_list: items } = route.request().postDataJSON() as { dsl_list: QueryItem[] };
     expect(items).toHaveLength(1);
     const [item] = items;
@@ -66,11 +66,11 @@ async function routeQueries(page: Page) {
   }
 }
 
-async function mountTable(page: Page, id: string) {
+async function mountTable(page: Page, id: string): Promise<void> {
   await page.goto(`/examples/inline.html?visit=${id}`);
-  await page.waitForFunction(() => Boolean(window.runtime));
+  await page.waitForFunction((): boolean => Boolean(window.runtime));
   await page.evaluate(
-    async ({ json, endpoint, selectedMonth }) => {
+    async ({ json, endpoint, selectedMonth }): Promise<void> => {
       const modulePath = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') = await import(modulePath);
       window.runtime.destroy();
@@ -106,14 +106,14 @@ async function watchDisplayedRow(row: Locator) {
     const heading = table.tHead;
     const cells = [...element.cells];
     const changes: string[] = [];
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((): void => {
       if (table.querySelector('.skeleton-row')) {
         changes.push('whole-table skeleton');
       }
       if (!element.isConnected || table.tHead !== heading) {
         changes.push('table content detached');
       }
-      if (cells.some((cell, index) => element.cells[index] !== cell)) {
+      if (cells.some((cell, index): boolean => element.cells[index] !== cell)) {
         changes.push('cell replaced');
       }
     });
@@ -124,7 +124,7 @@ async function watchDisplayedRow(row: Locator) {
 
 test('finalization gates queries while discounts preserve displayed rows and a new page reuses the daily lookup', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.clock.setFixedTime(new Date('2026-10-25T12:00:00Z'));
   const queries = await routeQueries(page);
   await mountTable(page, finalizationProgressiveTable.id);
@@ -135,7 +135,7 @@ test('finalization gates queries while discounts preserve displayed rows and a n
     .filter({ has: page.getByRole('cell', { name: regionName, exact: true }) });
   const discountCell = row.getByRole('cell').last();
 
-  await expect.poll(() => queries.calls.finalizations).toBe(1);
+  await expect.poll((): number => queries.calls.finalizations).toBe(1);
   await expect(monthHeading).toBeVisible();
   expect(queries.calls.business).toEqual([]);
   queries.finalization.release();
@@ -143,8 +143,8 @@ test('finalization gates queries while discounts preserve displayed rows and a n
   await expect(row.getByRole('cell', { name: '42', exact: true })).toBeVisible();
   await expect
     .poll(
-      () =>
-        queries.calls.business.filter((item) => item.output_metrics.includes(discountMetric))
+      (): number =>
+        queries.calls.business.filter((item): boolean => item.output_metrics.includes(discountMetric))
           .length,
     )
     .toBeGreaterThan(0);
@@ -162,7 +162,7 @@ test('finalization gates queries while discounts preserve displayed rows and a n
   await expect(discountCell).toContainText('2.37');
   await expect(page.locator('.table-widget')).toHaveAttribute('aria-busy', 'false');
   expect(
-    await rendered.evaluate(({ changes, observer }) => {
+    await rendered.evaluate(({ changes, observer }): string[] => {
       observer.disconnect();
       return changes;
     }),
@@ -181,16 +181,16 @@ test('finalization gates queries while discounts preserve displayed rows and a n
 
 test('a filtered total starts loading with the details and can finish before them', async ({
   page,
-}) => {
+}): Promise<void> => {
   const queries = await routeQueries(page);
   const detail = gate();
   const summary = gate();
   let summaryRequested = false;
-  await page.route(`**${endpoint}`, async (route) => {
+  await page.route(`**${endpoint}`, async (route): Promise<void> => {
     const {
       dsl_list: [item],
     } = route.request().postDataJSON() as { dsl_list: QueryItem[] };
-    const customer = item.filter?.dims?.find((dim) => dim.dim_name === '客户级别');
+    const customer = item.filter?.dims?.find((dim): boolean => dim.dim_name === '客户级别');
     if (!customer?.dim_value_list.includes('核心NA')) {
       return route.fallback();
     }
@@ -216,7 +216,7 @@ test('a filtered total starts loading with the details and can finish before the
   await page.getByRole('option', { name: '核心NA', exact: true }).click();
 
   try {
-    await expect.poll(() => summaryRequested).toBe(true);
+    await expect.poll((): boolean => summaryRequested).toBe(true);
     await expect(bodyLoading).toBeVisible();
     await expect(total.getByRole('cell', { name: '合计', exact: true })).toBeVisible();
     await expect(totalDiscount.locator('.skeleton')).toBeVisible();

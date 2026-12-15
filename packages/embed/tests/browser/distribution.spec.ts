@@ -22,17 +22,17 @@ const runtimeExports = [
   'withOperationMapRegion',
 ];
 
-test.beforeAll(async () => {
+test.beforeAll(async (): Promise<void> => {
   copiedDist = await mkdtemp(resolve(tmpdir(), 'metriccanvas-embed-copy-'));
   await cp(new URL('../../dist/', import.meta.url), copiedDist, { recursive: true });
 });
 
-test.afterAll(async () => {
+test.afterAll(async (): Promise<void> => {
   await rm(copiedDist, { recursive: true, force: true });
 });
 
-async function serveCopiedDistribution(page: Page) {
-  await page.route('**/copied-project/**', async (route) => {
+async function serveCopiedDistribution(page: Page): Promise<void> {
+  await page.route('**/copied-project/**', async (route): Promise<void> => {
     const pathname = new URL(route.request().url()).pathname;
     const file = resolve(copiedDist, pathname.slice(publicPath.length));
     if (!pathname.startsWith(publicPath) || !file.startsWith(copiedDist + sep)) {
@@ -41,7 +41,7 @@ async function serveCopiedDistribution(page: Page) {
     }
     await route.fulfill({ path: file });
   });
-  await page.route('**/distribution-host', (route) =>
+  await page.route('**/distribution-host', (route): Promise<void> =>
     route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><base href="/unrelated-base/"><div id="dashboard"></div>',
@@ -52,11 +52,11 @@ async function serveCopiedDistribution(page: Page) {
 
 test('copied ESM entry mounts synchronously and shares chunks with the global entry', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requests: string[] = [];
-  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  page.on('request', (request): number => requests.push(new URL(request.url()).pathname));
   await serveCopiedDistribution(page);
-  const exports = await page.evaluate(async (url) => {
+  const exports = await page.evaluate(async (url): Promise<string[]> => {
     const runtime = await import(url);
     const document = {
       schemaVersion: '6.11',
@@ -81,16 +81,16 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
     return Object.keys(runtime).sort();
   }, `${publicPath}metriccanvas-runtime.es.js`);
   expect(exports).toEqual(runtimeExports);
-  expect(await page.evaluate(() => 'metric_canvas' in window)).toBe(false);
+  expect(await page.evaluate((): boolean => 'metric_canvas' in window)).toBe(false);
   await expect(page.getByRole('heading', { name: 'Copied runtime' }).first()).toBeVisible();
   await expectHeaderImages(page);
-  const chunkRequests = requests.filter((path) => path.includes('/chunks/'));
+  const chunkRequests = requests.filter((path): boolean => path.includes('/chunks/'));
   expect(chunkRequests.length).toBeGreaterThan(5);
-  expect(chunkRequests.some((path) => /excel|china|world/.test(path))).toBe(false);
+  expect(chunkRequests.some((path): boolean => /excel|china|world/.test(path))).toBe(false);
 
   await page.addScriptTag({ url: `${publicPath}metriccanvas-runtime.global.js` });
   expect(
-    await page.evaluate(async (url) => {
+    await page.evaluate(async (url): Promise<boolean> => {
       await MetricCanvas.ready;
       const esm = await import(url);
       return (
@@ -101,22 +101,22 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
     }, `${publicPath}metriccanvas-runtime.es.js`),
   ).toBe(true);
   expect(
-    requests.filter((path) => path.includes('/chunks/') && !path.includes('/global-bridge-')),
+    requests.filter((path): boolean => path.includes('/chunks/') && !path.includes('/global-bridge-')),
   ).toEqual(chunkRequests);
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime.destroy();
     window.runtime.destroy();
   });
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(0);
 });
 
-async function expectHeaderImages(page: Page) {
+async function expectHeaderImages(page: Page): Promise<void> {
   const images = page.locator('img[data-decorative-image], img[data-decorative-icon]');
   await expect(images).toHaveCount(2);
   await expect
-    .poll(() =>
-      images.evaluateAll((nodes) =>
-        nodes.every((node) => {
+    .poll((): Promise<boolean> =>
+      images.evaluateAll((nodes): boolean =>
+        nodes.every((node): boolean => {
           const image = node as HTMLImageElement;
           return (
             image.complete && image.naturalWidth > 0 && image.currentSrc.startsWith('data:image/')
@@ -129,26 +129,26 @@ async function expectHeaderImages(page: Page) {
 
 test('classic global entry resolves beside its own URL and exposes the same public API', async ({
   page,
-}) => {
+}): Promise<void> => {
   await serveCopiedDistribution(page);
   await page.addScriptTag({ url: `${publicPath}metriccanvas-runtime.global.js` });
-  const exports = await page.evaluate(async () => {
+  const exports = await page.evaluate(async (): Promise<string[]> => {
     const runtime = await window.metric_canvas.ready;
     if (runtime !== MetricCanvas) {
       throw new Error('Global aliases must share one runtime.');
     }
     return Object.keys(runtime)
-      .filter((key) => key !== 'ready')
+      .filter((key): boolean => key !== 'ready')
       .sort();
   });
   expect(exports).toEqual(runtimeExports);
   expect(
-    await page.evaluate(async (url) => {
+    await page.evaluate(async (url): Promise<boolean> => {
       const original = MetricCanvas;
       const script = document.createElement('script');
       script.src = url;
-      const loaded = new Promise<void>((resolve) => {
-        script.onload = () => resolve();
+      const loaded = new Promise<void>((resolve): void => {
+        script.onload = (): void => resolve();
       });
       document.head.append(script);
       await loaded;
@@ -159,7 +159,7 @@ test('classic global entry resolves beside its own URL and exposes the same publ
       );
     }, `${publicPath}metriccanvas-runtime.global.js`),
   ).toBe(true);
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime = MetricCanvas.mount('#dashboard', {
       document: {
         schemaVersion: '6.11',
@@ -183,17 +183,17 @@ test('classic global entry resolves beside its own URL and exposes the same publ
     });
   });
   await expectHeaderImages(page);
-  await page.evaluate(() => window.runtime.destroy());
+  await page.evaluate((): void => window.runtime.destroy());
 });
 
-test('global ready rejects when a required chunk cannot be loaded', async ({ page }) => {
+test('global ready rejects when a required chunk cannot be loaded', async ({ page }): Promise<void> => {
   await serveCopiedDistribution(page);
-  await page.route('**/chunks/runtime~*.js', (route) => route.abort('failed'));
-  const rejected = await page.evaluate(async (url) => {
+  await page.route('**/chunks/runtime~*.js', (route): Promise<void> => route.abort('failed'));
+  const rejected = await page.evaluate(async (url): Promise<boolean> => {
     const script = document.createElement('script');
     script.src = url;
-    const loaded = new Promise<void>((resolve) => {
-      script.onload = () => resolve();
+    const loaded = new Promise<void>((resolve): void => {
+      script.onload = (): void => resolve();
     });
     document.head.append(script);
     await loaded;

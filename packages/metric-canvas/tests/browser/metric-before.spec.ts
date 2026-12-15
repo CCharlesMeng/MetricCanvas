@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('连接文字选择所属指标卡，创作与正式视图共用四卡十二列布局', async ({ page }) => {
+test('连接文字选择所属指标卡，创作与正式视图共用四卡十二列布局', async ({ page }): Promise<void> => {
   await page.goto('/tests/browser/harness/index.html?scenario=metric-before');
   const canvas = page.locator('#canvas');
   const runtime = page.locator('#runtime');

@@ -8,7 +8,7 @@ import MinimizerPlugin from 'minimizer-webpack-plugin';
 import { build } from 'vite';
 import config from '../../vite.config';
 
-async function buildImageProbe(root: string) {
+async function buildImageProbe(root: string): Promise<void> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><metadata>${'x'.repeat(65_536)}</metadata><rect width="16" height="16" fill="blue"/></svg>`;
   await writeFile(resolve(root, 'large.svg'), svg);
   await writeFile(
@@ -33,7 +33,7 @@ async function compileConsumer(
   mode: 'development' | 'production',
   parseUrls: boolean,
   pureGetters = false,
-) {
+): Promise<void> {
   const compiler = webpack({
     context: root,
     mode,
@@ -68,8 +68,8 @@ async function compileConsumer(
   }
 }
 
-async function openConsumer(page: Page, root: string) {
-  await page.route('**/webpack-consumer/**', async (route) => {
+async function openConsumer(page: Page, root: string): Promise<void> {
+  await page.route('**/webpack-consumer/**', async (route): Promise<void> => {
     const pathname = new URL(route.request().url()).pathname;
     const output = resolve(root, 'output');
     const file = resolve(output, pathname.slice('/webpack-consumer/'.length));
@@ -78,7 +78,7 @@ async function openConsumer(page: Page, root: string) {
     }
     await route.fulfill({ path: file });
   });
-  await page.route('**/webpack-host', (route) =>
+  await page.route('**/webpack-host', (route): Promise<void> =>
     route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><meta charset="utf-8"><div id="dashboard"></div>',
@@ -98,7 +98,7 @@ const scenarios = [
 for (const { mode, parseUrls } of scenarios) {
   test(`copied ESM supports Webpack 5 ${mode}, URL assets ${parseUrls}, mounting and lazy Excel export`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     test.setTimeout(120_000);
     const root = await mkdtemp(resolve(tmpdir(), 'metriccanvas-webpack-'));
     try {
@@ -121,13 +121,13 @@ for (const { mode, parseUrls } of scenarios) {
 
       const errors: string[] = [];
       const requests: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+      page.on('pageerror', (error): number => errors.push(error.message));
+      page.on('request', (request): number => requests.push(new URL(request.url()).pathname));
       await openConsumer(page, root);
       expect(errors).toEqual([]);
       await expect
-        .poll(() =>
-          page.locator('img[data-large-image-probe]').evaluate((node) => {
+        .poll((): Promise<boolean> =>
+          page.locator('img[data-large-image-probe]').evaluate((node): boolean => {
             const image = node as HTMLImageElement;
             return (
               image.complete &&
@@ -143,7 +143,7 @@ for (const { mode, parseUrls } of scenarios) {
           'utf8',
         ),
       );
-      await page.evaluate((document) => {
+      await page.evaluate((document): void => {
         window.runtime = window.rebundledMetricCanvas.mount('#dashboard', { document });
       }, document);
       await expect(page.getByRole('cell', { name: '客户1', exact: true })).toBeVisible();
@@ -156,9 +156,9 @@ for (const { mode, parseUrls } of scenarios) {
       const bytes = await readFile((await file.path())!);
       expect(bytes.subarray(0, 2).toString()).toBe('PK');
       expect(
-        requests.slice(loadedBeforeExport).some((path) => path.startsWith('/webpack-consumer/')),
+        requests.slice(loadedBeforeExport).some((path): boolean => path.startsWith('/webpack-consumer/')),
       ).toBe(true);
-      await page.evaluate(() =>
+      await page.evaluate((): void =>
         window.runtime.update({
           document: {
             schemaVersion: '6.11',
@@ -190,9 +190,9 @@ for (const { mode, parseUrls } of scenarios) {
       await expect(page.locator('img[data-decorative-icon="section-title-left"]')).toHaveCount(1);
       await expect(images).toHaveCount(4);
       await expect
-        .poll(() =>
-          images.evaluateAll((nodes) =>
-            nodes.every((node) => {
+        .poll((): Promise<boolean> =>
+          images.evaluateAll((nodes): boolean =>
+            nodes.every((node): boolean => {
               const image = node as HTMLImageElement;
               return (
                 image.complete &&
@@ -203,7 +203,7 @@ for (const { mode, parseUrls } of scenarios) {
           ),
         )
         .toBe(true);
-      await page.evaluate(() => window.runtime.destroy());
+      await page.evaluate((): void => window.runtime.destroy());
       await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(0);
       expect(errors).toEqual([]);
     } finally {
@@ -218,7 +218,7 @@ declare global {
   }
 }
 
-async function mountDeferredChildren(page: Page) {
+async function mountDeferredChildren(page: Page): Promise<void> {
   const full = JSON.parse(
     await readFile(
       new URL(
@@ -232,18 +232,18 @@ async function mountDeferredChildren(page: Page) {
     schemaVersion: full.schemaVersion,
     id: 'webpack-deferred-children',
     layout: full.layout,
-    filters: full.filters.filter((f: { id: string }) => f.id === 'treq-customer-default'),
+    filters: full.filters.filter((f: { id: string }): boolean => f.id === 'treq-customer-default'),
     dataSources: {
       'treq-customers': structuredClone(full.dataSources['treq-customers']),
       'treq-orders-default': structuredClone(full.dataSources['treq-orders-default']),
     },
-    sections: [structuredClone(full.sections.find((s: { id: string }) => s.id === 'treq-default'))],
+    sections: [structuredClone(full.sections.find((s: { id: string }): boolean => s.id === 'treq-default'))],
   };
-  await page.evaluate((document) => {
+  await page.evaluate((document): void => {
     const pending: Array<(fail: boolean) => void> = [];
     window.webpackChildProbe = {
       calls: 0,
-      release(fail = false) {
+      release(fail = false): void {
         pending.shift()!(fail);
       },
     };
@@ -253,7 +253,7 @@ async function mountDeferredChildren(page: Page) {
         async fetchData(query) {
           window.webpackChildProbe.calls++;
           const predicate = query.filterValues.find(
-            (value) => value.target === 'dimension' && value.queryField === 'row_customer',
+            (value): boolean => value.target === 'dimension' && value.queryField === 'row_customer',
           );
           if (predicate?.target !== 'dimension') {
             throw Error('Missing parent binding');
@@ -267,8 +267,8 @@ async function mountDeferredChildren(page: Page) {
             product: '合成订单',
             amount: 100,
           }));
-          return new Promise((resolve, reject) =>
-            pending.push((fail) => {
+          return new Promise((resolve, reject): number =>
+            pending.push((fail): void => {
               if (fail) {
                 reject(Error('temporary child failure'));
               } else {
@@ -284,11 +284,11 @@ async function mountDeferredChildren(page: Page) {
 
 test('Webpack 5 pure_getters compression preserves async child updates without folding', async ({
   page,
-}) => {
+}): Promise<void> => {
   test.setTimeout(120_000);
   const root = await mkdtemp(resolve(tmpdir(), 'metriccanvas-webpack-child-'));
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   try {
     await writeFile(resolve(root, 'package.json'), '{"private":true}');
     await cp(new URL('../../dist/', import.meta.url), resolve(root, 'metricCanvas'), {
@@ -306,39 +306,39 @@ test('Webpack 5 pure_getters compression preserves async child updates without f
     const child = parent.getByRole('region', { name: '子表格', exact: true });
     await toggle.click();
     await expect(child.locator('.skeleton-row')).toHaveCount(10);
-    await page.evaluate(() => window.webpackChildProbe.release());
+    await page.evaluate((): void => window.webpackChildProbe.release());
     await expect(child.getByRole('cell', { name: 'C01-001', exact: true })).toBeVisible();
     await expect(child.locator('.skeleton-row')).toHaveCount(0);
     await child.getByRole('button', { name: '下一页', exact: true }).click();
     await expect(child.locator('.skeleton-row')).toHaveCount(10);
     await expect(child.locator('.table-widget')).toHaveAttribute('aria-busy', 'true');
-    await page.evaluate(() => window.webpackChildProbe.release());
+    await page.evaluate((): void => window.webpackChildProbe.release());
     await expect(child.getByRole('cell', { name: 'C01-011', exact: true })).toBeVisible();
     await toggle.click();
     await toggle.click();
     await expect(child.getByRole('cell', { name: 'C01-011', exact: true })).toBeVisible();
-    expect(await page.evaluate(() => window.webpackChildProbe.calls)).toBe(2);
+    expect(await page.evaluate((): number => window.webpackChildProbe.calls)).toBe(2);
     await child.getByRole('button', { name: '下一页', exact: true }).click();
-    await page.evaluate(() => window.webpackChildProbe.release(true));
+    await page.evaluate((): void => window.webpackChildProbe.release(true));
     await expect(child.getByRole('columnheader').first()).toBeVisible();
     await expect(child.getByText('暂无数据', { exact: true })).toBeVisible();
     await expect(child).not.toContainText('明细暂不可用');
     await child.getByRole('button', { name: '重试', exact: true }).click();
-    await page.evaluate(() => window.webpackChildProbe.release());
+    await page.evaluate((): void => window.webpackChildProbe.release());
     await expect(child.getByRole('cell', { name: 'C01-021', exact: true })).toBeVisible();
     await child.getByLabel('每页 10 条', { exact: true }).click();
     await child.getByRole('option', { name: '20', exact: true }).click();
     await expect(child.locator('.table-widget')).toHaveAttribute('aria-busy', 'true');
     await toggle.click();
     await expect(child).toHaveCount(0);
-    await page.evaluate(() => window.webpackChildProbe.release());
+    await page.evaluate((): void => window.webpackChildProbe.release());
     await expect(child).toHaveCount(0);
     await toggle.click();
     await expect(child.locator('.skeleton-row')).toHaveCount(10);
-    await page.evaluate(() => window.webpackChildProbe.release());
+    await page.evaluate((): void => window.webpackChildProbe.release());
     await expect(child.getByRole('cell', { name: 'C01-001', exact: true })).toBeVisible();
-    expect(await page.evaluate(() => window.webpackChildProbe.calls)).toBe(6);
-    await page.evaluate(() => window.runtime.destroy());
+    expect(await page.evaluate((): number => window.webpackChildProbe.calls)).toBe(6);
+    await page.evaluate((): void => window.runtime.destroy());
     await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {

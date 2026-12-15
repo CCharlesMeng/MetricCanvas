@@ -23,12 +23,12 @@ const template = JSON.parse(
   ),
 );
 for (const mode of ['classic', 'esm']) {
-  test(`${mode} IOC执行初始快照、实际取值、部分错误与最后筛选记录`, async ({ page }) => {
+  test(`${mode} IOC执行初始快照、实际取值、部分错误与最后筛选记录`, async ({ page }): Promise<void> => {
     const document = structuredClone(template);
     document.filters[0].display = 'tabs';
     await page.goto('/examples/inline.html');
     await page.evaluate(
-      async ({ document, mode }) => {
+      async ({ document, mode }): Promise<void> => {
         window.runtime.destroy();
         const url = '/dist/metriccanvas-runtime.es.js';
         const api =
@@ -83,12 +83,12 @@ for (const mode of ['classic', 'esm']) {
             clientId: 'instance',
           },
           {
-            async recordLastFilters(r: LastFilterRequest) {
+            async recordLastFilters(r: LastFilterRequest): Promise<never> {
               state.records.push(r);
               throw new Error('history offline');
             },
           },
-          (s: LastFilterStatus) => state.statuses.push(s),
+          (s: LastFilterStatus): number => state.statuses.push(s),
         );
         const execution = api.prepareExecution(request, response, recorder.record);
         window.runtime = api.mount('#dashboard', {
@@ -120,14 +120,14 @@ for (const mode of ['classic', 'esm']) {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('table').nth(1).locator('tbody')).toHaveText('暂无数据');
     await expect(page.getByText('private-provider-details', { exact: false })).toHaveCount(0);
-    expect(await page.evaluate(() => window.executionState.calls.length)).toBe(0);
-    await page.evaluate(() => history.replaceState(null, '', '?regions=FORBIDDEN'));
+    expect(await page.evaluate((): number => window.executionState.calls.length)).toBe(0);
+    await page.evaluate((): void => history.replaceState(null, '', '?regions=FORBIDDEN'));
     await page.getByRole('tab', { name: 'APAC', exact: true }).click();
     await expect(page.getByRole('table').first().getByText('APAC', { exact: true })).toBeVisible();
     await page.getByRole('tab', { name: '全部', exact: true }).click();
     await expect(page.getByRole('table').first().getByText('ALL', { exact: true })).toBeVisible();
     await expect
-      .poll(() => page.evaluate(() => window.executionState.records.length))
+      .poll((): Promise<number> => page.evaluate((): number => window.executionState.records.length))
       .toBe(2);
     expect(
       await page.evaluate(() =>
@@ -143,10 +143,10 @@ for (const mode of ['classic', 'esm']) {
       ['alice', 'workspace', 'metadata', 2],
     ]);
     await expect
-      .poll(() => page.evaluate(() => window.executionState.statuses.at(-1)?.status))
+      .poll(() => page.evaluate((): "unavailable" | "recorded" | "failed" | undefined => window.executionState.statuses.at(-1)?.status))
       .toBe('failed');
     await expect(page.getByRole('table').first().getByText('ALL', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    expect(await page.evaluate(() => window.executionState.calls.length)).toBe(2);
+    expect(await page.evaluate((): number => window.executionState.calls.length)).toBe(2);
   });
 }

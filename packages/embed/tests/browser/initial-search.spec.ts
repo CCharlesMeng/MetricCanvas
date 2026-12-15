@@ -5,10 +5,10 @@ const document = JSON.parse(
   readFileSync(new URL('../fixtures/embed-url-params.json', import.meta.url), 'utf8'),
 );
 
-async function open(page: Page, mode: string, url: string, initialSearch?: string) {
+async function open(page: Page, mode: string, url: string, initialSearch?: string): Promise<void> {
   await page.goto(`/examples/inline.html${url}`);
   await page.evaluate(
-    async ({ document, mode, initialSearch }) => {
+    async ({ document, mode, initialSearch }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api = mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
@@ -23,15 +23,15 @@ async function open(page: Page, mode: string, url: string, initialSearch?: strin
 }
 
 for (const mode of ['esm', 'classic']) {
-  test(`${mode}: omitted initialSearch reads the browser query`, async ({ page }) => {
+  test(`${mode}: omitted initialSearch reads the browser query`, async ({ page }): Promise<void> => {
     await open(page, mode, '?account-name=' + encodeURIComponent('合成+账号&=%20'));
     await expect(page.getByText('合成+账号&=%20', { exact: true })).toBeVisible();
   });
-  test(`${mode}: hash route wins over the same outer query key`, async ({ page }) => {
+  test(`${mode}: hash route wins over the same outer query key`, async ({ page }): Promise<void> => {
     await open(page, mode, '?account-name=outer&tenant=x#/detail?account-name=hash');
     await expect(page.getByText('hash', { exact: true })).toBeVisible();
   });
-  test(`${mode}: explicit search overrides browser and hash inputs`, async ({ page }) => {
+  test(`${mode}: explicit search overrides browser and hash inputs`, async ({ page }): Promise<void> => {
     await open(
       page,
       mode,
@@ -40,7 +40,7 @@ for (const mode of ['esm', 'classic']) {
     );
     await expect(page.getByText('explicit', { exact: true })).toBeVisible();
   });
-  test(`${mode}: explicit empty search disables URL inheritance`, async ({ page }) => {
+  test(`${mode}: explicit empty search disables URL inheritance`, async ({ page }): Promise<void> => {
     await open(page, mode, '?account-name=outer', '');
     await expect(page.getByText('—', { exact: true })).toBeVisible();
     await expect(page.getByText('outer', { exact: true })).toHaveCount(0);
@@ -48,15 +48,15 @@ for (const mode of ['esm', 'classic']) {
   });
   test(`${mode}: URL changes wait for update; omitted update input rereads URL`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await open(page, mode, '?account-name=first');
     await expect(page.getByText('first', { exact: true })).toBeVisible();
-    await page.evaluate(() => history.replaceState(null, '', '?account-name=second'));
+    await page.evaluate((): void => history.replaceState(null, '', '?account-name=second'));
     await expect(page.getByText('first', { exact: true })).toBeVisible();
-    await page.evaluate(() => window.runtime.update({ document: window.pageDocument }));
+    await page.evaluate((): void => window.runtime.update({ document: window.pageDocument }));
     await expect(page.getByText('second', { exact: true })).toBeVisible();
   });
-  test(`${mode}: repeated single account values remain invalid`, async ({ page }) => {
+  test(`${mode}: repeated single account values remain invalid`, async ({ page }): Promise<void> => {
     await open(page, mode, '#/detail?account-name=one&account-name=two');
     await expect(page.getByText('—', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'URL 账号参数', exact: true })).toBeVisible();
@@ -65,7 +65,7 @@ for (const mode of ['esm', 'classic']) {
 
 test('automatic input reaches native DQE conditions and missing input blocks requests', async ({
   page,
-}) => {
+}): Promise<void> => {
   const raw = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/dimension-params-page.json', import.meta.url),
@@ -76,12 +76,12 @@ test('automatic input reaches native DQE conditions and missing input blocks req
   // Isolate the immutable parameter consumer from independent candidate-gated filters.
   raw.dataSources = { shared: raw.dataSources.shared };
   raw.filters = [];
-  raw.sections[0].components = raw.sections[0].components.filter((component: { id: string }) =>
+  raw.sections[0].components = raw.sections[0].components.filter((component: { id: string }): boolean =>
     ['heading', 'shared-table'].includes(component.id),
   );
   delete raw.sections[0].components[1].props.actions;
   const requests: Array<{ output_metrics: string[]; filter: { dims: unknown[] } }> = [];
-  await page.route('**/url-params-dqe', async (route) => {
+  await page.route('**/url-params-dqe', async (route): Promise<void> => {
     const items = route.request().postDataJSON().dsl_list;
     requests.push(...items);
     await route.fulfill({
@@ -96,23 +96,23 @@ test('automatic input reaches native DQE conditions and missing input blocks req
     });
   });
   await page.goto('/examples/inline.html?regions=EU&regions=NA&heading=FromURL&unused=remove');
-  await page.evaluate((raw) => {
+  await page.evaluate((raw): void => {
     window.runtime.destroy();
     window.runtime = MetricCanvas.mount('#dashboard', {
       document: raw,
       dataGateway: MetricCanvas.createDqeGateway({ endpoint: '/url-params-dqe' }),
     });
   }, raw);
-  await expect.poll(() => requests.filter((q) => q.output_metrics.length > 0).length).toBe(1);
+  await expect.poll((): number => requests.filter((q): boolean => q.output_metrics.length > 0).length).toBe(1);
   // floor-allow: 默认改为自动保留未知外部 query 参数（经用户明确确认规格变更）
   expect(new URL(page.url()).searchParams.get('unused')).toBe('remove');
-  const bound = requests.filter((q) => q.output_metrics.length > 0 && q.filter.dims.length > 0);
+  const bound = requests.filter((q): boolean => q.output_metrics.length > 0 && q.filter.dims.length > 0);
   expect(bound).toHaveLength(1);
   for (const query of bound) {
     expect(query.filter.dims).toContainEqual({ dim_name: 'region', dim_value_list: ['EU', 'NA'] });
   }
   requests.length = 0;
-  await page.evaluate((raw) => {
+  await page.evaluate((raw): void => {
     history.replaceState(null, '', '/examples/inline.html');
     window.runtime.update({
       document: raw,

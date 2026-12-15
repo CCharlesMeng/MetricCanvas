@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import type { RuntimeEvent } from '../../src/types';
 
-test('读取挂载配置失败不留下根节点，随后仍可正常挂载', async ({ page }) => {
+test('读取挂载配置失败不留下根节点，随后仍可正常挂载', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
-  const error = await page.evaluate(() => {
+  const error = await page.evaluate((): string => {
     window.runtime.destroy();
     const options = { document: window.pageDocument };
     Object.defineProperty(options, 'onEvent', {
-      get() {
+      get(): never {
         throw new Error('callback unavailable');
       },
     });
@@ -21,18 +21,18 @@ test('读取挂载配置失败不留下根节点，随后仍可正常挂载', as
   });
   expect(error).toContain('callback unavailable');
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(0);
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime = MetricCanvas.mount('#dashboard', { document: window.pageDocument });
   });
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(1);
 });
 
-test('生命周期示例连续 mount 保持一个根，ES 与 global 共享实例', async ({ page }) => {
+test('生命周期示例连续 mount 保持一个根，ES 与 global 共享实例', async ({ page }): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto('/examples/mount-lifecycle.html');
   await expect(page.getByText('1 次 mount，1 个实例', { exact: true })).toBeVisible();
-  const shared = await page.evaluate(async () => {
+  const shared = await page.evaluate(async (): Promise<boolean> => {
     const entry = '/dist/metriccanvas-runtime.es.js';
     const esm = await import(entry);
     const response = await fetch('/fixtures/embed-mount-lifecycle.json');
@@ -59,22 +59,22 @@ test('生命周期示例连续 mount 保持一个根，ES 与 global 共享实�
   expect(errors).toEqual([]);
 });
 
-test('重复 mount 使用最新文档和事件回调，省略回调时清除旧回调', async ({ page }) => {
+test('重复 mount 使用最新文档和事件回调，省略回调时清除旧回调', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime.destroy();
     window.queryEvents = [];
     window.runtime = MetricCanvas.mount('#dashboard', {
       document: window.pageDocument,
-      onEvent: (event) => window.queryEvents.push(event),
+      onEvent: (event): number => window.queryEvents.push(event),
     });
   });
   await expect
-    .poll(() => page.evaluate(() => window.queryEvents.some((event) => event.type === 'ready')))
+    .poll((): Promise<boolean> => page.evaluate((): boolean => window.queryEvents.some((event) => event.type === 'ready')))
     .toBe(true);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.queryEvents = [];
     const container = document.querySelector<HTMLElement>('#dashboard')!;
     const next = structuredClone(window.pageDocument);
@@ -83,7 +83,7 @@ test('重复 mount 使用最新文档和事件回调，省略回调时清除旧�
     if (
       MetricCanvas.mount(container, {
         document: next,
-        onEvent: (event) => {
+        onEvent: (event): void => {
           if (event.type === 'ready') {
             document.body.dataset.latestReady = event.pageId;
           }
@@ -97,12 +97,12 @@ test('重复 mount 使用最新文档和事件回调，省略回调时清除旧�
   await expect(page.locator('body')).toHaveAttribute('data-latest-ready', 'repeated-mount');
   expect(await page.evaluate(() => window.queryEvents)).toEqual([]);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime.update({ document: { ...window.pageDocument, id: 'handle-update' } });
   });
   await expect(page.locator('body')).toHaveAttribute('data-latest-ready', 'handle-update');
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     delete document.body.dataset.latestReady;
     MetricCanvas.mount('#dashboard', { document: window.pageDocument });
   });
@@ -112,7 +112,7 @@ test('重复 mount 使用最新文档和事件回调，省略回调时清除旧�
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(1);
 });
 
-test('不同容器独立挂载，销毁后重挂载不受旧句柄影响', async ({ page }) => {
+test('不同容器独立挂载，销毁后重挂载不受旧句柄影响', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
   const handles = await page.evaluate(() => {
@@ -141,7 +141,7 @@ test('不同容器独立挂载，销毁后重挂载不受旧句柄影响', async
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
 });
 
-test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调仍可回收', async ({ page }) => {
+test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调仍可回收', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
   const samples = await page.evaluateHandle(async () => {
@@ -153,10 +153,10 @@ test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调�
       pageDocument.id = 'collection-' + index;
       const payload = { lastPage: '' };
       let ready!: () => void;
-      const initialized = new Promise<void>((resolve) => {
+      const initialized = new Promise<void>((resolve): void => {
         ready = resolve;
       });
-      function onEvent(event: RuntimeEvent) {
+      function onEvent(event: RuntimeEvent): void {
         if (event.type !== 'ready') {
           return;
         }
@@ -196,9 +196,9 @@ test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调�
       await cdp.send('HeapProfiler.collectGarbage');
       await cdp.send('HeapProfiler.collectGarbage');
       return samples.evaluate((results) => ({
-        heldHandles: results.filter((sample) => typeof sample.handle.destroy === 'function').length,
+        heldHandles: results.filter((sample): boolean => typeof sample.handle.destroy === 'function').length,
         documents: results.filter((sample) => sample.pageDocument.deref()).length,
-        roots: results.filter((sample) => sample.root.deref()).length,
+        roots: results.filter((sample): Element | undefined => sample.root.deref()).length,
         callbacks: results.filter((sample) => sample.onEvent.deref()).length,
         payloads: results.filter((sample) => sample.payload.deref()).length,
       }));
@@ -212,7 +212,7 @@ test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调�
     });
 });
 
-test('卸载回调安排重挂载时，旧句柄只移除自己的根', async ({ page }) => {
+test('卸载回调安排重挂载时，旧句柄只移除自己的根', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
   const result = await page.evaluate(async () => {
@@ -221,10 +221,10 @@ test('卸载回调安排重挂载时，旧句柄只移除自己的根', async ({
     const options = { document: window.pageDocument };
     let subscribed!: () => void;
     let remount!: () => void;
-    const initialized = new Promise<void>((resolve) => {
+    const initialized = new Promise<void>((resolve): void => {
       subscribed = resolve;
     });
-    const remounted = new Promise<void>((resolve) => {
+    const remounted = new Promise<void>((resolve): void => {
       remount = resolve;
     });
     const old = MetricCanvas.mount(target, {
@@ -237,10 +237,10 @@ test('卸载回调安排重挂载时，旧句柄只移除自己的根', async ({
           values: {},
           periods: {},
         }),
-        subscribe() {
+        subscribe(): () => void {
           subscribed();
-          return () =>
-            queueMicrotask(() => {
+          return (): void =>
+            queueMicrotask((): void => {
               window.runtime = MetricCanvas.mount(target, options);
               remount();
             });

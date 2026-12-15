@@ -28,11 +28,11 @@ declare global {
 
 test('导出图片使用独立文档和真实3倍图表，只下载一张可解码PNG且无父层水印', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   test.setTimeout(120_000);
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => {
+  page.on('pageerror', (e): number => errors.push(e.message));
+  await page.addInitScript((): void => {
     const OriginalWorker = Worker;
     window.Worker = class extends OriginalWorker {
       constructor(url: string | URL, options?: WorkerOptions) {
@@ -64,7 +64,7 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
     content:
       'body::after{content:"PORTAL WATERMARK";position:fixed;inset:0;background:#ff00ff;opacity:.35;pointer-events:none;z-index:99999} [data-export-view]::before{content:"PARENT ONLY";display:block;height:80px;background:#ff00ff}',
   });
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const layer = document.createElement('div');
     layer.id = 'portal-watermark';
     layer.style.cssText =
@@ -77,7 +77,7 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   await expect(imageButton).toBeVisible();
   await expect(page.getByRole('menuitem')).toHaveCount(0);
   let downloads = 0;
-  page.on('download', () => downloads++);
+  page.on('download', (): number => downloads++);
   const event = page.waitForEvent('download', { timeout: 90_000 });
   await imageButton.click();
   await expect(toolbar.locator('[data-report-pdf-download]')).toBeDisabled();
@@ -126,9 +126,9 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   });
 });
 
-test('超出单块预算的完整长报告也只有一个PNG文件', async ({ page }, testInfo) => {
+test('超出单块预算的完整长报告也只有一个PNG文件', async ({ page }, testInfo): Promise<void> => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     const Original = Worker;
     window.Worker = class extends Original {
       constructor(url: string | URL, options?: WorkerOptions) {
@@ -152,7 +152,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
   });
   await page.goto('/examples/report-image-download.html?page=fixtures/report-png-long-export');
   let count = 0;
-  page.on('download', () => count++);
+  page.on('download', (): number => count++);
   const pending = page.waitForEvent('download', { timeout: 90_000 });
   await page.locator('[data-report-image-download]').click();
   const download = await pending;
@@ -199,8 +199,8 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
   });
 });
 
-test('Worker失败可重试，销毁清理准备中的独立文档', async ({ page }) => {
-  await page.addInitScript(() => {
+test('Worker失败可重试，销毁清理准备中的独立文档', async ({ page }): Promise<void> => {
+  await page.addInitScript((): void => {
     const Original = Worker;
     window.OriginalWorker = Original;
     window.Worker = class extends Original {
@@ -219,13 +219,13 @@ test('Worker失败可重试，销毁清理准备中的独立文档', async ({ pa
   await page.evaluate(() => (window.Worker = window.OriginalWorker));
   await page.locator('[data-report-image-download]').click();
   await expect(page.locator('[data-report-export-frame]')).toHaveCount(1);
-  await page.evaluate(() => window.runtime.destroy());
+  await page.evaluate((): void => window.runtime.destroy());
   await expect(page.locator('[data-report-export-frame], .html2canvas-container')).toHaveCount(0);
 });
 
 test('DPR2和窄容器不叠加倍率，配置3/4倍直接下载，键盘操作且文件名冻结点击时月份', async ({
   browser,
-}) => {
+}): Promise<void> => {
   test.setTimeout(90_000);
   const context = await browser.newContext({
     deviceScaleFactor: 2,
@@ -234,7 +234,7 @@ test('DPR2和窄容器不叠加倍率，配置3/4倍直接下载，键盘操作�
   });
   const page = await context.newPage();
   try {
-    await page.addInitScript(() => {
+    await page.addInitScript((): void => {
       const Original = Worker;
       window.Worker = class extends Original {
         constructor(url: string | URL, options?: WorkerOptions) {
@@ -268,14 +268,14 @@ test('DPR2和窄容器不叠加倍率，配置3/4倍直接下载，键盘操作�
     const download = await pending;
     expect(download.suggestedFilename()).toBe('经营分析报告-2026-09.png');
     const bytes = await readFile((await download.path())!);
-    const box = await page.evaluate(() => window.imageLayout);
+    const box = await page.evaluate((): ViewSize => window.imageLayout);
     expect(bytes.readUInt32BE(16)).toBe(Math.ceil(box.width * 3));
     expect(bytes.readUInt32BE(20)).toBe(Math.ceil(box.height * 3));
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const high = page.waitForEvent('download', { timeout: 60_000 });
     await page.locator('[data-report-image-download]').nth(1).click();
     const highBytes = await readFile((await (await high).path())!);
-    const highBox = await page.evaluate(() => window.imageLayout);
+    const highBox = await page.evaluate((): ViewSize => window.imageLayout);
     expect(highBytes.readUInt32BE(16)).toBe(Math.ceil(highBox.width * 4));
     expect(highBytes.readUInt32BE(20)).toBe(Math.ceil(highBox.height * 4));
   } finally {
@@ -283,15 +283,15 @@ test('DPR2和窄容器不叠加倍率，配置3/4倍直接下载，键盘操作�
   }
 });
 
-test('同一按钮支持元数据4倍PDF，超单页画布预算时保持配置倍率', async ({ page }) => {
+test('同一按钮支持元数据4倍PDF，超单页画布预算时保持配置倍率', async ({ page }): Promise<void> => {
   test.setTimeout(90_000);
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     const Original = Worker;
     window.Worker = class extends Original {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         const original = this.postMessage.bind(this);
-        this.postMessage = ((data: CaptureMessage, transfer: Transferable[]) => {
+        this.postMessage = ((data: CaptureMessage, transfer: Transferable[]): void => {
           if (data.kind === 'bitmap') {
             window.pdfBlocks ??= [];
             const facts = window.pdfBlocks;
@@ -317,14 +317,14 @@ test('同一按钮支持元数据4倍PDF，超单页画布预算时保持配置�
   const blocks = await page.evaluate(() => window.pdfBlocks);
   expect(blocks.length).toBeGreaterThan(1);
   expect(blocks[0].width).toBe(4800);
-  expect(blocks.every((b) => b.width * b.height <= 16_777_216 && b.height <= 8192)).toBe(true);
-  expect(blocks.flatMap((b) => b.slices).some((s) => s.topMm > 0)).toBe(true);
+  expect(blocks.every((b): boolean => b.width * b.height <= 16_777_216 && b.height <= 8192)).toBe(true);
+  expect(blocks.flatMap((b) => b.slices).some((s): boolean => s.topMm > 0)).toBe(true);
   await expect(page.locator('[data-report-export-frame]')).toHaveCount(0);
 });
 
-test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', async ({ page }) => {
+test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', async ({ page }): Promise<void> => {
   test.setTimeout(90_000);
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     const Original = Worker;
     window.Worker = class extends Original {
       constructor(url: string | URL, options?: WorkerOptions) {
@@ -345,7 +345,7 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
           };
         }
         const original = this.postMessage.bind(this);
-        this.postMessage = ((data: CaptureMessage, transfer: Transferable[]) => {
+        this.postMessage = ((data: CaptureMessage, transfer: Transferable[]): void => {
           if (data.kind === 'bitmap' && data.slices) {
             window.fallbackPdfWidth = data.bitmap.width;
           }
@@ -364,7 +364,7 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
     const download = await pending;
     const bytes = await readFile((await download.path())!);
     expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-    const facts = await page.evaluate(() => window.fallbackView);
+    const facts = await page.evaluate((): CapturedView => window.fallbackView);
     expect(bytes.readUInt32BE(16)).toBe(Math.ceil(facts.width * 3));
     expect(bytes.readUInt32BE(20)).toBe(Math.ceil(facts.height * 3));
     expect(facts.chartPixels).toBeGreaterThanOrEqual(facts.chartWidth * 3 - 1);
@@ -382,17 +382,17 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
 
 test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不重查数据，显式 completeData 才重查', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/examples/report-image-download.html');
   await expect(page.locator('[data-report-image-download]').first()).toBeVisible();
-  await page.evaluate(() => window.runtime.destroy());
-  await expect(page.evaluate(() => window.metric_canvas.downloadReport())).rejects.toThrow(
+  await page.evaluate((): void => window.runtime.destroy());
+  await expect(page.evaluate((): Promise<void> => window.metric_canvas.downloadReport())).rejects.toThrow(
     '找不到可下载报告',
   );
 
-  const mountQueryReport = (id: string, title: string) =>
+  const mountQueryReport = (id: string, title: string): Promise<void> =>
     page.evaluate(
-      ({ id, title }) => {
+      ({ id, title }): Promise<void> => {
         const hostWindow = window as Window & { __exportQueryCounts?: Record<string, number> };
         const host = document.createElement('div');
         host.id = id;
@@ -409,7 +409,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
             };
           },
         };
-        return new Promise<void>((resolve, reject) => {
+        return new Promise<void>((resolve, reject): void => {
           window.runtime = window.metric_canvas.mount(host, {
             document: {
               schemaVersion: '6.11',
@@ -470,7 +470,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
               ],
             },
             dataGateway,
-            onEvent: (event) => {
+            onEvent: (event): void => {
               if (event.type === 'ready') {
                 resolve();
               }
@@ -484,8 +484,8 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
       { id, title },
     );
 
-  const queryCount = (id: string) =>
-    page.evaluate((key) => {
+  const queryCount = (id: string): Promise<number> =>
+    page.evaluate((key): number => {
       const hostWindow = window as Window & { __exportQueryCounts?: Record<string, number> };
       return hostWindow.__exportQueryCounts?.[key] ?? 0;
     }, id);
@@ -497,7 +497,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
 
   const [pngDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport()),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport()),
   ]);
   expect(pngDownload.suggestedFilename()).toBe('默认图片报告.png');
   const pngBytes = await readFile((await pngDownload.path())!);
@@ -507,26 +507,26 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
 
   const [completeDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport({ completeData: true })),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport({ completeData: true })),
   ]);
   expect(completeDownload.suggestedFilename()).toBe('默认图片报告.png');
   expect(await queryCount('primary-png-report')).toBe(2);
 
   const [pdfDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport({ format: 'pdf' })),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport({ format: 'pdf' })),
   ]);
   expect(pdfDownload.suggestedFilename()).toBe('默认图片报告.pdf');
   expect((await readFile((await pdfDownload.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
   expect(await queryCount('primary-png-report')).toBe(2);
 
   await mountQueryReport('second-png-report', '第二份图片报告');
-  await expect(page.evaluate(() => window.metric_canvas.downloadReport())).rejects.toThrow(
+  await expect(page.evaluate((): Promise<void> => window.metric_canvas.downloadReport())).rejects.toThrow(
     '请指定',
   );
   const [secondDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport('#second-png-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#second-png-report')),
   ]);
   expect(secondDownload.suggestedFilename()).toBe('第二份图片报告.png');
   expect([...(await readFile((await secondDownload.path())!)).subarray(0, 8)]).toEqual([
@@ -535,7 +535,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
 
   const [handleDownload] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.runtime.downloadReport()),
+    page.evaluate((): Promise<void> => window.runtime.downloadReport()),
   ]);
   expect(handleDownload.suggestedFilename()).toBe('第二份图片报告.png');
   expect([...(await readFile((await handleDownload.path())!)).subarray(0, 8)]).toEqual([
@@ -545,7 +545,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
 
 test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 PNG/PDF 导出均可解析并校验唯一性', async ({
   page,
-}) => {
+}): Promise<void> => {
   type ShadowTestWindow = Window & {
     __makeReportDoc: (id: string, title: string) => unknown;
     __closedSlots: WeakMap<HTMLElement, HTMLDivElement>;
@@ -553,7 +553,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
   };
   await page.goto('/examples/report-image-download.html');
   await expect(page.locator('[data-report-image-download]').first()).toBeVisible();
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const win = window as unknown as ShadowTestWindow;
     window.runtime.destroy();
     const makeDoc = (id: string, title: string) => ({
@@ -577,7 +577,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
     });
     const closedSlots = new WeakMap<HTMLElement, HTMLDivElement>();
     class InnerSlot extends HTMLElement {
-      connectedCallback() {
+      connectedCallback(): void {
         if (this.shadowRoot) {
           return;
         }
@@ -588,7 +588,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
       }
     }
     class OuterShell extends HTMLElement {
-      connectedCallback() {
+      connectedCallback(): void {
         if (this.shadowRoot) {
           return;
         }
@@ -599,7 +599,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
       }
     }
     class ClosedShell extends HTMLElement {
-      connectedCallback() {
+      connectedCallback(): void {
         if (closedSlots.has(this)) {
           return;
         }
@@ -628,12 +628,12 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
 
   // 1. Nested open Shadow DOM: mount by selector works, and MetricCanvas's own ShadowRoot is not matched.
   await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
+    (): Promise<void> =>
+      new Promise<void>((resolve): void => {
         const win = window as unknown as ShadowTestWindow;
         window.metric_canvas.mount('#wc-open-report', {
           document: win.__makeReportDoc('wc-open', '开放组件报告'),
-          onEvent: (event) => {
+          onEvent: (event): void => {
             if (event.type === 'ready') {
               resolve();
             }
@@ -652,7 +652,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
 
   const [openPng] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport('#wc-open-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#wc-open-report')),
   ]);
   expect(openPng.suggestedFilename()).toBe('开放组件报告.png');
   expect([...(await readFile((await openPng.path())!)).subarray(0, 8)]).toEqual([
@@ -661,19 +661,19 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
 
   const [openPdf] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReportPdf('#wc-open-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf('#wc-open-report')),
   ]);
   expect(openPdf.suggestedFilename()).toBe('开放组件报告.pdf');
   expect((await readFile((await openPdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
 
   // 2. Closed Shadow DOM: mounted via HTMLElement, then resolved by selector for downloadReport / downloadReportPdf / update mount.
   await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
+    (): Promise<void> =>
+      new Promise<void>((resolve): void => {
         const win = window as unknown as ShadowTestWindow;
         window.metric_canvas.mount(win.__closedSlot!, {
           document: win.__makeReportDoc('wc-closed', '封闭组件报告'),
-          onEvent: (event) => {
+          onEvent: (event): void => {
             if (event.type === 'ready') {
               resolve();
             }
@@ -683,7 +683,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
   );
   const [closedPng] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport('#wc-closed-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#wc-closed-report')),
   ]);
   expect(closedPng.suggestedFilename()).toBe('封闭组件报告.png');
   expect([...(await readFile((await closedPng.path())!)).subarray(0, 8)]).toEqual([
@@ -692,19 +692,19 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
 
   const [closedPdf] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReportPdf('#wc-closed-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf('#wc-closed-report')),
   ]);
   expect(closedPdf.suggestedFilename()).toBe('封闭组件报告.pdf');
   expect((await readFile((await closedPdf.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
 
   // Re-mounting by selector updates the existing closed Shadow DOM instance without duplicating roots.
   await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
+    (): Promise<void> =>
+      new Promise<void>((resolve): void => {
         const win = window as unknown as ShadowTestWindow;
         window.metric_canvas.mount('#wc-closed-report', {
           document: win.__makeReportDoc('wc-closed-v2', '封闭组件更新报告'),
-          onEvent: (event) => {
+          onEvent: (event): void => {
             if (event.type === 'ready') {
               resolve();
             }
@@ -714,14 +714,14 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
   );
   const [updatedClosedPng] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReport('#wc-closed-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#wc-closed-report')),
   ]);
   expect(updatedClosedPng.suggestedFilename()).toBe('封闭组件更新报告.png');
 
   // 3. Duplicate selectors across Web Components are rejected cleanly.
   await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
+    (): Promise<void> =>
+      new Promise<void>((resolve): void => {
         const win = window as unknown as ShadowTestWindow;
         const dupA = document.createElement('mc-outer-shell');
         dupA.setAttribute('slot-id', 'wc-dup');
@@ -729,7 +729,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         dupB.setAttribute('slot-id', 'wc-dup');
         document.body.append(dupA, dupB);
         let ready = 0;
-        const done = () => {
+        const done = (): void => {
           if (++ready === 2) {
             resolve();
           }
@@ -740,7 +740,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
             .shadowRoot!.querySelector<HTMLElement>('#wc-dup')!,
           {
             document: win.__makeReportDoc('dup-a', '重复 A'),
-            onEvent: (event) => {
+            onEvent: (event): void => {
               if (event.type === 'ready') {
                 done();
               }
@@ -749,7 +749,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         );
         window.metric_canvas.mount(win.__closedSlots.get(dupB)!, {
           document: win.__makeReportDoc('dup-b', '重复 B'),
-          onEvent: (event) => {
+          onEvent: (event): void => {
             if (event.type === 'ready') {
               done();
             }
@@ -757,7 +757,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         });
       }),
   );
-  await expect(page.evaluate(() => window.metric_canvas.downloadReport('#wc-dup'))).rejects.toThrow(
+  await expect(page.evaluate((): Promise<void> => window.metric_canvas.downloadReport('#wc-dup'))).rejects.toThrow(
     '挂载目标必须唯一',
   );
   await expect(

@@ -26,8 +26,8 @@ function discoverPackages(directory: string, depth = 0): WorkspacePackage[] {
     return [];
   }
   return readdirSync(directory, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .flatMap((entry) => discoverPackages(resolve(directory, entry.name), depth + 1));
+    .filter((entry): boolean => entry.isDirectory())
+    .flatMap((entry): WorkspacePackage[] => discoverPackages(resolve(directory, entry.name), depth + 1));
 }
 
 const packages = new Map(
@@ -40,8 +40,8 @@ function sourceDirectories(path: string): string[] {
     return [resolve(path, 'src')];
   }
   return readdirSync(path, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(resolve(path, entry.name, 'src')))
-    .map((entry) => resolve(path, entry.name, 'src'));
+    .filter((entry): boolean => entry.isDirectory() && existsSync(resolve(path, entry.name, 'src')))
+    .map((entry): string => resolve(path, entry.name, 'src'));
 }
 
 function installedWorkspaceDependencies(name: string, found = new Set<string>()): Set<string> {
@@ -63,8 +63,8 @@ function installedWorkspaceDependencies(name: string, found = new Set<string>())
   return found;
 }
 
-describe('纯渲染交付不包含创作 Module', () => {
-  it('安装依赖单向指向渲染包，创作包不是纯渲染的传递依赖', () => {
+describe('纯渲染交付不包含创作 Module', (): void => {
+  it('安装依赖单向指向渲染包，创作包不是纯渲染的传递依赖', (): void => {
     expect(installedWorkspaceDependencies('@metriccanvas/metric-canvas')).toContain(
       '@metriccanvas/engine',
     );
@@ -75,14 +75,14 @@ describe('纯渲染交付不包含创作 Module', () => {
         for (const directory of sourceDirectories(packages.get(dependency)!.path)) {
           const files = readdirSync(directory, { recursive: true });
           expect(
-            files.filter((file) => /authoring|MetricCanvas|QueryInspector/i.test(String(file))),
+            files.filter((file): boolean => /authoring|MetricCanvas|QueryInspector/i.test(String(file))),
           ).toEqual([]);
         }
       }
     }
   });
 
-  it('实际嵌入构建的模块图及所有 JS/CSS 产物均不加载创作实现', async () => {
+  it('实际嵌入构建的模块图及所有 JS/CSS 产物均不加载创作实现', async (): Promise<void> => {
     const modules = new Set<string>();
     const artifacts: string[] = [];
     await build({
@@ -93,7 +93,7 @@ describe('纯渲染交付不包含创作 Module', () => {
       plugins: [
         {
           name: 'assert-render-only-graph',
-          generateBundle(_options, bundle) {
+          generateBundle(_options, bundle): void {
             for (const id of this.getModuleIds()) {
               modules.add(id);
             }
@@ -108,14 +108,14 @@ describe('纯渲染交付不包含创作 Module', () => {
         },
       ],
     });
-    expect([...modules].some((id) => id.endsWith('/RuntimeSurface.svelte'))).toBe(true);
+    expect([...modules].some((id): boolean => id.endsWith('/RuntimeSurface.svelte'))).toBe(true);
     expect(
-      [...modules].filter((id) =>
+      [...modules].filter((id): boolean =>
         /packages\/metric-canvas\/|authoring-layout|AuthoringSection|QueryInspector/.test(id),
       ),
     ).toEqual([]);
     expect(
-      [...modules].filter((id) =>
+      [...modules].filter((id): boolean =>
         /apps\/platform\/.*(?:dev-detail|workbench\/data-gateway)/.test(id),
       ),
     ).toEqual([]);

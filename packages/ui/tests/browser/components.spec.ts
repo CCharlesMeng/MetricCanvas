@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 for (const shadow of [false, true]) {
   test.describe(`root ${shadow}`, (): void => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page }): Promise<void> => {
       await page.goto('/tests/browser/index.html' + (shadow ? '?shadow' : ''));
     });
     test(`select arrow stays at the right and vertically centered; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       const trigger = page.getByRole('button', { name: '选择', exact: true });
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
@@ -28,7 +28,7 @@ for (const shadow of [false, true]) {
     });
     test(`controlled forms commit the last input without blur; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       await page.getByRole('textbox', { name: '标题', exact: true }).fill('未失焦');
       await page.getByRole('textbox', { name: '说明' }).fill('最后输入');
       await page.getByRole('button', { name: '保存输入' }).click();
@@ -39,7 +39,7 @@ for (const shadow of [false, true]) {
     });
     test(`select and menu keyboard, disabled item and original root; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       const select = page.getByRole('button', { name: '选择', exact: true });
       await select.focus();
       await page.keyboard.press('ArrowDown');
@@ -62,7 +62,7 @@ for (const shadow of [false, true]) {
       }));
       expect(roots).toEqual({ shadow, body: false });
     });
-    test(`controlled grid does not sort or slice rows; shadow=${shadow}`, async ({ page }) => {
+    test(`controlled grid does not sort or slice rows; shadow=${shadow}`, async ({ page }): Promise<void> => {
       await page.getByRole('button', { name: '名称', exact: true }).click();
       await expect(page.getByLabel('排序结果')).toHaveText('{"key":"name","direction":"asc"}');
       await page.getByRole('button', { name: '下一页' }).click();
@@ -72,7 +72,7 @@ for (const shadow of [false, true]) {
     });
     test(`styles follow the mount root and keyboard focus is visible; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       const tab = page.getByRole('tab', { name: '选项一' });
       await tab.focus();
       await expect(tab).toHaveCSS('outline-style', 'solid');
@@ -82,7 +82,7 @@ for (const shadow of [false, true]) {
       );
       await expect(page.getByRole('button', { name: '保存输入' })).toHaveCSS('height', '32px');
     });
-    test(`dialog Escape restores focus; shadow=${shadow}`, async ({ page }) => {
+    test(`dialog Escape restores focus; shadow=${shadow}`, async ({ page }): Promise<void> => {
       const trigger = page.getByRole('button', { name: '打开对话框' });
       await trigger.click();
       await expect(page.getByRole('dialog')).toBeVisible();
@@ -92,7 +92,7 @@ for (const shadow of [false, true]) {
     });
     test(`dialog mouse close remains inside the desktop dialog; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       await page.setViewportSize({ width: 1440, height: 900 });
       const trigger = page.getByRole('button', { name: '打开对话框' });
       await trigger.click();
@@ -149,7 +149,7 @@ for (const shadow of [false, true]) {
     });
     test(`year and quarter select and preserve keyboard semantics; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       await page.getByLabel('日期形态').selectOption('year');
       const input = page.locator('[data-date] input');
       await input.click();
@@ -171,9 +171,9 @@ for (const shadow of [false, true]) {
     for (const mode of ['date', 'month', 'daterange', 'monthrange']) {
       test(`date ${mode} valid manual input, narrow panel and no page errors; shadow=${shadow}`, async ({
         page,
-      }) => {
+      }): Promise<void> => {
         const errors: string[] = [];
-        page.on('pageerror', (e) => errors.push(e.message));
+        page.on('pageerror', (e): number => errors.push(e.message));
         await page.setViewportSize({ width: 390, height: 700 });
         await page.getByLabel('日期形态').selectOption(mode);
         const inputs = page.locator('[data-date] input');
@@ -189,12 +189,12 @@ for (const shadow of [false, true]) {
     }
     test(`short viewport popovers stay visible and release focus; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       await page.setViewportSize({ width: 390, height: 360 });
       const trigger = page.getByRole('button', { name: '选择', exact: true });
       await trigger.click();
       await expect
-        .poll(async () => {
+        .poll(async (): Promise<boolean> => {
           const r = await page.getByRole('listbox').boundingBox();
           return !!r && r.x >= 7 && r.x + r.width <= 383 && r.y >= 7 && r.y + r.height <= 353;
         })
@@ -210,18 +210,18 @@ for (const shadow of [false, true]) {
     });
     test(`scrolled host keeps the select popover in viewport; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       await page.setViewportSize({ width: 390, height: 360 });
-      await page.locator('main').evaluate((el) => {
+      await page.locator('main').evaluate((el): void => {
         el.style.paddingTop = '120px';
       });
       const trigger = page.getByRole('button', { name: '选择', exact: true });
       await trigger.click();
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await expect.poll((): Promise<number> => page.evaluate((): number => window.scrollY)).toBeGreaterThan(0);
       const popup = page.getByRole('dialog', { name: '选择候选' });
       await expect(popup).toHaveCSS('position', 'fixed');
       await expect
-        .poll(async () => {
+        .poll(async (): Promise<boolean> => {
           const r = await popup.boundingBox();
           return !!r && r.x >= 7 && r.x + r.width <= 383 && r.y >= 7 && r.y + r.height <= 353;
         })
@@ -231,7 +231,7 @@ for (const shadow of [false, true]) {
     });
     test(`alert, checkbox, switch, collapse and drawer work across mount roots; shadow=${shadow}`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       const alert = page.getByTestId('harness-alert');
       await expect(alert).toBeVisible();
       await alert.getByRole('button', { name: '关闭告警' }).click();

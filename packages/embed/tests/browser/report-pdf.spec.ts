@@ -20,21 +20,21 @@ declare global {
   }
 }
 
-test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例歧义', async ({ page }) => {
+test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例歧义', async ({ page }): Promise<void> => {
   await page.goto('/examples/report-pdf-download.html');
   await expect(page.locator('[data-report-pdf-download]').first()).toBeVisible();
-  await page.evaluate(() => window.runtime.destroy());
-  await expect(page.evaluate(() => window.metric_canvas.downloadReportPdf())).rejects.toThrow(
+  await page.evaluate((): void => window.runtime.destroy());
+  await expect(page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf())).rejects.toThrow(
     '找不到可下载 PDF',
   );
 
-  const mountReport = (id: string, title: string) =>
+  const mountReport = (id: string, title: string): Promise<void> =>
     page.evaluate(
-      ({ id, title }) => {
+      ({ id, title }): Promise<void> => {
         const host = document.createElement('div');
         host.id = id;
         document.body.append(host);
-        return new Promise<void>((resolve) => {
+        return new Promise<void>((resolve): void => {
           window.metric_canvas.mount(host, {
             document: {
               schemaVersion: '6.11',
@@ -55,7 +55,7 @@ test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例
                 },
               ],
             },
-            onEvent: (event) => {
+            onEvent: (event): void => {
               if (event.type === 'ready') {
                 resolve();
               }
@@ -70,26 +70,26 @@ test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例
   await expect(page.locator('[data-report-pdf-download]')).toHaveCount(0);
   const [first] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReportPdf()),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf()),
   ]);
   expect(first.suggestedFilename()).toBe('第一份报告.pdf');
 
   await mountReport('second-report', '第二份报告');
-  await expect(page.evaluate(() => window.metric_canvas.downloadReportPdf())).rejects.toThrow(
+  await expect(page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf())).rejects.toThrow(
     '请指定',
   );
   const [second] = await Promise.all([
     page.waitForEvent('download'),
-    page.evaluate(() => window.metric_canvas.downloadReportPdf('#second-report')),
+    page.evaluate((): Promise<void> => window.metric_canvas.downloadReportPdf('#second-report')),
   ]);
   expect(second.suggestedFilename()).toBe('第二份报告.pdf');
   expect((await readFile((await second.path())!)).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
-test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PDF', async ({ page }) => {
+test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PDF', async ({ page }): Promise<void> => {
   await page.goto('/examples/report-pdf-download.html');
   await expect(page.locator('[data-report-pdf-download]').first()).toBeVisible();
-  await page.evaluate(async () => {
+  await page.evaluate(async (): Promise<void> => {
     window.runtime.destroy();
     const report = {
       schemaVersion: '6.11',
@@ -110,10 +110,10 @@ test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PD
         },
       ],
     };
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve): void => {
       window.runtime = MetricCanvas.mount('#report', {
         document: report,
-        onEvent: (event) => {
+        onEvent: (event): void => {
           if (event.type === 'ready') {
             resolve();
           }
@@ -123,7 +123,7 @@ test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PD
     const button = document.createElement('button');
     button.textContent = '保存报告';
     const status = document.createElement('output');
-    button.onclick = async () => {
+    button.onclick = async (): Promise<void> => {
       try {
         await window.runtime.downloadReportPdf();
         status.textContent = '开始下载';
@@ -146,15 +146,15 @@ test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PD
 test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口', async ({
   page,
   context,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   test.setTimeout(90_000);
   const navigation: PdfNavigationIntent[] = [];
-  await page.exposeFunction('__observePdfNavigation', (intent: PdfNavigationIntent) => {
+  await page.exposeFunction('__observePdfNavigation', (intent: PdfNavigationIntent): void => {
     navigation.push(intent);
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     const originalOpen = window.open;
-    window.open = (...args) => {
+    window.open = (...args): Window | null => {
       void window.__observePdfNavigation({
         kind: 'window-open',
         href: String(args[0] ?? ''),
@@ -165,7 +165,7 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
     };
     document.addEventListener(
       'click',
-      (event) => {
+      (event): void => {
         const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement);
         if (link instanceof HTMLAnchorElement) {
           void window.__observePdfNavigation({
@@ -180,14 +180,14 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
     );
   });
   let popupCount = 0;
-  page.on('popup', () => popupCount++);
+  page.on('popup', (): number => popupCount++);
   await page.goto('/examples/report-pdf-download.html');
   const buttons = page.locator('[data-report-pdf-download]');
   await expect(buttons).toHaveCount(2);
   await expect(buttons.nth(0)).toHaveText('下载经营报告');
   await expect(buttons.nth(1)).toHaveText('下载 PDF');
   expect(
-    await buttons.first().evaluate((element) => getComputedStyle(element).backgroundColor),
+    await buttons.first().evaluate((element): string => getComputedStyle(element).backgroundColor),
   ).toBe('rgb(255, 255, 255)');
   await expect(
     page.locator('[data-report-date-toolbar]').first().locator('input').first(),
@@ -211,13 +211,13 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
   // Assert application navigation directly; the browser can also create its own download UI.
   await expect
     .poll(
-      () =>
-        navigation.filter((intent) => intent.kind === 'link' && intent.download.endsWith('.pdf'))
+      (): number =>
+        navigation.filter((intent): boolean => intent.kind === 'link' && intent.download.endsWith('.pdf'))
           .length,
     )
     .toBe(1);
-  expect(navigation.filter((intent) => intent.kind === 'window-open')).toEqual([]);
-  expect(navigation.filter((intent) => intent.kind === 'link')).toEqual([
+  expect(navigation.filter((intent): boolean => intent.kind === 'window-open')).toEqual([]);
+  expect(navigation.filter((intent): boolean => intent.kind === 'link')).toEqual([
     {
       kind: 'link',
       href: expect.stringMatching(/^blob:/),
@@ -232,10 +232,10 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
         await Promise.all(
           context
             .pages()
-            .filter((candidate) => !existingPages.includes(candidate))
+            .filter((candidate): boolean => !existingPages.includes(candidate))
             .map(async (candidate) => ({
               url: candidate.url(),
-              hasOpener: !!(await candidate.opener().catch(() => null)),
+              hasOpener: !!(await candidate.opener().catch((): null => null)),
             })),
         ),
         null,
@@ -246,8 +246,8 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
   });
 });
 
-test('编码失败显示错误，恢复按钮并清理临时视图', async ({ page }) => {
-  await page.addInitScript(() => {
+test('编码失败显示错误，恢复按钮并清理临时视图', async ({ page }): Promise<void> => {
+  await page.addInitScript((): void => {
     window.Worker = class extends Worker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
@@ -266,8 +266,8 @@ test('编码失败显示错误，恢复按钮并清理临时视图', async ({ pa
   await expect(page.locator('[data-metriccanvas-export-stage]')).toHaveCount(0);
 });
 
-test('导出无取消入口，重复点击不创建并行任务，实例销毁清理后台任务', async ({ page }) => {
-  await page.addInitScript(() => {
+test('导出无取消入口，重复点击不创建并行任务，实例销毁清理后台任务', async ({ page }): Promise<void> => {
+  await page.addInitScript((): void => {
     const OriginalWorker = Worker;
     window.workerFacts = { created: 0, terminated: 0 };
     window.Worker = class extends OriginalWorker {
@@ -275,7 +275,7 @@ test('导出无取消入口，重复点击不创建并行任务，实例销毁�
         super(url, options);
         window.workerFacts.created++;
       }
-      terminate() {
+      terminate(): void {
         window.workerFacts.terminated++;
         super.terminate();
       }
@@ -286,9 +286,9 @@ test('导出无取消入口，重复点击不创建并行任务，实例销毁�
   const button = page.locator('[data-report-pdf-download]').first();
   await button.click();
   await expect(button).toBeDisabled();
-  await expect.poll(() => page.evaluate(() => window.workerFacts.created)).toBe(1);
-  await page.evaluate(() => window.runtime.destroy());
-  await expect.poll(() => page.evaluate(() => window.workerFacts.terminated)).toBe(1);
+  await expect.poll((): Promise<number> => page.evaluate((): number => window.workerFacts.created)).toBe(1);
+  await page.evaluate((): void => window.runtime.destroy());
+  await expect.poll((): Promise<number> => page.evaluate((): number => window.workerFacts.terminated)).toBe(1);
   await expect(
     page.locator(
       '[data-report-pdf-frame], [data-metriccanvas-export-stage], .html2canvas-container',
@@ -296,17 +296,17 @@ test('导出无取消入口，重复点击不创建并行任务，实例销毁�
   ).toHaveCount(0);
 });
 
-test('点击后月份交互继续响应，PDF标题和文件名保留点击时的月份', async ({ page }) => {
+test('点击后月份交互继续响应，PDF标题和文件名保留点击时的月份', async ({ page }): Promise<void> => {
   await page.clock.install({ time: new Date('2026-11-15T12:00:00+08:00') });
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     document.addEventListener(
       'load',
-      (event) => {
+      (event): void => {
         const frame = event.target;
         if (frame instanceof HTMLIFrameElement && frame.hasAttribute('data-report-export-frame')) {
           frame.contentDocument?.addEventListener(
             'load',
-            (event) => {
+            (event): void => {
               const copy = event.target;
               if (
                 (copy as Element)?.tagName === 'IFRAME' &&
@@ -334,11 +334,11 @@ test('点击后月份交互继续响应，PDF标题和文件名保留点击时�
   await month.press('Enter');
   await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('2026-11 经营分析报告');
   expect((await downloaded).suggestedFilename()).toBe('经营分析报告-2026-10.pdf');
-  expect(await page.evaluate(() => window.pdfCapturedTitle)).toBe('2026-10 经营分析报告');
+  expect(await page.evaluate((): string | null | undefined => window.pdfCapturedTitle)).toBe('2026-10 经营分析报告');
 });
 
-test('宿主禁止Blob Worker时明确失败并释放资源', async ({ page }) => {
-  await page.route('**/examples/report-pdf-download.html', async (route) => {
+test('宿主禁止Blob Worker时明确失败并释放资源', async ({ page }): Promise<void> => {
+  await page.route('**/examples/report-pdf-download.html', async (route): Promise<void> => {
     const response = await route.fetch();
     await route.fulfill({
       response,

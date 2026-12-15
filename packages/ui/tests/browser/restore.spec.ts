@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-test('collect frozen OS Theme facts', async ({ page }) => {
+test('collect frozen OS Theme facts', async ({ page }): Promise<void> => {
   const collector = readFileSync(process.env.SDD_RESTORE_COLLECTOR!, 'utf8');
   const repo = resolve('../..');
   const dir = resolve(repo, 'docs/plan/platform-ui-management/ui-components/evidence');
@@ -10,7 +10,7 @@ test('collect frozen OS Theme facts', async ({ page }) => {
   await page.goto('/tests/browser/index.html');
   await page.getByRole('button', { name: '选择', exact: true }).click();
   await page.evaluate(
-    (input) => {
+    (input): void => {
       (window as Window & { __SDD_RESTORE_INPUT__?: typeof input }).__SDD_RESTORE_INPUT__ = input;
     },
     { contract, adapter },
@@ -23,7 +23,7 @@ test('collect frozen OS Theme facts', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 700 });
   await page.evaluate(
-    (input) => {
+    (input): void => {
       (window as Window & { __SDD_RESTORE_INPUT__?: typeof input }).__SDD_RESTORE_INPUT__ = input;
     },
     { contract, adapter },

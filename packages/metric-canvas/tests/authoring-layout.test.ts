@@ -8,19 +8,19 @@ import {
 import { classifyAuthoringClick, isAuthoringMovableComponent } from '../src/interaction-routing';
 import type { PageSection } from '@metriccanvas/page/internal';
 
-describe('画布创作态插槽', () => {
-  it('非空内容分区包含首位、组件之间与末位；空内容分区保留一个插槽', () => {
+describe('画布创作态插槽', (): void => {
+  it('非空内容分区包含首位、组件之间与末位；空内容分区保留一个插槽', (): void => {
     expect(authoringDropSlots(3)).toEqual([0, 1, 2, 3]);
     expect(authoringDropSlots(0)).toEqual([0]);
   });
 
-  it('组件主体左右半区分别映射到组件前后插槽', () => {
+  it('组件主体左右半区分别映射到组件前后插槽', (): void => {
     expect(authoringComponentDropIndex(1, 119, 100, 40)).toBe(1);
     expect(authoringComponentDropIndex(1, 120, 100, 40)).toBe(2);
     expect(authoringComponentDropIndex(1, 139, 100, 40)).toBe(2);
   });
 
-  it('同内容分区向后移动时扣除已经移出的组件位置', () => {
+  it('同内容分区向后移动时扣除已经移出的组件位置', (): void => {
     expect(
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
@@ -33,7 +33,7 @@ describe('画布创作态插槽', () => {
     });
   });
 
-  it('同内容分区拖回原组件两侧的等价插槽时不产生移动', () => {
+  it('同内容分区拖回原组件两侧的等价插槽时不产生移动', (): void => {
     expect(
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
@@ -50,7 +50,7 @@ describe('画布创作态插槽', () => {
     ).toEqual({ kind: 'unchanged' });
   });
 
-  it('跨内容分区保留目标插槽，并拒绝范围外索引', () => {
+  it('跨内容分区保留目标插槽，并拒绝范围外索引', (): void => {
     expect(
       normalizeAuthoringDropTarget(
         { sectionId: 'main', index: 1 },
@@ -70,7 +70,7 @@ describe('画布创作态插槽', () => {
     ).toEqual({ kind: 'invalid' });
   });
 
-  it('正式组件实体按创作草稿排布，允许保留空内容分区', () => {
+  it('正式组件实体按创作草稿排布，允许保留空内容分区', (): void => {
     const pageSections = [
       {
         id: 'main',
@@ -91,7 +91,7 @@ describe('画布创作态插槽', () => {
       { id: 'main', componentIds: ['one'] },
     ]);
 
-    expect(resolved.map((section) => section.id)).toEqual(['empty', 'main']);
+    expect(resolved.map((section): string => section.id)).toEqual(['empty', 'main']);
     expect(resolved[0]).toMatchObject({
       id: 'empty',
       title: '空分区',
@@ -105,11 +105,11 @@ describe('画布创作态插槽', () => {
     ).toBe(pageSections);
   });
 
-  it('编辑态点击按创作铬、导航拦截、页内视图控件与常规选中分流，且 IOC 页头不可移动', () => {
-    const fakeTarget = (matched: readonly string[]) =>
+  it('编辑态点击按创作铬、导航拦截、页内视图控件与常规选中分流，且 IOC 页头不可移动', (): void => {
+    const fakeTarget = (matched: readonly string[]): EventTarget =>
       ({
         closest(selector: string) {
-          return matched.some((token) => selector.includes(token)) ? {} : null;
+          return matched.some((token): boolean => selector.includes(token)) ? {} : null;
         },
       }) as unknown as EventTarget;
 

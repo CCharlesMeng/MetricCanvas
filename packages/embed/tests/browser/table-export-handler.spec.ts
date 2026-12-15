@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import type { McExportRequest } from '../../src';
 
-test('hands displayed cells to OM once and settles each host outcome', async ({ page }) => {
+test('hands displayed cells to OM once and settles each host outcome', async ({ page }): Promise<void> => {
   await page.goto('/examples/table-export-handler.html');
   const button = page.getByRole('button', { name: '导出', exact: true });
   const downloads: string[] = [];
-  page.on('download', (file) => downloads.push(file.suggestedFilename()));
+  page.on('download', (file): number => downloads.push(file.suggestedFilename()));
   await button.click();
   const request: McExportRequest = JSON.parse((await page.locator('pre').textContent()) ?? '{}');
   expect(request.fileName).toBe('表格箭头');
@@ -52,7 +52,7 @@ test('hands displayed cells to OM once and settles each host outcome', async ({ 
 
 test('updates only the handler during a pending export and preserves filtered rows', async ({
   page,
-}) => {
+}): Promise<void> => {
   const fixture = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
@@ -60,16 +60,16 @@ test('updates only the handler during a pending export and preserves filtered ro
     ),
   );
   await page.goto('/examples/inline.html');
-  await page.evaluate((doc) => {
+  await page.evaluate((doc): void => {
     window.runtime.destroy();
     window.pageDocument = doc;
     window.runtime = MetricCanvas.mount('#dashboard', {
       document: doc,
       exportHandler: ({ signal }) => {
-        signal.addEventListener('abort', () => {
+        signal.addEventListener('abort', (): void => {
           document.body.dataset.aborted = 'yes';
         });
-        return new Promise(() => {});
+        return new Promise((): void => {});
       },
     });
   }, fixture);
@@ -78,7 +78,7 @@ test('updates only the handler during a pending export and preserves filtered ro
   await expect(page.locator('tbody tr')).toHaveCount(7);
   const button = page.getByRole('button', { name: '导出', exact: true });
   await button.click();
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime.update({
       document: window.pageDocument,
       exportHandler: async (request) => {
@@ -92,7 +92,7 @@ test('updates only the handler during a pending export and preserves filtered ro
   await expect(search).toHaveValue('客户2');
   await button.click();
   await expect(page.locator('body')).toHaveAttribute('data-count', '7');
-  await page.evaluate(() => window.runtime.update({ document: window.pageDocument }));
+  await page.evaluate((): void => window.runtime.update({ document: window.pageDocument }));
   const download = page.waitForEvent('download');
   await button.click();
   expect((await download).suggestedFilename()).toBe('客户明细.xlsx');
@@ -100,7 +100,7 @@ test('updates only the handler during a pending export and preserves filtered ro
 
 test('exports all detail rows and aborts a pending request when the detail closes', async ({
   page,
-}) => {
+}): Promise<void> => {
   const doc = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/detail-views.json', import.meta.url),
@@ -110,7 +110,7 @@ test('exports all detail rows and aborts a pending request when the detail close
   const table = doc.detailViews[0].components[0];
   table.props.toolbar = { export: { format: 'xlsx' } };
   await page.goto('/examples/inline.html');
-  await page.evaluate((doc) => {
+  await page.evaluate((doc): void => {
     window.runtime.update({
       document: doc,
       dataGateway: {
@@ -126,10 +126,10 @@ test('exports all detail rows and aborts a pending request when the detail close
       },
       exportHandler: (request) => {
         document.body.dataset.detailCount = String(request.meta.rowCount);
-        request.signal.addEventListener('abort', () => {
+        request.signal.addEventListener('abort', (): void => {
           document.body.dataset.detailAbort = 'yes';
         });
-        return new Promise(() => {});
+        return new Promise((): void => {});
       },
     });
   }, doc);

@@ -1,27 +1,27 @@
 import { test, expect } from '@playwright/test';
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }): Promise<void> => {
   await page.goto('/tests/browser/index.html?selection');
 });
-test('long Region tree keeps search fixed and only the options scroll', async ({ page }) => {
+test('long Region tree keeps search fixed and only the options scroll', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 500 });
   await page.getByRole('button', { name: '装载长组织树' }).click();
   await page.getByRole('button', { name: '区域', exact: true }).click();
   const popup = page.getByRole('dialog', { name: '区域候选' });
   const tree = page.getByRole('tree', { name: '区域选项' });
-  expect(await popup.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-  expect(await tree.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+  expect(await popup.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  expect(await tree.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
   const search = page.getByRole('textbox', { name: '搜索区域' });
   const before = await search.boundingBox();
   await tree.hover();
   await page.mouse.wheel(0, 500);
-  await expect.poll(() => tree.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll((): Promise<number> => tree.evaluate((el): number => el.scrollTop)).toBeGreaterThan(0);
   expect((await search.boundingBox())!.y).toBe(before!.y);
   await search.fill('示例代表处 39');
   await expect(page.getByRole('button', { name: '示例代表处 39', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '示例代表处 39', exact: true }).click();
   await expect(page.getByLabel('值', { exact: true })).toHaveText('["office-39"]');
 });
-test('tree single, local search, geometry and keyboard', async ({ page }) => {
+test('tree single, local search, geometry and keyboard', async ({ page }): Promise<void> => {
   await page.getByRole('button', { name: '区域', exact: true }).click();
   await expect(page.getByRole('textbox', { name: '搜索区域' })).toBeFocused();
   await page.getByRole('button', { name: '展开中国地区部' }).click();
@@ -57,7 +57,7 @@ test('tree single, local search, geometry and keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: '中国地区部', exact: true })).toBeFocused();
   await page.screenshot({ path: test.info().outputPath('tree-single.png') });
 });
-test('tags keep height, scroll and delete exactly one; disabled and states', async ({ page }) => {
+test('tags keep height, scroll and delete exactly one; disabled and states', async ({ page }): Promise<void> => {
   await page.getByRole('checkbox', { name: '多选', exact: true }).check();
   await page.getByLabel('规则').selectOption('descendants');
   await page.getByRole('button', { name: '区域', exact: true }).press('ArrowDown');
@@ -68,7 +68,7 @@ test('tags keep height, scroll and delete exactly one; disabled and states', asy
   expect(
     await page
       .locator('.selection-check path')
-      .evaluateAll((paths) => paths.every((path) => /^[Mm]/.test(path.getAttribute('d') ?? ''))),
+      .evaluateAll((paths): boolean => paths.every((path): boolean => /^[Mm]/.test(path.getAttribute('d') ?? ''))),
   ).toBe(true);
   await page.getByRole('dialog').press('Escape');
   const control = page.locator('.mc-selection').first();
@@ -76,10 +76,10 @@ test('tags keep height, scroll and delete exactly one; disabled and states', asy
   await page.getByRole('button', { name: '装载多标签' }).click();
   const tags = page.getByRole('group', { name: '区域已选标签' });
   expect((await control.boundingBox())?.height).toBe(before?.height);
-  expect(await tags.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await tags.evaluate((el): boolean => el.scrollWidth > el.clientWidth)).toBe(true);
   await tags.locator('.tag-label').first().hover();
   await page.mouse.wheel(0, 1000);
-  await expect.poll(() => tags.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect.poll((): Promise<number> => tags.evaluate((el): number => el.scrollLeft)).toBeGreaterThan(0);
   await page.getByRole('button', { name: '移除区域：UNKNOWN-LONG-CODE', exact: true }).click();
   await expect(page.getByLabel('值', { exact: true })).toHaveText('["SZ","BJ","DE"]');
   await page.getByRole('checkbox', { name: '禁用', exact: true }).check();
@@ -103,7 +103,7 @@ test('tags keep height, scroll and delete exactly one; disabled and states', asy
 });
 
 for (const shadow of [false, true]) {
-  test(`mouse tag, blank frame, clear and empty arrow; shadow=${shadow}`, async ({ page }) => {
+  test(`mouse tag, blank frame, clear and empty arrow; shadow=${shadow}`, async ({ page }): Promise<void> => {
     if (shadow) {
       await page.goto('/tests/browser/index.html?selection&shadow');
     }
@@ -139,7 +139,7 @@ for (const shadow of [false, true]) {
 
 test('clear replaces the selected single and open multi arrow on the first hover frame', async ({
   page,
-}) => {
+}): Promise<void> => {
   const control = page.locator('.mc-selection').first();
   const trigger = page.getByRole('button', { name: '区域', exact: true });
   const arrow = control.locator('.selection-arrow');
@@ -152,14 +152,14 @@ test('clear replaces the selected single and open multi arrow on the first hover
       await expect(page.getByRole('textbox', { name: '搜索区域' })).toBeFocused();
     }
     await expect(arrow).toHaveCSS('visibility', 'visible');
-    await control.evaluate((element) => {
+    await control.evaluate((element): void => {
       delete element.dataset.suffixVisibility;
       const arrow = element.querySelector('.selection-arrow')!;
       const clear = element.querySelector('.selection-clear')!;
       element.addEventListener(
         'pointerenter',
-        () => {
-          requestAnimationFrame(() => {
+        (): void => {
+          requestAnimationFrame((): void => {
             element.dataset.suffixVisibility = `${getComputedStyle(arrow).visibility}/${getComputedStyle(clear).visibility}`;
           });
         },
@@ -172,7 +172,7 @@ test('clear replaces the selected single and open multi arrow on the first hover
   }
 });
 
-test('official geometry, neutral tag colors, icons and panel rows', async ({ page }) => {
+test('official geometry, neutral tag colors, icons and panel rows', async ({ page }): Promise<void> => {
   const trigger = page.getByRole('button', { name: '区域', exact: true });
   const control = page.locator('.mc-selection').first();
   const arrow = control.locator('.selection-arrow svg');
@@ -182,7 +182,7 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
   await expect(arrow).toHaveCSS('height', '16px');
   await expect(arrow).toHaveCSS('color', 'rgb(128, 128, 128)');
   expect(
-    await control.locator('.selection-input').evaluate((el) => el.getBoundingClientRect().height),
+    await control.locator('.selection-input').evaluate((el): number => el.getBoundingClientRect().height),
   ).toBe(32);
   const boxes = await control.evaluate((el) => {
     const a = el.querySelector('.selection-arrow svg')!.getBoundingClientRect();
@@ -216,7 +216,7 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
 });
 
 for (const shadow of [false, true]) {
-  test(`compact single dropdown follows trigger width; shadow=${shadow}`, async ({ page }) => {
+  test(`compact single dropdown follows trigger width; shadow=${shadow}`, async ({ page }): Promise<void> => {
     if (shadow) {
       await page.goto('/tests/browser/index.html?selection&shadow');
     }
@@ -240,16 +240,16 @@ for (const shadow of [false, true]) {
 }
 
 for (const shadow of [false, true]) {
-  test(`tree inset is16px and inert ancestors close; shadow=${shadow}`, async ({ page }) => {
+  test(`tree inset is16px and inert ancestors close; shadow=${shadow}`, async ({ page }): Promise<void> => {
     if (shadow) {
       await page.goto('/tests/browser/index.html?selection&shadow');
     }
     await page.getByRole('checkbox', { name: '禁用父节点', exact: true }).check();
     await page.getByRole('button', { name: '区域', exact: true }).click();
     const popup = page.getByRole('dialog', { name: '区域候选' });
-    const treeInset = () =>
+    const treeInset = (): Promise<number> =>
       popup.evaluate(
-        (el) =>
+        (el): number =>
           el.querySelector('.expand')!.getBoundingClientRect().left -
           el.getBoundingClientRect().left,
       );
@@ -262,7 +262,7 @@ for (const shadow of [false, true]) {
     await page
       .locator('.field')
       .first()
-      .evaluate((el) => el.setAttribute('inert', ''));
+      .evaluate((el): void => el.setAttribute('inert', ''));
     await expect(popup).toHaveCount(0);
   });
 }

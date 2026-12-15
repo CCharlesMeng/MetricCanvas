@@ -14,7 +14,7 @@ export function presentationFixtures(
   layout: 'report' | 'dashboard' = 'report',
 ): Array<{ name: string; document: PageDocument }> {
   return Object.entries(responsiveFixtures)
-    .filter(([type]) => type !== 'filterGroup' && (layout === 'report' || type !== 'aiSummary'))
+    .filter(([type]): boolean => type !== 'filterGroup' && (layout === 'report' || type !== 'aiSummary'))
     .flatMap(([type, { variants }]) =>
       variants.map((variant) => {
         const name = `${type}${variant === 'default' ? '' : `-${variant}`}`;
@@ -38,7 +38,7 @@ export function presentationFixtures(
         }
         if (placedFilters.size) {
           document.filters = document.filters?.filter(
-            (filter: { id: string }) => !placedFilters.has(filter.id),
+            (filter: { id: string }): boolean => !placedFilters.has(filter.id),
           );
           if (!document.filters?.length) {
             delete document.filters;
@@ -93,7 +93,7 @@ export function configuredTitles(component: Component): string[] {
   }
   if (component.type === 'tabContainer') {
     const active =
-      component.props.tabs.find((tab) => tab.id === component.props.defaultTab) ??
+      component.props.tabs.find((tab): boolean => tab.id === component.props.defaultTab) ??
       component.props.tabs[0]!;
     titles.push(
       ...('components' in active ? active.components : [active.component]).flatMap(
@@ -112,7 +112,7 @@ export function drawingCount(component: Component): number {
     return component.props.progress ? 1 : 0;
   }
   if (component.type === 'compositeCard') {
-    return component.props.components.reduce((count, child) => count + drawingCount(child), 0);
+    return component.props.components.reduce((count, child): number => count + drawingCount(child), 0);
   }
   return 0;
 }

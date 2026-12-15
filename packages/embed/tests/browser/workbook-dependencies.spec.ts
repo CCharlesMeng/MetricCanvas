@@ -7,7 +7,7 @@ const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('excel
 
 test('large XLSX exports compress in a worker and preserve every row and merged header', async ({
   page,
-}) => {
+}): Promise<void> => {
   const full = JSON.parse(
     readFileSync(
       new URL(
@@ -24,7 +24,7 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
     filters: [],
     dataSources: { 'trn-records': structuredClone(full.dataSources['trn-records']) },
     sections: [
-      structuredClone(full.sections.find((s: { id: string }) => s.id === 'table-row-number')),
+      structuredClone(full.sections.find((s: { id: string }): boolean => s.id === 'table-row-number')),
     ],
   };
   const rows = Array.from({ length: 1000 }, (_, index) => ({
@@ -34,10 +34,10 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
   document.dataSources['trn-records'].source.rows = rows;
   const errors: string[] = [];
   const workers: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('worker', (worker) => workers.push(worker.url()));
+  page.on('pageerror', (error): number => errors.push(error.message));
+  page.on('worker', (worker): number => workers.push(worker.url()));
   await page.goto('/examples/inline.html');
-  await page.evaluate((document) => {
+  await page.evaluate((document): void => {
     window.runtime.destroy();
     window.runtime = MetricCanvas.mount('#dashboard', { document });
   }, document);
@@ -56,6 +56,6 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
   expect(sheet.getCell('B3').value).toBe(rows[0]!.name);
   expect(sheet.getCell('B1002').value).toBe(rows[999]!.name);
   expect(sheet.getCell('C1002').value).toBe(999.5);
-  expect(workers.some((url) => url.startsWith('blob:'))).toBe(true);
+  expect(workers.some((url): boolean => url.startsWith('blob:'))).toBe(true);
   expect(errors).toEqual([]);
 });

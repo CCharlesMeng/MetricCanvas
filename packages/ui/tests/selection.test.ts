@@ -17,24 +17,24 @@ const tree = selectionNodes([
   },
   { value: 'EU', label: '欧洲地区部' },
 ]);
-describe('selection rules', () => {
-  it('searches names, codes and paths without mutating source', () => {
-    expect(flattenNodes(filterNodes(tree, ' sz ')).map((n) => n.value)).toEqual(['CN', 'SZ']);
-    expect(flattenNodes(filterNodes(tree, '中国')).map((n) => n.value)).toEqual(['CN', 'SZ', 'BJ']);
+describe('selection rules', (): void => {
+  it('searches names, codes and paths without mutating source', (): void => {
+    expect(flattenNodes(filterNodes(tree, ' sz ')).map((n): string => n.value)).toEqual(['CN', 'SZ']);
+    expect(flattenNodes(filterNodes(tree, '中国')).map((n): string => n.value)).toEqual(['CN', 'SZ', 'BJ']);
     expect(flattenNodes(tree)).toHaveLength(4);
   });
-  it('single commits own stable value, never descendants', () => {
+  it('single commits own stable value, never descendants', (): void => {
     expect(toggleSelection(['SZ'], tree[0], false, 'descendants')).toEqual(['CN']);
     expect(toggleSelection(['SZ'], tree[0], false, 'leaf')).toEqual(['SZ']);
   });
-  it('independent, descendants and leaf are distinct contracts', () => {
+  it('independent, descendants and leaf are distinct contracts', (): void => {
     expect(toggleSelection([], tree[0], true, 'independent')).toEqual(['CN']);
     expect(toggleSelection([], tree[0], true, 'descendants')).toEqual(['CN', 'SZ', 'BJ']);
     expect(toggleSelection([], tree[0], true, 'leaf')).toEqual(['SZ', 'BJ']);
     expect(selectionState(tree[0], ['SZ'], 'descendants').partial).toBe(true);
     expect(toggleSelection(['EU', 'CN', 'SZ', 'BJ'], tree[0], true, 'descendants')).toEqual(['EU']);
   });
-  it('structural and disabled nodes cannot invent a business value', () => {
+  it('structural and disabled nodes cannot invent a business value', (): void => {
     const [node] = selectionNodes([
       {
         value: 'structure:CN',

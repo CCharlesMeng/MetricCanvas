@@ -9,12 +9,12 @@ declare global {
 }
 
 for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
-  test(`mount and update apply host Excel permission to ${id}`, async ({ page }) => {
+  test(`mount and update apply host Excel permission to ${id}`, async ({ page }): Promise<void> => {
     await page.goto('/pages/' + id + '?mtime=2026-04');
     const table = page.locator('.table-widget').first();
     const button = table.getByRole('button', { name: '导出', exact: true });
     await expect(table).toBeVisible();
-    await page.evaluate(() => {
+    await page.evaluate((): void => {
       window.runtime.destroy();
       const original: RuntimeInput = {
         document: window.pageDocument,
@@ -26,7 +26,7 @@ for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
             values: {},
             permissions: { canExport: { status: 'ready', value: false } },
           }),
-          subscribe: () => () => {},
+          subscribe: (): () => void => (): void => {},
         },
       };
       window.runtime = MetricCanvas.mount('#dashboard', {
@@ -34,15 +34,15 @@ for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
         permissions: { canExport: false },
       });
       Object.assign(window, {
-        setExportPermission(permissions: RuntimeInput['permissions']) {
+        setExportPermission(permissions: RuntimeInput['permissions']): void {
           window.runtime.update({ ...original, permissions });
         },
       });
     });
     await expect(table).toBeVisible();
     await expect(button).toHaveCount(0);
-    async function update(permissions?: unknown) {
-      await page.evaluate((value) => window.setExportPermission(value), permissions);
+    async function update(permissions?: unknown): Promise<void> {
+      await page.evaluate((value): void => window.setExportPermission(value), permissions);
     }
     await update({ canExport: true });
     await expect(button).toBeVisible();

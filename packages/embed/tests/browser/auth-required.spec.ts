@@ -21,10 +21,10 @@ declare global {
   }
 }
 
-async function mountPage(page: Page, status: number, mode = 'esm') {
+async function mountPage(page: Page, status: number, mode = 'esm'): Promise<void> {
   await page.goto('/examples/inline.html');
   await page.evaluate(
-    async ({ document, status, mode }) => {
+    async ({ document, status, mode }): Promise<void> => {
       window.runtime.destroy();
       const url = '/dist/metriccanvas-runtime.es.js';
       const api = mode === 'global' ? await MetricCanvas.ready : await import(url);
@@ -40,7 +40,7 @@ async function mountPage(page: Page, status: number, mode = 'esm') {
       window.authState = state;
       window.authGateway = api.createDqeGateway({
         maxConcurrentBatches: 1,
-        fetchImpl: async () => {
+        fetchImpl: async (): Promise<Response> => {
           state.requests++;
           if (state.status !== 200) {
             return new Response(null, { status: state.status });
@@ -69,13 +69,13 @@ async function mountPage(page: Page, status: number, mode = 'esm') {
       window.authInput = {
         document,
         dataGateway: window.authGateway,
-        onEvent: (event) => {
+        onEvent: (event): void => {
           state.events.push(event);
           if (event.type === 'auth-required' && state.throwEvent) {
             throw Error('observer failed');
           }
         },
-        onAuthRequired: () => {
+        onAuthRequired: (): Promise<never> | undefined => {
           state.handled++;
           if (state.throwHandler) {
             return Promise.reject(Error('application failed'));
@@ -92,25 +92,25 @@ for (const mode of ['esm', 'global']) {
   for (const status of [401, 403, 419]) {
     test(`${mode}: HTTP ${status} terminates once without retry and cannot be revived by update`, async ({
       page,
-    }) => {
+    }): Promise<void> => {
       await mountPage(page, status, mode);
-      await expect.poll(() => page.evaluate(() => window.authState.handled)).toBe(1);
-      expect(await page.evaluate(() => window.authState.requests)).toBe(1);
+      await expect.poll((): Promise<number> => page.evaluate((): number => window.authState.handled)).toBe(1);
+      expect(await page.evaluate((): number => window.authState.requests)).toBe(1);
       expect(
         await page.evaluate(() =>
           window.authState.events.filter((event) => event.type === 'auth-required'),
         ),
       ).toEqual([{ type: 'auth-required', status }]);
       await expect(page.getByRole('table')).toHaveCount(0);
-      await page.evaluate(() => {
+      await page.evaluate((): void => {
         window.authState.status = 200;
         window.runtime.update({ ...window.authInput, initialSearch: 'changed=1' });
       });
       await page.evaluate(
-        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        () => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
       );
-      expect(await page.evaluate(() => window.authState.requests)).toBe(1);
-      await page.evaluate(() => {
+      expect(await page.evaluate((): number => window.authState.requests)).toBe(1);
+      await page.evaluate((): void => {
         window.runtime.destroy();
         window.runtime = window.authApi.mount('#dashboard', window.authInput);
       });
@@ -121,22 +121,22 @@ for (const mode of ['esm', 'global']) {
 
 test('removing the handler uses existing errors; callback replacement does not refetch', async ({
   page,
-}) => {
+}): Promise<void> => {
   await mountPage(page, 200);
   await expect(page.getByRole('cell', { name: 'row-1', exact: true })).toBeVisible();
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     window.runtime.update({
       ...window.authInput,
-      onAuthRequired: () => {
+      onAuthRequired: (): void => {
         window.authState.handled += 10;
       },
     }),
   );
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
   );
-  expect(await page.evaluate(() => window.authState.requests)).toBe(1);
-  await page.evaluate(() => {
+  expect(await page.evaluate((): number => window.authState.requests)).toBe(1);
+  await page.evaluate((): void => {
     window.authState.status = 403;
     const { onAuthRequired: _removed, ...input } = window.authInput;
     window.runtime.update({
@@ -145,39 +145,39 @@ test('removing the handler uses existing errors; callback replacement does not r
     });
   });
   await expect
-    .poll(() =>
-      page.evaluate(() =>
+    .poll((): Promise<boolean> =>
+      page.evaluate((): boolean =>
         window.authState.events.some(
-          (event) => event.type === 'data-error' && event.code === 'DQE_FORBIDDEN',
+          (event): boolean => event.type === 'data-error' && event.code === 'DQE_FORBIDDEN',
         ),
       ),
     )
     .toBe(true);
-  expect(await page.evaluate(() => window.authState.handled)).toBe(0);
+  expect(await page.evaluate((): number => window.authState.handled)).toBe(0);
   await expect(page.getByRole('table')).toHaveCount(1);
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     window.runtime.update({
       ...window.authInput,
       document: {
         ...(window.authInput.document as Record<string, unknown>),
         id: 'dqe-request-timeout-2',
       },
-      onAuthRequired: () => {
+      onAuthRequired: (): void => {
         window.authState.handled += 10;
       },
     }),
   );
-  await expect.poll(() => page.evaluate(() => window.authState.handled)).toBe(10);
+  await expect.poll((): Promise<number> => page.evaluate((): number => window.authState.handled)).toBe(10);
 });
 
 test('queued queries stop and application exceptions do not interrupt termination', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await mountPage(page, 200);
   await expect(page.getByRole('table')).toBeVisible();
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const source = structuredClone(window.authInput.document) as typeof document;
     const section = source.sections[1] as { components: Array<Record<string, unknown>> };
     const template = section.components[0];
@@ -195,11 +195,11 @@ test('queued queries stop and application exceptions do not interrupt terminatio
     window.authState.throwEvent = true;
     window.runtime.update({ ...window.authInput, document: source });
   });
-  await expect.poll(() => page.evaluate(() => window.authState.handled)).toBe(1);
+  await expect.poll((): Promise<number> => page.evaluate((): number => window.authState.handled)).toBe(1);
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
   );
-  expect(await page.evaluate(() => window.authState.requests)).toBe(2);
+  expect(await page.evaluate((): number => window.authState.requests)).toBe(2);
   await expect(page.getByRole('table')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

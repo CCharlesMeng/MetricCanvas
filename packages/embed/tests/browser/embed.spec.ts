@@ -38,7 +38,7 @@ async function runtimeShellSnapshot(page: Page) {
   };
 }
 
-test('经典脚本在 Shadow DOM 中渲染 inline 页面并隔离宿主样式', async ({ page }) => {
+test('经典脚本在 Shadow DOM 中渲染 inline 页面并隔离宿主样式', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   const host = page.locator('[data-metriccanvas-runtime]');
   const title = host.getByRole('heading', { name: '独立 HTML 经营概览' });
@@ -50,7 +50,7 @@ test('经典脚本在 Shadow DOM 中渲染 inline 页面并隔离宿主样式', 
   await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0);
 });
 
-test('独立 HTML 最终报告页加载真实页面并完成客户端渲染', async ({ page }) => {
+test('独立 HTML 最终报告页加载真实页面并完成客户端渲染', async ({ page }): Promise<void> => {
   await page.goto('/examples/report.html');
 
   const host = page.locator('[data-metriccanvas-runtime]');
@@ -61,7 +61,7 @@ test('独立 HTML 最终报告页加载真实页面并完成客户端渲染', as
   await expect(page).toHaveTitle('Tokens运营分析简报 · MetricCanvas');
 });
 
-test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ page }) => {
+test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect(page.locator('[data-metriccanvas-runtime]').getByRole('heading')).toContainText(
     '独立 HTML 经营概览',
@@ -78,7 +78,7 @@ test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ pa
   expect(duplicateMount).toEqual({ sameHandle: true, sameHost: true });
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(1);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime.update({
       document: {
         ...window.pageDocument,
@@ -103,7 +103,7 @@ test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ pa
     page.locator('[data-metriccanvas-runtime]').getByRole('heading', { name: '更新后的页面' }),
   ).toBeVisible();
 
-  const destroyedUpdateError = await page.evaluate(() => {
+  const destroyedUpdateError = await page.evaluate((): string => {
     window.runtime.destroy();
     window.runtime.destroy();
     try {
@@ -117,11 +117,11 @@ test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ pa
   await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(0);
 });
 
-test('页面 id 不影响统一运行时的 DOM 与计算样式', async ({ page }) => {
+test('页面 id 不影响统一运行时的 DOM 与计算样式', async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   const before = await runtimeShellSnapshot(page);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.runtime.update({
       document: {
         ...window.pageDocument,
@@ -135,13 +135,13 @@ test('页面 id 不影响统一运行时的 DOM 与计算样式', async ({ page 
 });
 
 for (const width of [1280, 390]) {
-  test(`宿主表格样式不能覆盖嵌入表头与单元格（${width}px）`, async ({ page }) => {
+  test(`宿主表格样式不能覆盖嵌入表头与单元格（${width}px）`, async ({ page }): Promise<void> => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/examples/query.html');
     const host = page.locator('[data-metriccanvas-runtime]');
     const table = host.getByRole('table');
     await expect(table.getByText('386,000', { exact: true })).toBeVisible();
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.evaluate((): Promise<undefined> => document.fonts.ready.then((): undefined => undefined));
     const cells = table.locator('thead th, tbody tr:first-child td');
     const measure = () =>
       cells.evaluateAll((elements) =>
@@ -158,8 +158,8 @@ for (const width of [1280, 390]) {
         }),
       );
     const before = await measure();
-    expect(before.some((cell) => cell.tag === 'TH' && cell.width > 0)).toBe(true);
-    expect(before.some((cell) => cell.tag === 'TD' && cell.width > 0)).toBe(true);
+    expect(before.some((cell): boolean => cell.tag === 'TH' && cell.width > 0)).toBe(true);
+    expect(before.some((cell): boolean => cell.tag === 'TD' && cell.width > 0)).toBe(true);
     await page.addStyleTag({
       content: `
       table { table-layout: fixed !important; width: 1800px !important; }
@@ -170,11 +170,11 @@ for (const width of [1280, 390]) {
     expect(await measure()).toEqual(before);
     await host.getByRole('button', { name: '下一页' }).click();
     await expect(table.getByText('区域11', { exact: true })).toBeVisible();
-    expect((await measure()).some((cell) => cell.fontSize === '64px')).toBe(false);
+    expect((await measure()).some((cell): boolean => cell.fontSize === '64px')).toBe(false);
   });
 }
 
-test('query 页面以内嵌初始行启动，翻页后通过数据网关查询', async ({ page }) => {
+test('query 页面以内嵌初始行启动，翻页后通过数据网关查询', async ({ page }): Promise<void> => {
   await page.goto('/examples/query.html');
   const host = page.locator('[data-metriccanvas-runtime]');
   const table = host.getByRole('table');
@@ -183,7 +183,7 @@ test('query 页面以内嵌初始行启动，翻页后通过数据网关查询',
   await expect(table.getByText('华东', { exact: true })).toBeVisible();
   await expect(table.getByText('386,000', { exact: true })).toBeVisible();
   await expect(host.getByText(/总条数：\s*25/u)).toBeVisible();
-  expect(await page.evaluate(() => window.queryCalls.length)).toBe(0);
+  expect(await page.evaluate((): number => window.queryCalls.length)).toBe(0);
   await host.getByRole('button', { name: '下一页' }).click();
   await expect(table.getByText('区域11', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.queryCalls[0]?.pagination)).toEqual({
@@ -191,20 +191,20 @@ test('query 页面以内嵌初始行启动，翻页后通过数据网关查询',
     limit: 10,
   });
   await expect
-    .poll(() => page.evaluate(() => window.queryEvents.some((event) => event.type === 'ready')))
+    .poll((): Promise<boolean> => page.evaluate((): boolean => window.queryEvents.some((event) => event.type === 'ready')))
     .toBe(true);
 });
 
-test('query 页面缺少接入依赖时给出配置错误而非页面错误', async ({ page }) => {
+test('query 页面缺少接入依赖时给出配置错误而非页面错误', async ({ page }): Promise<void> => {
   await page.goto('/examples/query.html');
   await expect(page.locator('[data-metriccanvas-runtime]').getByRole('table')).toBeVisible();
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.queryRuntime.destroy();
     window.queryEvents = [];
     window.missingRuntime = MetricCanvas.mount('#dashboard', {
       document: window.queryPageDocument,
-      onEvent(event) {
+      onEvent(event): void {
         window.queryEvents.push(event);
       },
     });
@@ -214,17 +214,17 @@ test('query 页面缺少接入依赖时给出配置错误而非页面错误', as
   await expect(host.getByText('统一运行时接入配置不完整')).toBeVisible();
   await expect(host.getByText('DATA_GATEWAY_REQUIRED')).toBeVisible();
   await expect
-    .poll(() =>
-      page.evaluate(() =>
+    .poll((): Promise<boolean> =>
+      page.evaluate((): boolean =>
         window.queryEvents.some(
-          (event) => event.type === 'configuration-error' && event.code === 'DATA_GATEWAY_REQUIRED',
+          (event): boolean => event.type === 'configuration-error' && event.code === 'DATA_GATEWAY_REQUIRED',
         ),
       ),
     )
     .toBe(true);
 });
 
-test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事件', async ({ page }) => {
+test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事件', async ({ page }): Promise<void> => {
   await page.goto('/examples/query.html');
   await expect(page.locator('[data-metriccanvas-runtime]').getByRole('table')).toBeVisible();
 
@@ -242,18 +242,18 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
     },
   ] as const;
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.queryRuntime.destroy();
   });
   const errors: string[] = [];
-  page.on('console', (message) => {
+  page.on('console', (message): void => {
     if (message.type() === 'error') {
       errors.push(message.text());
     }
   });
   for (const testCase of cases) {
     await page.evaluate(
-      ({ code, message }) => {
+      ({ code, message }): void => {
         window.failingRuntime?.destroy();
         const failingDocument = structuredClone(window.queryPageDocument);
         delete failingDocument.dataSources.sales.source.initial;
@@ -261,11 +261,11 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
         window.failingRuntime = MetricCanvas.mount('#dashboard', {
           document: failingDocument,
           dataGateway: {
-            async fetchData() {
+            async fetchData(): Promise<never> {
               throw Object.assign(new Error(message), { code });
             },
           },
-          onEvent(event) {
+          onEvent(event): void {
             window.queryEvents.push(event);
           },
         });
@@ -280,9 +280,9 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
     await expect(host.getByText(testCase.code)).toHaveCount(0);
     await expect(host.getByRole('table').locator('tbody').getByText('华东')).toHaveCount(0);
     await expect
-      .poll(() =>
+      .poll((): boolean =>
         errors.some(
-          (message) => message.includes(testCase.code) && message.includes(testCase.message),
+          (message): boolean => message.includes(testCase.code) && message.includes(testCase.message),
         ),
       )
       .toBe(true);
@@ -299,19 +299,19 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
         },
       ]);
   }
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     window.failingRuntime.destroy();
   });
 });
 
-test('ESM 单文件产物可直接导入', async ({ page }) => {
+test('ESM 单文件产物可直接导入', async ({ page }): Promise<void> => {
   await page.goto('/examples/esm.html');
   await expect(
     page.locator('[data-metriccanvas-runtime]').getByRole('heading', { name: 'ESM 独立页面' }),
   ).toBeVisible();
 });
 
-test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送声明字段', async ({ page }) => {
+test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送声明字段', async ({ page }): Promise<void> => {
   await page.goto('/examples/ai-summary.html');
   const host = page.locator('[data-metriccanvas-runtime]');
   await expect(host.getByRole('heading', { name: '风险总结' })).toBeVisible();

@@ -18,7 +18,7 @@ const table = {
   layout: expansionDoc.layout,
   dataSources: { 'texp-regions': structuredClone(expansionDoc.dataSources['texp-regions']) },
   sections: [
-    structuredClone(expansionDoc.sections.find((s: { id: string }) => s.id === 'regions')),
+    structuredClone(expansionDoc.sections.find((s: { id: string }): boolean => s.id === 'regions')),
   ],
 };
 
@@ -28,12 +28,12 @@ const futureMajor = `${major + 1}.0`;
 const futureMinor = `${major}.${minor + 1}`;
 
 for (const mode of ['classic', 'esm'] as const) {
-  test(`${mode} 版本失败关闭、宿主事件分类与更新恢复`, async ({ page }) => {
+  test(`${mode} 版本失败关闭、宿主事件分类与更新恢复`, async ({ page }): Promise<void> => {
     await page.goto('/examples/query.html');
     const host = page.locator('[data-metriccanvas-runtime]');
     await expect(host.getByRole('table')).toBeVisible();
     await page.evaluate(
-      async ({ mode, futureMajor }) => {
+      async ({ mode, futureMajor }): Promise<void> => {
         window.queryRuntime.destroy();
         window.queryEvents = [];
         window.queryCalls = [];
@@ -53,7 +53,7 @@ for (const mode of ['classic', 'esm'] as const) {
               return { rows: [] };
             },
           },
-          onEvent: (event) => window.queryEvents.push(event),
+          onEvent: (event): number => window.queryEvents.push(event),
         };
         window.missingRuntime = mount('#dashboard', options);
       },
@@ -90,7 +90,7 @@ for (const mode of ['classic', 'esm'] as const) {
       futureMajor,
       `${major - 2}.4`,
     ])) {
-      await page.evaluate((schemaVersion) => {
+      await page.evaluate((schemaVersion): void => {
         window.queryEvents = [];
         window.queryCalls = [];
         window.missingRuntime.update({
@@ -105,14 +105,14 @@ for (const mode of ['classic', 'esm'] as const) {
       }, schemaVersion);
       await expect(host.getByRole('table')).toBeVisible();
       await expect(host.getByText(`恢复查询 ${schemaVersion}`, { exact: true })).toBeVisible();
-      expect(await page.evaluate(() => window.queryCalls.length)).toBeGreaterThan(0);
+      expect(await page.evaluate((): number => window.queryCalls.length)).toBeGreaterThan(0);
       expect(
-        await page.evaluate(() => window.queryEvents.some((event) => event.type === 'ready')),
+        await page.evaluate((): boolean => window.queryEvents.some((event) => event.type === 'ready')),
       ).toBe(true);
     }
 
     for (const schemaVersion of [futureMinor, `${major - 2}.4`]) {
-      await page.evaluate((schemaVersion) => {
+      await page.evaluate((schemaVersion): void => {
         window.queryEvents = [];
         window.queryCalls = [];
         window.missingRuntime.update({
@@ -140,7 +140,7 @@ for (const mode of ['classic', 'esm'] as const) {
     }
 
     await page.evaluate(
-      (document) => {
+      (document): void => {
         window.queryEvents = [];
         window.missingRuntime.update({ document });
       },
@@ -151,7 +151,7 @@ for (const mode of ['classic', 'esm'] as const) {
       'ready',
     ]);
 
-    await page.evaluate(() => {
+    await page.evaluate((): void => {
       window.queryEvents = [];
       window.missingRuntime.update({
         document: { ...window.queryPageDocument, schemaVersion: 'bad' },
