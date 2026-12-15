@@ -90,15 +90,20 @@ function judge(run: Attempt) {
   const gaps = required.filter(
     (c) => c.status !== 'fail' && (c.status !== 'pass' || !c.evidence?.trim()),
   );
-  const status: Status = failed.length
-    ? 'fail'
-    : !required.length
-      ? 'blocked'
-      : gaps.length
-        ? gaps.every((c) => c.status === 'not-run')
-          ? 'not-run'
-          : 'blocked'
-        : 'pass';
+  let status: Status;
+  if (failed.length) {
+    status = 'fail';
+  } else if (!required.length) {
+    status = 'blocked';
+  } else if (gaps.length) {
+    if (gaps.every((c) => c.status === 'not-run')) {
+      status = 'not-run';
+    } else {
+      status = 'blocked';
+    }
+  } else {
+    status = 'pass';
+  }
   return {
     ...run,
     status,
@@ -209,7 +214,14 @@ export function evaluate(plan: Plan, input: Attempt[]) {
   if (missing) gaps.push('missing-trials');
   if (plan.softRequired?.length && soft.rate !== 1) gaps.push('missing-soft');
   for (const run of runs) for (const key of run.gaps) gaps.push(run.runId + ':' + key);
-  const exitCode = failed ? 1 : gaps.length || !started || passed !== started ? 2 : 0;
+  let exitCode: 0 | 1 | 2;
+  if (failed) {
+    exitCode = 1;
+  } else if (gaps.length || !started || passed !== started) {
+    exitCode = 2;
+  } else {
+    exitCode = 0;
+  }
   const checks = runs.flatMap((r) => r.checks);
   const schema = checks.filter(
     (c) => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),

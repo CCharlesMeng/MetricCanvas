@@ -173,10 +173,11 @@ function stableModulePlugin(
         const contents = args.path.endsWith('/zod/v4/locales/index.js')
           ? 'export { default as en } from "./en.js";\n'
           : raw;
+        const scriptLoader = physical.endsWith('.ts') ? 'ts' : 'js';
         return {
           contents,
           resolveDir: path.dirname(physical),
-          loader: physical.endsWith('.ts') ? 'ts' : physical.endsWith('.json') ? 'json' : 'js',
+          loader: physical.endsWith('.json') ? 'json' : scriptLoader,
         };
       });
     },

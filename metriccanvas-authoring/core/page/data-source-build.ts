@@ -138,21 +138,29 @@ function slugifyFieldId(
   counters: { dim: number; metric: number; detail: number },
   hintId?: string,
 ): string {
-  const raw =
-    typeof hintId === 'string' && VALID_ID_RE.test(hintId)
-      ? hintId
-      : /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)
-        ? queryField
-            .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-            .replaceAll('_', '-')
-            .toLowerCase()
-        : undefined;
+  let raw;
+  if (typeof hintId === 'string' && VALID_ID_RE.test(hintId)) {
+    raw = hintId;
+  } else if (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)) {
+    raw = queryField
+              .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+              .replaceAll('_', '-')
+              .toLowerCase();
+  } else {
+    raw = undefined;
+  }
   let candidate = raw;
   if (!candidate || !VALID_ID_RE.test(candidate)) {
-    const prefix = role === 'measure' ? 'metric' : role === 'detail' ? 'detail' : 'dim';
-    const counterKey = role === 'measure' ? 'metric' : role === 'detail' ? 'detail' : 'dim';
+    let counterKey: keyof typeof counters;
+    if (role === 'measure') {
+      counterKey = 'metric';
+    } else if (role === 'detail') {
+      counterKey = 'detail';
+    } else {
+      counterKey = 'dim';
+    }
     counters[counterKey] += 1;
-    candidate = `${prefix}-${counters[counterKey]}`;
+    candidate = `${counterKey}-${counters[counterKey]}`;
   }
   let unique = candidate;
   let suffix = 2;
@@ -197,12 +205,14 @@ function buildFieldContract(
   if (hint?.unit) contract.unit = hint.unit;
   const defaultFormat = resolveDefaultFormat(item.queryField, role, type, hint?.format);
   if (defaultFormat) contract.defaultFormat = defaultFormat;
-  const nullable =
-    hint?.nullable !== undefined
-      ? hint.nullable
-      : sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)
-        ? true
-        : undefined;
+  let nullable;
+  if (hint?.nullable !== undefined) {
+    nullable = hint.nullable;
+  } else if (sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)) {
+    nullable = true;
+  } else {
+    nullable = undefined;
+  }
   if (nullable !== undefined) contract.nullable = nullable;
   return contract;
 }
@@ -306,12 +316,14 @@ function validateConstructedSource(
           },
         }
       : undefined;
-  const pagination =
-    paginationMode === 'query'
-      ? { mode: 'query' }
-      : paginationMode === 'local'
-        ? { mode: 'local', pageSize: 20 }
-        : undefined;
+  let pagination;
+  if (paginationMode === 'query') {
+    pagination = { mode: 'query' };
+  } else if (paginationMode === 'local') {
+    pagination = { mode: 'local', pageSize: 20 };
+  } else {
+    pagination = undefined;
+  }
   const syntheticPage: Record<string, unknown> = {
     schemaVersion: versionPolicy.current,
     id: 'synthetic-source-check',

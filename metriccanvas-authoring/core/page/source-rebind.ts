@@ -25,7 +25,8 @@ function sourceIssues(before:Json|undefined,record:Json|undefined):AnalysisIssue
 }
 
 function fieldMapIssues(before:Json,after:Json,fieldMap:Record<string,string>):AnalysisIssue[] {
-  const keys=Object.keys(before.fields),issues:AnalysisIssue[]=[];
+  const keys=Object.keys(before.fields);
+  const issues:AnalysisIssue[]=[];
   if(canonicalizeJson([...keys].sort())!==canonicalizeJson(Object.keys(fieldMap).sort()))issues.push(issue('REBIND_FIELD_MAP_INCOMPLETE','/fieldMap','Every preserved field must have one explicit output mapping'));
   if(new Set(Object.values(fieldMap)).size!==Object.keys(fieldMap).length)issues.push(issue('REBIND_FIELD_MAP_AMBIGUOUS','/fieldMap','Distinct preserved fields require distinct explicit output fields'));
   for(const field of keys)issues.push(...oneFieldIssues(field,before.fields[field],after.fields[fieldMap[field]!],fieldMap[field]));
@@ -41,7 +42,8 @@ function oneFieldIssues(id:string,before:Json,after:Json|undefined,mapped:string
 }
 
 function bindingIssues(before:Json,after:Json):AnalysisIssue[] {
-  const oldQuery=before.source.query ?? {},newQuery=after.source.query;
+  const oldQuery=before.source.query ?? {};
+  const newQuery=after.source.query;
   const issues=['filterBindings','paramBindings','resultBindings'].filter(key=>canonicalizeJson(oldQuery[key] ?? null)!==canonicalizeJson(newQuery[key] ?? null))
     .map(key=>issue('REBIND_BINDING_MISMATCH',`/resultRef/${key}`,'Replacing a source cannot silently change its filter, parameter or result dependencies'));
   if(canonicalizeJson(before.source.resultScope ?? null)!==canonicalizeJson(after.source.resultScope ?? null))issues.push(issue('REBIND_RESULT_SCOPE_MISMATCH','/resultRef','A complete-result contract cannot be added, removed or inferred during source replacement'));
@@ -81,7 +83,8 @@ function dependentSourceIssues(document:Json,sourceId:string):AnalysisIssue[] {
 
 /** Atomic controlled replacement: one source/field mapping, no JSON patch or re-composition. */
 export function rebindPageSource(input:RebindInput):{document:Json|null;issues:Array<Json>;impact:Json;execution:'not-run';saveStatus:'not_requested'} {
-  const before=input.document.dataSources?.[input.sourceId],record=input.resultRecords?.[input.resultRef];
+  const before=input.document.dataSources?.[input.sourceId];
+  const record=input.resultRecords?.[input.resultRef];
   const rebuilt=analyzePageData({...input,requirements:input.report.requirements,dataRequests:input.report.dataRequests,links:input.report.links,priorReport:input.report});
   const preliminary=[...rebuilt.issues,...sourceIssues(before,record),...resultAssociationIssues(record,input.context,'/resultRef'),
     ...nestedConsumerIssues(input.document,input.sourceId),...dependentSourceIssues(input.document,input.sourceId)];
@@ -89,7 +92,8 @@ export function rebindPageSource(input:RebindInput):{document:Json|null;issues:A
   const failed=(issues:Array<Json>,affected:Json={})=>({document:null,issues,impact:affected,execution:'not-run' as const,saveStatus:'not_requested' as const});
   if(preliminary.length)return failed(preliminary);
   const affected=impact(input.document,input.schema,input.sourceId);
-  const normalizedBefore=expandedSource(before),normalizedRecord={...record!,source:expandedSource(record!.source)};
+  const normalizedBefore=expandedSource(before);
+  const normalizedRecord={...record!,source:expandedSource(record!.source)};
   const issues=[...fieldMapIssues(normalizedBefore,normalizedRecord.source,input.fieldMap),...bindingIssues(before,record!.source),
     ...rebindScopeIssues(normalizedBefore,normalizedRecord,input.fieldMap,input.baselineScope,input.baseline.documentSha256,input.sourceId),...rowKeyIssues(input.document,input.sourceId,normalizedRecord,input.fieldMap),
     ...pinnedConsumerIssues(input.document,input.sourceId,normalizedRecord),

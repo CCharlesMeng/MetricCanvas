@@ -56,7 +56,14 @@ function visitReference(value:any,reference:string,root:Json,path:string,context
 
 function visitProperties(value:any,node:Json,root:Json,path:string,context:ScanContext,uses:DataUse[],depth:number):void {
   if(!value || typeof value!=='object' || Array.isArray(value)) return;
-  const label=typeof value.label==='string'?value.label:typeof value.title==='string'?value.title:context.label;
+  let label;
+  if (typeof value.label==='string') {
+    label = value.label;
+  } else if (typeof value.title==='string') {
+    label = value.title;
+  } else {
+    label = context.label;
+  }
   for(const [key,item] of Object.entries(value)) {
     const child=node.properties?.[key] ?? (typeof node.additionalProperties==='object'?node.additionalProperties:undefined);
     if(child) visitSchema(item,child,root,`${path}/${pointerToken(key)}`,{...context,label},uses,depth+1);
@@ -117,7 +124,8 @@ function navigationSchemaUse(value:Json,node:Json,root:Json,path:string,context:
 }
 function rowInputUses(input:Json,path:string,context:ScanContext,uses:DataUse[],diagnostics:Json[]):void {
   for(const [id,binding] of Object.entries(input.bindings ?? {}) as Array<[string,any]>) {
-    const location=`${path}/bindings/${pointerToken(id)}`, use=inputBindingUse(binding,location,context);
+    const location=`${path}/bindings/${pointerToken(id)}`;
+    const use=inputBindingUse(binding,location,context);
     if(use)uses.push(use);
     else diagnostics.push({path:location,type:'INVALID_ROW_EXPANSION_BINDING'});
   }
@@ -193,7 +201,8 @@ export function useFieldContract(use:DataUse,sources:Json):Json|undefined {
 }
 
 export function scanPageData(page:Json,schema:Json):{uses:DataUse[];diagnostics:Json[];sources:Json;filters:unknown;params:unknown} {
-  const uses:DataUse[]=[],diagnostics:Json[]=[];
+  const uses:DataUse[]=[];
+  const diagnostics:Json[]=[];
   if(!Array.isArray(page.sections)) diagnostics.push({path:'/sections',type:'INVALID_PAGE_SHAPE'});
   const pageContext={componentId:String(page.id ?? ''),componentType:'page',label:String(page.id ?? '')};
   sourceCandidateUses(page,pageContext,uses);
@@ -202,7 +211,8 @@ export function scanPageData(page:Json,schema:Json):{uses:DataUse[];diagnostics:
     for(const key of ['title','visibleWhen']) auxiliaryUses(section[key],`/sections/${i}/${key}`,pageContext,uses);
   });
   walkDocumentComponents(page,(component,path)=>scanComponent(component,path,schema,uses,diagnostics));
-  const projection=projectDataSources(page.dataSources ?? {}),sources=projection.sources;
+  const projection=projectDataSources(page.dataSources ?? {});
+  const sources=projection.sources;
   diagnostics.push(...projection.diagnostics);
   const expanded=uses.flatMap(use=>use.kind==='related-data-source'?relatedSourceFields(use,sources):[use]);
   const unique=[...new Map(expanded.map(use=>[`${use.path}:${use.kind}:${use.field ?? ''}`,use])).values()];
@@ -245,7 +255,8 @@ function componentLocalProps(component:Json):Json {
 export function scanPresentationBindings(component:Json,schema:Json,path=''):Array<{path:string;binding:StaticFieldBinding}> {
   const definition=componentDefinition(component,schema);
   if(!definition)return [];
-  const local=componentLocalProps(component),uses:DataUse[]=[];
+  const local=componentLocalProps(component);
+  const uses:DataUse[]=[];
   const context:ScanContext={componentId:String(component.id ?? ''),componentType:String(component.type ?? ''),label:String(component.id ?? ''),presentationOnly:true};
   visitSchema(local,definition,schema,path,context,uses);
   const bindings=new Map<string,{path:string;binding:StaticFieldBinding}>();

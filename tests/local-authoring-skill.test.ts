@@ -689,7 +689,8 @@ it.each(['dynamic','static','current'])('preserves candidate search when project
   document.dashboardToolbar = 'hidden';
   document.sections[0].components = [document.sections[0].components[index]];
   delete document.sections[0].components[0].props.columns[1].filterable.showSearch;
-  const raw = JSON.stringify(document), file = 'page/reference/examples/legacy-search.json';
+  const raw = JSON.stringify(document);
+  const file = 'page/reference/examples/legacy-search.json';
   const inputs = new Map([[file,raw]]);
   const result = JSON.parse(referenceProjection(inputs).get('examples/legacy-search.json')!);
   expect(parsePage(result).ok).toBe(true);

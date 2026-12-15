@@ -31,7 +31,8 @@ function atPointer(document: any, pointer: string): any {
 }
 
 export function topicClosure(model: AuthoringKnowledge, ids: string[]): string[] {
-  const result = new Set<string>(), visiting = new Set<string>();
+  const result = new Set<string>();
+  const visiting = new Set<string>();
   function visit(id:string):void {
     if (result.has(id)) return;
     const topic = Object.hasOwn(model.topics,id)?model.topics[id]:undefined;

@@ -75,12 +75,14 @@ export function invokeMultislotOperation(operation: string, value: unknown): Mul
           evaluation,
           multislot: true,
         });
-  const status: MultislotOperationResult['status'] =
-    candidateResult.status === 'partial'
-      ? 'partial'
-      : candidateResult.status === 'changed' || candidateResult.status === 'unchanged'
-        ? 'ok'
-        : 'error';
+  let status: MultislotOperationResult['status'];
+  if (candidateResult.status === 'partial') {
+    status = 'partial';
+  } else if (candidateResult.status === 'changed' || candidateResult.status === 'unchanged') {
+    status = 'ok';
+  } else {
+    status = 'error';
+  }
   return {
     status,
     data: { ...candidateResult, execution: 'not-run', saveStatus: 'not_requested' },

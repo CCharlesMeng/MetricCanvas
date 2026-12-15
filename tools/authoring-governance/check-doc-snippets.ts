@@ -290,12 +290,14 @@ function wrapDataSourceSnippet(
   const firstField = ds?.fields ? Object.keys(ds.fields)[0] : 'region';
   const hasOrderLimit =
     typeof ds?.source?.query?.body?.dsl_list?.[0]?.order?.limit === 'number';
-  const pagination =
-    ds?.source?.type === 'query' && hasOrderLimit
-      ? { mode: 'query' }
-      : ds?.source?.type === 'query' && ds.source.resultScope === 'complete'
-        ? { mode: 'local', pageSize: 20 }
-        : undefined;
+  let pagination: { mode: 'query' } | { mode: 'local'; pageSize: number } | undefined;
+  if (ds?.source?.type === 'query' && hasOrderLimit) {
+    pagination = { mode: 'query' };
+  } else if (ds?.source?.type === 'query' && ds.source.resultScope === 'complete') {
+    pagination = { mode: 'local', pageSize: 20 };
+  } else {
+    pagination = undefined;
+  }
   page.sections = [
     {
       id: 'main',

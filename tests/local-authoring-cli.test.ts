@@ -8,7 +8,8 @@ import { build } from 'esbuild';
 describe('local-authoring-context-cli', () => {
 type Raw = Record<string, any>;
 const root = mkdtempSync(path.join(tmpdir(), 'authoring-context-installed-'));
-const skill = path.join(root, 'skill'), bridge = path.join(root, 'mc-content');
+const skill = path.join(root, 'skill');
+const bridge = path.join(root, 'mc-content');
 const firstTable = '/sections/0/components/0/props/tabs/0/components/0';
 const secondTable = '/sections/0/components/0/props/tabs/1/component';
 const formatId = 'schema:#/definitions/staticFieldBinding/anyOf/1/properties/format';
@@ -84,7 +85,8 @@ describe('仓外安装的目标文档知识查询', () => {
   });
 
   it('未声明的列外层 format 返回准确父对象，不猜成 field.format', () => {
-    const at = `${firstTable}/props/columns/0/format`, result = find(document(), at);
+    const at = `${firstTable}/props/columns/0/format`;
+    const result = find(document(), at);
     expect(result).toMatchObject({ status: 'not-found', complete: false,
       documentContext: { status: 'not-found', documentAt: at }, contextAt: `${firstTable}/props/columns/0` });
     expect(result.items).toEqual([{ id: 'schema:#/definitions/tableColumn', owner: 'tableColumn' }]);
@@ -132,7 +134,8 @@ describe('仓外安装的目标文档知识查询', () => {
   });
 
   it('分页游标绑定原始目标内容，即使修改不改变 Schema 候选也拒绝旧游标', () => {
-    const raw = document(), at = firstTable;
+    const raw = document();
+    const at = firstTable;
     const args = ['find', '--document', target(raw), '--at', at, '--query', 'title', '--limit', '1'];
     const initial = read(args);
     expect(initial.total).toBeGreaterThan(1);
@@ -199,8 +202,10 @@ describe('仓外安装的目标文档知识查询', () => {
   });
 
   it('独立复制的 MC JSON bridge 接受同一 raw 文档并返回相同规范身份', () => {
-    const raw = document(), at = `${firstTable}/props/columns/0/field/format`;
-    const local = find(raw, at), result = invokeBridge({ command: 'find', document: raw, at });
+    const raw = document();
+    const at = `${firstTable}/props/columns/0/field/format`;
+    const local = find(raw, at);
+    const result = invokeBridge({ command: 'find', document: raw, at });
     expect(result.status, result.stderr).toBe(0);
     expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(1024);
     expect(result.stdout).not.toMatch(/PRIVATE_ROWS|RAW_QUERY/u);

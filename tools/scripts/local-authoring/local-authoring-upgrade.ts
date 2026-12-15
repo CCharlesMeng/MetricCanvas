@@ -35,9 +35,10 @@ async function runUpgrade(config: Options): Promise<number> {
   const bytes = await readFile(input);
   const result = upgradePageDocument(JSON.parse(bytes.toString('utf8')), config.target);
   const { document, ...report } = result.ok ? result : { ...result, document: undefined };
+  const successStatus = result.changed ? 'ready' : 'unchanged';
   const receipt = {
     ...report, input, inputSha256: sha256(bytes),
-    status: result.ok ? (result.changed ? 'ready' : 'unchanged') : 'blocked',
+    status: result.ok ? successStatus : 'blocked',
     ...(config.output && result.ok ? { output: join(resolve(config.output), 'page', `${document!.id}.json`) } : {})
   };
   if (!result.ok) { console.log(json(receipt)); return 1; }

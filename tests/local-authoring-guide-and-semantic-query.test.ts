@@ -162,7 +162,8 @@ function examplePage(payloadSize = 0) {
 const tableAt = '/sections/0/components/0/props/tabs/0/component';
 const columnAt = tableAt + '/props/columns/0';
 function fixture(payloadSize = 0) {
-  const page = examplePage(payloadSize), content = JSON.stringify(page);
+  const page = examplePage(payloadSize);
+  const content = JSON.stringify(page);
   const examples = buildExampleIndex(new Map([['examples/time-example.json', content], ['README.md', '# ignored']]));
   const model: QueryKnowledge = {schemaVersion: '6.107', schema: {}, topics: {}, modules: {}, nodes: [], examples};
   const read = (options: KnowledgeQuery) => showExample(model, {id: 'example:time-example', ...options}, () => page);
@@ -201,7 +202,8 @@ describe('可复用示例渐进查询', () => {
   });
 
   it('目录后读取准确片段及字段契约，不读取无关行或查询', () => {
-    const {page, read} = fixture(20_000), before = JSON.stringify(page);
+    const {page, read} = fixture(20_000);
+    const before = JSON.stringify(page);
     expect(read({select: 'snippet'}).status).toBe('needs-context');
     expect(read({select: 'outline'})).toMatchObject({page: {schemaVersion: '6.107', id: 'time-example', layout: 'dashboard'}});
     expect(read({select: 'outline'}).items).toHaveLength(2);
@@ -268,13 +270,15 @@ describe('可复用示例渐进查询', () => {
   });
 
   it.each(['snippet', 'data', 'query'])('长 %s 标量经预算分页无损重建，编码和源偏移保持准确', select => {
-    const {page, read} = fixture(), text = '中文🙂"\\\n\t'.repeat(1000);
+    const {page, read} = fixture();
+    const text = '中文🙂"\\\n\t'.repeat(1000);
     Reflect.set(page.meta, 'description', text);
     Reflect.set(page.dataSources.records.source.rows[0]!, 'privatePayload', text);
     Reflect.set(page.dataSources.unrelated.source.query.body.dsl_list[0]!, 'sql', text);
     const paths: Record<string, string> = {snippet: '/meta/description',
       data: '/dataSources/records/source/rows/0/privatePayload', query: '/dataSources/unrelated/source/query/body/dsl_list/0/sql'};
-    const at = paths[select]!, windows = readTextPages(read, {select, at, limit: 2});
+    const at = paths[select]!;
+    const windows = readTextPages(read, {select, at, limit: 2});
     expect(windows.length).toBeGreaterThan(1);
     expect(windows.map(window => window.text).join('')).toBe(text);
     expect(windows[0]!.start).toBe(0);
@@ -484,7 +488,8 @@ describe('示例关联范围内发现语义', () => {
   });
 
   it('游标绑定 example 与 query，即使两个示例登记的是同一个文件也不可互换', () => {
-    const document = model(), options = { example: 'example:time', query: '时间', limit: 1 };
+    const document = model();
+    const options = { example: 'example:time', query: '时间', limit: 1 };
     const first = query(document, options);
     expect(first.total).toBe(3);
     expect(first.next).toEqual(expect.any(String));
@@ -583,7 +588,8 @@ describe('README example guides', () => {
 
   it('分发局部副本把仓内链接与 localhost 入口保留为文字来源', () => {
     const input = scenario('first').replace('格式显示。', '[页面](first.json)、[入口](http://localhost:5173/pages/first)。');
-    const index = build(input), guide = index.byPageId.get('first')![0]!;
+    const index = build(input);
+    const guide = index.byPageId.get('first')![0]!;
     const content = index.references.get(guide.content.file)!;
     expect(content).toContain('页面（原入口：`first.json`）');
     expect(content).toContain('`http://localhost:5173/pages/first`');

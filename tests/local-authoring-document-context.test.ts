@@ -190,7 +190,8 @@ describe('原始目标页面的准确 Schema 上下文', () => {
     const document = page();
     document.dataSources = { rows: { source: { type: 'inline', rows: [{ secret: 'PRIVATE ROW' }] } },
       remote: { source: { type: 'query', query: { body: 'PRIVATE QUERY' } } } };
-    const before = JSON.stringify(document), result = locate(document, `${tableAt}/props/columns/0/field/format`);
+    const before = JSON.stringify(document);
+    const result = locate(document, `${tableAt}/props/columns/0/field/format`);
     expect(JSON.stringify(document)).toBe(before);
     expect(JSON.stringify(result)).not.toMatch(/PRIVATE|rows|query/u);
     expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThan(1024);
@@ -329,7 +330,9 @@ describe('原始页面的安全组件目录', () => {
   });
 
   it('整个目录绝不复制 props、data、source、query、rows 或原始目标文档', () => {
-    const raw = document(), before = JSON.stringify(raw), result = findDocumentComponents(raw);
+    const raw = document();
+    const before = JSON.stringify(raw);
+    const result = findDocumentComponents(raw);
     expect(JSON.stringify(result)).not.toMatch(/PRIVATE_ROWS|RAW_QUERY|HIDDEN_PROPS|columns|createdAt/u);
     expect(JSON.stringify(raw)).toBe(before);
     expect(Object.keys(result)).toEqual(['kind', 'documentAt', 'items', 'read']);
@@ -338,7 +341,8 @@ describe('原始页面的安全组件目录', () => {
   });
 
   it('queryPage 集成逐页保持 1KiB，覆盖全部目录且游标绑定内容', () => {
-    const result = findDocumentComponents(document()), options = { at: '', limit: 1 };
+    const result = findDocumentComponents(document());
+    const options = { at: '', limit: 1 };
     const received: unknown[] = [];
     let cursor: string | undefined;
     do {

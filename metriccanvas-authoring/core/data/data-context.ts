@@ -114,11 +114,14 @@ function validateSnapshotSchema(
   value: unknown,
   policy?: QueryValidationPolicy,
 ): DataContextIssue[] {
-  const validator = !policy
-    ? neutralValidator
-    : policy.strict
-      ? strictValidator
-      : relaxedValidator;
+  let validator;
+  if (!policy) {
+    validator = neutralValidator;
+  } else if (policy.strict) {
+    validator = strictValidator;
+  } else {
+    validator = relaxedValidator;
+  }
   if (validator(value)) return [];
   const issues = topLevelErrors(validator.errors).map((error) => ({
     code: 'DATA_CONTEXT_SCHEMA_ERROR',

@@ -1,7 +1,8 @@
 import pageWindow from '../../packages/page/fixtures/contract-valid/query-result-page-window-page.json';
 /** Shared protocol vectors, exported for authoring and tested by both validators. */
 export function queryResultCases(base: unknown) {
-  const main = 'project-efficiency-bottom5', detail = `${main}-stages`;
+  const main = 'project-efficiency-bottom5';
+  const detail = `${main}-stages`;
   const cases: Array<{name: string; input: unknown; expected: {ok: boolean; path?: string}}> = [];
   function add(name: string, change: (page: any) => void, path?: string) {
     const input = structuredClone(base);

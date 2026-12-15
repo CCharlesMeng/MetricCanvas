@@ -204,7 +204,14 @@ export function validateCandidateRelations(value: Candidate, context: CandidateC
   }
 
   function validateSummaryValue(entry: Value<typeof parameter>, declaration: any, targets: string[], path: string): void {
-    const type = ['time', 'timeRange'].includes(declaration.type) ? declaration.type : declaration.multiple === true ? 'string[]' : 'string';
+    let type: string;
+    if (['time', 'timeRange'].includes(declaration.type)) {
+      type = declaration.type;
+    } else if (declaration.multiple === true) {
+      type = 'string[]';
+    } else {
+      type = 'string';
+    }
     if (entry.valueType !== type) fail(`${path}/valueType`);
     if (entry.required !== (declaration.required ?? true)) fail(`${path}/required`);
     if (inline && (own(declaration, 'value') || own(declaration, 'default'))) fail(`${path}/valueState`);
@@ -224,7 +231,8 @@ export function validateCandidateRelations(value: Candidate, context: CandidateC
       else if (!dimensions.has(entry.parameterId) || !same(sourceParams.get(entry.parameterId), declaration) ||
         !same(sortedTargets(parameterTargets(source.document, entry.parameterId)), targets)) fail(path, 'EXISTING_PARAMETER_CHANGED');
     } else {
-      if (entry.extractionKind !== (declaration.type === 'timeRange' ? 'time-range' : declaration.multiple === true ? 'dimension-in' : 'dimension-eq')) fail(`${path}/extractionKind`);
+      const dimensionKind = declaration.multiple === true ? 'dimension-in' : 'dimension-eq';
+      if (entry.extractionKind !== (declaration.type === 'timeRange' ? 'time-range' : dimensionKind)) fail(`${path}/extractionKind`);
       if (!entry.targets.length) fail(`${path}/targets`);
       if (!value.retainDimensionValues && entry.valueState === 'retained') fail(`${path}/valueState`);
     }
@@ -243,7 +251,11 @@ export function validateCandidateRelations(value: Candidate, context: CandidateC
     const preserved = (param: any) => inline ? !['dimension', 'time', 'timeRange'].includes(param.type) : param.type !== 'dimension';
     const existing = [...sourceParams].filter(([, param]) => preserved(param));
     const retained = [...params].filter(([, param]) => preserved(param));
-    if (!same(existing.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0), retained.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))) fail('/document/params', 'NON_DIMENSION_PARAMETER_CHANGED');
+    const byId = ([left]: [string, unknown], [right]: [string, unknown]): number => {
+      if (left < right) return -1;
+      return left > right ? 1 : 0;
+    };
+    if (!same(existing.sort(byId), retained.sort(byId))) fail('/document/params', 'NON_DIMENSION_PARAMETER_CHANGED');
   }
 }
 

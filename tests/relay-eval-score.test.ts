@@ -586,8 +586,8 @@ describe('offline feedback and first observable deviation', () => {
   it('commits a checked directory once and rejects corrupt, conflicting and restricted input without polluting history', () => {
     const root = mkdtempSync(join(tmpdir(), 'edd-test-'));
     try {
-      const input = join(root, 'input'),
-        ledger = join(root, 'ledger');
+      const input = join(root, 'input');
+      const ledger = join(root, 'ledger');
       mkdirSync(input);
       const batch = record([event]);
       const files: Record<string, string> = {};
@@ -781,8 +781,8 @@ describe('standalone Dashboard feedback adapter', () => {
     ['dependency-check', 'actual', 'external', 'dependency'],
   ])('validates the independent comparison for %s', (probe, comparison, queue, asset) => {
     withCase((input, out) => {
-      const review = read(input, 'review'),
-        item = review.checks[0];
+      const review = read(input, 'review');
+      const item = review.checks[0];
       const trace = read(input, 'trace');
       if (probe === 'content-read') trace.observations[0].name = 'mc_read_knowledge';
       if (probe === 'dependency-check') trace.observations[0].name = 'unified_dsl_execute';
@@ -813,12 +813,14 @@ describe('standalone Dashboard feedback adapter', () => {
   });
   it('checks original page bytes, selected score and an all-pass control without leaking raw text', () => {
     withCase((input, out) => {
-      const score = read(input, 'score'),
-        trace = read(input, 'trace');
+      const score = read(input, 'score');
+      const trace = read(input, 'trace');
       rmSync(join(input, 'review.json'));
       const chosen = structuredClone(score.scores[0]);
       chosen.id = 'second';
-      chosen.value = chosen.metadata.output.得分 = trace.score.value = 1;
+      trace.score.value = 1;
+      chosen.metadata.output.得分 = 1;
+      chosen.value = 1;
       chosen.metadata.output.判定条件明细.真动态查询 = '通过';
       chosen.metadata.output.判定条件明细.指标保真 = '通过';
       score.scores.push(chosen);
@@ -849,8 +851,8 @@ describe('standalone Dashboard feedback adapter', () => {
     'rejects %s conflicts before writing',
     (mode) => {
       withCase((input, out) => {
-        const score = read(input, 'score'),
-          review = read(input, 'review');
+        const score = read(input, 'score');
+        const review = read(input, 'review');
         if (mode === 'trace') score.scores[0].metadata.target_trace_id = 'other';
         if (mode === 'selection') score.scores.push({ ...score.scores[0], id: 'other' });
         if (mode === 'review') review.key = 'stale';

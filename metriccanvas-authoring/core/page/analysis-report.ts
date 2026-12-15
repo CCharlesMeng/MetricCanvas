@@ -38,7 +38,8 @@ function linkIdentityIssues(link:AnalysisLink,location:string,use:StableDataUse|
 
 function fieldIssues(use:StableDataUse,link:AnalysisLink,sources:Json,record:Json,location:string):AnalysisIssue[] {
   const output=record.source?projectDataSources({result:record.source}).sources.result.fields:{};
-  const before=useFieldContract(use,sources),after=output?.[link.outputField];
+  const before=useFieldContract(use,sources);
+  const after=output?.[link.outputField];
   if(!before || !after)return [issue('ANALYSIS_OUTPUT_FIELD_UNKNOWN',location+'/outputField','The supplied output field and page use must both have explicit contracts')];
   const incompatible=['type','role','unit','currency'].filter(key=>canonicalizeJson(before[key] ?? null)!==canonicalizeJson(after[key] ?? null));
   return incompatible.map(key=>issue('ANALYSIS_FIELD_CONTRACT_MISMATCH',location+'/outputField',`Explicit field contracts differ at ${key}; no semantic equivalence was inferred`));
@@ -61,7 +62,8 @@ function associationIssues(input:AnalysisInput,uses:StableDataUse[],sources:Json
   const byUse=new Map(uses.map(use=>[use.useId,use]));
   const seen=new Set<string>();
   for(const [i,link] of (input.links ?? []).entries()) {
-    const path=`/links/${i}`,use=byUse.get(link.useId);
+    const path=`/links/${i}`;
+    const use=byUse.get(link.useId);
     const key=canonicalizeJson(link);
     if(seen.has(key))issues.push(issue('ANALYSIS_LINK_DUPLICATE',path,'The same association cannot be supplied twice'));
     seen.add(key);

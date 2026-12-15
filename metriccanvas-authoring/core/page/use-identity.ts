@@ -28,7 +28,9 @@ export function identifyDataUses(document:Json,uses:DataUse[]):{uses:StableDataU
   const groups=new Map<string,StableDataUse>();
   const diagnostics:AnalysisIssue[]=[];
   for(const use of uses) {
-    const useId=semanticUseId(use),role=pointerRole(use,paths),prior=groups.get(useId);
+    const useId=semanticUseId(use);
+    const role=pointerRole(use,paths);
+    const prior=groups.get(useId);
     if(prior) {
       if(!prior.pointers.includes(use.path))prior.pointers.push(use.path);
       if(!prior.roles.includes(role))prior.roles.push(role);

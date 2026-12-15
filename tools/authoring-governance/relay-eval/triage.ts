@@ -21,11 +21,14 @@ function assess(row: RecordRow) {
   const known =
     row.expected?.trim() && row.actual?.trim() && row.actual !== row.expected && evidence?.trim();
   const confirmed = Boolean(rule && known && ['boundary', 'replay'].includes(row.proof));
-  const level = confirmed
-    ? 'located'
-    : rule && row.proof === 'hint'
-      ? 'unconfirmed'
-      : 'missing-proof';
+  let level: 'located' | 'unconfirmed' | 'missing-proof';
+  if (confirmed) {
+    level = 'located';
+  } else if (rule && row.proof === 'hint') {
+    level = 'unconfirmed';
+  } else {
+    level = 'missing-proof';
+  }
   return {
     ...row,
     runId: row.runId,
@@ -94,13 +97,16 @@ function taskSummary(batch: Feedback, task: RecordRow) {
     !sessions.some((s) => s.checks.some((c) => c.kind === 'success' || c.status === 'pass'))
   )
     gaps.push('缺少成功或偏差证据');
-  const status = issues.length
-    ? 'review'
-    : change
-      ? 'goal-change'
-      : gaps.length
-        ? 'missing-proof'
-        : 'control';
+  let status: 'review' | 'goal-change' | 'missing-proof' | 'control';
+  if (issues.length) {
+    status = 'review';
+  } else if (change) {
+    status = 'goal-change';
+  } else if (gaps.length) {
+    status = 'missing-proof';
+  } else {
+    status = 'control';
+  }
   const eligible = eligibleForSampling(batch, task, sessions);
   return { batchId: batch.batchId, task, sessions, issues, gaps, status, eligible };
 }

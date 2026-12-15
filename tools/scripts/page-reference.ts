@@ -49,15 +49,17 @@ function excerptAt(document: any, pointers: string[]): any {
   const blank = (node: unknown) => Array.isArray(node) ? [] : {};
   const root: any = blank(document);
   for (const tokens of paths) {
-    let source: any = document, target: any = root;
+    let source: unknown = document;
+    let target: Record<string, unknown> = root;
     for (const [index, token] of tokens.entries()) {
       if (source === null || typeof source !== 'object') break;
-      const key: any = Array.isArray(source) ? Number(token) : token;
+      const key = Array.isArray(source) ? String(Number(token)) : token;
       if (!(key in source)) break;
-      const child = source[key];
+      const child: unknown = Reflect.get(source, key);
       if (index === tokens.length - 1) { target[key] = capExcerpt(child, EXCERPT_DEPTH); break; }
       if (target[key] === null || typeof target[key] !== 'object') target[key] = blank(child);
-      source = child; target = target[key];
+      source = child;
+      target = target[key] as Record<string, unknown>;
     }
   }
   return markSkipped(root);
@@ -138,7 +140,22 @@ function constraints(s: Schema): string {
 }
 function typeOf(s: Schema): string {
   if (s.$ref) return `引用 ${s.$ref}`;
-  return s.type ? JSON.stringify(s.type) : 'const' in s ? `literal ${JSON.stringify(s.const)}` : s.anyOf ? 'anyOf联合' : s.oneOf ? 'oneOf联合' : s.allOf ? 'allOf交集' : '开放JSON';
+  if (s.type) {
+    return JSON.stringify(s.type);
+  }
+  if ('const' in s) {
+    return `literal ${JSON.stringify(s.const)}`;
+  }
+  if (s.anyOf) {
+    return 'anyOf联合';
+  }
+  if (s.oneOf) {
+    return 'oneOf联合';
+  }
+  if (s.allOf) {
+    return 'allOf交集';
+  }
+  return '开放JSON';
 }
 
 function components(value: unknown): any[] {
@@ -456,7 +473,8 @@ export async function buildPageReference(root: string, schema: Schema, catalog: 
 
 /** A synthesized recipe has no authored version stamp to preserve. */
 function referenceExampleContent(example:string,inputs:Map<string,string>):string {
-  const source=`page/conformance/valid/${example}.json`,content=inputs.get(source);
+  const source=`page/conformance/valid/${example}.json`;
+  const content=inputs.get(source);
   if(content===undefined) throw new Error(`Missing reference example: ${source}`);
   if(!example.startsWith('ioc-component-')) return content;
   const original=`page/conformance/valid/${example.slice('ioc-component-'.length)}.json`;
@@ -468,7 +486,8 @@ export function stableGeneratedExample(document:any):any {
   const floor=requiredMinorVersion(document);
   const version=supportedVersions().find(version=>version.startsWith('6.') && Number(version.split('.')[1])>=floor);
   if(!version) throw new Error(`No supported generated example version for minor ${floor}`);
-  const example={...document,schemaVersion:version},errors=validate(example);
+  const example={...document,schemaVersion:version};
+  const errors=validate(example);
   if(errors.length) throw new Error(`Generated example capability floor invalid: ${JSON.stringify(errors)}`);
   return example;
 }

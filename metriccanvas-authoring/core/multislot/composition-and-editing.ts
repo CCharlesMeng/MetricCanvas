@@ -379,7 +379,18 @@ export function editCandidate(
   const changed = !deepEqual(document, original);
   const anyFailed = results.some((r) => r.status === 'failed' || r.status === 'skipped');
   const allFailed = results.every((r) => r.status === 'failed' || r.status === 'skipped');
-  const status = changed ? (anyFailed ? 'partial' : 'changed') : allFailed ? 'failed' : 'unchanged';
+  let status;
+  if (changed) {
+    if (anyFailed) {
+      status = 'partial';
+    } else {
+      status = 'changed';
+    }
+  } else if (allFailed) {
+    status = 'failed';
+  } else {
+    status = 'unchanged';
+  }
   if (validatePageDocument(document, options.evaluation).length > 0) {
     return {
       status: 'failed',

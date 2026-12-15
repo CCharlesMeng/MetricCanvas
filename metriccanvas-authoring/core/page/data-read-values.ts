@@ -56,12 +56,14 @@ function directory(value: unknown, at: string): Json[] {
     type: Array.isArray(child) ? 'array' : typeof child, bytes: bytes(child), ...directoryIdentity(child) }));
 }
 function textWindows(text: string): Json[] {
-  const points = [...text], result: Json[] = [];
+  const points = [...text];
+  const result: Json[] = [];
   for (let offset = 0; offset < points.length; offset += 200) result.push({ offset, text: points.slice(offset, offset + 200).join('') });
   return result;
 }
 export function configReading(page: Json, at: string): Json {
-  const raw = pointerValue(page, at), context = configPath(page, at);
+  const raw = pointerValue(page, at);
+  const context = configPath(page, at);
   const excluded: string[] = [];
   const value = configValue(raw, excluded, at, context);
   if (bytes(value) <= 1100) return { value, ...(excluded.length ? { complete: false, excludedPositions: excluded } : {}) };

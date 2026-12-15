@@ -5,13 +5,16 @@ const runs=[];
 for(const name of fs.readdirSync(root,{recursive:true}).filter(n=>n.endsWith('result.json')).sort()){
  const folder=path.dirname(path.join(root,name));
  const r=JSON.parse(fs.readFileSync(path.join(folder,'result.json')));
- const calls=r.turns.flatMap(t=>t.calls), tools=calls.flatMap(c=>c.tools??[]);
- let p,origin;
+ const calls=r.turns.flatMap(t=>t.calls);
+ const tools=calls.flatMap(c=>c.tools??[]);
+ let p;
+ let origin;
  if(fs.existsSync(path.join(folder,'after.json'))){p=JSON.parse(fs.readFileSync(path.join(folder,'after.json')));origin='completed';}
  else {const t=tools.filter(t=>t.artifactSha256).at(-1);if(t){p=JSON.parse(fs.readFileSync(path.join(folder,t.programFile.replace('program-tool-','candidate-')))).document;origin='unfinished-last-candidate';}}
  const topics={scale:[],growth:[],target:[],risk:[],targetProxy:[]};
  const sections=(p?.sections??[]).filter(s=>s.id!=='header').map(s=>({id:s.id,title:s.title,components:s.components.map(c=>{
-  const d=p.dataSources[c.data?.main],serial=JSON.stringify(c.props);
+  const d=p.dataSources[c.data?.main];
+  const serial=JSON.stringify(c.props);
   const fields=Object.entries(d?.fields??{}).filter(([id])=>serial.includes(id)).map(([id,f])=>f.queryField??id);
   const has=(...names)=>names.every(n=>fields.includes(n));
   if(has('annual-total')||has('current-month'))topics.scale.push(c.id);

@@ -20,7 +20,8 @@ function queryScope(source:Json):Json|undefined {
   const query=source.source?.query;
   const leaves=query?.body?.dsl_list;
   if(query?.language!=='dqe' || !Array.isArray(leaves) || leaves.length!==1)return undefined;
-  const leaf=leaves[0],groupBy=mappedDimensions(leaf.output_dims,source.fields);
+  const leaf=leaves[0];
+  const groupBy=mappedDimensions(leaf.output_dims,source.fields);
   if(!groupBy)return undefined;
   const time=leaf.filter?.time;
   if(time && (typeof time.start!=='string' || typeof time.end!=='string'))return undefined;
@@ -41,7 +42,8 @@ function declaredScope(record:Json,fieldMap:Record<string,string>):Json|undefine
 
 /** Inline scope must be an attributed fact; observable query scope can never be overridden. */
 export function rebindScopeIssues(before:Json,record:Json,fieldMap:Record<string,string>,baselineScope:Json|undefined,documentSha256:string,sourceId:string):AnalysisIssue[] {
-  const observed=queryScope(before),after=declaredScope(record,fieldMap);
+  const observed=queryScope(before);
+  const after=declaredScope(record,fieldMap);
   const origin=baselineScope?.provenance;
   const supplied=origin?.documentSha256===documentSha256 && origin?.sourceId===sourceId && typeof origin.reference==='string' && origin.reference.trim()
     ?{groupBy:[...baselineScope!.groupBy].sort(),time:normalizedTime(baselineScope!.time)}:undefined;

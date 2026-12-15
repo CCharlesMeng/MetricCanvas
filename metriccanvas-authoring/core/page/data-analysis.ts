@@ -32,7 +32,8 @@ export function checkAnalysis(report:Json,draft:Json,md:string):string[] {
   if(report.formatVersion!==1||report.pageSha256!==draft.pageSha256||report.mdSha256!==draft.mdSha256||report.schemaSha256!==draft.schemaSha256) errors.push('Input identity mismatch; rerun analysis');
   if(!Array.isArray(report.entries)||!Array.isArray(report.gaps)) return [...errors,'entries/gaps must be arrays'];
   const originals=new Map<string,Json>(draft.entries.map((e:Json)=>[`${e.use.path}:${e.use.field}`,e]));
-  const expected=new Set(originals.keys()),seen=new Set<string>();
+  const expected=new Set(originals.keys());
+  const seen=new Set<string>();
   report.entries.forEach((entry:Json,i:number)=>{
     const key=`${entry.use?.path}:${entry.use?.field}`;seen.add(key);
     if(!expected.has(key)) errors.push(`entries/${i}: unknown data use`);

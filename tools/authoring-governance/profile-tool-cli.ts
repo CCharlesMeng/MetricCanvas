@@ -230,11 +230,16 @@ function readJsonInput(fileArg?: string): unknown {
 function handleDirectValidate(fileArg?: string): number {
   const doc = readJsonInput(fileArg);
   const parsed = parsePage(doc);
-  const errors = parsed.ok
-    ? fileArg
-      ? fileNameErrors(basename(fileArg), parsed.page)
-      : []
-    : parsed.errors;
+  let errors: ReturnType<typeof fileNameErrors>;
+  if (parsed.ok) {
+    if (fileArg) {
+      errors = fileNameErrors(basename(fileArg), parsed.page);
+    } else {
+      errors = [];
+    }
+  } else {
+    errors = parsed.errors;
+  }
   const lint = lintPageTables(doc);
   const ok = errors.length === 0;
   writeOut({

@@ -17,8 +17,8 @@ function freeze() {
   const paths = Object.values(IOC_REAL_SOURCE_PAGES);
   return IOC_REAL_BENCHMARK.map((caseDef, i) => {
     if (matrix.pairs[i][0] !== caseDef.id) throw new Error('Control drift');
-    const path = paths[i],
-      page = JSON.parse(readFileSync(path, 'utf8'));
+    const path = paths[i];
+    const page = JSON.parse(readFileSync(path, 'utf8'));
     return {
       path,
       page,

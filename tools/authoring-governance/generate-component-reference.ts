@@ -506,11 +506,14 @@ function renderPropertyTable(info: MergedPropsInfo, defs: DefMap, maxRows?: numb
   const shown = maxRows ? entries.slice(0, maxRows) : entries;
   const lines = ['| 属性 | 必填 | 类型与合法枚举 |', '| :--- | :--- | :--- |'];
   for (const [key, variants] of shown) {
-    const req = info.alwaysRequired.has(key)
-      ? '是'
-      : info.sometimesRequired.has(key)
-        ? '条件'
-        : '否';
+    let req: string;
+    if (info.alwaysRequired.has(key)) {
+      req = '是';
+    } else if (info.sometimesRequired.has(key)) {
+      req = '条件';
+    } else {
+      req = '否';
+    }
     const typeText = escapeCell(describeVariants(variants, defs));
     lines.push(`| \`${key}\` | ${req} | ${typeText} |`);
   }

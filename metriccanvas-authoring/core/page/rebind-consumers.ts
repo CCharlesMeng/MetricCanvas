@@ -47,7 +47,8 @@ function oneRowKeyIssues(field:string,record:Json,fieldMap:Record<string,string>
   const key=definition.queryField ?? fieldMap[field];
   const seen=new Set<string>();
   for(const [i,row] of record.rows.entries()) {
-    const value=row?.[key],encoded=JSON.stringify(value);
+    const value=row?.[key];
+    const encoded=JSON.stringify(value);
     if(!validRowKey(value))return [issue('REBIND_ROW_KEY_INVALID',`/resultRecords/${record.resultRef}/rows/${i}`,'The preserved rowKey has a missing or invalid scalar result value')];
     if(seen.has(encoded))return [issue('REBIND_ROW_KEY_DUPLICATE',`/resultRecords/${record.resultRef}/rows/${i}`,'The replacement result duplicates a preserved rowKey')];
     seen.add(encoded);

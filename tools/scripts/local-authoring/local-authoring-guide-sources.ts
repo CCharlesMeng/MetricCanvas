@@ -17,7 +17,8 @@ async function readmes(root:string,directory='pages'):Promise<Array<[string,stri
 /** Only explicitly enrolled examples are read, validated and distributed. */
 export async function exampleGuideSources(root:string,reference:Map<string,string>,cache:KnowledgePartCache):Promise<{reference:Map<string,string>;guides:ExampleGuideIndex}> {
   const documents=new Map((await readmes(root)).sort(([a],[b])=>a.localeCompare(b)));
-  const wanted=declaredExampleGuidePages(documents), files=pageFilesById(path.join(root,'pages'));
+  const wanted=declaredExampleGuidePages(documents);
+  const files=pageFilesById(path.join(root,'pages'));
   const pages=new Map<string,string>();
   for(const id of wanted) {
     const file=files.get(id);
@@ -30,7 +31,8 @@ export async function exampleGuideSources(root:string,reference:Map<string,strin
   });
   const augmented=new Map(reference);
   for(const [file,text] of pages) {
-    const id=path.posix.basename(file,'.json'), value=JSON.parse(text);
+    const id=path.posix.basename(file,'.json');
+    const value=JSON.parse(text);
     if(value.id!==id) throw new Error(`Playground example identity mismatch: ${id}`);
     const source=`page/reference/examples/${id}.json`;
     const normalized=referenceProjection(new Map([[source,text]]));

@@ -37,7 +37,9 @@ function withoutIdentity(value: Json): Json {
 
 describe('已有scan的有预算局部读取', () => {
   it.each(['config', 'bindings', 'fields', 'consumers'])('%s无关载荷增长不改变事实、预算或输入', select => {
-    const small = page(1), large = page(), before = JSON.stringify(large);
+    const small = page(1);
+    const large = page();
+    const before = JSON.stringify(large);
     const result = facet(large, select);
     expect(withoutIdentity(result)).toEqual(withoutIdentity(facet(small, select)));
     expect(Buffer.byteLength(JSON.stringify(result)) + 1).toBeLessThanOrEqual(2048);
@@ -93,7 +95,8 @@ describe('已有scan的有预算局部读取', () => {
     expect(JSON.stringify(result)).not.toContain('PRIVATE_COLUMN_BODY');
   });
   it('分页绑定文档、schema、字段选择及方面', () => {
-    const document = page(), first = facet(document, 'fields', { '--limit': ['1'] });
+    const document = page();
+    const first = facet(document, 'fields', { '--limit': ['1'] });
     expect(first.next).toEqual(expect.any(String));
     expect(facet(document, 'fields', { '--limit': ['1'], '--cursor': [first.next] }).offset).toBe(1);
     document.dataSources.unrelated.source.rows.push({ text: 'changed' });
@@ -128,7 +131,8 @@ describe('已有scan的有预算局部读取', () => {
     expect(() => facet(document, 'config', { '--at': [tableAt + '/props/source/rows'] })).toThrow('payload');
   });
   it('同名rows/initial/body按实际位置区分，保留指标卡配置与导航参数', () => {
-    const document = page(), cardAt = '/sections/0/components/1';
+    const document = page();
+    const cardAt = '/sections/0/components/1';
     const rows = document.sections[0].components[1].props.rows;
     expect(read(document, { '--at': [cardAt + '/props/rows'], '--select': ['config'] }).value).toEqual(rows);
     document.sections[0].components[1].props.initial = '合法初始配置';
@@ -207,7 +211,8 @@ describe('已有scan的有预算局部读取', () => {
     const table = document.sections[7].components[1];table.data.main = 'row';
     table.props.columns[4].navigate.query = { project: { source: 'row', field: 'project-name' }, scope: { source: 'filter', id: 'region', part: 'value' }, office: { source: 'param', id: 'office' } };
     document.sections[7].components.push({ id: 'summary', type: 'aiSummary', layout: { span: 12 }, props: { relatedDataSources: ['row'] } });
-    const scan = scanPageData(document, schema), nav = '/sections/7/components/1/props/columns/4/navigate/query';
+    const scan = scanPageData(document, schema);
+    const nav = '/sections/7/components/1/props/columns/4/navigate/query';
     expect(scan.uses).toContainEqual(expect.objectContaining({ source: 'row', field: 'project-name', path: nav + '/project', bindingRole: 'navigation' }));
     expect(scan.uses).toContainEqual(expect.objectContaining({ componentId: 'summary', source: 'row', kind: 'related-data', field: 'project-name' }));
     expect(scan.uses).toContainEqual(expect.objectContaining({ path: nav + '/scope', kind: 'filter-reference', declaration: { filterId: 'region' }, bindingRole: 'navigation' }));
@@ -218,7 +223,9 @@ describe('已有scan的有预算局部读取', () => {
     expect(bindings.items.filter((item:Json) => item.kind === 'source').map((item:Json) => item.id)).toContain('row');
   });
   it('旧scan与完整报告命令保持原范围，新选项仅scan可用', () => {
-    const document = page(), scan = scanPageData(document, schema), scoped = scopePageData(document, scan, ['same']);
+    const document = page();
+    const scan = scanPageData(document, schema);
+    const scoped = scopePageData(document, scan, ['same']);
     expect(scoped.sources.main.fields.amount.defaultFormat).toBe('number-2');
     expect(scoped.filters).toEqual(document.filters);
     expect(() => validateDataReadCommand('draft', { '--at': [tableAt], '--select': ['fields'] })).toThrow('scan-only');
@@ -264,7 +271,14 @@ function target(value: Json): string {
   return file;
 }
 function execute(script: string, args: string[]) {
-  const command = script === 'analyze-data' ? 'analyze' : script === 'read-knowledge' ? 'knowledge' : script;
+  let command: string;
+  if (script === 'analyze-data') {
+    command = 'analyze';
+  } else if (script === 'read-knowledge') {
+    command = 'knowledge';
+  } else {
+    command = script;
+  }
   return spawnSync(process.execPath, [path.join(skill, 'scripts/cli.mjs'), command, ...args], {
     cwd: install, encoding: 'utf8', timeout: 15_000, env: { PATH: process.env.PATH }
   });
@@ -319,15 +333,18 @@ describe('独立安装的目标事实局部读取', () => {
   });
 
   it.each(['fields', 'bindings'])('%s默认事实不随无关载荷增长，不带全局状态或数据体', select => {
-    const small = target(document()), first = allPages(small, select);
-    const big = target(document(240_000)), second = allPages(big, select);
+    const small = target(document());
+    const first = allPages(small, select);
+    const big = target(document(240_000));
+    const second = allPages(big, select);
     expect(second.map(factView)).toEqual(first.map(factView));
     expect(Buffer.byteLength(JSON.stringify(second))).toBe(Buffer.byteLength(JSON.stringify(first)));
     expect(first[0]!.pageSha256).not.toBe(second[0]!.pageSha256);
   });
 
   it('bindings先给出真实source目录；缺失来源明确unknown且不伪造完整', () => {
-    const page = document(), file = target(page);
+    const page = document();
+    const file = target(page);
     const known = read(file, firstAt, 'bindings', ['--limit', '2']);
     expect(known.items).toEqual([{ kind: 'source', id: 'records', type: 'inline' }, { kind: 'source', id: 'remote', type: 'query' }]);
     expect(known.complete).toBe(false);
@@ -365,7 +382,8 @@ describe('独立安装的目标事实局部读取', () => {
   it('大配置先返回目录，显式收窄后读字段绑定，输入全程不变', () => {
     const page = document(220_000);
     page.sections[0].components[0].props.tabs[0].component.props.description = 'long'.repeat(10_000);
-    const file = target(page), original = readFileSync(file);
+    const file = target(page);
+    const original = readFileSync(file);
     const directory = read(file, firstAt + '/props', 'config');
     expect(directory).toMatchObject({ status: 'needs-expand', complete: false });
     expect(directory.items).toContainEqual(expect.objectContaining({ at: firstAt + '/props/columns', type: 'array' }));
@@ -379,7 +397,8 @@ describe('独立安装的目标事实局部读取', () => {
       inline: { source: { type: 'inline', rows: ['PRIVATE_QUERY_BODY'] } },
       remote: { source: { type: 'query', query: { body: 'PRIVATE_QUERY_BODY' } } }
     };
-    const file = target(page), config = read(file, firstAt + '/props/debug', 'config');
+    const file = target(page);
+    const config = read(file, firstAt + '/props/debug', 'config');
     expect(config.complete).toBe(false);
     expect(config.excludedPositions).toEqual([firstAt + '/props/debug/inline/source/rows', firstAt + '/props/debug/remote/source/query/body']);
     reject(file, ['--at', firstAt + '/props/debug/remote/source/query/body', '--select', 'config']);
@@ -421,7 +440,8 @@ describe('独立安装的目标事实局部读取', () => {
   });
 
   it('游标续读覆盖全部字段，参数或页面改变后明确拒绝旧游标', () => {
-    const file = target(document()), first = read(file, firstAt, 'fields', ['--limit', '1']);
+    const file = target(document());
+    const first = read(file, firstAt, 'fields', ['--limit', '1']);
     expect(first.next).toEqual(expect.any(String));
     const pages = allPages(file, 'fields', ['--limit', '1']);
     expect(pages.flatMap(page => page.items).map(item => item.source + ':' + item.field)).toEqual([
@@ -433,7 +453,8 @@ describe('独立安装的目标事实局部读取', () => {
   }, 15_000);
 
   it('旧scan仍含共享闭包，draft拒绝局部选项而保持全页范围', () => {
-    const page = document(), file = target(page);
+    const page = document();
+    const file = target(page);
     const legacy = execute('analyze-data', ['scan', '--page', file, '--component', 'summary']);
     expect(legacy.status, legacy.stderr).toBe(0);
     expect(JSON.parse(legacy.stdout).consumers).toContainEqual(expect.objectContaining({ id: 'shared-id', path: firstAt }));

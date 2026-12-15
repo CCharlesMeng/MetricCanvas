@@ -59,7 +59,8 @@ function ancestorLabels(documentAt: string, contexts: TabContext[]): string[] {
 }
 
 function componentTitle(component: Json): string | undefined {
-  const props = record(component.props), title = literal(props.title);
+  const props = record(component.props);
+  const title = literal(props.title);
   if (title !== undefined) return title;
   return component.type === 'iocHeader' ? literal(record(props.identity).title) : undefined;
 }
@@ -89,7 +90,8 @@ function matches(entry: LocatedComponent, labels: string[], options: DocumentCom
 }
 
 function card(entry: LocatedComponent, labels: string[]): DocumentComponentCard {
-  const componentId = short(literal(entry.component.id)), type = short(literal(entry.component.type));
+  const componentId = short(literal(entry.component.id));
+  const type = short(literal(entry.component.type));
   const title = short(componentTitle(entry.component));
   return { documentAt: entry.documentAt, ...(componentId === undefined ? {} : { componentId }),
     ...(type === undefined ? {} : { type }), ...(title === undefined ? {} : { title }),
@@ -98,7 +100,9 @@ function card(entry: LocatedComponent, labels: string[]): DocumentComponentCard 
 
 /** A safe discovery directory over raw repair documents, independent of page validation. */
 export function findDocumentComponents(document: unknown, options: DocumentComponentOptions = {}): DocumentComponentDirectory {
-  const at = scopePointer(options.at), entries = locatedComponents(document), tabs = tabContexts(entries);
+  const at = scopePointer(options.at);
+  const entries = locatedComponents(document);
+  const tabs = tabContexts(entries);
   const items = entries.filter(entry => entry.documentAt === at || entry.documentAt.startsWith(at + '/'))
     .flatMap(entry => {
       const labels = ancestorLabels(entry.documentAt, tabs);

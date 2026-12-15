@@ -351,12 +351,14 @@ function preservePagination(
   if (!isRecord(ctx.oldSource.pagination)) return;
   const encId = encodePointerSegment(ctx.templateId);
   const pagination = ctx.oldSource.pagination;
-  const fieldRef =
-    typeof pagination.field === 'string'
-      ? pagination.field
-      : typeof pagination.cursorField === 'string'
-        ? pagination.cursorField
-        : null;
+  let fieldRef;
+  if (typeof pagination.field === 'string') {
+    fieldRef = pagination.field;
+  } else if (typeof pagination.cursorField === 'string') {
+    fieldRef = pagination.cursorField;
+  } else {
+    fieldRef = null;
+  }
   if (fieldRef !== null && !ctx.fieldSets.fieldKeys.has(fieldRef)) {
     diagnostics.push(
       makeAlignmentDiagnostic(
@@ -597,12 +599,14 @@ export function bindPageSources(input: PageBindInput): PageBindReceipt {
     ...(errors.length === 0 ? formatLintDiagnostics(lint.warnings) : []),
   ];
 
-  const status =
-    errors.length > 0
-      ? 'error'
-      : alignmentDiagnostics.length > 0 || !lint.ok
-        ? 'partial'
-        : 'ok';
+  let status: PageBindReceipt['status'];
+  if (errors.length > 0) {
+    status = 'error';
+  } else if (alignmentDiagnostics.length > 0 || !lint.ok) {
+    status = 'partial';
+  } else {
+    status = 'ok';
+  }
 
   return {
     status,

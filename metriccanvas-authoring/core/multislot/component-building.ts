@@ -260,12 +260,14 @@ const WIDTH_SPANS: Readonly<Record<string, number>> = {
 
 export function componentSpan(block: JsonRecord, pattern: string, componentType: string): number {
   const recipe = PATTERNS.patterns[pattern];
-  let fallback: number =
-    block.presentation?.kind === 'metric-summary'
-      ? PATTERNS.presentations['metric-summary'].metricSpan
-      : componentType === 'metricCard'
-        ? recipe.metricSpan
-        : recipe.defaultSpan;
+  let fallback: number;
+  if (block.presentation?.kind === 'metric-summary') {
+    fallback = PATTERNS.presentations['metric-summary'].metricSpan;
+  } else if (componentType === 'metricCard') {
+    fallback = recipe.metricSpan;
+  } else {
+    fallback = recipe.defaultSpan;
+  }
   if (componentType === 'table' || componentType === 'lineChart') {
     fallback = 12;
   }
@@ -279,7 +281,14 @@ export function componentRows(source: JsonRecord, evidence?: JsonRecord | null):
   const raw = source.source;
   const initial = raw.type === 'inline' ? raw : (raw.initial ?? {});
   const rows: JsonRecord[] = initial.rows ?? [];
-  const count: number | null = 'totalCount' in initial ? initial.totalCount : raw.type === 'inline' ? rows.length : null;
+  let count: number | null;
+  if ('totalCount' in initial) {
+    count = initial.totalCount;
+  } else if (raw.type === 'inline') {
+    count = rows.length;
+  } else {
+    count = null;
+  }
   return { rows, count };
 }
 

@@ -185,11 +185,14 @@ export function replay(
 
 export function replayFile(path: string, gate: boolean) {
   const reports = replay(JSON.parse(readFileSync(path, 'utf8')), path);
-  const exitCode = reports.some((r) => r.exitCode === 1)
-    ? 1
-    : !reports.length || reports.some((r) => r.exitCode === 2)
-      ? 2
-      : 0;
+  let exitCode: 0 | 1 | 2;
+  if (reports.some((r) => r.exitCode === 1)) {
+    exitCode = 1;
+  } else if (!reports.length || reports.some((r) => r.exitCode === 2)) {
+    exitCode = 2;
+  } else {
+    exitCode = 0;
+  }
   process.stdout.write(JSON.stringify({ exitCode, reports }, null, 2) + '\n');
   if (gate) process.exitCode = exitCode;
 }

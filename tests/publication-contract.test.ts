@@ -27,7 +27,16 @@ describe('publication/1 single-author contract', () => {
     expect(validatePublicationStructure(vector.definition as DefinitionName,vector.input,{validatePageStructure:pageCheck}).length===0).toBe(vector.expected.structure);
     if(vector.expected.relations===undefined)return;
     const context=vector.context??{};
-    const errors=vector.definition==='Candidate'?validateCandidateRelations(vector.input,{validatePage,...context}):vector.definition==='Confirmation'?validateConfirmationRelations(vector.input,context.candidate,context.identity):vector.definition==='Corrections'?validateCorrectionsRelations(vector.input,context.candidate):validateResultRelations(context.request,vector.input);
+    let errors: ReturnType<typeof validateCandidateRelations>;
+    if (vector.definition==='Candidate') {
+      errors = validateCandidateRelations(vector.input,{validatePage,...context});
+    } else if (vector.definition==='Confirmation') {
+      errors = validateConfirmationRelations(vector.input,context.candidate,context.identity);
+    } else if (vector.definition==='Corrections') {
+      errors = validateCorrectionsRelations(vector.input,context.candidate);
+    } else {
+      errors = validateResultRelations(context.request,vector.input);
+    }
     expect(errors.length===0,JSON.stringify(errors)).toBe(vector.expected.relations);
   });
   it('review payload includes all eleven frozen fields and excludes document/hash outputs', () => {

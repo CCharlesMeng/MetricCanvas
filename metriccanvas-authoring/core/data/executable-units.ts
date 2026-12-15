@@ -259,8 +259,14 @@ function componentTitle(unit: Record<string, unknown>, question: string, hasForm
 
 function buildDimensionField(declaration: SemanticDimension, granularity: string | null): FieldContract {
   const canonicalName = declaration.name;
-  const fieldType =
-    declaration.isTime && granularity === 'day' ? 'date' : declaration.isTime ? 'string' : declaration.fieldType;
+  let fieldType;
+  if (declaration.isTime && granularity === 'day') {
+    fieldType = 'date';
+  } else if (declaration.isTime) {
+    fieldType = 'string';
+  } else {
+    fieldType = declaration.fieldType;
+  }
   return {
     queryField: declaration.isTime && granularity !== null ? `${canonicalName}(${granularity})` : canonicalName,
     type: fieldType,

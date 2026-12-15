@@ -264,7 +264,14 @@ export function normalizeAuthoringPage(
   const parsed = parsePage(doc);
   const errors = parsed.ok ? [] : parsed.errors;
   const lint = lintPageTables(doc);
-  const status = errors.length > 0 ? 'error' : lint.ok ? 'ok' : 'partial';
+  let status: PageNormalizeReceipt['status'];
+  if (errors.length > 0) {
+    status = 'error';
+  } else if (lint.ok) {
+    status = 'ok';
+  } else {
+    status = 'partial';
+  }
   const diagnostics =
     errors.length > 0
       ? formatParseErrorDiagnostics(errors)

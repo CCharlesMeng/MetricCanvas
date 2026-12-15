@@ -14,7 +14,7 @@ import {OPERATIONS} from '../metriccanvas-authoring/core/page/product-contract';
 import {EXTENSION_OPERATIONS} from '../metriccanvas-authoring/core/page/extension-contract';
 import {extensionSelfTests} from '../tools/scripts/authoring-extension-self-tests';
 import {pageSchema} from '../packages/page/src/schema';
-import {ordinaryPage,rawInput,linkedFixture,auxiliaryFixture,pinnedFixture,dependentFixture} from './authoring-association-fixtures';
+import {type MutableResult,ordinaryPage,rawInput,linkedFixture,auxiliaryFixture,pinnedFixture,dependentFixture} from './authoring-association-fixtures';
 
 const parity=JSON.parse(readFileSync('tools/fixtures/local-authoring-data/analysis-parity.json','utf8'));
 const frozenSchemaText=readFileSync('tools/fixtures/local-authoring-data/analysis-schema-6.82.json','utf8');
@@ -43,7 +43,10 @@ function rebind(input:any) {return runAnalysisOperation('page.rebind',input) as 
 
 describe('report core and exact baseline identity',()=>{
   it('preserves the frozen draft bytes and full ordered legacy rejection list',()=>{
-    const pageText=readFileSync(parity.page,'utf8'),page=JSON.parse(pageText),schema=frozenSchema,md=readFileSync(parity.md,'utf8');
+    const pageText=readFileSync(parity.page,'utf8');
+    const page=JSON.parse(pageText);
+    const schema=frozenSchema;
+    const md=readFileSync(parity.md,'utf8');
     expect(hashBytes(frozenSchemaText)).toBe(frozenSchemaProvenance.fileSha256);
     expect(hashBytes(JSON.stringify(schema))).toBe(frozenSchemaProvenance.serializedSchemaSha256);
     const before=JSON.stringify({page,schema,report:parity.badReport});
@@ -54,7 +57,9 @@ describe('report core and exact baseline identity',()=>{
   });
 
   it('uses the current product Schema identity while preserving the legacy draft semantics',()=>{
-    const pageText=readFileSync(parity.page,'utf8'),page=JSON.parse(pageText),md=readFileSync(parity.md,'utf8');
+    const pageText=readFileSync(parity.page,'utf8');
+    const page=JSON.parse(pageText);
+    const md=readFileSync(parity.md,'utf8');
     const frozen=draftAnalysis(page,frozenSchema,hashBytes(pageText),md);
     const current=draftAnalysis(page,pageSchema,hashBytes(pageText),md);
     expect(current.schemaSha256).toBe(hashBytes(JSON.stringify(pageSchema)));
@@ -68,7 +73,8 @@ describe('report core and exact baseline identity',()=>{
   });
 
   it('keeps stable semantic uses across component and column reorder, with current pointers',()=>{
-    const document=ordinaryPage(),first=analyze(rawInput(document));
+    const document=ordinaryPage();
+    const first=analyze(rawInput(document));
     document.sections[0]!.components.reverse();
     document.sections[0]!.components.forEach(component=>component.props.columns.reverse());
     const second=analyze(rawInput(document));
@@ -133,7 +139,8 @@ describe('report core and exact baseline identity',()=>{
   });
 
   it('projects grouped result field declarations through the same product contract',()=>{
-    const fixture=linkedFixture(),record=fixture.analyze.resultRecords[fixture.record.resultRef];
+    const fixture=linkedFixture();
+    const record=fixture.analyze.resultRecords[fixture.record.resultRef];
     const fields=record.source.fields;
     record.source.fields={dimensions:{'region-output':fields['region-output']},measures:{'value-output':fields['value-output']}};
     delete fields['region-output'].role;delete fields['value-output'].role;
@@ -147,7 +154,8 @@ describe('report core and exact baseline identity',()=>{
 
 describe('atomic ordinary source replacement',()=>{
   it('reads the complete query dependency closure and clears only affected initial snapshots',()=>{
-    const fixture=dependentFixture(),analysis=analyze(fixture.analyze);
+    const fixture=dependentFixture();
+    const analysis=analyze(fixture.analyze);
     expect(analysis.status).not.toBe('error');
     expect(analysis.data.reading.sourceIds).toEqual(expect.arrayContaining(['sales','dependent']));
     expect(analysis.data.reading.componentIds).toEqual(expect.arrayContaining(['table-a','table-b','dependent-table']));
@@ -160,10 +168,12 @@ describe('atomic ordinary source replacement',()=>{
   });
 
   it('refuses an affected computed consumer without shrinking the dependency closure',()=>{
-    const fixture=dependentFixture(),document=JSON.parse(fixture.input.documentJson);
+    const fixture=dependentFixture();
+    const document=JSON.parse(fixture.input.documentJson);
     document.dataSources.dependent.compute=[{op:'sumFields',fields:['value'],output:'sum',onMissing:'zero'}];
     document.dataSources.dependent.fields.sum={type:'number',role:'measure',unit:'元'};
-    const base=rawInput(document),analysis=analyze({...fixture.analyze,...base});
+    const base=rawInput(document);
+    const analysis=analyze({...fixture.analyze,...base});
     expect(analysis.status).not.toBe('error');
     const output=rebind({...fixture.rebind,...base,report:analysis.data});
     expect(output.status).toBe('error');expect(output.data.document).toBeNull();
@@ -173,7 +183,8 @@ describe('atomic ordinary source replacement',()=>{
   it('preserves every component, column, format, source/field ID and unrelated initial while replacing only the selected source',()=>{
     const fixture=linkedFixture();const before=JSON.stringify(fixture.rebind);
     const output=rebind(fixture.rebind);expect(output.status).toBe('ok');
-    const old=JSON.parse(fixture.input.documentJson),document=output.data.document;
+    const old=JSON.parse(fixture.input.documentJson);
+    const document=output.data.document;
     expect(document.sections).toEqual(old.sections);expect(document.meta).toEqual(old.meta);
     expect(Object.keys(document.dataSources)).toEqual(Object.keys(old.dataSources));
     expect(Object.keys(document.dataSources.sales.fields)).toEqual(Object.keys(old.dataSources.sales.fields));
@@ -187,29 +198,38 @@ describe('atomic ordinary source replacement',()=>{
   });
 
   it.each(['missing-map','role','type','unit','currency','nullable','duplicate-key','missing-key','partial','unknown-count','missing-consumer','filter-binding','parameter-binding','period','aggregation'])('refuses %s without any partial candidate or input mutation',kind=>{
-    const fixture=linkedFixture();const input:any=fixture.rebind,record=input.resultRecords[fixture.record.resultRef];
+    const fixture = linkedFixture();
+    const input: {
+      fieldMap: Partial<typeof fixture.fieldMap>;
+      resultRecords: Record<string, MutableResult>;
+      report: typeof fixture.report;
+    } = fixture.rebind;
+    const record=input.resultRecords[fixture.record.resultRef];
     if(kind==='missing-map')delete input.fieldMap.value;
     if(['role','type','unit','currency','nullable'].includes(kind))record.source.fields['value-output'][kind]=({role:'dimension',type:'string',unit:'美元',currency:'USD',nullable:false} as any)[kind];
     if(kind==='duplicate-key')record.rows[1]['区域编码']='CN';
     if(kind==='missing-key')delete record.rows[0]['区域编码'];
     if(kind==='partial')record.totalCount=20;
     if(kind==='unknown-count')record.totalCount=null;
-    if(kind==='missing-consumer')input.report.links=input.report.links.filter((link:any)=>!input.report.uses.find((use:any)=>use.useId===link.useId&&use.componentId==='table-b'));
+    if(kind==='missing-consumer')input.report.links=input.report.links.filter(link=>!input.report.uses.find(use=>use.useId===link.useId&&use.componentId==='table-b'));
     if(kind==='filter-binding')record.source.source.query.filterBindings={region:{target:'dimension',queryField:'区域编码'}};
     if(kind==='parameter-binding')record.source.source.query.paramBindings={region:{target:'dimension',queryField:'区域编码'}};
     if(kind==='period'){record.request.time.end='2026-12';input.report.dataRequests[0].time.end='2026-12';record.source.source.query.body.dsl_list[0].filter.time.end='2026-12';}
     if(kind==='aggregation')record.source.source.query.body.dsl_list[0].filter.time.is_aggregate=false;
-    const before=JSON.stringify(input),output=rebind(input);
+    const before=JSON.stringify(input);
+    const output=rebind(input);
     expect(output.status).toBe('error');expect(output.data.document ?? null).toBeNull();expect(output.diagnostics.length).toBeGreaterThan(0);
     expect(JSON.stringify(input)).toBe(before);
   });
 
   it('preserves grouped field declarations while mapping every stable field through the shared product projection',()=>{
-    const fixture=linkedFixture(),document=JSON.parse(fixture.input.documentJson);
+    const fixture=linkedFixture();
+    const document=JSON.parse(fixture.input.documentJson);
     const old=document.dataSources.sales.fields;
     const {role:dimensionRole,...dimension}=old.region;const {role:measureRole,...measure}=old.value;
     document.dataSources.sales.fields={dimensions:{region:dimension},measures:{value:measure}};
-    const input=rawInput(document),report=analyze({...fixture.analyze,...input}).data;
+    const input=rawInput(document);
+    const report=analyze({...fixture.analyze,...input}).data;
     const output=rebind({...fixture.rebind,...input,report});
     expect(output.status).toBe('ok');
     expect(output.data.document.dataSources.sales.fields.dimensions.region).toEqual({...dimension,queryField:'区域编码'});
@@ -218,7 +238,9 @@ describe('atomic ordinary source replacement',()=>{
   });
 
   it('keeps declared filter consumers and interactions while checking their exact query bindings',()=>{
-    const fixture=linkedFixture(),document=JSON.parse(fixture.input.documentJson),record=structuredClone(fixture.record) as any;
+    const fixture=linkedFixture();
+    const document=JSON.parse(fixture.input.documentJson);
+    const record: MutableResult = structuredClone(fixture.record);
     const binding={'region-filter':{target:'dimension',queryField:'地区'}};
     document.filters=[{id:'region-filter',type:'dimension',dimension:'region'}];
     document.dataSources.sales.source.query.filterBindings=binding;
@@ -226,7 +248,8 @@ describe('atomic ordinary source replacement',()=>{
     record.source.fields['region-output'].queryField='地区';record.request.groupBy=['地区'];
     record.source.source.query.filterBindings=structuredClone(binding);record.source.source.query.body.dsl_list[0].output_dims=['地区'];
     record.rows=record.rows.map((row:any)=>({'地区':row['区域编码'],'成交额':row['成交额']}));
-    const base=rawInput(document),analyzed=analyze({...fixture.analyze,...base,dataRequests:[record.request],resultRecords:{[record.resultRef]:record}});
+    const base=rawInput(document);
+    const analyzed=analyze({...fixture.analyze,...base,dataRequests:[record.request],resultRecords:{[record.resultRef]:record}});
     const output=rebind({...fixture.rebind,...base,report:analyzed.data,resultRecords:{[record.resultRef]:record}});
     expect(output.status).toBe('ok');expect(output.data.document.filters).toEqual(document.filters);
     expect(output.data.document.sections).toEqual(document.sections);
@@ -234,21 +257,24 @@ describe('atomic ordinary source replacement',()=>{
   });
 
   it.each(['duplicate','null','missing','partial','unknown'])('checks row identity for an ordinary auxiliary slot shared by two tables: %s',kind=>{
-    const fixture=auxiliaryFixture(),record=fixture.rebind.resultRecords[fixture.record.resultRef] as any;
+    const fixture=auxiliaryFixture();
+    const record: MutableResult = fixture.rebind.resultRecords[fixture.record.resultRef];
     expect(rebind(fixture.rebind).status).toBe('ok');
     if(kind==='duplicate')record.rows[1]['区域编码']='CN';
     if(kind==='null')record.rows[0]['区域编码']=null;
     if(kind==='missing')delete record.rows[0]['区域编码'];
     if(kind==='partial')record.totalCount=3;
     if(kind==='unknown')record.totalCount=null;
-    const before=JSON.stringify(fixture.rebind),output=rebind(fixture.rebind);
+    const before=JSON.stringify(fixture.rebind);
+    const output=rebind(fixture.rebind);
     expect(output.status).toBe('error');expect(output.data.document).toBeNull();
     expect(codes(output).some(code=>code.startsWith('REBIND_ROW_KEY_'))).toBe(true);
     expect(JSON.stringify(fixture.rebind)).toBe(before);
   });
 
   it('checks pinned zero/one-row evidence without imposing the main rowKey',()=>{
-    const fixture=pinnedFixture(),record=fixture.rebind.resultRecords[fixture.record.resultRef] as any;
+    const fixture=pinnedFixture();
+    const record: MutableResult = fixture.rebind.resultRecords[fixture.record.resultRef];
     const one=rebind(fixture.rebind);expect(one.status).toBe('ok');
     expect(record.rows[0]).not.toHaveProperty('区域编码');
     record.rows=[];record.totalCount=0;record.returnedCount=0;record.status='empty';
@@ -279,23 +305,27 @@ describe('atomic ordinary source replacement',()=>{
   });
 
   it('does not treat the same pageId or stable uses as permission to adopt a stale report',()=>{
-    const fixture=linkedFixture(),changed=JSON.parse(fixture.input.documentJson);changed.meta.title='未保存修改';
+    const fixture=linkedFixture();
+    const changed=JSON.parse(fixture.input.documentJson);changed.meta.title='未保存修改';
     const input={...fixture.rebind,...rawInput(changed)};
     expect(codes(rebind(input))).toContain('ANALYSIS_BASELINE_STALE');
   });
 
   it('accepts explicitly empty complete results and does not infer readiness for a failed record',()=>{
-    const fixture=linkedFixture(),record=fixture.rebind.resultRecords[fixture.record.resultRef] as any;
+    const fixture=linkedFixture();
+    const record: MutableResult = fixture.rebind.resultRecords[fixture.record.resultRef];
     record.status='empty';record.rows=[];record.returnedCount=0;record.totalCount=0;
     expect(rebind(fixture.rebind).status).toBe('ok');
     record.status='failed';expect(codes(rebind(fixture.rebind))).toContain('RESULT_NOT_READY');
   });
 
   it('requires attributed baseline scope for inline conversion and never overrides observable query scope',()=>{
-    const fixture=linkedFixture(),document=JSON.parse(fixture.input.documentJson);
+    const fixture=linkedFixture();
+    const document=JSON.parse(fixture.input.documentJson);
     document.dataSources.sales.source={type:'inline',rows:[{region:'CN',value:10}]};
     for(const definition of Object.values(document.dataSources.sales.fields) as any[])delete definition.queryField;
-    const base=rawInput(document),analyzed=analyze({...fixture.analyze,...base});
+    const base=rawInput(document);
+    const analyzed=analyze({...fixture.analyze,...base});
     const input:any={...fixture.rebind,...base,report:analyzed.data};
     expect(codes(rebind(input))).toContain('REBIND_SCOPE_UNPROVEN');
     input.baselineScope={groupBy:['region'],time:{granularity:'month',start:'2026-01',end:'2026-06'},provenance:{documentSha256:base.baseline.documentSha256,sourceId:'sales',reference:'synthetic-scope-fact'}};
@@ -327,7 +357,8 @@ describe('standalone Node and adopted contract compatibility',()=>{
     const fixture=linkedFixture();
     expect(invoke('page.analyze',fixture.analyze)).toEqual(JSON.parse(JSON.stringify(analyze(fixture.analyze))));
     expect(invoke('page.rebind',fixture.rebind)).toEqual(JSON.parse(JSON.stringify(rebind(fixture.rebind))));
-    const file=path.join(root,'page.json'),request=path.join(root,'association.json');
+    const file=path.join(root,'page.json');
+    const request=path.join(root,'association.json');
     writeFileSync(file,fixture.input.documentJson);const {documentJson,baseline,...association}=fixture.analyze;writeFileSync(request,JSON.stringify(association));
     const local=spawnSync(process.execPath,[path.join(root,'scripts/associate-data.mjs'),'page.analyze','--page',file,'--input',request],{cwd:root,env:{PATH:process.env.PATH},encoding:'utf8',timeout:20_000});
     expect(local.status,local.stderr).toBe(0);expect(JSON.parse(local.stdout)).toEqual(JSON.parse(JSON.stringify(analyze(fixture.analyze))));

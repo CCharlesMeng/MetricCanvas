@@ -17,7 +17,14 @@ const page=JSON.parse(readFileSync('tools/fixtures/local-authoring-data/frozen-p
 const md=readFileSync('tools/fixtures/local-authoring-data/metrics.md','utf8');
 const pageText=JSON.stringify(page);
 const isolated=mkdtempSync(path.join(tmpdir(),'local-authoring-tools-'));
-const run=(script:string,args:string[])=>{const cmd=script==='analyze-data'?'analyze':script==='read-knowledge'?'knowledge':script;return spawnSync(process.execPath,[path.join(isolated,'skill/scripts/cli.mjs'),cmd,...args],{cwd:tmpdir(),encoding:'utf8',timeout:10_000,env:{PATH:process.env.PATH}});};
+const run=(script:string,args:string[])=>{let cmd: string;
+if (script==='analyze-data') {
+  cmd = 'analyze';
+} else if (script==='read-knowledge') {
+  cmd = 'knowledge';
+} else {
+  cmd = script;
+}return spawnSync(process.execPath,[path.join(isolated,'skill/scripts/cli.mjs'),cmd,...args],{cwd:tmpdir(),encoding:'utf8',timeout:10_000,env:{PATH:process.env.PATH}});};
 beforeAll(()=>cpSync(source,path.join(isolated,'skill'),{recursive:true}));
 afterAll(()=>rmSync(isolated,{recursive:true,force:true}));
 
@@ -26,7 +33,9 @@ const scopedScan=(document:any,ids:string[])=>scopePageData(document,scanPageDat
 
 describe('局部读取保持共享消费者与完整验收边界',()=>{
   it('只读相关源及两表用数，剔除独立内容与所有数据行',()=>{
-    const document=scopedPage(),before=JSON.stringify(document),scan=scopedScan(document,['region-table']);
+    const document=scopedPage();
+    const before=JSON.stringify(document);
+    const scan=scopedScan(document,['region-table']);
     expect(Object.keys(scan.sources)).toEqual(['voice-closure']);
     expect(scan.selectedComponents.map(c=>c.id)).toEqual(['region-table']);
     expect(scan.consumers.map(c=>c.id)).toEqual(['region-table','review-table']);
@@ -36,7 +45,8 @@ describe('局部读取保持共享消费者与完整验收边界',()=>{
     expect(JSON.stringify(document)).toBe(before);
   });
   it('重复选择去重，容器选中其子项，保留祖先条件与全页诊断',()=>{
-    const document=scopedPage(),children=document.sections[0].components;
+    const document=scopedPage();
+    const children=document.sections[0].components;
     document.sections[0].components=[{id:'group',type:'compositeCard',visibleWhen:{filter:'region',op:'eq',value:'east'},props:{components:children}}];
     document.sections[1].components[0].type='unknown';
     document.filters=[{id:'region',type:'select',dimension:'region'}];
@@ -90,7 +100,8 @@ describe('局部读取保持共享消费者与完整验收边界',()=>{
     expect(scan.consumers.map(c=>c.id)).toContain('other-card');
   });
   it('仓外支持多组件扫描，报告命令拒绝范围参数，原文件保持不变',()=>{
-    const file=path.join(isolated,'scope.json'),content=JSON.stringify(scopedPage());
+    const file=path.join(isolated,'scope.json');
+    const content=JSON.stringify(scopedPage());
     writeFileSync(file,content);
     const result=run('analyze-data',['scan','--page',file,'--component','region-table','--component','review-table']);
     expect(result.status,result.stderr).toBe(0);
@@ -107,7 +118,8 @@ describe('局部读取保持共享消费者与完整验收边界',()=>{
 
 describe('按需协议知识',()=>{
   it('压缩知识使用与平台无关的 gzip 头，并兼容已有平台编码',()=>{
-    const content=encodeKnowledge(model),envelope=JSON.parse(content);
+    const content=encodeKnowledge(model);
+    const envelope=JSON.parse(content);
     const compressed=Buffer.from(envelope.data,'base64');
     expect(compressed[9]).toBe(255); // RFC 1952 OS=unknown; Darwin=19 and Unix=3 must not leak into artifact hashes.
     expect(compressed.readUInt32LE(4)).toBe(0);
@@ -208,7 +220,8 @@ describe('页面用数和指标材料',()=>{
     expect(scanPageData(nested,model.schema).uses.some(use=>use.path.includes('/tabs/0/component/'))).toBe(true);
   });
   it('多槽、筛选分支、行条件、动态文字及关联数据保留各自来源',()=>{
-    const document=structuredClone(page),card=document.sections[0].components[0];
+    const document=structuredClone(page);
+    const card=document.sections[0].components[0];
     card.data.compare='other';document.dataSources.other=structuredClone(document.dataSources['business-summary']);
     card.props.rows[0].valueField={byFilter:{filterId:'currency',cases:{CNY:'amount',USD:{data:'compare',field:'amount'}}}};
     card.visibleWhen={filter:'region',part:'value',op:'eq',value:'CN'};
@@ -238,7 +251,8 @@ describe('页面用数和指标材料',()=>{
     expect(checkAnalysis(draft,draft,md)).toEqual([]);
   });
   it.each(['stale','missing-use','quote','range','attest','gap','duplicate','identity'])('拒绝错误报告：%s',mode=>{
-    const draft=draftAnalysis(page,model.schema,hashBytes(pageText),md),report=structuredClone(draft);
+    const draft=draftAnalysis(page,model.schema,hashBytes(pageText),md);
+    const report=structuredClone(draft);
     if(mode==='stale')report.mdSha256='old';
     if(mode==='missing-use')report.entries.pop();
     if(mode==='quote')report.entries[0].evidence=[{from:1,to:2,quote:'不存在的原文'}];
@@ -252,7 +266,10 @@ describe('页面用数和指标材料',()=>{
   it('有据匹配可形成静态查询候选，仍不冒充执行；无据 queryField 被拒绝',()=>{
     const single=structuredClone(page);single.sections[0].components=single.sections[0].components.slice(0,1);
     const data=single.dataSources['business-summary'];data.fields={amount:data.fields.amount};
-    const file=path.join(isolated,'single.json'),doc=path.join(isolated,'candidate.md'),reportFile=path.join(isolated,'matched.json'),proposals=path.join(isolated,'query.json');
+    const file=path.join(isolated,'single.json');
+    const doc=path.join(isolated,'candidate.md');
+    const reportFile=path.join(isolated,'matched.json');
+    const proposals=path.join(isolated,'query.json');
     const content=JSON.stringify(single);writeFileSync(file,content);writeFileSync(doc,md);
     const report=draftAnalysis(single,model.schema,hashBytes(content),md);
     for(const entry of report.entries) {entry.matching='matched';entry.metricName='当期签约金额';entry.reason='本夹具指定当期口径，引用已声明的 DQE 标识';entry.missing=[];entry.evidence=[{from:3,to:10,quote:'DQE 指标：contract_amount'}];}
@@ -267,7 +284,10 @@ describe('页面用数和指标材料',()=>{
     expect(readFileSync(file,'utf8')).toBe(content);
   });
   it('仓外 draft/check/prepare 不修改页面；未解决匹配阻止候选',()=>{
-    const file=path.join(isolated,`${page.id}.json`),doc=path.join(isolated,'metrics.md'),reportFile=path.join(isolated,'report.json'),proposals=path.join(isolated,'proposals.json');
+    const file=path.join(isolated,`${page.id}.json`);
+    const doc=path.join(isolated,'metrics.md');
+    const reportFile=path.join(isolated,'report.json');
+    const proposals=path.join(isolated,'proposals.json');
     writeFileSync(file,pageText);writeFileSync(doc,md);
     const args=['--page',file,'--md',doc];
     const result=run('analyze-data',['draft',...args]);expect(result.status,result.stderr).toBe(0);writeFileSync(reportFile,result.stdout);
@@ -337,8 +357,10 @@ function queryCandidate(page: MutableCustomerPage) {
 
 function runPrepare(page: MutableCustomerPage,definition: ReturnType<typeof queryCandidate>) {
   const directory=mkdtempSync(path.join(isolated,'case-'));
-  const pageFile=path.join(directory,`${page.id}.json`),mdFile=path.join(directory,'metrics.md');
-  const reportFile=path.join(directory,'report.json'),proposalsFile=path.join(directory,'proposals.json');
+  const pageFile=path.join(directory,`${page.id}.json`);
+  const mdFile=path.join(directory,'metrics.md');
+  const reportFile=path.join(directory,'report.json');
+  const proposalsFile=path.join(directory,'proposals.json');
   const content=JSON.stringify(page);
   writeFileSync(pageFile,content);writeFileSync(mdFile,mappingText);
   writeFileSync(reportFile,JSON.stringify(matchedReport(page)));
@@ -352,7 +374,8 @@ function runPrepare(page: MutableCustomerPage,definition: ReturnType<typeof quer
 
 describe('行展开用数保留父行与子表的独立字段上下文',()=>{
   it('真实查询示例保留模板源、父行绑定和子表字段，局部读取能找到模板源',()=>{
-    const page=fixture('query'),before=JSON.stringify(page);
+    const page=fixture('query');
+    const before=JSON.stringify(page);
     expect(parsePage(page).ok).toBe(true);
     const scan=scanPageData(page,schema);
     expect(scan.diagnostics).toEqual([]);
@@ -373,7 +396,8 @@ describe('行展开用数保留父行与子表的独立字段上下文',()=>{
     const table=page.sections[1].components[0].props.rowExpansion.table;
     table.columns=[{kind:'group',id:'details',title:'明细',children:table.columns}];
     expect(parsePage(page).ok).toBe(true);
-    const before=JSON.stringify(page),scan=scanPageData(page,schema);
+    const before=JSON.stringify(page);
+    const scan=scanPageData(page,schema);
     expect(scan.diagnostics).toEqual([]);
     expect(scan.uses).toContainEqual(expect.objectContaining({path:expansionPath+'/data/field',source:'customers',field:'orders'}));
     expect(scan.uses).toContainEqual(expect.objectContaining({path:expansionPath+'/table/rowKey',source:'customers',recordListField:'orders',field:'order-id'}));
@@ -385,7 +409,8 @@ describe('行展开用数保留父行与子表的独立字段上下文',()=>{
   });
 
   it('报告区分父子同名字段契约和缺口，检查拒绝篡改 recordList 上下文',()=>{
-    const page=fixture('inline'),fields=page.dataSources.customers.fields;
+    const page=fixture('inline');
+    const fields=page.dataSources.customers.fields;
     fields.amount.label='父行金额';fields.orders.items.fields.amount.label='订单金额';
     const md='# 金额\n父行金额与订单金额使用各自粒度。';
     const report=draftAnalysis(page,schema,hashBytes(JSON.stringify(page)),md);
@@ -413,7 +438,8 @@ describe('行展开用数保留父行与子表的独立字段上下文',()=>{
   });
 
   it('查询展开的筛选和参数输入保留引用，不把来源类别当页面数据源',()=>{
-    const page=fixture('query'),input=page.sections[0].components[0].props.rowExpansion.data;
+    const page=fixture('query');
+    const input=page.sections[0].components[0].props.rowExpansion.data;
     input.bindings.region={source:'filter',id:'region'};
     input.bindings.year={source:'param',id:'year'};
     const scan=scanPageData(page,schema);
@@ -440,7 +466,8 @@ describe('行展开用数保留父行与子表的独立字段上下文',()=>{
     ['child-from-parent',1,'customers/orders/items/amount: queryField requires cited document evidence'],
     ['uncited-child',1,'customers/orders/items/amount: queryField requires cited document evidence']
   ] as const)('仓外 prepare 按字段上下文核验证据：%s',(mode,status,error)=>{
-    const page=fixture('inline'),candidate=queryCandidate(page);
+    const page=fixture('inline');
+    const candidate=queryCandidate(page);
     if(mode==='parent-from-child') {
       candidate.fields.amount.queryField='nested_total';
       candidate.source.query.body.dsl_list[0].output_metrics=['nested_total'];
@@ -457,7 +484,8 @@ describe('行展开用数保留父行与子表的独立字段上下文',()=>{
 
   it('真实兼容分组字段页面不误报未知字段，保留 queryField 和原用数路径',()=>{
     const page=JSON.parse(readFileSync('pages/business/report/customer/customer-activity-risk-briefing.json','utf8'));
-    const before=JSON.stringify(page),scan=scanPageData(page,schema);
+    const before=JSON.stringify(page);
+    const scan=scanPageData(page,schema);
     expect(parsePage(page).ok).toBe(true);
     expect(scan.diagnostics).toEqual([]);
     expect(scan.sources['overview-na'].fields['na-customer-count']).toMatchObject({queryField:'NA客户数',role:'measure'});
@@ -469,7 +497,8 @@ describe('行展开用数保留父行与子表的独立字段上下文',()=>{
   });
 
   it('仓外 prepare 接受产品兼容的分组字段声明，并保留原候选写法',()=>{
-    const page=fixture('inline'),candidate=queryCandidate(page);
+    const page=fixture('inline');
+    const candidate=queryCandidate(page);
     for(const section of page.sections) for(const component of section.components) delete component.props.rowExpansion;
     candidate.fields={dimensions:{
       'customer-id':{type:'string',queryField:'customer_id'},

@@ -138,12 +138,14 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
 }
 
 function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalCase[] {
-  const pool =
-    suite === 'ioc-real'
-      ? IOC_REAL_BENCHMARK
-      : suite === 'full'
-        ? DASHBOARD_FULL_BENCHMARK
-        : RELAY_EVAL_CASES;
+  let pool: readonly RelayEvalCase[];
+  if (suite === 'ioc-real') {
+    pool = IOC_REAL_BENCHMARK;
+  } else if (suite === 'full') {
+    pool = DASHBOARD_FULL_BENCHMARK;
+  } else {
+    pool = RELAY_EVAL_CASES;
+  }
   if (!caseIds || caseIds.length === 0) return [...pool];
   const wanted = new Set(caseIds);
   const selected = pool.filter((c) => wanted.has(c.id));

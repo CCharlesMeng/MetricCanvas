@@ -6,15 +6,19 @@ import {runPresentationOperation} from '../../metriccanvas-authoring/core/presen
 import {createInterface} from 'node:readline';
 
 function runRequest(request: {operation: string; input: Record<string, unknown>}) {
-  return request.operation === 'internal.evaluation.validate'
-    ? checkTemporalEvaluation(request.input?.evaluation)
-    : request.operation === 'page.lint' || request.operation === 'table.scaffold'
-      ? runGovernanceOperation(request.operation, request.input)
-      : request.operation==='page.presentation'
-        ? runPresentationOperation(request.input)
-        : ['page.analyze','page.rebind'].includes(request.operation)
-        ? runAnalysisOperation(request.operation,request.input)
-        : runAuthoringPageOperation(request.operation, request.input);
+  if (request.operation === 'internal.evaluation.validate') {
+    return checkTemporalEvaluation(request.input?.evaluation);
+  }
+  if (request.operation === 'page.lint' || request.operation === 'table.scaffold') {
+    return runGovernanceOperation(request.operation, request.input);
+  }
+  if (request.operation==='page.presentation') {
+    return runPresentationOperation(request.input);
+  }
+  if (['page.analyze','page.rebind'].includes(request.operation)) {
+    return runAnalysisOperation(request.operation,request.input);
+  }
+  return runAuthoringPageOperation(request.operation, request.input);
 }
 
 async function validationSession() {

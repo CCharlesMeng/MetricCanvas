@@ -67,8 +67,18 @@ export function auditPresentation(input: unknown) {
     const groups = new Map<number, AxisField[]>();
     component.props.series.forEach((series, index) => {
       const explicit = component.type === 'barChart' && component.props.series.some(s => s.axis !== undefined || s.kind !== undefined);
-      const axisIndex = explicit ? ('axis' in series && series.axis === 'secondary' ? 1 : 0)
-        : component.props.dualAxis && index > 0 ? 1 : 0;
+      let axisIndex: number;
+      if (explicit) {
+        if ('axis' in series && series.axis === 'secondary') {
+          axisIndex = 1;
+        } else {
+          axisIndex = 0;
+        }
+      } else if (component.props.dualAxis && index > 0) {
+        axisIndex = 1;
+      } else {
+        axisIndex = 0;
+      }
       groups.set(axisIndex, [...(groups.get(axisIndex) ?? []), chartAxisField(fields[index]!, [], series.unit)]);
     });
     const axisChecks = [...groups].map(([axisIndex, group]) => {

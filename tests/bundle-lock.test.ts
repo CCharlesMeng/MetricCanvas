@@ -5,7 +5,8 @@ const identity={bundleVersion:'test',pageSchemaVersion:'6.114'};
 const artifact=(file:string)=>({file,sha256:'a'.repeat(64)});
 it('separates owners, preserves all hashes and keeps deterministic bounded roots and groups',()=>{
   const artifacts=['contracts/a','contract-snapshot/b','mc-content/a','skill/local/a','tool/a','core/a','scripts/a','README.md'].map(artifact);
-  const outputs=bundleLockOutputs(identity,artifacts),index=JSON.parse(outputs.get('bundle.lock.json')!);
+  const outputs=bundleLockOutputs(identity,artifacts);
+  const index=JSON.parse(outputs.get('bundle.lock.json')!);
   expect(index).toMatchObject({lockVersion:2,...identity});expect(index.artifacts).toBeUndefined();
   const combined=index.groups.flatMap((group:{file:string;sha256:string})=>{
     const content=outputs.get(group.file)!;

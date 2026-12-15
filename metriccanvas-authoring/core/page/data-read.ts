@@ -112,9 +112,12 @@ function readBase(page: Json, options: DataReadOptions, at: string, componentAt:
 /** Only returns requested facts; paging and document/schema identity belong to the CLI adapter. */
 export function readPageData(page: Json, schema: Json, options: DataReadOptions): Json {
   validateFacet(options);
-  const locations = componentLocations(page), selected = selectedLocation(page, options, locations);
+  const locations = componentLocations(page);
+  const selected = selectedLocation(page, options, locations);
   const at = options.at ?? selected.path;
-  const scan = scanPageData(page, schema), uses = selectedUses(page, scan.uses, at), ids = sourceIds(page, uses, selected);
+  const scan = scanPageData(page, schema);
+  const uses = selectedUses(page, scan.uses, at);
+  const ids = sourceIds(page, uses, selected);
   if (options.source && !ids.includes(options.source)) throw new TypeError('Selected source is outside the component reading scope');
   const base = readBase(page, options, at, selected.path, scan, ids);
   switch (options.select) {

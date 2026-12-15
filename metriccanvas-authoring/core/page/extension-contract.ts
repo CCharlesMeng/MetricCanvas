@@ -47,7 +47,8 @@ export const EXTENSION_OPERATIONS={
 
 
 function sourceDefinitions():Record<string,unknown> {
-  const source=(pageSchema as unknown as {definitions:Record<string,unknown>}).definitions,pending=new Set(['queryDataSource']);
+  const source=(pageSchema as unknown as {definitions:Record<string,unknown>}).definitions;
+  const pending=new Set(['queryDataSource']);
   const definitions:Record<string,unknown>={};
   for(const name of pending) {
     definitions[name]=structuredClone(source[name]);

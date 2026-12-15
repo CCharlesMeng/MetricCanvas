@@ -1,3 +1,4 @@
+import type { AnalysisReport } from '../metriccanvas-authoring/core/page/analysis-types';
 import {rawSha256} from '../tools/scripts/authoring-analysis-adapter';
 import {runAnalysisOperation} from '../tools/scripts/authoring-analysis-program';
 
@@ -24,42 +25,73 @@ export function linkedFixture() {
       source:{type:'query',query:{language:'dqe',body:{dsl_list:[{output_dims:['区域编码'],output_metrics:['成交额'],filter:{dims:[],metrics:[],time:{period:'month',start:'2026-01',end:'2026-06',is_aggregate:true}},order:{offset:0,limit:20}}]}},
         initial:{capturedAt:'2026-07-01T00:00:00Z',rows:[{'区域编码':'CN','成交额':30}]}}},
     rows:[{'区域编码':'CN','成交额':30},{'区域编码':'EU','成交额':40}],returnedCount:2,totalCount:2,capturedAt:'2026-07-01T00:00:00Z'};
-  const draft=runAnalysisOperation('page.analyze',input).data as Record<string,any>;
+  const draft = runAnalysisOperation('page.analyze', input).data as AnalysisReport;
   const fieldMap={region:'region-output',value:'value-output'};
   const links=draft.uses.filter((use:any)=>use.source==='sales'&&use.field).map((use:any)=>({requirementId:'sales-report',dataRequestId:request.dataSourceId,useId:use.useId,outputField:fieldMap[use.field as keyof typeof fieldMap],resultRef:record.resultRef}));
   const analyze:Record<string,any>={...input,context,requirements:[{id:'sales-report',text:'保留共享表格呈现，以相同月份粒度接入成交额结果'}],dataRequests:[request],links,resultRecords:{[record.resultRef]:record},componentIds:['table-a']};
-  const report=runAnalysisOperation('page.analyze',analyze).data;
+  const report = runAnalysisOperation('page.analyze', analyze).data as AnalysisReport;
   return {input,analyze,report,record,request,context,fieldMap,rebind:{...input,report,context,resultRecords:{[record.resultRef]:record},sourceId:'sales',resultRef:record.resultRef,fieldMap}};
 }
 
+// These tests deliberately remove fields and substitute incomplete query results.
+type SampleRecord = ReturnType<typeof linkedFixture>['record'];
+type SampleQuery = SampleRecord['source']['source']['query'];
+type SampleDsl = SampleQuery['body']['dsl_list'][number];
+export interface MutableResult {
+  resultRef: string;
+  status: string;
+  returnedCount: number;
+  totalCount: number | null;
+  rows: Array<Record<string, unknown>>;
+  request: SampleRecord['request'];
+  source: {
+    fields: Record<string, Record<string, unknown>>;
+    source: {
+      resultScope?: string;
+      query: {
+        filterBindings?: Record<string, unknown>;
+        paramBindings?: Record<string, unknown>;
+        body: { dsl_list: Array<Omit<SampleDsl, 'order'> & { order: Partial<SampleDsl['order']> }> };
+      };
+    };
+  };
+}
+
 export function auxiliaryFixture() {
-  const fixture=linkedFixture(),document=JSON.parse(fixture.input.documentJson);
+  const fixture=linkedFixture();
+  const document=JSON.parse(fixture.input.documentJson);
   document.dataSources.previous=structuredClone(document.dataSources.sales);
   for(const component of document.sections[0].components.slice(0,2)) {
     component.data.previous='previous';
     component.props.columns.push({field:{data:'previous',field:'value'},title:'对照金额'});
   }
-  const base=rawInput(document),draft=runAnalysisOperation('page.analyze',base).data as any;
+  const base=rawInput(document);
+  const draft=runAnalysisOperation('page.analyze',base).data as AnalysisReport;
   const links=draft.uses.filter((use:any)=>use.source==='previous'&&use.field).map((use:any)=>({requirementId:'sales-report',dataRequestId:fixture.request.dataSourceId,useId:use.useId,outputField:(fixture.fieldMap as Record<string,string>)[use.field],resultRef:fixture.record.resultRef}));
   const analyze:Record<string,any>={...fixture.analyze,...base,links};
-  const report=runAnalysisOperation('page.analyze',analyze).data;
+  const report = runAnalysisOperation('page.analyze', analyze).data as AnalysisReport;
   return {...fixture,analyze,rebind:{...fixture.rebind,...base,report,sourceId:'previous'}};
 }
 
 export function dependentFixture() {
-  const fixture=linkedFixture(),document=JSON.parse(fixture.input.documentJson),record=structuredClone(fixture.record) as any;
+  const fixture=linkedFixture();
+  const document=JSON.parse(fixture.input.documentJson);
+  const record: MutableResult = structuredClone(fixture.record);
   document.dataSources.sales.source.resultScope='complete';document.dataSources.sales.source.query.body.dsl_list[0].order={};
   record.source.source.resultScope='complete';record.source.source.query.body.dsl_list[0].order={};
   document.dataSources.dependent=structuredClone(document.dataSources.sales);
   document.dataSources.dependent.source.query.resultBindings=[{source:'sales',field:'region',target:'dimension',queryField:'地区',maxValues:100}];
   document.sections[0].components.push({...structuredClone(document.sections[0].components[0]),id:'dependent-table',data:{main:'dependent'}});
-  const base=rawInput(document),analyze={...fixture.analyze,...base,resultRecords:{[record.resultRef]:record}};
-  const report=runAnalysisOperation('page.analyze',analyze).data;
+  const base=rawInput(document);
+  const analyze={...fixture.analyze,...base,resultRecords:{[record.resultRef]:record}};
+  const report = runAnalysisOperation('page.analyze', analyze).data as AnalysisReport;
   return {...fixture,input:base,record,analyze,rebind:{...fixture.rebind,...base,report,resultRecords:{[record.resultRef]:record}}};
 }
 
 export function pinnedFixture() {
-  const fixture=linkedFixture(),document=JSON.parse(fixture.input.documentJson),record=structuredClone(fixture.record) as any;
+  const fixture=linkedFixture();
+  const document=JSON.parse(fixture.input.documentJson);
+  const record: MutableResult = structuredClone(fixture.record);
   const summary=structuredClone(document.dataSources.sales);
   delete summary.fields.region;summary.source.resultScope='complete';
   summary.source.query.body.dsl_list[0].output_dims=[];summary.source.query.body.dsl_list[0].order={};
@@ -72,9 +104,10 @@ export function pinnedFixture() {
   delete record.source.fields['region-output'];record.source.source.resultScope='complete';
   record.source.source.query.body.dsl_list[0].output_dims=[];record.source.source.query.body.dsl_list[0].order={};
   record.request.groupBy=[];record.rows=[{'成交额':200}];record.totalCount=1;record.returnedCount=1;
-  const base=rawInput(document),draft=runAnalysisOperation('page.analyze',base).data as any;
+  const base=rawInput(document);
+  const draft=runAnalysisOperation('page.analyze',base).data as AnalysisReport;
   const links=draft.uses.filter((use:any)=>use.source==='summary'&&use.field).map((use:any)=>({requirementId:'sales-report',dataRequestId:record.request.dataSourceId,useId:use.useId,outputField:'value-output',resultRef:record.resultRef}));
   const analyze:Record<string,any>={...fixture.analyze,...base,dataRequests:[record.request],links,resultRecords:{[record.resultRef]:record}};
-  const report=runAnalysisOperation('page.analyze',analyze).data;
+  const report = runAnalysisOperation('page.analyze', analyze).data as AnalysisReport;
   return {...fixture,record,analyze,rebind:{...fixture.rebind,...base,report,sourceId:'summary',fieldMap:{value:'value-output'},resultRecords:{[record.resultRef]:record}}};
 }

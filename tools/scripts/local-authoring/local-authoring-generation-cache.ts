@@ -37,7 +37,8 @@ export class KnowledgePartCache {
     const cached=await this.read<T>(file,key);
     if(cached.found) {stats.hits++;return cached.value;}
     stats.misses++;
-    const value=build(), encoded=JSON.stringify(value);
+    const value=build();
+    const encoded=JSON.stringify(value);
     await this.write(file,JSON.stringify({key,sha256:digest(encoded),value}));
     return value;
   }

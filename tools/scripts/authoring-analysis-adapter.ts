@@ -36,7 +36,14 @@ export function invokeAnalysisOperation(operation:string,input:Json) {
       return {status:data.issues.length?'error':'ok',data,diagnostics:data.issues};
     }
     const {report,issues}=analyzePageData(prepared.value);
-    const status=issues.length?'error':report.gaps.length || report.diagnostics.length?'partial':'ok';
+    let status: 'error' | 'partial' | 'ok';
+    if (issues.length) {
+      status = 'error';
+    } else if (report.gaps.length || report.diagnostics.length) {
+      status = 'partial';
+    } else {
+      status = 'ok';
+    }
     return {status,data:report,diagnostics:report.diagnostics};
   } catch(cause) {
     return {status:'error',data:{},diagnostics:[issue('ANALYSIS_INPUT_INVALID','',String(cause))]};

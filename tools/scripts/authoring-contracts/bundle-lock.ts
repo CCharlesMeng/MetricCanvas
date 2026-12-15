@@ -21,7 +21,8 @@ function bounded(file:string,content:string):string {
 export function bundleLockOutputs(identity:Identity,artifacts:Artifact[]):Map<string,string> {
   const owners=new Map<string,Artifact[]>();
   for(const artifact of artifacts){
-    const id=artifactGroup(artifact.file),entries=owners.get(id)??[];
+    const id=artifactGroup(artifact.file);
+    const entries=owners.get(id)??[];
     entries.push(artifact);owners.set(id,entries);
   }
   const outputs=new Map<string,string>();

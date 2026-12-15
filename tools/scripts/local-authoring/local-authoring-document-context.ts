@@ -44,7 +44,8 @@ function documentChild(value: unknown, key: string, at: string, last: boolean): 
 function documentFrames(document: unknown, keys: string[]): Frame[] {
   const frames: Frame[] = [{ at: '', value: document }];
   keys.forEach((key, index) => {
-    const parent = frames[index]!, at = `${parent.at}/${token(key)}`;
+    const parent = frames[index]!;
+    const at = `${parent.at}/${token(key)}`;
     frames.push({ at, value: documentChild(parent.value, key, at, index === keys.length - 1) });
   });
   return frames;
@@ -84,7 +85,8 @@ function combinations(left: Surface[], right: Surface[]): Surface[] {
 /** Expand only schema wrappers at this document position, never data or query contents. */
 function surfaces(model: QueryKnowledge, node: Location, seen: Set<string>): Surface[] {
   if (seen.has(node.pointer)) return [];
-  const visited = new Set([...seen, node.pointer]), schema = node.schema;
+  const visited = new Set([...seen, node.pointer]);
+  const schema = node.schema;
   if (schema.$ref) return surfaces(model, schemaLocation(model, schema.$ref, node.owners), visited);
   const union = schema.oneOf ?? schema.anyOf;
   if (union) return union.flatMap((item: Schema, index: number) =>
@@ -127,7 +129,8 @@ function literalValues(schema: Schema): unknown[] | undefined {
 /** Nested literal paths include source.type, but stop at arrays, unions and recursion. */
 function literals(model: QueryKnowledge, node: Location, path: string, seen: Set<string>): Map<string, unknown[]> {
   if (seen.has(node.pointer)) return new Map();
-  const visited = new Set([...seen, node.pointer]), result = new Map<string, unknown[]>();
+  const visited = new Set([...seen, node.pointer]);
+  const result = new Map<string, unknown[]>();
   const expanded = surfaces(model, node, seen);
   if (expanded.length > 1) return result;
   for (const surface of expanded) {
@@ -245,10 +248,12 @@ function missingContext(at: string, frame: Frame, node: Location): DocumentConte
  * ancestors and every array position must exist. This function never loads files.
  */
 export function resolveDocumentContext(model: QueryKnowledge, document: unknown, at: string): DocumentContext {
-  const keys = pointerTokens(at), frames = documentFrames(document, keys);
+  const keys = pointerTokens(at);
+  const frames = documentFrames(document, keys);
   let node = schemaLocation(model, '#', ['page']);
   for (const [index, key] of keys.entries()) {
-    const frame = frames[index]!, expanded = expand(model, node, frame);
+    const frame = frames[index]!;
+    const expanded = expand(model, node, frame);
     if (expanded.problem) return { ...expanded.problem, documentAt: at, enclosingOwners: node.owners };
     const next = uniqueLocations(expanded.surfaces.flatMap(surface => surface.nodes
       .flatMap(part => navigationChildren(part, key, frame.value))));

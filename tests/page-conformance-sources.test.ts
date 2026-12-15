@@ -4,7 +4,8 @@ import {appendIocComponentFixtures} from '../tools/scripts/page-conformance-sour
 
 it('retains published IOC component resources after all four key-office pages migrate',()=>{
   const names=['key-office-filter-demo','key-office-filter-target','key-office-priority-demo','key-office-priority-target'];
-  const fixtures=new Map<string,unknown>(),outputs=new Map<string,string>();
+  const fixtures=new Map<string,unknown>();
+  const outputs=new Map<string,string>();
   for(const name of names){
     const page=JSON.parse(readFileSync(`packages/page/fixtures/contract-valid/${name}.json`,'utf8'));
     expect(page).not.toHaveProperty('iocHeader');
@@ -22,7 +23,8 @@ it('retains published IOC component resources after all four key-office pages mi
 it('keeps legacy aliases without adding aliases for unrelated current component pages',()=>{
   const page=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json','utf8'));
   const legacy=structuredClone(page);legacy.iocHeader=legacy.sections[0].components.shift().props;
-  const fixtures=new Map<string,unknown>([['legacy',legacy],['new-header-page',page]]),outputs=new Map<string,string>();
+  const fixtures=new Map<string,unknown>([['legacy',legacy],['new-header-page',page]]);
+  const outputs=new Map<string,string>();
   appendIocComponentFixtures(fixtures,outputs);
   expect([...outputs.keys()]).toEqual(['page/conformance/valid/ioc-component-legacy.json']);
   expect(JSON.parse(outputs.get('page/conformance/valid/ioc-component-legacy.json')!)).not.toHaveProperty('iocHeader');

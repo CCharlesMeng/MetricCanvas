@@ -82,7 +82,8 @@ function branchChildren(node: LocatedNode): LocatedNode[] {
 }
 
 function branchContext(node: LocatedNode, operator: string): ConstraintContext[] {
-  const ownConstraints = constraints(node.schema), required: string[] = node.schema.required ?? [];
+  const ownConstraints = constraints(node.schema);
+  const required: string[] = node.schema.required ?? [];
   if (!required.length && !Object.keys(ownConstraints).length) return [];
   return [{ id: schemaId(node.pointer), operator, required, constraints: ownConstraints }];
 }
@@ -105,7 +106,9 @@ function otherChildren(node: LocatedNode): LocatedNode[] {
 
 /** One shortest usage path per canonical node keeps recursive definitions finite. */
 function usages(model: QueryKnowledge, owner: string): LocatedNode[] {
-  const queue = ownerSeeds(model, owner), result: LocatedNode[] = [], seen = new Set<string>();
+  const queue = ownerSeeds(model, owner);
+  const result: LocatedNode[] = [];
+  const seen = new Set<string>();
   for (let index = 0; index < queue.length; index++) {
     const node = queue[index]!;
     if (seen.has(node.pointer)) continue;
@@ -146,7 +149,8 @@ function rejectOptions(options: KnowledgeQuery, names: Array<keyof KnowledgeQuer
 export function findSchema(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
   rejectOptions(options, ['id', 'select', 'at', 'branch']);
   const nodes = options.owner ? usages(model, options.owner) : canonicalNodes(model);
-  const query = options.query ?? '', words = queryWords(query);
+  const query = options.query ?? '';
+  const words = queryWords(query);
   const properties = nodes.filter(node => /\/(?:properties|patternProperties)\/[^/]+$/.test(node.pointer));
   const matches = properties.map(node => ({ node, score: query ? searchScore(model, node, query, words) : 1 }))
     .filter(item => item.score > 0).sort((a, b) => b.score - a.score || a.node.path.localeCompare(b.node.path));
@@ -169,7 +173,8 @@ function locatedResource(model: QueryKnowledge, pointer: string, owner: string |
 }
 
 function selectedResource(model: QueryKnowledge, options: KnowledgeQuery): LocatedNode {
-  const pointer = resourcePointer(options.id), located = locatedResource(model, pointer, options.owner);
+  const pointer = resourcePointer(options.id);
+  const located = locatedResource(model, pointer, options.owner);
   if (!options.branch) return located;
   const branch = resourcePointer(options.branch);
   const available = [...branchChildren(located), ...referenceChildren(model, located)];
@@ -211,16 +216,19 @@ function literalWords(schema: Schema): string[] {
 }
 
 function ruleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
-  const module = semanticModule(model, node), source = module ? model.modules[module] : undefined;
+  const module = semanticModule(model, node);
+  const source = module ? model.modules[module] : undefined;
   if (!source) return [];
-  const literals = literalWords(node.schema), property = propertyName(node.pointer);
+  const literals = literalWords(node.schema);
+  const property = propertyName(node.pointer);
   const terms = literals.length ? literals : [property];
   return source.semantics.flatMap((text, index) => terms.some(term => text.toLowerCase().includes(term.toLowerCase()))
     ? [{ id: `semantic:${module}:${index}`, title: text.split('\n')[0]!.replace(/^#+\s*/, '') }] : []);
 }
 
 function exampleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
-  const module = semanticModule(model, node), files = module ? model.modules[module]?.examples ?? [] : [];
+  const module = semanticModule(model, node);
+  const files = module ? model.modules[module]?.examples ?? [] : [];
   const terms = [propertyName(node.pointer), ...literalWords(node.schema)];
   return files.filter(file => terms.some(term => file.toLowerCase().includes(term.toLowerCase())))
     .map(file => ({ id: `example:${file.split('/').at(-1)!.replace(/\.json$/, '')}` }));
@@ -229,7 +237,8 @@ function exampleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
 /** Facets deliberately expose directories; the caller chooses the next exact node. */
 export function showSchema(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
   rejectOptions(options, ['at', 'query']);
-  const node = selectedResource(model, options), select = options.select ?? 'card';
+  const node = selectedResource(model, options);
+  const select = options.select ?? 'card';
   const contextRules = rulesForOwners(model, [node.owner, definitionName(node.pointer)]);
   const base = { id: schemaId(node.pointer), kind: 'schema', select, owner: node.owner };
   if (select === 'card') return { ...base, name: propertyName(node.pointer), available: facets, contextRules };

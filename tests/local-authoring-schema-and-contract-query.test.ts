@@ -70,7 +70,8 @@ describe('按对象读取 Schema 契约', () => {
   });
 
   it('shape 先返回联合分支目录，选择 time 后只返回该分支的准确结构', () => {
-    const document = model(), before = JSON.stringify(document);
+    const document = model();
+    const before = JSON.stringify(document);
     const directory = showSchema(document, { id: formatId, owner: 'tableColumn', select: 'shape' });
     expect(directory).toMatchObject({ owner: 'tableColumn', required: [], parentRequired: ['data', 'field'] });
     expect(directory.items).toEqual([
@@ -122,7 +123,8 @@ describe('按对象读取 Schema 契约', () => {
     document.schema.definitions.choice = { type: 'object', required: ['common'], oneOf: [
       { required: ['left'] }, { required: ['right'] }
     ] };
-    const id = 'schema:#/definitions/choice', branch = `${id}/oneOf/0`;
+    const id = 'schema:#/definitions/choice';
+    const branch = `${id}/oneOf/0`;
     const selected = showSchema(document, { id: branch, owner: 'choice', select: 'shape' });
     expect(selected).toMatchObject({ required: ['left'], enclosing: [{ id, operator: 'oneOf', required: ['common'] }] });
     expect(JSON.stringify(selected)).not.toContain('right');
@@ -224,7 +226,9 @@ function semanticText(result: Record<string, any>, id: string): string {
 
 describe('目标字段关联的结构和行为契约', () => {
   it('直接关联绑定位置，不先找例子，返回完整原文而不读取数据行', () => {
-    const document = page(), before = JSON.stringify(document), result = resolve(document);
+    const document = page();
+    const before = JSON.stringify(document);
+    const result = resolve(document);
     expect(result).toMatchObject({ kind: 'contract', status: 'resolved', coverage: 'registered', complete: true, acceptance: 'not-assessed', unresolved: [] });
     const entry = model.contracts!.find(item => item.aspect === 'numeric-format')!;
     for (const semantic of entry.semantics) expect(semanticText(result, semantic.id)).toBe(model.modules[semantic.module]!.semantics[semantic.section]);
@@ -236,7 +240,8 @@ describe('目标字段关联的结构和行为契约', () => {
   });
 
   it('普通精度保留产品边界，创作工具与符号方向留在各自章节', () => {
-    const result = resolve(), entry = model.contracts!.find(item => item.aspect === 'numeric-format')!;
+    const result = resolve();
+    const entry = model.contracts!.find(item => item.aspect === 'numeric-format')!;
     const text = entry.semantics.map(source => semanticText(result, source.id)).join('\n');
     expect(text).toContain('组件绑定的显式format优先');
     expect(text).toContain('0.42不自动变42%');
@@ -252,7 +257,8 @@ describe('目标字段关联的结构和行为契约', () => {
   });
 
   it('signed一次关联共同规则和符号方向，无需先消费numeric', () => {
-    const result = resolve(page(), 'signed-number'), entry = model.contracts!.find(item => item.aspect === 'signed-number')!;
+    const result = resolve(page(), 'signed-number');
+    const entry = model.contracts!.find(item => item.aspect === 'signed-number')!;
     const text = entry.semantics.map(source => semanticText(result, source.id)).join('\n');
     expect(text).toContain('组件绑定的显式format优先');
     expect(text).toContain('missingText');
@@ -266,7 +272,8 @@ describe('目标字段关联的结构和行为契约', () => {
   });
 
   it('紧凑枚举保留全部合法值，不以缩短输出删除格式', () => {
-    const result = resolve(), items = result.items as Record<string, any>[];
+    const result = resolve();
+    const items = result.items as Record<string, any>[];
     const structure = items.find(item => item.kind === 'structure' && item.enum)!;
     const original = showSchema(model, { id: structure.id, select: 'shape' }).items as Record<string, any>[];
     expect(structure.enum).toEqual(original.filter(item => item.kind === 'enum').map(item => item.value));
@@ -276,7 +283,8 @@ describe('目标字段关联的结构和行为契约', () => {
   it('旧6.106页面读取高精度规则保留版本下限，不等于能力已通过验收', () => {
     const document = page({ data: 'main', field: 'amount', format: 'number-5' });
     document.schemaVersion = '6.106';
-    const before = JSON.stringify(document), result = resolve(document);
+    const before = JSON.stringify(document);
+    const result = resolve(document);
     const entry = model.contracts!.find(item => item.aspect === 'numeric-format')!;
     const text = entry.semantics.map(source => semanticText(result, source.id)).join('\n');
     expect(text).toContain('6.106 及更早版本不能声明新预设');

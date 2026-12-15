@@ -22,6 +22,8 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
     components.push({ id: component.id, type: component.type, path, data: component.data ?? {},
       sectionId: match ? parsed.document.sections[Number(match[1])].id : null });
   });
+  const readableStatus = declared === versionPolicy.current ? 'current' : 'readable';
+  const unreadableStatus = upgrade.ok ? 'upgrade_required' : 'needs_review';
   return { declaredVersion: declared ?? null, targetVersion: versionPolicy.current,
     readableVersions: supportedVersions(), readable: parsed.ok,
     requiredVersion: `${versionPolicy.major}.${requiredMinorVersion(input)}`,
@@ -30,7 +32,7 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
     components, dataCoverage: scan ? { diagnostics: scan.diagnostics, sources: sourceCoverage(parsed.ok ? parsed.document : undefined),
       declarationScope: 'all declared data slots, filter branches and source dependencies; no query bodies or data rows' } : null,
     upgrade: { possible: upgrade.ok, changes: upgrade.changes, warnings: upgrade.warnings, errors: upgrade.errors },
-    status: parsed.ok ? (declared === versionPolicy.current ? 'current' : 'readable') : (upgrade.ok ? 'upgrade_required' : 'needs_review'),
+    status: parsed.ok ? readableStatus : unreadableStatus,
     note: 'Read-only diagnosis. Upgrade writes only to an explicitly chosen new directory; never edit schemaVersion alone.' };
 }
 

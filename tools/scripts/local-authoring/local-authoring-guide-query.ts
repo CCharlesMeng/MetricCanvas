@@ -41,11 +41,13 @@ function selectedGuide(model: QueryKnowledge, id: string | undefined): ExampleGu
 /** The reader supplies the packaged local excerpt; each role retains its complete original prose. */
 export function showGuide(model: QueryKnowledge, options: KnowledgeQuery, read: (guide: ExampleGuide) => string): QueryResult {
   assertGuideOptions(options, 'show');
-  const guide = selectedGuide(model, options.id), select = options.select ?? 'card';
+  const guide = selectedGuide(model, options.id);
+  const select = options.select ?? 'card';
   if (select === 'card') return {...guideCard(guide), available: roles,
     fields: Object.fromEntries(roles.map(role => [role, guide.fields[role].status]))};
   if (!roles.includes(select as ExampleGuideRole)) throw new TypeError(`Unknown guide selection: ${select}`);
-  const role = select as ExampleGuideRole, field = guide.fields[role];
+  const role = select as ExampleGuideRole;
+  const field = guide.fields[role];
   const metadata = {...guideCard(guide), select, source: guide.source, status: field.status,
     scope: 'Author guidance for this example; protocol rules and target-page applicability require separate checks.'};
   if (field.status === 'not-provided') return {...metadata, complete: false, items: []};

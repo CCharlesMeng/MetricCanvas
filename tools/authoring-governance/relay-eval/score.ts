@@ -780,12 +780,14 @@ export function renderComparisonReport(params: {
       const failedChecks = Object.entries(c.quality.caseChecks)
         .filter(([, ok]) => !ok)
         .map(([k]) => k);
-      const detail =
-        failedChecks.length > 0
-          ? `未满足项: \`${failedChecks.join(', ')}\``
-          : c.quality.outputPresent
-            ? '静态检查无已知失败'
-            : '缺少产物';
+      let detail: string;
+      if (failedChecks.length > 0) {
+        detail = `未满足项: \`${failedChecks.join(', ')}\``;
+      } else if (c.quality.outputPresent) {
+        detail = '静态检查无已知失败';
+      } else {
+        detail = '缺少产物';
+      }
       lines.push(`- ${link} — 质量分 **${c.quality.qualityScore}**，${detail}`);
     }
   }

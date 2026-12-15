@@ -41,7 +41,8 @@ function delta(before: ReturnType<typeof getLocalBuildCacheStats>) {
 
 describe.sequential('local deterministic bundle cache', () => {
   it('canonicalizes shared pnpm dependency paths containing dot segments before recording them',async()=>{
-    const installed=await fixture('dot-installed'),root=await fixture('dot-consumer');
+    const installed=await fixture('dot-installed');
+    const root=await fixture('dot-consumer');
     await mkdir(path.join(installed,'node_modules/.bin'),{recursive:true});
     await mkdir(path.join(installed,'node_modules/.pnpm/node_modules'),{recursive:true});
     await symlink(path.join(installed,'node_modules'),path.join(root,'node_modules'));
@@ -494,7 +495,8 @@ describe('local-authoring-output-sync', () => {
 it('preserves equal output bytes and mtime while pruning only the owned stale files',async()=>{
   const root=await mkdtemp(path.join(os.tmpdir(),'knowledge-sync-'));
   try {
-    const tree=path.join(root,'owned'),stable=path.join(tree,'a.json');
+    const tree=path.join(root,'owned');
+    const stable=path.join(tree,'a.json');
     await syncGeneratedTree(tree,new Map([['a.json','first'],['nested/stale.md','stale']]));
     const old=new Date('2001-01-01T00:00:00Z');await utimes(stable,old,old);
     await writeFile(path.join(root,'authored.md'),'keep');
@@ -511,7 +513,8 @@ it('preserves equal output bytes and mtime while pruning only the owned stale fi
 it('rejects escaping paths and symlink parents without touching outside content',async()=>{
   const root=await mkdtemp(path.join(os.tmpdir(),'knowledge-sync-safe-'));
   try {
-    const tree=path.join(root,'owned'),outside=path.join(root,'outside');
+    const tree=path.join(root,'owned');
+    const outside=path.join(root,'outside');
     await mkdir(tree);await mkdir(outside);await writeFile(path.join(outside,'keep'),'untouched');
     await symlink(outside,path.join(tree,'linked'),'dir');
     await expect(syncGeneratedTree(tree,new Map([['../outside/keep','bad']]))).rejects.toThrow('Invalid generated');

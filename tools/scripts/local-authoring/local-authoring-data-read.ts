@@ -14,7 +14,8 @@ export function validateDataReadCommand(command: string, options: Record<string,
   if (command === 'scan' && !options['--select'] && readingFlags.some(flag => flag !== '--select' && options[flag])) throw new TypeError('Local reading options require --select');
 }
 export function dataReadOptions(options: Record<string, string[]>): DataReadOptions {
-  const limitText = single(options, '--limit'), limit = limitText === undefined ? undefined : Number(limitText);
+  const limitText = single(options, '--limit');
+  const limit = limitText === undefined ? undefined : Number(limitText);
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 30)) throw new TypeError('limit must be 1..30');
   const fields = options['--field'] === undefined ? undefined : [...new Set(options['--field'])];
   if (fields?.some(field => !field)) throw new TypeError('--field must be nonempty');

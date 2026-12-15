@@ -14,7 +14,8 @@ const server=createServer((req,res)=>{
  else {res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#f5f6f8}#app{margin:auto}</style><div id="app"></div><script src="/runtime.js"></script>');}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-let browser;const errors=[],measurements=[];
+let browser;const errors=[];
+const measurements=[];
 try{
  browser=await chromium.launch({channel:'chrome',headless:true});
  for(const width of [1440,640]){
@@ -34,7 +35,8 @@ try{
   });
   assert.ok(geometry.cells.every(c=>c.left>=geometry.left-1&&c.right<=geometry.right+1&&c.height>0));
   for(let i=0;i<geometry.cells.length;i++)for(let j=i+1;j<geometry.cells.length;j++){
-   const a=geometry.cells[i],b=geometry.cells[j];
+   const a=geometry.cells[i];
+   const b=geometry.cells[j];
    assert.ok(Math.min(a.right,b.right)-Math.max(a.left,b.left)<=1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<=1,'non-overlapping top-level cells');
   }
   await page.screenshot({path:resolve(output,`report-${width}.png`),fullPage:true});

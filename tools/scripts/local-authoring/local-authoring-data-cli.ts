@@ -27,12 +27,15 @@ function run(args:string[]):unknown {
     output:'JSON; draft is a report template; matched entries require metricName/reason/evidence; execution remains not-run',
     evidence:'{from:1-based line,to:inclusive line,quote:verbatim text}',scope:'--component is a scan-only reading view; draft/check/prepare retain full-page coverage',
     sideEffects:'reads only; outputs stdout; never writes input pages',errors:'1 report/candidate; 2 usage/file'};
-  const [command,...rest]=args,opt=options(rest);
+  const [command,...rest]=args;
+  const opt=options(rest);
   validateDataReadCommand(command,opt);
   if(opt['--component'] && command!=='scan') throw new TypeError('--component is supported only by scan; report checks require full-page coverage');
   if(command==='index' || command==='find') return readMarkdown(command,opt);
   if(!['scan','draft','check','prepare'].includes(command)) throw new TypeError('Usage: analyze-data.mjs scan --page file | index/find --md file [--search text] | draft --page file --md file | check/prepare --page file --md file --report file [--proposals file]');
-  const schema=readSchema(),pageText=readFileSync(required(opt,'--page'),'utf8'),page=JSON.parse(pageText);
+  const schema=readSchema();
+  const pageText=readFileSync(required(opt,'--page'),'utf8');
+  const page=JSON.parse(pageText);
   if(command==='scan') {
     if(opt['--select']) return readLocalPage(page,schema,opt,hashBytes(pageText),hashBytes(JSON.stringify(schema)));
     const scan=scanPageData(page,schema);
@@ -42,7 +45,8 @@ function run(args:string[]):unknown {
 }
 
 function readMarkdown(command:string,opt:Record<string,string[]>):unknown {
-  const text=readFileSync(required(opt,'--md'),'utf8'),blocks=markdownBlocks(text);
+  const text=readFileSync(required(opt,'--md'),'utf8');
+  const blocks=markdownBlocks(text);
   if(command==='index') return {mdSha256:hashBytes(text),blocks:blocks.map(({text,...b})=>({...b,bytes:Buffer.byteLength(text)}))};
   const limit=Number(opt['--limit']?.[0]??5);
   if(!Number.isInteger(limit)||limit<1||limit>30||!opt['--search']?.length) throw new TypeError('find requires --search and limit 1..30');
@@ -60,7 +64,8 @@ function readSchema():Record<string,any> {
 }
 
 function analyzeReport(command:string,opt:Record<string,string[]>,page:Record<string,any>,schema:Record<string,any>,pageText:string):unknown {
-  const md=readFileSync(required(opt,'--md'),'utf8'),draft=draftAnalysis(page,schema,hashBytes(pageText),md);
+  const md=readFileSync(required(opt,'--md'),'utf8');
+  const draft=draftAnalysis(page,schema,hashBytes(pageText),md);
   draft.inputs={page:required(opt,'--page'),md:required(opt,'--md')};
   if(command==='draft') return draft;
   const report=JSON.parse(readFileSync(required(opt,'--report'),'utf8'));
@@ -73,7 +78,8 @@ function analyzeReport(command:string,opt:Record<string,string[]>,page:Record<st
 function prepareCandidates(proposals:Record<string,any>,page:Record<string,any>,report:Record<string,any>,md:string):unknown {
   const errors:string[]=[];
   if(!proposals || Array.isArray(proposals) || !Object.keys(proposals).length) throw new TypeError('proposals must be a nonempty dataSources object');
-  const projected=projectDataSources(proposals),lines=md.split('\n');
+  const projected=projectDataSources(proposals);
+  const lines=md.split('\n');
   for(const [id,definition] of Object.entries(proposals)) {
     const entries=report.entries.filter((entry:any)=>entry.use.source===id);
     if(!entries.length||entries.some((entry:any)=>entry.matching!=='matched'||entry.missing?.length)) errors.push(`${id}: all affected data uses must be matched without unresolved gaps`);

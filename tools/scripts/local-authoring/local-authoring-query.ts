@@ -17,8 +17,14 @@ export function queryKnowledge(model: QueryKnowledge, command: 'find' | 'show' |
   if(hasDocument && command!=='find') throw new TypeError('Target document is only accepted by find');
   validateQuery(command, options,hasDocument);
   const kind = command === 'show' ? resourceKind(options.id) : options.kind ?? 'schema';
-  const result = hasDocument?documentQuery(model,options,context.document):
-    command === 'find' ? find(model, options, kind) : show(model, options, kind, load,context);
+  let result: QueryResult;
+  if (hasDocument) {
+    result = documentQuery(model,options,context.document);
+  } else if (command === 'find') {
+    result = find(model, options, kind);
+  } else {
+    result = show(model, options, kind, load,context);
+  }
   return queryPage(result, options, command, digest(JSON.stringify({model,document:context.document})));
 }
 

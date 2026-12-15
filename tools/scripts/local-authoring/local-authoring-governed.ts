@@ -136,12 +136,14 @@ export async function localGovernedDashboardOutputs(repoRoot: string): Promise<O
   const outputs: OutputMap = new Map();
   for (const rel of await listFiles(dashboardRoot)) {
     const raw = await readFile(path.join(dashboardRoot, rel), 'utf8');
-    const projected =
-      rel === 'catalog.json'
-        ? sanitizeCatalog(raw)
-        : rel.endsWith('.md')
-          ? sanitizeMarkdown(raw, rel)
-          : raw;
+    let projected: string;
+    if (rel === 'catalog.json') {
+      projected = sanitizeCatalog(raw);
+    } else if (rel.endsWith('.md')) {
+      projected = sanitizeMarkdown(raw, rel);
+    } else {
+      projected = raw;
+    }
     outputs.set(`references/governed/${rel}`, projected);
   }
   const dashboardSlices = await collectProfileSchemaSlices(

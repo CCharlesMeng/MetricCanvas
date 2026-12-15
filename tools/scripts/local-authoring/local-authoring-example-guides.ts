@@ -53,7 +53,8 @@ function declarationsText(text: string): string {
 
 function sections(text: string): Section[] {
   const result: Section[] = [];
-  let current: Section = {title: '', text: ''}, fence = '';
+  let current: Section = {title: '', text: ''};
+  let fence = '';
   for (const line of text.split('\n')) {
     fence = nextFence(fence, line);
     const heading = !fence && line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
@@ -80,7 +81,8 @@ function declarationFields(text: string): Map<string, string> {
   for (const part of text.split(';')) {
     const pair = part.trim().match(/^([a-z]+)\s*=\s*([^=]+)$/);
     if (!pair) throw new Error(`Invalid example-guide declaration: ${part}`);
-    const key = pair[1]!, value = pair[2]!.trim();
+    const key = pair[1]!;
+    const value = pair[2]!.trim();
     if (!['task', 'page', 'components', 'lifecycle', 'verified'].includes(key) || result.has(key)) {
       throw new Error(`Unknown or duplicate example-guide declaration: ${key}`);
     }
@@ -182,7 +184,8 @@ function sectionDeclarations(file: string, section: Section): GuideDeclaration[]
 }
 
 function readmeDeclarations(readmes: Map<string, string>): GuideDeclaration[] {
-  const result: GuideDeclaration[] = [], ids = new Set<string>();
+  const result: GuideDeclaration[] = [];
+  const ids = new Set<string>();
   for (const [file, text] of [...readmes].sort(([left], [right]) => left.localeCompare(right))) {
     const visible = declarationsText(text);
     const declared = [...visible.matchAll(/^[ \t]*<!--[ \t]*example-guide\b/gm)].length;

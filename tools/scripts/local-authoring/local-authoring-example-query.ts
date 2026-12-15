@@ -141,7 +141,8 @@ function selectedValue(entry: KnowledgeExample, at: string, value: unknown): Que
 
 function selectedSnippet(entry: KnowledgeExample, page: Json, options: KnowledgeQuery): QueryResult {
   if (!options.at) return needsPosition(entry);
-  const value = valueAt(page, options.at), selection = payloadSelection(options.at);
+  const value = valueAt(page, options.at);
+  const selection = payloadSelection(options.at);
   if (selection) return {id: entry.id, status: 'needs-selection', at: options.at, required: [selection]};
   if (sourceDirectory(options.at, value)) {
     return {id: entry.id, status: 'needs-expand', at: options.at, items: childDirectory(value, options.at)};
@@ -175,14 +176,16 @@ function ownerFor(entry: KnowledgeExample, at: string): ExampleObject {
 interface FieldUse { slot: string; field: string }
 function fieldUses(value: unknown): FieldUse[] {
   if (Array.isArray(value)) return value.flatMap(fieldUses);
-  const item = record(value), uses: FieldUse[] = [];
+  const item = record(value);
+  const uses: FieldUse[] = [];
   const keys = ['field', 'valueField', 'categoryField', 'secondaryField', 'badgeField', 'rowKey'];
   for (const key of keys) if (typeof item[key] === 'string') uses.push({slot: String(item.data ?? 'main'), field: item[key]});
   return [...uses, ...Object.values(item).filter(child => child !== null && typeof child === 'object').flatMap(fieldUses)];
 }
 
 function fieldDependency(page: Json, slots: Json, use: FieldUse): QueryResult {
-  const sourceId = ownValue(slots, use.slot), source = record(ownValue(record(page.dataSources), String(sourceId)));
+  const sourceId = ownValue(slots, use.slot);
+  const source = record(ownValue(record(page.dataSources), String(sourceId)));
   const contract = ownValue(record(source.fields), use.field);
   const field = {kind: 'field', role: 'understanding', slot: use.slot, field: use.field};
   if (typeof sourceId !== 'string') return {...field, missing: true};
@@ -224,14 +227,16 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
 function ancestorDependencies(page: Json, at: string): QueryResult[] {
   const parts = at.slice(1).split('/');
   return parts.flatMap((_, index) => {
-    const path = '/' + parts.slice(0, index + 1).join('/'), ancestor = record(valueAt(page, path));
+    const path = '/' + parts.slice(0, index + 1).join('/');
+    const ancestor = record(valueAt(page, path));
     return Object.hasOwn(ancestor, 'visibleWhen') ? [{kind: 'condition', role: 'runtime', at: path + '/visibleWhen'}] : [];
   });
 }
 
 function selectedDependencies(entry: KnowledgeExample, page: Json, options: KnowledgeQuery): QueryResult {
   if (!options.at) return needsPosition(entry);
-  const value = valueAt(page, options.at), owner = ownerFor(entry, options.at);
+  const value = valueAt(page, options.at);
+  const owner = ownerFor(entry, options.at);
   const children = entry.objects.filter(object => object.path.startsWith(options.at! + '/'));
   const own = componentDependencies(page, owner.path, value);
   const nested = children.flatMap(object => componentDependencies(page, object.path, valueAt(page, object.path)));
@@ -268,7 +273,8 @@ function exampleContext(model: QueryKnowledge, entry: KnowledgeExample, at: stri
 /** Full files stay local; each selection exposes only its declared reading surface. */
 export function showExample(model: QueryKnowledge, options: KnowledgeQuery, loader: ExampleLoader): QueryResult {
   assertExampleOptions(options, 'show');
-  const entry = entryFor(model, options.id), select = options.select ?? 'card';
+  const entry = entryFor(model, options.id);
+  const select = options.select ?? 'card';
   if (!exampleSelections.includes(select)) throw new TypeError(`Unknown example selection: ${select}`);
   if (select === 'card') return {...exampleCard(entry), available: exampleSelections};
   if (select === 'applicability') return applicability(entry);
