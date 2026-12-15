@@ -1,9 +1,11 @@
 import ts from 'typescript';
 import { COMPATIBILITY_MESSAGES, compatibilityCall } from './compatibility.mjs';
-import { NODE_MESSAGES, nodeReview } from './node-boundaries.mjs';
+import { DISCLOSURE_MESSAGES, LOG_METHODS, outputReview } from './disclosure.mjs';
+import { NODE_MESSAGES, nodeModuleName, nodeReview } from './node-boundaries.mjs';
 import { aliasTarget } from './project-modules.mjs';
 
 export const GLOBAL_MESSAGES = {
+  ...DISCLOSURE_MESSAGES,
   ...NODE_MESSAGES,
   ...COMPATIBILITY_MESSAGES,
   'global-eval': 'G.AOD.01 标准库 eval 调用，核实来源与可替代性',
@@ -144,10 +146,28 @@ function platformCall(node, name, ctx) {
   }
 }
 
+function nodeConsoleMember(ref, ctx) {
+  if (!ts.isPropertyAccessExpression(ref) || !LOG_METHODS.has(ref.name.text)) {
+    return undefined;
+  }
+  const base = origin(ref.expression, ctx);
+  if (!ts.isIdentifier(base) || base.text !== 'console') {
+    return undefined;
+  }
+  const declarations = ctx.checker.getSymbolAtLocation(base)?.declarations;
+  if (!declarations?.some((d) => ['globals', 'console'].includes(nodeModuleName(d)))) {
+    return undefined;
+  }
+  return ctx.checker
+    .getSymbolAtLocation(ref.name)
+    ?.declarations?.find((d) => nodeModuleName(d) === 'console');
+}
+
 function standardCall(node, ctx) {
   compatibilityCall(node, ctx);
   nodeReview(node, ctx);
   const decl = libraryMember(node.expression, ctx);
+  outputReview(node, decl ?? nodeConsoleMember(node.expression, ctx), ctx);
   if (!decl?.name || !ts.isIdentifier(decl.name)) {
     return;
   }
@@ -191,6 +211,7 @@ function scriptBindings(source, ctx) {
 const CHECKS = new Map([
   [S.SourceFile, scriptBindings],
   [S.CallExpression, standardCall],
+  [S.NewExpression, (node, ctx) => outputReview(node, libraryMember(node.expression, ctx), ctx)],
   [S.PropertyAccessExpression, propertyWrite],
   [S.ElementAccessExpression, propertyWrite],
   [

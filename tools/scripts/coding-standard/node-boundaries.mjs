@@ -32,7 +32,7 @@ const S = ts.SyntaxKind;
 
 // Dispatch by the resolved declaration. Similar method names and unrelated ambient modules
 // cannot establish the identity of a Node API.
-function moduleName(declaration) {
+export function nodeModuleName(declaration) {
   const source = declaration?.getSourceFile();
   if (!source?.isDeclarationFile) {
     return undefined;
@@ -44,19 +44,19 @@ function moduleName(declaration) {
 function signature(call, ctx) {
   const declaration = ctx.checker.getResolvedSignature(call)?.getDeclaration();
   return {
-    module: moduleName(declaration),
+    module: nodeModuleName(declaration),
     name: declaration?.name?.text,
     owner: declaration?.parent.name?.text,
   };
 }
 
-function property(node, ctx) {
+export function nodeProperty(node, ctx) {
   if (!ts.isPropertyAccessExpression(node)) {
     return undefined;
   }
   const declaration = ctx.checker.getSymbolAtLocation(node.name)?.valueDeclaration;
   const owner = declaration?.parent.name?.text;
-  const module = moduleName(declaration);
+  const module = nodeModuleName(declaration);
   if (module === 'process' && owner === 'Process' && ['env', 'argv'].includes(node.name.text)) {
     return node.name.text;
   }
@@ -80,9 +80,9 @@ function constant(node, ctx) {
   return undefined;
 }
 
-function firstInput(nodes, ctx, seen, mode) {
+function firstInput(nodes, trace, mode) {
   for (const part of nodes) {
-    const input = inputSource(part, ctx, seen);
+    const input = trace.read(part);
     if (input) {
       return { source: input.source, mode };
     }
@@ -90,46 +90,54 @@ function firstInput(nodes, ctx, seen, mode) {
   return undefined;
 }
 
-function composed(node, ctx, seen) {
+function composed(node, trace) {
   if (ts.isTemplateExpression(node)) {
     return firstInput(
       node.templateSpans.map((span) => span.expression),
-      ctx,
-      seen,
+      trace,
       'template',
     );
   }
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === S.PlusToken) {
-    if (ctx.checker.getTypeAtLocation(node).flags & ts.TypeFlags.StringLike) {
-      return firstInput([node.left, node.right], ctx, seen, 'concat');
+    if (trace.ctx.checker.getTypeAtLocation(node).flags & ts.TypeFlags.StringLike) {
+      return firstInput([node.left, node.right], trace, 'concat');
     }
   }
   if (ts.isCallExpression(node)) {
-    const api = signature(node, ctx);
+    const api = signature(node, trace.ctx);
     if (api.module === 'path' && PATHS.has(api.name)) {
-      return firstInput(node.arguments, ctx, seen, api.name);
+      return firstInput(node.arguments, trace, api.name);
     }
   }
   return undefined;
 }
 
-// Deliberately stop at other calls, mutable variables, cross-file aliases and long chains.
-// A resolved input says nothing about the presence or correctness of a preceding guard.
-function inputSource(expression, ctx, seen = new Set()) {
-  const node = ts.skipOuterExpressions(expression);
-  if (seen.has(node) || seen.size >= 32) {
+function externalInput(node, { ctx }) {
+  if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) {
     return undefined;
   }
-  seen.add(node);
-  if (ts.isIdentifier(node)) {
-    const value = constant(node, ctx);
-    return value && inputSource(value, ctx, seen);
+  const source = nodeProperty(ts.skipOuterExpressions(node.expression), ctx);
+  return source && { source, mode: 'direct' };
+}
+
+// Deliberately stop at other calls, mutable variables, cross-file aliases and long chains.
+// A resolved input says nothing about the presence or correctness of a preceding guard.
+export function traceInput(expression, ctx, classify = externalInput) {
+  const seen = new Set();
+  const trace = { ctx, read };
+  function read(part) {
+    const node = ts.skipOuterExpressions(part);
+    if (seen.has(node) || seen.size >= 32) {
+      return undefined;
+    }
+    seen.add(node);
+    if (ts.isIdentifier(node)) {
+      const value = constant(node, ctx);
+      return value && read(value);
+    }
+    return classify(node, trace) ?? composed(node, trace);
   }
-  if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-    const source = property(ts.skipOuterExpressions(node.expression), ctx);
-    return source && { source, mode: 'direct' };
-  }
-  return composed(node, ctx, seen);
+  return read(expression);
 }
 
 function sink(api) {
@@ -192,7 +200,7 @@ export function nodeReview(call, ctx) {
     return;
   }
   const argument = call.arguments[target[1]];
-  const input = argument && inputSource(argument, ctx);
+  const input = argument && traceInput(argument, ctx);
   if (input) {
     ctx.report(target[0], argument, `${input.source}/${input.mode}`);
   }

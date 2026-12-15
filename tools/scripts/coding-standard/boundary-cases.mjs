@@ -109,3 +109,107 @@ export function registerBoundaryCases(projectFixture) {
     ]);
   });
 }
+
+export function registerDisclosureCases(projectFixture) {
+  test('v19 distinguishes raw typed inputs from credentials and never includes raw arguments', (t) => {
+    const result = nodeFixture(projectFixture, t, [
+      'import type { IncomingMessage } from "node:http";',
+      'declare const req: IncomingMessage;',
+      'const field = req.headers.authorization;',
+      'console.log(field);',
+      'console.warn("label", req.headers["x-fixture"]);',
+      'console.info(process.argv[2]);',
+      'console.error(process.env);',
+      'console.debug("example " + req.headers.cookie);',
+      'console.info(process.env.MODE);',
+      'const details = JSON.stringify(req.headers);',
+      'console.error(details);',
+      'new Error(field);',
+      'new TypeError("message " + req.headers.cookie);',
+      'const headers = new Headers();',
+      'console.log(headers.get("AUTHORIZATION"));',
+      'new Error(headers.get("Cookie")!);',
+      'new Error("fixed message");',
+      'const twice = JSON.stringify(details);',
+    ]);
+    assert.deepEqual(selected(result, 'log-sensitive-source'), [
+      [4, 13, 'credential/direct'],
+      [7, 15, 'environment/direct'],
+      [8, 15, 'credential/concat'],
+      [11, 15, 'header-bag/json'],
+      [15, 13, 'credential/direct'],
+    ]);
+    assert.deepEqual(selected(result, 'log-external-input'), [
+      [5, 23, 'headers/direct'],
+      [6, 14, 'argv/direct'],
+      [9, 14, 'env/direct'],
+    ]);
+    assert.deepEqual(selected(result, 'error-sensitive-source'), [
+      [12, 11, 'credential/direct'],
+      [13, 15, 'credential/concat'],
+      [16, 11, 'credential/direct'],
+    ]);
+    assert.deepEqual(selected(result, 'serialized-headers'), [[10, 32, 'header-bag']]);
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /x-fixture|fixed message|AUTHORIZATION|example |Cookie/,
+    );
+  });
+
+  test('v19 preserves masking, transformed objects, unrelated fields and custom output implementations', (t) => {
+    const result = nodeFixture(projectFixture, t, [
+      'import type { IncomingMessage } from "node:http";',
+      'declare const req: IncomingMessage;',
+      'function mask(value: unknown) { return value ? "masked" : ""; }',
+      'console.log(mask(req.headers.authorization));',
+      'console.log(JSON.stringify(req.headers, (key, value) => mask(value)));',
+      'const other = { headers: { authorization: "example" } };',
+      'console.log(other.headers.authorization);',
+      'new Error(mask(req.headers.cookie));',
+      'function debug(console: Console) { console.log(req.headers.authorization); }',
+      'function custom(Error: ErrorConstructor) { return new Error(req.headers.cookie); }',
+      'const fake = { get(name: string) { return name; } };',
+      'console.log(fake.get("Authorization"));',
+      'console.info("constant");',
+      'const selected = { size: 1 }; JSON.stringify(selected);',
+    ]);
+    for (const rule of [
+      'log-sensitive-source',
+      'log-external-input',
+      'error-sensitive-source',
+      'serialized-headers',
+    ]) {
+      assert.deepEqual(selected(result, rule), []);
+    }
+  });
+
+  test('v19 resolves Node console without DOM declarations and preserves shadowed receivers', (t) => {
+    const { run, write } = projectFixture(t, {
+      'main.ts': [
+        'import type { IncomingMessage } from "node:http";',
+        'declare const req: IncomingMessage;',
+        'const logger = console;',
+        'logger.log(req.headers.cookie);',
+        'console.warn(process.argv[2]);',
+        'function debug(console: Console) { console.log(req.headers.authorization); }',
+        'process.stderr.write(req.headers.cookie!);',
+        'function local(process: { stderr: { write(message: string): void } }) { process.stderr.write(req.headers.cookie!); }',
+      ].join('\n'),
+    });
+    write(
+      'tsconfig.json',
+      JSON.stringify({
+        extends: './base.json',
+        compilerOptions: { types: ['node'], lib: ['ES2022'] },
+        include: ['*.ts'],
+      }),
+    );
+    const result = run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(selected(result, 'log-sensitive-source'), [
+      [4, 12, 'credential/direct'],
+      [7, 22, 'credential/direct'],
+    ]);
+    assert.deepEqual(selected(result, 'log-external-input'), [[5, 14, 'argv/direct']]);
+  });
+}
