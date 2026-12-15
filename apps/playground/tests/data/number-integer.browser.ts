@@ -8,7 +8,7 @@ test('number-0 rounds table values, field defaults, metrics and chart labels', a
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
-  await page.goto(`/pages/${fixture.id}#nump5-precision`);
+  await page.goto(`/pages/${fixture.id}?section=nump5-precision#nump5-precision`);
   const section = page.locator('[data-section-id="nump5-precision"]');
   const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(14);

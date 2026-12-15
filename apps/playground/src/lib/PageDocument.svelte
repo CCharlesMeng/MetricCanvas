@@ -10,18 +10,21 @@
     locale?: string;
     onlocale?: (locale: string) => void;
   } = $props();
-  const json = $derived(JSON.stringify(document, null, 2));
+  let open = $state(false);
+  const json = $derived(open ? JSON.stringify(document, null, 2) : '');
   const isEn = $derived(locale.toLowerCase().startsWith('en'));
 </script>
 
 <aside class="page-document" aria-label="页面 JSON">
   <div class="bar">
-    <details>
+    <details ontoggle={(event) => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
       <summary>查看页面 JSON</summary>
-      <div class="document-content">
-        <a download={`${pageId}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}>下载完整 JSON</a>
-        <pre>{json}</pre>
-      </div>
+      {#if open}
+        <div class="document-content">
+          <a download={`${pageId}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}>下载完整 JSON</a>
+          <pre>{json}</pre>
+        </div>
+      {/if}
     </details>
     {#if onlocale}
       <div class="locale-switch" role="group" aria-label="Language" data-playground-locale-switch>

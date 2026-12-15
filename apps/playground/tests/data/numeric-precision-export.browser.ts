@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(import.meta.url)('../../../../packages/engine/node_modules/exceljs');
 
 test('basic precision is consistent on screen and exported numeric cells remain editable', async ({ page }) => {
-  await page.goto('/pages/data-formats-and-compute#numexp-precision');
+  await page.goto('/pages/data-formats-and-compute?section=numexp-precision#numexp-precision');
   const table = page.locator('[data-component="numexp-precision/numexp-precision-table"]');
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(6);

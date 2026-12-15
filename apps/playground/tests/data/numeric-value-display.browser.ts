@@ -20,7 +20,7 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`/pages/${fixture.id}#values`);
+  await page.goto(`/pages/${fixture.id}?section=values#values`);
   const section = page.locator('[data-section-id="values"]');
   const rows = section.locator('[data-component$="/values-table"] tbody tr');
   await expect(rows).toHaveCount(5);
@@ -42,7 +42,7 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
 
 test('table remarks bottom-align with the title or align left when untitled', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=values`);
 
   const titled = page.locator('[data-component$="/values-table"] .table-heading');
   const title = titled.getByRole('heading', { name: '统一格式' });
@@ -73,7 +73,7 @@ test('table remarks bottom-align with the title or align left when untitled', as
 test('downloads numeric values, literal dashes and missing cells with reusable formats', async ({
   page,
 }, info) => {
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=values`);
   const table = page.locator('[data-component$="/values-table"]');
   const pending = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();

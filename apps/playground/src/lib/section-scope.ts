@@ -1,0 +1,196 @@
+type PlainRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is PlainRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function collectStrings(value: unknown, targets: Set<string>, out: Set<string>): void {
+  if (typeof value === 'string') {
+    if (targets.has(value)) out.add(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectStrings(item, targets, out);
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, entry] of Object.entries(value)) {
+    if (targets.has(key)) out.add(key);
+    collectStrings(entry, targets, out);
+  }
+}
+
+function collectReferencedIds(
+  sections: unknown[],
+  dataSources: PlainRecord,
+  filters: PlainRecord[],
+): { dataSourceIds: Set<string>; filterIds: Set<string> } {
+  const knownSources = new Set(Object.keys(dataSources));
+  const filterById = new Map<string, PlainRecord>();
+  for (const filter of filters) {
+    if (typeof filter.id === 'string') filterById.set(filter.id, filter);
+  }
+  const knownFilters = new Set(filterById.keys());
+  const dataSourceIds = new Set<string>();
+  const filterIds = new Set<string>();
+  const visitedSources = new Set<string>();
+  const visitedFilters = new Set<string>();
+
+  collectStrings(sections, knownSources, dataSourceIds);
+  collectStrings(sections, knownFilters, filterIds);
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const sourceId of [...dataSourceIds]) {
+      if (visitedSources.has(sourceId)) continue;
+      visitedSources.add(sourceId);
+      changed = true;
+      collectStrings(dataSources[sourceId], knownSources, dataSourceIds);
+      collectStrings(dataSources[sourceId], knownFilters, filterIds);
+    }
+    for (const filterId of [...filterIds]) {
+      if (visitedFilters.has(filterId)) continue;
+      visitedFilters.add(filterId);
+      changed = true;
+      collectStrings(filterById.get(filterId), knownSources, dataSourceIds);
+      collectStrings(filterById.get(filterId), knownFilters, filterIds);
+    }
+  }
+  return { dataSourceIds, filterIds };
+}
+
+function collectAllStrings(value: unknown, out: Set<string>): void {
+  if (typeof value === 'string') {
+    out.add(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectAllStrings(item, out);
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, entry] of Object.entries(value)) {
+    out.add(key);
+    collectAllStrings(entry, out);
+  }
+}
+
+function filterParamArray(items: unknown, usedTokens: Set<string>): unknown[] {
+  if (!Array.isArray(items)) return [];
+  return items.filter((item) => isRecord(item) && typeof item.id === 'string' && usedTokens.has(item.id));
+}
+
+function pruneParams(params: unknown, usedTokens: Set<string>): unknown {
+  if (Array.isArray(params)) {
+    const kept = filterParamArray(params, usedTokens);
+    return kept.length > 0 ? kept : undefined;
+  }
+  if (!isRecord(params)) return params;
+  const next: PlainRecord = {};
+  if (isRecord(params.query)) {
+    const nextQuery: PlainRecord = {};
+    for (const key of ['dimensions', 'times'] as const) {
+      const kept = filterParamArray(params.query[key], usedTokens);
+      if (kept.length > 0) nextQuery[key] = kept;
+    }
+    if (Object.keys(nextQuery).length > 0) next.query = nextQuery;
+  }
+  const display = filterParamArray(params.display, usedTokens);
+  if (display.length > 0) next.display = display;
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+function pruneSectionGroups(groups: unknown, keptSectionIds: Set<string>): PlainRecord[] {
+  if (!Array.isArray(groups)) return [];
+  const result: PlainRecord[] = [];
+  for (const group of groups) {
+    if (!isRecord(group) || !Array.isArray(group.sectionIds)) continue;
+    const ids = group.sectionIds.filter((id): id is string => typeof id === 'string' && keptSectionIds.has(id));
+    if (ids.length > 0) result.push({ ...group, sectionIds: ids });
+  }
+  return result;
+}
+
+function applyScopedGroups(scoped: PlainRecord, keptGroups: PlainRecord[]): void {
+  if (keptGroups.length === 0) {
+    delete scoped.sectionGroups;
+    delete scoped.defaultSectionGroup;
+    return;
+  }
+  scoped.sectionGroups = keptGroups;
+  const groupIds = new Set(keptGroups.map((group) => String(group.id)));
+  if (typeof scoped.defaultSectionGroup === 'string' && !groupIds.has(scoped.defaultSectionGroup)) {
+    scoped.defaultSectionGroup = String(keptGroups[0]!.id);
+  }
+}
+
+function filterDetailViews(detailViews: unknown, sections: unknown[]): PlainRecord[] {
+  if (!Array.isArray(detailViews)) return [];
+  const all = detailViews.filter(isRecord);
+  const knownIds = new Set(all.map((view) => view.id).filter((id): id is string => typeof id === 'string'));
+  const referenced = new Set<string>();
+  collectStrings(sections, knownIds, referenced);
+  return all.filter((view) => typeof view.id === 'string' && referenced.has(view.id));
+}
+
+function filterDataSources(allSources: PlainRecord, dataSourceIds: Set<string>): PlainRecord {
+  const nextSources: PlainRecord = {};
+  for (const [id, spec] of Object.entries(allSources)) {
+    if (dataSourceIds.has(id)) nextSources[id] = spec;
+  }
+  return nextSources;
+}
+
+function applyScopedParams(
+  scoped: PlainRecord,
+  document: PlainRecord,
+  parts: unknown[],
+): void {
+  if (!('params' in document)) return;
+  const usedTokens = new Set<string>();
+  for (const part of parts) collectAllStrings(part, usedTokens);
+  const nextParams = pruneParams(document.params, usedTokens);
+  if (nextParams !== undefined) scoped.params = nextParams;
+  else delete scoped.params;
+}
+
+function parseRequestedSections(rawSectionParam: string | null): Set<string> | null {
+  if (!rawSectionParam) return null;
+  const requested = new Set(rawSectionParam.split(',').map((item) => item.trim()).filter(Boolean));
+  return requested.size > 0 ? requested : null;
+}
+
+/**
+ * Slices a page document to the requested section IDs and prunes unreferenced
+ * dataSources, filters, detailViews, params, and sectionGroups so Playground
+ * can preview or test a single L2 section without mounting unrelated components.
+ */
+export function scopeDocumentToSections(document: unknown, rawSectionParam: string | null): unknown {
+  const requested = parseRequestedSections(rawSectionParam);
+  if (!requested || !isRecord(document) || !Array.isArray(document.sections)) return document;
+
+  const sections = document.sections.filter((section) => isRecord(section) && typeof section.id === 'string' && requested.has(section.id));
+  if (sections.length === 0) return document;
+
+  const keptSectionIds = new Set(sections.map((section) => String((section as PlainRecord).id)));
+  const keptDetailViews = filterDetailViews(document.detailViews, sections);
+  const keptGroups = 'sectionGroups' in document ? pruneSectionGroups(document.sectionGroups, keptSectionIds) : [];
+  const allSources = isRecord(document.dataSources) ? document.dataSources : {};
+  const allFilters = Array.isArray(document.filters) ? document.filters.filter(isRecord) : [];
+  const { dataSourceIds, filterIds } = collectReferencedIds([...sections, ...keptDetailViews, ...keptGroups], allSources, allFilters);
+
+  const nextSources = filterDataSources(allSources, dataSourceIds);
+  const nextFilters = allFilters.filter((filter) => typeof filter.id === 'string' && filterIds.has(filter.id));
+
+  const scoped: PlainRecord = { ...document, sections };
+  if (isRecord(document.dataSources)) scoped.dataSources = nextSources;
+  if (Array.isArray(document.filters)) scoped.filters = nextFilters;
+  if ('detailViews' in document) {
+    if (keptDetailViews.length > 0) scoped.detailViews = keptDetailViews;
+    else delete scoped.detailViews;
+  }
+  applyScopedParams(scoped, document, [sections, nextSources, nextFilters]);
+  if ('sectionGroups' in document) applyScopedGroups(scoped, keptGroups);
+  return scoped;
+}
