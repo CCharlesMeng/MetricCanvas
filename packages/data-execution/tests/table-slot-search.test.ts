@@ -7,8 +7,10 @@ import {
   type Page,
   type TableComponent,
 } from '@metriccanvas/page/internal';
+import { requestBody } from './fixtures/dqe-body';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { createDqeGateway } from '../src/dqe';
+import { fixtureValue } from './fixtures/required';
 
 export function slotSearchPage(): Page {
   const parsed = parsePage({
@@ -126,14 +128,14 @@ function gateway(mode = 'ready') {
   const requests: QueryRow[] = [];
   const dataGateway = createDqeGateway({
     fetchImpl: async (_url, init) => {
-      const body = JSON.parse(String(init?.body));
+      const body = requestBody(init?.body);
       const results = body.dsl_list.map((item: QueryRow) => {
         requests.push(item);
         const object = item.query_type === 'object';
         const filter = item.filter as
           | {
-              fields?: { field_name: string; value_list: string[]; operator?: string }[];
-              dims?: { dim_name: string; dim_value_list: string[]; operator?: string }[];
+              fields?: Array<{ field_name: string; value_list: string[]; operator?: string }>;
+              dims?: Array<{ dim_name: string; dim_value_list: string[]; operator?: string }>;
             }
           | undefined;
         const conditions = object
@@ -215,7 +217,7 @@ describe('table supplementary-slot contains search', (): void => {
     (kind): void => {
       const page = slotSearchPage();
       const table = page.sections[0].components[0] as TableComponent;
-      const search = table.props.toolbar!.search!;
+      const search = fixtureValue(fixtureValue(table.props.toolbar).search);
       if (!('options' in search)) {
         throw new Error('Expected options');
       }
@@ -235,7 +237,7 @@ describe('table supplementary-slot contains search', (): void => {
       expect(parsePage(page).ok).toBe(false);
     },
   );
-  it('includes supplementary conditions without introducing a result dependency cycle', () => {
+  it('includes supplementary conditions without introducing a result dependency cycle', (): void => {
     expect([...conditionSourceIds(slotSearchPage(), 'main')]).toEqual(['main', 'basic']);
   });
   it('rejects a supplementary fixed TopN instead of broadening its business scope', (): void => {
@@ -251,7 +253,7 @@ describe('table supplementary-slot contains search', (): void => {
     delete order.offset;
     expect(parsePage(page).ok).toBe(false);
   });
-  it('finds owner matches beyond the original first page before main pagination', async () => {
+  it('finds owner matches beyond the original first page before main pagination', async (): Promise<void> => {
     const { snapshots, requests } = await read(slotSearchPage(), 'owner', '乙');
     expect(snapshots.get('main')).toMatchObject({
       status: 'ready',
@@ -276,7 +278,7 @@ describe('table supplementary-slot contains search', (): void => {
     expect(snapshots.get('main')).toMatchObject({ rows: [{ code: 'B004' }], totalCount: 2 });
     expect(snapshots.get('basic')).toMatchObject({ rows: [{ code: 'B004' }] });
   });
-  it('switches to customer matching and clears back to the original scope', async () => {
+  it('switches to customer matching and clears back to the original scope', async (): Promise<void> => {
     expect(
       (await read(slotSearchPage(), 'customer', '客户二')).snapshots.get('main'),
     ).toMatchObject({ rows: [{ code: 'B002' }], totalCount: 2 });
@@ -285,7 +287,7 @@ describe('table supplementary-slot contains search', (): void => {
       totalCount: 4,
     });
   });
-  it('empty lookup skips main and dependent HTTP requests', async () => {
+  it('empty lookup skips main and dependent HTTP requests', async (): Promise<void> => {
     const { snapshots, requests } = await read(slotSearchPage(), 'owner', '不存在');
     expect(snapshots.get('main')).toMatchObject({ status: 'empty', totalCount: 0 });
     expect(requests).toHaveLength(1);
@@ -308,7 +310,7 @@ describe('table supplementary-slot contains search', (): void => {
     const abort = new AbortController();
     let entered!: () => void;
     let finish!: (value: { rows: []; totalCount: number }) => void;
-    const started = new Promise<void>((resolve) => {
+    const started = new Promise<void>((resolve): void => {
       entered = resolve;
     });
     let calls = 0;
@@ -317,7 +319,7 @@ describe('table supplementary-slot contains search', (): void => {
         fetchData() {
           calls++;
           entered();
-          return new Promise((resolve) => {
+          return new Promise((resolve): void => {
             finish = resolve;
           });
         },
@@ -327,7 +329,7 @@ describe('table supplementary-slot contains search', (): void => {
       ...defaultSourceView(page, 'main'),
       search: { fields: ['owner'], data: 'basic', query: '甲' },
     };
-    const reading = (async () => {
+    const reading = (async (): Promise<void> => {
       for await (const _ of program.read({
         roots: ['main'],
         conditions: new Map(),

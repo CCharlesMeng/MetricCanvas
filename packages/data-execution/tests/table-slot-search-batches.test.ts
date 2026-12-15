@@ -9,6 +9,7 @@ import {
 import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { SLOT_SEARCH_TIMEOUT_MS } from '../src/source-program/slot-search-batches';
+import { fixtureValue } from './fixtures/required';
 
 function fixture(count = 1205, maxValues = 1000) {
   const parsed = parsePage({
@@ -122,7 +123,7 @@ function matching(rows: Row[], query: EffectiveQuery) {
           filter.target !== 'dimension' || filter.values.includes(row[filter.queryField] as string),
       ) &&
       (!query.search ||
-        query.search.queryFields.some((field) => row[field] === query.search!.query)),
+        query.search.queryFields.some((field) => row[field] === fixtureValue(query.search).query)),
   );
 }
 

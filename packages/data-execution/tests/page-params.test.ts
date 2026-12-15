@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
+import type { Page } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { initializePageParams, seedPageParamFilters } from '../src/page-params';
 
-function loadGroupedPage() {
-  const raw = JSON.parse(
+function loadGroupedPage(): Page {
+  const raw: unknown = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'),
   );
   const parsed = parsePage(raw);
@@ -14,8 +15,8 @@ function loadGroupedPage() {
   return parsed.page;
 }
 
-describe('seedPageParamFilters 边界行为', () => {
-  it('校验必填参数与参数类型，缺值或错型即报错', () => {
+describe('seedPageParamFilters 边界行为', (): void => {
+  it('校验必填参数与参数类型，缺值或错型即报错', (): void => {
     const page = loadGroupedPage();
     expect(() => seedPageParamFilters(page, new Map())).toThrow('参数取值缺失或类型错误');
     expect(() =>
@@ -29,7 +30,7 @@ describe('seedPageParamFilters 边界行为', () => {
     ).toThrow('参数取值缺失或类型错误:code');
   });
 
-  it('为 dimension 筛选器写入初值数组、单值转换及校验选择规则', () => {
+  it('为 dimension 筛选器写入初值数组、单值转换及校验选择规则', (): void => {
     const base = loadGroupedPage();
     const page = {
       ...base,
@@ -82,7 +83,7 @@ describe('seedPageParamFilters 边界行为', () => {
     );
   });
 
-  it('为 timeRange 写入自然期间与普通区间初值并执行边界校验', () => {
+  it('为 timeRange 写入自然期间与普通区间初值并执行边界校验', (): void => {
     const base = loadGroupedPage();
     const periodPage = {
       ...base,
@@ -145,7 +146,7 @@ describe('seedPageParamFilters 边界行为', () => {
     ).toThrow('筛选器 fRange:');
   });
 
-  it('为 timePoint 写入或清除初值，initializePageParams 保持模板不变', () => {
+  it('为 timePoint 写入或清除初值，initializePageParams 保持模板不变', (): void => {
     const base = loadGroupedPage();
     const page = {
       ...base,

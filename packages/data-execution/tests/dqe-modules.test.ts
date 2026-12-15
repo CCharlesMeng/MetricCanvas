@@ -42,151 +42,155 @@ const baseQuery: EffectiveQuery = {
   filterValues: [],
 };
 
-describe('DQE errors module', () => {
-  it.each<[QueryRowNormalizationIssue, string, string]>([
-    [{ code: 'ROWS_NOT_ARRAY' }, 'DQE_ROW_CONTRACT_ERROR', 'DQE data 必须是数组'],
-    [{ code: 'ROW_NOT_OBJECT', rowIndex: 1 }, 'DQE_ROW_CONTRACT_ERROR', 'DQE data[1] 必须是对象'],
-    [
-      {
-        code: 'MISSING_QUERY_FIELD',
-        rowIndex: 0,
-        fieldId: 'region',
-        queryField: '地区',
-        actualFields: ['收入'],
-      },
-      'DQE_FIELD_MAPPING_ERROR',
-      '响应缺少映射字段:地区',
-    ],
-    [
-      {
-        code: 'NULL_NOT_ALLOWED',
-        rowIndex: 2,
-        fieldId: 'region',
-        queryField: '地区',
-        expectedType: 'string',
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '字段 地区 为 null,契约声明 nullable=false',
-    ],
-    [
-      {
-        code: 'TYPE_MISMATCH',
-        rowIndex: 0,
-        fieldId: 'revenue',
-        queryField: '收入',
-        expectedType: 'number',
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '字段 收入 不符合类型 number',
-    ],
-    [
-      {
-        code: 'DETAIL_LIST_TOO_LARGE',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        maximum: 100,
-        actualLength: 101,
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '嵌套明细字段 明细 超过 100 项上限',
-    ],
-    [
-      {
-        code: 'SEMANTIC_HTML_TOO_LARGE',
-        rowIndex: 0,
-        fieldId: 'note',
-        queryField: '说明',
-        maximum: 500,
-        actualLength: 600,
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '语义 HTML 字段 说明 超过 500 字符上限',
-    ],
-    [
-      {
-        code: 'DETAIL_ITEM_NOT_OBJECT',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        itemIndex: 3,
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '嵌套明细字段 明细[3] 必须是对象',
-    ],
-    [
-      {
-        code: 'MISSING_DETAIL_QUERY_FIELD',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        itemIndex: 1,
-        itemFieldId: 'code',
-        itemQueryField: '编码',
-        actualFields: ['名称'],
-      },
-      'DQE_FIELD_MAPPING_ERROR',
-      '嵌套明细 明细[1] 缺少映射字段:编码',
-    ],
-    [
-      {
-        code: 'DETAIL_UNDECLARED_FIELD',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        itemIndex: 0,
-        itemFieldId: 'extra',
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '嵌套明细字段 明细[0] 包含未声明字段:extra',
-    ],
-    [
-      {
-        code: 'DETAIL_MISSING_FIELD',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        itemIndex: 2,
-        itemFieldId: 'name',
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '嵌套明细字段 明细[2] 缺少字段:name',
-    ],
-    [
-      {
-        code: 'DETAIL_NULL_NOT_ALLOWED',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        itemIndex: 0,
-        itemFieldId: 'name',
-        expectedType: 'string',
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '嵌套明细字段 name 为 null,契约声明 nullable=false',
-    ],
-    [
-      {
-        code: 'DETAIL_TYPE_MISMATCH',
-        rowIndex: 0,
-        fieldId: 'items',
-        queryField: '明细',
-        itemIndex: 1,
-        itemFieldId: 'amount',
-        itemQueryField: '金额',
-        expectedType: 'number',
-      },
-      'DQE_ROW_CONTRACT_ERROR',
-      '嵌套明细字段 金额 不符合类型 number',
-    ],
-  ])('maps normalization issue %o to %s', (issue, expectedCode, expectedMessage) => {
-    const error = gatewayNormalizationError(issue);
-    expect(error).toBeInstanceOf(DqeGatewayError);
-    expect(error.code).toBe(expectedCode);
-    expect(error.message).toBe(expectedMessage);
-  });
+const normalizationCases: Array<[QueryRowNormalizationIssue, string, string]> = [
+  [{ code: 'ROWS_NOT_ARRAY' }, 'DQE_ROW_CONTRACT_ERROR', 'DQE data 必须是数组'],
+  [{ code: 'ROW_NOT_OBJECT', rowIndex: 1 }, 'DQE_ROW_CONTRACT_ERROR', 'DQE data[1] 必须是对象'],
+  [
+    {
+      code: 'MISSING_QUERY_FIELD',
+      rowIndex: 0,
+      fieldId: 'region',
+      queryField: '地区',
+      actualFields: ['收入'],
+    },
+    'DQE_FIELD_MAPPING_ERROR',
+    '响应缺少映射字段:地区',
+  ],
+  [
+    {
+      code: 'NULL_NOT_ALLOWED',
+      rowIndex: 2,
+      fieldId: 'region',
+      queryField: '地区',
+      expectedType: 'string',
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '字段 地区 为 null,契约声明 nullable=false',
+  ],
+  [
+    {
+      code: 'TYPE_MISMATCH',
+      rowIndex: 0,
+      fieldId: 'revenue',
+      queryField: '收入',
+      expectedType: 'number',
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '字段 收入 不符合类型 number',
+  ],
+  [
+    {
+      code: 'DETAIL_LIST_TOO_LARGE',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      maximum: 100,
+      actualLength: 101,
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '嵌套明细字段 明细 超过 100 项上限',
+  ],
+  [
+    {
+      code: 'SEMANTIC_HTML_TOO_LARGE',
+      rowIndex: 0,
+      fieldId: 'note',
+      queryField: '说明',
+      maximum: 500,
+      actualLength: 600,
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '语义 HTML 字段 说明 超过 500 字符上限',
+  ],
+  [
+    {
+      code: 'DETAIL_ITEM_NOT_OBJECT',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      itemIndex: 3,
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '嵌套明细字段 明细[3] 必须是对象',
+  ],
+  [
+    {
+      code: 'MISSING_DETAIL_QUERY_FIELD',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      itemIndex: 1,
+      itemFieldId: 'code',
+      itemQueryField: '编码',
+      actualFields: ['名称'],
+    },
+    'DQE_FIELD_MAPPING_ERROR',
+    '嵌套明细 明细[1] 缺少映射字段:编码',
+  ],
+  [
+    {
+      code: 'DETAIL_UNDECLARED_FIELD',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      itemIndex: 0,
+      itemFieldId: 'extra',
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '嵌套明细字段 明细[0] 包含未声明字段:extra',
+  ],
+  [
+    {
+      code: 'DETAIL_MISSING_FIELD',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      itemIndex: 2,
+      itemFieldId: 'name',
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '嵌套明细字段 明细[2] 缺少字段:name',
+  ],
+  [
+    {
+      code: 'DETAIL_NULL_NOT_ALLOWED',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      itemIndex: 0,
+      itemFieldId: 'name',
+      expectedType: 'string',
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '嵌套明细字段 name 为 null,契约声明 nullable=false',
+  ],
+  [
+    {
+      code: 'DETAIL_TYPE_MISMATCH',
+      rowIndex: 0,
+      fieldId: 'items',
+      queryField: '明细',
+      itemIndex: 1,
+      itemFieldId: 'amount',
+      itemQueryField: '金额',
+      expectedType: 'number',
+    },
+    'DQE_ROW_CONTRACT_ERROR',
+    '嵌套明细字段 金额 不符合类型 number',
+  ],
+];
+describe('DQE errors module', (): void => {
+  it.each(normalizationCases)(
+    'maps normalization issue %o to %s',
+    (issue, expectedCode, expectedMessage): void => {
+      const error = gatewayNormalizationError(issue);
+      expect(error).toBeInstanceOf(DqeGatewayError);
+      expect(error.code).toBe(expectedCode);
+      expect(error.message).toBe(expectedMessage);
+    },
+  );
 
-  it('classifies HTTP status and fetch failures deterministically', () => {
+  it('classifies HTTP status and fetch failures deterministically', (): void => {
     expect(httpStatusError(401).code).toBe('DQE_AUTH_REQUIRED');
     expect(httpStatusError(403).code).toBe('DQE_FORBIDDEN');
     expect(httpStatusError(502).code).toBe('DQE_TRANSPORT_ERROR');
@@ -194,23 +198,27 @@ describe('DQE errors module', () => {
     const existing = cancelledError();
     expect(classifiedFetchError(existing, true, 1000)).toBe(existing);
     expect(classifiedFetchError(new Error('late'), true, 180_000).code).toBe('DQE_TIMEOUT');
-    expect(classifiedFetchError(Object.assign(new Error('aborted'), { name: 'AbortError' }), false, 180_000).code).toBe(
-      'DQE_CANCELLED',
-    );
+    expect(
+      classifiedFetchError(
+        Object.assign(new Error('aborted'), { name: 'AbortError' }),
+        false,
+        180_000,
+      ).code,
+    ).toBe('DQE_CANCELLED');
     expect(classifiedFetchError(new Error('network down'), false, 180_000).code).toBe(
       'DQE_TRANSPORT_ERROR',
     );
   });
 });
 
-describe('DQE response unpacking module', () => {
-  it('validates envelope retCode and results length', () => {
+describe('DQE response unpacking module', (): void => {
+  it('validates envelope retCode and results length', (): void => {
     expect(envelopeResults({ retCode: 'CBC.0000', results: [{}] }, 1)).toEqual([{}]);
     expect(() => envelopeResults({ retCode: 'ERR.1', results: [] }, 1)).toThrow(DqeGatewayError);
     expect(() => envelopeResults({ retCode: 'CBC.0000', results: [] }, 1)).toThrow(DqeGatewayError);
   });
 
-  it('unpacks batch results and allows non-SUCCESS payloads when data rows exist', () => {
+  it('unpacks batch results and allows non-SUCCESS payloads when data rows exist', (): void => {
     expect(canConsumeResult({ code: 'SUCCESS', data: [] })).toBe(true);
     expect(canConsumeResult({ code: 'PARTIAL', data: [{ 地区: '华东' }] })).toBe(true);
     expect(canConsumeResult({ code: 'FAILED', data: [] })).toBe(false);
@@ -223,13 +231,15 @@ describe('DQE response unpacking module', () => {
       rows: [{ region: '华东', revenue: 42 }],
       totalCount: 1,
     });
-    expect(() => unpackBatchResult({ code: 'FAILED', data: [] }, baseQuery)).toThrow(DqeGatewayError);
+    expect(() => unpackBatchResult({ code: 'FAILED', data: [] }, baseQuery)).toThrow(
+      DqeGatewayError,
+    );
   });
 
-  it('dedupes dimension values and unpacks unavailable results cleanly', () => {
-    expect(
-      unpackDimensionValuesResult({ code: 'REJECTED', data: [] }, '地区'),
-    ).toEqual({ kind: 'unavailable' });
+  it('dedupes dimension values and unpacks unavailable results cleanly', (): void => {
+    expect(unpackDimensionValuesResult({ code: 'REJECTED', data: [] }, '地区')).toEqual({
+      kind: 'unavailable',
+    });
     expect(
       dedupedDimensionValues(
         [
@@ -246,7 +256,7 @@ describe('DQE response unpacking module', () => {
     ]);
   });
 
-  it('validates encoded column candidate totals and value/label contracts', () => {
+  it('validates encoded column candidate totals and value/label contracts', (): void => {
     expect(
       decodeEncodedColumnCandidates(
         { rows: [{ code: 'A', name: '甲' }], totalCount: 1 },
@@ -260,18 +270,13 @@ describe('DQE response unpacking module', () => {
       totalCount: 1,
     });
     expect(() =>
-      decodeEncodedColumnCandidates(
-        { rows: [{ code: 'A' }] },
-        { valueField: 'code' },
-        0,
-        50,
-      ),
+      decodeEncodedColumnCandidates({ rows: [{ code: 'A' }] }, { valueField: 'code' }, 0, 50),
     ).toThrow(DqeGatewayError);
   });
 });
 
-describe('DQE diagnostics module', () => {
-  it('classifies error codes and publishes bounded in-memory records', () => {
+describe('DQE diagnostics module', (): void => {
+  it('classifies error codes and publishes bounded in-memory records', (): void => {
     expect(diagnosticErrorCode(new DqeGatewayError('DQE_TIMEOUT', 'timeout'))).toBe('DQE_TIMEOUT');
     expect(diagnosticErrorCode(new TableFilterConflict('conflict'))).toBe(
       'DQE_FILTER_BINDING_ERROR',
@@ -304,9 +309,9 @@ describe('DQE diagnostics module', () => {
     unsubscribe();
   });
 
-  it('invokes fetchImpl unbound so browser window.fetch never throws Illegal invocation', async () => {
+  it('invokes fetchImpl unbound so browser window.fetch never throws Illegal invocation', async (): Promise<void> => {
     let observedThis: unknown = Symbol('unset');
-    const strictFetch = (async function (this: unknown) {
+    const strictFetch = async function (this: unknown) {
       observedThis = this;
       return new Response(
         JSON.stringify({
@@ -315,7 +320,7 @@ describe('DQE diagnostics module', () => {
         }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       );
-    }) as unknown as typeof fetch;
+    } as unknown as typeof fetch;
 
     const gateway = createDqeGateway({ endpoint: '/dqe', fetchImpl: strictFetch });
     const result = await gateway.fetchData(baseQuery);

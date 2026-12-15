@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import type { EffectiveQuery, JsonObject, TableQueryView } from '@metriccanvas/page/internal';
+import { requestBody, singleRequest } from './fixtures/dqe-body';
 import type { ColumnCandidatesQuery, ColumnCandidatesPage } from '../src/ports';
 import { objectColumnCandidates } from '../src/dqe/object-column-candidates';
 import { createDqeGateway, effectiveDqeItem } from '../src/dqe';
@@ -15,7 +16,7 @@ import { createDqeSimServer, DQE_EXECUTE_PATH } from '../../../tools/dqe-sim/src
 
 const server = createDqeSimServer({ logger: false });
 let endpoint = '';
-beforeAll(async () => {
+beforeAll(async (): Promise<void> => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
@@ -23,7 +24,7 @@ beforeAll(async () => {
   }
   endpoint = `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`;
 });
-afterAll(async () => {
+afterAll(async (): Promise<void> => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
@@ -48,7 +49,7 @@ function setup(): {
   const gateway = createDqeGateway({
     endpoint,
     fetchImpl: async (url, init) => {
-      requests.push(...JSON.parse(String(init?.body)).dsl_list);
+      requests.push(...requestBody(init?.body).dsl_list);
       return fetch(url, init);
     },
   });
@@ -64,7 +65,7 @@ function setup(): {
   return { program, requests, candidates };
 }
 
-it('uses canonical object arguments even without any conditions or ordering', () => {
+it('uses canonical object arguments even without any conditions or ordering', (): void => {
   const item = effectiveDqeItem({
     language: 'dqe',
     body: {
@@ -84,8 +85,8 @@ it('uses canonical object arguments even without any conditions or ordering', ()
   });
 });
 
-it('preserves the user-confirmed object request parameter sample verbatim', () => {
-  const body = JSON.parse(
+it('preserves the user-confirmed object request parameter sample verbatim', (): void => {
+  const body = singleRequest(
     readFileSync('packages/data-execution/fixtures/object-query-parameters.json', 'utf8'),
   );
   const original = structuredClone(body);
@@ -95,7 +96,7 @@ it('preserves the user-confirmed object request parameter sample verbatim', () =
   expect(body).toEqual(original);
 });
 
-it('returns both stages beyond the first ten records with a separate single-field object query', async () => {
+it('returns both stages beyond the first ten records with a separate single-field object query', async (): Promise<void> => {
   const test = setup();
   try {
     expect(await test.candidates('approval-stage')).toEqual({
@@ -178,7 +179,7 @@ it('deduplicates only complete projected values and applies independent candidat
 
 it.each([undefined, 0, 2])(
   'rejects incomplete projected candidates when total is %s',
-  async (totalCount) => {
+  async (totalCount): Promise<void> => {
     await expect(
       objectColumnCandidates(candidateRequest(), async () => ({
         rows: [{ stage: '初审' }],
@@ -188,7 +189,7 @@ it.each([undefined, 0, 2])(
   },
 );
 
-it('keeps empty results empty and propagates upstream failure without partial values', async () => {
+it('keeps empty results empty and propagates upstream failure without partial values', async (): Promise<void> => {
   expect(
     await objectColumnCandidates(candidateRequest(), async () => ({ rows: [], totalCount: 0 })),
   ).toEqual({ kind: 'values', totalCount: 0, candidates: [] });
@@ -199,7 +200,7 @@ it('keeps empty results empty and propagates upstream failure without partial va
   ).rejects.toMatchObject({ code: 'DQE_TRANSPORT_ERROR' });
 });
 
-it('does not broaden fixed TopN and discards a response after cancellation', async () => {
+it('does not broaden fixed TopN and discards a response after cancellation', async (): Promise<void> => {
   const request = candidateRequest();
   request.query.body.dsl_list[0].order = { limit: 5 };
   expect(
@@ -228,7 +229,7 @@ it('retains the configured full-query fallback for a fixed object TopN', async (
   const gateway = createDqeGateway({
     columnCandidates: { mode: 'fullQuery' },
     fetchImpl: async (_url, init) => {
-      requests.push(...JSON.parse(String(init?.body)).dsl_list);
+      requests.push(...requestBody(init?.body).dsl_list);
       return Response.json({
         retCode: 'CBC.0000',
         results: [
@@ -253,7 +254,7 @@ it('retains the configured full-query fallback for a fixed object TopN', async (
   expect(requests[0].order).toMatchObject({ limit: 2, offset: 0 });
 });
 
-it('honors an explicitly configured object projection cap without returning partial candidates', async () => {
+it('honors an explicitly configured object projection cap without returning partial candidates', async (): Promise<void> => {
   await expect(
     objectColumnCandidates(
       candidateRequest(),
@@ -279,7 +280,7 @@ it('honors an explicitly configured object projection cap without returning part
   ).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
 });
 
-it('removes only the current header condition and retains other-column conditions', async () => {
+it('removes only the current header condition and retains other-column conditions', async (): Promise<void> => {
   const test = setup();
   try {
     const predicates = [

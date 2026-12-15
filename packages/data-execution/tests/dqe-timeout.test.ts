@@ -26,7 +26,7 @@ function controlledUpstream() {
   }> = [];
   const fetchImpl: typeof fetch = async (_input, init) => {
     const signal = init?.signal;
-    return new Promise<Response>((resolve, reject) => {
+    return new Promise<Response>((resolve, reject): void => {
       requests.push({
         signal,
         count: JSON.parse(String(init?.body)).dsl_list.length,
@@ -40,7 +40,7 @@ function controlledUpstream() {
   return {
     fetchImpl,
     aborted: () => requests.every((request) => request.signal?.aborted),
-    succeed() {
+    succeed(): void {
       for (const request of requests) {
         request.respond(
           new Response(
@@ -77,12 +77,12 @@ const operations = [
 
 afterEach(() => vi.useRealTimers());
 
-describe.each(operations)('DQE timeout: $name', ({ start }) => {
-  it('waits past 120s and aborts at the default 180s boundary', async () => {
+describe.each(operations)('DQE timeout: $name', ({ start }): void => {
+  it('waits past 120s and aborts at the default 180s boundary', async (): Promise<void> => {
     vi.useFakeTimers();
     const upstream = controlledUpstream();
     const pending = start(createDqeGateway({ fetchImpl: upstream.fetchImpl })).catch(
-      (error) => error,
+      (error: unknown): unknown => error,
     );
     await vi.advanceTimersByTimeAsync(120_000);
     expect(upstream.aborted()).toBe(false);
@@ -93,11 +93,11 @@ describe.each(operations)('DQE timeout: $name', ({ start }) => {
     expect(await pending).toMatchObject({ code: 'DQE_TIMEOUT', detail: { timeoutMs: 180_000 } });
   });
 
-  it('accepts a successful response after 150s', async () => {
+  it('accepts a successful response after 150s', async (): Promise<void> => {
     vi.useFakeTimers();
     const upstream = controlledUpstream();
     const pending = start(createDqeGateway({ fetchImpl: upstream.fetchImpl })).catch(
-      (error) => error,
+      (error: unknown): unknown => error,
     );
     await vi.advanceTimersByTimeAsync(150_000);
     upstream.succeed();
@@ -105,28 +105,31 @@ describe.each(operations)('DQE timeout: $name', ({ start }) => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('preserves a longer legal timeout', async () => {
+  it('preserves a longer legal timeout', async (): Promise<void> => {
     vi.useFakeTimers();
     const upstream = controlledUpstream();
     const pending = start(
       createDqeGateway({ fetchImpl: upstream.fetchImpl, timeoutMs: 240_000 }),
-    ).catch((error) => error);
+    ).catch((error: unknown): unknown => error);
     await vi.advanceTimersByTimeAsync(239_999);
     expect(upstream.aborted()).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(await pending).toMatchObject({ code: 'DQE_TIMEOUT', detail: { timeoutMs: 240_000 } });
   });
 
-  it.each([1, 10_000, 60_000, 120_000])('ignores a shorter %s ms override', async (timeoutMs) => {
-    vi.useFakeTimers();
-    const upstream = controlledUpstream();
-    const pending = start(createDqeGateway({ fetchImpl: upstream.fetchImpl, timeoutMs })).catch(
-      (error) => error,
-    );
-    await vi.advanceTimersByTimeAsync(179_999);
-    expect(upstream.aborted()).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(upstream.aborted()).toBe(true);
-    expect(await pending).toMatchObject({ code: 'DQE_TIMEOUT', detail: { timeoutMs: 180_000 } });
-  });
+  it.each([1, 10_000, 60_000, 120_000])(
+    'ignores a shorter %s ms override',
+    async (timeoutMs): Promise<void> => {
+      vi.useFakeTimers();
+      const upstream = controlledUpstream();
+      const pending = start(createDqeGateway({ fetchImpl: upstream.fetchImpl, timeoutMs })).catch(
+        (error: unknown): unknown => error,
+      );
+      await vi.advanceTimersByTimeAsync(179_999);
+      expect(upstream.aborted()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(upstream.aborted()).toBe(true);
+      expect(await pending).toMatchObject({ code: 'DQE_TIMEOUT', detail: { timeoutMs: 180_000 } });
+    },
+  );
 });

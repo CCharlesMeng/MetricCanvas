@@ -1,14 +1,17 @@
+import type { JsonObject } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { dqeDefaultSort, stableRowQuery, type EffectiveQuery } from '@metriccanvas/page/internal';
-import { createDqeGateway, effectiveDqeItem } from '../src/dqe/dqe';
 import { parsePage } from '@metriccanvas/page';
+import { resolvePageParams } from '@metriccanvas/page';
+import { requestBody } from './fixtures/dqe-body';
+import { createDqeGateway, effectiveDqeItem } from '../src/dqe/dqe';
 import fixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import sdtMonthly from '../../../pages/business/report/sdt/business-sdt-report-monthly.json';
 import sdtUltimate from '../../../pages/business/report/sdt/commercial-sdt-efficiency-ultimate-monthly.json';
-import { resolvePageParams } from '@metriccanvas/page';
 import { createPageDataExecutor } from '../src/execute';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
+import { fixtureValue } from './fixtures/required';
 
 function query(): EffectiveQuery {
   return {
@@ -39,7 +42,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
       }),
     );
     await createDqeGateway({ fetchImpl }).fetchData(input);
-    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body)).dsl_list[0].order).toEqual({
+    expect(requestBody(fetchImpl.mock.calls[0][1]?.body).dsl_list[0].order).toEqual({
       offset: 0,
       limit: 200,
       order_by_field: '商审审批人决策次数',
@@ -51,7 +54,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
     const fetchImpl = vi.fn<typeof fetch>();
     const gateway = createDqeGateway({ fetchImpl });
     const multiple = query();
-    multiple.sort!.push({ queryField: '商务审批人', direction: 'asc' });
+    fixtureValue(multiple.sort).push({ queryField: '商务审批人', direction: 'asc' });
     await expect(gateway.fetchData(multiple)).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
     const legacy = query();
     delete legacy.sort;
@@ -77,7 +80,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
     await expect(gateway.fetchData(input)).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it('reads single-field defaults and replaces them atomically on interaction', () => {
+  it('reads single-field defaults and replaces them atomically on interaction', (): void => {
     const input = query();
     input.body.dsl_list[0].order = { order_by_field: '商务审批人', type: 'asc', limit: 5 };
     expect(dqeDefaultSort(input.body.dsl_list[0])).toEqual([
@@ -99,7 +102,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
   });
   it.each(['asc', 'ASC', 'desc', 'DESC'])(
     'normalizes a saved %s direction at the wire boundary',
-    (direction) => {
+    (direction): void => {
       const input = query();
       delete input.sort;
       input.body.dsl_list[0].order = { order_by_field: '商审审批人决策次数', type: direction };
@@ -116,14 +119,14 @@ describe('metric DQE ordering at the transport boundary', (): void => {
     { document: sdtUltimate, count: 14 },
   ])(
     'executes all saved SDT queries with their real default ordering: $document.id',
-    async ({ document, count }) => {
+    async ({ document, count }): Promise<void> => {
       const resolved = resolvePageParams(document);
       if (!resolved.ok) {
         throw Error('SDT fixture');
       }
       const requests: unknown[] = [];
       const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
-        const items = JSON.parse(String(init?.body)).dsl_list;
+        const items = requestBody(init?.body).dsl_list;
         requests.push(...items);
         return Response.json({
           retCode: 'CBC.0000',
@@ -141,7 +144,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
       );
     },
   );
-  it('does not invent a row-key secondary rule for query children', () => {
+  it('does not invent a row-key secondary rule for query children', (): void => {
     expect(stableRowQuery(query(), 'name').sort).toEqual(query().sort);
     const input = query();
     delete input.sort;
@@ -163,41 +166,47 @@ describe('metric DQE ordering at the transport boundary', (): void => {
       }
     }
     const offsets: number[] = [];
+    function sortedPage(item: JsonObject): {
+      code: string;
+      data: Array<Record<string, unknown>>;
+      total_count: number;
+    } {
+      const order = item.order;
+      if (
+        !Array.isArray(item.output_dims) ||
+        typeof item.output_dims[0] !== 'string' ||
+        !order ||
+        typeof order !== 'object' ||
+        Array.isArray(order) ||
+        typeof order.offset !== 'number' ||
+        typeof order.limit !== 'number'
+      ) {
+        throw new Error('Expected dimensions and query pagination');
+      }
+      const member = item.output_dims[0].startsWith('contract_') ? 'contract' : 'commercial';
+      expect(order).toMatchObject({
+        order_by_field: `${member}_decision_count`,
+        type: 'desc',
+        limit: 1000,
+      });
+      expect(order.by).toBeUndefined();
+      offsets.push(order.offset);
+      const fields = page.dataSources[member].fields;
+      const data = preview.data[member]
+        .slice(order.offset, order.offset + order.limit)
+        .map((row) =>
+          Object.fromEntries(
+            Object.entries(fields).map(([id, field]) => [
+              'queryField' in field ? field.queryField : id,
+              row[id.slice(member.length + 1)],
+            ]),
+          ),
+        );
+      return { code: 'SUCCESS', data, total_count: preview.data[member].length };
+    }
     const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
-      const body = JSON.parse(String(init?.body));
-      const results = body.dsl_list.map(
-        (item: {
-          output_dims: string[];
-          order: {
-            offset: number;
-            limit: number;
-            order_by_field: string;
-            type: string;
-            by?: unknown;
-          };
-        }) => {
-          const member = item.output_dims[0].startsWith('contract_') ? 'contract' : 'commercial';
-          expect(item.order).toMatchObject({
-            order_by_field: `${member}_decision_count`,
-            type: 'desc',
-            limit: 1000,
-          });
-          expect(item.order.by).toBeUndefined();
-          offsets.push(item.order.offset);
-          const fields = page.dataSources[member].fields;
-          const data = preview.data[member]
-            .slice(item.order.offset, item.order.offset + item.order.limit)
-            .map((row) =>
-              Object.fromEntries(
-                Object.entries(fields).map(([id, field]) => [
-                  'queryField' in field ? field.queryField : id,
-                  row[id.slice(member.length + 1)],
-                ]),
-              ),
-            );
-          return { code: 'SUCCESS', data, total_count: preview.data[member].length };
-        },
-      );
+      const body = requestBody(init?.body);
+      const results = body.dsl_list.map(sortedPage);
       return Response.json({ retCode: 'CBC.0000', results });
     });
     const program = createSourceProgram(page, { gateway: createDqeGateway({ fetchImpl }) });

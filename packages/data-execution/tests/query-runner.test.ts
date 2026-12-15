@@ -1,14 +1,15 @@
 import { expect, it, vi } from 'vitest';
-import { createQueryRunner } from '../src/query-runner';
-import type { ColumnCandidateProgress, ColumnCandidatesPage } from '../src/ports';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import { createQueryRunner } from '../src/query-runner';
+import type { DataGateway, ColumnCandidateProgress, ColumnCandidatesPage } from '../src/ports';
+import { fixtureValue } from './fixtures/required';
 const query = (id = 1): EffectiveQuery => ({
   language: 'dqe',
   body: { dsl_list: [{ id }] },
   fieldMappings: {},
   filterValues: [],
 });
-it('dispatches all fifteen independent foreground reads without waiting for a slot by default', async () => {
+it('dispatches all fifteen independent foreground reads without waiting for a slot by default', async (): Promise<void> => {
   const calls: Array<{ resolve: (result: { rows: []; totalCount: 0 }) => void }> = [];
   const runner = createQueryRunner({
     gateway: {
@@ -61,7 +62,7 @@ it('shares identical requests; cancellation detaches one consumer and aborts onl
   expect((await fresh).status).toBe('error');
   runner.dispose();
 });
-it('caps global concurrency and removes cancelled queued consumers', async () => {
+it('caps global concurrency and removes cancelled queued consumers', async (): Promise<void> => {
   const calls: Array<{ resolve: (result: { rows: []; totalCount: 0 }) => void }> = [];
   const runner = createQueryRunner({
     maxConcurrent: 5,
@@ -87,7 +88,7 @@ it('caps global concurrency and removes cancelled queued consumers', async () =>
 
 it('normalizes typed dimension sets for request identity without changing ordered query semantics', async (): Promise<void> => {
   let calls = 0;
-  let resolve: (value: { rows: []; totalCount: 0 }) => void = () => {};
+  let resolve: (value: { rows: []; totalCount: 0 }) => void = (): void => {};
   const runner = createQueryRunner({
     gateway: {
       fetchData() {
@@ -123,10 +124,10 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
   };
   let publish: ColumnCandidateProgress | undefined;
   let finish!: (page: ColumnCandidatesPage) => void;
-  const fetchColumnCandidates = vi.fn(
+  const fetchColumnCandidates = vi.fn<NonNullable<DataGateway['fetchColumnCandidates']>>(
     (_request, _diagnostics, _signal, progress?: ColumnCandidateProgress) => {
       publish = progress;
-      return new Promise<ColumnCandidatesPage>((resolve) => {
+      return new Promise<ColumnCandidatesPage>((resolve): void => {
         finish = resolve;
       });
     },
@@ -146,12 +147,12 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
   const cancelled = expect(initial).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
   const a = { value: 'A', label: 'A' };
   const b = { value: 'B', label: 'B' };
-  publish!([b]);
+  fixtureValue(publish)([b]);
   const joined = runner.runCandidates(candidate, {}, 'scope', undefined, false, late);
   expect(late).toHaveBeenLastCalledWith([b]);
   controller.abort();
   await cancelled;
-  publish!([b, a]);
+  fixtureValue(publish)([b, a]);
   expect(early).toHaveBeenCalledTimes(1);
   expect(late).toHaveBeenLastCalledWith([b, a]);
   const result = { kind: 'values' as const, candidates: [a], totalCount: 2 };

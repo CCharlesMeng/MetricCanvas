@@ -7,11 +7,13 @@ import {
   type EffectiveQuery,
   type JsonObject,
 } from '@metriccanvas/page/internal';
+import { requestBody } from './fixtures/dqe-body';
 import { createDqeGateway, effectiveDqeItem } from '../src/dqe/dqe';
 import { composeEffectiveQuery } from '../src/query/effective-query';
 import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
+import { fixtureValue } from './fixtures/required';
 const load = (): Page => {
   const result = parsePage(
     JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8')),
@@ -37,7 +39,7 @@ function composed(page = load()): EffectiveQuery {
 function port() {
   const requests: JsonObject[][] = [];
   const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
-    const items = JSON.parse(String(init?.body)).dsl_list;
+    const items = requestBody(init?.body).dsl_list;
     requests.push(items);
     return Response.json({ retCode: 'CBC.0000', results: items.map(executeDqeItem) });
   });
@@ -81,8 +83,8 @@ describe('object gateway and shared source execution', (): void => {
     expect(JSON.stringify(item)).not.toContain('output_dims');
     expect(executeDqeItem(item).total_count).toBe(0);
   });
-  it('consumes the supplied columns:null object response through existing queryField normalization', async () => {
-    const response = JSON.parse(
+  it('consumes the supplied columns:null object response through existing queryField normalization', async (): Promise<void> => {
+    const response: unknown = JSON.parse(
       readFileSync('packages/data-execution/fixtures/object-query-response.json', 'utf8'),
     );
     const query: EffectiveQuery = {
@@ -123,7 +125,7 @@ describe('object gateway and shared source execution', (): void => {
       totalCount: 24,
       rows: expect.any(Array),
     });
-    const raw = results.at(-1)!.raw;
+    const raw = fixtureValue(results.at(-1)).raw;
     if (raw.status !== 'ready') {
       throw Error('rows');
     }
@@ -187,7 +189,7 @@ describe('object gateway and shared source execution', (): void => {
     });
     program.dispose();
   });
-  it('requires a trusted encoder only for explicitly requested multi-sort', async () => {
+  it('requires a trusted encoder only for explicitly requested multi-sort', async (): Promise<void> => {
     const query = {
       ...composed(),
       sort: [
@@ -207,7 +209,7 @@ describe('object gateway and shared source execution', (): void => {
       encodeObjectSort: (item, sort) => ({ ...item, approved_sort: sort }),
     });
     await gateway.fetchData(query);
-    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body)).dsl_list[0].approved_sort).toEqual(
+    expect(requestBody(fetchImpl.mock.calls[0][1]?.body).dsl_list[0].approved_sort).toEqual(
       query.sort,
     );
     expect(stableRowQuery({ ...composed(), sort: [query.sort[0]] }, 'record').sort).toEqual([
@@ -302,7 +304,7 @@ it('clears a bound date without restoring literal January conditions', async ():
   expect(results.at(-1)?.raw).toMatchObject({ totalCount: 28 });
   program.dispose();
 });
-it('formats a same-field date header with the explicit object timestamp boundaries', () => {
+it('formats a same-field date header with the explicit object timestamp boundaries', (): void => {
   const query = composed();
   query.bindingValues = query.filterValues;
   query.tableFilters = [

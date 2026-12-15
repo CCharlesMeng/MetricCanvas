@@ -7,7 +7,7 @@ import { createSourceProgram, defaultSourceView } from '../src/source-program/se
 import { initialFilterValues } from '../src/query/filter-values';
 import { officeGateway } from './fixtures/office-gateway';
 
-it('intersects static object key constraints before binding joined keys', () => {
+it('intersects static object key constraints before binding joined keys', (): void => {
   const query: EffectiveQuery = {
     language: 'dqe',
     body: {

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../page/fixtures/contract-valid/query-numeric-tolerance.json';
-import missingMeasuresFixture from '../../page/fixtures/contract-valid/query-missing-measures.json';
-import joinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import { parsePage, versionPolicy, type PageDocument } from '@metriccanvas/page';
 import {
   rowCellFallback,
   type DataSnapshot,
   type EffectiveQuery,
 } from '@metriccanvas/page/internal';
+import { requestBody } from './fixtures/dqe-body';
+import fixture from '../../page/fixtures/contract-valid/query-numeric-tolerance.json';
+import missingMeasuresFixture from '../../page/fixtures/contract-valid/query-missing-measures.json';
+import joinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import { createDqeGateway, createInMemoryDqeDiagnostics } from '../src/dqe';
 import { createPageDataExecutor } from '../src';
 import { createSourceProgram, initialFilterValues } from '../src/runtime';
@@ -27,7 +28,7 @@ function gateway(missingFields: string[] = []) {
     diagnostics,
     fetchImpl: (async (_url, options) => {
       requests++;
-      const body = JSON.parse(String(options?.body));
+      const body = requestBody(options?.body);
       const results = body.dsl_list.map(executeDqeItem);
       for (const result of results) {
         for (const field of missingFields) {
@@ -40,11 +41,7 @@ function gateway(missingFields: string[] = []) {
   return { result, diagnostics, requests: () => requests };
 }
 
-async function read(
-  input: PageDocument,
-  useInitial: boolean,
-  transport: ReturnType<typeof gateway>,
-) {
+async function read(input: unknown, useInitial: boolean, transport: ReturnType<typeof gateway>) {
   const parsed = parsePage(input);
   expect(parsed.errors).toEqual([]);
   if (!parsed.ok) {
@@ -71,7 +68,7 @@ async function read(
 }
 
 describe('完整页面的查询数值容错', (): void => {
-  it('缺失指标验收页保留整列，只有真实零显示为零', async () => {
+  it('缺失指标验收页保留整列，只有真实零显示为零', async (): Promise<void> => {
     const result = await read(JSON.parse(JSON.stringify(missingMeasuresFixture)), true, gateway());
     expect(result.rows).toEqual([
       { sample: '未返回数值', value: null, amount: null },
@@ -126,11 +123,12 @@ describe('完整页面的查询数值容错', (): void => {
     expect(input).toEqual(original);
   });
 
-  it('原始初始行中的对象、数组和非有限数字也能到达数值归一化接缝', async () => {
+  it('原始初始行中的对象、数组和非有限数字也能到达数值归一化接缝', async (): Promise<void> => {
     for (const value of [{ invalid: true }, [1, 2], NaN, Infinity]) {
-      const input = JSON.parse(JSON.stringify(fixture));
-      input.dataSources.samples.source.initial.rows[0]['容错数值'] = value;
-      input.dataSources.samples.source.initial.rows[0]['容错明细'][0]['明细数值'] = value;
+      const input = structuredClone(fixture);
+      const row = input.dataSources.samples.source.initial.rows[0];
+      Object.assign(row, { 容错数值: value });
+      Object.assign(row['容错明细'][0], { 明细数值: value });
       const result = await read(input, true, gateway());
       expect(result.rows[0].value).toBeNull();
       expect(result.rows[0].details).toEqual([{ label: '示例', value: null }]);
@@ -196,7 +194,7 @@ describe('完整页面的查询数值容错', (): void => {
     expect(JSON.stringify(records)).not.toContain('示例');
   });
 
-  it('执行后保存和重开仍成功；合计不受单个缺失污染', async () => {
+  it('执行后保存和重开仍成功；合计不受单个缺失污染', async (): Promise<void> => {
     const transport = gateway();
     const output = await createPageDataExecutor({ gateway: transport.result }).execute(document());
     expect(parsePage(output).errors).toEqual([]);
@@ -218,7 +216,7 @@ describe('完整页面的查询数值容错', (): void => {
     expect(summed.at(-1)?.value).toBe(18.5);
   });
 
-  it('组合表格允许已归一化的缺失度量通过成员、投影与初始行复验', async () => {
+  it('组合表格允许已归一化的缺失度量通过成员、投影与初始行复验', async (): Promise<void> => {
     const joinDocument: PageDocument = JSON.parse(
       JSON.stringify({ ...joinFixture, schemaVersion: versionPolicy.current }),
     );

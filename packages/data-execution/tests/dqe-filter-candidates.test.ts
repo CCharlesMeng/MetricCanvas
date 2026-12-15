@@ -7,7 +7,7 @@ const request: FilterCandidatesRequest = {
   level: 'region-dept',
   constraints: { dimensions: {}, times: {} },
 };
-it('loads real HTTP candidates with declared levels and forwards the same endpoint, auth and predicates', async () => {
+it('loads real HTTP candidates with declared levels and forwards the same endpoint, auth and predicates', async (): Promise<void> => {
   const fetchImpl = vi.fn(async () =>
     Response.json({
       retCode: 'CBC.0000',
@@ -39,7 +39,7 @@ it('loads real HTTP candidates with declared levels and forwards the same endpoi
     },
   ]);
 });
-it('does not drop unsupported time/boolean dependencies or broaden an empty dimension intersection', async () => {
+it('does not drop unsupported time/boolean dependencies or broaden an empty dimension intersection', async (): Promise<void> => {
   const fetchImpl = vi.fn(async () => {
     throw Error('must not send');
   });
@@ -74,7 +74,7 @@ it('does not drop unsupported time/boolean dependencies or broaden an empty dime
   expect(fetchImpl).not.toHaveBeenCalled();
 });
 
-it('forwards opt-in localeHeader on DQE data and candidate requests without adding headers by default', async () => {
+it('forwards opt-in localeHeader on DQE data and candidate requests without adding headers by default', async (): Promise<void> => {
   const fetchImpl = vi.fn<typeof fetch>(async () =>
     Response.json({
       retCode: 'CBC.0000',

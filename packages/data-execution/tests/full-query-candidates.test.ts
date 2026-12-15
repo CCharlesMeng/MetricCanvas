@@ -1,8 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { dqeRecord, type Row } from '@metriccanvas/page/internal';
+import { requestBody } from './fixtures/dqe-body';
 import type { ColumnCandidatesQuery, DataGateway } from '../src/ports';
 import { fullQueryColumnCandidates } from '../src/dqe/full-query-candidates';
 import { createDqeGateway } from '../src/dqe';
+import { fixtureValue } from './fixtures/required';
 
 function request(): ColumnCandidatesQuery {
   return {
@@ -36,7 +38,7 @@ function request(): ColumnCandidatesQuery {
 
 function rowReader(rows: Row[]): DataGateway['fetchData'] {
   return async (query) => {
-    const { offset, limit } = query.pagination!;
+    const { offset, limit } = fixtureValue(query.pagination);
     return { rows: rows.slice(offset, offset + limit), totalCount: rows.length };
   };
 }
@@ -102,13 +104,13 @@ it.each([
   { rows: [{ office: '甲' }], totalCount: 0 },
   { rows: [{ office: '甲' }], totalCount: 3 },
   { rows: [], totalCount: -1 },
-])('rejects missing, contradictory or truncated totals: %j', async (result) => {
+])('rejects missing, contradictory or truncated totals: %j', async (result): Promise<void> => {
   await expect(
     fullQueryColumnCandidates(request(), async () => result, { mode: 'fullQuery', batchSize: 2 }),
   ).rejects.toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
 });
 
-it('rejects a changing total and propagates a later page failure without returning partial candidates', async () => {
+it('rejects a changing total and propagates a later page failure without returning partial candidates', async (): Promise<void> => {
   const fetchData = vi
     .fn<DataGateway['fetchData']>()
     .mockResolvedValueOnce({ rows: [{ office: '甲' }], totalCount: 2 })
@@ -146,7 +148,7 @@ it('passes cancellation and diagnostics through, ignores late receipts and stops
   expect(fetchData).toHaveBeenCalledTimes(1);
 });
 
-it('handles empty results, numeric zero and null without inventing options', async () => {
+it('handles empty results, numeric zero and null without inventing options', async (): Promise<void> => {
   expect(
     await fullQueryColumnCandidates(request(), rowReader([]), { mode: 'fullQuery' }),
   ).toMatchObject({ totalCount: 0, candidates: [] });
@@ -159,7 +161,7 @@ it('handles empty results, numeric zero and null without inventing options', asy
   ).toEqual({ kind: 'values', totalCount: 1, candidates: [{ value: 0, label: '0' }] });
 });
 
-it('allows larger complete ranges only with an explicit maxRows override, independent of the export limit', async () => {
+it('allows larger complete ranges only with an explicit maxRows override, independent of the export limit', async (): Promise<void> => {
   const fetchData = vi.fn(rowReader(Array.from({ length: 10001 }, () => ({ office: '甲' }))));
   expect(
     await fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery', maxRows: 10001 }),
@@ -172,7 +174,7 @@ it('allows larger complete ranges only with an explicit maxRows override, indepe
   expect(fetchData).not.toHaveBeenCalled();
 });
 
-it('defaults to 200 rows per read and scans exactly five batches at the inclusive 1000-row boundary', async () => {
+it('defaults to 200 rows per read and scans exactly five batches at the inclusive 1000-row boundary', async (): Promise<void> => {
   const rows = Array.from({ length: 1000 }, (_, index) => ({ office: String(index) }));
   const fetchData = vi.fn(rowReader(rows));
   expect(
@@ -185,7 +187,7 @@ it('defaults to 200 rows per read and scans exactly five batches at the inclusiv
 
 it.each([1001, 10000])(
   'stops after the first batch when %i raw rows exceed the budget, even with one distinct value',
-  async (length) => {
+  async (length): Promise<void> => {
     const fetchData = vi.fn(rowReader(Array.from({ length }, () => ({ office: '甲' }))));
     await expect(
       fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery' }),
@@ -213,12 +215,15 @@ it('caps each read at the remaining budget and preserves business TopN inside th
     totalCount: 1,
   });
   expect(fetchData).toHaveBeenCalledTimes(5);
-  expect(fetchData.mock.calls.at(-1)![0].pagination).toEqual({ offset: 800, limit: 199 });
+  expect(fixtureValue(fetchData.mock.calls.at(-1))[0].pagination).toEqual({
+    offset: 800,
+    limit: 199,
+  });
 });
 
 it.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
   'rejects invalid maxRows %s before transport',
-  async (maxRows) => {
+  async (maxRows): Promise<void> => {
     const fetchData = vi.fn(rowReader([]));
     await expect(
       fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery', maxRows }),
@@ -227,13 +232,16 @@ it.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
   },
 );
 
-it('uses native DQE HTTP reads with the metric preserved and keeps the explicit DISTINCT encoder as the first choice', async () => {
+it('uses native DQE HTTP reads with the metric preserved and keeps the explicit DISTINCT encoder as the first choice', async (): Promise<void> => {
   const items: unknown[] = [];
   const gateway = createDqeGateway({
     columnCandidates: { mode: 'fullQuery', batchSize: 1 },
     fetchImpl: async (_input, init) => {
-      const item = JSON.parse(String(init?.body)).dsl_list[0];
+      const item = requestBody(init?.body).dsl_list[0];
       items.push(item);
+      if (!item.order || typeof item.order !== 'object' || Array.isArray(item.order)) {
+        throw new Error('Expected candidate pagination');
+      }
       return Response.json({
         retCode: 'CBC.0000',
         results: [
