@@ -33,7 +33,7 @@ const sorted = (field: string, direction: 'asc' | 'desc'): typeof fixture.projec
         (typeof x === 'number' && typeof y === 'number'
           ? x - y
           : String(x).localeCompare(String(y), 'zh-CN')) ||
-      a['项目编号'].localeCompare(b['项目编号'])
+      a.项目编号.localeCompare(b.项目编号)
     );
   });
 
@@ -106,9 +106,9 @@ describe('query-result-where paged development page', (): void => {
       ] as const) {
         const selected = expected.filter(
           (row): boolean =>
-            row['状态'] === '进行中' && (high ? row['金额'] > 3e6 : row['金额'] <= 3e6),
+            row.状态 === '进行中' && (high ? row.金额 > 3e6 : row.金额 <= 3e6),
         );
-        const expectedIds = selected.map((row): string => row['项目编号']).sort();
+        const expectedIds = selected.map((row): string => row.项目编号).sort();
         await expect
           .poll((): unknown[] | null => {
             const s = snapshots.get(id);
@@ -186,7 +186,7 @@ describe('query-result-where paged development page', (): void => {
         totalCount: 80,
         rows: multiple
           .slice(20, 40)
-          .map((row): { 'project-id': string } => ({ 'project-id': row['项目编号'] })),
+          .map((row): { 'project-id': string } => ({ 'project-id': row.项目编号 })),
       });
       assertWindowRequests(exchanges);
     } finally {

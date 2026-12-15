@@ -274,7 +274,7 @@ describe('report core and exact baseline identity', (): void => {
 
   it('retains complete coverage under reading scope and never copies record/initial rows into report', (): void => {
     const fixture = linkedFixture();
-    fixture.record.rows[0]['成交额'] = 987654321;
+    fixture.record.rows[0].成交额 = 987654321;
     const result = analyze(fixture.analyze);
     expect(result.data.reading.sourceIds).toEqual(['sales']);
     expect(result.data.uses.some((use): boolean => use.componentId === 'table-b')).toBe(true);

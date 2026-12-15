@@ -35,7 +35,7 @@ it.each([fixture, october])(
           item.filter.dims = [
             {
               dim_name: '商务编号',
-              dim_value_list: dataset.projects.slice(0, 5).map((row): string => row['商务编号']),
+              dim_value_list: dataset.projects.slice(0, 5).map((row): string => row.商务编号),
             },
           ];
         }
@@ -126,10 +126,10 @@ function assertStageResults(
       ]) {
         const stage = dataset.stages.find(
           (value): boolean =>
-            value['商务编号'] === row['commerce-id'] && value['阶段名称'] === category,
+            value.商务编号 === row['commerce-id'] && value.阶段名称 === category,
         );
-        expect(row[`${prefix}-time`]).toBe(stage?.['SDT成员决策时长'] ?? null);
-        expect(row[`${prefix}-count`]).toBe(stage?.['SDT成员决策次数'] ?? null);
+        expect(row[`${prefix}-time`]).toBe(stage?.SDT成员决策时长 ?? null);
+        expect(row[`${prefix}-count`]).toBe(stage?.SDT成员决策次数 ?? null);
       }
     }
   }

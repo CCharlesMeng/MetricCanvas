@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
   'exceljs',
 );
-const eastCount = simRows.filter((row): boolean => row['区域'] === '东区').length;
+const eastCount = simRows.filter((row): boolean => row.区域 === '东区').length;
 
 const tableByTitle = (page: Page, title: string): Locator =>
   page

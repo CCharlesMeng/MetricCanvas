@@ -395,20 +395,20 @@ describe('local-authoring-skill', (): void => {
       const target = path.join(await mkdtemp(path.join(isolated, 'scalar-')), `${page.id}.json`);
       const row = page.dataSources.samples.source.initial.rows[0];
       if (kind !== '原始页面') {
-        row['容错数值'] = { invalid: true };
-        row['容错明细'][0]['明细数值'] = [1, 2];
+        row.容错数值 = { invalid: true };
+        row.容错明细[0].明细数值 = [1, 2];
       }
       if (kind === '空标量') {
-        row['容错样例'] = null;
+        row.容错样例 = null;
       }
       if (kind === '结构错误') {
-        row['容错样例'] = { invalid: true };
+        row.容错样例 = { invalid: true };
       }
       if (kind === '缺少数值字段') {
-        delete row['容错数值'];
+        delete row.容错数值;
       }
       if (kind === '缺少维度字段') {
-        delete row['容错样例'];
+        delete row.容错样例;
       }
       await writeFile(target, JSON.stringify(page));
       expect(run([target]).status).toBe(expected);

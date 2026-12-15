@@ -127,7 +127,7 @@ function windowResult(
 function metricRows(input: Record<string, unknown>): DqeSimItemResult {
   const filter = isRecord(input.filter) ? input.filter : {};
   const dims = isInputArray(filter.dims) ? filter.dims : [];
-  let rows: Row[] = [...new Set(fixture.map((row): string => row['商务编号']))].map(
+  let rows: Row[] = [...new Set(fixture.map((row): string => row.商务编号))].map(
     (business, index): { 商务编号: string; 示例合同金额: number } => ({
       商务编号: business,
       示例合同金额: (index + 1) * 1000,

@@ -106,7 +106,7 @@ function projectResult(
   }
   const direction = order.type === 'asc' ? 1 : -1;
   let rows = [...fixture.projects]
-    .sort((a, b): number => direction * (a['SDT成员决策时长'] - b['SDT成员决策时长']))
+    .sort((a, b): number => direction * (a.SDT成员决策时长 - b.SDT成员决策时长))
     .slice(0, 5);
   if (scenario === 'main-error') {
     return reject();
@@ -136,12 +136,12 @@ function stageResult(
   const ids = dim.dim_value_list;
   if (
     !ids.every((id): boolean =>
-      fixture.projects.some((project): boolean => project['商务编号'] === id),
+      fixture.projects.some((project): boolean => project.商务编号 === id),
     )
   ) {
     return reject();
   }
-  const rows = fixture.stages.filter((row): boolean => ids.includes(row['商务编号']));
+  const rows = fixture.stages.filter((row): boolean => ids.includes(row.商务编号));
   if (scenario === 'detail-error') {
     return reject();
   }

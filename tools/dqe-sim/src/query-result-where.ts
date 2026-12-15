@@ -115,11 +115,11 @@ function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefi
   }
   const ids = dim.dim_value_list;
   if (
-    !ids.every((id): boolean => fixture.projects.some((row): boolean => row['项目编号'] === id))
+    !ids.every((id): boolean => fixture.projects.some((row): boolean => row.项目编号 === id))
   ) {
     return undefined;
   }
-  return fixture.details.filter((row): boolean => ids.includes(row['项目编号']));
+  return fixture.details.filter((row): boolean => ids.includes(row.项目编号));
 }
 
 function projectPage(main: boolean, rows: RecordValue[], order: RecordValue): DqeSimItemResult {
