@@ -6,7 +6,7 @@ export interface DataFeature {
   title: string;
   description: string;
   /** Scene supplies the trusted environment and cross-page group; pages demonstrate this specific function. */
-  examples: { scene: string; pages: string[] }[];
+  examples: Array<{ scene: string; pages: string[] }>;
 }
 
 export const dataFeatures: readonly DataFeature[] = [

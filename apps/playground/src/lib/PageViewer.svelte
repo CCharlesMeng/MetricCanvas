@@ -567,7 +567,9 @@
   {/if}
 
   {#if pageState.phase === 'loading'}
-    <div aria-busy="true" style="padding:24px"><span class="skeleton" aria-hidden="true" style="display:block;width:68%;height:12px;border-radius:4px;background:#e4e4e7"></span></div>
+    <div aria-busy="true" style="padding:24px">
+      <span class="skeleton" aria-hidden="true" style="display:block;width:68%;height:12px;border-radius:4px;background:#e4e4e7"></span>
+    </div>
   {:else if pageState.phase === 'missing'}
     <div class="error-page">
       <h1>页面加载失败</h1>

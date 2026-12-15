@@ -133,11 +133,19 @@
     </nav>
     <nav class="layout-selector" aria-label="布局形态">
       <span class="layout-label">布局形态</span>
-      <button type="button" class:active={layoutForm === 'all'} aria-pressed={layoutForm === 'all'} onclick={(): string => layoutForm = 'all'}>全部形态 <span>{allLayouts.reduce((sum, group): number => sum + group.pages.length, 0)}</span></button>
+      <button type="button"
+        class:active={layoutForm === 'all'}
+        aria-pressed={layoutForm === 'all'}
+        onclick={(): string => layoutForm = 'all'}
+      >全部形态 <span>{allLayouts.reduce((sum, group): number => sum + group.pages.length, 0)}</span></button>
       {#each pageLayouts as layout (layout.id)}
         {@const count = allLayouts.flatMap((group): PlaygroundPageEntry[] => group.pages).filter((entry): boolean => entry.layoutForm === layout.id).length}
         {#if count > 0 || layoutForm === layout.id}
-          <button type="button" class:active={layoutForm === layout.id} aria-pressed={layoutForm === layout.id} onclick={(): 'report' | 'dashboard' => layoutForm = layout.id}>{layout.title} <span>{count}</span></button>
+          <button type="button"
+            class:active={layoutForm === layout.id}
+            aria-pressed={layoutForm === layout.id}
+            onclick={(): 'report' | 'dashboard' => layoutForm = layout.id}
+          >{layout.title} <span>{count}</span></button>
         {/if}
       {/each}
     </nav>
@@ -179,10 +187,16 @@
               {#each group.pages as entry (entry.id)}
                 <li><a class="page-card" href={`/pages/${encodeURIComponent(entry.id)}`}>
                   <div class="card-heading"><h3>{entry.title}</h3><span class="arrow" aria-hidden="true">↗</span></div>
-                  <span class="layout-badge" class:dashboard={entry.layoutForm === 'dashboard'}>{entry.layoutForm === 'dashboard' ? 'Dashboard · 看板' : 'Report · 报表'}</span>
+                  <span class="layout-badge"
+                    class:dashboard={entry.layoutForm === 'dashboard'}>{entry.layoutForm === 'dashboard' ? 'Dashboard · 看板' : 'Report · 报表'}</span>
                   {#if entry.description}<p class="summary">{entry.description}</p>{/if}
                   <dl class="card-environment"><div><dt>数据</dt><dd>{pageDataKinds.find((item): boolean => item.id === entry.dataKind)?.title}</dd></div></dl>
-                  <div class="card-footer"><span class="page-id">{entry.filePath ?? entry.id}</span><div class="tags">{#each entry.componentTypes as type}<span>{pageComponentTypes.find((item): boolean => item.id === type)?.title ?? type}</span>{/each}</div></div>
+                  <div class="card-footer">
+                    <span class="page-id">{entry.filePath ?? entry.id}</span><div class="tags">
+                      {#each entry.componentTypes as type}
+                        <span>{pageComponentTypes.find((item): boolean => item.id === type)?.title ?? type}</span>
+                      {/each}
+                  </div></div>
                 </a></li>
               {/each}
             </ul>
@@ -261,7 +275,17 @@
   }
 
   .directory-filter { display: flex; align-items: center; gap: 12px; color: #52525b; font-size: 13px; max-width: 100%; min-width: 0; }
-  select { box-sizing: border-box; min-width: 0; max-width: 100%; border: 1px solid #d4d4d8; border-radius: 7px; padding: 10px; background: white; color: #18181b; font: inherit; }
+  select {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid #d4d4d8;
+    border-radius: 7px;
+    padding: 10px;
+    background: white;
+    color: #18181b;
+    font: inherit;
+  }
   .results-heading { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 28px; }
   .results-heading .result-count { margin: 0; }
   .card-environment { margin: 0 0 16px; font-size: 12px; line-height: 1.7; color: #52525b; }

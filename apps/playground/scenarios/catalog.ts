@@ -315,4 +315,4 @@ export const pageSearchInputs: Readonly<Record<string, string>> = {
     'project-id=P-001&project-name=示例项目甲&origin=专题直接入口&month=2026-09',
 };
 
-export const sceneCompanions: Readonly<Record<string, { title: string; href: string }[]>> = {};
+export const sceneCompanions: Readonly<Record<string, Array<{ title: string; href: string }>>> = {};

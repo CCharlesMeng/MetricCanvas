@@ -8,12 +8,12 @@ interface PreviewPages {
 }
 
 interface PreviewNavigationOptions {
-  baseURL(): string;
-  visit(href: string, replace?: true): void | Promise<void>;
   returns?: BrowserDrillReturn;
-  onReturnChange?(): void;
   rememberSource?: boolean;
   routeBase?: string;
+  baseURL(): string;
+  visit(href: string, replace?: true): void | Promise<void>;
+  onReturnChange?(): void;
 }
 
 type LocalTarget =

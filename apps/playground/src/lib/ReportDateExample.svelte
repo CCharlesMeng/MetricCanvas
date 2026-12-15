@@ -180,7 +180,12 @@
 <main>
   <div class="example-tools">
     <b>报告日期筛选 · 实现验收</b>
-    <label>验收场景<select bind:value={mode}><option value="monthRange">月份范围</option><option value="month">单个月份</option><option value="dateRange">日期范围</option><option value="date">单个日期</option></select></label>
+    <label>验收场景<select bind:value={mode}>
+      <option value="monthRange">月份范围</option>
+      <option value="month">单个月份</option>
+      <option value="dateRange">日期范围</option>
+      <option value="date">单个日期</option>
+    </select></label>
     <button
       type="button"
       onclick={(): void => {
@@ -206,7 +211,17 @@
 </main>
 <style>
   main { max-width:1200px; margin:0 auto; padding:20px; }
-  .example-tools { display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:20px;padding:16px;border:1px solid #e4e4e7;border-radius:8px;background:#fff; }
+  .example-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid #e4e4e7;
+    border-radius: 8px;
+    background: #fff;
+  }
   .example-tools span { flex-basis:100%;font-size:12px;color:#71717a; }
   button,select { padding:6px 10px;border:1px solid #d4d4d8;border-radius:6px;background:#fff;font:inherit;font-size:13px; }
   label { display:flex;align-items:center;gap:6px;font-size:13px; }

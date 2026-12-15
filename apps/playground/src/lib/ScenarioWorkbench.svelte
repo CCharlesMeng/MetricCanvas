@@ -116,7 +116,11 @@
       <summary>场景说明</summary>
       <p class="question">{scene.question}</p>
       <nav class="relations" aria-label="关联目录"><span>也可从这里查找：</span>{#each relations as relation}<a href={relation.href}>{relation.title}</a>{/each}</nav>
-      <nav class="companions" aria-label="相关专题">{#each sceneCompanions[scene.id] ?? [] as companion}<a href={companion.href}>{companion.title} →</a>{/each}</nav>
+      <nav class="companions" aria-label="相关专题">
+        {#each sceneCompanions[scene.id] ?? [] as companion}
+          <a href={companion.href}>{companion.title} →</a>
+        {/each}
+      </nav>
       <p class="environment">
         数据：{entry.dataKind === 'inline' ? '内联合成数据，无需额外服务' : '包含查询，请查看下方运行条件'}。
         试改使用当前场景的网关与输入；不会保存页面文件。
@@ -130,7 +134,13 @@
       {:catch error}<p role="alert">演示加载失败：{String(error)}</p>{/await}
     {:else}<iframe bind:this={frame} title={`交互演示：${entry.title}`} src={frameHref} onload={trackFrame}></iframe>{/if}
   {:else}
-    <div class="draft-tools"><Button onclick={resetDraft}>恢复当前示例</Button><span role="status">{#if result.status === 'valid'}契约有效{:else if result.status === 'runtime-compatible'}可预览，发布前需修复{:else}需要修复{/if}</span></div>
+    <div class="draft-tools">
+      <Button onclick={resetDraft}>恢复当前示例</Button><span role="status">
+        {#if result.status === 'valid'}契约有效
+        {:else if result.status === 'runtime-compatible'}可预览，发布前需修复
+        {:else}需要修复
+        {/if}</span>
+    </div>
     {#if 'setFact' in environment}
       <div class="draft-tools" aria-label="模拟事实输入">
         <Button onclick={(): void => environment.setFact?.('allow')}>允许</Button>
@@ -182,5 +192,153 @@
 </section>
 
 <style>
-  .scene-workbench{min-width:0}.question{font-size:15px;line-height:1.7;margin:12px 0}.actions{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:8px}.actions a,a{color:#52525b;font-size:13px}.environment,.note{font-size:12px;line-height:1.7;color:#71717a;margin:12px 0}iframe{display:block;width:100%;height:760px;border:1px solid #e4e4e7;background:white;box-sizing:border-box}.documentation{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}.documentation section{min-width:0}h3{font-size:16px}h4{font-size:14px}.guide-line,p{overflow-wrap:anywhere}.guide-line{font-size:13px;line-height:1.8;white-space:pre-wrap}pre{max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#fafafa;padding:12px;font-size:12px;line-height:1.6}details{border-top:1px solid #e4e4e7;padding:10px 0;font-size:13px;overflow-wrap:anywhere}summary{cursor:pointer}.scene-notes{border:0;padding:0;margin-left:auto;color:#52525b}.scene-notes[open]{flex-basis:100%;margin-left:0;padding:8px 0}.relations,.companions{display:flex;gap:8px 16px;flex-wrap:wrap;line-height:1.8}.relations{color:#71717a}.companions:empty{display:none}.companions{margin-top:8px}.scene-notes .environment{margin-bottom:0}.draft-tools{display:flex;gap:16px;align-items:center;margin:16px 0}.draft-workspace{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:16px}.editor,.draft-preview{min-width:0}.draft-preview{overflow:auto;border:1px solid #e4e4e7;padding:12px;background:white}.editor :global(textarea){min-height:620px;font-family:ui-monospace,monospace;font-size:12px}a:focus-visible,summary:focus-visible{outline:2px solid #191919;outline-offset:3px}@media(max-width:1000px){.documentation,.draft-workspace{grid-template-columns:minmax(0,1fr)}.editor :global(textarea){min-height:300px}}@media(max-width:600px){iframe{height:680px}.actions{gap:12px}}
+  .scene-workbench {
+    min-width: 0
+  }
+  .question {
+    font-size: 15px;
+    line-height: 1.7;
+    margin: 12px 0
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    margin-bottom: 8px
+  }
+  .actions a,a {
+    color: #52525b;
+    font-size: 13px
+  }
+  .environment,.note {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #71717a;
+    margin: 12px 0
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 760px;
+    border: 1px solid #e4e4e7;
+    background: white;
+    box-sizing: border-box
+  }
+  .documentation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px
+  }
+  .documentation section {
+    min-width: 0
+  }
+  h3 {
+    font-size: 16px
+  }
+  h4 {
+    font-size: 14px
+  }
+  .guide-line,p {
+    overflow-wrap: anywhere
+  }
+  .guide-line {
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre-wrap
+  }
+  pre {
+    max-height: 420px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #fafafa;
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.6
+  }
+  details {
+    border-top: 1px solid #e4e4e7;
+    padding: 10px 0;
+    font-size: 13px;
+    overflow-wrap: anywhere
+  }
+  summary {
+    cursor: pointer
+  }
+  .scene-notes {
+    border: 0;
+    padding: 0;
+    margin-left: auto;
+    color: #52525b
+  }
+  .scene-notes[open] {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding: 8px 0
+  }
+  .relations,.companions {
+    display: flex;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    line-height: 1.8
+  }
+  .relations {
+    color: #71717a
+  }
+  .companions:empty {
+    display: none
+  }
+  .companions {
+    margin-top: 8px
+  }
+  .scene-notes .environment {
+    margin-bottom: 0
+  }
+  .draft-tools {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 16px 0
+  }
+  .draft-workspace {
+    display: grid;
+    grid-template-columns: minmax(260px,1fr) minmax(0,2fr);
+    gap: 16px
+  }
+  .editor,.draft-preview {
+    min-width: 0
+  }
+  .draft-preview {
+    overflow: auto;
+    border: 1px solid #e4e4e7;
+    padding: 12px;
+    background: white
+  }
+  .editor :global(textarea) {
+    min-height: 620px;
+    font-family: ui-monospace,monospace;
+    font-size: 12px
+  }
+  a:focus-visible,summary:focus-visible {
+    outline: 2px solid #191919;
+    outline-offset: 3px
+  }
+  @media(max-width:1000px) {
+    .documentation,.draft-workspace {
+      grid-template-columns: minmax(0,1fr)
+    }
+    .editor :global(textarea) {
+      min-height: 300px
+    }
+  }
+  @media(max-width:600px) {
+    iframe {
+      height: 680px
+    }
+    .actions {
+      gap: 12px
+    }
+  }
 </style>

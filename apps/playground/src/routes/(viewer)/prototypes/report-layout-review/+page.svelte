@@ -56,7 +56,11 @@
   <div class="review-layout">
     <aside class="directory">
       <p>本页目录</p>
-      <nav aria-label="候选布局目录">{#each groups as group (group.id)}<a href={`#${group.id}`}><span>{group.number}</span>{group.title}<small>{group.options.length}</small></a>{/each}</nav>
+      <nav aria-label="候选布局目录">
+        {#each groups as group (group.id)}
+          <a href={`#${group.id}`}><span>{group.number}</span>{group.title}<small>{group.options.length}</small></a>
+        {/each}
+      </nav>
       <div class="review-progress" aria-live="polite"><strong>{reviewed}<span> / 12</span></strong><p>已审核</p></div>
       <Button onclick={copyReview}>{copyState}</Button>
       <p class="save-note">本轮审核结论已落盘。页面中的临时修改可复制；刷新会还原为你提交的结论。</p>
@@ -67,18 +71,38 @@
           <header class="group-heading"><span>{group.number}</span><div><h2 id={`title-${group.id}`}>{group.title}</h2><p>{group.question}</p></div></header>
           {#each group.options as option (option.id)}
             <article class="candidate" class:rejected={reviews[option.id]?.decision === '不采用'} id={option.id} data-candidate={option.id}>
-              <header class="candidate-heading"><div><span class="option-id">{option.id}</span><h3>{option.title}</h3></div><span class="proposal">{reviewLabel(reviews[option.id]?.decision)}</span></header>
+              <header class="candidate-heading">
+                <div><span class="option-id">{option.id}</span><h3>{option.title}</h3></div><span
+                  class="proposal">{reviewLabel(reviews[option.id]?.decision)}</span>
+              </header>
               <div class="preview"><CandidatePreview id={option.id} /></div>
               <div class="explanation"><p><span>适用</span>{option.use}</p><p><span>看点</span>{option.change}</p></div>
               <footer>
-                <fieldset aria-label={`${option.id} 审核结论`}><legend>你的判断</legend>{#each decisions as decision}<label><input type="radio" name={`decision-${option.id}`} value={decision} checked={reviews[option.id]?.decision === decision} onchange={(): void => choose(option.id, decision)} />{decision}</label>{/each}</fieldset>
-                <input class="note" aria-label={`${option.id} 调整意见`} placeholder="哪里需要调整？（可选）" value={reviews[option.id]?.note ?? ''} oninput={(event): void => annotate(option.id, event.currentTarget.value)} />
+                <fieldset aria-label={`${option.id} 审核结论`}>
+                  <legend>你的判断</legend>{#each decisions as decision}
+                    <label><input type="radio"
+                      name={`decision-${option.id}`}
+                      value={decision}
+                      checked={reviews[option.id]?.decision === decision}
+                      onchange={(): void => choose(option.id, decision)}
+                    />{decision}</label>
+                  {/each}
+                </fieldset>
+                <input class="note"
+                  aria-label={`${option.id} 调整意见`}
+                  placeholder="哪里需要调整？（可选）"
+                  value={reviews[option.id]?.note ?? ''}
+                  oninput={(event): void => annotate(option.id, event.currentTarget.value)} />
               </footer>
             </article>
           {/each}
         </section>
       {/each}
-      <section class="review-record"><h2>审核记录</h2><p>可以直接回复编号，例如“C1-A 保留，C4-A 图再大一点”。这里的选择不会自动修改标准或页面。</p><details><summary>展开当前记录 · {reviewed} / 12 已审核</summary><pre>{JSON.stringify(records, null, 2)}</pre></details></section>
+      <section class="review-record">
+        <h2>审核记录</h2><p>可以直接回复编号，例如“C1-A 保留，C4-A 图再大一点”。这里的选择不会自动修改标准或页面。</p><details>
+          <summary>展开当前记录 · {reviewed} / 12 已审核</summary><pre>{JSON.stringify(records, null, 2)}</pre>
+        </details>
+      </section>
     </div>
   </div>
 </main>
@@ -128,12 +152,61 @@
   legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   fieldset label { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #646b78; cursor: pointer; }
   input[type=radio] { accent-color: #5671e8; margin: 0; }
-  .note { width: 100%; min-width: 0; border: 1px solid #e4e8ef; border-radius: 5px; padding: 8px 10px; font: inherit; font-size: 12px; background: #fff; outline-offset: 2px; }
+  .note {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #e4e8ef;
+    border-radius: 5px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 12px;
+    background: #fff;
+    outline-offset: 2px;
+  }
   .note::placeholder { color: #a3a9b4; }
   .review-record { border-top: 1px solid #e4e8ef; padding-top: 24px; }
   .review-record p, summary { font-size: 13px; color: #646b78; line-height: 1.8; }
   summary { cursor: pointer; }
   pre { max-height: 400px; overflow: auto; padding: 20px; font-size: 12px; background: #fff; border: 1px solid #e4e8ef; border-radius: 8px; }
-  @media (max-width: 1100px) { main { padding: 32px 24px 60px; } .intro { margin-left: 0; } .review-layout { grid-template-columns: 1fr; } .directory { position: static; } nav { display: flex; flex-wrap: wrap; gap: 20px; } .review-progress, .save-note { display: none; } .directory > :global(button) { margin-top: 12px; } }
-  @media (max-width: 700px) { .preview { padding: 18px; } footer { flex-wrap: wrap; gap: 12px; } .scope { gap: 10px; flex-wrap: wrap; } h1 { font-size: 28px; } }
+  @media (max-width: 1100px) {
+    main {
+      padding: 32px 24px 60px;
+    }
+    .intro {
+      margin-left: 0;
+    }
+    .review-layout {
+      grid-template-columns: 1fr;
+    }
+    .directory {
+      position: static;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .review-progress, .save-note {
+      display: none;
+    }
+    .directory > :global(button) {
+      margin-top: 12px;
+    }
+  }
+  @media (max-width: 700px) {
+    .preview {
+      padding: 18px;
+    }
+    footer {
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .scope {
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 28px;
+    }
+  }
 </style>

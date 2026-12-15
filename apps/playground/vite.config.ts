@@ -1,8 +1,8 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import basicSsl from '@vitejs/plugin-basic-ssl';
-import { defineConfig, type Plugin } from 'vite';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sveltekit } from '@sveltejs/kit/vite';
+import basicSsl from '@vitejs/plugin-basic-ssl';
+import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { candidateHttpPreview } from './fixtures/full-query-candidate-http';
 import {
   CLOUDIOC_DEV_DOMAIN,
@@ -49,7 +49,7 @@ function watchPageAssets(directories: string[]): Plugin {
   };
 }
 
-export default defineConfig((config) => {
+export default defineConfig((config): UserConfig => {
   const cloudIoc = readCloudIocDevConfig(config, appRoot, 'playground');
   const proxy = createDqeDevProxy();
   if (cloudIoc) {
