@@ -17,7 +17,7 @@ export function selectHeaderFilters(
   declarations: readonly FilterDeclaration[],
   filterIds: readonly string[] = [],
 ): FilterDeclaration[] {
-  return filterIds.flatMap((id) => declarations.find((filter) => filter.id === id) ?? []);
+  return filterIds.flatMap((id) => declarations.find((filter): boolean => filter.id === id) ?? []);
 }
 
 export function placeHeaderFilterRows(
@@ -27,13 +27,13 @@ export function placeHeaderFilterRows(
   if (!rows) {
     return { primary: declarations };
   }
-  const visibleIds = new Set(declarations.map((filter) => filter.id));
+  const visibleIds = new Set(declarations.map((filter): string => filter.id));
   const filterRows = rows.flatMap((row) => {
-    const filterIds = row.filterIds.filter((id) => visibleIds.has(id));
+    const filterIds = row.filterIds.filter((id): boolean => visibleIds.has(id));
     return filterIds.length ? [{ key: row.filterIds[0], title: row.title, filterIds }] : [];
   });
-  const moved = new Set(filterRows.flatMap((row) => row.filterIds));
-  return { primary: declarations.filter((filter) => !moved.has(filter.id)), filterRows };
+  const moved = new Set(filterRows.flatMap((row): string[] => row.filterIds));
+  return { primary: declarations.filter((filter): boolean => !moved.has(filter.id)), filterRows };
 }
 
 const STANDARD_INLINE_LIMIT = 5;

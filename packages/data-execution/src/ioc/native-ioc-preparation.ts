@@ -111,7 +111,7 @@ export function createNativeIocPreparation(
     }
     try {
       const query = selectQuery(source.source.query, values);
-      return ids.filter((id) =>
+      return ids.filter((id): boolean | undefined =>
         copy.bindings.get(id)?.includes(query.filterBindings?.[id] as MembershipBinding),
       );
     } catch {
@@ -180,7 +180,7 @@ export function createNativeIocPreparation(
         failures.delete(id);
       }
     },
-    ensure(sourceId: string, values: FilterValues, signal: AbortSignal) {
+    ensure(sourceId: string, values: FilterValues, signal: AbortSignal): Promise<void> | undefined {
       const ids = selected(sourceId, values);
       if (ids.length) {
         return ensureSelected(ids, signal);

@@ -59,7 +59,7 @@ export function createFinalizationPreparation(
         !immediate.has(filter.id) &&
         !availabilityInitial(filter, displayInputs, 0),
     )
-    .map((filter) => (rollingInputs.has(filter.id) ? rollingDefault(filter) : filter));
+    .map((filter): FilterDeclaration => (rollingInputs.has(filter.id) ? rollingDefault(filter) : filter));
   const unresolved = new Set(filters.map((filter): string => filter.id));
   const pending = new Set(asynchronous ? unresolved : []);
   const periodModes = pendingPeriodModes(filters, pending, deferred);
@@ -112,7 +112,7 @@ export function createFinalizationPreparation(
 function deferMonthInputs(
   declarations: readonly FilterDeclaration[],
   immediate: Map<string, FilterValue>,
-) {
+): Map<string, TimeRangeFilterValue> {
   const deferred = new Map<string, TimeRangeFilterValue>();
   for (const filter of declarations) {
     const value = immediate.get(filter.id);

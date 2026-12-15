@@ -10,12 +10,12 @@ export function initialFilterInputIssue(
   if (page.strictURLInputs !== true) {
     return;
   }
-  const privateIds = new Set((page.detailViews ?? []).flatMap((view) => view.filters ?? []));
+  const privateIds = new Set((page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
   const query = new URLSearchParams(search);
   const privateInput = (page.filters ?? []).some(
-    (filter) =>
+    (filter): boolean =>
       privateIds.has(filter.id) &&
-      Object.values(filterURLKeys(filter, usesIocRegion(page))).some((key) => query.has(key)),
+      Object.values(filterURLKeys(filter, usesIocRegion(page))).some((key): boolean => query.has(key)),
   );
   return privateInput
     ? '详情私有筛选不能由页面URL写入'

@@ -80,7 +80,7 @@ export function createCoreSourceProgram(
     },
     async readColumnCandidates(request): Promise<ColumnCandidatesPage> {
       const { signal: permissionSignal } = captureCurrentCandidates(state);
-      return withAbortSignals([request.signal, permissionSignal], async (signal) => {
+      return withAbortSignals([request.signal, permissionSignal], async (signal): Promise<ColumnCandidatesPage> => {
         const preparation = state.native.ensure(request.sourceId, request.conditions, signal);
         if (preparation) {
           await preparation;

@@ -20,7 +20,7 @@ export function cartesianChartSource(
     build,
     chartDeclaration(props),
     diagnostic,
-    order.map((index) => chartSeriesIndex(props, index)),
+    order.map((index): number => chartSeriesIndex(props, index)),
   );
   if (chartDeclaration(props) === props) {
     return source;
@@ -58,14 +58,14 @@ export function reconcileChartSeries(
   const names = new Set(series.map((item) => item.name));
   const legend = option.legend && !Array.isArray(option.legend) ? option.legend : {};
   const data =
-    legend.data?.filter((item) => names.has(typeof item === 'string' ? item : item.name)) ??
-    series.map((item) => String(item.name ?? ''));
+    legend.data?.filter((item): boolean => names.has(typeof item === 'string' ? item : item.name)) ??
+    series.map((item): string => String(item.name ?? ''));
   const key =
     'horizontal' in props && props.horizontal && !explicitChartAxes(props) ? 'xAxis' : 'yAxis';
   const value = option[key];
   const axes = asAxisArray(value);
   const used = new Set(
-    series.map((item) => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
+    series.map((item): number => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
   );
   const projected = axes.map((axis, index) => {
     if (!used.has(index)) {

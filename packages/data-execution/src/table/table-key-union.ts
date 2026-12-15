@@ -70,7 +70,7 @@ function guardedArms(
   joins: JoinAggregateOperator[],
   key: string,
   page: Page,
-) {
+): Map<string, Condition> {
   const columns = tableColumnLeaves(table.props.columns);
   const arms = new Map<string, Condition>();
   for (const member of union.sources) {
@@ -80,7 +80,7 @@ function guardedArms(
     }
     const guards = memberJoins.flatMap((join) =>
       join.values.map(
-        (value) =>
+        (value): Condition | undefined =>
           columns.find((column): boolean => mainColumnField(column.field) === value.output)?.visibleWhen,
       ),
     );

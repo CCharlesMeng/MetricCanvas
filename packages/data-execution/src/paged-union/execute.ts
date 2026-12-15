@@ -142,7 +142,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
   };
   async function open(plan: UnionPlan, scope: string, signal: AbortSignal): Promise<Progress> {
     const cursors = await Promise.all(
-      plan.members.map(async (member) => {
+      plan.members.map(async (member): Promise<Cursor> => {
         const cursor: Cursor = {
           member,
           rows: [],
@@ -324,7 +324,7 @@ function projectedRows(plan: UnionPlan, cursor: Cursor, raw: Row[]): Row[] {
       ),
     );
   }
-  const rows = raw.map((row, index) => unionRow(plan, member, row, cursor.offset + index + 1));
+  const rows = raw.map((row, index): Row => unionRow(plan, member, row, cursor.offset + index + 1));
   const output = Object.fromEntries(
     Object.entries(plan.data.fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
   );

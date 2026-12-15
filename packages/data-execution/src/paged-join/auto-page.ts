@@ -30,7 +30,7 @@ export async function executeAutoPage(
   const keys = selectedKeys(plan, selected.rows);
   chargeRows(budget, selected.rows, true);
   const rowKeys = selected.rows.map(
-    (row) => row[plan.source.source.members[selection].key.field] as string | number,
+    (row): string | number => row[plan.source.source.members[selection].key.field] as string | number,
   );
   const state = createJoinProgress(
     plan,

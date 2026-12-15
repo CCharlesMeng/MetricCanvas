@@ -7,7 +7,7 @@ export function tableGeometry(
 ): { update: (enabled: boolean) => void; destroy: () => void } {
   let dispose: (() => void) | undefined;
 
-  function start(active: boolean) {
+  function start(active: boolean): void {
     dispose?.();
     dispose = undefined;
     if (!active) {
@@ -25,7 +25,7 @@ export function tableGeometry(
     const observed = new Set<Element>();
     const resize = new ResizeObserver(schedule);
 
-    function measure() {
+    function measure(): void {
       frame = 0;
       root.style.setProperty('--table-viewport-width', `${scroll.clientWidth}px`);
       let top = 0;
@@ -36,7 +36,7 @@ export function tableGeometry(
       }
       const widths = Array.from(
         table.querySelectorAll(':scope > colgroup > col'),
-        (col) => col.getBoundingClientRect().width,
+        (col): number => col.getBoundingClientRect().width,
       );
       const headers = Array.from(
         table.querySelectorAll<HTMLElement>(':scope > thead > tr > th.fixed'),
@@ -47,9 +47,9 @@ export function tableGeometry(
       >();
       for (const side of ['left', 'right'] as const) {
         const indexes = headers
-          .filter((cell) => cell.style[side] !== '')
-          .map((cell) => Number(cell.dataset.columnIndex))
-          .sort((a, b) => a - b);
+          .filter((cell): boolean => cell.style[side] !== '')
+          .map((cell): number => Number(cell.dataset.columnIndex))
+          .sort((a, b): number => a - b);
         if (side === 'right') {
           indexes.reverse();
         }
@@ -73,7 +73,7 @@ export function tableGeometry(
       // A narrow viewport cannot contain both pinned banks. Keep every column
       // reachable with ordinary inner scrolling until there is room to pin them.
       const pinnedWidth = [...offsets.keys()].reduce(
-        (total, index) => total + (widths[index] ?? 0),
+        (total, index): number => total + (widths[index] ?? 0),
         0,
       );
       root.classList.toggle('fixed-overflow', pinnedWidth >= scroll.clientWidth && pinnedWidth > 0);
@@ -92,7 +92,7 @@ export function tableGeometry(
       ]);
       reconcileResizeTargets(resize, observed, targets);
     }
-    function schedule() {
+    function schedule(): void {
       if (!frame) {
         frame = win.requestAnimationFrame(measure);
       }
@@ -101,7 +101,7 @@ export function tableGeometry(
     mutation.observe(table, { childList: true, characterData: true, subtree: true });
     scroll.addEventListener('scroll', schedule, { passive: true });
     schedule();
-    dispose = () => {
+    dispose = (): void => {
       resize.disconnect();
       mutation.disconnect();
       scroll.removeEventListener('scroll', schedule);

@@ -56,7 +56,7 @@ export function createFoldedTableCache(): FoldedTableCache {
       entry.instance.row = row;
       return entry.instance;
     },
-    retain(rows: readonly Row[], keyOf: (row: Row) => string | undefined, context: string) {
+    retain(rows: readonly Row[], keyOf: (row: Row) => string | undefined, context: string): void {
       const current = new Map<string, Row[]>();
       for (const row of rows) {
         const key = keyOf(row);

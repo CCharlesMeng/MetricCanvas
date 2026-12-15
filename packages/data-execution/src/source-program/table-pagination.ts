@@ -18,12 +18,12 @@ export function automaticQueryTableSources(page: Page): Set<string> {
   });
   const liveComponents = flattenPageComponents({ sections: page.sections });
   const references = new Map<string, number>();
-  const reference = (id: string) => references.set(id, (references.get(id) ?? 0) + 1);
+  const reference = (id: string): Map<string, number> => references.set(id, (references.get(id) ?? 0) + 1);
   for (const component of components) {
     Object.values(component.data ?? {}).forEach(reference);
     if (component.type === 'aiSummary') {
       Object.values(aiSummaryRelatedData(page, component.props, {}, component.id)).forEach(
-        (value) => reference(value.source),
+        (value): Map<string, number> => reference(value.source),
       );
     }
   }

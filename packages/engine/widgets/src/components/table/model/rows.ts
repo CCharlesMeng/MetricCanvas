@@ -118,7 +118,7 @@ export function projectTableRows(
   reportTableFormats(data, columns);
   const slots = tablePinnedSlots(props);
   const alignedData = Object.fromEntries(
-    Object.entries(data).filter(([name]) => !slots.includes(name)),
+    Object.entries(data).filter(([name]): boolean => !slots.includes(name)),
   );
   const body =
     options.showBody === false

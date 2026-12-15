@@ -95,7 +95,7 @@ export async function selectPage(
   signal?: AbortSignal,
 ): Promise<{ rows: Row[]; total: number; pageIndex: number }> {
   const selection = pageSelection(plan);
-  const run = (index: number) =>
+  const run = (index: number): Promise<DataSnapshot> =>
     runPageQuery(plan, selection, selectionQuery(plan, selection, index), runner, scope, signal);
   let pageIndex = plan.view.pageIndex;
   let snapshot = await run(pageIndex);
@@ -201,7 +201,7 @@ export async function executeQueryPagedJoin(
   const { selection } = plan;
   const warnings: DataWarning[] = [];
   const rowKeys = selected.rows.map(
-    (row) => row[plan.source.source.members[selection].key.field] as string | number,
+    (row): string | number => row[plan.source.source.members[selection].key.field] as string | number,
   );
   const state = createJoinProgress(
     plan,

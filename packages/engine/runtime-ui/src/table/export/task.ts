@@ -62,7 +62,7 @@ export async function exportVisibleTable(input: {
     },
   };
   try {
-    await input.controller.run(component.id, async (controller) => {
+    await input.controller.run(component.id, async (controller): Promise<void> => {
       if (input.blocked) {
         throw new ExportViewError('EXPORT_NOT_READY', '筛选待确认或候选未就绪，暂不能导出该表');
       }

@@ -8,7 +8,7 @@ import { getContext } from 'svelte';
 export const RUNTIME_LOCALE_CONTEXT = Symbol('metriccanvas-runtime-locale');
 export type RuntimeLocaleReader = () => string;
 
-const DEFAULT_READER: RuntimeLocaleReader = () => 'zh-CN';
+const DEFAULT_READER: RuntimeLocaleReader = (): string => 'zh-CN';
 
 /**
  * 读取当前统一运行时实例的响应式语种；在独立测试或脱离 Svelte 组件树调用时安全回退 zh-CN。

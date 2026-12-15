@@ -99,7 +99,7 @@ export function createMetricDefinitionTip(
         return;
       }
       const definition = definitions.find(
-        (item) => item?.code === target.code && hasDefinitionText(item),
+        (item): boolean => item?.code === target.code && hasDefinitionText(item),
       );
       if (definition) {
         cache.set(cacheKey(target.code, locale), definition);
@@ -130,7 +130,7 @@ export function createMetricDefinitionTip(
 
 function hasDefinitionText(definition: MetricDefinition): boolean {
   return [definition.name, definition.definition, definition.formula, definition.manager].every(
-    (text) => typeof text === 'string',
+    (text): boolean => typeof text === 'string',
   );
 }
 

@@ -24,7 +24,7 @@ export function chartAxisField(
   displayUnit?: string,
 ): AxisField {
   const magnitude = rows.reduce(
-    (max, row) => Math.max(max, Math.abs(finiteNumber(field.read(row)) ?? 0)),
+    (max, row): number => Math.max(max, Math.abs(finiteNumber(field.read(row)) ?? 0)),
     0,
   );
   return { format: field.format, unit: field.unit, displayUnit, magnitude };
@@ -53,11 +53,11 @@ function sharedFormat(fields: AxisField[]): ValueFormat | undefined {
   const first = fields[0]?.format;
   if (
     fields.length &&
-    fields.every((field) => typeof field.format === 'string' && field.format.startsWith('percent-'))
+    fields.every((field): boolean => typeof field.format === 'string' && field.format.startsWith('percent-'))
   ) {
-    return fields.every((field) => field.format === first) ? first : 'percent-adaptive';
+    return fields.every((field): boolean => field.format === first) ? first : 'percent-adaptive';
   }
-  return fields.every((field) => field.format === first) ? first : undefined;
+  return fields.every((field): boolean => field.format === first) ? first : undefined;
 }
 
 function joinScaleUnit(prefix: string, unit = ''): string {
@@ -185,7 +185,7 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string) {
   const activeLocale = currentWidgetLocale(locale);
   const english = isEnglishLocale(activeLocale);
   const format = sharedFormat(fields);
-  const magnitude = fields.reduce((max, field) => Math.max(max, field.magnitude ?? 0), 0);
+  const magnitude = fields.reduce((max, field): number => Math.max(max, field.magnitude ?? 0), 0);
   const sourceUnit = fields[0]?.unit ?? fields[0]?.displayUnit;
   const scale = numericScale(format, magnitude, sourceUnit, mobilePresentation(), activeLocale);
   const units = fields.map((field) =>
@@ -201,11 +201,11 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string) {
       activeLocale,
     ),
   );
-  const sameUnit = units.every((unit) => unit === units[0]);
+  const sameUnit = units.every((unit): boolean => unit === units[0]);
   const compatible =
     sameUnit &&
     fields.every(
-      (field) =>
+      (field): boolean =>
         (field.unit ?? field.displayUnit ?? inferredUnit(field.format, english)) ===
         (sourceUnit ?? inferredUnit(fields[0]?.format, english)),
     );
@@ -218,7 +218,7 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string) {
     nameRotate: 0,
     nameGap: 22,
     axisLabel: {
-      formatter: (value: number) =>
+      formatter: (value: number): string =>
         `${axisNumber(value, compatible ? format : undefined, compatible ? scale : undefined, activeLocale)}${percent ? '%' : ''}`,
     },
   };

@@ -82,7 +82,7 @@ export function freezeDisplayDictionaries(
   if (!entries.length) {
     return undefined;
   }
-  const hasFunctions = entries.some(([, entry]) => typeof entry === 'function');
+  const hasFunctions = entries.some(([, entry]): boolean => typeof entry === 'function');
   const values = hasFunctions ? collectSnapshotValues(snapshots) : [];
   const frozen: Record<string, Readonly<Record<string, string>>> = {};
   for (const [id, entry] of entries) {

@@ -108,7 +108,7 @@ export async function prepareTableExport(input: TableExportInput): Promise<Named
   const { page, component, declaration, queries, state } = freezeTableExport(input);
   const { signal } = input.controller;
   const timer = setTimeout(
-    () =>
+    (): void =>
       input.controller.abort(
         new ExportViewError(
           'EXPORT_TIMEOUT',
@@ -226,13 +226,13 @@ export function detailExportData(
 }
 
 export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const aborted = () => reject(signal.reason);
+  return new Promise((resolve, reject): void => {
+    const aborted = (): void => reject(signal.reason);
     signal.addEventListener('abort', aborted, { once: true });
     if (signal.aborted) {
       aborted();
     }
-    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', aborted));
+    work.then(resolve, reject).finally((): void => signal.removeEventListener('abort', aborted));
   });
 }
 

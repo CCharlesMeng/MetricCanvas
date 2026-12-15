@@ -56,7 +56,7 @@ export function mapTooltipMarkup(
 ): string {
   const colon = isEnglishLocale(currentWidgetLocale(locale)) ? ': ' : '：';
   const body = rows
-    .map((row) => `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`)
+    .map((row): string => `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`)
     .join('');
   return `<div><b>${escapeText(title)}</b></div>${body}`;
 }
@@ -83,7 +83,7 @@ export function groupedMapTooltip(
       heading +
       rows
         .map(
-          ({ metric, comparison }) =>
+          ({ metric, comparison }): string =>
             `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(metric, row, false, activeLocale)}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
         )
         .join('')

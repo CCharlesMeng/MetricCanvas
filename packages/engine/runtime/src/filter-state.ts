@@ -68,7 +68,7 @@ export function createFilterState(
     commit(intent) {
       return commitFilterIntent(ctx, intent);
     },
-    configurePage(page) {
+    configurePage(page): void {
       ctx.exclusions = independentExclusionFilterIds(page);
     },
     blocked() {
@@ -77,37 +77,37 @@ export function createFilterState(
     confirmation() {
       return new Set(ctx.confirmation);
     },
-    get revision() {
+    get revision(): number {
       return ctx.revision;
     },
     clock() {
       return new Date(ctx.operationClock);
     },
-    refreshContext() {
+    refreshContext(): void {
       refreshFilterContext(ctx);
     },
     preparation() {
       return new Set(ctx.preparation);
     },
-    completePreparation(values) {
+    completePreparation(values): void {
       completeFilterPreparation(ctx, values);
     },
-    preparing(id, pending) {
+    preparing(id, pending): void {
       setFilterPreparing(ctx, id, pending);
     },
-    candidate(filterId, status, values) {
+    candidate(filterId, status, values): void {
       applyFilterCandidate(ctx, filterId, status, values);
     },
-    write(filterId, value) {
+    write(filterId, value): void {
       commitFilterIntent(ctx, { type: 'applyDraft', changes: [[filterId, value]] });
     },
-    writeMany(updates) {
+    writeMany(updates): void {
       commitFilterIntent(ctx, { type: 'applyDraft', changes: updates });
     },
-    toURL(explicitDeclarations = ctx.declarations) {
+    toURL(explicitDeclarations = ctx.declarations): string {
       return filterSearch(ctx.current, explicitDeclarations, ctx.editing.iocRegion);
     },
-    fromURL(search, urlDeclarations) {
+    fromURL(search, urlDeclarations): void {
       restoreFilterStateFromURL(ctx, search, urlDeclarations);
     },
   };
@@ -170,7 +170,7 @@ function subscribeFilterState(
 ): () => void {
   ctx.subscribers.add(run);
   notifySubscriber(run, ctx.current);
-  return () => {
+  return (): void => {
     ctx.subscribers.delete(run);
   };
 }

@@ -67,8 +67,8 @@ const TABLE_HOST_POLICY: ComponentHostPolicy<'table'> = {
   emptyMainProjectsEmptyHost: false,
   preservesLoadingSlotData: false,
   suppressesHostErrorNotices: true,
-  ignoredHostSlots: (component) => tablePinnedSlots(component.props),
-  suppressesPartialNotices: (component, queryPaginated) =>
+  ignoredHostSlots: (component): string[] => tablePinnedSlots(component.props),
+  suppressesPartialNotices: (component, queryPaginated): boolean =>
     queryPaginated || component.props.pagination?.mode === 'query',
 };
 
@@ -164,7 +164,7 @@ export function hostRenderSnapshot(
 ): DataSnapshot {
   const ignored = ignoredHostSlots(component);
   const values = Object.keys(component.data ?? {})
-    .filter((slot) => !ignored.has(slot))
+    .filter((slot): boolean => !ignored.has(slot))
     .map((slot) => slots.get(slot) ?? ({ status: 'loading' } as const));
   const error = values.find(
     (snapshot): snapshot is Extract<DataSnapshot, { status: 'error' }> =>

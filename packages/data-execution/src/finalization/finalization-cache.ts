@@ -39,7 +39,7 @@ export function identifyFinalizationCache(
   const scope = session(gateway);
   scope.readIdentity = readIdentity;
   // A gateway's cache scope survives reactive proxies and transport decorators.
-  Object.defineProperty(gateway, sessionKey, { enumerable: true, value: () => scope });
+  Object.defineProperty(gateway, sessionKey, { enumerable: true, value: (): Session => scope });
 }
 
 export function inheritFinalizationCache(

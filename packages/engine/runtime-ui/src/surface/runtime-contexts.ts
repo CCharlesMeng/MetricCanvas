@@ -83,7 +83,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
     },
     capture(key, read) {
       wiring.liveViewports.set(key, read);
-      return () => {
+      return (): void => {
         if (wiring.liveViewports.get(key) === read) {
           wiring.liveViewports.delete(key);
         }
@@ -116,14 +116,14 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   setContext(DISPLAY_DICTIONARIES_CONTEXT, () => wiring.getDisplayDictionaries?.());
   setContext(SORT_ORDERS_CONTEXT, () => wiring.getSortOrders?.());
   setContext(VALUE_SETS_CONTEXT, () => wiring.getValueSets?.());
-  setContext(TABLE_EXPORT_ALLOWED, () => wiring.getHostCanExport() !== false);
+  setContext(TABLE_EXPORT_ALLOWED, (): boolean => wiring.getHostCanExport() !== false);
   setContext(RUNTIME_LOCALE_CONTEXT, wiring.getLocale);
   setUiLocale(wiring.getLocale);
   setContext(PRESENTATION_CONTEXT, wiring.getPresentation);
 
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
     const state = wiring.getLifecycleState();
-    const declaration = state.declarations.find((filter) => filter.id === id);
+    const declaration = state.declarations.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
       return;
     }
@@ -134,8 +134,8 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
       pagination: wiring.lifecycle.sourceFilterPaginationFor(declaration),
       confirmation: state.confirmationFilters.includes(id),
       preparing: preparationBlocksFilter(declaration, state.declarations, state.preparingFilters),
-      onchange: (values, level) => wiring.lifecycle.writeDimension(declaration, values, level),
-      onretry: () => wiring.lifecycle.retryCandidates(id),
+      onchange: (values, level): void => wiring.lifecycle.writeDimension(declaration, values, level),
+      onretry: (): void => wiring.lifecycle.retryCandidates(id),
     };
   });
 

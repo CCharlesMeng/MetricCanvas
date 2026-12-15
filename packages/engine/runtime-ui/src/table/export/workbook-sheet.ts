@@ -136,7 +136,7 @@ export function headerRows(
       { rowspan: rows.length, colspan: 1 },
     );
   }
-  layout.headerRows.forEach((cells, row) => {
+  layout.headerRows.forEach((cells, row): void => {
     let column = leading;
     for (const cell of cells) {
       while (rows[row][column] === null) {
@@ -166,7 +166,7 @@ export function tableWorkbookSheet(
   const rows: SheetData = headerRows(layout, component, activeLocale);
   const stickyRowsCount = rows.length;
   const missingText = tableDataWarnings(data).length ? DEFAULT_NULL_TEXT : null;
-  projectTableRows(data, component.props).forEach((row, index) => {
+  projectTableRows(data, component.props).forEach((row, index): void => {
     signal.throwIfAborted();
     const cells = layout.leaves.map((column) =>
       tableWorkbookCell(column, row, data, missingText, activeLocale),
@@ -176,7 +176,7 @@ export function tableWorkbookSheet(
     }
     rows.push(cells);
   });
-  const widths = layout.leaves.map((column) => column.width ?? 150);
+  const widths = layout.leaves.map((column): number => column.width ?? 150);
   if (component.props.rowNumber) {
     widths.unshift(component.props.rowNumber.width ?? 64);
   }
@@ -207,7 +207,7 @@ export function warningWorkbookSheet(
   if (!warnings.length) {
     return undefined;
   }
-  const names = new Set(sheets.map((sheet) => sheet.sheet));
+  const names = new Set(sheets.map((sheet): string => sheet.sheet));
   let name = ui.exportAnomalySheetName;
   let suffix = 1;
   while (names.has(name)) {

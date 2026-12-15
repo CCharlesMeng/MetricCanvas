@@ -38,8 +38,8 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
 
   function prune(): void {
     const completed = [...entries.values()]
-      .filter((entry) => entry.state === 'complete')
-      .sort((a, b) => a.touched - b.touched);
+      .filter((entry): boolean => entry.state === 'complete')
+      .sort((a, b): number => a.touched - b.touched);
     const now = Date.now();
     for (const [index, entry] of completed.entries()) {
       if (entry.listeners.size) {
@@ -49,7 +49,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
         entries.delete(entry.input.key);
       }
     }
-    const owners = new Set([...entries.values()].map((entry) => entry.input.owner));
+    const owners = new Set([...entries.values()].map((entry): string => entry.input.owner));
     for (const owner of lastStarted.keys()) {
       if (!owners.has(owner)) {
         lastStarted.delete(owner);
@@ -182,19 +182,19 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     watch(input, listener, retry = false) {
       if (disposed) {
         listener({ status: 'error', error: { message: 'AI 总结会话已关闭' } });
-        return () => {};
+        return (): void => {};
       }
       supersedeQueued(input.owner, input.key);
       const entry = find(input, retry);
       entry.touched = Date.now();
       entry.listeners.add(listener);
       listener(entry.snapshot);
-      return () => {
+      return (): void => {
         entry.listeners.delete(listener);
         prune();
       };
     },
-    dispose() {
+    dispose(): void {
       disposed = true;
       if (timer !== undefined) {
         clearTimeout(timer);

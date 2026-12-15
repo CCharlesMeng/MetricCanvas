@@ -122,7 +122,7 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
 
 export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<string, DataSnapshot> {
   const needed = demandedSourceIds(ctx);
-  const sources = new Map([...projectedQuerySources(ctx)].filter(([id]) => needed.has(id)));
+  const sources = new Map([...projectedQuerySources(ctx)].filter(([id]): boolean => needed.has(id)));
   const next = computedSnapshots(sources, ctx.raw, buildComputeContext(ctx), {
     allowZeroTotal: true,
   });
@@ -173,7 +173,7 @@ export function scheduleProgressPublish(ctx: OrchestratorSessionContext): void {
   if (ctx.progressTimer !== undefined) {
     return;
   }
-  ctx.progressTimer = setTimeout(() => {
+  ctx.progressTimer = setTimeout((): void => {
     ctx.progressTimer = undefined;
     if (!ctx.disposed) {
       publishSessionSnapshots(ctx);

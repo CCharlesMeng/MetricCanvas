@@ -22,13 +22,13 @@ export function usableTableProgress(
   if (pending.size && component.props.rowVisibleWhen) {
     return;
   }
-  if (view?.sort.some((rule) => pending.has(rule.field))) {
+  if (view?.sort.some((rule): boolean => pending.has(rule.field))) {
     return;
   }
-  if (Object.keys(view?.headerFilters ?? {}).some((field) => pending.has(field))) {
+  if (Object.keys(view?.headerFilters ?? {}).some((field): boolean => pending.has(field))) {
     return;
   }
-  if (view?.search?.fields.some((field) => pending.has(field))) {
+  if (view?.search?.fields.some((field): boolean => pending.has(field))) {
     return;
   }
   if (pending.size && view?.searchQuery && !view.search) {
@@ -54,7 +54,7 @@ export function progressiveSlotData(
   }
   const pinned = new Set(tablePinnedSlots(component.props));
   const waiting = Object.entries(data).filter(
-    ([slot, value]) =>
+    ([slot, value]): boolean =>
       slot !== 'main' &&
       !pinned.has(slot) &&
       (value?.sourceStatus === 'loading' || value?.sourceStatus === 'error'),
@@ -65,12 +65,12 @@ export function progressiveSlotData(
   if (view?.searchQuery) {
     return;
   }
-  const waitingSlots = new Set(waiting.map(([slot]) => slot));
+  const waitingSlots = new Set(waiting.map(([slot]): string => slot));
   const operated = [
-    ...(view?.sort.map((rule) => rule.field) ?? []),
+    ...(view?.sort.map((rule): string => rule.field) ?? []),
     ...Object.keys(view?.headerFilters ?? {}),
   ];
-  if (operated.some((field) => unresolvedSlotField(component, field, waitingSlots))) {
+  if (operated.some((field): boolean => unresolvedSlotField(component, field, waitingSlots))) {
     return;
   }
   return {
@@ -78,7 +78,7 @@ export function progressiveSlotData(
     main: {
       ...data.main,
       progress: { pendingFields: [] },
-      sourceStatus: waiting.some(([, value]) => value?.sourceStatus === 'loading')
+      sourceStatus: waiting.some(([, value]): boolean => value?.sourceStatus === 'loading')
         ? 'loading'
         : 'error',
     },
@@ -92,9 +92,9 @@ function unresolvedSlotField(
 ): boolean {
   const bindings = tableColumnLeaves(component.props.columns)
     .flatMap((column) => fieldBindingLeaves(column.field))
-    .filter((binding) => fieldName(binding) === field);
+    .filter((binding): boolean => fieldName(binding) === field);
   return (
     !bindings.length ||
-    bindings.some((binding) => waiting.has(typeof binding === 'string' ? 'main' : binding.data))
+    bindings.some((binding): boolean => waiting.has(typeof binding === 'string' ? 'main' : binding.data))
   );
 }

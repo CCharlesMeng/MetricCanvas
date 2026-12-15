@@ -12,9 +12,9 @@ import { activeSourceIds } from '../source-program/compiler';
 function referencedSources(page: Pick<Page, 'sections' | 'detailViews'>): Set<string> {
   const ids = new Set<string>();
   for (const component of flattenPageComponents(page)) {
-    Object.values(component.data ?? {}).forEach((id) => ids.add(id));
+    Object.values(component.data ?? {}).forEach((id): Set<string> => ids.add(id));
     if (component.type === 'aiSummary') {
-      Object.values(component.props.relatedData ?? {}).forEach((value) => ids.add(value.source));
+      Object.values(component.props.relatedData ?? {}).forEach((value): Set<string> => ids.add(value.source));
     }
   }
   return ids;

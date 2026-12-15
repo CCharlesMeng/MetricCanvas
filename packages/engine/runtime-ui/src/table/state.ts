@@ -26,11 +26,11 @@ export function resetFilteredTablePages(
       continue;
     }
     const sources = conditionSourceIds(page, component.data.main);
-    const queryAffected = [...sources].some((id) => {
+    const queryAffected = [...sources].some((id): boolean => {
       const source = page.dataSources[id];
       return (
-        sourceFilterIds(source).some((filter) => changed.has(filter)) ||
-        (source?.compute ?? []).some((op) =>
+        sourceFilterIds(source).some((filter): boolean => changed.has(filter)) ||
+        (source?.compute ?? []).some((op): boolean =>
           op.op === 'selectField'
             ? changed.has(op.filter)
             : op.op === 'timeFill' && 'filter' in op.range && changed.has(op.range.filter),
@@ -39,7 +39,7 @@ export function resetFilteredTablePages(
     });
     const localSearchAffected =
       component.props.pagination?.mode !== 'query' &&
-      (page.filters ?? []).some((filter) => filter.type === 'search' && changed.has(filter.id));
+      (page.filters ?? []).some((filter): boolean => filter.type === 'search' && changed.has(filter.id));
     if (queryAffected || localSearchAffected) {
       result[component.id] = { ...view, pageIndex: 0 };
     }

@@ -93,7 +93,7 @@ export async function resolveHierarchySelection(
   }
   const validator = createCandidateValidator(page, gateway, {
     displayInputs: () => context.displaySnapshot,
-    filterRevision: () => context.filterRevision ?? 0,
+    filterRevision: (): number => context.filterRevision ?? 0,
   });
   await validator.verify(s.parentLookup.source, context.filters, signal, [s.filter]);
   if (!choice.childValue) {
@@ -141,10 +141,10 @@ export async function resolveHierarchySelection(
       throw new Error('父级定位查询失败或无权限');
     }
     const rows = snapshot.status === 'ready' ? snapshot.rows : [];
-    if (rows.some((row) => typeof row[lookup.field] !== 'string' || !row[lookup.field])) {
+    if (rows.some((row): boolean => typeof row[lookup.field] !== 'string' || !row[lookup.field])) {
       throw new Error('定位结果父级值无效');
     }
-    const values = new Set(rows.map((row) => row[lookup.field] as string));
+    const values = new Set(rows.map((row): string => row[lookup.field] as string));
     if (!values.size) {
       return { ...choice, status: 'unresolved', message: '无法定位所选子级的父级' };
     }
@@ -176,7 +176,7 @@ export function hierarchyRows(
   if (selection.status !== 'selected') {
     return [];
   }
-  const matched = rows.filter((row) => row[s.parentField] === selection.parentValue);
+  const matched = rows.filter((row): boolean => row[s.parentField] === selection.parentValue);
   if (matched.length > 1) {
     throw new Error('父表父级字段匹配多行，无法唯一定位');
   }
@@ -210,7 +210,7 @@ export function rowExpansionFilters(
   const values = new Map(
     scopedFilterValues(
       page,
-      input.filters.filter((id) => !optional.includes(id)),
+      input.filters.filter((id): boolean => !optional.includes(id)),
       bindings,
       row,
       context.filters,
@@ -232,7 +232,7 @@ export function rowExpansionFilters(
   for (const id of optional) {
     values.delete(id);
     if (selection.childValue) {
-      const f = page.filters?.find((f) => f.id === id);
+      const f = page.filters?.find((f): boolean => f.id === id);
       if (f?.type !== 'dimension') {
         throw new Error(INVALID_SELECTION);
       }
@@ -261,7 +261,7 @@ export function createHierarchySelectionSession(
   let receipt: { key: string; value: HierarchySelection } | undefined;
   return {
     snapshot: () => current,
-    sync(context: HierarchyContext) {
+    sync(context: HierarchyContext): void {
       const s = table.props.rowExpansion?.selection;
       if (!s) {
         throw new Error(INVALID_SELECTION);
@@ -282,7 +282,7 @@ export function createHierarchySelectionSession(
       }
       const next = JSON.stringify([
         choice.identity,
-        [...context.filters].filter(([id]) => dependencies.has(id)),
+        [...context.filters].filter(([id]): boolean => dependencies.has(id)),
         [...context.params],
       ]);
       const gated = Boolean(context.blocked?.includes(s.filter));
@@ -315,7 +315,7 @@ export function createHierarchySelectionSession(
       current = { ...choice, status: 'pending' };
       changed();
       void resolveHierarchySelection(page, table, gateway, context, active.signal).then(
-        (result) => {
+        (result): void => {
           if (active.signal.aborted) {
             return;
           }
@@ -325,7 +325,7 @@ export function createHierarchySelectionSession(
           current = result;
           changed();
         },
-        (cause) => {
+        (cause): void => {
           if (active.signal.aborted || preservedQueryError(cause).code === 'DQE_CANCELLED') {
             return;
           }
@@ -338,7 +338,7 @@ export function createHierarchySelectionSession(
         },
       );
     },
-    dispose() {
+    dispose(): void {
       request?.abort();
     },
   };

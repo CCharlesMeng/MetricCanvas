@@ -128,7 +128,7 @@ export class SurfaceComponentBindings {
       return undefined;
     }
     const action = component.props.actions?.find(
-      (candidate) =>
+      (candidate): boolean =>
         'navigate' in candidate &&
         this.actionAllowed(component, candidate, row) &&
         this.actionAllowed(component, candidate.navigate, row),
@@ -262,7 +262,7 @@ export class SurfaceComponentBindings {
     visible: Extract<DataSnapshot, { status: 'ready' }>,
   ): Extract<DataSnapshot, { status: 'ready' }> {
     const lifecycle = this.deps.getLifecycleState();
-    const declaration = lifecycle.declarations.find((item) => item.id === props.hierarchyFilter);
+    const declaration = lifecycle.declarations.find((item): boolean => item.id === props.hierarchyFilter);
     if (!isHierarchyDeclaration(declaration)) {
       return visible;
     }
@@ -302,7 +302,7 @@ export class SurfaceComponentBindings {
       return usable;
     }
     const pending = new Set(usable.pendingFields);
-    if (rules.some((rule) => pending.has(rule.field))) {
+    if (rules.some((rule): boolean => pending.has(rule.field))) {
       return;
     }
     const filtered = this.resolveSourceSnapshot(lifecycle, sourceId, usable.snapshot);
@@ -422,7 +422,7 @@ export class SurfaceComponentBindings {
     const lifecycle = this.deps.getLifecycleState();
     const clicked = 'field' in action ? row[fieldName(action.field)] : action.value;
     const target = lifecycle.declarations.find(
-      (declaration) => declaration.id === action.writeFilter,
+      (declaration): boolean => declaration.id === action.writeFilter,
     );
     if (clicked == null || target?.type !== 'dimension') {
       return;
@@ -478,7 +478,7 @@ export class SurfaceComponentBindings {
     if (!this.componentCapability(component)?.actions || !interactive) {
       return undefined;
     }
-    return (row: Row) => this.handleChartClick(component, row);
+    return (row: Row): void => this.handleChartClick(component, row);
   };
 
   metricLinkHandler = (
@@ -491,7 +491,7 @@ export class SurfaceComponentBindings {
     ) {
       return undefined;
     }
-    return (row, event) => this.handleMetricLink(component, row, event);
+    return (row, event): void => this.handleMetricLink(component, row, event);
   };
 
   nestedRender = (loaded: Page): NestedComponentRender => ({

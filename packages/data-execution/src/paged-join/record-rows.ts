@@ -36,7 +36,7 @@ export function projectRecordRows(
 ): Row[] {
   const source = plan.source.source;
   const seen = new Set<unknown>();
-  const rows = domain.map((input, index) => {
+  const rows = domain.map((input, index): Row => {
     const key = memberKey(plan, source.domainMember, input, index);
     const row: Row = {};
     for (const [field, projection] of Object.entries(source.projection)) {

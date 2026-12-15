@@ -112,7 +112,7 @@ export function propagateBlockedFilters(
   declarations: readonly FilterDeclaration[],
   overridden: ReadonlySet<string>,
 ): Set<string> {
-  const result = new Set([...blocked].filter((id) => !overridden.has(id)));
+  const result = new Set([...blocked].filter((id): boolean => !overridden.has(id)));
   const queue = [...result];
   for (const parent of queue) {
     for (const declaration of declarations) {
@@ -230,7 +230,7 @@ function blockCandidate(
   if (
     !receipt ||
     receipt.status !== 'ready' ||
-    selected.values.some((value) => !receipt.values?.includes(value))
+    selected.values.some((value): boolean => !receipt.values?.includes(value))
   ) {
     result.add(declaration.id);
   }

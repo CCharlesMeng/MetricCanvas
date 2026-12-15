@@ -66,7 +66,7 @@ export function buildRankingDetailRows(
     rank: index + 1,
     name: formatRowFieldValue(row, name, { displayDictionaries: dictionaries }),
     value: formatRowFieldValue(row, value, { displayDictionaries: dictionaries }),
-    badges: badges.flatMap((field) => badgeText(row, field, dictionaries)),
+    badges: badges.flatMap((field): string[] => badgeText(row, field, dictionaries)),
     ...(change
       ? {
           change: {

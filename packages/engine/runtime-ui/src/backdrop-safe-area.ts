@@ -35,7 +35,7 @@ const overlaps = (a: Bounds, b: Bounds): boolean =>
 
 /** 去重并升序;候选边界只有个位数,排序成本可忽略。 */
 const sortedUnique = (values: number[]): number[] =>
-  [...new Set(values)].sort((left, right) => left - right);
+  [...new Set(values)].sort((left, right): number => left - right);
 
 function largestVerticalGap(
   left: number,
@@ -57,7 +57,7 @@ function largestVerticalGap(
       }
 
       const candidate: Bounds = { left, top, right, bottom };
-      if (blockers.some((overlay) => overlaps(candidate, overlay))) {
+      if (blockers.some((overlay): boolean => overlaps(candidate, overlay))) {
         continue;
       }
 
@@ -89,7 +89,7 @@ export function backdropSafeArea(
 
   const frame = bounds(backdrop);
   // 只有真正压在 backdrop 上的浮层才参与切割;完全在外面的不构成遮挡。
-  const blockers = overlays.map(bounds).filter((overlay) => overlaps(frame, overlay));
+  const blockers = overlays.map(bounds).filter((overlay): boolean => overlaps(frame, overlay));
   if (blockers.length === 0) {
     return { ...backdrop };
   }
@@ -97,13 +97,13 @@ export function backdropSafeArea(
   const xs = sortedUnique([
     frame.left,
     frame.right,
-    ...blockers.flatMap((overlay) => [overlay.left, overlay.right]),
-  ]).filter((value) => value >= frame.left && value <= frame.right);
+    ...blockers.flatMap((overlay): number[] => [overlay.left, overlay.right]),
+  ]).filter((value): boolean => value >= frame.left && value <= frame.right);
   const ys = sortedUnique([
     frame.top,
     frame.bottom,
-    ...blockers.flatMap((overlay) => [overlay.top, overlay.bottom]),
-  ]).filter((value) => value >= frame.top && value <= frame.bottom);
+    ...blockers.flatMap((overlay): number[] => [overlay.top, overlay.bottom]),
+  ]).filter((value): boolean => value >= frame.top && value <= frame.bottom);
 
   let best: SafeAreaRect | null = null;
   let bestArea = 0;

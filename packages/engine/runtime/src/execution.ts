@@ -123,7 +123,7 @@ export function prepareExecution(
   const filters = executionFilters(page, response.filterValues);
   assertFilterInitialValues(page, params, filters);
   const sourceIds = Object.keys(page.dataSources).filter(
-    (id) => page.dataSources[id].source.type === 'query',
+    (id): boolean => page.dataSources[id].source.type === 'query',
   );
   if (
     canonicalizeJson(Object.keys(response.dataSources).sort()) !==
@@ -230,7 +230,7 @@ function executionFilters(
 ): Map<string, FilterValue> {
   const filters = new Map<string, FilterValue>();
   for (const [id, value] of Object.entries(actual)) {
-    const declaration = page.filters?.find((f) => f.id === id);
+    const declaration = page.filters?.find((f): boolean => f.id === id);
     if (!declaration || !record(value) || value.type !== declaration.type) {
       fail('实际筛选未声明或类型不符');
     }
@@ -327,7 +327,7 @@ function assertSuccessfulRows(
   }
   if (
     flattenPageComponents(page).some(
-      (c) => c.type === 'table' && c.data.main === id && c.props.pagination?.mode === 'query',
+      (c): boolean => c.type === 'table' && c.data.main === id && c.props.pagination?.mode === 'query',
     ) &&
     item.totalCount === undefined
   ) {
@@ -354,7 +354,7 @@ function successfulSnapshot(
     return {
       status: 'error',
       error: {
-        code: normalized.issues.some((i) => i.code.includes('MISSING'))
+        code: normalized.issues.some((i): boolean => i.code.includes('MISSING'))
           ? 'DQE_FIELD_MAPPING_ERROR'
           : 'DQE_ROW_CONTRACT_ERROR',
         message: '执行结果不符合字段契约',
@@ -435,7 +435,7 @@ function validTarget(value: unknown): value is ExecutionTarget {
   const ref = value.ref;
   return (
     keys.length > 0 &&
-    keys.every((k) => nonempty(ref[k])) &&
+    keys.every((k): boolean => nonempty(ref[k])) &&
     (value.kind === 'draft' || validTarget({ kind: 'draft', ref: ref.source }))
   );
 }

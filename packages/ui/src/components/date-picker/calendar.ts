@@ -11,7 +11,7 @@ export interface CalendarCell {
   label: number;
   adjacent: 'pre-month' | 'next-month' | null;
 }
-const pad = (value: number) => String(value).padStart(2, '0');
+const pad = (value: number): string => String(value).padStart(2, '0');
 
 /** Calendar values are business dates, never UTC instants. */
 export function calendarValue(date: Date, precision: CalendarPrecision): string {
@@ -245,7 +245,7 @@ export function calendarExclusion(
 ): boolean {
   const from = calendarSpan(value.from, precision).from;
   const to = calendarSpan(value.to, precision).to;
-  return blocked.some((range) => {
+  return blocked.some((range): boolean => {
     const rangeTo = calendarSpan(range.to, range.to.length === 7 ? 'month' : 'date').to;
     const rangeFrom = calendarSpan(range.from, range.from.length === 7 ? 'month' : 'date').from;
     return from <= rangeTo && to >= rangeFrom;

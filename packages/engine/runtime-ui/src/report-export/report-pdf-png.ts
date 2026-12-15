@@ -44,7 +44,7 @@ function readOpaqueChunks(
  * Other native encodings retain jsPDF's PNG decoder, including alpha and palettes.
  */
 export function opaquePngStream(bytes: Uint8Array): NativePng | undefined {
-  if (bytes.length < 45 || !PNG_SIGNATURE.every((value, index) => bytes[index] === value)) return;
+  if (bytes.length < 45 || !PNG_SIGNATURE.every((value, index): boolean => bytes[index] === value)) return;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const parsed = readOpaqueChunks(bytes, view);
   if (!parsed) return;

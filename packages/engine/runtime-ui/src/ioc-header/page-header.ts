@@ -77,12 +77,12 @@ export function resolvePageHeader(
     model.collapse === 'overflow'
       ? headerFilterGroups(primary, model.density === 'compact' ? 'compact' : undefined)
       : { primary, overflow: [], content: [] };
-  const claimed = new Set(selected.map((filter) => filter.id));
+  const claimed = new Set(selected.map((filter): string => filter.id));
   return {
     model,
     ...groups,
     filterRows,
-    content: [...available.filter((filter) => !claimed.has(filter.id)), ...groups.content],
+    content: [...available.filter((filter): boolean => !claimed.has(filter.id)), ...groups.content],
     readOnly,
     note,
   };

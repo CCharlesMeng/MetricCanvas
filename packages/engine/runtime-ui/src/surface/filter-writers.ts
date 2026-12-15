@@ -23,7 +23,7 @@ export function writeDimensionFilter(
   }
   const dimension =
     declaration.hierarchy && level
-      ? (declaration.hierarchy.find((item) => item.id === level)?.dimension ??
+      ? (declaration.hierarchy.find((item): boolean => item.id === level)?.dimension ??
         declaration.dimension)
       : declaration.dimension;
   const keepValue =
@@ -44,7 +44,7 @@ export function writeTimeRangeFilter(
   if (!filtersWritable(pageState)) {
     return;
   }
-  const declaration = declarations.find((filter) => filter.id === filterId);
+  const declaration = declarations.find((filter): boolean => filter.id === filterId);
   if (declaration?.type !== 'timeRange') {
     return;
   }
@@ -69,7 +69,7 @@ export function writeTimePointFilter(
   if (!filtersWritable(pageState)) {
     return;
   }
-  const declaration = declarations.find((filter) => filter.id === filterId);
+  const declaration = declarations.find((filter): boolean => filter.id === filterId);
   if (!value && declaration?.type === 'timePoint' && declaration.required) {
     return;
   }
@@ -87,7 +87,7 @@ export function writeBooleanFilter(
   if (!filtersWritable(pageState)) {
     return;
   }
-  const declaration = declarations.find((item) => item.id === filterId);
+  const declaration = declarations.find((item): boolean => item.id === filterId);
   if (declaration?.type !== 'boolean' || !presentation?.gate(declaration).enabled) {
     return;
   }

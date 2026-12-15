@@ -32,7 +32,7 @@ export function popoverPosition(anchor: HTMLElement, panel: HTMLElement) {
 export function observePopover(anchor: HTMLElement, place: () => void, panel?: HTMLElement) {
   const doc = anchor.ownerDocument;
   const win = doc.defaultView!;
-  const onscroll = (event: Event) => {
+  const onscroll = (event: Event): void => {
     if (panel && event.target instanceof Node && panel.contains(event.target)) {
       return;
     }
@@ -47,7 +47,7 @@ export function observePopover(anchor: HTMLElement, place: () => void, panel?: H
   if (panel) {
     observer.observe(panel);
   }
-  return () => {
+  return (): void => {
     doc.removeEventListener('scroll', onscroll, true);
     win.removeEventListener('resize', place);
     win.visualViewport?.removeEventListener('resize', place);
@@ -55,7 +55,7 @@ export function observePopover(anchor: HTMLElement, place: () => void, panel?: H
     observer.disconnect();
   };
 }
-export function movePopoverFocus(event: KeyboardEvent, panel: HTMLElement) {
+export function movePopoverFocus(event: KeyboardEvent, panel: HTMLElement): boolean {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
     return false;
   }

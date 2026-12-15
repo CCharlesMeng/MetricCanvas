@@ -27,7 +27,7 @@ export function createLastFilterRecorder(
 ): { record(values: FilterValues): void; dispose(): void } {
   if (
     [context.actorId, context.workspaceId, context.targetMetadata, context.clientId].some(
-      (v) => typeof v !== 'string' || !v,
+      (v): boolean => typeof v !== 'string' || !v,
     )
   ) {
     throw new Error('最后筛选记录缺少可信归属');
@@ -48,7 +48,7 @@ export function createLastFilterRecorder(
         operationId: crypto.randomUUID(),
         filterValues: structuredClone(Object.fromEntries(values)),
       };
-      const emit = (status: LastFilterStatus['status']) => {
+      const emit = (status: LastFilterStatus['status']): void => {
         if (!disposed && clientSequence === sequence) {
           try {
             onStatus?.({ clientSequence, status });
@@ -69,7 +69,7 @@ export function createLastFilterRecorder(
           return port.recordLastFilters(request, controller.signal);
         })
         .then(
-          (response) => {
+          (response): void => {
             const ack = response as {
               status?: unknown;
               operationId?: unknown;
@@ -83,9 +83,9 @@ export function createLastFilterRecorder(
                 : 'failed',
             );
           },
-          () => emit('failed'),
+          (): void => emit('failed'),
         )
-        .finally(() => pending.delete(controller));
+        .finally((): boolean => pending.delete(controller));
     },
     dispose(): void {
       disposed = true;

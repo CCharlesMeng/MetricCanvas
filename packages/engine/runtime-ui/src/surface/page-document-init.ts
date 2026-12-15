@@ -69,7 +69,7 @@ export function visibleValidationErrors(errors: TypedError[]): TypedError[] {
       console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
     }
   }
-  return errors.filter((error) => !isChartOptionError(error));
+  return errors.filter((error): boolean => !isChartOptionError(error));
 }
 
 export function singleOptionSelected(
@@ -158,7 +158,7 @@ export function localizeRuntimeDeclaration(
     values: params.values,
     missingParams: new Set(params.missing),
     locale,
-    format: (value, format) => formatParamTextValue(value, format, locale),
+    format: (value, format): string => formatParamTextValue(value, format, locale),
   });
   if (projection.resolvedTexts.length > 0) {
     localized = applyResolvedTextPaths(localized, projection.resolvedTexts);
@@ -182,7 +182,7 @@ export function parseAndValidateDocument(
     return { ok: false, phase: 'invalid', visibleErrors: errors, rawErrors: errors };
   }
   const versionIssue = runtimeVersionError(raw);
-  const declared = parseRuntimePage(raw, undefined, (diagnostics) =>
+  const declared = parseRuntimePage(raw, undefined, (diagnostics): void =>
     debugWarn(
       versionIssue
         ? '[MetricCanvas][PAGE_SCHEMA_VERSION_COMPAT] Declared schemaVersion is outside supportedVersions; precheck passed, continuing render'
@@ -209,7 +209,7 @@ export function parseAndValidateDocument(
             values: params.values,
             missingParams: new Set(params.missing),
             locale: sourceLocale,
-            format: (value, format) => formatParamTextValue(value, format, sourceLocale),
+            format: (value, format): string => formatParamTextValue(value, format, sourceLocale),
           },
         });
   if (!parsed.ok) {
@@ -266,7 +266,7 @@ export function collectPendingInitialFilters(
           !filterValues.has(filter.id) &&
           !fromURL.has(filter.id),
       )
-      .map((filter) => filter.id),
+      .map((filter): string => filter.id),
   );
 }
 

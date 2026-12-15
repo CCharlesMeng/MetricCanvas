@@ -58,7 +58,7 @@ function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
     readOnly: header.readOnly ?? null,
     filterIds: header.filterIds ?? null,
     components: header.components ?? null,
-    filterRows: header.filterRows?.map((row) => row.filterIds) ?? null,
+    filterRows: header.filterRows?.map((row): string[] => row.filterIds) ?? null,
   };
 }
 
@@ -108,8 +108,8 @@ function tableColumnsSemanticSignature(columns: readonly TableColumnNode[]) {
     return { conditional: true, tree: columns.map(tableColumnNodeSignature) };
   }
   const semanticLeaves = tableColumnLeaves(columns)
-    .filter((column) => column.filterable !== undefined || column.pinnedTop !== undefined)
-    .map((column) =>
+    .filter((column): boolean => column.filterable !== undefined || column.pinnedTop !== undefined)
+    .map((column): string =>
       canonicalizeJson({
         field: column.field,
         secondaryField: column.secondaryField ?? null,
@@ -140,7 +140,7 @@ function tablePropsSemanticSignature(component: TableComponent) {
 function chartPropsSemanticSignature(
   component: Extract<Component, { type: 'barChart' | 'lineChart' }>,
 ) {
-  const conditional = component.props.series.some((series) => series.visibleWhen !== undefined);
+  const conditional = component.props.series.some((series): boolean => series.visibleWhen !== undefined);
   if (!conditional) {
     return { conditional: false };
   }
@@ -159,7 +159,7 @@ function chartPropsSemanticSignature(
 
 function metricCardPropsSemanticSignature(component: Extract<Component, { type: 'metricCard' }>) {
   const rows = [...component.props.rows, ...(component.props.secondaryRows ?? [])];
-  const conditional = rows.some((row) => row.changes?.some((c) => c.visibleWhen !== undefined));
+  const conditional = rows.some((row) => row.changes?.some((c): boolean => c.visibleWhen !== undefined));
   if (!conditional) {
     return { conditional: false };
   }
@@ -188,7 +188,7 @@ function tabContainerPropsSemanticSignature(
       if ('component' in tab) {
         childIds = tab.component ? [tab.component.id] : [];
       } else {
-        childIds = tab.components.map((child) => child.id);
+        childIds = tab.components.map((child): string => child.id);
       }
       return {
         id: tab.id,
@@ -215,7 +215,7 @@ function componentPropsSemanticSignature(component: Component): unknown {
     case 'filterGroup':
       return {
         filterId: component.props.filterId,
-        optionValues: component.props.options?.map((option) => option.value) ?? null,
+        optionValues: component.props.options?.map((option): string => option.value) ?? null,
       };
     case 'aiSummary':
       return { relatedData: component.props.relatedData ?? null };
@@ -265,7 +265,7 @@ export function computeDataSemanticSignature(
       scope: scopes.get(component.id) ?? null,
       props: componentPropsSemanticSignature(component),
     }))
-    .sort((left, right) => left.id.localeCompare(right.id));
+    .sort((left, right): number => left.id.localeCompare(right.id));
 
   return canonicalizeJson({
     id: page.id,
@@ -276,7 +276,7 @@ export function computeDataSemanticSignature(
     filters: page.filters ?? [],
     params: page.params ?? [],
     resolvedParams: {
-      values: [...params.values.entries()].sort(([a], [b]) => a.localeCompare(b)),
+      values: [...params.values.entries()].sort(([a], [b]): number => a.localeCompare(b)),
       missing: [...params.missing].sort(),
     },
     defaultSectionGroup: page.defaultSectionGroup ?? null,
@@ -288,7 +288,7 @@ export function computeDataSemanticSignature(
     })),
     detailViews: (page.detailViews ?? [])
       .map((view) => ({ id: view.id, mode: view.mode, filters: view.filters ?? [] }))
-      .sort((a, b) => a.id.localeCompare(b.id)),
+      .sort((a, b): number => a.id.localeCompare(b.id)),
     dashboardToolbarReadOnly:
       typeof page.dashboardToolbar === 'object' ? (page.dashboardToolbar.readOnly ?? false) : false,
     iocHeader: iocHeaderSemanticSignature(page.iocHeader),
@@ -308,7 +308,7 @@ function reconcileHotPatchTabSelections(
       continue;
     }
     const active = current[component.id];
-    const valid = active !== undefined && component.props.tabs.some((tab) => tab.id === active);
+    const valid = active !== undefined && component.props.tabs.some((tab): boolean => tab.id === active);
     const selected = valid ? active : fallback[component.id];
     if (selected !== undefined) {
       next[component.id] = selected;
@@ -325,7 +325,7 @@ function reconcileHotPatchSelectedGroup(
   if (!loaded.sectionGroups?.length) {
     return undefined;
   }
-  if (current !== undefined && loaded.sectionGroups.some((group) => group.id === current)) {
+  if (current !== undefined && loaded.sectionGroups.some((group): boolean => group.id === current)) {
     return current;
   }
   return fallback;

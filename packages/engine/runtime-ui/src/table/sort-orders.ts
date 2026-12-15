@@ -94,7 +94,7 @@ export function tableBaselineSort(
   if (!visibleFields) {
     return rules;
   }
-  const active = rules.filter((rule) => visibleFields.has(rule.field));
+  const active = rules.filter((rule): boolean => visibleFields.has(rule.field));
   return active.length ? active : undefined;
 }
 
@@ -110,7 +110,7 @@ export function tableSortOrdersPending(
     return false;
   }
   const needsRegionTree = rules.some(
-    (rule) =>
+    (rule): boolean =>
       'order' in rule &&
       isBuiltinRegionOrderId(rule.order) &&
       !(hostSortOrders && Object.hasOwn(hostSortOrders, rule.order)),

@@ -105,7 +105,7 @@ export function createDqeTransportContext(config: DqeGatewayConfig): DqeTranspor
     config,
     endpoint: config.endpoint ?? DEFAULT_DQE_ENDPOINT,
     headers: config.headers ?? {},
-    fetchImpl: config.fetchImpl ?? ((input, init) => fetch(input, init)),
+    fetchImpl: config.fetchImpl ?? ((input, init): Promise<Response> => fetch(input, init)),
     timeoutMs: dqeTimeoutMs(config.timeoutMs),
     maxConcurrentBatches: config.maxConcurrentBatches ?? Infinity,
     credentials: config.credentials ?? 'same-origin',
@@ -125,7 +125,7 @@ export function dqeFinalizationIdentity(
   headers: Record<string, string>,
 ): readonly string[] | undefined {
   const normalized = new Headers(headers);
-  const identity = ['x-operator-id', 'x-workspace-id', 'x-auth-token'].map((name) =>
+  const identity = ['x-operator-id', 'x-workspace-id', 'x-auth-token'].map((name): string | undefined =>
     normalized.get(name)?.trim(),
   );
   if (!identity.every((value): value is string => !!value)) {
@@ -201,7 +201,7 @@ function batchAbortInterruption(
   if (controllerInterruption) {
     return controllerInterruption;
   }
-  if (!calls.every((call) => call.signal?.aborted)) {
+  if (!calls.every((call): boolean | undefined => call.signal?.aborted)) {
     return undefined;
   }
   return calls.some((call): boolean => signalInterruption(call.signal) === 'DQE_TIMEOUT')
@@ -319,7 +319,7 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
   try {
     const response = await postDqeItems(
       ctx,
-      calls.map((call) => call.item),
+      calls.map((call): JsonObject => call.item),
       controller.signal,
       calls[0]?.context?.locale,
     );

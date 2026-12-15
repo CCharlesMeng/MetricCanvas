@@ -32,7 +32,7 @@ export async function executePagedJoin(
   if (plan.source.source.records) {
     return recordJoinReader(runner).read(plan, scope, signal, complete);
   }
-  const run = (id: string, query = memberQuery(plan, id)) =>
+  const run = (id: string, query = memberQuery(plan, id)): Promise<DataSnapshot> =>
     runMemberQuery(plan, id, query, runner, scope, signal, maxRows);
   if (!plan.selection) {
     return executeCompleteJoin(plan, run, signal, complete);

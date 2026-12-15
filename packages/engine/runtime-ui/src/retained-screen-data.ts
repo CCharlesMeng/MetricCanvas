@@ -43,7 +43,7 @@ function frozenTable(table: TableRenderBinding | undefined): TablePresentation |
 }
 
 function rowCount(data: NamedDataSlots): number {
-  return Object.values(data).reduce((count, slot) => count + (slot?.snapshot.rows.length ?? 0), 0);
+  return Object.values(data).reduce((count, slot): number => count + (slot?.snapshot.rows.length ?? 0), 0);
 }
 
 function evictOldest<T>(entries: Map<string, T>): void {
@@ -76,10 +76,10 @@ export function createRetainedScreenData(): RetainedScreenData {
   }
   return {
     clear,
-    forget(componentId: string) {
+    forget(componentId: string): void {
       current.delete(componentId);
     },
-    select(page: Page, gateway: object | undefined, revision: string | undefined) {
+    select(page: Page, gateway: object | undefined, revision: string | undefined): void {
       if (gateway !== owner) {
         clear();
         owner = gateway;
@@ -111,7 +111,7 @@ export function createRetainedScreenData(): RetainedScreenData {
         current.set(component.id, { shape, data, table: frozenTable(table) });
         // Bound retained row references per page without serializing business data on every render.
         while (
-          [...current.values()].reduce((count, receipt) => count + rowCount(receipt.data), 0) >
+          [...current.values()].reduce((count, receipt): number => count + rowCount(receipt.data), 0) >
           20_000
         ) {
           evictOldest(current);

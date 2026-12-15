@@ -48,7 +48,7 @@ export function mergeChartOption(
   const next = mergeObject(
     base,
     Object.fromEntries(
-      Object.entries(patch).filter(([key]) => !['series', 'xAxis', 'yAxis'].includes(key)),
+      Object.entries(patch).filter(([key]): boolean => !['series', 'xAxis', 'yAxis'].includes(key)),
     ),
   );
   for (const key of ['series', 'xAxis', 'yAxis'] as const) {

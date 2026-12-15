@@ -97,7 +97,7 @@ export function urlHasDeclaredFilterKeys(
   for (const declaration of declarations) {
     if (!filterIds.has(declaration.id)) continue;
     const keys = filterURLKeys(declaration, iocRegion);
-    if (Object.values(keys).some((key) => params.has(key))) return true;
+    if (Object.values(keys).some((key): boolean => params.has(key))) return true;
   }
   return false;
 }

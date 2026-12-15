@@ -18,7 +18,7 @@ export function measureTableViewport(
     return [...fixedRows, ...rows];
   }
   const height = [...fixedRows, ...rows].reduce(
-    (total, row) => total + row.getBoundingClientRect().height,
+    (total, row): number => total + row.getBoundingClientRect().height,
     0,
   );
   // Include borders and a native horizontal scrollbar without sacrificing the twelfth row.

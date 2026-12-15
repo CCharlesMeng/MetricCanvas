@@ -73,7 +73,7 @@ export function regionMapCandidate(
     return;
   }
   const node = snapshot.candidates.find(
-    (candidate) => candidate.level === level && candidate.value === value && !candidate.disabled,
+    (candidate): boolean => candidate.level === level && candidate.value === value && !candidate.disabled,
   );
   if (
     !node ||

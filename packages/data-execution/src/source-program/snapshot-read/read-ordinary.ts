@@ -178,7 +178,7 @@ function completeQuerySnapshot(
   return runWithOptionalScreenTimeout(
     ctx,
     comparison && ctx.request.purpose !== 'complete',
-    (signal) =>
+    (signal): Promise<DataSnapshot> =>
       fetchComplete(query, ctx.execution, ctx.scope, signal, diagnostics, {
         trustedComplete: source.source.resultScope === 'complete',
         describeSource: () => describeExportSource(ctx.state.page, id),

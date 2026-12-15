@@ -6,7 +6,7 @@ export const UI_LOCALE_CONTEXT = Symbol('metriccanvas-ui-locale');
 
 export type UiLocaleReader = () => string;
 
-const DEFAULT_READER: UiLocaleReader = () => DEFAULT_UI_LOCALE;
+const DEFAULT_READER: UiLocaleReader = (): string => DEFAULT_UI_LOCALE;
 
 const LOCALE_ALIASES: Readonly<Record<string, string>> = {
   zh: 'zh-CN',

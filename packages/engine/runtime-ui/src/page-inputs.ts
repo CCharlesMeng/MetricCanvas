@@ -14,34 +14,34 @@ function consumesMissingParam(value: unknown, missing: ReadonlySet<string>): boo
     return false;
   }
   if (Array.isArray(value)) {
-    return value.some((item) => consumesMissingParam(item, missing));
+    return value.some((item): boolean => consumesMissingParam(item, missing));
   }
   const node = value as Record<string, unknown>;
   if (typeof node.param === 'string' && missing.has(node.param)) {
     return true;
   }
-  if (node.paramBindings && Object.keys(node.paramBindings).some((id) => missing.has(id))) {
+  if (node.paramBindings && Object.keys(node.paramBindings).some((id): boolean => missing.has(id))) {
     return true;
   }
-  return Object.values(node).some((child) => consumesMissingParam(child, missing));
+  return Object.values(node).some((child): boolean => consumesMissingParam(child, missing));
 }
 
 export function missingInputSources(page: Page, missing: ReadonlySet<string>): Set<string> {
   const filters = new Set(
     (page.filters ?? [])
-      .filter((filter) => 'initialParam' in filter && missing.has(filter.initialParam ?? ''))
-      .map((filter) => filter.id),
+      .filter((filter): boolean => 'initialParam' in filter && missing.has(filter.initialParam ?? ''))
+      .map((filter): string => filter.id),
   );
   const direct = new Set(
     tableHeaderParamReferences(page)
-      .filter((ref) => missing.has(ref.id))
-      .map((ref) => ref.source),
+      .filter((ref): boolean => missing.has(ref.id))
+      .map((ref): string => ref.source),
   );
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type === 'query' && consumesMissingParam(source.source.query, missing)) {
       direct.add(id);
     }
-    if (sourceFilterIds(source).some((id) => filters.has(id))) {
+    if (sourceFilterIds(source).some((id): boolean => filters.has(id))) {
       direct.add(id);
     }
   }
@@ -57,10 +57,10 @@ export function missingInputSources(page: Page, missing: ReadonlySet<string>): S
             filter.candidates &&
             blocked.has(filter.candidates.dataSource),
         )
-        .map((filter) => filter.id),
+        .map((filter): string => filter.id),
     );
     for (const [id, source] of Object.entries(page.dataSources)) {
-      if (sourceFilterIds(source).some((id) => candidates.has(id))) {
+      if (sourceFilterIds(source).some((id): boolean => candidates.has(id))) {
         blocked.add(id);
       }
     }
@@ -71,8 +71,8 @@ export function missingInputSources(page: Page, missing: ReadonlySet<string>): S
 
 function inputDependencyClosure(page: Page, direct: ReadonlySet<string>): Set<string> {
   return new Set(
-    Object.keys(page.dataSources).filter((id) =>
-      [...conditionSourceIds(page, id)].some((key) => direct.has(key)),
+    Object.keys(page.dataSources).filter((id): boolean =>
+      [...conditionSourceIds(page, id)].some((key): boolean => direct.has(key)),
     ),
   );
 }

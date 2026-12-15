@@ -58,7 +58,7 @@ function buildLineEntries(
     return { categories: grouped.categories, entries, showLegend: entries.length > 0 };
   }
   const x = resolveField(props.xField, data);
-  const categories = rows.map((row) =>
+  const categories = rows.map((row): string =>
     formatRowFieldValue(row, x, { displayDictionaries: data.main.displayDictionaries }),
   );
   const entries = props.series.map((series) => {
@@ -144,7 +144,7 @@ export function lineOption(
                 position: 'top' as const,
                 color: '#191919',
                 fontSize: 12,
-                formatter: (params: unknown) =>
+                formatter: (params: unknown): string =>
                   formatChartNumber(
                     formatterValue(params),
                     field.format,
@@ -157,7 +157,7 @@ export function lineOption(
             }
           : {}),
         tooltip: {
-          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
+          valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
         },
         data: values.map((value) => (props.showValueLabels || grouped ? (value ?? null) : value)),
       };

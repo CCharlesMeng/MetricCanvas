@@ -11,7 +11,7 @@ export function queryRowsFromPageRows(
   rows: readonly Row[],
   fields: Record<string, QueryDataSourceFieldDefinition>,
 ): Row[] {
-  const raw = rows.map((row, rowIndex) => {
+  const raw = rows.map((row, rowIndex): Row => {
     const output: Row = {};
     for (const [id, field] of Object.entries(fields)) {
       if (!hasQueryFieldMapping(field)) {

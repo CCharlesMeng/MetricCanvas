@@ -49,5 +49,5 @@ export function seriesDisplayName(label: string, unit?: string, locale?: string)
   return isEnglishLocale(activeLocale) ? `${label} (${displayUnit})` : `${label}（${displayUnit}）`;
 }
 export function chartLegendVisible(series: ReadonlyArray<{ unit?: string }>): boolean {
-  return series.length > 1 || series.some((source) => !!source.unit);
+  return series.length > 1 || series.some((source): boolean => !!source.unit);
 }

@@ -133,7 +133,7 @@ export interface TimeContextSnapshot {
 
 // inline 页面不访问数据网关;候选值能力缺席即不可用,不需要抛错桩。
 export const inlineGateway: RuntimeDataGateway = {
-  async fetchData() {
+  async fetchData(): Promise<never> {
     throw new Error('inline 页面不应访问数据网关');
   },
 };
@@ -191,7 +191,7 @@ export function patchTouches(
   patch: Partial<SurfaceLifecycleSnapshot>,
   keys: ReadonlyArray<keyof SurfaceLifecycleSnapshot>,
 ): boolean {
-  return keys.some((key) => key in patch);
+  return keys.some((key): boolean => key in patch);
 }
 
 export interface LifecycleSignalGetters {
@@ -208,7 +208,7 @@ export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLif
     get pageState() {
       return signals.getPageState();
     },
-    get initializing() {
+    get initializing(): boolean {
       return signals.getInitializing();
     },
     get sourceSnapshot() {
@@ -226,16 +226,16 @@ export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLif
     get appliedTableHeaderFilters() {
       return signals.getDataSlice().appliedTableHeaderFilters;
     },
-    get tableRevision() {
+    get tableRevision(): number {
       return signals.getDataSlice().tableRevision;
     },
-    get blockedFilters() {
+    get blockedFilters(): string[] {
       return signals.getFilterSlice().blockedFilters;
     },
-    get confirmationFilters() {
+    get confirmationFilters(): string[] {
       return signals.getFilterSlice().confirmationFilters;
     },
-    get preparingFilters() {
+    get preparingFilters(): string[] {
       return signals.getFilterSlice().preparingFilters;
     },
     get initialPeriodModes() {
@@ -250,7 +250,7 @@ export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLif
     get pageParams() {
       return signals.getFilterSlice().pageParams;
     },
-    get filterRevision() {
+    get filterRevision(): number {
       return signals.getFilterSlice().filterRevision;
     },
     get dimensionCandidates() {

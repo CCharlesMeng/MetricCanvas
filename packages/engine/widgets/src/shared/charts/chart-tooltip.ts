@@ -50,7 +50,7 @@ function coloredTooltipMarkup(
     return '';
   }
   const title = format.encodeHTML(first.axisValueLabel ?? first.name);
-  const rows = points.map((point) => {
+  const rows = points.map((point): string => {
     const entry = entries[point.seriesIndex ?? -1];
     return entry ? tooltipRow(point, entry, locale) : '';
   });
@@ -71,7 +71,7 @@ export function chartTooltip(
   }
   return {
     ...base,
-    formatter: (params) =>
+    formatter: (params): string =>
       coloredTooltipMarkup(Array.isArray(params) ? params : [params], entries, activeLocale),
   };
 }

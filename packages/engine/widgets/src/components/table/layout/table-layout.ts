@@ -41,7 +41,7 @@ export function computeColumnWidthTotal(
   expandable: boolean,
 ): number {
   return leaves.reduce(
-    (total, column) => total + (column.width ?? FALLBACK_FIXED_WIDTH),
+    (total, column): number => total + (column.width ?? FALLBACK_FIXED_WIDTH),
     rowNumberWidth + (expandable ? 40 : 0),
   );
 }
@@ -59,7 +59,7 @@ export function computeFitMinWidth(
   if (!leaves.length) {
     return 0;
   }
-  const widths = leaves.map((column) => column.width ?? FALLBACK_FIXED_WIDTH);
+  const widths = leaves.map((column): number => column.width ?? FALLBACK_FIXED_WIDTH);
   if (hasRowNumber) {
     widths.push(rowNumberWidth);
   }
@@ -131,7 +131,7 @@ export function computeNextTableSort(
   shiftKey: boolean,
   hasSortReset: boolean,
 ): TableSortRule[] {
-  const current = currentSort.find((rule) => rule.field === field);
+  const current = currentSort.find((rule): boolean => rule.field === field);
   let next: TableSortRule | null = null;
   if (!current) {
     next = { field, direction: 'asc' };
@@ -141,7 +141,7 @@ export function computeNextTableSort(
     next = { field, direction: 'asc' };
   }
   if (shiftKey) {
-    const kept = currentSort.filter((rule) => rule.field !== field);
+    const kept = currentSort.filter((rule): boolean => rule.field !== field);
     return next ? [...kept, next] : kept;
   }
   return next ? [next] : [];
@@ -149,7 +149,7 @@ export function computeNextTableSort(
 
 export function computePageWindow(current: number, total: number): Array<number | '…'> {
   if (total <= 7) {
-    return Array.from({ length: total }, (_, index) => index + 1);
+    return Array.from({ length: total }, (_, index): number => index + 1);
   }
   if (current <= 4) {
     return [1, 2, 3, 4, 5, 6, '…', total];

@@ -32,14 +32,14 @@ export function createReportWorker<T extends Message, R extends Message & { mess
         timer: ReturnType<typeof setTimeout>;
       }
     | undefined;
-  const reject = (cause: unknown) => {
+  const reject = (cause: unknown): void => {
     if (pending) {
       clearTimeout(pending.timer);
       pending.reject(cause);
       pending = undefined;
     }
   };
-  const dispose = () => {
+  const dispose = (): void => {
     if (disposed) {
       return;
     }
@@ -49,9 +49,9 @@ export function createReportWorker<T extends Message, R extends Message & { mess
     worker.terminate();
     URL.revokeObjectURL(url);
   };
-  const aborted = () => dispose();
+  const aborted = (): void => dispose();
   signal.addEventListener('abort', aborted, { once: true });
-  worker.onerror = (event) => {
+  worker.onerror = (event): void => {
     event.preventDefault();
     reject(
       Error(
@@ -60,11 +60,11 @@ export function createReportWorker<T extends Message, R extends Message & { mess
     );
     dispose();
   };
-  worker.onmessageerror = () => {
+  worker.onmessageerror = (): void => {
     reject(Error(`后台${label} 消息无法解码`));
     dispose();
   };
-  worker.onmessage = ({ data }: MessageEvent<R>) => {
+  worker.onmessage = ({ data }: MessageEvent<R>): void => {
     if (!pending || data.id !== pending.id) {
       return;
     }
@@ -87,8 +87,8 @@ export function createReportWorker<T extends Message, R extends Message & { mess
         throw Error(`后台${label} 正在处理上一块图片`);
       }
       const id = ++nextId;
-      return new Promise((resolve, rejectRequest) => {
-        const timer = setTimeout(() => {
+      return new Promise((resolve, rejectRequest): void => {
+        const timer = setTimeout((): void => {
           reject(Error(`后台${label} 编码超过 60 秒未响应`));
           dispose();
         }, 60_000);

@@ -142,7 +142,7 @@ export function selectSearchRows(
   if (complete) {
     assertCompleteRowLimit(result.totalCount, input.completeReadMaxRows);
   }
-  const keys = new Set(result.rows.map((row) => searchKey(row[data.plan.binding.key])));
+  const keys = new Set(result.rows.map((row): string | number => searchKey(row[data.plan.binding.key])));
   const snapshots = new Map<string, DataSnapshot>([
     [input.sourceId, rawSnapshot(result.rows, result.totalCount)],
   ]);

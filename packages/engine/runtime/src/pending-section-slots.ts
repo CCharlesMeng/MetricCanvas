@@ -134,7 +134,7 @@ function scalarLiterals(tests: readonly FactLeaf[]): ScalarLiteral[] {
 }
 
 function numberWitnesses(literals: readonly number[]): number[] {
-  const sorted = [...new Set(literals)].sort((a, b) => a - b);
+  const sorted = [...new Set(literals)].sort((a, b): number => a - b);
   const result: number[] = [sorted[0] - 1];
   for (let i = 0; i < sorted.length; i++) {
     const current = sorted[i];
@@ -149,16 +149,16 @@ function numberWitnesses(literals: readonly number[]): number[] {
 
 function factWitnessDomain(tests: readonly FactLeaf[]): ConditionValue[] {
   const literals = scalarLiterals(tests);
-  if (literals.length > 1 && literals.some((item) => typeof item !== typeof literals[0])) {
+  if (literals.length > 1 && literals.some((item): boolean => typeof item !== typeof literals[0])) {
     return [];
   }
-  const hasArrayOp = tests.some((test) => test.op === 'containsAny' || test.op === 'containsAll');
+  const hasArrayOp = tests.some((test): boolean => test.op === 'containsAny' || test.op === 'containsAll');
   if (hasArrayOp) {
     const strs = [...new Set(literals.map(String))];
-    return [[], ...strs.map((s) => [s]), strs, [freshString(strs)]];
+    return [[], ...strs.map((s): string[] => [s]), strs, [freshString(strs)]];
   }
-  const hasIsNull = tests.some((test) => test.op === 'isNull');
-  const hasEmptyOp = tests.some((test) => test.op === 'isEmpty' || test.op === 'isNotEmpty');
+  const hasIsNull = tests.some((test): boolean => test.op === 'isNull');
+  const hasEmptyOp = tests.some((test): boolean => test.op === 'isEmpty' || test.op === 'isNotEmpty');
   let base: ConditionValue[];
   if (typeof literals[0] === 'boolean') {
     base = [true, false];
@@ -177,7 +177,7 @@ function keyWitnessDomain(key: PendingKey, context: ConditionContext): readonly 
     return [true, false];
   }
   if (key.kind === 'periodMode') {
-    const declaration = context.declarations.find((item) => item.id === key.id);
+    const declaration = context.declarations.find((item): boolean => item.id === key.id);
     return declaration?.type === 'timeRange' && declaration.periodModes?.length
       ? declaration.periodModes
       : ALL_PERIOD_MODES;
@@ -254,7 +254,7 @@ function sameSlotSequence(
   return (
     left.length === right.length &&
     left.every(
-      (item, index) => item.span === right[index].span && item.chart === right[index].chart,
+      (item, index): boolean => item.span === right[index].span && item.chart === right[index].chart,
     )
   );
 }

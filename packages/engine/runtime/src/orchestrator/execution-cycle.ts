@@ -60,7 +60,7 @@ export function reconcileSessionDemand(ctx: OrchestratorSessionContext): Set<str
     // An inactive tab has no current consumer projection. Keep its last active key.
     ctx.projectedKeys.set(id, key);
   }
-  const deactivated = [...ctx.presentationIds].filter((id) => !next.has(id));
+  const deactivated = [...ctx.presentationIds].filter((id): boolean => !next.has(id));
   for (const id of new Set([...deactivated, ...changed])) {
     if (ctx.page.dataSources[id]?.source.type === 'inline') {
       continue;
@@ -100,7 +100,7 @@ async function fetchSourceRoot(
       currentYear: ctx.year,
       signal: controller.signal,
       freshness,
-      onProgress(sourceId, value) {
+      onProgress(sourceId, value): void {
         if (
           ctx.disposed ||
           controller.signal.aborted ||
@@ -150,7 +150,7 @@ function dispatchTargetFetch(
   seeds: Map<string, DataSnapshot>,
 ): void {
   ctx.requests.get(root)?.abort();
-  void ctx.program.prepareInputs(root, ctx.values).catch((cause) => {
+  void ctx.program.prepareInputs(root, ctx.values).catch((cause): void => {
     if (ctx.disposed || preservedQueryError(cause).code === 'DQE_CANCELLED') {
       return;
     }
@@ -242,7 +242,7 @@ export function refetchSources(
   const demanded = demandedSourceIds(ctx);
   const affected = firstRead ? changed : affectedSourceIds(ctx.page.dataSources, changed, false);
   // Submit ready roots in active section/component order, independently of invalidation order.
-  const targets = new Set([...demanded].filter((id) => ctx.ids.has(id) && affected.has(id)));
+  const targets = new Set([...demanded].filter((id): boolean => ctx.ids.has(id) && affected.has(id)));
   const { capturedTokens, generations, seeds } = prepareRefetchTargets(
     ctx,
     targets,
@@ -283,9 +283,9 @@ function collectFilterInvalidationTargets(
   changed: ReadonlySet<string>,
 ): Set<string> {
   const targets = new Set(
-    [...ctx.ids].filter((id) =>
-      [...conditionSourceIds(ctx.page, id)].some((key) =>
-        nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId) =>
+    [...ctx.ids].filter((id): boolean =>
+      [...conditionSourceIds(ctx.page, id)].some((key): boolean =>
+        nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId): boolean =>
           changed.has(filterId),
         ),
       ),
@@ -294,7 +294,7 @@ function collectFilterInvalidationTargets(
   for (const component of flattenPageComponents(ctx.page)) {
     if (
       component.type === 'table' &&
-      fieldSelectionIds(component.props).some((id) => changed.has(id))
+      fieldSelectionIds(component.props).some((id): boolean => changed.has(id))
     ) {
       ctx.tables.get(component.data.main)?.resetPresentation();
       targets.add(component.data.main);
@@ -313,7 +313,7 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
   }
   const changed = new Set(
     [...new Set([...ctx.values.keys(), ...next.keys()])].filter(
-      (id) => queryCondition(ctx.values.get(id)) !== queryCondition(next.get(id)),
+      (id): boolean => queryCondition(ctx.values.get(id)) !== queryCondition(next.get(id)),
     ),
   );
   if (changed.size) {

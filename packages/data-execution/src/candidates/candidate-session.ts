@@ -44,7 +44,7 @@ export function createCandidateRequestPool(): CandidateRequestPool {
     active.add(flight);
     return flight;
 
-    async function fetch() {
+    async function fetch(): Promise<FilterCandidatesResult> {
       try {
         // Defer the loader until the flight has an owner, including synchronous gateway failures.
         await Promise.resolve();
@@ -69,7 +69,7 @@ export function createCandidateRequestPool(): CandidateRequestPool {
     scope: string,
     signal: AbortSignal,
     load: (signal: AbortSignal) => Promise<FilterCandidatesResult>,
-  ) {
+  ): Promise<FilterCandidatesResult> {
     signal.throwIfAborted();
     if (disposed) {
       throw Object.assign(new Error('候选会话已结束'), { code: 'DQE_CANCELLED' });
@@ -213,9 +213,9 @@ export function createCandidateGatewaySession(base: RuntimeDataGateway): Candida
   const gateway = bindCandidateGateway(
     base,
     fetch &&
-      (async (request, { signal }) => {
+      (async (request, { signal }): Promise<FilterCandidatesResult> => {
         const frozen = structuredClone(request);
-        return pool.read(frozen, '', signal, (shared) => fetch(frozen, { signal: shared }));
+        return pool.read(frozen, '', signal, (shared): Promise<FilterCandidatesResult> => fetch(frozen, { signal: shared }));
       }),
   );
   return { gateway, invalidate: pool.invalidate, dispose: pool.dispose };

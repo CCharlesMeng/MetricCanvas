@@ -51,6 +51,6 @@ export function downloadReportBlob(owner: Document, blob: Blob, filename: string
     link.click();
   } finally {
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    setTimeout((): void => URL.revokeObjectURL(url), 30_000);
   }
 }

@@ -19,7 +19,7 @@ export function hierarchyWorkbookSheet(
   }
   const rows = projectTableRows(table.data, table.component.props);
   const data = sheet.data.slice(0, sheet.stickyRowsCount);
-  rows.forEach((row, index) => {
+  rows.forEach((row, index): void => {
     signal.throwIfAborted();
     data.push(sheet.data[sheet.stickyRowsCount + index]);
     if (row.kind === 'pinnedTop') {
@@ -55,7 +55,7 @@ function appendChild(
       },
     ]);
   }
-  child.columns.forEach((column, index) => {
+  child.columns.forEach((column, index): void => {
     const position = index + 1;
     columns[position] = { width: Math.max(columns[position]?.width ?? 0, column.width) };
   });

@@ -14,7 +14,7 @@ export type Bounds = [Point, Point];
 export type MapFocus = MapViewport | { boundingCoords: Bounds };
 export type OrganizationSelection = { level: OrganizationLevel; value: string };
 
-function include(bounds: Bounds, [x, y]: Point) {
+function include(bounds: Bounds, [x, y]: Point): void {
   bounds[0][0] = Math.min(bounds[0][0], x);
   bounds[0][1] = Math.min(bounds[0][1], y);
   bounds[1][0] = Math.max(bounds[1][0], x);

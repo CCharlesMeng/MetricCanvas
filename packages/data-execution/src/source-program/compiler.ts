@@ -57,7 +57,7 @@ export function executionSourceIds(
 ): Set<string> {
   const ids = new Set(roots);
   for (const id of ids) {
-    resultSourceIds(sources ? sources.get(id) : page.dataSources[id]).forEach((dependency) =>
+    resultSourceIds(sources ? sources.get(id) : page.dataSources[id]).forEach((dependency): Set<string> =>
       ids.add(dependency),
     );
   }
@@ -73,10 +73,10 @@ export function visibleSourceIds(
     sections: page.sections,
     detailViews: page.detailViews?.filter((v): boolean => v.mode === 'snapshot'),
   })) {
-    componentSources(page, component, context).forEach((id) => ids.add(id));
+    componentSources(page, component, context).forEach((id): Set<string> => ids.add(id));
     if (component.type === 'aiSummary') {
       Object.values(aiSummaryRelatedData(page, component.props, {}, component.id)).forEach(
-        (value) => ids.add(value.source),
+        (value): Set<string> => ids.add(value.source),
       );
     }
   }
@@ -95,10 +95,10 @@ export function activeSourceIds(
 ): Set<string> {
   const ids = new Set<string>();
   for (const component of activePageComponents(page, selections)) {
-    componentSources(page, component, context).forEach((id) => ids.add(id));
+    componentSources(page, component, context).forEach((id): Set<string> => ids.add(id));
     if (component.type === 'aiSummary') {
       Object.values(aiSummaryRelatedData(page, component.props, selections, component.id)).forEach(
-        (value) => ids.add(value.source),
+        (value): Set<string> => ids.add(value.source),
       );
     }
   }

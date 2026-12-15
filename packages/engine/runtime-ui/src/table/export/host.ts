@@ -50,7 +50,7 @@ export const TABLE_EXPORT_HANDLER = Symbol('metriccanvas.tableExportHandler');
 
 function inlineText(nodes: SemanticHtmlNode[], format?: ValueFormat): string {
   return nodes
-    .map((node, index) => {
+    .map((node, index): string => {
       if (node.type === 'text') {
         return node.value;
       }
@@ -127,12 +127,12 @@ function singleDisplaySheet(
   if (projected.length > capacity) {
     return;
   } // Includes a possible pinned summary.
-  const header = headerRows(layout, component, locale).map((row) =>
-    row.map((cell) => (cell ? String(cell.value) : '')),
+  const header = headerRows(layout, component, locale).map((row): string[] =>
+    row.map((cell): string => (cell ? String(cell.value) : '')),
   );
   const rows = projected.map((row, index) => {
     signal.throwIfAborted();
-    const cells: McExportSheet['rows'][number] = layout.leaves.map((column) =>
+    const cells: McExportSheet['rows'][number] = layout.leaves.map((column): string =>
       displayCell(column, row, data, locale),
     );
     if (component.props.rowNumber) {

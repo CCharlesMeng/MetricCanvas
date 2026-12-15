@@ -46,7 +46,7 @@ export function reusableSnapshot(snapshot: DataSnapshot | undefined): boolean {
 
 export function sameFilterValues(left: FilterValues, right: FilterValues): boolean {
   return [...new Set([...left.keys(), ...right.keys()])].every(
-    (id) => JSON.stringify(left.get(id)) === JSON.stringify(right.get(id)),
+    (id): boolean => JSON.stringify(left.get(id)) === JSON.stringify(right.get(id)),
   );
 }
 
@@ -177,8 +177,8 @@ export function isSourceGated(ctx: OrchestratorSessionContext, id: string): bool
   if (ctx.initialization.pending.has(id)) {
     return true;
   }
-  return [...conditionSourceIds(ctx.page, id)].some((key) =>
-    nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId) =>
+  return [...conditionSourceIds(ctx.page, id)].some((key): boolean =>
+    nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId): boolean =>
       ctx.blocked.has(filterId),
     ),
   );
@@ -225,7 +225,7 @@ export function buildComputeContext(ctx: OrchestratorSessionContext): {
 }
 
 export function isProtectedInitialSource(page: Page, id: string, values: FilterValues): boolean {
-  return [...conditionSourceIds(page, id)].some((key) => {
+  return [...conditionSourceIds(page, id)].some((key): boolean => {
     const source = page.dataSources[key];
     if (source?.source.type !== 'query') {
       return false;
@@ -246,7 +246,7 @@ export function isMutableTableSource(ctx: OrchestratorSessionContext, id: string
   if (ctx.compiled.limits.has(id) || ctx.compiled.automatic.has(id)) {
     return true;
   }
-  return ![...ctx.ids].some((key) =>
+  return ![...ctx.ids].some((key): boolean =>
     queryResultDependencies(ctx.page.dataSources[key]).includes(id),
   );
 }
@@ -266,7 +266,7 @@ export function resolveQuerySortUpdate(
     source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion'
       ? source.source.ordering.sortableFields
       : undefined;
-  if (sortable && value.some((rule) => !sortable.includes(rule.field))) {
+  if (sortable && value.some((rule): boolean => !sortable.includes(rule.field))) {
     return undefined;
   }
   const resolved =

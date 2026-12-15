@@ -136,7 +136,7 @@ function handleOpeningElement(
     return `HTML 标签不受支持:${tagName}`;
   }
   const classes = (opening[2] ?? opening[3] ?? '').trim().split(/\s+/u).filter(Boolean);
-  const unsupportedClass = classes.find((className) => !allowedClasses.has(className));
+  const unsupportedClass = classes.find((className): boolean => !allowedClasses.has(className));
   if (unsupportedClass) {
     return `HTML 语义类不受支持:${unsupportedClass}`;
   }
@@ -237,7 +237,7 @@ export function parseSemanticHtml(source: string): SemanticHtmlParseResult {
 function decodeEntities(value: string): string {
   return value.replace(
     /&(amp|lt|gt|quot|#39);/gu,
-    (entity) =>
+    (entity): string =>
       ({
         '&amp;': '&',
         '&lt;': '<',

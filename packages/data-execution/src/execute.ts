@@ -19,7 +19,7 @@ export function createPageDataExecutor(config: {
   now?: Date;
 }): PageDataExecutor {
   return {
-    async execute(metadata) {
+    async execute(metadata): Promise<PageDocument> {
       const resolved = resolvePageParams(metadata);
       if (!resolved.ok) {
         throw new Error(resolved.issues[0].message);

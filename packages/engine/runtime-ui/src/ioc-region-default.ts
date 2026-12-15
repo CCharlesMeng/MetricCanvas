@@ -28,10 +28,10 @@ export function createIocRegionDefault(
     declaration?.default === undefined &&
     !initial.has(IOC_REGION_FILTER_ID) &&
     !!declaration?.hierarchy &&
-    !Object.values(filterURLKeys(declaration, true)).some((key) => query.has(key));
+    !Object.values(filterURLKeys(declaration, true)).some((key): boolean => query.has(key));
   let initialReceipt = false;
   return {
-    waiting: () => pending && !initialReceipt,
+    waiting: (): boolean => pending && !initialReceipt,
     take(snapshots: DimensionValuesSnapshots, context: string): FilterValue | undefined {
       if (!pending || !declaration?.hierarchy) {
         return;
@@ -44,10 +44,10 @@ export function createIocRegionDefault(
       if (tree.status !== 'ready') {
         return;
       }
-      const available = tree.candidates.filter((candidate) => !candidate.disabled);
+      const available = tree.candidates.filter((candidate): boolean => !candidate.disabled);
       const node =
-        available.find((candidate) => isIocGlobalRegionValue(candidate.value)) ?? available[0];
-      const level = declaration.hierarchy.find((level) => level.id === node?.level);
+        available.find((candidate): boolean => isIocGlobalRegionValue(candidate.value)) ?? available[0];
+      const level = declaration.hierarchy.find((level): boolean => level.id === node?.level);
       if (!node || !level) {
         return;
       }
@@ -59,7 +59,7 @@ export function createIocRegionDefault(
         values: [node.value],
       };
     },
-    cancel(initialized: boolean, changed: boolean) {
+    cancel(initialized: boolean, changed: boolean): void {
       if (initialized && changed) {
         pending = false;
       }
@@ -81,7 +81,7 @@ export function pendingIocRegionURL(page: Page, search: string) {
   if (!keys.value || query.has(keys.level!) || readLevelURLSelection(keys, query)) {
     return;
   }
-  const values = query.getAll(keys.value).filter((value) => value !== '');
+  const values = query.getAll(keys.value).filter((value): boolean => value !== '');
   if (values.length === 1 && values[0]?.trim()) {
     return { declaration, value: values[0] };
   }
@@ -99,14 +99,14 @@ export function resolveIocRegionURL(
   if (tree.status !== 'ready') {
     return;
   }
-  const matches = tree.candidates.filter((node) => !node.disabled && node.value === input.value);
+  const matches = tree.candidates.filter((node): boolean => !node.disabled && node.value === input.value);
   if (matches.length === 0) {
     return { issue: 'URL 指定的区域不在当前授权候选中' };
   }
   if (matches.length > 1) {
     return { issue: 'URL 指定的区域匹配多个层级，请显式指定区域层级' };
   }
-  const level = input.declaration.hierarchy?.find((level) => level.id === matches[0]!.level);
+  const level = input.declaration.hierarchy?.find((level): boolean => level.id === matches[0]!.level);
   if (level) {
     return {
       value: {

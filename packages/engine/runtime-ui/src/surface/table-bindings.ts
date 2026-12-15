@@ -301,7 +301,7 @@ export class SurfaceTableBindings {
       const actionTarget = 'navigate' in action ? action.navigate : undefined;
       return gateTableProgressAction(gate, row, actionTarget, progress, [action, actionTarget]);
     });
-    return { eligible: gates.some((g) => g.eligible), enabled: gates.some((g) => g.enabled) };
+    return { eligible: gates.some((g): boolean => g.eligible), enabled: gates.some((g): boolean => g.enabled) };
   }
 
   tableSelectedCell(component: TableComponent): TableSelectedCell | undefined {
@@ -325,9 +325,9 @@ export class SurfaceTableBindings {
     row: Row,
     lifecycle: SurfaceLifecycleSnapshot,
   ): boolean {
-    return Object.entries(selection.writes).every(([filterId, write]) => {
+    return Object.entries(selection.writes).every(([filterId, write]): boolean => {
       const current = lifecycle.filterValues.get(filterId);
-      const declaration = lifecycle.declarations.find((item) => item.id === filterId);
+      const declaration = lifecycle.declarations.find((item): boolean => item.id === filterId);
       const level =
         declaration?.type === 'dimension'
           ? hierarchyLevelOf(declaration, write.level)?.id
@@ -366,7 +366,7 @@ export class SurfaceTableBindings {
     const declarations = this.deps.getLifecycleState().declarations;
     const updates: Array<readonly [string, FilterValue | null]> = [];
     for (const [filterId, write] of Object.entries(column.selection.writes)) {
-      const declaration = declarations.find((candidate) => candidate.id === filterId);
+      const declaration = declarations.find((candidate): boolean => candidate.id === filterId);
       const raw = 'field' in write ? row[fieldName(write.field)] : write.value;
       if (declaration?.type !== 'dimension' || raw == null) {
         return;
@@ -462,10 +462,10 @@ export class SurfaceTableBindings {
             defaultExpansion: this.tableDefaultExpansion(loaded, component, slots.get('main')),
           }
         : undefined,
-      onexport: () => {
+      onexport: (): void => {
         void this.deps.exportController.exportTable(component);
       },
-      oncancelexport: () => this.deps.exportController.cancelTableExport(component.id),
+      oncancelexport: (): void => this.deps.exportController.cancelTableExport(component.id),
       exporting: exportStates[component.id]?.busy,
       exportError: exportStates[component.id]?.error,
       selectedCell: this.tableSelectedCell(component),
@@ -482,7 +482,7 @@ export class SurfaceTableBindings {
           ? this.deps.actionAllowed(component, component.props.toolbar.export)
           : true,
       },
-      oncellselect: ({ rowIndex, column, row }) =>
+      oncellselect: ({ rowIndex, column, row }): void =>
         this.handleTableCellSelect(component, rowIndex, column, row),
       linkHref: (row, column) => {
         const target = tableColumnNavigation(column, row);
@@ -493,7 +493,7 @@ export class SurfaceTableBindings {
           ? undefined
           : this.deps.componentHref(component, row);
       },
-      onlink: ({ row, column }, event) => this.handleTableLink(component, row, event, column),
+      onlink: ({ row, column }, event): void => this.handleTableLink(component, row, event, column),
     });
   }
 }

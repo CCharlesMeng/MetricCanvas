@@ -352,7 +352,7 @@ function resolveUnionMemberPinnedPlan(
   }
   const rawMember = page.dataSources[member.source] as QueryDataSource;
   const memberInput = selectQuerySource(rawMember, conditions);
-  const resolveRef = (field: string) => resolveUnionMemberField(member, memberInput, field);
+  const resolveRef = (field: string): SourceFieldRef | undefined => resolveUnionMemberField(member, memberInput, field);
   const nonLiteralPredicates = mainView.predicates.filter((p): boolean => !Object.hasOwn(literals, p.field));
   const { viewPredicates, extraTableFilters } = mapPredicatesToPinned(
     nonLiteralPredicates,
@@ -385,7 +385,7 @@ function resolveDirectPinnedPlan(
   if (!mainView) {
     return { kind: 'active', view: buildPinnedView(pinnedInput, [], undefined) };
   }
-  const resolveMain = (field: string) =>
+  const resolveMain = (field: string): SourceFieldRef | undefined =>
     resolveMainSourceField(page, mainSource, conditions, field);
   const { viewPredicates, extraTableFilters } = mapPredicatesToPinned(
     mainView.predicates,
@@ -404,7 +404,7 @@ function resolveDirectPinnedPlan(
       (searchSourceId
         ? (sources?.get(searchSourceId) ?? page.dataSources[searchSourceId])
         : undefined) ?? mainSource;
-    const resolveSearch = (field: string) =>
+    const resolveSearch = (field: string): SourceFieldRef | undefined =>
       resolveMainSourceField(page, searchSource, conditions, field);
     mappedSearch = mapSearchFieldsToPinned(
       search.fields,

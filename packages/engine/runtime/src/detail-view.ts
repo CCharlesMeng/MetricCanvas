@@ -23,7 +23,7 @@ export function detailViewInput(
     throw new Error('详情未引用视图');
   }
   const detail = action.openDetail;
-  const view = page.detailViews?.find((candidate) => candidate.id === detail.view);
+  const view = page.detailViews?.find((candidate): boolean => candidate.id === detail.view);
   if (!view) {
     throw new Error('详情视图不存在');
   }
@@ -74,7 +74,7 @@ export function scopedFilterValues(
 ): FilterValues {
   const scoped = new Map(filters);
   for (const id of ids) {
-    const declaration = page.filters?.find((filter) => filter.id === id);
+    const declaration = page.filters?.find((filter): boolean => filter.id === id);
     const binding = bindings[id];
     if (!binding || !declaration) {
       throw new Error('详情参数不完整');
@@ -160,7 +160,7 @@ function coerceDimensionFilterValue(
   value: unknown,
 ): FilterValue {
   const values = Array.isArray(value) ? value : [value];
-  if (!values.length || values.some((item) => !isValidDimensionScalar(item))) {
+  if (!values.length || values.some((item): boolean => !isValidDimensionScalar(item))) {
     throw new Error('详情维度参数缺失');
   }
   const normalized = values.map(String);

@@ -119,12 +119,12 @@ export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostic
       }
       publish();
     },
-    records: () => entries.slice(),
+    records: (): DqeDiagnosticRecord[] => entries.slice(),
     clear(): void {
       entries.length = 0;
       publish();
     },
-    subscribe(run) {
+    subscribe(run): () => boolean {
       subscribers.add(run);
       run(entries.slice());
       return (): boolean => subscribers.delete(run);

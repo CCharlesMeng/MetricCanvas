@@ -4,10 +4,10 @@ export type IdleSchedule = (work: () => void) => () => void;
 export const scheduleCandidateIdle: IdleSchedule = work => {
   if (typeof globalThis.requestIdleCallback === 'function') {
     const id = globalThis.requestIdleCallback(work);
-    return () => globalThis.cancelIdleCallback(id);
+    return (): void => globalThis.cancelIdleCallback(id);
   }
   const id = setTimeout(work, 50);
-  return () => clearTimeout(id);
+  return (): void => clearTimeout(id);
 };
 
 interface ScheduledPreload {

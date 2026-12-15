@@ -172,7 +172,7 @@ export function presentationQuerySources(
   let projected = projectComputeDemand(sources, required, full, options.views);
   const explicit = (options.roots ?? []).filter((root): boolean => !projected.required.has(root));
   if (explicit.length) {
-    explicit.forEach((root) => full.add(root));
+    explicit.forEach((root): Set<string> => full.add(root));
     projected = projectComputeDemand(sources, required, full, options.views);
   }
   projectPeriodKeyUnions(page, projected.sources, context);
@@ -211,19 +211,19 @@ function consumerDemand(page: Page, context: ConditionContext, options: QueryDem
   for (const component of components) {
     const projected = conditionalProjection(page, component, context);
     if (hasConditionalFields(component)) {
-      Object.values(component.data ?? {}).forEach((id) => metrics.add(id));
+      Object.values(component.data ?? {}).forEach((id): Set<string> => metrics.add(id));
     }
     if (projected === null) {
       continue;
     }
     if (!projected) {
-      Object.values(component.data ?? {}).forEach((id) => full.add(id));
+      Object.values(component.data ?? {}).forEach((id): Set<string> => full.add(id));
     } else {
       collectRequiredFields(projected, required);
     }
     if (component.type === 'aiSummary') {
       Object.values(aiSummaryRelatedData(page, component.props, {}, component.id)).forEach(
-        (value) => full.add(value.source),
+        (value): Set<string> => full.add(value.source),
       );
     }
   }
@@ -237,7 +237,7 @@ function collectRequiredFields(component: Component, required: Map<string, Set<s
       component.type === 'metricCard'
         ? metricCardFields(component, slot)
         : strings(component.props);
-    bindings.forEach((field) => fields.add(field));
+    bindings.forEach((field): Set<string> => fields.add(field));
     required.set(id, fields);
   }
 }

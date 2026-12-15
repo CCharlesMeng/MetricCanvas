@@ -27,7 +27,7 @@ function pageEnd(sheet: WorkbookSheet, start: number, capacity: number): number 
 }
 
 export function paginateWorkbookSheets(sheets: WorkbookSheet[]): WorkbookSheet[] {
-  const names = new Set(sheets.map((sheet) => sheet.sheet.toLowerCase()));
+  const names = new Set(sheets.map((sheet): string => sheet.sheet.toLowerCase()));
   return sheets.flatMap((sheet) => {
     if (sheet.data.length <= EXCEL_SHEET_ROWS) {
       return [sheet];

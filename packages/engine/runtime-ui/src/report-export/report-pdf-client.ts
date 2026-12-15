@@ -12,17 +12,17 @@ export async function downloadReportPdf(
   target: HTMLElement,
   signal: AbortSignal,
   filename = '经营分析报告.pdf',
-  progress: (completed: number, total: number) => void = () => {},
+  progress: (completed: number, total: number) => void = (): void => {},
   scale: 2 | 3 | 4 = 2,
 ): Promise<{ pageCount: number }> {
   signal.throwIfAborted();
   const controller = new AbortController();
-  const abort = () => controller.abort(signal.reason);
+  const abort = (): void => controller.abort(signal.reason);
   signal.addEventListener('abort', abort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const touch = () => {
+  const touch = (): void => {
     clearTimeout(timer);
-    timer = setTimeout(() => controller.abort(Error('报告生成超过60秒未取得进展')), 60_000);
+    timer = setTimeout((): void => controller.abort(Error('报告生成超过60秒未取得进展')), 60_000);
   };
   let worker: ReturnType<typeof createPdfWorker> | undefined;
   try {
@@ -30,7 +30,7 @@ export async function downloadReportPdf(
     worker = createPdfWorker(controller.signal);
     return await encodeReport(target, filename, {
       signal: controller.signal,
-      progress: (done, total) => {
+      progress: (done, total): void => {
         touch();
         progress(done, total);
       },
@@ -133,7 +133,7 @@ function triggerPdfDownload(owner: Document, buffer: ArrayBuffer, filename: stri
     }
   } finally {
     // Keep the Blob alive long enough for the browser to begin reading the download.
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    setTimeout((): void => URL.revokeObjectURL(url), 30_000);
   }
 }
 
@@ -193,7 +193,7 @@ function transferPdfBitmap(
       return reply;
     });
     // A failure while the next block renders must not become an unhandled rejection.
-    void encoding.catch(() => {});
+    void encoding.catch((): void => {});
     return encoding;
   } catch (cause) {
     bitmap.close();
@@ -285,8 +285,8 @@ async function encodeReport(
   frame.style.cssText = `position:fixed;left:-100000px;top:0;width:${pageWidth}px;height:${pageHeight}px;border:0;`;
 
   try {
-    const loaded = new Promise<void>((resolve) =>
-      frame.addEventListener('load', () => resolve(), { once: true }),
+    const loaded = new Promise<void>((resolve): void =>
+      frame.addEventListener('load', (): void => resolve(), { once: true }),
     );
     frame.srcdoc = '<!doctype html>' + document.documentElement.outerHTML;
     owner.body.append(frame);
@@ -298,7 +298,7 @@ async function encodeReport(
     await appendDeferredTableRows(view, deferredRows, signal);
     await abortable(prepareReportFonts(owner, view), signal);
     await abortable(
-      Promise.all(Array.from(view.querySelectorAll('img')).map((image) => image.decode())),
+      Promise.all(Array.from(view.querySelectorAll('img')).map((image): Promise<void> => image.decode())),
       signal,
     );
     await freezeGradientText(view, signal, pause, scale);

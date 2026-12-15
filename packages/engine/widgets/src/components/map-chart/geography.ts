@@ -76,7 +76,7 @@ function validatedEntry(raw: Entry): Entry | undefined {
   }
   console.warn(
     'MC 地理资料字段无效',
-    result.error.issues.map((issue) => issue.path.join('.')),
+    result.error.issues.map((issue): string => issue.path.join('.')),
   );
   const point = mapGeographyEntryZ.shape.point.safeParse(raw.point);
   const viewport = mapGeographyEntryZ.shape.viewport.safeParse(raw.viewport);

@@ -111,7 +111,7 @@ export function freezeSortOrders(
         evaluated.set(value, rank);
       }
     }
-    frozen[id] = (value) => evaluated.get(value);
+    frozen[id] = (value): number | undefined => evaluated.get(value);
   }
   return frozen;
 }

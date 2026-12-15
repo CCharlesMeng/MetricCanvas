@@ -11,7 +11,7 @@ export async function generate(
 ): Promise<string> {
   await new Promise((resolve) => setTimeout(resolve, 1200));
   const dates = Object.values(contextInfo.timeFilters)
-    .map((value) => {
+    .map((value): string => {
       if (value.type === 'timePoint') {
         return value.value;
       }
@@ -22,7 +22,7 @@ export async function generate(
     })
     .join('；');
   const sources = contextInfo.dataSources
-    .map((source) => {
+    .map((source): string => {
       const rows = source.result.status === 'ready' ? source.result.rows.length : 0;
       return `${source.description}：${rows} 行（${source.result.status}）`;
     })

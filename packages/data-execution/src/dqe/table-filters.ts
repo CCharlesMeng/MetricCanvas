@@ -226,7 +226,7 @@ function isFieldIntervalImpossible(fieldEntries: JsonObject[], list: string): bo
 
 /** Only prove emptiness for scalar intervals we understand; keep other predicates intact. */
 function impossibleIntervals(values: JsonObject[], name: string, list: string): boolean {
-  for (const field of new Set(values.map((value) => value[name]))) {
+  for (const field of new Set(values.map((value): JsonValue => value[name]))) {
     if (
       isFieldIntervalImpossible(
         values.filter((value): boolean => value[name] === field),

@@ -77,6 +77,6 @@ export function placeholderOptionsLast<T>(
   label: (option: T) => string,
 ): T[] {
   return [...options].sort(
-    (a, b) => Number(label(a).trim() === '--') - Number(label(b).trim() === '--'),
+    (a, b): number => Number(label(a).trim() === '--') - Number(label(b).trim() === '--'),
   );
 }

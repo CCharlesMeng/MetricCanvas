@@ -50,7 +50,7 @@ export function createCandidateCache<T>(count: (result: T) => number): Candidate
       }
     },
     delete: discard,
-    keys: () => entries.keys(),
+    keys: (): MapIterator<string> => entries.keys(),
     clear(): void {
       entries.clear();
       candidates = 0;

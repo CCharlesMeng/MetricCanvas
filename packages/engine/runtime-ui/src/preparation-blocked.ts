@@ -20,8 +20,8 @@ export function discardPreparingData(
   function waiting(sourceId: string): boolean {
     return (
       !!program?.preparing(sourceId, values) ||
-      [...conditionSourceIds(page, sourceId)].some((id) =>
-        sourceFilterIds(page.dataSources[id]).some((filter) => pending.includes(filter)),
+      [...conditionSourceIds(page, sourceId)].some((id): boolean =>
+        sourceFilterIds(page.dataSources[id]).some((filter): boolean => pending.includes(filter)),
       )
     );
   }
@@ -33,8 +33,8 @@ export function discardPreparingData(
 }
 
 export function preparationBlocksPage(page: Page, pending: readonly string[]): boolean {
-  return Object.values(page.dataSources).some((source) =>
-    sourceFilterIds(source).some((filter) => pending.includes(filter)),
+  return Object.values(page.dataSources).some((source): boolean =>
+    sourceFilterIds(source).some((filter): boolean => pending.includes(filter)),
   );
 }
 export function preparationBlocksFilter(
@@ -52,7 +52,7 @@ export function preparationBlocksFilter(
       return true;
     }
     seen.add(id);
-    const parent = filters.find((item) => item.id === id);
+    const parent = filters.find((item): boolean => item.id === id);
     if (parent) {
       queue.push(...filterDependencies(parent));
     }

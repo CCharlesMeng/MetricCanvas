@@ -19,7 +19,7 @@ export function detailTitle(
   }
   if (detail.title) {
     return detail.title.parts
-      .map((part) =>
+      .map((part): string =>
         typeof part === 'string' ? part : formatValue(row[fieldName(part.field)], part.format),
       )
       .join('');

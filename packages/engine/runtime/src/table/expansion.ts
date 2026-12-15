@@ -86,9 +86,9 @@ function limitedGateway(gateway: DataGateway): DataGateway {
   return {
     ...gateway,
     fetchData(query, context, signal) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve, reject): void => {
         let started = false;
-        const abort = () => {
+        const abort = (): void => {
           if (started) {
             return;
           }
@@ -98,7 +98,7 @@ function limitedGateway(gateway: DataGateway): DataGateway {
           }
           reject(Object.assign(new Error('查询已取消'), { code: 'DQE_CANCELLED' }));
         };
-        const start = () => {
+        const start = (): void => {
           signal?.removeEventListener('abort', abort);
           if (signal?.aborted) {
             abort();
@@ -109,7 +109,7 @@ function limitedGateway(gateway: DataGateway): DataGateway {
           void Promise.resolve()
             .then(() => gateway.fetchData(query, context, signal))
             .then(resolve, reject)
-            .finally(() => {
+            .finally((): void => {
               active--;
               while (active < 4 && queue.length) {
                 queue.shift()?.();
@@ -188,7 +188,7 @@ export function createRowExpansionController(
   let presentationKey = JSON.stringify([displaySnapshot, filterRevision]);
   const instances = new Map<string, RowTableInstance>();
   const folded = createFoldedTableCache();
-  const foldContext = () =>
+  const foldContext = (): string =>
     canonicalizeJson({
       filters: [...filters],
       params: [...params],
@@ -233,7 +233,7 @@ export function createRowExpansionController(
       displaySnapshot,
       filterRevision,
       snapshots: new Map(),
-      dispose() {},
+      dispose(): void {},
     };
     instances.set(key, instance);
     const sourceId = scope.table.data.main;
@@ -283,12 +283,12 @@ export function createRowExpansionController(
       }),
       undefined,
       undefined,
-      { displayInputs: () => displaySnapshot, filterRevision: () => filterRevision ?? 0 },
+      { displayInputs: () => displaySnapshot, filterRevision: (): number => filterRevision ?? 0 },
       {},
       views,
     );
     instance.stream = stream;
-    instance.dispose = stream.subscribe((snapshots) => {
+    instance.dispose = stream.subscribe((snapshots): void => {
       if (instances.get(instance.key) !== instance) {
         return;
       }
@@ -301,8 +301,8 @@ export function createRowExpansionController(
   function refresh(instance: RowTableInstance, row: Row): void {
     const values = rowExpansionFilters(page, parent, row, { filters, params }, selection);
     const ids = new Set(sourceFilterIds(instance.page.dataSources[instance.table.data.main]));
-    const signature = (values: FilterValues) =>
-      JSON.stringify([...values].filter(([id]) => ids.has(id)));
+    const signature = (values: FilterValues): string =>
+      JSON.stringify([...values].filter(([id]): boolean => ids.has(id)));
     instance.row = row;
     if (signature(values) === signature(instance.filters)) {
       return;
@@ -319,7 +319,7 @@ export function createRowExpansionController(
       context: HierarchyContext,
       next?: HierarchySelection,
       defaultParent?: Row,
-    ) {
+    ): void {
       const views = movedChildViews(instances, selection, next);
       filters = context.filters;
       params = context.params;
@@ -334,7 +334,7 @@ export function createRowExpansionController(
         open(defaultParent, key, views);
       }
     },
-    updatePresentation(snapshot: typeof displaySnapshot, revision: typeof filterRevision) {
+    updatePresentation(snapshot: typeof displaySnapshot, revision: typeof filterRevision): void {
       const key = JSON.stringify([snapshot, revision]);
       if (key === presentationKey) {
         return;
@@ -354,7 +354,7 @@ export function createRowExpansionController(
       const key = keyOf(row);
       return key === undefined ? undefined : instances.get(key);
     },
-    toggle(row: Row) {
+    toggle(row: Row): void {
       const key = keyOf(row);
       if (key === undefined) {
         return;
@@ -371,7 +371,7 @@ export function createRowExpansionController(
       }
       open(row, key);
     },
-    retain(rows: readonly Row[]) {
+    retain(rows: readonly Row[]): void {
       folded.retain(rows, keyOf, foldContext());
       const counts = new Map<string, number>();
       for (const row of rows) {
@@ -382,7 +382,7 @@ export function createRowExpansionController(
       }
       let removed = false;
       for (const [key, instance] of instances) {
-        const row = rows.find((row) => keyOf(row) === key);
+        const row = rows.find((row): boolean => keyOf(row) === key);
         if (
           counts.get(key) !== 1 ||
           !row ||
@@ -404,10 +404,10 @@ export function createRowExpansionController(
         changed();
       }
     },
-    invalidateCache() {
+    invalidateCache(): void {
       folded.clear();
     },
-    clear() {
+    clear(): void {
       folded.clear();
       const had = instances.size > 0;
       for (const key of instances.keys()) {
@@ -417,13 +417,13 @@ export function createRowExpansionController(
         changed();
       }
     },
-    retry(row: Row) {
+    retry(row: Row): void {
       const instance = this.get(row);
       if (instance?.stream) {
         instance.stream.refreshQuery(instance.table.data.main);
       }
     },
-    dispose() {
+    dispose(): void {
       folded.clear();
       for (const key of instances.keys()) {
         close(key);

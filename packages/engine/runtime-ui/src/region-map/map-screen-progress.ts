@@ -21,12 +21,12 @@ export function usableMapProgress(
       locationFields.push(action.field);
     }
   }
-  return locationFields.some((binding) => pendingLocation(binding, pending)) ? undefined : progress;
+  return locationFields.some((binding): boolean => pendingLocation(binding, pending)) ? undefined : progress;
 }
 
 function pendingLocation(binding: FieldBinding | undefined, pending: ReadonlySet<string>): boolean {
   return (
     binding !== undefined &&
-    fieldBindingLeaves(binding).some((leaf) => pending.has(fieldName(leaf)))
+    fieldBindingLeaves(binding).some((leaf): boolean => pending.has(fieldName(leaf)))
   );
 }

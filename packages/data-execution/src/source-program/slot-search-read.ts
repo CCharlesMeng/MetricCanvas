@@ -181,7 +181,7 @@ export async function collectSearchRows(
     input.page.id,
     [input.sourceId, plan.binding.sourceId],
   );
-  const keys = [...new Set(lookup.map((row) => searchKey(row[plan.binding.key])))];
+  const keys = [...new Set(lookup.map((row): string | number => searchKey(row[plan.binding.key])))];
   const rows = await rowsForKeys(
     input,
     input.query,
@@ -191,7 +191,7 @@ export async function collectSearchRows(
     budget,
   );
   const slots = new Map<string, Row[]>([[plan.binding.sourceId, lookup]]);
-  const selectedKeys = [...new Set(rows.map((row) => searchKey(row[plan.binding.key])))];
+  const selectedKeys = [...new Set(rows.map((row): string | number => searchKey(row[plan.binding.key])))];
   for (const id of new Set(Object.values(plan.table.data))) {
     if (id === input.sourceId || slots.has(id)) {
       continue;
@@ -207,7 +207,7 @@ export async function collectSearchRows(
   return { rows, slots, plan };
 }
 
-function exportBinding(input: BoundSearchRead, sourceId: string) {
+function exportBinding(input: BoundSearchRead, sourceId: string): TableSlotSearchPlan | undefined {
   const owners = flattenPageComponents(input.page).filter(
     (node): node is TableComponent => node.type === 'table' && node.data.main === input.sourceId,
   );
@@ -245,7 +245,7 @@ export async function readSearchExportSlot(
   if (!bound) {
     return undefined;
   }
-  const keys = [...new Set(mainRows.map((row) => searchKey(row[plan.key])))];
+  const keys = [...new Set(mainRows.map((row): string | number => searchKey(row[plan.key])))];
   if (keys.length <= bound.size) {
     return undefined;
   }

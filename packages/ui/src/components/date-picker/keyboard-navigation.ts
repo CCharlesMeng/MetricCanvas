@@ -279,6 +279,6 @@ export function resolveCalendarFocusTarget(
   if (fallbackValue && enabledValues.includes(fallbackValue)) {
     return fallbackValue;
   }
-  const nextEnabled = enabledValues.find((value) => value >= targetValue);
+  const nextEnabled = enabledValues.find((value): boolean => value >= targetValue);
   return nextEnabled ?? enabledValues[enabledValues.length - 1];
 }

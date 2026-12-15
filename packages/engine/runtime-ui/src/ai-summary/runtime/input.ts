@@ -97,7 +97,7 @@ export function assembleGenerationInput(
     ...(region ? { region } : {}),
     timeFilters: headerTimeFilters(runtime),
     dataSources: inputs
-      .sort(([a], [b]) => a.localeCompare(b))
+      .sort(([a], [b]): number => a.localeCompare(b))
       .map(([id, definition, snapshot]) => summaryDataSource(id, definition, snapshot, runtime)),
   };
   const inputKey = aiSummaryInputKey(question, contextInfo);
@@ -143,7 +143,7 @@ function summaryDataSource(
         : 'window',
     result: selectSnapshot(
       snapshot,
-      definition.fields.map((binding) => binding.field),
+      definition.fields.map((binding): string => binding.field),
     ),
   };
 }
@@ -162,8 +162,8 @@ function selectSnapshot(snapshot: DataSnapshot, fields: string[]): DataSnapshot 
 
 function headerTimeFilters(runtime: AiSummaryRuntimeContext): Record<string, FilterValue> {
   const ids = new Set(
-    runtime.page.sections.flatMap((section) =>
-      section.components.flatMap((component) =>
+    runtime.page.sections.flatMap((section): string[] =>
+      section.components.flatMap((component): string[] =>
         component.type === 'reportHeader' ? (component.props.filterIds ?? []) : [],
       ),
     ),

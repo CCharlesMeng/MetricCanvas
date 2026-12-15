@@ -59,10 +59,10 @@ export function createSourceCandidateSession(
 
   const session: SourceCandidateSession = {
     native,
-    gateway: gatewayWithContext(() => freezeContext(context)),
+    gateway: gatewayWithContext((): FrozenContext => freezeContext(context)),
     capture(frozen) {
       const scope = scopeFor(frozen);
-      return { gateway: gatewayWithContext(() => frozen, scope), signal: scope.controller.signal };
+      return { gateway: gatewayWithContext((): FrozenContext => frozen, scope), signal: scope.controller.signal };
     },
     invalidate(request): void {
       active.pool.invalidate(request);

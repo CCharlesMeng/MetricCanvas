@@ -23,7 +23,7 @@ export function tableEnumLabel(
   value: FieldValue | undefined,
   values: TableColumn['enumValues'],
 ): string | undefined {
-  return values?.find((option) => option.value === value)?.label;
+  return values?.find((option): boolean => option.value === value)?.label;
 }
 
 /** Screen, nested tables and workbook exports consume the same source diagnostics. */
@@ -90,7 +90,7 @@ function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
   }
   seen.add(key);
   warned.set(snapshot, seen);
-  const count = snapshot.rows.filter((row) => {
+  const count = snapshot.rows.filter((row): boolean => {
     const value = row[resolved.field];
     return hasDisplayValue(value) && !compatibleTableFormat(value, resolved.format!);
   }).length;

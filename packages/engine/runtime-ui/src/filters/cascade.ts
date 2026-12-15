@@ -25,7 +25,7 @@ export function cascadeConstraints(
   if (overriddenFilterIds(declarations, values).has(declaration.dependsOn)) {
     return undefined;
   }
-  const upstream = declarations.find((item) => item.id === declaration.dependsOn);
+  const upstream = declarations.find((item): boolean => item.id === declaration.dependsOn);
   if (upstream?.type !== 'dimension') {
     return undefined;
   }

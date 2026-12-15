@@ -101,7 +101,7 @@ async function collectRecords(
     true,
   );
   const domain = filterRecordTimes(plan, rawDomain, true);
-  const keys = [...new Set(domain.map((row, index) => memberKey(plan, domainId, row, index)))];
+  const keys = [...new Set(domain.map((row, index): string | number => memberKey(plan, domainId, row, index)))];
   const members = new Map<string, Map<string | number, Row>>();
   for (const id of plan.members.keys()) {
     if (id === domainId) {

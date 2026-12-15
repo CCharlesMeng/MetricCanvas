@@ -6,7 +6,7 @@ export function sectionGridTemplate(columnTracks?: readonly number[]): string {
   if (!columnTracks || columnTracks.length === 0) {
     return 'repeat(12, minmax(0, 1fr))';
   }
-  return columnTracks.map((weight) => `minmax(0, ${weight}fr)`).join(' ');
+  return columnTracks.map((weight): string => `minmax(0, ${weight}fr)`).join(' ');
 }
 
 export function sectionGridColumnCount(columnTracks?: readonly number[]): number {

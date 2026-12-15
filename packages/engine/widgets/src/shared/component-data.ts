@@ -92,7 +92,7 @@ function resolvedRow(
   const rows = slotRows(data[resolved.data]);
   const selectedIndex =
     typeof binding !== 'string' && binding.match !== undefined
-      ? rows.findIndex((row) => row[binding.match!.field] === binding.match!.equals)
+      ? rows.findIndex((row): boolean => row[binding.match!.field] === binding.match!.equals)
       : rowIndex;
   return selectedIndex < 0 ? undefined : rows[selectedIndex];
 }

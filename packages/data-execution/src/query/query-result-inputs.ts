@@ -123,7 +123,7 @@ function resolveBinding(
           }
           return a > b ? 1 : 0;
         })
-        .map(([, value]) => value),
+        .map(([, value]): string | number => value),
     },
   };
 }

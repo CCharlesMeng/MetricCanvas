@@ -92,8 +92,8 @@ function buildBarModel(
       field,
       values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
     }));
-    const order = declaredEntries.map((_, idx) => idx);
-    const legendData = declaredEntries.map((entry) =>
+    const order = declaredEntries.map((_, idx): number => idx);
+    const legendData = declaredEntries.map((entry): string =>
       seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
     );
     return {
@@ -118,7 +118,7 @@ function buildBarModel(
   });
   const order = barSeriesOrder(props);
   const seriesEntries = order.map((index) => declaredEntries[index]!);
-  const legendData = declaredEntries.map((entry) =>
+  const legendData = declaredEntries.map((entry): string =>
     seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
   );
   return {
@@ -276,7 +276,7 @@ function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext):
     ...(series.role === 'forecast'
       ? { lineStyle: { color: roleColor, opacity: 0.35, type: 'dashed' as const, width: 1 } }
       : {}),
-    tooltip: { valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale) },
+    tooltip: { valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale) },
     data: displayedValues,
   } as BarSeriesOption;
 }
@@ -392,7 +392,7 @@ export function barOption(
 function barCategories(data: MainDataSlots, props: BarChartProps, rows: readonly Row[]): string[] {
   slotRows(data.main);
   const category = resolveField(props.categoryField, data);
-  return rows.map((row) =>
+  return rows.map((row): string =>
     formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }),
   );
 }
@@ -408,7 +408,7 @@ function barLegend(
   if (props.variant !== 'reportForecast') {
     return { legend: { top: 0, left: 0 } };
   }
-  const data = props.series.some((series) => series.stackOrder !== undefined) ? names : undefined;
+  const data = props.series.some((series): boolean => series.stackOrder !== undefined) ? names : undefined;
   return { legend: { top: 0, right: 0, ...(data ? { data } : {}) } };
 }
 
@@ -477,7 +477,7 @@ function barStackLabels(
   if (!props.showStackTotalLabels) {
     return labels;
   }
-  const shown = order.filter((index) => selected?.[names[index]!] !== false);
+  const shown = order.filter((index): boolean => selected?.[names[index]!] !== false);
   const groups = stackLabelGroups(props, shown, declaredEntries);
   const rawSeriesValues = grouped
     ? declaredEntries.map((entry) => entry.values)
@@ -485,20 +485,20 @@ function barStackLabels(
         const field = resolveComponentValue(series, data, props.emptyBehavior);
         return rows.map((row) => finiteNumber(field.read(row)));
       });
-  const totals = categories.map((_, index) =>
-    rawSeriesValues.reduce((total, values) => total + (values[index] ?? 0), 0),
+  const totals = categories.map((_, index): number =>
+    rawSeriesValues.reduce((total, values): number => total + (values[index] ?? 0), 0),
   );
   for (const group of groups) {
     const owner = group.at(-1)!;
     const entry = declaredEntries[owner]!;
     const points = categories.flatMap((category, index) => {
-      if (!group.some((member) => declaredEntries[member]!.values[index] !== undefined)) {
+      if (!group.some((member): boolean => declaredEntries[member]!.values[index] !== undefined)) {
         return [];
       }
       const anchorValues = props.stacked
         ? declaredEntries.map((item) => item.values)
         : rawSeriesValues;
-      const visible = shown.map((member) => anchorValues[member]![index] ?? 0);
+      const visible = shown.map((member): number => anchorValues[member]![index] ?? 0);
       return [stackTotalPoint(category, totals[index]!, visible, props.horizontal)];
     });
     labels.set(owner, {
@@ -527,7 +527,7 @@ function stackLabelGroups(
   declaredEntries: readonly BarSeriesEntry[],
 ): number[][] {
   if (!props.stacked) {
-    return shown.map((index) => [index]);
+    return shown.map((index): number[] => [index]);
   }
   const groups = new Map<string, number[]>();
   for (const index of shown) {
@@ -541,8 +541,8 @@ function stackLabelGroups(
 
 /** Anchor outside the visible stack while retaining the net total, including deductions. */
 function stackTotalPoint(category: string, value: number, amounts: number[], horizontal?: boolean) {
-  const positive = amounts.reduce((sum, amount) => sum + Math.max(amount, 0), 0);
-  const negative = amounts.reduce((sum, amount) => sum + Math.min(amount, 0), 0);
+  const positive = amounts.reduce((sum, amount): number => sum + Math.max(amount, 0), 0);
+  const negative = amounts.reduce((sum, amount): number => sum + Math.min(amount, 0), 0);
   const end = positive > 0 ? positive : negative;
   const position = barLabelPosition(end, horizontal);
   const label: { position: 'left' | 'right' | 'top' | 'bottom' } = { position };
@@ -605,12 +605,12 @@ function roundedCorners(props: BarChartProps): number[] {
 
 /** Indices refer to the original declaration, even when stackOrder changes drawing order. */
 export function barSeriesOrder(props: BarChartProps): number[] {
-  const indices = props.series.map((_, index) => index);
+  const indices = props.series.map((_, index): number => index);
   if (explicitChartAxes(props)) {
     return indices;
   }
   return indices.sort(
-    (left, right) =>
+    (left, right): number =>
       (props.series[left]!.stackOrder ?? chartSeriesIndex(props, left)) -
         (props.series[right]!.stackOrder ?? chartSeriesIndex(props, right)) || left - right,
   );
@@ -630,7 +630,7 @@ function mixedOption(
   }));
   const axis = (name: 'primary' | 'secondary') => {
     const fields = entries
-      .filter(({ series }) => (series.axis ?? 'primary') === name)
+      .filter(({ series }): boolean => (series.axis ?? 'primary') === name)
       .map(({ field, series }) => chartAxisField(field, rows, series.unit));
     return formattedValueAxis(fields);
   };
@@ -669,7 +669,7 @@ function mixedOption(
             }
           : {}),
         tooltip: {
-          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
+          valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
         },
         data: rows.map((row) => {
           const value = finiteNumber(field.read(row));

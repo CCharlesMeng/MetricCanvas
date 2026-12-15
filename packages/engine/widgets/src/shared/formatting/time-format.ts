@@ -98,7 +98,7 @@ function sameCalendar(date: Date, expected: number[]): boolean {
     date.getUTCMinutes(),
     date.getUTCSeconds(),
   ];
-  return expected[0]! >= 1 && actual.every((part, index) => part === expected[index]);
+  return expected[0]! >= 1 && actual.every((part, index): boolean => part === expected[index]);
 }
 
 function offsetMinutes(zone: string | undefined): number | undefined {
@@ -147,7 +147,7 @@ export function formatTime(value: unknown, format: TimeValueFormat, locale?: str
   };
   return localizeTimePattern(format.pattern, locale).replace(
     /YYYY|MM|DD|HH|mm|ss/g,
-    (token) => parts[token]!,
+    (token): string => parts[token]!,
   );
 }
 

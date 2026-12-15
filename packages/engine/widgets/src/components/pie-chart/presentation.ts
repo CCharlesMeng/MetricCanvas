@@ -21,7 +21,7 @@ import { finiteNumber, formatValue } from '../../shared/formatting/value-format'
 /** One ordered projection for sectors, table rows and click identities. Never mutates the snapshot. */
 export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
   const value = resolveComponentValue(props, data, props.emptyBehavior);
-  const rows = slotRows(data.main).filter((row) => finiteNumber(value.read(row)) !== undefined);
+  const rows = slotRows(data.main).filter((row): boolean => finiteNumber(value.read(row)) !== undefined);
   if (props.categoryOrder) {
     return categoryOrderedRows(rows, data, props);
   }
@@ -29,27 +29,27 @@ export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
     return rows;
   }
   const direction = props.sort === 'asc' ? 1 : -1;
-  return rows.sort((a, b) => direction * (Number(value.read(a)) - Number(value.read(b))));
+  return rows.sort((a, b): number => direction * (Number(value.read(a)) - Number(value.read(b))));
 }
 
 function categoryOrderedRows(rows: Row[], data: MainDataSlots, props: PieChartProps): Row[] {
   const category = resolveField(props.categoryField, data);
   const order = new Map(props.categoryOrder!.map((value, index) => [JSON.stringify(value), index]));
-  const rank = (row: Row) =>
+  const rank = (row: Row): number =>
     order.get(JSON.stringify(rowFieldRawValue(row, category.field))) ?? order.size;
-  return rows.sort((a, b) => rank(a) - rank(b));
+  return rows.sort((a, b): number => rank(a) - rank(b));
 }
 
 /** Fixed category declarations also reserve colors for currently absent categories. */
 export function pieCategoryDomain(data: MainDataSlots, props: PieChartProps): string[] {
   const category = resolveField(props.categoryField, data);
   const rows = slotRows(data.main);
-  const configured = (props.categoryOrder ?? []).map((value) =>
+  const configured = (props.categoryOrder ?? []).map((value): string =>
     formatValue(value, category.format, category.missingText, {
       displayDictionaries: data.main.displayDictionaries,
     }),
   );
-  const fromRows = rows.map((row) =>
+  const fromRows = rows.map((row): string =>
     formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }),
   );
   return categoryDomain([...configured, ...fromRows]);
@@ -57,7 +57,7 @@ export function pieCategoryDomain(data: MainDataSlots, props: PieChartProps): st
 
 /** 占比标签和图例使用同一份有效数值合计，不依赖图表库预舍入的 percent。 */
 export function pieValueTotal(rows: readonly Row[], value: ResolvedComponentValue): number {
-  return rows.reduce((sum, row) => sum + (finiteNumber(value.read(row)) ?? 0), 0);
+  return rows.reduce((sum, row): number => sum + (finiteNumber(value.read(row)) ?? 0), 0);
 }
 
 /** 百分数使用 0–100 刻度；零合计或非有限合计不产生有效占比。 */
@@ -132,7 +132,7 @@ function projectLegendRow(
     ),
   };
   copyFieldFallback(row, categoryField, projected, '__category');
-  columns.forEach((column, index) => {
+  columns.forEach((column, index): void => {
     if (column.sourceField) {
       copyFieldFallback(row, column.sourceField, projected, `__value_${index}`);
     }
@@ -152,7 +152,7 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
   const fields: Record<string, ResolvedFieldDefinition> = {
     __category: projectedDefinition(category, 'dimension'),
   };
-  columns.forEach((column, index) => {
+  columns.forEach((column, index): void => {
     fields[`__value_${index}`] = column.definition;
   });
   const legendData: MainDataSlots = {

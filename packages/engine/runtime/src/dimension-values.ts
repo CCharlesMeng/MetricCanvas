@@ -186,7 +186,7 @@ export function createDimensionValuesLoader(
   const requests = new Map<string, AbortController>();
   const activeLoads = new Map<string, { key?: string }>();
   const contextKeys = new Map<string, string>();
-  const cache = createCandidateCache<DimensionValuesSnapshot>((snapshot) =>
+  const cache = createCandidateCache<DimensionValuesSnapshot>((snapshot): number =>
     snapshot.status === 'ready' ? snapshot.candidates.length : 0,
   );
   let disposed = false;
@@ -264,7 +264,7 @@ export function createDimensionValuesLoader(
     }
     if (
       filterRequest &&
-      Object.values(filterRequest.constraints.dimensions).some((values) => values.length === 0)
+      Object.values(filterRequest.constraints.dimensions).some((values): boolean => values.length === 0)
     ) {
       publish(slot, { status: 'empty' }, contextSlot);
       return;
@@ -346,7 +346,7 @@ export function createDimensionValuesLoader(
             ];
         settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
       },
-      (cause) => fail(cause),
+      (cause): void => fail(cause),
     );
   }
 
@@ -354,12 +354,12 @@ export function createDimensionValuesLoader(
     subscribe(run) {
       subscribers.add(run);
       notify(run, new Map(snapshots));
-      return () => subscribers.delete(run);
+      return (): boolean => subscribers.delete(run);
     },
-    load(dimension, constraints, scope) {
+    load(dimension, constraints, scope): void {
       start(dimension, constraints, false, scope);
     },
-    reload(dimension, constraints, scope) {
+    reload(dimension, constraints, scope): void {
       start(dimension, constraints, true, scope);
     },
     loadFilter(request, context, levels, force = false): void {

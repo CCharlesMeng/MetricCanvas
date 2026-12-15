@@ -29,7 +29,7 @@ export type TableSession = {
 /** Sole writer of committed table state. Draft strings never enter this module. */
 export function createTableSession(
   initial: TableQueryView,
-  changed: (view: TableQueryView, previous: TableQueryView) => void = () => {},
+  changed: (view: TableQueryView, previous: TableQueryView) => void = (): void => {},
   prepare: (view: TableQueryView, field?: string, previous?: TableQueryView) => TableQueryView = (
     view,
   ) => view,
@@ -70,27 +70,27 @@ export function createTableSession(
   return {
     snapshot,
     invalidate,
-    get generation() {
+    get generation(): number {
       return generation;
     },
     get signal() {
       return controller.signal;
     },
-    setPage(pageIndex: number) {
+    setPage(pageIndex: number): boolean {
       return commit({ ...view, pageIndex });
     },
-    setPageSize(pageSize: number) {
+    setPageSize(pageSize: number): boolean {
       return commit({ ...view, pageSize, pageIndex: 0 });
     },
-    setSort(sort: TableQueryView['sort']) {
+    setSort(sort: TableQueryView['sort']): boolean {
       const next = prepare({ ...view, sort, pageIndex: 0 }, changedRuleField(view.sort, sort));
       userSorted = JSON.stringify(sort) !== JSON.stringify(defaultSort);
       return commit(next);
     },
-    setHeaders(filters: TableHeaderFilters, field?: string) {
+    setHeaders(filters: TableHeaderFilters, field?: string): boolean {
       if (
         Object.values(filters).some(
-          (value) =>
+          (value): boolean =>
             value.mode === 'numberRange' &&
             value.from !== undefined &&
             value.to !== undefined &&
@@ -106,7 +106,7 @@ export function createTableSession(
         ),
       );
     },
-    setSearch(search: NonNullable<TableQueryView['search']>) {
+    setSearch(search: NonNullable<TableQueryView['search']>): boolean {
       return commit(
         prepare(
           {
@@ -119,25 +119,25 @@ export function createTableSession(
         ),
       );
     },
-    reconcileColumns(columns: TableColumnPresentation, notify = true) {
+    reconcileColumns(columns: TableColumnPresentation, notify = true): boolean {
       const reconciled = reconcileColumnView(view, columns, defaultSort, userSorted);
       const next = prepare(reconciled, reconciled.predicates[0]?.field);
       const affects = columnViewBehaviorChanged(view, next);
       const committed = commit(next, notify && affects, affects);
       return committed && affects;
     },
-    initializeDefaults(next: TableQueryView, defaults: TableQueryView = next) {
+    initializeDefaults(next: TableQueryView, defaults: TableQueryView = next): boolean {
       baseline = structuredClone(defaults);
       defaultSort = structuredClone(defaults.sort);
       userSorted = JSON.stringify(next.sort) !== JSON.stringify(defaults.sort);
       return commit(next, false);
     },
-    resetDefault(next: TableQueryView = baseline) {
+    resetDefault(next: TableQueryView = baseline): boolean {
       userSorted = false;
       baseline = structuredClone(next);
       return commit(next, false);
     },
-    resetPresentation() {
+    resetPresentation(): boolean {
       userSorted = false;
       return commit(
         {
@@ -150,13 +150,13 @@ export function createTableSession(
         false,
       );
     },
-    resetPage() {
+    resetPage(): boolean {
       return commit({ ...view, pageIndex: 0 }, false);
     },
-    correct(next: TableQueryView, expectedGeneration: number) {
+    correct(next: TableQueryView, expectedGeneration: number): boolean {
       return expectedGeneration === generation && commit(next, false, false);
     },
-    dispose() {
+    dispose(): void {
       controller.abort();
       generation++;
     },
@@ -169,7 +169,7 @@ function changedRuleField(
   const previous = Object.fromEntries(before.map((rule) => [rule.field, rule]));
   const next = Object.fromEntries(after.map((rule) => [rule.field, rule]));
   const changed = [...new Set([...Object.keys(previous), ...Object.keys(next)])].filter(
-    (field) => JSON.stringify(previous[field]) !== JSON.stringify(next[field]),
+    (field): boolean => JSON.stringify(previous[field]) !== JSON.stringify(next[field]),
   );
   return changed.length === 1 ? changed[0] : undefined;
 }

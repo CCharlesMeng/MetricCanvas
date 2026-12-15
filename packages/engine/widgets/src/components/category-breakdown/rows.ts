@@ -81,10 +81,10 @@ export function categoryBreakdownView(
     colorRule: columnPresentation?.[index]?.colorRule,
     resolved: resolveField(column.field, data),
   }));
-  const hasColorRules = columns.some((column) => column.colorRule !== undefined);
+  const hasColorRules = columns.some((column): boolean => column.colorRule !== undefined);
   const rows = slotRows(data.main);
   const dictionaries = data.main.displayDictionaries;
-  const categories = rows.map((row) =>
+  const categories = rows.map((row): string =>
     formatRowFieldValue(row, category, { displayDictionaries: dictionaries }),
   );
   const domain = swatchDomain ?? categoryDomain(categories);
@@ -95,14 +95,14 @@ export function categoryBreakdownView(
 
   return {
     ...(categoryLabel === undefined ? {} : { categoryLabel }),
-    columns: columns.map((column) => column.label),
+    columns: columns.map((column): string => column.label),
     rows: rows.map((row, index) => {
       const name = categories[index] ?? '';
       const swatch = props.swatches === true ? categoricalColor(palette, name, domain) : undefined;
       return {
         category: name,
         ...(swatch ? { swatch } : {}),
-        values: columns.map((column) =>
+        values: columns.map((column): string =>
           columnValue(row, column.resolved, column.unit, dictionaries),
         ),
         ...(hasColorRules

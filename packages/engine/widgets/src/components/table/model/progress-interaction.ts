@@ -36,7 +36,7 @@ function conditionDependsOnPendingRowField(
     return false;
   }
   return conditionLeaves(condition).some(
-    (leaf) => 'row' in leaf && isRowFieldPending(row, leaf.row, pending),
+    (leaf): boolean => 'row' in leaf && isRowFieldPending(row, leaf.row, pending),
   );
 }
 
@@ -49,7 +49,7 @@ function targetDependsOnPendingRowQuery(
     return false;
   }
   return Object.values(target.query ?? {}).some(
-    (binding) => binding.source === 'row' && isRowFieldPending(row, binding.field, pending),
+    (binding): boolean => binding.source === 'row' && isRowFieldPending(row, binding.field, pending),
   );
 }
 
@@ -79,12 +79,12 @@ export function gateTableProgressAction(
     return gate;
   }
   if (
-    policyNodes.some((node) => conditionDependsOnPendingRowField(node?.visibleWhen, row, pending))
+    policyNodes.some((node): boolean => conditionDependsOnPendingRowField(node?.visibleWhen, row, pending))
   ) {
     return { eligible: false, enabled: false };
   }
   if (
-    policyNodes.some((node) => conditionDependsOnPendingRowField(node?.enabledWhen, row, pending))
+    policyNodes.some((node): boolean => conditionDependsOnPendingRowField(node?.enabledWhen, row, pending))
   ) {
     return { eligible: gate.eligible, enabled: false };
   }
@@ -124,7 +124,7 @@ export function gateTableCellProgress(
     gateTableProgressAction(gate, row, action.navigate, progress, [action, action.navigate]),
   );
   return {
-    eligible: gates.some((item) => item.eligible),
-    enabled: gates.some((item) => item.enabled),
+    eligible: gates.some((item): boolean => item.eligible),
+    enabled: gates.some((item): boolean => item.enabled),
   };
 }

@@ -52,18 +52,18 @@ export function findScrollTargetElement(
 ): HTMLElement | undefined {
   if (target.kind === 'section') {
     return Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]')).find(
-      (el) => el.dataset.sectionId === target.sectionId && isVisibleAnchor(el),
+      (el): boolean => el.dataset.sectionId === target.sectionId && isVisibleAnchor(el),
     );
   }
   const exact = Array.from(root.querySelectorAll<HTMLElement>('[data-component-id]')).find(
-    (el) => el.dataset.componentId === target.componentId && isVisibleAnchor(el),
+    (el): boolean => el.dataset.componentId === target.componentId && isVisibleAnchor(el),
   );
   if (exact) {
     return exact;
   }
   const hostKey = `${target.sectionId}/${target.hostComponentId}`;
   return Array.from(root.querySelectorAll<HTMLElement>('[data-component]')).find(
-    (el) => el.dataset.component === hostKey && isVisibleAnchor(el),
+    (el): boolean => el.dataset.component === hostKey && isVisibleAnchor(el),
   );
 }
 
@@ -258,7 +258,7 @@ function measureAlignment(element: HTMLElement, root: HTMLElement): AlignmentMea
 
 function mutationClearsBusy(records: readonly MutationRecord[]): boolean {
   return records.some(
-    (record) =>
+    (record): boolean =>
       record.type === 'attributes' &&
       record.attributeName === 'aria-busy' &&
       (record.target as HTMLElement).getAttribute?.('aria-busy') !== 'true',
@@ -294,7 +294,7 @@ class ScrollStabilizeSession {
 
   start(): void {
     this.attachObservers();
-    this.maxTimer = setTimeout(() => this.finishOnTimeout(), this.maxDurationMs);
+    this.maxTimer = setTimeout((): void => this.finishOnTimeout(), this.maxDurationMs);
     this.reconcile(false);
     if (!this.hasInitialScroll) {
       this.scheduleSettleCheck();
@@ -330,11 +330,11 @@ class ScrollStabilizeSession {
 
   private attachObservers(): void {
     if (typeof ResizeObserver === 'function') {
-      this.resizeObserver = new ResizeObserver(() => this.scheduleReconcile(false));
+      this.resizeObserver = new ResizeObserver((): void => this.scheduleReconcile(false));
       this.observeResize(this.root);
     }
     if (typeof MutationObserver === 'function') {
-      this.mutationObserver = new MutationObserver((records) => {
+      this.mutationObserver = new MutationObserver((records): void => {
         this.scheduleReconcile(mutationClearsBusy(records));
       });
       this.mutationObserver.observe(this.root, {
@@ -348,14 +348,14 @@ class ScrollStabilizeSession {
 
   private addListener(target: EventTarget, type: string, handler: EventListener): void {
     target.addEventListener(type, handler, { passive: true, capture: true });
-    this.listeners.push(() => target.removeEventListener(type, handler, { capture: true }));
+    this.listeners.push((): void => target.removeEventListener(type, handler, { capture: true }));
   }
 
   private attachUserInterruptListeners(scroller: HTMLElement | Window): void {
     const targets: EventTarget[] =
       isHtmlElement(scroller) && typeof window !== 'undefined' ? [window, scroller] : [scroller];
-    const interrupt: EventListener = () => this.stop();
-    const onKeyDown: EventListener = (event) => {
+    const interrupt: EventListener = (): void => this.stop();
+    const onKeyDown: EventListener = (event): void => {
       if ('key' in event && USER_SCROLL_KEYS.has(String((event as KeyboardEvent).key))) {
         this.stop();
       }
@@ -366,7 +366,7 @@ class ScrollStabilizeSession {
       this.addListener(target, 'keydown', onKeyDown);
     }
     // 推迟一帧绑定 pointerdown，避免触发本次动作的点击事件序列误取消追踪。
-    this.pointerDelayTimer = setTimeout(() => {
+    this.pointerDelayTimer = setTimeout((): void => {
       if (this.cancelled) {
         return;
       }
@@ -404,7 +404,7 @@ class ScrollStabilizeSession {
       return;
     }
     if (typeof requestAnimationFrame === 'function') {
-      this.rafId = requestAnimationFrame(() => {
+      this.rafId = requestAnimationFrame((): void => {
         this.rafId = undefined;
         const force = this.pendingForceAlign;
         this.pendingForceAlign = false;
@@ -474,7 +474,7 @@ class ScrollStabilizeSession {
     if (this.settleTimer !== undefined) {
       clearTimeout(this.settleTimer);
     }
-    this.settleTimer = setTimeout(() => this.onSettleTick(), this.settleMs);
+    this.settleTimer = setTimeout((): void => this.onSettleTick(), this.settleMs);
   }
 
   private onSettleTick(): void {
@@ -537,7 +537,7 @@ export function createScrollStabilizer(options: ScrollStabilizerOptions = {}): S
       settleMs,
       maxDurationMs,
       request.smooth !== false,
-      () => {
+      (): void => {
         if (activeSession === session) {
           activeSession = undefined;
         }

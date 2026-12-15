@@ -81,7 +81,7 @@ function chartDiagnostic(
 function rowClickAdapter(
   onchartclick: RenderEntry['onchartclick'],
 ): ((context: { row: Row }) => void) | undefined {
-  return onchartclick ? ({ row }) => onchartclick(row) : undefined;
+  return onchartclick ? ({ row }): void => onchartclick(row) : undefined;
 }
 
 function compositeChildMinHeight(item: Component): number {
@@ -140,7 +140,7 @@ function dispatchGaugeClick(
   if (!onchartclick) {
     return undefined;
   }
-  return () => {
+  return (): void => {
     const row =
       component.props.valueField === undefined
         ? mainData.main?.snapshot.rows[0]
@@ -163,13 +163,13 @@ function dispatchMetricRowAction(
   }
   const runMetricRowAction = runtime.metricRowAction;
   if (runMetricRowAction) {
-    return (action) => runMetricRowAction(componentId, action);
+    return (action): void => runMetricRowAction(componentId, action);
   }
   const selectFromMetric = runtime.tabSelection?.selectFromMetric;
   if (!selectFromMetric) {
     return undefined;
   }
-  return (action) => {
+  return (action): void => {
     if ('selectTab' in action && action.selectTab) {
       selectFromMetric(componentId, action.selectTab.componentId, action.selectTab.tabId);
     }
@@ -248,7 +248,7 @@ export const COMPONENT_DISPATCH = {
       label:
         runtime
           .presentation?.()
-          ?.context.declarations.find((filter) => filter.id === component.props.filterId)?.label ??
+          ?.context.declarations.find((filter): boolean => filter.id === component.props.filterId)?.label ??
         engineUiMessages(runtime.locale).filterLabel,
       exportMode: runtime.exportMode,
       disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
@@ -295,7 +295,7 @@ export const COMPONENT_DISPATCH = {
           props: {
             props: component.props,
             data: exportSummarySnapshot(component.props, entry.summarySnapshot),
-            onretry: () => {},
+            onretry: (): void => {},
           },
         }
       : {
@@ -341,8 +341,8 @@ export const COMPONENT_DISPATCH = {
       title: 'title' in component.props ? component.props.title : undefined,
       titleIcon: component.props.titleIcon,
       variant: component.props.variant,
-      spans: component.props.components.map((item) => item.layout.span),
-      itemIds: component.props.components.map((item) => item.id),
+      spans: component.props.components.map((item): number => item.layout.span),
+      itemIds: component.props.components.map((item): string => item.id),
       minHeights: component.props.components.map(compositeChildMinHeight),
       dividers: component.props.dividers,
     },

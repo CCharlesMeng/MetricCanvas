@@ -155,7 +155,7 @@ export function exportComponentData(
         ? exportTableRows(state, component, source, fields, ready.rows)
         : ready.rows;
     if (component.type === 'mapChart' && slot === 'main' && component.props.hierarchyFilter) {
-      const declaration = state.page.filters?.find((f) => f.id === component.props.hierarchyFilter);
+      const declaration = state.page.filters?.find((f): boolean => f.id === component.props.hierarchyFilter);
       if (isHierarchyDeclaration(declaration)) {
         rows = filterMapRows(rows, component.props, declaration, state.filters.get(declaration.id));
       }
@@ -178,7 +178,7 @@ export function exportComponentMap(
   if (component.type !== 'mapChart') {
     return;
   }
-  const declaration = state.page.filters?.find((f) => f.id === component.props.hierarchyFilter);
+  const declaration = state.page.filters?.find((f): boolean => f.id === component.props.hierarchyFilter);
   return resolveMapBasemap(
     component.props,
     isHierarchyDeclaration(declaration) ? declaration : undefined,

@@ -7,7 +7,7 @@ export function detailsPopover(details: HTMLDetailsElement) {
   panel.popover = 'auto';
   let stop: (() => void) | undefined;
 
-  function position() {
+  function position(): void {
     panel.style.setProperty(
       '--mc-popover-anchor-width',
       `${anchor.getBoundingClientRect().width}px`,
@@ -19,7 +19,7 @@ export function detailsPopover(details: HTMLDetailsElement) {
       details.open = false;
     }
   }
-  function sync() {
+  function sync(): void {
     stop?.();
     stop = undefined;
     if (!details.open) {
@@ -32,12 +32,12 @@ export function detailsPopover(details: HTMLDetailsElement) {
     position();
     stop = observePopover(anchor, position, panel);
   }
-  function closed(event: ToggleEvent) {
+  function closed(event: ToggleEvent): void {
     if (event.newState === 'closed') {
       details.open = false;
     }
   }
-  function keys(event: KeyboardEvent) {
+  function keys(event: KeyboardEvent): void {
     if (event.key !== 'Escape') {
       return;
     }
@@ -47,7 +47,7 @@ export function detailsPopover(details: HTMLDetailsElement) {
   }
   // A constrained panel may keep its size when its options change, so its
   // ResizeObserver alone cannot restore the height after an empty search.
-  const contentObserver = new MutationObserver(() => {
+  const contentObserver = new MutationObserver((): void => {
     if (details.open) {
       position();
     }
@@ -57,7 +57,7 @@ export function detailsPopover(details: HTMLDetailsElement) {
   details.addEventListener('keydown', keys);
   panel.addEventListener('toggle', closed);
   return {
-    destroy() {
+    destroy(): void {
       contentObserver.disconnect();
       details.removeEventListener('toggle', sync);
       details.removeEventListener('keydown', keys);

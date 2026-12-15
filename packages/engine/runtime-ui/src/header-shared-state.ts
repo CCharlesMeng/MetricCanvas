@@ -126,14 +126,14 @@ export function createHeaderSharedState(options: HeaderSharedStateOptions = {}):
   }
 
   return {
-    get size() {
+    get size(): number {
       if (disposed) {
         return 0;
       }
       purgeExpired();
       return entries.size;
     },
-    get disposed() {
+    get disposed(): boolean {
       return disposed;
     },
     get(slotKey: string): HeaderSharedSlotValue | undefined {

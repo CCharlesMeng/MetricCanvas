@@ -15,7 +15,7 @@ export function reportScheduler(
     if (now < deadline) {
       return;
     }
-    return yieldMainTask().then(() => {
+    return yieldMainTask().then((): void => {
       signal.throwIfAborted();
       deadline = performance.now() + budgetMs;
     });

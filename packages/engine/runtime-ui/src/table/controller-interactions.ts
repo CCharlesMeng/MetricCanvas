@@ -94,7 +94,7 @@ export function isColumnEligible(
     return true;
   }
   return tableColumnLeaves(model.component.props.columns).some(
-    (item) => columnBindingKey(item.field) === columnBindingKey(column.field),
+    (item): boolean => columnBindingKey(item.field) === columnBindingKey(column.field),
   );
 }
 
@@ -121,7 +121,7 @@ export function syncTableColumns(ctx: TableControllerContext, table: TableCompon
   ctx.headers.set(
     table.id,
     Object.fromEntries(
-      Object.entries(ctx.headers.get(table.id) ?? {}).filter(([field]) => model.fields.has(field)),
+      Object.entries(ctx.headers.get(table.id) ?? {}).filter(([field]): boolean => model.fields.has(field)),
     ),
   );
   ctx.candidates.get(table.id)?.retain(model.fields);
@@ -131,7 +131,7 @@ export function syncTableColumns(ctx: TableControllerContext, table: TableCompon
     search &&
     'options' in search &&
     option !== undefined &&
-    !search.options.some((item) => item.value === option);
+    !search.options.some((item): boolean => item.value === option);
   if (!search || optionMissing) {
     ctx.searches.delete(table.id);
     ctx.searchOptions.set(table.id, search && 'options' in search ? search.options[0].value : '');
@@ -227,7 +227,7 @@ export function selectTableSearchOption(
   if (
     !search ||
     !('options' in search) ||
-    !search.options.some((option) => option.value === value) ||
+    !search.options.some((option): boolean => option.value === value) ||
     readSearchOption(ctx, table) === value
   ) {
     return;
@@ -310,11 +310,11 @@ export function applyTableSort(
   sort: TableQueryView['sort'],
 ): void {
   const model = tableColumns(ctx, table);
-  if (model.enabled && sort.some((rule) => !model.fields.has(rule.field))) {
+  if (model.enabled && sort.some((rule): boolean => !model.fields.has(rule.field))) {
     return;
   }
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, () => {
+    operateRemoteTable(ctx, table, (): void => {
       ctx.stream()?.setQuerySort(table.data.main, sort);
       ctx.sortTouched.add(table.id);
     });
@@ -388,7 +388,7 @@ export function applyTableHeaderFilter(
 function diffFilterIds(previous: FilterValues, next: FilterValues): Set<string> {
   return new Set(
     [...new Set([...previous.keys(), ...next.keys()])].filter(
-      (id) => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
+      (id): boolean => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
     ),
   );
 }
@@ -404,11 +404,11 @@ function isLocalTableFilterAffected(
   table: TableComponent,
   changedIds: ReadonlySet<string>,
 ): boolean {
-  const sourceAffected = [...conditionSourceIds(ctx.page, table.data.main)].some((id) => {
+  const sourceAffected = [...conditionSourceIds(ctx.page, table.data.main)].some((id): boolean => {
     const source = ctx.page.dataSources[id];
-    const direct = sourceFilterIds(source).some((filterId) => changedIds.has(filterId));
+    const direct = sourceFilterIds(source).some((filterId): boolean => changedIds.has(filterId));
     const computed = source?.compute?.some(
-      (op) =>
+      (op): boolean =>
         (op.op === 'selectField' && changedIds.has(op.filter)) ||
         (op.op === 'timeFill' && 'filter' in op.range && changedIds.has(op.range.filter)),
     );
@@ -417,7 +417,7 @@ function isLocalTableFilterAffected(
   return (
     sourceAffected ||
     Boolean(
-      ctx.page.filters?.some((filter) => filter.type === 'search' && changedIds.has(filter.id)),
+      ctx.page.filters?.some((filter): boolean => filter.type === 'search' && changedIds.has(filter.id)),
     )
   );
 }
@@ -437,7 +437,7 @@ export function resetTableOnFilterChange(
     ctx.changed();
     return;
   }
-  if (fieldSelectionIds(table.props).some((id) => changedIds.has(id))) {
+  if (fieldSelectionIds(table.props).some((id): boolean => changedIds.has(id))) {
     ctx.sortTouched.delete(table.id);
     clearTableDrafts(ctx, table.id);
     if (!isRemoteTable(ctx, table)) {
@@ -475,25 +475,25 @@ export function buildTableRenderBinding(
     view: renderTableViewState(ctx, table),
     searchDraft: readSearchDraft(ctx, table),
     searchOption: readSearchOption(ctx, table),
-    onsearchoption: (value) => {
+    onsearchoption: (value): void => {
       if (searchAllowed) {
         selectTableSearchOption(ctx, table, value);
       }
     },
-    onsearchdraft: (query) => {
+    onsearchdraft: (query): void => {
       if (searchAllowed) {
         setTableSearchDraft(ctx, table, query);
       }
     },
-    onsearch: (query) => {
+    onsearch: (query): void => {
       if (searchAllowed) {
         applyTableSearch(ctx, table, query);
       }
     },
-    onpage: (index) => setTablePage(ctx, table, index),
-    onpagesize: (size) => setTablePageSize(ctx, table, size),
-    onsort: (sort) => applyTableSort(ctx, table, sort),
-    onheaderfilter: (field, value) => applyTableHeaderFilter(ctx, table, field, value),
+    onpage: (index): void => setTablePage(ctx, table, index),
+    onpagesize: (size): void => setTablePageSize(ctx, table, size),
+    onsort: (sort): void => applyTableSort(ctx, table, sort),
+    onheaderfilter: (field, value): void => applyTableHeaderFilter(ctx, table, field, value),
   };
 }
 

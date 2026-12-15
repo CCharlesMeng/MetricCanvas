@@ -34,20 +34,20 @@ function encodeSingleBitmap(data: Extract<PngWorkerRequest, { kind: 'single' }>)
   }
   void canvas
     .convertToBlob({ type: 'image/png' })
-    .then((blob) => {
+    .then((blob): void => {
       assertPngByteLimit(blob.size);
       port.postMessage({ id: data.id, kind: 'file', blob });
     })
-    .catch((cause) => {
+    .catch((cause): void => {
       postWorkerError(data.id, cause);
     })
-    .finally(() => {
+    .finally((): void => {
       canvas.width = 0;
       canvas.height = 0;
     });
 }
 
-port.onmessage = ({ data }) => {
+port.onmessage = ({ data }): void => {
   try {
     if (data.kind === 'single') {
       encodeSingleBitmap(data);

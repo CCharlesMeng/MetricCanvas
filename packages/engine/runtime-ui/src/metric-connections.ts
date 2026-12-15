@@ -24,7 +24,7 @@ export function metricConnectionItems(
   shown?: ReadonlySet<string>,
 ): SectionLayoutItem[] {
   const items: SectionLayoutItem[] = [];
-  components.forEach((component, index) => {
+  components.forEach((component, index): void => {
     if (shown && !shown.has(component.id)) {
       return;
     }

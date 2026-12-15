@@ -24,5 +24,5 @@ export function headerBackAction(
   if (!canGoBack) {
     return undefined;
   }
-  return () => browser.history.back();
+  return (): void => browser.history.back();
 }

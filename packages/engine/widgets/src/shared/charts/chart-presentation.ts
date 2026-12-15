@@ -39,7 +39,7 @@ export function pointValueLabel(
     distance: 5,
     color: '#191919',
     fontSize: 12,
-    formatter: (params: unknown) => {
+    formatter: (params: unknown): string => {
       const value = finiteNumber(formatterValue(params));
       return value === undefined
         ? ''
@@ -81,7 +81,7 @@ export function cartesianFrame(
   const grid = first(option.grid) ?? {};
   const { legend, legendHeight } = resolveLegendFrame(option, width);
   const numericAxes = [...array(option.xAxis), ...array(option.yAxis)].filter(
-    (axis) => axis.type !== 'category',
+    (axis): boolean => axis.type !== 'category',
   );
   const axisNameSpace = numericAxes.some((axis) => axis.name) ? 20 : 0;
   let topGap = 8;
@@ -102,7 +102,7 @@ export function cartesianFrame(
           right: Math.max(
             number(grid.right, width),
             36,
-            ...array(option.xAxis).map((axis) =>
+            ...array(option.xAxis).map((axis): number =>
               axis.name ? textWidth(String(axis.name)) + 20 : 0,
             ),
           ),
@@ -115,7 +115,7 @@ export function cartesianFrame(
       ? top +
         Math.max(
           220,
-          ...array(option.yAxis).map((axis) =>
+          ...array(option.yAxis).map((axis): number =>
             axis.type === 'category' ? (axis.data?.length ?? 0) * 18 : 0,
           ),
         ) +
@@ -168,14 +168,14 @@ function legendNames(option: EChartsOption, legend: LegendComponentOption): stri
 
 function categoryLabelSpace(option: EChartsOption): number {
   const categories = [...array(option.xAxis), ...array(option.yAxis)].filter(
-    (axis) => axis.type === 'category',
+    (axis): boolean => axis.type === 'category',
   );
   let labelSpace = 28;
   for (const axis of categories) {
     const rotate = (Math.abs(axis.axisLabel?.rotate ?? 0) * Math.PI) / 180;
     const longest = Math.max(
       0,
-      ...('data' in axis ? (axis.data ?? []) : []).map((item) =>
+      ...('data' in axis ? (axis.data ?? []) : []).map((item): number =>
         textWidth(
           typeof item === 'object' && item !== null && 'value' in item
             ? String(item.value)
@@ -193,7 +193,7 @@ function categoryLabelSpace(option: EChartsOption): number {
   return labelSpace;
 }
 
-function textWidth(text: string) {
+function textWidth(text: string): number {
   return format.getTextRect(text, `12px ${CHART_FONT_FAMILY}`).width;
 }
 
@@ -206,11 +206,11 @@ function numericXAxisSpace(option: EChartsOption, grid: GridComponentOption, wid
   return {
     right: Math.max(
       number(grid.right, width),
-      ...names.map((axis) => textWidth(String(axis.name)) + 20),
+      ...names.map((axis): number => textWidth(String(axis.name)) + 20),
     ),
   };
 }
-function number(value: unknown, size: number) {
+function number(value: unknown, size: number): number {
   if (typeof value === 'number') {
     return value;
   }
@@ -228,7 +228,7 @@ function first<T>(value: T | T[] | undefined): T | undefined {
   return array(value)[0];
 }
 
-function legendRows(legend: LegendComponentOption, names: string[], width: number) {
+function legendRows(legend: LegendComponentOption, names: string[], width: number): number {
   if (legend.type === 'scroll') {
     return 1;
   }

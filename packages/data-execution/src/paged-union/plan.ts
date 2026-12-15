@@ -79,7 +79,7 @@ export function unionMemberError(
     .join('/');
   const title =
     describeExportSource(plan.page, plan.id).components.find(
-      (component) => component.relation === 'direct' && component.componentTitle,
+      (component): string | false | undefined => component.relation === 'direct' && component.componentTitle,
     )?.componentTitle ??
     plan.page.meta?.title ??
     '当前表格';
@@ -131,7 +131,7 @@ export function compileUnion(
   ) {
     throw unionError('合并搜索必须引用文本投影字段', 'DQE_QUERY_REJECTED');
   }
-  const members = Object.entries(data.source.members).flatMap(([memberId, member]) => {
+  const members = Object.entries(data.source.members).flatMap(([memberId, member]): UnionMemberPlan[] => {
     const selected = compileMember(page, data, memberId, member, view, conditions, now, batchSize);
     return selected ? [selected] : [];
   });

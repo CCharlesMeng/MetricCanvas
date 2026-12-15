@@ -12,17 +12,17 @@ export function applySearchFilters(
 ): Row[] {
   const queries = [...values.values()]
     .filter((value) => value.type === 'search')
-    .map((value) => value.query.trim().toLowerCase())
-    .filter((query) => query.length > 0);
+    .map((value): string => value.query.trim().toLowerCase())
+    .filter((query): boolean => query.length > 0);
   if (queries.length === 0) {
     return [...rows];
   }
   const stringFields = Object.entries(fields)
-    .filter(([, field]) => field.type === 'string')
-    .map(([id]) => id);
-  return rows.filter((row) =>
-    queries.every((query) =>
-      stringFields.some((fieldId) =>
+    .filter(([, field]): boolean => field.type === 'string')
+    .map(([id]): string => id);
+  return rows.filter((row): boolean =>
+    queries.every((query): boolean =>
+      stringFields.some((fieldId): boolean =>
         String(row[fieldId] ?? '')
           .toLowerCase()
           .includes(query),

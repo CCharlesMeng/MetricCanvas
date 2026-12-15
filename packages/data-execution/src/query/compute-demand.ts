@@ -12,9 +12,9 @@ export function referencedStrings(value: unknown, found = new Set<string>()): Se
   if (typeof value === 'string') {
     found.add(value);
   } else if (Array.isArray(value)) {
-    value.forEach((item: unknown) => referencedStrings(item, found));
+    value.forEach((item: unknown): Set<string> => referencedStrings(item, found));
   } else if (value && typeof value === 'object') {
-    Object.values(value).forEach((item: unknown) => referencedStrings(item, found));
+    Object.values(value).forEach((item: unknown): Set<string> => referencedStrings(item, found));
   }
   return found;
 }
@@ -83,7 +83,7 @@ function requiredOperators(
     if (!values.length) {
       continue;
     }
-    operator.keys.forEach((key) => needed.add(key.local));
+    operator.keys.forEach((key): Set<string> => needed.add(key.local));
     requireSource(demand, operator.source, [
       ...operator.keys.map((key): string => key.foreign),
       ...values.map((value): string => value.field),
@@ -161,7 +161,7 @@ export function projectComputeDemand(
         continue;
       }
       if (demand.full.has(id)) {
-        Object.keys(source.fields).forEach((field) => needed.add(field));
+        Object.keys(source.fields).forEach((field): Set<string> => needed.add(field));
       }
       queryRequirements(source, needed, views?.get(id));
       result.set(id, projectSource(source, needed, demand));

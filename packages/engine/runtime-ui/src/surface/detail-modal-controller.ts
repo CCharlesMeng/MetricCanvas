@@ -94,7 +94,7 @@ export class DetailModalController {
     dialog.showModal();
     dialog.querySelector<HTMLElement>('[data-detail-close]')?.focus();
     return {
-      destroy: () => {
+      destroy: (): void => {
         dialog.close();
         if (this.detailDialog === dialog) {
           this.detailDialog = undefined;
@@ -123,7 +123,7 @@ export class DetailModalController {
     }
     const panel = event.currentTarget as HTMLDialogElement;
     const controls = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      (element) => element.getClientRects().length > 0,
+      (element): boolean => element.getClientRects().length > 0,
     );
     const first = controls[0];
     const last = controls.at(-1);
@@ -144,7 +144,7 @@ export class DetailModalController {
     const root = surfaceRoot.getRootNode() as Document | ShadowRoot;
     const sourceCell = Array.from(
       surfaceRoot.querySelectorAll<HTMLElement>('[data-component]'),
-    ).find((element) => element.dataset.component?.split('/').at(-1) === component.id);
+    ).find((element): boolean => element.dataset.component?.split('/').at(-1) === component.id);
     if (sourceCell && !sourceCell.hasAttribute('tabindex')) {
       sourceCell.tabIndex = -1;
     }
@@ -238,7 +238,7 @@ export class DetailModalController {
     readyPage: Page,
   ): void {
     const page = this.deps.getDeclarationPage() ?? readyPage;
-    const view = page.detailViews?.find((candidate) => candidate.id === viewId);
+    const view = page.detailViews?.find((candidate): boolean => candidate.id === viewId);
     const withView: OpenDetailState = { ...baseDetail, view };
     this.publish({ openDetail: withView });
     try {
@@ -280,7 +280,7 @@ export class DetailModalController {
       detailPage,
       this.deps.getActiveGateway(),
       filterState,
-    ).subscribe((value) => {
+    ).subscribe((value): void => {
       if (generation === this.state.detailGeneration && this.state.openDetail) {
         this.publish({ detailSnapshots: value });
       }

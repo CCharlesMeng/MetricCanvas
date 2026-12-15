@@ -53,7 +53,7 @@ export function withSelectedOptions(
     const fallback = { value, label: value, path: value };
     return matchesNode(fallback, keyword) ? [fallback] : [];
   });
-  return [...applied, ...nodes.filter((node) => !selected.has(node.value))];
+  return [...applied, ...nodes.filter((node): boolean => !selected.has(node.value))];
 }
 
 export function selectableValues(node: SelectionNode, policy: TreeSelection): string[] {
@@ -65,12 +65,12 @@ export function selectableValues(node: SelectionNode, policy: TreeSelection): st
     ...own,
     ...flattenNodes(node.children ?? [])
       .filter(
-        (child) =>
+        (child): boolean =>
           !child.disabled &&
           child.selectable !== false &&
           (policy !== 'leaf' || !child.children?.length),
       )
-      .map((child) => child.value),
+      .map((child): string => child.value),
   ];
 }
 export function selectionState(
@@ -84,7 +84,7 @@ export function selectionState(
   } else {
     targets = selectableValues(node, policy);
   }
-  const count = targets.filter((candidate) => value.includes(candidate)).length;
+  const count = targets.filter((candidate): boolean => value.includes(candidate)).length;
   return {
     checked: targets.length > 0 && count === targets.length,
     partial: count > 0 && count < targets.length,
@@ -106,6 +106,6 @@ export function toggleSelection(
   }
   const state = selectionState(node, value, policy);
   return state.checked
-    ? value.filter((candidate) => !state.targets.includes(candidate))
+    ? value.filter((candidate): boolean => !state.targets.includes(candidate))
     : [...new Set([...value, ...state.targets])];
 }

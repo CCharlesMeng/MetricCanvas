@@ -39,11 +39,11 @@ async function abortable<T>(
   operation: (signal: AbortSignal) => Promise<T>,
   signal: AbortSignal,
 ): Promise<T> {
-  let release = () => {};
+  let release = (): void => {};
   try {
-    return await new Promise<T>((resolve, reject) => {
-      const abort = () => reject(cancelled());
-      release = () => signal.removeEventListener('abort', abort);
+    return await new Promise<T>((resolve, reject): void => {
+      const abort = (): void => reject(cancelled());
+      release = (): void => signal.removeEventListener('abort', abort);
       signal.addEventListener('abort', abort, { once: true });
       void Promise.resolve()
         .then(() => {
@@ -81,7 +81,7 @@ export function createAuthRequiredGateway(
         throw cancelled();
       }
       let httpObserved = false;
-      const stopObserving = observeQueryHttpError(combined, (status) => {
+      const stopObserving = observeQueryHttpError(combined, (status): void => {
         httpObserved = true;
         receiveStatus(status);
       });
@@ -153,7 +153,7 @@ export function createAuthRequiredGateway(
   inheritFinalizationCache(gateway, base);
   return {
     gateway: inheritMembershipCandidates(gateway, base),
-    dispose() {
+    dispose(): void {
       lifetime.abort();
     },
   };
@@ -165,7 +165,7 @@ export function notifyAuthRequired(
   event: AuthRequiredEvent,
 ): void {
   try {
-    void Promise.resolve(callback?.({ ...event })).catch(() => {});
+    void Promise.resolve(callback?.({ ...event })).catch((): void => {});
   } catch {
     /* Application callback failure does not revive a terminated page. */
   }

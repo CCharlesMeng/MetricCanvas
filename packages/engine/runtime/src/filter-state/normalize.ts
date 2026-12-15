@@ -166,7 +166,7 @@ export function sameFilterValue(a: FilterValue | undefined, b: FilterValue | nul
       a.dimension === b.dimension &&
       a.level === b.level &&
       a.values.length === b.values.length &&
-      a.values.every((v, i) => v === b.values[i])
+      a.values.every((v, i): boolean => v === b.values[i])
     );
   }
   return sameScalarValue(a, b);
@@ -357,7 +357,7 @@ function normalizeDimension(
 ): FilterValue | null | undefined {
   if (declaration.hierarchy) {
     const level = value.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]?.id;
-    if (!declaration.hierarchy.some((item) => item.id === level)) {
+    if (!declaration.hierarchy.some((item): boolean => item.id === level)) {
       return undefined;
     }
     return { ...value, level, dimension: dimensionOfLevel(declaration, level) };
@@ -420,7 +420,7 @@ function validDimensionShape(value: Extract<FilterValue, { type: 'dimension' }>)
   return (
     typeof value.dimension === 'string' &&
     Array.isArray(value.values) &&
-    value.values.every((item) => typeof item === 'string') &&
+    value.values.every((item): boolean => typeof item === 'string') &&
     (value.level === undefined || typeof value.level === 'string')
   );
 }
@@ -429,11 +429,11 @@ function dimensionMatchesDeclaration(
   value: Extract<FilterValue, { type: 'dimension' }>,
   declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
 ): boolean {
-  if (!Array.isArray(value.values) || !value.values.every((item) => typeof item === 'string')) {
+  if (!Array.isArray(value.values) || !value.values.every((item): boolean => typeof item === 'string')) {
     return false;
   }
   if (declaration.hierarchy) {
-    const level = declaration.hierarchy.find((item) => item.id === value.level);
+    const level = declaration.hierarchy.find((item): boolean => item.id === value.level);
     return !!level && level.dimension === value.dimension;
   }
   return value.dimension === declaration.dimension && value.level === undefined;

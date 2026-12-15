@@ -26,7 +26,7 @@ export function resolveExpandedTableKey(
   if (expandableKeys.has(currentKey)) {
     return currentKey;
   }
-  const replacementKeys = [...expandableKeys].filter((key) => !previousExpandableKeys.has(key));
+  const replacementKeys = [...expandableKeys].filter((key): boolean => !previousExpandableKeys.has(key));
   return replacementKeys.length === 1 ? replacementKeys[0] : undefined;
 }
 

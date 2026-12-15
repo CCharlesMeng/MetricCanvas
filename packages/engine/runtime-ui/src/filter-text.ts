@@ -22,7 +22,7 @@ export function filterTextPage(
   locale?: string,
 ): Page {
   return projectFieldSelections(
-    applyFilterTextValues(page, usages, (reference) =>
+    applyFilterTextValues(page, usages, (reference): string =>
       pending.has(reference.filter)
         ? DEFAULT_NULL_TEXT
         : filterText(reference, values, page.filters, locale),
@@ -57,7 +57,7 @@ export function filterText(
         ? formatValue(value.query, reference.format, DEFAULT_NULL_TEXT, { locale })
         : DEFAULT_NULL_TEXT;
     case 'numberRange': {
-      const declaration = declarations?.find((f) => f.id === reference.filter);
+      const declaration = declarations?.find((f): boolean => f.id === reference.filter);
       if (declaration?.type === 'numberRange' && declaration.units) {
         return appliedAmountRange(declaration, value, values, locale);
       }

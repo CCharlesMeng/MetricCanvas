@@ -363,7 +363,7 @@ function composeSearch(
   search?: { fields: readonly string[]; query: string; match?: 'equals' },
 ): EffectiveQuery['search'] {
   const term = search?.query.trim();
-  const queryFields = search?.fields.map((field) => mappedQueryField(dataSource, field));
+  const queryFields = search?.fields.map((field): string | undefined => mappedQueryField(dataSource, field));
   if (term && (!queryFields?.length || queryFields.some((field) => field === undefined))) {
     throw new Error('表格搜索字段缺少查询字段映射');
   }
@@ -390,7 +390,7 @@ export async function executeQuery(
     if (combined.periodAggregation) {
       return await executePeriodAggregation(
         combined,
-        (monthly, bounded) => executeQuery(monthly, gateway, diagnosticContext, bounded),
+        (monthly, bounded): Promise<DataSnapshot> => executeQuery(monthly, gateway, diagnosticContext, bounded),
         signal,
       );
     }

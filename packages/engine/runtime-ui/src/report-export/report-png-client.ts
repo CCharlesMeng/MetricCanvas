@@ -91,10 +91,10 @@ async function encodeMultiBlock(input: {
       }
       inflight = worker.request({ kind: 'bitmap', bitmap, top }, [bitmap]);
       void inflight.then(
-        () => {
+        (): void => {
           touch();
         },
-        () => {
+        (): void => {
           inflightFailed = true;
         },
       );
@@ -122,13 +122,13 @@ export async function generateReportPng(
   progress: (completed: number, total: number) => void,
 ): Promise<ReportImageFile> {
   const controller = new AbortController();
-  const abort = () => controller.abort(signal.reason);
+  const abort = (): void => controller.abort(signal.reason);
   signal.throwIfAborted();
   signal.addEventListener('abort', abort, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const touch = () => {
+  const touch = (): void => {
     clearTimeout(timer);
-    timer = setTimeout(() => controller.abort(Error('图片生成超过60秒未取得进展')), 60_000);
+    timer = setTimeout((): void => controller.abort(Error('图片生成超过60秒未取得进展')), 60_000);
   };
   let worker: PngWorker | undefined;
   let capture: ReportCapture | undefined;

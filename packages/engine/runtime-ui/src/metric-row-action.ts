@@ -70,7 +70,7 @@ export function resolveMetricScrollTarget(
   page: Page,
   targetId: string,
 ): MetricScrollTarget | undefined {
-  const hasSection = page.sections.some((section) => section.id === targetId);
+  const hasSection = page.sections.some((section): boolean => section.id === targetId);
   for (const section of page.sections) {
     for (const component of section.components) {
       const match = findComponentMatch(component, targetId);
@@ -101,9 +101,9 @@ export interface FilterTableProjector {
 }
 
 function hasSelectFilterColumn(columns: readonly TableColumn[], field: string): boolean {
-  const column = columns.find((col) =>
+  const column = columns.find((col): boolean =>
     fieldBindingLeaves(col.field).some(
-      (leaf) => fieldSlot(leaf) === 'main' && fieldName(leaf) === field,
+      (leaf): boolean => fieldSlot(leaf) === 'main' && fieldName(leaf) === field,
     ),
   );
   return column?.filterable?.mode === 'select';

@@ -310,7 +310,7 @@ function adaptRegionSlot(
   const preferDept = avoidsOfficeRedirect && slot.level === 'office';
   let direct: (typeof hierarchy)[number] | undefined;
   if (!preferDept) {
-    direct = slot.level ? hierarchy.find((item) => item.id === slot.level) : hierarchy[0];
+    direct = slot.level ? hierarchy.find((item): boolean => item.id === slot.level) : hierarchy[0];
   }
   if (direct) {
     return {
@@ -321,7 +321,7 @@ function adaptRegionSlot(
     };
   }
   if (slot.level === 'office' && slot.parentDept) {
-    const dept = hierarchy.find((item) => item.id === 'region-dept' || item.id === 'department');
+    const dept = hierarchy.find((item): boolean => item.id === 'region-dept' || item.id === 'department');
     if (dept) {
       return {
         type: 'dimension',
@@ -340,9 +340,9 @@ function adaptDimensionSlot(
   localOptions: ReadonlyMap<string, readonly string[]> | undefined,
 ): FilterValue | undefined {
   const staticAllowed =
-    localOptions?.get(declaration.id) ?? declaration.options?.map((option) => option.value);
+    localOptions?.get(declaration.id) ?? declaration.options?.map((option): string => option.value);
   const filtered = staticAllowed
-    ? slot.values.filter((value) => staticAllowed.includes(value))
+    ? slot.values.filter((value): boolean => staticAllowed.includes(value))
     : [...slot.values];
   if (filtered.length === 0) {
     return undefined;
@@ -353,8 +353,8 @@ function adaptDimensionSlot(
   }
   if (declaration.hierarchy?.length) {
     const level =
-      (slot.level ? declaration.hierarchy.find((item) => item.id === slot.level) : undefined) ??
-      declaration.hierarchy.find((item) => item.id === declaration.defaultLevel) ??
+      (slot.level ? declaration.hierarchy.find((item): boolean => item.id === slot.level) : undefined) ??
+      declaration.hierarchy.find((item): boolean => item.id === declaration.defaultLevel) ??
       declaration.hierarchy[0];
     return {
       type: 'dimension',
@@ -593,18 +593,18 @@ function resolveRegionCandidateFallback(
   if (snapshot.status !== 'ready' || !declaration.hierarchy?.length) {
     return undefined;
   }
-  const available = snapshot.candidates.filter((candidate) => !candidate.disabled);
+  const available = snapshot.candidates.filter((candidate): boolean => !candidate.disabled);
   if (available.length === 0) {
     return undefined;
   }
   const slot = sharedState?.get('ioc:region');
   if (slot?.kind === 'region' && slot.parentDept) {
     const deptNode = available.find(
-      (candidate) =>
+      (candidate): boolean =>
         (candidate.level === 'region-dept' || candidate.level === 'department') &&
         candidate.value === slot.parentDept,
     );
-    const deptLevel = declaration.hierarchy.find((level) => level.id === deptNode?.level);
+    const deptLevel = declaration.hierarchy.find((level): boolean => level.id === deptNode?.level);
     if (deptNode && deptLevel) {
       return {
         type: 'dimension',
@@ -615,8 +615,8 @@ function resolveRegionCandidateFallback(
     }
   }
   const node =
-    available.find((candidate) => isIocGlobalRegionValue(candidate.value)) ?? available[0];
-  const level = declaration.hierarchy.find((item) => item.id === node?.level);
+    available.find((candidate): boolean => isIocGlobalRegionValue(candidate.value)) ?? available[0];
+  const level = declaration.hierarchy.find((item): boolean => item.id === node?.level);
   if (!node || !level) {
     return undefined;
   }
@@ -641,12 +641,12 @@ function resolveDimensionCandidateFallback(
     const allowed = new Set(
       snapshot.candidates
         .filter(
-          (candidate) =>
+          (candidate): boolean =>
             !candidate.disabled && (!declaration.hierarchy || candidate.level === selected.level),
         )
-        .map((candidate) => candidate.value),
+        .map((candidate): string => candidate.value),
     );
-    const kept = selected.values.filter((value) => allowed.has(value));
+    const kept = selected.values.filter((value): boolean => allowed.has(value));
     const single = (declaration.selection?.mode ?? 'multiple') === 'single';
     if (kept.length > 0 && (!single || kept.length === 1)) {
       return { ...selected, values: kept };
@@ -675,7 +675,7 @@ export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidates
   let changed = false;
 
   for (const id of [...seededIds]) {
-    const declaration = declarations.find((item) => item.id === id);
+    const declaration = declarations.find((item): boolean => item.id === id);
     if (!declaration) {
       seededIds.delete(id);
       continue;

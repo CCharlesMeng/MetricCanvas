@@ -18,8 +18,8 @@ export async function createReportDocument(
   frame.tabIndex = -1;
   frame.setAttribute('sandbox', 'allow-same-origin');
   frame.style.cssText = `position:fixed;left:-100000px;top:0;width:${width}px;height:1000px;border:0;pointer-events:none;`;
-  const loaded = new Promise<void>((resolve) =>
-    frame.addEventListener('load', () => resolve(), { once: true }),
+  const loaded = new Promise<void>((resolve): void =>
+    frame.addEventListener('load', (): void => resolve(), { once: true }),
   );
   frame.srcdoc =
     '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:white}*{box-sizing:border-box}</style></head><body></body></html>';
@@ -59,7 +59,7 @@ export async function createReportDocument(
       holder.style.setProperty(name, computed.getPropertyValue(name));
     }
     document.body.append(holder);
-    return { holder, dispose: () => frame.remove() };
+    return { holder, dispose: (): void => frame.remove() };
   } catch (cause) {
     frame.remove();
     throw cause;

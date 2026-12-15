@@ -8,15 +8,15 @@ export function createSearchInput(
 ) {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function cancel() {
+  function cancel(): void {
     clearTimeout(timer);
     timer = undefined;
   }
 
-  function set(value: string) {
+  function set(value: string): void {
     draft?.(value);
     cancel();
-    timer = setTimeout(() => {
+    timer = setTimeout((): void => {
       timer = undefined;
       commit(value);
     }, SEARCH_DELAY_MS);
@@ -26,23 +26,23 @@ export function createSearchInput(
     const popup = node.closest('[popover]');
     let composing = false;
 
-    function input(event: Event) {
+    function input(event: Event): void {
       if (enabled && !composing && !(event as InputEvent).isComposing) {
         set(node.value);
       }
     }
 
-    function startComposition() {
+    function startComposition(): void {
       composing = true;
       cancel();
     }
 
-    function endComposition(event: Event) {
+    function endComposition(event: Event): void {
       composing = false;
       input(event);
     }
 
-    function onToggle(event: Event) {
+    function onToggle(event: Event): void {
       if ((event as ToggleEvent).newState !== 'closed') {
         return;
       }
@@ -59,13 +59,13 @@ export function createSearchInput(
     popup?.addEventListener('beforetoggle', onToggle);
 
     return {
-      update(next: boolean) {
+      update(next: boolean): void {
         enabled = next;
         if (!enabled) {
           cancel();
         }
       },
-      destroy() {
+      destroy(): void {
         cancel();
         node.removeEventListener('input', input);
         node.removeEventListener('compositionstart', startComposition);

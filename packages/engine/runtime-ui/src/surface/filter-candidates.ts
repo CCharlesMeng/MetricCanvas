@@ -75,7 +75,7 @@ export function candidatePreloadScopeReady(
   initialSearch: string | undefined,
 ): boolean {
   const dependencies = candidateDependencies(declaration);
-  return declarations.every((filter) => {
+  return declarations.every((filter): boolean => {
     if (!dependencies.includes(filter.id)) {
       return true;
     }
@@ -202,7 +202,7 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
     return;
   }
   const context = cascadeContext(declaration, declarations, values, candidateContext);
-  const levels = declaration.hierarchy?.map((level) => level.id) ?? [undefined];
+  const levels = declaration.hierarchy?.map((level): string => level.id) ?? [undefined];
   const usesFilterLoader = Boolean(
     declaration.candidates ||
       declaration.candidateContext ||
@@ -224,7 +224,7 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
       );
     } else {
       const dimension =
-        declaration.hierarchy?.find((item) => item.id === level)?.dimension ??
+        declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ??
         declaration.dimension;
       const scope = { filterId: declaration.id, level, context };
       const constraints = cascadeConstraints(
@@ -268,7 +268,7 @@ function loadFilterLevelCandidates(
       cause,
     });
     const dimension =
-      declaration.hierarchy?.find((item) => item.id === level)?.dimension ?? declaration.dimension;
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension;
     loader.unavailable(dimension, { filterId: declaration.id, level, context });
     return;
   }
@@ -277,7 +277,7 @@ function loadFilterLevelCandidates(
   }
   const levelIds =
     declaration.treeSelection === 'level'
-      ? declaration.hierarchy?.map((item) => item.id)
+      ? declaration.hierarchy?.map((item): string => item.id)
       : undefined;
   loader.loadFilter(request, context, levelIds, force);
 }
@@ -304,7 +304,7 @@ export function publishCandidateReceipts(
         ? value.level
         : (declaration.defaultLevel ?? declaration.hierarchy?.[0]?.id);
     const dimension =
-      declaration.hierarchy?.find((item) => item.id === level)?.dimension ?? declaration.dimension;
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension;
     const context = cascadeContext(declaration, declarations, filterValues, candidateContext);
     const receipt = next.get(candidateScopeKey(declaration.id, dimension, level, context));
     if (!receipt || receipt.status === 'idle') {
@@ -314,10 +314,10 @@ export function publishCandidateReceipts(
       receipt.status === 'ready'
         ? receipt.candidates
             .filter(
-              (item) =>
+              (item): boolean =>
                 !item.disabled && (declaration.treeSelection !== 'level' || item.level === level),
             )
-            .map((item) => item.value)
+            .map((item): string => item.value)
         : undefined;
     const status = receipt.status === 'ready' && !allowed?.length ? 'empty' : receipt.status;
     state.candidate(declaration.id, status, allowed);

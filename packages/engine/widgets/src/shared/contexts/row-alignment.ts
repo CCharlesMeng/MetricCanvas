@@ -39,7 +39,7 @@ export function publishRowAlignment(tracks: RowAlignmentTracks): RowAlignmentHan
   notify();
   return {
     changed: notify,
-    release: () => {
+    release: (): void => {
       if (!participants.delete(tracks)) {
         return;
       }
@@ -56,7 +56,7 @@ export function rowAlignmentParticipants(): readonly RowAlignmentTracks[] {
 /** 订阅参与者集合或轨道内容的变化;返回取消订阅函数。 */
 export function subscribeRowAlignment(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
+  return (): void => {
     listeners.delete(listener);
   };
 }

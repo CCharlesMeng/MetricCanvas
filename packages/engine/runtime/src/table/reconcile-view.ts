@@ -12,7 +12,7 @@ function reconcileSearch(
     return { ...current, fields: [...search.fields] };
   }
   const target = columnBindingKey({ data: current.data ?? 'main', field: current.fields[0] });
-  return search.options.some((option) => columnBindingKey(option.field) === target)
+  return search.options.some((option): boolean => columnBindingKey(option.field) === target)
     ? current
     : undefined;
 }
@@ -26,11 +26,11 @@ export function reconcileColumnView(
   if (!columns.enabled) {
     return view;
   }
-  let sort = userSorted ? view.sort.filter((rule) => columns.fields.has(rule.field)) : view.sort;
+  let sort = userSorted ? view.sort.filter((rule): boolean => columns.fields.has(rule.field)) : view.sort;
   if (userSorted && !sort.length) {
     sort = defaultSort;
   }
-  const predicates = view.predicates.filter((rule) => columns.fields.has(rule.field));
+  const predicates = view.predicates.filter((rule): boolean => columns.fields.has(rule.field));
   const search = reconcileSearch(view.search, columns.search);
   const next = { ...view, sort, predicates, search };
   const changed = queryShape(next) !== queryShape(view);

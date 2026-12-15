@@ -50,7 +50,7 @@ export async function prepareHierarchyExport(
   const { gateway } = input;
   const { signal } = input.controller;
   const timer = setTimeout(
-    () =>
+    (): void =>
       input.controller.abort(
         new ExportViewError(
           'EXPORT_TIMEOUT',
@@ -208,7 +208,7 @@ function assertParentFieldsVisible(
     tableColumnLeaves(visible.props.columns).map((column) => mainColumnField(column.field)),
   );
   const parentFields = parent.props.toolbar?.export?.rowExpansion?.parentFields;
-  if (!parentFields || parentFields.some((field) => !fields.has(field))) {
+  if (!parentFields || parentFields.some((field): boolean => !fields.has(field))) {
     throw new ExportViewError('EXPORT_NOT_READY', '父关联字段当前不可见，不能导出');
   }
 }

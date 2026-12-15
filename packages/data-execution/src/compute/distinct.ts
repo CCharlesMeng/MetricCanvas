@@ -53,7 +53,7 @@ export function distinctRows(
 ): DataRow[] {
   const unique = new Map<string, DataRow>();
   for (const row of rows) {
-    const identity = JSON.stringify(operator.keys.map((field) => keyValue(row, field)));
+    const identity = JSON.stringify(operator.keys.map((field): string | number | boolean => keyValue(row, field)));
     const existing = unique.get(identity);
     if (!existing) {
       unique.set(identity, row);

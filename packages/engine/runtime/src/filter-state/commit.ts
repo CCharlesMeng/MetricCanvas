@@ -64,11 +64,11 @@ export function applyCommitTransition(
 
   const map = new Map(ctx.current);
   const changed = [...normalized]
-    .filter(([id, value]) => !sameFilterValue(ctx.current.get(id), value))
-    .map(([id]) => id);
+    .filter(([id, value]): boolean => !sameFilterValue(ctx.current.get(id), value))
+    .map(([id]): string => id);
   const gatesChanged = reconcileCommitGates(ctx, changes, changed, normalized, trusted, map);
   const changedIds = [...new Set([...ctx.current.keys(), ...map.keys()])].filter(
-    (id) => !sameFilterValue(ctx.current.get(id), map.get(id) ?? null),
+    (id): boolean => !sameFilterValue(ctx.current.get(id), map.get(id) ?? null),
   );
 
   if (changedIds.length || gatesChanged) {

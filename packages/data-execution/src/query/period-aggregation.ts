@@ -200,7 +200,7 @@ function projectResult(rows: Row[], query: EffectiveQuery): DataSnapshot {
   });
   const searched = searchTableRows(
     filterTableRows(rows, resultPredicates(query, fields)),
-    query.search?.queryFields.flatMap((field) => fields.get(field) ?? []) ?? [],
+    query.search?.queryFields.flatMap((field): string | never[] => fields.get(field) ?? []) ?? [],
     query.search?.query,
     query.search?.match,
   );
@@ -220,7 +220,7 @@ export async function executePeriodAggregation(
   if (!config) {
     return invalid('缺少期间聚合配置');
   }
-  return withAbortSignals([signal, AbortSignal.timeout(MIN_DQE_TIMEOUT_MS)], async (bounded) => {
+  return withAbortSignals([signal, AbortSignal.timeout(MIN_DQE_TIMEOUT_MS)], async (bounded): Promise<DataSnapshot> => {
     const groups = new Map<string, Accumulator>();
     let count = 0;
     for (const month of monthWindows(query)) {

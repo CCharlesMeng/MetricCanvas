@@ -20,13 +20,13 @@ export function buildFilterTree(
   options: readonly (string | (DimensionValueCandidate & { disabled?: boolean }))[],
   explicitParents = false,
 ): FilterTreeNode[] {
-  const codes = options.map((option) => (typeof option === 'string' ? option : option.value));
+  const codes = options.map((option): string => (typeof option === 'string' ? option : option.value));
   if (new Set(codes).size !== codes.length) {
     throw new Error('DUPLICATE_CANDIDATE');
   }
   if (
     explicitParents ||
-    options.some((option) => typeof option !== 'string' && option.parentValue !== undefined)
+    options.some((option): boolean => typeof option !== 'string' && option.parentValue !== undefined)
   ) {
     return buildExplicitTree(
       options.map((option) =>
@@ -79,7 +79,7 @@ export function nodeState(
   node: FilterTreeNode,
   selected: ReadonlySet<string>,
 ): 'all' | 'some' | 'none' {
-  const count = node.leaves.filter((leaf) => selected.has(leaf)).length;
+  const count = node.leaves.filter((leaf): boolean => selected.has(leaf)).length;
   if (count === 0) {
     return 'none';
   }
@@ -94,7 +94,7 @@ export function toggleNodeValues(
 ): string[] {
   if (nodeState(node, selected) === 'all') {
     const drop = new Set(node.leaves);
-    return value.filter((v) => !drop.has(v));
+    return value.filter((v): boolean => !drop.has(v));
   }
   return [...new Set([...value, ...node.leaves])];
 }

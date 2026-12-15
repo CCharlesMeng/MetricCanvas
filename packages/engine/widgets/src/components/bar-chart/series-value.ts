@@ -8,13 +8,13 @@ function arithmeticMean(values: Array<number | undefined>): number | null {
   if (!valid.length) {
     return null;
   }
-  const total = valid.reduce((sum, value) => sum + value, 0);
+  const total = valid.reduce((sum, value): number => sum + value, 0);
   if (Number.isFinite(total)) {
     return total / valid.length;
   }
   // Avoid overflowing a sum of otherwise finite inputs.
   return valid.reduce(
-    (mean, value, index) => mean * (index / (index + 1)) + value / (index + 1),
+    (mean, value, index): number => mean * (index / (index + 1)) + value / (index + 1),
     0,
   );
 }

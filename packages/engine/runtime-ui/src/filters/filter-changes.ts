@@ -4,7 +4,7 @@ import type { FilterValues } from '../../../runtime/src';
 export function changedFilters(previous: FilterValues, next: FilterValues): Set<string> {
   return new Set(
     [...new Set([...previous.keys(), ...next.keys()])].filter(
-      (id) => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
+      (id): boolean => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
     ),
   );
 }

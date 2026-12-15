@@ -57,7 +57,7 @@ export function ordinaryScreenProgress(
   }
   const available = new Set(Object.keys(source.fields).filter((field): boolean => !outputs.has(field)));
   const rows = progressComputation(
-    raw.rows.map((input) => copyRowFallbacks(input, { ...input })),
+    raw.rows.map((input): Row => copyRowFallbacks(input, { ...input })),
     source.compute,
     available,
     dependencies,

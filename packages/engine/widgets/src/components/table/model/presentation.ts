@@ -34,14 +34,14 @@ export function tableRowTier(row: AlignedTableRow, rowKindField: string | undefi
  * 推出它们属于同一组。
  */
 export function mergeSpans(rows: readonly AlignedTableRow[], field: string | undefined): number[] {
-  const spans = rows.map(() => 1);
+  const spans = rows.map((): number => 1);
   if (field === undefined) {
     return spans;
   }
 
   let anchor = -1;
   let previous: FieldValue | undefined;
-  rows.forEach((row, index) => {
+  rows.forEach((row, index): void => {
     if (row.kind === 'pinnedTop') {
       anchor = -1;
       previous = undefined;

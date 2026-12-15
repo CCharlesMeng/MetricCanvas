@@ -112,6 +112,6 @@ export async function downloadWorkbookBytes(
     link.click();
   } finally {
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout((): void => URL.revokeObjectURL(url), 1000);
   }
 }

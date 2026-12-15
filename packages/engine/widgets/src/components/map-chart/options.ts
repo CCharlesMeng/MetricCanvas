@@ -114,7 +114,7 @@ export function mapOption(
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const locations = geography ?? mapRows(rows, name.field, props);
   const pendingValue = mapValuePending(props, data);
-  const values = rows.map((row) => finiteNumber(value.read(row)) ?? 0);
+  const values = rows.map((row): number => finiteNumber(value.read(row)) ?? 0);
   const rawMin = values.length > 0 ? Math.min(...values) : 0;
   const rawMax = values.length > 0 ? Math.max(...values) : 0;
   const lo = rawMin < rawMax ? rawMin : Math.min(0, rawMin);
@@ -271,7 +271,7 @@ function mapPointLabel(
         ? { pin: { backgroundColor: { image: inlinePin }, width: 9.3, height: 12 } }
         : {}),
     },
-    formatter: (params: unknown) => {
+    formatter: (params: unknown): string => {
       const name = itemName(params);
       const row = locations.points.get(name);
       const displayName = mapDisplayName(locations, row, name);
@@ -333,14 +333,14 @@ function mapTooltip(
 ): EChartsOption['tooltip'] {
   const hovered = (params: unknown) =>
     (isScatterItem(params) ? locations.points : locations.areas).get(itemName(params));
-  const title = (row: Row) =>
+  const title = (row: Row): string =>
     mapDisplayName(locations, row, String(rowFieldRawValue(row, nameField) ?? ''));
   if (props.tooltipRows) {
     const markup = groupedMapTooltip(props.tooltipRows, data, props.emptyBehavior, locale);
     return {
       trigger: 'item',
       borderWidth: 0,
-      formatter: (params: unknown) => {
+      formatter: (params: unknown): string => {
         const row = hovered(params);
         return row ? markup(title(row), row) : '';
       },
@@ -353,7 +353,7 @@ function mapTooltip(
   if (!fields.length && !locations.displayNames.size) {
     return {
       trigger: 'item',
-      valueFormatter: (raw: unknown) =>
+      valueFormatter: (raw: unknown): string =>
         formatChartNumber(
           mapFormatterValue(raw),
           value.format ?? 'number',
@@ -366,7 +366,7 @@ function mapTooltip(
   }
   return {
     trigger: 'item',
-    formatter: (params: unknown) => {
+    formatter: (params: unknown): string => {
       const row = hovered(params);
       return mapTooltipMarkup(
         row ? title(row) : itemName(params),
@@ -414,7 +414,7 @@ function mapFormatterValue(value: unknown): string | number | null | undefined {
   return formatterValue(value);
 }
 
-function isScatterItem(params: unknown) {
+function isScatterItem(params: unknown): boolean {
   return (params as { seriesIndex?: number } | null)?.seriesIndex === 1;
 }
 

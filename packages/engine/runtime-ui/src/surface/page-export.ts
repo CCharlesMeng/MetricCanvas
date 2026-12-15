@@ -146,7 +146,7 @@ export class SurfaceExportController {
   private readonly taskController: ReturnType<typeof createExportController>;
 
   constructor(private readonly deps: SurfaceExportDeps) {
-    this.taskController = createExportController((next) => {
+    this.taskController = createExportController((next): void => {
       this.publish({ tableExportStates: next });
     });
   }
@@ -166,7 +166,7 @@ export class SurfaceExportController {
 
   createContext(getReactiveSnapshot: () => SurfaceExportSnapshot): ReportExportContext {
     return {
-      get busy() {
+      get busy(): boolean {
         return getReactiveSnapshot().tableExportStates[PAGE_EXPORT_TASK]?.busy ?? false;
       },
       get active() {
@@ -175,10 +175,10 @@ export class SurfaceExportController {
       get error() {
         return getReactiveSnapshot().reportExportError;
       },
-      get message() {
+      get message(): string {
         return getReactiveSnapshot().reportExportMessage;
       },
-      download: (props, button) => this.downloadReport(props, button),
+      download: (props, button): Promise<void> => this.downloadReport(props, button),
     };
   }
 
@@ -190,8 +190,8 @@ export class SurfaceExportController {
     }
     const blockedFilters = this.deps.getBlockedFilters();
     const membership = supportsMembershipCandidates(this.deps.getActiveGateway());
-    return [...conditionSourceIds(page, sourceId)].some((id) =>
-      nativeSourceFilterIds(page, id, membership).some((filterId) =>
+    return [...conditionSourceIds(page, sourceId)].some((id): boolean =>
+      nativeSourceFilterIds(page, id, membership).some((filterId): boolean =>
         blockedFilters.includes(filterId),
       ),
     );
@@ -206,7 +206,7 @@ export class SurfaceExportController {
         this.taskController.cancel(component.id);
       }
     }
-    if (Object.keys(page.dataSources).some((id) => this.sourceBlocked(page, id))) {
+    if (Object.keys(page.dataSources).some((id): boolean => this.sourceBlocked(page, id))) {
       this.taskController.cancel(PAGE_EXPORT_TASK);
     }
   }
@@ -240,7 +240,7 @@ export class SurfaceExportController {
     const localizedPage =
       this.deps.getLocalizedPage?.() ?? localizePageDocument(page, frozenLocale);
     const localizedComponent =
-      (flattenPageComponents(localizedPage).find((item) => item.id === projected.id) as
+      (flattenPageComponents(localizedPage).find((item): boolean => item.id === projected.id) as
         | TableComponent
         | undefined) ?? component;
     const exportedComponent = tableController?.project(localizedComponent) ?? projected;
@@ -326,7 +326,7 @@ export class SurfaceExportController {
       this.deps.getLocalizedPage?.() ?? localizePageDocument(pageState.page, frozenLocale);
     const page = JSON.parse(JSON.stringify(sourcePage)) as Page;
     const summaries = captureSummaryEntries(this.deps.getSummaryCapture());
-    if (Object.keys(page.dataSources).some((id) => this.sourceBlocked(page, id))) {
+    if (Object.keys(page.dataSources).some((id): boolean => this.sourceBlocked(page, id))) {
       throw new ExportViewError('EXPORT_NOT_READY', '筛选待确认或候选未就绪，暂不能导出页面');
     }
     const sourceCandidates = captureSourceCandidates(
@@ -387,7 +387,7 @@ export class SurfaceExportController {
       return Promise.resolve();
     }
     // Button failures are already reflected in its status and console diagnostics.
-    return this.runReportDownload(props, button).catch(() => undefined);
+    return this.runReportDownload(props, button).catch((): undefined => undefined);
   }
 
   async downloadProgrammaticReport(options?: ReportDownloadOptions): Promise<void> {
@@ -454,7 +454,7 @@ export class SurfaceExportController {
     });
     try {
       await this.prepareReport(
-        (view) => this.consumeReportExport(view, request),
+        (view): Promise<void> => this.consumeReportExport(view, request),
         scale,
         completeData,
       );
@@ -473,7 +473,7 @@ export class SurfaceExportController {
     { format, filename, scale, generation, locale }: ReportFileRequest,
   ): Promise<void> {
     const ui = engineUiMessages(locale);
-    const updateMessage = (message: string) => {
+    const updateMessage = (message: string): void => {
       if (generation === this.reportExportGeneration) {
         this.publish({ reportExportMessage: message });
       }
@@ -484,14 +484,14 @@ export class SurfaceExportController {
         view.target,
         view.signal,
         filename,
-        (done, total) => updateMessage(formatUiMessage(ui.generatingPdfProgress, done, total)),
+        (done, total): void => updateMessage(formatUiMessage(ui.generatingPdfProgress, done, total)),
         scale,
       );
       return;
     }
     const png = this.deps.adapters?.generateReportPng ?? generateReportPng;
     const downloadBlob = this.deps.adapters?.downloadReportBlob ?? downloadReportBlob;
-    const file = await png(view.target, view.signal, scale, (done, total) =>
+    const file = await png(view.target, view.signal, scale, (done, total): void =>
       updateMessage(formatUiMessage(ui.generatingImageProgress, Math.floor((done / total) * 100))),
     );
     view.signal.throwIfAborted();

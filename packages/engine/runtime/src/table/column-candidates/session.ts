@@ -47,9 +47,9 @@ function completePage(
 
   if (value.open && value.available) {
     const visible = value.snapshot.candidates;
-    const displayed = new Set(visible.map((candidate) => candidateKey(candidate.value)));
+    const displayed = new Set(visible.map((candidate): string => candidateKey(candidate.value)));
     const remaining = sortColumnCandidates(
-      value.available.filter((candidate) => !displayed.has(candidateKey(candidate.value))),
+      value.available.filter((candidate): boolean => !displayed.has(candidateKey(candidate.value))),
     );
     value.available = [...visible, ...remaining];
     return readySnapshot(visible.length ? visible : page.candidates, page.totalCount, search);
@@ -60,7 +60,7 @@ function completePage(
   if (
     append &&
     (before.totalCount !== page.totalCount ||
-      new Set(candidates.map((c) => candidateKey(c.value))).size !== candidates.length)
+      new Set(candidates.map((c): string => candidateKey(c.value))).size !== candidates.length)
   ) {
     throw Object.assign(new Error('候选分页范围已变化，请重试'), {
       code: 'DQE_ROW_CONTRACT_ERROR',
@@ -113,25 +113,25 @@ export function createColumnCandidatesSession(
   const preload = createCandidatePreload({
     fields: options.fields ?? (() => []),
     schedule: options.schedule,
-    needed: (field) => {
+    needed: (field): boolean => {
       const value = entry(field);
       return value.key !== contextKey(field) || value.snapshot.status === 'idle';
     },
-    load: (field) => {
+    load: (field): Promise<void> => {
       const value = entry(field);
       if (value.snapshot.status === 'loading' && value.key === contextKey(field)) {
         return value.pending ?? Promise.resolve();
       }
       return start(field, false, true);
     },
-    cancel: (field) => {
+    cancel: (field): void => {
       const value = entry(field);
       if (!value.open) {
         cancel(value);
       }
     },
   });
-  function cancel(value: Entry) {
+  function cancel(value: Entry): void {
     if (disposed) {
       return;
     }
@@ -176,12 +176,12 @@ export function createColumnCandidatesSession(
       ...(append ? { totalCount: before.totalCount } : {}),
     };
     changed();
-    const active = () =>
+    const active = (): boolean =>
       !disposed &&
       generation === value.generation &&
       !controller.signal.aborted &&
       value.key === contextKey(field);
-    const onProgress: ColumnCandidateProgress = (available) => {
+    const onProgress: ColumnCandidateProgress = (available): void => {
       if (!active()) {
         return;
       }
@@ -198,14 +198,14 @@ export function createColumnCandidatesSession(
       changed();
     };
     value.pending = read(field, before.search, offset, controller.signal, background, onProgress)
-      .then((page) => {
+      .then((page): void => {
         if (!active()) {
           return;
         }
         value.snapshot = completePage(value, before, page, append);
         changed();
       })
-      .catch((cause) => {
+      .catch((cause): void => {
         if (!active()) {
           return;
         }
@@ -216,7 +216,7 @@ export function createColumnCandidatesSession(
   }
   return {
     preloadVisible: preload.visible,
-    retain(fields: ReadonlySet<string>) {
+    retain(fields: ReadonlySet<string>): void {
       for (const [field, value] of entries) {
         if (!fields.has(field)) {
           value.generation++;
@@ -228,14 +228,14 @@ export function createColumnCandidatesSession(
     snapshots(): Record<string, ColumnCandidatesSnapshot> {
       return Object.fromEntries([...entries].map(([field, value]) => [field, value.snapshot]));
     },
-    open(field: string) {
+    open(field: string): void {
       const value = entry(field);
       value.open = true;
       if (value.key !== contextKey(field) || ['idle', 'error'].includes(value.snapshot.status)) {
         start(field);
       }
     },
-    close(field: string) {
+    close(field: string): void {
       const value = entry(field);
       value.open = false;
       cancel(value);
@@ -249,7 +249,7 @@ export function createColumnCandidatesSession(
       };
       changed();
     },
-    sync() {
+    sync(): void {
       for (const [field, value] of entries) {
         if (value.key !== contextKey(field)) {
           if (value.open) {
@@ -265,7 +265,7 @@ export function createColumnCandidatesSession(
       }
       preload.sync();
     },
-    search(field: string, search: string) {
+    search(field: string, search: string): void {
       const value = entry(field);
       if (search === value.snapshot.search) {
         return;
@@ -273,7 +273,7 @@ export function createColumnCandidatesSession(
       value.snapshot = { ...value.snapshot, search };
       start(field);
     },
-    more(field: string) {
+    more(field: string): void {
       const value = entry(field);
       const { status, totalCount, candidates } = value.snapshot;
       if (status !== 'ready' || (totalCount !== undefined && totalCount <= candidates.length)) {
@@ -289,10 +289,10 @@ export function createColumnCandidatesSession(
       };
       changed();
     },
-    retry(field: string) {
+    retry(field: string): void {
       start(field);
     },
-    dispose() {
+    dispose(): void {
       disposed = true;
       for (const value of entries.values()) {
         value.generation++;

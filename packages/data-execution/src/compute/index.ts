@@ -205,7 +205,7 @@ function groupSubtotal(operator: GroupSubtotalOperator, rows: DataRow[]): DataRo
   const blank = blankRow(rows);
   const result: DataRow[] = [];
   for (const group of groups.values()) {
-    result.push(...group.map((row) => withRowKind(row, operator.rowKind.field)));
+    result.push(...group.map((row): DataRow => withRowKind(row, operator.rowKind.field)));
     const label = group[0]?.[operator.groupBy];
     result.push({
       ...blank,
@@ -230,7 +230,7 @@ function grandTotal(operator: GrandTotalOperator, rows: DataRow[]): DataRow[] {
   }
   const details = rows.filter((row): boolean => row[operator.rowKind.field] == null);
   return [
-    ...rows.map((row) => withRowKind(row, operator.rowKind.field)),
+    ...rows.map((row): DataRow => withRowKind(row, operator.rowKind.field)),
     {
       ...blankRow(rows),
       ...sums(operator.measures, details, operator.allMissing),
@@ -254,7 +254,7 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
     const seen = new Set<string>();
     for (const row of rows) {
       const key = JSON.stringify([
-        ...keyFields.map((field) => row[field]),
+        ...keyFields.map((field): FieldValue => row[field]),
         row[operator.categoryField],
       ]);
       if (seen.has(key)) {
@@ -265,13 +265,13 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
   }
   const groups = new Map<string, DataRow[]>();
   for (const row of rows) {
-    const key = groupKey(keyFields.map((field) => row[field]));
+    const key = groupKey(keyFields.map((field): FieldValue => row[field]));
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
   }
 
-  return [...groups.values()].map((group) => {
+  return [...groups.values()].map((group): DataRow => {
     const result: DataRow = {};
     for (const field of keyFields) {
       result[field] = (group[0]?.[field] ?? null) as ScalarFieldValue;

@@ -50,7 +50,7 @@ function handleFinish(): ArrayBuffer {
   return buffer;
 }
 
-port.onmessage = async ({ data }) => {
+port.onmessage = async ({ data }): Promise<void> => {
   if (processing) { port.postMessage({ id: data.id, kind: 'error', message: 'PDF Worker 收到并行请求' }); return; }
   processing = true;
   try {

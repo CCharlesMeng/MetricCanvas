@@ -28,7 +28,7 @@ export function projectPresentationData<T extends Component>(component: T, enabl
     slots.add('main');
     referencedSlots(component.props, slots);
     if (component.type === 'table' && component.props.pinnedTop) {
-      tablePinnedSlots(component.props).forEach((slot) => slots.add(slot));
+      tablePinnedSlots(component.props).forEach((slot): Set<string> => slots.add(slot));
     }
   }
   return {

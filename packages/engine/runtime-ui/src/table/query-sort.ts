@@ -23,7 +23,7 @@ export function declaredQuerySort(
     }
     return dqeDefaultSort(body.dsl_list[0]).flatMap((rule) => {
       const matches = Object.entries(selected.fields).filter(
-        ([, field]) => 'queryField' in field && field.queryField === rule.queryField,
+        ([, field]): boolean => 'queryField' in field && field.queryField === rule.queryField,
       );
       return matches.length === 1 ? [{ field: matches[0][0], direction: rule.direction }] : [];
     });

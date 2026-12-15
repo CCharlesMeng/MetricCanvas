@@ -111,7 +111,7 @@ function normalizeFilterValues(values: EffectiveQuery['filterValues']) {
               }
               return a > b ? 1 : 0;
             })
-            .map(([, item]) => item),
+            .map(([, item]): string | number => item),
         }
       : value,
   );
@@ -196,7 +196,7 @@ export function createQueryRunner({
     }
     const { candidates, diagnostics, controller } = request;
     const progressive =
-      candidates.offset === 0 && [...request.consumers].some((consumer) => consumer.onProgress);
+      candidates.offset === 0 && [...request.consumers].some((consumer): ColumnCandidateProgress | undefined => consumer.onProgress);
     const onProgress = progressive
       ? (values: readonly ColumnCandidate[]): void => publishProgress(request, values)
       : undefined;

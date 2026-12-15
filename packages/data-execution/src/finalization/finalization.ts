@@ -58,7 +58,7 @@ export async function lookupFinalizationDates(
     return new Map();
   }
   try {
-    const load = () => queryFinalizations(gateway, page.id, signal);
+    const load = (): Promise<FinalizationLookup> => queryFinalizations(gateway, page.id, signal);
     const dates =
       page.schemaVersion && supportsNativePreparation({ schemaVersion: page.schemaVersion })
         ? await cachedFinalizations(gateway, names, load, signal)
@@ -80,7 +80,7 @@ async function queryFinalizations(
   gateway: RuntimeDataGateway,
   pageId: string,
   signal?: AbortSignal,
-) {
+): Promise<FinalizationLookup> {
   const source = gateway.finalizationSource;
   if (!source) {
     throw new Error('定稿查询未配置');

@@ -42,7 +42,7 @@ export function createDataGateway(
       return adapters[query.language].fetchData(query, diagnosticContext, signal);
     },
     async fetchFilterCandidates(request, options) {
-      const capable = [...new Set(QUERY_LANGUAGES.map((language) => adapters[language]))].filter(
+      const capable = [...new Set(QUERY_LANGUAGES.map((language): RuntimeDataGateway => adapters[language]))].filter(
         (adapter): adapter is RuntimeDataGateway & FilterCandidatesGateway =>
           typeof adapter.fetchFilterCandidates === 'function',
       );
@@ -72,7 +72,7 @@ export function createDataGateway(
       // 维度候选值端口不携带 language:按协议闭集声明顺序询问声明了候选值
       // 能力的适配器并合并去重;没有适配器声明能力,或声明方全部回答不可用
       // 时,如实返回不可用而不是伪装成空结果(issue #54)。
-      const capable = QUERY_LANGUAGES.map((language) => adapters[language]).filter(
+      const capable = QUERY_LANGUAGES.map((language): RuntimeDataGateway => adapters[language]).filter(
         (adapter): adapter is DataGateway & DimensionValuesGateway =>
           typeof adapter.fetchDimensionValues === 'function',
       );
@@ -80,7 +80,7 @@ export function createDataGateway(
         return { kind: 'unavailable' };
       }
       const results: DimensionValuesResult[] = await Promise.all(
-        capable.map((adapter) => adapter.fetchDimensionValues(dimension, options)),
+        capable.map((adapter): Promise<DimensionValuesResult> => adapter.fetchDimensionValues(dimension, options)),
       );
       if (results.every((result) => result.kind === 'unavailable')) {
         return { kind: 'unavailable' };

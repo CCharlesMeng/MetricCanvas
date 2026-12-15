@@ -59,9 +59,9 @@ export function buildColumnCandidateKey(
   const ids = conditionSourceIds(ctx.page, table.data.main);
   const raw = ctx.stream()?.captureRawSnapshots();
   const filterIds = new Set(
-    [...ids].flatMap((id) => {
+    [...ids].flatMap((id): string[] => {
       const source = ctx.page.dataSources[id];
-      const computeFilters = (source?.compute ?? []).flatMap((op) => {
+      const computeFilters = (source?.compute ?? []).flatMap((op): string[] => {
         if (op.op === 'selectField') {
           return [op.filter];
         }
@@ -74,7 +74,7 @@ export function buildColumnCandidateKey(
     }),
   );
   const inputs = [...ctx.conditions()]
-    .filter(([id, value]) => filterIds.has(id) || value.type === 'search')
+    .filter(([id, value]): boolean => filterIds.has(id) || value.type === 'search')
     .map(([id, value]) => [
       id,
       value.type === 'timeRange' ? { type: value.type, from: value.from, to: value.to } : value,
@@ -82,10 +82,10 @@ export function buildColumnCandidateKey(
   return canonicalizeJson({
     context: ctx.candidateContext(),
     conditions: inputs,
-    predicates: current.predicates.filter((predicate) => predicate.field !== field),
+    predicates: current.predicates.filter((predicate): boolean => predicate.field !== field),
     search: current.search,
     dependencies: [...ids]
-      .filter((id) => id !== table.data.main)
+      .filter((id): boolean => id !== table.data.main)
       .map((id) => [id, raw?.get(id) ?? null]),
     valueSets: valueSetsCacheKey(ctx, table.data.main),
   });
@@ -137,9 +137,9 @@ export function columnCandidateSession(
     session = createColumnCandidatesSession(
       (field, search, offset, signal, preload, onProgress) =>
         readColumnCandidates(ctx, table, field, search, offset, signal, preload, onProgress),
-      (field) => buildColumnCandidateKey(ctx, table, field),
+      (field): string => buildColumnCandidateKey(ctx, table, field),
       ctx.changed,
-      { fields: () => preloadTableFields(ctx, table) },
+      { fields: (): string[] => preloadTableFields(ctx, table) },
     );
     ctx.candidates.set(table.id, session);
   }
@@ -175,21 +175,21 @@ export function buildCandidateBinding(
   return {
     columnCandidates: session.snapshots(),
     oncandidatepreloadvisible: session.preloadVisible,
-    oncandidateopen: (field: string, open: boolean) =>
+    oncandidateopen: (field: string, open: boolean): void =>
       open && isCandidateFieldAllowed(ctx, table, field)
         ? session.open(field)
         : session.close(field),
-    oncandidatesearch: (field: string, query: string) => {
+    oncandidatesearch: (field: string, query: string): void => {
       if (isCandidateFieldAllowed(ctx, table, field)) {
         session.search(field, query);
       }
     },
-    oncandidatemore: (field: string) => {
+    oncandidatemore: (field: string): void => {
       if (isCandidateFieldAllowed(ctx, table, field)) {
         session.more(field);
       }
     },
-    oncandidateretry: (field: string) => {
+    oncandidateretry: (field: string): void => {
       if (isCandidateFieldAllowed(ctx, table, field)) {
         session.retry(field);
       }

@@ -75,18 +75,18 @@ function updateNativeHeader(
 export function attachHeaderFrame(anchor: HTMLElement, content: HTMLElement): () => void {
   const root = anchor.closest<HTMLElement>('.runtime-view');
   if (!root) {
-    return () => {};
+    return (): void => {};
   }
   const boundary = scrollBoundary(anchor);
   const win = anchor.ownerDocument.defaultView;
   const nativeSection = nativeStickySection(anchor, boundary);
   let frame = 0;
   let disposed = false;
-  const restore = () => {
+  const restore = (): void => {
     delete content.dataset.iocFloating;
     content.style.removeProperty('top');
   };
-  const update = () => {
+  const update = (): void => {
     frame = 0;
     if (disposed) {
       return;
@@ -118,12 +118,12 @@ export function attachHeaderFrame(anchor: HTMLElement, content: HTMLElement): ()
     content.style.top = `${(pinnedTop - rect.top) / scaleY}px`;
     content.dataset.iocFloating = 'true';
   };
-  const schedule = () => {
+  const schedule = (): void => {
     if (!frame && !disposed) {
       frame = requestAnimationFrame(update);
     }
   };
-  const onscroll = () => {
+  const onscroll = (): void => {
     cancelAnimationFrame(frame);
     update();
   };
@@ -146,7 +146,7 @@ export function attachHeaderFrame(anchor: HTMLElement, content: HTMLElement): ()
     resize.observe(boundary);
   }
   update();
-  return () => {
+  return (): void => {
     disposed = true;
     cancelAnimationFrame(frame);
     resize.disconnect();
@@ -169,11 +169,11 @@ export function watchHeaderVisibility(
 ): () => void {
   const root = anchor.closest('.runtime-view');
   if (!root) {
-    return () => {};
+    return (): void => {};
   }
-  const update = () => onchange(anchor.getClientRects().length > 0);
+  const update = (): void => onchange(anchor.getClientRects().length > 0);
   const observer = new MutationObserver(update);
   observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   update();
-  return () => observer.disconnect();
+  return (): void => observer.disconnect();
 }

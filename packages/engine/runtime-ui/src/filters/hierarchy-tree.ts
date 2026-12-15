@@ -57,15 +57,15 @@ export function hierarchyTreeSnapshot(
   if (
     !validFilterCandidates(
       nodes,
-      levels.map((level) => level.id),
+      levels.map((level): string => level.id),
     )
   ) {
     return invalidTree();
   }
   if (
     levels.some(
-      (level, index) =>
-        batches[index].status === 'empty' && nodes.some((node) => node.level === level.id),
+      (level, index): boolean =>
+        batches[index].status === 'empty' && nodes.some((node): boolean => node.level === level.id),
     )
   ) {
     return invalidTree();
@@ -132,9 +132,9 @@ function groupedHierarchyOptions(
       value: JSON.stringify(['level', level.id, null]),
       label: level.label ?? level.id,
       selectable: false,
-      children: roots.filter((node) => JSON.parse(node.value)[0] === level.id),
+      children: roots.filter((node): boolean => JSON.parse(node.value)[0] === level.id),
     }))
-    .filter((group) => group.children.length > 0);
+    .filter((group): boolean => group.children.length > 0);
 }
 
 export function hierarchyTreeSelection(
@@ -149,7 +149,7 @@ export function hierarchyTreeSelection(
     return;
   }
   const selected = snapshot.candidates.find(
-    (candidate) => candidateTreeKey(candidate.level, candidate.value) === keys[0],
+    (candidate): boolean => candidateTreeKey(candidate.level, candidate.value) === keys[0],
   );
   if (!selected?.level || selected.disabled) {
     return;

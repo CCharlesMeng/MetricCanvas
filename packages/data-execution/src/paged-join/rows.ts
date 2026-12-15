@@ -92,7 +92,7 @@ export function projectRows(
   members: ReadonlyMap<string, Map<string | number, Row>>,
 ): Row[] {
   const domain = members.get(plan.source.source.domainMember);
-  const rows = keys.map((key) => {
+  const rows = keys.map((key): Row => {
     if (!domain?.has(key)) {
       throw rowFailure('选页编码不在业务行域');
     }
@@ -119,7 +119,7 @@ export function projectRows(
 export function ordinalRows(plan: PagedJoinPlan, rows: Row[], offset: number): Row[] {
   const ordinal = plan.source.source.ordinalField;
   return ordinal
-    ? rows.map((row, index) => copyRowFallbacks(row, { ...row, [ordinal]: offset + index + 1 }))
+    ? rows.map((row, index): Row => copyRowFallbacks(row, { ...row, [ordinal]: offset + index + 1 }))
     : rows;
 }
 

@@ -92,7 +92,7 @@ export function timeFill(
   }
   for (const row of rows) {
     const index = parse(row[operator.timeField]);
-    const values = groupFields.map((field) => {
+    const values = groupFields.map((field): string | number | boolean => {
       const value = row[field];
       if (
         value == null ||

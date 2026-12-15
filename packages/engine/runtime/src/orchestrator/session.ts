@@ -34,7 +34,7 @@ import type { OrchestratorOptions, OrchestratorSession, OrchestratorSessionConte
 
 function readInitialFilters(options: OrchestratorOptions): FilterValues {
   let values: FilterValues = options.filters ? new Map() : options.defaults;
-  const first = options.filters?.subscribe((next) => {
+  const first = options.filters?.subscribe((next): void => {
     values = next;
   });
   first?.();
@@ -51,7 +51,7 @@ function attachTableSessions(ctx: OrchestratorSessionContext): void {
       id,
       createTableSession(
         initialTableView(ctx.page, id, ctx.compiled.limits.get(id), ctx.initialization.views),
-        (nextView, previousView) => {
+        (nextView, previousView): void => {
           const targets = new Set([id]);
           if (pinnedFilterKey(nextView) !== pinnedFilterKey(previousView)) {
             for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
@@ -95,7 +95,7 @@ function syncSessionPresentation(ctx: OrchestratorSessionContext): void {
 
 function activateSessionDemand(ctx: OrchestratorSessionContext): void {
   const loading = [...demandedSourceIds(ctx)].filter(
-    (id) => ctx.raw.get(id)?.status === 'loading' && !ctx.requests.has(id),
+    (id): boolean => ctx.raw.get(id)?.status === 'loading' && !ctx.requests.has(id),
   );
   refetchSources(ctx, new Set(loading), true);
 }
@@ -177,16 +177,16 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
   initializeSessionSnapshots(ctx);
   ctx.snapshots = computeScreenSnapshots(ctx);
   ctx.factKey = JSON.stringify(ctx.timeContext.displayInputs?.());
-  ctx.unsubscribe = ctx.filters?.subscribe((next) => handleFilterChange(ctx, next));
+  ctx.unsubscribe = ctx.filters?.subscribe((next): void => handleFilterChange(ctx, next));
   const initialLoading = [...demandedSourceIds(ctx)].filter(
-    (id) => !ctx.matched.has(id) && ctx.raw.get(id)?.status === 'loading',
+    (id): boolean => !ctx.matched.has(id) && ctx.raw.get(id)?.status === 'loading',
   );
   refetchSources(ctx, new Set(initialLoading), true);
 
   return {
-    syncPresentation: () => syncSessionPresentation(ctx),
-    activate: () => activateSessionDemand(ctx),
-    refresh: (id: string) => {
+    syncPresentation: (): void => syncSessionPresentation(ctx),
+    activate: (): void => activateSessionDemand(ctx),
+    refresh: (id: string): void => {
       const targets = new Set([id, ...pinnedFollowSourceIds(ctx.page, id)]);
       for (const target of targets) {
         ctx.resumed.add(target);
@@ -194,9 +194,9 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       }
       refetchSources(ctx, targets);
     },
-    refreshAll: () => {
+    refreshAll: (): void => {
       const queryIds = [...demandedSourceIds(ctx)].filter(
-        (id) => ctx.page.dataSources[id]?.source.type !== 'inline',
+        (id): boolean => ctx.page.dataSources[id]?.source.type !== 'inline',
       );
       if (!queryIds.length) {
         return;
@@ -214,7 +214,7 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       }
       refetchSources(ctx, targets);
     },
-    syncLocalTableView: (id: string, view: TableQueryView) => syncLocalTableView(ctx, id, view),
+    syncLocalTableView: (id: string, view: TableQueryView): void => syncLocalTableView(ctx, id, view),
     program: ctx.program,
     tables: ctx.tables,
     views: () => captureTableViews(ctx),
@@ -231,9 +231,9 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
         ctx.getSelections(),
         captureLocalTableViews(ctx),
       ),
-    mutable: (id: string) => isMutableTableSource(ctx, id),
+    mutable: (id: string): boolean => isMutableTableSource(ctx, id),
     pageSize: (id: string) =>
       ctx.compiled.limits.has(id) ? ctx.tables.get(id)?.snapshot().pageSize : undefined,
-    dispose: () => disposeSession(ctx),
+    dispose: (): void => disposeSession(ctx),
   };
 }

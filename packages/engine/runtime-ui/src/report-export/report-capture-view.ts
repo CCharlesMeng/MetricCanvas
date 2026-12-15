@@ -323,7 +323,7 @@ function freezeElementAppearance(
     const height = Math.max(
       rect.height,
       ...Array.from(element.querySelectorAll('img')).map(
-        (image) => image.getBoundingClientRect().bottom - rect.top,
+        (image): number => image.getBoundingClientRect().bottom - rect.top,
       ),
     );
     clone.style.height = `${height}px`;
@@ -392,7 +392,7 @@ export async function copyPdfView(
   const frozenStyles = target.ownerDocument.createElement('style');
   frozenStyles.dataset.pdfComputed = '';
   frozenStyles.textContent = [...styles]
-    .map(([declarations, id]) => `.mc-pdf-s${id}{${declarations}}`)
+    .map(([declarations, id]): string => `.mc-pdf-s${id}{${declarations}}`)
     .join('\n');
   copy.append(frozenStyles);
   if (pseudoRules.length) {
@@ -479,9 +479,9 @@ async function rasterizeGradientOverlay(
   let url: string;
   try {
     context.drawImage(image, 0, 0);
-    const blob = await new Promise<Blob>((resolve, reject) =>
+    const blob = await new Promise<Blob>((resolve, reject): void =>
       canvas.toBlob(
-        (value) => (value ? resolve(value) : reject(Error('渐变文字编码失败'))),
+        (value): void => (value ? resolve(value) : reject(Error('渐变文字编码失败'))),
         'image/png',
       ),
     );
@@ -592,23 +592,23 @@ export async function freezeGradientText(
     return;
   }
   const pseudoStyles = Array.from(view.querySelectorAll('style:not([data-pdf-computed])'))
-    .map((style) => style.textContent)
+    .map((style): string => style.textContent)
     .join('\n');
   // Rasterise parents first; descendants they already contain need no second overlay.
   for (const element of gradients.filter(
-    (element) => !gradients.some((parent) => parent !== element && parent.contains(element)),
+    (element): boolean => !gradients.some((parent): boolean => parent !== element && parent.contains(element)),
   )) {
     await rasterizeGradientOverlay(element, view, pseudoStyles, signal, scale);
   }
 }
 
 export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(signal.reason ?? new DOMException('PDF 导出已取消', 'AbortError'));
+  return new Promise<T>((resolve, reject): void => {
+    const abort = (): void => reject(signal.reason ?? new DOMException('PDF 导出已取消', 'AbortError'));
     signal.addEventListener('abort', abort, { once: true });
     if (signal.aborted) {
       abort();
     }
-    work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+    work.then(resolve, reject).finally((): void => signal.removeEventListener('abort', abort));
   });
 }

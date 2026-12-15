@@ -8,7 +8,7 @@ import type { FilterDeclaration } from '@metriccanvas/page/internal';
 export function visibleFilterDeclarations(
   declarations: readonly FilterDeclaration[],
 ): FilterDeclaration[] {
-  return declarations.filter((declaration) => declaration.visible !== false);
+  return declarations.filter((declaration): boolean => declaration.visible !== false);
 }
 
 export function hasVisibleFilters(declarations: readonly FilterDeclaration[]): boolean {

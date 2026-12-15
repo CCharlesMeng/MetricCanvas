@@ -215,7 +215,7 @@ export async function prepareSessionFilters(
     return;
   }
   const urlEnabled =
-    capabilities.filters && !paramDeclarations.some((p) => !p.path && p.value !== undefined);
+    capabilities.filters && !paramDeclarations.some((p): boolean => !p.path && p.value !== undefined);
   let urlResult: ReturnType<typeof readInitialFilterURL>;
   try {
     urlResult = readInitialFilterURL(loaded, search, clock, urlEnabled, bootstrap);
@@ -253,7 +253,7 @@ export async function prepareSessionFilters(
   );
   let fromDeclarations: Map<string, FilterValue>;
   try {
-    const needsDefault = (filter: FilterDeclaration) =>
+    const needsDefault = (filter: FilterDeclaration): boolean =>
       !fromURL.has(filter.id) &&
       !shared.seededIds.has(filter.id) &&
       !preparation.unresolved.has(filter.id) &&
@@ -358,7 +358,7 @@ export function activateSessionFilterState(
         candidates: true,
         displayInputs: () => host.getDisplaySnapshot(),
         finalizationDates: () => host.getState().resolvedFinalizationDates,
-        readOnly: () =>
+        readOnly: (): boolean =>
           host.getFilterEditingReadOnly() === true ||
           pageFiltersReadOnly(host.getDeclarationPage() ?? loaded),
       },
@@ -419,8 +419,8 @@ interface SystemSyncScope {
 function createSystemSyncScope(): SystemSyncScope {
   let depth = 0;
   return {
-    active: () => depth > 0,
-    run(fn) {
+    active: (): boolean => depth > 0,
+    run(fn): void {
       depth++;
       try {
         fn();
@@ -479,7 +479,7 @@ export function attachOrchestratorAndLoaders(
   const loadAll = (
     loader: ReturnType<typeof createDimensionValuesLoader>,
     values: FilterValues,
-  ) => {
+  ): void => {
     const current = host.getState();
     loadSessionCandidates({
       loader,
@@ -492,7 +492,7 @@ export function attachOrchestratorAndLoaders(
       candidateSession: host.getCandidateSession(),
     });
   };
-  const receiveCandidates = (next: DimensionValuesSnapshots) => {
+  const receiveCandidates = (next: DimensionValuesSnapshots): void => {
     const current = host.getState();
     const candidateContext = host.filterCandidateContext();
     publishCandidateReceipts(
@@ -505,7 +505,7 @@ export function attachOrchestratorAndLoaders(
     );
     const sharedState = host.getHeaderSharedState?.();
     enrichSharedRegionParentDept(sharedState, current.filterValues, next);
-    binding.systemSync.run(() => {
+    binding.systemSync.run((): void => {
       reconcileSharedHeaderCandidates({
         declarations: current.declarations,
         seededIds: prepared.sharedSeededIds,
@@ -530,7 +530,7 @@ export function attachOrchestratorAndLoaders(
         host.getState().filterValues,
         current.declarations,
         host.filterCandidateContext(),
-        () => {
+        (): void => {
           const loader = host.getCandidatesLoader();
           if (loader) {
             loadAll(loader, host.getState().filterValues);
@@ -657,7 +657,7 @@ function subscribeFilterState(
   const { host, ctx, state } = binding;
   let primed = false;
   host.addDisposer(
-    state.subscribe((values) => {
+    state.subscribe((values): void => {
       const previous = host.getState().filterValues;
       const previousRevision = host.getState().filterRevision;
       regionSession.reconcileInitialization(previous, values, state);
@@ -754,7 +754,7 @@ function attachPageStream(
     ctx.bootstrap,
     {
       displayInputs: () => host.getDisplaySnapshot(),
-      filterRevision: () => state.revision,
+      filterRevision: (): number => state.revision,
       clock: () => state.clock(),
       getLocale: host.getLocale,
       candidateSession: ctx.nextCandidateSession,
@@ -764,7 +764,7 @@ function attachPageStream(
   host.setStream(pageStream);
   const emittedDataErrors = new Map<string, string>();
   host.addDisposer(
-    pageStream.subscribe((next) => {
+    pageStream.subscribe((next): void => {
       if (!host.isSessionCurrent(ctx.mySession)) {
         return;
       }
@@ -787,7 +787,7 @@ function attachFinalizationCompletion(
 ): void {
   void prepared.preparation
     .resolve()
-    .then((dates) => {
+    .then((dates): void => {
       if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) {
         return;
       }
@@ -801,12 +801,12 @@ function attachFinalizationCompletion(
         current.chosenPendingPeriods,
         current.initialPeriodModes,
       );
-      systemSync.run(() => {
+      systemSync.run((): void => {
         state.completePreparation(prepared.preparation.values(dates, state.preparation()));
       });
       ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });
     })
-    .catch((cause) => {
+    .catch((cause): void => {
       if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) {
         return;
       }
@@ -832,7 +832,7 @@ function attachPeriodFactsRefresher(
     prepared.fromURL,
   );
   let periodKey = computePeriodFactKey(host.getDisplaySnapshot());
-  host.setRefreshPeriodFactsHandler((next) => {
+  host.setRefreshPeriodFactsHandler((next): void => {
     if (!host.isSessionCurrent(mySession)) {
       return;
     }
@@ -855,7 +855,7 @@ function attachPeriodFactsRefresher(
     );
     const seeded = seedPendingInitialFilters(pendingInitial, current.filterValues, defaults);
     if (seeded.size !== current.filterValues.size) {
-      systemSync.run(() => {
+      systemSync.run((): void => {
         state.commit({ type: 'initialize', values: seeded });
       });
     }
@@ -871,7 +871,7 @@ function attachPeriodFactsRefresher(
       }
     }
   });
-  host.addDisposer(() => host.setRefreshPeriodFactsHandler(undefined));
+  host.addDisposer((): void => host.setRefreshPeriodFactsHandler(undefined));
 }
 
 function attachCandidatesLoader(
@@ -882,14 +882,14 @@ function attachCandidatesLoader(
 ): void {
   const loader = createDimensionValuesLoader(host.getActiveGateway(), host.getLocale);
   host.setCandidatesLoader(loader);
-  host.addDisposer(() => {
+  host.addDisposer((): void => {
     loader.dispose();
     if (host.getCandidatesLoader() === loader) {
       host.setCandidatesLoader(null);
     }
   });
   host.addDisposer(
-    loader.subscribe((next) => {
+    loader.subscribe((next): void => {
       if (!host.isSessionCurrent(mySession)) {
         return;
       }

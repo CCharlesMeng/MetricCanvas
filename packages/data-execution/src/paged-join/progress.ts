@@ -61,7 +61,7 @@ export function createJoinProgress(
       return;
     }
     const pending = new Set<string>();
-    const rows = selected.rows.map((input, index) => {
+    const rows = selected.rows.map((input, index): Row => {
       const row = project(input, selected.keys[index], pending);
       if (plan.source.source.records && !plan.source.source.projection[plan.source.source.rowKey]) {
         row[plan.source.source.rowKey] = String(

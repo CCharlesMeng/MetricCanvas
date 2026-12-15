@@ -286,5 +286,5 @@ export function useUiMessages(explicitLocale?: () => string | undefined): () => 
 }
 
 export function formatUiTemplate(template: string, ...args: Array<string | number>): string {
-  return template.replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)] ?? ''));
+  return template.replace(/\{(\d+)\}/g, (_, index): string => String(args[Number(index)] ?? ''));
 }

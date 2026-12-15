@@ -217,7 +217,7 @@ function decorateNumber(code: string, style: NumberStyle, arrow: string, after: 
   const percent = style.percent ? '%' : '';
   return code
     .split(';')
-    .map((section) => `${prefix}${section}${percent}${suffix}`)
+    .map((section): string => `${prefix}${section}${percent}${suffix}`)
     .join(';');
 }
 
@@ -246,7 +246,7 @@ export function numericWorkbookCell(
       style.fallback,
     );
   }
-  const decorate = (code: string) => decorateNumber(code, style, arrow, after);
+  const decorate = (code: string): string => decorateNumber(code, style, arrow, after);
   const cell = registerWorkbookFallback(
     { value, type: Number, format: decorate(style.code) },
     style.fallback,

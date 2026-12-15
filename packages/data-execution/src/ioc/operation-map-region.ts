@@ -50,7 +50,7 @@ export function withOperationMapRegion(
       ...(base.fetchMetricDefinitions
         ? { fetchMetricDefinitions: base.fetchMetricDefinitions.bind(base) }
         : {}),
-      async fetchFilterCandidates(request, options) {
+      async fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
         options.signal.throwIfAborted();
         if (!isIocOperationMapRegionRequest(request.filterId, request.dimension)) {
           return base.fetchFilterCandidates?.(request, options) ?? { kind: 'unavailable' };

@@ -43,7 +43,7 @@ export function parseColorList(raw: string): string[] {
     }
   }
   colors.push(raw.slice(start));
-  return colors.map((color) => color.trim()).filter((color) => color !== '');
+  return colors.map((color): string => color.trim()).filter((color): boolean => color !== '');
 }
 
 /** 空色列与缺席等价:两者都表示「沿用图表库内置色」。 */

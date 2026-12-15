@@ -18,8 +18,8 @@ export function compatibilityHeaderSection(
     return undefined;
   }
   const ids = new Set([
-    ...page.sections.map((section) => section.id),
-    ...flattenPageComponents(page).map((component) => component.id),
+    ...page.sections.map((section): string => section.id),
+    ...flattenPageComponents(page).map((component): string => component.id),
   ]);
   const id = availableId(ids, 'mc-legacy-header');
   ids.add(id);

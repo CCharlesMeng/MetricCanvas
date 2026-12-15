@@ -48,13 +48,13 @@ export function buildTableColumnLayout(
 ): TableColumnLayout {
   const leaves = tableColumnLeaves(columns);
 
-  const depth = columns.reduce((max, column) => Math.max(max, renderDepth(column)), 0);
+  const depth = columns.reduce((max, column): number => Math.max(max, renderDepth(column)), 0);
   if (depth === 0) {
     return { leaves, headerRows: [] };
   }
 
   const headerRows: TableHeaderCell[][] = Array.from({ length: depth }, () => []);
-  columns.forEach((column, index) =>
+  columns.forEach((column, index): void =>
     appendHeaderCell(column, 0, depth, `${index}`, headerRows, fields),
   );
 
@@ -65,7 +65,7 @@ function renderDepth(node: TableColumnNode): number {
   if (node.kind !== 'group') {
     return 1;
   }
-  const childDepth = node.children.reduce((max, child) => Math.max(max, renderDepth(child)), 0);
+  const childDepth = node.children.reduce((max, child): number => Math.max(max, renderDepth(child)), 0);
   return childDepth === 0 ? 0 : childDepth + 1;
 }
 
@@ -73,7 +73,7 @@ function leafCount(node: TableColumnNode): number {
   if (node.kind !== 'group') {
     return 1;
   }
-  return node.children.reduce((count, child) => count + leafCount(child), 0);
+  return node.children.reduce((count, child): number => count + leafCount(child), 0);
 }
 
 function appendHeaderCell(
@@ -96,7 +96,7 @@ function appendHeaderCell(
       colspan,
       rowspan: 1,
     });
-    node.children.forEach((child, index) =>
+    node.children.forEach((child, index): void =>
       appendHeaderCell(child, rowIndex + 1, totalDepth, `${path}.${index}`, rows, fields),
     );
     return;

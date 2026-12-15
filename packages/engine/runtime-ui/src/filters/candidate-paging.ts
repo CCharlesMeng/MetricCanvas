@@ -63,7 +63,7 @@ export function candidatePaging(
     if (open) {
       more();
     } else if (reader?.preload) {
-      scheduled = schedule(() => {
+      scheduled = schedule((): void => {
         scheduled = undefined;
         start(0);
       });
@@ -84,8 +84,8 @@ export function candidatePaging(
       failedWindow(current, offset, '候选总数已变化');
       return;
     }
-    const loaded = new Set(previous.map((item) => item.value));
-    if (result.candidates.some((item) => loaded.has(item.value))) {
+    const loaded = new Set(previous.map((item): string => item.value));
+    if (result.candidates.some((item): boolean => loaded.has(item.value))) {
       failedWindow(current, offset, '候选稳定值跨批重复');
       return;
     }
@@ -152,14 +152,14 @@ export function candidatePaging(
   }
 
   return {
-    configure(next: CandidatePageReader | undefined) {
+    configure(next: CandidatePageReader | undefined): void {
       const changed = reader?.key !== next?.key || reader?.preload !== next?.preload;
       reader = next;
       if (changed) {
         reset();
       }
     },
-    setOpen(next: boolean) {
+    setOpen(next: boolean): void {
       if (next === open) {
         return;
       }
@@ -174,7 +174,7 @@ export function candidatePaging(
         more();
       }
     },
-    search(term: string) {
+    search(term: string): void {
       const next = term.trim();
       if (next === search) {
         return;

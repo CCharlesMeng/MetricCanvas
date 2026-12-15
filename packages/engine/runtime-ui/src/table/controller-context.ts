@@ -263,7 +263,7 @@ export function operateRemoteTable(
     ctx.headers.set(
       table.id,
       Object.fromEntries(
-        Object.entries(ctx.headers.get(table.id) ?? {}).filter(([, value]) =>
+        Object.entries(ctx.headers.get(table.id) ?? {}).filter(([, value]): boolean =>
           isAllSelection(value),
         ),
       ),
@@ -308,12 +308,12 @@ export function preloadTableFields(ctx: TableControllerContext, table: TableComp
   }
   const paused = new Set(pausedTableFields(ctx, table));
   return tableColumnLeaves(tableColumns(ctx, table).component.props.columns)
-    .filter((column) => column.filterable?.mode === 'select' && !column.enumValues)
-    .flatMap((column) => {
+    .filter((column): boolean => column.filterable?.mode === 'select' && !column.enumValues)
+    .flatMap((column): string[] => {
       const field = mainColumnField(column.field);
       return field === undefined ? [] : [field];
     })
-    .filter((field) => !paused.has(field));
+    .filter((field): boolean => !paused.has(field));
 }
 
 export function computedFailureBinding(
@@ -328,7 +328,7 @@ export function computedFailureBinding(
     return {};
   }
   return {
-    onretry: () => {
+    onretry: (): void => {
       for (const id of conditionSourceIds(ctx.page, table.data.main)) {
         if (ctx.page.dataSources[id]?.source.type === 'query') {
           ctx.stream()?.refreshQuery(id);

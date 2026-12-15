@@ -119,7 +119,7 @@ export function compilePresentation(page: Page): {
         const own = policyGate(node, context, parent);
         let gate = node.type === 'button' ? interactionGate(node.props.action, context, own) : own;
         if (node.type === 'filterGroup') {
-          const filter = page.filters?.find((filter) => filter.id === node.props.filterId);
+          const filter = page.filters?.find((filter): boolean => filter.id === node.props.filterId);
           gate =
             !filter || filter.visible === false
               ? { eligible: false, enabled: false }
@@ -174,8 +174,8 @@ export function compilePresentation(page: Page): {
             props: {
               ...node.props,
               body: node.props.parts
-                .filter((part) => policyGate(part, context, gate).eligible)
-                .map((part) => part.text)
+                .filter((part): boolean => policyGate(part, context, gate).eligible)
+                .map((part): string => part.text)
                 .join(''),
             },
           };
@@ -183,7 +183,7 @@ export function compilePresentation(page: Page): {
         return node;
       }
       const renderSections: PageSection[] = page.sections.flatMap((section) => {
-        const group = page.sectionGroups?.find((group) => group.sectionIds.includes(section.id));
+        const group = page.sectionGroups?.find((group): boolean => group.sectionIds.includes(section.id));
         const gate = policyGate(section, context, group ? groups.get(group.id) : allowed);
         sections.set(section.id, gate);
         if (!gate.eligible) {
@@ -224,7 +224,7 @@ export function compilePresentation(page: Page): {
         return [{ ...section, components: children }];
       });
       const filters = (page.filters ?? []).filter(
-        (filter) => filter.visible !== false && policyGate(filter, context).eligible,
+        (filter): boolean => filter.visible !== false && policyGate(filter, context).eligible,
       );
       return {
         sections: renderSections,
@@ -264,7 +264,7 @@ export function resolvePresentationRow(
   if (rows.includes(clicked)) {
     return clicked;
   }
-  const matches = rows.filter((row) => row[field] === key);
+  const matches = rows.filter((row): boolean => row[field] === key);
   return matches.length === 1 ? matches[0] : undefined;
 }
 export function projectPresentationRows(
@@ -276,6 +276,6 @@ export function projectPresentationRows(
     return [...rows];
   }
   return rows.filter(
-    (row) => evaluateCondition(table.props.rowVisibleWhen, { ...context, row }).status === 'allow',
+    (row): boolean => evaluateCondition(table.props.rowVisibleWhen, { ...context, row }).status === 'allow',
   );
 }

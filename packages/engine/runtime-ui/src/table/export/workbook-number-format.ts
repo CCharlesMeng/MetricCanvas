@@ -130,8 +130,8 @@ function columnName(index: number): string {
 
 function precisionGroups(data: SheetData): PrecisionGroup[] {
   const groups = new Map<string, PrecisionGroup>();
-  data.forEach((row, rowIndex) =>
-    row.forEach((cell, column) => {
+  data.forEach((row, rowIndex): void =>
+    row.forEach((cell, column): void => {
       if (!cell || typeof cell !== 'object' || !('value' in cell) || !cell.format) {
         return;
       }
@@ -152,7 +152,7 @@ function references(group: PrecisionGroup): string {
   const ranges: string[] = [];
   let start = group.rows[0];
   let end = start;
-  const append = () =>
+  const append = (): number =>
     ranges.push(
       start === end ? `${group.column}${start}` : `${group.column}${start}:${group.column}${end}`,
     );
@@ -187,8 +187,8 @@ function appendElements(xml: string, tag: string, elements: string[], before: st
   const count = Number(existing?.match(/count="(\d+)"/)?.[1] ?? 0) + elements.length;
   const replacement = `<${tag} count="${count}">${contents}${elements.join('')}</${tag}>`;
   return existing
-    ? xml.replace(existing, () => replacement)
-    : xml.replace(before, () => `${replacement}${before}`);
+    ? xml.replace(existing, (): string => replacement)
+    : xml.replace(before, (): string => `${replacement}${before}`);
 }
 
 function precisionRules(
@@ -199,7 +199,7 @@ function precisionRules(
   const reference = `${group.column}${group.rows[0]}`;
   const { digits, factor, zero, integer } = group.precision;
   const round = `ROUND(${factor === 1 ? reference : `${reference}*${factor}`},${digits})`;
-  const rule = (formula: string, format: string) =>
+  const rule = (formula: string, format: string): string =>
     `<cfRule type="expression" dxfId="${style(format)}" priority="${priority()}" stopIfTrue="1"><formula>${xmlText(formula)}</formula></cfRule>`;
   return `<conditionalFormatting sqref="${references(group)}">${rule(`${round}=0`, zero)}${digits ? rule(`MOD(${round},1)=0`, integer) : ''}</conditionalFormatting>`;
 }
@@ -227,7 +227,7 @@ export async function applyWorkbookPrecision(
     return bytes;
   }
   const groups = sheets.map((sheet) => precisionGroups(sheet.data));
-  if (!groups.some((group) => group.length)) {
+  if (!groups.some((group): number => group.length)) {
     return bytes;
   }
   signal.throwIfAborted();
@@ -240,7 +240,7 @@ export async function applyWorkbookPrecision(
   const numberFormats: string[] = [];
   const firstDxf = Number(styles.match(/<dxfs[^>]*count="(\d+)"/)?.[1] ?? 0);
   let numberId =
-    Math.max(163, ...[...styles.matchAll(/numFmtId="(\d+)"/g)].map((match) => Number(match[1]))) +
+    Math.max(163, ...[...styles.matchAll(/numFmtId="(\d+)"/g)].map((match): number => Number(match[1]))) +
     1;
   const style = (format: string): number => {
     const existing = formats.get(format);
@@ -255,7 +255,7 @@ export async function applyWorkbookPrecision(
     dxfs.push(`<dxf>${item}</dxf>`);
     return index;
   };
-  groups.forEach((group, index) => {
+  groups.forEach((group, index): void => {
     signal.throwIfAborted();
     if (!group.length) {
       return;
@@ -263,17 +263,17 @@ export async function applyWorkbookPrecision(
     let priority = 0;
     const key = `xl/worksheets/sheet${index + 1}.xml`;
     const rules = group
-      .map((item) => {
+      .map((item): string => {
         const { digits, zero, integer } = item.precision;
         const codes = digits ? new Set([zero, integer]) : new Set([zero]);
-        const additions = [...codes].filter((code) => !formats.has(code));
+        const additions = [...codes].filter((code): boolean => !formats.has(code));
         if (
           numberFormats.length + additions.length > remainingFormats ||
-          additions.some((code) => code.length > MAX_NUMBER_FORMAT_LENGTH)
+          additions.some((code): boolean => code.length > MAX_NUMBER_FORMAT_LENGTH)
         ) {
           return '';
         }
-        return precisionRules(item, style, () => ++priority);
+        return precisionRules(item, style, (): number => ++priority);
       })
       .join('');
     if (rules) {

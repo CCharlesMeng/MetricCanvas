@@ -87,7 +87,7 @@ export function dataSourceValueSetsPending(
     return false;
   }
   const needsRegionTree = rules.some(
-    (rule) =>
+    (rule): boolean =>
       isBuiltinIocNamedSetId(rule.in) && !(hostValueSets && Object.hasOwn(hostValueSets, rule.in)),
   );
   if (!needsRegionTree) {

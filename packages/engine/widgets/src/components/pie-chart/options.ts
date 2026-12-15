@@ -107,7 +107,7 @@ export function pieOption(
   const total = pieValueTotal(rows, value);
   const showLabelLine = props.labelLine ?? !props.legend;
   const compactRing = props.variant === 'compactRing';
-  const names = rows.map((row) =>
+  const names = rows.map((row): string =>
     formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }),
   );
   // Keep the full category domain so a missing sector never shifts colors shared with other views.
@@ -117,7 +117,7 @@ export function pieOption(
       trigger: 'item',
       ...(value.format
         ? {
-            valueFormatter: (raw: unknown) =>
+            valueFormatter: (raw: unknown): string =>
               formatChartNumber(
                 formatterValue(raw),
                 value.format,
@@ -144,7 +144,7 @@ export function pieOption(
                 ...(total === 0 ? { alignTo: 'edge' as const } : {}),
               }
             : {}),
-          formatter: (params: DefaultLabelFormatterCallbackParams) =>
+          formatter: (params: DefaultLabelFormatterCallbackParams): string =>
             `${params.name}: ${formatChartNumber(piePercentage(formatterValue(params.value), total), 'percent-adaptive', undefined, undefined, undefined, activeLocale)}`,
         },
         labelLine:

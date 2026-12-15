@@ -28,7 +28,7 @@ interface Entry {
 export function alignRowTracks(grid: HTMLElement): void {
   const cells = Array.from(grid.querySelectorAll<HTMLElement>(':scope > .cell'));
   const engaged = rowAlignmentParticipants().flatMap((tracks) => {
-    const cell = cells.find((candidate) => candidate.contains(tracks.anchor));
+    const cell = cells.find((candidate): boolean => candidate.contains(tracks.anchor));
     return cell ? [{ cell, tracks }] : [];
   });
 
@@ -53,7 +53,7 @@ export function alignRowTracks(grid: HTMLElement): void {
   const groups: Entry[][] = [];
   for (const entry of entries) {
     const group = groups.find(
-      (candidate) =>
+      (candidate): boolean =>
         candidate[0].key === entry.key &&
         Math.abs(candidate[0].top - entry.top) <= SAME_ROW_TOLERANCE,
     );
@@ -65,24 +65,24 @@ export function alignRowTracks(grid: HTMLElement): void {
   }
 
   for (const group of groups) {
-    group.sort((left, right) => left.left - right.left);
+    group.sort((left, right): number => left.left - right.left);
     const stacked =
       group.length >= 2 && Math.abs(group[0].left - group[1].left) <= SAME_ROW_TOLERANCE;
     if (group.length < 2 || stacked) {
       continue;
     }
 
-    const naturalHeights = group.map((entry) => entry.tracks.measure());
-    const trackCount = Math.max(...naturalHeights.map((heights) => heights.length));
+    const naturalHeights = group.map((entry): number[] => entry.tracks.measure());
+    const trackCount = Math.max(...naturalHeights.map((heights): number => heights.length));
     const targets: number[] = [];
     for (let index = 0; index < trackCount; index += 1) {
       targets.push(
-        Math.max(...naturalHeights.map((heights) => heights[index] ?? Number.NEGATIVE_INFINITY)),
+        Math.max(...naturalHeights.map((heights): number => heights[index] ?? Number.NEGATIVE_INFINITY)),
       );
     }
     for (const [participantIndex, entry] of group.entries()) {
       entry.tracks.apply(
-        naturalHeights[participantIndex].map((_, index) => targets[index] ?? null),
+        naturalHeights[participantIndex].map((_, index): number => targets[index] ?? null),
       );
     }
   }
@@ -93,19 +93,19 @@ export function installRowAlignment(grid: HTMLElement): () => void {
   let animationFrame: number | undefined;
   let observedWidth = grid.getBoundingClientRect().width;
 
-  const schedule = () => {
+  const schedule = (): void => {
     if (!active) {
       return;
     }
     if (animationFrame !== undefined) {
       cancelAnimationFrame(animationFrame);
     }
-    animationFrame = requestAnimationFrame(() => {
+    animationFrame = requestAnimationFrame((): void => {
       animationFrame = undefined;
       alignRowTracks(grid);
     });
   };
-  const resizeObserver = new ResizeObserver(([entry]) => {
+  const resizeObserver = new ResizeObserver(([entry]): void => {
     const width = entry?.contentRect.width ?? grid.getBoundingClientRect().width;
     if (Math.abs(width - observedWidth) <= 0.5) {
       return;
@@ -115,7 +115,7 @@ export function installRowAlignment(grid: HTMLElement): () => void {
   });
   // 只观察 Grid 自己的直接子节点(创作态拖拽重排),不观察组件子树。
   const mutationObserver = new MutationObserver(schedule);
-  const onResize = () => schedule();
+  const onResize = (): void => schedule();
   const unsubscribe = subscribeRowAlignment(schedule);
 
   resizeObserver.observe(grid);
@@ -124,7 +124,7 @@ export function installRowAlignment(grid: HTMLElement): () => void {
   void document.fonts?.ready.then(schedule);
   schedule();
 
-  return () => {
+  return (): void => {
     active = false;
     if (animationFrame !== undefined) {
       cancelAnimationFrame(animationFrame);

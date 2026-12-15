@@ -44,7 +44,7 @@ function measureReportLayout(sourceRoot: HTMLElement): {
   const sectionStyle = sections ? getComputedStyle(sections) : undefined;
   const padding = ['top', 'right', 'bottom', 'left']
     .map(
-      (side) =>
+      (side): string =>
         `${parseFloat(style.getPropertyValue(`padding-${side}`)) + (sectionStyle ? parseFloat(sectionStyle.getPropertyValue(`padding-${side}`)) : 0)}px`,
     )
     .join(' ');
@@ -107,7 +107,7 @@ export async function withReportView<T>(
   const { state, controller, sourceRoot } = input;
   const signal = controller.signal;
   const timer = setTimeout(
-    () => controller.abort(new ExportViewError('EXPORT_TIMEOUT', '导出准备超过 60 秒')),
+    (): void => controller.abort(new ExportViewError('EXPORT_TIMEOUT', '导出准备超过 60 秒')),
     60_000,
   );
   const { contentWidth, runtimeWidth, padding, gap } = measureReportLayout(sourceRoot);
@@ -203,7 +203,7 @@ async function mountExportViewSteps(
 }
 async function frame(signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  await new Promise<void>((resolve): number => requestAnimationFrame((): void => resolve()));
   signal.throwIfAborted();
 }
 async function prepareDom(
@@ -239,7 +239,7 @@ async function prepareDom(
   while (
     target.querySelector('[data-export-pending="true"]') ||
     Array.from(target.querySelectorAll<HTMLElement>('[data-export-chart]')).some(
-      (chart) => chart.dataset.exportChartReady !== 'true',
+      (chart): boolean => chart.dataset.exportChartReady !== 'true',
     )
   ) {
     assertChartExportReady(target);
@@ -256,9 +256,9 @@ async function prepareDom(
           const rect = canvas.getBoundingClientRect();
           const image = target.ownerDocument.createElement('img');
           try {
-            const blob = await new Promise<Blob>((resolve, reject) =>
+            const blob = await new Promise<Blob>((resolve, reject): void =>
               canvas.toBlob(
-                (value) => (value ? resolve(value) : reject(Error('图表图片编码失败'))),
+                (value): void => (value ? resolve(value) : reject(Error('图表图片编码失败'))),
                 'image/png',
               ),
             );
@@ -282,7 +282,7 @@ async function prepareDom(
     chart.replaceChildren(...images);
   }
   await Promise.all(
-    Array.from(target.querySelectorAll<HTMLImageElement>('img')).map(async (image) => {
+    Array.from(target.querySelectorAll<HTMLImageElement>('img')).map(async (image): Promise<void> => {
       signal.throwIfAborted();
       try {
         await image.decode();
