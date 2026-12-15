@@ -22,6 +22,8 @@ const filledMetadata = await executor.execute(metadata);
 
 安装后命令为`metriccanvas-execute-page`。stdin只读完整metadata JSON，stdout只写完整metadata JSON；不可执行的页面或部署配置退出非零。源级查询失败仍按部分回填返回，退出零不表示所有源本次成功。
 
+[命令行入口](src/program.ts)负责进程退出码和输出通道。[输入解析](src/program-input.ts)分别读取标准输入的页面文档和部署环境的网关配置。配置或输入解析失败时，标准输出保持为空，标准错误只给出固定提示。
+
 可信部署程序按每次调用供给：
 
 | 环境变量 | 内容 |

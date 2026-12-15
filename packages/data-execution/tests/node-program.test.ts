@@ -1,7 +1,9 @@
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
+import { Readable } from 'node:stream';
+import { gatewayConfig, readPageInput } from '../src/program-input';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { executePageDataProgram } from '../src/node';
@@ -21,8 +23,31 @@ afterEach(async () => {
 });
 
 describe('Node metadata program', (): void => {
+  it('keeps stdout empty and hides invalid deployment headers on failure', (): void => {
+    const child = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', 'packages/data-execution/src/program.ts'],
+      {
+        input: readFileSync('packages/page/fixtures/contract-valid/query-cascade-page.json'),
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          METRICCANVAS_DQE_ENDPOINT: 'http://127.0.0.1:1/dqe',
+          METRICCANVAS_DQE_HEADERS: '{"authorization":"fixture-private",',
+        },
+      },
+    );
+    expect(child.status).toBe(1);
+    expect(child.stdout).toBe('');
+    expect(child.stderr).toBe('页面取数程序无法执行，请检查页面参数与部署配置。\n');
+    expect(child.stderr).not.toContain('fixture-private');
+  });
+
   it('calls HTTP DQE twice in order, passes trusted headers, and emits only complete metadata', async (): Promise<void> => {
-    const calls: Array<{ headers: string | undefined; item: any }> = [];
+    const calls: Array<{
+      headers: string | undefined;
+      item: { filter: { dims: unknown[] } };
+    }> = [];
     const server = createServer(async (req, res) => {
       let body = '';
       for await (const chunk of req) {
@@ -82,14 +107,14 @@ describe('Node metadata program', (): void => {
     ).toBe('A');
   });
 
-  it('rejects an absent Node endpoint before any query', async () => {
+  it('rejects an absent Node endpoint before any query', async (): Promise<void> => {
     const page = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/query-cascade-page.json', 'utf8'),
     );
     await expect(executePageDataProgram(page, {})).rejects.toThrow('绝对DQE地址');
   });
 
-  it('round-trips grouped and nested query field mappings while excluding computed fields', () => {
+  it('round-trips grouped and nested query field mappings while excluding computed fields', (): void => {
     const rows = queryRowsFromPageRows([{ key: 'A', records: [{ amount: 0 }], derived: 7 }], {
       key: { type: 'string', role: 'dimension', nullable: false, queryField: '外部键' },
       records: {
@@ -106,5 +131,67 @@ describe('Node metadata program', (): void => {
       derived: { type: 'number', role: 'measure', nullable: false },
     });
     expect(rows).toEqual([{ 外部键: 'A', 外部明细: [{ 外部金额: 0 }] }]);
+  });
+});
+
+describe('Node program inputs', (): void => {
+  it('leaves deployment defaults to the gateway', (): void => {
+    expect(gatewayConfig({})).toStrictEqual({
+      endpoint: undefined,
+      headers: {},
+      finalizationSource: undefined,
+    });
+  });
+
+  it('parses request headers, timeout and finalization independently of page input', (): void => {
+    const source = { body: { dsl_list: [] }, nameField: 'name', dateField: 'date' };
+    const endpoint = 'https://example.invalid/dqe';
+    const headers = { authorization: 'fixture' };
+    expect(
+      gatewayConfig({
+        METRICCANVAS_DQE_ENDPOINT: endpoint,
+        METRICCANVAS_DQE_HEADERS: JSON.stringify(headers),
+        METRICCANVAS_DQE_TIMEOUT_MS: '240000',
+        METRICCANVAS_FINALIZATION_SOURCE: JSON.stringify(source),
+      }),
+    ).toStrictEqual({ endpoint, headers, timeoutMs: 240000, finalizationSource: source });
+  });
+
+  it.each(['null', '0', '"value"', '[]', '{"name":1}', '{"name":null}'])(
+    'rejects an invalid header map %s',
+    (raw): void => {
+      expect(() => gatewayConfig({ METRICCANVAS_DQE_HEADERS: raw })).toThrow(
+        'Invalid headers configuration',
+      );
+    },
+  );
+
+  it.each(['0', '-1', 'Infinity', 'invalid', ''])('rejects timeout %j', (raw): void => {
+    expect(() => gatewayConfig({ METRICCANVAS_DQE_TIMEOUT_MS: raw })).toThrow(
+      'Invalid timeout configuration',
+    );
+  });
+
+  it('propagates malformed finalization JSON to the process boundary', (): void => {
+    expect(() => gatewayConfig({ METRICCANVAS_FINALIZATION_SOURCE: '{' })).toThrow(SyntaxError);
+  });
+
+  it('decodes a split UTF-8 character after combining bytes and strings', async (): Promise<void> => {
+    const bytes = Buffer.from('上海');
+    const input = Readable.from([
+      '{"title":"',
+      bytes.subarray(0, 1),
+      new Uint8Array(bytes.subarray(1)),
+      '"}',
+    ]);
+    await expect(readPageInput(input)).resolves.toEqual({ title: '上海' });
+  });
+
+  it('rejects unsupported chunks before JSON decoding', async (): Promise<void> => {
+    await expect(readPageInput(Readable.from([{}]))).rejects.toThrow('Invalid input chunk');
+  });
+
+  it('rejects an incomplete document without producing a partial value', async (): Promise<void> => {
+    await expect(readPageInput(Readable.from(['{"title":']))).rejects.toThrow(SyntaxError);
   });
 });
