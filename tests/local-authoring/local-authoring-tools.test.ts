@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requiredFixture } from '../fixtures/required-fixture';
 import {
@@ -371,6 +372,17 @@ describe('local-authoring-tools', (): void => {
         'Invalid knowledge encoding',
       );
       expect((): ReturnType<typeof decodeKnowledge> => decodeKnowledge('{"encoding":"gzip-base64","data":"broken"}')).toThrow();
+    });
+    it('知识文件按字节限制输入', (): void => {
+      const padded = encodeKnowledge(model).padEnd(2_000_001, ' ');
+      expect((): typeof model => decodeKnowledge(padded)).toThrow('Knowledge envelope too large');
+    });
+    it('知识文件解压时限制 JSON 字节数', (): void => {
+      const data = gzipSync('{}'.padEnd(8_000_001, ' ')).toString('base64');
+      const envelope = JSON.stringify({ encoding: 'gzip-base64', data });
+      expect((): typeof model => decodeKnowledge(envelope)).toThrow(
+        expect.objectContaining({ code: 'ERR_BUFFER_TOO_LARGE' }),
+      );
     });
     it('新增或重命名语义章节要求显式复核路由，而不是悄悄漏读', (): void => {
       expect((): void => validateSemanticHeadings('x.md', ['# X', '## New\nrule'], [])).toThrow(

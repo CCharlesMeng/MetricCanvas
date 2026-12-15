@@ -1,9 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { buildRelayHandoffBundle } from '../tools/authoring-governance/relay-handoff-cli';
+import { createDeterministicTarGz, extractTarGz } from '../tools/authoring-governance/relay-tar';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
@@ -45,4 +47,36 @@ describe('pure-JS Relay 3.0.0 dual-pack handoff CLI', (): void => {
       rmSync(tmp, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe('Relay evaluation archive', (): void => {
+  it('reads regular files and rejects excessive file counts before writing any file', (): void => {
+    const tmp = mkdtempSync(join(tmpdir(), 'mc-relay-extract-'));
+    try {
+      writeFileSync(join(tmp, 'note'), 'ok');
+      const archive = createDeterministicTarGz(tmp, ['note']);
+      expect(extractTarGz(archive, join(tmp, 'valid'))).toEqual(['note']);
+      expect(readFileSync(join(tmp, 'valid/note'), 'utf8')).toBe('ok');
+
+      const repeated = createDeterministicTarGz(tmp, Array<string>(1025).fill('note'));
+      const dest = join(tmp, 'over-budget');
+      expect((): string[] => extractTarGz(repeated, dest)).toThrow('Too many Relay archive files');
+      expect(existsSync(dest)).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('limits compressed archive size', (): void => {
+    const padded = Buffer.alloc(2_000_001);
+    gzipSync('').copy(padded);
+    expect((): string[] => extractTarGz(padded, '.')).toThrow('Relay archive too large');
+  });
+
+  it('limits decompressed tar bytes before extracting entries', (): void => {
+    const oversized = gzipSync(Buffer.alloc(8_000_001));
+    expect((): string[] => extractTarGz(oversized, '.')).toThrow(
+      expect.objectContaining({ code: 'ERR_BUFFER_TOO_LARGE' }),
+    );
+  });
 });

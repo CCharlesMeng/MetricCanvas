@@ -35,13 +35,19 @@ export function encodeKnowledge(model: AuthoringKnowledge): string {
   return `${JSON.stringify({ encoding: 'gzip-base64', data: compressed.toString('base64') })}\n`;
 }
 
+// The generated knowledge model currently takes 0.58 MB encoded and 2.3 MB as JSON.
+const MAX_KNOWLEDGE_ENVELOPE_BYTES = 2_000_000;
+
 export function decodeKnowledge(content: string): AuthoringKnowledge {
+  if (Buffer.byteLength(content) > MAX_KNOWLEDGE_ENVELOPE_BYTES) {
+    throw new Error('Knowledge envelope too large');
+  }
   const envelope: {encoding?: unknown; data?: unknown} = JSON.parse(content);
   if (envelope.encoding !== 'gzip-base64' || typeof envelope.data !== 'string') {
     throw new Error('Invalid knowledge encoding');
   }
   return JSON.parse(
-    gunzipSync(Buffer.from(envelope.data, 'base64')).toString('utf8'),
+    gunzipSync(Buffer.from(envelope.data, 'base64'), { maxOutputLength: 8_000_000 }).toString('utf8'),
   ) as AuthoringKnowledge;
 }
 

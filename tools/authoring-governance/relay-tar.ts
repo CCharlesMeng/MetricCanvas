@@ -108,9 +108,19 @@ function safeTargetPath(destRoot: string, relPath: string): string {
   return target;
 }
 
-export function extractTarGz(archiveBytes: Buffer, destDir: string): string[] {
-  const tar = gunzipSync(archiveBytes);
-  const extracted: string[] = [];
+// The two CLI profiles currently ship below 400 KB compressed, 1.7 MB as tar and 100 files.
+const MAX_RELAY_ARCHIVE_BYTES = 2_000_000;
+const MAX_RELAY_FILES = 1024;
+
+interface ArchiveFile {
+  relPath: string;
+  target: string;
+  content: Buffer;
+}
+
+// Validate the entire file list before writing. Content views share the bounded tar buffer.
+function readArchiveFiles(tar: Buffer, destDir: string): ArchiveFile[] {
+  const files: ArchiveFile[] = [];
   let offset = 0;
   while (offset + BLOCK_SIZE <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK_SIZE);
@@ -122,15 +132,35 @@ export function extractTarGz(archiveBytes: Buffer, destDir: string): string[] {
     const prefix = readCString(header, 345, 155);
     const relPath = prefix ? `${prefix}/${name}` : name;
     const sizeStr = readCString(header, 124, 12).trim();
-    const size = Number.parseInt(sizeStr || '0', 8);
-    const typeFlag = String.fromCharCode(header[156] || 48);
+    const size = sizeStr === '' ? 0 : Number.parseInt(sizeStr, 8);
+    if (!Number.isSafeInteger(size) || size < 0 || size > tar.length - offset) {
+      throw new Error('Invalid Relay archive file size');
+    }
+    const typeFlag = String.fromCharCode(header[156]);
     if (typeFlag === '0' || typeFlag === '\0') {
-      const target = safeTargetPath(destDir, relPath);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, tar.subarray(offset, offset + size));
-      extracted.push(relPath);
+      if (files.length >= MAX_RELAY_FILES) {
+        throw new Error('Too many Relay archive files');
+      }
+      files.push({
+        relPath,
+        target: safeTargetPath(destDir, relPath),
+        content: tar.subarray(offset, offset + size),
+      });
     }
     offset += Math.ceil(size / BLOCK_SIZE) * BLOCK_SIZE;
   }
-  return extracted;
+  return files;
+}
+
+export function extractTarGz(archiveBytes: Buffer, destDir: string): string[] {
+  if (archiveBytes.byteLength > MAX_RELAY_ARCHIVE_BYTES) {
+    throw new Error('Relay archive too large');
+  }
+  const tar = gunzipSync(archiveBytes, { maxOutputLength: 8_000_000 });
+  const files = readArchiveFiles(tar, destDir);
+  for (const { target, content } of files) {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
+  }
+  return files.map((file): string => file.relPath);
 }
