@@ -81,7 +81,7 @@ export function buildContractBindings(
   model: QueryKnowledge,
   registrations: Record<string, ContractRegistration> = {},
 ): ContractBinding[] {
-  return Object.entries(registrations).map(([aspect, entry]) => {
+  return Object.entries(registrations).map(([aspect, entry]): ContractBinding => {
     validateRegistration(model, aspect, entry);
     const semantics = entry.semantics.flatMap((selection): ContractSource[] => semanticSources(model, selection));
     return {
@@ -100,12 +100,21 @@ function applies(entry: ContractBinding, context: DocumentContext): boolean {
   );
 }
 
+type ContractExcerpt = {
+  text: string;
+  start: number;
+  end: number;
+  length: number;
+  kind: string;
+  source: string;
+};
+
 function textItems(model: QueryKnowledge, source: ContractSource): QueryResult[] {
   const text = model.modules[source.module]?.semantics[source.section];
   if (text === undefined || digest(text) !== source.sha256) {
     throw new Error(`Stale contract source: ${source.id}`);
   }
-  return textWindows(text).map((window) => ({ kind: 'semantic', source: source.id, ...window }));
+  return textWindows(text).map((window): ContractExcerpt => ({ kind: 'semantic', source: source.id, ...window }));
 }
 
 function structureItems(model: QueryKnowledge, entry: ContractBinding): QueryResult[] {

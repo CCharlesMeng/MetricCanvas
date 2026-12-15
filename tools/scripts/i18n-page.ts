@@ -169,6 +169,8 @@ function emitOutput(payload: unknown, outPath?: string): void {
   }
 }
 
+type PageInput = { id: string; document: { id?: string } };
+
 function runMine(args: ParsedArgs): number {
   const dirs = args.flags.dir ?? args.flags.page ?? [];
   if (dirs.length === 0) {
@@ -176,7 +178,7 @@ function runMine(args: ParsedArgs): number {
   }
   const minPages = Number(flagValue(args, 'min-pages') ?? '2');
   const files = collectJsonFiles(dirs);
-  const docs = files.map((file) => {
+  const docs = files.map((file): PageInput => {
     const document = JSON.parse(readFileSync(file, 'utf8')) as { id?: string };
     return { id: document.id ?? path.basename(file, '.json'), document };
   });
@@ -188,6 +190,15 @@ function runMine(args: ParsedArgs): number {
   return 0;
 }
 
+type ExtractionSummary = {
+  file: string;
+  totalUnique: number;
+  coveredByGlossary: number;
+  coveredByPage: number;
+  pendingCount: number;
+  staleCount: number;
+};
+
 function runExtract(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
   if (targets.length === 0) {
@@ -197,7 +208,7 @@ function runExtract(args: ParsedArgs): number {
   const files = collectJsonFiles(targets);
   const glossary = loadMergedGlossary(files, args.flags.glossary ?? [], locale);
   const pendingMap = new Map<string, { source: string; kind: string; pages: string[] }>();
-  const fileSummaries = files.map((file) => {
+  const fileSummaries = files.map((file): ExtractionSummary => {
     const doc = JSON.parse(readFileSync(file, 'utf8'));
     const res = extractPageI18n(doc, { locale, glossary });
     for (const item of res.pending) {
@@ -237,6 +248,16 @@ function runExtract(args: ParsedArgs): number {
   return 0;
 }
 
+type FormatSummary = {
+  file: string;
+  added: number;
+  updated: number;
+  pruned: number;
+  missingCount: number;
+  versionUpgraded: boolean;
+  dryRun: boolean;
+};
+
 function runFormat(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
   if (targets.length === 0) {
@@ -253,7 +274,7 @@ function runFormat(args: ParsedArgs): number {
   const syncGlossary = args.booleans.has('sync-glossary');
   const prune = !args.booleans.has('no-prune');
 
-  const results = files.map((file) => {
+  const results = files.map((file): FormatSummary => {
     const original = JSON.parse(readFileSync(file, 'utf8'));
     const formatted = formatPageI18n(original, {
       locale,
@@ -286,6 +307,15 @@ function runFormat(args: ParsedArgs): number {
   return 0;
 }
 
+type ValidationSummary = {
+  file: string;
+  ok: boolean;
+  validateErrorCount: number;
+  validateErrors: ReturnType<typeof validate>;
+  i18nIssueCount: number;
+  i18nIssues: ReturnType<typeof checkPageI18n>['issues'];
+};
+
 function runCheck(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
   if (targets.length === 0) {
@@ -295,7 +325,7 @@ function runCheck(args: ParsedArgs): number {
   const verifyRender = args.booleans.has('verify-render');
   const files = collectJsonFiles(targets);
   let allOk = true;
-  const results = files.map((file) => {
+  const results = files.map((file): ValidationSummary => {
     const doc = JSON.parse(readFileSync(file, 'utf8'));
     const validateErrors = validate(doc);
     const i18nCheck = checkPageI18n(doc, { locale, verifyRender });

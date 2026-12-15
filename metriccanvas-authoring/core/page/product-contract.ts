@@ -9,14 +9,24 @@ export const EVALUATION_SCHEMA = {
 };
 const evaluation = EVALUATION_SCHEMA;
 const documentInput = { document: {}, evaluation };
-const object = (properties: Record<string, unknown>, required: string[]) => ({
-  type: 'object',
-  properties,
-  required,
-  additionalProperties: false,
-});
+type ObjectDefinition = {
+  type: string;
+  properties: Record<string, unknown>;
+  required: string[];
+  additionalProperties: boolean;
+};
+
+export function defineObjectSchema(
+  properties: Record<string, unknown>,
+  required: string[],
+): ObjectDefinition {
+  return { type: 'object', properties, required, additionalProperties: false };
+}
 const records = { type: 'array', items: { type: 'object' } };
-const output = (properties: Record<string, unknown>, required = Object.keys(properties)) => ({
+const output = (
+  properties: Record<string, unknown>,
+  required = Object.keys(properties),
+): Omit<ObjectDefinition, 'additionalProperties'> => ({
   type: 'object',
   properties,
   required,
@@ -103,7 +113,14 @@ const parameterProperties = {
   textReplacements: { type: 'object' },
   suppliedValues: { type: 'object' },
 };
-const contract = (inputSchema: object, outputSchema: object, errorCodes: string[]) => ({
+type OperationDefinition = {
+  inputSchema: object;
+  outputSchema: object;
+  errorCodes: string[];
+  sideEffects: 'none';
+};
+
+const contract = (inputSchema: object, outputSchema: object, errorCodes: string[]): OperationDefinition => ({
   inputSchema,
   outputSchema,
   errorCodes: [...errorCodes, 'EVALUATION_CONTEXT_REQUIRED', 'INVALID_EVALUATION_CONTEXT'],
@@ -112,17 +129,17 @@ const contract = (inputSchema: object, outputSchema: object, errorCodes: string[
 
 /** Descriptions consumed by the release facade, never a second implementation. */
 export const OPERATIONS = {
-  'page.project': contract(object(documentInput, ['document']), outputs.project, [
+  'page.project': contract(defineObjectSchema(documentInput, ['document']), outputs.project, [
     'INVALID_REQUEST',
     ...ERROR_TYPES,
   ]),
   'page.scan': contract(
-    object({ document: { type: 'object' }, componentIds: strings }, ['document']),
+    defineObjectSchema({ document: { type: 'object' }, componentIds: strings }, ['document']),
     outputs.scan,
     ['INVALID_REQUEST', 'INVALID_READING_SCOPE'],
   ),
   'page.validate': contract(
-    object(
+    defineObjectSchema(
       {
         ...documentInput,
         fileName: { type: 'string' },
@@ -134,13 +151,13 @@ export const OPERATIONS = {
     ['INVALID_REQUEST', ...ERROR_TYPES],
   ),
   'page.upgrade': contract(
-    object({ ...documentInput, target: { type: 'string' } }, ['document']),
+    defineObjectSchema({ ...documentInput, target: { type: 'string' } }, ['document']),
     outputs.upgrade,
     ['INVALID_REQUEST', ...ERROR_TYPES],
   ),
   'page.parameters': contract(
     {
-      ...object(parameterProperties, ['action', 'document']),
+      ...defineObjectSchema(parameterProperties, ['action', 'document']),
       allOf: [
         {
           if: { properties: { action: { enum: ['extract', 'prepare'] } } },

@@ -1,8 +1,8 @@
-import { Ajv } from 'ajv';
+import { Ajv, type ValidateFunction } from 'ajv';
 import { EXTENSION_OPERATIONS } from './extension-contract';
 
 const validators = new Map(
-  Object.entries(EXTENSION_OPERATIONS).map(([id, contract]) => [
+  Object.entries(EXTENSION_OPERATIONS).map(([id, contract]): [string, ValidateFunction<unknown>] => [
     id,
     new Ajv({ allErrors: true, strict: false }).compile(contract.inputSchema),
   ]),

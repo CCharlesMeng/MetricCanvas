@@ -8,10 +8,10 @@ import { textWindows } from './local-authoring-text-windows';
 
 /** Offsets address original prose; no second copy of protocol semantics is maintained. */
 export function buildPassageIndex(model: QueryKnowledge): KnowledgePassage[] {
-  return Object.entries(model.modules).flatMap(([module, value]) =>
-    value.semantics.flatMap((text, section): { id: string; module: string; section: number; title: string; start: number; end: number }[] => {
+  return Object.entries(model.modules).flatMap(([module, value]): KnowledgePassage[] =>
+    value.semantics.flatMap((text, section): KnowledgePassage[] => {
       const title = text.split('\n')[0].replace(/^#+\s*/, '');
-      return paragraphRanges(text).map(([start, end], index): { id: string; module: string; section: number; title: string; start: number; end: number } => ({
+      return paragraphRanges(text).map(([start, end], index): KnowledgePassage => ({
         id: `semantic:${module}:${section}:${index}`,
         module,
         section,
@@ -101,7 +101,15 @@ function exampleModules(model: QueryKnowledge, id: string | undefined): Set<stri
   );
 }
 
-function semanticMatch(model: QueryKnowledge, passage: KnowledgePassage, terms: string[]) {
+type PassageMatch = {
+  passage: KnowledgePassage;
+  matched: boolean;
+  score: number;
+  titleScore: number;
+  preview: string;
+};
+
+function semanticMatch(model: QueryKnowledge, passage: KnowledgePassage, terms: string[]): PassageMatch {
   const original = passageText(model, passage);
   const body = original.replace(/^#+[^\n]*(?:\n|$)/, '').trim();
   const searchable = `${passage.title}\n${body}`.toLocaleLowerCase();

@@ -1,4 +1,4 @@
-import { Ajv } from 'ajv';
+import { Ajv, type ValidateFunction } from 'ajv';
 import { parsePage } from '../../../packages/page/src/validate';
 import { fileNameErrors } from '../../../packages/page/src/validate/file-name';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
@@ -22,7 +22,7 @@ export type AuthoringPageResult = {
 };
 const ajv = new Ajv({ allErrors: true, strict: false });
 const validators = new Map(
-  Object.entries(OPERATIONS).map(([operation, description]) => [
+  Object.entries(OPERATIONS).map(([operation, description]): [string, ValidateFunction<unknown>] => [
     operation,
     ajv.compile(description.inputSchema),
   ]),

@@ -1,17 +1,11 @@
-import { EVALUATION_SCHEMA } from './product-contract';
+import { defineObjectSchema, EVALUATION_SCHEMA } from './product-contract';
 import { ERROR_TYPES } from '../../../packages/page/src/errors';
 import { pageSchema } from '../../../packages/page/src/schema';
 import plan from '../../contracts/authored/page-structure-plan.schema.json';
 
 const text = { type: 'string', minLength: 1 };
 const names = { type: 'array', items: text };
-const object = (properties: Record<string, unknown>, required: string[]) => ({
-  type: 'object',
-  properties,
-  required,
-  additionalProperties: false,
-});
-const baseline = object(
+const baseline = defineObjectSchema(
   {
     documentSha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
     source: { enum: ['file', 'working-copy'] },
@@ -21,13 +15,13 @@ const baseline = object(
   ['documentSha256', 'source'],
 );
 const dataRequest = structuredClone(plan.oneOf[0].properties.dataRequests.items);
-const requirement = object(
+const requirement = defineObjectSchema(
   {
     id: text,
     text,
     evidence: {
       type: 'array',
-      items: object(
+      items: defineObjectSchema(
         { from: { type: 'integer', minimum: 1 }, to: { type: 'integer', minimum: 1 }, quote: text },
         ['from', 'to', 'quote'],
       ),
@@ -35,7 +29,7 @@ const requirement = object(
   },
   ['id', 'text'],
 );
-const link = object(
+const link = defineObjectSchema(
   {
     requirementId: text,
     dataRequestId: text,
@@ -68,7 +62,7 @@ const record = {
     },
   ],
 };
-const context = object(
+const context = defineObjectSchema(
   { binding: { type: 'object' }, dataContextVersion: text, validationPolicy: text },
   ['binding', 'dataContextVersion', 'validationPolicy'],
 );
@@ -142,7 +136,7 @@ const report = {
     links: { type: 'array', items: link },
   },
 };
-const analysis = object(
+const analysis = defineObjectSchema(
   {
     ...common,
     requirements: { type: 'array', items: requirement },
@@ -153,18 +147,18 @@ const analysis = object(
   },
   ['documentJson', 'baseline'],
 );
-const rebind = object(
+const rebind = defineObjectSchema(
   {
     ...common,
     report,
     sourceId: text,
     resultRef: text,
     fieldMap: { type: 'object', additionalProperties: text },
-    baselineScope: object(
+    baselineScope: defineObjectSchema(
       {
         groupBy: names,
         time: { type: ['object', 'null'] },
-        provenance: object({ documentSha256: text, sourceId: text, reference: text }, [
+        provenance: defineObjectSchema({ documentSha256: text, sourceId: text, reference: text }, [
           'documentSha256',
           'sourceId',
           'reference',
@@ -212,7 +206,14 @@ const codes = [
   'INVALID_EVALUATION_CONTEXT',
   ...ERROR_TYPES,
 ];
-const describe = (inputSchema: object, outputSchema: object, errorCodes: string[]) => ({
+type ExtensionDefinition = {
+  inputSchema: { definitions: Record<string, unknown> };
+  outputSchema: object;
+  errorCodes: string[];
+  sideEffects: 'none';
+};
+
+const describe = (inputSchema: object, outputSchema: object, errorCodes: string[]): ExtensionDefinition => ({
   inputSchema: { ...inputSchema, definitions: sourceDefinitions() },
   outputSchema,
   errorCodes,

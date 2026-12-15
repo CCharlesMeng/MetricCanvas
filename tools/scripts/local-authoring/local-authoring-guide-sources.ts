@@ -5,10 +5,16 @@ import { pageFilesById } from '../page-files.mjs';
 import {
   declaredExampleGuidePages,
   buildExampleGuides,
+  type ExampleGuide,
   type ExampleGuideIndex,
 } from './local-authoring-example-guides';
 import { referenceProjection } from './local-authoring-projection';
 import { KnowledgePartCache } from './local-authoring-generation-cache';
+
+type SerializedGuides = {
+  byPageId: Array<[string, ExampleGuide[]]>;
+  references: Array<[string, string]>;
+};
 
 async function readmes(root: string, directory = 'pages'): Promise<Array<[string, string]>> {
   const entries = await readdir(path.join(root, directory), { withFileTypes: true });
@@ -47,7 +53,7 @@ export async function exampleGuideSources(
   const serialized = await cache.derive(
     'readme-guides',
     { documents: [...documents], pages: [...pages] },
-    () => {
+    (): SerializedGuides => {
       const built = buildExampleGuides(documents, pages);
       return { byPageId: [...built.byPageId], references: [...built.references] };
     },

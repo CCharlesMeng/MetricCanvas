@@ -40,7 +40,7 @@ export const AUTHORING_CAPABILITIES: Readonly<Record<string, AuthoringCapability
 };
 
 function checkCapabilityCoverage(): void {
-  const renderable = new Set<string>(componentCatalog.map((entry) => entry.type));
+  const renderable = new Set<string>(componentCatalog.map((entry): typeof entry.type => entry.type));
   const declared = new Set<string>(Object.keys(AUTHORING_CAPABILITIES));
   const undeclared = [...renderable].filter((name): boolean => !declared.has(name)).sort();
   if (undeclared.length > 0) {

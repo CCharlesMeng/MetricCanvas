@@ -4,6 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { TypedError } from '../../../packages/page/src/errors';
 import { runKnowledgeCli } from './local-authoring-knowledge-reader';
 
 const CLI_HELP = {
@@ -165,7 +166,7 @@ export async function inspectPageDocument(
   fileName: string,
   document: unknown,
   expectedLayout?: 'dashboard' | 'report',
-) {
+): Promise<TypedError[]> {
   const core = await import('./local-authoring-cli-core');
   return core.inspectPageDocument(fileName, document, expectedLayout);
 }

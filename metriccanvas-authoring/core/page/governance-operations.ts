@@ -6,7 +6,7 @@
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { validate } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
-import { normalizeAuthoringPage } from './authoring-tolerance';
+import { formatLintDiagnostics, normalizeAuthoringPage } from './authoring-tolerance';
 import {
   buildDashboardDataSource,
   type DataSourceBuildInput,
@@ -294,13 +294,6 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
     };
   }
   const report = lintPageTables(input.document);
-  const diagnostics = report.warnings.map((w) => ({
-    code: w.code,
-    path: w.path,
-    message: w.message,
-    ...(w.relatedPaths ? { relatedPaths: [...w.relatedPaths] } : {}),
-    ...(w.fixOptions ? { fixOptions: [...w.fixOptions] } : {}),
-  }));
   return {
     status: report.ok ? 'ok' : 'partial',
     data: {
@@ -308,7 +301,7 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
       warnings: report.warnings,
       runtimePreconditions: report.runtimePreconditions,
     },
-    diagnostics,
+    diagnostics: formatLintDiagnostics(report.warnings),
   };
 }
 

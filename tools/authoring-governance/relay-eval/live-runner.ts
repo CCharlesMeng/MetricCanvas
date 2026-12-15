@@ -301,7 +301,7 @@ async function waitForConversationIdle(
   const deadline = started + timeoutSec * 1000;
   let sawRunning = false;
   while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 3000));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 3000));
     const conv = await callConversationApi(cfg, 'GetConversation', { conversationId });
     const state = (conv.state ?? {}) as Record<string, unknown>;
     const runState = String(state.runState ?? '');

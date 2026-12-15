@@ -150,8 +150,8 @@ function propertyChildren(node: LocatedNode): LocatedNode[] {
 }
 
 function branchChildren(node: LocatedNode): LocatedNode[] {
-  return branchKeys.flatMap((keyword) =>
-    (node.schema[keyword] ?? []).map((schema: Schema, index: number) => ({
+  return branchKeys.flatMap((keyword): LocatedNode[] =>
+    (node.schema[keyword] ?? []).map((schema: Schema, index: number): LocatedNode => ({
       ...node,
       schema,
       pointer: `${node.pointer}/${keyword}/${index}`,

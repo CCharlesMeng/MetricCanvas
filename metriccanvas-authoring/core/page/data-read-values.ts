@@ -187,6 +187,8 @@ function existingRows(definition: Json): { rows: Json[]; origin: string } | unde
   }
   return undefined;
 }
+type SampleRow = { index: number; values: { [k: string]: unknown } };
+
 export function sampleReading(page: Json, options: DataReadOptions): Json {
   const { source, fields } = options;
   if (source === undefined || fields === undefined) {
@@ -201,7 +203,7 @@ export function sampleReading(page: Json, options: DataReadOptions): Json {
       reason: 'No declared inline/initial rows; query bodies are never sampled or executed',
     };
   }
-  const items = declared.rows.slice(0, options.limit).map((row: Json, index: number) => ({
+  const items = declared.rows.slice(0, options.limit).map((row: Json, index: number): SampleRow => ({
     index,
     values: Object.fromEntries(fields.map((field): [string, unknown] => [field, boundedSample(row[field])])),
   }));

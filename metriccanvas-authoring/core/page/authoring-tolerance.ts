@@ -237,10 +237,18 @@ function applyLegacyNormalization(
   return tryMigrateLegacyRootIocHeader(current, adjustments);
 }
 
+type LintDiagnostic = {
+  fixOptions?: string[] | undefined;
+  relatedPaths?: string[] | undefined;
+  code: string;
+  path: string;
+  message: string;
+};
+
 export function formatLintDiagnostics(
   warnings: readonly TableLintFinding[],
 ): Array<Record<string, unknown>> {
-  return warnings.map((warning) => ({
+  return warnings.map((warning): LintDiagnostic => ({
     code: warning.code,
     path: warning.path,
     message: warning.message,

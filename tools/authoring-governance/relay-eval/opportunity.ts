@@ -49,12 +49,30 @@ export function scriptedTurn(state: State, prompt: string): State {
 }
 
 type Driver = (previous: State, prompt: string) => State | null | 'abandoned' | 'interrupted';
+type GoalTransition =
+  | {
+      index: number;
+      prompt: string;
+      previous: State;
+      status: string;
+      state: null;
+      pages?: undefined;
+    }
+  | {
+      index: number;
+      prompt: string;
+      previous: State;
+      state: State;
+      pages: string[];
+      status: string;
+    };
+
 export function replayGoal(
   index: number,
   previous: State,
   driver: Driver,
   prompt: string = goals[index]!,
-) {
+): GoalTransition {
   const state = driver({ ...previous }, prompt);
   if (!state || typeof state === 'string') {
     return {

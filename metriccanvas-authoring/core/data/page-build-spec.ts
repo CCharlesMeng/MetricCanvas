@@ -15,7 +15,7 @@ export interface PageBuildSpecIssue {
 const specValidator = compileSchema(pageBuildSpecSchema as unknown as Record<string, unknown>);
 const SORTED_INTENTS = [...analysisIntentsJson.intents].sort();
 const INTENT_SET = new Set<string>(SORTED_INTENTS);
-const SORTED_COMPONENT_TYPES = [...new Set(componentCatalog.map((entry) => entry.type))].sort();
+const SORTED_COMPONENT_TYPES = [...new Set(componentCatalog.map((entry): typeof entry.type => entry.type))].sort();
 const COMPONENT_TYPE_SET = new Set<string>(SORTED_COMPONENT_TYPES);
 
 function hasFullTimeObject(time: unknown): time is Record<string, unknown> {

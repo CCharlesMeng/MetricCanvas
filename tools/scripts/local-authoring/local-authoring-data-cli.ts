@@ -111,13 +111,15 @@ function run(args: string[]): unknown {
   return analyzeReport(command, opt, page, schema, pageText);
 }
 
+type MarkdownBlockInfo = { bytes: number; id: string; heading: string; from: number; to: number };
+
 function readMarkdown(command: string, opt: Record<string, string[]>): unknown {
   const text = readFileSync(required(opt, '--md'), 'utf8');
   const blocks = markdownBlocks(text);
   if (command === 'index') {
     return {
       mdSha256: hashBytes(text),
-      blocks: blocks.map(({ text, ...b }) => ({ ...b, bytes: Buffer.byteLength(text) })),
+      blocks: blocks.map(({ text, ...b }): MarkdownBlockInfo => ({ ...b, bytes: Buffer.byteLength(text) })),
     };
   }
   const limit = Number(opt['--limit']?.[0] ?? 5);

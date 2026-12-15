@@ -252,6 +252,14 @@ function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[
     );
 }
 
+type RebindFailure = {
+  document: null;
+  issues: Json[];
+  impact: Json;
+  execution: 'not-run';
+  saveStatus: 'not_requested';
+};
+
 /** Atomic controlled replacement: one source/field mapping, no JSON patch or re-composition. */
 export function rebindPageSource(input: RebindInput): {
   document: Json | null;
@@ -285,7 +293,7 @@ export function rebindPageSource(input: RebindInput): {
       ),
     );
   }
-  const failed = (issues: Array<Json>, affected: Json = {}) => ({
+  const failed = (issues: Array<Json>, affected: Json = {}): RebindFailure => ({
     document: null,
     issues,
     impact: affected,

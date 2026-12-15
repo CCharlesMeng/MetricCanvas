@@ -171,10 +171,19 @@ function fieldItems(
   }
   return items;
 }
+type BindingItem = {
+  recordListField?: string | undefined;
+  field?: string | undefined;
+  slot?: string | undefined;
+  source?: string | undefined;
+  at: string;
+  kind: string;
+};
+
 function bindingItems(uses: DataUse[], fields: string[] | undefined): Json[] {
   return uses
     .filter((use): boolean => !fields || fields.includes(use.field ?? ''))
-    .map((use) => ({
+    .map((use): BindingItem => ({
       at: use.path,
       kind: use.kind,
       ...(use.source === undefined ? {} : { source: use.source }),

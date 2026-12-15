@@ -299,8 +299,13 @@ function planRow(
   if (!catalog) {
     return { ...at, status: 'review', reason: 'catalog-required', requests } as const;
   }
-  const matches = metrics.map((metric) => ({ metric, match: matchBoundMetric(catalog, metric) }));
-  const checks = matches.map(({ metric, match }) => ({ ...metric.request, ...match }));
+  const matches = metrics.map(
+    (metric): { metric: BoundMetric; match: ReturnType<typeof matchBoundMetric> } => ({
+      metric,
+      match: matchBoundMetric(catalog, metric),
+    }),
+  );
+  const checks = matches.map(({ metric, match }): MetricRequest & ReturnType<typeof matchBoundMetric> => ({ ...metric.request, ...match }));
   if (matches.some(({ match }): string | undefined => match.reason)) {
     return { ...at, status: 'review', requests: checks } as const;
   }
@@ -326,12 +331,12 @@ export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog): {
       cards.push({ ...at, status: 'existing', code: props.tipCode });
       return;
     }
-    const rows = (['rows', 'secondaryRows'] as const).flatMap((key) =>
+    const rows = (['rows', 'secondaryRows'] as const).flatMap((key): ReturnType<typeof planRow>[] =>
       (props[key] ?? []).map((row, index): ReturnType<typeof planRow> =>
         planRow(candidate, card, row, `${at.path}/${key}/${index}`, catalog),
       ),
     );
-    changes += rows.filter((row) => row.status === 'ready').length;
+    changes += rows.filter((row): row is Extract<ReturnType<typeof planRow>, { status: 'ready' }> => row.status === 'ready').length;
     cards.push({ ...at, rows });
   });
   return { cards, changes, candidate };

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import path from 'node:path';
-import { build, type Plugin } from 'esbuild';
+import { build, type Plugin, type ResolveResult } from 'esbuild';
 import { requiredOutput } from '../authoring-contracts/output-map';
 import { upgradeTableCandidateSearch } from '../../../packages/page/src/table/candidate-search';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
@@ -19,6 +19,9 @@ import {
   withLocalBuildCache,
 } from './local-authoring-build-cache';
 import { validateReferenceLinks } from '../page-reference';
+
+type LocalModule = { path: string; namespace: string; sideEffects: boolean };
+type LocalSource = { contents: string; resolveDir: string; loader: 'json' | 'ts' | 'js' };
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
@@ -153,7 +156,7 @@ function stableModulePlugin(
   return {
     name: 'local-skill-module-ids',
     setup(builder): void {
-      builder.onResolve({ filter: /.*/ }, async (args) => {
+      builder.onResolve({ filter: /.*/ }, async (args): Promise<ResolveResult | LocalModule | undefined> => {
         if (args.pluginData?.physicalResolution) {
           return undefined;
         }
@@ -181,7 +184,7 @@ function stableModulePlugin(
         sourceFiles.set(id, physical);
         return { path: id, namespace: 'local-skill', sideEffects: resolved.sideEffects };
       });
-      builder.onLoad({ filter: /.*/, namespace: 'local-skill' }, async (args) => {
+      builder.onLoad({ filter: /.*/, namespace: 'local-skill' }, async (args): Promise<LocalSource> => {
         const physical = requiredOutput(sourceFiles, args.path);
         const raw = await readFile(physical, 'utf8');
         inputDigests.set(physical, hash(raw));

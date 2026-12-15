@@ -984,6 +984,16 @@ function referenceGaps(
   return semanticGaps;
 }
 
+type ReferenceNodeSummary = {
+  enum: unknown[] | undefined;
+  const: unknown;
+  ref: string | undefined;
+  pointer: string;
+  path: string;
+  module: string;
+  required: string;
+};
+
 export async function buildPageReference(
   root: string,
   schema: JsonObject,
@@ -1047,7 +1057,7 @@ export async function buildPageReference(
     nodes,
   });
 
-  const documentedBranches = branchCoverage.map((branch) => ({
+  const documentedBranches = branchCoverage.map((branch): DocumentedBranch => ({
     ...branch,
     ...(negativeBranches.has(branch.schemaPointer)
       ? { negativeWitness: negativeBranches.get(branch.schemaPointer) }
@@ -1063,7 +1073,7 @@ export async function buildPageReference(
       semanticSources,
       modules: map.modules,
       components: catalog.map((c): { type: string; file: string } => ({ type: c.type, file: `components/${c.type}.md` })),
-      nodes: nodes.map(({ schema: s, ...n }) => ({
+      nodes: nodes.map(({ schema: s, ...n }): ReferenceNodeSummary => ({
         ...n,
         enum: s.enum,
         const: s.const,

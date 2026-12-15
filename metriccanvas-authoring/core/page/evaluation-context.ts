@@ -49,8 +49,14 @@ export function evaluationContextIssue(operation: string, input: Record<string, 
     : undefined;
 }
 
+type TemporalEvaluationResult = {
+  status: 'error' | 'ok';
+  data: { ok: boolean };
+  diagnostics: { code: string; path: string; message: string }[];
+};
+
 /** Program-only check for non-page operations; not registered as a public operation. */
-export function checkTemporalEvaluation(evaluation: unknown) {
+export function checkTemporalEvaluation(evaluation: unknown): TemporalEvaluationResult {
   const missing = evaluation === undefined;
   const message = missing
     ? 'An explicit instant and IANA business timeZone are required'
