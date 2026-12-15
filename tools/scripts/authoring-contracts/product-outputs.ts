@@ -104,7 +104,9 @@ async function addMapRegions(outputs: OutputMap): Promise<void> {
           .filter((region): region is string => typeof region === 'string' && region.length > 0),
       ),
     ].sort();
-    if (!regions.length) throw new Error(`底图 ${name} 缺少区域名称`);
+    if (!regions.length) {
+      throw new Error(`底图 ${name} 缺少区域名称`);
+    }
     maps[name] = { regions, source: { file, sha256: sha256(content) } };
   }
   outputs.set('page/map-regions.json', json({ contractVersion: '1', maps }));
@@ -114,7 +116,9 @@ async function loadValidatedFixtures(outputs: OutputMap): Promise<Map<string, un
   const validFixtureRoot = path.join(repoRoot, 'packages/page/fixtures/contract-valid');
   const fixtures = new Map<string, unknown>();
   for (const fileName of (await readdir(validFixtureRoot)).sort()) {
-    if (!fileName.endsWith('.json')) continue;
+    if (!fileName.endsWith('.json')) {
+      continue;
+    }
     const content = await readFile(path.join(validFixtureRoot, fileName), 'utf8');
     const document = JSON.parse(content) as unknown;
     const errors = validate(document);
@@ -131,7 +135,9 @@ async function loadValidatedFixtures(outputs: OutputMap): Promise<Map<string, un
     const content = await readFile(pageAssets.get(name)!, 'utf8');
     const document = JSON.parse(content);
     const errors = validate(document);
-    if (errors.length) throw Error(JSON.stringify(errors));
+    if (errors.length) {
+      throw Error(JSON.stringify(errors));
+    }
     outputs.set(`page/conformance/valid/${name}.json`, content);
     fixtures.set(name, document);
   }
@@ -156,12 +162,14 @@ function buildLayoutCompatibilityCases(inlineReport: unknown): ConformanceCaseIt
     { layout: 'dashboard', layoutForm: 'report' },
     { layout: 'kiosk' },
   ];
-  return versions.flatMap((schemaVersion) =>
-    declarations.map((declaration) => {
-      const input = { ...layoutBase, schemaVersion, ...declaration };
-      return { name: schemaVersion, input, expected: normalizePageDocument(input) };
-    }),
-  ).map(({ input, expected }) => ({ input, expected }) as ConformanceCaseItem);
+  return versions
+    .flatMap((schemaVersion) =>
+      declarations.map((declaration) => {
+        const input = { ...layoutBase, schemaVersion, ...declaration };
+        return { name: schemaVersion, input, expected: normalizePageDocument(input) };
+      }),
+    )
+    .map(({ input, expected }) => ({ input, expected }) as ConformanceCaseItem);
 }
 
 function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
@@ -177,17 +185,54 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
         }
       },
     ],
-    ['old-version', (p) => { p.schemaVersion = '6.5'; }],
-    ['duplicate-id', (p) => { p.params.query.times[0].id = 'region'; }],
+    [
+      'old-version',
+      (p) => {
+        p.schemaVersion = '6.5';
+      },
+    ],
+    [
+      'duplicate-id',
+      (p) => {
+        p.params.query.times[0].id = 'region';
+      },
+    ],
     [
       'legacy-flat-groups',
-      (p) => { p.params = { dimensions: p.params.query.dimensions, times: p.params.query.times }; },
+      (p) => {
+        p.params = { dimensions: p.params.query.dimensions, times: p.params.query.times };
+      },
     ],
-    ['partial-range', (p) => { delete p.params.query.times[0].end; }],
-    ['reversed-range', (p) => { p.params.query.times[0].start = '2027-01'; }],
-    ['invalid-calendar', (p) => { p.params.query.times[0].start = '2026-13'; }],
-    ['duplicate-dim-values', (p) => { p.params.query.dimensions[0].dim_value_list = ['A', 'A']; }],
-    ['dimension-mismatch', (p) => { p.params.query.dimensions[0].dim_name = 'other'; }],
+    [
+      'partial-range',
+      (p) => {
+        delete p.params.query.times[0].end;
+      },
+    ],
+    [
+      'reversed-range',
+      (p) => {
+        p.params.query.times[0].start = '2027-01';
+      },
+    ],
+    [
+      'invalid-calendar',
+      (p) => {
+        p.params.query.times[0].start = '2026-13';
+      },
+    ],
+    [
+      'duplicate-dim-values',
+      (p) => {
+        p.params.query.dimensions[0].dim_value_list = ['A', 'A'];
+      },
+    ],
+    [
+      'dimension-mismatch',
+      (p) => {
+        p.params.query.dimensions[0].dim_name = 'other';
+      },
+    ],
     [
       'retired-endpoint-form',
       (p) => {
@@ -199,7 +244,12 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
         };
       },
     ],
-    ['reference-with-literal-range', (p) => { p.dataSources.current.source.query.body.dsl_list[0].filter.time.start = '2026-01'; }],
+    [
+      'reference-with-literal-range',
+      (p) => {
+        p.dataSources.current.source.query.body.dsl_list[0].filter.time.start = '2026-01';
+      },
+    ],
     [
       'window-precision-mismatch',
       (p) => {
@@ -210,7 +260,12 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
         };
       },
     ],
-    ['window-on-range', (p) => { p.dataSources.rolling.source.query.body.dsl_list[0].filter.time.param = 'report-period'; }],
+    [
+      'window-on-range',
+      (p) => {
+        p.dataSources.rolling.source.query.body.dsl_list[0].filter.time.param = 'report-period';
+      },
+    ],
     [
       'display-input-in-query',
       (p) => {
@@ -220,8 +275,18 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
         };
       },
     ],
-    ['uncontrolled-reference', (p) => { p.dataSources.current.source.query.body.dsl_list[0].output_dims = [{ param: 'region' }]; }],
-    ['filter-conflict', (p) => { p.dataSources.current.source.query.filterBindings = { other: { target: 'time' } }; }],
+    [
+      'uncontrolled-reference',
+      (p) => {
+        p.dataSources.current.source.query.body.dsl_list[0].output_dims = [{ param: 'region' }];
+      },
+    ],
+    [
+      'filter-conflict',
+      (p) => {
+        p.dataSources.current.source.query.filterBindings = { other: { target: 'time' } };
+      },
+    ],
   ]);
 }
 
@@ -235,12 +300,42 @@ function buildParameterBindingCases(template: unknown): ConformanceCaseItem[] {
         p.params[0].default = 'APAC';
       },
     ],
-    ['required-no-default', (p) => { delete p.params[0].default; }],
-    ['old-version-floor', (p) => { p.schemaVersion = '6.1'; }],
-    ['wrong-default-shape', (p) => { p.params[0].default = 'APAC'; }],
-    ['duplicate-default', (p) => { p.params[0].default = ['APAC', 'APAC']; }],
-    ['filter-two-defaults', (p) => { p.filters[0].default = ['EU']; }],
-    ['unknown-initial-param', (p) => { p.filters[0].initialParam = 'unknown'; }],
+    [
+      'required-no-default',
+      (p) => {
+        delete p.params[0].default;
+      },
+    ],
+    [
+      'old-version-floor',
+      (p) => {
+        p.schemaVersion = '6.1';
+      },
+    ],
+    [
+      'wrong-default-shape',
+      (p) => {
+        p.params[0].default = 'APAC';
+      },
+    ],
+    [
+      'duplicate-default',
+      (p) => {
+        p.params[0].default = ['APAC', 'APAC'];
+      },
+    ],
+    [
+      'filter-two-defaults',
+      (p) => {
+        p.filters[0].default = ['EU'];
+      },
+    ],
+    [
+      'unknown-initial-param',
+      (p) => {
+        p.filters[0].initialParam = 'unknown';
+      },
+    ],
     [
       'query-two-defaults',
       (p) => {
@@ -249,9 +344,24 @@ function buildParameterBindingCases(template: unknown): ConformanceCaseItem[] {
         ];
       },
     ],
-    ['mismatched-filter-target', (p) => { p.dataSources.sales.source.query.paramBindings.regions.queryField = 'different'; }],
-    ['duplicate-target', (p) => { p.dataSources.shared.source.query.paramBindings.segment.queryField = 'region'; }],
-    ['scalar-query-binding', (p) => { p.params[1].type = 'string'; }],
+    [
+      'mismatched-filter-target',
+      (p) => {
+        p.dataSources.sales.source.query.paramBindings.regions.queryField = 'different';
+      },
+    ],
+    [
+      'duplicate-target',
+      (p) => {
+        p.dataSources.shared.source.query.paramBindings.segment.queryField = 'region';
+      },
+    ],
+    [
+      'scalar-query-binding',
+      (p) => {
+        p.params[1].type = 'string';
+      },
+    ],
     [
       'unknown-query-param',
       (p) => {
@@ -283,23 +393,70 @@ function convertToDateWindows(p: any): void {
   for (const source of Object.values(p.dataSources) as any[]) {
     source.source.query.body.dsl_list[0].filter.time.period = 'day';
     const window = source.source.query.paramBindings['report-month'].window;
-    if (window.kind === 'lastN') window.unit = 'day';
+    if (window.kind === 'lastN') {
+      window.unit = 'day';
+    }
   }
 }
 
 function buildTimeParamCases(template: unknown): ConformanceCaseItem[] {
   return buildCaseSeries(template, [
     ['month-windows', () => {}],
-    ['named-window-old-version', (p) => { p.schemaVersion = '6.3'; }],
-    ['month-to-date', (p) => { p.dataSources.current.source.query.paramBindings['report-month'].window = { kind: 'monthToDate' }; }],
-    ['named-window-extra-unit', (p) => { p.dataSources.current.source.query.paramBindings['report-month'].window = { kind: 'yearToDate', unit: 'year' }; }],
+    [
+      'named-window-old-version',
+      (p) => {
+        p.schemaVersion = '6.3';
+      },
+    ],
+    [
+      'month-to-date',
+      (p) => {
+        p.dataSources.current.source.query.paramBindings['report-month'].window = {
+          kind: 'monthToDate',
+        };
+      },
+    ],
+    [
+      'named-window-extra-unit',
+      (p) => {
+        p.dataSources.current.source.query.paramBindings['report-month'].window = {
+          kind: 'yearToDate',
+          unit: 'year',
+        };
+      },
+    ],
     ['legacy-to-date', convertToLegacyToDate],
-    ['required-no-default', (p) => { delete p.params[0].default; }],
+    [
+      'required-no-default',
+      (p) => {
+        delete p.params[0].default;
+      },
+    ],
     ['date-windows', convertToDateWindows],
-    ['old-version-floor', (p) => { p.schemaVersion = '6.2'; }],
-    ['invalid-month', (p) => { p.params[0].default = '2026-13'; }],
-    ['optional-time', (p) => { p.params[0].required = false; }],
-    ['unknown-param', (p) => { p.params[0].id = 'other'; }],
+    [
+      'old-version-floor',
+      (p) => {
+        p.schemaVersion = '6.2';
+      },
+    ],
+    [
+      'invalid-month',
+      (p) => {
+        p.params[0].default = '2026-13';
+      },
+    ],
+    [
+      'optional-time',
+      (p) => {
+        p.params[0].required = false;
+      },
+    ],
+    [
+      'unknown-param',
+      (p) => {
+        p.params[0].id = 'other';
+      },
+    ],
     [
       'scalar-time',
       (p) => {
@@ -317,11 +474,36 @@ function buildTimeParamCases(template: unknown): ConformanceCaseItem[] {
         };
       },
     ],
-    ['static-boundary', (p) => { p.dataSources.current.source.query.body.dsl_list[0].filter.time.start = '2026-01'; }],
-    ['missing-period', (p) => { delete p.dataSources.current.source.query.body.dsl_list[0].filter.time; }],
-    ['wrong-period', (p) => { p.dataSources.current.source.query.body.dsl_list[0].filter.time.period = 'day'; }],
-    ['wrong-window-unit', (p) => { p.dataSources.current.source.query.paramBindings['report-month'].window.unit = 'day'; }],
-    ['window-out-of-range', (p) => { p.params[0].default = '0001-01'; }],
+    [
+      'static-boundary',
+      (p) => {
+        p.dataSources.current.source.query.body.dsl_list[0].filter.time.start = '2026-01';
+      },
+    ],
+    [
+      'missing-period',
+      (p) => {
+        delete p.dataSources.current.source.query.body.dsl_list[0].filter.time;
+      },
+    ],
+    [
+      'wrong-period',
+      (p) => {
+        p.dataSources.current.source.query.body.dsl_list[0].filter.time.period = 'day';
+      },
+    ],
+    [
+      'wrong-window-unit',
+      (p) => {
+        p.dataSources.current.source.query.paramBindings['report-month'].window.unit = 'day';
+      },
+    ],
+    [
+      'window-out-of-range',
+      (p) => {
+        p.params[0].default = '0001-01';
+      },
+    ],
     [
       'filter-conflict',
       (p) => {
@@ -357,10 +539,30 @@ function buildInlineParamCases(template: unknown): ConformanceCaseItem[] {
         p.params.query.times[0].end = '2026-06';
       },
     ],
-    ['old-version', (p) => { p.schemaVersion = '6.4'; }],
-    ['optional-query-input', (p) => { p.params.query.dimensions[0].required = false; }],
-    ['value-default-conflict', (p) => { p.params.query.dimensions[0].default = '全球'; }],
-    ['duplicate-values', (p) => { p.params.query.dimensions[0].dim_value_list = ['中国区', '中国区']; }],
+    [
+      'old-version',
+      (p) => {
+        p.schemaVersion = '6.4';
+      },
+    ],
+    [
+      'optional-query-input',
+      (p) => {
+        p.params.query.dimensions[0].required = false;
+      },
+    ],
+    [
+      'value-default-conflict',
+      (p) => {
+        p.params.query.dimensions[0].default = '全球';
+      },
+    ],
+    [
+      'duplicate-values',
+      (p) => {
+        p.params.query.dimensions[0].dim_value_list = ['中国区', '中国区'];
+      },
+    ],
     [
       'invalid-day',
       (p) => {
@@ -376,11 +578,40 @@ function buildInlineParamCases(template: unknown): ConformanceCaseItem[] {
         p.params.query.times[0].end = '2026-01';
       },
     ],
-    ['uncontrolled-reference', (p) => { p.dataSources.tokens.source.query.body.dsl_list[0].output_metrics = [{ param: 'region' }]; }],
-    ['wrong-reference-key', (p) => { p.dataSources.tokens.source.query.body.dsl_list[0].filter.dims[0].dim_value_list = { param: 'report_period' }; }],
-    ['extra-reference-key', (p) => { p.dataSources.tokens.source.query.body.dsl_list[0].filter.dims[0].dim_value_list.extra = 1; }],
-    ['mixed-time-endpoints', (p) => { p.dataSources.tokens.source.query.body.dsl_list[0].filter.time.end = '2026-06'; }],
-    ['mixed-binding-model', (p) => { p.dataSources.tokens.source.query.paramBindings = { region: { target: 'dimension', queryField: 'other' } }; }],
+    [
+      'uncontrolled-reference',
+      (p) => {
+        p.dataSources.tokens.source.query.body.dsl_list[0].output_metrics = [{ param: 'region' }];
+      },
+    ],
+    [
+      'wrong-reference-key',
+      (p) => {
+        p.dataSources.tokens.source.query.body.dsl_list[0].filter.dims[0].dim_value_list = {
+          param: 'report_period',
+        };
+      },
+    ],
+    [
+      'extra-reference-key',
+      (p) => {
+        p.dataSources.tokens.source.query.body.dsl_list[0].filter.dims[0].dim_value_list.extra = 1;
+      },
+    ],
+    [
+      'mixed-time-endpoints',
+      (p) => {
+        p.dataSources.tokens.source.query.body.dsl_list[0].filter.time.end = '2026-06';
+      },
+    ],
+    [
+      'mixed-binding-model',
+      (p) => {
+        p.dataSources.tokens.source.query.paramBindings = {
+          region: { target: 'dimension', queryField: 'other' },
+        };
+      },
+    ],
     ['anchor-window', setInlineAnchorWindow],
     [
       'mismatched-windows',
@@ -416,12 +647,18 @@ async function buildParameterExtractionOutput(): Promise<string> {
     ),
   };
   const extraction = extractPageParams(tokensInput, extractionContext);
-  if (!extraction.ok) throw Error(JSON.stringify(extraction.issues));
+  if (!extraction.ok) {
+    throw Error(JSON.stringify(extraction.issues));
+  }
   const selection = extraction.candidates.map((candidate) => candidate.id);
   const selected = applyPageParamSelection(extraction, selection);
-  if (!selected.ok) throw Error(JSON.stringify(selected.issues));
+  if (!selected.ok) {
+    throw Error(JSON.stringify(selected.issues));
+  }
   const resolved = resolvePageParams(selected.document, selected.originalValues);
-  if (!resolved.ok) throw Error(JSON.stringify(resolved.issues));
+  if (!resolved.ok) {
+    throw Error(JSON.stringify(resolved.issues));
+  }
   return json({
     input: tokensInput,
     context: extractionContext,
@@ -458,13 +695,19 @@ function evaluateInvalidCase(
   fixtures: ReadonlyMap<string, unknown>,
   seenCases: Set<string>,
 ): PageConformanceVector {
-  if (seenCases.has(vectorCase.case)) throw new Error(`反例名重复:${vectorCase.case}`);
+  if (seenCases.has(vectorCase.case)) {
+    throw new Error(`反例名重复:${vectorCase.case}`);
+  }
   seenCases.add(vectorCase.case);
   const input = conformanceInput(fixtures, vectorCase.base, vectorCase.mutate);
   const expected = validate(input);
-  if (expected.length === 0) throw new Error(`反例 ${vectorCase.case} 未产生任何错误`);
+  if (expected.length === 0) {
+    throw new Error(`反例 ${vectorCase.case} 未产生任何错误`);
+  }
   if (
-    !expected.some((error) => vectorCase.expect.test(error.message) || vectorCase.expect.test(error.path))
+    !expected.some(
+      (error) => vectorCase.expect.test(error.message) || vectorCase.expect.test(error.path),
+    )
   ) {
     throw new Error(
       `反例 ${vectorCase.case} 没有命中 ${vectorCase.expect}:\n${JSON.stringify(expected, null, 2)}`,
@@ -478,7 +721,9 @@ function assertInvariantFixtures(
   fixtures: ReadonlyMap<string, unknown>,
   seenInvariants: Set<string>,
 ): void {
-  if (seenInvariants.has(definition.id)) throw new Error(`不变式 id 重复:${definition.id}`);
+  if (seenInvariants.has(definition.id)) {
+    throw new Error(`不变式 id 重复:${definition.id}`);
+  }
   seenInvariants.add(definition.id);
   if (definition.valid.length === 0 || definition.cases.length === 0) {
     throw new Error(`不变式 ${definition.id} 必须同时有正例与反例`);
@@ -549,10 +794,7 @@ export async function buildProductOutputs(): Promise<OutputMap> {
     'page/conformance/query-result-bindings.json',
     json({ cases: queryResultCases(fixtures.get('query-cascade-page')) }),
   );
-  outputs.set(
-    'page/conformance/parameter-extraction.json',
-    await buildParameterExtractionOutput(),
-  );
+  outputs.set('page/conformance/parameter-extraction.json', await buildParameterExtractionOutput());
 
   const conformance = buildPageConformance(fixtures, invariants);
   for (const vector of conformance.vectors) {
@@ -566,7 +808,9 @@ export async function buildProductOutputs(): Promise<OutputMap> {
     outputs,
     versionPolicy.current,
   );
-  for (const [file, content] of reference) outputs.set(`page/reference/${file}`, content);
+  for (const [file, content] of reference) {
+    outputs.set(`page/reference/${file}`, content);
+  }
 
   outputs.set(
     'manifest.json',

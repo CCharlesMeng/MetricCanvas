@@ -8,7 +8,13 @@ export async function authoringPresentationPolicy(root: string): Promise<string>
   return canonicalizeJson(JSON.parse(await readFile(source, 'utf8'))) + '\n';
 }
 
-export async function exportAuthoringPresentationPolicy(root: string, target = path.join(root, 'metriccanvas-authoring/contracts/exported/authoring-presentation-policy.json')) {
+export async function exportAuthoringPresentationPolicy(
+  root: string,
+  target = path.join(
+    root,
+    'metriccanvas-authoring/contracts/exported/authoring-presentation-policy.json',
+  ),
+) {
   const content = await authoringPresentationPolicy(root);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, content);

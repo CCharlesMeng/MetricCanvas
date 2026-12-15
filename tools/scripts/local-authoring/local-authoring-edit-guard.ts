@@ -24,11 +24,15 @@ export async function capturePageSnapshot(
 ): Promise<SnapshotReceipt> {
   const source = resolve(sourceArg);
   const bytes = await readFile(source);
-  if (!source.endsWith('.json')) throw new Error('Snapshot source must be a JSON page file');
+  if (!source.endsWith('.json')) {
+    throw new Error('Snapshot source must be a JSON page file');
+  }
   const folder = targetDir
     ? resolve(targetDir)
     : await mkdtemp(join(tmpdir(), 'metriccanvas-attempt-'));
-  if (targetDir) await mkdir(folder);
+  if (targetDir) {
+    await mkdir(folder);
+  }
   const target = join(folder, basename(source));
   const sha256 = digest(bytes);
   await writeFile(target, bytes, { flag: 'wx' });
@@ -48,9 +52,13 @@ async function checkSnapshot(folderArg: string): Promise<SnapshotReceipt> {
     file: string;
     sha256: string;
   };
-  if (manifest.file !== basename(manifest.file)) throw new Error('Invalid snapshot filename');
+  if (manifest.file !== basename(manifest.file)) {
+    throw new Error('Invalid snapshot filename');
+  }
   const actual = digest(await readFile(join(folder, manifest.file)));
-  if (actual !== manifest.sha256) throw new Error('Snapshot bytes changed after capture');
+  if (actual !== manifest.sha256) {
+    throw new Error('Snapshot bytes changed after capture');
+  }
   return { ok: true, folder, file: manifest.file, sha256: actual };
 }
 
@@ -90,14 +98,17 @@ interface FinishOptions {
 }
 
 function parseFinishOptions(args: string[]): FinishOptions {
-  if (args.length % 2) throw new Error(FINISH_USAGE);
+  if (args.length % 2) {
+    throw new Error(FINISH_USAGE);
+  }
   const map: Record<string, string> = {};
   const allow: string[] = [];
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i]!;
     const value = args[i + 1]!;
-    if (key === '--allow') allow.push(value);
-    else {
+    if (key === '--allow') {
+      allow.push(value);
+    } else {
       if (
         !['--page', '--baseline', '--baseline-sha256', '--expected-layout'].includes(key) ||
         key in map
@@ -136,18 +147,31 @@ function validateFinishOptions(map: Record<string, string>, allow: string[]): Fi
 const encodePointer = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function changedPaths(before: unknown, after: unknown, at = ''): string[] {
-  if (before === after) return [];
-  if (before === null || after === null || typeof before !== 'object' || typeof after !== 'object') {
+  if (before === after) {
+    return [];
+  }
+  if (
+    before === null ||
+    after === null ||
+    typeof before !== 'object' ||
+    typeof after !== 'object'
+  ) {
     return [at];
   }
-  if (Array.isArray(before) !== Array.isArray(after)) return [at];
-  if (Array.isArray(before) && Array.isArray(after) && before.length !== after.length) return [at];
+  if (Array.isArray(before) !== Array.isArray(after)) {
+    return [at];
+  }
+  if (Array.isArray(before) && Array.isArray(after) && before.length !== after.length) {
+    return [at];
+  }
   const beforeRec = before as Record<string, unknown>;
   const afterRec = after as Record<string, unknown>;
   const keys = [...new Set([...Object.keys(beforeRec), ...Object.keys(afterRec)])].sort();
   return keys.flatMap((key) => {
     const next = `${at}/${encodePointer(key)}`;
-    if (!Object.hasOwn(beforeRec, key) || !Object.hasOwn(afterRec, key)) return [next];
+    if (!Object.hasOwn(beforeRec, key) || !Object.hasOwn(afterRec, key)) {
+      return [next];
+    }
     return changedPaths(beforeRec[key], afterRec[key], next);
   });
 }

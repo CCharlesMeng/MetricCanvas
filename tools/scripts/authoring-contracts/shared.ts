@@ -64,7 +64,9 @@ export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256:
 
 export function requiredOutput(outputs: OutputMap, file: string): string {
   const content = outputs.get(file);
-  if (content === undefined) throw new Error(`${file} was not generated`);
+  if (content === undefined) {
+    throw new Error(`${file} was not generated`);
+  }
   return content;
 }
 
@@ -105,7 +107,9 @@ export async function listFilesIfPresent(root: string): Promise<string[]> {
   try {
     return await listFiles(root);
   } catch (cause) {
-    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') {
+      return [];
+    }
     throw cause;
   }
 }
@@ -116,7 +120,9 @@ export async function listFiles(root: string, prefix = ''): Promise<string[]> {
     const relative = path.posix.join(prefix, entry.name);
     if (entry.isDirectory()) {
       result.push(...(await listFiles(path.join(root, entry.name), relative)));
-    } else result.push(relative);
+    } else {
+      result.push(relative);
+    }
   }
   return result.sort();
 }

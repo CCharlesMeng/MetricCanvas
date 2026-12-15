@@ -31,7 +31,7 @@ export const ALL_VALID = [
   'composite-page',
   'map-page',
   'forecast-page',
-  'url-navigation-page'
+  'url-navigation-page',
 ];
 
 export function firstComponent(document: Doc, section = 0, index = 0): Doc {

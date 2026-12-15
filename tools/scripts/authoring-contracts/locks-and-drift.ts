@@ -1,7 +1,10 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
-import { syncGeneratedTree, writeChangedFile } from '../local-authoring/local-authoring-output-sync';
+import {
+  syncGeneratedTree,
+  writeChangedFile,
+} from '../local-authoring/local-authoring-output-sync';
 import { localValidatorOutputs } from '../local-authoring/local-authoring-projection.ts';
 import {
   buildMcContentBundle,
@@ -9,7 +12,11 @@ import {
   mcContentOutputs,
   mcPlatformFacts,
 } from '../mc-content/mc-content.ts';
-import { buildAuthoringMirrorsLock, MIRROR_LOCK_FILE, selectSubtree } from './authoring-mirror-lock';
+import {
+  buildAuthoringMirrorsLock,
+  MIRROR_LOCK_FILE,
+  selectSubtree,
+} from './authoring-mirror-lock';
 import { bundleLockOutputs } from './bundle-lock';
 import {
   authoringContractRoot,
@@ -32,7 +39,14 @@ import {
   writeSkillGenerated,
 } from './skill-projections';
 
-const localOnlyDirectories = new Set(['.venv', 'venv', '.pytest_cache', '.mypy_cache', '.ruff_cache', 'dist']);
+const localOnlyDirectories = new Set([
+  '.venv',
+  'venv',
+  '.pytest_cache',
+  '.mypy_cache',
+  '.ruff_cache',
+  'dist',
+]);
 
 function isBundleArtifact(file: string, internalRoot: string): boolean {
   return (
@@ -61,9 +75,15 @@ async function buildBundleLock(): Promise<OutputMap> {
     isBundleArtifact(file, ownership.internalRoot),
   );
   const artifacts = await Promise.all(
-    artifactPaths.map(async (file) => ({ file, sha256: sha256(await readFile(path.join(bundleRoot, file))) })),
+    artifactPaths.map(async (file) => ({
+      file,
+      sha256: sha256(await readFile(path.join(bundleRoot, file))),
+    })),
   );
-  return bundleLockOutputs({ bundleVersion: bundle.bundleVersion, pageSchemaVersion: versionPolicy.current }, artifacts);
+  return bundleLockOutputs(
+    { bundleVersion: bundle.bundleVersion, pageSchemaVersion: versionPolicy.current },
+    artifacts,
+  );
 }
 
 async function bundleLockReader(): Promise<string> {
@@ -130,8 +150,13 @@ async function materializeArtifacts(
   await syncGeneratedTree(productContractRoot, new Map([...productOutputs, ...interfaceOutputs]));
   await syncGeneratedTree(snapshotRoot, productOutputs);
   for (const skill of skills) {
-    await syncGeneratedTree(path.join(bundleRoot, skill.directory, 'references/page-metadata'), skill.outputs);
-    if (skill.generated) await writeSkillGenerated(path.join(bundleRoot, skill.directory), skill.generated);
+    await syncGeneratedTree(
+      path.join(bundleRoot, skill.directory, 'references/page-metadata'),
+      skill.outputs,
+    );
+    if (skill.generated) {
+      await writeSkillGenerated(path.join(bundleRoot, skill.directory), skill.generated);
+    }
   }
   await syncGeneratedTree(
     path.join(authoringContractRoot, 'exported'),
@@ -142,7 +167,9 @@ async function materializeArtifacts(
     ),
   );
   for (const [relativePath, content] of authoringOutputs) {
-    if (relativePath.startsWith('exported/')) continue;
+    if (relativePath.startsWith('exported/')) {
+      continue;
+    }
     const target = path.join(authoringContractRoot, relativePath);
     await mkdir(path.dirname(target), { recursive: true });
     await writeChangedFile(target, content);
@@ -154,7 +181,9 @@ async function materializeArtifacts(
   for (const [relative, content] of bridgeOutputs) {
     const target = path.join(
       bundleRoot,
-      relative === 'scripts/THIRD-PARTY-LICENSES.md' ? 'scripts/PAGE-VALIDATOR-LICENSES.md' : relative,
+      relative === 'scripts/THIRD-PARTY-LICENSES.md'
+        ? 'scripts/PAGE-VALIDATOR-LICENSES.md'
+        : relative,
     );
     await writeChangedFile(target, content);
   }
@@ -189,7 +218,9 @@ async function collectFileDrift(
     drift.push(`${label}: missing`);
     return;
   }
-  if (actual !== expected) drift.push(`${label}: stale`);
+  if (actual !== expected) {
+    drift.push(`${label}: stale`);
+  }
 }
 
 async function collectTreeDrift(
@@ -199,12 +230,21 @@ async function collectTreeDrift(
   drift: string[],
 ): Promise<void> {
   for (const [relativePath, expected] of outputs) {
-    await collectFileDrift(path.join(root, relativePath), expected, `${label}/${relativePath}`, drift);
+    await collectFileDrift(
+      path.join(root, relativePath),
+      expected,
+      `${label}/${relativePath}`,
+      drift,
+    );
   }
   const expectedFiles = new Set(outputs.keys());
   for (const file of await listFilesIfPresent(root)) {
-    if (label === 'mc-content' && file.split('/').includes('__pycache__')) continue;
-    if (!expectedFiles.has(file)) drift.push(`${label}/${file}: unexpected`);
+    if (label === 'mc-content' && file.split('/').includes('__pycache__')) {
+      continue;
+    }
+    if (!expectedFiles.has(file)) {
+      drift.push(`${label}/${file}: unexpected`);
+    }
   }
 }
 
@@ -217,7 +257,12 @@ async function collectBundleLockDrift(drift: string[]): Promise<void> {
   );
   const outputs = await buildBundleLock();
   for (const [file, content] of outputs) {
-    await collectFileDrift(path.join(bundleRoot, file), content, 'metriccanvas-authoring/' + file, drift);
+    await collectFileDrift(
+      path.join(bundleRoot, file),
+      content,
+      'metriccanvas-authoring/' + file,
+      drift,
+    );
   }
   for (const file of await listFilesIfPresent(path.join(bundleRoot, 'bundle-locks'))) {
     if (!outputs.has('bundle-locks/' + file)) {
@@ -263,7 +308,9 @@ async function collectMirrorLockDrift(
   mcOutputs: OutputMap | undefined,
   drift: string[],
 ): Promise<void> {
-  if (!mcOutputs) return;
+  if (!mcOutputs) {
+    return;
+  }
   await collectFileDrift(
     path.join(repoRoot, MIRROR_LOCK_FILE),
     buildMirrorLock(productOutputs, skills, mcOutputs),
@@ -289,7 +336,10 @@ async function assertContractVersions(drift: string[]): Promise<void> {
   }
 }
 
-async function collectSkillDrift(skills: readonly SkillProjection[], drift: string[]): Promise<void> {
+async function collectSkillDrift(
+  skills: readonly SkillProjection[],
+  drift: string[],
+): Promise<void> {
   for (const skill of skills) {
     await collectTreeDrift(
       path.join(bundleRoot, skill.directory, 'references/page-metadata'),
@@ -298,7 +348,9 @@ async function collectSkillDrift(skills: readonly SkillProjection[], drift: stri
       drift,
     );
     for (const subtree of generatedSkillTrees) {
-      if (!skill.generated) break;
+      if (!skill.generated) {
+        break;
+      }
       const files = new Map(
         [...skill.generated]
           .filter(([file]) => file.startsWith(subtree + '/'))
@@ -324,7 +376,9 @@ async function collectSkillDrift(skills: readonly SkillProjection[], drift: stri
 
 async function collectAuthoringDrift(authoringOutputs: OutputMap, drift: string[]): Promise<void> {
   const generatedAuthoringOutputs = new Map(
-    [...authoringOutputs].filter(([file]) => file === 'manifest.json' || file.startsWith('exported/')),
+    [...authoringOutputs].filter(
+      ([file]) => file === 'manifest.json' || file.startsWith('exported/'),
+    ),
   );
   for (const [relativePath, expected] of generatedAuthoringOutputs) {
     await collectFileDrift(
@@ -340,7 +394,9 @@ async function collectAuthoringDrift(authoringOutputs: OutputMap, drift: string[
       .map((file) => file.slice('exported/'.length)),
   );
   for (const file of await listFilesIfPresent(path.join(authoringContractRoot, 'exported'))) {
-    if (!expectedExported.has(file)) drift.push(`metriccanvas-authoring/contracts/exported/${file}: unexpected`);
+    if (!expectedExported.has(file)) {
+      drift.push(`metriccanvas-authoring/contracts/exported/${file}: unexpected`);
+    }
   }
 }
 
@@ -353,8 +409,16 @@ async function collectBridgeDrift(drift: string[], precomputed?: OutputMap): Pro
       'scripts/page-validation-bridge.mjs',
     ));
   for (const [relative, content] of outputs) {
-    const file = relative === 'scripts/THIRD-PARTY-LICENSES.md' ? 'scripts/PAGE-VALIDATOR-LICENSES.md' : relative;
-    await collectFileDrift(path.join(bundleRoot, file), content, `metriccanvas-authoring/${file}`, drift);
+    const file =
+      relative === 'scripts/THIRD-PARTY-LICENSES.md'
+        ? 'scripts/PAGE-VALIDATOR-LICENSES.md'
+        : relative;
+    await collectFileDrift(
+      path.join(bundleRoot, file),
+      content,
+      `metriccanvas-authoring/${file}`,
+      drift,
+    );
   }
 }
 
@@ -401,7 +465,9 @@ export async function assertCurrent(
   );
   await collectMirrorLockDrift(productOutputs, skills, mcOutputs, drift);
   await collectBundleLockDrift(drift);
-  if (drift.length > 0) throw new Error(`authoring contract export drifted:\n${drift.join('\n')}`);
+  if (drift.length > 0) {
+    throw new Error(`authoring contract export drifted:\n${drift.join('\n')}`);
+  }
 }
 
 /** Single-pass materialize + contract/lock drift check + MC disk coverage verification. */

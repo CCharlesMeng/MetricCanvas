@@ -56,24 +56,34 @@ async function runSnapshotOnly(args: string[]): Promise<number> {
     }
     if (args.length === 2 && args[0] === '--check') {
       const folder = path.resolve(args[1]!);
-      const manifest = JSON.parse(await readFile(path.join(folder, 'snapshot-manifest.txt'), 'utf8')) as {
+      const manifest = JSON.parse(
+        await readFile(path.join(folder, 'snapshot-manifest.txt'), 'utf8'),
+      ) as {
         file: string;
         sha256: string;
       };
-      if (manifest.file !== path.basename(manifest.file)) throw new Error('Invalid snapshot filename');
+      if (manifest.file !== path.basename(manifest.file)) {
+        throw new Error('Invalid snapshot filename');
+      }
       const actual = digest(await readFile(path.join(folder, manifest.file)));
-      if (actual !== manifest.sha256) throw new Error('Snapshot bytes changed after capture');
+      if (actual !== manifest.sha256) {
+        throw new Error('Snapshot bytes changed after capture');
+      }
       console.log(JSON.stringify({ ok: true, folder, file: manifest.file, sha256: actual }));
       return 0;
     }
     if ((args.length === 1 || args.length === 2) && !args[0]!.startsWith('--')) {
       const source = path.resolve(args[0]!);
       const bytes = await readFile(source);
-      if (!source.endsWith('.json')) throw new Error('Snapshot source must be a JSON page file');
+      if (!source.endsWith('.json')) {
+        throw new Error('Snapshot source must be a JSON page file');
+      }
       const folder = args[1]
         ? path.resolve(args[1])
         : await mkdtemp(path.join(tmpdir(), 'metriccanvas-attempt-'));
-      if (args[1]) await mkdir(folder);
+      if (args[1]) {
+        await mkdir(folder);
+      }
       const target = path.join(folder, path.basename(source));
       const sha256 = digest(bytes);
       await writeFile(target, bytes, { flag: 'wx' });
@@ -98,18 +108,25 @@ function listRelativeFiles(dir: string, prefix = ''): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) out.push(...listRelativeFiles(path.join(dir, entry.name), rel));
-    else if (entry.isFile()) out.push(rel);
+    if (entry.isDirectory()) {
+      out.push(...listRelativeFiles(path.join(dir, entry.name), rel));
+    } else if (entry.isFile()) {
+      out.push(rel);
+    }
   }
   return out.sort();
 }
 
 function resolveGovernedTarget(governedRoot: string, rawKey: string): string | undefined {
   const normalized = rawKey.replace(/^\/+/, '').replaceAll('\\', '/');
-  if (!normalized || normalized.includes('..')) return undefined;
+  if (!normalized || normalized.includes('..')) {
+    return undefined;
+  }
   for (const rel of [normalized, `${normalized}.md`, `${normalized}.json`]) {
     const abs = path.resolve(governedRoot, rel);
-    if (abs.startsWith(`${governedRoot}${path.sep}`) && existsSync(abs)) return abs;
+    if (abs.startsWith(`${governedRoot}${path.sep}`) && existsSync(abs)) {
+      return abs;
+    }
   }
   return undefined;
 }
@@ -118,7 +135,9 @@ function runReadCli(args: string[]): number {
   const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const governedRoot = path.join(skillRoot, 'references', 'governed');
   if (args.length === 0 || (args.length === 1 && args[0] === '--list')) {
-    console.log(JSON.stringify({ root: 'references/governed', files: listRelativeFiles(governedRoot) }));
+    console.log(
+      JSON.stringify({ root: 'references/governed', files: listRelativeFiles(governedRoot) }),
+    );
     return 0;
   }
   if (args.length !== 1) {
@@ -168,9 +187,15 @@ export async function runLocalAuthoringCli(argv: string[]): Promise<number> {
     );
     return 0;
   }
-  if (command === 'read') return runReadCli(rest);
-  if (command === 'knowledge') return runKnowledgeCli(rest);
-  if (command === 'snapshot') return runSnapshotOnly(rest);
+  if (command === 'read') {
+    return runReadCli(rest);
+  }
+  if (command === 'knowledge') {
+    return runKnowledgeCli(rest);
+  }
+  if (command === 'snapshot') {
+    return runSnapshotOnly(rest);
+  }
   if (CORE_COMMANDS.has(command)) {
     const core = await import('./local-authoring-cli-core');
     return core.runCoreCommand(command, rest);

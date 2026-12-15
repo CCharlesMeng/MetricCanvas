@@ -26,12 +26,18 @@ function projectReferenceIndex(raw: string, includeErrors: boolean): string {
   const index = JSON.parse(raw);
   index.semanticSourceDigest = hash(json(index.semanticSources));
   delete index.semanticSources;
-  for (const module of Object.values(index.modules) as Array<{ sources?: string[] }>)
+  for (const module of Object.values(index.modules) as Array<{ sources?: string[] }>) {
     delete module.sources;
-  for (const example of index.exampleCoverage) delete example.source;
+  }
+  for (const example of index.exampleCoverage) {
+    delete example.source;
+  }
   for (const branch of index.branchCoverage) {
-    if (!includeErrors) delete branch.negativeWitness;
-    else if (branch.negativeWitness) delete branch.negativeWitness.source;
+    if (!includeErrors) {
+      delete branch.negativeWitness;
+    } else if (branch.negativeWitness) {
+      delete branch.negativeWitness.source;
+    }
   }
   return json(index);
 }
@@ -53,9 +59,12 @@ function projectReferenceMarkdown(file: string, content: string, includeErrors: 
       '；按参数类型、查询绑定和文本取值的生成结构表配置，完整示例见本节',
     );
   }
-  if (file === 'components/README.md')
+  if (file === 'components/README.md') {
     text = text.split('\n## Schema、确定性装配和运行证据')[0] + '\n';
-  if (file === 'actions-and-navigation.md') text = text.replace(/^`t11-evidence\.md`.*\n/m, '');
+  }
+  if (file === 'actions-and-navigation.md') {
+    text = text.replace(/^`t11-evidence\.md`.*\n/m, '');
+  }
   if (file === 'page.md') {
     text = text.replace(
       /^作者版本与可读范围.*?(?=5\.x在读取边界)/m,
@@ -144,7 +153,9 @@ function stableModulePlugin(
     name: 'local-skill-module-ids',
     setup(builder) {
       builder.onResolve({ filter: /.*/ }, async (args) => {
-        if (args.pluginData?.physicalResolution) return undefined;
+        if (args.pluginData?.physicalResolution) {
+          return undefined;
+        }
         const resolveDir = args.resolveDir || buildRoot;
         const request =
           args.kind === 'entry-point' && !path.isAbsolute(args.path) ? `./${args.path}` : args.path;
@@ -154,15 +165,18 @@ function stableModulePlugin(
           kind: args.kind,
           pluginData: { physicalResolution: true },
         });
-        if (resolved.errors.length || resolved.external) return resolved;
+        if (resolved.errors.length || resolved.external) {
+          return resolved;
+        }
         const physical = await realpath(resolved.path);
         const dependency = physical.indexOf('/node_modules/');
         const id =
           dependency >= 0
             ? physical.slice(dependency + 1)
             : `source/${path.relative(buildRoot, physical).split(path.sep).join('/')}`;
-        if (id.startsWith('source/../'))
+        if (id.startsWith('source/../')) {
           throw new Error('Local validator source escapes the product checkout');
+        }
         sourceFiles.set(id, physical);
         return { path: id, namespace: 'local-skill', sideEffects: resolved.sideEffects };
       });
@@ -199,7 +213,9 @@ async function dependencyLicense(
       const names = (await readdir(folder))
         .filter((name) => /^(?:LICENSE|COPYING)(?:\.|$)/i.test(name))
         .sort();
-      if (!names.length) throw new Error(`Missing bundled dependency license: ${metadata.name}`);
+      if (!names.length) {
+        throw new Error(`Missing bundled dependency license: ${metadata.name}`);
+      }
       const texts = await Promise.all(
         names.map(async (name) => {
           const file = path.join(folder, name);
@@ -231,7 +247,9 @@ async function bundledLicenses(
       files,
       inputDigests,
     );
-    if (license && !licenses.has(license[0])) licenses.set(...license);
+    if (license && !licenses.has(license[0])) {
+      licenses.set(...license);
+    }
   }
   return (
     (
@@ -272,7 +290,7 @@ async function buildLocalValidator(
   for (const output of Object.values(result.metafile!.outputs)) {
     const badExternal = output.imports.some(
       (item) =>
-        item.external && !builtins.has(item.path) ||
+        (item.external && !builtins.has(item.path)) ||
         (!item.external && !useSplitting && !builtins.has(item.path)),
     );
     if (badExternal) {
@@ -293,7 +311,9 @@ async function buildLocalValidator(
     'scripts/THIRD-PARTY-LICENSES.md',
     await bundledLicenses(Object.keys(result.metafile!.inputs), sourceFiles, files, inputDigests),
   );
-  if (!outputs.has(outfile)) throw new Error('Missing standalone validator');
+  if (!outputs.has(outfile)) {
+    throw new Error('Missing standalone validator');
+  }
   return { outputs, files, directories, inputDigests };
 }
 
@@ -325,7 +345,9 @@ function stableExampleVersion(document: unknown, originalVersion: unknown): stri
   const version = supportedVersions().find(
     (version) => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
   );
-  if (!version) throw new Error(`No supported example version for required minor ${floor}`);
+  if (!version) {
+    throw new Error(`No supported example version for required minor ${floor}`);
+  }
   return version;
 }
 
@@ -344,11 +366,14 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
             !parsed.iocHeader &&
             !parsed.dashboardToolbar &&
             validate(parsed).length === 0
-          )
+          ) {
             return [relative, content];
+          }
           const needsUpgrade = parsed.iocHeader || String(parsed.schemaVersion).startsWith('5.');
           const upgraded = needsUpgrade ? upgradePageDocument(parsed) : undefined;
-          if (upgraded && !upgraded.ok) throw new Error(`Invalid IOC Skill example: ${relative}`);
+          if (upgraded && !upgraded.ok) {
+            throw new Error(`Invalid IOC Skill example: ${relative}`);
+          }
           const { dashboardToolbar: _legacyToolbar, ...candidate } = upgraded?.ok
             ? upgraded.document
             : parsed;
@@ -357,14 +382,17 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
             ...candidate,
             schemaVersion: versionPolicy.current,
           });
-          if (!normalized.ok) throw new Error(`Invalid current Skill example: ${relative}`);
+          if (!normalized.ok) {
+            throw new Error(`Invalid current Skill example: ${relative}`);
+          }
           const document = {
             ...normalized.document,
             schemaVersion: stableExampleVersion(normalized.document, parsed.schemaVersion),
           };
           const errors = validate(document);
-          if (errors.length)
+          if (errors.length) {
             throw new Error(`Invalid current Skill example ${relative}: ${JSON.stringify(errors)}`);
+          }
           return [relative, JSON.stringify(document, null, 2) + '\n'];
         }
         return [relative, content];

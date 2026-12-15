@@ -1,9 +1,14 @@
-import { type AuthoringKnowledge, decodeKnowledge } from '../local-authoring/local-authoring-knowledge-core';
+import {
+  type AuthoringKnowledge,
+  decodeKnowledge,
+} from '../local-authoring/local-authoring-knowledge-core';
 import { validateReferenceLinks } from '../page-reference';
 
 type Outputs = Map<string, string>;
 const required = (condition: unknown, message: string) => {
-  if (!condition) throw new Error(`MC coverage: ${message}`);
+  if (!condition) {
+    throw new Error(`MC coverage: ${message}`);
+  }
 };
 const parse = (outputs: Outputs, file: string): any => {
   required(outputs.has(file), `missing ${file}`);
@@ -78,8 +83,9 @@ export function checkMcCoverage(
   const referenceIndex = parse(outputs, 'references/page-metadata/index.json');
   for (const [kind, missing] of Object.entries(referenceIndex.semanticGaps) as Array<
     [string, unknown[]]
-  >)
+  >) {
     required(!missing.length, `uncovered semantic ${kind}: ${JSON.stringify(missing)}`);
+  }
   for (const [name, tool] of Object.entries(raw.tools) as Array<[string, any]>) {
     const actual = parse(outputs, `tool-contracts/${name}.json`);
     required(
@@ -89,14 +95,16 @@ export function checkMcCoverage(
     required(index.tool[name], `unreachable tool: ${name}`);
   }
   checkComponents(outputs, index, raw);
-  for (const key of ['dashboard', 'report', 'reading', 'report-composition'])
+  for (const key of ['dashboard', 'report', 'reading', 'report-composition']) {
     required(index.layout[key], `unreachable layout: ${key}`);
+  }
   for (const key of ['business-report', 'usage-report']) {
     required(index.scenario[key], `missing scenario: ${key}`);
     required(index.example[key], `missing scene example: ${key}`);
   }
-  for (const key of ['data-context', 'data-context-example', 'discovery-query', 'version-policy'])
+  for (const key of ['data-context', 'data-context-example', 'discovery-query', 'version-policy']) {
     required(index.protocol[key], `missing protocol: ${key}`);
+  }
   checkOwnership(outputs, index);
   required(
     outputs.has('HANDOFF.md') && outputs.has('LICENSE'),
@@ -141,10 +149,12 @@ function checkKnowledge(outputs: Outputs, index: any, model: AuthoringKnowledge,
     required(index.knowledge[`${id}.overview`], `unreachable module: ${file}`);
     required(module, `invalid module: ${file}`);
   }
-  for (const id of Object.keys(map.authoringTopics))
+  for (const id of Object.keys(map.authoringTopics)) {
     requireIndexed(outputs, index.knowledge, id, `knowledge/${id}.json`);
-  for (const id of Object.keys(model.topics))
+  }
+  for (const id of Object.keys(model.topics)) {
     requireIndexed(outputs, index.knowledge, id, `knowledge/${id}.json`);
+  }
   const page = parse(outputs, 'protocols/page-schema.json');
   required(
     JSON.stringify(page) === JSON.stringify(model.schema),
@@ -158,18 +168,20 @@ function checkComponents(outputs: Outputs, index: any, raw: any): void {
     JSON.stringify(types) === JSON.stringify(Object.keys(raw.authoringCapabilities).sort()),
     'component capability declaration missing',
   );
-  for (const name of types)
+  for (const name of types) {
     requireIndexed(outputs, index.component, name, `components/${name}.json`);
+  }
 }
 
 function checkOwnership(outputs: Outputs, index: any): void {
   const migration = parse(outputs, 'runtime/skill-migration.json');
   required(migration.sourceFiles.length > 0, 'empty workflow denominator');
-  for (const source of migration.sourceFiles)
+  for (const source of migration.sourceFiles) {
     required(
       migration.paragraphs.some((row: any) => row.source === source),
       `unclassified workflow: ${source}`,
     );
+  }
   for (const row of migration.paragraphs) {
     required(
       row.ownership && row.skillRetains,

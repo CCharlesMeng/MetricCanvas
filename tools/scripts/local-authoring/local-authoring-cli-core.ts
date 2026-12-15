@@ -22,7 +22,9 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function collectSourceInitialErrors(document: unknown): StrictDqeError[] {
-  if (!isPlainRecord(document) || !isPlainRecord(document.dataSources)) return [];
+  if (!isPlainRecord(document) || !isPlainRecord(document.dataSources)) {
+    return [];
+  }
   const errors: StrictDqeError[] = [];
   for (const [id, entry] of Object.entries(document.dataSources)) {
     const src = isPlainRecord(entry) ? entry.source : undefined;
@@ -43,7 +45,9 @@ function collectStrictDqeErrors(document: unknown): StrictDqeError[] {
     ...collectGroupedFieldsAuthoringErrors(document),
     ...collectDocumentDqeFilterErrors(document),
     ...collectUntrustedDimensionBlockingErrors(document),
-  ].map((item): StrictDqeError => ({ type: 'SCHEMA_ERROR', path: item.path, message: item.message }));
+  ].map(
+    (item): StrictDqeError => ({ type: 'SCHEMA_ERROR', path: item.path, message: item.message }),
+  );
   return [...collectSourceInitialErrors(document), ...guards];
 }
 

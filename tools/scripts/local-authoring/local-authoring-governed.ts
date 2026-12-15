@@ -39,8 +39,14 @@ const LOCAL_MCP_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   ],
   [/`content\.read\(topic="schemas",\s*key="([^"]+)"\)`/g, '`schemas/$1.json`'],
   [/通过 `content\.read` 读取/g, '直接读取 `examples/` 下'],
-  [/，以及 `dataSource\.build` \/ `results\.normalize\.v2` 接数路径/g, '，以及自由 DQE 与数据上下文接数约束'],
-  [/优先调用 `dataSource\.build` \+ `page\.bind` 确定性生成；手工编排须遵守：/g, '编写查询数据源须遵守：'],
+  [
+    /，以及 `dataSource\.build` \/ `results\.normalize\.v2` 接数路径/g,
+    '，以及自由 DQE 与数据上下文接数约束',
+  ],
+  [
+    /优先调用 `dataSource\.build` \+ `page\.bind` 确定性生成；手工编排须遵守：/g,
+    '编写查询数据源须遵守：',
+  ],
   [/`dataSource\.build` 与 `page\.validate` 均硬拦/g, '本地校验器均硬拦'],
   [
     /1\.\s*\*\*自由 DQE（推荐）\*\*：`dataSource\.build` 产出零 `initial` 的 `data\.sources` 与 `tableHints`，交 `page\.bind` 合并。\n2\.\s*\*\*标准 `DataContext`\*\*：构造 `PageBuildSpec` 走 `query\.prepare` → 查数 → `results\.normalize\.v2` → `page\.bind`。/g,
@@ -55,7 +61,10 @@ const LOCAL_MCP_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
     '（按真实数据契约或本地指标说明生成查询数据源与平铺 `fields`，本地静态演示可保留 `inline`）',
   ],
   [/\btable\.scaffold\b/g, '`scripts/cli.mjs scaffold`'],
-  [/`page\.validate`、`page\.lint` 与 `page\.presentation`/g, '`scripts/cli.mjs validate --lint` 与 `scripts/cli.mjs associate page.presentation`'],
+  [
+    /`page\.validate`、`page\.lint` 与 `page\.presentation`/g,
+    '`scripts/cli.mjs validate --lint` 与 `scripts/cli.mjs associate page.presentation`',
+  ],
   [/`page\.validate`/g, '`scripts/cli.mjs validate`'],
   [/`page\.lint`/g, '`scripts/cli.mjs lint`'],
   [/`page\.scan`/g, '`scripts/cli.mjs scan`'],
@@ -67,8 +76,11 @@ async function listFiles(dir: string, prefix = ''): Promise<string[]> {
   const files: string[] = [];
   for (const entry of entries) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) files.push(...(await listFiles(path.join(dir, entry.name), rel)));
-    else if (entry.isFile()) files.push(rel);
+    if (entry.isDirectory()) {
+      files.push(...(await listFiles(path.join(dir, entry.name), rel)));
+    } else if (entry.isFile()) {
+      files.push(rel);
+    }
   }
   return files.sort();
 }
@@ -121,7 +133,9 @@ async function collectProfileSchemaSlices(
     writeProfileSchemaSlices(repoRoot, profile, staging);
     const outputs: OutputMap = new Map();
     for (const rel of await listFiles(staging)) {
-      if (!filterFile(rel)) continue;
+      if (!filterFile(rel)) {
+        continue;
+      }
       outputs.set(`${targetPrefix}${rel}`, await readFile(path.join(staging, rel), 'utf8'));
     }
     return outputs;
@@ -152,7 +166,9 @@ export async function localGovernedDashboardOutputs(repoRoot: string): Promise<O
     (rel) => !RELAY_ONLY_SCHEMA_SLICES.has(rel),
     'references/governed/',
   );
-  for (const [file, text] of dashboardSlices) outputs.set(file, text);
+  for (const [file, text] of dashboardSlices) {
+    outputs.set(file, text);
+  }
 
   const reportRoot = path.join(repoRoot, 'tools/authoring-governance/report');
   for (const rel of REPORT_UNIQUE_FILES) {
@@ -165,9 +181,12 @@ export async function localGovernedDashboardOutputs(repoRoot: string): Promise<O
   const reportSlices = await collectProfileSchemaSlices(
     repoRoot,
     'report',
-    (rel) => REPORT_UNIQUE_SCHEMA_SLICES.includes(rel as (typeof REPORT_UNIQUE_SCHEMA_SLICES)[number]),
+    (rel) =>
+      REPORT_UNIQUE_SCHEMA_SLICES.includes(rel as (typeof REPORT_UNIQUE_SCHEMA_SLICES)[number]),
     'references/governed/report/',
   );
-  for (const [file, text] of reportSlices) outputs.set(file, text);
+  for (const [file, text] of reportSlices) {
+    outputs.set(file, text);
+  }
   return outputs;
 }

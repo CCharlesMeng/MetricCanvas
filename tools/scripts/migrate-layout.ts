@@ -6,10 +6,14 @@ import { randomUUID } from 'node:crypto';
 import { normalizePageDocument } from '../../packages/page/src/index';
 
 export async function migrateLayoutFile(inputPath: string, outputPath: string): Promise<void> {
-  if (resolve(inputPath) === resolve(outputPath)) throw new Error('输入与输出必须是不同文件');
+  if (resolve(inputPath) === resolve(outputPath)) {
+    throw new Error('输入与输出必须是不同文件');
+  }
   const input = JSON.parse(await readFile(inputPath, 'utf8'));
   const result = normalizePageDocument(input);
-  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  if (!result.ok) {
+    throw new Error(JSON.stringify(result.errors));
+  }
   const output = resolve(outputPath);
   const temporary = join(dirname(output), `.${basename(output)}.${randomUUID()}.tmp`);
   try {
@@ -18,13 +22,19 @@ export async function migrateLayoutFile(inputPath: string, outputPath: string): 
     await link(temporary, output);
   } finally {
     await unlink(temporary).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') throw error;
+      if (error.code !== 'ENOENT') {
+        throw error;
+      }
     });
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [input, output, ...extra] = process.argv.slice(2);
-  if (!input || !output || extra.length) throw new Error('用法: node --import tsx tools/scripts/migrate-layout.ts <旧页面.json> <新页面.json>');
+  if (!input || !output || extra.length) {
+    throw new Error(
+      '用法: node --import tsx tools/scripts/migrate-layout.ts <旧页面.json> <新页面.json>',
+    );
+  }
   await migrateLayoutFile(input, output);
 }

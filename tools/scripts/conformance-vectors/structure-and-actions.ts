@@ -1,46 +1,248 @@
-import { ALL_VALID, minorAheadOfCurrent, firstComponent, type InvariantDefinition } from './shared.ts';
+import type { DataSources } from '../../../packages/page/src/query/data-source';
+import {
+  ALL_VALID,
+  minorAheadOfCurrent,
+  firstComponent,
+  type InvariantDefinition,
+} from './shared.ts';
 
 export const structureAndActionInvariants: InvariantDefinition[] = [
-  {id:'navigation-target-inputs',description:'6.40 显式跨页传值意图与受控来源',valid:['navigation-source-page','navigation-list-page','navigation-detail-page'],cases:[
- {case:'navigation-inputs-before-6.40',base:'navigation-source-page',expect:/由 6.40 引入/,mutate:d=>{d.schemaVersion='6.39';}},
- {case:'navigation-policy-fixed-input',base:'navigation-source-page',expect:/旧数组固定参数/,mutate:d=>{d.params=[{id:'source-label',type:'string',required:true,value:'固定'}];}},
- {case:'navigation-policy-false',base:'navigation-source-page',expect:/must be equal to constant/,mutate:d=>{d.strictURLInputs=false;}},
- {case:'navigation-inputs-false',base:'navigation-source-page',expect:/must be equal to constant/,mutate:d=>{d.sections[0].components[0].props.links[0].validateTargetInputs=false;}},
- {case:'navigation-inputs-unknown-filter',base:'navigation-list-page',expect:/未声明的筛选器/,mutate:d=>{d.sections[0].components[1].props.actions[0].navigate.query.month.id='unknown';}}]},
+  {
+    id: 'navigation-target-inputs',
+    description: '6.40 显式跨页传值意图与受控来源',
+    valid: ['navigation-source-page', 'navigation-list-page', 'navigation-detail-page'],
+    cases: [
+      {
+        case: 'navigation-inputs-before-6.40',
+        base: 'navigation-source-page',
+        expect: /由 6.40 引入/,
+        mutate: (d) => {
+          d.schemaVersion = '6.39';
+        },
+      },
+      {
+        case: 'navigation-policy-fixed-input',
+        base: 'navigation-source-page',
+        expect: /旧数组固定参数/,
+        mutate: (d) => {
+          d.params = [{ id: 'source-label', type: 'string', required: true, value: '固定' }];
+        },
+      },
+      {
+        case: 'navigation-policy-false',
+        base: 'navigation-source-page',
+        expect: /must be equal to constant/,
+        mutate: (d) => {
+          d.strictURLInputs = false;
+        },
+      },
+      {
+        case: 'navigation-inputs-false',
+        base: 'navigation-source-page',
+        expect: /must be equal to constant/,
+        mutate: (d) => {
+          d.sections[0].components[0].props.links[0].validateTargetInputs = false;
+        },
+      },
+      {
+        case: 'navigation-inputs-unknown-filter',
+        base: 'navigation-list-page',
+        expect: /未声明的筛选器/,
+        mutate: (d) => {
+          d.sections[0].components[1].props.actions[0].navigate.query.month.id = 'unknown';
+        },
+      },
+    ],
+  },
   {
     id: 'page-layout-compatibility',
     description: '6.1 layout 能力下限与单布局真源；6.0 layoutForm 仍可读取',
-    valid: ['legacy-layout-report', 'legacy-layout-dashboard', 'layout-6-1-report', 'layout-6-1-dashboard'],
+    valid: [
+      'legacy-layout-report',
+      'legacy-layout-dashboard',
+      'layout-6-1-report',
+      'layout-6-1-dashboard',
+    ],
     cases: [
-      { case: 'layout-before-6.1', base: 'layout-6-1-dashboard', expect: /不支持的文档格式版本/, mutate: d => { d.schemaVersion = '6.0'; } },
-      { case: 'layout-dual-equal', base: 'layout-6-1-dashboard', expect: /不得同时声明/, mutate: d => { d.layoutForm = 'dashboard'; } },
-      { case: 'layout-dual-conflict', base: 'layout-6-1-dashboard', expect: /不得同时声明/, mutate: d => { d.layoutForm = 'report'; } },
-      { case: 'layout-invalid-value', base: 'layout-6-1-dashboard', expect: /取值不在允许范围/, mutate: d => { d.layout = 'kiosk'; } }
-    ]
+      {
+        case: 'layout-before-6.1',
+        base: 'layout-6-1-dashboard',
+        expect: /不支持的文档格式版本/,
+        mutate: (d) => {
+          d.schemaVersion = '6.0';
+        },
+      },
+      {
+        case: 'layout-dual-equal',
+        base: 'layout-6-1-dashboard',
+        expect: /不得同时声明/,
+        mutate: (d) => {
+          d.layoutForm = 'dashboard';
+        },
+      },
+      {
+        case: 'layout-dual-conflict',
+        base: 'layout-6-1-dashboard',
+        expect: /不得同时声明/,
+        mutate: (d) => {
+          d.layoutForm = 'report';
+        },
+      },
+      {
+        case: 'layout-invalid-value',
+        base: 'layout-6-1-dashboard',
+        expect: /取值不在允许范围/,
+        mutate: (d) => {
+          d.layout = 'kiosk';
+        },
+      },
+    ],
   },
   {
     id: 'url-navigation-source-contract',
     description: 'URL 与来源绑定可校验，目标存在性与必填项由目标负责',
-    valid: ['url-navigation-page','ioc-header-title-link','ioc-header-title-link-legacy'],
+    valid: ['url-navigation-page', 'ioc-header-title-link', 'ioc-header-title-link-legacy'],
     cases: [
-      {case:'ioc-title-row-source',base:'ioc-header-title-link',expect:/当前行缺少可传参的标量字段/,mutate:d=>{firstComponent(d).props.identity.titleNavigate.query.extra={source:'row',field:'code'};}},
-      {case:'ioc-title-root-row-source',base:'ioc-header-title-link-legacy',expect:/当前行缺少可传参的标量字段/,mutate:d=>{d.iocHeader.identity.titleNavigate.query.extra={source:'row',field:'code'};}},
-      {case:'ioc-title-unsafe-url',base:'ioc-header-title-link',expect:/导航只允许 HTTP/,mutate:d=>{firstComponent(d).props.identity.titleNavigate.href='javascript:alert(1)';}},
-      {case:'ioc-title-missing-title',base:'ioc-header-title-link',expect:/标题导航必须同时声明/,mutate:d=>{delete firstComponent(d).props.identity.title;}},
-      {case:'navigation-invalid-authority',base:'url-navigation-page',expect:/导航只允许 HTTP/,mutate:d=>{firstComponent(d).props.actions[0].navigate.href='https://bad host/path';}},
-      {case:'navigation-invalid-port',base:'url-navigation-page',expect:/导航只允许 HTTP/,mutate:d=>{firstComponent(d).props.actions[0].navigate.href='https://example.com:70000/path';}},
-      {case:'navigation-scheme-without-authority',base:'url-navigation-page',expect:/导航只允许 HTTP/,mutate:d=>{firstComponent(d).props.actions[0].navigate.href='https:example.com/path';}},
-      {case:'navigation-unsafe-url',base:'url-navigation-page',expect:/导航只允许 HTTP/,mutate:d=>{firstComponent(d).props.actions[0].navigate.href='javascript:alert(1)';}},
-      {case:'navigation-missing-row-field',base:'url-navigation-page',expect:/当前行缺少可传参的标量字段/,mutate:d=>{firstComponent(d).props.actions[0].navigate.query.code.field='missing';}},
-      {case:'navigation-unknown-param',base:'url-navigation-page',expect:/未声明的页面参数:missing/,mutate:d=>{firstComponent(d).props.actions[0].navigate.query.project.id='missing';}},
-      {case:'navigation-wrong-filter-part',base:'url-navigation-page',expect:/不支持分量 value/,mutate:d=>{delete firstComponent(d).props.actions[0].navigate.query.from.part;}},
-      {case:'navigation-text-row-source',base:'url-navigation-page',expect:/当前行缺少可传参的标量字段/,mutate:d=>{firstComponent(d,0,1).props.links[0].query.project={source:'row',field:'code'};}},
-      {case:'navigation-text-unsafe-url',base:'url-navigation-page',expect:/导航只允许 HTTP/,mutate:d=>{firstComponent(d,0,1).props.links[0].href='data:text/html,hello';}},
-      {case:'navigation-url-input-collision',base:'url-navigation-page',expect:/URL 参数名重复:project/,mutate:d=>{d.filters[0].urlParams.value='project';}},
-      {case:'navigation-url-input-wrong-part',base:'url-navigation-page',expect:/该筛选器不支持此 URL 分量/,mutate:d=>{d.filters[1].urlParams.level='level';}},
-      {case:'navigation-clicked-slot-missing-field',base:'url-navigation-page',expect:/当前行缺少可传参的标量字段/,mutate:d=>{firstComponent(d,0,2).props.rows[0].valueField='total';}},
-      {case:'navigation-legacy-target-rejected',base:'url-navigation-page',expect:/缺少必填字段 href/,mutate:d=>{firstComponent(d).props.actions[0].navigate={page:'old'};}}
-    ]
+      {
+        case: 'ioc-title-row-source',
+        base: 'ioc-header-title-link',
+        expect: /当前行缺少可传参的标量字段/,
+        mutate: (d) => {
+          firstComponent(d).props.identity.titleNavigate.query.extra = {
+            source: 'row',
+            field: 'code',
+          };
+        },
+      },
+      {
+        case: 'ioc-title-root-row-source',
+        base: 'ioc-header-title-link-legacy',
+        expect: /当前行缺少可传参的标量字段/,
+        mutate: (d) => {
+          d.iocHeader.identity.titleNavigate.query.extra = { source: 'row', field: 'code' };
+        },
+      },
+      {
+        case: 'ioc-title-unsafe-url',
+        base: 'ioc-header-title-link',
+        expect: /导航只允许 HTTP/,
+        mutate: (d) => {
+          firstComponent(d).props.identity.titleNavigate.href = 'javascript:alert(1)';
+        },
+      },
+      {
+        case: 'ioc-title-missing-title',
+        base: 'ioc-header-title-link',
+        expect: /标题导航必须同时声明/,
+        mutate: (d) => {
+          delete firstComponent(d).props.identity.title;
+        },
+      },
+      {
+        case: 'navigation-invalid-authority',
+        base: 'url-navigation-page',
+        expect: /导航只允许 HTTP/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate.href = 'https://bad host/path';
+        },
+      },
+      {
+        case: 'navigation-invalid-port',
+        base: 'url-navigation-page',
+        expect: /导航只允许 HTTP/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate.href = 'https://example.com:70000/path';
+        },
+      },
+      {
+        case: 'navigation-scheme-without-authority',
+        base: 'url-navigation-page',
+        expect: /导航只允许 HTTP/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate.href = 'https:example.com/path';
+        },
+      },
+      {
+        case: 'navigation-unsafe-url',
+        base: 'url-navigation-page',
+        expect: /导航只允许 HTTP/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate.href = 'javascript:alert(1)';
+        },
+      },
+      {
+        case: 'navigation-missing-row-field',
+        base: 'url-navigation-page',
+        expect: /当前行缺少可传参的标量字段/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate.query.code.field = 'missing';
+        },
+      },
+      {
+        case: 'navigation-unknown-param',
+        base: 'url-navigation-page',
+        expect: /未声明的页面参数:missing/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate.query.project.id = 'missing';
+        },
+      },
+      {
+        case: 'navigation-wrong-filter-part',
+        base: 'url-navigation-page',
+        expect: /不支持分量 value/,
+        mutate: (d) => {
+          delete firstComponent(d).props.actions[0].navigate.query.from.part;
+        },
+      },
+      {
+        case: 'navigation-text-row-source',
+        base: 'url-navigation-page',
+        expect: /当前行缺少可传参的标量字段/,
+        mutate: (d) => {
+          firstComponent(d, 0, 1).props.links[0].query.project = { source: 'row', field: 'code' };
+        },
+      },
+      {
+        case: 'navigation-text-unsafe-url',
+        base: 'url-navigation-page',
+        expect: /导航只允许 HTTP/,
+        mutate: (d) => {
+          firstComponent(d, 0, 1).props.links[0].href = 'data:text/html,hello';
+        },
+      },
+      {
+        case: 'navigation-url-input-collision',
+        base: 'url-navigation-page',
+        expect: /URL 参数名重复:project/,
+        mutate: (d) => {
+          d.filters[0].urlParams.value = 'project';
+        },
+      },
+      {
+        case: 'navigation-url-input-wrong-part',
+        base: 'url-navigation-page',
+        expect: /该筛选器不支持此 URL 分量/,
+        mutate: (d) => {
+          d.filters[1].urlParams.level = 'level';
+        },
+      },
+      {
+        case: 'navigation-clicked-slot-missing-field',
+        base: 'url-navigation-page',
+        expect: /当前行缺少可传参的标量字段/,
+        mutate: (d) => {
+          firstComponent(d, 0, 2).props.rows[0].valueField = 'total';
+        },
+      },
+      {
+        case: 'navigation-legacy-target-rejected',
+        base: 'url-navigation-page',
+        expect: /缺少必填字段 href/,
+        mutate: (d) => {
+          firstComponent(d).props.actions[0].navigate = { page: 'old' };
+        },
+      },
+    ],
   },
   {
     id: 'schema-structure',
@@ -51,7 +253,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         case: 'missing-schema-version',
         base: '__missing-schema-version__',
         expect: /缺少必填字段 schemaVersion/,
-        mutate: () => undefined
+        mutate: () => undefined,
       },
       {
         case: 'unknown-top-level-field',
@@ -59,7 +261,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /存在未定义字段 widgets/,
         mutate: (document) => {
           document.widgets = [];
-        }
+        },
       },
       {
         case: 'layout-span-out-of-range',
@@ -67,7 +269,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /must be <= 12/,
         mutate: (document) => {
           firstComponent(document, 0, 1).layout.span = 13;
-        }
+        },
       },
       {
         case: 'field-id-pattern',
@@ -76,7 +278,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         mutate: (document) => {
           document.dataSources.overview.fields['1-bad'] = { type: 'number', role: 'measure' };
           document.dataSources.overview.source.rows[0]['1-bad'] = 1;
-        }
+        },
       },
       {
         case: 'sections-empty',
@@ -84,9 +286,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /must NOT have fewer than 1 items/,
         mutate: (document) => {
           document.sections = [];
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'schema-version-supported',
@@ -99,7 +301,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /不支持的文档格式版本 4\.0/,
         mutate: (document) => {
           document.schemaVersion = '4.0';
-        }
+        },
       },
       {
         case: 'version-minor-ahead',
@@ -107,9 +309,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /高于运行时当前次版本/,
         mutate: (document) => {
           document.schemaVersion = minorAheadOfCurrent;
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'section-id-unique',
@@ -122,9 +324,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /section id 重复:overview/,
         mutate: (document) => {
           document.sections[1].id = 'overview';
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'component-id-unique',
@@ -140,9 +342,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
             id: 'sales-table',
             type: 'reportHeader',
             layout: { span: 12 },
-            props: { title: 'Duplicate' }
+            props: { title: 'Duplicate' },
           });
-        }
+        },
       },
       {
         case: 'duplicate-component-id-in-container',
@@ -150,9 +352,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /component id 重复:single-panel/,
         mutate: (document) => {
           firstComponent(document, 0, 1).props.components[3].id = 'single-panel';
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'layer-top-level-only',
@@ -165,9 +367,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /layout\.layer 只能声明在内容分区的顶层组件上/,
         mutate: (document) => {
           firstComponent(document, 0, 1).props.components[1].layout.layer = 'backdrop';
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'single-backdrop-per-section',
@@ -180,9 +382,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /声明了 2 个 backdrop，最多允许一个/,
         mutate: (document) => {
           firstComponent(document, 0, 2).layout.layer = 'backdrop';
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'backdrop-needs-siblings',
@@ -197,9 +399,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
           const section = document.sections[0];
           delete section.columnTracks;
           section.components = [section.components[0]];
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'backdrop-container-plain',
@@ -212,7 +414,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /必须使用 container: plain，当前为 card/,
         mutate: (document) => {
           document.sections[0].container = 'card';
-        }
+        },
       },
       {
         case: 'backdrop-without-container',
@@ -220,9 +422,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /必须使用 container: plain，当前为 缺省/,
         mutate: (document) => {
           delete document.sections[0].container;
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'column-track-span',
@@ -235,9 +437,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /声明了 2 条列轨，组件 card 的 span 不能超过 2/,
         mutate: (document) => {
           firstComponent(document, 0, 1).layout.span = 3;
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'actions-live-only',
@@ -251,14 +453,18 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         mutate: (document) => {
           document.dataSources.fixed = {
             fields: { region: { type: 'string', role: 'dimension' } },
-            source: { type: 'inline', rows: [{ region: '华东' }] }
+            source: { type: 'inline', rows: [{ region: '华东' }] },
           };
           firstComponent(document).data = { main: 'fixed' };
           firstComponent(document).props.columns = [{ field: 'region' }];
-          for(const source of Object.values(document.dataSources) as any[])if(source.source.type==='query')delete source.source.query.filterBindings;
-        }
-      }
-    ]
+          for (const source of Object.values(document.dataSources as DataSources)) {
+            if (source.source.type === 'query') {
+              delete source.source.query.filterBindings;
+            }
+          }
+        },
+      },
+    ],
   },
   {
     id: 'write-filter-target',
@@ -271,7 +477,7 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /回写了未声明的筛选器:nope/,
         mutate: (document) => {
           firstComponent(document).props.actions[0].writeFilter = 'nope';
-        }
+        },
       },
       {
         case: 'write-filter-non-dimension',
@@ -279,9 +485,9 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         expect: /回写目标必须是 dimension 筛选器:period/,
         mutate: (document) => {
           firstComponent(document).props.actions[0].writeFilter = 'period';
-        }
-      }
-    ]
+        },
+      },
+    ],
   },
   {
     id: 'navigation-filter-source',
@@ -293,9 +499,12 @@ export const structureAndActionInvariants: InvariantDefinition[] = [
         base: 'filters-page',
         expect: /未声明的筛选器:nope/,
         mutate: (document) => {
-          firstComponent(document).props.actions[1].navigate.query.nope = {source:'filter',id:'nope'};
-        }
-      }
-    ]
-  }
+          firstComponent(document).props.actions[1].navigate.query.nope = {
+            source: 'filter',
+            id: 'nope',
+          };
+        },
+      },
+    ],
+  },
 ];

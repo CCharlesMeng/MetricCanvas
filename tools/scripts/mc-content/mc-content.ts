@@ -20,16 +20,23 @@ const hash = (value: string | Buffer) => createHash('sha256').update(value).dige
 export async function copyTree(root: string, prefix = ''): Promise<Outputs> {
   const outputs: Outputs = new Map();
   for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
-    if (entry.name === '__pycache__') continue;
+    if (entry.name === '__pycache__') {
+      continue;
+    }
     const file = path.posix.join(prefix, entry.name);
-    if (entry.isDirectory()) for (const pair of await copyTree(root, file)) outputs.set(...pair);
-    else outputs.set(file, await readFile(path.join(root, file), 'utf8'));
+    if (entry.isDirectory()) {
+      for (const pair of await copyTree(root, file)) {
+        outputs.set(...pair);
+      }
+    } else {
+      outputs.set(file, await readFile(path.join(root, file), 'utf8'));
+    }
   }
   return outputs;
 }
 
 function addAtoms(outputs: Outputs, raw: any, source: string): void {
-  for (const [key, content] of Object.entries(raw.tools))
+  for (const [key, content] of Object.entries(raw.tools)) {
     outputs.set(
       `tool-contracts/${key}.json`,
       json({
@@ -40,13 +47,14 @@ function addAtoms(outputs: Outputs, raw: any, source: string): void {
           : {}),
       }),
     );
+  }
   const codes = new Set<string>([
     ...raw.literalErrorCodes,
     ...raw.queryErrorCodes,
     ...raw.pageErrorTypes,
     ...Object.keys(raw.guidance),
   ]);
-  for (const code of codes)
+  for (const code of codes) {
     outputs.set(
       `errors/${code}.json`,
       json({
@@ -67,6 +75,7 @@ function addAtoms(outputs: Outputs, raw: any, source: string): void {
         note: 'Dynamic codes and deployment errors may be returned at runtime. Consume structured issue fields; no retry or permission is granted by this reference.',
       }),
     );
+  }
 }
 
 function materialize(text: string, protocolVersion: string): string {
@@ -106,10 +115,12 @@ export async function mcPlatformFacts(root: string): Promise<Outputs> {
       await readFile(path.join(root, 'tools/mc-content', source), 'utf8'),
       protocol,
     );
-    if (source === 'layouts/report.md')
+    if (source === 'layouts/report.md') {
       text = text.replace(/\]\(reading\.md\)/g, '](../scenarios.md)');
-    if (source === 'layouts/reading.md')
+    }
+    if (source === 'layouts/reading.md') {
       text = text.replaceAll('](report-composition.md)', '](layouts/report-composition.md)');
+    }
     outputs.set(target, text);
   }
   return outputs;
@@ -166,11 +177,15 @@ function addLayoutQueryRefs(outputs: Outputs): void {
   const catalog = JSON.parse(outputs.get('layouts/catalog.json')!);
   for (const scene of catalog.scenes) {
     for (const variant of scene.variants ?? []) {
-      if (!variant.templateFile) continue;
+      if (!variant.templateFile) {
+        continue;
+      }
       const key = Object.keys(index.layout).find(
         (key) => index.layout[key] === `layouts/${variant.templateFile}`,
       );
-      if (!key) throw new Error(`Layout template is not indexed: ${variant.templateFile}`);
+      if (!key) {
+        throw new Error(`Layout template is not indexed: ${variant.templateFile}`);
+      }
       variant.queryRef = { topic: 'layout', key };
     }
   }
@@ -186,10 +201,15 @@ export interface McBuildGraph {
 async function listTreeFiles(root: string, prefix = ''): Promise<string[]> {
   const files: string[] = [];
   for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
-    if (entry.name === '__pycache__' || entry.name === '.DS_Store') continue;
+    if (entry.name === '__pycache__' || entry.name === '.DS_Store') {
+      continue;
+    }
     const file = path.posix.join(prefix, entry.name);
-    if (entry.isDirectory()) files.push(...(await listTreeFiles(root, file)));
-    else files.push(file);
+    if (entry.isDirectory()) {
+      files.push(...(await listTreeFiles(root, file)));
+    } else {
+      files.push(file);
+    }
   }
   return files;
 }
@@ -276,9 +296,11 @@ export async function buildMcContentBundle(
     platformProtocolVersion:
       registration.toolServices['metriccanvas-platform-content'].platformProtocolVersion,
   };
-  for (const [file, text] of outputs)
-    if (file.endsWith('.md'))
+  for (const [file, text] of outputs) {
+    if (file.endsWith('.md')) {
       outputs.set(file, materialize(text, alignedWith.platformProtocolVersion));
+    }
+  }
   outputs.set('runtime/contract-alignment.json', json(alignedWith));
   outputs.set(
     'examples/tool-calls.json',
@@ -302,9 +324,12 @@ export async function buildMcContentBundle(
     'protocols/page-schema.authoring.json',
     graph.product.get('page/schema.authoring.json')!,
   );
-  for (const [file, text] of graph.product)
-    if (!file.startsWith('page/reference/')) outputs.set(`product-contracts/${file}`, text);
-  for (const [file, text] of graph.authoring)
+  for (const [file, text] of graph.product) {
+    if (!file.startsWith('page/reference/')) {
+      outputs.set(`product-contracts/${file}`, text);
+    }
+  }
+  for (const [file, text] of graph.authoring) {
     outputs.set(
       `authoring-contracts/${file}`,
       file.endsWith('.md')
@@ -314,6 +339,7 @@ export async function buildMcContentBundle(
           )
         : text,
     );
+  }
   await addMcKnowledge(root, outputs, graph.product, raw);
   outputs.set(
     'protocols/data-context.md',

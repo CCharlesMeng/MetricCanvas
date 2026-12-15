@@ -18,9 +18,13 @@ const minimumMinor = pageCapabilities['metric-card-row-definition-tip'].minor;
 function walkDirectory(root: string, directory = ''): PageInput[] {
   return readdirSync(join(root, directory), { withFileTypes: true })
     .sort((left, right) => left.name.localeCompare(right.name))
-    .flatMap(entry => {
-      if (entry.isDirectory()) return walkDirectory(root, join(directory, entry.name));
-      if (entry.isFile() && entry.name.endsWith('.json')) return [{ path: join(root, directory, entry.name), directory }];
+    .flatMap((entry) => {
+      if (entry.isDirectory()) {
+        return walkDirectory(root, join(directory, entry.name));
+      }
+      if (entry.isFile() && entry.name.endsWith('.json')) {
+        return [{ path: join(root, directory, entry.name), directory }];
+      }
       return [];
     });
 }
@@ -35,40 +39,69 @@ function planPage(input: PageInput, catalog: Catalog | undefined, upgrade: boole
     return { report: { ...baseline, status: 'invalid-page', errors: ['页面文件不是有效 JSON'] } };
   }
   const parsed = parsePage(document);
-  if (!parsed.ok) return { report: { ...baseline, status: 'invalid-page', errors: parsed.errors } };
+  if (!parsed.ok) {
+    return { report: { ...baseline, status: 'invalid-page', errors: parsed.errors } };
+  }
   const page = { ...baseline, pageId: parsed.page.id, schemaVersion: parsed.page.schemaVersion };
   const plan = planMetricTips(document, catalog);
-  if (!plan.changes) return { report: { ...page, status: 'unchanged', cards: plan.cards } };
+  if (!plan.changes) {
+    return { report: { ...page, status: 'unchanged', cards: plan.cards } };
+  }
 
   const [major, minor] = parsed.page.schemaVersion.split('.').map(Number);
-  if (major === versionPolicy.major && minor >= minimumMinor) return validateCandidate(page, input, plan);
-  if (!upgrade) return { report: { ...page, status: 'upgrade-required', cards: plan.cards } };
+  if (major === versionPolicy.major && minor >= minimumMinor) {
+    return validateCandidate(page, input, plan);
+  }
+  if (!upgrade) {
+    return { report: { ...page, status: 'upgrade-required', cards: plan.cards } };
+  }
   return upgradeCandidate(page, input, document, catalog);
 }
 
-function upgradeCandidate(page: Record<string, unknown>, input: PageInput, document: Record<string, unknown>, catalog: Catalog | undefined): PageReport {
+function upgradeCandidate(
+  page: Record<string, unknown>,
+  input: PageInput,
+  document: Record<string, unknown>,
+  catalog: Catalog | undefined,
+): PageReport {
   const upgraded = upgradePageDocument(document);
-  if (!upgraded.ok) return { report: { ...page, status: 'upgrade-failed', errors: upgraded.errors } };
+  if (!upgraded.ok) {
+    return { report: { ...page, status: 'upgrade-failed', errors: upgraded.errors } };
+  }
   const plan = planMetricTips(upgraded.document as unknown as Record<string, unknown>, catalog);
-  const migrated = { ...page, targetSchemaVersion: upgraded.toVersion, migration: upgraded.changes };
-  if (!plan.changes) return { report: { ...migrated, status: 'unchanged', cards: plan.cards } };
+  const migrated = {
+    ...page,
+    targetSchemaVersion: upgraded.toVersion,
+    migration: upgraded.changes,
+  };
+  if (!plan.changes) {
+    return { report: { ...migrated, status: 'unchanged', cards: plan.cards } };
+  }
   return validateCandidate(migrated, input, plan);
 }
 
-function validateCandidate(page: Record<string, unknown>, input: PageInput, plan: ReturnType<typeof planMetricTips>): PageReport {
+function validateCandidate(
+  page: Record<string, unknown>,
+  input: PageInput,
+  plan: ReturnType<typeof planMetricTips>,
+): PageReport {
   const checked = parsePage(plan.candidate);
   const detail = { ...page, cards: plan.cards };
-  if (!checked.ok) return { report: { ...detail, status: 'invalid-candidate', errors: checked.errors } };
+  if (!checked.ok) {
+    return { report: { ...detail, status: 'invalid-candidate', errors: checked.errors } };
+  }
   return {
     report: { ...detail, status: 'ready', changes: plan.changes },
-    output: { path: join(input.directory, checked.page.id + '.json'), document: plan.candidate }
+    output: { path: join(input.directory, checked.page.id + '.json'), document: plan.candidate },
   };
 }
 
 function writeCandidates(outputDir: string, results: PageReport[]) {
-  const candidates = results.flatMap(({ output }) => output ? [output] : []);
-  if (!candidates.length) return;
-  if (new Set(candidates.map(candidate => candidate.path)).size !== candidates.length) {
+  const candidates = results.flatMap(({ output }) => (output ? [output] : []));
+  if (!candidates.length) {
+    return;
+  }
+  if (new Set(candidates.map((candidate) => candidate.path)).size !== candidates.length) {
     throw new Error('候选页面输出路径重复，请拆分输入批次');
   }
   mkdirSync(outputDir);
@@ -83,30 +116,46 @@ function run(args: string[]) {
   const { values } = parseArgs({
     args,
     options: {
-      help: { type: 'boolean' }, 'page': { type: 'string', multiple: true },
-      'pages-dir': { type: 'string' }, catalog: { type: 'string' },
-      'out-dir': { type: 'string' }, upgrade: { type: 'boolean' }
-    }
+      help: { type: 'boolean' },
+      page: { type: 'string', multiple: true },
+      'pages-dir': { type: 'string' },
+      catalog: { type: 'string' },
+      'out-dir': { type: 'string' },
+      upgrade: { type: 'boolean' },
+    },
   });
-  if (values.help) return {
-    usage: 'configure-metric-tips.mjs (--page file.json ... | --pages-dir directory) [--catalog metrics.json] [--out-dir new-directory] [--upgrade]',
-    output: '默认输出 JSON 试跑清单。指定 --out-dir 时写出已通过校验的候选页。'
-  };
-  if (Boolean(values.page?.length) === Boolean(values['pages-dir'])) throw new TypeError('请在 --page 与 --pages-dir 中选择一种输入');
-  if (values['out-dir'] && !values.catalog) throw new TypeError('写出候选需要 --catalog');
-  const inputs = values['pages-dir'] ? walkDirectory(resolve(values['pages-dir']))
-    : [...new Set(values.page!.map(file => resolve(file)))].map(path => ({ path, directory: '' }));
+  if (values.help) {
+    return {
+      usage:
+        'configure-metric-tips.mjs (--page file.json ... | --pages-dir directory) [--catalog metrics.json] [--out-dir new-directory] [--upgrade]',
+      output: '默认输出 JSON 试跑清单。指定 --out-dir 时写出已通过校验的候选页。',
+    };
+  }
+  if (Boolean(values.page?.length) === Boolean(values['pages-dir'])) {
+    throw new TypeError('请在 --page 与 --pages-dir 中选择一种输入');
+  }
+  if (values['out-dir'] && !values.catalog) {
+    throw new TypeError('写出候选需要 --catalog');
+  }
+  const inputs = values['pages-dir']
+    ? walkDirectory(resolve(values['pages-dir']))
+    : [...new Set(values.page!.map((file) => resolve(file)))].map((path) => ({
+        path,
+        directory: '',
+      }));
   const bytes = values.catalog ? readFileSync(values.catalog) : undefined;
   const catalog = bytes ? indexMetricDirectory(JSON.parse(bytes.toString('utf8'))) : undefined;
-  const results = inputs.map(file => planPage(file, catalog, values.upgrade === true));
+  const results = inputs.map((file) => planPage(file, catalog, values.upgrade === true));
   const out = values['out-dir'] ? resolve(values['out-dir']) : undefined;
-  if (out) writeCandidates(out, results);
+  if (out) {
+    writeCandidates(out, results);
+  }
   return {
     catalogSha256: bytes ? hash(bytes) : undefined,
     pages: results.map(({ report, output }) => ({
       ...report,
-      ...(out && output ? { candidate: join(out, output.path) } : {})
-    }))
+      ...(out && output ? { candidate: join(out, output.path) } : {}),
+    })),
   };
 }
 
