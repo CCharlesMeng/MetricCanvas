@@ -25,4 +25,13 @@
   };
 </script>
 <svg viewBox="0 0 16 16" aria-hidden="true"><path d={paths[name]} /></svg>
-<style>svg { display:inline-block; width:var(--table-control-icon-size, 16px); height:var(--table-control-icon-size, 16px); flex:none; vertical-align:middle; fill:currentColor; }</style>
+<style>
+  svg {
+    display:inline-block;
+    width:var(--table-control-icon-size, 16px);
+    height:var(--table-control-icon-size, 16px);
+    flex:none;
+    vertical-align:middle;
+    fill:currentColor;
+  }
+</style>

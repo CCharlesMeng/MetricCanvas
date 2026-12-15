@@ -109,7 +109,13 @@
         style:left={tableGeometry ? `${tableGeometry.legendOffset}px` : undefined}
         bind:contentRect={legendSize}
       >
-        <CategoryBreakdown data={legend.data} props={legend.props} paletteOverride={palette} swatchDomain={domain} columnPresentation={legend.columnPresentation} />
+        <CategoryBreakdown
+          data={legend.data}
+          props={legend.props}
+          paletteOverride={palette}
+          swatchDomain={domain}
+          columnPresentation={legend.columnPresentation}
+        />
       </div>
     {/if}
   </div>

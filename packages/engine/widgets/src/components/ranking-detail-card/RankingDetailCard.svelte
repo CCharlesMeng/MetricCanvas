@@ -98,7 +98,9 @@
     <ol>
       {#if loading}
         {#each Array(3) as _}
-          <li class="ranking-detail-row" aria-hidden="true"><span class="rank"><Skeleton width="18px" /></span><div class="detail"><TextSkeleton lines={2} /></div></li>
+          <li class="ranking-detail-row" aria-hidden="true">
+            <span class="rank"><Skeleton width="18px" /></span><div class="detail"><TextSkeleton lines={2} /></div>
+          </li>
         {/each}
       {:else}
       {#each rows as row, rowIndex (row.rank)}

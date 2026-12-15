@@ -89,7 +89,18 @@
     <div class="search">
       <input disabled={!searchEnabled} type="search" aria-label={ui.tableSearchAria} {placeholder}
         value={draft} use:search.attach={searchEnabled} />
-      {#if draft}<button disabled={!searchEnabled} class="clear" type="button" aria-label={ui.clearTableSearchAria} title={ui.clearSelection} onclick={(): void => search.set('')}><TableControlIcon name="clear" /></button>{/if}
+      {#if draft}
+        <button
+          disabled={!searchEnabled}
+          class="clear"
+          type="button"
+          aria-label={ui.clearTableSearchAria}
+          title={ui.clearSelection}
+          onclick={(): void => search.set('')}
+        >
+          <TableControlIcon name="clear" />
+        </button>
+      {/if}
       <span class="search-icon" aria-hidden="true"><TableControlIcon name="search" /></span>
     </div>
     </div>
@@ -102,17 +113,66 @@
 {#if error}<div class="error" role="alert">{localizeEngineErrorMessage(error, locale)}</div>{/if}
 
 <style>
-  .tools { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-left:auto; min-width:0; max-width:100%; font-family:inherit; }
+  .tools {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:8px;
+    margin-left:auto;
+    min-width:0;
+    max-width:100%;
+    font-family:inherit;
+  }
   .search-group { display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%; min-width:0; }
   .search-group.with-options { width:376px; }
   .search-option { width:128px; min-width:0; flex:none; }
   .with-options .search { flex:1 1 180px; min-width:0; }
-  .search { box-sizing:border-box; display:flex; align-items:center; width:240px; max-width:100%; height:32px; border:1px solid #c2c2c2; border-radius:6px; background:#fff; transition:border-color .4s; }
+  .search {
+    box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    width:240px;
+    max-width:100%;
+    height:32px;
+    border:1px solid #c2c2c2;
+    border-radius:6px;
+    background:#fff;
+    transition:border-color .4s;
+  }
   .search:hover, .search:focus-within { border-color:#191919; }
-  input { flex:1; box-sizing:border-box; height:100%; width:0; min-width:0; padding:0 0 0 12px; border:0; outline:none; background:transparent; color:#191919; font:inherit; font-size:14px; line-height:1; }
+  input {
+    flex:1;
+    box-sizing:border-box;
+    height:100%;
+    width:0;
+    min-width:0;
+    padding:0 0 0 12px;
+    border:0;
+    outline:none;
+    background:transparent;
+    color:#191919;
+    font:inherit;
+    font-size:14px;
+    line-height:1;
+  }
   input::placeholder { color:#808080; opacity:1; }
   input::-webkit-search-cancel-button { display:none; }
-  .search button { position:relative; display:flex; align-items:center; justify-content:center; flex:none; box-sizing:border-box; height:30px; width:28px; padding:0; border:0; background:transparent; color:#808080; cursor:pointer; }
+  .search button {
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:none;
+    box-sizing:border-box;
+    height:30px;
+    width:28px;
+    padding:0;
+    border:0;
+    background:transparent;
+    color:#808080;
+    cursor:pointer;
+  }
   .search button:hover { color:#191919; }
   .search button:focus-visible { outline:1px solid #191919; outline-offset:-2px; border-radius:4px; }
   .search-icon { display:flex; align-items:center; flex:none; width:28px; color:#808080; }

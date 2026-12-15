@@ -201,7 +201,13 @@
     {#if filterMode === 'select'}
       {#if column.enumValues}
         {#if showSearch}
-          <input class="enum-search" type="search" aria-label={ui.searchFilterCandidatesAria} placeholder={ui.searchOptionsPlaceholder} bind:value={enumSearch} />
+          <input
+            class="enum-search"
+            type="search"
+            aria-label={ui.searchFilterCandidatesAria}
+            placeholder={ui.searchOptionsPlaceholder}
+            bind:value={enumSearch}
+          />
         {/if}
         {#if showSelectAll && !(showSearch && enumSearch.trim())}
           <SelectAllOptions

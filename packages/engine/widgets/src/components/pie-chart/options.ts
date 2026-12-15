@@ -151,7 +151,14 @@ export function pieOption(
               }
             : {}),
           formatter: (params: DefaultLabelFormatterCallbackParams): string =>
-            `${params.name}: ${formatChartNumber(piePercentage(formatterValue(params.value), total), 'percent-adaptive', undefined, undefined, undefined, activeLocale)}`,
+            `${params.name}: ${formatChartNumber(
+              piePercentage(formatterValue(params.value), total),
+              'percent-adaptive',
+              undefined,
+              undefined,
+              undefined,
+              activeLocale,
+            )}`,
         },
         labelLine:
           compactRing || !showLabelLine ? { show: false } : { show: true, length: 10, length2: 8 },

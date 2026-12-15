@@ -129,7 +129,13 @@
 
 {#snippet primaryValue()}
   <span class="cell-trend-value" class:with-trend-arrow={Boolean(trendArrow)}>
-    {#if trendArrow && column.arrowRule?.position !== 'after'}{@render arrowGlyph()}{' '}{/if}<span class="cell-trend-text">{alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit)}</span>{#if trendArrow && column.arrowRule?.position === 'after'}{' '}{@render arrowGlyph()}{/if}
+    {#if trendArrow && column.arrowRule?.position !== 'after'}
+      {@render arrowGlyph()}{' '}
+    {/if}<span class="cell-trend-text">
+      {alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit)}
+    </span>{#if trendArrow && column.arrowRule?.position === 'after'}
+      {' '}{@render arrowGlyph()}
+    {/if}
   </span>
 {/snippet}
 

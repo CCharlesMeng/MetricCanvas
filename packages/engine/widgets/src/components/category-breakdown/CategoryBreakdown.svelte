@@ -71,7 +71,12 @@
     <tbody>
       {#if loading}
         {#each Array(3) as _}
-          <tr aria-hidden="true"><th class="category"><Skeleton width="68%" /></th>{#each view.columns as _}<td class="measure"><Skeleton width="48px" /></td>{/each}</tr>
+          <tr aria-hidden="true">
+            <th class="category"><Skeleton width="68%" /></th>
+            {#each view.columns as _}
+              <td class="measure"><Skeleton width="48px" /></td>
+            {/each}
+          </tr>
         {/each}
       {:else}
       {#each view.rows as row, index (`${row.category}:${index}`)}

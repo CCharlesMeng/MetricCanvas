@@ -37,7 +37,9 @@ function tooltipRow(point: TooltipPoint, entry: SeriesTooltipEntry, locale?: str
   const marker = typeof point.marker === 'string' ? point.marker : '';
   const name = format.encodeHTML(point.seriesName ?? '');
   const value = format.encodeHTML(seriesTooltipValue(entry, point.value, locale));
-  return `<div style="margin-top:4px">${marker}${name}<span data-tooltip-value style="float:right;margin-left:20px;font-weight:700;${colorStyle}">${value}</span><div style="clear:both"></div></div>`;
+  return `<div style="margin-top:4px">${marker}${
+    name
+  }<span data-tooltip-value style="float:right;margin-left:20px;font-weight:700;${colorStyle}">${value}</span><div style="clear:both"></div></div>`;
 }
 
 function coloredTooltipMarkup(

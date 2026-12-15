@@ -99,8 +99,21 @@
   <div class="list" bind:this={list} onscroll={continueCandidates}>
     {#each options as candidate (key(candidate.value))}
       <label class="candidate candidate-option" class:selected={candidate.missing}>
-        <input type="checkbox" checked={candidate.missing || all || selected.includes(candidate.value)} disabled={all && !complete} onchange={(): void => onchange(candidate.value)} />
-        <span>{candidate.label}{#if candidate.missing}{' '}<small>{ui.selectedTag}{#if complete || (snapshot?.status === 'empty' && !snapshot.search)}{ui.selectedNoMatchSuffix}{/if}</small>{/if}</span>
+        <input
+          type="checkbox"
+          checked={candidate.missing || all || selected.includes(candidate.value)}
+          disabled={all && !complete}
+          onchange={(): void => onchange(candidate.value)}
+        />
+        <span>
+          {candidate.label}{#if candidate.missing}
+            {' '}<small>
+              {ui.selectedTag}{#if complete || (snapshot?.status === 'empty' && !snapshot.search)}
+                {ui.selectedNoMatchSuffix}
+              {/if}
+            </small>
+          {/if}
+        </span>
       </label>
     {/each}
   </div>
@@ -129,7 +142,17 @@
 <style>
   .candidates { min-width: 0; min-height: 0; display: flex; flex-direction: column; flex: 0 1 auto; gap: 8px; font-weight: normal; }
   .candidates > * { flex-shrink: 0; }
-  input[type="search"] { width: 0; min-width: 100%; box-sizing: border-box; height: 32px; padding: 0 8px; border: 1px solid #c2c2c2; border-radius: 6px; color: #191919; font: inherit; }
+  input[type="search"] {
+    width: 0;
+    min-width: 100%;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #c2c2c2;
+    border-radius: 6px;
+    color: #191919;
+    font: inherit;
+  }
   .list { min-height: 0; max-height: 240px; flex: 0 1 auto; overflow: auto; }
   .candidate { display: flex; align-items: center; gap: 8px; padding: 6px 2px; }
   .candidate span { overflow-wrap: anywhere; white-space: normal; min-width: 0; }

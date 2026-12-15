@@ -341,7 +341,13 @@
   });
 </script>
 
-<div class="echart-frame" style:min-height={minHeight ? `${minHeight}px` : undefined} class:loading={loading && !staticExport} aria-busy={loading && !staticExport} inert={loading && !staticExport}>
+<div
+  class="echart-frame"
+  style:min-height={minHeight ? `${minHeight}px` : undefined}
+  class:loading={loading && !staticExport}
+  aria-busy={loading && !staticExport}
+  inert={loading && !staticExport}
+>
   <div bind:this={container} class="echart" data-export-chart={staticExport ? '' : undefined}></div>
 </div>
 

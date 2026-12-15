@@ -82,13 +82,17 @@ export function groupedMapTooltip(
     comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior),
   }));
   return (title: string, row: Row): string => {
-    const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${escapeText(title)}</div>`;
+    const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${
+      escapeText(title)
+    }</div>`;
     return (
       heading +
       rows
         .map(
           ({ metric, comparison }): string =>
-            `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(metric, row, false, activeLocale)}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
+            `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${
+              groupedMetricMarkup(metric, row, false, activeLocale)
+            }${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
         )
         .join('')
     );
@@ -124,7 +128,9 @@ function groupedMetricMarkup(
     ? (valueColorStyle(valueColor(raw, changeColors, metric.format)) ?? '#000')
     : '#000';
   const margin = comparison ? '12px' : '0';
-  return `<span style="margin-left:${margin}">${escapeText(metric.label)} <span data-map-tooltip-value style="color:${color};font-weight:400">${escapeText(value)}</span></span>`;
+  return `<span style="margin-left:${margin}">${
+    escapeText(metric.label)
+  } <span data-map-tooltip-value style="color:${color};font-weight:400">${escapeText(value)}</span></span>`;
 }
 
 function escapeText(value: string): string {
