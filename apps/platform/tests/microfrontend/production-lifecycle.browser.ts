@@ -4,7 +4,11 @@ import { tmpdir } from 'node:os';
 import { extname, resolve, sep } from 'node:path';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { createTestIdentity, repoRoot } from '../workbench/workbench-test-harness';
-import { composeTestDeployment, startStaticTestServer, type StaticTestServer } from './microfrontend-test-server';
+import {
+  composeTestDeployment,
+  startStaticTestServer,
+  type StaticTestServer,
+} from './microfrontend-test-server';
 
 interface HostEvent {
   code: string;
@@ -32,7 +36,12 @@ interface AssetMockState {
     dataSources: Record<string, unknown>;
     sections: Array<{
       id: string;
-      components: Array<{ id: string; type: string; layout: { span: number }; props: { title: string; body: string } }>;
+      components: Array<{
+        id: string;
+        type: string;
+        layout: { span: number };
+        props: { title: string; body: string };
+      }>;
     }>;
   };
   revision: number;
@@ -57,7 +66,10 @@ async function prepareBundleSetup(): Promise<BundleSetup> {
   if (!['production', 'debug'].includes(profile)) {
     throw Error(`Invalid MICROFRONTEND_PROFILE: ${profile}`);
   }
-  const baseDist = resolve(repoRoot, `apps/platform/dist/microfrontend${profile === 'debug' ? '-debug' : ''}`);
+  const baseDist = resolve(
+    repoRoot,
+    `apps/platform/dist/microfrontend${profile === 'debug' ? '-debug' : ''}`,
+  );
   if (!adapterMode) {
     return { distDir: baseDist, adapterMode };
   }
@@ -96,7 +108,9 @@ qiankun.start({prefetch:false,sandbox:true});</script>`;
 
 function readDistRelease(distDir: string, pathname: string): Buffer | null {
   const candidate = resolve(distDir, pathname.slice('/release/'.length));
-  if (candidate !== distDir && !candidate.startsWith(`${distDir}${sep}`)) return null;
+  if (candidate !== distDir && !candidate.startsWith(`${distDir}${sep}`)) {
+    return null;
+  }
   return readFileSync(candidate);
 }
 
@@ -144,7 +158,19 @@ function createInitialAssetState(): AssetMockState {
       layout: 'report',
       id: 'asset-test',
       dataSources: {},
-      sections: [{ id: 'main', components: [{ id: 'text', type: 'text', layout: { span: 12 }, props: { title: '原始标题', body: '页面内容' } }] }],
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'text',
+              type: 'text',
+              layout: { span: 12 },
+              props: { title: '原始标题', body: '页面内容' },
+            },
+          ],
+        },
+      ],
     },
     revision: 1,
     isDraft: true,
@@ -176,13 +202,19 @@ function flushDelayedWrite(state: AssetMockState): void {
 
 async function selectFirstComponentTitle(inspector: Locator): Promise<Locator> {
   const titleInput = inspector.getByLabel('组件标题');
-  if (await titleInput.isVisible()) return titleInput;
+  if (await titleInput.isVisible()) {
+    return titleInput;
+  }
   await inspector.locator('[data-order-component]').first().click();
   await expect(titleInput).toBeVisible();
   return titleInput;
 }
 
-async function installAssetRouteMocks(page: Page, state: AssetMockState, fixtureRequests: string[]): Promise<void> {
+async function installAssetRouteMocks(
+  page: Page,
+  state: AssetMockState,
+  fixtureRequests: string[],
+): Promise<void> {
   await page.route('**/__fixtures/**', async (route) => {
     fixtureRequests.push(route.request().url());
     await route.fulfill({ status: 404 });
@@ -195,7 +227,10 @@ async function installAssetRouteMocks(page: Page, state: AssetMockState, fixture
       return;
     }
     if (req.method() === 'PUT') {
-      const body = req.postDataJSON() as { page_metadata_definition: AssetMockState['doc']; is_draft: boolean };
+      const body = req.postDataJSON() as {
+        page_metadata_definition: AssetMockState['doc'];
+        is_draft: boolean;
+      };
       state.doc = body.page_metadata_definition;
       state.isDraft = body.is_draft;
       state.revision++;
@@ -206,12 +241,17 @@ async function installAssetRouteMocks(page: Page, state: AssetMockState, fixture
         });
       }
     }
-    const payload = req.url().includes('?') ? { retCode: 'CBC.0000', total: 1, page_metadata_list: [formatReceipt(state)] } : formatReceipt(state);
+    const payload = req.url().includes('?')
+      ? { retCode: 'CBC.0000', total: 1, page_metadata_list: [formatReceipt(state)] }
+      : formatReceipt(state);
     await route.fulfill({ json: payload }).catch(() => {});
   });
 }
 
-async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: AssetMockState): Promise<void> {
+async function verifyHistoryApplyPageModalAndTokenRotation(
+  page: Page,
+  state: AssetMockState,
+): Promise<void> {
   await page.getByRole('link', { name: /asset-test/ }).click();
   await expect(page.getByTestId('workbench')).toBeVisible();
   await page.goBack();
@@ -226,7 +266,11 @@ async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: As
   await expect(canvas.getByText('页面内容', { exact: true })).toBeVisible();
   state.doc.sections[0].components[0].props.body = '窗口事件已刷新页面';
   state.revision++;
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('metriccanvas:apply-page', { detail: { pageId: 'asset-test' } })));
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent('metriccanvas:apply-page', { detail: { pageId: 'asset-test' } }),
+    ),
+  );
   await expect(canvas.getByText('窗口事件已刷新页面', { exact: true })).toBeVisible();
   expect(state.writes).toBe(0);
 
@@ -236,7 +280,9 @@ async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: As
   await page.getByRole('button', { name: '查看元数据', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await page.locator('body').evaluate((el) => el.style.overflow)).toBe(portalOverflow);
-  expect(await page.locator('#portal').evaluate((el) => (el as HTMLElement & { inert: boolean }).inert)).toBe(false);
+  expect(
+    await page.locator('#portal').evaluate((el) => (el as HTMLElement & { inert: boolean }).inert),
+  ).toBe(false);
   await page.getByRole('button', { name: '关闭抽屉', exact: true }).click();
 
   const inspector = page.getByRole('complementary', { name: '检查器' });
@@ -248,11 +294,17 @@ async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: As
   await expect.poll(() => state.writes).toBe(1);
   await expect(page.getByText('草稿已保存。')).toBeVisible();
 
-  expect(await page.evaluate(() => (window as unknown as HostApi).events.filter((e) => e.code === 'ready').length)).toBe(1);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as HostApi).events.filter((e) => e.code === 'ready').length,
+    ),
+  ).toBe(1);
   await page.evaluate(() => {
     const api = window as unknown as HostApi;
     api.config = { ...api.config, authToken: 'rotated' };
-    for (const fn of api.subscribers) fn();
+    for (const fn of api.subscribers) {
+      fn();
+    }
   });
 
   await page.getByRole('link', { name: '页面管理', exact: true }).click();
@@ -263,7 +315,10 @@ async function verifyHistoryApplyPageModalAndTokenRotation(page: Page, state: As
   await expect(await selectFirstComponentTitle(inspector)).toHaveValue('修改后的标题');
 }
 
-async function verifyLeaveGuardAndIdentityInvalidation(page: Page, state: AssetMockState): Promise<void> {
+async function verifyLeaveGuardAndIdentityInvalidation(
+  page: Page,
+  state: AssetMockState,
+): Promise<void> {
   const inspector = page.getByRole('complementary', { name: '检查器' });
   state.delayWrite = true;
   await inspector.getByLabel('组件标题').fill('未确认的标题');
@@ -278,7 +333,11 @@ async function verifyLeaveGuardAndIdentityInvalidation(page: Page, state: AssetM
   flushDelayedWrite(state);
 
   await page.getByRole('link', { name: '创作', exact: true }).click();
-  await expect(page.getByRole('main', { name: '页面画布', exact: true }).getByRole('heading', { name: '未确认的标题', exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('main', { name: '页面画布', exact: true })
+      .getByRole('heading', { name: '未确认的标题', exact: true }),
+  ).toBeVisible();
   await expect(page.getByTestId('workbench-save-status')).toContainText('已保存');
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeDisabled();
 
@@ -292,10 +351,18 @@ async function verifyLeaveGuardAndIdentityInvalidation(page: Page, state: AssetM
   await page.evaluate(() => {
     const api = window as unknown as HostApi;
     api.config = { ...api.config, operatorId: 'other-user' };
-    for (const fn of [...api.subscribers]) fn();
+    for (const fn of [...api.subscribers]) {
+      fn();
+    }
   });
   await expect(page.getByRole('alert')).toContainText('身份或服务目标已变化');
-  expect(await page.evaluate(() => (window as unknown as HostApi).events.filter((e) => e.code === 'session-invalidated').length)).toBe(1);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as HostApi).events.filter((e) => e.code === 'session-invalidated')
+          .length,
+    ),
+  ).toBe(1);
 
   await page.evaluate(() => (window as unknown as HostApi).go('/metrics-other'));
   await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
@@ -317,7 +384,9 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
 ): Promise<void> {
   const inspector = page.getByRole('complementary', { name: '检查器' });
   await page.goto(`${origin}/outside`);
-  await page.evaluate(() => (window as unknown as HostApi).go('/metrics/?page=asset-test&resource=metadata-1'));
+  await page.evaluate(() =>
+    (window as unknown as HostApi).go('/metrics/?page=asset-test&resource=metadata-1'),
+  );
   const titleInput = await selectFirstComponentTitle(inspector);
 
   state.delayWrite = true;
@@ -341,20 +410,26 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await page.evaluate(() => {
     const api = window as unknown as HostApi;
     api.config = null;
-    for (const fn of [...api.subscribers]) fn();
+    for (const fn of [...api.subscribers]) {
+      fn();
+    }
   });
   await expect(page.getByRole('alert')).toContainText('身份或服务目标已变化');
 
   await page.goto(`${origin}/metrics/?page=asset-test&resource=metadata-1`);
   await expect(inspector).toBeVisible();
-  await expect(page.getByText(/原保存结果未确认|保存结果未确认|已停止重发|恢复的原保存需要核实/).first()).toBeVisible();
+  await expect(
+    page.getByText(/原保存结果未确认|保存结果未确认|已停止重发|恢复的原保存需要核实/).first(),
+  ).toBeVisible();
   expect(state.writes).toBe(4);
   flushDelayedWrite(state);
 
   await page.evaluate(() => {
     const api = window as unknown as HostApi;
     api.config = null;
-    for (const fn of [...api.subscribers]) fn();
+    for (const fn of [...api.subscribers]) {
+      fn();
+    }
   });
   await page.evaluate(() => (window as unknown as HostApi).go('/outside'));
   await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
@@ -364,39 +439,57 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
     const element = document.createElement('div');
     element.style.height = '700px';
     document.body.append(element);
-    const q = (window as unknown as { qiankun: { loadMicroApp(app: Record<string, unknown>, opts: Record<string, unknown>): { mountPromise: Promise<unknown> } } }).qiankun;
-    const bad = q.loadMicroApp({
-      name: 'failure-probe',
-      entry: '/release/index.html',
-      container: element,
-      props: {
-        routeBase: '/metrics',
-        readConfig: () => null,
-        subscribeConfig: () => {
-          count++;
-          return () => count--;
-        },
-        onEvent: () => {
-          throw Error('expected ready failure');
+    const q = (
+      window as unknown as {
+        qiankun: {
+          loadMicroApp(
+            app: Record<string, unknown>,
+            opts: Record<string, unknown>,
+          ): { mountPromise: Promise<unknown> };
+        };
+      }
+    ).qiankun;
+    const bad = q.loadMicroApp(
+      {
+        name: 'failure-probe',
+        entry: '/release/index.html',
+        container: element,
+        props: {
+          routeBase: '/metrics',
+          readConfig: () => null,
+          subscribeConfig: () => {
+            count++;
+            return () => count--;
+          },
+          onEvent: () => {
+            throw Error('expected ready failure');
+          },
         },
       },
-    }, { sandbox: true });
+      { sandbox: true },
+    );
     let failed = false;
     try {
       await bad.mountPromise;
     } catch {
       failed = true;
     }
-    const result = { failed, count, roots: element.querySelectorAll('[data-testid="platform-app"]').length };
+    const result = {
+      failed,
+      count,
+      roots: element.querySelectorAll('[data-testid="platform-app"]').length,
+    };
     element.remove();
     return result;
   });
   expect(failureCleanup).toEqual({ failed: true, count: 0, roots: 0 });
   if (adapterMode) {
-    expect(await page.evaluate(() => {
-      const c = (window as unknown as HostApi).adapterCounters;
-      return c.open === c.closed && c.open > 1;
-    })).toBe(true);
+    expect(
+      await page.evaluate(() => {
+        const c = (window as unknown as HostApi).adapterCounters;
+        return c.open === c.closed && c.open > 1;
+      }),
+    ).toBe(true);
   }
 }
 
@@ -428,7 +521,9 @@ async function verifyPreviewWindow(
     await previewPage.evaluate(() => {
       window.dispatchEvent(new CustomEvent('metriccanvas:apply-page', { detail: { pageId: '' } }));
     });
-    await expect(previewPage.getByText('应用通知无效：需要 previewJson 或非空的 pageId。', { exact: true })).toBeVisible();
+    await expect(
+      previewPage.getByText('应用通知无效：需要 previewJson 或非空的 pageId。', { exact: true }),
+    ).toBeVisible();
     await expect(previewCanvas.getByText('窗口事件已刷新页面', { exact: true })).toBeVisible();
     expect(previewAssetRequests).toBe(0);
   } finally {
@@ -436,8 +531,17 @@ async function verifyPreviewWindow(
   }
 }
 
-async function verifyDevLabBlocks(page: Page, origin: string, fixtureRequests: string[]): Promise<void> {
-  for (const devPath of ['/metrics/language', '/metrics/publication', '/metrics/dialogue', '/metrics/apply-page']) {
+async function verifyDevLabBlocks(
+  page: Page,
+  origin: string,
+  fixtureRequests: string[],
+): Promise<void> {
+  for (const devPath of [
+    '/metrics/language',
+    '/metrics/publication',
+    '/metrics/dialogue',
+    '/metrics/apply-page',
+  ]) {
     await page.goto(`${origin}${devPath}`);
     await expect(page.getByRole('alert')).toContainText('页面不存在。');
   }
@@ -464,11 +568,20 @@ test('qiankun host verifies lifecycle, guards, apply-page, token rotation, logou
     await page.goto(`${server.origin}/metrics/manage`);
     await expect(page.getByRole('link', { name: /asset-test/ })).toBeVisible();
     expect(await page.title()).toBe('Portal title');
-    expect(await page.locator('[data-testid="platform-app"]').evaluate((el) => getComputedStyle(el).display)).toBe('grid');
+    expect(
+      await page
+        .locator('[data-testid="platform-app"]')
+        .evaluate((el) => getComputedStyle(el).display),
+    ).toBe('grid');
 
     await verifyHistoryApplyPageModalAndTokenRotation(page, state);
     await verifyLeaveGuardAndIdentityInvalidation(page, state);
-    await verifyCrossPrefixBackAndDurableLogoutRecovery(page, server.origin, state, setup.adapterMode);
+    await verifyCrossPrefixBackAndDurableLogoutRecovery(
+      page,
+      server.origin,
+      state,
+      setup.adapterMode,
+    );
     await verifyPreviewWindow(browser, server.origin, state, errors);
     await verifyDevLabBlocks(page, server.origin, fixtureRequests);
     expect(errors).toEqual([]);

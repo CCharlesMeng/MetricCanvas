@@ -24,7 +24,9 @@ export async function startStaticTestServer(
   const normalizedRoot = resolve(rootDir);
   const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    if (extraHandler && (await extraHandler(req, res))) return;
+    if (extraHandler && (await extraHandler(req, res))) {
+      return;
+    }
     const reqPath = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     const relative = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
     const resolved = resolve(normalizedRoot, relative);
@@ -36,7 +38,9 @@ export async function startStaticTestServer(
       const info = await stat(resolved);
       const file = info.isDirectory() ? resolve(resolved, 'index.html') : resolved;
       const body = await readFile(file);
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[extname(file)] ?? 'application/octet-stream' });
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[extname(file)] ?? 'application/octet-stream',
+      });
       res.end(body);
     } catch {
       res.writeHead(404).end();
@@ -46,7 +50,10 @@ export async function startStaticTestServer(
   const address = server.address() as AddressInfo;
   return {
     origin: `http://127.0.0.1:${address.port}`,
-    close: () => new Promise<void>((resolveClose, rejectClose) => server.close((err) => (err ? rejectClose(err) : resolveClose()))),
+    close: () =>
+      new Promise<void>((resolveClose, rejectClose) =>
+        server.close((err) => (err ? rejectClose(err) : resolveClose())),
+      ),
   };
 }
 

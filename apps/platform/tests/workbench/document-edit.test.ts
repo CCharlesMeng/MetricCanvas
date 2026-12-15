@@ -10,7 +10,7 @@ import {
   editPageTitle,
   locatorOfComponent,
   moveComponent,
-  unitOfDataSource
+  unitOfDataSource,
 } from '../../src/lib/workbench/editing/document-edit';
 
 function assembled(): Record<string, unknown> {
@@ -19,12 +19,17 @@ function assembled(): Record<string, unknown> {
 
 function authoringDraftOf(document: Record<string, unknown>) {
   const result = createCanvasAuthoringDraft(document);
-  if (!result.ok) throw new Error(`测试草稿创建失败：${result.message}`);
+  if (!result.ok) {
+    throw new Error(`测试草稿创建失败：${result.message}`);
+  }
   return result.draft;
 }
 
 function componentAt(document: Record<string, unknown>, index: number) {
-  const sections = document.sections as Array<{ id: string; components: Array<Record<string, unknown>> }>;
+  const sections = document.sections as Array<{
+    id: string;
+    components: Array<Record<string, unknown>>;
+  }>;
   return sections[0]!.components[index]!;
 }
 
@@ -46,16 +51,20 @@ describe('画布与配置面板的本地文档改写', () => {
 
     const created = createCanvasAuthoringDraft(document);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
     const sourceComponent = sections[0]!.components[0]!;
     const moved = moveComponent(
       created.draft,
       { sectionId: 'main', componentId: sourceComponent.id as string },
-      { sectionId: 'secondary', index: 0 }
+      { sectionId: 'secondary', index: 0 },
     );
 
     expect(moved.ok).toBe(true);
-    if (!moved.ok) return;
+    if (!moved.ok) {
+      return;
+    }
     const canvasSections = moved.draft.canvasDocument.sections as Array<{
       id: string;
       title?: string;
@@ -66,18 +75,16 @@ describe('画布与配置面板的本地文档改写', () => {
       id: 'main',
       title: '可暂时为空',
       container: 'card',
-      components: []
+      components: [],
     });
     expect(moved.draft.authoringSections[0]).toEqual({
       id: 'main',
       title: '可暂时为空',
       container: 'card',
-      componentIds: []
+      componentIds: [],
     });
     expect(
-      (moved.draft.pageDocument.sections as Array<{ id: string }>).map(
-        (section) => section.id
-      )
+      (moved.draft.pageDocument.sections as Array<{ id: string }>).map((section) => section.id),
     ).toEqual(['secondary']);
     expect(validate(moved.draft.pageDocument)).toEqual([]);
     expect(document).toEqual(original);
@@ -85,21 +92,25 @@ describe('画布与配置面板的本地文档改写', () => {
     const movedBack = moveComponent(
       moved.draft,
       { sectionId: 'secondary', componentId: sourceComponent.id as string },
-      { sectionId: 'main', index: 0 }
+      { sectionId: 'main', index: 0 },
     );
     expect(movedBack.ok).toBe(true);
-    if (!movedBack.ok) return;
+    if (!movedBack.ok) {
+      return;
+    }
     expect(
-      (movedBack.draft.canvasDocument.sections as Array<{
-        id: string;
-        components: Array<{ id: string }>;
-      }>).map((section) => ({
+      (
+        movedBack.draft.canvasDocument.sections as Array<{
+          id: string;
+          components: Array<{ id: string }>;
+        }>
+      ).map((section) => ({
         id: section.id,
-        componentIds: section.components.map((component) => component.id)
-      }))
+        componentIds: section.components.map((component) => component.id),
+      })),
     ).toEqual([
       { id: 'main', componentIds: [sourceComponent.id] },
-      { id: 'secondary', componentIds: [secondaryComponent.id] }
+      { id: 'secondary', componentIds: [secondaryComponent.id] },
     ]);
     expect(validate(movedBack.draft.pageDocument)).toEqual([]);
   });
@@ -110,7 +121,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(unit).toMatchObject({
       dataSourceId: 'region-tokens',
       query: { language: 'dqe' },
-      initial: { totalCount: 7 }
+      initial: { totalCount: 7 },
     });
     expect(Object.keys(unit!.fields)).toEqual(['region', 'tokens']);
   });
@@ -134,7 +145,9 @@ describe('画布与配置面板的本地文档改写', () => {
 
     const result = changeComponentType(authoringDraftOf(document), locator, 'table');
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
     const changed = componentAt(result.draft.canvasDocument, 0);
     expect(changed.type).toBe('table');
     expect(changed.id).toBe(first.id);
@@ -142,9 +155,9 @@ describe('画布与配置面板的本地文档改写', () => {
     expect((changed.data as { main: string }).main).toBe('region-tokens');
     expect(validate(result.draft.pageDocument)).toEqual([]);
     // 纯函数:输入文档不被修改(span 是本测试自己改的)。
-    expect((componentAt(document, 0).type as string)).toBe(original.sections
-      ? (componentAt(original as Record<string, unknown>, 0).type as string)
-      : '');
+    expect(componentAt(document, 0).type as string).toBe(
+      original.sections ? (componentAt(original as Record<string, unknown>, 0).type as string) : '',
+    );
   });
 
   it('切换到硬闸拒绝的形态失败并给出原因,不产出文档', () => {
@@ -153,10 +166,12 @@ describe('画布与配置面板的本地文档改写', () => {
     const result = changeComponentType(
       authoringDraftOf(document),
       { sectionId: 'main', componentId: first.id as string },
-      'metricCard'
+      'metricCard',
     );
     expect(result.ok).toBe(false);
-    if (result.ok) return;
+    if (result.ok) {
+      return;
+    }
     expect(result.message.length).toBeGreaterThan(0);
   });
 
@@ -166,10 +181,12 @@ describe('画布与配置面板的本地文档改写', () => {
     const result = moveComponent(
       authoringDraftOf(document),
       { sectionId: 'main', componentId: second.id as string },
-      { sectionId: 'main', index: 0 }
+      { sectionId: 'main', index: 0 },
     );
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
     expect(componentAt(result.draft.canvasDocument, 0).id).toBe(second.id);
     expect(componentAt(result.draft.canvasDocument, 1).id).toBe(first.id);
     expect(validate(result.draft.pageDocument)).toEqual([]);
@@ -191,10 +208,12 @@ describe('画布与配置面板的本地文档改写', () => {
     const crossSection = moveComponent(
       authoringDraftOf(document),
       { sectionId: 'main', componentId: first.id as string },
-      { sectionId: 'secondary', index: 0 }
+      { sectionId: 'secondary', index: 0 },
     );
     expect(crossSection.ok).toBe(true);
-    if (!crossSection.ok) return;
+    if (!crossSection.ok) {
+      return;
+    }
     const movedSections = crossSection.draft.canvasDocument.sections as Array<{
       id: string;
       components: Array<Record<string, unknown>>;
@@ -206,10 +225,12 @@ describe('画布与配置面板的本地文档改写', () => {
     const moveToEnd = moveComponent(
       authoringDraftOf(assembled()),
       { sectionId: 'main', componentId: first.id as string },
-      { sectionId: 'main', index: 2 }
+      { sectionId: 'main', index: 2 },
     );
     expect(moveToEnd.ok).toBe(true);
-    if (!moveToEnd.ok) return;
+    if (!moveToEnd.ok) {
+      return;
+    }
     expect(componentAt(moveToEnd.draft.canvasDocument, 1).id).toBe(first.id);
   });
 
@@ -222,7 +243,7 @@ describe('画布与配置面板的本地文档改写', () => {
     const invalid = moveComponent(
       draft,
       { sectionId: 'main', componentId: first.id as string },
-      { sectionId: 'main', index: 99 }
+      { sectionId: 'main', index: 99 },
     );
     expect(invalid).toEqual({ ok: false, message: '目标插槽不在当前文档里' });
     expect(document).toEqual(original);
@@ -230,12 +251,18 @@ describe('画布与配置面板的本地文档改写', () => {
     const unchanged = moveComponent(
       draft,
       { sectionId: 'main', componentId: first.id as string },
-      { sectionId: 'main', index: 1 }
+      { sectionId: 'main', index: 1 },
     );
     expect(unchanged.ok).toBe(true);
-    if (!unchanged.ok) return;
+    if (!unchanged.ok) {
+      return;
+    }
     expect(unchanged.draft).toBe(draft);
-    expect(unchanged.draft.canvasDocument).toEqual({ ...original, schemaVersion: '6.5', layout: 'report' });
+    expect(unchanged.draft.canvasDocument).toEqual({
+      ...original,
+      schemaVersion: '6.5',
+      layout: 'report',
+    });
   });
 
   it('标题与宽度编辑:宽度夹取 1–12,空标题移除 props.title', () => {
@@ -245,14 +272,18 @@ describe('画布与配置面板的本地文档改写', () => {
 
     const widened = editComponent(authoringDraftOf(document), locator, { span: 99 });
     expect(widened.ok).toBe(true);
-    if (!widened.ok) return;
+    if (!widened.ok) {
+      return;
+    }
     expect((componentAt(widened.draft.canvasDocument, 0).layout as { span: number }).span).toBe(12);
 
     const cleared = editComponent(widened.draft, locator, { title: ' ' });
     expect(cleared.ok).toBe(true);
-    if (!cleared.ok) return;
+    if (!cleared.ok) {
+      return;
+    }
     expect(
-      (componentAt(cleared.draft.canvasDocument, 0).props as Record<string, unknown>).title
+      (componentAt(cleared.draft.canvasDocument, 0).props as Record<string, unknown>).title,
     ).toBeUndefined();
     expect(validate(cleared.draft.pageDocument)).toEqual([]);
   });
@@ -270,7 +301,9 @@ describe('画布与配置面板的本地文档改写', () => {
 
     const widened = editComponent(authoringDraftOf(document), locator, { span: 99 });
     expect(widened.ok).toBe(true);
-    if (!widened.ok) return;
+    if (!widened.ok) {
+      return;
+    }
     expect((componentAt(widened.draft.canvasDocument, 0).layout as { span: number }).span).toBe(3);
     expect(validate(widened.draft.pageDocument)).toEqual([]);
   });
@@ -280,44 +313,77 @@ describe('画布与配置面板的本地文档改写', () => {
     const first = componentAt(document, 0);
     expect(locatorOfComponent(document, first.id as string)).toEqual({
       sectionId: 'main',
-      componentId: first.id
+      componentId: first.id,
     });
     expect(locatorOfComponent(document, 'ghost')).toBeNull();
   });
 });
 
 describe('旧页面进入创作草稿的规范化', () => {
-  it.each(['report', 'dashboard'])('%s 文档两份投影只写6.1/layout，原始查询与初始行不变', (layoutForm) => {
-    const input: Record<string, unknown> = { ...assembled(), schemaVersion: '6.5', layoutForm };
-    const original = structuredClone(input);
-    const result = createCanvasAuthoringDraft(input);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    for (const document of [result.draft.canvasDocument, result.draft.pageDocument]) {
-      expect(document).toMatchObject({ schemaVersion: '6.5', layout: layoutForm });
-      expect(document).not.toHaveProperty('layoutForm');
-      expect(document.dataSources).toEqual(input.dataSources);
-      expect(document.sections).toEqual(input.sections);
-    }
-    expect(input).toEqual(original);
-  });
+  it.each(['report', 'dashboard'])(
+    '%s 文档两份投影只写6.1/layout，原始查询与初始行不变',
+    (layoutForm) => {
+      const input: Record<string, unknown> = { ...assembled(), schemaVersion: '6.5', layoutForm };
+      const original = structuredClone(input);
+      const result = createCanvasAuthoringDraft(input);
+      expect(result.ok).toBe(true);
+      if (!result.ok) {
+        return;
+      }
+      for (const document of [result.draft.canvasDocument, result.draft.pageDocument]) {
+        expect(document).toMatchObject({ schemaVersion: '6.5', layout: layoutForm });
+        expect(document).not.toHaveProperty('layoutForm');
+        expect(document.dataSources).toEqual(input.dataSources);
+        expect(document.sections).toEqual(input.sections);
+      }
+      expect(input).toEqual(original);
+    },
+  );
   it('双字段与未来版本不能借草稿投影进入工作台', () => {
     for (const input of [
       { ...assembled(), schemaVersion: '6.5', layout: 'report', layoutForm: 'report' },
-      { ...assembled(), schemaVersion: '6.999' }
-    ]) expect(createCanvasAuthoringDraft(input).ok).toBe(false);
+      { ...assembled(), schemaVersion: '6.999' },
+    ]) {
+      expect(createCanvasAuthoringDraft(input).ok).toBe(false);
+    }
   });
 });
 
+it('page title edits retain component titles, source bindings and unrelated metadata', () => {
+  const original = assembled();
+  original.meta = { title: '页面旧标题', description: '保留描述' };
+  const draft = authoringDraftOf(original);
+  const changed = editPageTitle(draft, '页面新标题');
+  expect(changed.ok).toBe(true);
+  if (!changed.ok) {
+    return;
+  }
+  expect(changed.draft.pageDocument.meta).toMatchObject({
+    title: '页面新标题',
+    description: '保留描述',
+  });
+  expect(changed.draft.pageDocument.sections).toEqual(draft.pageDocument.sections);
+  expect(changed.draft.pageDocument.dataSources).toEqual(draft.pageDocument.dataSources);
+  expect(draft.pageDocument.meta).toMatchObject({ title: '页面旧标题' });
+  const cleared = editPageTitle(changed.draft, '');
+  expect(cleared.ok).toBe(true);
+  if (cleared.ok) {
+    expect(cleared.draft.pageDocument.meta).toEqual({ description: '保留描述' });
+  }
+});
 
-it('page title edits retain component titles, source bindings and unrelated metadata',()=>{const original=assembled();original.meta={title:'页面旧标题',description:'保留描述'};const draft=authoringDraftOf(original);const changed=editPageTitle(draft,'页面新标题');expect(changed.ok).toBe(true);if(!changed.ok)return;expect(changed.draft.pageDocument.meta).toMatchObject({title:'页面新标题',description:'保留描述'});expect(changed.draft.pageDocument.sections).toEqual(draft.pageDocument.sections);expect(changed.draft.pageDocument.dataSources).toEqual(draft.pageDocument.dataSources);expect(draft.pageDocument.meta).toMatchObject({title:'页面旧标题'});const cleared=editPageTitle(changed.draft,'');expect(cleared.ok).toBe(true);if(cleared.ok)expect(cleared.draft.pageDocument.meta).toEqual({description:'保留描述'});});
-
-it('edits IOC identity title through props and rejects a partial-width Header atomically',()=>{
- const draft=authoringDraftOf(iocHeaderPage);
- const locator={sectionId:'main',componentId:'page-header'};
- const changed=editComponent(draft,locator,{title:'页头新标题'});if(!changed.ok)throw Error(changed.message);
- expect(componentAt(changed.draft.pageDocument,0)).toMatchObject({type:'iocHeader',props:{identity:{title:'页头新标题'}}});
- expect(componentAt(changed.draft.pageDocument,0).props).not.toHaveProperty('title');
- expect(editComponent(changed.draft,locator,{span:6})).toMatchObject({ok:false});
- expect((componentAt(changed.draft.pageDocument,0).layout as {span:number}).span).toBe(12);
+it('edits IOC identity title through props and rejects a partial-width Header atomically', () => {
+  const draft = authoringDraftOf(iocHeaderPage);
+  const locator = { sectionId: 'main', componentId: 'page-header' };
+  const changed = editComponent(draft, locator, { title: '页头新标题' });
+  if (!changed.ok) {
+    throw Error(changed.message);
+  }
+  expect(componentAt(changed.draft.pageDocument, 0)).toMatchObject({
+    type: 'iocHeader',
+    props: { identity: { title: '页头新标题' } },
+  });
+  expect(componentAt(changed.draft.pageDocument, 0).props).not.toHaveProperty('title');
+  expect(editComponent(changed.draft, locator, { span: 6 })).toMatchObject({ ok: false });
+  expect((componentAt(changed.draft.pageDocument, 0).layout as { span: number }).span).toBe(12);
 });

@@ -90,11 +90,17 @@ export async function injectRuntimeConfig(
 export function computeSupportedFields(doc: Record<string, unknown>): string {
   const metrics = new Set<string>();
   const dimensions = new Set<string>();
-  const dataSources = (doc.dataSources ?? {}) as Record<string, { fields?: Record<string, { role?: string; label?: string }> }>;
+  const dataSources = (doc.dataSources ?? {}) as Record<
+    string,
+    { fields?: Record<string, { role?: string; label?: string }> }
+  >;
   for (const source of Object.values(dataSources)) {
     for (const [id, field] of Object.entries(source.fields ?? {})) {
-      if (field.role === 'measure') metrics.add(field.label ?? id);
-      else if (field.role === 'dimension') dimensions.add(field.label ?? id);
+      if (field.role === 'measure') {
+        metrics.add(field.label ?? id);
+      } else if (field.role === 'dimension') {
+        dimensions.add(field.label ?? id);
+      }
     }
   }
   return JSON.stringify({ metrics: [...metrics], dimensions: [...dimensions] });
@@ -139,7 +145,9 @@ export async function loadPlaygroundPageRecord(
     resolve(repoRoot, 'tools/authoring-governance/report/examples', `${pageId}.json`),
   ];
   const filePath = candidates.find((candidate) => candidate && existsSync(candidate));
-  if (!filePath) throw new Error(`Missing playground page: ${pageId}`);
+  if (!filePath) {
+    throw new Error(`Missing playground page: ${pageId}`);
+  }
   const doc = JSON.parse(await readFile(filePath, 'utf8')) as Record<string, unknown>;
   return buildAssetRecord(doc, options);
 }
@@ -245,7 +253,9 @@ export async function installAssetRoutes(
       });
       return;
     }
-    if (await handleAssetMutation(route, url, options)) return;
+    if (await handleAssetMutation(route, url, options)) {
+      return;
+    }
     const resource = url.pathname.split('/').at(-1) ?? '';
     const found = options.records.find((item) => item.page_metadata_id === resource);
     if (found) {
@@ -286,9 +296,7 @@ export function buildSaveReceipt(
 ): StableSaveReceipt {
   const pageId = String(command.pageId ?? command.document.id ?? 'fixture-page');
   const resourceId = command.base?.resourceId ?? resourceIdFallback;
-  const contentHash = createHash('sha256')
-    .update(JSON.stringify(command.document))
-    .digest('hex');
+  const contentHash = createHash('sha256').update(JSON.stringify(command.document)).digest('hex');
   return {
     status: 'saved',
     operationId: command.context.operationId,

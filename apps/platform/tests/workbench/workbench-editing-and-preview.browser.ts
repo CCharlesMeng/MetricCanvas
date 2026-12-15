@@ -32,7 +32,9 @@ async function installEmptyDqe(page: import('@playwright/test').Page): Promise<v
   });
 }
 
-test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({ page }) => {
+test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({
+  page,
+}) => {
   const identity = createTestIdentity('canvas');
   const record = buildAssetRecord(canvasFixture, {
     resourceId: 'res-canvas-1',
@@ -45,21 +47,29 @@ test('workbench selects components, edits properties, previews working vs saved 
   await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
 
   const orderItems = page.locator('[data-order-component]');
   await expect(orderItems.first()).toBeVisible();
   await orderItems.first().click();
 
-  await expect(page.getByRole('group', { name: '配置范围', exact: true }).getByRole('button', { name: '组件配置', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('group', { name: '配置范围', exact: true })
+      .getByRole('button', { name: '组件配置', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   const titleInput = page.getByLabel('组件标题');
   const originalTitle = await titleInput.inputValue();
   await titleInput.fill('临时工作标题');
   await titleInput.press('Enter');
 
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
-  await page.locator('.runtime-view').evaluate((el) => el.setAttribute('data-preview-session', 'same'));
+  await page
+    .locator('.runtime-view')
+    .evaluate((el) => el.setAttribute('data-preview-session', 'same'));
   await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
   await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
   await expect(page.locator('.runtime-view')).toHaveAttribute('data-preview-session', 'same');
@@ -96,7 +106,9 @@ test('workbench supports multi-step undo and redo with button states', async ({ 
   await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record] });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   const undoButton = page.getByRole('button', { name: '撤销上一步', exact: true });
   const redoButton = page.getByRole('button', { name: '重做下一步', exact: true });
   await expect(undoButton).toBeDisabled();
@@ -141,7 +153,9 @@ test('workbench supports multi-step undo and redo with button states', async ({ 
   await expect(redoButton).toBeDisabled();
 });
 
-test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({ page }) => {
+test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({
+  page,
+}) => {
   const identity = createTestIdentity('chart-edit');
   const record = buildAssetRecord(chartFixture, {
     resourceId: 'res-chart-1',
@@ -154,11 +168,15 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
   await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   await page.locator('[data-order-component="region-tokens-bar-chart"]').click();
 
   const styleCollapse = page.getByRole('button', { name: '样式', exact: true });
-  if ((await styleCollapse.getAttribute('aria-expanded')) !== 'true') await styleCollapse.click();
+  if ((await styleCollapse.getAttribute('aria-expanded')) !== 'true') {
+    await styleCollapse.click();
+  }
 
   await page.getByRole('switch', { name: '无数据时显示常量', exact: true }).click();
   await page.getByRole('button', { name: '增加系列', exact: true }).click();
@@ -167,13 +185,17 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll(() => writes.length).toBeGreaterThan(0);
 
-  const savedSections = writes.at(-1)?.definition?.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{
+    components: Array<{ props: Record<string, unknown> }>;
+  }>;
   const savedProps = savedSections[0].components[0].props;
   expect(savedProps.emptyBehavior).toBe('showConstants');
   expect((savedProps.series as unknown[]).length).toBe(2);
 });
 
-test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({ page }) => {
+test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({
+  page,
+}) => {
   const identity = createTestIdentity('prop-edit');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-table-edit',
@@ -186,7 +208,9 @@ test('table column editor updates header label, width, alignment, fixed side and
   await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   await expect(page.locator('.metric-canvas .authoring-toolbar')).toHaveCount(0);
   const headerCell = page.locator('article[data-component-id="page-header"]');
   const headerFilter = headerCell.getByRole('checkbox', { name: '显示环比变化列' });
@@ -194,7 +218,11 @@ test('table column editor updates header label, width, alignment, fixed side and
   await headerFilter.click();
   await expect(headerFilter).not.toBeChecked();
   await expect(headerCell).toHaveClass(/authoring-selected/);
-  await expect(page.getByRole('group', { name: '组件操作 page-header', exact: true }).getByRole('button', { name: /拖动组件/ })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('group', { name: '组件操作 page-header', exact: true })
+      .getByRole('button', { name: /拖动组件/ }),
+  ).toHaveCount(0);
   await headerFilter.click();
   await expect(headerFilter).toBeChecked();
 
@@ -206,7 +234,9 @@ test('table column editor updates header label, width, alignment, fixed side and
   await expect(oppTableCell.locator('.sort-state')).toBeVisible();
 
   const colCollapse = page.getByRole('button', { name: '列与样式', exact: true });
-  if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') await colCollapse.click();
+  if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') {
+    await colCollapse.click();
+  }
 
   const columnList = page.getByRole('listbox', { name: '表格列列表', exact: true });
   await columnList.getByRole('option').nth(1).click();
@@ -223,26 +253,36 @@ test('table column editor updates header label, width, alignment, fixed side and
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll(() => writes.length).toBeGreaterThan(0);
 
-  const savedSections = writes.at(-1)?.definition?.sections as Array<{ components: Array<{ props: { columns?: Array<Record<string, unknown>> } }> }>;
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{
+    components: Array<{ props: { columns?: Array<Record<string, unknown>> } }>;
+  }>;
   const editedColumn = savedSections[0].components[1].props.columns?.[1];
   expect(editedColumn?.title).toBe('金额（含税）');
   expect(editedColumn?.align).toBe('right');
   expect(editedColumn?.fixed).toBe('right');
 });
 
-test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({ page }) => {
+test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({
+  page,
+}) => {
   const preview = () =>
     page.evaluate(() => {
-      const api = (window as unknown as {
-        __mcRevisionPreview: {
-          calls: string[];
-          signals: Record<string, AbortSignal | undefined>;
-        };
-      }).__mcRevisionPreview;
+      const api = (
+        window as unknown as {
+          __mcRevisionPreview: {
+            calls: string[];
+            signals: Record<string, AbortSignal | undefined>;
+          };
+        }
+      ).__mcRevisionPreview;
       return {
         calls: [...api.calls],
-        readCalls: api.calls.filter((entry) => entry.startsWith('read:')).map((entry) => entry.slice('read:'.length)),
-        executeCalls: api.calls.filter((entry) => entry.startsWith('execute:')).map((entry) => entry.slice('execute:'.length)),
+        readCalls: api.calls
+          .filter((entry) => entry.startsWith('read:'))
+          .map((entry) => entry.slice('read:'.length)),
+        executeCalls: api.calls
+          .filter((entry) => entry.startsWith('execute:'))
+          .map((entry) => entry.slice('execute:'.length)),
         signals: Object.fromEntries(
           Object.entries(api.signals).map(([key, signal]) => [key, Boolean(signal?.aborted)]),
         ),

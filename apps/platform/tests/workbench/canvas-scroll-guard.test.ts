@@ -33,19 +33,35 @@ function createMockElement(opts: {
       },
     },
     getBoundingClientRect: () =>
-      opts.rect ?? { left: 0, top: 0, right: opts.offsetWidth ?? opts.clientWidth, bottom: opts.offsetHeight ?? 200 },
+      opts.rect ?? {
+        left: 0,
+        top: 0,
+        right: opts.offsetWidth ?? opts.clientWidth,
+        bottom: opts.offsetHeight ?? 200,
+      },
     contains: (node: unknown) => node === el || node === childRef.current,
     querySelector: () => childRef.current,
-    addEventListener: (type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) => {
+    addEventListener: (
+      type: string,
+      fn: EventListener,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
       const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
       const list = listeners.get(type) ?? [];
       list.push({ fn, capture });
       listeners.set(type, list);
     },
-    removeEventListener: (type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) => {
+    removeEventListener: (
+      type: string,
+      fn: EventListener,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
       const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
       const list = listeners.get(type) ?? [];
-      listeners.set(type, list.filter((item) => item.fn !== fn || item.capture !== capture));
+      listeners.set(
+        type,
+        list.filter((item) => item.fn !== fn || item.capture !== capture),
+      );
     },
     dispatch: (type: string, event: Record<string, unknown>) => {
       for (const item of listeners.get(type) ?? []) {
@@ -54,7 +70,14 @@ function createMockElement(opts: {
     },
   };
   const childRef: { current: unknown } = { current: null };
-  return { el: el as unknown as HTMLElement & { dispatch: (type: string, event: Record<string, unknown>) => void }, setChild: (c: unknown) => { childRef.current = c; } };
+  return {
+    el: el as unknown as HTMLElement & {
+      dispatch: (type: string, event: Record<string, unknown>) => void;
+    },
+    setChild: (c: unknown) => {
+      childRef.current = c;
+    },
+  };
 }
 
 describe('canvas-scroll-guard', () => {
@@ -78,7 +101,11 @@ describe('canvas-scroll-guard', () => {
     (globalThis as unknown as { Element: unknown }).Element = FakeElement;
     (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = FakeElement;
     try {
-      const boundary = createMockElement({ clientWidth: 600, scrollWidth: 600, overflowX: 'hidden' });
+      const boundary = createMockElement({
+        clientWidth: 600,
+        scrollWidth: 600,
+        overflowX: 'hidden',
+      });
       const cell = createMockElement({
         clientWidth: 560,
         scrollWidth: 560,
@@ -186,15 +213,26 @@ describe('画布中的表格滚动边界', (): void => {
     vi.stubGlobal('HTMLElement', FakeElement);
     const root = createMockElement({ clientWidth: 400, scrollWidth: 400 });
     const cell = createMockElement({
-      clientWidth: 400, scrollWidth: 400, parent: root.el, classes: ['authoring-cell'],
+      clientWidth: 400,
+      scrollWidth: 400,
+      parent: root.el,
+      classes: ['authoring-cell'],
     });
     const table = createMockElement({
-      clientWidth: 400, scrollWidth: 800, parent: cell.el, overflowX: 'scroll',
+      clientWidth: 400,
+      scrollWidth: 800,
+      parent: cell.el,
+      overflowX: 'scroll',
     });
     const inner = createMockElement({
-      clientWidth: 350, scrollWidth: 700, parent: table.el, overflowX: 'hidden',
+      clientWidth: 350,
+      scrollWidth: 700,
+      parent: table.el,
+      overflowX: 'hidden',
     });
-    for (const { el } of [root, cell, table, inner]) Object.setPrototypeOf(el, FakeElement.prototype);
+    for (const { el } of [root, cell, table, inner]) {
+      Object.setPrototypeOf(el, FakeElement.prototype);
+    }
     const dispose = installCanvasScrollGuard(root.el);
     try {
       const preventDefault = vi.fn();
@@ -215,7 +253,9 @@ describe('画布中的表格滚动边界', (): void => {
       expect(stopPropagation).not.toHaveBeenCalled();
 
       const left = { key: 'ArrowLeft', preventDefault };
-      for (const target of [null, table.el, cell.el]) root.el.dispatch('keydown', { ...left, target });
+      for (const target of [null, table.el, cell.el]) {
+        root.el.dispatch('keydown', { ...left, target });
+      }
       root.setChild(cell.el);
       root.el.dispatch('keydown', { ...left, target: cell.el });
       cell.setChild(inner.el);

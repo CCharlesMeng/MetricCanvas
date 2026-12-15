@@ -124,7 +124,12 @@ describe('workbench-notices product rules', () => {
         },
         save: {
           status: 'unknown',
-          context: { operationId: 'op', actorId: 'a', workspaceId: 'w', origin: { kind: 'manual' } },
+          context: {
+            operationId: 'op',
+            actorId: 'a',
+            workspaceId: 'w',
+            origin: { kind: 'manual' },
+          },
           message: 'timeout',
         },
       }),
@@ -159,15 +164,20 @@ describe('workbench-notices product rules', () => {
 
   it('maps auth, conflict, unsaved blockers and internal error codes to plain Chinese with actionable buttons', () => {
     expect(stripErrorPrefix('Error: RESPONSE_MISMATCH：页面身份不匹配。')).toBe('页面身份不匹配。');
-    expect(humanizeWorkbenchMessage('CAPABILITY_UNAVAILABLE：历史未接通', 'fallback')).not.toContain(
-      'CAPABILITY_UNAVAILABLE',
-    );
+    expect(
+      humanizeWorkbenchMessage('CAPABILITY_UNAVAILABLE：历史未接通', 'fallback'),
+    ).not.toContain('CAPABILITY_UNAVAILABLE');
 
     const conflict = buildWorkbenchNotices({
       authoring: baseSnapshot({
         save: {
           status: 'rejected',
-          context: { operationId: 'op', actorId: 'a', workspaceId: 'w', origin: { kind: 'manual' } },
+          context: {
+            operationId: 'op',
+            actorId: 'a',
+            workspaceId: 'w',
+            origin: { kind: 'manual' },
+          },
           code: 'REVISION_CONFLICT',
           message: 'conflict',
         },
@@ -216,7 +226,9 @@ describe('workbench-notices product rules', () => {
           id: 's1',
           title: 's',
           container: 'panel',
-          components: [{ id: 't1', type: 'text', layout: { span: 12 }, props: { title: 't', body: 'b' } }],
+          components: [
+            { id: 't1', type: 'text', layout: { span: 12 }, props: { title: 't', body: 'b' } },
+          ],
         },
       ],
     };
@@ -244,12 +256,25 @@ describe('workbench-notices product rules', () => {
       identity: () => ({ actorId: '', workspaceId: '' }),
     });
     coordinator.enableAutoSync({
-      storage: { async read() { return null; }, async write() { return 1; } },
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {
+          return 1;
+        },
+      },
       port: {
         stableSave: false,
-        async save() { throw Error('unused'); },
-        async lookup() { throw Error('unused'); },
-        async verifySaved() { return false; },
+        async save() {
+          throw Error('unused');
+        },
+        async lookup() {
+          throw Error('unused');
+        },
+        async verifySaved() {
+          return false;
+        },
       },
     });
     coordinator.applyPreview(doc);
@@ -343,12 +368,25 @@ describe('workbench-notices product rules', () => {
       identity: () => ({ actorId: '', workspaceId: '' }),
     });
     missingConfigCoordinator.enableAutoSync({
-      storage: { async read() { return null; }, async write() { return 1; } },
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {
+          return 1;
+        },
+      },
       port: {
         stableSave: false,
-        async save() { throw Error('unused'); },
-        async lookup() { throw Error('unused'); },
-        async verifySaved() { return false; },
+        async save() {
+          throw Error('unused');
+        },
+        async lookup() {
+          throw Error('unused');
+        },
+        async verifySaved() {
+          return false;
+        },
       },
     });
     await missingConfigCoordinator.load('p1', { resourceId: 'r1' });
@@ -381,7 +419,8 @@ describe('workbench-notices product rules', () => {
     // HTTP 409 AMBIGUOUS_RESOURCE directs user to directory instead of misreporting revision conflict.
     const ambiguous = buildWorkbenchNotices({
       authoring: baseSnapshot({
-        error: 'PageAssetsError[409:AMBIGUOUS_RESOURCE]: 同一页面有多个资源，请从目录选择具体记录。',
+        error:
+          'PageAssetsError[409:AMBIGUOUS_RESOURCE]: 同一页面有多个资源，请从目录选择具体记录。',
       }),
       saveNotice: '',
       saveError: '',
@@ -445,13 +484,21 @@ describe('加载、编辑和保存的错误恢复动作', (): void => {
     ['IDENTITY_CHANGED: 账号变更', 'refresh-window', 'refresh-window'],
     ['未知错误', 'reload-latest', 'dismiss-save'],
   ])('%s 的加载和保存分别提供可执行恢复动作', (error, load, save): void => {
-    const notices = buildWorkbenchNotices({ ...blank, authoring: baseSnapshot({ error }), saveError: error });
+    const notices = buildWorkbenchNotices({
+      ...blank,
+      authoring: baseSnapshot({ error }),
+      saveError: error,
+    });
     expect(notices).toMatchObject([
       { id: 'load-error', action: { kind: load } },
       { id: 'operation-error', action: { kind: save } },
     ]);
-    expect(notices[0].secondaryAction?.kind).toBe(load === 'go-manage' ? 'reload-latest' : undefined);
-    expect(notices[1].secondaryAction?.kind).toBe(save === 'dismiss-save' ? undefined : 'dismiss-save');
+    expect(notices[0].secondaryAction?.kind).toBe(
+      load === 'go-manage' ? 'reload-latest' : undefined,
+    );
+    expect(notices[1].secondaryAction?.kind).toBe(
+      save === 'dismiss-save' ? undefined : 'dismiss-save',
+    );
   });
 
   it.each([
@@ -480,9 +527,13 @@ describe('加载、编辑和保存的错误恢复动作', (): void => {
       revisionNumber: 2,
     };
     const done = baseSnapshot({ sync: { ...sync, pending: 0, lastSaved: saved } });
-    expect(buildWorkbenchNotices({ ...blank, authoring: done })).toMatchObject([{ id: 'sync-saved' }]);
+    expect(buildWorkbenchNotices({ ...blank, authoring: done })).toMatchObject([
+      { id: 'sync-saved' },
+    ]);
     const normalized = normalizePageDocument(revisionDoc);
-    if (!normalized.ok) throw new Error('缺少页面修订');
+    if (!normalized.ok) {
+      throw new Error('缺少页面修订');
+    }
     saved.revision = {
       ...ref,
       document: normalized.document,
@@ -494,17 +545,27 @@ describe('加载、编辑和保存的错误恢复动作', (): void => {
       createdBy: 'author',
       createdAt: '2026-10-22T00:00:00Z',
     };
-    expect(buildWorkbenchNotices({ ...blank, authoring: done })).toMatchObject([{ id: 'sync-published' }]);
+    expect(buildWorkbenchNotices({ ...blank, authoring: done })).toMatchObject([
+      { id: 'sync-published' },
+    ]);
     done.dirty = true;
     expect(buildWorkbenchNotices({ ...blank, authoring: done })).toEqual([]);
   });
 
   it('有本地编辑的加载失败避免宣称首次打开失败，编辑提示可独立关闭', (): void => {
     const authoring = baseSnapshot({ dirty: true, error: 'HTTP 503' });
-    const notices = buildWorkbenchNotices({ ...blank, authoring, editError: 'RESPONSE_MISMATCH: 数据过期' });
+    const notices = buildWorkbenchNotices({
+      ...blank,
+      authoring,
+      editError: 'RESPONSE_MISMATCH: 数据过期',
+    });
     expect(notices).toMatchObject([
       { id: 'load-error', message: expect.stringContaining('当前本地修改仍保留') },
-      { id: 'edit-error', action: { kind: 'reload-latest' }, secondaryAction: { kind: 'dismiss-edit' } },
+      {
+        id: 'edit-error',
+        action: { kind: 'reload-latest' },
+        secondaryAction: { kind: 'dismiss-edit' },
+      },
     ]);
     expect(humanizeWorkbenchMessage('  ', '未收到原因')).toBe('未收到原因');
     expect(humanizeWorkbenchMessage('INVALID_INPUT: 绑定冲突', '')).toContain('绑定冲突');

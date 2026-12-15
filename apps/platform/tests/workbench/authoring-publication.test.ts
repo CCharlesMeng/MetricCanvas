@@ -64,7 +64,7 @@ it('corrections invalidate preview and bind new version and retained/missing val
   await f.api.confirmAndPublish();
   expect(f.api.snapshot().phase).toBe('published');
 });
-for (const mode of ['expired', 'lease', 'forbidden', 'bad-proof'])
+for (const mode of ['expired', 'lease', 'forbidden', 'bad-proof']) {
   it(`rejects ${mode} even after local review`, async () => {
     const f = setup();
     await f.api.prepare(true);
@@ -74,6 +74,7 @@ for (const mode of ['expired', 'lease', 'forbidden', 'bad-proof'])
     expect(f.counts().publish).toBe(0);
     expect(f.api.snapshot().published).toBeNull();
   });
+}
 it('blocking candidate stays readable but cannot confirm', async () => {
   const f = setup();
   f.setMode('blocking');
@@ -149,7 +150,7 @@ for (const field of [
   'leaseId',
   'canonicalization',
   'reviewCanonicalization',
-] as const)
+] as const) {
   it(`shared confirmation mismatch ${field} blocks mutation`, async () => {
     const f = setup();
     const confirm = f.human.confirm;
@@ -163,6 +164,7 @@ for (const field of [
     await f.api.confirmAndPublish();
     expect(f.counts().publish).toBe(0);
   });
+}
 it('rejects both frozen eq/in cardinality mismatch directions at the UI consumer', async () => {
   for (const kind of ['dimension-eq', 'dimension-in'] as const) {
     const f = setup();
@@ -197,7 +199,7 @@ it('mismatched execute document and untrusted result never become a preview or p
   expect(f.api.snapshot().published).toBeNull();
   expect(f.api.snapshot().phase).toBe('unknown');
 });
-for (const mutation of ['change', 'delete', 'add'] as const)
+for (const mutation of ['change', 'delete', 'add'] as const) {
   it(`all-eq/in candidate cannot ${mutation} non-dimension parameters`, async () => {
     const f = setup();
     const mutate = f.port.mutate;
@@ -210,18 +212,20 @@ for (const mutation of ['change', 'delete', 'add'] as const)
           required: boolean;
           default?: unknown;
         }[];
-        if (mutation === 'change') params.find((p) => p.id === 'heading')!.default = 'changed';
-        else if (mutation === 'delete')
+        if (mutation === 'change') {
+          params.find((p) => p.id === 'heading')!.default = 'changed';
+        } else if (mutation === 'delete') {
           result.candidate.document.params = params.filter((p) => p.id !== 'heading');
-        else params.push({ id: 'extra', type: 'string', required: false, default: 'new' });
+        } else {
+          params.push({ id: 'extra', type: 'string', required: false, default: 'new' });
+        }
         if (mutation !== 'change') {
-          const replace = (value: any): any =>
-            {
+          const replace = (value: unknown): unknown => {
             if (Array.isArray(value)) {
               return value.map(replace);
             }
             if (value && typeof value === 'object') {
-              if (value.param === 'heading') {
+              if ('param' in value && value.param === 'heading') {
                 if (mutation === 'delete') {
                   return 'Regional sales';
                 }
@@ -231,7 +235,11 @@ for (const mutation of ['change', 'delete', 'add'] as const)
             }
             return value;
           };
-          result.candidate.document.sections = replace(result.candidate.document.sections);
+          const sections = replace(result.candidate.document.sections);
+          if (!Array.isArray(sections)) {
+            throw new Error('替换后缺少页面分区');
+          }
+          result.candidate.document.sections = sections;
         }
         expect(validate(result.candidate.document)).toEqual([]);
       }
@@ -242,6 +250,7 @@ for (const mutation of ['change', 'delete', 'add'] as const)
     await f.api.prepare(true);
     expect(f.api.snapshot().candidate).toBeNull();
   });
+}
 it('unknown with unsafe not-applied remains unresolved and cannot reprepare', async () => {
   const f = setup();
   f.setMode('lost-ack');
@@ -317,7 +326,7 @@ it('cancel releases local transport ownership so an ignored abort cannot block o
   expect(f.api.snapshot().phase).toBe('review');
 });
 
-for (const operation of ['confirm', 'cancel'] as const)
+for (const operation of ['confirm', 'cancel'] as const) {
   it(`late ${operation} lease-release failure cannot replace a newer review`, async () => {
     const f = setup();
     await f.api.prepare(true);
@@ -329,7 +338,9 @@ for (const operation of ['confirm', 'cancel'] as const)
       started();
       await new Promise<void>((_, reject) => (rejectRelease = reject));
     };
-    if (operation === 'confirm') f.setMode('bad-proof');
+    if (operation === 'confirm') {
+      f.setMode('bad-proof');
+    }
     const old = operation === 'confirm' ? f.api.confirmAndPublish() : f.api.cancel();
     await releasing;
     f.setMode('success');
@@ -341,3 +352,4 @@ for (const operation of ['confirm', 'cancel'] as const)
     await old;
     expect(f.api.snapshot()).toEqual(current);
   });
+}

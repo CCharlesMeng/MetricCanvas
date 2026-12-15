@@ -25,7 +25,12 @@ interface OriginalPosition {
 }
 
 interface SourceMapConsumerInstance {
-  generatedPositionFor(args: { source: string; line: number; column: number; bias: number }): GeneratedPosition;
+  generatedPositionFor(args: {
+    source: string;
+    line: number;
+    column: number;
+    bias: number;
+  }): GeneratedPosition;
   originalPositionFor(args: { line: number; column: number }): OriginalPosition;
 }
 
@@ -98,7 +103,10 @@ window.run = async (entry, fail = false) => {
 window.stop = async () => { await window.micro.unmount(); };
 </script>`;
 
-function resolveBreakpointTargets(map: SourceMapPayload, consumer: SourceMapConsumerInstance): BreakpointTarget[] {
+function resolveBreakpointTargets(
+  map: SourceMapPayload,
+  consumer: SourceMapConsumerInstance,
+): BreakpointTarget[] {
   const specs = [
     { suffix: '/src/microfrontend/entry.ts', statement: 'const connection=await connectPortal' },
     { suffix: '/PlatformRoot.svelte', statement: 'untrack(()=>setContext' },
@@ -133,7 +141,10 @@ function prepareDebugReleaseFixture(): DebugReleaseFixture {
   };
   expect(manifest.profile).toBe('debug');
 
-  const tarball = resolve(repoRoot, `apps/platform/dist/metriccanvas-platform-${manifest.version}-debug.tar.gz`);
+  const tarball = resolve(
+    repoRoot,
+    `apps/platform/dist/metriccanvas-platform-${manifest.version}-debug.tar.gz`,
+  );
   expect(existsSync(tarball)).toBe(true);
 
   const tempDir = mkdtempSync(join(tmpdir(), 'platform-debug-browser-'));
@@ -164,18 +175,36 @@ function prepareDebugReleaseFixture(): DebugReleaseFixture {
 }};`,
   );
   const composedDir = join(tempDir, 'composed');
-  execFileSync(process.execPath, [join(unpackedDir, 'pack-deployment.mjs'), unpackedDir, adapterFile, composedDir], {
-    cwd: tempDir,
-  });
+  execFileSync(
+    process.execPath,
+    [join(unpackedDir, 'pack-deployment.mjs'), unpackedDir, adapterFile, composedDir],
+    {
+      cwd: tempDir,
+    },
+  );
 
-  return { tempDir, composedDir, map, consumer, targets };
+  return {
+    tempDir,
+    composedDir,
+    map,
+    consumer,
+    targets,
+  };
 }
 
-function readComposedPrefixFile(composedDir: string, prefix: string, pathname: string): Buffer | null {
+function readComposedPrefixFile(
+  composedDir: string,
+  prefix: string,
+  pathname: string,
+): Buffer | null {
   const relative = pathname.slice(prefix.length);
   const candidate = resolve(composedDir, relative);
-  if (candidate !== composedDir && !candidate.startsWith(`${composedDir}${sep}`)) return null;
-  if (!existsSync(candidate)) return null;
+  if (candidate !== composedDir && !candidate.startsWith(`${composedDir}${sep}`)) {
+    return null;
+  }
+  if (!existsSync(candidate)) {
+    return null;
+  }
   return readFileSync(candidate);
 }
 
@@ -217,14 +246,22 @@ async function createDebugHostServer(composedDir: string) {
 
 async function inspectPausedBreakpoint(
   cdp: CDPSession,
-  event: { hitBreakpoints?: string[]; callFrames: Array<{ callFrameId: string; location: { lineNumber: number; columnNumber?: number } }> },
+  event: {
+    hitBreakpoints?: string[];
+    callFrames: Array<{
+      callFrameId: string;
+      location: { lineNumber: number; columnNumber?: number };
+    }>;
+  },
   consumer: SourceMapConsumerInstance,
   breakpoints: Map<string, BreakpointTarget>,
   hits: BreakpointHit[],
 ): Promise<void> {
   const hitId = event.hitBreakpoints?.[0];
   const target = hitId ? breakpoints.get(hitId) : undefined;
-  if (!target) return;
+  if (!target) {
+    return;
+  }
 
   const frame = event.callFrames[0];
   const original = consumer.originalPositionFor({
@@ -259,9 +296,14 @@ async function verifyPrefixMountAndMap(
   getProbeError: () => unknown,
 ): Promise<void> {
   const before = hits.length;
-  await page.evaluate((entry) => (window as unknown as { run(entry: string): Promise<void> }).run(entry), `${prefix}index.html`);
+  await page.evaluate(
+    (entry) => (window as unknown as { run(entry: string): Promise<void> }).run(entry),
+    `${prefix}index.html`,
+  );
   const err = getProbeError();
-  if (err) throw err;
+  if (err) {
+    throw err;
+  }
 
   await expect(page.getByTestId('platform-app')).toBeVisible();
   expect(hits.length).toBeGreaterThanOrEqual(before + 2);
@@ -285,7 +327,9 @@ async function verifyPrefixMountAndMap(
   await expect(page.getByTestId('platform-app')).toHaveCount(0);
 }
 
-test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixes and error stack source mapping', async ({ page }) => {
+test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixes and error stack source mapping', async ({
+  page,
+}) => {
   const fixture = prepareDebugReleaseFixture();
   const { server, requests } = await createDebugHostServer(fixture.composedDir);
   const errors: string[] = [];
@@ -340,13 +384,18 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
 
     const counters = await page.evaluate(() => ({
       ready: (window as unknown as { ready: number }).ready,
-      connectionCounts: (window as unknown as { connectionCounts: { open: number; closed: number } }).connectionCounts,
+      connectionCounts: (
+        window as unknown as { connectionCounts: { open: number; closed: number } }
+      ).connectionCounts,
     }));
     expect(counters).toEqual({ ready: 2, connectionCounts: { open: 2, closed: 2 } });
 
     const stack = await page.evaluate(async (entry) => {
       try {
-        await (window as unknown as { run(entry: string, fail?: boolean): Promise<void> }).run(entry, true);
+        await (window as unknown as { run(entry: string, fail?: boolean): Promise<void> }).run(
+          entry,
+          true,
+        );
         throw Error('Expected invalid routeBase to fail');
       } catch (error) {
         return error instanceof Error ? (error.stack ?? '') : String(error);
@@ -366,7 +415,9 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
     for (const prefix of PREFIXES) {
       expect(requests).toContain(`${prefix}assets/platform.css`);
     }
-    expect((await page.request.get(`${server.origin}${PREFIXES[0]}assets/missing.js`)).status()).toBe(404);
+    expect(
+      (await page.request.get(`${server.origin}${PREFIXES[0]}assets/missing.js`)).status(),
+    ).toBe(404);
   } finally {
     await cdp.detach().catch(() => {});
     await server.close();

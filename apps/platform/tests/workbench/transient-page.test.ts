@@ -3,7 +3,7 @@ import { parsePage, validate } from '@metriccanvas/page';
 import {
   TRANSIENT_PAGE_ID_PATTERN,
   isTransientPageId,
-  workbenchPageViewModel
+  workbenchPageViewModel,
 } from '../../src/lib/workbench/transient-page';
 
 /** 与 /ask 路由(轨道 F)一致的临时页面 id 样例。 */
@@ -24,17 +24,17 @@ function pageDocument(pageId: string): Record<string, unknown> {
             role: 'measure',
             label: '消耗量',
             nullable: false,
-            defaultFormat: 'number-grouped'
-          }
+            defaultFormat: 'number-grouped',
+          },
         },
         source: {
           type: 'inline',
           rows: [
             { region: '华东', tokens: 44700000 },
-            { region: '华南', tokens: 27600000 }
-          ]
-        }
-      }
+            { region: '华南', tokens: 27600000 },
+          ],
+        },
+      },
     },
     sections: [
       {
@@ -50,18 +50,18 @@ function pageDocument(pageId: string): Record<string, unknown> {
             props: {
               title: '各区域消耗',
               categoryField: 'region',
-              series: [{ field: 'tokens', label: '消耗量' }]
-            }
+              series: [{ field: 'tokens', label: '消耗量' }],
+            },
           },
           {
             id: 'summary-text',
             type: 'text',
             layout: { span: 6 },
-            props: { title: '分析结论', body: '华东领先。' }
-          }
-        ]
-      }
-    ]
+            props: { title: '分析结论', body: '华东领先。' },
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -86,13 +86,15 @@ describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', () => {
   it('同一文档内容在临时 id 与正式 id 下的页面解析结果一致', () => {
     const transient = parsePage(pageDocument(TRANSIENT_ID));
     const asset = parsePage(pageDocument(ASSET_ID));
-    if (!transient.ok || !asset.ok) throw new Error('页面解析应当成功');
+    if (!transient.ok || !asset.ok) {
+      throw new Error('页面解析应当成功');
+    }
 
     // 渲染输入(parsePage 产物)除 id 外逐字段一致:统一运行时只吃文档,
     // 不存在按 id 选择样式、组件或交互的输入差异。
     expect({ ...transient.page, id: 'normalized' }).toEqual({
       ...asset.page,
-      id: 'normalized'
+      id: 'normalized',
     });
   });
 
@@ -105,7 +107,7 @@ describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', () => {
     expect({ ...transient, pageId: 'normalized', transient: false }).toEqual({
       ...asset,
       pageId: 'normalized',
-      transient: false
+      transient: false,
     });
   });
 });
@@ -120,7 +122,13 @@ describe('工作台页面视图模型', () => {
       dataSources: {
         result: {
           fields: {
-            ratio: { queryField: '计费占比', type: 'number', role: 'measure', label: '计费占比', nullable: false }
+            ratio: {
+              queryField: '计费占比',
+              type: 'number',
+              role: 'measure',
+              label: '计费占比',
+              nullable: false,
+            },
           },
           source: {
             type: 'query',
@@ -132,17 +140,17 @@ describe('工作台页面视图模型', () => {
                     output_dims: [],
                     output_metrics: [{ formula: '计费Tokens量 / Tokens消耗量', alias: '计费占比' }],
                     filter: { dims: [], metrics: [] },
-                    order: {}
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
+                    order: {},
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
     };
     expect(workbenchPageViewModel(withFormula).adHocFormulas).toEqual([
-      '计费Tokens量 / Tokens消耗量'
+      '计费Tokens量 / Tokens消耗量',
     ]);
   });
 
@@ -152,7 +160,7 @@ describe('工作台页面视图模型', () => {
       pageId: TRANSIENT_ID,
       transient: true,
       description: '各区域 Tokens 消耗',
-      dataSourceCount: 1
+      dataSourceCount: 1,
     });
     expect(model.components).toEqual([
       {
@@ -160,24 +168,33 @@ describe('工作台页面视图模型', () => {
         componentType: 'barChart',
         componentLabel: '柱状图',
         dataSourceId: 'region-consumption',
-        title: '各区域消耗'
+        title: '各区域消耗',
       },
       {
         componentId: 'summary-text',
         componentType: 'text',
         componentLabel: '文本',
         dataSourceId: null,
-        title: '分析结论'
-      }
+        title: '分析结论',
+      },
     ]);
   });
 });
 
 it('保留有效组件和临时指标的文档顺序，未知组件不借用相邻标题', (): void => {
-  const sections = [null, {}, { components: [
-    null, {}, { id: 'missing-type' }, { id: 'future', type: 'custom' },
-    { id: 'title', type: 'text', props: { title: '结论' } },
-  ] }];
+  const sections = [
+    null,
+    {},
+    {
+      components: [
+        null,
+        {},
+        { id: 'missing-type' },
+        { id: 'future', type: 'custom' },
+        { id: 'title', type: 'text', props: { title: '结论' } },
+      ],
+    },
+  ];
   const dsl = [null, {}, { output_metrics: ['项目', {}, { formula: 'a' }, { formula: 'b' }] }];
   const dataSources = {
     missing: null,
@@ -192,5 +209,9 @@ it('保留有效组件和临时指标的文档顺序，未知组件不借用相�
     ],
     adHocFormulas: ['a', 'b'],
   });
-  expect(workbenchPageViewModel({})).toMatchObject({ components: [], adHocFormulas: [], pageId: '' });
+  expect(workbenchPageViewModel({})).toMatchObject({
+    components: [],
+    adHocFormulas: [],
+    pageId: '',
+  });
 });

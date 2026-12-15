@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatStructuredJson,
   selectRevisionComparison,
-  type RevisionAudit
+  type RevisionAudit,
 } from '../src/lib/management-state';
 
 const revisions: RevisionAudit[] = [
@@ -13,7 +13,7 @@ const revisions: RevisionAudit[] = [
     contentHash: 'hash-3',
     dataContextVersion: 'context-2',
     createdBy: 'developer-1',
-    createdAt: '2026-07-21T01:00:00.000Z'
+    createdAt: '2026-07-21T01:00:00.000Z',
   },
   {
     revisionId: 'revision-1',
@@ -22,7 +22,7 @@ const revisions: RevisionAudit[] = [
     contentHash: 'hash-1',
     dataContextVersion: null,
     createdBy: 'developer-1',
-    createdAt: '2026-07-19T01:00:00.000Z'
+    createdAt: '2026-07-19T01:00:00.000Z',
   },
   {
     revisionId: 'revision-2',
@@ -31,27 +31,25 @@ const revisions: RevisionAudit[] = [
     contentHash: 'hash-2',
     dataContextVersion: 'context-1',
     createdBy: 'developer-1',
-    createdAt: '2026-07-20T01:00:00.000Z'
-  }
+    createdAt: '2026-07-20T01:00:00.000Z',
+  },
 ];
 
 describe('管理界面修订状态', () => {
   it('按基线 id 而非传输顺序确定比较对象', () => {
     expect(selectRevisionComparison(revisions, 'revision-3')).toMatchObject({
       selected: { revisionId: 'revision-3' },
-      base: { revisionId: 'revision-2' }
+      base: { revisionId: 'revision-2' },
     });
     expect(selectRevisionComparison(revisions, 'revision-1')).toMatchObject({
       selected: { revisionId: 'revision-1' },
-      base: null
+      base: null,
     });
   });
 
-
-
   it('以稳定键顺序显示结构化 JSON 差异', () => {
     expect(formatStructuredJson({ z: [{ b: 2, a: 1 }], a: 'first' })).toBe(
-      '{\n  "a": "first",\n  "z": [\n    {\n      "a": 1,\n      "b": 2\n    }\n  ]\n}'
+      '{\n  "a": "first",\n  "z": [\n    {\n      "a": 1,\n      "b": 2\n    }\n  ]\n}',
     );
   });
 });

@@ -3,22 +3,22 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   canSubmitComposer,
-  shouldSubmitComposerKeydown
+  shouldSubmitComposerKeydown,
 } from '../../src/lib/workbench/composer-behavior';
 
 const layoutSource = readFileSync(
   fileURLToPath(new URL('../../src/lib/PlatformFrame.svelte', import.meta.url)),
-  'utf8'
+  'utf8',
 );
 const workbenchSource = readFileSync(
   fileURLToPath(new URL('../../src/lib/PageAuthoringWorkbench.svelte', import.meta.url)),
-  'utf8'
+  'utf8',
 );
 const runtimeViewSource = readFileSync(
   fileURLToPath(
-    new URL('../../../../packages/engine/runtime-ui/src/RuntimeSurface.svelte', import.meta.url)
+    new URL('../../../../packages/engine/runtime-ui/src/RuntimeSurface.svelte', import.meta.url),
   ),
-  'utf8'
+  'utf8',
 );
 
 describe('Platform 样式 token 边界', () => {
@@ -29,7 +29,9 @@ describe('Platform 样式 token 边界', () => {
   });
 
   it('分析会话轨使用浅色 surface，输入由独立盘古模块承担', () => {
-    expect(workbenchSource).toMatch(/\.chat\s*\{[^}]*color:\s*var\(--text\)[^}]*background:\s*var\(--surface\)/);
+    expect(workbenchSource).toMatch(
+      /\.chat\s*\{[^}]*color:\s*var\(--text\)[^}]*background:\s*var\(--surface\)/,
+    );
     expect(workbenchSource).toContain('<PanguDialogue');
     expect(workbenchSource).not.toContain('<textarea');
   });
@@ -44,9 +46,7 @@ describe('Platform 样式 token 边界', () => {
   it('强调背景前景消费语义 token，页面管理入口只保留在全局导航', () => {
     expect(layoutSource).toMatch(/--text-on-strong:\s*#(?:fff|ffffff);/);
     expect(layoutSource).toMatch(/--down-strong:\s*#[0-9a-f]{6};/i);
-    expect(`${layoutSource}\n${workbenchSource}`).not.toMatch(
-      /(?:color|background):\s*#fff\b/
-    );
+    expect(`${layoutSource}\n${workbenchSource}`).not.toMatch(/(?:color|background):\s*#fff\b/);
     expect(workbenchSource).not.toContain('rgb(99 102 241 / 16%)');
     expect(workbenchSource).not.toContain('打开页面目录');
     expect(layoutSource).toContain("{ href: '/manage', label: '页面管理' }");
@@ -55,18 +55,18 @@ describe('Platform 样式 token 边界', () => {
 
 describe('AI composer 键盘与禁用判定', () => {
   it('仅在非输入法组词、未按 Shift 的 Enter 上提交', () => {
-    expect(
-      shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: false, isComposing: false })
-    ).toBe(true);
-    expect(
-      shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: true, isComposing: false })
-    ).toBe(false);
-    expect(
-      shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: false, isComposing: true })
-    ).toBe(false);
-    expect(
-      shouldSubmitComposerKeydown({ key: 'A', shiftKey: false, isComposing: false })
-    ).toBe(false);
+    expect(shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: false, isComposing: false })).toBe(
+      true,
+    );
+    expect(shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: true, isComposing: false })).toBe(
+      false,
+    );
+    expect(shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: false, isComposing: true })).toBe(
+      false,
+    );
+    expect(shouldSubmitComposerKeydown({ key: 'A', shiftKey: false, isComposing: false })).toBe(
+      false,
+    );
   });
 
   it('空白输入或运行中拒绝再次提交', () => {

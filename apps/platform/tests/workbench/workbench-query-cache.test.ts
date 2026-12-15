@@ -39,8 +39,20 @@ function makePreviewPageDocument(): PageDocument {
     dataSources: {
       sales: {
         fields: {
-          region: { type: 'string', role: 'dimension', nullable: false, label: '区域', queryField: 'region' },
-          revenue: { type: 'number', role: 'measure', nullable: false, label: '收入', queryField: 'revenue' },
+          region: {
+            type: 'string',
+            role: 'dimension',
+            nullable: false,
+            label: '区域',
+            queryField: 'region',
+          },
+          revenue: {
+            type: 'number',
+            role: 'measure',
+            nullable: false,
+            label: '收入',
+            queryField: 'revenue',
+          },
         },
         source: {
           type: 'query',
@@ -90,33 +102,47 @@ afterEach(() => {
 
 describe('workbench/workbench-query-cache', () => {
   it('reuses DataSourceStudio preview result when the canvas orchestrates the same query signature', async () => {
-    const fetchData = vi.fn(async (): Promise<DataGatewayResult> => ({
-      rows: [{ region: '华东', revenue: 420 }],
-      totalCount: 1,
-    }));
+    const fetchData = vi.fn(
+      async (): Promise<DataGatewayResult> => ({
+        rows: [{ region: '华东', revenue: 420 }],
+        totalCount: 1,
+      }),
+    );
     const cached = withWorkbenchQueryCache({ fetchData });
     const doc = makePreviewPageDocument();
 
     // 1. DataSource Studio trial run executes query through cached workbenchGateway.
-    const preview = await executeDataSourcePreview(doc, 'sales', cached, new AbortController().signal);
+    const preview = await executeDataSourcePreview(
+      doc,
+      'sales',
+      cached,
+      new AbortController().signal,
+    );
     expect(preview.rows).toEqual([{ region: '华东', revenue: 420 }]);
     expect(fetchData).toHaveBeenCalledTimes(1);
 
     // 2. Workbench canvas mounts and orchestrates the same query (even with pageRevisionId context).
     const parsed = parsePage(doc);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      return;
+    }
 
     const canvasRows = await new Promise<unknown[]>((resolve, reject) => {
-      const stop = orchestrate(parsed.page, cached, undefined, { pageRevisionId: 'rev-canvas-1' }).subscribe(
-        (snapshots) => {
-          const snap = snapshots.get('sales');
-          if (!snap || snap.status === 'loading') return;
-          queueMicrotask(stop);
-          if (snap.status === 'ready') resolve(snap.rows);
-          else reject(new Error(`unexpected status: ${snap.status}`));
-        },
-      );
+      const stop = orchestrate(parsed.page, cached, undefined, {
+        pageRevisionId: 'rev-canvas-1',
+      }).subscribe((snapshots) => {
+        const snap = snapshots.get('sales');
+        if (!snap || snap.status === 'loading') {
+          return;
+        }
+        queueMicrotask(stop);
+        if (snap.status === 'ready') {
+          resolve(snap.rows);
+        } else {
+          reject(new Error(`unexpected status: ${snap.status}`));
+        }
+      });
     });
 
     expect(canvasRows).toEqual([{ region: '华东', revenue: 420 }]);
@@ -141,7 +167,11 @@ describe('workbench/workbench-query-cache', () => {
     const first = await cached.fetchData(q1, { pageId: 'p1', locale: 'zh-CN' });
     first.rows[0]!.metric = 9999;
 
-    const hit = await cached.fetchData(q1, { pageId: 'p2', pageRevisionId: 'rev-2', locale: 'zh-CN' });
+    const hit = await cached.fetchData(q1, {
+      pageId: 'p2',
+      pageRevisionId: 'rev-2',
+      locale: 'zh-CN',
+    });
     expect(hit.rows[0]!.metric).toBe(1);
     expect(fetchData).toHaveBeenCalledTimes(1);
 
@@ -164,7 +194,9 @@ describe('workbench/workbench-query-cache', () => {
     let attempt = 0;
     const fetchData = vi.fn(async (): Promise<DataGatewayResult> => {
       const err = errors[attempt++];
-      if (err) throw err;
+      if (err) {
+        throw err;
+      }
       return { rows: [{ metric: 10 }], totalCount: 1 };
     });
     const cached = withWorkbenchQueryCache({ fetchData });
@@ -191,23 +223,22 @@ describe('workbench/workbench-query-cache', () => {
     let clock = 1_000;
     let resolveInFlight!: (value: DataGatewayResult) => void;
     let count = 0;
-    const fetchData = vi.fn(
-      (query: EffectiveQuery): Promise<DataGatewayResult> => {
-        count += 1;
-        const rawMetrics = query.body?.dsl_list?.[0]?.output_metrics;
-        const metric = Array.isArray(rawMetrics) ? String(rawMetrics[0] ?? '') : '';
-        if (metric === 'inflight') {
-          return new Promise<DataGatewayResult>((resolve) => {
-            resolveInFlight = resolve;
-          });
-        }
-        return Promise.resolve({ rows: [{ metric, seq: count }], totalCount: 1 });
-      },
-    );
-    const cached = withWorkbenchQueryCache(
-      { fetchData } satisfies DataGateway,
-      { ttlMs: 15_000, maxEntries: 2, now: () => clock },
-    );
+    const fetchData = vi.fn((query: EffectiveQuery): Promise<DataGatewayResult> => {
+      count += 1;
+      const rawMetrics = query.body?.dsl_list?.[0]?.output_metrics;
+      const metric = Array.isArray(rawMetrics) ? String(rawMetrics[0] ?? '') : '';
+      if (metric === 'inflight') {
+        return new Promise<DataGatewayResult>((resolve) => {
+          resolveInFlight = resolve;
+        });
+      }
+      return Promise.resolve({ rows: [{ metric, seq: count }], totalCount: 1 });
+    });
+    const cached = withWorkbenchQueryCache({ fetchData } satisfies DataGateway, {
+      ttlMs: 15_000,
+      maxEntries: 2,
+      now: () => clock,
+    });
 
     const qa = makeQuery('a');
     const qb = makeQuery('b');
@@ -268,18 +299,22 @@ describe('workbench/workbench-query-cache', () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
       readConfig: () => config,
     });
-    const services = createPlatformServices(session, {
-      base: '/',
-      resolve: (path: string) => path,
-      navigate: async () => true,
-      canLeave: async () => true,
-      replaceSearch: () => {},
-      current: () => new URL('http://localhost/'),
-      checkpoint: () => ({ href: 'http://localhost/', revision: 0 }),
-      subscribe: () => () => {},
-      registerGuard: () => () => {},
-      destroy: () => {},
-    }, { embedded: false });
+    const services = createPlatformServices(
+      session,
+      {
+        base: '/',
+        resolve: (path: string) => path,
+        navigate: async () => true,
+        canLeave: async () => true,
+        replaceSearch: () => {},
+        current: () => new URL('http://localhost/'),
+        checkpoint: () => ({ href: 'http://localhost/', revision: 0 }),
+        subscribe: () => () => {},
+        registerGuard: () => () => {},
+        destroy: () => {},
+      },
+      { embedded: false },
+    );
 
     const q = makeQuery('revenue');
     await services.workbenchGateway.fetchData(q);

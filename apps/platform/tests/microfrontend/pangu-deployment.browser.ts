@@ -43,12 +43,17 @@ function resolveBundleDir(): string {
   if (!['production', 'debug'].includes(profile)) {
     throw Error(`Invalid MICROFRONTEND_PROFILE: ${profile}`);
   }
-  return resolve(repoRoot, `apps/platform/dist/microfrontend${profile === 'debug' ? '-debug' : ''}`);
+  return resolve(
+    repoRoot,
+    `apps/platform/dist/microfrontend${profile === 'debug' ? '-debug' : ''}`,
+  );
 }
 
 function readReleaseFile(outputDir: string, pathname: string): Buffer | null {
   const candidate = resolve(outputDir, pathname.slice('/release/'.length));
-  if (candidate !== outputDir && !candidate.startsWith(`${outputDir}${sep}`)) return null;
+  if (candidate !== outputDir && !candidate.startsWith(`${outputDir}${sep}`)) {
+    return null;
+  }
   return readFileSync(candidate);
 }
 
@@ -88,17 +93,25 @@ async function createPanguTestServer(outputDir: string) {
   });
 }
 
-async function assertModeBehavior(page: Page, origin: string, mode: PanguMode, resources: string[]): Promise<void> {
+async function assertModeBehavior(
+  page: Page,
+  origin: string,
+  mode: PanguMode,
+  resources: string[],
+): Promise<void> {
   if (mode === 'empty' || mode === 'undefined' || mode === 'throw') {
     const message = mode === 'throw' ? '盘古部署配置读取失败' : '未配置盘古静态资源地址和版本号';
     await expect(page.getByTestId('chat-unavailable')).toContainText(message);
-    await expect(page.getByTestId('chat-unavailable')).not.toContainText('private-reader-diagnostic');
+    await expect(page.getByTestId('chat-unavailable')).not.toContainText(
+      'private-reader-diagnostic',
+    );
     expect(resources).toEqual([]);
     return;
   }
   const label = mode === 'custom' ? '部署自有对话' : '合成盘古对话';
   await expect(page.getByText(label, { exact: true })).toBeVisible();
-  const expectedResources = mode === 'custom' ? [] : [`${origin}/sdk.js?v=${mode === 'legacy' ? 'legacy' : 'injected'}`];
+  const expectedResources =
+    mode === 'custom' ? [] : [`${origin}/sdk.js?v=${mode === 'legacy' ? 'legacy' : 'injected'}`];
   expect(resources).toEqual(expectedResources);
 }
 
@@ -109,7 +122,9 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
   const resources: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => {
-    if (request.url().includes('sdk.js')) resources.push(request.url());
+    if (request.url().includes('sdk.js')) {
+      resources.push(request.url());
+    }
   });
 
   try {
@@ -120,9 +135,17 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
 
     await page.evaluate(() => (window as unknown as { leave(): void }).leave());
     await expect(page.getByTestId('workbench')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected)).toBe(1);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
+        ),
+      )
+      .toBe(1);
 
-    const receipts = await page.evaluate(() => (window as unknown as { receipts: Record<string, number> }).receipts);
+    const receipts = await page.evaluate(
+      () => (window as unknown as { receipts: Record<string, number> }).receipts,
+    );
     const mounted = mode === 'injected' || mode === 'legacy' || mode === 'custom' ? 1 : 0;
     expect(receipts).toEqual({
       read: mode === 'legacy' || mode === 'custom' ? 0 : 1,
@@ -137,7 +160,9 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
   }
 }
 
-test('composed microfrontend verifies all 6 pangu deployment adapter modes under qiankun', async ({ browser }) => {
+test('composed microfrontend verifies all 6 pangu deployment adapter modes under qiankun', async ({
+  browser,
+}) => {
   const platformDir = resolveBundleDir();
   const tempDir = mkdtempSync(resolve(tmpdir(), 'pangu-deployment-browser-'));
   const outputDir = resolve(tempDir, 'composed');

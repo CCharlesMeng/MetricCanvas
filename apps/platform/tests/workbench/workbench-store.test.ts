@@ -61,7 +61,13 @@ function setupStore(options?: { settingsOpen?: boolean }) {
   const unsubscribe = coordinator.subscribe((snapshot) => {
     store.authoring = snapshot;
   });
-  return { store, coordinator, port, revision, unsubscribe };
+  return {
+    store,
+    coordinator,
+    port,
+    revision,
+    unsubscribe,
+  };
 }
 
 describe('WorkbenchStore 响应式状态与派生投影', () => {
@@ -243,9 +249,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     vi.stubGlobal('window', { confirm: confirmMock });
 
     await directPublishWorkbench(store);
-    expect(confirmMock).toHaveBeenCalledWith(
-      '发布当前页面？后续保存编辑会将当前记录改为草稿。',
-    );
+    expect(confirmMock).toHaveBeenCalledWith('发布当前页面？后续保存编辑会将当前记录改为草稿。');
     expect(publishSpy).not.toHaveBeenCalled();
 
     store.saveError = '旧错误';
@@ -270,7 +274,11 @@ afterEach(() => {
 
 describe('工作台工作副本与保存状态', (): void => {
   const locator = { sectionId: 'main', componentId: 'region-tokens-bar-chart' };
-  const move = { type: 'move_component', locator, destination: { sectionId: 'main', index: 2 } } as const;
+  const move = {
+    type: 'move_component',
+    locator,
+    destination: { sectionId: 'main', index: 2 },
+  } as const;
   const edit = { kind: 'property', name: 'stacked', value: true } as const;
 
   it('未打开工作副本时不执行选择、修改、移动和保存', async (): Promise<void> => {
@@ -304,7 +312,9 @@ describe('工作台工作副本与保存状态', (): void => {
     expect(store.pageModel?.components.at(-1)?.componentId).toBe(locator.componentId);
     expect(store.selectedComponent).toEqual(locator);
     const moved = store.currentDraft;
-    if (!before || !moved) throw new Error('缺少前后草稿');
+    if (!before || !moved) {
+      throw new Error('缺少前后草稿');
+    }
     await undoWorkbenchEdit(store);
     expect(store.editError).toContain('不能撤销');
     expect(store.currentDraft).toBe(moved);
@@ -319,7 +329,10 @@ describe('工作台工作副本与保存状态', (): void => {
     expect(store.editError).toBe('');
     await redoWorkbenchEdit(store);
     expect(store.pageModel?.components.at(-1)?.componentId).toBe(locator.componentId);
-    moveWorkbenchComponentFromList(store, { ...move, destination: { sectionId: 'main', index: 0 } });
+    moveWorkbenchComponentFromList(store, {
+      ...move,
+      destination: { sectionId: 'main', index: 0 },
+    });
     expect(store.pageModel?.components[0]?.componentId).toBe(locator.componentId);
     dispatchWorkbenchAuthoringIntent(store, { type: 'delete_component', locator });
     expect(store.selectedComponent).toBeNull();
@@ -348,7 +361,11 @@ describe('工作台工作副本与保存状态', (): void => {
     expect(store.editError).toBe('');
     store.flushingInput = false;
     store.publicationBusy = false;
-    const failure = applyWorkbenchPropertyEdit(store, { kind: 'series-label', index: 99, value: '不存在' });
+    const failure = applyWorkbenchPropertyEdit(store, {
+      kind: 'series-label',
+      index: 99,
+      value: '不存在',
+    });
     expect(failure).toBeTruthy();
     expect(store.editError).toBe(failure);
     unsubscribe();

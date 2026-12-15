@@ -5,7 +5,7 @@ import documentFixture from './fixtures/promote.json';
 import {
   buildPromotion,
   formalPageIdError,
-  promotionSaveBody
+  promotionSaveBody,
 } from '../../src/lib/workbench/publishing/promote-flow';
 
 /**
@@ -20,8 +20,8 @@ const traces: FormulaTrace[] = [
   {
     question: '平均每单成交多少钱?',
     expression: '成交总额 / 订单数',
-    referencedMetrics: ['成交总额', '订单数']
-  }
+    referencedMetrics: ['成交总额', '订单数'],
+  },
 ];
 
 function transientDocument(): Record<string, unknown> {
@@ -35,10 +35,12 @@ describe('沉淀方向分发', () => {
       direction: 'dataApp',
       pageId: 'region-gmv-overview',
       acceptAdHocDefinitions: false,
-      formulaTraces: []
+      formulaTraces: [],
     });
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
     expect(validate(result.document)).toEqual([]);
     expect(result.document.id).toBe('region-gmv-overview');
     expect(JSON.stringify(result.document)).toContain('filterBindings');
@@ -51,14 +53,16 @@ describe('沉淀方向分发', () => {
       direction: 'report',
       pageId: 'region-gmv-report',
       acceptAdHocDefinitions: false,
-      formulaTraces: []
+      formulaTraces: [],
     });
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
     expect(validate(result.document)).toEqual([]);
     expect(JSON.stringify(result.document)).not.toContain('filterBindings');
     expect(result.frozenAt).toEqual([
-      { dataSourceId: 'region-gmv', capturedAt: '2026-08-12T00:00:00+08:00' }
+      { dataSourceId: 'region-gmv', capturedAt: '2026-08-12T00:00:00+08:00' },
     ]);
   });
 });
@@ -66,7 +70,7 @@ describe('沉淀方向分发', () => {
 describe('正式页面 id 的平台侧命名闸', () => {
   it.each([
     { pageId: '', reason: '空输入' },
-    { pageId: 'ask-transient-00000000', reason: '临时页面 id 命名规范' }
+    { pageId: 'ask-transient-00000000', reason: '临时页面 id 命名规范' },
   ])('拒绝:$reason', ({ pageId }) => {
     expect(formalPageIdError(pageId)).not.toBeNull();
   });
@@ -83,7 +87,7 @@ describe('保存命令翻译:面板显式确认 → pageIdConfirmed', () => {
       baseRevisionId: null,
       document,
       idempotencyKey: 'key-1',
-      pageIdConfirmed: true
+      pageIdConfirmed: true,
     });
   });
 });

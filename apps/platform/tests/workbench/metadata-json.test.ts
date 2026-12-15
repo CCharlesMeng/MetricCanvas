@@ -3,7 +3,7 @@ import { validate } from '@metriccanvas/page';
 import {
   copyMetadataJson,
   formatMetadataJson,
-  metadataInitialSources
+  metadataInitialSources,
 } from '../../src/lib/workbench/metadata-json';
 
 function documentWithMixedSources(): Record<string, unknown> {
@@ -16,15 +16,15 @@ function documentWithMixedSources(): Record<string, unknown> {
           amount: {
             type: 'number',
             role: 'measure',
-            queryField: 'amount'
-          }
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
           initial: {
             capturedAt: '2026-08-14T00:00:00.000Z',
             rows: [{ amount: 42 }],
-            totalCount: 1
+            totalCount: 1,
           },
           query: {
             language: 'dqe',
@@ -34,20 +34,20 @@ function documentWithMixedSources(): Record<string, unknown> {
                   output_dims: [],
                   output_metrics: ['amount'],
                   filter: { dims: [], metrics: [] },
-                  order: {}
-                }
-              ]
-            }
-          }
-        }
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
       },
       'query-without-initial': {
         fields: {
           amount: {
             type: 'number',
             role: 'measure',
-            queryField: 'amount'
-          }
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
@@ -59,27 +59,27 @@ function documentWithMixedSources(): Record<string, unknown> {
                   output_dims: [],
                   output_metrics: ['amount'],
                   filter: { dims: [], metrics: [] },
-                  order: {}
-                }
-              ]
-            }
-          }
-        }
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
       },
       'query-with-empty-rows': {
         fields: {
           amount: {
             type: 'number',
             role: 'measure',
-            queryField: 'amount'
-          }
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
           initial: {
             capturedAt: '2026-08-14T00:00:00.000Z',
             rows: [],
-            totalCount: 0
+            totalCount: 0,
           },
           query: {
             language: 'dqe',
@@ -89,17 +89,17 @@ function documentWithMixedSources(): Record<string, unknown> {
                   output_dims: [],
                   output_metrics: ['amount'],
                   filter: { dims: [], metrics: [] },
-                  order: {}
-                }
-              ]
-            }
-          }
-        }
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
       },
       'inline-rows': {
         fields: { label: { type: 'string', role: 'dimension' } },
-        source: { type: 'inline', rows: [{ label: '固定值' }] }
-      }
+        source: { type: 'inline', rows: [{ label: '固定值' }] },
+      },
     },
     sections: [
       {
@@ -109,11 +109,11 @@ function documentWithMixedSources(): Record<string, unknown> {
             id: 'description',
             type: 'text',
             layout: { span: 12 },
-            props: { body: 'metadata fixture' }
-          }
-        ]
-      }
-    ]
+            props: { body: 'metadata fixture' },
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -132,11 +132,11 @@ describe('页面文档 metadata.json 格式化', () => {
               id: 'description',
               type: 'text',
               layout: { span: 12 },
-              props: { body: '区域消耗' }
-            }
-          ]
-        }
-      ]
+              props: { body: '区域消耗' },
+            },
+          ],
+        },
+      ],
     };
 
     expect(validate(document)).toEqual([]);
@@ -148,7 +148,7 @@ describe('页面文档 metadata.json 格式化', () => {
     expect(validate(document)).toEqual([]);
     expect(metadataInitialSources(document)).toEqual([
       { id: 'query-with-rows', emptyRows: false },
-      { id: 'query-with-empty-rows', emptyRows: true }
+      { id: 'query-with-empty-rows', emptyRows: true },
     ]);
   });
 
@@ -164,7 +164,7 @@ describe('页面文档 metadata.json 格式化', () => {
     expect(projected.dataSources['query-without-initial']!.source.query).toBeDefined();
     expect(projected.dataSources['inline-rows']!.source).toEqual({
       type: 'inline',
-      rows: [{ label: '固定值' }]
+      rows: [{ label: '固定值' }],
     });
     expect(document).toEqual(original);
   });
@@ -173,8 +173,8 @@ describe('页面文档 metadata.json 格式化', () => {
     const projected = JSON.parse(
       formatMetadataJson(
         documentWithMixedSources(),
-        new Set(['query-with-empty-rows', 'unknown-source'])
-      )
+        new Set(['query-with-empty-rows', 'unknown-source']),
+      ),
     ) as {
       dataSources: Record<string, { source: Record<string, unknown> }>;
     };
@@ -183,7 +183,7 @@ describe('页面文档 metadata.json 格式化', () => {
     expect(projected.dataSources['query-with-empty-rows']!.source.initial).toEqual({
       capturedAt: '2026-08-14T00:00:00.000Z',
       rows: [],
-      totalCount: 0
+      totalCount: 0,
     });
     expect(projected.dataSources['inline-rows']!.source.type).toBe('inline');
   });

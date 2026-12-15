@@ -36,7 +36,9 @@ function applyParameterSelection(
     }
     return;
   }
-  if (summary.selected) return;
+  if (summary.selected) {
+    return;
+  }
   const originalCandidate = publicationExample();
   Object.assign(
     summary,
@@ -52,19 +54,25 @@ function applyParameterSelection(
   const originalSources = originalCandidate.document.dataSources as Record<string, any>;
   for (const [id, ds] of Object.entries(dataSources)) {
     const binding = originalSources[id].source.query?.paramBindings?.[selection.parameterId];
-    if (binding) ds.source.query.paramBindings[selection.parameterId] = clone(binding);
+    if (binding) {
+      ds.source.query.paramBindings[selection.parameterId] = clone(binding);
+    }
   }
 }
 
 function clearRetainedDimensionDefaults(candidate: Candidate): void {
-  if (candidate.retainDimensionValues) return;
+  if (candidate.retainDimensionValues) {
+    return;
+  }
   for (const p of candidate.parameterSummary.filter((item) => item.selected)) {
     p.valueState = 'missing';
     delete p.defaultValue;
     const declaration = (candidate.document.params as { id: string; default?: unknown }[]).find(
       (d) => d.id === p.parameterId,
     );
-    if (declaration) delete declaration.default;
+    if (declaration) {
+      delete declaration.default;
+    }
   }
 }
 
@@ -81,7 +89,14 @@ export function createPublicationFixture() {
   const identity = { actorId: 'developer-1', workspaceId: 'local' };
   const proofs = new Map<string, Confirmation>();
   const results = new Map<string, { request: MutationRequest; result: LookupOutcome }>();
-  const counts = { prepare: 0, revise: 0, publish: 0, human: 0, lookup: 0, release: 0 };
+  const counts = {
+    prepare: 0,
+    revise: 0,
+    publish: 0,
+    human: 0,
+    lookup: 0,
+    release: 0,
+  };
   function seal(c: Candidate) {
     c.contentHash = hash(c.document);
     c.canonicalization = 'fixture-json/1';
@@ -93,7 +108,9 @@ export function createPublicationFixture() {
   const port: PublicationPort = {
     available: true,
     async readSource(ref) {
-      if (hash(ref) !== hash(latest)) throw Error('REVISION_CONFLICT');
+      if (hash(ref) !== hash(latest)) {
+        throw Error('REVISION_CONFLICT');
+      }
       return { ref: clone(ref), document: clone(original) };
     },
     async verifyCandidate(c) {
@@ -115,10 +132,12 @@ export function createPublicationFixture() {
     },
     async mutate(request) {
       const old = results.get(request.context.operationId);
-      if (old) return clone(old.result);
+      if (old) {
+        return clone(old.result);
+      }
       counts[request.kind]++;
       let result: LookupOutcome;
-      if (mode === 'conflict')
+      if (mode === 'conflict') {
         result = {
           status: 'rejected',
           operationKind: request.kind,
@@ -126,7 +145,7 @@ export function createPublicationFixture() {
           code: 'REVISION_CONFLICT',
           retryable: false,
         };
-      else if (request.kind === 'publish') {
+      } else if (request.kind === 'publish') {
         const proof = proofs.get(request.confirmationToken);
         result =
           !proof ||
@@ -156,8 +175,9 @@ export function createPublicationFixture() {
           );
           candidate.retainDimensionValues = request.retainDimensionValues;
         } else {
-          if (request.corrections.retainDimensionValues !== undefined)
+          if (request.corrections.retainDimensionValues !== undefined) {
             candidate.retainDimensionValues = request.corrections.retainDimensionValues;
+          }
           // Canned provider corrections for tests; production never imports this logic.
           for (const selection of request.corrections.parameterSelections ?? []) {
             applyParameterSelection(candidate, selection);
@@ -174,7 +194,9 @@ export function createPublicationFixture() {
         };
       }
       results.set(request.context.operationId, { request: clone(request), result: clone(result) });
-      if (mode === 'lost-ack') throw Error('回执丢失');
+      if (mode === 'lost-ack') {
+        throw Error('回执丢失');
+      }
       return clone(result);
     },
     async lookup(req) {
@@ -202,15 +224,18 @@ export function createPublicationFixture() {
           declarations.some(
             (p) => p.required && req.explicitInputs[p.id] === undefined && p.default === undefined,
           )
-        )
+        ) {
           return { status: 'rejected', code: 'EXECUTION_REJECTED' };
+        }
         const appliedInputs = Object.fromEntries(
           declarations
             .filter((p) => req.explicitInputs[p.id] !== undefined || p.default !== undefined)
             .map((p) => [p.id, req.explicitInputs[p.id] ?? p.default]),
         );
         const resolved = resolvePageParams(candidate.document, appliedInputs);
-        if (!resolved.ok) return { status: 'rejected', code: 'EXECUTION_REJECTED' };
+        if (!resolved.ok) {
+          return { status: 'rejected', code: 'EXECUTION_REJECTED' };
+        }
         const sources = Object.entries(
           candidate.document.dataSources as Record<string, any>,
         ).filter(([, ds]) => ds.source.type === 'query');

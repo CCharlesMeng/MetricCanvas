@@ -2,10 +2,16 @@ import { mountWorkbench, type WorkbenchEmbedOptions } from '../../src/embed/entr
 import { mountPlatform } from '../../src/lib/integration/mount';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DisplayInputs, RuntimeDataGateway } from '@metriccanvas/engine';
-import { createPlatformNavigation, type PlatformNavigation } from '../../src/lib/integration/navigation';
+import {
+  createPlatformNavigation,
+  type PlatformNavigation,
+} from '../../src/lib/integration/navigation';
 import { createPlatformServices } from '../../src/lib/integration/services';
 import { createPlatformSession } from '../../src/lib/integration/session';
-import { acquireWorkbenchStylesheet, resolveDefaultStylesheetUrl } from '../../src/embed/stylesheet';
+import {
+  acquireWorkbenchStylesheet,
+  resolveDefaultStylesheetUrl,
+} from '../../src/embed/stylesheet';
 
 function stubMemoryHost() {
   const origin = 'https://om.host.test';
@@ -20,7 +26,14 @@ function stubMemoryHost() {
   vi.stubGlobal('location', location);
   vi.stubGlobal('history', history);
   vi.stubGlobal('window', windowTarget);
-  return { container: container as HTMLElement, pushState, replaceState, go, addWindowListener, location };
+  return {
+    container: container as HTMLElement,
+    pushState,
+    replaceState,
+    go,
+    addWindowListener,
+    location,
+  };
 }
 
 function stubNavigation(): PlatformNavigation {
@@ -40,7 +53,12 @@ function stubNavigation(): PlatformNavigation {
 
 function fakeDisplayInputs(label: string): DisplayInputs {
   return {
-    getSnapshot: () => ({ contextKey: label, permissionRevision: '1', permissions: {}, values: {} }),
+    getSnapshot: () => ({
+      contextKey: label,
+      permissionRevision: '1',
+      permissions: {},
+      values: {},
+    }),
     subscribe: () => () => {},
   };
 }
@@ -122,7 +140,9 @@ describe('host runtime bindings and hot updates', () => {
     const omDisplayInputsA = fakeDisplayInputs('app-a');
     const omDisplayInputsB = fakeDisplayInputs('app-b');
     const omRegionMap = { resolveViewport: vi.fn(async () => undefined) };
-    const omDictionaries = { 'region-dept-short': (value: string | number) => String(value).replace(/地区部$/, '') };
+    const omDictionaries = {
+      'region-dept-short': (value: string | number) => String(value).replace(/地区部$/, ''),
+    };
     const omExportHandler = vi.fn(async () => ({ status: 'submitted' as const }));
     const omAuthHandler = vi.fn();
     const omAiSummary = { generate: vi.fn(async () => 'summary') };
@@ -203,9 +223,9 @@ describe('host runtime bindings and hot updates', () => {
 
 describe('workbench embed stylesheet acquisition', () => {
   it('resolves sibling stylesheet relative to module URL and skips loading when disabled', async () => {
-    expect(resolveDefaultStylesheetUrl('https://cdn.example/workbench/v1/metriccanvas-workbench.es.js')).toBe(
-      'https://cdn.example/workbench/v1/metriccanvas-workbench.css',
-    );
+    expect(
+      resolveDefaultStylesheetUrl('https://cdn.example/workbench/v1/metriccanvas-workbench.es.js'),
+    ).toBe('https://cdn.example/workbench/v1/metriccanvas-workbench.css');
     const release = await acquireWorkbenchStylesheet(
       false,
       'https://cdn.example/workbench/v1/metriccanvas-workbench.es.js',
@@ -240,7 +260,9 @@ describe('workbench embed stylesheet acquisition', () => {
           remove() {
             link.removed = true;
             const index = links.indexOf(link);
-            if (index >= 0) links.splice(index, 1);
+            if (index >= 0) {
+              links.splice(index, 1);
+            }
           },
         };
         return link;
@@ -254,8 +276,16 @@ describe('workbench embed stylesheet acquisition', () => {
     });
 
     const url = 'https://cdn.example/workbench/metriccanvas-workbench.css';
-    const releaseA = await acquireWorkbenchStylesheet(url, 'https://cdn.example/workbench/entry.js', true);
-    const releaseB = await acquireWorkbenchStylesheet(url, 'https://cdn.example/workbench/entry.js', true);
+    const releaseA = await acquireWorkbenchStylesheet(
+      url,
+      'https://cdn.example/workbench/entry.js',
+      true,
+    );
+    const releaseB = await acquireWorkbenchStylesheet(
+      url,
+      'https://cdn.example/workbench/entry.js',
+      true,
+    );
     expect(links).toHaveLength(1);
     expect(links[0].href).toBe(url);
 
@@ -280,7 +310,8 @@ describe('工作台 SDK 宿主接线', (): void => {
     vi.mocked(mountPlatform).mockClear();
     vi.stubGlobal('document', undefined);
     await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('浏览器环境');
-    const querySelectorAll = vi.fn()
+    const querySelectorAll = vi
+      .fn()
       .mockReturnValueOnce([])
       .mockReturnValueOnce([new Host(), new Host()])
       .mockReturnValueOnce([{}]);
@@ -289,7 +320,9 @@ describe('工作台 SDK 宿主接线', (): void => {
     await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('找不到工作台挂载目标');
     await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('必须唯一');
     await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('不是 HTMLElement');
-    await expect(mountWorkbench({} as HTMLElement, { readConfig })).rejects.toThrow('HTMLElement 或 CSS');
+    await expect(mountWorkbench({} as HTMLElement, { readConfig })).rejects.toThrow(
+      'HTMLElement 或 CSS',
+    );
     expect(mountPlatform).not.toHaveBeenCalled();
   });
 
@@ -320,10 +353,20 @@ describe('工作台 SDK 宿主接线', (): void => {
       [{ subscribeConfig, configChanges: 'reload' }, 'reload'],
     ] as const;
     for (const [changes, configChanges] of scenarios) {
-      const handle = await mountWorkbench('#host', { readConfig, stylesheetUrl: false, ...changes });
-      expect(mountPlatform).toHaveBeenLastCalledWith(host, expect.objectContaining({
-        readConfig, routingMode: 'memory', configChanges,
-      }), true);
+      const handle = await mountWorkbench('#host', {
+        readConfig,
+        stylesheetUrl: false,
+        ...changes,
+      });
+      expect(mountPlatform).toHaveBeenLastCalledWith(
+        host,
+        expect.objectContaining({
+          readConfig,
+          routingMode: 'memory',
+          configChanges,
+        }),
+        true,
+      );
       await handle.destroy();
     }
   });

@@ -7,7 +7,7 @@ import {
   listEditableComponents,
   moveComponent,
   redoPageEdit,
-  undoPageEdit
+  undoPageEdit,
 } from '../src/lib/page-editor';
 
 const document: Page = {
@@ -16,8 +16,8 @@ const document: Page = {
   dataSources: {
     summary: {
       fields: { gmv: { type: 'number', role: 'measure' } },
-      source: { type: 'inline', rows: [{ gmv: 128600 }] }
-    }
+      source: { type: 'inline', rows: [{ gmv: 128600 }] },
+    },
   },
   sections: [
     {
@@ -28,18 +28,18 @@ const document: Page = {
           id: 'header',
           type: 'reportHeader',
           layout: { span: 12 },
-          props: { title: '销售概览', subtitle: '原始说明' }
+          props: { title: '销售概览', subtitle: '原始说明' },
         },
         {
           id: 'gmv',
           type: 'metricCard',
           layout: { span: 3 },
           data: { main: 'summary' },
-          props: { title: '成交总额', rows: [{ label: '成交总额', valueField: 'gmv' }] }
-        }
-      ]
-    }
-  ]
+          props: { title: '成交总额', rows: [{ label: '成交总额', valueField: 'gmv' }] },
+        },
+      ],
+    },
+  ],
 };
 
 describe('页面修订编辑工作副本', () => {
@@ -52,7 +52,7 @@ describe('页面修订编辑工作副本', () => {
         detail: '原始说明',
         detailLabel: '副标题',
         span: 12,
-        columnCount: 12
+        columnCount: 12,
       }),
       expect.objectContaining({
         locator: { sectionId: 'overview', componentId: 'gmv' },
@@ -60,8 +60,8 @@ describe('页面修订编辑工作副本', () => {
         title: '成交总额',
         detailLabel: null,
         span: 3,
-        columnCount: 12
-      })
+        columnCount: 12,
+      }),
     ]);
   });
 
@@ -69,28 +69,24 @@ describe('页面修订编辑工作副本', () => {
     const edited = editComponent(
       document,
       { sectionId: 'overview', componentId: 'header' },
-      { title: '区域经营概览', detail: '更新至今日', span: 10 }
+      { title: '区域经营概览', detail: '更新至今日', span: 10 },
     );
 
     expect(document.sections[0]?.components[0]).toMatchObject({
       layout: { span: 12 },
-      props: { title: '销售概览', subtitle: '原始说明' }
+      props: { title: '销售概览', subtitle: '原始说明' },
     });
     expect(edited.sections[0]?.components[0]).toMatchObject({
       layout: { span: 10 },
-      props: { title: '区域经营概览', subtitle: '更新至今日' }
+      props: { title: '区域经营概览', subtitle: '更新至今日' },
     });
   });
 
   it('调整同一内容分区中的组件顺序', () => {
-    const moved = moveComponent(
-      document,
-      { sectionId: 'overview', componentId: 'gmv' },
-      -1
-    );
+    const moved = moveComponent(document, { sectionId: 'overview', componentId: 'gmv' }, -1);
     expect(moved.sections[0]?.components.map((component) => component.id)).toEqual([
       'gmv',
-      'header'
+      'header',
     ]);
   });
 
@@ -99,7 +95,7 @@ describe('页面修订编辑工作副本', () => {
     const firstDocument = editComponent(
       initial.current,
       { sectionId: 'overview', componentId: 'gmv' },
-      { span: 6 }
+      { span: 6 },
     );
     const first = commitPageEdit(initial, firstDocument);
     const undone = undoPageEdit(first);
@@ -109,8 +105,8 @@ describe('页面修订编辑工作副本', () => {
       editComponent(
         undone.current,
         { sectionId: 'overview', componentId: 'gmv' },
-        { title: 'GMV' }
-      )
+        { title: 'GMV' },
+      ),
     );
 
     expect(undone.current.sections[0]?.components[1]?.layout.span).toBe(3);
@@ -122,39 +118,52 @@ describe('页面修订编辑工作副本', () => {
     const compositeDocument: Page = {
       ...document,
       schemaVersion: '6.5',
-      sections: [{
-        id: 'overview',
-        components: [{
-          id: 'summary-card',
-          type: 'compositeCard',
-          layout: { span: 4 },
-          props: {
-            title: '机会点概况',
-            components: [{
-              id: 'summary-metrics',
-              type: 'metricCard',
-              layout: { span: 12 },
-              data: { main: 'summary' },
-              props: { rows: [{ label: '成交总额', valueField: 'gmv' }] }
-            }]
-          }
-        }]
-      }]
+      sections: [
+        {
+          id: 'overview',
+          components: [
+            {
+              id: 'summary-card',
+              type: 'compositeCard',
+              layout: { span: 4 },
+              props: {
+                title: '机会点概况',
+                components: [
+                  {
+                    id: 'summary-metrics',
+                    type: 'metricCard',
+                    layout: { span: 12 },
+                    data: { main: 'summary' },
+                    props: { rows: [{ label: '成交总额', valueField: 'gmv' }] },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
     };
     const beforeChildren = JSON.stringify(
-      (compositeDocument.sections[0]!.components[0] as Extract<Page['sections'][number]['components'][number], { type: 'compositeCard' }>).props.components
+      (
+        compositeDocument.sections[0]!.components[0] as Extract<
+          Page['sections'][number]['components'][number],
+          { type: 'compositeCard' }
+        >
+      ).props.components,
     );
 
     expect(listEditableComponents(compositeDocument).map((item) => item.locator)).toEqual([
-      { sectionId: 'overview', componentId: 'summary-card' }
+      { sectionId: 'overview', componentId: 'summary-card' },
     ]);
     const edited = editComponent(
       compositeDocument,
       { sectionId: 'overview', componentId: 'summary-card' },
-      { title: '机会点总览', span: 6 }
+      { title: '机会点总览', span: 6 },
     );
     const card = edited.sections[0]!.components[0];
-    if (card?.type !== 'compositeCard') throw new Error('组合卡丢失');
+    if (card?.type !== 'compositeCard') {
+      throw new Error('组合卡丢失');
+    }
     expect(card.layout.span).toBe(6);
     expect(card.props.title).toBe('机会点总览');
     expect(JSON.stringify(card.props.components)).toBe(beforeChildren);
@@ -164,24 +173,28 @@ describe('页面修订编辑工作副本', () => {
     const weighted: Page = {
       ...document,
       schemaVersion: '6.5',
-      sections: [{
-        id: 'overview',
-        columnTracks: [29, 29, 22],
-        components: [{
-          id: 'gmv',
-          type: 'metricCard',
-          layout: { span: 1 },
-          data: { main: 'summary' },
-          props: { rows: [{ label: '成交总额', valueField: 'gmv' }] }
-        }]
-      }]
+      sections: [
+        {
+          id: 'overview',
+          columnTracks: [29, 29, 22],
+          components: [
+            {
+              id: 'gmv',
+              type: 'metricCard',
+              layout: { span: 1 },
+              data: { main: 'summary' },
+              props: { rows: [{ label: '成交总额', valueField: 'gmv' }] },
+            },
+          ],
+        },
+      ],
     };
 
     expect(listEditableComponents(weighted)[0]).toMatchObject({ span: 1, columnCount: 3 });
     const edited = editComponent(
       weighted,
       { sectionId: 'overview', componentId: 'gmv' },
-      { span: 99 }
+      { span: 99 },
     );
     expect(edited.sections[0]?.components[0]?.layout.span).toBe(3);
   });
@@ -212,7 +225,10 @@ describe('组件编辑的无效操作和可选文本', (): void => {
   it('可选正文和副标题清空后不留空属性，不为指标卡添加正文', (): void => {
     const local = structuredClone(document);
     local.sections[0].components.push({
-      id: 'note', type: 'text', layout: { span: 12 }, props: { body: '说明' },
+      id: 'note',
+      type: 'text',
+      layout: { span: 12 },
+      props: { body: '说明' },
     });
     const [header, metric, note] = listEditableComponents(local);
     expect(note).toMatchObject({ title: '', detail: '说明', detailLabel: '正文' });

@@ -10,12 +10,13 @@ describe('纯前端静态平台边界', () => {
   it('不包含 SvelteKit 服务端入口或服务端页面资产依赖', () => {
     const forbiddenEntries = walk(join(appRoot, 'src'))
       .map((file) => relative(appRoot, file))
-      .filter((file) =>
-        file.endsWith('+server.ts') ||
-        file.endsWith('+page.server.ts') ||
-        file.endsWith('+layout.server.ts') ||
-        file.endsWith('hooks.server.ts') ||
-        file.includes('/lib/server/')
+      .filter(
+        (file) =>
+          file.endsWith('+server.ts') ||
+          file.endsWith('+page.server.ts') ||
+          file.endsWith('+layout.server.ts') ||
+          file.endsWith('hooks.server.ts') ||
+          file.includes('/lib/server/'),
       );
     expect(forbiddenEntries).toEqual([]);
 
@@ -28,7 +29,7 @@ describe('纯前端静态平台边界', () => {
       '@sveltejs/adapter-node',
       '@metriccanvas/page-assets-java',
       '@metriccanvas/page-lifecycle',
-      '@metriccanvas/persistence-postgres'
+      '@metriccanvas/persistence-postgres',
     ]) {
       expect(declared).not.toHaveProperty(dependency);
     }
@@ -47,7 +48,7 @@ describe('纯前端静态平台边界', () => {
       'packages/server/page-lifecycle/package.json',
       'packages/server/persistence-postgres/package.json',
       'tools/dev-cli/package.json',
-      'compose.yaml'
+      'compose.yaml',
     ]) {
       expect(existsSync(join(repositoryRoot, relativePath))).toBe(false);
     }
@@ -55,9 +56,9 @@ describe('纯前端静态平台边界', () => {
     const workspace = readFileSync(join(repositoryRoot, 'pnpm-workspace.yaml'), 'utf8');
     expect(workspace).not.toContain('packages/server');
 
-    const rootManifest = JSON.parse(
-      readFileSync(join(repositoryRoot, 'package.json'), 'utf8')
-    ) as { scripts?: Record<string, string> };
+    const rootManifest = JSON.parse(readFileSync(join(repositoryRoot, 'package.json'), 'utf8')) as {
+      scripts?: Record<string, string>;
+    };
     expect(rootManifest.scripts?.['db:up']).toBeUndefined();
     expect(rootManifest.scripts?.['db:down']).toBeUndefined();
     expect(rootManifest.scripts?.['dev:offline']).toBeUndefined();
@@ -65,7 +66,9 @@ describe('纯前端静态平台边界', () => {
 });
 
 function walk(directory: string): string[] {
-  if (!existsSync(directory)) return [];
+  if (!existsSync(directory)) {
+    return [];
+  }
   return readdirSync(directory).flatMap((entry) => {
     const path = join(directory, entry);
     return statSync(path).isDirectory() ? walk(path) : [path];

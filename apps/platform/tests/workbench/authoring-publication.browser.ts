@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('publication review verifies diffs, previews parameterized candidate and confirms immutable publish across failure modes', async ({ page }) => {
+test('publication review verifies diffs, previews parameterized candidate and confirms immutable publish across failure modes', async ({
+  page,
+}) => {
   await page.goto('/publication');
   const review = page.getByRole('region', { name: '发布候选评审', exact: true });
   await expect(review).toBeVisible();
@@ -38,15 +40,21 @@ test('publication review verifies diffs, previews parameterized candidate and co
   await expect(page.getByTestId('publication-status')).toContainText(/变化|失效|重新准备/);
 });
 
-test('inline parameter template workflow extracts, validates overrides, previews and saves', async ({ page }) => {
+test('inline parameter template workflow extracts, validates overrides, previews and saves', async ({
+  page,
+}) => {
   await page.route('**/inline-publication-dqe', async (route) => {
     const payload = route.request().postDataJSON() as {
       dsl_list?: Array<{ output_dims?: string[]; output_metrics?: string[] }>;
     };
     const results = (payload.dsl_list ?? []).map((item) => {
       const row: Record<string, unknown> = {};
-      for (const dim of item.output_dims ?? []) row[dim] = dim === '月份' ? '2026-07' : `${dim}-样本`;
-      for (const metric of item.output_metrics ?? []) row[metric] = 120;
+      for (const dim of item.output_dims ?? []) {
+        row[dim] = dim === '月份' ? '2026-07' : `${dim}-样本`;
+      }
+      for (const metric of item.output_metrics ?? []) {
+        row[metric] = 120;
+      }
       return { code: 'SUCCESS', data: [row], total_count: 1 };
     });
     await route.fulfill({ json: { retCode: 'CBC.0000', retDesc: null, results } });

@@ -6,7 +6,9 @@ window.MetricCanvasDeploymentAdapter = {
     if (input.mode !== 'legacy') {
       props.readPanguDeployment = () => {
         input.receipts.read++;
-        if (input.mode === 'throw') throw Error('private-reader-diagnostic');
+        if (input.mode === 'throw') {
+          throw Error('private-reader-diagnostic');
+        }
         return input.deployment;
       };
     }
@@ -15,10 +17,18 @@ window.MetricCanvasDeploymentAdapter = {
         async mount(element) {
           input.receipts.mounted++;
           element.textContent = '部署自有对话';
-          return () => { input.receipts.destroyed++; element.textContent = ''; };
-        }
+          return () => {
+            input.receipts.destroyed++;
+            element.textContent = '';
+          };
+        },
       };
     }
-    return { props, disconnect() { input.receipts.disconnected++; } };
-  }
+    return {
+      props,
+      disconnect() {
+        input.receipts.disconnected++;
+      },
+    };
+  },
 };

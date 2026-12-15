@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { startStaticTestServer, type StaticTestServer } from '../microfrontend/microfrontend-test-server';
+import {
+  startStaticTestServer,
+  type StaticTestServer,
+} from '../microfrontend/microfrontend-test-server';
 import { repoRoot } from '../workbench/workbench-test-harness';
 
 interface QiankunOmBridge {
@@ -288,7 +291,9 @@ let portalServer: StaticTestServer;
 
 test.beforeAll(async () => {
   const embedDist = resolve(repoRoot, 'apps/platform/dist/workbench-embed');
-  const qiankunBundle = readFileSync(process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js'));
+  const qiankunBundle = readFileSync(
+    process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js'),
+  );
   cdnServer = await startStaticTestServer(embedDist);
   const portalHtml = buildOuterPortalHtml(cdnServer.origin);
   const omSubAppHtml = buildOmSubAppHtml();
@@ -303,7 +308,9 @@ test.beforeAll(async () => {
       return true;
     }
     if (pathname === '/om-subapp/om-entry.js') {
-      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(OM_SUBAPP_ENTRY_JS);
+      res
+        .writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' })
+        .end(OM_SUBAPP_ENTRY_JS);
       return true;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(portalHtml);
@@ -315,7 +322,9 @@ test.afterAll(async () => {
   await Promise.all([cdnServer?.close(), portalServer?.close()]);
 });
 
-test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/title, hot-updates OM runtime, and cleans up on qiankun unmount', async ({ page }) => {
+test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/title, hot-updates OM runtime, and cleans up on qiankun unmount', async ({
+  page,
+}) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await installAssetApiMock(page);
@@ -339,8 +348,11 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
       appTextAlign: appEl ? getComputedStyle(appEl).textAlign : null,
       appDisplay: appEl ? getComputedStyle(appEl).display : null,
       readingPadding: readingContent ? getComputedStyle(readingContent).padding : null,
-      hasCss: Boolean(document.querySelector(`link[href="${cdnOrigin}/metriccanvas-workbench.css"]`)) ||
-        Array.from(document.querySelectorAll('style')).some((el) => el.textContent?.includes('platform-app')),
+      hasCss:
+        Boolean(document.querySelector(`link[href="${cdnOrigin}/metriccanvas-workbench.css"]`)) ||
+        Array.from(document.querySelectorAll('style')).some((el) =>
+          el.textContent?.includes('platform-app'),
+        ),
       fetchCalls: bridge.state.fetchCalls,
       candidateCalls: bridge.state.candidateCalls,
     };
@@ -354,8 +366,14 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
   expect(initialChecks.appDisplay).toBe('grid');
   expect(initialChecks.readingPadding).toBe('0px');
   expect(initialChecks.hasCss).toBe(true);
-  expect(initialChecks.fetchCalls.some((call) => call.appId === 'om-app-a' && call.orgId === 'org-a')).toBe(true);
-  expect(initialChecks.candidateCalls.some((call) => call.appId === 'om-app-a' && call.filterId === 'region')).toBe(true);
+  expect(
+    initialChecks.fetchCalls.some((call) => call.appId === 'om-app-a' && call.orgId === 'org-a'),
+  ).toBe(true);
+  expect(
+    initialChecks.candidateCalls.some(
+      (call) => call.appId === 'om-app-a' && call.filterId === 'region',
+    ),
+  ).toBe(true);
 
   await page.getByRole('link', { name: '页面管理', exact: true }).click();
   await expect(page.getByRole('link', { name: /OM 经营看板|om-dashboard/ })).toBeVisible();
@@ -368,12 +386,16 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
   );
   await expect(page.getByTestId('workbench')).toBeVisible();
   await expect(page.getByText('中国区-A', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => ({ pathname: location.pathname, title: document.title }))).toEqual({
+  expect(
+    await page.evaluate(() => ({ pathname: location.pathname, title: document.title })),
+  ).toEqual({
     pathname: '/om/apps/ioc/studio',
     title: 'Portal + OM Host',
   });
 
-  await page.evaluate(() => (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.switchToAppB());
+  await page.evaluate(() =>
+    (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.switchToAppB(),
+  );
   await expect(page.getByText('中国区-B', { exact: true })).toBeVisible();
   await expect(page.getByText('2,560', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /导出/ })).toHaveCount(0);
@@ -382,15 +404,25 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
     const bridge = (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge;
     return {
       sameRootNode: bridge.state.rootBeforeUpdate === document.querySelector('.platform-app'),
-      hasAppBFetch: bridge.state.fetchCalls.some((call) => call.appId === 'om-app-b' && call.orgId === 'org-b'),
+      hasAppBFetch: bridge.state.fetchCalls.some(
+        (call) => call.appId === 'om-app-b' && call.orgId === 'org-b',
+      ),
     };
   });
   expect(afterHotUpdate.sameRootNode).toBe(true);
   expect(afterHotUpdate.hasAppBFetch).toBe(true);
 
-  expect(await page.evaluate(() => (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.canLeaveWorkbench())).toBe(true);
+  expect(
+    await page.evaluate(() =>
+      (
+        window as unknown as { __omSubAppBridge: QiankunOmBridge }
+      ).__omSubAppBridge.canLeaveWorkbench(),
+    ),
+  ).toBe(true);
 
-  await page.evaluate(() => (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.leaveOmSubApp());
+  await page.evaluate(() =>
+    (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.leaveOmSubApp(),
+  );
   await expect(page.getByTestId('global-rail')).toHaveCount(0);
 
   const afterUnmount = await page.evaluate(() => {
@@ -405,7 +437,9 @@ test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/
   expect(pageErrors).toEqual([]);
 });
 
-test('qiankun sub-app loads classic global script loader across origins and unmounts cleanly', async ({ page }) => {
+test('qiankun sub-app loads classic global script loader across origins and unmounts cleanly', async ({
+  page,
+}) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await installAssetApiMock(page);
@@ -414,12 +448,16 @@ test('qiankun sub-app loads classic global script loader across origins and unmo
 
   await expect(page.getByTestId('global-rail')).toBeVisible();
   await expect(page.getByRole('link', { name: /OM 经营看板|om-dashboard/ })).toBeVisible();
-  expect(await page.evaluate(() => ({ pathname: location.pathname, title: document.title }))).toEqual({
+  expect(
+    await page.evaluate(() => ({ pathname: location.pathname, title: document.title })),
+  ).toEqual({
     pathname: '/om/apps/ioc/global',
     title: 'Portal + OM Host',
   });
 
-  await page.evaluate(() => (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.leaveOmSubApp());
+  await page.evaluate(() =>
+    (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.leaveOmSubApp(),
+  );
   await expect(page.getByTestId('global-rail')).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

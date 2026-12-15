@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { compile } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
-import { DRAFT_SAVED_EVENT, readDraftSavedDetail, type DialogueAdapter } from '../src/lib/dialogue/port';
+import {
+  DRAFT_SAVED_EVENT,
+  readDraftSavedDetail,
+  type DialogueAdapter,
+} from '../src/lib/dialogue/port';
 import { stubDialogueAdapter } from '../src/lib/dialogue/stub-adapter';
 import { attachDialogue } from '../src/lib/dialogue/lifecycle';
 
@@ -11,11 +15,15 @@ function createHost() {
   const placeholder = {
     textContent: '',
     setAttribute: vi.fn(),
-    remove: () => { children.delete(placeholder); }
+    remove: () => {
+      children.delete(placeholder);
+    },
   };
   const element = {
     ownerDocument: { createElement: vi.fn(() => placeholder) },
-    appendChild: (child: unknown) => { children.add(child); }
+    appendChild: (child: unknown) => {
+      children.add(child);
+    },
   } as unknown as HTMLElement;
   return { element, children, placeholder };
 }
@@ -52,7 +60,9 @@ describe('dialogue seam', () => {
 
   it('destroys a late mount after the container was removed', async () => {
     let resolveMount!: (destroy: () => void) => void;
-    const pending = new Promise<() => void>((resolve) => { resolveMount = resolve; });
+    const pending = new Promise<() => void>((resolve) => {
+      resolveMount = resolve;
+    });
     const destroy = vi.fn();
     const stop = attachDialogue({ mount: () => pending }, createHost().element, vi.fn());
     stop();
@@ -64,7 +74,11 @@ describe('dialogue seam', () => {
   it('reports mount failure but ignores failure after disposal', async () => {
     const failure = new Error('unavailable');
     const onError = vi.fn();
-    const adapter: DialogueAdapter = { mount: async () => { throw failure; } };
+    const adapter: DialogueAdapter = {
+      mount: async () => {
+        throw failure;
+      },
+    };
     attachDialogue(adapter, createHost().element, onError);
     await Promise.resolve();
     expect(onError).toHaveBeenCalledExactlyOnceWith(failure);
@@ -91,17 +105,24 @@ describe('dialogue seam', () => {
   });
 
   it.each([
-    null, undefined, {}, { draftId: 42 }, { draftId: '' }, { draftId: '  ' },
-    { draftId: ' draft-1' }, { draftId: 'draft-1', pageDocument: {} },
-    { draftId: 'a'.repeat(513) }, { draftId: 'draft\u0000-1' }
-  ])(
-    'rejects an invalid draft event payload: %j', (detail) => {
-      expect(readDraftSavedDetail(new CustomEvent(DRAFT_SAVED_EVENT, { detail }))).toBeNull();
-    }
-  );
+    null,
+    undefined,
+    {},
+    { draftId: 42 },
+    { draftId: '' },
+    { draftId: '  ' },
+    { draftId: ' draft-1' },
+    { draftId: 'draft-1', pageDocument: {} },
+    { draftId: 'a'.repeat(513) },
+    { draftId: 'draft\u0000-1' },
+  ])('rejects an invalid draft event payload: %j', (detail) => {
+    expect(readDraftSavedDetail(new CustomEvent(DRAFT_SAVED_EVENT, { detail }))).toBeNull();
+  });
 
   it('rejects other events and events without detail', () => {
-    expect(readDraftSavedDetail(new CustomEvent('other', { detail: { draftId: 'draft-1' } }))).toBeNull();
+    expect(
+      readDraftSavedDetail(new CustomEvent('other', { detail: { draftId: 'draft-1' } })),
+    ).toBeNull();
     expect(readDraftSavedDetail(new Event(DRAFT_SAVED_EVENT))).toBeNull();
   });
 

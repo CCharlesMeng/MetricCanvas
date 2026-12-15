@@ -4,11 +4,19 @@ import { createAnalysisPageState } from '../../src/lib/workbench/ai-bridge/analy
 
 function page(id: string): PageDocument {
   return {
-    schemaVersion: '6.5', id, dataSources: {},
-    sections: [{
-      id: 'main', title: '分析', container: 'panel',
-      components: [{ id: 'summary', type: 'text', layout: { span: 12 }, props: { title: '结论', body: id } }]
-    }]
+    schemaVersion: '6.5',
+    id,
+    dataSources: {},
+    sections: [
+      {
+        id: 'main',
+        title: '分析',
+        container: 'panel',
+        components: [
+          { id: 'summary', type: 'text', layout: { span: 12 }, props: { title: '结论', body: id } },
+        ],
+      },
+    ],
   };
 }
 
@@ -19,16 +27,31 @@ function withPreviousPage() {
 }
 
 describe('分析页面的本地接收状态', () => {
-  it.each(['text', 'failed', 'cancelled', 'waiting'] as const)('%s 保留旧页，拒绝该轮迟到产物', (outcome) => {
-    const state = withPreviousPage();
-    const handle = state.begin();
-    expect(state.snapshot()).toMatchObject({ phase: 'processing', previousPage: true, document: { id: 'previous' } });
-    if (outcome === 'waiting') state.waitForConfirmation(handle);
-    else if (outcome === 'cancelled') state.cancel(handle);
-    else state.finishWithoutPage(handle, outcome);
-    expect(state.acceptVerifiedPage(handle, page('late'))).toBe('stale');
-    expect(state.snapshot()).toMatchObject({ phase: outcome, previousPage: true, document: { id: 'previous' } });
-  });
+  it.each(['text', 'failed', 'cancelled', 'waiting'] as const)(
+    '%s 保留旧页，拒绝该轮迟到产物',
+    (outcome) => {
+      const state = withPreviousPage();
+      const handle = state.begin();
+      expect(state.snapshot()).toMatchObject({
+        phase: 'processing',
+        previousPage: true,
+        document: { id: 'previous' },
+      });
+      if (outcome === 'waiting') {
+        state.waitForConfirmation(handle);
+      } else if (outcome === 'cancelled') {
+        state.cancel(handle);
+      } else {
+        state.finishWithoutPage(handle, outcome);
+      }
+      expect(state.acceptVerifiedPage(handle, page('late'))).toBe('stale');
+      expect(state.snapshot()).toMatchObject({
+        phase: outcome,
+        previousPage: true,
+        document: { id: 'previous' },
+      });
+    },
+  );
 
   it('无旧页时文本答复不会制造页面', () => {
     const state = createAnalysisPageState();
@@ -44,7 +67,11 @@ describe('分析页面的本地接收状态', () => {
     expect(state.acceptVerifiedPage(current, page('current'))).toBe('accepted');
     expect(state.finishWithoutPage(old, 'failed')).toBe(false);
     expect(state.acceptVerifiedPage(old, page('late'))).toBe('stale');
-    expect(state.snapshot()).toMatchObject({ phase: 'page', previousPage: false, document: { id: 'current' } });
+    expect(state.snapshot()).toMatchObject({
+      phase: 'page',
+      previousPage: false,
+      document: { id: 'current' },
+    });
   });
 
   it('确认后的新轮可更新页面，等待轮与重复交付不能再次更新', () => {
@@ -86,7 +113,9 @@ describe('分析页面的本地接收状态', () => {
     state.acceptVerifiedPage(state.begin(), document);
     document.id = 'mutated-input';
     const snapshot = state.snapshot();
-    if (!snapshot.document) throw new Error('应有页面');
+    if (!snapshot.document) {
+      throw new Error('应有页面');
+    }
     snapshot.document.id = 'mutated-snapshot';
     expect(state.snapshot().document?.id).toBe('original');
   });

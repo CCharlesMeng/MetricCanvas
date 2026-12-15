@@ -84,20 +84,28 @@ function resolveExecution(id: string, wrong = false, changed = false) {
   response.document = returnedDoc;
   response.appliedInputs = { heading: `EXEC-${id}` };
   if (changed) {
-    const sections = (returnedDoc as unknown as { sections: Array<{ components: Array<{ props: Record<string, unknown> }> }> }).sections;
+    const sections = (
+      returnedDoc as unknown as {
+        sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+      }
+    ).sections;
     sections[0].components[1].props.title = 'REPLACED-DOCUMENT';
   }
-  pending[`execute:${id}`]?.(prepareExecution(request as Parameters<typeof prepareExecution>[0], response));
+  pending[`execute:${id}`]?.(
+    prepareExecution(request as Parameters<typeof prepareExecution>[0], response),
+  );
 }
 
 const plain = new URLSearchParams(location.search).has('plain');
 const mounted = mount(RevisionPreviewHarness, {
   target: document.getElementById('app')!,
   props: {
-    readRevision: (_pageId: string, revId: string, signal?: AbortSignal) => deferred<PageRevision>(`read:${revId}`, signal),
+    readRevision: (_pageId: string, revId: string, signal?: AbortSignal) =>
+      deferred<PageRevision>(`read:${revId}`, signal),
     executeRevision: plain
       ? undefined
-      : (rev: PageRevision, signal: AbortSignal) => deferred<ExecutionBootstrap>(`execute:${rev.revisionId}`, signal),
+      : (rev: PageRevision, signal: AbortSignal) =>
+          deferred<ExecutionBootstrap>(`execute:${rev.revisionId}`, signal),
   },
 });
 
@@ -108,10 +116,14 @@ window.__mcRevisionPreview = {
   documents,
   controls: {
     change: (next: string) => {
-      if (typeof mounted.change === 'function') mounted.change(next);
+      if (typeof mounted.change === 'function') {
+        mounted.change(next);
+      }
     },
     remove: () => {
-      if (typeof mounted.remove === 'function') mounted.remove();
+      if (typeof mounted.remove === 'function') {
+        mounted.remove();
+      }
     },
   },
   resolveRead,

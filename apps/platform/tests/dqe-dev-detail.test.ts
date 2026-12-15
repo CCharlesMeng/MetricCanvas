@@ -4,7 +4,7 @@ import {
   DQE_DEV_DETAIL_MASK,
   createDqeDevDetail,
   sanitizeDqeDevDetailItem,
-  type DqeDevDetailRecord
+  type DqeDevDetailRecord,
 } from '../src/lib/workbench/dev-detail';
 
 /**
@@ -22,9 +22,9 @@ function sentinelItem(): JsonObject {
     filter: {
       time: { period: 'month', is_aggregate: true, start: '2026-07', end: '2026-07' },
       dims: [{ dim_name: '客户名称', dim_value_list: [SENTINEL] }],
-      metrics: []
+      metrics: [],
     },
-    order: {}
+    order: {},
   };
 }
 
@@ -41,7 +41,7 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     const records: DqeDevDetailRecord[] = [];
     const devDetail = createDqeDevDetail({
       environment: 'development',
-      sink: (record) => records.push(record)
+      sink: (record) => records.push(record),
     })!;
 
     devDetail.record('dqe-exec-1', sentinelItem());
@@ -56,12 +56,12 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
           period: 'month',
           is_aggregate: true,
           start: DQE_DEV_DETAIL_MASK,
-          end: DQE_DEV_DETAIL_MASK
+          end: DQE_DEV_DETAIL_MASK,
         },
         dims: [{ dim_name: '客户名称', dim_value_list: [DQE_DEV_DETAIL_MASK] }],
-        metrics: []
+        metrics: [],
       },
-      order: {}
+      order: {},
     });
     expect(JSON.stringify(records)).not.toContain(SENTINEL);
   });
@@ -71,7 +71,7 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     const zero = createDqeDevDetail({
       environment: 'development',
       sampleRate: 0,
-      sink: (record) => zeroRecords.push(record)
+      sink: (record) => zeroRecords.push(record),
     })!;
     zero.record('dqe-exec-1', { output_metrics: [] });
     expect(zeroRecords).toEqual([]);
@@ -82,7 +82,7 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
       environment: 'development',
       sampleRate: 0.5,
       random: () => next,
-      sink: (record) => sampledRecords.push(record)
+      sink: (record) => sampledRecords.push(record),
     })!;
     sampled.record('dqe-exec-2', { output_metrics: [] });
     expect(sampledRecords).toEqual([]);
@@ -98,9 +98,9 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
         output_metrics: ['流水'],
         自定义扩展: SENTINEL,
         filter: {
-          metrics: [{ metric_name: '流水', operator: '>', value: 100 }]
-        }
-      })
+          metrics: [{ metric_name: '流水', operator: '>', value: 100 }],
+        },
+      }),
     ).toEqual({
       output_metrics: ['流水'],
       自定义扩展: DQE_DEV_DETAIL_MASK,
@@ -109,10 +109,10 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
           {
             metric_name: '流水',
             operator: '>',
-            value: DQE_DEV_DETAIL_MASK
-          }
-        ]
-      }
+            value: DQE_DEV_DETAIL_MASK,
+          },
+        ],
+      },
     });
   });
 });

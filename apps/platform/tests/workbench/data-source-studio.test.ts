@@ -31,8 +31,15 @@ import {
   renameDataSourceFieldLabel,
   toggleDataSourceFilterBinding,
 } from '../../src/lib/workbench/data-studio/data-source-studio';
-import { formatDataPreviewError, verifyCandidateDraftWithGateway } from '../../src/lib/workbench/data-studio/data-source-verify';
-import { createCanvasAuthoringDraft, type CanvasAuthoringDraft, type DocumentEditResult } from '../../src/lib/workbench/editing/document-edit';
+import {
+  formatDataPreviewError,
+  verifyCandidateDraftWithGateway,
+} from '../../src/lib/workbench/data-studio/data-source-verify';
+import {
+  createCanvasAuthoringDraft,
+  type CanvasAuthoringDraft,
+  type DocumentEditResult,
+} from '../../src/lib/workbench/editing/document-edit';
 
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),
@@ -64,7 +71,10 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const compositeInfo = inspectDataSource(details, 'decision-overview');
     expect(compositeInfo?.kind).toBe('composite');
     expect(compositeInfo?.kindLabel).toBe('多表关联');
-    expect(compositeInfo?.compositeMembers.map((m) => m.sourceId)).toEqual(['decision-details', 'business-basic']);
+    expect(compositeInfo?.compositeMembers.map((m) => m.sourceId)).toEqual([
+      'decision-details',
+      'business-basic',
+    ]);
     expect(compositeInfo?.compositeMembers[0].roleLabel).toBe('主表');
     expect(compositeInfo?.compositeMembers[0].joinKey).toBe('商务ID');
     expect(compositeInfo?.filterLinks.some((f) => f.enabled)).toBe(true);
@@ -75,7 +85,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
 
     const tableLocator = { sectionId: 'overview-content', componentId: 'global-overview-table' };
     const tableSlots = componentDataSlots(created.draft, tableLocator);
@@ -85,17 +97,28 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
 
     // Multi-slot binding (e.g. table with main + pinned) lists every bound slot cleanly.
     const multiDoc = structuredClone(overview);
-    const overviewSection = multiDoc.sections.find((s: { id: string }) => s.id === 'overview-content');
-    const overviewTable = overviewSection.components.find((c: { id: string }) => c.id === 'global-overview-table');
+    const overviewSection = multiDoc.sections.find(
+      (s: { id: string }) => s.id === 'overview-content',
+    );
+    const overviewTable = overviewSection.components.find(
+      (c: { id: string }) => c.id === 'global-overview-table',
+    );
     overviewTable.data = { main: 'regions', pinned: 'regions' };
     const multiCreated = createCanvasAuthoringDraft(multiDoc);
     expect(multiCreated.ok).toBe(true);
-    if (!multiCreated.ok) return;
-    expect(componentDataSlots(multiCreated.draft, tableLocator).map((s) => s.slot)).toEqual(['main', 'pinned']);
+    if (!multiCreated.ok) {
+      return;
+    }
+    expect(componentDataSlots(multiCreated.draft, tableLocator).map((s) => s.slot)).toEqual([
+      'main',
+      'pinned',
+    ]);
 
     const detached = detachDataSourceForComponent(created.draft, tableLocator, 'main');
     expect(detached.result.ok).toBe(true);
-    if (!detached.result.ok || !detached.newDataSourceId) return;
+    if (!detached.result.ok || !detached.newDataSourceId) {
+      return;
+    }
     const afterSlots = componentDataSlots(detached.result.draft, tableLocator);
     expect(afterSlots[0].dataSourceId).toBe(detached.newDataSourceId);
     expect(afterSlots[0].sharedWith).toEqual([]);
@@ -105,18 +128,27 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
 
     const off = toggleDataSourceFilterBinding(created.draft, 'regions', 'mtime', false);
     expect(off.ok).toBe(true);
-    if (!off.ok) return;
+    if (!off.ok) {
+      return;
+    }
     const offInfo = inspectDataSource(off.draft.pageDocument as Record<string, unknown>, 'regions');
     expect(offInfo?.filterLinks.find((f) => f.filterId === 'mtime')?.enabled).toBe(false);
 
     const renamed = renameDataSourceFieldLabel(off.draft, 'regions', 'discount', '净商务折扣率');
     expect(renamed.ok).toBe(true);
-    if (!renamed.ok) return;
-    const renamedInfo = inspectDataSource(renamed.draft.pageDocument as Record<string, unknown>, 'regions');
+    if (!renamed.ok) {
+      return;
+    }
+    const renamedInfo = inspectDataSource(
+      renamed.draft.pageDocument as Record<string, unknown>,
+      'regions',
+    );
     expect(renamedInfo?.fields.find((f) => f.fieldId === 'discount')?.label).toBe('净商务折扣率');
   });
 
@@ -124,11 +156,12 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
 
-    const beforeTime = (
-      (created.draft.pageDocument.dataSources as Record<string, any>).regions.source.query.body.dsl_list[0].filter.time
-    );
+    const beforeTime = (created.draft.pageDocument.dataSources as Record<string, any>).regions
+      .source.query.body.dsl_list[0].filter.time;
 
     // Add & remove a metric
     const addedMetric = addMetricToDataSource(created.draft, 'regions', {
@@ -138,9 +171,14 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       role: 'measure',
     });
     expect(addedMetric.ok).toBe(true);
-    if (!addedMetric.ok) return;
-    expect(validate(addedMetric.draft.pageDocument as any)).toEqual([]);
-    const afterAddInfo = inspectDataSource(addedMetric.draft.pageDocument as Record<string, unknown>, 'regions');
+    if (!addedMetric.ok) {
+      return;
+    }
+    expect(validate(addedMetric.draft.pageDocument)).toEqual([]);
+    const afterAddInfo = inspectDataSource(
+      addedMetric.draft.pageDocument as Record<string, unknown>,
+      'regions',
+    );
     expect(afterAddInfo?.metrics).toContain('合同总数');
 
     // Add & edit & remove fixed filter condition
@@ -150,8 +188,13 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       values: ['商务', '合同'],
     });
     expect(addedFilter.ok).toBe(true);
-    if (!addedFilter.ok) return;
-    const withFilterInfo = inspectDataSource(addedFilter.draft.pageDocument as Record<string, unknown>, 'regions');
+    if (!addedFilter.ok) {
+      return;
+    }
+    const withFilterInfo = inspectDataSource(
+      addedFilter.draft.pageDocument as Record<string, unknown>,
+      'regions',
+    );
     expect(withFilterInfo?.filterItems).toHaveLength(1);
     expect(withFilterInfo?.filterItems[0].values).toEqual(['商务', '合同']);
 
@@ -161,8 +204,13 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       direction: 'desc',
     });
     expect(sorted.ok).toBe(true);
-    if (!sorted.ok) return;
-    expect(inspectDataSource(sorted.draft.pageDocument as Record<string, unknown>, 'regions')?.sortConfig).toEqual({
+    if (!sorted.ok) {
+      return;
+    }
+    expect(
+      inspectDataSource(sorted.draft.pageDocument as Record<string, unknown>, 'regions')
+        ?.sortConfig,
+    ).toEqual({
       field: '合同总数',
       direction: 'desc',
       limit: undefined,
@@ -173,31 +221,47 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
 
     const removedMetric = removeMetricFromDataSource(sorted.draft, 'regions', '合同总数');
     expect(removedMetric.ok).toBe(true);
-    if (!removedMetric.ok) return;
-    expect(validate(removedMetric.draft.pageDocument as any)).toEqual([]);
-    const afterRemoveInfo = inspectDataSource(removedMetric.draft.pageDocument as Record<string, unknown>, 'regions');
+    if (!removedMetric.ok) {
+      return;
+    }
+    expect(validate(removedMetric.draft.pageDocument)).toEqual([]);
+    const afterRemoveInfo = inspectDataSource(
+      removedMetric.draft.pageDocument as Record<string, unknown>,
+      'regions',
+    );
     expect(afterRemoveInfo?.metrics).not.toContain('合同总数');
     expect(afterRemoveInfo?.fields.some((f) => f.queryField === '合同总数')).toBe(false);
     expect(afterRemoveInfo?.sortConfig.field).toBe('');
 
     // Add & remove dimension
-    const addedDim = addDimensionToDataSource(removedMetric.draft, 'regions', { queryField: '代表处', label: '代表处' });
+    const addedDim = addDimensionToDataSource(removedMetric.draft, 'regions', {
+      queryField: '代表处',
+      label: '代表处',
+    });
     expect(addedDim.ok).toBe(true);
-    if (!addedDim.ok) return;
+    if (!addedDim.ok) {
+      return;
+    }
     const removedDim = removeDimensionFromDataSource(addedDim.draft, 'regions', '代表处');
     expect(removedDim.ok).toBe(true);
-    if (!removedDim.ok) return;
+    if (!removedDim.ok) {
+      return;
+    }
 
     // Remove fixed filter condition
     const removedFilter = removeDataSourceFilterCondition(removedDim.draft, 'regions', 0);
     expect(removedFilter.ok).toBe(true);
-    if (!removedFilter.ok) return;
-    expect(inspectDataSource(removedFilter.draft.pageDocument as Record<string, unknown>, 'regions')?.filterItems).toEqual([]);
+    if (!removedFilter.ok) {
+      return;
+    }
+    expect(
+      inspectDataSource(removedFilter.draft.pageDocument as Record<string, unknown>, 'regions')
+        ?.filterItems,
+    ).toEqual([]);
 
     // Time granularity untouched (follows page)
-    const afterTime = (
-      (removedFilter.draft.pageDocument.dataSources as Record<string, any>).regions.source.query.body.dsl_list[0].filter.time
-    );
+    const afterTime = (removedFilter.draft.pageDocument.dataSources as Record<string, any>).regions
+      .source.query.body.dsl_list[0].filter.time;
     expect(afterTime).toEqual(beforeTime);
   });
 
@@ -205,7 +269,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const details = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(details);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
 
     const added = addObjectFieldToDataSource(created.draft, 'decision-details', {
       queryField: '合同编号',
@@ -214,8 +280,10 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       role: 'dimension',
     });
     expect(added.ok).toBe(true);
-    if (!added.ok) return;
-    expect(validate(added.draft.pageDocument as any)).toEqual([]);
+    if (!added.ok) {
+      return;
+    }
+    expect(validate(added.draft.pageDocument)).toEqual([]);
 
     const filtered = upsertDataSourceFilterCondition(added.draft, 'decision-details', null, {
       fieldName: '地区部',
@@ -223,24 +291,36 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       values: ['中国区'],
     });
     expect(filtered.ok).toBe(true);
-    if (!filtered.ok) return;
-    const dsl = (filtered.draft.pageDocument.dataSources as Record<string, any>)['decision-details'].source.query.body.dsl_list[0];
+    if (!filtered.ok) {
+      return;
+    }
+    const dsl = (filtered.draft.pageDocument.dataSources as Record<string, any>)['decision-details']
+      .source.query.body.dsl_list[0];
     expect(dsl.filter.dims).toBeUndefined();
     expect(dsl.filter.time).toBeUndefined();
-    expect(dsl.filter.fields).toEqual([{ field_name: '地区部', operator: '=', value_list: ['中国区'] }]);
+    expect(dsl.filter.fields).toEqual([
+      { field_name: '地区部', operator: '=', value_list: ['中国区'] },
+    ]);
 
     const removed = removeObjectFieldFromDataSource(filtered.draft, 'decision-details', '合同编号');
     expect(removed.ok).toBe(true);
-    if (!removed.ok) return;
-    expect(validate(removed.draft.pageDocument as any)).toEqual([]);
-    expect(inspectDataSource(removed.draft.pageDocument as Record<string, unknown>, 'decision-details')?.objectFields).not.toContain('合同编号');
+    if (!removed.ok) {
+      return;
+    }
+    expect(validate(removed.draft.pageDocument)).toEqual([]);
+    expect(
+      inspectDataSource(removed.draft.pageDocument as Record<string, unknown>, 'decision-details')
+        ?.objectFields,
+    ).not.toContain('合同编号');
   });
 
   it('adds and removes delta, ratio, and sumFields formula columns cleanly', () => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
 
     const withDelta = addFormulaColumn(created.draft, 'regions', {
       op: 'delta',
@@ -250,8 +330,10 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       format: 'points',
     });
     expect(withDelta.ok).toBe(true);
-    if (!withDelta.ok) return;
-    expect(validate(withDelta.draft.pageDocument as any)).toEqual([]);
+    if (!withDelta.ok) {
+      return;
+    }
+    expect(validate(withDelta.draft.pageDocument)).toEqual([]);
 
     const withRatio = addFormulaColumn(withDelta.draft, 'regions', {
       op: 'ratio',
@@ -261,8 +343,10 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       format: 'percent',
     });
     expect(withRatio.ok).toBe(true);
-    if (!withRatio.ok) return;
-    expect(validate(withRatio.draft.pageDocument as any)).toEqual([]);
+    if (!withRatio.ok) {
+      return;
+    }
+    expect(validate(withRatio.draft.pageDocument)).toEqual([]);
 
     const withSum = addFormulaColumn(withRatio.draft, 'regions', {
       op: 'sumFields',
@@ -272,19 +356,29 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       format: 'integer',
     });
     expect(withSum.ok).toBe(true);
-    if (!withSum.ok) return;
-    expect(validate(withSum.draft.pageDocument as any)).toEqual([]);
+    if (!withSum.ok) {
+      return;
+    }
+    expect(validate(withSum.draft.pageDocument)).toEqual([]);
 
-    const summary = inspectDataSource(withSum.draft.pageDocument as Record<string, unknown>, 'regions')!;
+    const summary = inspectDataSource(
+      withSum.draft.pageDocument as Record<string, unknown>,
+      'regions',
+    )!;
     const addedSum = summary.formulaItems.find((item) => item.outputLabel === '任务总计');
     expect(addedSum?.op).toBe('sumFields');
 
     // Remove the newly added formula column -> removes both operator and field definition
     const removed = removeFormulaColumn(withSum.draft, 'regions', addedSum!.computeIndex);
     expect(removed.ok).toBe(true);
-    if (!removed.ok) return;
-    expect(validate(removed.draft.pageDocument as any)).toEqual([]);
-    const afterRemove = inspectDataSource(removed.draft.pageDocument as Record<string, unknown>, 'regions')!;
+    if (!removed.ok) {
+      return;
+    }
+    expect(validate(removed.draft.pageDocument)).toEqual([]);
+    const afterRemove = inspectDataSource(
+      removed.draft.pageDocument as Record<string, unknown>,
+      'regions',
+    )!;
     expect(afterRemove.formulaItems.some((item) => item.outputLabel === '任务总计')).toBe(false);
     expect(afterRemove.fields.some((f) => f.fieldId === addedSum!.outputFieldId)).toBe(false);
   });
@@ -293,7 +387,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
-    if (!created.ok) return;
+    if (!created.ok) {
+      return;
+    }
 
     // 1. Portal read-only context port takes precedence without mutating page document
     const pageSnapshotBefore = JSON.stringify(created.draft.pageDocument);
@@ -302,8 +398,12 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       kind: 'metric',
       dataContextPort: {
         read: async () => ({
-          metrics: [{ queryField: '签约毛利额', label: '签约毛利额', type: 'number', role: 'measure' }],
-          dimensions: [{ queryField: '产品线', label: '产品线', type: 'string', role: 'dimension' }],
+          metrics: [
+            { queryField: '签约毛利额', label: '签约毛利额', type: 'number', role: 'measure' },
+          ],
+          dimensions: [
+            { queryField: '产品线', label: '产品线', type: 'string', role: 'dimension' },
+          ],
         }),
       },
     });
@@ -328,7 +428,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       label: '自定义验真指标',
     });
     expect(candidate.ok).toBe(true);
-    if (!candidate.ok) return;
+    if (!candidate.ok) {
+      return;
+    }
 
     const okGateway: DataGateway = {
       fetchData: async (query) => {
@@ -389,54 +491,74 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
 });
 
 describe('对象字段目录按自有类型名隔离', (): void => {
-  it.each(['constructor', '__proto__', 'toString', 'project'])('提取并合并类型 %s 的真实字段', async (objectType): Promise<void> => {
-    const doc = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
-    doc.dataSources['decision-details'].source.query.body.dsl_list[0].object_type = objectType;
-    expect(validate(doc)).toEqual([]);
-    const snapshot = extractPageDataContext(doc);
-    expect(Object.hasOwn(snapshot.objectFieldsByType ?? {}, objectType)).toBe(true);
-    expect(snapshot.objectFieldsByType?.[objectType]).toContainEqual(expect.objectContaining({ queryField: '项目名称' }));
+  it.each(['constructor', '__proto__', 'toString', 'project'])(
+    '提取并合并类型 %s 的真实字段',
+    async (objectType): Promise<void> => {
+      const doc = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
+      doc.dataSources['decision-details'].source.query.body.dsl_list[0].object_type = objectType;
+      expect(validate(doc)).toEqual([]);
+      const snapshot = extractPageDataContext(doc);
+      expect(Object.hasOwn(snapshot.objectFieldsByType ?? {}, objectType)).toBe(true);
+      expect(snapshot.objectFieldsByType?.[objectType]).toContainEqual(
+        expect.objectContaining({ queryField: '项目名称' }),
+      );
 
-    const field = { queryField: '项目名称', label: '项目全称' };
-    const portal = { objectFieldsByType: { [objectType]: [field] } };
-    const result = await resolveDataContextCatalog({
-      document: doc,
-      kind: 'object',
-      objectType,
-      dataContextPort: { read: (): DataContextSnapshot => portal },
-    });
-    expect(result.objectFields[0]).toEqual(field);
-    expect(result.objectFields).toContainEqual(expect.objectContaining({ queryField: '商务ID' }));
-    expect(portal.objectFieldsByType[objectType]).toEqual([field]);
-  });
+      const field = { queryField: '项目名称', label: '项目全称' };
+      const portal = { objectFieldsByType: { [objectType]: [field] } };
+      const result = await resolveDataContextCatalog({
+        document: doc,
+        kind: 'object',
+        objectType,
+        dataContextPort: { read: (): DataContextSnapshot => portal },
+      });
+      expect(result.objectFields[0]).toEqual(field);
+      expect(result.objectFields).toContainEqual(expect.objectContaining({ queryField: '商务ID' }));
+      expect(portal.objectFieldsByType[objectType]).toEqual([field]);
+    },
+  );
 
-  it.each(['constructor', '__proto__', 'toString', ''])('未声明类型 "%s" 时不从原型或空键读取', async (objectType): Promise<void> => {
-    const input = { document: {}, kind: 'object' as const, objectType };
-    const snapshot = { objectFieldsByType: { '': [{ queryField: '空键' }] } };
-    const fromPortal = await resolveDataContextCatalog({
-      ...input, dataContextPort: { read: (): DataContextSnapshot => snapshot },
-    });
-    expect(fromPortal.objectFields).toEqual([]);
-    vi.stubGlobal('window', { __METRICCANVAS_DATA_CONTEXT__: snapshot });
-    try {
-      const local = await resolveDataContextCatalog(input);
-      expect(local.objectFields).toEqual([]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
+  it.each(['constructor', '__proto__', 'toString', ''])(
+    '未声明类型 "%s" 时不从原型或空键读取',
+    async (objectType): Promise<void> => {
+      const input = { document: {}, kind: 'object' as const, objectType };
+      const snapshot = { objectFieldsByType: { '': [{ queryField: '空键' }] } };
+      const fromPortal = await resolveDataContextCatalog({
+        ...input,
+        dataContextPort: { read: (): DataContextSnapshot => snapshot },
+      });
+      expect(fromPortal.objectFields).toEqual([]);
+      vi.stubGlobal('window', { __METRICCANVAS_DATA_CONTEXT__: snapshot });
+      try {
+        const local = await resolveDataContextCatalog(input);
+        expect(local.objectFields).toEqual([]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });
 
 function requireDataDraft(result: DocumentEditResult): CanvasAuthoringDraft {
-  if (!result.ok) throw new Error(result.message);
+  if (!result.ok) {
+    throw new Error(result.message);
+  }
   return result.draft;
 }
 
 describe('数据源编辑对草稿和正式页面的约束', (): void => {
   const draft = requireDataDraft(createCanvasAuthoringDraft(reportFixture));
-  const overview = requireDataDraft(createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'))));
-  const details = requireDataDraft(createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'))));
-  const formula = { op: 'ratio', leftFieldId: 'amount', rightFieldId: 'amount', label: '占比' } as const;
+  const overview = requireDataDraft(
+    createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'))),
+  );
+  const details = requireDataDraft(
+    createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'))),
+  );
+  const formula = {
+    op: 'ratio',
+    leftFieldId: 'amount',
+    rightFieldId: 'amount',
+    label: '占比',
+  } as const;
 
   it.each([
     ['指标名称', addMetricToDataSource, removeMetricFromDataSource, 'amount'],
@@ -447,92 +569,184 @@ describe('数据源编辑对草稿和正式页面的约束', (): void => {
     const source = isObject ? details : draft;
     const id = isObject ? 'decision-details' : 'sales';
     const original = structuredClone(source);
-    expect(add(source, id, { queryField: '  ' })).toEqual({ ok: false, message: expect.stringContaining(label) });
-    expect(add(source, id, { queryField: field })).toEqual({ ok: false, message: expect.stringContaining('已在列表') });
-    expect(add(source, 'missing', { queryField: field })).toEqual({ ok: false, message: expect.stringContaining('仅') });
-    expect(remove(source, 'missing', field)).toEqual({ ok: false, message: expect.stringContaining('仅') });
+    expect(add(source, id, { queryField: '  ' })).toEqual({
+      ok: false,
+      message: expect.stringContaining(label),
+    });
+    expect(add(source, id, { queryField: field })).toEqual({
+      ok: false,
+      message: expect.stringContaining('已在列表'),
+    });
+    expect(add(source, 'missing', { queryField: field })).toEqual({
+      ok: false,
+      message: expect.stringContaining('仅'),
+    });
+    expect(remove(source, 'missing', field)).toEqual({
+      ok: false,
+      message: expect.stringContaining('仅'),
+    });
     expect(source).toEqual(original);
   });
 
   it('不能移除最后一个指标、未声明的列或计算依赖', (): void => {
-    expect(removeMetricFromDataSource(draft, 'sales', 'amount')).toMatchObject({ ok: false, message: expect.stringContaining('保留') });
-    expect(removeMetricFromDataSource(overview, 'regions', 'missing')).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
-    expect(removeDimensionFromDataSource(draft, 'sales', 'missing')).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
-    expect(removeObjectFieldFromDataSource(details, 'decision-details', 'missing')).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
+    expect(removeMetricFromDataSource(draft, 'sales', 'amount')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('保留'),
+    });
+    expect(removeMetricFromDataSource(overview, 'regions', 'missing')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('未找到'),
+    });
+    expect(removeDimensionFromDataSource(draft, 'sales', 'missing')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('未找到'),
+    });
+    expect(removeObjectFieldFromDataSource(details, 'decision-details', 'missing')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('未找到'),
+    });
     const usage = { ok: false, message: expect.stringContaining('关联计算') };
-    expect(removeMetricFromDataSource(overview, 'regions', '决策闭环任务总数(投标-商务-合同)')).toMatchObject(usage);
+    expect(
+      removeMetricFromDataSource(overview, 'regions', '决策闭环任务总数(投标-商务-合同)'),
+    ).toMatchObject(usage);
     expect(removeDimensionFromDataSource(overview, 'regions', '地区部')).toMatchObject(usage);
-    expect(removeDimensionFromDataSource(draft, 'sales', 'entry')).toMatchObject({ ok: false, message: expect.stringContaining('经营明细') });
+    expect(removeDimensionFromDataSource(draft, 'sales', 'entry')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('经营明细'),
+    });
   });
 
   it('字段标识冲突时递增，删除后同时清理排序，不影响原始上限', (): void => {
     const first = requireDataDraft(addMetricToDataSource(draft, 'sales', { queryField: 'AMOUNT' }));
-    const second = requireDataDraft(addMetricToDataSource(first, 'sales', { queryField: 'Amount!' }));
+    const second = requireDataDraft(
+      addMetricToDataSource(first, 'sales', { queryField: 'Amount!' }),
+    );
     const summary = inspectDataSource(second.pageDocument, 'sales');
-    expect(summary?.fields.slice(-2)).toMatchObject([{ fieldId: 'amount-2' }, { fieldId: 'amount-3' }]);
+    expect(summary?.fields.slice(-2)).toMatchObject([
+      { fieldId: 'amount-2' },
+      { fieldId: 'amount-3' },
+    ]);
     const sorted = requireDataDraft(updateDataSourceSort(second, 'sales', { field: 'Amount!' }));
-    expect(inspectDataSource(sorted.pageDocument, 'sales')?.sortConfig).toEqual({ field: 'Amount!', direction: 'desc', limit: 10 });
+    expect(inspectDataSource(sorted.pageDocument, 'sales')?.sortConfig).toEqual({
+      field: 'Amount!',
+      direction: 'desc',
+      limit: 10,
+    });
     const removed = requireDataDraft(removeMetricFromDataSource(sorted, 'sales', 'Amount!'));
-    expect(inspectDataSource(removed.pageDocument, 'sales')?.sortConfig).toMatchObject({ field: '', limit: 10 });
+    expect(inspectDataSource(removed.pageDocument, 'sales')?.sortConfig).toMatchObject({
+      field: '',
+      limit: 10,
+    });
     expect(draft.pageDocument).toEqual(reportFixture);
   });
 
   it('固定过滤条件须有字段和值，不能覆盖无对应查询的来源', (): void => {
     const input = { fieldName: 'entry', operator: '=' as const, values: ['甲'] };
-    expect(upsertDataSourceFilterCondition(draft, 'sales', null, { ...input, fieldName: ' ' })).toMatchObject({ ok: false });
-    expect(upsertDataSourceFilterCondition(draft, 'sales', null, { ...input, values: [' '] })).toMatchObject({ ok: false });
-    expect(upsertDataSourceFilterCondition(draft, 'missing', null, input)).toMatchObject({ ok: false });
+    expect(
+      upsertDataSourceFilterCondition(draft, 'sales', null, { ...input, fieldName: ' ' }),
+    ).toMatchObject({ ok: false });
+    expect(
+      upsertDataSourceFilterCondition(draft, 'sales', null, { ...input, values: [' '] }),
+    ).toMatchObject({ ok: false });
+    expect(upsertDataSourceFilterCondition(draft, 'missing', null, input)).toMatchObject({
+      ok: false,
+    });
     expect(removeDataSourceFilterCondition(draft, 'missing', 0)).toMatchObject({ ok: false });
     expect(removeDataSourceFilterCondition(draft, 'sales', 0)).toMatchObject({ ok: false });
     const added = requireDataDraft(upsertDataSourceFilterCondition(draft, 'sales', null, input));
-    const replaced = requireDataDraft(upsertDataSourceFilterCondition(added, 'sales', 0, { ...input, values: [' 乙 '] }));
-    expect(inspectDataSource(replaced.pageDocument, 'sales')?.filterConditions).toEqual(['entry = 乙']);
-    expect(inspectDataSource(added.pageDocument, 'sales')?.filterConditions).toEqual(['entry = 甲']);
+    const replaced = requireDataDraft(
+      upsertDataSourceFilterCondition(added, 'sales', 0, { ...input, values: [' 乙 '] }),
+    );
+    expect(inspectDataSource(replaced.pageDocument, 'sales')?.filterConditions).toEqual([
+      'entry = 乙',
+    ]);
+    expect(inspectDataSource(added.pageDocument, 'sales')?.filterConditions).toEqual([
+      'entry = 甲',
+    ]);
   });
 
   it('完整结果禁止局部截断，查询分页可改排序但须保留上限', (): void => {
-    expect(updateDataSourceSort(draft, 'missing', { direction: 'asc' })).toMatchObject({ ok: false });
-    expect(updateDataSourceSort(overview, 'regions', { limit: 1 })).toMatchObject({
-      ok: false, message: expect.stringContaining('不支持单独截断'),
+    expect(updateDataSourceSort(draft, 'missing', { direction: 'asc' })).toMatchObject({
+      ok: false,
     });
-    const asc = requireDataDraft(updateDataSourceSort(draft, 'sales', { field: 'amount', direction: 'asc' }));
-    const changed = requireDataDraft(updateDataSourceSort(asc, 'sales', { field: 'entry', limit: 9.5 }));
-    expect(inspectDataSource(changed.pageDocument, 'sales')?.sortConfig).toEqual({ field: 'entry', direction: 'asc', limit: 9 });
+    expect(updateDataSourceSort(overview, 'regions', { limit: 1 })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('不支持单独截断'),
+    });
+    const asc = requireDataDraft(
+      updateDataSourceSort(draft, 'sales', { field: 'amount', direction: 'asc' }),
+    );
+    const changed = requireDataDraft(
+      updateDataSourceSort(asc, 'sales', { field: 'entry', limit: 9.5 }),
+    );
+    expect(inspectDataSource(changed.pageDocument, 'sales')?.sortConfig).toEqual({
+      field: 'entry',
+      direction: 'asc',
+      limit: 9,
+    });
     const cleared = requireDataDraft(updateDataSourceSort(changed, 'sales', { field: '  ' }));
-    expect(inspectDataSource(cleared.pageDocument, 'sales')?.sortConfig).toEqual({ field: '', direction: 'desc', limit: 9 });
+    expect(inspectDataSource(cleared.pageDocument, 'sales')?.sortConfig).toEqual({
+      field: '',
+      direction: 'desc',
+      limit: 9,
+    });
     expect(updateDataSourceSort(changed, 'sales', { limit: null })).toMatchObject({
-      ok: false, message: expect.stringContaining('查询分页要求'),
+      ok: false,
+      message: expect.stringContaining('查询分页要求'),
     });
   });
 
   it('公式列保留依赖关系，删除最后一步时清除空计算清单', (): void => {
-    const current = requireDataDraft(createCanvasAuthoringDraft({ ...reportFixture, schemaVersion: '6.113' }));
+    const current = requireDataDraft(
+      createCanvasAuthoringDraft({ ...reportFixture, schemaVersion: '6.113' }),
+    );
     const ratio = requireDataDraft(addFormulaColumn(current, 'sales', formula));
-    const delta = requireDataDraft(addFormulaColumn(ratio, 'sales', {
-      ...formula,
-      op: 'delta',
-      label: '变化量',
-      format: 'integer',
-      leftFieldId: 'formula',
-    }));
+    const delta = requireDataDraft(
+      addFormulaColumn(ratio, 'sales', {
+        ...formula,
+        op: 'delta',
+        label: '变化量',
+        format: 'integer',
+        leftFieldId: 'formula',
+      }),
+    );
     expect(inspectDataSource(delta.pageDocument, 'sales')?.fields.slice(-2)).toMatchObject([
-      { fieldId: 'formula', isComputed: true }, { fieldId: 'formula-2', isComputed: true },
+      { fieldId: 'formula', isComputed: true },
+      { fieldId: 'formula-2', isComputed: true },
     ]);
-    expect(removeFormulaColumn(delta, 'sales', 0)).toMatchObject({ ok: false, message: expect.stringContaining('公式列') });
+    expect(removeFormulaColumn(delta, 'sales', 0)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('公式列'),
+    });
     const last = requireDataDraft(removeFormulaColumn(delta, 'sales', 1));
     expect(last.pageDocument).toEqual(ratio.pageDocument);
-    expect(requireDataDraft(removeFormulaColumn(last, 'sales', 0)).pageDocument).toEqual(current.pageDocument);
+    expect(requireDataDraft(removeFormulaColumn(last, 'sales', 0)).pageDocument).toEqual(
+      current.pageDocument,
+    );
   });
 
   it('公式编辑拒绝无效输入和非公式步骤', (): void => {
-    expect(addFormulaColumn(draft, 'sales', { ...formula, label: ' ' })).toMatchObject({ ok: false });
-    expect(addFormulaColumn(draft, 'missing', formula)).toMatchObject({ ok: false });
-    expect(addFormulaColumn(draft, 'sales', { ...formula, rightFieldId: 'missing' })).toMatchObject({ ok: false });
-    expect(addFormulaColumn(draft, 'sales', { ...formula, op: 'sumFields', rightFieldId: 'entry' })).toMatchObject({
-      ok: false, message: expect.stringContaining('类型与单位'),
+    expect(addFormulaColumn(draft, 'sales', { ...formula, label: ' ' })).toMatchObject({
+      ok: false,
     });
-    expect(removeFormulaColumn(overview, 'regions', 0)).toMatchObject({ ok: false, message: expect.stringContaining('仅支持') });
-    expect(removeFormulaColumn(draft, 'sales', 0)).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
+    expect(addFormulaColumn(draft, 'missing', formula)).toMatchObject({ ok: false });
+    expect(addFormulaColumn(draft, 'sales', { ...formula, rightFieldId: 'missing' })).toMatchObject(
+      { ok: false },
+    );
+    expect(
+      addFormulaColumn(draft, 'sales', { ...formula, op: 'sumFields', rightFieldId: 'entry' }),
+    ).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('类型与单位'),
+    });
+    expect(removeFormulaColumn(overview, 'regions', 0)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('仅支持'),
+    });
+    expect(removeFormulaColumn(draft, 'sales', 0)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('未找到'),
+    });
   });
 
   it('失效的组件、槽、筛选器及列引用不可写入', (): void => {
@@ -540,11 +754,19 @@ describe('数据源编辑对草稿和正式页面的约束', (): void => {
     expect(componentDataSlots(draft, absent)).toEqual([]);
     expect(componentDataSlots(draft, null)).toEqual([]);
     expect(detachDataSourceForComponent(draft, absent, 'main').result).toMatchObject({ ok: false });
-    expect(toggleDataSourceFilterBinding(draft, 'missing', 'period-filter', false)).toMatchObject({ ok: false });
-    expect(toggleDataSourceFilterBinding(draft, 'sales', 'missing', true)).toMatchObject({ ok: false });
-    expect(renameDataSourceFieldLabel(draft, 'sales', 'missing', '项目')).toMatchObject({ ok: false });
+    expect(toggleDataSourceFilterBinding(draft, 'missing', 'period-filter', false)).toMatchObject({
+      ok: false,
+    });
+    expect(toggleDataSourceFilterBinding(draft, 'sales', 'missing', true)).toMatchObject({
+      ok: false,
+    });
+    expect(renameDataSourceFieldLabel(draft, 'sales', 'missing', '项目')).toMatchObject({
+      ok: false,
+    });
     const renamed = requireDataDraft(renameDataSourceFieldLabel(draft, 'sales', 'entry', '项目'));
-    expect(requireDataDraft(renameDataSourceFieldLabel(renamed, 'sales', 'entry', '  ')).pageDocument).toEqual(draft.pageDocument);
+    expect(
+      requireDataDraft(renameDataSourceFieldLabel(renamed, 'sales', 'entry', '  ')).pageDocument,
+    ).toEqual(draft.pageDocument);
     expect(inspectDataSource(draft.canvasDocument, 'missing')).toBeNull();
   });
 });
@@ -556,7 +778,10 @@ describe('数据源检查器在草稿不完整时保留已知信息', (): void =
 
   it('合并来源保留各成员列、排序、层级绑定和首个同名绑定', (): void => {
     const metrics = source({ output_metrics: ['收入'] }, { region: { levelQueryFields: {} } });
-    const details = source({ query_type: 'object' }, { region: { queryField: '地区' }, team: { target: 'other' } });
+    const details = source(
+      { query_type: 'object' },
+      { region: { queryField: '地区' }, team: { target: 'other' } },
+    );
     const members = {
       a: { source: 'metrics', projection: { income: 'revenue', legacy: 'old' } },
       b: { source: 'details', projection: { income: 'amount' } },
@@ -585,20 +810,32 @@ describe('数据源检查器在草稿不完整时保留已知信息', (): void =
         { targetDescription: '未绑定' },
       ],
     });
-    expect(inspectDataSource({ dataSources: { empty: { source: { type: 'pagedJoin' } } } }, 'empty')).toMatchObject({
-      compositeMembers: [], compositeOrdering: undefined, compositePageSize: undefined,
+    expect(
+      inspectDataSource({ dataSources: { empty: { source: { type: 'pagedJoin' } } } }, 'empty'),
+    ).toMatchObject({
+      compositeMembers: [],
+      compositeOrdering: undefined,
+      compositePageSize: undefined,
     });
   });
 
   it('固定过滤保留原序号，参数引用不当作字面值', (): void => {
-    const dims = [null, {}, { name: '地区', value: '华东' }, { dim_name: '客户', dim_value_list: { param: 'client' } }];
+    const dims = [
+      null,
+      {},
+      { name: '地区', value: '华东' },
+      { dim_name: '客户', dim_value_list: { param: 'client' } },
+    ];
     const metric = source({ filter: { dims } });
     const result = inspectDataSource({ dataSources: { metric } }, 'metric');
     expect(result?.filterItems).toMatchObject([
       { index: 2, values: ['华东'], summary: '地区 = 华东' },
       { index: 3, values: [], isParamRef: true, summary: '客户（联动参数）' },
     ]);
-    const object = source({ query_type: 'object', filter: { fields: [{ field_name: '项目', operator: 'like' }] } });
+    const object = source({
+      query_type: 'object',
+      filter: { fields: [{ field_name: '项目', operator: 'like' }] },
+    });
     expect(inspectDataSource({ dataSources: { object } }, 'object')?.filterItems).toMatchObject([
       { fieldName: '项目', operator: 'like', values: [] },
     ]);
@@ -607,30 +844,50 @@ describe('数据源检查器在草稿不完整时保留已知信息', (): void =
   it('草稿中空白计算步骤不挪动后续公式的位置，关联列和静态列分开标注', (): void => {
     const fields = { original: null, joined: {}, expanded: {}, output: {} };
     const compute = [
-      null, { op: 'joinAggregate', values: [{ field: 'amount' }, { output: 'joined' }] },
+      null,
+      { op: 'joinAggregate', values: [{ field: 'amount' }, { output: 'joined' }] },
       { op: 'pivot', columns: [null, { output: 'expanded' }] },
       { op: 'sumFields', fields: ['original', 'joined'], output: 'output' },
     ];
     const result = inspectDataSource({ dataSources: { partial: { fields, compute } } }, 'partial');
     expect(result?.fields).toMatchObject([
-      { originLabel: '静态列' }, { isComputed: true }, { isComputed: true }, { isComputed: true },
+      { originLabel: '静态列' },
+      { isComputed: true },
+      { isComputed: true },
+      { isComputed: true },
     ]);
     expect(result?.computeSteps[0]).toMatchObject({ detail: expect.stringContaining('按行') });
-    expect(result?.formulaItems).toMatchObject([{ computeIndex: 3, expressionText: 'original + joined' }]);
+    expect(result?.formulaItems).toMatchObject([
+      { computeIndex: 3, expressionText: 'original + joined' },
+    ]);
   });
 
   it('门户读取失败时仅合并页面与本地候选，按查询名去重并补全标签', async (): Promise<void> => {
     const fields = { status: { queryField: 'status', type: 'boolean' }, missing: null };
-    const metric = { ...source({ output_metrics: [null, ' ', 'revenue'], output_dims: ['status'] }), fields };
-    const document = { dataSources: { metric, partial: null, static: { source: { type: 'inline' } } } };
+    const metric = {
+      ...source({ output_metrics: [null, ' ', 'revenue'], output_dims: ['status'] }),
+      fields,
+    };
+    const document = {
+      dataSources: { metric, partial: null, static: { source: { type: 'inline' } } },
+    };
     const local = { metrics: [{ queryField: ' revenue ', label: ' 营收 ' }, { queryField: ' ' }] };
     vi.stubGlobal('window', { __METRICCANVAS_DATA_CONTEXT__: local });
     try {
       const catalog = await resolveDataContextCatalog({
-        document, kind: 'metric', dataContextPort: { read(): never { throw new Error('offline'); } },
+        document,
+        kind: 'metric',
+        dataContextPort: {
+          read(): never {
+            throw new Error('offline');
+          },
+        },
       });
       expect(catalog.source).toBe('page-and-local');
-      expect(findCatalogCandidate(catalog.metrics, ' revenue ')).toMatchObject({ label: '营收', type: 'number' });
+      expect(findCatalogCandidate(catalog.metrics, ' revenue ')).toMatchObject({
+        label: '营收',
+        type: 'number',
+      });
       expect(findCatalogCandidate(catalog.metrics, ' ')).toBeUndefined();
       expect(findCatalogCandidate(catalog.dimensions, 'status')).toMatchObject({ type: undefined });
     } finally {
@@ -645,19 +902,40 @@ describe('数据源试跑失败归因', (): void => {
     ['DQE_CONFIG_ERROR', '缺少配置', '配置'],
     ['DQE_TIMEOUT', '超时', '重试'],
     ['DQE_TRANSPORT_ERROR', 'HTTP 503', '重试'],
-  ] as const)('区分 %s 和字段错误，保留未写入说明', async (code, reason, expected): Promise<void> => {
-    const draft = requireDataDraft(createCanvasAuthoringDraft(reportFixture));
-    const cause = new DqeGatewayError(code, reason);
-    const gateway: DataGateway = { fetchData: async (): Promise<never> => { throw cause; } };
-    const result = await verifyCandidateDraftWithGateway(draft, 'sales', '收入', gateway, new AbortController().signal);
-    expect(result).toMatchObject({ ok: false, suggestFormula: false, message: expect.stringContaining(expected) });
-    if (result.ok) throw new Error('失败的查询不应通过试跑');
-    expect(result.message).toContain('未写入页面');
-    expect(formatDataPreviewError(cause)).toContain(expected);
-  });
+  ] as const)(
+    '区分 %s 和字段错误，保留未写入说明',
+    async (code, reason, expected): Promise<void> => {
+      const draft = requireDataDraft(createCanvasAuthoringDraft(reportFixture));
+      const cause = new DqeGatewayError(code, reason);
+      const gateway: DataGateway = {
+        fetchData: async (): Promise<never> => {
+          throw cause;
+        },
+      };
+      const result = await verifyCandidateDraftWithGateway(
+        draft,
+        'sales',
+        '收入',
+        gateway,
+        new AbortController().signal,
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        suggestFormula: false,
+        message: expect.stringContaining(expected),
+      });
+      if (result.ok) {
+        throw new Error('失败的查询不应通过试跑');
+      }
+      expect(result.message).toContain('未写入页面');
+      expect(formatDataPreviewError(cause)).toContain(expected);
+    },
+  );
 
   it('预览区分登录失效与普通字段提示', (): void => {
-    expect(formatDataPreviewError(new DqeGatewayError('DQE_AUTH_REQUIRED', '未登录'))).toContain('401');
+    expect(formatDataPreviewError(new DqeGatewayError('DQE_AUTH_REQUIRED', '未登录'))).toContain(
+      '401',
+    );
     expect(formatDataPreviewError(new Error('列不存在'))).toContain('列不存在');
   });
 });
