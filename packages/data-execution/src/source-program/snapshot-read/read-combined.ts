@@ -7,15 +7,15 @@ import {
   snapshotCellFallbacks,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
-import type { executePagedJoin } from '../paged-join/execute';
-import { compilePagedJoin } from '../paged-join/plan';
-import { compileUnion, UNION_SCREEN_BATCH_SIZE } from '../paged-union/plan';
-import { readRecoverableJoin } from '../table-recovery/join';
-import { withTableRecovery } from '../table-recovery/read';
-import { recoverUnion } from '../table-recovery/union';
-import { DEFAULT_EXPORT_BATCH_SIZE } from './range-policy';
+import type { executePagedJoin } from '../../paged-join/execute';
+import { compilePagedJoin } from '../../paged-join/plan';
+import { compileUnion, UNION_SCREEN_BATCH_SIZE } from '../../paged-union/plan';
+import { readRecoverableJoin } from '../../table-recovery/join';
+import { withTableRecovery } from '../../table-recovery/read';
+import { recoverUnion } from '../../table-recovery/union';
+import { DEFAULT_EXPORT_BATCH_SIZE } from '../range-policy';
 import { handleReadStrategyFailure, runWithOptionalScreenTimeout } from './read-policy';
-import type { ReadContext, SourceRead } from './types';
+import type { ReadContext, SourceRead } from '../types';
 
 function defaultJoinedView(
   ctx: ReadContext,

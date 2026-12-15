@@ -8,29 +8,29 @@ import {
   type TabSelections,
   tableHeaders,
 } from '@metriccanvas/page/internal';
-import { debugWarn } from '../debug-warnings';
-import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
-import type { FilterValues } from '../query/filter-values';
-import { intersectQueryFilters } from '../query/intersect-filters';
-import { preservedQueryError } from '../query/query-error';
-import { presentationQuerySources } from '../query/query-projection';
-import { resolveQueryResultInputs } from '../query/query-result-inputs';
-import { rawSnapshot } from '../snapshots';
-import { activeSourceIds, executionSourceIds, visibleSourceIds } from './compiler';
+import { debugWarn } from '../../debug-warnings';
+import { bindQueryResultValues, composeEffectiveQuery } from '../../query/effective-query';
+import type { FilterValues } from '../../query/filter-values';
+import { intersectQueryFilters } from '../../query/intersect-filters';
+import { preservedQueryError } from '../../query/query-error';
+import { presentationQuerySources } from '../../query/query-projection';
+import { resolveQueryResultInputs } from '../../query/query-result-inputs';
+import { rawSnapshot } from '../../snapshots';
+import { activeSourceIds, executionSourceIds, visibleSourceIds } from '../compiler';
 import {
   applyPinnedQueryOverrides,
   pinnedPlanHasFilters,
   type PinnedSourcePlan,
   resolvePinnedSourcePlans,
-} from './pinned-views';
+} from '../pinned-views';
 import {
   checkOrdinaryRange,
   reportInitialSnapshotWarnings,
   reusableInitialSnapshot,
-} from './range-policy';
+} from '../range-policy';
 import { defaultSourceView } from './read-policy';
-import { mainTableSearch } from './slot-search';
-import type { ProgramState, SourceRead } from './types';
+import { mainTableSearch } from '../slot-search';
+import type { ProgramState, SourceRead } from '../types';
 
 export function captureCurrentCandidates(
   state: ProgramState,

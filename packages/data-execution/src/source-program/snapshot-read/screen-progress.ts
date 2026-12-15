@@ -4,14 +4,14 @@ import {
   type DataSource,
   type Row,
 } from '@metriccanvas/page/internal';
-import { keyRows } from '../compute/key-rows';
-import { debugWarn } from '../debug-warnings';
+import { keyRows } from '../../compute/key-rows';
+import { debugWarn } from '../../debug-warnings';
 import {
   operationFields,
   progressComputation,
   progressSnapshot,
   type ScreenProgress,
-} from '../screen-progress';
+} from '../../screen-progress';
 
 /** Only row-preserving operations can expose the already selected raw row domain. */
 export function ordinaryScreenProgress(

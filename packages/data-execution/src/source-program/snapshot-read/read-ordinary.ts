@@ -14,27 +14,27 @@ import {
   type TableQueryView,
   tableHeaders,
 } from '@metriccanvas/page/internal';
-import type { QueryDiagnosticContext } from '../ports';
-import { bindQueryResultValues, composeEffectiveQuery } from '../query/effective-query';
-import { preservedQueryError } from '../query/query-error';
-import { projectCapturedQuery } from '../query/query-projection';
-import { resolveQueryResultInputs } from '../query/query-result-inputs';
-import { queryRowsFromPageRows } from '../query/query-rows';
-import { rawSnapshot } from '../snapshots';
-import { describeExportSource } from './export-diagnostics';
-import { applyPinnedQueryOverrides, pinnedPlanHasFilters } from './pinned-views';
+import type { QueryDiagnosticContext } from '../../ports';
+import { bindQueryResultValues, composeEffectiveQuery } from '../../query/effective-query';
+import { preservedQueryError } from '../../query/query-error';
+import { projectCapturedQuery } from '../../query/query-projection';
+import { resolveQueryResultInputs } from '../../query/query-result-inputs';
+import { queryRowsFromPageRows } from '../../query/query-rows';
+import { rawSnapshot } from '../../snapshots';
+import { describeExportSource } from '../export-diagnostics';
+import { applyPinnedQueryOverrides, pinnedPlanHasFilters } from '../pinned-views';
 import {
   checkOrdinaryRange,
   correctedPageIndex,
   DEFAULT_EXPORT_BATCH_SIZE,
   fetchComplete,
   isBusinessSelection,
-} from './range-policy';
+} from '../range-policy';
 import { runWithOptionalScreenTimeout } from './read-policy';
-import { mainTableSearch, selectSearchRows } from './slot-search';
-import { readSearchExportSlot } from './slot-search-read';
-import { automaticQueryPageSize } from './table-pagination';
-import type { ReadContext } from './types';
+import { mainTableSearch, selectSearchRows } from '../slot-search';
+import { readSearchExportSlot } from '../slot-search-read';
+import { automaticQueryPageSize } from '../table-pagination';
+import type { ReadContext } from '../types';
 
 function readyQueryInputs(ctx: ReadContext, source: QueryDataSource) {
   const inputLimits = new Map(ctx.limits);

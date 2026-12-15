@@ -12,25 +12,25 @@ import {
   selectQuerySource,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
-import { linkAbortSignals } from '../abort-signals';
-import { createCandidateValidator } from '../candidates/candidate-validation';
-import { computedSnapshots } from '../compute/snapshots';
-import { debugWarn } from '../debug-warnings';
-import { composeEffectiveQuery, emptyBooleanMembership } from '../query/effective-query';
-import { intersectQueryFilters } from '../query/intersect-filters';
-import { preservedQueryError } from '../query/query-error';
-import { presentationQuerySources } from '../query/query-projection';
-import { rawSnapshot } from '../snapshots';
-import { candidateQueryRunner, candidateUnionReader } from './candidate-priority';
-import { executionSourceIds } from './compiler';
-import { describeExportSource } from './export-diagnostics';
-import { pinnedPlanHasFilters, resolvePinnedSourcePlans } from './pinned-views';
+import { linkAbortSignals } from '../../abort-signals';
+import { createCandidateValidator } from '../../candidates/candidate-validation';
+import { computedSnapshots } from '../../compute/snapshots';
+import { debugWarn } from '../../debug-warnings';
+import { composeEffectiveQuery, emptyBooleanMembership } from '../../query/effective-query';
+import { intersectQueryFilters } from '../../query/intersect-filters';
+import { preservedQueryError } from '../../query/query-error';
+import { presentationQuerySources } from '../../query/query-projection';
+import { rawSnapshot } from '../../snapshots';
+import { candidateQueryRunner, candidateUnionReader } from '../candidate-priority';
+import { executionSourceIds } from '../compiler';
+import { describeExportSource } from '../export-diagnostics';
+import { pinnedPlanHasFilters, resolvePinnedSourcePlans } from '../pinned-views';
 import {
   COMPLETE_READ_TIMEOUT_MS,
   checkOrdinaryRange,
   reportInitialWarnings,
   reusableInitialSnapshot,
-} from './range-policy';
+} from '../range-policy';
 import { executeCombined } from './read-combined';
 import { executeOrdinary } from './read-ordinary';
 import {
@@ -45,7 +45,7 @@ import type {
   ReadContext,
   SourceRead,
   SourceUpdate,
-} from './types';
+} from '../types';
 
 export { defaultSourceView, type FrozenReadRequest, type ReadContext };
 

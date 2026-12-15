@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { DataSource, DataSnapshot, Row } from '@metriccanvas/page/internal';
-import { ordinaryScreenProgress } from '../src/source-program/screen-progress';
+import { ordinaryScreenProgress } from '../src/source-program/snapshot-read/screen-progress';
 
 const source = {
   source: {type: 'query'},

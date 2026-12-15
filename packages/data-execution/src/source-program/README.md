@@ -10,13 +10,13 @@
   - `types.ts`：`SourceProgramConfig`、`SourceRead`、`SourceUpdate`、`ProgramState`、`FrozenReadRequest`、`ReadContext` 等内核契约类型。
 - **初始化与快照捕获**
   - `program-state.ts`：`initializeProgramState`、`prepareProgramView`，初始化默认筛选值、条件覆盖判定、缓存作用域失效与视图归一化。
-  - `snapshot-capture.ts`：`programInitialSnapshots`、`programCaptureQueries`、`captureCurrentCandidates`，同步产出首屏初始快照与当前有效查询定义。
+  - `snapshot-read/snapshot-capture.ts`：`programInitialSnapshots`、`programCaptureQueries`、`captureCurrentCandidates`，同步产出首屏初始快照与当前有效查询定义。
   - `compiler.ts`：`compileSources`、`executionSourceIds`、`visibleSourceIds`、`activeSourceIds`，解析可见与激活组件的数据源依赖拓扑及查询分页上限。
-- **调度与读取策略**
-  - `read.ts`：`readSourceProgram`，冻结单次 `SourceRead`（筛选条件、视图、`now` 与链接取消信号），按依赖拓扑并发调度并流式产出 `SourceUpdate` 及最终计算投影。
-  - `read-policy.ts`：`defaultSourceView`、`readFailureMustPropagate`、`slotSearchFailureMustPropagate`、`runWithOptionalScreenTimeout`、`handleReadStrategyFailure`，统一取消超时包装与失败传播边界。
-  - `read-ordinary.ts`：`executeOrdinary`，执行普通 `query` 数据源（单页查询、越界页码修正、完整读取、关联导出槽、跨槽搜索与初始快照捕获）。
-  - `read-combined.ts`：`executeCombined`，执行 `pagedJoin` / `pagedUnion` 组合数据源（分页归并、异常恢复、屏幕进度、视图修正与初始快照捕获）。
+- **快照读取与取消**。[`snapshot-read/read.ts`](snapshot-read/read.ts) 在提交进度和最终快照前核对当前读取是否仍然有效。订阅会话只负责发起读取与取消。
+  - `snapshot-read/read.ts`：`readSourceProgram`，冻结单次 `SourceRead`（筛选条件、视图、`now` 与链接取消信号），按依赖拓扑并发调度并流式产出 `SourceUpdate` 及最终计算投影。
+  - `snapshot-read/read-policy.ts`：`defaultSourceView`、`readFailureMustPropagate`、`slotSearchFailureMustPropagate`、`runWithOptionalScreenTimeout`、`handleReadStrategyFailure`，统一取消超时包装与失败传播边界。
+  - `snapshot-read/read-ordinary.ts`：`executeOrdinary`，执行普通 `query` 数据源（单页查询、越界页码修正、完整读取、关联导出槽、跨槽搜索与初始快照捕获）。
+  - `snapshot-read/read-combined.ts`：`executeCombined`，执行 `pagedJoin` / `pagedUnion` 组合数据源（分页归并、异常恢复、屏幕进度、视图修正与初始快照捕获）。
 - **范围、优先级与专项辅助**
   - `range-policy.ts`：`reusableInitialSnapshot`、`checkOrdinaryRange`、`fetchComplete`、`SourceRangeError`，守卫内嵌初始行复用条件、行上限与完整性校验。
   - `candidate-priority.ts`：`candidateQueryRunner`、`candidateUnionReader`，保证前台交互读取优先调度并中止过期的后台/旧代次请求。
@@ -24,7 +24,7 @@
   - `slot-search.ts` / `slot-search-read.ts` / `slot-search-batches.ts`：`createTableSlotSearchReader` 与 `mainTableSearch`，完成跨数据槽表格搜索的完整物化与缓存。
   - `pinned-views.ts`：`resolvePinnedSourcePlans`，为声明了 `pinnedTop.followFilters: true` 的表格推导置顶汇总源的表头筛选/搜索下推视图与 `pagedUnion` `byMember` 成员裁剪计划。
   - `table-pagination.ts`：`automaticQueryTableSources`、`automaticQueryPageSize`，识别无显式分页配置的单一查询表并推导首窗口页大小。
-  - `screen-progress.ts`：`ordinaryScreenProgress`，在行域稳定的计算阶段暴露中间屏幕进度。
+  - `snapshot-read/screen-progress.ts`：`ordinaryScreenProgress`，在行域稳定的计算阶段暴露中间屏幕进度。
   - `export-diagnostics.ts`：`describeExportSource`，生成仅含声明路径与组件关系的脱值导出诊断信息。
 
 ## 核心取数状态机与执行流
@@ -38,7 +38,7 @@
 
 `readSourceProgram` 负责每次快照发布。普通结果恢复迭代、开始最终计算、进度或错误回调返回和每次最终投影发布时，均以本次读取的关联信号为准。外部取消抛出原取消原因，消费者主动结束迭代仍走 `finally` 释放。界面另按会话代际隔离晚到回执。
 
-| 场景 | 触发条件 | 普通读取（`read-ordinary.ts`） | 组合读取（`read-combined.ts`） |
+| 场景 | 触发条件 | 普通读取（`snapshot-read/read-ordinary.ts`） | 组合读取（`snapshot-read/read-combined.ts`） |
 |---|---|---|---|
 | **预取消 / 过程取消** | `signal.aborted === true` | 立即抛出取消异常，不产出过期快照 | 立即抛出取消异常，不转为错误快照 |
 | **屏幕读取超时** | `purpose !== 'complete'` | 同比/环比完整读取附加 `MIN_DQE_TIMEOUT_MS` 超时 | `pagedUnion` 附加 `MIN_DQE_TIMEOUT_MS` 超时；`pagedJoin` 由恢复层管理超时 |

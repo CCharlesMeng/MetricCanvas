@@ -10,13 +10,13 @@ import { clearRecordJoinCache } from '../paged-join/records-reader';
 import type { FilterValues } from '../query/filter-values';
 import { type ColumnCandidatesRead, createColumnCandidatesReader } from './column-candidates';
 import { initializeProgramState, prepareProgramView } from './program-state';
-import { readSourceProgram } from './read';
-import { defaultSourceView } from './read-policy';
+import { readSourceProgram } from './snapshot-read/read';
+import { defaultSourceView } from './snapshot-read/read-policy';
 import {
   captureCurrentCandidates,
   programCaptureQueries,
   programInitialSnapshots,
-} from './snapshot-capture';
+} from './snapshot-read/snapshot-capture';
 import type {
   CoreSourceProgramConfig,
   ProgramState,

@@ -3,11 +3,11 @@ import {
   type Page,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
-import { withAbortSignals } from '../abort-signals';
-import { MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
-import { preservedQueryError } from '../query/query-error';
-import { SourceRangeError } from './range-policy';
-import type { ReadContext } from './types';
+import { withAbortSignals } from '../../abort-signals';
+import { MIN_DQE_TIMEOUT_MS } from '../../dqe-timeout';
+import { preservedQueryError } from '../../query/query-error';
+import { SourceRangeError } from '../range-policy';
+import type { ReadContext } from '../types';
 
 export function defaultSourceView(page: Page, id: string, pageSize?: number): TableQueryView {
   const raw = page.dataSources[id]?.source;
