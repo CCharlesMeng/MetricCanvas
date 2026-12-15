@@ -16,6 +16,7 @@ import {
   validate,
   versionPolicy,
 } from '../../../packages/page/src/internal.ts';
+import { arrayAt, type Doc, queryAt, recordAt, recordsAt } from '../conformance-vectors/shared.ts';
 import { appendIocComponentFixtures, featureConformancePages } from '../page-conformance-sources';
 import { type InvariantDefinition, invariants } from '../page-conformance-vectors.ts';
 import { pageFilesById } from '../page-files.mjs';
@@ -55,13 +56,19 @@ interface PageConformanceCoverage {
   }>;
 }
 
+interface NormalizedCase<Input> {
+  name: string;
+  input: Input;
+  expected: ReturnType<typeof normalizePageDocument>;
+}
+
 function buildCaseSeries(
   template: unknown,
-  specs: ReadonlyArray<readonly [string, (page: any) => void]>,
+  specs: ReadonlyArray<readonly [string, (page: Doc) => void]>,
 ): ConformanceCaseItem[] {
-  return specs.map(([name, change]) => {
+  return specs.map(([name, change]): NormalizedCase<unknown> => {
     const input = structuredClone(template);
-    change(input);
+    change(recordAt(input));
     return { name, input, expected: normalizePageDocument(input) };
   });
 }
@@ -100,7 +107,7 @@ async function addMapRegions(outputs: OutputMap): Promise<void> {
     const regions = [
       ...new Set(
         geo.features
-          .map((feature) => feature.properties.name)
+          .map((feature): unknown => feature.properties.name)
           .filter((region): region is string => typeof region === 'string' && region.length > 0),
       ),
     ].sort();
@@ -120,7 +127,7 @@ async function loadValidatedFixtures(outputs: OutputMap): Promise<Map<string, un
       continue;
     }
     const content = await readFile(path.join(validFixtureRoot, fileName), 'utf8');
-    const document = JSON.parse(content) as unknown;
+    const document: unknown = JSON.parse(content);
     const errors = validate(document);
     if (errors.length > 0) {
       throw new Error(`合法样例 ${fileName} 未通过校验:\n${JSON.stringify(errors, null, 2)}`);
@@ -132,8 +139,12 @@ async function loadValidatedFixtures(outputs: OutputMap): Promise<Map<string, un
   // Feature pages are the single source for both browser acceptance and exported examples.
   const pageAssets = pageFilesById(path.join(repoRoot, 'pages'));
   for (const name of featureConformancePages) {
-    const content = await readFile(pageAssets.get(name)!, 'utf8');
-    const document = JSON.parse(content);
+    const file = pageAssets.get(name);
+    if (!file) {
+      throw new Error(`缺少正例来源页面 ${name}`);
+    }
+    const content = await readFile(file, 'utf8');
+    const document: unknown = JSON.parse(content);
     const errors = validate(document);
     if (errors.length) {
       throw Error(JSON.stringify(errors));
@@ -145,12 +156,14 @@ async function loadValidatedFixtures(outputs: OutputMap): Promise<Map<string, un
   return fixtures;
 }
 
-function buildLayoutCompatibilityCases(inlineReport: unknown): ConformanceCaseItem[] {
+type LayoutCase = Omit<ConformanceCaseItem, 'name'>;
+
+function buildLayoutCompatibilityCases(inlineReport: unknown): LayoutCase[] {
   const {
     layout: _currentLayout,
     layoutForm: _currentLegacyLayout,
     ...layoutBase
-  } = inlineReport as Record<string, unknown>;
+  } = recordAt(inlineReport);
   const versions = ['5.0', '5.4', '6.0', '6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '7.0'];
   const declarations = [
     {},
@@ -162,24 +175,29 @@ function buildLayoutCompatibilityCases(inlineReport: unknown): ConformanceCaseIt
     { layout: 'dashboard', layoutForm: 'report' },
     { layout: 'kiosk' },
   ];
+  type LayoutInput = (typeof declarations)[number] & { schemaVersion: string };
   return versions
-    .flatMap((schemaVersion) =>
-      declarations.map((declaration) => {
+    .flatMap((schemaVersion): NormalizedCase<LayoutInput>[] =>
+      declarations.map((declaration): NormalizedCase<LayoutInput> => {
         const input = { ...layoutBase, schemaVersion, ...declaration };
         return { name: schemaVersion, input, expected: normalizePageDocument(input) };
       }),
     )
-    .map(({ input, expected }) => ({ input, expected }) as ConformanceCaseItem);
+    .map(({ input, expected }): LayoutCase => ({ input, expected }));
+}
+
+function queryFilter(page: Doc, source: string): Doc {
+  return recordAt(queryAt(page, source), 'body', 'dsl_list', 0, 'filter');
 }
 
 function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
   return buildCaseSeries(template, [
-    ['range-and-derived', () => {}],
+    ['range-and-derived', (): void => {}],
     [
       'unfilled-template',
-      (p) => {
-        delete p.params.query.dimensions[0].dim_value_list;
-        for (const t of p.params.query.times) {
+      (p): void => {
+        delete recordAt(p, 'params', 'query', 'dimensions', 0).dim_value_list;
+        for (const t of recordsAt(p, 'params', 'query', 'times')) {
           delete t.start;
           delete t.end;
         }
@@ -187,56 +205,59 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
     ],
     [
       'old-version',
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.5';
       },
     ],
     [
       'duplicate-id',
-      (p) => {
-        p.params.query.times[0].id = 'region';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'times', 0).id = 'region';
       },
     ],
     [
       'legacy-flat-groups',
-      (p) => {
-        p.params = { dimensions: p.params.query.dimensions, times: p.params.query.times };
+      (p): void => {
+        p.params = {
+          dimensions: recordAt(p, 'params', 'query').dimensions,
+          times: recordAt(p, 'params', 'query').times,
+        };
       },
     ],
     [
       'partial-range',
-      (p) => {
-        delete p.params.query.times[0].end;
+      (p): void => {
+        delete recordAt(p, 'params', 'query', 'times', 0).end;
       },
     ],
     [
       'reversed-range',
-      (p) => {
-        p.params.query.times[0].start = '2027-01';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'times', 0).start = '2027-01';
       },
     ],
     [
       'invalid-calendar',
-      (p) => {
-        p.params.query.times[0].start = '2026-13';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'times', 0).start = '2026-13';
       },
     ],
     [
       'duplicate-dim-values',
-      (p) => {
-        p.params.query.dimensions[0].dim_value_list = ['A', 'A'];
+      (p): void => {
+        recordAt(p, 'params', 'query', 'dimensions', 0).dim_value_list = ['A', 'A'];
       },
     ],
     [
       'dimension-mismatch',
-      (p) => {
-        p.params.query.dimensions[0].dim_name = 'other';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'dimensions', 0).dim_name = 'other';
       },
     ],
     [
       'retired-endpoint-form',
-      (p) => {
-        p.dataSources.current.source.query.body.dsl_list[0].filter.time = {
+      (p): void => {
+        queryFilter(p, 'current').time = {
           period: 'month',
           is_aggregate: true,
           start: { param: 'report-period', part: 'start' },
@@ -246,14 +267,14 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
     ],
     [
       'reference-with-literal-range',
-      (p) => {
-        p.dataSources.current.source.query.body.dsl_list[0].filter.time.start = '2026-01';
+      (p): void => {
+        recordAt(queryFilter(p, 'current'), 'time').start = '2026-01';
       },
     ],
     [
       'window-precision-mismatch',
-      (p) => {
-        p.dataSources.rolling.source.query.body.dsl_list[0].filter.time.window = {
+      (p): void => {
+        recordAt(queryFilter(p, 'rolling'), 'time').window = {
           kind: 'lastN',
           unit: 'day',
           n: 7,
@@ -262,29 +283,31 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
     ],
     [
       'window-on-range',
-      (p) => {
-        p.dataSources.rolling.source.query.body.dsl_list[0].filter.time.param = 'report-period';
+      (p): void => {
+        recordAt(queryFilter(p, 'rolling'), 'time').param = 'report-period';
       },
     ],
     [
       'display-input-in-query',
-      (p) => {
-        p.params.display = [{ id: 'note', type: 'string', value: '中国地区部' }];
-        p.dataSources.current.source.query.body.dsl_list[0].filter.dims[0].dim_value_list = {
+      (p): void => {
+        recordAt(p, 'params').display = [{ id: 'note', type: 'string', value: '中国地区部' }];
+        recordAt(queryFilter(p, 'current'), 'dims', 0).dim_value_list = {
           param: 'note',
         };
       },
     ],
     [
       'uncontrolled-reference',
-      (p) => {
-        p.dataSources.current.source.query.body.dsl_list[0].output_dims = [{ param: 'region' }];
+      (p): void => {
+        recordAt(queryAt(p, 'current'), 'body', 'dsl_list', 0).output_dims = [{ param: 'region' }];
       },
     ],
     [
       'filter-conflict',
-      (p) => {
-        p.dataSources.current.source.query.filterBindings = { other: { target: 'time' } };
+      (p): void => {
+        queryAt(p, 'current').filterBindings = {
+          other: { target: 'time' },
+        };
       },
     ],
   ]);
@@ -292,80 +315,78 @@ function buildGroupedParamCases(template: unknown): ConformanceCaseItem[] {
 
 function buildParameterBindingCases(template: unknown): ConformanceCaseItem[] {
   return buildCaseSeries(template, [
-    ['multiple-partial-sharing', () => {}],
+    ['multiple-partial-sharing', (): void => {}],
     [
       'single-dimension',
-      (p) => {
-        p.params[0].multiple = false;
-        p.params[0].default = 'APAC';
+      (p): void => {
+        recordAt(p, 'params', 0).multiple = false;
+        recordAt(p, 'params', 0).default = 'APAC';
       },
     ],
     [
       'required-no-default',
-      (p) => {
-        delete p.params[0].default;
+      (p): void => {
+        delete recordAt(p, 'params', 0).default;
       },
     ],
     [
       'old-version-floor',
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.1';
       },
     ],
     [
       'wrong-default-shape',
-      (p) => {
-        p.params[0].default = 'APAC';
+      (p): void => {
+        recordAt(p, 'params', 0).default = 'APAC';
       },
     ],
     [
       'duplicate-default',
-      (p) => {
-        p.params[0].default = ['APAC', 'APAC'];
+      (p): void => {
+        recordAt(p, 'params', 0).default = ['APAC', 'APAC'];
       },
     ],
     [
       'filter-two-defaults',
-      (p) => {
-        p.filters[0].default = ['EU'];
+      (p): void => {
+        recordAt(p, 'filters', 0).default = ['EU'];
       },
     ],
     [
       'unknown-initial-param',
-      (p) => {
-        p.filters[0].initialParam = 'unknown';
+      (p): void => {
+        recordAt(p, 'filters', 0).initialParam = 'unknown';
       },
     ],
     [
       'query-two-defaults',
-      (p) => {
-        p.dataSources.sales.source.query.body.dsl_list[0].filter.dims = [
-          { dim_name: 'region', dim_value_list: ['EU'] },
-        ];
+      (p): void => {
+        queryFilter(p, 'sales').dims = [{ dim_name: 'region', dim_value_list: ['EU'] }];
       },
     ],
     [
       'mismatched-filter-target',
-      (p) => {
-        p.dataSources.sales.source.query.paramBindings.regions.queryField = 'different';
+      (p): void => {
+        recordAt(queryAt(p, 'sales'), 'paramBindings', 'regions').queryField = 'different';
       },
     ],
     [
       'duplicate-target',
-      (p) => {
-        p.dataSources.shared.source.query.paramBindings.segment.queryField = 'region';
+      (p): void => {
+        recordAt(queryAt(p, 'shared'), 'paramBindings', 'segment').queryField = 'region';
       },
     ],
     [
       'scalar-query-binding',
-      (p) => {
-        p.params[1].type = 'string';
+      (p): void => {
+        recordAt(p, 'params', 1).type = 'string';
       },
     ],
     [
       'unknown-query-param',
-      (p) => {
-        p.dataSources.shared.source.query.paramBindings.unknown = {
+      (p): void => {
+        recordAt(queryAt(p, 'shared'), 'paramBindings').unknown = {
           target: 'dimension',
           queryField: 'other',
         };
@@ -374,25 +395,26 @@ function buildParameterBindingCases(template: unknown): ConformanceCaseItem[] {
   ]);
 }
 
-function convertToLegacyToDate(p: any): void {
+function convertToLegacyToDate(p: Doc): void {
   p.schemaVersion = '6.3';
-  for (const source of Object.values(p.dataSources) as any[]) {
-    const binding = source.source.query.paramBindings['report-month'];
-    if (binding.window.kind === 'yearToDate' || binding.window.kind === 'monthToDate') {
+  for (const source of Object.values(recordAt(p, 'dataSources'))) {
+    const binding = recordAt(source, 'source', 'query', 'paramBindings', 'report-month');
+    const { kind } = recordAt(binding, 'window');
+    if (kind === 'yearToDate' || kind === 'monthToDate') {
       binding.window = {
         kind: 'toDate',
-        unit: binding.window.kind === 'yearToDate' ? 'year' : 'month',
+        unit: kind === 'yearToDate' ? 'year' : 'month',
       };
     }
   }
 }
 
-function convertToDateWindows(p: any): void {
-  p.params[0].granularity = 'date';
-  p.params[0].default = '2024-02-29';
-  for (const source of Object.values(p.dataSources) as any[]) {
-    source.source.query.body.dsl_list[0].filter.time.period = 'day';
-    const window = source.source.query.paramBindings['report-month'].window;
+function convertToDateWindows(p: Doc): void {
+  recordAt(p, 'params', 0).granularity = 'date';
+  recordAt(p, 'params', 0).default = '2024-02-29';
+  for (const source of Object.values(recordAt(p, 'dataSources'))) {
+    recordAt(source, 'source', 'query', 'body', 'dsl_list', 0, 'filter', 'time').period = 'day';
+    const window = recordAt(source, 'source', 'query', 'paramBindings', 'report-month', 'window');
     if (window.kind === 'lastN') {
       window.unit = 'day';
     }
@@ -401,25 +423,25 @@ function convertToDateWindows(p: any): void {
 
 function buildTimeParamCases(template: unknown): ConformanceCaseItem[] {
   return buildCaseSeries(template, [
-    ['month-windows', () => {}],
+    ['month-windows', (): void => {}],
     [
       'named-window-old-version',
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.3';
       },
     ],
     [
       'month-to-date',
-      (p) => {
-        p.dataSources.current.source.query.paramBindings['report-month'].window = {
+      (p): void => {
+        recordAt(queryAt(p, 'current'), 'paramBindings', 'report-month').window = {
           kind: 'monthToDate',
         };
       },
     ],
     [
       'named-window-extra-unit',
-      (p) => {
-        p.dataSources.current.source.query.paramBindings['report-month'].window = {
+      (p): void => {
+        recordAt(queryAt(p, 'current'), 'paramBindings', 'report-month').window = {
           kind: 'yearToDate',
           unit: 'year',
         };
@@ -428,47 +450,47 @@ function buildTimeParamCases(template: unknown): ConformanceCaseItem[] {
     ['legacy-to-date', convertToLegacyToDate],
     [
       'required-no-default',
-      (p) => {
-        delete p.params[0].default;
+      (p): void => {
+        delete recordAt(p, 'params', 0).default;
       },
     ],
     ['date-windows', convertToDateWindows],
     [
       'old-version-floor',
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.2';
       },
     ],
     [
       'invalid-month',
-      (p) => {
-        p.params[0].default = '2026-13';
+      (p): void => {
+        recordAt(p, 'params', 0).default = '2026-13';
       },
     ],
     [
       'optional-time',
-      (p) => {
-        p.params[0].required = false;
+      (p): void => {
+        recordAt(p, 'params', 0).required = false;
       },
     ],
     [
       'unknown-param',
-      (p) => {
-        p.params[0].id = 'other';
+      (p): void => {
+        recordAt(p, 'params', 0).id = 'other';
       },
     ],
     [
       'scalar-time',
-      (p) => {
-        p.params[0].type = 'string';
-        delete p.params[0].granularity;
+      (p): void => {
+        recordAt(p, 'params', 0).type = 'string';
+        delete recordAt(p, 'params', 0).granularity;
       },
     ],
     [
       'duplicate-time',
-      (p) => {
-        p.params.push({ ...p.params[0], id: 'other' });
-        p.dataSources.current.source.query.paramBindings.other = {
+      (p): void => {
+        arrayAt(p, 'params').push({ ...recordAt(p, 'params', 0), id: 'other' });
+        recordAt(queryAt(p, 'current'), 'paramBindings').other = {
           target: 'time',
           window: { kind: 'period', unit: 'month' },
         };
@@ -476,52 +498,54 @@ function buildTimeParamCases(template: unknown): ConformanceCaseItem[] {
     ],
     [
       'static-boundary',
-      (p) => {
-        p.dataSources.current.source.query.body.dsl_list[0].filter.time.start = '2026-01';
+      (p): void => {
+        recordAt(queryFilter(p, 'current'), 'time').start = '2026-01';
       },
     ],
     [
       'missing-period',
-      (p) => {
-        delete p.dataSources.current.source.query.body.dsl_list[0].filter.time;
+      (p): void => {
+        delete queryFilter(p, 'current').time;
       },
     ],
     [
       'wrong-period',
-      (p) => {
-        p.dataSources.current.source.query.body.dsl_list[0].filter.time.period = 'day';
+      (p): void => {
+        recordAt(queryFilter(p, 'current'), 'time').period = 'day';
       },
     ],
     [
       'wrong-window-unit',
-      (p) => {
-        p.dataSources.current.source.query.paramBindings['report-month'].window.unit = 'day';
+      (p): void => {
+        recordAt(queryAt(p, 'current'), 'paramBindings', 'report-month', 'window').unit = 'day';
       },
     ],
     [
       'window-out-of-range',
-      (p) => {
-        p.params[0].default = '0001-01';
+      (p): void => {
+        recordAt(p, 'params', 0).default = '0001-01';
       },
     ],
     [
       'filter-conflict',
-      (p) => {
+      (p): void => {
         p.filters = [{ id: 'date-filter', type: 'timeRange' }];
-        p.dataSources.current.source.query.filterBindings = { 'date-filter': { target: 'time' } };
+        queryAt(p, 'current').filterBindings = {
+          'date-filter': { target: 'time' },
+        };
       },
     ],
   ]);
 }
 
-function setInlineAnchorWindow(p: any): void {
-  p.params.query.times[0] = {
+function setInlineAnchorWindow(p: Doc): void {
+  arrayAt(p, 'params', 'query', 'times')[0] = {
     id: 'report-period',
     granularity: 'month',
     start: '2026-03',
     end: '2026-03',
   };
-  p.dataSources.tokens.source.query.body.dsl_list[0].filter.time.window = {
+  recordAt(queryFilter(p, 'tokens'), 'time').window = {
     kind: 'lastN',
     unit: 'month',
     n: 12,
@@ -530,84 +554,86 @@ function setInlineAnchorWindow(p: any): void {
 
 function buildInlineParamCases(template: unknown): ConformanceCaseItem[] {
   return buildCaseSeries(template, [
-    ['unfilled-template', () => {}],
+    ['unfilled-template', (): void => {}],
     [
       'filled-range',
-      (p) => {
-        p.params.query.dimensions[0].dim_value_list = ['中国区'];
-        p.params.query.times[0].start = '2026-01';
-        p.params.query.times[0].end = '2026-06';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'dimensions', 0).dim_value_list = ['中国区'];
+        recordAt(p, 'params', 'query', 'times', 0).start = '2026-01';
+        recordAt(p, 'params', 'query', 'times', 0).end = '2026-06';
       },
     ],
     [
       'old-version',
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.4';
       },
     ],
     [
       'optional-query-input',
-      (p) => {
-        p.params.query.dimensions[0].required = false;
+      (p): void => {
+        recordAt(p, 'params', 'query', 'dimensions', 0).required = false;
       },
     ],
     [
       'value-default-conflict',
-      (p) => {
-        p.params.query.dimensions[0].default = '全球';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'dimensions', 0).default = '全球';
       },
     ],
     [
       'duplicate-values',
-      (p) => {
-        p.params.query.dimensions[0].dim_value_list = ['中国区', '中国区'];
+      (p): void => {
+        recordAt(p, 'params', 'query', 'dimensions', 0).dim_value_list = ['中国区', '中国区'];
       },
     ],
     [
       'invalid-day',
-      (p) => {
-        p.params.query.times[0].granularity = 'date';
-        p.params.query.times[0].start = '2026-02-29';
-        p.params.query.times[0].end = '2026-03-01';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'times', 0).granularity = 'date';
+        recordAt(p, 'params', 'query', 'times', 0).start = '2026-02-29';
+        recordAt(p, 'params', 'query', 'times', 0).end = '2026-03-01';
       },
     ],
     [
       'reversed-range',
-      (p) => {
-        p.params.query.times[0].start = '2026-06';
-        p.params.query.times[0].end = '2026-01';
+      (p): void => {
+        recordAt(p, 'params', 'query', 'times', 0).start = '2026-06';
+        recordAt(p, 'params', 'query', 'times', 0).end = '2026-01';
       },
     ],
     [
       'uncontrolled-reference',
-      (p) => {
-        p.dataSources.tokens.source.query.body.dsl_list[0].output_metrics = [{ param: 'region' }];
+      (p): void => {
+        recordAt(queryAt(p, 'tokens'), 'body', 'dsl_list', 0).output_metrics = [
+          { param: 'region' },
+        ];
       },
     ],
     [
       'wrong-reference-key',
-      (p) => {
-        p.dataSources.tokens.source.query.body.dsl_list[0].filter.dims[0].dim_value_list = {
+      (p): void => {
+        recordAt(queryFilter(p, 'tokens'), 'dims', 0).dim_value_list = {
           param: 'report_period',
         };
       },
     ],
     [
       'extra-reference-key',
-      (p) => {
-        p.dataSources.tokens.source.query.body.dsl_list[0].filter.dims[0].dim_value_list.extra = 1;
+      (p): void => {
+        recordAt(queryFilter(p, 'tokens'), 'dims', 0, 'dim_value_list').extra = 1;
       },
     ],
     [
       'mixed-time-endpoints',
-      (p) => {
-        p.dataSources.tokens.source.query.body.dsl_list[0].filter.time.end = '2026-06';
+      (p): void => {
+        recordAt(queryFilter(p, 'tokens'), 'time').end = '2026-06';
       },
     ],
     [
       'mixed-binding-model',
-      (p) => {
-        p.dataSources.tokens.source.query.paramBindings = {
+      (p): void => {
+        queryAt(p, 'tokens').paramBindings = {
           region: { target: 'dimension', queryField: 'other' },
         };
       },
@@ -615,9 +641,9 @@ function buildInlineParamCases(template: unknown): ConformanceCaseItem[] {
     ['anchor-window', setInlineAnchorWindow],
     [
       'mismatched-windows',
-      (p) => {
+      (p): void => {
         setInlineAnchorWindow(p);
-        p.dataSources.tokens.source.query.body.dsl_list[0].filter.time.end = {
+        recordAt(queryFilter(p, 'tokens'), 'time').end = {
           param: 'report-period',
           part: 'end',
           window: { kind: 'lastN', unit: 'month', n: 6 },
@@ -628,7 +654,7 @@ function buildInlineParamCases(template: unknown): ConformanceCaseItem[] {
 }
 
 async function buildParameterExtractionOutput(): Promise<string> {
-  const tokensInput = JSON.parse(
+  const tokensInput: unknown = JSON.parse(
     await readFile(
       path.join(
         repoRoot,
@@ -640,17 +666,23 @@ async function buildParameterExtractionOutput(): Promise<string> {
   const extractionContext = {
     baseline: 'tokens-local-verified-fixture',
     timeIdentities: Object.fromEntries(
-      Object.keys(tokensInput.dataSources).map((id) => [id, 'tokens-report-period']),
+      Object.keys(recordAt(tokensInput, 'dataSources')).map((id): [string, string] => [
+        id,
+        'tokens-report-period',
+      ]),
     ),
     dimensionIdentities: Object.fromEntries(
-      Object.keys(tokensInput.dataSources).map((id) => [id, { 区域: 'region' }]),
+      Object.keys(recordAt(tokensInput, 'dataSources')).map((id): [string, { 区域: string }] => [
+        id,
+        { 区域: 'region' },
+      ]),
     ),
   };
   const extraction = extractPageParams(tokensInput, extractionContext);
   if (!extraction.ok) {
     throw Error(JSON.stringify(extraction.issues));
   }
-  const selection = extraction.candidates.map((candidate) => candidate.id);
+  const selection = extraction.candidates.map((candidate): string => candidate.id);
   const selected = applyPageParamSelection(extraction, selection);
   if (!selected.ok) {
     throw Error(JSON.stringify(selected.issues));
@@ -699,14 +731,18 @@ function evaluateInvalidCase(
     throw new Error(`反例名重复:${vectorCase.case}`);
   }
   seenCases.add(vectorCase.case);
-  const input = conformanceInput(fixtures, vectorCase.base, vectorCase.mutate);
+  const { mutate } = vectorCase;
+  const input = conformanceInput(fixtures, vectorCase.base, (document): void =>
+    mutate(recordAt(document)),
+  );
   const expected = validate(input);
   if (expected.length === 0) {
     throw new Error(`反例 ${vectorCase.case} 未产生任何错误`);
   }
   if (
     !expected.some(
-      (error) => vectorCase.expect.test(error.message) || vectorCase.expect.test(error.path),
+      (error): boolean =>
+        vectorCase.expect.test(error.message) || vectorCase.expect.test(error.path),
     )
   ) {
     throw new Error(
@@ -758,7 +794,7 @@ function buildPageConformance(
       id: definition.id,
       description: definition.description,
       valid: [...definition.valid],
-      invalid: definition.cases.map((vectorCase) => vectorCase.case),
+      invalid: definition.cases.map((vectorCase): string => vectorCase.case),
     });
   }
   return { vectors, coverage };

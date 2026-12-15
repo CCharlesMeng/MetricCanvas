@@ -1,3 +1,11 @@
+import {
+  arrayAt,
+  componentProps,
+  queryAt,
+  recordAt,
+  recordsAt,
+  recordsWithText,
+} from '../conformance-vectors/shared.ts';
 import type { InvariantDefinition } from '../page-conformance-vectors';
 /** Contract vectors exercise the same complete page used in Playground. */
 export const columnInvariants: InvariantDefinition[] = [
@@ -10,7 +18,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-limit-old',
         base: 'table-absolute-display-limit',
         expect: /由 6.119 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.118';
         },
       },
@@ -18,24 +26,24 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-limit-zero',
         base: 'table-absolute-display-limit',
         expect: /must be > 0/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[2].children[0].absoluteDisplayLimit = 0;
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 2, 'children', 0).absoluteDisplayLimit = 0;
         },
       },
       {
         case: 'table-limit-type',
         base: 'table-absolute-display-limit',
         expect: /number/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[2].children[0].absoluteDisplayLimit = '500';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 2, 'children', 0).absoluteDisplayLimit = '500';
         },
       },
       {
         case: 'table-limit-text',
         base: 'table-absolute-display-limit',
         expect: /只支持 number 或 money/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[0].absoluteDisplayLimit = 500;
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 0).absoluteDisplayLimit = 500;
         },
       },
     ],
@@ -49,7 +57,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-filter-search-old-version',
         base: 'table-header-filter-search',
         expect: /由 6.112 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.109';
         },
       },
@@ -57,25 +65,28 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-filter-search-old-false',
         base: 'table-header-filter-search',
         expect: /由 6.112 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.109';
-          d.sections[0].components = d.sections[0].components.slice(1, 2);
+          recordAt(d, 'sections', 0).components = arrayAt(d, 'sections', 0, 'components').slice(
+            1,
+            2,
+          );
         },
       },
       {
         case: 'table-filter-search-wrong-type',
         base: 'table-header-filter-search',
         expect: /boolean/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[1].filterable.showSearch = 'yes';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1, 'filterable').showSearch = 'yes';
         },
       },
       {
         case: 'table-filter-search-range-mode',
         base: 'table-header-filter-search',
         expect: /showSearch/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[1].filterable = {
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1).filterable = {
             mode: 'dateRange',
             showSearch: true,
           };
@@ -85,8 +96,8 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-filter-search-wrong-name',
         base: 'table-header-filter-search',
         expect: /showCandidateSearch/,
-        mutate: (d) => {
-          const filter = d.sections[0].components[0].props.columns[1].filterable;
+        mutate: (d): void => {
+          const filter = recordAt(componentProps(d), 'columns', 1, 'filterable');
           delete filter.showSearch;
           filter.showCandidateSearch = true;
         },
@@ -102,7 +113,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-arrow-old',
         base: 'table-trend-arrows',
         expect: /由 6.99 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.98';
         },
       },
@@ -110,8 +121,8 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-arrow-text',
         base: 'table-trend-arrows',
         expect: /只支持 number 或 money/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[0].arrowRule = {
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 0).arrowRule = {
             mode: 'sign',
             positive: 'down',
             negative: 'up',
@@ -122,16 +133,16 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-arrow-type',
         base: 'table-trend-arrows',
         expect: /object/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[1].children[0].arrowRule = 'yes';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1, 'children', 0).arrowRule = 'yes';
         },
       },
       {
         case: 'table-arrow-position',
         base: 'table-trend-arrows',
         expect: /允许范围/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[1].children[0].arrowRule.position = 'left';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1, 'children', 0, 'arrowRule').position = 'left';
         },
       },
     ],
@@ -145,7 +156,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-select-all-old-version',
         base: 'table-header-select-all',
         expect: /由 6.98 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.97';
         },
       },
@@ -153,16 +164,16 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-select-all-wrong-type',
         base: 'table-header-select-all',
         expect: /boolean/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[1].filterable.showSelectAll = 'yes';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1, 'filterable').showSelectAll = 'yes';
         },
       },
       {
         case: 'table-select-all-range-mode',
         base: 'table-header-select-all',
         expect: /showSelectAll/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.columns[1].filterable = {
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1).filterable = {
             mode: 'numberRange',
             showSelectAll: true,
           };
@@ -183,7 +194,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-header-param-old-version',
         base: 'table-header-filter-defaults-query',
         expect: /由 6.85 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.84';
         },
       },
@@ -191,56 +202,56 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-header-param-unknown',
         base: 'table-header-filter-defaults-query',
         expect: /引用 params.query.dimensions/,
-        mutate: (d) => {
-          d.sections[1].components[0].props.columns[2].filterable.initialParam = 'missing';
+        mutate: (d): void => {
+          recordAt(componentProps(d, 1), 'columns', 2, 'filterable').initialParam = 'missing';
         },
       },
       {
         case: 'table-header-param-conflicting-default',
         base: 'table-header-filter-defaults-query',
         expect: /互斥/,
-        mutate: (d) => {
-          d.sections[1].components[0].props.columns[2].filterable.defaultValues = ['东区'];
+        mutate: (d): void => {
+          recordAt(componentProps(d, 1), 'columns', 2, 'filterable').defaultValues = ['东区'];
         },
       },
       {
         case: 'table-header-param-no-enum',
         base: 'table-header-filter-defaults-query',
         expect: /全选不限必须声明/,
-        mutate: (d) => {
-          delete d.sections[1].components[0].props.columns[2].enumValues;
+        mutate: (d): void => {
+          delete recordAt(componentProps(d, 1), 'columns', 2).enumValues;
         },
       },
       {
         case: 'table-header-param-wrong-target',
         base: 'table-header-filter-defaults-query',
         expect: /dim_name 必须与查询目标一致/,
-        mutate: (d) => {
-          d.params.query.dimensions[0].dim_name = 'wrong';
+        mutate: (d): void => {
+          recordAt(d, 'params', 'query', 'dimensions', 0).dim_name = 'wrong';
         },
       },
       {
         case: 'table-header-param-wrong-type',
         base: 'table-header-filter-defaults-query',
         expect: /只支持字符串维度列/,
-        mutate: (d) => {
-          d.sections[1].components[0].props.columns[2].field = 'amount';
+        mutate: (d): void => {
+          recordAt(componentProps(d, 1), 'columns', 2).field = 'amount';
         },
       },
       {
         case: 'table-header-param-unknown-value',
         base: 'table-header-filter-defaults-query',
         expect: /必须存在于列枚举/,
-        mutate: (d) => {
-          d.params.query.dimensions[0].dim_value_list = ['unknown'];
+        mutate: (d): void => {
+          recordAt(d, 'params', 'query', 'dimensions', 0).dim_value_list = ['unknown'];
         },
       },
       {
         case: 'table-header-param-fixed-control',
         base: 'table-header-filter-defaults-query',
         expect: /不得永久约束/,
-        mutate: (d) => {
-          d.dataSources['param-records'].source.query.paramBindings = {
+        mutate: (d): void => {
+          queryAt(d, 'param-records').paramBindings = {
             'region-input': { target: 'dimension', queryField: '区域' },
           };
         },
@@ -256,7 +267,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-header-defaults-old-version',
         base: 'table-header-filter-defaults',
         expect: /由 6.82 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.80';
         },
       },
@@ -264,8 +275,8 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-header-defaults-duplicate',
         base: 'table-header-filter-defaults',
         expect: /默认筛选原始值不得重复/,
-        mutate: (d) => {
-          d.sections[2].components[0].props.columns[1].filterable.defaultValues = [
+        mutate: (d): void => {
+          recordAt(componentProps(d, 2), 'columns', 1, 'filterable').defaultValues = [
             'pending',
             'pending',
           ];
@@ -275,30 +286,32 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-header-defaults-wrong-type',
         base: 'table-header-filter-defaults',
         expect: /符合字段原始类型/,
-        mutate: (d) => {
-          d.sections[2].components[0].props.columns[2].filterable.defaultValues = ['1'];
+        mutate: (d): void => {
+          recordAt(componentProps(d, 2), 'columns', 2, 'filterable').defaultValues = ['1'];
         },
       },
       {
         case: 'table-header-defaults-unknown-enum',
         base: 'table-header-filter-defaults',
         expect: /必须存在于列枚举/,
-        mutate: (d) => {
-          d.sections[2].components[0].props.columns[1].filterable.defaultValues = ['unknown'];
+        mutate: (d): void => {
+          recordAt(componentProps(d, 2), 'columns', 1, 'filterable').defaultValues = ['unknown'];
         },
       },
       {
         case: 'table-header-defaults-remote-sharing',
         base: 'table-header-filter-defaults-query',
         expect: /必须独占/,
-        mutate: (d) => {
-          const table = structuredClone(
-            d.sections[2].components.find(
-              (component: { type: string }) => component.type === 'table',
+        mutate: (d): void => {
+          const table = recordAt(
+            structuredClone(
+              recordsWithText(recordsAt(d, 'sections', 2, 'components'), 'type').find(
+                (component: { type: string }): boolean => component.type === 'table',
+              ),
             ),
           );
           table.id = 'other-table';
-          d.sections[2].components.push(table);
+          arrayAt(d, 'sections', 2, 'components').push(table);
         },
       },
     ],
@@ -312,7 +325,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-enums-old-version',
         base: 'table-column-enums',
         expect: /表格列前端枚举/,
-        mutate: (document) => {
+        mutate: (document): void => {
           document.schemaVersion = '6.77';
         },
       },
@@ -320,8 +333,8 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-enums-duplicate-value',
         base: 'table-column-enums',
         expect: /列枚举的原始值不得重复/,
-        mutate: (document) => {
-          document.sections[0].components[0].props.columns[1].enumValues.push({
+        mutate: (document): void => {
+          arrayAt(componentProps(document), 'columns', 1, 'enumValues').push({
             value: '0',
             label: '重复',
           });
@@ -338,7 +351,7 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-column-old-version',
         base: 'table-column-visibility',
         expect: /表格字段列及分组列条件显隐/,
-        mutate: (document) => {
+        mutate: (document): void => {
           document.schemaVersion = '6.59';
         },
       },
@@ -346,8 +359,8 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-column-row-context',
         base: 'table-column-visibility',
         expect: /缺少行上下文/,
-        mutate: (document) => {
-          document.sections[0].components[0].props.columns[0].visibleWhen = {
+        mutate: (document): void => {
+          recordAt(componentProps(document), 'columns', 0).visibleWhen = {
             row: 'name',
             op: 'isNotNull',
           };
@@ -364,8 +377,8 @@ export const columnInvariants: InvariantDefinition[] = [
         case: 'table-column-unowned-search',
         base: 'table-column-visibility',
         expect: /搜索字段必须属于已声明列/,
-        mutate: (document) => {
-          document.sections[0].components[0].props.toolbar.search.fields = ['id'];
+        mutate: (document): void => {
+          recordAt(componentProps(document), 'toolbar', 'search').fields = ['id'];
         },
       },
     ],

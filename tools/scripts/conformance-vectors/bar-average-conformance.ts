@@ -1,4 +1,5 @@
 import type { InvariantDefinition } from '../page-conformance-vectors';
+import { arrayAt, componentProps } from './shared.ts';
 
 export const barAverageInvariant: InvariantDefinition = {
   id: 'bar-series-average',
@@ -9,7 +10,7 @@ export const barAverageInvariant: InvariantDefinition = {
       case: 'bar-average-old-version',
       base: 'sdt-period-aggregation',
       expect: /6.103/,
-      mutate: (document) => {
+      mutate: (document): void => {
         document.schemaVersion = '6.102';
       },
     },
@@ -17,24 +18,24 @@ export const barAverageInvariant: InvariantDefinition = {
       case: 'bar-average-category-removed',
       base: 'sdt-period-aggregation',
       expect: /averageCategory/,
-      mutate: (document) => {
-        document.sections[0].components[3].props.averageCategory = '均值';
+      mutate: (document): void => {
+        componentProps(document, 0, 3).averageCategory = '均值';
       },
     },
     {
       case: 'bar-average-stacked',
       base: 'sdt-period-aggregation',
       expect: /前端均值仅支持/,
-      mutate: (document) => {
-        document.sections[0].components[3].props.stacked = true;
+      mutate: (document): void => {
+        componentProps(document, 0, 3).stacked = true;
       },
     },
     {
       case: 'bar-average-line',
       base: 'sdt-period-aggregation',
       expect: /前端均值仅支持/,
-      mutate: (document) => {
-        document.sections[0].components[3].props.series[1] = {
+      mutate: (document): void => {
+        arrayAt(componentProps(document, 0, 3), 'series')[1] = {
           field: 'decision-count',
           aggregate: 'avg',
           kind: 'line',

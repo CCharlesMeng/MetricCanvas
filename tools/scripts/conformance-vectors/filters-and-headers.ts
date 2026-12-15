@@ -1,4 +1,15 @@
-import { minorAheadOfCurrent, firstComponent, type InvariantDefinition } from './shared.ts';
+import {
+  arrayAt,
+  componentProps,
+  firstComponent,
+  type InvariantDefinition,
+  minorAheadOfCurrent,
+  queryAt,
+  recordAt,
+  recordsAt,
+  recordsWithText,
+  stringsAt,
+} from './shared.ts';
 
 export const filterAndHeaderInvariants: InvariantDefinition[] = [
   {
@@ -10,7 +21,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-back-hidden-version',
         base: 'ioc-back-hidden',
         expect: /由 6.111 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.109';
         },
       },
@@ -25,7 +36,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-auto-back-version',
         base: 'ioc-auto-back-page',
         expect: /由 6.96 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.95';
         },
       },
@@ -33,7 +44,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-auto-back-legacy',
         base: 'ioc-auto-back-page',
         expect: /由 6.96 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '5.4';
         },
       },
@@ -41,8 +52,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-auto-back-unknown',
         base: 'ioc-auto-back-page',
         expect: /must/,
-        mutate: (d) => {
-          firstComponent(d).props.back = 'history';
+        mutate: (d): void => {
+          componentProps(d).back = 'history';
         },
       },
     ],
@@ -56,7 +67,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'finalization-name-list-version',
         base: 'finalization-default-time',
         expect: /由 6.140 引入/,
-        mutate: (document) => {
+        mutate: (document): void => {
           document.schemaVersion = '6.139';
         },
       },
@@ -64,8 +75,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'finalization-name-list-empty',
         base: 'finalization-default-time',
         expect: /finalizationName/,
-        mutate: (document) => {
-          document.filters[0].default.finalizationName = [];
+        mutate: (document): void => {
+          recordAt(document, 'filters', 0, 'default').finalizationName = [];
         },
       },
     ],
@@ -79,7 +90,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-filter-rows-version',
         base: 'ioc-header-filter-rows',
         expect: /由 6.135 引入/,
-        mutate: (document) => {
+        mutate: (document): void => {
           document.schemaVersion = '6.134';
         },
       },
@@ -87,32 +98,36 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-filter-rows-unclaimed',
         base: 'ioc-header-filter-rows',
         expect: /只能引用已由 IOC 页头认领/,
-        mutate: (document) => {
-          firstComponent(document).props.filterIds.pop();
+        mutate: (document): void => {
+          arrayAt(componentProps(document), 'filterIds').pop();
         },
       },
       {
         case: 'ioc-filter-rows-duplicate',
         base: 'ioc-header-filter-rows',
         expect: /筛选行不能重复引用/,
-        mutate: (document) => {
-          firstComponent(document).props.filterRows[1].filterIds.push('include-pending');
+        mutate: (document): void => {
+          arrayAt(componentProps(document), 'filterRows', 1, 'filterIds').push('include-pending');
         },
       },
       {
         case: 'ioc-filter-rows-empty',
         base: 'ioc-header-filter-rows',
         expect: /fewer than 1 items/,
-        mutate: (document) => {
-          firstComponent(document).props.filterRows[0].filterIds = [];
+        mutate: (document): void => {
+          recordAt(componentProps(document), 'filterRows', 0).filterIds = [];
         },
       },
       {
         case: 'ioc-filter-rows-legacy-root',
         base: 'ioc-header-filter-rows',
         expect: /未定义字段 filterRows/,
-        mutate: (document) => {
-          document.iocHeader = document.sections.shift().components[0].props;
+        mutate: (document): void => {
+          document.iocHeader = recordAt(
+            arrayAt(document, 'sections').shift(),
+            'components',
+            0,
+          ).props;
         },
       },
     ],
@@ -127,25 +142,25 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-controls-root-period',
         base: 'ioc-header-standard-filters',
         expect: /必须声明在首 section/,
-        mutate: (d) => {
-          d.iocHeader = { components: [firstComponent(d).props.components[1]] };
-          d.sections[0].components.shift();
+        mutate: (d): void => {
+          d.iocHeader = { components: [arrayAt(componentProps(d), 'components')[1]] };
+          arrayAt(d, 'sections', 0, 'components').shift();
         },
       },
       {
         case: 'ioc-controls-root-key-office',
         base: 'ioc-header-standard-filters',
         expect: /必须声明在首 section/,
-        mutate: (d) => {
-          d.iocHeader = { components: [firstComponent(d).props.components[0]] };
-          d.sections[0].components.shift();
+        mutate: (d): void => {
+          d.iocHeader = { components: [arrayAt(componentProps(d), 'components')[0]] };
+          arrayAt(d, 'sections', 0, 'components').shift();
         },
       },
       {
         case: 'ioc-standard-filters-version',
         base: 'ioc-header-standard-filters',
         expect: /由 6.148 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.147';
         },
       },
@@ -153,7 +168,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-standard-filters-duplicate-period',
         base: 'ioc-header-standard-filters',
         expect: /不能再声明/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.filters = [
             { id: 'mtime', type: 'timeRange', display: 'period', default: { mode: 'month' } },
           ];
@@ -163,7 +178,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-standard-filters-duplicate-key-office',
         base: 'ioc-header-standard-filters',
         expect: /不能再声明/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.filters = [{ id: 'key-national-only', type: 'boolean', default: false }];
         },
       },
@@ -178,25 +193,25 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-controls-root-filter',
         base: 'ioc-header-controls',
         expect: /必须声明在首 section/,
-        mutate: (d) => {
-          d.iocHeader = { components: [firstComponent(d).props.components[0]] };
-          d.sections[0].components.shift();
+        mutate: (d): void => {
+          d.iocHeader = { components: [arrayAt(componentProps(d), 'components')[0]] };
+          arrayAt(d, 'sections', 0, 'components').shift();
         },
       },
       {
         case: 'ioc-controls-root-region',
         base: 'ioc-header-controls',
         expect: /必须声明在首 section/,
-        mutate: (d) => {
-          d.iocHeader = { components: [firstComponent(d).props.components[1]] };
-          d.sections[0].components.shift();
+        mutate: (d): void => {
+          d.iocHeader = { components: [arrayAt(componentProps(d), 'components')[1]] };
+          arrayAt(d, 'sections', 0, 'components').shift();
         },
       },
       {
         case: 'ioc-controls-version',
         base: 'ioc-header-controls',
         expect: /由 6.91 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.90';
         },
       },
@@ -204,40 +219,43 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-controls-mixed',
         base: 'ioc-header-controls',
         expect: /不能同时声明/,
-        mutate: (d) => {
-          firstComponent(d).props.filterIds = ['stat-year'];
+        mutate: (d): void => {
+          componentProps(d).filterIds = ['stat-year'];
         },
       },
       {
         case: 'ioc-controls-duplicate-region',
         base: 'ioc-header-controls',
         expect: /不能再声明/,
-        mutate: (d) => {
-          d.filters.push({ id: 'region', type: 'dimension', dimension: 'geo-pc-code' });
+        mutate: (d): void => {
+          arrayAt(d, 'filters').push({ id: 'region', type: 'dimension', dimension: 'geo-pc-code' });
         },
       },
       {
         case: 'ioc-controls-unknown-filter',
         base: 'ioc-header-controls',
         expect: /只能认领静态可见/,
-        mutate: (d) => {
-          firstComponent(d).props.components[0].props.filterId = 'missing';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'components', 0, 'props').filterId = 'missing';
         },
       },
       {
         case: 'ioc-controls-duplicate-id',
         base: 'ioc-header-controls',
         expect: /id 不能/,
-        mutate: (d) => {
-          firstComponent(d).props.components[1].id = 'results';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'components', 1).id = 'results';
         },
       },
       {
         case: 'ioc-controls-duplicate-claim',
         base: 'ioc-header-controls',
         expect: /重复认领/,
-        mutate: (d) => {
-          firstComponent(d).props.components.push({ id: 'extra', type: 'regionFilter' });
+        mutate: (d): void => {
+          arrayAt(componentProps(d), 'components').push({
+            id: 'extra',
+            type: 'regionFilter',
+          });
         },
       },
     ],
@@ -255,7 +273,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-office-navigation-version',
         base: 'ioc-office-drill-overview',
         expect: /由 6.121 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.120';
         },
       },
@@ -263,8 +281,10 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-office-navigation-reserved-key',
         base: 'ioc-office-drill-overview',
         expect: /由 Region 自动传递/,
-        mutate: (d) => {
-          firstComponent(d).props.components[1].props.officeNavigate.query['rep-office'] = {
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'components', 1, 'props', 'officeNavigate', 'query')[
+            'rep-office'
+          ] = {
             source: 'filter',
             id: 'region',
           };
@@ -274,20 +294,21 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-office-navigation-no-row',
         base: 'ioc-office-drill-overview',
         expect: /当前行缺少/,
-        mutate: (d) => {
-          firstComponent(d).props.components[1].props.officeNavigate.query.period = {
-            source: 'row',
-            field: 'region',
-          };
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'components', 1, 'props', 'officeNavigate', 'query').period =
+            {
+              source: 'row',
+              field: 'region',
+            };
         },
       },
       {
         case: 'ioc-office-navigation-legacy-root',
         base: 'ioc-office-navigation-page-param',
         expect: /必须声明在首 section/,
-        mutate: (d) => {
-          const header = d.sections[0].components.shift().props;
-          Object.assign(header.components[0].props.officeNavigate.query, {
+        mutate: (d): void => {
+          const header = recordAt(arrayAt(d, 'sections', 0, 'components').shift(), 'props');
+          Object.assign(recordAt(header, 'components', 0, 'props', 'officeNavigate', 'query'), {
             field: { source: 'row', field: 'region' },
             region: { source: 'filter', id: 'region' },
           });
@@ -305,7 +326,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-component-detail',
         base: 'ioc-header-section-placement',
         expect: /首分区/,
-        mutate: (d) => {
+        mutate: (d): void => {
           const header = structuredClone(firstComponent(d));
           header.id = 'detail-header';
           d.detailViews = [{ id: 'detail', mode: 'snapshot', components: [header] }];
@@ -315,23 +336,23 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-component-position',
         base: 'ioc-header-section-placement',
         expect: /首分区/,
-        mutate: (d) => {
-          d.sections[0].components.reverse();
+        mutate: (d): void => {
+          arrayAt(d, 'sections', 0, 'components').reverse();
         },
       },
       {
         case: 'ioc-component-span',
         base: 'ioc-header-section-placement',
         expect: /span 为12/,
-        mutate: (d) => {
-          firstComponent(d).layout.span = 6;
+        mutate: (d): void => {
+          recordAt(firstComponent(d), 'layout').span = 6;
         },
       },
       {
         case: 'ioc-component-mixed',
         base: 'ioc-header-section-placement',
         expect: /混写/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.dashboardToolbar = 'hidden';
         },
       },
@@ -339,15 +360,18 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-component-count',
         base: 'ioc-header-section-placement',
         expect: /最多/,
-        mutate: (d) => {
-          d.sections[1].components.push({ ...firstComponent(d), id: 'extra-header' });
+        mutate: (d): void => {
+          arrayAt(d, 'sections', 1, 'components').push({
+            ...firstComponent(d),
+            id: 'extra-header',
+          });
         },
       },
       {
         case: 'ioc-component-old-version',
         base: 'ioc-header-section-placement',
         expect: /由 6.81 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.80';
         },
       },
@@ -355,7 +379,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-component-legacy-version',
         base: 'ioc-header-section-placement',
         expect: /由 6.81 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '5.4';
         },
       },
@@ -370,26 +394,33 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'boolean-override-version',
         base: 'key-office-priority-demo',
         expect: /由 6.84 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.83';
-          d.filters[1].overridesFilters = ['region'];
+          recordAt(d, 'filters', 1).overridesFilters = ['region'];
         },
       },
       {
         case: 'boolean-override-missing-target',
         base: 'key-office-priority-demo',
         expect: /覆盖筛选必须引用/,
-        mutate: (d) => {
-          d.filters[1].overridesFilters = ['missing'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).overridesFilters = ['missing'];
         },
       },
       {
         case: 'boolean-override-candidate-conflict',
         base: 'key-office-priority-demo',
         expect: /被覆盖筛选不能依赖/,
-        mutate: (d) => {
-          d.filters.push({ id: 'focus-only', type: 'boolean', overridesFilters: ['region'] });
-          d.filters[0].candidateContext = { filterIds: ['focus-only'], reconcile: 'intersection' };
+        mutate: (d): void => {
+          arrayAt(d, 'filters').push({
+            id: 'focus-only',
+            type: 'boolean',
+            overridesFilters: ['region'],
+          });
+          recordAt(d, 'filters', 0).candidateContext = {
+            filterIds: ['focus-only'],
+            reconcile: 'intersection',
+          };
         },
       },
     ],
@@ -403,16 +434,16 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-region-url-reserved-key',
         base: 'ioc-region-url-demo',
         expect: /URL 参数名重复:rep-office/,
-        mutate: (d) => {
-          d.filters.push({ id: 'rep-office', type: 'search', visible: false });
+        mutate: (d): void => {
+          arrayAt(d, 'filters').push({ id: 'rep-office', type: 'search', visible: false });
         },
       },
       {
         case: 'ioc-region-url-no-custom-map',
         base: 'ioc-region-url-demo',
         expect: /存在未定义字段 byLevel/,
-        mutate: (d) => {
-          d.filters[0].urlParams = { byLevel: { office: 'rep-office' } };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).urlParams = { byLevel: { office: 'rep-office' } };
         },
       },
     ],
@@ -426,33 +457,34 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-region-flat',
         base: 'key-office-filter-demo',
         expect: /IOC Region 必须声明/,
-        mutate: (d) => {
-          delete d.filters[0].hierarchy;
+        mutate: (d): void => {
+          delete recordAt(d, 'filters', 0).hierarchy;
         },
       },
       {
         case: 'ioc-region-external-picker',
         base: 'key-office-filter-demo',
         expect: /IOC Region 不再允许/,
-        mutate: (d) => {
-          d.filters[0].hierarchyPicker = 'tabs';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).hierarchyPicker = 'tabs';
         },
       },
       {
         case: 'ioc-region-multiple',
         base: 'key-office-filter-demo',
         expect: /IOC Region 只允许单选/,
-        mutate: (d) => {
-          d.filters[0].selection.mode = 'multiple';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0, 'selection').mode = 'multiple';
         },
       },
       {
         case: 'ioc-region-outside-header',
         base: 'key-office-filter-demo',
         expect: /IOC Region 必须由/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.filterIds =
-            d.sections[0].components[0].props.filterIds.filter((id: string) => id !== 'region');
+        mutate: (d): void => {
+          componentProps(d).filterIds = stringsAt(componentProps(d), 'filterIds').filter(
+            (id): boolean => id !== 'region',
+          );
         },
       },
     ],
@@ -466,7 +498,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'currency-presets-version',
         base: 'ioc-header-currency',
         expect: /由 6.46 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.45';
         },
       },
@@ -474,24 +506,27 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'currency-presets-missing',
         base: 'ioc-header-currency',
         expect: /覆盖全部/,
-        mutate: (d) => {
-          delete d.filters[1].units.cases.USD.presets;
+        mutate: (d): void => {
+          delete recordAt(d, 'filters', 1, 'units', 'cases', 'USD').presets;
         },
       },
       {
         case: 'currency-presets-shared',
         base: 'ioc-header-currency',
         expect: /不能与公共/,
-        mutate: (d) => {
-          d.filters[1].presets = [{ id: 'all', label: '全部', range: {} }];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).presets = [{ id: 'all', label: '全部', range: {} }];
         },
       },
       {
         case: 'currency-presets-invalid',
         base: 'ioc-header-currency',
         expect: /不符合约束/,
-        mutate: (d) => {
-          d.filters[1].units.cases.USD.presets[1].range = { from: 10, to: 10 };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1, 'units', 'cases', 'USD', 'presets', 1).range = {
+            from: 10,
+            to: 10,
+          };
         },
       },
     ],
@@ -505,7 +540,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'independent-candidates-version',
         base: 'ioc-header-business',
         expect: /由 6.46 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.45';
         },
       },
@@ -520,7 +555,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'required-multiple-version',
         base: 'ioc-header-months',
         expect: /由 6.46 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.45';
         },
       },
@@ -528,8 +563,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'required-multiple-empty',
         base: 'ioc-header-months',
         expect: /至少选择一个/,
-        mutate: (d) => {
-          d.filters[0].default = [];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).default = [];
         },
       },
     ],
@@ -543,7 +578,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'unified-header-version',
         base: 'unified-year-header',
         expect: /由 6.41 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.40';
         },
       },
@@ -551,7 +586,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'unified-header-conflict',
         base: 'unified-year-header',
         expect: /显式关闭/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.dashboardToolbar = 'visible';
         },
       },
@@ -559,33 +594,33 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'period-modes-empty',
         base: 'unified-year-header',
         expect: /./,
-        mutate: (d) => {
-          d.filters[0].periodModes = [];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).periodModes = [];
         },
       },
       {
         case: 'period-modes-duplicate',
         base: 'unified-year-header',
         expect: /不能重复/,
-        mutate: (d) => {
-          d.filters[0].periodModes = ['year', 'year'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).periodModes = ['year', 'year'];
         },
       },
       {
         case: 'period-modes-default',
         base: 'unified-year-header',
         expect: /默认期间模式必须/,
-        mutate: (d) => {
-          d.filters[0].default = { mode: 'month' };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).default = { mode: 'month' };
         },
       },
       {
         case: 'period-modes-plain-range',
         base: 'unified-year-header',
         expect: /display=period/,
-        mutate: (d) => {
-          delete d.filters[0].display;
-          d.filters[0].default = { from: '2025-01-01', to: '2025-12-31' };
+        mutate: (d): void => {
+          delete recordAt(d, 'filters', 0).display;
+          recordAt(d, 'filters', 0).default = { from: '2025-01-01', to: '2025-12-31' };
         },
       },
     ],
@@ -605,7 +640,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-before-6.39',
         base: 'time-modes-page',
         expect: /由 6.39 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.38';
         },
       },
@@ -613,67 +648,83 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-case-missing',
         base: 'time-modes-page',
         expect: /穷尽/,
-        mutate: (d) => {
-          delete d.dataSources.bound.source.query.timeModes.cases.month;
+        mutate: (d): void => {
+          delete recordAt(queryAt(d, 'bound'), 'timeModes', 'cases').month;
         },
       },
       {
         case: 'time-query-xor',
         base: 'time-modes-page',
         expect: /互斥/,
-        mutate: (d) => {
-          const q = d.dataSources.bound.source.query;
-          q.body = q.timeModes.cases.day.body;
+        mutate: (d): void => {
+          const q = queryAt(d, 'bound');
+          q.body = recordAt(q, 'timeModes', 'cases', 'day').body;
         },
       },
       {
         case: 'time-period-mismatch',
         base: 'time-modes-page',
         expect: /匹配显式模式/,
-        mutate: (d) => {
-          d.dataSources.bound.source.query.timeModes.cases.isoWeek.body.dsl_list[0].filter.time.period =
-            'month';
+        mutate: (d): void => {
+          recordAt(
+            queryAt(d, 'bound'),
+            'timeModes',
+            'cases',
+            'isoWeek',
+            'body',
+            'dsl_list',
+            0,
+            'filter',
+            'time',
+          ).period = 'month';
         },
       },
       {
         case: 'time-output-mismatch',
         base: 'time-modes-page',
         expect: /相同字段/,
-        mutate: (d) => {
-          d.dataSources.bound.source.query.timeModes.cases.isoWeek.body.dsl_list[0].output_metrics =
-            ['other'];
+        mutate: (d): void => {
+          recordAt(
+            queryAt(d, 'bound'),
+            'timeModes',
+            'cases',
+            'isoWeek',
+            'body',
+            'dsl_list',
+            0,
+          ).output_metrics = ['other'];
         },
       },
       {
         case: 'time-default-week',
         base: 'time-modes-page',
         expect: /默认范围/,
-        mutate: (d) => {
-          d.filters[0].modes[2].default.from = '2026-10-06';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0, 'modes', 2, 'default').from = '2026-10-06';
         },
       },
       {
         case: 'time-availability-default',
         base: 'availability-page',
         expect: /互斥/,
-        mutate: (d) => {
-          d.filters[0].default = '2026-09';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).default = '2026-09';
         },
       },
       {
         case: 'time-fact-kind',
         base: 'availability-page',
         expect: /part与kind/,
-        mutate: (d) => {
-          d.iocHeader.identity.facts[3].value.part = 'latest';
+        mutate: (d): void => {
+          recordAt(d, 'iocHeader', 'identity', 'facts', 3, 'value').part = 'latest';
         },
       },
       {
         case: 'time-window-static-options',
         base: 'calendar-window-page',
         expect: /动态平面/,
-        mutate: (d) => {
-          d.filters[1].options = [{ value: '2026-01', label: '一月' }];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).options = [{ value: '2026-01', label: '一月' }];
         },
       },
     ],
@@ -687,7 +738,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'business-filter-before-6.37',
         base: 'business-filter-page',
         expect: /由 6.37 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.36';
         },
       },
@@ -695,41 +746,44 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'business-filter-single-many',
         base: 'business-filter-page',
         expect: /单选/,
-        mutate: (d) => {
-          d.filters[1].default = ['A', 'B'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).default = ['A', 'B'];
         },
       },
       {
         case: 'business-filter-disabled-default',
         base: 'business-filter-page',
         expect: /封闭枚举/,
-        mutate: (d) => {
-          d.filters[1].default = ['X'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).default = ['X'];
         },
       },
       {
         case: 'business-filter-options-dependent',
         base: 'business-filter-page',
         expect: /动态候选/,
-        mutate: (d) => {
-          d.filters[1].candidateContext = { filterIds: ['period'], reconcile: 'clear' };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).candidateContext = {
+            filterIds: ['period'],
+            reconcile: 'clear',
+          };
         },
       },
       {
         case: 'business-filter-unrestricted-without-options',
         base: 'business-filter-page',
         expect: /全选不限/,
-        mutate: (d) => {
-          delete d.filters[2].options;
+        mutate: (d): void => {
+          delete recordAt(d, 'filters', 2).options;
         },
       },
       {
         case: 'business-filter-cycle',
         base: 'business-filter-page',
         expect: /循环/,
-        mutate: (d) => {
-          d.filters[0].clearOnChangeOf = ['focus'];
-          d.filters[3].clearOnChangeOf = ['period'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).clearOnChangeOf = ['focus'];
+          recordAt(d, 'filters', 3).clearOnChangeOf = ['period'];
         },
       },
     ],
@@ -743,7 +797,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-header-before-6.36',
         base: 'ioc-header-page',
         expect: /由 6.36 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.31';
         },
       },
@@ -751,7 +805,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-header-empty',
         base: 'ioc-header-page',
         expect: /需要身份/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.iocHeader = {};
         },
       },
@@ -759,7 +813,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-header-toolbar-conflict',
         base: 'ioc-header-page',
         expect: /由 6.41 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           delete d.dashboardToolbar;
         },
       },
@@ -767,24 +821,24 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'ioc-header-hidden-filter',
         base: 'ioc-header-page',
         expect: /静态可见/,
-        mutate: (d) => {
-          d.filters[1].visible = false;
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).visible = false;
         },
       },
       {
         case: 'ioc-header-missing-filter',
         base: 'ioc-header-page',
         expect: /静态可见/,
-        mutate: (d) => {
-          d.iocHeader.filterIds.push('missing');
+        mutate: (d): void => {
+          arrayAt(d, 'iocHeader', 'filterIds').push('missing');
         },
       },
       {
         case: 'ioc-header-duplicate-identity',
         base: 'ioc-header-page',
         expect: /重复承担/,
-        mutate: (d) => {
-          d.sections[0].components.unshift({
+        mutate: (d): void => {
+          arrayAt(d, 'sections', 0, 'components').unshift({
             id: 'old-header',
             type: 'reportHeader',
             layout: { span: 12 },
@@ -803,7 +857,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-export-before-6.31',
         base: 'report-export-buttons',
         expect: /由 6.31 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.30';
         },
       },
@@ -811,7 +865,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-export-dashboard',
         base: 'report-export-buttons',
         expect: /导出按钮只允许/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.layout = 'dashboard';
         },
       },
@@ -819,24 +873,24 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-export-other-format',
         base: 'report-export-buttons',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.exportButtons[1].format = 'jpeg';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'exportButtons', 1).format = 'jpeg';
         },
       },
       {
         case: 'report-export-duplicate-format',
         base: 'report-export-buttons',
         expect: /每种格式只能/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.exportButtons[1].format = 'pdf';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'exportButtons', 1).format = 'pdf';
         },
       },
       {
         case: 'report-export-mixed-legacy',
         base: 'report-export-buttons',
         expect: /不能与旧/,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pdfExport = {};
+        mutate: (d): void => {
+          componentProps(d).pdfExport = {};
         },
       },
     ],
@@ -850,7 +904,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-png-before-6.30',
         base: 'report-png-export',
         expect: /由 6.30 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.29';
         },
       },
@@ -858,34 +912,34 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-png-dashboard',
         base: 'report-png-export',
         expect: /导出图片只允许/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.layout = 'dashboard';
-          delete d.sections[0].components[0].props.filterIds;
-          delete d.sections[0].components[0].props.pdfExport;
+          delete componentProps(d).filterIds;
+          delete componentProps(d).pdfExport;
         },
       },
       {
         case: 'report-png-empty-filename',
         base: 'report-png-export',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pngExport.filename = '';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'pngExport').filename = '';
         },
       },
       {
         case: 'report-png-fixed-label',
         base: 'report-png-export',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pngExport.label = 'PNG';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'pngExport').label = 'PNG';
         },
       },
       {
         case: 'report-png-other-format',
         base: 'report-png-export',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pngExport.format = 'jpeg';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'pngExport').format = 'jpeg';
         },
       },
     ],
@@ -908,7 +962,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'period-filter-before-6.27',
         base: 'dashboard-period-filter',
         expect: /由 6.27 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.26';
         },
       },
@@ -916,15 +970,15 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'period-filter-quarter-invalid',
         base: 'dashboard-period-filter',
         expect: /期间默认选择不合法/,
-        mutate: (d) => {
-          d.filters[0].default = { mode: 'quarter', value: '2026-Q5' };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).default = { mode: 'quarter', value: '2026-Q5' };
         },
       },
       {
         case: 'period-filter-report',
         base: 'dashboard-period-filter',
         expect: /Dashboard/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.layout = 'report';
         },
       },
@@ -932,24 +986,25 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'period-filter-datetime',
         base: 'dashboard-period-filter',
         expect: /datetime/,
-        mutate: (d) => {
-          d.filters[0].precision = 'datetime';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).precision = 'datetime';
         },
       },
       {
         case: 'period-filter-no-default',
         base: 'dashboard-period-filter',
         expect: /期间默认选择/,
-        mutate: (d) => {
-          delete d.filters[0].default;
+        mutate: (d): void => {
+          delete recordAt(d, 'filters', 0).default;
         },
       },
       {
         case: 'period-filter-static-time',
         base: 'dashboard-period-filter',
         expect: /查询体不能重复声明时间来源/,
-        mutate: (d) => {
-          d.dataSources.sales.source.query.body.dsl_list[0].filter.time.start = '2026-01-01';
+        mutate: (d): void => {
+          recordAt(queryAt(d, 'sales'), 'body', 'dsl_list', 0, 'filter', 'time').start =
+            '2026-01-01';
         },
       },
     ],
@@ -963,7 +1018,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'source-candidate-version',
         base: 'filter-source-candidates',
         expect: /由 6.90 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.89';
         },
       },
@@ -971,8 +1026,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'source-candidate-self',
         base: 'filter-source-candidates',
         expect: /自身筛选/,
-        mutate: (d) => {
-          d.dataSources['channel-options'].source.query.filterBindings = {
+        mutate: (d): void => {
+          queryAt(d, 'channel-options').filterBindings = {
             channel: { target: 'dimension', queryField: 'code' },
           };
         },
@@ -988,7 +1043,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'independent-exclusion-version-ahead',
         base: 'filter-exclusion-candidates',
         expect: /高于运行时当前次版本/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = minorAheadOfCurrent;
         },
       },
@@ -1003,7 +1058,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'conditional-default-version',
         base: 'filter-conditional-exclusion-default',
         expect: /由 6.130 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.129';
         },
       },
@@ -1011,24 +1066,24 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'conditional-default-driver',
         base: 'filter-conditional-exclusion-default',
         expect: /显式单选维度/,
-        mutate: (d) => {
-          d.filters[1].defaultWhen.filter = 'missing';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1, 'defaultWhen').filter = 'missing';
         },
       },
       {
         case: 'conditional-default-required-list',
         base: 'filter-conditional-exclusion-default',
         expect: /非空的 default 名单/,
-        mutate: (d) => {
-          delete d.filters[1].default;
+        mutate: (d): void => {
+          delete recordAt(d, 'filters', 1).default;
         },
       },
       {
         case: 'conditional-default-inclusion',
         base: 'filter-conditional-exclusion-default',
         expect: /可选的动态多选排除条件/,
-        mutate: (d) => {
-          d.dataSources['chart-data'].source.query.filterBindings.service.operator = '=';
+        mutate: (d): void => {
+          recordAt(queryAt(d, 'chart-data'), 'filterBindings', 'service').operator = '=';
         },
       },
     ],
@@ -1042,7 +1097,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'dimension-filter-url-opt-out-version',
         base: 'business-result-metrics',
         expect: /由 6.131 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.130';
         },
       },
@@ -1050,9 +1105,12 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'dimension-filter-url-opt-out-true',
         base: 'business-result-metrics',
         expect: /./,
-        mutate: (d) => {
-          d.filters.find((filter: { id: string }) => filter.id === 'cloud-service').urlParams =
-            true;
+        mutate: (d): void => {
+          recordAt(
+            recordsWithText(recordsAt(d, 'filters'), 'id').find(
+              (filter: { id: string }): boolean => filter.id === 'cloud-service',
+            ),
+          ).urlParams = true;
         },
       },
     ],
@@ -1066,7 +1124,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'unrestricted-filter-clear-version-ahead',
         base: 'filter-source-query-pagination',
         expect: /高于运行时当前次版本/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = minorAheadOfCurrent;
         },
       },
@@ -1081,7 +1139,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'source-candidate-level-version',
         base: 'filter-source-candidate-levels',
         expect: /由 6.122 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.121';
         },
       },
@@ -1089,26 +1147,28 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'source-candidate-level-field',
         base: 'filter-source-candidate-levels',
         expect: /必须引用已声明的字符串输出/,
-        mutate: (d) => {
-          d.filters[0].candidates.levelField = 'missing';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0, 'candidates').levelField = 'missing';
         },
       },
       {
         case: 'source-candidate-level-shape',
         base: 'filter-source-candidate-levels',
         expect: /单个树形下拉中单选/,
-        mutate: (d) => {
-          d.filters[0].selection.mode = 'multiple';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0, 'selection').mode = 'multiple';
         },
       },
       {
         case: 'source-candidate-level-binding',
         base: 'filter-source-candidate-levels',
         expect: /office 缺少谓词字段/,
-        mutate: (d) => {
-          d.dataSources[
-            'layered-chart-data'
-          ].source.query.filterBindings.organization.levelQueryFields = {
+        mutate: (d): void => {
+          recordAt(
+            queryAt(d, 'layered-chart-data'),
+            'filterBindings',
+            'organization',
+          ).levelQueryFields = {
             department: 'org',
             unknown: 'office',
           };
@@ -1125,7 +1185,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'filter-select-version',
         base: 'filter-group-page',
         expect: /由 6.47 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.46';
         },
       },
@@ -1133,8 +1193,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'filter-select-default',
         base: 'filter-group-page',
         expect: /default/,
-        mutate: (d) => {
-          d.filters[1].default = ['unknown'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).default = ['unknown'];
         },
       },
     ],
@@ -1148,7 +1208,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'filter-group-version',
         base: 'filter-group-state-page',
         expect: /由 6.45 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.44';
         },
       },
@@ -1156,7 +1216,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'filter-group-report',
         base: 'filter-group-state-page',
         expect: /Dashboard/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.layout = 'report';
         },
       },
@@ -1164,7 +1224,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'filter-group-detail',
         base: 'filter-group-state-page',
         expect: /Dashboard/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.detailViews = [
             {
               id: 'detail-filter',
@@ -1178,41 +1238,44 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'filter-group-invalid-default',
         base: 'filter-group-state-page',
         expect: /default/,
-        mutate: (d) => {
-          d.filters[1].default = ['unknown'];
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).default = ['unknown'];
         },
       },
       {
         case: 'filter-group-duplicate-options',
         base: 'filter-group-state-page',
         expect: /不得重复/,
-        mutate: (d) => {
-          firstComponent(d).props.options[1].value = 'CN';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'options', 1).value = 'CN';
         },
       },
       {
         case: 'filter-group-duplicate-control',
         base: 'filter-group-state-page',
         expect: /只能声明一个/,
-        mutate: (d) => {
-          d.sections[0].components.push({ ...structuredClone(firstComponent(d)), id: 'duplicate' });
+        mutate: (d): void => {
+          arrayAt(d, 'sections', 0, 'components').push({
+            ...structuredClone(firstComponent(d)),
+            id: 'duplicate',
+          });
         },
       },
       {
         case: 'filter-group-no-binding',
         base: 'filter-group-state-page',
         expect: /filterBindings/,
-        mutate: (d) => {
-          delete d.dataSources['orders-data'].source.query.filterBindings;
-          delete d.dataSources['revenue-data'].source.query.filterBindings;
+        mutate: (d): void => {
+          delete queryAt(d, 'orders-data').filterBindings;
+          delete queryAt(d, 'revenue-data').filterBindings;
         },
       },
       {
         case: 'filter-group-removed-chart-filter',
         base: 'filter-group-state-page',
         expect: /迁移为独立 filterGroup/,
-        mutate: (d) => {
-          d.sections[2].components[0].props.filter = {
+        mutate: (d): void => {
+          componentProps(d, 2).filter = {
             filterId: 'channel',
             options: [{ label: '直营', value: 'CN' }],
           };
@@ -1229,7 +1292,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-pdf-before-6.28',
         base: 'report-pdf-export',
         expect: /由 6.28 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.27';
         },
       },
@@ -1237,33 +1300,33 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'report-pdf-on-dashboard',
         base: 'report-pdf-export',
         expect: /PDF 下载工具带只允许/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.layout = 'dashboard';
-          delete d.sections[0].components[0].props.filterIds;
+          delete componentProps(d).filterIds;
         },
       },
       {
         case: 'report-pdf-empty-label',
         base: 'report-pdf-export',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pdfExport.label = '';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'pdfExport').label = '';
         },
       },
       {
         case: 'report-pdf-empty-filename',
         base: 'report-pdf-export',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pdfExport.filename = '';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'pdfExport').filename = '';
         },
       },
       {
         case: 'report-pdf-unknown-option',
         base: 'report-pdf-export',
         expect: /./,
-        mutate: (d) => {
-          d.sections[0].components[0].props.pdfExport.encoder = 'external';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'pdfExport').encoder = 'external';
         },
       },
     ],
@@ -1277,7 +1340,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-point-disable-future-before-6.25',
         base: 'time-point-no-future',
         expect: /由 6.25 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.24';
         },
       },
@@ -1285,16 +1348,16 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-point-disable-future-default-month',
         base: 'time-point-no-future',
         expect: /不得晚于/,
-        mutate: (d) => {
-          d.filters[0].default = '9999-12';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).default = '9999-12';
         },
       },
       {
         case: 'time-point-disable-future-default-date',
         base: 'time-point-no-future',
         expect: /不得晚于/,
-        mutate: (d) => {
-          d.filters[1].default = '9999-12-31';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).default = '9999-12-31';
         },
       },
     ],
@@ -1308,7 +1371,7 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-point-min-before-6.24',
         base: 'time-point-min-page',
         expect: /由 6.24 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.23';
         },
       },
@@ -1316,32 +1379,32 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-point-min-invalid-month',
         base: 'time-point-min-page',
         expect: /有效月份/,
-        mutate: (d) => {
-          d.filters[0].min = '2020-13';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).min = '2020-13';
         },
       },
       {
         case: 'time-point-min-wrong-precision',
         base: 'time-point-min-page',
         expect: /YYYY-MM 格式/,
-        mutate: (d) => {
-          d.filters[0].min = '2020-06-01';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).min = '2020-06-01';
         },
       },
       {
         case: 'time-point-min-default-before',
         base: 'time-point-min-page',
         expect: /不得早于/,
-        mutate: (d) => {
-          d.filters[0].default = '2020-05';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 0).default = '2020-05';
         },
       },
       {
         case: 'time-point-min-invalid-date',
         base: 'time-point-min-page',
         expect: /公历日期/,
-        mutate: (d) => {
-          d.filters[1].min = '2020-02-30';
+        mutate: (d): void => {
+          recordAt(d, 'filters', 1).min = '2020-02-30';
         },
       },
     ],
@@ -1355,8 +1418,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'duplicate-filter-id',
         base: 'filters-page',
         expect: /筛选器 id 重复:keyword/,
-        mutate: (document) => {
-          document.filters.push({ id: 'keyword', type: 'search' });
+        mutate: (document): void => {
+          arrayAt(document, 'filters').push({ id: 'keyword', type: 'search' });
         },
       },
     ],
@@ -1370,16 +1433,16 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-range-from-format',
         base: 'filters-page',
         expect: /时间范围 from 须为 YYYY-MM-DD 格式/,
-        mutate: (document) => {
-          document.filters[2].default.from = '2026/07/01';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 2, 'default').from = '2026/07/01';
         },
       },
       {
         case: 'time-range-to-calendar',
         base: 'filters-page',
         expect: /时间范围 to 不是有效的公历日期/,
-        mutate: (document) => {
-          document.filters[2].default.to = '2026-02-30';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 2, 'default').to = '2026-02-30';
         },
       },
       {
@@ -1388,17 +1451,17 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-range-datetime-without-precision',
         base: 'filters-page',
         expect: /时间范围 to 须为 YYYY-MM-DD 格式/,
-        mutate: (document) => {
-          delete document.filters[2].precision;
-          document.filters[2].default.to = '2026-07-31T10:00';
+        mutate: (document): void => {
+          delete recordAt(document, 'filters', 2).precision;
+          recordAt(document, 'filters', 2, 'default').to = '2026-07-31T10:00';
         },
       },
       {
         case: 'time-range-from-after-to',
         base: 'filters-page',
         expect: /时间范围 from 不得晚于 to/,
-        mutate: (document) => {
-          document.filters[2].default = { from: '2026-07-31', to: '2026-07-01' };
+        mutate: (document): void => {
+          recordAt(document, 'filters', 2).default = { from: '2026-07-31', to: '2026-07-01' };
         },
       },
     ],
@@ -1412,8 +1475,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'relative-time-anchor-invalid',
         base: 'filters-page',
         expect: /时间点不是有效的公历日期/,
-        mutate: (document) => {
-          document.filters[3].default.anchor = '2026-13-01';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 3, 'default').anchor = '2026-13-01';
         },
       },
     ],
@@ -1427,32 +1490,32 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'time-point-month-format',
         base: 'filters-page',
         expect: /时间点须为 YYYY-MM 格式/,
-        mutate: (document) => {
-          document.filters[4].default = '202607';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 4).default = '202607';
         },
       },
       {
         case: 'time-point-month-range',
         base: 'filters-page',
         expect: /时间点不是有效月份/,
-        mutate: (document) => {
-          document.filters[4].default = '2026-13';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 4).default = '2026-13';
         },
       },
       {
         case: 'time-point-date-format',
         base: 'filters-page',
         expect: /时间点须为 YYYY-MM-DD 格式/,
-        mutate: (document) => {
-          document.filters[5].default = '20260731';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 5).default = '20260731';
         },
       },
       {
         case: 'time-point-date-calendar',
         base: 'filters-page',
         expect: /时间点不是有效的公历日期/,
-        mutate: (document) => {
-          document.filters[5].default = '2026-02-30';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 5).default = '2026-02-30';
         },
       },
     ],
@@ -1466,16 +1529,16 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'number-range-empty',
         base: 'filters-page',
         expect: /数值区间至少要有一端/,
-        mutate: (document) => {
-          document.filters[6].default = {};
+        mutate: (document): void => {
+          recordAt(document, 'filters', 6).default = {};
         },
       },
       {
         case: 'number-range-inverted',
         base: 'filters-page',
         expect: /数值区间 from 不得大于 to/,
-        mutate: (document) => {
-          document.filters[6].default = { from: 10, to: 5 };
+        mutate: (document): void => {
+          recordAt(document, 'filters', 6).default = { from: 10, to: 5 };
         },
       },
     ],
@@ -1489,9 +1552,9 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'duplicate-hierarchy-level-id',
         base: 'filters-page',
         expect: /层级 id 重复:region-level/,
-        mutate: (document) => {
-          document.filters[0].hierarchy[1].id = 'region-level';
-          document.filters[0].defaultLevel = 'region-level';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 0, 'hierarchy', 1).id = 'region-level';
+          recordAt(document, 'filters', 0).defaultLevel = 'region-level';
         },
       },
     ],
@@ -1505,16 +1568,16 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'default-level-without-hierarchy',
         base: 'filters-page',
         expect: /defaultLevel 只能用于声明了 hierarchy 的维度筛选器/,
-        mutate: (document) => {
-          document.filters[1].defaultLevel = 'city-level';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 1).defaultLevel = 'city-level';
         },
       },
       {
         case: 'default-level-unknown',
         base: 'filters-page',
         expect: /defaultLevel 引用了未知层级:country/,
-        mutate: (document) => {
-          document.filters[0].defaultLevel = 'country';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 0).defaultLevel = 'country';
         },
       },
     ],
@@ -1528,8 +1591,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'hierarchy-picker-without-hierarchy',
         base: 'filters-page',
         expect: /hierarchyPicker 只能用于声明了 hierarchy 的维度筛选器/,
-        mutate: (document) => {
-          document.filters[1].hierarchyPicker = 'tabs';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 1).hierarchyPicker = 'tabs';
         },
       },
     ],
@@ -1543,32 +1606,32 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'depends-on-self',
         base: 'filters-page',
         expect: /筛选器不能依赖自己/,
-        mutate: (document) => {
-          document.filters[1].dependsOn = 'city';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 1).dependsOn = 'city';
         },
       },
       {
         case: 'depends-on-undeclared',
         base: 'filters-page',
         expect: /dependsOn 引用了未声明的筛选器:country/,
-        mutate: (document) => {
-          document.filters[1].dependsOn = 'country';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 1).dependsOn = 'country';
         },
       },
       {
         case: 'depends-on-non-dimension',
         base: 'filters-page',
         expect: /级联上游必须是 dimension 筛选器:period/,
-        mutate: (document) => {
-          document.filters[1].dependsOn = 'period';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 1).dependsOn = 'period';
         },
       },
       {
         case: 'depends-on-cycle',
         base: 'filters-page',
         expect: /筛选器级联存在循环/,
-        mutate: (document) => {
-          document.filters[0].dependsOn = 'city';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 0).dependsOn = 'city';
         },
       },
     ],
@@ -1582,8 +1645,8 @@ export const filterAndHeaderInvariants: InvariantDefinition[] = [
         case: 'hidden-hierarchy-picker-without-map',
         base: 'filters-page',
         expect: /隐藏层级切换器要求同页地图通过 hierarchyFilter 承担下钻:region/,
-        mutate: (document) => {
-          document.filters[0].hierarchyPicker = 'hidden';
+        mutate: (document): void => {
+          recordAt(document, 'filters', 0).hierarchyPicker = 'hidden';
         },
       },
     ],

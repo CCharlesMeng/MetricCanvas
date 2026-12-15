@@ -1,4 +1,13 @@
-import { firstComponent, type InvariantDefinition } from './shared.ts';
+import {
+  arrayAt,
+  componentProps,
+  type Doc,
+  type InvariantDefinition,
+  queryAt,
+  recordAt,
+  recordsAt,
+  sourceAt,
+} from './shared.ts';
 
 export const paramAndFormatInvariants: InvariantDefinition[] = [
   {
@@ -15,7 +24,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'condition-before-6.35',
         base: 'page-visibility-region-linkage',
         expect: /由 6.35 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.34';
         },
       },
@@ -23,16 +32,16 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'condition-row-outside-table',
         base: 'page-visibility-region-linkage',
         expect: /缺少行上下文/,
-        mutate: (d) => {
-          d.sections[1].visibleWhen = { row: 'kind', op: 'eq', value: 'department' };
+        mutate: (d): void => {
+          recordAt(d, 'sections', 1).visibleWhen = { row: 'kind', op: 'eq', value: 'department' };
         },
       },
       {
         case: 'condition-level-set-unknown',
         base: 'page-visibility-region-linkage',
         expect: /未声明的层级/,
-        mutate: (d) => {
-          d.sections[1].visibleWhen = {
+        mutate: (d): void => {
+          recordAt(d, 'sections', 1).visibleWhen = {
             filter: 'organization',
             part: 'level',
             op: 'in',
@@ -44,16 +53,21 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'condition-filter-unknown',
         base: 'page-visibility-region-linkage',
         expect: /不存在的来源/,
-        mutate: (d) => {
-          d.sections[1].visibleWhen = { filter: 'unknown', part: 'value', op: 'eq', value: true };
+        mutate: (d): void => {
+          recordAt(d, 'sections', 1).visibleWhen = {
+            filter: 'unknown',
+            part: 'value',
+            op: 'eq',
+            value: true,
+          };
         },
       },
       {
         case: 'condition-mixed-literals',
         base: 'page-visibility-region-linkage',
         expect: /类型不匹配/,
-        mutate: (d) => {
-          d.sections[1].visibleWhen = {
+        mutate: (d): void => {
+          recordAt(d, 'sections', 1).visibleWhen = {
             filter: 'organization',
             part: 'values',
             op: 'containsAny',
@@ -65,34 +79,37 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'condition-depth-limit',
         base: 'page-visibility-region-linkage',
         expect: /超过4层/,
-        mutate: (d) => {
-          let rule = d.sections[1].visibleWhen;
+        mutate: (d): void => {
+          let rule = recordAt(d, 'sections', 1, 'visibleWhen');
           for (let i = 0; i < 5; i++) {
             rule = { not: rule };
           }
-          d.sections[1].visibleWhen = rule;
+          recordAt(d, 'sections', 1).visibleWhen = rule;
         },
       },
       {
         case: 'condition-part-duplicate',
         base: 'page-visibility-region-linkage',
         expect: /片段id必须唯一/,
-        mutate: (d) => {
-          const c = d.sections
-            .flatMap((s: Doc) => s.components)
-            .find((c: Doc) => c.type === 'text' && c.props.parts);
-          c.props.parts.push(structuredClone(c.props.parts[0]));
+        mutate: (d): void => {
+          const c = recordsAt(d, 'sections')
+            .flatMap((section): Doc[] => recordsAt(section, 'components'))
+            .find(
+              (component): boolean =>
+                component.type === 'text' && Boolean(recordAt(component, 'props').parts),
+            );
+          arrayAt(c, 'props', 'parts').push(structuredClone(recordAt(c, 'props', 'parts', 0)));
         },
       },
       {
         case: 'condition-row-key-required',
         base: 'page-visibility-region-linkage',
         expect: /稳定rowKey/,
-        mutate: (d) => {
-          const c = d.sections
-            .flatMap((s: Doc) => s.components)
-            .find((c: Doc) => c.id === 'projected-table');
-          delete c.props.rowKey;
+        mutate: (d): void => {
+          const c = recordsAt(d, 'sections')
+            .flatMap((section): Doc[] => recordsAt(section, 'components'))
+            .find((component): boolean => component.id === 'projected-table');
+          delete recordAt(c, 'props').rowKey;
         },
       },
     ],
@@ -106,7 +123,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'adaptive-money-before-6.88',
         base: 'operation-money-formats',
         expect: /由 6.88 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.87';
         },
       },
@@ -114,25 +131,32 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'adaptive-money-default-currency',
         base: 'operation-money-formats',
         expect: /金额格式必须匹配静态货币/,
-        mutate: (d) => {
-          d.dataSources.cases.fields['cny-a'].currency = 'USD';
+        mutate: (d): void => {
+          recordAt(d, 'dataSources', 'cases', 'fields', 'cny-a').currency = 'USD';
         },
       },
       {
         case: 'adaptive-money-binding-currency',
         base: 'operation-money-formats',
         expect: /金额格式与静态货币不匹配/,
-        mutate: (d) => {
-          d.sections[0].components[4].props.columns[1].field.format = 'usd-adaptive-km';
+        mutate: (d): void => {
+          recordAt(componentProps(d, 0, 4), 'columns', 1, 'field').format = 'usd-adaptive-km';
         },
       },
       {
         case: 'adaptive-money-nondefault-currency',
         base: 'operation-money-formats',
         expect: /金额格式与静态货币不匹配/,
-        mutate: (d) => {
-          d.sections[0].components[1].props.rows[0].valueField.byFilter.cases.USD.format =
-            'cny-adaptive-trimmed';
+        mutate: (d): void => {
+          recordAt(
+            componentProps(d, 0, 1),
+            'rows',
+            0,
+            'valueField',
+            'byFilter',
+            'cases',
+            'USD',
+          ).format = 'cny-adaptive-trimmed';
         },
       },
     ],
@@ -146,7 +170,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'currency-before-6.38',
         base: 'currency-selection-page',
         expect: /由 6.38 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.37';
         },
       },
@@ -154,16 +178,16 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'currency-case-missing',
         base: 'currency-selection-page',
         expect: /穷尽/,
-        mutate: (d) => {
-          delete d.sections[0].components[2].props.columns[1].field.byFilter.cases.USD;
+        mutate: (d): void => {
+          delete recordAt(componentProps(d, 0, 2), 'columns', 1, 'field', 'byFilter', 'cases').USD;
         },
       },
       {
         case: 'currency-metric-mismatch',
         base: 'currency-selection-page',
         expect: /匹配币种/,
-        mutate: (d) => {
-          d.dataSources.main.source.query.filterBindings.amount.metricByFilter.cases.USD =
+        mutate: (d): void => {
+          recordAt(queryAt(d, 'main'), 'filterBindings', 'amount', 'metricByFilter', 'cases').USD =
             'ioc_amount_base_cny';
         },
       },
@@ -171,24 +195,24 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'currency-negative-default',
         base: 'currency-selection-page',
         expect: /默认范围/,
-        mutate: (d) => {
-          d.filters[2].default = { from: -1 };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 2).default = { from: -1 };
         },
       },
       {
         case: 'currency-equal-default',
         base: 'currency-selection-page',
         expect: /默认范围/,
-        mutate: (d) => {
-          d.filters[2].default = { from: 1, to: 1 };
+        mutate: (d): void => {
+          recordAt(d, 'filters', 2).default = { from: 1, to: 1 };
         },
       },
       {
         case: 'currency-compute-mixed',
         base: 'currency-selection-page',
         expect: /混合静态货币/,
-        mutate: (d) => {
-          d.dataSources.main.compute[0].fields[1] = 'fee-usd';
+        mutate: (d): void => {
+          arrayAt(d, 'dataSources', 'main', 'compute', 0, 'fields')[1] = 'fee-usd';
         },
       },
     ],
@@ -202,7 +226,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'text-composition-before-6.23',
         base: 'text-composition-page',
         expect: /由 6.23 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.22';
         },
       },
@@ -210,56 +234,56 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'text-composition-unknown-filter',
         base: 'text-composition-page',
         expect: /未声明的筛选器/,
-        mutate: (d) => {
-          firstComponent(d).props.title.parts[0].filter = 'missing';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'title', 'parts', 0).filter = 'missing';
         },
       },
       {
         case: 'text-composition-unknown-param',
         base: 'text-composition-page',
         expect: /未声明的页面参数/,
-        mutate: (d) => {
-          firstComponent(d).props.title.parts[2].param = 'missing';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'title', 'parts', 2).param = 'missing';
         },
       },
       {
         case: 'text-composition-incompatible-format',
         base: 'text-composition-page',
         expect: /不相容/,
-        mutate: (d) => {
-          firstComponent(d).props.title.parts[0].format = 'number-2';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'title', 'parts', 0).format = 'number-2';
         },
       },
       {
         case: 'text-composition-empty-result',
         base: 'text-composition-page',
         expect: /must NOT have fewer than 1 characters/,
-        mutate: (d) => {
-          firstComponent(d).props.title = { parts: [''] };
+        mutate: (d): void => {
+          componentProps(d).title = { parts: [''] };
         },
       },
       {
         case: 'text-composition-optional-required-title',
         base: 'text-composition-page',
         expect: /必填|required/,
-        mutate: (d) => {
-          d.params.display[0].required = false;
+        mutate: (d): void => {
+          recordAt(d, 'params', 'display', 0).required = false;
         },
       },
       {
         case: 'text-composition-empty',
         base: 'text-composition-page',
         expect: /minItems|至少|fewer|items|match|type/,
-        mutate: (d) => {
-          firstComponent(d).props.title = { parts: [] };
+        mutate: (d): void => {
+          componentProps(d).title = { parts: [] };
         },
       },
       {
         case: 'text-composition-nested',
         base: 'text-composition-page',
         expect: /type|match|additional|must/,
-        mutate: (d) => {
-          firstComponent(d).props.title = { parts: [{ parts: ['nested'] }] };
+        mutate: (d): void => {
+          componentProps(d).title = { parts: [{ parts: ['nested'] }] };
         },
       },
     ],
@@ -273,7 +297,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'number-ungrouped-before-6.123',
         base: 'number-default-grouping',
         expect: /由 6.123 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.122';
         },
       },
@@ -281,8 +305,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'number-ungrouped-six-unsupported',
         base: 'inline-report',
         expect: /format/,
-        mutate: (d) => {
-          firstComponent(d, 0, 1).props.rows[0].valueField.format = 'number-6-ungrouped';
+        mutate: (d): void => {
+          recordAt(componentProps(d, 0, 1), 'rows', 0, 'valueField').format = 'number-6-ungrouped';
         },
       },
     ],
@@ -297,26 +321,26 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'number-precision-binding-before-6.107',
         base: 'inline-report',
         expect: /由 6.107 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.106';
-          firstComponent(d, 0, 1).props.rows[0].valueField.format = 'number-3-signed';
-          delete firstComponent(d, 0, 1).props.rows[0].valueField.data;
+          recordAt(componentProps(d, 0, 1), 'rows', 0, 'valueField').format = 'number-3-signed';
+          delete recordAt(componentProps(d, 0, 1), 'rows', 0, 'valueField').data;
         },
       },
       {
         case: 'number-precision-default-before-6.107',
         base: 'inline-report',
         expect: /由 6.107 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.106';
-          d.dataSources.overview.fields.gmv.defaultFormat = 'number-4';
+          recordAt(d, 'dataSources', 'overview', 'fields', 'gmv').defaultFormat = 'number-4';
         },
       },
       {
         case: 'number-precision-param-before-6.107',
         base: 'inline-report',
         expect: /由 6.107 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.106';
           d.params = [{ id: 'target', type: 'number', required: true, default: 3 }];
           d.meta = { title: { param: 'target', format: 'number-5-signed' } };
@@ -326,8 +350,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'number-precision-six-unsupported',
         base: 'inline-report',
         expect: /format/,
-        mutate: (d) => {
-          firstComponent(d, 0, 1).props.rows[0].valueField.format = 'number-6-signed';
+        mutate: (d): void => {
+          recordAt(componentProps(d, 0, 1), 'rows', 0, 'valueField').format = 'number-6-signed';
         },
       },
     ],
@@ -341,25 +365,26 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'signed-number-two-decimal-before-6.18',
         base: 'inline-report',
         expect: /由 6.18 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.17';
-          firstComponent(d, 0, 1).props.rows[0].valueField.format = 'number-2-signed';
+          recordAt(componentProps(d, 0, 1), 'rows', 0, 'valueField').format = 'number-2-signed';
         },
       },
       {
         case: 'signed-number-grouped-before-6.18',
         base: 'inline-report',
         expect: /由 6.18 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.17';
-          d.dataSources.overview.fields.gmv.defaultFormat = 'number-grouped-signed';
+          recordAt(d, 'dataSources', 'overview', 'fields', 'gmv').defaultFormat =
+            'number-grouped-signed';
         },
       },
       {
         case: 'signed-number-family-param-before-6.18',
         base: 'inline-report',
         expect: /由 6.18 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.17';
           d.params = [{ id: 'target', type: 'number', required: true, default: 3 }];
           d.meta = { title: { param: 'target', format: 'number-2-signed' } };
@@ -376,25 +401,25 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'signed-number-binding-before-6.17',
         base: 'inline-report',
         expect: /由 6.17 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.16';
-          firstComponent(d, 0, 1).props.rows[0].valueField.format = 'number-1-signed';
+          recordAt(componentProps(d, 0, 1), 'rows', 0, 'valueField').format = 'number-1-signed';
         },
       },
       {
         case: 'signed-number-default-before-6.17',
         base: 'inline-report',
         expect: /由 6.17 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.16';
-          d.dataSources.overview.fields.gmv.defaultFormat = 'number-signed';
+          recordAt(d, 'dataSources', 'overview', 'fields', 'gmv').defaultFormat = 'number-signed';
         },
       },
       {
         case: 'signed-number-param-before-6.17',
         base: 'inline-report',
         expect: /由 6.17 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.16';
           d.params = [{ id: 'target', type: 'number', required: true, default: 3 }];
           d.meta = { title: { param: 'target', format: 'number-signed' } };
@@ -411,24 +436,27 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'color-rule-legacy-conflict',
         base: 'explicit-presentation-page',
         expect: /colorRule 不得/,
-        mutate: (d) => {
-          firstComponent(d).props.columns[1].visual = 'signed';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 1).visual = 'signed';
         },
       },
       {
         case: 'color-rule-nonnumeric',
         base: 'explicit-presentation-page',
         expect: /colorRule 只支持/,
-        mutate: (d) => {
-          firstComponent(d).props.columns[0].colorRule = { mode: 'fixed', color: 'red' };
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'columns', 0).colorRule = {
+            mode: 'fixed',
+            color: 'red',
+          };
         },
       },
       {
         case: 'color-rule-tone-conflict',
         base: 'explicit-presentation-page',
         expect: /colorRule 不得/,
-        mutate: (d) => {
-          firstComponent(d, 0, 1).props.rows[0].changes[0].tone = 'auto';
+        mutate: (d): void => {
+          recordAt(componentProps(d, 0, 1), 'rows', 0, 'changes', 0).tone = 'auto';
         },
       },
     ],
@@ -442,7 +470,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'presentation-before-6.16',
         base: 'explicit-presentation-page',
         expect: /由 6.16 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.15';
         },
       },
@@ -457,8 +485,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'filter-text-unknown',
         base: 'report-filter-text-page',
         expect: /文本取值引用了未声明的筛选器/,
-        mutate: (d) => {
-          firstComponent(d).props.asOf.value.filter = 'missing';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'asOf', 'value').filter = 'missing';
         },
       },
     ],
@@ -472,8 +500,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'filter-text-format-mismatch',
         base: 'report-filter-text-page',
         expect: /格式 number-2 与筛选器/,
-        mutate: (d) => {
-          firstComponent(d).props.asOf.value.format = 'number-2';
+        mutate: (d): void => {
+          recordAt(componentProps(d), 'asOf', 'value').format = 'number-2';
         },
       },
     ],
@@ -487,7 +515,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'filter-text-before-6.15',
         base: 'report-filter-text-page',
         expect: /由 6.15 引入/,
-        mutate: (d) => {
+        mutate: (d): void => {
           d.schemaVersion = '6.14';
         },
       },
@@ -502,8 +530,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'duplicate-page-param-id',
         base: 'params-page',
         expect: /页面参数 id 重复:customer/,
-        mutate: (document) => {
-          document.params.push({ id: 'customer', type: 'string', required: true });
+        mutate: (document): void => {
+          arrayAt(document, 'params').push({ id: 'customer', type: 'string', required: true });
         },
       },
     ],
@@ -517,7 +545,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'page-param-named-like-filter',
         base: 'params-page',
         expect: /页面参数与筛选器同名:customer/,
-        mutate: (document) => {
+        mutate: (document): void => {
           document.filters = [{ id: 'customer', type: 'search' }];
         },
       },
@@ -532,8 +560,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'page-param-default-type-mismatch',
         base: 'params-page',
         expect: /默认值不符合参数类型 number/,
-        mutate: (document) => {
-          document.params[1].default = '2026';
+        mutate: (document): void => {
+          recordAt(document, 'params', 1).default = '2026';
         },
       },
     ],
@@ -547,8 +575,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'text-value-unknown-param',
         base: 'params-page',
         expect: /引用了未声明的页面参数:missing/,
-        mutate: (document) => {
-          firstComponent(document, 0, 0).props.badge = { param: 'missing' };
+        mutate: (document): void => {
+          componentProps(document, 0, 0).badge = { param: 'missing' };
         },
       },
     ],
@@ -562,8 +590,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'text-value-format-mismatch',
         base: 'params-page',
         expect: /格式 date 与页面参数 year 的类型 number 不相容/,
-        mutate: (document) => {
-          firstComponent(document, 0, 0).props.tags[0].format = 'date';
+        mutate: (document): void => {
+          recordAt(componentProps(document, 0, 0), 'tags', 0).format = 'date';
         },
       },
     ],
@@ -577,8 +605,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'page-param-unconsumed',
         base: 'params-page',
         expect: /页面参数 unused 没有任何消费者/,
-        mutate: (document) => {
-          document.params.push({ id: 'unused', type: 'string', required: false });
+        mutate: (document): void => {
+          arrayAt(document, 'params').push({ id: 'unused', type: 'string', required: false });
         },
       },
     ],
@@ -592,8 +620,8 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'required-title-references-optional-param',
         base: 'params-page',
         expect: /可选页面参数缺失时引用处整体消失/,
-        mutate: (document) => {
-          firstComponent(document, 0, 0).props.title = { param: 'note' };
+        mutate: (document): void => {
+          componentProps(document, 0, 0).title = { param: 'note' };
         },
       },
     ],
@@ -608,7 +636,7 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'dictionary-format-before-6-145',
         base: 'dictionary-format-page',
         expect: /6\.145 引入/,
-        mutate: (document) => {
+        mutate: (document): void => {
           document.schemaVersion = '6.144';
         },
       },
@@ -616,9 +644,9 @@ export const paramAndFormatInvariants: InvariantDefinition[] = [
         case: 'dictionary-format-disallowed-field-type',
         base: 'dictionary-format-page',
         expect: /展示字典格式只支持 string 或 number 字段/,
-        mutate: (document) => {
-          document.dataSources['inline-offices'].fields.office.type = 'boolean';
-          document.dataSources['inline-offices'].source.rows[0].office = true;
+        mutate: (document): void => {
+          recordAt(document, 'dataSources', 'inline-offices', 'fields', 'office').type = 'boolean';
+          recordAt(sourceAt(document, 'inline-offices'), 'rows', 0).office = true;
         },
       },
     ],
