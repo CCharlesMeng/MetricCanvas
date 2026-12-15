@@ -173,6 +173,8 @@ export async function prepareTableExport(input: TableExportInput): Promise<Named
   }
 }
 
+const MISSING_DETAIL_RESULTS = '详情表格缺少完整结果';
+
 /** Complete detail snapshots are already bound to the clicked row's query scope. */
 export function detailExportData(
   page: Page,
@@ -180,10 +182,10 @@ export function detailExportData(
   snapshots: ReadonlyMap<string, import('@metriccanvas/page/internal').DataSnapshot>,
   displayDictionaries?: DisplayDictionaries,
   valueSets?: ValueSets,
-): NamedDataSlots {
+): NamedDataSlots & { main: NonNullable<NamedDataSlots['main']> } {
   const frozen = freezeDisplayDictionaries(displayDictionaries, snapshots);
   const frozenSets = freezeValueSets(valueSets, snapshots);
-  return Object.fromEntries(
+  const data = Object.fromEntries(
     Object.entries(component.data).map(([slot, id]) => {
       const snapshot = snapshots.get(id);
       const count = snapshot?.status === 'ready' ? snapshot.rows.length : 0;
@@ -192,7 +194,7 @@ export function detailExportData(
         (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
         (snapshot.totalCount !== undefined && snapshot.totalCount !== count)
       ) {
-        throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '详情表格缺少完整结果');
+        throw new ExportViewError('EXPORT_INCOMPLETE_DATA', MISSING_DETAIL_RESULTS);
       }
       const source = page.dataSources[id];
       if (
@@ -217,6 +219,10 @@ export function detailExportData(
       ];
     }),
   );
+  if (!data.main) {
+    throw new ExportViewError('EXPORT_INCOMPLETE_DATA', MISSING_DETAIL_RESULTS);
+  }
+  return { ...data, main: data.main };
 }
 
 export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {

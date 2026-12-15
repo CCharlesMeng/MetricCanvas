@@ -99,7 +99,7 @@
       table,
       {
         main: {
-          fields: resolveDataSourceFields(instance.page.dataSources[table.data.main]!),
+          fields: resolveDataSourceFields(instance.page.dataSources[table.data.main]),
           ...(displayDictionaries ? { displayDictionaries } : {}),
           sourceStatus: snapshot?.status ?? 'loading',
           snapshot: { status: 'ready', rows },

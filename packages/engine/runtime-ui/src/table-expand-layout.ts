@@ -48,7 +48,7 @@ export function resolveExpandedTableCell(
 
 export function expandTableRow(cell: HTMLElement): ExpandedTableRow {
   const top = cell.getBoundingClientRect().top;
-  const peers = Array.from(cell.parentElement!.children).filter(
+  const peers = Array.from(cell.parentElement?.children ?? []).filter(
     (item): item is HTMLElement =>
       item instanceof HTMLElement &&
       item !== cell &&

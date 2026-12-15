@@ -88,13 +88,13 @@ export function tableBaselineSort(
   visibleFields?: ReadonlySet<string>,
 ): readonly TableDefaultSortRule[] | undefined {
   const rules = table.props.defaultSort;
-  if (!hasOrderedDefaultSort(rules)) {
+  if (!rules || !hasOrderedDefaultSort(rules)) {
     return undefined;
   }
   if (!visibleFields) {
     return rules;
   }
-  const active = rules!.filter((rule) => visibleFields.has(rule.field));
+  const active = rules.filter((rule) => visibleFields.has(rule.field));
   return active.length ? active : undefined;
 }
 
@@ -106,10 +106,10 @@ export function tableSortOrdersPending(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): boolean {
   const rules = table.props.defaultSort;
-  if (!hasOrderedDefaultSort(rules)) {
+  if (!rules || !hasOrderedDefaultSort(rules)) {
     return false;
   }
-  const needsRegionTree = rules!.some(
+  const needsRegionTree = rules.some(
     (rule) =>
       'order' in rule &&
       isBuiltinRegionOrderId(rule.order) &&

@@ -130,8 +130,9 @@
           readDisplayDictionaries?.(),
           readValueSets?.(),
         );
-        const snapshot = data.main!.snapshot;
-        data.main!.snapshot = structuredClone(
+        const { main } = data;
+        const { snapshot } = main;
+        main.snapshot = structuredClone(
           projectSnapshotRows(snapshot, searchedRows(component, snapshot.rows)),
         );
         await deliverTableExport(

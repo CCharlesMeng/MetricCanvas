@@ -173,7 +173,10 @@ export function tableConditionContext(ctx: TableControllerContext): ConditionCon
   };
 }
 
-export function tableColumns(ctx: TableControllerContext, table: TableComponent) {
+export function tableColumns(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): ReturnType<typeof tableColumnPresentation> {
   return tableColumnPresentation(
     ctx.page,
     ctx.declarations.get(table.id) ?? table,

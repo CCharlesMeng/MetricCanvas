@@ -254,7 +254,7 @@ export class DetailModalController {
       }
       const nextDetail: OpenDetailState = {
         ...withView,
-        view: view ? { ...view, components: input.page.sections[0]!.components } : undefined,
+        view: view ? { ...view, components: input.page.sections[0].components } : undefined,
         page: input.page,
       };
       this.publish({ openDetail: nextDetail, detailFilters: input.filters });

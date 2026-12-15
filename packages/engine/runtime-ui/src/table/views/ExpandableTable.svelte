@@ -27,8 +27,14 @@
   let revision = $state(0);
   const readRevision = () => revision;
   let controller = $state.raw<ReturnType<typeof createRowExpansionController>>();
-  const contextPage = $derived(binding.expansion!.page);
-  const contextGateway = $derived(binding.expansion!.gateway);
+  const expansionContext = $derived.by(() => {
+    if (!binding.expansion) {
+      throw new Error('ExpandableTable requires an expansion binding');
+    }
+    return binding.expansion;
+  });
+  const contextPage = $derived(expansionContext.page);
+  const contextGateway = $derived(expansionContext.gateway);
   const scopeKey = $derived(
     JSON.stringify(
       component.props.rowExpansion?.selection
@@ -37,10 +43,10 @@
             component.data,
             component.props.rowKey,
             component.props.rowExpansion,
-            binding.expansion!.selection?.identity,
-            [...binding.expansion!.params],
+            expansionContext.selection?.identity,
+            [...expansionContext.params],
           ]
-        : [component, [...binding.expansion!.filters], [...binding.expansion!.params]],
+        : [component, [...expansionContext.filters], [...expansionContext.params]],
     ),
   );
   const parentViewKey = $derived(
@@ -56,7 +62,7 @@
       ? data
       : {
           main: {
-            fields: resolveDataSourceFields(contextPage.dataSources[component.data.main]!),
+            fields: resolveDataSourceFields(contextPage.dataSources[component.data.main]),
             snapshot: { status: 'ready' as const, rows: [] },
           },
         },
@@ -70,11 +76,11 @@
         contextPage,
         component,
         contextGateway,
-        binding.expansion!.filters,
-        binding.expansion!.params,
+        expansionContext.filters,
+        expansionContext.params,
         () => revision++,
-        binding.expansion!.displaySnapshot,
-        binding.expansion!.filterRevision,
+        expansionContext.displaySnapshot,
+        expansionContext.filterRevision,
       ),
     );
     controller = next;
@@ -87,7 +93,7 @@
     const key = parentViewKey;
     const rows = safeData.main.snapshot.rows;
     const loading = snapshot.status === 'loading';
-    const context = binding.expansion!;
+    const context = expansionContext;
     const defaultExpansion = context.defaultExpansion;
     untrack(() => {
       if (!current) {
@@ -117,8 +123,8 @@
     });
   });
   $effect(() => {
-    const snapshot = binding.expansion!.displaySnapshot;
-    const revision = binding.expansion!.filterRevision;
+    const snapshot = expansionContext.displaySnapshot;
+    const revision = expansionContext.filterRevision;
     const current = controller;
     untrack(() => current?.updatePresentation(snapshot, revision));
   });
@@ -126,7 +132,7 @@
   const expansion = $derived.by(() => {
     void revision;
     return {
-      id: `${binding.expansion!.instanceId}-${component.id}-row`,
+      id: `${expansionContext.instanceId}-${component.id}-row`,
       key: (row: Row) => controller?.keyOf(row),
       expanded: (row: Row) => Boolean(controller?.get(row)),
       toggle: (row: Row) => controller?.toggle(row),

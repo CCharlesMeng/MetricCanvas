@@ -309,7 +309,7 @@ export class SurfaceTableBindings {
     const columns = buildTableColumnLayout(component.props.columns).leaves;
     const rows = this.visibleTableRows(component);
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-      const row = rows[rowIndex]!;
+      const row = rows[rowIndex];
       const matchedColumn = columns.find(
         (column) => column.selection && this.selectionMatchesRow(column.selection, row, lifecycle),
       );

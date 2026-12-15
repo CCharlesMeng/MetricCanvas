@@ -66,7 +66,10 @@ export type TableRenderPresentation = Omit<
   | 'onheaderfilter'
 >;
 
-export function readTableHeaders(ctx: TableControllerContext, table: TableComponent) {
+export function readTableHeaders(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): ReturnType<typeof tableHeaders> {
   return tableHeaders(currentTableView(ctx, table).predicates);
 }
 
@@ -145,7 +148,7 @@ export function presentTableRows(
   rows: readonly Row[],
   complete = false,
   sortOrders?: SortOrders,
-) {
+): ReturnType<typeof evaluateTableView> {
   const current = currentTableView(ctx, table);
   const model = tableColumns(ctx, table);
   const baselineSort = tableBaselineSort(table, model.enabled ? model.fields : undefined);
@@ -187,7 +190,14 @@ export function renderTableViewState(
   };
 }
 
-export function captureTablesState(ctx: TableControllerContext, sections: Page['sections']) {
+export function captureTablesState(
+  ctx: TableControllerContext,
+  sections: Page['sections'],
+): {
+  views: Record<string, TableViewState>;
+  headers: Record<string, ReturnType<typeof readTableHeaders>>;
+  pageSizes: Record<string, number>;
+} {
   const tables = flattenPageComponents({ sections }).filter(
     (node): node is TableComponent => node.type === 'table',
   );

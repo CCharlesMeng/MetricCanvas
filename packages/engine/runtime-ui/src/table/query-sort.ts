@@ -17,11 +17,15 @@ export function declaredQuerySort(
   }
   try {
     const selected = selectQuerySource(source as QueryDataSource, conditions);
-    return dqeDefaultSort(selected.source.query.body!.dsl_list[0]).flatMap((rule) => {
+    const { body } = selected.source.query;
+    if (!body) {
+      return [];
+    }
+    return dqeDefaultSort(body.dsl_list[0]).flatMap((rule) => {
       const matches = Object.entries(selected.fields).filter(
         ([, field]) => 'queryField' in field && field.queryField === rule.queryField,
       );
-      return matches.length === 1 ? [{ field: matches[0]![0], direction: rule.direction }] : [];
+      return matches.length === 1 ? [{ field: matches[0][0], direction: rule.direction }] : [];
     });
   } catch {
     // Query validation/execution owns diagnostics; the header must not invent a direction.
