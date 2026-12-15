@@ -252,7 +252,8 @@ export function formatPeriodFact(
 }
 
 function staticEndpoint(value: string, end = false): string {
-  return value.includes('T')
-    ? value
-    : calendarEndpoint(value, end) + (end ? 'T23:59:59.999' : 'T00:00');
+  if (value.includes('T')) {
+    return value;
+  }
+  return calendarEndpoint(value, end) + (end ? 'T23:59:59.999' : 'T00:00');
 }

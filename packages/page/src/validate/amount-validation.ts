@@ -21,16 +21,20 @@ function validateUnitPresets(filter: NumberRangeFilter, path: string, fail: Fail
   if (perUnit && (filter.presets || units.some((unit): boolean => !unit.presets))) {
     fail(`${path}/units`, '按币种预设必须覆盖全部单位case，且不能与公共presets混用');
   }
-  const groups = perUnit
-    ? units.map(
-        (unit): PresetGroup => ({ presets: unit.presets ?? [], scale: unit.scale }),
-      )
-    : (units.length ? units : [{ scale: 1 }]).map(
-        (unit): PresetGroup => ({
-          presets: filter.presets ?? [],
-          scale: unit.scale,
-        }),
-      );
+  let groups: PresetGroup[];
+  if (perUnit) {
+    groups = units.map(
+      (unit): PresetGroup => ({ presets: unit.presets ?? [], scale: unit.scale }),
+    );
+  } else {
+    const scales = units.length > 0 ? units : [{ scale: 1 }];
+    groups = scales.map(
+      (unit): PresetGroup => ({
+        presets: filter.presets ?? [],
+        scale: unit.scale,
+      }),
+    );
+  }
   for (const group of groups) {
     if (new Set(group.presets.map((p): string => p.id)).size !== group.presets.length) {
       fail(`${path}/presets`, '范围预设id必须唯一');

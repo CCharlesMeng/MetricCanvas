@@ -127,13 +127,13 @@ export function objectDateBoundary(value: string, end: boolean, format: ObjectTi
   if (!/^\d{4}-\d{2}(?:-\d{2})?$/.test(value)) {
     throw new Error('object 时间绑定需要规范日期或月份');
   }
-  const date =
-    value.length === 7
-      ? value +
-        (end
-          ? `-${new Date(Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)), 0)).getUTCDate()}`
-          : '-01')
-      : value;
+  let date = value;
+  if (value.length === 7) {
+    const day = end
+      ? `-${new Date(Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)), 0)).getUTCDate()}`
+      : '-01';
+    date = value + day;
+  }
   return `${date} ${end ? '23:59:59' : '00:00:00'}`;
 }
 export function setObjectTimeRange(

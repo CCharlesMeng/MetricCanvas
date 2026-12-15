@@ -69,8 +69,9 @@ export function initialModeRange(
   if (!entry) {
     throw new Error('时间模式未配置');
   }
+  const precision = mode === 'month' ? 'month' : 'date';
   const range = isRelativeTimeExpression(entry.default)
-    ? resolveRelativeTime(entry.default, now, mode === 'month' ? 'month' : 'date')
+    ? resolveRelativeTime(entry.default, now, precision)
     : entry.default;
   const result = { ...range, mode };
   const issue = modeRangeIssue(declaration, result);

@@ -3,12 +3,13 @@ import type { TypedError } from '../errors';
 
 /** One graph for invalidation; only candidateDependencies contribute candidate constraints. */
 export function candidateDependencies(filter: FilterDeclaration): string[] {
-  return filter.type === 'dimension'
-    ? [
-        ...(filter.dependsOn ? [filter.dependsOn] : []),
-        ...(filter.candidateContext?.filterIds ?? []),
-      ]
-    : [];
+  if (filter.type !== 'dimension') {
+    return [];
+  }
+  return [
+    ...(filter.dependsOn ? [filter.dependsOn] : []),
+    ...(filter.candidateContext?.filterIds ?? []),
+  ];
 }
 export function filterDependencies(filter: FilterDeclaration): string[] {
   return [...candidateDependencies(filter), ...(filter.clearOnChangeOf ?? [])];
