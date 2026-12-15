@@ -21,13 +21,13 @@ type Query = {
 };
 
 function gate(blocked: boolean) {
-  let release = () => {};
+  let release = (): void => {};
   const ready = blocked
-    ? new Promise<void>((resolve) => {
+    ? new Promise<void>((resolve): void => {
         release = resolve;
       })
     : Promise.resolve();
-  return { ready, release: () => release() };
+  return { ready, release: (): void => release() };
 }
 
 function receipt(query: Query) {
@@ -40,7 +40,7 @@ function receipt(query: Query) {
   }
   const data = names.map((name, index) =>
     Object.fromEntries([
-      ...query.output_dims.map((dim) => [dim, dimensionValue(dim, name, index)]),
+      ...query.output_dims.map((dim): string[] => [dim, dimensionValue(dim, name, index)]),
       ...query.output_metrics.map((metric) => [metric, metric === monthlyMetric ? 2.37 : 42]),
     ]),
   );
@@ -50,7 +50,7 @@ function receipt(query: Query) {
   return { code: 'SUCCESS', data, total_count: data.length };
 }
 
-function dimensionValue(field: string, suffix: string, index: number) {
+function dimensionValue(field: string, suffix: string, index: number): string {
   if (field === '地区部' || field === 'region-dept-code') {
     return regionDepts[index] ?? '华东地区部';
   }
@@ -97,7 +97,7 @@ async function installDqe(
       },
     },
   });
-  await page.route('**' + endpoint, async (route) => {
+  await page.route('**' + endpoint, async (route): Promise<void> => {
     const queries: Query[] = route.request().postDataJSON().dsl_list;
     const results = await Promise.all(
       queries.map(async (query) => {
@@ -121,7 +121,7 @@ async function installDqe(
     );
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
-  return { date, month, business, dates: () => dates };
+  return { date, month, business, dates: (): number => dates };
 }
 
 function heading(page: Page, mode: keyof typeof periodHeadings) {
@@ -131,10 +131,10 @@ function heading(page: Page, mode: keyof typeof periodHeadings) {
 test('shows the selected month heading while finalization waits and fills slow discount cells in place', async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  page.on('console', (message): void => {
     if (
       message.type() === 'error' ||
       /DQE_QUERY_REJECTED|TABLE_PINNED_RESULT_INVALID/.test(message.text())
@@ -154,13 +154,13 @@ test('shows the selected month heading while finalization waits and fills slow d
   await expect(tables.first().locator('tbody')).toContainText('华东地区部');
   await expect
     .poll(
-      () => dqe.business.filter((query) => query.output_metrics?.includes(monthlyMetric)).length,
+      (): number => dqe.business.filter((query): boolean => query.output_metrics?.includes(monthlyMetric)).length,
     )
     .toBeGreaterThan(0);
-  const cells = await tables.evaluateAll((widgets) =>
-    widgets.map((widget) => {
+  const cells = await tables.evaluateAll((widgets): boolean[] =>
+    widgets.map((widget): boolean => {
       const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
-      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell) =>
+      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
         cell.textContent.includes('月环比变化'),
       );
       const cell = row.children[index]!;
@@ -175,8 +175,8 @@ test('shows the selected month heading while finalization waits and fills slow d
   await expect(tables.locator('tr[data-repro-row] td[data-repro-cell]')).toHaveCount(1);
 
   const officePage = await context.newPage();
-  officePage.on('pageerror', (error) => errors.push(error.message));
-  officePage.on('console', (message) => {
+  officePage.on('pageerror', (error): number => errors.push(error.message));
+  officePage.on('console', (message): void => {
     if (
       message.type() === 'error' ||
       /DQE_QUERY_REJECTED|TABLE_PINNED_RESULT_INVALID/.test(message.text())
@@ -200,14 +200,14 @@ test('shows the selected month heading while finalization waits and fills slow d
   await expect(officeTables.first().locator('tbody')).toContainText('合成代表处A');
   await expect
     .poll(
-      () =>
-        officeDqe.business.filter((query) => query.output_metrics?.includes(monthlyMetric)).length,
+      (): number =>
+        officeDqe.business.filter((query): boolean => query.output_metrics?.includes(monthlyMetric)).length,
     )
     .toBeGreaterThan(0);
-  const officeCells = await officeTables.evaluateAll((widgets) =>
-    widgets.map((widget) => {
+  const officeCells = await officeTables.evaluateAll((widgets): boolean[] =>
+    widgets.map((widget): boolean => {
       const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
-      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell) =>
+      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
         cell.textContent.includes('月环比变化'),
       );
       const cell = row.children[index]!;
@@ -227,7 +227,7 @@ test('shows the selected month heading while finalization waits and fills slow d
   expect(errors).toEqual([]);
 });
 
-test('switches year, quarter and back to month while finalization is pending', async ({ page }) => {
+test('switches year, quarter and back to month while finalization is pending', async ({ page }): Promise<void> => {
   const dqe = await installDqe(page, { holdDate: true });
   await page.goto(pageUrl);
   const period = page.locator('[data-filter-id="mtime"]');
@@ -240,18 +240,18 @@ test('switches year, quarter and back to month while finalization is pending', a
     await expect(heading(page, mode)).toHaveCount(1);
     await expect(heading(page, 'month')).toHaveCount(0);
     await expect
-      .poll(() => dqe.business.some((query) => query.filter.time?.period === mode))
+      .poll((): boolean => dqe.business.some((query): boolean => query.filter.time?.period === mode))
       .toBe(true);
   }
   await period.getByRole('button', { name: '月', exact: true }).click();
   await expect(heading(page, 'month')).toHaveCount(1);
   await expect(heading(page, 'year')).toHaveCount(0);
-  expect(dqe.business.some((query) => query.filter.time?.period === 'month')).toBe(false);
+  expect(dqe.business.some((query): boolean => query.filter.time?.period === 'month')).toBe(false);
   dqe.date.release();
   await expect
-    .poll(() =>
+    .poll((): boolean =>
       dqe.business.some(
-        (query) => query.filter.time?.period === 'month' && query.filter.time.start === '2026-10',
+        (query): boolean => query.filter.time?.period === 'month' && query.filter.time.start === '2026-10',
       ),
     )
     .toBe(true);
@@ -261,26 +261,26 @@ test('switches year, quarter and back to month while finalization is pending', a
 test('reuses finalization through a new browser page until the calendar day or identity changes', async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   const today = '2026-11-25T03:00:00Z';
   const first = await installDqe(page);
   await page.clock.setFixedTime(new Date(today));
   await page.goto(pageUrl);
-  await expect.poll(() => first.business.length).toBeGreaterThan(0);
+  await expect.poll((): number => first.business.length).toBeGreaterThan(0);
   expect(first.dates()).toBe(1);
 
   const next = await context.newPage();
   const subsequent = await installDqe(next);
   await next.clock.setFixedTime(new Date(today));
   await next.goto(pageUrl);
-  await expect.poll(() => subsequent.business.length).toBeGreaterThan(0);
+  await expect.poll((): number => subsequent.business.length).toBeGreaterThan(0);
   expect(subsequent.dates()).toBe(0);
 
   const other = await context.newPage();
   const otherDqe = await installDqe(other, { workspace: 'other' });
   await other.clock.setFixedTime(new Date(today));
   await other.goto(pageUrl);
-  await expect.poll(() => otherDqe.business.length).toBeGreaterThan(0);
+  await expect.poll((): number => otherDqe.business.length).toBeGreaterThan(0);
   expect(otherDqe.dates()).toBe(1);
 
   await next.clock.setFixedTime(new Date('2026-11-26T00:00:00Z'));
@@ -288,13 +288,13 @@ test('reuses finalization through a new browser page until the calendar day or i
   await expect.poll(subsequent.dates).toBe(1);
 });
 
-test('a late month reply cannot append an office after switching to quarter', async ({ page }) => {
+test('a late month reply cannot append an office after switching to quarter', async ({ page }): Promise<void> => {
   const dqe = await installDqe(page, { holdMonth: true });
   await page.goto(regionDeptPageUrl + '&mtime=month:2026-10');
   const table = page.locator('.table-widget').first();
   await expect(page.locator('.table-widget')).toHaveCount(1);
   await expect
-    .poll(() => dqe.business.some((query) => query.output_metrics.includes(monthlyMetric)))
+    .poll((): boolean => dqe.business.some((query): boolean => query.output_metrics.includes(monthlyMetric)))
     .toBe(true);
   await expect(table.locator('tbody')).toContainText('合成代表处A');
   await page

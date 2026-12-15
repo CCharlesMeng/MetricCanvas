@@ -7,8 +7,8 @@ const viewerSource = readFileSync(
   'utf8',
 );
 
-describe('页面试验场 dashboard 外框', () => {
-  it('默认占满宿主宽度，在 1980px 视口不回退到固定 1679px 轨道', () => {
+describe('页面试验场 dashboard 外框', (): void => {
+  it('默认占满宿主宽度，在 1980px 视口不回退到固定 1679px 轨道', (): void => {
     const dashboardRule =
       /\.page-frame\.frame-dashboard\s*\{([^}]*)\}/s.exec(viewerSource)?.[1] ?? '';
 

@@ -50,7 +50,7 @@ function responseRows(
 
 function overviewRows(prefix: string, query: EffectiveQuery, state: string): MockRow[] {
   const selection = dqeDimensionConditions(dqeRecord(query.body.dsl_list[0])).find(
-    (value) => value.dim_name === '国内或海外',
+    (value): boolean => value.dim_name === '国内或海外',
   );
   const values = selection?.dim_value_list;
   if (!Array.isArray(values)) {
@@ -131,7 +131,7 @@ export function createPartnerHealthUnionPreview(state = 'ready') {
         rows = [];
       }
       return createDqeGateway({
-        fetchImpl: async (_url, init) => {
+        fetchImpl: async (_url, init): Promise<Response> => {
           signal?.throwIfAborted();
           const body = JSON.parse(String(init?.body));
           requests.push({ sourceId: id, body });
@@ -144,7 +144,7 @@ export function createPartnerHealthUnionPreview(state = 'ready') {
             selected = [...selected, selected[0]];
           }
           const scope = dqeDimensionConditions(dqeRecord(item)).find(
-            (field) => field.dim_name === '国内或海外',
+            (field): boolean => field.dim_name === '国内或海外',
           )?.dim_value_list;
           const data = responseRows(source, selected, Array.isArray(scope) ? scope[0] : null);
           return Response.json({

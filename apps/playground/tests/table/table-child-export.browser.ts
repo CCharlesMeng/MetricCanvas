@@ -6,17 +6,17 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
 
-async function exportCounts(table: ReturnType<Page['locator']>) {
+async function exportCounts(table: ReturnType<Page['locator']>): Promise<number[]> {
   const pending = table.page().waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const download = await pending;
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile((await download.path())!);
-  expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['父子表格']);
+  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
   const sheet = workbook.worksheets[0]!;
   const counts = [0, 0];
   expect(sheet.getCell('A1').value).toBe('地区部');
-  sheet.eachRow((row, number) => {
+  sheet.eachRow((row, number): void => {
     if (number === 1) {
       return;
     }
@@ -31,7 +31,7 @@ async function exportCounts(table: ReturnType<Page['locator']>) {
 
 test('exports complete children before expansion and ignores child-local paging and search', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#ths-hierarchy');
   const table = page.locator('[data-component="ths-hierarchy/region-office-table"]');
   await expect(table.getByRole('cell', { name: '华东', exact: true })).toBeVisible();
@@ -60,7 +60,7 @@ test('exports complete children before expansion and ignores child-local paging 
 
 test('IOC global restores every parent and complete Excel after a region or office selection', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#ths-hierarchy');
   const table = page.locator('[data-component="ths-hierarchy/region-office-table"]');
   const region = page.locator('[data-filter-id="region"]');

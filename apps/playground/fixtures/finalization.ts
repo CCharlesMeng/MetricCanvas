@@ -37,7 +37,7 @@ function cutoffResult(
     throw new Error('合成定稿查询失败');
   }
   if (state === 'timeout') {
-    return new Promise(() => {});
+    return new Promise((): void => {});
   }
   if (state === 'missing') {
     return { rows: [] };

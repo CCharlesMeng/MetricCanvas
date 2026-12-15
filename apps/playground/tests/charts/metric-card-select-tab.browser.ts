@@ -10,21 +10,21 @@ const { executeLoadingStructure } = requireTs(
 
 async function captureDetailRequests(page: Page) {
   const regions: string[][] = [];
-  await page.route('**/dsl/execute', async (route) => {
+  await page.route('**/dsl/execute', async (route): Promise<void> => {
     const { dsl_list: items } = route.request().postDataJSON();
     for (const item of items) {
       if (
         item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO' ||
         !item.output_metrics?.includes('chart_demo_orders') ||
         item.filter?.dims?.some(
-          (dim: { dim_name: string }) => dim.dim_name === 'loading_demo_round',
+          (dim: { dim_name: string }): boolean => dim.dim_name === 'loading_demo_round',
         ) ||
         item.order?.limit !== undefined
       ) {
         continue;
       }
       const region = item.filter?.dims?.find(
-        (dim: { dim_name: string; dim_value_list?: string[] }) =>
+        (dim: { dim_name: string; dim_value_list?: string[] }): boolean =>
           dim.dim_name === 'chart_demo_region',
       );
       if (region && !region.dim_value_list?.includes('UNRELATED')) {
@@ -40,10 +40,10 @@ async function captureDetailRequests(page: Page) {
 
 test('metric value activates the same page’s Tab with the currently applied filter', async ({
   page,
-}) => {
+}): Promise<void> => {
   const regions = await captureDetailRequests(page);
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto(
     '/pages/layout-cards-tabs-and-i18n?section=orders&demo-context=订单监控&tmc-orders-region=UNRELATED#orders',
   );
@@ -55,7 +55,7 @@ test('metric value activates the same page’s Tab with the currently applied fi
   await expect(summary).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(overdue).toHaveCount(0);
   const initialPanel = await overview.elementHandle();
-  const initialHistoryLength = await page.evaluate(() => history.length);
+  const initialHistoryLength = await page.evaluate((): number => history.length);
   const filter = orders.getByRole('button', { name: '海外', exact: true });
   await filter.click();
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
@@ -86,19 +86,19 @@ test('metric value activates the same page’s Tab with the currently applied fi
 
   await orders.getByRole('button', { name: '零值指标 0' }).press('Enter');
   await expect(summary).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
-  expect(await initialPanel!.evaluate((node) => node.isConnected)).toBe(true);
+  expect(await initialPanel!.evaluate((node): boolean => node.isConnected)).toBe(true);
   await metric.click();
   await expect(details).toHaveAttribute('aria-selected', 'true');
   await expect(overdue.getByRole('row').nth(1)).toContainText('20');
   await expect(orders.getByRole('button', { name: /缺失指标/ })).toHaveCount(0);
-  expect(await page.evaluate(() => history.length)).toBe(initialHistoryLength);
+  expect(await page.evaluate((): number => history.length)).toBe(initialHistoryLength);
   expect(regions).toEqual([['OVERSEAS']]);
   expect(errors).toEqual([]);
 });
 
 test('metric value switches Tab in the JSON preview without an address adapter', async ({
   page,
-}) => {
+}): Promise<void> => {
   const regions = await captureDetailRequests(page);
   const document = readFileSync(
     new URL(
@@ -131,7 +131,7 @@ test('metric value switches Tab in the JSON preview without an address adapter',
   expect(regions).toEqual([['CN']]);
 });
 
-test('the metric anchor and click use the same eligible navigation', async ({ page, context }) => {
+test('the metric anchor and click use the same eligible navigation', async ({ page, context }): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=orders#orders');
   const orders = page.locator('[data-section-id="orders"]');
   const link = orders.getByRole('link', { name: '区域超期单数 12' });
@@ -163,7 +163,7 @@ test('the metric anchor and click use the same eligible navigation', async ({ pa
 
 test('the IOC page routes the configured metric values and keeps the applied header filters', async ({
   page,
-}) => {
+}): Promise<void> => {
   const url = new URLSearchParams({
     section: 'page-header-section,kpi-section,detail-section',
     'roee-period': 'month:2026-11',
@@ -208,7 +208,7 @@ test('the IOC page routes the configured metric values and keeps the applied hea
 
 test('initialTabUrlParam restores URL selection on reload while manual tab switches keep URL intact', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/report-filters-and-queries?section=tabs&sales-tab=detail&support-tab=closed#tabs',
   );

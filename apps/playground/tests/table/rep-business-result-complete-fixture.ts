@@ -32,8 +32,8 @@ const riskObject = 'Contract-Contract_Risk_Clause_Metric_Detail';
 const basicObject = 'Contract/Customer Contract Basic Information';
 const businessObject = 'Business/Basic Business Information';
 const approvalObject = 'Business/Business Approval Details';
-const serial = (index: number) => String(index + 1).padStart(5, '0');
-const date = (index: number) => new Date(Date.UTC(2020, 0, index + 1)).toISOString().slice(0, 10);
+const serial = (index: number): string => String(index + 1).padStart(5, '0');
+const date = (index: number): string => new Date(Date.UTC(2020, 0, index + 1)).toISOString().slice(0, 10);
 
 function business(index: number, count: number): Row {
   return {
@@ -96,17 +96,17 @@ function risk(row: Row, index: number): Row {
 }
 function populations(count: number, missingBasic: boolean, tab: 'business' | 'contract') {
   const businesses =
-    tab === 'business' ? Array.from({ length: count }, (_, index) => business(index, count)) : [];
+    tab === 'business' ? Array.from({ length: count }, (_, index): Row => business(index, count)) : [];
   const contracts =
-    tab === 'contract' ? Array.from({ length: count }, (_, index) => contract(index, count)) : [];
+    tab === 'contract' ? Array.from({ length: count }, (_, index): Row => contract(index, count)) : [];
   const businessDomain = businesses.length
     ? [...businesses, { ...businesses[0], 站点: '合成站点乙' }]
     : [];
-  const contractDomain = contracts.flatMap((row, index) => [
+  const contractDomain = contracts.flatMap((row, index): Row[] => [
     risk(row, index),
     { ...risk(row, index), 风险等级: 'LOW_RISK' },
   ]);
-  const contractBasic = contracts.filter((_, index) => !(missingBasic && index === count - 1));
+  const contractBasic = contracts.filter((_, index): boolean => !(missingBasic && index === count - 1));
   return {
     businessDomain,
     contractDomain,
@@ -135,24 +135,24 @@ function sourceRows(item: QueryItem, data: Populations): Row[] {
 }
 function matchesValue(value: Value, terms: Value[], operator?: string): boolean {
   if (operator === 'contains') {
-    return terms.some((term) => String(value).includes(String(term)));
+    return terms.some((term): boolean => String(value).includes(String(term)));
   }
   return terms.includes(value);
 }
 function matches(row: Row, item: QueryItem): boolean {
-  const fields = (item.filter?.fields ?? []).filter((rule) => rule.field_name !== '账期');
+  const fields = (item.filter?.fields ?? []).filter((rule): boolean => rule.field_name !== '账期');
   const dims = item.filter?.dims ?? [];
   return (
-    fields.every((rule) => matchesValue(row[rule.field_name], rule.value_list, rule.operator)) &&
-    dims.every((rule) => matchesValue(row[rule.dim_name], rule.dim_value_list, rule.operator))
+    fields.every((rule): boolean => matchesValue(row[rule.field_name], rule.value_list, rule.operator)) &&
+    dims.every((rule): boolean => matchesValue(row[rule.dim_name], rule.dim_value_list, rule.operator))
   );
 }
 function execute(item: QueryItem, data: Populations, empty: boolean) {
-  const rows = empty ? [] : sourceRows(item, data).filter((row) => matches(row, item));
+  const rows = empty ? [] : sourceRows(item, data).filter((row): boolean => matches(row, item));
   const sort = item.order?.order_by_field;
   if (sort) {
     rows.sort(
-      (a, b) =>
+      (a, b): number =>
         String(a[sort]).localeCompare(String(b[sort])) * (item.order?.type === 'desc' ? -1 : 1),
     );
   }
@@ -177,7 +177,7 @@ export async function openResult(page: Page, tab: 'business' | 'contract', optio
   const requests: QueryItem[] = [];
   const heldBusiness: (() => Promise<void>)[] = [];
   let releaseHeld: (() => Promise<void>) | undefined;
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const items: QueryItem[] = route.request().postDataJSON().dsl_list;
     requests.push(...items);
     if (options.state === 'error') {
@@ -187,10 +187,10 @@ export async function openResult(page: Page, tab: 'business' | 'contract', optio
     if (
       options.holdBusinessSupplements &&
       items.some(
-        (item) => item.object_type === businessObject || item.object_type === approvalObject,
+        (item): boolean => item.object_type === businessObject || item.object_type === approvalObject,
       )
     ) {
-      heldBusiness.push(() =>
+      heldBusiness.push((): Promise<void> =>
         route.fulfill({
           json: { retCode: 'CBC.0000', results: items.map((item) => execute(item, data, false)) },
         }),
@@ -200,9 +200,9 @@ export async function openResult(page: Page, tab: 'business' | 'contract', optio
     if (
       options.holdFirstRisk &&
       !releaseHeld &&
-      items.some((item) => item.object_type === riskObject)
+      items.some((item): boolean => item.object_type === riskObject)
     ) {
-      releaseHeld = () =>
+      releaseHeld = (): Promise<void> =>
         route.fulfill({
           json: { retCode: 'CBC.0000', results: items.map((item) => execute(item, data, false)) },
         });
@@ -230,29 +230,29 @@ export async function openResult(page: Page, tab: 'business' | 'contract', optio
     requests,
     count,
     heldBusiness,
-    releaseHeld: async () => {
+    releaseHeld: async (): Promise<void> => {
       expect(releaseHeld).toBeDefined();
       await releaseHeld!();
     },
   };
 }
-export async function resultSearch(table: Locator, value: string) {
+export async function resultSearch(table: Locator, value: string): Promise<void> {
   await table.getByRole('searchbox').fill(value);
 }
-export async function chooseSearch(page: Page, table: Locator, label: string, value: string) {
+export async function chooseSearch(page: Page, table: Locator, label: string, value: string): Promise<void> {
   await table.getByRole('button', { name: '表格搜索字段', exact: true }).click();
   await page.getByRole('option', { name: label, exact: true }).click();
   const search = table.getByRole('searchbox');
   await search.click();
   await search.fill(value);
 }
-export async function selectResult(table: Locator, field: string, label: string) {
+export async function selectResult(table: Locator, field: string, label: string): Promise<void> {
   const heading = table.locator(`th[data-column-field="${field}"]`);
   await heading.locator('summary').click();
   await heading.getByRole('checkbox', { name: label, exact: true }).check();
   await heading.locator('summary').click();
 }
-export async function resultSort(table: Locator, field: string, direction: 'asc' | 'desc' = 'asc') {
+export async function resultSort(table: Locator, field: string, direction: 'asc' | 'desc' = 'asc'): Promise<void> {
   const heading = table.locator(`th[data-column-field="${field}"]`);
   await heading.locator('.sort-toggle').click();
   if (direction === 'desc') {
@@ -260,8 +260,8 @@ export async function resultSort(table: Locator, field: string, direction: 'asc'
   }
   await expect(heading.locator(`[aria-label="排序:${direction}"]`)).toBeVisible();
 }
-export function recordRequests(requests: QueryItem[], tab: 'business' | 'contract') {
-  return requests.filter((item) =>
+export function recordRequests(requests: QueryItem[], tab: 'business' | 'contract'): QueryItem[] {
+  return requests.filter((item): boolean | undefined =>
     tab === 'business'
       ? item.output_dims?.includes('商务编码')
       : item.object_type === riskObject && item.output_fields?.includes('合同ID'),

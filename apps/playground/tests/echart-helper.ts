@@ -6,8 +6,8 @@ export const ECHART_INSTANCE_KEY = Symbol.for('metriccanvas.echartInstance');
 export async function waitEChartReady(chart: Locator): Promise<void> {
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expect
-    .poll(() =>
-      chart.evaluate((element) =>
+    .poll((): Promise<boolean> =>
+      chart.evaluate((element): boolean =>
         Boolean(
           (element as unknown as Record<symbol, unknown>)[
             Symbol.for('metriccanvas.echartInstance')
@@ -22,18 +22,18 @@ export async function waitEChartReady(chart: Locator): Promise<void> {
 export async function waitEChartSettled(chart: Locator): Promise<void> {
   await waitEChartReady(chart);
   await expect
-    .poll(() =>
+    .poll((): Promise<boolean> =>
       chart.evaluate(
-        (element) =>
-          new Promise<boolean>((resolve) => {
+        (element): Promise<boolean> =>
+          new Promise<boolean>((resolve): void => {
             const instance = (
               element as unknown as Record<
                 symbol,
                 { getZr?: () => { animation?: { isFinished?: () => boolean } } }
               >
             )[Symbol.for('metriccanvas.echartInstance')];
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => {
+            requestAnimationFrame((): number =>
+              requestAnimationFrame((): void => {
                 const animation = instance?.getZr?.()?.animation;
                 resolve(!animation?.isFinished || animation.isFinished());
               }),

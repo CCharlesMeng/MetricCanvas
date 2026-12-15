@@ -13,7 +13,7 @@ const fixture = JSON.parse(
 
 test('semantic values react to the device while explicit SLO and headcount formats remain exact', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/pages/${fixture.id}?section=rules#rules`);
   const component = (id: string) => page.locator(`[data-component="rules/${id}"]`);
@@ -52,7 +52,7 @@ test('semantic values react to the device while explicit SLO and headcount forma
   await expect(component('limit-card').locator('.row-value')).toHaveText('>500%');
   await expect(component('people-card').locator('.row-value')).toHaveText('12,345');
   await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('semantic-numeric-mobile.png'),
@@ -62,7 +62,7 @@ test('semantic values react to the device while explicit SLO and headcount forma
 
 test('growth uses original baselines, preserves the table and exposes the declared export', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(`/pages/${fixture.id}?section=rules`);
   const table = page.locator('[data-component="rules/growth-table"]');
   await expect(table.locator('tbody td[data-column-field="growth"]')).toHaveText([
@@ -91,19 +91,19 @@ test('growth uses original baselines, preserves the table and exposes the declar
 
 test('chart canvas and hover keep physical units and use the em dash placeholder', async ({
   page,
-}) => {
-  await page.addInitScript(() => {
+}): Promise<void> => {
+  await page.addInitScript((): void => {
     const samples: string[] = [];
     (window as unknown as { numericLabels: string[] }).numericLabels = samples;
     const fill = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       samples.push(args[0]);
       return fill.apply(this, args);
     };
   });
   await page.goto(`/pages/${fixture.id}?section=rules`);
-  const labels = () =>
-    page.evaluate(() => (window as unknown as { numericLabels: string[] }).numericLabels);
+  const labels = (): Promise<string[]> =>
+    page.evaluate((): string[] => (window as unknown as { numericLabels: string[] }).numericLabels);
   for (const text of ['1 TB', '2 TB', '甲: —', '乙: —']) {
     await expect.poll(labels).toContain(text);
   }
@@ -114,7 +114,7 @@ test('chart canvas and hover keep physical units and use the em dash placeholder
 
 test('map tooltip applies the default limit to an explicit raw percent format', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(`/pages/${fixture.id}?section=rules`);
   const chart = page.locator('[data-component="rules/rate-map"] [_echarts_instance_]');
   await chart.scrollIntoViewIfNeeded();
@@ -131,7 +131,7 @@ test('map tooltip applies the default limit to an explicit raw percent format', 
 
 test('percentage formatting and adaptive money currency switch render, sort and export cleanly', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(`/pages/${fixture.id}?section=percentage#percentage`);
   const rateTable = page.locator('[data-component="percentage/rate-table"]');
   await expect(rateTable.locator('tbody tr')).toHaveCount(5);

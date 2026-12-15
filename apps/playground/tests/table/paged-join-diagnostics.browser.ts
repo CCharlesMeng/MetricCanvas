@@ -9,12 +9,12 @@ const { executeDqeItem } = requireTs(
 for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as const) {
   test(`pagedJoin ${mode}: shows usable data warnings or retains a resource failure`, async ({
     page,
-  }, info) => {
+  }, info): Promise<void> => {
     const requests: string[][] = [];
     const logs: Array<Promise<unknown[]>> = [];
-    page.on('console', (message) => {
+    page.on('console', (message): void => {
       if (message.type() === 'error' || message.type() === 'warning') {
-        logs.push(Promise.all(message.args().map((arg) => arg.jsonValue().catch(() => null))));
+        logs.push(Promise.all(message.args().map((arg) => arg.jsonValue().catch((): null => null))));
       }
     });
     await page.addInitScript(() =>
@@ -28,7 +28,7 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
         },
       }),
     );
-    await page.route('**/synthetic-join-dqe', async (route) => {
+    await page.route('**/synthetic-join-dqe', async (route): Promise<void> => {
       const pjdMetrics = new Set([
         'bidding_amount',
         'bidding_rank',
@@ -41,16 +41,16 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
         output_dims?: string[];
         output_metrics?: string[];
         filter?: { time?: { start?: string } };
-      }) =>
+      }): boolean | undefined =>
         item.filter?.time?.start === '2026-09' &&
         item.output_dims?.includes('rep_office_code') &&
         ((item.output_metrics?.length ?? 0) === 0 ||
-          item.output_metrics!.some((metric) => pjdMetrics.has(metric)));
+          item.output_metrics!.some((metric): boolean => pjdMetrics.has(metric)));
       const body = route.request().postDataJSON();
       const pjdItems = body.dsl_list.filter(isPjdItem);
       if (pjdItems.length) {
         requests.push(
-          pjdItems.map((item: { output_metrics?: string[] }) =>
+          pjdItems.map((item: { output_metrics?: string[] }): string =>
             (item.output_metrics ?? []).join(','),
           ),
         );
@@ -101,7 +101,7 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
         0,
       );
       await expect
-        .poll(async () => JSON.stringify(await Promise.all(logs)))
+        .poll(async (): Promise<string> => JSON.stringify(await Promise.all(logs)))
         .toContain('TABLE_RESULT_RECOVERED');
       const text = JSON.stringify(await Promise.all(logs));
       expect(text).toContain('pjd-office-directory');
@@ -110,7 +110,7 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
     } else {
       await expect(table.getByRole('cell', { name: '暂无数据', exact: true })).toBeVisible();
       const code = 'DQE_QUERY_REJECTED';
-      await expect.poll(async () => JSON.stringify(await Promise.all(logs))).toContain(code);
+      await expect.poll(async (): Promise<string> => JSON.stringify(await Promise.all(logs))).toContain(code);
       const output = await Promise.all(logs);
       const text = JSON.stringify(output);
       for (const locator of [
@@ -127,10 +127,10 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
       expect(text).not.toContain('上海');
       expect(text).not.toContain('SH-01');
       expect(
-        requests.filter((batch) => batch.length === 1 && batch[0] === '').length,
+        requests.filter((batch): boolean => batch.length === 1 && batch[0] === '').length,
       ).toBeGreaterThanOrEqual(1);
       // @test-governance-allow-assertion-change: queued DQE execution runs each source member query independently in dqe/transport.ts
-      expect(requests.some((batch) => batch.some(Boolean))).toBe(false);
+      expect(requests.some((batch): boolean => batch.some(Boolean))).toBe(false);
       await expect(table.getByText(code)).toHaveCount(0);
     }
     await page.screenshot({ path: info.outputPath(`${mode}.png`) });

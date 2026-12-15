@@ -43,12 +43,12 @@ function valuesForQuery(query: EffectiveQuery, source: Row[]): Row[] {
       continue;
     }
     const field = Object.entries(query.fieldMappings).find(
-      ([, field]) => 'queryField' in field && field.queryField === predicate.queryField,
+      ([, field]): boolean => 'queryField' in field && field.queryField === predicate.queryField,
     )?.[0];
     if (field) {
-      rows = rows.filter((row) => predicate.values.includes(row[field] as string));
+      rows = rows.filter((row): boolean => predicate.values.includes(row[field] as string));
     } else if (predicate.queryField === 'region_dept_code') {
-      rows = rows.filter((row) =>
+      rows = rows.filter((row): boolean =>
         predicate.values.includes(row['region-dept-name'] === '测试东区' ? 'east' : 'west'),
       );
     }
@@ -64,7 +64,7 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
     }
     const records = rejectionRows(options.rows);
     const basics = [...new Map(records.map((row) => [row['biz-id'], row])).values()].filter(
-      (row) => row['biz-id'] !== 'B-00000',
+      (row): boolean => row['biz-id'] !== 'B-00000',
     );
     if (options.duplicateBasic) {
       basics.push(basics[0]);
@@ -89,7 +89,7 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
           rows,
           query.sort.map((rule) => ({
             field: Object.entries(query.fieldMappings).find(
-              ([, field]) => 'queryField' in field && field.queryField === rule.queryField,
+              ([, field]): boolean => 'queryField' in field && field.queryField === rule.queryField,
             )![0],
             direction: rule.direction,
           })),
@@ -105,7 +105,7 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
       const fields = Object.keys(query.fieldMappings);
       return {
         totalCount,
-        rows: rows.map((row) => {
+        rows: rows.map((row): Row => {
           const entry: Row = {};
           for (const field of fields) {
             entry[field] = row[field];
@@ -118,13 +118,13 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
   return { dataGateway, calls };
 }
 async function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const finish = () => {
+  await new Promise<void>((resolve, reject): void => {
+    const finish = (): void => {
       signal?.removeEventListener('abort', abort);
       resolve();
     };
     const timer = setTimeout(finish, ms);
-    const abort = () => {
+    const abort = (): void => {
       clearTimeout(timer);
       reject(signal?.reason);
     };
@@ -138,7 +138,7 @@ function filterPreviewTime(
   predicate: Extract<EffectiveQuery['filterValues'][number], { target: 'time' }>,
 ): Row[] {
   const field = Object.entries(query.fieldMappings).find(
-    ([, field]) => 'queryField' in field && field.queryField === predicate.queryField,
+    ([, field]): boolean => 'queryField' in field && field.queryField === predicate.queryField,
   )?.[0];
   if (!field || !predicate.valueFormat) {
     throw new Error('合成记录时间筛选要求字段和格式');
@@ -153,5 +153,5 @@ function filterPreviewTime(
     true,
     predicate.valueFormat,
   );
-  return rows.filter((row) => String(row[field]) >= from && String(row[field]) <= to);
+  return rows.filter((row): boolean => String(row[field]) >= from && String(row[field]) <= to);
 }

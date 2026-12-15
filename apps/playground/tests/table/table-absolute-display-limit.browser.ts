@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
-test('absolute display limits use raw values and share arrows, colors, compact tables and Excel', async ({ page }, info) => {
+test('absolute display limits use raw values and share arrows, colors, compact tables and Excel', async ({ page }, info): Promise<void> => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(`/pages/${fixture.id}?section=table-absolute-display-limit,tadl-variants#table-absolute-display-limit`);

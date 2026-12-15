@@ -4,9 +4,9 @@ const route = '/pages/charts-presentation-and-series?section=tipc-charts#tipc-ch
 const green = 'rgb(82, 196, 26)';
 const red = 'rgb(245, 34, 45)';
 
-async function hoverMonth(chart: Locator, month: string) {
+async function hoverMonth(chart: Locator, month: string): Promise<Locator> {
   const plot = chart.locator('[_echarts_instance_]');
-  const x = await plot.evaluate((element, month) => {
+  const x = await plot.evaluate((element, month): number => {
     const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
     return instance.convertToPixel({ xAxisIndex: 0 }, month) as number;
   }, month);
@@ -16,11 +16,11 @@ async function hoverMonth(chart: Locator, month: string) {
   return tooltip;
 }
 
-function value(tooltip: Locator, label: string) {
+function value(tooltip: Locator, label: string): Locator {
   return tooltip.locator(':scope > div').filter({ hasText: label }).locator('[data-tooltip-value]');
 }
 
-test('bar tooltip keeps color rules with series when rendering order changes', async ({ page }) => {
+test('bar tooltip keeps color rules with series when rendering order changes', async ({ page }): Promise<void> => {
   await page.goto(route);
   const chart = page.locator('[data-component="tipc-charts/tipc-bar"]');
   const january = await hoverMonth(chart, '1 月');
@@ -33,7 +33,7 @@ test('bar tooltip keeps color rules with series when rendering order changes', a
   await expect(value(february, '环比')).toHaveCSS('color', red);
 });
 
-test('line tooltip follows signed rounding, fixed zero and custom missing text', async ({ page }) => {
+test('line tooltip follows signed rounding, fixed zero and custom missing text', async ({ page }): Promise<void> => {
   await page.goto(route);
   const chart = page.locator('[data-component="tipc-charts/tipc-line"]');
   const january = await hoverMonth(chart, '1 月');
@@ -50,7 +50,7 @@ test('line tooltip follows signed rounding, fixed zero and custom missing text',
   await expect(value(april, '同比')).not.toHaveCSS('color', red);
 });
 
-test('mixed tooltip colors the line value alongside the bar value and its unit', async ({ page }) => {
+test('mixed tooltip colors the line value alongside the bar value and its unit', async ({ page }): Promise<void> => {
   await page.goto(route);
   const chart = page.locator('[data-component="tipc-charts/tipc-mixed"]');
   const january = await hoverMonth(chart, '1 月');

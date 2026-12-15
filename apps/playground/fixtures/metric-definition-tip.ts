@@ -87,27 +87,27 @@ export function createMetricDefinitionPreview(origin: string): RuntimeDataGatewa
   let retryDemoPending = true;
 
   return {
-    async fetchData() {
+    async fetchData(): Promise<never> {
       throw new Error('合成指标卡使用内联数值');
     },
-    async fetchMetricDefinitions(codes, { signal } = {}) {
+    async fetchMetricDefinitions(codes, { signal } = {}): Promise<MetricDefinition[]> {
       await delay(signal);
       if (retryDemoPending && codes.includes('DEMO-RETRY')) {
         retryDemoPending = false;
         throw new Error('模拟指标定义请求首次失败');
       }
-      return definitions.filter((definition) => codes.includes(definition.code));
+      return definitions.filter((definition): boolean => codes.includes(definition.code));
     },
   };
 }
 
-async function delay(signal: AbortSignal | undefined) {
+async function delay(signal: AbortSignal | undefined): Promise<void> {
   signal?.throwIfAborted();
   let abort: (() => void) | undefined;
   try {
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve, reject): void => {
       const timer = setTimeout(resolve, 400);
-      abort = () => {
+      abort = (): void => {
         clearTimeout(timer);
         reject(signal?.reason);
       };

@@ -38,7 +38,7 @@ export function pageEntry(raw: unknown, fallbackId: string): PlaygroundPageEntry
         ...(parsed.page.iocHeader ? ['iocHeader'] : []),
       ],
       dataKind: Object.values(parsed.page.dataSources).some(
-        (source) => source.source.type !== 'inline',
+        (source): boolean => source.source.type !== 'inline',
       )
         ? 'query'
         : 'inline',

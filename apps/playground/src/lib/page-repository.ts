@@ -25,7 +25,7 @@ function createJsonPageRepository(
   const paths = indexPagePaths(Object.keys(sources));
 
   return {
-    has: (pageId) => paths.has(pageId),
+    has: (pageId): boolean => paths.has(pageId),
     async load(pageId: string): Promise<unknown> {
       const path = paths.get(pageId);
       const loader = path ? sources[path] : undefined;
@@ -47,7 +47,7 @@ function createJsonPageRepository(
       return normalized.ok ? normalized.document : raw;
     },
 
-    async list() {
+    async list(): Promise<PlaygroundPageEntry[]> {
       const entries: PlaygroundPageEntry[] = [];
       for (const [id, path] of paths) {
         const entry = pageEntry((await sources[path]!()).default, id);

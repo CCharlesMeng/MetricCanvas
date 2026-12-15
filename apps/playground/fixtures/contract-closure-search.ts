@@ -42,8 +42,8 @@ function contract(month: string, index: number): RawRow {
     合同级别名称: '标准合同',
   };
 }
-const records = ['2026-10', '2026-11'].flatMap((month) =>
-  Array.from({ length: 36 }, (_, index) => contract(month, index)),
+const records = ['2026-10', '2026-11'].flatMap((month): RawRow[] =>
+  Array.from({ length: 36 }, (_, index): RawRow => contract(month, index)),
 );
 
 function matches(row: RawRow, predicate: Predicate): boolean {
@@ -60,7 +60,7 @@ function matches(row: RawRow, predicate: Predicate): boolean {
 function fieldId(query: EffectiveQuery, queryField: string): string {
   return (
     Object.entries(query.fieldMappings).find(
-      ([, definition]) => 'queryField' in definition && definition.queryField === queryField,
+      ([, definition]): boolean => 'queryField' in definition && definition.queryField === queryField,
     )?.[0] ?? ''
   );
 }
@@ -69,13 +69,13 @@ function matchingRows(query: EffectiveQuery): Row[] {
   if (!('contract-id' in query.fieldMappings)) {
     return [];
   }
-  const selected = records.filter((row) =>
-    query.filterValues.every((predicate) => matches(row, predicate)),
+  const selected = records.filter((row): boolean =>
+    query.filterValues.every((predicate): boolean => matches(row, predicate)),
   );
   const search = query.search;
   const matching = search
-    ? selected.filter((row) =>
-        search.queryFields.some((field) =>
+    ? selected.filter((row): boolean =>
+        search.queryFields.some((field): boolean =>
           search.match === 'equals'
             ? row[field] === search.query
             : String(row[field]).toLowerCase().includes(search.query.toLowerCase()),
@@ -98,7 +98,7 @@ function matchingRows(query: EffectiveQuery): Row[] {
 }
 
 export function createContractPreviewGateway(
-  record: (trace: QueryTrace) => void = () => {},
+  record: (trace: QueryTrace) => void = (): void => {},
 ): DataGateway {
   return {
     async fetchData(query) {
@@ -111,7 +111,7 @@ export function createContractPreviewGateway(
         total: rows.length,
         search: query.search?.query ?? '',
         sort: (query.sort ?? dqeDefaultSort(query.body.dsl_list[0]))
-          .map((rule) => `${rule.queryField} ${rule.direction}`)
+          .map((rule): string => `${rule.queryField} ${rule.direction}`)
           .join(', '),
       });
       return {

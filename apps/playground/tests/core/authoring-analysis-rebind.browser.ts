@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('shared-source association baseline renders two consumers and an independent control', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/pages/authoring-capabilities#shared');
   for (const id of ['sales-main', 'sales-shared']) {
@@ -23,7 +23,7 @@ test('shared-source association baseline renders two consumers and an independen
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   await expect(control.getByText('999', { exact: true })).toBeVisible();
   await page.screenshot({

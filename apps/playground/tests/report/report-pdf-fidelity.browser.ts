@@ -19,16 +19,16 @@ for (const [format, fontSource] of [
 ] as const) {
   test(`Report ${format} draws bold custom glyphs from ${fontSource} at their laid-out spacing`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await page.goto('/preview?prototype=report-date');
     await page.waitForFunction(
-      () => typeof Reflect.get(window, '__mcMountPdfFixture') === 'function',
+      (): boolean => typeof Reflect.get(window, '__mcMountPdfFixture') === 'function',
     );
     await page.evaluate(
-      async ({ font, format, fontSource }) => {
+      async ({ font, format, fontSource }): Promise<void> => {
         // The original test font draws each 8 as a narrow solid bar with a 350/1000-em advance.
         if (fontSource === 'FontFace') {
-          const bytes = Uint8Array.from(atob(font), (character) => character.charCodeAt(0));
+          const bytes = Uint8Array.from(atob(font), (character): number => character.charCodeAt(0));
           document.fonts.add(
             await new FontFace('Report Export Marker', bytes, { weight: '700' }).load(),
           );
@@ -72,7 +72,7 @@ for (const [format, fontSource] of [
         Worker.prototype.postMessage = function (
           data: { kind?: string; bitmap?: ImageBitmap },
           ...args: unknown[]
-        ) {
+        ): void {
           if (
             (data.kind === 'bitmap' || data.kind === 'single') &&
             data.bitmap &&
@@ -91,10 +91,10 @@ for (const [format, fontSource] of [
                 columns.add((pixel / 4) % canvas.width);
               }
             }
-            const sorted = [...columns].sort((left, right) => left - right);
+            const sorted = [...columns].sort((left, right): number => left - right);
             Reflect.set(window, '__reportFontInk', {
               glyphs: sorted.filter(
-                (column, index) => index === 0 || column > sorted[index - 1] + 1,
+                (column, index): boolean => index === 0 || column > sorted[index - 1] + 1,
               ).length,
               width: sorted.length ? (sorted.at(-1)! - sorted[0] + 1) / scale : 0,
             });
@@ -111,7 +111,7 @@ for (const [format, fontSource] of [
 
     const title = page.locator('#font-fidelity h1');
     await expect(title).toHaveText('8888');
-    const titleWidth = await title.evaluate((element) => {
+    const titleWidth = await title.evaluate((element): number => {
       const content = element.closest<HTMLElement>('.page-content')!;
       content.style.fontFamily = '"Report Export Marker", sans-serif';
       content.style.setProperty('--mc-page-title-color', '#ff00d4');
@@ -131,10 +131,10 @@ for (const [format, fontSource] of [
   });
 }
 
-async function mountRuntimeExportFixture(page: Page, doc: unknown, width: number, id: string) {
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+async function mountRuntimeExportFixture(page: Page, doc: unknown, width: number, id: string): Promise<void> {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(
-    ({ doc, width, id }) => {
+    ({ doc, width, id }): void => {
       const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
         target: HTMLElement,
         input: unknown,
@@ -178,20 +178,20 @@ async function mountRuntimeExportFixture(page: Page, doc: unknown, width: number
 
 test('report PDF freezes charts, aligns iframe background and preserves isolated pseudo-element gradients', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/preview?prototype=report-date');
   await expect(page.getByText('项目 01', { exact: false }).first()).toBeVisible();
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const frozenCharts: Array<{ rows: number; bars: number }> = [];
     const exportBackgrounds: string[] = [];
     const encodedImages: string[] = [];
     Object.assign(window, { __pdfAppear: { frozenCharts, exportBackgrounds, encodedImages } });
-    const listenFreeze = (doc: Document | null | undefined) => {
+    const listenFreeze = (doc: Document | null | undefined): void => {
       doc?.addEventListener(
         'metriccanvas:freeze-export-chart',
-        (event) => {
+        (event): void => {
           const target = event.target as HTMLElement;
           const canvas = target.querySelector('canvas')!;
           const pixels = canvas
@@ -228,14 +228,14 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
     listenFreeze(document);
     document.addEventListener(
       'load',
-      (event) => {
+      (event): void => {
         const frame = event.target as Element | null;
         if (frame?.tagName === 'IFRAME' && frame.hasAttribute('data-report-export-frame')) {
           const contentDoc = (frame as HTMLIFrameElement).contentDocument;
           listenFreeze(contentDoc);
           contentDoc?.addEventListener(
             'load',
-            (inner) => {
+            (inner): void => {
               const copy = inner.target as Element | null;
               if (copy?.tagName === 'IFRAME' && copy.hasAttribute('data-report-pdf-frame')) {
                 const copyDoc = (copy as HTMLIFrameElement).contentDocument;
@@ -267,7 +267,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
         slices?: Array<{ sourceTop: number; sourceBottom: number }>;
       },
       ...args: unknown[]
-    ) {
+    ): void {
       if (data.kind === 'bitmap' && data.bitmap && data.slices) {
         for (const slice of data.slices) {
           const c = document.createElement('canvas');
@@ -314,7 +314,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
   expect(appear.frozenCharts[0].bars).toBe(appear.frozenCharts[0].rows);
 
   await mountRuntimeExportFixture(page, reportDateFixture, 718, 'bg-fixture');
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const OriginalWorker = window.Worker;
     window.Worker = class extends OriginalWorker {
       constructor(url: string | URL, options?: WorkerOptions) {
@@ -340,7 +340,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
         __activePdfFixture: { export(cb: (v: HTMLElement) => void): Promise<unknown> };
       }
     ).__activePdfFixture;
-    await handle.export(() => {});
+    await handle.export((): void => {});
     const images = (window as unknown as { __pdfAppear: { encodedImages: string[] } }).__pdfAppear
       .encodedImages;
     const image = new Image();
@@ -363,13 +363,13 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
 
 test('continuous SDT report pagination and 3500px A4 slice seams maintain zero pixel mismatch', async ({
   page,
-}) => {
+}): Promise<void> => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/preview?prototype=report-date');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
 
-  await page.evaluate((input) => {
+  await page.evaluate((input): void => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       doc: unknown,
@@ -417,7 +417,7 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
       }
     ).__sdtContinuous;
     let facts: { width: number; height: number; sections: number; rows: number } | undefined;
-    const pdf = await handle.export((view) => {
+    const pdf = await handle.export((view): void => {
       const rect = view.getBoundingClientRect();
       facts = {
         width: rect.width,
@@ -435,7 +435,7 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
     Math.ceil(sdtResult.height / Math.floor((sdtResult.width * 297) / 210)),
   );
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const slices: string[] = [];
     Object.assign(window, { __seamSlices: slices });
     const OriginalWorker = window.Worker;
@@ -447,7 +447,7 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
         slices?: Array<{ sourceTop: number; sourceBottom: number }>;
       },
       ...args: unknown[]
-    ) {
+    ): void {
       if (data.kind === 'bitmap' && data.bitmap && data.slices) {
         for (const slice of data.slices) {
           const c = document.createElement('canvas');
@@ -501,7 +501,7 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
         __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
       }
     ).__sdtContinuous;
-    const pdf = await handle.export(() => {});
+    const pdf = await handle.export((): void => {});
     const raster = (window as unknown as { __seamRaster: HTMLCanvasElement }).__seamRaster;
     const reference = document.createElement('canvas');
     reference.width = 1436;
@@ -523,7 +523,7 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
       const pixels = ctx.getImageData(4, 0, 1, canvas.height).data;
       for (let y = 0; y < canvas.height; y++, row++) {
         if (
-          [0, 1, 2].some((ch) => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2)
+          [0, 1, 2].some((ch): boolean => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2)
         ) {
           mismatch++;
         }
@@ -539,9 +539,9 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
 
 test('runtime PDF layout preserves subpixel box alignment and gradient/parallel table fidelity', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/preview?prototype=report-date');
 
@@ -620,7 +620,7 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   await mountRuntimeExportFixture(page, runtimeDoc, 1200, 'runtime-fidelity');
   await expect(page.locator('#runtime-fidelity [data-section-id="charts"] canvas')).toHaveCount(2);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const factsFn = (root: HTMLElement) =>
       Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]')).map((section) => {
         const origin = section.getBoundingClientRect();
@@ -645,12 +645,12 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
     Object.assign(window, { __runtimeFacts: factsFn });
     document.addEventListener(
       'load',
-      (event) => {
+      (event): void => {
         const frame = event.target;
         if (frame instanceof HTMLIFrameElement && frame.hasAttribute('data-report-export-frame')) {
           frame.contentDocument?.addEventListener(
             'load',
-            (inner) => {
+            (inner): void => {
               const copy = inner.target as Element | null;
               if (copy?.tagName === 'IFRAME' && copy.hasAttribute('data-report-pdf-frame')) {
                 Object.assign(window, {
@@ -673,7 +673,7 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   const download = page.waitForEvent('download');
   const result = await page.evaluate(async () => {
     await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve)));
     const factsFn = (
       window as unknown as {
         __runtimeFacts: (
@@ -690,7 +690,7 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       }
     ).__activePdfFixture;
     let prepared: Array<{ id?: string; cells: Array<Record<string, number>> }> = [];
-    await handle.export((view) => {
+    await handle.export((view): void => {
       prepared = factsFn(view);
     });
     const copied = (window as unknown as { __runtimeCopied: typeof prepared }).__runtimeCopied;
@@ -704,7 +704,7 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   const expectSameBoxes = (
     actual: Array<Record<string, number>>,
     expected: Array<Record<string, number>>,
-  ) => {
+  ): void => {
     expect(actual).toHaveLength(expected.length);
     for (const [idx, box] of actual.entries()) {
       for (const key of ['left', 'top', 'width', 'height']) {
@@ -712,11 +712,11 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       }
     }
   };
-  expect(result.copied.map((s) => s.id)).toEqual(result.prepared.map((s) => s.id));
-  result.copied.forEach((sec, idx) => expectSameBoxes(sec.cells, result.prepared[idx].cells));
+  expect(result.copied.map((s): string | undefined => s.id)).toEqual(result.prepared.map((s): string | undefined => s.id));
+  result.copied.forEach((sec, idx): void => expectSameBoxes(sec.cells, result.prepared[idx].cells));
   for (const id of ['cover', 'metrics', 'nested', 'charts']) {
-    const scr = result.screen.find((s) => s.id === id)!;
-    const prep = result.prepared.find((s) => s.id === id)!;
+    const scr = result.screen.find((s): boolean => s.id === id)!;
+    const prep = result.prepared.find((s): boolean => s.id === id)!;
     if (id === 'cover') {
       const adjusted = scr.cells.map((box, index) => ({
         ...box,

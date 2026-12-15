@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-async function preview(page: Page, components: unknown[], filters: unknown[] = []) {
+async function preview(page: Page, components: unknown[], filters: unknown[] = []): Promise<void> {
   await page.goto('/preview');
   await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(
     JSON.stringify({
@@ -15,15 +15,15 @@ async function preview(page: Page, components: unknown[], filters: unknown[] = [
   );
   await expect(page.getByText('契约有效', { exact: true })).toBeVisible();
   // Give the runtime the full preview width, including its desktop breakpoint.
-  await page.locator('.workspace').evaluate((element) => {
+  await page.locator('.workspace').evaluate((element): void => {
     element.style.gridTemplateColumns = 'minmax(0, 1fr)';
   });
-  await page.locator('.editor-panel').evaluate((element) => {
+  await page.locator('.editor-panel').evaluate((element): void => {
     element.style.display = 'none';
   });
 }
 
-async function horizontalOnly(strip: Locator) {
+async function horizontalOnly(strip: Locator): Promise<void> {
   const facts = await strip.evaluate((element) => {
     const style = getComputedStyle(element);
     element.scrollLeft = element.scrollWidth;
@@ -39,7 +39,7 @@ async function horizontalOnly(strip: Locator) {
   expect(facts.left).toBeGreaterThan(0);
 }
 
-test('Tab title strips keep full button height and horizontal navigation', async ({ page }) => {
+test('Tab title strips keep full button height and horizontal navigation', async ({ page }): Promise<void> => {
   const components = ['compact', 'analysisStack'].map((variant) => ({
     id: variant.toLowerCase(),
     type: 'tabContainer',
@@ -78,7 +78,7 @@ test('Tab title strips keep full button height and horizontal navigation', async
 
 test('compact IOC header wraps without scrollbars and keeps selection popovers usable', async ({
   page,
-}) => {
+}): Promise<void> => {
   const filters = Array.from({ length: 10 }, (_, index) => ({
     id: `filter-${index}`,
     type: 'dimension',
@@ -100,7 +100,7 @@ test('compact IOC header wraps without scrollbars and keeps selection popovers u
         layout: { span: 12 },
         props: {
           identity: { title: '经营概览' },
-          filterIds: filters.map((filter) => filter.id),
+          filterIds: filters.map((filter): string => filter.id),
           presentation: { layout: 'inline', density: 'compact', collapse: 'none' },
         },
       },
@@ -110,13 +110,13 @@ test('compact IOC header wraps without scrollbars and keeps selection popovers u
   const header = page.locator('[data-ioc-header]');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    expect(await header.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1)).toBe(
       true,
     );
     expect(
-      await header.evaluate((element) =>
+      await header.evaluate((element): boolean =>
         Array.from(element.querySelectorAll('[data-ioc-filter]')).every(
-          (control) =>
+          (control): boolean =>
             control.getBoundingClientRect().right <= element.getBoundingClientRect().right,
         ),
       ),
@@ -128,13 +128,13 @@ test('compact IOC header wraps without scrollbars and keeps selection popovers u
     await expect(last.getByRole('button', { name: '业务筛选 9', exact: true })).toContainText(
       '选项乙',
     );
-    expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    expect(await header.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1)).toBe(
       true,
     );
     expect(
-      await header.evaluate((element) =>
+      await header.evaluate((element): boolean =>
         Array.from(element.querySelectorAll('[data-ioc-filter]')).every(
-          (control) =>
+          (control): boolean =>
             control.getBoundingClientRect().right <= element.getBoundingClientRect().right,
         ),
       ),

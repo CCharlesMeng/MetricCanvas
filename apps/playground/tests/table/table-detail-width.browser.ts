@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const viewport of [1440, 1920, 390] as const) {
-  test(`detail overlay matches width budgets at ${viewport}px for table, drawer, empty, field-only and metric triggers`, async ({ page }) => {
+  test(`detail overlay matches width budgets at ${viewport}px for table, drawer, empty, field-only and metric triggers`, async ({ page }): Promise<void> => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: viewport, height: 1000 });

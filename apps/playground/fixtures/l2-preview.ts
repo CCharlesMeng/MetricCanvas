@@ -87,11 +87,11 @@ function idsFrom(
 }
 
 function anyId(ids: readonly string[], targets: ReadonlySet<string>): boolean {
-  return ids.some((id) => targets.has(id));
+  return ids.some((id): boolean => targets.has(id));
 }
 
 function anyPrefix(ids: readonly string[], prefixes: readonly string[]): boolean {
-  return ids.some((id) => prefixes.some((prefix) => id.startsWith(prefix)));
+  return ids.some((id): boolean => prefixes.some((prefix): boolean => id.startsWith(prefix)));
 }
 
 function composeGateway(
@@ -111,11 +111,11 @@ function composeGateway(
     ...extra,
     async fetchData(query, context, signal) {
       const ids = idsFrom(context);
-      const target = routes.find((route) => route.match(ids, query))?.gateway ?? fallback;
+      const target = routes.find((route): boolean => route.match(ids, query))?.gateway ?? fallback;
       return target.fetchData(query, context, signal);
     },
-    async fetchFilterCandidates(request, options) {
-      const matched = candidates?.find((route) => route.match(request));
+    async fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
+      const matched = candidates?.find((route): boolean => route.match(request));
       if (matched) {
         return matched.handle(request, options);
       }
@@ -128,7 +128,7 @@ function composeGateway(
       onProgress?: ColumnProgress,
     ) {
       const ids = idsFrom(diagnostics);
-      const target = columns?.find((route) => route.match(ids, request))?.gateway ?? fallback;
+      const target = columns?.find((route): boolean => route.match(ids, request))?.gateway ?? fallback;
       return (
         target.fetchColumnCandidates?.(request, diagnostics, signal, onProgress) ?? {
           kind: 'unavailable',
@@ -191,7 +191,7 @@ const REPORT_MONTHLY_IDS = new Set(['report-summary', 'report-trend', 'report-re
 function buildChartsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const benchmark = createGlobalBenchmarkPreview(opts.state).dataGateway;
   return composeGateway(opts.baseGateway, [
-    { match: (ids) => anyId(ids, new Set(['offices', 'benchmark'])), gateway: benchmark },
+    { match: (ids): boolean => anyId(ids, new Set(['offices', 'benchmark'])), gateway: benchmark },
   ]);
 }
 
@@ -199,15 +199,15 @@ function buildDataGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const pcmp = opts.comparisonGateway ?? createPeriodComparisonPreview(opts.state).dataGateway;
   const pcmpq = opts.queryComparisonGateway ?? createQueryComparisonPreview(opts.state).dataGateway;
   const periodAgg = createPeriodAggregationPreview(opts.state).dataGateway;
-  const isPcmpqCol = (ids: readonly string[], request: ColumnRequest) =>
+  const isPcmpqCol = (ids: readonly string[], request: ColumnRequest): boolean =>
     anyPrefix(ids, ['pcmpq-']) ||
     ('customer' in request.query.fieldMappings && 'sales' in request.query.fieldMappings);
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => anyPrefix(ids, ['pcmp-']), gateway: pcmp },
-      { match: (ids) => anyPrefix(ids, ['pcmpq-']), gateway: pcmpq },
-      { match: (ids) => ids.includes('rep-office-efficiency'), gateway: periodAgg },
+      { match: (ids): boolean => anyPrefix(ids, ['pcmp-']), gateway: pcmp },
+      { match: (ids): boolean => anyPrefix(ids, ['pcmpq-']), gateway: pcmpq },
+      { match: (ids): boolean => ids.includes('rep-office-efficiency'), gateway: periodAgg },
     ],
     undefined,
     [{ match: isPcmpqCol, gateway: pcmpq }],
@@ -221,19 +221,19 @@ function buildFiltersControlsGateway(opts: L2PreviewOptions): RuntimeDataGateway
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => ids.includes('offices'), gateway: fbw },
-      { match: (ids) => anyId(ids, FCEV_DIM_OPERATOR_IDS), gateway: dimOp },
-      { match: (ids) => anyId(ids, FCEV_SOURCE_CANDIDATE_IDS), gateway: srcCand },
+      { match: (ids): boolean => ids.includes('offices'), gateway: fbw },
+      { match: (ids): boolean => anyId(ids, FCEV_DIM_OPERATOR_IDS), gateway: dimOp },
+      { match: (ids): boolean => anyId(ids, FCEV_SOURCE_CANDIDATE_IDS), gateway: srcCand },
     ],
     [
       {
-        match: (req) => req.filterId === 'fbw-region' || req.filterId === 'site',
-        handle: (req, o) => fbw.fetchFilterCandidates!(req, o),
+        match: (req): boolean => req.filterId === 'fbw-region' || req.filterId === 'site',
+        handle: (req, o): Promise<FilterCandidatesResult> => fbw.fetchFilterCandidates!(req, o),
       },
       {
-        match: (req) =>
+        match: (req): boolean =>
           ['area', 'dimop-organization', 'include-office', 'exclude-office'].includes(req.filterId),
-        handle: (req, o) => dimOp.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => dimOp.fetchFilterCandidates!(req, o),
       },
     ],
   );
@@ -245,10 +245,10 @@ function buildKeyOfficeGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => ids.includes('kof-offices'), gateway: kof },
-      { match: (ids) => anyId(ids, new Set(['kop-offices', 'icqf-offices'])), gateway: priority },
+      { match: (ids): boolean => ids.includes('kof-offices'), gateway: kof },
+      { match: (ids): boolean => anyId(ids, new Set(['kop-offices', 'icqf-offices'])), gateway: priority },
     ],
-    [{ match: () => true, handle: (req, o) => priority.fetchFilterCandidates!(req, o) }],
+    [{ match: (): true => true, handle: (req, o): Promise<FilterCandidatesResult> => priority.fetchFilterCandidates!(req, o) }],
   );
 }
 
@@ -260,16 +260,16 @@ function buildNavigationTargetGateway(opts: L2PreviewOptions): RuntimeDataGatewa
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => ids.includes('koft-offices'), gateway: kof },
-      { match: (ids) => ids.includes('kopt-offices'), gateway: priority },
+      { match: (ids): boolean => ids.includes('koft-offices'), gateway: kof },
+      { match: (ids): boolean => ids.includes('kopt-offices'), gateway: priority },
       {
-        match: (ids, query) => Boolean(query.fieldMappings.name) || ids.includes('sales'),
+        match: (ids, query): boolean => Boolean(query.fieldMappings.name) || ids.includes('sales'),
         gateway: fin,
       },
     ],
     [
       {
-        match: (req) => req.filterId === 'region',
+        match: (req): boolean => req.filterId === 'region',
         async handle(req, o) {
           const [fromControls, fromPriority] = await Promise.all([
             controls.fetchFilterCandidates!(req, o),
@@ -284,7 +284,7 @@ function buildNavigationTargetGateway(opts: L2PreviewOptions): RuntimeDataGatewa
           };
         },
       },
-      { match: () => true, handle: (req, o) => priority.fetchFilterCandidates!(req, o) },
+      { match: (): true => true, handle: (req, o): Promise<FilterCandidatesResult> => priority.fetchFilterCandidates!(req, o) },
     ],
     undefined,
     { finalizationSource: fin.finalizationSource },
@@ -297,7 +297,7 @@ function buildPeriodFinalizationGateway(opts: L2PreviewOptions): RuntimeDataGate
     opts.baseGateway,
     [
       {
-        match: (ids, query) => Boolean(query.fieldMappings.name) || ids.includes('fin-sales'),
+        match: (ids, query): boolean => Boolean(query.fieldMappings.name) || ids.includes('fin-sales'),
         gateway: fin,
       },
     ],
@@ -311,11 +311,11 @@ function buildRegionUrlGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const regionUrl = createRegionURLGateway();
   return composeGateway(
     opts.baseGateway,
-    [{ match: (ids) => ids.includes('offices'), gateway: regionUrl }],
+    [{ match: (ids): boolean => ids.includes('offices'), gateway: regionUrl }],
     [
       {
-        match: (req) => req.filterId === 'region',
-        handle: (req, o) => regionUrl.fetchFilterCandidates!(req, o),
+        match: (req): boolean => req.filterId === 'region',
+        handle: (req, o): Promise<FilterCandidatesResult> => regionUrl.fetchFilterCandidates!(req, o),
       },
     ],
   );
@@ -334,7 +334,7 @@ function createRowFilterDemoGateway(): RuntimeDataGateway {
     async fetchData(query) {
       const region = query.filterValues.find((filter) => filter.target === 'dimension');
       const rows = ROW_FILTER_DEMO_ROWS.filter(
-        (row) => !region || region.values.includes(row['org-key']),
+        (row): boolean => !region || region.values.includes(row['org-key']),
       );
       return { rows, totalCount: rows.length };
     },
@@ -350,23 +350,23 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => anyId(ids, new Set(['regions', 'offices'])), gateway: regionMap },
+      { match: (ids): boolean => anyId(ids, new Set(['regions', 'offices'])), gateway: regionMap },
       {
-        match: (ids) =>
+        match: (ids): boolean =>
           anyId(ids, new Set(['row-filter-raw-regions', 'row-filter-aligned-regions'])),
         gateway: rowFilterDemo,
       },
-      { match: (ids) => ids.includes('scope'), gateway: controls },
-      { match: (ids) => ids.includes('customer-sales'), gateway: customerSeries },
+      { match: (ids): boolean => ids.includes('scope'), gateway: controls },
+      { match: (ids): boolean => ids.includes('customer-sales'), gateway: customerSeries },
       {
-        match: (ids) =>
+        match: (ids): boolean =>
           anyId(ids, new Set(['region-summary', 'office-region-lookup', 'office-detail'])),
         gateway: hierarchy,
       },
     ],
     [
       {
-        match: (req) => req.filterId === 'region',
+        match: (req): boolean => req.filterId === 'region',
         async handle(req, o) {
           if (opts.state === 'region-candidates-error') {
             throw Object.assign(new Error('模拟页头组织候选接口不可用'), {
@@ -376,10 +376,10 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
           const [first, second, third] = await Promise.all([
             regionMap.fetchFilterCandidates?.(req, o),
             controls.fetchFilterCandidates?.(req, o),
-            hierarchy.fetchFilterCandidates?.(req, o).catch(() => undefined),
+            hierarchy.fetchFilterCandidates?.(req, o).catch((): undefined => undefined),
           ]);
           const mapCandidates = (first?.kind === 'values' ? first.candidates : []).filter(
-            (item) => !(item.level === 'region-dept' && item.value === '全球'),
+            (item): boolean => !(item.level === 'region-dept' && item.value === '全球'),
           );
           return {
             kind: 'values',
@@ -392,8 +392,8 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
         },
       },
       {
-        match: (req) => ['lookup-office', 'detail-region', 'detail-office'].includes(req.filterId),
-        handle: (req, o) => hierarchy.fetchFilterCandidates!(req, o),
+        match: (req): boolean => ['lookup-office', 'detail-region', 'detail-office'].includes(req.filterId),
+        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates!(req, o),
       },
     ],
   );
@@ -404,7 +404,7 @@ function buildLayoutGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const metricDef = opts.tipsOff ? opts.baseGateway : createMetricDefinitionPreview(opts.origin);
   return composeGateway(
     opts.baseGateway,
-    [{ match: (ids) => anyId(ids, EXEC_TAB_IDS), gateway: execTab }],
+    [{ match: (ids): boolean => anyId(ids, EXEC_TAB_IDS), gateway: execTab }],
     undefined,
     undefined,
     { fetchMetricDefinitions: metricDef.fetchMetricDefinitions },
@@ -418,14 +418,14 @@ function buildQueryGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => anyId(ids, ZERO_TOTAL_IDS), gateway: zeroTotal },
-      { match: (ids) => anyId(ids, OBJECT_PERIOD_IDS), gateway: objectPeriod },
-      { match: (ids) => anyPrefix(ids, ['query-']), gateway: independent },
+      { match: (ids): boolean => anyId(ids, ZERO_TOTAL_IDS), gateway: zeroTotal },
+      { match: (ids): boolean => anyId(ids, OBJECT_PERIOD_IDS), gateway: objectPeriod },
+      { match: (ids): boolean => anyPrefix(ids, ['query-']), gateway: independent },
     ],
     [
       {
-        match: (req) => req.filterId === 'qzth-region',
-        handle: (req, o) => zeroTotal.fetchFilterCandidates!(req, o),
+        match: (req): boolean => req.filterId === 'qzth-region',
+        handle: (req, o): Promise<FilterCandidatesResult> => zeroTotal.fetchFilterCandidates!(req, o),
       },
     ],
   );
@@ -434,7 +434,7 @@ function buildQueryGateway(opts: L2PreviewOptions): RuntimeDataGateway {
 function buildReportGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const monthly = createMonthlyReportPreview();
   return composeGateway(opts.baseGateway, [
-    { match: (ids) => anyId(ids, REPORT_MONTHLY_IDS), gateway: monthly },
+    { match: (ids): boolean => anyId(ids, REPORT_MONTHLY_IDS), gateway: monthly },
   ]);
 }
 
@@ -445,19 +445,19 @@ function buildTableHierarchyGateway(opts: L2PreviewOptions): RuntimeDataGateway 
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => anyPrefix(ids, ['ths-']), gateway: hierarchy },
-      { match: (ids) => anyPrefix(ids, ['tck-']), gateway: keyless },
-      { match: (ids) => ids.includes('trec-orders-default'), gateway: rowCache },
+      { match: (ids): boolean => anyPrefix(ids, ['ths-']), gateway: hierarchy },
+      { match: (ids): boolean => anyPrefix(ids, ['tck-']), gateway: keyless },
+      { match: (ids): boolean => ids.includes('trec-orders-default'), gateway: rowCache },
     ],
     [
       {
-        match: (req) => req.filterId.startsWith('ths-') || req.filterId === 'region',
-        handle: (req, o) => hierarchy.fetchFilterCandidates!(req, o),
+        match: (req): boolean => req.filterId.startsWith('ths-') || req.filterId === 'region',
+        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates!(req, o),
       },
       {
-        match: (req) =>
+        match: (req): boolean =>
           req.filterId.startsWith('tck-') || ['year', 'product'].includes(req.filterId),
-        handle: (req, o) => keyless.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => keyless.fetchFilterCandidates!(req, o),
       },
     ],
   );
@@ -501,24 +501,24 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => anyPrefix(ids, ['recov-']), gateway: recovery },
-      { match: (ids) => anyPrefix(ids, ['contract-closure-']), gateway: contract },
-      { match: (ids) => ids.includes('dod-opinions'), gateway: opinion },
-      { match: (ids) => anyPrefix(ids, ['mst-', 'msck-', 'msgk-']), gateway: union },
-      { match: (ids) => anyPrefix(ids, ['pjod-', 'pjp-']), gateway: pagedJoin },
-      { match: (ids) => anyPrefix(ids, ['rjnl-']), gateway: rjnl },
-      { match: (ids) => anyPrefix(ids, ['rjbt-']), gateway: rjbt },
-      { match: (ids) => anyPrefix(ids, ['rjd-', 'rjod-']), gateway: rjd },
+      { match: (ids): boolean => anyPrefix(ids, ['recov-']), gateway: recovery },
+      { match: (ids): boolean => anyPrefix(ids, ['contract-closure-']), gateway: contract },
+      { match: (ids): boolean => ids.includes('dod-opinions'), gateway: opinion },
+      { match: (ids): boolean => anyPrefix(ids, ['mst-', 'msck-', 'msgk-']), gateway: union },
+      { match: (ids): boolean => anyPrefix(ids, ['pjod-', 'pjp-']), gateway: pagedJoin },
+      { match: (ids): boolean => anyPrefix(ids, ['rjnl-']), gateway: rjnl },
+      { match: (ids): boolean => anyPrefix(ids, ['rjbt-']), gateway: rjbt },
+      { match: (ids): boolean => anyPrefix(ids, ['rjd-', 'rjod-']), gateway: rjd },
     ],
     [
       {
-        match: (req) => req.filterId === 'recov-region',
-        handle: (req, o) => recovery.fetchFilterCandidates!(req, o),
+        match: (req): boolean => req.filterId === 'recov-region',
+        handle: (req, o): Promise<FilterCandidatesResult> => recovery.fetchFilterCandidates!(req, o),
       },
     ],
     [
       {
-        match: (ids, req) =>
+        match: (ids, req): boolean =>
           ids.includes('dod-opinions') ||
           ('decisionCount' in req.query.fieldMappings &&
             !('localRowId' in req.query.fieldMappings) &&
@@ -526,19 +526,19 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
         gateway: opinion,
       },
       {
-        match: (ids, req) =>
+        match: (ids, req): boolean =>
           anyPrefix(ids, ['mst-', 'msck-', 'msgk-']) ||
           'contract-approver' in req.query.fieldMappings ||
           'commercial-approver' in req.query.fieldMappings,
         gateway: union,
       },
       {
-        match: (ids, req) =>
+        match: (ids, req): boolean =>
           anyPrefix(ids, ['pjod-', 'pjp-']) || 'approval-count' in req.query.fieldMappings,
         gateway: pagedJoin,
       },
       {
-        match: (ids, req) =>
+        match: (ids, req): boolean =>
           anyPrefix(ids, ['contract-closure-']) || 'contract-id' in req.query.fieldMappings,
         gateway: contract,
       },
@@ -551,19 +551,19 @@ function buildTableSearchGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     opts.fullQueryCandidatesGateway ??
     createFullQueryCandidatesPreview(opts.state, undefined, 'tccq').dataGateway;
   const other = createFullQueryCandidatesPreview('ready', undefined, 'thsaq').dataGateway;
-  const isTccq = (ids: readonly string[]) => ids.includes('tccq-records');
-  const isCandidateSource = (ids: readonly string[], fields: Record<string, unknown>) =>
+  const isTccq = (ids: readonly string[]): boolean => ids.includes('tccq-records');
+  const isCandidateSource = (ids: readonly string[], fields: Record<string, unknown>): boolean =>
     anyId(ids, new Set(['tccq-records', 'thsaq-records'])) || 'office' in fields;
   return composeGateway(
     opts.baseGateway,
     [
-      { match: (ids) => isTccq(ids), gateway: tccq },
-      { match: (ids, query) => isCandidateSource(ids, query.fieldMappings), gateway: other },
+      { match: (ids): boolean => isTccq(ids), gateway: tccq },
+      { match: (ids, query): boolean => isCandidateSource(ids, query.fieldMappings), gateway: other },
     ],
     undefined,
     [
-      { match: (ids) => isTccq(ids), gateway: tccq },
-      { match: (ids, req) => isCandidateSource(ids, req.query.fieldMappings), gateway: other },
+      { match: (ids): boolean => isTccq(ids), gateway: tccq },
+      { match: (ids, req): boolean => isCandidateSource(ids, req.query.fieldMappings), gateway: other },
     ],
   );
 }

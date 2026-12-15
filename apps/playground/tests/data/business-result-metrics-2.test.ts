@@ -53,7 +53,7 @@ function conditions(level = 'geo', values: string[] = []): FilterValues {
     ['decision-closure-site', { type: 'dimension', dimension: 'data-site-type', values: ['国内'] }],
   ]);
 }
-it('shows global totals, a department-scoped office total, and no total for an individual office', () => {
+it('shows global totals, a department-scoped office total, and no total for an individual office', (): void => {
   const scenes = [
     { level: 'geo', values: [], tables: 2, pinned: 2 },
     { level: 'region-dept', values: ['R1'], tables: 1, pinned: 1 },
@@ -69,7 +69,7 @@ it('shows global totals, a department-scoped office total, and no total for an i
     expect(tables.filter((table) => table.props.pinnedTop)).toHaveLength(scene.pinned);
     for (const table of tables) {
       expect(
-        tableLeafColumns(table.props.columns).find((column) => column.field === 'net-discount-yoy')
+        tableLeafColumns(table.props.columns).find((column): boolean => column.field === 'net-discount-yoy')
           ?.pinnedTop,
       ).toEqual(
         table.props.pinnedTop ? { field: { data: 'yoy', field: 'net-discount-yoy' } } : undefined,
@@ -98,7 +98,7 @@ it('shows global totals, a department-scoped office total, and no total for an i
           dims: Array<{ dim_name: string; dim_value_list: string[] }>;
         };
         expect(
-          filter.dims.filter((dim) =>
+          filter.dims.filter((dim): boolean =>
             ['region_dept_code', 'rep_office_code', 'geo_pc_code'].includes(dim.dim_name),
           ),
         ).toEqual(
@@ -110,7 +110,7 @@ it('shows global totals, a department-scoped office total, and no total for an i
     }
   }
 });
-it('queries three aligned raw periods with the same site and region, never backend comparison metrics', () => {
+it('queries three aligned raw periods with the same site and region, never backend comparison metrics', (): void => {
   const expected = [
     ['current', '2026-11', '2026-11'],
     ['previous', '2026-10', '2026-10'],
@@ -140,7 +140,7 @@ it('queries three aligned raw periods with the same site and region, never backe
     expect(item.order).toEqual({});
   }
 });
-it('computes percentage-point differences, keeps historical organizations and preserves explicit null', () => {
+it('computes percentage-point differences, keeps historical organizations and preserves explicit null', (): void => {
   const rows = applyComputation(
     page.dataSources['net-discount-trend'].compute ?? [],
     [],
@@ -163,15 +163,15 @@ it('computes percentage-point differences, keeps historical organizations and pr
       ],
     ]),
   );
-  expect(rows.find((row) => row['rep-office'] === 'normal')).toMatchObject({
+  expect(rows.find((row): boolean => row['rep-office'] === 'normal')).toMatchObject({
     'net-discount-mom': 3,
     'net-discount-yoy': 2,
   });
-  expect(rows.find((row) => row['rep-office'] === 'history-only')).toMatchObject({
+  expect(rows.find((row): boolean => row['rep-office'] === 'history-only')).toMatchObject({
     'net-discount-rate': 0,
     'net-discount-yoy': -5,
   });
-  expect(rows.find((row) => row['rep-office'] === 'unknown')).toMatchObject({
+  expect(rows.find((row): boolean => row['rep-office'] === 'unknown')).toMatchObject({
     'net-discount-yoy': null,
   });
 });

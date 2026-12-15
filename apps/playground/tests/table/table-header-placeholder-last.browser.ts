@@ -4,7 +4,7 @@ import document from '../../../../pages/capabilities/table/table-search-and-filt
 };
 
 for (const kind of ['static', 'dynamic']) {
-  test(`${kind} keeps -- last through search, selection and all`, async ({ page }) => {
+  test(`${kind} keeps -- last through search, selection and all`, async ({ page }): Promise<void> => {
     await page.goto(`/pages/${document.id}#thpl-search-options`);
     const table = page
       .locator('[data-section-id="thpl-search-options"] .table-widget')

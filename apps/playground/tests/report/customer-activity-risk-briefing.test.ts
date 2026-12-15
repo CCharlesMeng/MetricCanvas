@@ -8,8 +8,8 @@ import {
 } from '@metriccanvas/page/internal';
 import customerActivityRiskBriefing from '../../../../pages/business/report/customer/customer-activity-risk-briefing.json';
 
-describe('客户活动风险简报页面文档', () => {
-  it('通过当前契约，并声明查询驱动的表格联动', () => {
+describe('客户活动风险简报页面文档', (): void => {
+  it('通过当前契约，并声明查询驱动的表格联动', (): void => {
     expect(validate(customerActivityRiskBriefing)).toEqual([]);
     const parsed = parsePage(customerActivityRiskBriefing);
     expect(parsed.ok).toBe(true);
@@ -20,15 +20,15 @@ describe('客户活动风险简报页面文档', () => {
     const page = parsed.page;
     const components = page.sections.flatMap((section) => section.components);
     expect(page.id).toBe('customer-activity-risk-briefing');
-    expect(page.sections.some((section) => section.id === 'report-footer')).toBe(false);
+    expect(page.sections.some((section): boolean => section.id === 'report-footer')).toBe(false);
     expect(components.filter((component) => component.type === 'table')).toHaveLength(16);
-    expect(Object.values(page.dataSources).every((source) => source.source.type === 'query')).toBe(
+    expect(Object.values(page.dataSources).every((source): boolean => source.source.type === 'query')).toBe(
       true,
     );
     expect(page.filters).toHaveLength(9);
-    expect(page.filters?.every((filter) => filter.visible === false)).toBe(true);
+    expect(page.filters?.every((filter): boolean => filter.visible === false)).toBe(true);
 
-    const overview = page.sections.find((section) => section.id === 'customer-overviews');
+    const overview = page.sections.find((section): boolean => section.id === 'customer-overviews');
     expect(overview?.components).toHaveLength(2);
     expect(
       overview?.components.map((component) => ({
@@ -68,16 +68,16 @@ describe('客户活动风险简报页面文档', () => {
           'kind' in column && column.kind === 'group' ? column.children : [column],
         )
         .filter((column): column is TableColumn => column.kind !== 'group');
-      expect(leafColumns.some((column) => column.selection !== undefined)).toBe(true);
+      expect(leafColumns.some((column): boolean => column.selection !== undefined)).toBe(true);
       expect(
         leafColumns
-          .filter((column) => column.title === '26年未开展客户数')
-          .every((column) => column.selection === undefined),
+          .filter((column): boolean => column.title === '26年未开展客户数')
+          .every((column): boolean => column.selection === undefined),
       ).toBe(true);
     }
 
-    const riskSummaries = components.filter((component) => component.id.endsWith('-risk-summary'));
-    expect(riskSummaries.map((component) => component.id)).toEqual([
+    const riskSummaries = components.filter((component): boolean => component.id.endsWith('-risk-summary'));
+    expect(riskSummaries.map((component): string => component.id)).toEqual([
       'inspection-risk-summary',
       'visit-risk-summary',
       'summit-risk-summary',
@@ -117,14 +117,14 @@ describe('客户活动风险简报页面文档', () => {
     );
     expect(
       tables.every(
-        (component) =>
+        (component): boolean =>
           (component.props as typeof component.props & { fit?: string }).fit === 'container',
       ),
     ).toBe(true);
     expect(
       tables
-        .filter((component) => component.id.endsWith('-detail-table'))
-        .every((component) => component.layout.connectPrevious === true),
+        .filter((component): boolean => component.id.endsWith('-detail-table'))
+        .every((component): boolean => component.layout.connectPrevious === true),
     ).toBe(true);
 
     const detailColumns = tables.flatMap((component) =>
@@ -137,7 +137,7 @@ describe('客户活动风险简报页面文档', () => {
         .filter(
           (column): column is TableColumn => column.kind !== 'group' && column.title === '序号',
         )
-        .every((column) => column.align === 'left'),
+        .every((column): boolean => column.align === 'left'),
     ).toBe(true);
     expect(
       detailColumns
@@ -145,11 +145,11 @@ describe('客户活动风险简报页面文档', () => {
           (column): column is TableColumn =>
             column.kind !== 'group' && column.title?.startsWith('最近一次') === true,
         )
-        .every((column) => column.align === 'right'),
+        .every((column): boolean => column.align === 'right'),
     ).toBe(true);
   });
 
-  it('保留按角色分组的局部显式字段', () => {
+  it('保留按角色分组的局部显式字段', (): void => {
     const parsed = parsePage(customerActivityRiskBriefing);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {

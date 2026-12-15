@@ -33,7 +33,7 @@ function queryMembers(query: EffectiveQuery): MemberId[] {
     if (predicate.target !== 'dimension' || predicate.queryField !== 'business_type') {
       throw previewError('DQE_QUERY_REJECTED', '合成筛选字段不受支持');
     }
-    selected = selected.filter((member) => predicate.values.includes(memberLabels[member]));
+    selected = selected.filter((member): boolean => predicate.values.includes(memberLabels[member]));
   }
   return selected;
 }
@@ -76,7 +76,7 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
       const term = request.search.trim().toLowerCase();
       const candidates = members
         .filter(
-          (member, index) =>
+          (member, index): boolean =>
             totals[index]!.totalCount > 0 && memberLabels[member].toLowerCase().includes(term),
         )
         .map((member) => ({ value: memberLabels[member], label: memberLabels[member] }));

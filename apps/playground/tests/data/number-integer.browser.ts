@@ -10,10 +10,10 @@ const fixture = JSON.parse(
   ),
 );
 
-test('number-0 rounds table values, field defaults, metrics and chart labels', async ({ page }) => {
+test('number-0 rounds table values, field defaults, metrics and chart labels', async ({ page }): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => performance.setResourceTimingBufferSize(10000));
   await page.goto(`/pages/${fixture.id}?section=nump5-precision#nump5-precision`);
   const section = page.locator('[data-section-id="nump5-precision"]');
   const rows = section.locator('table').first().locator('tbody tr');
@@ -33,14 +33,14 @@ test('number-0 rounds table values, field defaults, metrics and chart labels', a
   await expect(section.locator('.bar-chart').nth(1)).toBeVisible();
   const chart = section.locator('.bar-chart .echart').nth(1);
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
-  const labels = await chart.evaluate(async (element) => {
+  const labels = await chart.evaluate(async (element): Promise<string[]> => {
     const instance = (element as unknown as ChartHost<NumberOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
     const option = instance.getOption();
     return option.series[0].data
       .slice(0, 4)
-      .map((item: { value: number }, dataIndex: number) =>
+      .map((item: { value: number }, dataIndex: number): string =>
         option.series[0].label.formatter({ value: item.value, dataIndex }),
       );
   });

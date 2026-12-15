@@ -52,17 +52,17 @@ function successResponse(): Response {
   );
 }
 
-afterEach(() => {
+afterEach((): void => {
   installRuntimeConfig(null);
   vi.unstubAllEnvs();
 });
 
-describe('运行配置注入面', () => {
-  it('Windows 开发配置的 cftk 加入浏览器发出的 DQE 请求头', async () => {
+describe('运行配置注入面', (): void => {
+  it('Windows 开发配置的 cftk 加入浏览器发出的 DQE 请求头', async (): Promise<void> => {
     vi.stubEnv('PLAYGROUND_CLOUDIOC_CFTK', 'configured-browser-cftk');
     installLocalDevRuntimeConfig();
     const headers: Headers[] = [];
-    const gateway = createPlaygroundDqeGateway((async (_input, init) => {
+    const gateway = createPlaygroundDqeGateway((async (_input, init): Promise<Response> => {
       headers.push(new Headers(init?.headers));
       return successResponse();
     }) as typeof fetch);
@@ -71,10 +71,10 @@ describe('运行配置注入面', () => {
     expect(headers[0].get('X-Auth-Token')).toBe('local-dev');
   });
 
-  it('未启用配置和生产构建不向浏览器请求添加 cftk', async () => {
+  it('未启用配置和生产构建不向浏览器请求添加 cftk', async (): Promise<void> => {
     installLocalDevRuntimeConfig();
     const headers: Headers[] = [];
-    const gateway = createPlaygroundDqeGateway((async (_input, init) => {
+    const gateway = createPlaygroundDqeGateway((async (_input, init): Promise<Response> => {
       headers.push(new Headers(init?.headers));
       return successResponse();
     }) as typeof fetch);
@@ -83,16 +83,16 @@ describe('运行配置注入面', () => {
     vi.stubEnv('PLAYGROUND_CLOUDIOC_CFTK', 'must-not-send');
     vi.stubEnv('DEV', false);
     await gateway.fetchData(query);
-    expect(headers.map((header) => header.get('cftk'))).toEqual([null, null]);
+    expect(headers.map((header): string | null => header.get('cftk'))).toEqual([null, null]);
   });
-  it('开发默认端点使用同源相对路径，IP 访问时不会请求浏览者的回环地址', async () => {
+  it('开发默认端点使用同源相对路径，IP 访问时不会请求浏览者的回环地址', async (): Promise<void> => {
     installLocalDevRuntimeConfig();
     expect(readRuntimeConfig()).toMatchObject({
       dqeEndpoint: '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
       pageMetadataBaseUrl: '/rest/cdi/cdinl2databuilderservice/v1',
     });
     const requests: string[] = [];
-    const gateway = createInjectedDqeGateway((async (input) => {
+    const gateway = createInjectedDqeGateway((async (input): Promise<Response> => {
       requests.push(new URL(String(input), 'https://192.168.1.25:5174/pages/demo').href);
       return successResponse();
     }) as typeof fetch);
@@ -102,7 +102,7 @@ describe('运行配置注入面', () => {
     ]);
   });
 
-  it('本地 mock 可覆盖端点与 cftk，但不覆盖已有门户配置', () => {
+  it('本地 mock 可覆盖端点与 cftk，但不覆盖已有门户配置', (): void => {
     installLocalDevRuntimeConfig({
       pageMetadataBaseUrl: ' https://pages.example/v1 ',
       cftk: ' mock-cftk ',
@@ -114,12 +114,12 @@ describe('运行配置注入面', () => {
     expect(readRuntimeConfig()).toEqual({ ...completeConfig, cftk: 'portal-cftk' });
   });
 
-  it('空的本地覆盖项保留默认配置，未提供 cftk 时不产生伪造凭据', () => {
+  it('空的本地覆盖项保留默认配置，未提供 cftk 时不产生伪造凭据', (): void => {
     installLocalDevRuntimeConfig({ pageMetadataBaseUrl: ' ', authToken: '', cftk: ' ' });
     expect(readRuntimeConfig()).toMatchObject({ authToken: 'local-dev' });
     expect(readRuntimeConfig()?.cftk).toBeUndefined();
   });
-  it('每次读取都现读注入源，不快照', () => {
+  it('每次读取都现读注入源，不快照', (): void => {
     expect(readRuntimeConfig()).toBeNull();
     installRuntimeConfig(completeConfig);
     expect(readRuntimeConfig()).toEqual(completeConfig);
@@ -127,10 +127,10 @@ describe('运行配置注入面', () => {
     expect(readRuntimeConfig()?.authToken).toBe('token-2');
   });
 
-  it('列候选扫描上限由注入源现读，非法配置不发请求', async () => {
+  it('列候选扫描上限由注入源现读，非法配置不发请求', async (): Promise<void> => {
     installLocalDevRuntimeConfig({ columnCandidatesMaxRows: 1200 });
     expect(readRuntimeConfig()?.columnCandidatesMaxRows).toBe(1200);
-    const fetchImpl = vi.fn(async () => successResponse());
+    const fetchImpl = vi.fn(async (): Promise<Response> => successResponse());
     const gateway = createInjectedDqeGateway(fetchImpl);
     const candidates = {
       query,
@@ -150,9 +150,9 @@ describe('运行配置注入面', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('平台会话保留候选上限并传给同一注入网关，调整上限不影响普通表格查询', async () => {
+  it('平台会话保留候选上限并传给同一注入网关，调整上限不影响普通表格查询', async (): Promise<void> => {
     let config = { ...completeConfig, columnCandidatesMaxRows: 1200 };
-    const fetchImpl = vi.fn(async () => successResponse());
+    const fetchImpl = vi.fn(async (): Promise<Response> => successResponse());
     const session = createPlatformSession({ readConfig: () => config, fetchImpl });
     const gateway = createInjectedDqeGateway(session.fetchImpl, undefined, session.readConfig);
     const candidates = {
@@ -179,15 +179,15 @@ describe('运行配置注入面', () => {
     }
   });
 
-  it('缺任一字段视为未注入', () => {
+  it('缺任一字段视为未注入', (): void => {
     installRuntimeConfig({ ...completeConfig, authToken: '   ' });
     expect(readRuntimeConfig()).toBeNull();
   });
 
-  it('DQE 请求带上现读的端点与三个身份头', async () => {
+  it('DQE 请求带上现读的端点与三个身份头', async (): Promise<void> => {
     installRuntimeConfig(completeConfig);
     const requests: Array<{ input: string; headers: Record<string, string> }> = [];
-    const gateway = createInjectedDqeGateway((async (input, init) => {
+    const gateway = createInjectedDqeGateway((async (input, init): Promise<Response> => {
       const headers = new Headers(init?.headers);
       requests.push({
         input: String(input),
@@ -213,10 +213,10 @@ describe('运行配置注入面', () => {
     ]);
   });
 
-  it('更换 token 后下一次请求带上新值，不必重建网关', async () => {
+  it('更换 token 后下一次请求带上新值，不必重建网关', async (): Promise<void> => {
     installRuntimeConfig(completeConfig);
     const tokens: string[] = [];
-    const gateway = createInjectedDqeGateway((async (_input, init) => {
+    const gateway = createInjectedDqeGateway((async (_input, init): Promise<Response> => {
       tokens.push(new Headers(init?.headers).get('X-Auth-Token') ?? '');
       return successResponse();
     }) as typeof fetch);
@@ -227,13 +227,13 @@ describe('运行配置注入面', () => {
     expect(tokens).toEqual(['token-1', 'token-2']);
   });
 
-  it('未注入时取数失败明确说是未注入运行配置，不是传输失败', async () => {
-    const gateway = createInjectedDqeGateway((async () => {
+  it('未注入时取数失败明确说是未注入运行配置，不是传输失败', async (): Promise<void> => {
+    const gateway = createInjectedDqeGateway((async (): Promise<never> => {
       throw new Error('should not fetch');
     }) as typeof fetch);
 
     const caught = await gateway.fetchData(query).then(
-      () => {
+      (): never => {
         throw new Error('expected failure');
       },
       (error: unknown) => error,

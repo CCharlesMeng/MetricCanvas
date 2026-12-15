@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const state of ['candidate-pending', 'candidate-error', 'empty']) {
-  test(`exclusion candidates ${state} do not block the chart`, async ({ page }) => {
+  test(`exclusion candidates ${state} do not block the chart`, async ({ page }): Promise<void> => {
     await page.goto(
       `/pages/filters-controls-exclusions-and-visibility?state=${state}#fexc-filters-chart`,
     );
@@ -26,7 +26,7 @@ for (const state of ['candidate-pending', 'candidate-error', 'empty']) {
 }
 test('retains a missing exclusion in the standard selection control until the user removes it', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/filters-controls-exclusions-and-visibility#fexc-filters-chart');
   const group = page.locator('[data-filter-group="fexc-service"]');
   const scope = page.locator('[data-filter-id="fexc-service-scope"]');
@@ -50,7 +50,7 @@ test('retains a missing exclusion in the standard selection control until the us
   expect(new URL(page.url()).searchParams.has('fexc-service')).toBe(false);
 });
 
-test('applies a conditional preset while the candidate window is pending', async ({ page }) => {
+test('applies a conditional preset while the candidate window is pending', async ({ page }): Promise<void> => {
   await page.goto(
     '/pages/filters-controls-exclusions-and-visibility?state=candidate-pending#fced-filters-chart',
   );
@@ -103,7 +103,7 @@ test('applies a conditional preset while the candidate window is pending', async
 
 test('an empty candidate response leaves configured exclusions selected and clearable in the popup', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/filters-controls-exclusions-and-visibility?state=empty#fced-filters-chart',
   );
@@ -131,7 +131,7 @@ test('an empty candidate response leaves configured exclusions selected and clea
 
 test('a failed continuation offers icon-only retry while keeping the error offscreen', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/filters-controls-exclusions-and-visibility?state=page-failure#fced-filters-chart',
   );
@@ -140,7 +140,7 @@ test('a failed continuation offers icon-only retry while keeping the error offsc
   const dialog = group.getByRole('dialog', { name: '云服务排除项候选' });
   const list = dialog.getByRole('listbox');
   await expect(list.getByRole('option', { name: '甲云服务25', exact: true })).toBeVisible();
-  await list.evaluate((element) => {
+  await list.evaluate((element): void => {
     element.scrollTop = element.scrollHeight;
   });
   await expect(dialog.getByRole('alert')).toHaveCSS('clip-path', 'inset(50%)');
@@ -151,7 +151,7 @@ test('a failed continuation offers icon-only retry while keeping the error offsc
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
 
-test('shows each selected exclusion once when the candidates arrive', async ({ page }) => {
+test('shows each selected exclusion once when the candidates arrive', async ({ page }): Promise<void> => {
   await page.goto('/pages/filters-controls-exclusions-and-visibility#fced-filters-chart');
   const group = page.locator('[data-filter-group="fced-service"]');
   await group.getByRole('button', { name: '打开云服务排除项：甲云服务01' }).click();

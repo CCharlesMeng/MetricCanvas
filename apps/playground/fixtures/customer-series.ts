@@ -38,8 +38,8 @@ export function createCustomerSeriesPreview(state = 'ready') {
       }
       const filter = item.filter as JsonObject;
       const predicates = filter.dims as JsonObject[];
-      const rows = records.filter((row) =>
-        predicates.every((predicate) => matchesCustomer(row.category, predicate)),
+      const rows = records.filter((row): boolean =>
+        predicates.every((predicate): boolean => matchesCustomer(row.category, predicate)),
       );
       // This complete result is pivoted from category rows to region rows; no remote paging count is needed.
       return { rows };

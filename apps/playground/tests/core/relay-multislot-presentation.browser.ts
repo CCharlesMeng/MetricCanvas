@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('same field names across table slots retain independent rendered columns', async ({ page }, info) => {
+test('same field names across table slots retain independent rendered columns', async ({ page }, info): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/pages/authoring-capabilities#relay-multislot-presentation');

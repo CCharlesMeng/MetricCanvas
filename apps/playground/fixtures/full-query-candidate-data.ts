@@ -28,14 +28,14 @@ function matches(row: Row, item: JsonObject): boolean {
   const dims = Array.isArray(filter.dims) ? filter.dims : [];
   const metrics = Array.isArray(filter.metrics) ? filter.metrics : [];
   return (
-    dims.every((value) => {
+    dims.every((value): boolean => {
       const entry = dqeRecord(value);
       return (
         Array.isArray(entry.dim_value_list) &&
         entry.dim_value_list.includes(row[String(entry.dim_name)] as string)
       );
     }) &&
-    metrics.every((value) => {
+    metrics.every((value): boolean => {
       const entry = dqeRecord(value);
       const amount = Number(row[String(entry.metric_name)]);
       const bound = Number(
@@ -54,7 +54,7 @@ function receipt(item: JsonObject, state: string): JsonObject {
   const offset = Number(order.offset ?? 0);
   const limit = Number(order.limit ?? 20);
   const source = state === 'over-limit' || state === 'raised-limit' ? overLimitRows : rows;
-  const selected = source.filter((row) => matches(row, item));
+  const selected = source.filter((row): boolean => matches(row, item));
   const data = selected.slice(offset, offset + limit);
   if (limit > 20 && (state === 'truncated' || (state === 'late-truncated' && offset === 200))) {
     data.pop();
@@ -63,5 +63,5 @@ function receipt(item: JsonObject, state: string): JsonObject {
 }
 
 export function candidateEnvelope(items: readonly JsonObject[], state = 'ready') {
-  return { retCode: 'CBC.0000', results: items.map((item) => receipt(item, state)) };
+  return { retCode: 'CBC.0000', results: items.map((item): JsonObject => receipt(item, state)) };
 }

@@ -28,12 +28,12 @@ export function createKeyOfficeGateway(
         return {
           kind: 'values',
           candidates: offices
-            .filter((item) => item.key)
+            .filter((item): boolean => item.key)
             .map((item) => ({ value: item.office, label: item.office })),
         };
       }
       const visible = offices.filter(
-        (item) => !request.constraints.booleans?.['key-office'] || item.key,
+        (item): boolean => !request.constraints.booleans?.['key-office'] || item.key,
       );
       return {
         kind: 'values',
@@ -51,8 +51,8 @@ export function createKeyOfficeGateway(
     async fetchData(query) {
       observe?.('query', query);
       const rows = offices
-        .filter((item) =>
-          query.filterValues.every((predicate) => {
+        .filter((item): boolean =>
+          query.filterValues.every((predicate): boolean => {
             if (predicate.target !== 'dimension') {
               return true;
             }
@@ -127,7 +127,7 @@ export function createKeyOfficePriorityGateway(
             state === 'empty'
               ? []
               : priorityOffices
-                  .filter((item) => item.key === 'true')
+                  .filter((item): boolean => item.key === 'true')
                   .map((item) => ({ value: item.office, label: item.office })),
         };
       }
@@ -159,8 +159,8 @@ export function createKeyOfficePriorityGateway(
     async fetchData(query) {
       observe?.('query', query);
       const rows = priorityOffices
-        .filter((item) =>
-          query.filterValues.every((predicate) => {
+        .filter((item): boolean =>
+          query.filterValues.every((predicate): boolean => {
             if (predicate.target !== 'dimension') {
               return true;
             }

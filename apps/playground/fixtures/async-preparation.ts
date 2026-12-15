@@ -1,7 +1,7 @@
 import type { RuntimeDataGateway } from '@metriccanvas/engine';
 import { createKeyOfficePriorityGateway } from './key-office-filter/gateway';
 
-function observe(kind: string, value: unknown) {
+function observe(kind: string, value: unknown): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent('metriccanvas:async-preparation', {
@@ -11,13 +11,13 @@ function observe(kind: string, value: unknown) {
   }
 }
 function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject): void => {
     const timer = setTimeout(done, ms);
-    function done() {
+    function done(): void {
       signal?.removeEventListener('abort', abort);
       resolve();
     }
-    function abort() {
+    function abort(): void {
       clearTimeout(timer);
       reject(signal?.reason);
     }

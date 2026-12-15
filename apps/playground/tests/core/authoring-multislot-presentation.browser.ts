@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/authoring/authoring-capabilities.json', import.meta.url), 'utf8'));
 declare global { interface Window { __authoringLabels: string[] } }
 
-test('multislot keys align and Tokens chart labels and real tooltips preserve raw millions', async ({ page }, testInfo) => {
+test('multislot keys align and Tokens chart labels and real tooltips preserve raw millions', async ({ page }, testInfo): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     window.__authoringLabels = [];
     const original = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       window.__authoringLabels.push(args[0]);
       return original.apply(this, args);
     };
@@ -22,8 +22,8 @@ test('multislot keys align and Tokens chart labels and real tooltips preserve ra
   await expect(table.getByRole('row').nth(2).getByRole('cell')).toHaveText(['b', '3百万', '1百万']);
   const charts = page.locator('[data-section-id="presentation"] [_echarts_instance_]');
   await expect(charts).toHaveCount(2);
-  await expect.poll(() => page.evaluate(() => window.__authoringLabels)).toContain('2百万');
-  await expect.poll(() => page.evaluate(() => window.__authoringLabels)).toContain('3百万');
+  await expect.poll((): Promise<string[]> => page.evaluate((): string[] => window.__authoringLabels)).toContain('2百万');
+  await expect.poll((): Promise<string[]> => page.evaluate((): string[] => window.__authoringLabels)).toContain('3百万');
   for (const chart of await charts.all()) {
     await chart.hover({ position: { x: 140, y: 100 } });
     await expect(chart.getByText('2百万', { exact: true })).toBeVisible();
@@ -31,7 +31,7 @@ test('multislot keys align and Tokens chart labels and real tooltips preserve ra
   await page.mouse.move(0, 0);
   await page.screenshot({ path: testInfo.outputPath('authoring-multislot-wide.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(table.getByRole('row').nth(2).getByRole('cell')).toHaveText(['b', '3百万', '1百万']);
   await page.screenshot({ path: testInfo.outputPath('authoring-multislot-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

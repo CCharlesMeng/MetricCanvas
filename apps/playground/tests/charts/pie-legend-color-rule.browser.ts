@@ -16,7 +16,7 @@ const colors = [
   ['', '', '', red, ''],
 ];
 
-test('colors the numeric cells while keeping swatches aligned with sectors', async ({ page }) => {
+test('colors the numeric cells while keeping swatches aligned with sectors', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1360, height: 860 });
   await page.goto(route);
   const chart = page.locator('[data-component="pie-legend-color-rule/changes"]');
@@ -35,25 +35,25 @@ test('colors the numeric cells while keeping swatches aligned with sectors', asy
   await expect(decline.nth(0)).toHaveCSS('color', 'rgb(245, 34, 45)');
   expect(
     await rows.evaluateAll((elements) =>
-      elements.map((row) => Array.from(row.querySelectorAll('td'), (cell) => cell.style.color)),
+      elements.map((row): string[] => Array.from(row.querySelectorAll('td'), (cell): string => cell.style.color)),
     ),
   ).toEqual(colors);
 
   const swatches = await rows
     .locator('.swatch')
-    .evaluateAll((elements) =>
-      elements.map((element) => getComputedStyle(element).backgroundColor),
+    .evaluateAll((elements): string[] =>
+      elements.map((element): string => getComputedStyle(element).backgroundColor),
     );
   const plot = chart.locator('[_echarts_instance_]');
   await expect
     .poll(() =>
-      plot.evaluate((element) => {
+      plot.evaluate((element): string[] | undefined => {
         const series = (element as unknown as ChartHost<{ series: unknown[] }>)[
           Symbol.for('metriccanvas.echartInstance')
         ]?.getOption().series as
           | Array<{ data: Array<{ itemStyle: { color: string } }> }>
           | undefined;
-        return series?.[0]?.data.map((sector) => {
+        return series?.[0]?.data.map((sector): string => {
           const probe = document.createElement('span');
           probe.style.color = sector.itemStyle.color;
           return probe.style.color;
@@ -63,10 +63,10 @@ test('colors the numeric cells while keeping swatches aligned with sectors', asy
     .toEqual(swatches);
 });
 
-test('paints the same legend cells in PDF and PNG export', async ({ page }) => {
+test('paints the same legend cells in PDF and PNG export', async ({ page }): Promise<void> => {
   await page.goto(route);
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate(async (input) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate(async (input): Promise<void> => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
       | ((
           target: HTMLElement,
@@ -106,8 +106,8 @@ test('paints the same legend cells in PDF and PNG export', async ({ page }) => {
         if (!legend) {
           return;
         }
-        const colors = Array.from(legend.querySelectorAll('tbody tr'), (row) =>
-          Array.from(row.querySelectorAll('td'), (cell) => cell.style.color),
+        const colors = Array.from(legend.querySelectorAll('tbody tr'), (row): string[] =>
+          Array.from(row.querySelectorAll('td'), (cell): string => cell.style.color),
         );
         Reflect.set(window, 'pieLegendExportColors', colors);
       }
@@ -119,7 +119,7 @@ test('paints the same legend cells in PDF and PNG export', async ({ page }) => {
     ['[data-report-pdf-download]', '25504446'],
     ['[data-report-image-download]', '89504e47'],
   ]) {
-    await page.evaluate(() => Reflect.deleteProperty(window, 'pieLegendExportColors'));
+    await page.evaluate((): boolean => Reflect.deleteProperty(window, 'pieLegendExportColors'));
     const pending = page.waitForEvent('download');
     await report.locator(button).click();
     const download = await pending;

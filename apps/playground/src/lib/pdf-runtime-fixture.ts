@@ -29,9 +29,9 @@ function createExportFrameObserver(
 }
 
 function waitButtonIdle(button: HTMLButtonElement): Promise<void> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject): void => {
     const deadline = performance.now() + 60_000;
-    const inspect = () => {
+    const inspect = (): void => {
       if (performance.now() > deadline) {
         return reject(Error('PDF fixture timed out'));
       }
@@ -57,7 +57,7 @@ export function mountPdfRuntimeFixture(
   document.schemaVersion = versionPolicy.current;
   const header = document.sections
     .flatMap((section) => section.components)
-    .find((component) => component.type === 'reportHeader');
+    .find((component): boolean => component.type === 'reportHeader');
   if (!header || document.layoutForm === 'dashboard') {
     throw Error('PDF fixture requires a Report header');
   }
@@ -66,7 +66,7 @@ export function mountPdfRuntimeFixture(
   }
   const runtime = mount(RuntimeView, { target, props: { document, dataGateway } });
   return {
-    dispose: () => unmount(runtime),
+    dispose: (): Promise<void> => unmount(runtime),
     async export(consume: (view: HTMLElement) => void) {
       const button = target.querySelector<HTMLButtonElement>('[data-report-pdf-download]');
       if (!button) {
@@ -74,7 +74,7 @@ export function mountPdfRuntimeFixture(
       }
       const OriginalWorker = window.Worker;
       let facts: { pageCount: number } | undefined;
-      window.Worker = createExportFrameObserver(target, consume, (next) => {
+      window.Worker = createExportFrameObserver(target, consume, (next): void => {
         facts = next;
       });
       try {

@@ -19,9 +19,9 @@ const authorizedRegionDepts = [
   '亚太地区部',
 ];
 
-async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready') {
+async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready'): Promise<QueryItem[]> {
   const items: QueryItem[] = [];
-  await page.route(endpoint, async (route) => {
+  await page.route(endpoint, async (route): Promise<void> => {
     const queries: QueryItem[] = route.request().postDataJSON().dsl_list;
     items.push(...queries);
     await route.fulfill({
@@ -35,7 +35,7 @@ async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready
               state === 'ready'
                 ? Array.from({ length: count }, (_, index) =>
                     Object.fromEntries([
-                      ...(query.output_dims ?? []).map((field) => [
+                      ...(query.output_dims ?? []).map((field): string[] => [
                         field,
                         field === '地区部'
                           ? authorizedRegionDepts[index]!
@@ -54,25 +54,25 @@ async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready
   return items;
 }
 
-function distinctQueryCount(items: QueryItem[]) {
+function distinctQueryCount(items: QueryItem[]): number {
   return new Set(
-    items.map((item) => JSON.stringify([item.output_dims ?? [], item.output_metrics ?? []])),
+    items.map((item): string => JSON.stringify([item.output_dims ?? [], item.output_metrics ?? []])),
   ).size;
 }
 
 test('business page queries on first load and keeps search outside Region scrolling', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const items = await responses(page);
   await page.setViewportSize({ width: 1280, height: 500 });
   await page.goto(target);
   const table = page.locator('[data-component$="/region-dept-norms-table"]');
   await expect(table.getByText('华东地区部', { exact: true })).toBeVisible();
-  await expect.poll(() => distinctQueryCount(items)).toBe(5);
+  await expect.poll((): number => distinctQueryCount(items)).toBe(5);
   expect(
     items.every(
-      (query) =>
-        !query.filter?.dims?.some((dim) =>
+      (query): boolean =>
+        !query.filter?.dims?.some((dim): boolean =>
           ['geo_pc_code', '地区部', '代表处'].includes(dim.dim_name),
         ),
     ),
@@ -82,12 +82,12 @@ test('business page queries on first load and keeps search outside Region scroll
   const search = page.getByRole('textbox', { name: '搜索区域' });
   await search.fill('代表处');
   const tree = page.getByRole('tree', { name: '区域选项' });
-  expect(await popup.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-  expect(await tree.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+  expect(await popup.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  expect(await tree.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
   const before = await search.boundingBox();
   await tree.hover();
   await page.mouse.wheel(0, 500);
-  await expect.poll(() => tree.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll((): Promise<number> => tree.evaluate((el): number => el.scrollTop)).toBeGreaterThan(0);
   expect((await search.boundingBox())!.y).toBe(before!.y);
   await page.screenshot({ path: info.outputPath('region-single-scroll.png') });
   await search.fill('全球');
@@ -97,23 +97,23 @@ test('business page queries on first load and keeps search outside Region scroll
   await page.getByRole('button', { name: '区域', exact: true }).click();
   await search.fill('上海代表处');
   await popup.getByRole('button', { name: '上海代表处', exact: true }).click();
-  await expect.poll(() => items.length).toBeGreaterThan(count);
+  await expect.poll((): number => items.length).toBeGreaterThan(count);
   expect(
     items
       .slice(count)
-      .every((query) =>
+      .every((query): boolean | undefined =>
         query.filter?.dims?.some(
-          (dim) => dim.dim_name === '代表处' && dim.dim_value_list.includes('上海代表处'),
+          (dim): boolean => dim.dim_name === '代表处' && dim.dim_value_list.includes('上海代表处'),
         ),
       ),
   ).toBe(true);
 });
 
 for (const state of ['empty', 'error'] as const) {
-  test(`first load completes with ${state} business responses`, async ({ page }) => {
+  test(`first load completes with ${state} business responses`, async ({ page }): Promise<void> => {
     const items = await responses(page, state);
     await page.goto(target);
-    await expect.poll(() => distinctQueryCount(items)).toBe(5);
+    await expect.poll((): number => distinctQueryCount(items)).toBe(5);
     const table = page.locator('[data-component$="/region-dept-norms-table"]');
     await expect(table.getByText('正在加载…', { exact: true })).toHaveCount(0);
     await expect(table.getByText('暂无数据', { exact: true })).toBeVisible();
@@ -122,7 +122,7 @@ for (const state of ['empty', 'error'] as const) {
 
 test('both global tables display the missing-value remark with their export controls', async ({
   page,
-}) => {
+}): Promise<void> => {
   await responses(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(target);

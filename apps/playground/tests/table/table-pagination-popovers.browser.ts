@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=table-pagination-popovers');
   await expect(
     page.locator('[data-component="table-pagination-popovers/tpp-records-table"] tbody tr'),
   ).toHaveCount(1, { timeout: 15_000 });
 });
 
-test('page size remains available after sixteen pages become one', async ({ page }) => {
+test('page size remains available after sixteen pages become one', async ({ page }): Promise<void> => {
   const table = page.locator('[data-component="table-pagination-popovers/tpp-records-table"]');
   await table.getByLabel('每页 1 条', { exact: true }).click();
   await table.getByRole('option', { name: '20', exact: true }).click();
@@ -20,18 +20,18 @@ test('page size remains available after sixteen pages become one', async ({ page
 });
 
 for (const edge of ['start', 'end'] as const) {
-  test(`page size menu flips at viewport ${edge}`, async ({ page }) => {
+  test(`page size menu flips at viewport ${edge}`, async ({ page }): Promise<void> => {
     await page.setViewportSize({ width: 800, height: 480 });
     const trigger = page
       .locator('[data-component="table-pagination-popovers/tpp-records-table"]')
       .getByLabel('每页 1 条', { exact: true });
-    await page.locator('body').evaluate((body) => {
+    await page.locator('body').evaluate((body): void => {
       body.style.paddingTop = '200vh';
       body.style.paddingBottom = '200vh';
     });
     await expect
-      .poll(async () => {
-        const minTop = await trigger.evaluate((element, block) => {
+      .poll(async (): Promise<boolean> => {
+        const minTop = await trigger.evaluate((element, block): number => {
           element.scrollIntoView({ block });
           if (block !== 'start') {
             return 0;
@@ -58,7 +58,7 @@ for (const edge of ['start', 'end'] as const) {
     const menu = page.getByRole('listbox', { name: '每页显示数量' });
     await expect(menu).toBeVisible();
     await expect
-      .poll(async () => {
+      .poll(async (): Promise<boolean> => {
         const rect = await menu.boundingBox();
         return !!rect && rect.y >= 7 && rect.y + rect.height <= 473;
       })

@@ -5,8 +5,8 @@ import sample from '../../../../packages/page/fixtures/contract-valid/chart-cons
   type: 'json',
 };
 
-async function drawnPixels(canvas: Locator) {
-  return canvas.evaluate((node) => {
+async function drawnPixels(canvas: Locator): Promise<number> {
+  return canvas.evaluate((node): number => {
     const canvasEl = node as HTMLCanvasElement;
     const bytes = canvasEl
       .getContext('2d')!
@@ -23,11 +23,11 @@ async function drawnPixels(canvas: Locator) {
 
 test('constant chart series render canvases, tooltips, responsive layouts and frozen PDF export', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
   const dqeRequests: Array<{ dims: string[]; metrics: string[] }> = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('request', (request) => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  page.on('request', (request): void => {
     if (!request.url().includes('/dsl/execute') || request.method() !== 'POST') {
       return;
     }
@@ -40,7 +40,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
   });
 
   await page.goto('/pages/charts-presentation-and-series?section=constv-charts#constv-charts');
-  const component = (id: string) => page.locator(`[data-component="constv-charts/${id}"]`);
+  const component = (id: string): Locator => page.locator(`[data-component="constv-charts/${id}"]`);
   await expect(component('gauge').locator('strong')).toHaveText('2个');
   await expect(component('gauge-empty-default').locator('strong')).toHaveText('—');
   await expect(component('gauge-empty-show').locator('strong')).toHaveText('2');
@@ -61,7 +61,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
   ]) {
     const canvas = component(id).locator('canvas').first();
     await expect(canvas).toBeAttached();
-    await expect.poll(() => drawnPixels(canvas)).toBeGreaterThan(10);
+    await expect.poll((): Promise<number> => drawnPixels(canvas)).toBeGreaterThan(10);
   }
 
   const lineCanvas = component('constv-line').locator('canvas').first();
@@ -74,7 +74,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
     await page.setViewportSize({ width, height: 900 });
     await expect(component('gauge').locator('strong')).toHaveText('2个');
     await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
       .toBe(true);
   }
 
@@ -82,14 +82,14 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
   const initialRequests = [...dqeRequests];
   expect(
     initialRequests.every(
-      (item) =>
-        !item.dims.some((d) => d.includes('constv')) &&
-        !item.metrics.some((m) => m.includes('constv')),
+      (item): boolean =>
+        !item.dims.some((d): boolean => d.includes('constv')) &&
+        !item.metrics.some((m): boolean => m.includes('constv')),
     ),
   ).toBe(true);
   dqeRequests.length = 0;
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate((doc) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate((doc): void => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       doc: unknown,
@@ -125,7 +125,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
         },
         {
           ...doc.sections[0],
-          components: doc.sections[0].components.filter((c) => included.has(c.id)),
+          components: doc.sections[0].components.filter((c): boolean => included.has(c.id)),
         },
       ],
     };
@@ -148,8 +148,8 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
       show?: string | null;
       chartImages: number;
     } = { chartImages: 0 };
-    await handle.export((view) => {
-      const text = (id: string) =>
+    await handle.export((view): void => {
+      const text = (id: string): string | undefined =>
         view.querySelector(`[data-component="charts/${id}"] strong`)?.textContent;
       values = {
         gauge: text('gauge'),

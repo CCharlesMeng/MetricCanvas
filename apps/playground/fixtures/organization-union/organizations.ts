@@ -54,7 +54,7 @@ function matchesOrganization(
   if (field === '代表处') {
     return representative
       ? values.includes(row.region)
-      : values.some((value) => parents[String(value)] === row.region);
+      : values.some((value): boolean => parents[String(value)] === row.region);
   }
   return true;
 }
@@ -66,10 +66,10 @@ export function selectOrganizationRows<T extends { region: string }>(
   rows: readonly T[],
 ): T[] {
   const conditions = dqeDimensionConditions(dqeRecord(item)).filter(
-    (field) => field.dim_name === '地区部' || field.dim_name === '代表处',
+    (field): boolean => field.dim_name === '地区部' || field.dim_name === '代表处',
   );
-  return rows.filter((row) =>
-    conditions.every((field) =>
+  return rows.filter((row): boolean =>
+    conditions.every((field): boolean =>
       matchesOrganization(id, row, String(field.dim_name), field.dim_value_list),
     ),
   );

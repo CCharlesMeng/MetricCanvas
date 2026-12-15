@@ -10,10 +10,10 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
 
 test('defaults to grouping and explicitly opts out across table, metric, chart, title and XLSX', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => performance.setResourceTimingBufferSize(10000));
   await page.goto('/pages/data-formats-and-compute?section=numg-comparison#numg-comparison');
   const section = page.locator('[data-section-id="numg-comparison"]');
   await expect(page.getByText('默认千分位（合成数据）年份 2026', { exact: true })).toBeVisible();
@@ -45,7 +45,7 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await expect(charts).toHaveCount(3);
   for (const [index, expected] of ['12,345.68', '12345.68', '12345.68'].entries()) {
     await expect(charts.nth(index)).toHaveAttribute('_echarts_instance_', /.+/);
-    const text = await charts.nth(index).evaluate(async (element) => {
+    const text = await charts.nth(index).evaluate(async (element): Promise<string[]> => {
       const option = (element as unknown as ChartHost<NumberOptions>)[
         Symbol.for('metriccanvas.echartInstance')
       ]?.getOption();
@@ -74,7 +74,7 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   await page.screenshot({ path: testInfo.outputPath('number-grouping.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   await expect(rows.first().locator('td').nth(10)).toHaveText('12345.68');
   await page.screenshot({
@@ -95,9 +95,9 @@ for (const [id, fixturePath] of [
 ] as const) {
   test(`stored report ${id} renders grouped values without changing its JSON`, async ({
     page,
-  }, testInfo) => {
+  }, testInfo): Promise<void> => {
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error): number => errors.push(error.message));
     await page.goto('/preview');
     await page
       .getByLabel('Page JSON 编辑器')

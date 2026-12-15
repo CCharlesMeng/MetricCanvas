@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('MC diagnostics render in the product engine with sorting and narrow scrolling', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const failures: string[] = [];
-  page.on('pageerror', (error) => failures.push(error.message));
+  page.on('pageerror', (error): number => failures.push(error.message));
   await page.goto('/pages/mc-content-layout-demo');
   await expect(page.getByText('同源知识有界读取', { exact: true })).toBeVisible();
   await expect(page.getByText('完整工具参数', { exact: true })).toBeVisible();
@@ -31,10 +31,10 @@ test('MC diagnostics render in the product engine with sorting and narrow scroll
     await page.setViewportSize({ width, height: 1000 });
     await expect(table).toBeVisible();
     await expect(detail).toBeVisible();
-    expect(await detail.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+    expect(await detail.evaluate((element): boolean => element.scrollWidth <= element.clientWidth)).toBe(
       true,
     );
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+    expect(await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
     await page.screenshot({ path: info.outputPath(`mc-content-${width}.png`), fullPage: true });
@@ -45,7 +45,7 @@ test('MC diagnostics render in the product engine with sorting and narrow scroll
 // @test-governance-allow-assertion-change: retire legacy /compat/ mc-layout/schema-upgrade UI tests per Wave T3 plan §4 (unit-tested in packages/page & tests/local-authoring-upgrade.test.ts)
 test('semantic chart-filter migration replays with the real engine and local DQE simulator', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const { readFileSync } = await import('node:fs');
   const { createRequire } = await import('node:module');
   const { upgradePageDocument } = await import(
@@ -70,7 +70,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
   if (!migrated.ok) {
     return;
   }
-  expect(migrated.changes.filter((change) => change.rule === 'chart-filter')).toHaveLength(4);
+  expect(migrated.changes.filter((change): boolean => change.rule === 'chart-filter')).toHaveLength(4);
   const requests: string[] = [];
   await page.addInitScript(() =>
     Object.assign(window, {
@@ -83,7 +83,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
       },
     }),
   );
-  await page.route('**/synthetic-mc-dqe', async (route) => {
+  await page.route('**/synthetic-mc-dqe', async (route): Promise<void> => {
     const body = route.request().postDataJSON();
     requests.push(JSON.stringify(body));
     await route.fulfill({
@@ -104,10 +104,10 @@ test('semantic chart-filter migration replays with the real engine and local DQE
     'true',
   );
   await expect
-    .poll(() =>
+    .poll((): boolean =>
       requests
         .slice(previousRequests)
-        .some((value) => value.includes('chart_demo_orders') && value.includes('OVERSEAS')),
+        .some((value): boolean => value.includes('chart_demo_orders') && value.includes('OVERSEAS')),
     )
     .toBe(true);
   await expect(page.getByText('Page 文档未通过契约校验', { exact: true })).toHaveCount(0);

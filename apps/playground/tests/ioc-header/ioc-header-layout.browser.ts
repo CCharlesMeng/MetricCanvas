@@ -8,7 +8,7 @@ for (const [pageId, expectedGap, query] of [
 ] as const) {
   test(`${pageId} keeps one gap below the IOC header and the expected section spacing`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await page.goto(`/pages/${pageId}${query}`);
     const leading = page.locator('[data-leading-header-section]');
     const header = leading.locator('[data-ioc-header]');
@@ -35,11 +35,11 @@ for (const [pageId, expectedGap, query] of [
   });
 }
 
-async function expectNoHeaderScrollbars(header: Locator) {
-  const scrollbars = await header.evaluate((node) =>
+async function expectNoHeaderScrollbars(header: Locator): Promise<void> {
+  const scrollbars = await header.evaluate((node): string[] =>
     Array.from(node.querySelectorAll('*'))
       .concat(node)
-      .filter((element) => {
+      .filter((element): boolean => {
         if (element.closest('[popover], [role="dialog"]') || !element.getClientRects().length) {
           return false;
         }
@@ -53,21 +53,21 @@ async function expectNoHeaderScrollbars(header: Locator) {
           (/auto|scroll/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 1)
         );
       })
-      .map((element) => element.className),
+      .map((element): string => element.className),
   );
   expect(scrollbars).toEqual([]);
-  expect(await header.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  expect(await header.evaluate((node): boolean => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 }
 
 test('ordinary overflow header has no reserved title column and pins the same controls', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toHaveCount(1);
   const gap = await header.evaluate(
-    (node) =>
+    (node): number =>
       node.querySelector('[data-ioc-filter]')!.getBoundingClientRect().left -
       node.querySelector('h1')!.getBoundingClientRect().right,
   );
@@ -76,7 +76,7 @@ test('ordinary overflow header has no reserved title column and pins the same co
   await header.getByRole('button', { name: '月', exact: true }).click();
   await page.mouse.wheel(0, 700);
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
-  await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(0, 0);
+  await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(0, 0);
   await expect(header).toHaveCount(1);
   await expect(header.getByRole('combobox')).toHaveValue('2026-01');
   await expectNoHeaderScrollbars(header);
@@ -87,21 +87,21 @@ test('ordinary overflow header has no reserved title column and pins the same co
 
 test('integrating application dropdown covers the pinned header and IOC filters still open', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
-  await page.evaluate(() => window.scrollBy(0, 700));
+  await page.evaluate((): void => window.scrollBy(0, 700));
   const frame = page.locator('[data-ioc-floating]');
   await expect(frame).toHaveCount(1);
 
   const hostDropdown = page.getByRole('button', { name: '集成应用下拉选项' });
-  await frame.evaluate((node) => {
+  await frame.evaluate((node): void => {
     const dropdown = document.createElement('button');
     dropdown.textContent = '集成应用下拉选项';
     const { left, top, width, height } = node.getBoundingClientRect();
     dropdown.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${width}px;height:${height}px;z-index:4900`;
-    dropdown.addEventListener('click', () => dropdown.remove());
+    dropdown.addEventListener('click', (): void => dropdown.remove());
     document.body.append(dropdown);
   });
   await hostDropdown.click({ timeout: 2000 });
@@ -114,27 +114,27 @@ test('integrating application dropdown covers the pinned header and IOC filters 
   ).toBeVisible();
   await header.getByRole('option', { name: '团队乙' }).click();
   await expect(header).toContainText('当前团队：B');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate((): void => window.scrollTo(0, 0));
   await expect(frame).toHaveCount(0);
   await expect(header).toContainText('当前团队：B');
 });
 
 test('pinned header does not drift between a scroll event and the next animation frame', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1000, height: 500 });
   await page.goto('/pages/ioc-header-layout-and-selection');
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
   await page.mouse.wheel(0, 400);
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const samples = document.createElement('output');
     samples.dataset.iocScrollSamples = '';
     samples.hidden = true;
     document.body.append(samples);
     window.addEventListener(
       'scroll',
-      () => {
+      (): void => {
         const frame = document.querySelector('[data-ioc-floating]');
         if (frame) {
           samples.textContent += `${frame.getBoundingClientRect().top},`;
@@ -146,7 +146,7 @@ test('pinned header does not drift between a scroll event and the next animation
   await page.mouse.wheel(0, 100);
   await page.mouse.wheel(0, -50);
   await expect
-    .poll(async () => (await page.locator('[data-ioc-scroll-samples]').textContent())!.length)
+    .poll(async (): Promise<number> => (await page.locator('[data-ioc-scroll-samples]').textContent())!.length)
     .toBeGreaterThan(0);
   const samples = (await page.locator('[data-ioc-scroll-samples]').textContent())!
     .split(',')
@@ -157,13 +157,13 @@ test('pinned header does not drift between a scroll event and the next animation
 
 test('dedicated IOC header stays pinned as the scroll position changes before any event', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1100, height: 650 });
   await page.goto(
     '/pages/charts-presentation-and-series?section=page-header-section,axis-charts,vis-charts',
   );
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.evaluate((): void => window.scrollTo(0, 400));
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
 
   const samples = await page.evaluate(() => {
@@ -182,17 +182,17 @@ test('dedicated IOC header stays pinned as the scroll position changes before an
     return [initial, down, position()];
   });
 
-  expect(samples.map((sample) => sample.scroll)).toEqual([400, 460, 435]);
-  expect(samples.map((sample) => sample.header)).toEqual([0, 0, 0]);
-  expect(samples.map((sample) => sample.height)).toEqual(Array(3).fill(samples[0].height));
-  expect(samples.map((sample) => sample.body + sample.scroll)).toEqual(
+  expect(samples.map((sample): number => sample.scroll)).toEqual([400, 460, 435]);
+  expect(samples.map((sample): number => sample.header)).toEqual([0, 0, 0]);
+  expect(samples.map((sample): number => sample.height)).toEqual(Array(3).fill(samples[0].height));
+  expect(samples.map((sample): number => sample.body + sample.scroll)).toEqual(
     Array(3).fill(samples[0].body + samples[0].scroll),
   );
 });
 
 test('compact header wraps every control without either scrollbar and still pins', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
@@ -204,16 +204,16 @@ test('compact header wraps every control without either scrollbar and still pins
   await header.getByRole('checkbox', { name: '仅看本年新增' }).check();
   await page.mouse.wheel(0, 700);
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
-  await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(0, 0);
+  await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(0, 0);
   await expect(header.getByRole('checkbox', { name: '仅看本年新增' })).toBeChecked();
   await expectNoHeaderScrollbars(header);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 // @test-governance-allow-assertion-change: retire legacy /compat/ioc-header-dense-filter-demo UI test per Wave T3 plan §4 (unit-tested in packages/page)
 test('business result packs primary filters after the title and right-aligns the discount row', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1920, height: 850 });
   await page.goto('/pages/business-result-metrics');
   const header = page.locator('[data-ioc-header]');
@@ -227,8 +227,8 @@ test('business result packs primary filters after the title and right-aligns the
   });
   const inputs = fields.locator('button[aria-haspopup], input[role="combobox"]');
   await expect
-    .poll(() =>
-      inputs.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width)),
+    .poll((): Promise<number[]> =>
+      inputs.evaluateAll((nodes): number[] => nodes.map((node): number => node.getBoundingClientRect().width)),
     )
     .toEqual([160, 160, 160, 160, 160]);
 
@@ -286,7 +286,7 @@ test('business result packs primary filters after the title and right-aligns the
 
 test('explicit rows work with filterIds and retain applied values while hidden', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   const rows = header.locator('[data-ioc-filter-row]');
@@ -312,7 +312,7 @@ test('explicit rows work with filterIds and retain applied values while hidden',
   await expect(audit).toBeChecked();
 });
 
-test('static export preserves explicit rows and their applied values', async ({ page }) => {
+test('static export preserves explicit rows and their applied values', async ({ page }): Promise<void> => {
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('export-filter-rows');
   const header = page.locator('[data-export-view] [data-ioc-header]');
@@ -326,7 +326,7 @@ test('static export preserves explicit rows and their applied values', async ({ 
 
 test('nested header stays at the viewport top when the outer page also scrolls', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 600, height: 360 });
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('nested');
@@ -336,34 +336,34 @@ test('nested header stays at the viewport top when the outer page also scrolls',
   await page.mouse.move(595, 250);
   await page.mouse.wheel(0, 500);
   await expect
-    .poll(async () => (await page.locator('[data-nested-scroll]').boundingBox())!.y)
+    .poll(async (): Promise<number> => (await page.locator('[data-nested-scroll]').boundingBox())!.y)
     .toBeLessThan(0);
   await expect
-    .poll(async () => (await page.locator('[data-ioc-header]').boundingBox())!.y)
+    .poll(async (): Promise<number> => (await page.locator('[data-ioc-header]').boundingBox())!.y)
     .toBeCloseTo(0, 0);
   await expectNoHeaderScrollbars(page.locator('[data-ioc-header]'));
 });
 
 test('shadow-mounted header respects the mount scroll region below the public header', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('mount-scroll');
   const region = page.locator('[data-mount-scroll]');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
-  await region.evaluate((node) => {
+  await region.evaluate((node): void => {
     node.scrollTop = 650;
   });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
   await expect
-    .poll(async () => (await header.boundingBox())!.y - (await region.boundingBox())!.y)
+    .poll(async (): Promise<number> => (await header.boundingBox())!.y - (await region.boundingBox())!.y)
     .toBeCloseTo(1, 0);
   expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(
     (await page.locator('[data-public-header]').boundingBox())!.y + 88,
   );
   await expectNoHeaderScrollbars(header);
-  await region.evaluate((node) => {
+  await region.evaluate((node): void => {
     node.scrollTop = 0;
   });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(0);
@@ -371,13 +371,13 @@ test('shadow-mounted header respects the mount scroll region below the public he
 
 test('shadow-mounted header pins at the scaled scroll region edge without changing its size', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('mount-scroll');
   const region = page.locator('[data-mount-scroll]');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
-  await region.evaluate((node) => {
+  await region.evaluate((node): void => {
     node.style.transform = 'scale(0.9, 0.75)';
     node.style.transformOrigin = 'top left';
     node.style.borderTopWidth = '12px';
@@ -385,25 +385,25 @@ test('shadow-mounted header pins at the scaled scroll region edge without changi
   const original = (await header.boundingBox())!;
   const scrollportTop = (await region.boundingBox())!.y + 12 * 0.75;
 
-  await region.evaluate((node) => {
+  await region.evaluate((node): void => {
     node.scrollTop = 650;
   });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
-  await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(scrollportTop, 0);
+  await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(scrollportTop, 0);
   const pinned = (await header.boundingBox())!;
   expect(pinned.x).toBeCloseTo(original.x, 0);
   expect(pinned.width).toBeCloseTo(original.width, 0);
   expect(pinned.height).toBeCloseTo(original.height, 0);
-  await region.evaluate((node) => {
+  await region.evaluate((node): void => {
     node.scrollTop = 0;
   });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(0);
-  await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(original.y, 0);
+  await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(original.y, 0);
 });
 
 test('more filters stays inside the viewport when its trigger wraps onto another row', async ({
   page,
-}) => {
+}): Promise<void> => {
   const document = JSON.parse(
     readFileSync(
       new URL(
@@ -422,7 +422,7 @@ test('more filters stays inside the viewport when its trigger wraps onto another
   document.dataSources = {};
   document.sections[0].components[0].props.identity = { title: '溢出排版' };
   document.sections[0].components[0].props.filterIds = document.filters.map(
-    (filter: { id: string }) => filter.id,
+    (filter: { id: string }): string => filter.id,
   );
   delete document.sections[0].components[0].props.filterRows;
   delete document.sections[0].visibleWhen;
@@ -442,14 +442,14 @@ test('more filters stays inside the viewport when its trigger wraps onto another
 
 test('IOC header section placement, sectionGroup switching, preview modes and selection tree linkage', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toHaveCount(1);
   expect(
     await page
       .locator('[data-component="page-header-section/page-header"]')
-      .evaluate((el) => getComputedStyle(el).gridColumn),
+      .evaluate((el): string => getComputedStyle(el).gridColumn),
   ).toBe('1 / -1');
   await page.getByRole('button', { name: '团队', exact: true }).click();
   await page.getByRole('option', { name: '团队乙', exact: true }).click();
@@ -475,7 +475,7 @@ test('IOC header section placement, sectionGroup switching, preview modes and se
   await expect(
     projectsTable.getByRole('cell', { name: '云平台建设项目', exact: true }),
   ).toBeVisible();
-  await expect.poll(() => new URL(page.url()).searchParams.getAll('sel-region')).toEqual(['CN-BJ']);
+  await expect.poll((): string[] => new URL(page.url()).searchParams.getAll('sel-region')).toEqual(['CN-BJ']);
   const moreFilters = page.getByText('更多筛选', { exact: true });
   if (await moreFilters.isVisible()) {
     await moreFilters.click();
@@ -483,7 +483,7 @@ test('IOC header section placement, sectionGroup switching, preview modes and se
   await page.getByRole('button', { name: '存量路径树', exact: true }).click();
   await page.getByRole('button', { name: '中国', exact: true }).click();
   await expect
-    .poll(() => new URL(page.url()).searchParams.getAll('legacy'))
+    .poll((): string[] => new URL(page.url()).searchParams.getAll('legacy'))
     .toEqual(['CN/SZ', 'CN/BJ']);
   await page.getByRole('dialog').press('Escape');
 

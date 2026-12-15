@@ -6,8 +6,8 @@ import {
   parsePreviewDocument,
 } from '../../src/lib/preview-document';
 
-describe('Page JSON 即时预览文档', () => {
-  it('默认预览使用 Tokens 月报并通过页面校验', () => {
+describe('Page JSON 即时预览文档', (): void => {
+  it('默认预览使用 Tokens 月报并通过页面校验', (): void => {
     expect(DEFAULT_PREVIEW_PAGE.id).toBe('new-page');
     expect(validate(DEFAULT_PREVIEW_PAGE)).toEqual([]);
 
@@ -23,7 +23,7 @@ describe('Page JSON 即时预览文档', () => {
     ]);
   });
 
-  it('JSON 解析成功后调用 validator，并返回契约错误', () => {
+  it('JSON 解析成功后调用 validator，并返回契约错误', (): void => {
     const validator = vi.fn(validate);
     const result = parsePreviewDocument('{"schemaVersion":"1.0"}', validator);
 
@@ -31,7 +31,7 @@ describe('Page JSON 即时预览文档', () => {
     expect(result.status).toBe('contract-error');
   });
 
-  it('语法错误不会调用 validator，也不会抛出异常', () => {
+  it('语法错误不会调用 validator，也不会抛出异常', (): void => {
     const validator = vi.fn(validate);
     const result = parsePreviewDocument('{"schemaVersion":', validator);
 
@@ -39,7 +39,7 @@ describe('Page JSON 即时预览文档', () => {
     expect(result).toMatchObject({ status: 'syntax-error' });
   });
 
-  it('默认 JSON 可直接通过即时预览入口', () => {
+  it('默认 JSON 可直接通过即时预览入口', (): void => {
     expect(parsePreviewDocument(DEFAULT_PREVIEW_JSON, validate)).toMatchObject({
       status: 'valid',
       document: { id: 'new-page' },
@@ -86,7 +86,7 @@ const legacyPreviewPage = {
   layout: 'report',
 };
 
-it('旧页面预览只向后续流程交规范文档，保留文本引用及数据', () => {
+it('旧页面预览只向后续流程交规范文档，保留文本引用及数据', (): void => {
   const { layout: _layout, ...content } = legacyPreviewPage;
   const input = { ...content, schemaVersion: '6.5', layoutForm: 'dashboard' };
   const result = parsePreviewDocument(JSON.stringify(input), validate);
@@ -101,7 +101,7 @@ it('旧页面预览只向后续流程交规范文档，保留文本引用及数�
 
 it.each(['5.0', '5.1', '5.2', '5.3', '5.4'])(
   '%s 页面可由页面试验场预览，并规范化为 6.x 运行态文档',
-  (schemaVersion) => {
+  (schemaVersion): void => {
     const { layout: _layout, ...content } = legacyPreviewPage;
     const result = parsePreviewDocument(JSON.stringify({ ...content, schemaVersion }), validate);
     expect(result).toMatchObject({

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/authoring/authoring-capabilities.json', import.meta.url), 'utf8'));
 
-test('局部接数示例保留两表共享数值、独立排序和零值', async ({ page }, info) => {
+test('局部接数示例保留两表共享数值、独立排序和零值', async ({ page }, info): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   for (const width of [1440, 390]) {
@@ -19,7 +19,7 @@ test('局部接数示例保留两表共享数值、独立排序和零值', async
     await expect(first.locator('tbody tr').first()).toContainText('南区');
     await expect(second.locator('tbody tr').first()).toContainText('东区');
     await expect(page.locator('[data-component="independent/other-card"]')).toContainText('999');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`scoped-data-${width}.png`), fullPage: true });
   }
   expect(errors).toEqual([]);

@@ -26,8 +26,8 @@ export function dataLayout(
     return explicit;
   }
   const legacyPage =
-    params.get('example') ?? available.find((scene) => scene.id === params.get('scene'))?.pages[0];
-  return pages.find((page) => page.id === legacyPage)?.layoutForm ?? 'dashboard';
+    params.get('example') ?? available.find((scene): boolean => scene.id === params.get('scene'))?.pages[0];
+  return pages.find((page): boolean => page.id === legacyPage)?.layoutForm ?? 'dashboard';
 }
 
 export function featureExamples(
@@ -35,8 +35,8 @@ export function featureExamples(
   available: Scene[],
   pages: PlaygroundPageEntry[],
 ): FeatureExample[] {
-  return feature.examples.flatMap((reference) => {
-    const scene = available.find((item) => item.id === reference.scene);
+  return feature.examples.flatMap((reference): FeatureExample[] => {
+    const scene = available.find((item): boolean => item.id === reference.scene);
     if (!scene) {
       return [];
     }
@@ -50,7 +50,7 @@ function pagesForReference(
   pages: PlaygroundPageEntry[],
 ): FeatureExample[] {
   return ids.flatMap((id) => {
-    const entry = pages.find((page) => page.id === id);
+    const entry = pages.find((page): boolean => page.id === id);
     return entry && scene.pages.includes(id) ? [{ scene, entry }] : [];
   });
 }
@@ -64,25 +64,25 @@ export function featuresForLayout(
     .map((feature) => ({
       ...feature,
       entries: featureExamples(feature, available, pages).filter(
-        (example) => example.entry.layoutForm === layout,
+        (example): boolean => example.entry.layoutForm === layout,
       ),
     }))
-    .filter((feature) => feature.entries.length > 0);
+    .filter((feature): boolean => feature.entries.length > 0);
 }
 
 export function resolveFeature(features: FeatureView[], params: URLSearchParams) {
   const requested = params.get('feature');
   const feature =
-    features.find((item) => item.id === requested) ??
-    features.find((item) =>
-      item.entries.some((example) => example.entry.id === params.get('example')),
+    features.find((item): boolean => item.id === requested) ??
+    features.find((item): boolean =>
+      item.entries.some((example): boolean => example.entry.id === params.get('example')),
     ) ??
-    features.find((item) =>
-      item.entries.some((example) => example.scene.id === params.get('scene')),
+    features.find((item): boolean =>
+      item.entries.some((example): boolean => example.scene.id === params.get('scene')),
     ) ??
     features[0];
   const example =
-    feature?.entries.find((item) => item.entry.id === params.get('example')) ?? feature?.entries[0];
+    feature?.entries.find((item): boolean => item.entry.id === params.get('example')) ?? feature?.entries[0];
   const unavailable = requested !== null && requested !== feature?.id;
   const staleExample = params.has('example') && params.get('example') !== example?.entry.id;
   return { feature, example, unavailable, staleExample };
@@ -105,7 +105,7 @@ export function featureHref(
 
 export function featureSearch(features: FeatureView[], query: string): FeatureView[] {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return features.filter((feature) => {
+  return features.filter((feature): boolean => {
     const text = [
       feature.id,
       feature.title,
@@ -118,6 +118,6 @@ export function featureSearch(features: FeatureView[], query: string): FeatureVi
     ]
       .join(' ')
       .toLocaleLowerCase();
-    return words.every((word) => text.includes(word));
+    return words.every((word): boolean => text.includes(word));
   });
 }

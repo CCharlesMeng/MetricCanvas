@@ -13,7 +13,7 @@ const regionValues: Record<string, string> = {
   'rep-office-code': '上海代表处',
 };
 
-async function selectBusinessType(control: Locator, label: string, parent?: string) {
+async function selectBusinessType(control: Locator, label: string, parent?: string): Promise<void> {
   const trigger = control.getByRole('button', { name: '业务类型', exact: true });
   await trigger.click();
   const tree = control.getByRole('tree');
@@ -24,8 +24,8 @@ async function selectBusinessType(control: Locator, label: string, parent?: stri
   await expect(trigger).toHaveText(label);
 }
 
-function businessTypePredicates(request: QueryItem) {
-  return request.filter.dims.filter((item) =>
+function businessTypePredicates(request: QueryItem): Predicate[] {
+  return request.filter.dims.filter((item): boolean =>
     ['业务类型编码', '子业务类型编码'].includes(item.dim_name),
   );
 }
@@ -35,12 +35,12 @@ const longCloudService = '合成云服务22（跨区域智能网络与分布式�
 function cloudServiceWindow(item: QueryItem) {
   const values = Array.from(
     { length: 25 },
-    (_, index) => `合成云服务${String(index + 1).padStart(2, '0')}`,
+    (_, index): string => `合成云服务${String(index + 1).padStart(2, '0')}`,
   );
   values[21] = longCloudService;
-  const selection = item.filter.dims.find((predicate) => predicate.dim_name === '云服务');
+  const selection = item.filter.dims.find((predicate): boolean => predicate.dim_name === '云服务');
   const matches = selection
-    ? values.filter((value) => selection.dim_value_list.includes(value))
+    ? values.filter((value): boolean => selection.dim_value_list.includes(value))
     : values;
   const { offset = 0, limit = matches.length } = item.order ?? {};
   return {
@@ -52,7 +52,7 @@ function cloudServiceWindow(item: QueryItem) {
   };
 }
 
-test('业务类型按层下推并与分页的云服务排除一起作用', async ({ page }) => {
+test('业务类型按层下推并与分页的云服务排除一起作用', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1600, height: 850 });
   const requests: QueryItem[] = [];
   const cloudPages: number[] = [];
@@ -67,7 +67,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
       },
     }),
   );
-  await page.route('**/synthetic-business-type-dqe', async (route) => {
+  await page.route('**/synthetic-business-type-dqe', async (route): Promise<void> => {
     const items: QueryItem[] = route.request().postDataJSON().dsl_list;
     const results = items.map((item) => {
       const dimension = item.output_dims[0]!;
@@ -80,7 +80,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
         cloudPages.push(item.order!.offset!);
         return cloudServiceWindow(item);
       }
-      if (item.output_metrics.some((metric) => metric.startsWith('净商务折扣（原价）'))) {
+      if (item.output_metrics.some((metric): boolean => metric.startsWith('净商务折扣（原价）'))) {
         requests.push(item);
       }
       return { code: 'SUCCESS', data: [], total_count: 0 };
@@ -92,9 +92,9 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   );
   await expect(page).toHaveURL(/business-result-metrics.*region-dept=/);
   await expect
-    .poll(() => requests.some((item) => item.output_metrics.includes('净商务折扣（原价）')))
+    .poll((): boolean => requests.some((item): boolean => item.output_metrics.includes('净商务折扣（原价）')))
     .toBe(true);
-  await expect.poll(() => cloudPages).toEqual([0]);
+  await expect.poll((): number[] => cloudPages).toEqual([0]);
   const header = page.locator('[data-ioc-header]');
   const control = header.locator('[data-filter-id="business-type"]');
   await expect(
@@ -110,8 +110,8 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   await expect
     .poll(() =>
       requests
-        .filter((request) =>
-          businessTypePredicates(request).some((item) => item.dim_name === childPredicate.dim_name),
+        .filter((request): boolean =>
+          businessTypePredicates(request).some((item): boolean => item.dim_name === childPredicate.dim_name),
         )
         .map((request) => ({
           dimensions: request.output_dims,
@@ -127,10 +127,10 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
 
   await selectBusinessType(control, parent);
   await expect
-    .poll(() =>
-      requests.some((request) =>
+    .poll((): boolean =>
+      requests.some((request): boolean =>
         businessTypePredicates(request).some(
-          (predicate) =>
+          (predicate): boolean =>
             predicate.dim_name === '业务类型编码' &&
             predicate.dim_value_list.includes('SERVICE_TYPE_HUAWEI_PUBLIC_CLOUD_CORE'),
         ),
@@ -162,25 +162,25 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   const initialPopupWidth = (await cloudPopup.boundingBox())!.width;
   expect(initialPopupWidth).toBeGreaterThanOrEqual(160);
   expect(cloudPages).toEqual([0]);
-  await list.evaluate((element) => {
+  await list.evaluate((element): void => {
     element.scrollTop = element.scrollHeight;
   });
   const choice = list.getByRole('option', { name: longCloudService, exact: true });
   await expect(choice).toBeVisible();
   expect(cloudPages).toEqual([0, 20]);
   await expect
-    .poll(async () => (await cloudPopup.boundingBox())!.width)
+    .poll(async (): Promise<number> => (await cloudPopup.boundingBox())!.width)
     .toBeGreaterThan(initialPopupWidth);
   const label = choice.getByText(longCloudService, { exact: true });
-  await expect.poll(() => label.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  await expect.poll((): Promise<number> => label.evaluate((node): number => node.scrollWidth - node.clientWidth)).toBe(0);
   await choice.click();
   await expect
-    .poll(() =>
+    .poll((): boolean =>
       requests.some(
-        ({ filter }) =>
-          filter.dims.some((predicate) => predicate.dim_name === childPredicate.dim_name) &&
+        ({ filter }): boolean =>
+          filter.dims.some((predicate): boolean => predicate.dim_name === childPredicate.dim_name) &&
           filter.dims.some(
-            (predicate) =>
+            (predicate): boolean | undefined =>
               predicate.dim_name === '云服务' &&
               predicate.is_exclude &&
               predicate.dim_value_list.includes(longCloudService),
@@ -190,7 +190,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
     .toBe(true);
 });
 
-test('独立示例支持搜索并恢复子层节点', async ({ page }) => {
+test('独立示例支持搜索并恢复子层节点', async ({ page }): Promise<void> => {
   await page.goto('/pages/filters-controls-exclusions-and-visibility#organization-chart');
   const control = page.locator('[data-filter-group="fscl-organization"]');
   const trigger = control.getByRole('button', { name: '组织', exact: true });

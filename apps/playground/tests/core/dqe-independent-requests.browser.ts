@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('later fast cards render while the first five independent queries are still pending', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/query-execution-and-objects?section=requests#requests');
   const card = (id: number) =>
     page.locator('.metric-card').filter({ hasText: `独立查询 ${String(id).padStart(2, '0')}` });

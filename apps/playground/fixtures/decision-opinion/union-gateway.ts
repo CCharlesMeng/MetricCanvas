@@ -24,7 +24,7 @@ export function createUnionPreview(
     commercial: createMemberRows('commercial', options.generatedCount),
   };
   function rows(query: EffectiveQuery): Row[] {
-    const member: MemberId = Object.keys(query.fieldMappings).some((field) =>
+    const member: MemberId = Object.keys(query.fieldMappings).some((field): boolean =>
       field.startsWith('contract-'),
     )
       ? 'contract'
@@ -32,9 +32,9 @@ export function createUnionPreview(
     if (member === options.failMember) {
       throw Object.assign(new Error('合成来源不可用'), { code: 'DQE_TRANSPORT_ERROR' });
     }
-    const mapping = (queryField: string) =>
+    const mapping = (queryField: string): string =>
       Object.entries(query.fieldMappings).find(
-        ([, field]) => 'queryField' in field && field.queryField === queryField,
+        ([, field]): boolean => 'queryField' in field && field.queryField === queryField,
       )?.[0] ?? '';
     let result = data[member].map((raw) =>
       Object.fromEntries(
@@ -111,7 +111,7 @@ export function createUnionPreview(
         }
       }
       const candidates = [...values.values()]
-        .filter((value) => String(value).toLowerCase().includes(request.search.toLowerCase()))
+        .filter((value): boolean => String(value).toLowerCase().includes(request.search.toLowerCase()))
         .sort()
         .map((value) => ({ value, label: String(value) }));
       return {

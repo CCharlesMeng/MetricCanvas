@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 
-test('table arrows share precision and units while staying independent of colors and export values', async ({ page }, info) => {
+test('table arrows share precision and units while staying independent of colors and export values', async ({ page }, info): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });

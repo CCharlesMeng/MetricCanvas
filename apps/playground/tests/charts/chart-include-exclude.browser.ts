@@ -12,9 +12,9 @@ const group = (page: Page, id: string) => page.locator(`[data-filter-group="${id
 
 async function captureRequests(page: Page) {
   const requests: unknown[] = [];
-  await page.exposeFunction('captureScopeRequest', (item: unknown) => requests.push(item));
-  await page.addInitScript(() => {
-    window.addEventListener('metriccanvas:dimension-operator', (event) => {
+  await page.exposeFunction('captureScopeRequest', (item: unknown): number => requests.push(item));
+  await page.addInitScript((): void => {
+    window.addEventListener('metriccanvas:dimension-operator', (event): void => {
       const detail = (event as CustomEvent<{ item?: unknown; dataSourceIds?: readonly string[] }>)
         .detail;
       if (detail?.dataSourceIds?.includes('office-data')) {
@@ -25,11 +25,11 @@ async function captureRequests(page: Page) {
   return requests;
 }
 
-test('two chart dropdowns combine inclusion and exclusion in one request', async ({ page }) => {
+test('two chart dropdowns combine inclusion and exclusion in one request', async ({ page }): Promise<void> => {
   const requests = await captureRequests(page);
   await page.goto('/pages/filters-controls-exclusions-and-visibility#incex-results');
   await expect(table(page)).toContainText('总条数： 2');
-  await expect.poll(() => requests.length).toBe(1);
+  await expect.poll((): number => requests.length).toBe(1);
   expect(requests[0]).toMatchObject({
     filter: { fields: [{ field_name: '代表处', value_list: ['天津', '广州'], operator: '=' }] },
   });
@@ -41,7 +41,7 @@ test('two chart dropdowns combine inclusion and exclusion in one request', async
   await include.hover();
   await include.getByRole('button', { name: '清空包含范围', exact: true }).click();
   await expect(table(page)).toContainText('总条数： 2');
-  await expect.poll(() => requests.length).toBe(2);
+  await expect.poll((): number => requests.length).toBe(2);
   expect(requests[1]).toMatchObject({
     filter: { fields: [{ field_name: '代表处', value_list: ['北京'], operator: '!=' }] },
   });
@@ -50,7 +50,7 @@ test('two chart dropdowns combine inclusion and exclusion in one request', async
   await page.getByRole('option', { name: '天津', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(table(page)).toContainText('总条数： 1');
-  await expect.poll(() => requests.length).toBe(3);
+  await expect.poll((): number => requests.length).toBe(3);
   expect(requests[2]).toMatchObject({
     filter: { fields: [{ field_name: '代表处', value_list: ['北京', '天津'], operator: '!=' }] },
   });
@@ -59,11 +59,11 @@ test('two chart dropdowns combine inclusion and exclusion in one request', async
   await exclude.hover();
   await exclude.getByRole('button', { name: '清空排除范围', exact: true }).click();
   await expect(table(page)).toContainText('总条数： 3');
-  await expect.poll(() => requests.length).toBe(4);
+  await expect.poll((): number => requests.length).toBe(4);
   expect(requests[3]).toMatchObject({ filter: { fields: [] } });
 });
 
-test('fully excluded inclusion gives an empty chart without a request', async ({ page }) => {
+test('fully excluded inclusion gives an empty chart without a request', async ({ page }): Promise<void> => {
   const requests = await captureRequests(page);
   await page.goto(
     '/pages/filters-controls-exclusions-and-visibility?include-office=' +
@@ -77,17 +77,17 @@ test('fully excluded inclusion gives an empty chart without a request', async ({
   await group(page, 'exclude').hover();
   await group(page, 'exclude').getByRole('button', { name: '清空排除范围', exact: true }).click();
   await expect(table(page)).toContainText('总条数： 1');
-  await expect.poll(() => requests.length).toBe(1);
+  await expect.poll((): number => requests.length).toBe(1);
   expect(requests[0]).toMatchObject({
     filter: { fields: [{ field_name: '代表处', value_list: ['北京'], operator: '=' }] },
   });
 });
 
-test('narrow toolbar and synthetic empty/error states retain both dropdowns', async ({ page }) => {
+test('narrow toolbar and synthetic empty/error states retain both dropdowns', async ({ page }): Promise<void> => {
   const runtimeEvents: unknown[] = [];
-  await page.exposeFunction('captureScopeRuntime', (event: unknown) => runtimeEvents.push(event));
-  await page.addInitScript(() => {
-    window.addEventListener('metriccanvas:dimension-operator-runtime', (event) => {
+  await page.exposeFunction('captureScopeRuntime', (event: unknown): number => runtimeEvents.push(event));
+  await page.addInitScript((): void => {
+    window.addEventListener('metriccanvas:dimension-operator-runtime', (event): void => {
       window.captureScopeRuntime((event as CustomEvent).detail);
     });
   });
@@ -96,7 +96,7 @@ test('narrow toolbar and synthetic empty/error states retain both dropdowns', as
   await expect(table(page)).toContainText('总条数： 2');
   await expect(group(page, 'include')).toBeInViewport();
   await expect(group(page, 'exclude')).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+  expect(await page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await page.screenshot({

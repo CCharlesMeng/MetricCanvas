@@ -6,16 +6,16 @@ import simRows from '../../../../tools/dqe-sim/fixtures/object-query.json' with 
 
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const eastCount = simRows.filter((row) => row['区域'] === '东区').length;
+const eastCount = simRows.filter((row): boolean => row['区域'] === '东区').length;
 
-const tableByTitle = (page: Page, title: string) =>
+const tableByTitle = (page: Page, title: string): Locator =>
   page
     .locator('.table-widget')
     .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
-const filterDetails = (target: Locator, column: string) =>
+const filterDetails = (target: Locator, column: string): Locator =>
   target.getByRole('columnheader', { name: column, exact: true }).locator('details.filter');
 
-async function clearFilter(target: Locator, column: string) {
+async function clearFilter(target: Locator, column: string): Promise<void> {
   const control = filterDetails(target, column);
   await control.locator('summary').click();
   const checked = control.locator('input[type=checkbox]:checked');
@@ -25,7 +25,7 @@ async function clearFilter(target: Locator, column: string) {
   await control.locator('summary').click();
 }
 
-async function exportedRowCount(page: Page, target: Locator) {
+async function exportedRowCount(page: Page, target: Locator): Promise<number> {
   const pending = page.waitForEvent('download');
   await target.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
@@ -35,7 +35,7 @@ async function exportedRowCount(page: Page, target: Locator) {
 
 test('inline header defaults stay isolated across shared sources, keep hidden clears and reset on reload', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/table-search-and-filters#tables');
   const first = tableByTitle(page, '待审批且编码为1');
   const second = tableByTitle(page, '同源独立默认值');
@@ -70,13 +70,13 @@ test('inline header defaults stay isolated across shared sources, keep hidden cl
 
 test('remote query table sends default column filters on first fetch, pagination and clear', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requests: Array<{
     object_type?: string;
     output_fields?: string[];
     filter?: { fields?: Array<{ field_name: string; operator: string; value_list: string[] }> };
   }> = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.method() === 'POST' && request.url().includes('/dsl/execute')) {
       requests.push(...(request.postDataJSON().dsl_list ?? []));
     }
@@ -88,10 +88,10 @@ test('remote query table sends default column filters on first fetch, pagination
 
   const mainQueries = () =>
     requests.filter(
-      (item) => item.object_type === 'Demo/Approval Details' && item.output_fields?.length === 4,
+      (item): boolean => item.object_type === 'Demo/Approval Details' && item.output_fields?.length === 4,
     );
   expect(
-    mainQueries().find((query) => (query.filter?.fields?.length ?? 0) > 0)?.filter?.fields,
+    mainQueries().find((query): boolean => (query.filter?.fields?.length ?? 0) > 0)?.filter?.fields,
   ).toEqual([{ field_name: '区域', operator: '=', value_list: ['东区'] }]);
 
   await target.getByRole('button', { name: '下一页', exact: true }).click();

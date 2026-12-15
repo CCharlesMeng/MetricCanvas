@@ -36,7 +36,7 @@ const queryCases = Object.entries(parsed.page.dataSources).flatMap(([id, definit
   }));
 });
 
-beforeEach(() => {
+beforeEach((): void => {
   installLocalDevRuntimeConfig();
   transport.mockReset();
   transport.mockResolvedValue(
@@ -46,12 +46,12 @@ beforeEach(() => {
     }),
   );
 });
-afterEach(() => installRuntimeConfig(null));
+afterEach((): void => installRuntimeConfig(null));
 
-describe('伙伴健康度使用共享DQE传输', () => {
+describe('伙伴健康度使用共享DQE传输', (): void => {
   it.each(queryCases)(
     '$id发送标准对象execute请求，空结果不回填演示行',
-    async ({ body, fields }) => {
+    async ({ body, fields }): Promise<void> => {
       const { dataGateway } = scenarioEnvironment('partner-health');
       const result = await dataGateway.fetchData({
         language: 'dqe',
@@ -73,7 +73,7 @@ describe('伙伴健康度使用共享DQE传输', () => {
     },
   );
 
-  it('伙伴健康度不再注册模拟输入，传输失败向页面报告', async () => {
+  it('伙伴健康度不再注册模拟输入，传输失败向页面报告', async (): Promise<void> => {
     expect(pageExternalInputs('partner-health')).toBeUndefined();
     transport.mockRejectedValue(new Error('DQE unavailable'));
     const definition = queryCases[0]!;
@@ -88,10 +88,10 @@ describe('伙伴健康度使用共享DQE传输', () => {
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
-  it('完整页面默认条件通过批量execute，保持空结果且不修改输入', async () => {
+  it('完整页面默认条件通过批量execute，保持空结果且不修改输入', async (): Promise<void> => {
     expect(queryCases).toHaveLength(35);
     const before = structuredClone(document);
-    transport.mockImplementation(async (_input, init) => {
+    transport.mockImplementation(async (_input, init): Promise<Response> => {
       const body = JSON.parse(String(init?.body));
       return Response.json({
         retCode: 'CBC.0000',
@@ -106,7 +106,7 @@ describe('伙伴健康度使用共享DQE传输', () => {
     };
     const output = await createPageDataExecutor({ gateway }).execute(document);
     expect(transport.mock.calls.length).toBeGreaterThan(0);
-    expect(transport.mock.calls.every(([url]) => url === endpoint)).toBe(true);
+    expect(transport.mock.calls.every(([url]): boolean => url === endpoint)).toBe(true);
     expect(document).toEqual(before);
     expect(output.dataSources['voice-closure-score-region'].source).toMatchObject({
       initial: { rows: [], totalCount: 0 },

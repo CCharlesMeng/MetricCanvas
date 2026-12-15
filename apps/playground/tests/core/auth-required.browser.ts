@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('Svelte page invalidates once, stays stopped across update, and reenters without cached rows', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/auth-required-review');
   await expect(page.getByRole('cell', { name: '合成请求1', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '发送 419', exact: true }).click();
@@ -15,7 +15,7 @@ test('Svelte page invalidates once, stays stopped across update, and reenters wi
   await expect(page.getByRole('cell', { name: '合成请求1', exact: true })).toHaveCount(0);
 });
 
-test('Svelte optional handler and other errors retain existing page behavior', async ({ page }) => {
+test('Svelte optional handler and other errors retain existing page behavior', async ({ page }): Promise<void> => {
   await page.goto('/auth-required-review');
   await expect(page.getByRole('table')).toBeVisible();
   await page.getByRole('checkbox', { name: '传入 onAuthRequired' }).uncheck();

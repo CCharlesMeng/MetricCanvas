@@ -7,7 +7,7 @@ import {
 } from '../../../packages/data-execution/src/runtime';
 import { comparisonInputs } from './period-comparison';
 
-const monthDates = Array.from({ length: 37 }, (_, index) => {
+const monthDates = Array.from({ length: 37 }, (_, index): string => {
   const date = new Date(Date.UTC(2023, 9 + index, 28));
   return date.toISOString().slice(0, 10);
 });
@@ -42,12 +42,12 @@ function aggregateCustomer(index: number, dates: readonly string[]): Row | undef
   if (!records.length) {
     return undefined;
   }
-  const sales = records.flatMap((row) => (row.sales === null ? [] : [row.sales]));
-  const rates = records.flatMap((row) => (row.rate === null ? [] : [row.rate]));
+  const sales = records.flatMap((row): number[] => (row.sales === null ? [] : [row.sales]));
+  const rates = records.flatMap((row): number[] => (row.rate === null ? [] : [row.rate]));
   return {
     customer: `C${String(index + 1).padStart(6, '0')}`,
-    sales: sales.length ? sales.reduce((a, b) => a + b, 0) : null,
-    rate: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null,
+    sales: sales.length ? sales.reduce((a, b): number => a + b, 0) : null,
+    rate: rates.length ? rates.reduce((a, b): number => a + b, 0) / rates.length : null,
   };
 }
 
@@ -56,17 +56,17 @@ function matchingRows(query: EffectiveQuery, count: number): Row[] {
   if (time?.target !== 'time') {
     throw new Error('合成比较查询缺少时间范围');
   }
-  const dates = monthDates.filter((date) => date >= time.value.from && date <= time.value.to);
+  const dates = monthDates.filter((date): boolean => date >= time.value.from && date <= time.value.to);
   const keys = query.filterValues.find(
-    (value) => value.target === 'dimension' && value.queryField === 'customer',
+    (value): boolean => value.target === 'dimension' && value.queryField === 'customer',
   );
   const indices =
     keys?.target === 'dimension'
-      ? keys.values.map((value) => Number(String(value).slice(1)) - 1)
-      : Array.from({ length: count }, (_, index) => index);
+      ? keys.values.map((value): number => Number(String(value).slice(1)) - 1)
+      : Array.from({ length: count }, (_, index): number => index);
   let rows = indices
-    .filter((index) => index >= 0 && index < count)
-    .flatMap((index) => {
+    .filter((index): boolean => index >= 0 && index < count)
+    .flatMap((index): Row[] => {
       const row = aggregateCustomer(index, dates);
       return row ? [row] : [];
     });
@@ -109,9 +109,9 @@ export function createQueryComparisonPreview(
   let failed = false;
   const displayInputs: DisplayInputs = {
     getSnapshot: () => comparisonInputs,
-    subscribe(run) {
+    subscribe(run): () => void {
       run(comparisonInputs);
-      return () => {};
+      return (): void => {};
     },
   };
   const dataGateway: RuntimeDataGateway = {
@@ -126,7 +126,7 @@ export function createQueryComparisonPreview(
         );
       }
       if (
-        context?.dataSourceIds?.some((id) => id === 'year-ago' || id.endsWith('-year-ago')) &&
+        context?.dataSourceIds?.some((id): boolean => id === 'year-ago' || id.endsWith('-year-ago')) &&
         (state === 'error' || (state === 'retry' && !failed))
       ) {
         failed = true;
@@ -137,14 +137,14 @@ export function createQueryComparisonPreview(
       const selected = window ? rows.slice(window.offset, window.offset + window.limit) : rows;
       if (
         state === 'duplicate' &&
-        context?.dataSourceIds?.some((id) => id === 'previous' || id.endsWith('-previous')) &&
+        context?.dataSourceIds?.some((id): boolean => id === 'previous' || id.endsWith('-previous')) &&
         selected.length
       ) {
         selected.push(selected[0]);
       }
       if (
         state === 'truncated' &&
-        context?.dataSourceIds?.some((id) => id === 'previous' || id.endsWith('-previous'))
+        context?.dataSourceIds?.some((id): boolean => id === 'previous' || id.endsWith('-previous'))
       ) {
         selected.pop();
       }

@@ -7,7 +7,7 @@ import document from '../../../../pages/capabilities/table/table-presentation-an
 for (const variant of ['ordinary', 'compact']) {
   test(`${variant} select, date and number filters are black while applied and restore their initial gray`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await page.goto(`/pages/${document.id}?section=tto-${variant}#tto-${variant}`);
     const table = page.locator(
       `[data-component="tto-${variant}/tto-${variant}-table"] .table-widget`,
@@ -16,14 +16,14 @@ for (const variant of ['ordinary', 'compact']) {
     for (const field of ['status', 'created', 'value']) {
       const header = table.locator(`th[data-column-field="${field}"]`);
       const summary = header.locator('summary');
-      const initial = await summary.evaluate((element) => getComputedStyle(element).color);
+      const initial = await summary.evaluate((element): string => getComputedStyle(element).color);
       let active: string;
       await summary.click();
       if (field === 'status') {
         const choice = header.getByRole('checkbox').first();
         await choice.check();
         await expect(summary).toHaveClass(/active/);
-        active = await summary.evaluate((element) => getComputedStyle(element).color);
+        active = await summary.evaluate((element): string => getComputedStyle(element).color);
         await choice.uncheck();
       } else {
         const input =
@@ -33,13 +33,13 @@ for (const variant of ['ordinary', 'compact']) {
         await input.fill(field === 'created' ? '2020-01-01' : '100');
         await input.press('Tab');
         await expect(summary).toHaveClass(/active/);
-        active = await summary.evaluate((element) => getComputedStyle(element).color);
+        active = await summary.evaluate((element): string => getComputedStyle(element).color);
         await input.fill('');
         await input.press('Tab');
       }
       await expect(summary).not.toHaveClass(/active/);
       await page.mouse.move(0, 0);
-      const cleared = await summary.evaluate((element) => getComputedStyle(element).color);
+      const cleared = await summary.evaluate((element): string => getComputedStyle(element).color);
       facts.push({ field, initial, active, cleared });
       await summary.click();
     }

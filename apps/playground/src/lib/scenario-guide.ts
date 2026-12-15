@@ -8,9 +8,9 @@ export interface GuideBlock {
 export function guideSection(markdown: string, pageId: string): string {
   const lines = markdown.split('\n');
   const exact = lines.findIndex(
-    (line) => line.includes(`/pages/${pageId}`) || line.includes(`页面 \`${pageId}\``),
+    (line): boolean => line.includes(`/pages/${pageId}`) || line.includes(`页面 \`${pageId}\``),
   );
-  const hit = exact < 0 ? lines.findIndex((line) => line.includes(pageId)) : exact;
+  const hit = exact < 0 ? lines.findIndex((line): boolean => line.includes(pageId)) : exact;
   if (hit < 0) {
     return '';
   }
@@ -76,7 +76,7 @@ export function documentComponents(value: unknown): RecordValue[] {
     typeof item.type === 'string' && typeof item.id === 'string' && 'props' in item ? [item] : [];
   return [
     ...own,
-    ...Object.values(item).flatMap((child) =>
+    ...Object.values(item).flatMap((child): RecordValue[] =>
       typeof child === 'object' && child !== null ? documentComponents(child) : [],
     ),
   ];
@@ -84,8 +84,8 @@ export function documentComponents(value: unknown): RecordValue[] {
 
 function sourceConsumers(components: RecordValue[], sourceId: string): string[] {
   return components
-    .filter((component) => Object.values(record(component.data)).includes(sourceId))
-    .map((component) => `${component.type} · ${component.id}`);
+    .filter((component): boolean => Object.values(record(component.data)).includes(sourceId))
+    .map((component): string => `${component.type} · ${component.id}`);
 }
 
 export function sourceFacts(document: unknown): SourceFact[] {
@@ -113,22 +113,22 @@ export function componentConfiguration(document: unknown, focus: string): unknow
   if (!focus) {
     return document;
   }
-  return components.filter((component) => component.type === focus);
+  return components.filter((component): boolean => component.type === focus);
 }
 
 /** Only explicitly isolated learning scenes may project their top-level sections. */
 export function isolatedDocument(document: unknown, focus: string): unknown {
   const root = record(document);
   const sections = Array.isArray(root.sections) ? root.sections.map(record) : [];
-  const selected = sections.filter((section) =>
-    documentComponents(section).some((component) => component.type === focus),
+  const selected = sections.filter((section): boolean =>
+    documentComponents(section).some((component): boolean => component.type === focus),
   );
   if (!focus || !selected.length) {
     return document;
   }
   const ids = new Set(selected.map((section) => section.id));
   const anchors = Array.isArray(root.sectionAnchors)
-    ? root.sectionAnchors.filter((anchor) => ids.has(record(anchor).sectionId))
+    ? root.sectionAnchors.filter((anchor): boolean => ids.has(record(anchor).sectionId))
     : undefined;
   return { ...root, sections: selected, ...(anchors ? { sectionAnchors: anchors } : {}) };
 }

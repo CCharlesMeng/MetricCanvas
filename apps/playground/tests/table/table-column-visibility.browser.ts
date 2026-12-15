@@ -6,27 +6,27 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
-const tableByTitle = (page: Page, title: string) =>
+const tableByTitle = (page: Page, title: string): Locator =>
   page
     .locator('.table-widget')
     .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
-async function setColumnMode(page: Page, filterId: string, label: string) {
+async function setColumnMode(page: Page, filterId: string, label: string): Promise<void> {
   const control = page.locator(`[data-filter-id="${filterId}"]`);
   await control.getByRole('button', { name: '列范围', exact: true }).click();
   await control.getByRole('option', { name: label, exact: true }).click();
 }
 
-async function submitSearch(target: Locator, query: string) {
+async function submitSearch(target: Locator, query: string): Promise<void> {
   await target.getByRole('searchbox').fill(query);
   await target.getByRole('searchbox').press('Enter');
 }
 
 test('column visibility narrows search options, exports only visible columns and renders all-hidden empty state', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/pages/table-search-and-filters#visibility-0');
 
@@ -70,7 +70,7 @@ test('column visibility narrows search options, exports only visible columns and
 
 test('column visibility releases expanded child instances and filters child and detail modal columns', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/pages/table-search-and-filters#scope-main');
   const scopeRoot = page.locator('[data-section-id="scope-main"], [data-section-id="scope-tab"]');

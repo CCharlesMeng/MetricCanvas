@@ -8,9 +8,9 @@ const table = (page: Page, id: string) =>
 const entry = '/pages/filters-controls-exclusions-and-visibility#dimop-results';
 test('ordinary inclusion, exclusion, multiselect, clear and XLSX share the selected set', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto(entry);
   await expect(table(page, 'included')).toContainText('总条数： 2');
   await expect(table(page, 'explicit')).toContainText('总条数： 2');
@@ -41,7 +41,7 @@ test('ordinary inclusion, exclusion, multiselect, clear and XLSX share the selec
 });
 test('switching the hierarchy field excludes the office and clearing removes only that condition', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/filters-controls-exclusions-and-visibility?dimop-organization.level=office&dimop-organization=' +
       encodeURIComponent('北京') +
@@ -59,20 +59,20 @@ test('switching the hierarchy field excludes the office and clearing removes onl
   await expect(table(page, 'hierarchy')).toContainText('总条数： 3');
   await expect(table(page, 'excluded')).toContainText('总条数： 1');
 });
-test('synthetic failures emit runtime diagnostics and empty responses do not', async ({ page }) => {
-  await page.addInitScript(() => {
+test('synthetic failures emit runtime diagnostics and empty responses do not', async ({ page }): Promise<void> => {
+  await page.addInitScript((): void => {
     window.__dimensionEvents = [];
-    window.addEventListener('metriccanvas:dimension-operator-runtime', (event) =>
+    window.addEventListener('metriccanvas:dimension-operator-runtime', (event): number =>
       window.__dimensionEvents.push((event as CustomEvent<DimensionEvent>).detail),
     );
   });
   await page.goto('/pages/filters-controls-exclusions-and-visibility?state=error#dimop-results');
   await expect
-    .poll(() =>
+    .poll((): Promise<number> =>
       page.evaluate(
-        () =>
+        (): number =>
           window.__dimensionEvents.filter(
-            (event) =>
+            (event): boolean =>
               event.type === 'data-error' &&
               ['included', 'explicit', 'excluded', 'hierarchy'].includes(event.dataSourceId),
           ).length,
@@ -82,9 +82,9 @@ test('synthetic failures emit runtime diagnostics and empty responses do not', a
   await page.goto('/pages/filters-controls-exclusions-and-visibility?state=empty#dimop-results');
   await expect(table(page, 'excluded')).toContainText('暂无数据');
   expect(
-    await page.evaluate(() =>
+    await page.evaluate((): DimensionEvent[] =>
       window.__dimensionEvents.filter(
-        (event) =>
+        (event): boolean =>
           event.type === 'data-error' &&
           ['included', 'explicit', 'excluded', 'hierarchy'].includes(event.dataSourceId),
       ),

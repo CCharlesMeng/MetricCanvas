@@ -3,7 +3,7 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 
 function selected(query: EffectiveQuery, field: string): string | undefined {
   const predicate = query.filterValues.find(
-    (value) => value.target === 'dimension' && value.queryField === field,
+    (value): boolean => value.target === 'dimension' && value.queryField === field,
   );
   return predicate?.target === 'dimension' ? String(predicate.values[0]) : undefined;
 }
@@ -47,7 +47,7 @@ export function createGlobalBenchmarkPreview(state = 'ready') {
         },
       ];
       const rows = offices
-        .filter((row) => !dept || row.dept === dept)
+        .filter((row): boolean => !dept || row.dept === dept)
         .map((row) => ({
           office: row.office,
           actual: row.actual + adjustment,

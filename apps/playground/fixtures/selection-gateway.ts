@@ -54,11 +54,11 @@ export const iocSelectionGateway: RuntimeDataGateway = {
   async fetchData(query) {
     const dims = query.filterValues.filter((filter) => filter.target === 'dimension');
     return {
-      rows: rows.filter((row) =>
-        dims.every((dim) => {
+      rows: rows.filter((row): boolean =>
+        dims.every((dim): boolean => {
           if (dim.queryField === 'demo_region') {
             return dim.values.some(
-              (value) =>
+              (value): boolean =>
                 value === row.region ||
                 (value === 'CN' && row.region.startsWith('CN-')) ||
                 (value === 'EU' && row.region.startsWith('EU-')),

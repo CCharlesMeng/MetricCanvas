@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/charts-presentation-and-series.json', import.meta.url), 'utf8'));
-const numfCount = fixture.sections.find((s: { id: string }) => s.id === 'numf-charts').components.length;
+const numfCount = fixture.sections.find((s: { id: string }): boolean => s.id === 'numf-charts').components.length;
 
-test('chart labels and real hover tooltips share the declared numeric format', async ({ page }, info) => {
+test('chart labels and real hover tooltips share the declared numeric format', async ({ page }, info): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -12,7 +12,7 @@ test('chart labels and real hover tooltips share the declared numeric format', a
   const section = page.locator('[data-section-id="numf-charts"]');
   const charts = section.locator('[_echarts_instance_]');
   await expect(charts).toHaveCount(numfCount);
-  const hoverCategory = async (chart: ReturnType<typeof charts.nth>, index: number) => {
+  const hoverCategory = async (chart: ReturnType<typeof charts.nth>, index: number): Promise<void> => {
     await chart.scrollIntoViewIfNeeded();
     const pos = await chart.evaluate((element, categoryIndex) => {
       const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
@@ -34,7 +34,7 @@ test('chart labels and real hover tooltips share the declared numeric format', a
   await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('chart-number-format-wide.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('chart-number-format-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });
@@ -46,12 +46,12 @@ declare global {
   }
 }
 
-test('pie outer percentages use the common formatter on the actual canvas', async ({ page }, info) => {
-  await page.addInitScript(() => {
+test('pie outer percentages use the common formatter on the actual canvas', async ({ page }, info): Promise<void> => {
+  await page.addInitScript((): void => {
     window.__pieLabels = [];
     window.__piePaints = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       window.__pieLabels.push(args[0]);
       const metrics = this.measureText(args[0]);
       const transform = this.getTransform();
@@ -68,20 +68,20 @@ test('pie outer percentages use the common formatter on the actual canvas', asyn
   await expect(section.locator('[_echarts_instance_]')).toHaveCount(numfCount);
   // @test-governance-allow-assertion-change: aligned with unified DEFAULT_NULL_TEXT '—' per pie-chart-options.test.ts:169
   for (const label of ['甲: 1.25%', '乙: 98.8%', '零: 0%', '甲: —', '乙: —', '甲: 33.3%', '乙: 33.3%', '丙: 33.3%']) {
-    await expect.poll(() => page.evaluate(() => window.__pieLabels)).toContain(label);
+    await expect.poll((): Promise<string[]> => page.evaluate((): string[] => window.__pieLabels)).toContain(label);
   }
   const legends = section.locator('[aria-label="表格式图例"]');
   await expect(legends.first().getByText('1.25%', { exact: true })).toBeVisible();
   await expect(legends.first().getByText('0%', { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('pie-percentage-wide.png'), fullPage: true });
-  await page.evaluate(() => { window.__pieLabels = []; window.__piePaints = []; });
+  await page.evaluate((): void => { window.__pieLabels = []; window.__piePaints = []; });
   await page.setViewportSize({ width: 390, height: 844 });
   for (const label of ['甲: 1.25%', '乙: 98.8%', '零: 0%', '甲: —', '乙: —', '甲: 33.3%', '乙: 33.3%', '丙: 33.3%']) {
-    await expect.poll(() => page.evaluate(() => window.__pieLabels)).toContain(label);
+    await expect.poll((): Promise<string[]> => page.evaluate((): string[] => window.__pieLabels)).toContain(label);
   }
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect.poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   for (const label of ['甲: —', '乙: —']) {
-    await expect.poll(async () => {
+    await expect.poll(async (): Promise<boolean> => {
       const paint = (await page.evaluate(() => window.__piePaints)).filter(paint => paint.text === label).at(-1);
       return paint !== undefined && paint.left >= 0 && paint.right <= paint.width;
     }).toBe(true);

@@ -54,8 +54,8 @@ export function createDimensionOperatorPreview(state = 'ready') {
       }
       const filter = item.filter as JsonObject;
       const predicates = (filter.fields ?? filter.dims) as JsonObject[];
-      const selected = rows.filter((row) =>
-        predicates.every((predicate) => matches(row, predicate)),
+      const selected = rows.filter((row): boolean =>
+        predicates.every((predicate): boolean => matches(row, predicate)),
       );
       return {
         rows: selected.map((row) => ({ area: row.区域, office: row.代表处, amount: row.金额 })),

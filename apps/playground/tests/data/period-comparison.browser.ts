@@ -6,15 +6,15 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
-const firstCell = (table: Locator) =>
+const firstCell = (table: Locator): Promise<string> =>
   table.locator('tbody tr').first().locator('td').first().innerText();
 
 test('inline period comparison supports global sort, numeric range filter, all period modes and full XLSX export', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.clock.install({ time: new Date('2026-10-29T12:00:00+08:00') });
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
 
   const table = page.locator('[data-component="pcmp-comparison/pcmp-comparison-table"]');
   const period = page.locator('[data-filter-id="pcmp-period"]');
@@ -25,7 +25,7 @@ test('inline period comparison supports global sort, numeric range filter, all p
   const sort = table.locator('th[data-column-field="previous-growth"] .sort-toggle');
   await sort.click();
   await sort.click();
-  await expect.poll(() => firstCell(table)).toBe('末行');
+  await expect.poll((): Promise<string> => firstCell(table)).toBe('末行');
 
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
@@ -62,12 +62,12 @@ test('inline period comparison supports global sort, numeric range filter, all p
 
 test('query-page period comparison paginates bounded keys, pushes current metric filters, exports 23 rows and handles 100k domain', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.clock.install({ time: new Date('2026-10-30T12:00:00+08:00') });
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     const calls: unknown[] = [];
     Object.assign(window, { __comparisonCalls: calls });
-    window.addEventListener('metriccanvas:synthetic-comparison-page', (event) =>
+    window.addEventListener('metriccanvas:synthetic-comparison-page', (event): number =>
       calls.push((event as CustomEvent).detail),
     );
   });
@@ -92,7 +92,7 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   const period = page.locator('[data-filter-id="pcmpq-period"]');
   await page.goto('/pages/data-formats-and-compute?section=pcmpq-comparison#pcmpq-comparison');
   await expect(table.locator('tbody tr')).toHaveCount(10);
-  await expect.poll(() => firstCell(table)).toBe('C000023');
+  await expect.poll((): Promise<string> => firstCell(table)).toBe('C000023');
   await expect(table.locator('tbody tr').first()).toContainText('+75%');
   await expect(table.locator('tbody tr').first()).toContainText('+10P');
   await expect(table.locator('th[data-column-field="previous-growth"] .sort-toggle')).toHaveCount(
@@ -100,12 +100,12 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   );
 
   await table.getByRole('button', { name: '下一页', exact: true }).click();
-  await expect.poll(() => firstCell(table)).toBe('C000013');
+  await expect.poll((): Promise<string> => firstCell(table)).toBe('C000013');
   const secondCalls = (await calls()).slice(3);
   expect(secondCalls[0].query.pagination).toEqual({ offset: 10, limit: 10 });
   for (const call of secondCalls.slice(1)) {
     const keys =
-      call.query.filterValues.find((v) => v.target === 'dimension' && v.queryField === 'customer')
+      call.query.filterValues.find((v): boolean => v.target === 'dimension' && v.queryField === 'customer')
         ?.values ?? [];
     expect(keys).toHaveLength(10);
   }
@@ -130,14 +130,14 @@ test('query-page period comparison paginates bounded keys, pushes current metric
     .poll(
       async () =>
         (await calls())
-          .filter((c) => c.sourceIds?.some((id) => id === 'current' || id.endsWith('-current')))
+          .filter((c): boolean | undefined => c.sourceIds?.some((id): boolean => id === 'current' || id.endsWith('-current')))
           .at(-1)?.query.tableFilters,
     )
     .toContainEqual({ target: 'metricRange', metric: 'sales', from: 300 });
   expect(
     (await calls())
-      .filter((c) => !c.sourceIds?.some((id) => id === 'current' || id.endsWith('-current')))
-      .every((c) => !c.query.tableFilters?.length),
+      .filter((c): boolean => !c.sourceIds?.some((id): boolean => id === 'current' || id.endsWith('-current')))
+      .every((c): boolean => !c.query.tableFilters?.length),
   ).toBe(true);
 
   await period.getByRole('button', { name: '年', exact: true }).click();
@@ -145,6 +145,6 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   await page.goto(
     '/pages/data-formats-and-compute?section=pcmpq-comparison&state=large#pcmpq-comparison',
   );
-  await expect.poll(() => firstCell(table)).toBe('C100000');
+  await expect.poll((): Promise<string> => firstCell(table)).toBe('C100000');
   expect(await calls()).toHaveLength(3);
 });

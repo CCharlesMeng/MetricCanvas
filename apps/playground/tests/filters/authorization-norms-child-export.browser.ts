@@ -5,8 +5,8 @@ interface ObjectQuery {
   filter: { fields: Array<{ field_name: string; value_list: string[] }> };
 }
 
-async function mockAuthorization(page: Page, count = 1) {
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+async function mockAuthorization(page: Page, count = 1): Promise<void> {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const queries: ObjectQuery[] = route.request().postDataJSON().dsl_list;
     await route.fulfill({
       json: {
@@ -38,14 +38,14 @@ async function mockAuthorization(page: Page, count = 1) {
   });
 }
 
-async function assertExpandedContentFits(parent: Locator) {
+async function assertExpandedContentFits(parent: Locator): Promise<void> {
   await expect
-    .poll(() =>
-      parent.evaluate((root) => {
+    .poll((): Promise<boolean> =>
+      parent.evaluate((root): boolean => {
         const scroll = root.querySelector<HTMLElement>('.table-widget > .scroll')!;
         const bounds = scroll.getBoundingClientRect();
         const expansions = [...root.querySelectorAll<HTMLElement>('.row-expansion-content')];
-        return expansions.every((content) => {
+        return expansions.every((content): boolean => {
           const rect = content.getBoundingClientRect();
           return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
         });
@@ -54,7 +54,7 @@ async function assertExpandedContentFits(parent: Locator) {
     .toBe(true);
 }
 
-async function exportAndCheck(page: Page, parent: Locator) {
+async function exportAndCheck(page: Page, parent: Locator): Promise<void> {
   const pending = page.waitForEvent('download');
   await parent.getByRole('button', { name: '导出', exact: true }).click();
   const download = await pending;
@@ -66,7 +66,7 @@ async function exportAndCheck(page: Page, parent: Locator) {
 for (const width of [1440, 1280, 800, 390]) {
   test(`single region and office stay visible after repeated export at ${width}px`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await page.setViewportSize({ width, height: 800 });
     await mockAuthorization(page);
     await page.goto('/pages/authorization-norms');
@@ -86,7 +86,7 @@ for (const width of [1440, 1280, 800, 390]) {
 
 test('more than twelve parents include multiple expanded children in viewport height', async ({
   page,
-}) => {
+}): Promise<void> => {
   await mockAuthorization(page, 13);
   await page.goto('/pages/authorization-norms');
   const parent = page.locator(
@@ -104,16 +104,16 @@ test('more than twelve parents include multiple expanded children in viewport he
 
 test('a source read exception leaves the authorization table visible and reports the failure to diagnostics', async ({
   page,
-}) => {
+}): Promise<void> => {
   const diagnostics: string[] = [];
-  page.on('console', (message) => {
+  page.on('console', (message): void => {
     if (message.type() === 'error') {
       diagnostics.push(message.text());
     }
   });
   await page.addInitScript(() =>
     Object.defineProperty(AbortSignal, 'any', {
-      value() {
+      value(): never {
         throw new TypeError('synthetic source read exception');
       },
     }),
@@ -129,13 +129,13 @@ test('a source read exception leaves the authorization table visible and reports
   await expect(parent).not.toContainText('页面取数未完成');
   // @test-governance-allow-assertion-change: orchestrator-error-preservation forwards underlying AbortSignal/read failure text
   await expect
-    .poll(() => diagnostics.some((message) => message.includes('synthetic source read exception')))
+    .poll((): boolean => diagnostics.some((message): boolean => message.includes('synthetic source read exception')))
     .toBe(true);
 });
 
 test('loads the authorization parent and child and exports their rows without AbortSignal.any', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.addInitScript(() => Object.defineProperty(AbortSignal, 'any', { value: undefined }));
   await mockAuthorization(page);
   await page.goto('/pages/authorization-norms');

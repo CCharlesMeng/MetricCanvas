@@ -67,10 +67,10 @@ export function createPeriodComparisonPreview(state = 'ready') {
   let failed = false;
   const inputs = state === 'missing-fact' ? { ...comparisonInputs, periods: {} } : comparisonInputs;
   const displayInputs: DisplayInputs = {
-    getSnapshot: () => inputs,
-    subscribe(run) {
+    getSnapshot: (): DisplaySnapshot => inputs,
+    subscribe(run): () => void {
       run(inputs);
-      return () => {};
+      return (): void => {};
     },
   };
   const dataGateway: RuntimeDataGateway = {
@@ -79,7 +79,7 @@ export function createPeriodComparisonPreview(state = 'ready') {
       requests.push(structuredClone(query));
       if (
         (state === 'error' || (state === 'retry' && !failed)) &&
-        context?.dataSourceIds?.some((id) => id === 'year-ago' || id.endsWith('-year-ago'))
+        context?.dataSourceIds?.some((id): boolean => id === 'year-ago' || id.endsWith('-year-ago'))
       ) {
         failed = true;
         throw new Error('合成比较期查询失败');

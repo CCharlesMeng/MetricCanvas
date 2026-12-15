@@ -5,7 +5,7 @@ const back = '[data-ioc-header] [data-dashboard-back]';
 
 test('IOC return follows browser entries after drill, refresh and nested drill', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(source + '?region=north');
   await page
     .locator('[data-section-id="ioc-auto-back-source"]')
@@ -30,7 +30,7 @@ test('IOC return follows browser entries after drill, refresh and nested drill',
 });
 test('an unrelated previous page is sufficient; query edits return one native entry', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/navigation-source-capabilities#ioc-auto-back-unrelated');
   await page.goto(detail + '?project=1');
   await expect(page.locator(back)).toBeVisible();
@@ -45,7 +45,7 @@ test('an unrelated previous page is sufficient; query edits return one native en
 test('a fresh tab hides unavailable return and false hides even with history', async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   const tab = await context.newPage();
   await tab.goto(detail + '?project=2');
   await expect(tab.locator('[data-ioc-title]')).toBeVisible();
@@ -55,7 +55,7 @@ test('a fresh tab hides unavailable return and false hides even with history', a
   await expect(page.locator('[data-ioc-title]')).toHaveText('显式隐藏返回');
   await expect(page.locator(back)).toHaveCount(0);
 });
-test('legacy explicit browser return remains available', async ({ page }) => {
+test('legacy explicit browser return remains available', async ({ page }): Promise<void> => {
   await page.goto('/pages/navigation-source-capabilities#ioc-default-back-source');
   await page
     .locator('[data-section-id="ioc-default-back-source"]')

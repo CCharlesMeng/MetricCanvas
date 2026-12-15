@@ -31,7 +31,7 @@ const regions = [
     margin: 20,
   },
 ];
-const round = (value: number) => Math.round(value * 10) / 10;
+const round = (value: number): number => Math.round(value * 10) / 10;
 
 function monthOffset(month: string, offset: number): string {
   const date = new Date(`${month}-01T00:00:00Z`);
@@ -59,7 +59,7 @@ function regionRows(month: string) {
 
 type RegionRow = ReturnType<typeof regionRows>[number];
 function total(rows: RegionRow[], field: 'revenue' | 'orders' | 'profit' | 'target'): number {
-  return round(rows.reduce((sum, row) => sum + row[field], 0));
+  return round(rows.reduce((sum, row): number => sum + row[field], 0));
 }
 
 function summaryRow(month: string): Row {

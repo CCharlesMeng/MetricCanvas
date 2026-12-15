@@ -8,10 +8,10 @@ type WindowRequest = {
 };
 
 async function observeWindows(page: Page, targetSource?: string) {
-  await page.addInitScript(() => {
+  await page.addInitScript((): void => {
     const requests: WindowRequest[] = [];
     Object.assign(window, { candidateWindows: requests });
-    window.addEventListener('metriccanvas:source-candidate-window', (event) =>
+    window.addEventListener('metriccanvas:source-candidate-window', (event): number =>
       requests.push((event as CustomEvent<WindowRequest>).detail),
     );
   });
@@ -20,10 +20,10 @@ async function observeWindows(page: Page, targetSource?: string) {
       (sourceId) =>
         (window as unknown as { candidateWindows: WindowRequest[] }).candidateWindows
           .filter(
-            (request) =>
+            (request): boolean | undefined =>
               request.kind === 'page' && (!sourceId || request.dataSourceIds?.includes(sourceId)),
           )
-          .map(({ offset, limit }) => [offset, limit]),
+          .map(({ offset, limit }): number[] => [offset, limit]),
       targetSource,
     );
 }
@@ -42,15 +42,15 @@ async function openMenu(page: Page, state = 'ready') {
   return { group, menu, list: menu.getByRole('listbox'), requestWindows };
 }
 
-async function scrollToEnd(list: Locator) {
-  await list.evaluate((element) => {
+async function scrollToEnd(list: Locator): Promise<void> {
+  await list.evaluate((element): void => {
     element.scrollTop = element.scrollHeight;
   });
 }
 
 test('preloads the first 20 exclusions while closed and loads one more batch on scroll', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requestWindows = await observeWindows(page, 'fced-service-options');
   await page.goto('/pages/filters-controls-exclusions-and-visibility#fced-filters-chart');
   const group = page.locator('[data-filter-group="fced-service"]');
@@ -82,7 +82,7 @@ test('preloads the first 20 exclusions while closed and loads one more batch on 
 
 test('debounces remote candidates, waits for IME and discards a search when the menu closes', async ({
   page,
-}) => {
+}): Promise<void> => {
   const { menu, list, requestWindows } = await openMenu(page);
   await expect(list.getByRole('option', { name: '甲云服务10', exact: true })).toBeVisible();
   await page.clock.install();
@@ -112,7 +112,7 @@ test('debounces remote candidates, waits for IME and discards a search when the 
 
 test('requests one candidate window, loads more on scroll and keeps exclusions across search', async ({
   page,
-}) => {
+}): Promise<void> => {
   const { group, menu, list, requestWindows } = await openMenu(page);
   await expect(list.getByRole('option', { name: '甲云服务10', exact: true })).toBeVisible();
   expect(await requestWindows()).toEqual([[0, 10]]);
@@ -156,7 +156,7 @@ test('requests one candidate window, loads more on scroll and keeps exclusions a
   await expect(list.getByRole('option', { name: '甲云服务01', exact: true })).toHaveCount(0);
 });
 
-test('retries the failed window without discarding visible choices', async ({ page }) => {
+test('retries the failed window without discarding visible choices', async ({ page }): Promise<void> => {
   const { menu, list, requestWindows } = await openMenu(page, 'page-failure');
   await expect(list.getByRole('option', { name: '甲云服务10', exact: true })).toBeVisible();
   await scrollToEnd(list);
@@ -171,13 +171,13 @@ test('retries the failed window without discarding visible choices', async ({ pa
   ]);
 });
 
-test('shows an empty candidate window and does not request a continuation', async ({ page }) => {
+test('shows an empty candidate window and does not request a continuation', async ({ page }): Promise<void> => {
   const { menu, requestWindows } = await openMenu(page, 'empty');
   await expect(menu.getByRole('status')).toHaveText('无候选项');
   expect(await requestWindows()).toEqual([[0, 10]]);
 });
 
-async function switchScope(page: Page, scopeId: string, label: string) {
+async function switchScope(page: Page, scopeId: string, label: string): Promise<void> {
   const scope = page.locator(`[data-filter-id="${scopeId}"]`);
   await scope.getByRole('button', { name: '范围', exact: true }).click();
   await scope.getByRole('option', { name: label, exact: true }).click();

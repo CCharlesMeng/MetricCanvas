@@ -71,8 +71,8 @@ function generatedRow(memberId: MemberId, index: number): OpinionRow {
 /** Full arrays belong only to the synthetic upstream, never to the merge reader. */
 export function createMemberRows(memberId: MemberId, generatedCount = 124): OpinionRow[] {
   return [
-    ...seed.members[memberId].rows.map((raw) => normalizeSeed(memberId, raw)),
-    ...Array.from({ length: generatedCount }, (_, index) => generatedRow(memberId, index)),
+    ...seed.members[memberId].rows.map((raw): OpinionRow => normalizeSeed(memberId, raw)),
+    ...Array.from({ length: generatedCount }, (_, index): OpinionRow => generatedRow(memberId, index)),
   ];
 }
 

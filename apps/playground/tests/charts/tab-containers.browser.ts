@@ -2,7 +2,7 @@
 // Spec: docs/page-metadata/components/tabs.md
 import { expect, test, type Locator } from '@playwright/test';
 
-async function expectUnclippedMultiple(container: Locator) {
+async function expectUnclippedMultiple(container: Locator): Promise<void> {
   const panel = container.locator('[data-tab-panel="multiple"]');
   await expect(panel.locator('.table-widget')).toHaveCount(2);
   const geometry = await panel.evaluate((el) => {
@@ -49,9 +49,9 @@ async function growthBoxes(container: Locator) {
   });
 }
 
-async function expectNoGrowthOverlap(container: Locator) {
+async function expectNoGrowthOverlap(container: Locator): Promise<void> {
   await expect
-    .poll(async () => {
+    .poll(async (): Promise<number> => {
       const box = await growthBoxes(container);
       return Math.max(
         box.upper.bottom - box.lower.top,
@@ -66,7 +66,7 @@ async function expectNoGrowthOverlap(container: Locator) {
 
 test('tab multiple tables keep unclipped heights, independent pagination and mobile horizontal scroll', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/layout-cards-tabs-and-i18n?section=tmt-default,tmt-compact,tmt-analysis-stack,tmt-grid#tmt-default',
   );
@@ -78,10 +78,10 @@ test('tab multiple tables keep unclipped heights, independent pagination and mob
     for (let index = 0; index < 4; index += 1) {
       const container = containers.nth(index);
       await expectUnclippedMultiple(container);
-      const multiHeight = await container.evaluate((el) => el.getBoundingClientRect().height);
+      const multiHeight = await container.evaluate((el): number => el.getBoundingClientRect().height);
       await container.getByRole('tab', { name: '单个表格', exact: true }).click();
       await expect(container.locator('[data-tab-panel="single"]')).toBeVisible();
-      const singleHeight = await container.evaluate((el) => el.getBoundingClientRect().height);
+      const singleHeight = await container.evaluate((el): number => el.getBoundingClientRect().height);
       expect(singleHeight).toBeLessThan(multiHeight);
       await container.getByRole('tab', { name: '多个表格', exact: true }).click();
       await expectUnclippedMultiple(container);
@@ -103,13 +103,13 @@ test('tab multiple tables keep unclipped heights, independent pagination and mob
     await expect(firstTable.locator('tbody tr').first()).toContainText('合成记录11');
     if (width === 390) {
       const scroll = firstTable.locator('.scroll');
-      expect(await scroll.evaluate((el) => el.scrollWidth)).toBeGreaterThan(
-        await scroll.evaluate((el) => el.clientWidth),
+      expect(await scroll.evaluate((el): number => el.scrollWidth)).toBeGreaterThan(
+        await scroll.evaluate((el): number => el.clientWidth),
       );
-      await scroll.evaluate((el) => {
+      await scroll.evaluate((el): void => {
         el.scrollLeft = 200;
       });
-      expect(await scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      expect(await scroll.evaluate((el): number => el.scrollLeft)).toBeGreaterThan(0);
     }
     await firstTable.getByRole('button', { name: '上一页', exact: true }).click();
   }
@@ -117,7 +117,7 @@ test('tab multiple tables keep unclipped heights, independent pagination and mob
 
 test('tab container dynamically grows and shrinks on table search without overlapping siblings', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/layout-cards-tabs-and-i18n?section=ttfg-default,ttfg-compact,ttfg-analysis-stack,ttfg-grid,report-compact#ttfg-default',
   );

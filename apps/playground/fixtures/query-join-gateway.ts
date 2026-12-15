@@ -9,7 +9,7 @@ import {
 /** All data is synthetic. The request log demonstrates source windows, not real DQE support. */
 export function createPagedJoinPreview(count = 80, supplementKey = 'ready', nulls = 'none') {
   const calls: EffectiveQuery[] = [];
-  function matching(query: EffectiveQuery) {
+  function matching(query: EffectiveQuery): Row[] {
     let rows: Row[] = Array.from({ length: count }, (_, index) => ({
       'project-id': `P${String(index + 1).padStart(6, '0')}`,
       'project-name': `测试项目${index + 1}`,
@@ -17,9 +17,9 @@ export function createPagedJoinPreview(count = 80, supplementKey = 'ready', null
       'project-status': index % 2 ? '已关闭' : '进行中',
       'contract-amount': nulls !== 'none' && index % 11 === 0 ? null : (index + 1) * 1000,
     }));
-    const field = (name: string) =>
+    const field = (name: string): string =>
       Object.entries(query.fieldMappings).find(
-        ([, value]) => 'queryField' in value && value.queryField === name,
+        ([, value]): boolean => 'queryField' in value && value.queryField === name,
       )?.[0] ?? '';
     for (const predicate of [...query.filterValues, ...(query.tableFilters ?? [])]) {
       if (predicate.target === 'dimension') {
@@ -92,8 +92,8 @@ function previewSort(rows: Row[], sort: Parameters<typeof sortTableRows>[1], nul
     return ordered;
   }
   return [
-    ...ordered.filter((row) => row[field] === null),
-    ...ordered.filter((row) => row[field] !== null),
+    ...ordered.filter((row): boolean => row[field] === null),
+    ...ordered.filter((row): boolean => row[field] !== null),
   ];
 }
 

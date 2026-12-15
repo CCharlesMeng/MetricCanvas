@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 
 test('Report region summaries stay above their own content and isolate card/Tab data', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/pages/report-ai-summary-and-export');
   const runtime = page.locator('.runtime-view');
@@ -57,7 +57,7 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   await expect(left.locator('.ai-summary')).toBeVisible();
   await expect(right.locator('.ai-summary')).toBeVisible();
   await expect
-    .poll(() => runtime.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))
+    .poll((): Promise<boolean> => runtime.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1))
     .toBe(true);
   await page.screenshot({ path: info.outputPath('regions-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

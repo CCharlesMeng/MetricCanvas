@@ -55,7 +55,7 @@ async function expectCentered(
   position: 'left' | 'right',
   stacked: boolean,
   gap: number,
-) {
+): Promise<void> {
   await expect(chart.locator('[_echarts_instance_]')).toBeVisible({ timeout: 15000 });
   await expect
     .poll(() => measurePie(chart, position))
@@ -64,7 +64,7 @@ async function expectCentered(
 
 test('centers the visible ring and legend with either side and stacks on narrow cards', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/charts-presentation-and-series?section=centered-pair,left#centered-pair');
   const right = page.locator('[data-component="centered-pair/execution-distribution"] .pie-chart');

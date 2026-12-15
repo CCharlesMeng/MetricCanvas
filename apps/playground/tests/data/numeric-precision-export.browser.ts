@@ -7,7 +7,7 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
 
 test('basic precision is consistent on screen and exported numeric cells remain editable', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/data-formats-and-compute?section=numexp-precision#numexp-precision');
   const table = page.locator('[data-component="numexp-precision/numexp-precision-table"]');
   const rows = table.locator('tbody tr');

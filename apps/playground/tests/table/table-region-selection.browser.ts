@@ -7,15 +7,15 @@ declare global {
     headerControlCalls: Receipt[];
   }
 }
-const calls = (page: Page) => page.evaluate(() => window.headerControlCalls);
+const calls = (page: Page): Promise<Receipt[]> => page.evaluate((): Receipt[] => window.headerControlCalls);
 
 test('table selection uses Header Region state, levels and existing query bindings', async ({
   page,
-}) => {
-  await page.addInitScript(() => {
+}): Promise<void> => {
+  await page.addInitScript((): void => {
     const receipts: Receipt[] = [];
     Object.assign(window, { headerControlCalls: receipts });
-    window.addEventListener('metriccanvas:synthetic-header-controls', (event) =>
+    window.addEventListener('metriccanvas:synthetic-header-controls', (event): number =>
       receipts.push((event as CustomEvent<Receipt>).detail),
     );
   });
@@ -98,7 +98,7 @@ test('table selection uses Header Region state, levels and existing query bindin
   expect(new URL(page.url()).searchParams.get('keep')).toBe('retained');
 });
 
-test('an explicit Region URL takes priority over the default global node', async ({ page }) => {
+test('an explicit Region URL takes priority over the default global node', async ({ page }): Promise<void> => {
   await page.goto(
     '/pages/ioc-header-controls-and-map?rep-office=' +
       encodeURIComponent('上海代表处') +

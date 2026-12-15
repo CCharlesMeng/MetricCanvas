@@ -5,7 +5,7 @@ import document from '../../../../pages/capabilities/table/table-search-and-filt
 
 for (const kind of ['static', 'dynamic']) {
   for (const setting of ['true', 'false', 'omitted']) {
-    test(`${kind} showSearch=${setting}`, async ({ page }) => {
+    test(`${kind} showSearch=${setting}`, async ({ page }): Promise<void> => {
       await page.goto(`/pages/${document.id}#thfs-search-options`);
       const table = page
         .locator('[data-section-id="thfs-search-options"] .table-widget')
@@ -38,9 +38,9 @@ for (const kind of ['static', 'dynamic']) {
 // @test-governance-allow-assertion-change: retire obsolete pre-6.110 legacyCandidateSearch UI test per Wave T3 plan §4 (10 schema-version boundaries covered in packages/page/tests/normalize-acl.test.ts)
 
 for (const title of ['静态枚举：不配置全选', '动态候选：不配置全选']) {
-  test(`${title} still supports search and individual selection`, async ({ page }) => {
+  test(`${title} still supports search and individual selection`, async ({ page }): Promise<void> => {
     const searchSection = document.sections.find(
-      (section) => section.id === 'thfs-search-options',
+      (section): boolean => section.id === 'thfs-search-options',
     )!;
     const component = searchSection.components.find(
       (

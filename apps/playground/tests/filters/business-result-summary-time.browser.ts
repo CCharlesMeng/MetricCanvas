@@ -21,10 +21,10 @@ const closureMetric = '决策闭环任务总体闭环率(投标-商务-合同)';
 
 function aggregateQueries(requests: Query[]): Query[] {
   return requests.filter(
-    (query) =>
+    (query): boolean =>
       query.output_dims.length === 0 &&
       query.filter.time?.is_aggregate === true &&
-      !query.filter.dims.some((dim) => dim.dim_name === '国内或海外'),
+      !query.filter.dims.some((dim): boolean => dim.dim_name === '国内或海外'),
   );
 }
 
@@ -34,17 +34,17 @@ function isDiscountAggregate(query: Query): boolean {
 
 const chartSelector = '[data-component="net-discount-chart/net-discount-card"] .bar-chart .echart';
 
-test('shows each pinned total row while its DQE response is pending', async ({ context }) => {
+test('shows each pinned total row while its DQE response is pending', async ({ context }): Promise<void> => {
   for (const url of [
     '/pages/business-result-metrics?region=&mtime=month:2026-10',
     '/pages/business-result-metrics?region=CN-EAST&region.level=region-dept&mtime=month:2026-10',
   ]) {
     const page = await context.newPage();
     let release!: () => void;
-    const response = new Promise<void>((resolve) => {
+    const response = new Promise<void>((resolve): void => {
       release = resolve;
     });
-    await page.route('**/dsl/execute', async (route) => {
+    await page.route('**/dsl/execute', async (route): Promise<void> => {
       await response;
       await route.continue();
     });
@@ -71,9 +71,9 @@ test('shows each pinned total row while its DQE response is pending', async ({ c
 
 test('both tables share the backend aggregate and the chart shows a horizontal mean and yellow monthly line', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requests: Query[] = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.method() === 'POST' && request.url().endsWith('/dsl/execute')) {
       requests.push(...(request.postDataJSON().dsl_list as Query[]));
     }
@@ -88,7 +88,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   const aggregate = aggregateQueries(requests);
   expect(aggregate).toHaveLength(5);
   const discount = aggregate.filter(isDiscountAggregate);
-  expect(discount.map((query) => query.output_metrics[0])).toEqual(
+  expect(discount.map((query): string => query.output_metrics[0])).toEqual(
     expect.arrayContaining([discountMetric, discountMetric + '月变化']),
   );
   for (const query of discount) {
@@ -108,7 +108,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   }
   expect(
     aggregate
-      .filter((query) => query.output_metrics.includes(closureMetric))
+      .filter((query): boolean => query.output_metrics.includes(closureMetric))
       .flatMap((query) => query.filter.dims),
   ).toEqual(
     expect.arrayContaining([
@@ -124,7 +124,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
       is_aggregate: true,
     });
     if (query.output_metrics.includes(closureMetric)) {
-      expect(query.filter.dims.map((dim) => dim.dim_name)).toEqual(['决策业务类型']);
+      expect(query.filter.dims.map((dim): string => dim.dim_name)).toEqual(['决策业务类型']);
     }
     if (!query.output_metrics.includes(closureMetric) && !isDiscountAggregate(query)) {
       expect(query.filter.dims).toEqual([]);
@@ -141,7 +141,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   await expect(group).toHaveCount(1);
   await expect(group.first().getByRole('cell', { name: '合计', exact: true })).toBeVisible();
   await expect(group.first()).not.toContainText('—');
-  await expect.poll(() => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
+  await expect.poll((): number => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
   for (const query of aggregateQueries(requests)) {
     expect(query.filter.dims).toContainEqual(
       expect.objectContaining({ dim_name: '地区部', dim_value_list: ['CN-EAST'] }),
@@ -166,8 +166,8 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
           lineStyle?: { color: string };
           data: (number | null)[];
         }[];
-        const average = series.find((item) => item.name === '净商务折扣（原价）均值');
-        const seriesIndex = series.findIndex((item) => item.name === '环比');
+        const average = series.find((item): boolean => item.name === '净商务折扣（原价）均值');
+        const seriesIndex = series.findIndex((item): boolean => item.name === '环比');
         const monthly = series[seriesIndex];
         return {
           averageType: average?.type,
@@ -181,7 +181,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
           },
           monthlyPointColors: [
             ...new Set(
-              monthly?.data.map((_, dataIndex) =>
+              monthly?.data.map((_, dataIndex): string | undefined =>
                 chart?.getVisual({ seriesIndex, dataIndex }, 'color'),
               ),
             ),
@@ -201,10 +201,10 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
 
 test('refreshes just the discount totals for discount filters and all totals for the common filters', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1600, height: 850 });
   const requests: Query[] = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.method() === 'POST' && request.url().endsWith('/dsl/execute')) {
       requests.push(...(request.postDataJSON().dsl_list as Query[]));
     }
@@ -222,7 +222,7 @@ test('refreshes just the discount totals for discount filters and all totals for
     .getByRole('tree')
     .getByRole('button', { name: '华为公有云CORE', exact: true })
     .click();
-  await expect.poll(() => aggregateQueries(requests).length).toBeGreaterThanOrEqual(2);
+  await expect.poll((): number => aggregateQueries(requests).length).toBeGreaterThanOrEqual(2);
   for (const query of aggregateQueries(requests)) {
     expect(isDiscountAggregate(query)).toBe(true);
     expect(query.filter.dims).toContainEqual(
@@ -240,7 +240,7 @@ test('refreshes just the discount totals for discount filters and all totals for
   const cloud = header.getByRole('dialog', { name: '云服务排除项候选' });
   await cloud.getByRole('textbox').fill(service);
   await cloud.getByRole('option', { name: service, exact: true }).click();
-  await expect.poll(() => aggregateQueries(requests).length).toBeGreaterThanOrEqual(2);
+  await expect.poll((): number => aggregateQueries(requests).length).toBeGreaterThanOrEqual(2);
   for (const query of aggregateQueries(requests)) {
     expect(isDiscountAggregate(query)).toBe(true);
     expect(query.filter.dims).toContainEqual(
@@ -261,7 +261,7 @@ test('refreshes just the discount totals for discount filters and all totals for
   requests.length = 0;
   await header.getByRole('button', { name: '客户分类', exact: true }).press('ArrowDown');
   await header.getByRole('option', { name: '核心NA', exact: true }).click();
-  await expect.poll(() => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
+  await expect.poll((): number => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
   for (const query of aggregateQueries(requests)) {
     expect(query.filter.dims).toContainEqual(
       expect.objectContaining({ dim_name: '客户级别', dim_value_list: ['核心NA'] }),
@@ -272,7 +272,7 @@ test('refreshes just the discount totals for discount filters and all totals for
   requests.length = 0;
   await header.getByRole('button', { name: '区域', exact: true }).click();
   await header.getByRole('tree').getByRole('button', { name: '华东地区部', exact: true }).click();
-  await expect.poll(() => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
+  await expect.poll((): number => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
   for (const query of aggregateQueries(requests)) {
     expect(query.filter.dims).toEqual(
       expect.arrayContaining([
@@ -288,13 +288,13 @@ test('refreshes just the discount totals for discount filters and all totals for
 });
 
 for (const period of ['quarter:2026-Q3', 'year:2026']) {
-  test(`the year-over-year line uses the monthly yellow in ${period}`, async ({ page }) => {
+  test(`the year-over-year line uses the monthly yellow in ${period}`, async ({ page }): Promise<void> => {
     await page.goto(`/pages/business-result-metrics?region=&mtime=${period}`);
     await page.locator(chartSelector).scrollIntoViewIfNeeded();
     await expect(page.locator(chartSelector)).toHaveAttribute('_echarts_instance_', /.+/);
     await expect
       .poll(() =>
-        page.evaluate((selector) => {
+        page.evaluate((selector): string | undefined => {
           const el = document.querySelector(selector);
           const chart = el
             ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[Symbol.for('metriccanvas.echartInstance')]
@@ -302,7 +302,7 @@ for (const period of ['quarter:2026-Q3', 'year:2026']) {
           const seriesIndex =
             chart
               ?.getOption()
-              .series.findIndex((entry: { name: string }) => entry.name === '同比') ?? -1;
+              .series.findIndex((entry: { name: string }): boolean => entry.name === '同比') ?? -1;
           if (!chart || seriesIndex < 0) {
             return;
           }
@@ -315,7 +315,7 @@ for (const period of ['quarter:2026-Q3', 'year:2026']) {
 
 test('opening the header candidates before finalization waits for the applied period', async ({
   page,
-}) => {
+}): Promise<void> => {
   const endpoint = '/synthetic-business-candidate-clock';
   const nameField = '模拟报表名';
   const dateField = '模拟定稿日';
@@ -346,7 +346,7 @@ test('opening the header candidates before finalization waits for the applied pe
     { endpoint, nameField, dateField },
   );
   let release!: () => void;
-  const delayed = new Promise<void>((resolve) => {
+  const delayed = new Promise<void>((resolve): void => {
     release = resolve;
   });
   const candidate: Query[] = [];
@@ -356,9 +356,9 @@ test('opening the header candidates before finalization waits for the applied pe
     'region-dept-code': '华东地区部',
     'rep-office-code': '上海代表处',
   };
-  await page.route(`**${endpoint}`, async (route) => {
+  await page.route(`**${endpoint}`, async (route): Promise<void> => {
     const items = route.request().postDataJSON().dsl_list as Query[];
-    if (items.some((item) => item.output_dims.includes(nameField))) {
+    if (items.some((item): boolean => item.output_dims.includes(nameField))) {
       finalizationRequested = true;
       await delayed;
     }
@@ -379,7 +379,7 @@ test('opening the header candidates before finalization waits for the applied pe
   });
   try {
     await page.goto('/pages/business-result-metrics?region=R99&region.level=geo');
-    await expect.poll(() => finalizationRequested).toBe(true);
+    await expect.poll((): boolean => finalizationRequested).toBe(true);
     await page.getByRole('button', { name: '云服务排除项', exact: true }).press('ArrowDown');
     const menu = page.getByRole('dialog', { name: '云服务排除项候选' });
     await expect(menu).toBeVisible();
@@ -402,13 +402,13 @@ test('opening the header candidates before finalization waits for the applied pe
 
 test('an unrestricted Region preloads the first 20 cloud services and waits for scrolling to load more', async ({
   page,
-}) => {
+}): Promise<void> => {
   const pages: Query[] = [];
   let release!: () => void;
-  const more = new Promise<void>((resolve) => {
+  const more = new Promise<void>((resolve): void => {
     release = resolve;
   });
-  await page.route('**/dsl/execute', async (route) => {
+  await page.route('**/dsl/execute', async (route): Promise<void> => {
     const items = route.request().postDataJSON().dsl_list as Query[];
     const results = await Promise.all(
       items.map(async (item) => {
@@ -448,7 +448,7 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
     ).toBeVisible();
     await expect(menu.getByRole('status')).toHaveCount(0);
     expect(pages.map((item) => item.order.offset)).toEqual([0]);
-    await list.evaluate((element) => {
+    await list.evaluate((element): void => {
       element.scrollTop = element.scrollHeight;
     });
     await expect.poll(() => pages.map((item) => item.order.offset)).toEqual([0, 20]);
@@ -464,9 +464,9 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
 
 test('the initial Playground Region loads another cloud-service page when the user wheels to the bottom', async ({
   page,
-}) => {
+}): Promise<void> => {
   const offsets: number[] = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.method() !== 'POST' || !request.url().endsWith('/dsl/execute')) {
       return;
     }
@@ -480,7 +480,7 @@ test('the initial Playground Region loads another cloud-service page when the us
   await page.goto('/pages/business-result-metrics?mtime=month:2026-10');
   const trigger = page.getByRole('button', { name: '云服务排除项', exact: true });
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(() => offsets).toEqual([0]);
+  await expect.poll((): number[] => offsets).toEqual([0]);
   await trigger.press('ArrowDown');
   const menu = page.getByRole('dialog', { name: '云服务排除项候选' });
   const list = menu.getByRole('listbox');
@@ -489,16 +489,16 @@ test('the initial Playground Region loads another cloud-service page when the us
   await expect(menu.getByText('暂无可添加的候选项')).toHaveCount(0);
   await list.hover();
   await page.mouse.wheel(0, 3500);
-  await expect.poll(() => offsets).toEqual([0, 20]);
+  await expect.poll((): number[] => offsets).toEqual([0, 20]);
   await expect(options).toHaveCount(35);
 });
 
-test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推', async ({ page }) => {
+test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推', async ({ page }): Promise<void> => {
   const requests: Query[] = [];
   const service = '模拟新增排除项';
   const legacy = '旧链接排除项';
   await page.setViewportSize({ width: 1600, height: 850 });
-  await page.route('**/dsl/execute', async (route) => {
+  await page.route('**/dsl/execute', async (route): Promise<void> => {
     const items: Query[] = route.request().postDataJSON().dsl_list;
     requests.push(...items);
     const results = items.map((item) =>
@@ -518,7 +518,7 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
   ]);
   await page.goto(`/pages/business-result-metrics?${search}`);
   await expect(page).toHaveURL(
-    (url) => !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
+    (url): boolean => !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
   );
 
   const trigger = page.getByRole('button', { name: '云服务排除项', exact: true });
@@ -534,21 +534,21 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
   await expect(menu.getByRole('option', { name: legacy, exact: true })).toHaveCount(0);
   await expect(newChoice).toHaveAttribute('aria-selected', 'false');
 
-  const discountExclusions = () =>
+  const discountExclusions = (): string[] =>
     requests
-      .filter((item) => item.output_metrics.includes('净商务折扣（原价）'))
+      .filter((item): boolean => item.output_metrics.includes('净商务折扣（原价）'))
       .flatMap((item) =>
         item.filter.dims.filter(
-          (predicate) => predicate.dim_name === '云服务' && predicate.is_exclude === true,
+          (predicate): boolean => predicate.dim_name === '云服务' && predicate.is_exclude === true,
         ),
       )
-      .flatMap((predicate) => predicate.dim_value_list);
+      .flatMap((predicate): string[] => predicate.dim_value_list);
   await expect.poll(discountExclusions).toContain('ModelArts');
   expect(discountExclusions()).not.toContain(legacy);
   await newChoice.click();
   await expect.poll(discountExclusions).toContain(service);
   await expect(page).toHaveURL(
-    (url) => !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
+    (url): boolean => !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
   );
 
   await page.reload();

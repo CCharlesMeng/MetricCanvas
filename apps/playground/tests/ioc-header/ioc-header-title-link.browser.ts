@@ -4,7 +4,7 @@ const source = '/pages/ioc-header-office-drill-and-title-link?project=P002';
 
 test('title keeps its typography and navigates with page parameters and the applied filter', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(source);
   const link = page.locator('[data-ioc-title] a');
   await expect(link).toHaveAttribute('href', /source=header&project=P002#htlt-details$/);
@@ -31,7 +31,7 @@ test('title keeps its typography and navigates with page parameters and the appl
   await expect(page).toHaveURL(/ioc-header-office-drill-and-title-link\?project=P002/);
 });
 
-test('keyboard activation uses the existing navigation and target validation', async ({ page }) => {
+test('keyboard activation uses the existing navigation and target validation', async ({ page }): Promise<void> => {
   await page.goto(source);
   const link = page.locator('[data-ioc-title] a');
   await expect(link).toHaveAttribute('href', /source=header&project=P002#htlt-details$/);
@@ -40,7 +40,7 @@ test('keyboard activation uses the existing navigation and target validation', a
   await expect(page).toHaveURL(/navigation-target-capabilities.*project=P002/);
 });
 
-test('conditional links preserve the title text while disabled or hidden', async ({ page }) => {
+test('conditional links preserve the title text while disabled or hidden', async ({ page }): Promise<void> => {
   await page.goto(source);
   await expect(page.locator('[data-ioc-title] a')).toHaveAttribute('href', /project=P002/);
   await page.getByRole('checkbox', { name: '允许标题跳转', exact: true }).uncheck();
@@ -55,7 +55,7 @@ test('conditional links preserve the title text while disabled or hidden', async
   await expect(page.locator('[data-ioc-title] a')).toBeVisible();
 });
 
-test('a title link can open a new tab with its fully resolved URL', async ({ page, context }) => {
+test('a title link can open a new tab with its fully resolved URL', async ({ page, context }): Promise<void> => {
   await page.goto(source);
   const link = page.locator('[data-ioc-title] a');
   // @test-governance-allow-assertion-change: align title-link new-tab href and URL expectations with consolidated L2 target page

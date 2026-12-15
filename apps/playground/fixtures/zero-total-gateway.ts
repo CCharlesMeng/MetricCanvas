@@ -24,7 +24,7 @@ function replayResult(item: ReplayItem) {
     return { code: 'SUCCESS', columns: null, data: [{ 地区部: '甲地区部' }], total_count: 1 };
   }
   if (item.object_type === 'Demo/Zero Total/detail') {
-    const region = item.filter?.fields?.find((field) => field.field_name === '地区部');
+    const region = item.filter?.fields?.find((field): boolean => field.field_name === '地区部');
     const rows = region?.value_list.includes('甲地区部') ? [{ 代表处: '甲代表处', 得分: 7 }] : [];
     return { code: 'SUCCESS', columns: null, data: rows, total_count: 0 };
   }
@@ -41,7 +41,7 @@ export function createZeroTotalPreview(): { dataGateway: RuntimeDataGateway } {
   return {
     dataGateway: {
       ...createDqeGateway({
-        fetchImpl: async (_url, init) => {
+        fetchImpl: async (_url, init): Promise<Response> => {
           init?.signal?.throwIfAborted();
           const request = JSON.parse(String(init?.body)) as { dsl_list: ReplayItem[] };
           return Response.json({

@@ -17,7 +17,7 @@ const records = fixture.children.map((row) => ({
 records.splice(1, 0, { ...records[0]!, amount: 999 });
 function values(query: EffectiveQuery, field: string): readonly (string | number)[] {
   const input = query.filterValues.find(
-    (value) => value.target === 'dimension' && value.queryField === field,
+    (value): boolean => value.target === 'dimension' && value.queryField === field,
   );
   return input?.target === 'dimension' ? input.values : [];
 }
@@ -27,12 +27,12 @@ function childRows(query: EffectiveQuery): typeof records {
   if (!region.length) {
     throw Error('子查询必须绑定父行');
   }
-  let rows = records.filter((row) => region.includes(parentOf.get(row['office-id'])!));
+  let rows = records.filter((row): boolean => region.includes(parentOf.get(row['office-id'])!));
   if (office.length) {
-    rows = rows.filter((row) => office.includes(row['office-id']));
+    rows = rows.filter((row): boolean => office.includes(row['office-id']));
   }
   if (query.search) {
-    rows = rows.filter((row) => row['office-name'].includes(query.search!.query));
+    rows = rows.filter((row): boolean => row['office-name'].includes(query.search!.query));
   }
   const sort = query.sort?.[0];
   const fields: Record<string, keyof (typeof records)[number]> = {
@@ -43,7 +43,7 @@ function childRows(query: EffectiveQuery): typeof records {
   if (sort) {
     const field = fields[sort.queryField]!;
     rows.sort(
-      (a, b) =>
+      (a, b): number =>
         (sort.direction === 'desc' ? -1 : 1) *
         String(a[field]).localeCompare(String(b[field]), 'zh-CN', { numeric: true }),
     );
@@ -88,7 +88,7 @@ export function createKeylessChildPreview(): { dataGateway: RuntimeDataGateway }
         }
         if (query.fieldMappings['located-region-id']) {
           const rows = fixture.lookup
-            .filter((row) => values(query, 'h_office').includes(row.h_office))
+            .filter((row): boolean => values(query, 'h_office').includes(row.h_office))
             .map((row) => ({ 'located-region-id': row.h_parent }));
           return { rows, totalCount: rows.length };
         }

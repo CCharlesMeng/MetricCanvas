@@ -13,25 +13,25 @@ async function seriesNames(chart: Locator) {
     const option = (element as unknown as ChartHost<{ series: Array<{ name?: string }> }>)[
       Symbol.for('metriccanvas.echartInstance')
     ]?.getOption();
-    return (option?.series ?? []).map((series: { name?: string }) => series.name);
+    return (option?.series ?? []).map((series: { name?: string }): string | undefined => series.name);
   });
 }
 
 test('table and chart visibility control real request outputs and recover current filters', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const requests: Item[] = [];
   const errors: string[] = [];
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  await page.addInitScript((): void => performance.setResourceTimingBufferSize(5000));
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const items: Item[] = route.request().postDataJSON().dsl_list;
-    if (!items.some((item) => item.output_dims?.includes('name'))) {
+    if (!items.some((item): boolean | undefined => item.output_dims?.includes('name'))) {
       await route.fallback();
       return;
     }
     for (const item of items) {
-      if (item.output_metrics?.some((metric) => ['sales', 'rate', 'score'].includes(metric))) {
+      if (item.output_metrics?.some((metric): boolean => ['sales', 'rate', 'score'].includes(metric))) {
         requests.push(item);
       }
     }
@@ -63,7 +63,7 @@ test('table and chart visibility control real request outputs and recover curren
   await expect(table.getByRole('columnheader', { name: '评分', exact: true })).toBeVisible();
   await expect(table.getByRole('cell', { name: '合成对象', exact: true })).toBeVisible();
   await expect
-    .poll(() => requests.some((item) => item.output_metrics?.includes('score')))
+    .poll((): boolean => requests.some((item): boolean | undefined => item.output_metrics?.includes('score')))
     .toBe(true);
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expect.poll(() => seriesNames(chart)).toEqual(['销售额', '达成率']);
@@ -74,12 +74,12 @@ test('table and chart visibility control real request outputs and recover curren
   await checkbox.uncheck();
   await expect(table.getByRole('columnheader', { name: '评分', exact: true })).toHaveCount(0);
   await expect.poll(() => seriesNames(chart)).toEqual(['销售额']);
-  await expect.poll(() => requests.length).toBeGreaterThan(beforeHide);
+  await expect.poll((): number => requests.length).toBeGreaterThan(beforeHide);
   expect(
     requests
       .slice(beforeHide)
       .every(
-        (item) => !item.output_metrics?.includes('score') && !item.output_metrics?.includes('rate'),
+        (item): boolean => !item.output_metrics?.includes('score') && !item.output_metrics?.includes('rate'),
       ),
   ).toBe(true);
   const beforeScope = requests.length;
@@ -87,20 +87,20 @@ test('table and chart visibility control real request outputs and recover curren
   await openSelection(scope);
   await scope.getByRole('option', { name: '合成范围B', exact: true }).click();
   await closeSelection(scope);
-  await expect.poll(() => requests.length).toBeGreaterThan(beforeScope);
+  await expect.poll((): number => requests.length).toBeGreaterThan(beforeScope);
   expect(
     requests
       .slice(beforeScope)
       .every(
-        (item) => !item.output_metrics?.includes('score') && !item.output_metrics?.includes('rate'),
+        (item): boolean => !item.output_metrics?.includes('score') && !item.output_metrics?.includes('rate'),
       ),
   ).toBe(true);
   const beforeRestore = requests.length;
   await checkbox.check();
   await expect.poll(() => seriesNames(chart)).toEqual(['销售额', '达成率']);
   await expect
-    .poll(() =>
-      requests.slice(beforeRestore).some((item) => item.output_metrics?.includes('score')),
+    .poll((): boolean =>
+      requests.slice(beforeRestore).some((item): boolean | undefined => item.output_metrics?.includes('score')),
     )
     .toBe(true);
   for (const item of requests.slice(beforeRestore)) {

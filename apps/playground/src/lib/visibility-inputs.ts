@@ -9,14 +9,14 @@ export function createVisibilityDemoInputs() {
   };
   const subscribers = new Set<(snapshot: DisplaySnapshot) => void>();
   const source: DisplayInputs = {
-    getSnapshot: () => snapshot,
-    subscribe(run) {
+    getSnapshot: (): DisplaySnapshot => snapshot,
+    subscribe(run): () => boolean {
       subscribers.add(run);
       run(snapshot);
-      return () => subscribers.delete(run);
+      return (): boolean => subscribers.delete(run);
     },
   };
-  function publish(status: 'allow' | 'deny' | 'pending' | 'error' | 'revision') {
+  function publish(status: 'allow' | 'deny' | 'pending' | 'error' | 'revision'): void {
     if (status === 'revision') {
       revision++;
       snapshot = { ...snapshot, permissionRevision: `sim-${revision}` };

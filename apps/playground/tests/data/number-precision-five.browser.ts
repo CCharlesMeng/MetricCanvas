@@ -10,9 +10,9 @@ const fixture = JSON.parse(
 
 test('three to five decimals share rounding, colors and metric arrows', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto(`/pages/${fixture.id}?section=nump5-precision#nump5-precision`);
   const section = page.locator('[data-section-id="nump5-precision"]');
   const rows = section.locator('table').first().locator('tbody tr');

@@ -14,12 +14,12 @@ const missingKeyDoc = readFileSync(
 
 test('pagedUnion composite key paginates, searches, sorts, exports and handles row failures', async ({
   page,
-}) => {
-  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }));
+}): Promise<void> => {
+  await page.route('**/favicon.ico', (route): Promise<void> => route.fulfill({ status: 204 }));
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
-  page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (msg) => {
+  page.on('pageerror', (error): number => pageErrors.push(error.message));
+  page.on('console', (msg): void => {
     if (msg.type() === 'error') {
       consoleErrors.push(msg.text());
     }
@@ -59,10 +59,10 @@ test('pagedUnion composite key paginates, searches, sorts, exports and handles r
 
 test('pagedUnion generated UUID key retains duplicate/nullable tuples and restores ordering', async ({
   page,
-}) => {
-  await page.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }));
+}): Promise<void> => {
+  await page.route('**/favicon.ico', (route): Promise<void> => route.fulfill({ status: 204 }));
   const consoleErrors: string[] = [];
-  page.on('console', (msg) => {
+  page.on('console', (msg): void => {
     if (msg.type() === 'error') {
       consoleErrors.push(msg.text());
     }
@@ -92,9 +92,9 @@ test('pagedUnion generated UUID key retains duplicate/nullable tuples and restor
 
 test('table data recovery and missing keys warn only in console without page banners', async ({
   page,
-}) => {
+}): Promise<void> => {
   const warnings: string[] = [];
-  page.on('console', (msg) => {
+  page.on('console', (msg): void => {
     if (msg.type() === 'warning') {
       warnings.push(msg.text());
     }
@@ -110,19 +110,19 @@ test('table data recovery and missing keys warn only in console without page ban
   await expect(union.locator('.total')).toContainText('6', { timeout: 25_000 });
   await expect(records.locator('.total')).toContainText('8');
   await expect(page.locator('.data-warning, .data-notice')).toHaveCount(0);
-  await expect.poll(() => warnings.join('\n')).toContain('TABLE_RESULT_RECOVERED');
+  await expect.poll((): string => warnings.join('\n')).toContain('TABLE_RESULT_RECOVERED');
 
   warnings.length = 0;
   await page.goto(
     '/pages/table-joins-union-and-recovery?section=table-data-recovery&recoveryState=ready#table-data-recovery',
   );
   await expect(union.locator('.total')).toContainText('8');
-  expect(warnings.filter((message) => message.includes('TABLE_RESULT_RECOVERED'))).toEqual([]);
+  expect(warnings.filter((message): boolean => message.includes('TABLE_RESULT_RECOVERED'))).toEqual([]);
 
   warnings.length = 0;
   await page.goto('/preview');
   await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(missingKeyDoc);
   await expect(page.locator('.table-widget').first()).toBeVisible();
-  await expect.poll(() => warnings.join('\n')).toContain('TABLE_DATA_WARNING');
+  await expect.poll((): string => warnings.join('\n')).toContain('TABLE_DATA_WARNING');
   await expect(page.locator('.data-warning, .data-notice')).toHaveCount(0);
 });

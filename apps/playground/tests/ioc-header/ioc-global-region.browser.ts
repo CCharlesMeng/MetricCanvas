@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-test('global Region retains other filters and key-office precedence', async ({ page }, info) => {
+test('global Region retains other filters and key-office precedence', async ({ page }, info): Promise<void> => {
   await page.goto(
     '/pages/filters-key-office?region.level=geo&region=' +
       encodeURIComponent('全球') +

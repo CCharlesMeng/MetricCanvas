@@ -59,7 +59,7 @@ export function createFilterBindingWhenPreview(state = 'ready') {
         return { rows: [], totalCount: 0 };
       }
       const rows = records
-        .filter((row) => query.filterValues.every((predicate) => matches(row, predicate)))
+        .filter((row): boolean => query.filterValues.every((predicate): boolean => matches(row, predicate)))
         .map((row) => ({ office: row.office, amount: row.amount }));
       return { rows, totalCount: rows.length };
     },

@@ -4,21 +4,21 @@ import { createDqeGateway } from '@metriccanvas/engine/dqe';
 export function createIndependentRequestsPreview() {
   return {
     dataGateway: createDqeGateway({
-      fetchImpl: async (_url, init) => {
+      fetchImpl: async (_url, init): Promise<Response> => {
         const body = JSON.parse(String(init?.body)) as { dsl_list: { output_metrics: string[] }[] };
         if (body.dsl_list.length !== 1) {
           throw new Error('演示请求必须只有一条查询');
         }
         const field = body.dsl_list[0]!.output_metrics[0]!;
         const index = Number(field.slice(-2));
-        await new Promise<void>((resolve, reject) => {
+        await new Promise<void>((resolve, reject): void => {
           const signal = init?.signal;
-          function abort() {
+          function abort(): void {
             clearTimeout(timer);
             reject(new DOMException('Aborted', 'AbortError'));
           }
           const timer = setTimeout(
-            () => {
+            (): void => {
               signal?.removeEventListener('abort', abort);
               resolve();
             },

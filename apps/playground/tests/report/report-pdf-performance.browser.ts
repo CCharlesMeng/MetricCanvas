@@ -10,13 +10,13 @@ import reportDateFixture from '../../../../packages/page/fixtures/contract-valid
 
 test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats below 100ms across three runs', async ({
   page,
-}) => {
+}): Promise<void> => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/preview?prototype=report-date');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
 
-  await page.evaluate((input) => {
+  await page.evaluate((input): void => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       doc: unknown,
@@ -61,13 +61,13 @@ test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats
       const tasks: number[] = [];
       const gaps: number[] = [];
       let previous = performance.now();
-      const timer = setInterval(() => {
+      const timer = setInterval((): void => {
         const now = performance.now();
         gaps.push(now - previous);
         previous = now;
       }, 16);
-      const observer = new PerformanceObserver((list) =>
-        tasks.push(...list.getEntries().map((e) => e.duration)),
+      const observer = new PerformanceObserver((list): number =>
+        tasks.push(...list.getEntries().map((e): number => e.duration)),
       );
       observer.observe({ type: 'longtask' });
       let rows = 0;
@@ -79,11 +79,11 @@ test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats
             };
           }
         ).__perfSdtHandle;
-        const pdf = await handle.export((view) => {
+        const pdf = await handle.export((view): void => {
           rows = view.querySelectorAll('tbody tr').length;
         });
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const sorted = gaps.sort((a, b) => a - b);
+        await new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve)));
+        const sorted = gaps.sort((a, b): number => a - b);
         return {
           ...pdf,
           rows,
@@ -110,11 +110,11 @@ test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats
 
 test('500-row report PDF slices within canvas area/edge limits and leaves clean DOM', async ({
   page,
-}) => {
+}): Promise<void> => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/preview?prototype=report-date');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
 
   const longDoc = structuredClone(reportDateFixture) as Record<string, unknown> & {
     schemaVersion: string;
@@ -145,7 +145,7 @@ test('500-row report PDF slices within canvas area/edge limits and leaves clean 
     pagination: { mode: 'local', pageSize: 10 },
   };
 
-  await page.evaluate((doc) => {
+  await page.evaluate((doc): void => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       input: unknown,
@@ -160,7 +160,7 @@ test('500-row report PDF slices within canvas area/edge limits and leaves clean 
     Worker.prototype.postMessage = function (
       message: { kind?: string; bitmap?: ImageBitmap },
       ...args: unknown[]
-    ) {
+    ): void {
       if (message.kind === 'bitmap' && message.bitmap) {
         const transferList = Array.isArray(args[0]) ? args[0].length : 0;
         bitmaps.push({
@@ -181,8 +181,8 @@ test('500-row report PDF slices within canvas area/edge limits and leaves clean 
   const downloaded = page.waitForEvent('download');
   const facts = await page.evaluate(async () => {
     const tasks: number[] = [];
-    const observer = new PerformanceObserver((list) =>
-      tasks.push(...list.getEntries().map((e) => e.duration)),
+    const observer = new PerformanceObserver((list): number =>
+      tasks.push(...list.getEntries().map((e): number => e.duration)),
     );
     observer.observe({ type: 'longtask' });
     let rows = 0;
@@ -191,10 +191,10 @@ test('500-row report PDF slices within canvas area/edge limits and leaves clean 
         __longPdfHandle: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
       }
     ).__longPdfHandle;
-    const result = await handle.export((view) => {
+    const result = await handle.export((view): void => {
       rows = view.querySelectorAll('tbody tr').length;
     });
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve)));
     observer.takeRecords();
     observer.disconnect();
     const bitmaps = (

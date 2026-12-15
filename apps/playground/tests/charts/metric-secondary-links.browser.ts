@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const width of [1440, 390]) {
-  test(`secondary metric underlines follow clickable values at ${width}px`, async ({ page }) => {
+  test(`secondary metric underlines follow clickable values at ${width}px`, async ({ page }): Promise<void> => {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/pages/layout-cards-tabs-and-i18n?section=edge-cases#edge-cases');
     const runtime = page.locator('.runtime-view');

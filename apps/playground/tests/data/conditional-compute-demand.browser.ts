@@ -16,26 +16,26 @@ interface Item {
   filter?: { time?: { period?: string }; dims?: { dim_name: string; dim_value_list: string[] }[] };
 }
 async function seriesNames(chart: Locator): Promise<string[]> {
-  return chart.evaluate((element) => {
+  return chart.evaluate((element): string[] => {
     const chart = (
       element as unknown as Record<symbol, { getOption(): { series?: Array<{ name: string }> } }>
     )[Symbol.for('metriccanvas.echartInstance')];
-    return (chart?.getOption()?.series ?? []).map((series: { name: string }) => series.name);
+    return (chart?.getOption()?.series ?? []).map((series: { name: string }): string => series.name);
   });
 }
 
 test('period joins follow visible consumers in charts, tables and Excel', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const requests: Item[] = [];
   const errors: string[] = [];
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  await page.addInitScript((): void => performance.setResourceTimingBufferSize(5000));
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const items: Item[] = route.request().postDataJSON().dsl_list;
     for (const item of items) {
       if (
-        item.output_metrics?.some((metric) => metric === 'amount' || metric.startsWith('change-'))
+        item.output_metrics?.some((metric): boolean => metric === 'amount' || metric.startsWith('change-'))
       ) {
         requests.push(item);
       }
@@ -63,7 +63,7 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
     .filter({ has: page.getByRole('heading', { name: '期间变化与全局均值', exact: true }) })
     .locator('.echart');
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
-  await expect.poll(() => seriesNames(chart)).toEqual(['当前值', '全局均值', '月变化']);
+  await expect.poll((): Promise<string[]> => seriesNames(chart)).toEqual(['当前值', '全局均值', '月变化']);
   const period = page.locator('[data-filter-id="condc-period"]');
   for (const [button, mode, label] of [
     ['季', 'quarter', '季变化'],
@@ -72,12 +72,12 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
   ]) {
     const before = requests.length;
     await period.getByRole('button', { name: button, exact: true }).click();
-    await expect.poll(() => seriesNames(chart)).toEqual(['当前值', '全局均值', label]);
+    await expect.poll((): Promise<string[]> => seriesNames(chart)).toEqual(['当前值', '全局均值', label]);
     await expect(section.getByRole('columnheader', { name: label, exact: true })).toBeVisible();
     const changes = requests
       .slice(before)
-      .flatMap((item) => item.output_metrics ?? [])
-      .filter((metric) => metric.startsWith('change-'));
+      .flatMap((item): string[] => item.output_metrics ?? [])
+      .filter((metric): boolean => metric.startsWith('change-'));
     expect([...new Set(changes)]).toEqual([`change-${mode}`]);
   }
   const beforeExport = requests.length;
@@ -91,10 +91,10 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
     expect.arrayContaining(['组织', '当前值（合成单位）', '月变化（合成单位）']),
   );
   expect(workbook.worksheets[0].getRow(2).values).toEqual(expect.arrayContaining(['合成组织', 10]));
-  expect(requests.slice(beforeExport).flatMap((item) => item.output_metrics ?? [])).not.toContain(
+  expect(requests.slice(beforeExport).flatMap((item): string[] => item.output_metrics ?? [])).not.toContain(
     'change-quarter',
   );
-  expect(requests.slice(beforeExport).flatMap((item) => item.output_metrics ?? [])).not.toContain(
+  expect(requests.slice(beforeExport).flatMap((item): string[] => item.output_metrics ?? [])).not.toContain(
     'change-year',
   );
   await waitEChartSettled(chart);
@@ -107,18 +107,18 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
 
 test('visible dependency failures remain errors, while period changes and empty results recover', async ({
   page,
-}) => {
+}): Promise<void> => {
   const diagnostics: string[] = [];
   const errors: string[] = [];
-  page.on('console', (message) => {
+  page.on('console', (message): void => {
     if (message.type() === 'error') {
       diagnostics.push(message.text());
     }
   });
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const items: Item[] = route.request().postDataJSON().dsl_list;
-    if (items.some((item) => item.output_metrics?.includes('change-month'))) {
+    if (items.some((item): boolean | undefined => item.output_metrics?.includes('change-month'))) {
       await route.fulfill({ status: 503, body: 'synthetic dependency failure' });
       return;
     }
@@ -129,7 +129,7 @@ test('visible dependency failures remain errors, while period changes and empty 
           const empty =
             item.output_metrics?.includes('amount') &&
             item.filter?.dims?.some(
-              (filter) => filter.dim_name === 'scope' && filter.dim_value_list.includes('B'),
+              (filter): boolean => filter.dim_name === 'scope' && filter.dim_value_list.includes('B'),
             );
           return {
             code: 'SUCCESS',
@@ -150,7 +150,7 @@ test('visible dependency failures remain errors, while period changes and empty 
   await page.goto('/pages/data-formats-and-compute?section=content#content');
   const chart = page.locator('[data-component="content/trend-chart"] .bar-chart');
   await expect
-    .poll(() => diagnostics.some((message) => message.includes('依赖数据源执行或计算失败')))
+    .poll((): boolean => diagnostics.some((message): boolean => message.includes('依赖数据源执行或计算失败')))
     .toBe(true);
   await expect(chart).toHaveAttribute('data-month-count', '0');
   await page

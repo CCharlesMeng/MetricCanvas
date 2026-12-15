@@ -120,19 +120,19 @@ const DATASET_BY_FIELD: ReadonlyArray<[string, Row[]]> = [
 
 function fieldNameForQueryField(query: EffectiveQuery, queryField: string): string | undefined {
   return Object.entries(query.fieldMappings).find(
-    ([, spec]) => 'queryField' in spec && spec.queryField === queryField,
+    ([, spec]): boolean => 'queryField' in spec && spec.queryField === queryField,
   )?.[0];
 }
 
 function selectDataset(query: EffectiveQuery): Row[] {
   const keys = Object.keys(query.fieldMappings);
-  const found = DATASET_BY_FIELD.find(([marker]) => keys.includes(marker));
+  const found = DATASET_BY_FIELD.find(([marker]): boolean => keys.includes(marker));
   return found ? found[1] : [];
 }
 
 function domainScale(query: EffectiveQuery): number {
   const domain = query.filterValues.find(
-    (item) => item.target === 'dimension' && item.queryField === 'biz_domain',
+    (item): boolean => item.target === 'dimension' && item.queryField === 'biz_domain',
   );
   if (!domain || domain.target !== 'dimension') {
     return 1;
@@ -166,7 +166,7 @@ function matchingGoldenRows(query: EffectiveQuery): Row[] {
   }
   if (query.search) {
     const fields = query.search.queryFields
-      .map((name) => fieldNameForQueryField(query, name))
+      .map((name): string | undefined => fieldNameForQueryField(query, name))
       .filter((name): name is string => Boolean(name));
     rows = searchTableRows(rows, fields, query.search.query, query.search.match);
   }
@@ -175,7 +175,7 @@ function matchingGoldenRows(query: EffectiveQuery): Row[] {
       field: fieldNameForQueryField(query, rule.queryField) ?? '',
       direction: rule.direction,
     }))
-    .filter((rule) => rule.field.length > 0);
+    .filter((rule): boolean => rule.field.length > 0);
   return rules.length > 0 ? sortTableRows(rows, rules) : rows;
 }
 

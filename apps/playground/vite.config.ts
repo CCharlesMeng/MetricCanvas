@@ -24,11 +24,11 @@ function watchPageAssets(directories: string[]): Plugin {
   return {
     name: 'metriccanvas:watch-page-assets',
     apply: 'serve',
-    configureServer(server) {
+    configureServer(server): void {
       for (const directory of directories) server.watcher.add(directory);
-      const reloadOnPageChange = (file: string) => {
+      const reloadOnPageChange = (file: string): void => {
         if (!file.endsWith('.json')) return;
-        if (!directories.some((directory) => file.startsWith(directory))) return;
+        if (!directories.some((directory): boolean => file.startsWith(directory))) return;
         server.hot.send({ type: 'full-reload' });
       };
       server.watcher.on('add', reloadOnPageChange);

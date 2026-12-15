@@ -89,7 +89,7 @@ const exactInputs = new Map([
 ]);
 
 /** Fixture routing belongs to preview adapters; directory discovery has no registrations. */
-export function pageExternalInputs(id: string | undefined) {
+export function pageExternalInputs(id: string | undefined): string | undefined {
   if (!id) {
     return undefined;
   }

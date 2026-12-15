@@ -39,29 +39,29 @@ export function directoryTopics(dimension: Dimension) {
 }
 
 export function directoryLocation(dimension?: string, topic?: string) {
-  const kind = dimensions.some((item) => item.value === dimension)
+  const kind = dimensions.some((item): boolean => item.value === dimension)
     ? (dimension as Dimension)
     : 'components';
   const topics = directoryTopics(kind);
-  const selected = topics.find((item) => item.id === topic) ?? topics[0]!;
+  const selected = topics.find((item): boolean => item.id === topic) ?? topics[0]!;
   return { dimension: kind, topic: selected, invalid: Boolean(topic && topic !== selected.id) };
 }
 
 export function belongsTo(scene: Scene, dimension: Dimension, topic: string): boolean {
   if (dimension === 'components') {
-    return scene.components.some((value) => value === topic);
+    return scene.components.some((value): boolean => value === topic);
   }
   if (dimension === 'data') {
-    return scene.topics.some((value) => value === topic);
+    return scene.topics.some((value): boolean => value === topic);
   }
-  return scene.layouts?.some((value) => value === topic) ?? false;
+  return scene.layouts?.some((value): boolean => value === topic) ?? false;
 }
 
 export function availableScenes(pages: PlaygroundPageEntry[]): Scene[] {
-  const ids = new Set(pages.map((page) => page.id));
+  const ids = new Set(pages.map((page): string => page.id));
   return scenes
-    .map((scene) => ({ ...scene, pages: scene.pages.filter((id) => ids.has(id)) }))
-    .filter((scene) => scene.pages.length > 0);
+    .map((scene) => ({ ...scene, pages: scene.pages.filter((id): boolean => ids.has(id)) }))
+    .filter((scene): boolean => scene.pages.length > 0);
 }
 
 export function scenesForTopic(
@@ -70,7 +70,7 @@ export function scenesForTopic(
   dimension: Dimension,
   topic: string,
 ): Scene[] {
-  const matching = available.filter((scene) => belongsTo(scene, dimension, topic));
+  const matching = available.filter((scene): boolean => belongsTo(scene, dimension, topic));
   const byComponent = dimension === 'components';
   const byLayout = dimension === 'layouts' && ['dashboard', 'report'].includes(topic);
   if (!byComponent && !byLayout) {
@@ -78,24 +78,24 @@ export function scenesForTopic(
   }
   const ids = new Set(
     pages
-      .filter((page) =>
+      .filter((page): boolean =>
         byComponent ? page.componentTypes.includes(topic) : page.layoutForm === topic,
       )
-      .map((page) => page.id),
+      .map((page): string => page.id),
   );
   return matching
-    .map((scene) => ({ ...scene, pages: scene.pages.filter((id) => ids.has(id)) }))
-    .filter((scene) => scene.pages.length > 0);
+    .map((scene) => ({ ...scene, pages: scene.pages.filter((id): boolean => ids.has(id)) }))
+    .filter((scene): boolean => scene.pages.length > 0);
 }
 
 function sceneSearchText(scene: Scene, pages: PlaygroundPageEntry[]): string {
-  const components = playgroundComponents.filter((item) => scene.components.includes(item.type));
-  const documents = pages.filter((page) => scene.pages.includes(page.id));
+  const components = playgroundComponents.filter((item): boolean => scene.components.includes(item.type));
+  const documents = pages.filter((page): boolean => scene.pages.includes(page.id));
   return [
     scene.title,
     scene.question,
-    ...scene.topics.map((id) => dataTopics.find((topic) => topic.id === id)?.title),
-    ...components.flatMap((item) => [item.type, item.label, ...item.aliases]),
+    ...scene.topics.map((id): string | undefined => dataTopics.find((topic): boolean => topic.id === id)?.title),
+    ...components.flatMap((item): string[] => [item.type, item.label, ...item.aliases]),
     ...documents.flatMap((page) => [page.id, page.title, page.description]),
   ]
     .join(' ')
@@ -108,8 +108,8 @@ export function searchScenes(
   query: string,
 ): Scene[] {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return available.filter((scene) =>
-    words.every((word) => sceneSearchText(scene, pages).includes(word)),
+  return available.filter((scene): boolean =>
+    words.every((word): boolean => sceneSearchText(scene, pages).includes(word)),
   );
 }
 
@@ -149,25 +149,25 @@ export function sceneHomeHref(scene: Scene): string {
 
 export function sceneBreadcrumb(scene: Scene): string {
   const [dimension, topic] = scene.owner.split('/') as [Dimension, string];
-  return `${dimensions.find((item) => item.value === dimension)!.label} › ${directoryTopics(dimension).find((item) => item.id === topic)!.title} › ${scene.title}`;
+  return `${dimensions.find((item): boolean => item.value === dimension)!.label} › ${directoryTopics(dimension).find((item): boolean => item.id === topic)!.title} › ${scene.title}`;
 }
 
 export function resolveScene(available: Scene[], sceneId: string | null, pageId: string | null) {
-  const scene = available.find((item) => item.id === sceneId) ?? available[0];
-  const example = scene?.pages.find((id) => id === pageId) ?? scene?.pages[0];
+  const scene = available.find((item): boolean => item.id === sceneId) ?? available[0];
+  const example = scene?.pages.find((id): boolean => id === pageId) ?? scene?.pages[0];
   return { scene, example };
 }
 
 export function sceneRelations(scene: Scene, pageId?: string, exampleSearch?: string) {
   return [
     ...scene.components.map((id) => ({
-      title: playgroundComponents.find((item) => item.type === id)!.label,
+      title: playgroundComponents.find((item): boolean => item.type === id)!.label,
       href: catalogHref('components', id, scene.id, pageId, exampleSearch),
     })),
     ...dataFeatures
-      .filter((feature) =>
+      .filter((feature): boolean =>
         feature.examples.some(
-          (reference) =>
+          (reference): boolean =>
             reference.scene === scene.id && (!pageId || reference.pages.includes(pageId)),
         ),
       )

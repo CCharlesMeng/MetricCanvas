@@ -27,8 +27,8 @@ function waitForRelease(waiting: Waiting, token: string, response: ServerRespons
   if (waiting.has(token) || waiting.size >= 32) {
     throw new Error('Synthetic DQE wait limit');
   }
-  return new Promise((resolve) => {
-    function finish() {
+  return new Promise((resolve): void => {
+    function finish(): void {
       clearTimeout(timer);
       response.off('close', finish);
       waiting.delete(token);
@@ -45,7 +45,7 @@ async function execute(
   response: ServerResponse,
   waiting: Waiting,
   token: string | null,
-) {
+): Promise<void> {
   try {
     const release = token ? waitForRelease(waiting, token, response) : undefined;
     const items = await readItems(request);
@@ -64,7 +64,7 @@ async function execute(
 }
 
 function mountCandidateMiddleware(middlewares: Connect.Server, waiting: Waiting): void {
-  middlewares.use(candidateHttpRoot, (request, response, next) => {
+  middlewares.use(candidateHttpRoot, (request, response, next): void => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (request.method !== 'POST') {
       return next();
@@ -89,10 +89,10 @@ export function candidateHttpPreview(): Plugin {
   const waiting: Waiting = new Map();
   return {
     name: 'metriccanvas:column-candidates-http',
-    configureServer(server) {
+    configureServer(server): void {
       mountCandidateMiddleware(server.middlewares, waiting);
     },
-    configurePreviewServer(server) {
+    configurePreviewServer(server): void {
       mountCandidateMiddleware(server.middlewares, waiting);
     },
   };

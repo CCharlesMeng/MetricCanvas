@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 const viewportSections = ['t12v-ordinary', 't12v-forecast', 't12v-embedded', 't12v-compact', 't12v-multi', 'short']
-  .map(id => fixture.sections.find((section: { id: string }) => section.id === id)!);
+  .map(id => fixture.sections.find((section: { id: string }): boolean => section.id === id)!);
 
 async function viewportFacts(widget: Locator) {
   return widget.evaluate(root => {
@@ -11,13 +11,13 @@ async function viewportFacts(widget: Locator) {
     const table = scroll.querySelector('table')!;
     const rows = Array.from(table.querySelectorAll<HTMLElement>(':scope > tbody > tr:not(.row-expansion-row):not([data-pinned-top])'));
     const head = table.querySelector('thead')!.getBoundingClientRect().height;
-    const firstTwelve = rows.slice(0, 12).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+    const firstTwelve = rows.slice(0, 12).reduce((sum, row): number => sum + row.getBoundingClientRect().height, 0);
     return { height: scroll.clientHeight, cap: head + firstTwelve, overflow: scroll.scrollHeight - scroll.clientHeight, count: rows.length };
   });
 }
 
 for (const section of viewportSections) {
-  test(`${section.id}: twelve-row viewport keeps all rows reachable and the header fixed`, async ({ page }) => {
+  test(`${section.id}: twelve-row viewport keeps all rows reachable and the header fixed`, async ({ page }): Promise<void> => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/pages/${fixture.id}?section=${section.id}#${section.id}`);
     const widget = page.locator(`[data-component="${section.id}/${section.components[0].id}"] .table-widget`);
@@ -30,14 +30,14 @@ for (const section of viewportSections) {
       count = 20;
     }
     await expect(widget.locator('tbody tr')).toHaveCount(count);
-    await expect.poll(async () => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
+    await expect.poll(async (): Promise<number> => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
     if (section.id === 'short') {
       expect((await viewportFacts(widget)).overflow).toBeLessThan(2);
       return;
     }
     expect((await viewportFacts(widget)).overflow).toBeGreaterThan(100);
     await widget.locator('.scroll').evaluate(scroll => { scroll.scrollTop = scroll.scrollHeight; });
-    await expect.poll(() => widget.locator('.scroll').evaluate(scroll => scroll.scrollTop)).toBeGreaterThan(100);
+    await expect.poll((): Promise<number> => widget.locator('.scroll').evaluate(scroll => scroll.scrollTop)).toBeGreaterThan(100);
     const positions = await widget.evaluate(root => {
       const scroll = root.querySelector('.scroll')!.getBoundingClientRect();
       const header = root.querySelector('thead th')!.getBoundingClientRect();
@@ -48,39 +48,39 @@ for (const section of viewportSections) {
     expect(positions.last).toBeLessThanOrEqual(2);
     if (section.id === 't12v-multi') {
       await page.setViewportSize({ width: 390, height: 844 });
-      await expect.poll(async () => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
+      await expect.poll(async (): Promise<number> => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
     }
   });
 }
 
-test('page size, final page and search resize the viewport without truncating data', async ({ page }) => {
+test('page size, final page and search resize the viewport without truncating data', async ({ page }): Promise<void> => {
   await page.goto(`/pages/${fixture.id}?section=t12v-ordinary#t12v-ordinary`);
   const widget = page.locator('[data-component="t12v-ordinary/t12v-ordinary-table"] .table-widget');
   for (const size of [10, 20, 50]) {
     await widget.locator('.page-size-select summary').click();
     await widget.getByRole('option', { name: String(size), exact: true }).click();
     await expect(widget.locator('tbody tr')).toHaveCount(Math.min(size, 25));
-    await expect.poll(async () => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
+    await expect.poll(async (): Promise<number> => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
   }
   await widget.locator('.page-size-select summary').click();
   await widget.getByRole('option', { name: '20', exact: true }).click();
   await widget.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(widget.locator('tbody tr')).toHaveCount(5);
-  await expect.poll(async () => (await viewportFacts(widget)).overflow).toBeLessThan(2);
+  await expect.poll(async (): Promise<number> => (await viewportFacts(widget)).overflow).toBeLessThan(2);
   await widget.getByRole('searchbox').fill('客户25');
   await widget.getByRole('searchbox').press('Enter');
   await expect(widget.locator('tbody tr')).toHaveCount(1);
-  await expect.poll(async () => (await viewportFacts(widget)).overflow).toBeLessThan(2);
+  await expect.poll(async (): Promise<number> => (await viewportFacts(widget)).overflow).toBeLessThan(2);
 });
 
-test('固定表格外框能滚到最后一行，放大还原时保持高度，同行默认表仍按十二行计高', async ({ page }) => {
+test('固定表格外框能滚到最后一行，放大还原时保持高度，同行默认表仍按十二行计高', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=tfh-comparison#tfh-comparison');
   const fixed = page.locator('[data-component="tfh-comparison/fixed"] .table-widget');
   const standard = page.locator('[data-component="tfh-comparison/tfh-default"] .table-widget');
 
   await expect(fixed).toHaveCSS('height', '320px');
   await expect(fixed.locator('tbody tr')).toHaveCount(20);
-  await expect.poll(async () => {
+  await expect.poll(async (): Promise<number> => {
     const { height, cap } = await viewportFacts(standard);
     return Math.abs(height - cap);
   }).toBeLessThan(2);

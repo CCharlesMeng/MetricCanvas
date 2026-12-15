@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('local pagination uses numeric pages for omitted and false numbered values', async ({ page }) => {
+test('local pagination uses numeric pages for omitted and false numbered values', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=table-default-sort#table-default-sort');
   const descending = page.locator('[data-component="table-default-sort/descending"]');
   const ascending = page.locator('[data-component="table-default-sort/ascending"]');
@@ -26,7 +26,7 @@ test('local pagination uses numeric pages for omitted and false numbered values'
   await page.screenshot({ path: test.info().outputPath('local-numbered.png'), fullPage: true });
 });
 
-test('legacy true, no pagination and empty results retain their controls', async ({ page }) => {
+test('legacy true, no pagination and empty results retain their controls', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=table-row-number,trn-embedded,empty#table-row-number');
   const paged = page.locator('[data-component="table-row-number/trn-records-table"]');
   await paged.getByRole('button', { name: '2', exact: true }).click();
@@ -39,7 +39,7 @@ test('legacy true, no pagination and empty results retain their controls', async
   await expect(empty.getByLabel('每页 10 条', { exact: true })).toBeVisible();
 });
 
-test('query pagination uses the same numeric controls and queries the next window', async ({ page }) => {
+test('query pagination uses the same numeric controls and queries the next window', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-joins-union-and-recovery?section=paged-join-on-demand#paged-join-on-demand');
   const table = page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   await expect(table).toContainText('总条数： 80', { timeout: 20_000 });

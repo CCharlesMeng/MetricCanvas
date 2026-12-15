@@ -32,7 +32,7 @@ export function preserveInitialPageReturn(): void {
   returns.restore(context);
   navigation?.addEventListener?.(
     'currententrychange',
-    () => {
+    (): void => {
       if (
         navigation.currentEntry?.key === key &&
         playgroundPageIdentity(new URL(location.href)) === context.targetPageId

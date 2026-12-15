@@ -17,7 +17,7 @@ function chartState(chart: Locator, legend?: string) {
     }
     const option = instance.getOption();
     const axis = [...option.xAxis, ...option.yAxis].find(
-      (item: { type: string }) => item.type === 'category',
+      (item: { type: string }): boolean => item.type === 'category',
     );
     if (!axis) {
       throw new Error('Expected a category axis');
@@ -37,7 +37,7 @@ function chartState(chart: Locator, legend?: string) {
   }, legend);
 }
 
-test('sorts each chart independently and drills into the displayed row', async ({ page }) => {
+test('sorts each chart independently and drills into the displayed row', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto(
     '/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order',
@@ -94,13 +94,13 @@ test('sorts each chart independently and drills into the displayed row', async (
 
 test('previews a supported capability under an older declaration and reports actual field errors', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/preview', { waitUntil: 'domcontentloaded' });
   const input = { ...structuredClone(example), schemaVersion: '6.131' };
   const editor = page.getByRole('textbox', { name: 'Page JSON 编辑器' });
   await expect(editor).toBeVisible();
   const diagnostic = page.waitForEvent('console', {
-    predicate: (message) =>
+    predicate: (message): boolean =>
       message.type() === 'warning' && message.text().includes('PAGE_SCHEMA_CAPABILITY_FLOOR'),
   });
   await editor.fill(JSON.stringify(input));
@@ -121,13 +121,13 @@ test('previews a supported capability under an older declaration and reports act
   await expect(stacked).toHaveCount(0);
 });
 
-test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
+test('uses the sorted chart in PDF and PNG downloads', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(
     '/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order',
   );
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate(async (input) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate(async (input): Promise<void> => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
       | ((
           target: HTMLElement,
@@ -178,7 +178,7 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
     ['pdf', '[data-report-pdf-download]', '25504446'],
     ['png', '[data-report-image-download]', '89504e47'],
   ]) {
-    await page.evaluate(() => Reflect.deleteProperty(window, 'barOrderExport'));
+    await page.evaluate((): boolean => Reflect.deleteProperty(window, 'barOrderExport'));
     const downloadEvent = page.waitForEvent('download');
     await report.locator(button).click();
     const download = await downloadEvent;

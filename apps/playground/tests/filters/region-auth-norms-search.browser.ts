@@ -8,20 +8,20 @@ interface NormsQuery {
 
 async function mockNormsResponses(page: Page, empty = false) {
   const requests: NormsQuery[] = [];
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const queries: NormsQuery[] = route.request().postDataJSON().dsl_list;
     requests.push(...queries);
     await route.fulfill({
       json: {
         retCode: 'CBC.0000',
         results: queries.map((query) => {
-          const nameFilter = query.filter?.dims?.find((filter) =>
+          const nameFilter = query.filter?.dims?.find((filter): boolean =>
             ['商务审批人', '审批人名称'].includes(filter.dim_name),
           );
           const noMatch =
             empty ||
             (nameFilter !== undefined &&
-              !nameFilter.dim_value_list.some((term) => '合成审批人'.includes(term)));
+              !nameFilter.dim_value_list.some((term): boolean => '合成审批人'.includes(term)));
           return {
             code: 'SUCCESS',
             total_count: noMatch ? 0 : 1,
@@ -29,7 +29,7 @@ async function mockNormsResponses(page: Page, empty = false) {
               ? []
               : [
                   Object.fromEntries([
-                    ...(query.output_dims ?? []).map((field) => [field, '合成审批人']),
+                    ...(query.output_dims ?? []).map((field): string[] => [field, '合成审批人']),
                     ...(query.output_metrics ?? []).map((field) => [field, 0.5]),
                   ]),
                 ],
@@ -45,7 +45,7 @@ async function mockNormsResponses(page: Page, empty = false) {
 
 test('decision opinion table shows no data after a successful empty gateway receipt', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const { table } = await mockNormsResponses(page, true);
   await page.getByRole('tab', { name: '决策意见明细', exact: true }).click();
   await expect(table.getByText('暂无数据', { exact: true })).toBeVisible();
@@ -65,9 +65,9 @@ for (const scenario of [
 ]) {
   test(`contains ${scenario.name} search reaches both DQE members and clearing restores rows without a config error`, async ({
     page,
-  }, info) => {
+  }, info): Promise<void> => {
     const errors: string[] = [];
-    page.on('console', (message) => {
+    page.on('console', (message): void => {
       if (message.type() === 'error') {
         errors.push(message.text());
       }
@@ -92,7 +92,7 @@ for (const scenario of [
       );
     await expect(table.getByText('暂无数据', { exact: true })).toBeVisible();
     await expect(table.getByRole('searchbox')).toHaveValue(scenario.keyword);
-    expect(errors.some((message) => message.includes('DQE_CONFIG_ERROR'))).toBe(false);
+    expect(errors.some((message): boolean => message.includes('DQE_CONFIG_ERROR'))).toBe(false);
     await page.screenshot({
       path: info.outputPath(`${scenario.name}-search-empty.png`),
       fullPage: true,
@@ -106,8 +106,8 @@ for (const scenario of [
 
 test('multiple search dimensions still show the selector and changing it searches the selected field', async ({
   page,
-}) => {
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route) =>
+}): Promise<void> => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route): Promise<void> =>
     route.fulfill({
       json: { retCode: 'CBC.0000', results: [{ code: 'SUCCESS', data: [], total_count: 0 }] },
     }),

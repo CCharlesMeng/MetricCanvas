@@ -108,7 +108,7 @@ function filterParamArray(items: unknown, usedTokens: Set<string>): unknown[] {
     return [];
   }
   return items.filter(
-    (item) => isRecord(item) && typeof item.id === 'string' && usedTokens.has(item.id),
+    (item): boolean => isRecord(item) && typeof item.id === 'string' && usedTokens.has(item.id),
   );
 }
 
@@ -167,7 +167,7 @@ function applyScopedGroups(scoped: PlainRecord, keptGroups: PlainRecord[]): void
     return;
   }
   scoped.sectionGroups = keptGroups;
-  const groupIds = new Set(keptGroups.map((group) => String(group.id)));
+  const groupIds = new Set(keptGroups.map((group): string => String(group.id)));
   if (typeof scoped.defaultSectionGroup === 'string' && !groupIds.has(scoped.defaultSectionGroup)) {
     scoped.defaultSectionGroup = String(keptGroups[0]!.id);
   }
@@ -183,7 +183,7 @@ function filterDetailViews(detailViews: unknown, sections: unknown[]): PlainReco
   );
   const referenced = new Set<string>();
   collectStrings(sections, knownIds, referenced);
-  return all.filter((view) => typeof view.id === 'string' && referenced.has(view.id));
+  return all.filter((view): boolean => typeof view.id === 'string' && referenced.has(view.id));
 }
 
 function filterDataSources(allSources: PlainRecord, dataSourceIds: Set<string>): PlainRecord {
@@ -222,7 +222,7 @@ function parseRequestedSections(rawSectionParam: string | null): Set<string> | n
   const requested = new Set(
     rawSectionParam
       .split(',')
-      .map((item) => item.trim())
+      .map((item): string => item.trim())
       .filter(Boolean),
   );
   return requested.size > 0 ? requested : null;
@@ -243,13 +243,13 @@ export function scopeDocumentToSections(
   }
 
   const sections = document.sections.filter(
-    (section) => isRecord(section) && typeof section.id === 'string' && requested.has(section.id),
+    (section): boolean => isRecord(section) && typeof section.id === 'string' && requested.has(section.id),
   );
   if (sections.length === 0) {
     return document;
   }
 
-  const keptSectionIds = new Set(sections.map((section) => String((section as PlainRecord).id)));
+  const keptSectionIds = new Set(sections.map((section): string => String((section as PlainRecord).id)));
   const keptDetailViews = filterDetailViews(document.detailViews, sections);
   const keptGroups =
     'sectionGroups' in document ? pruneSectionGroups(document.sectionGroups, keptSectionIds) : [];
@@ -263,7 +263,7 @@ export function scopeDocumentToSections(
 
   const nextSources = filterDataSources(allSources, dataSourceIds);
   const nextFilters = allFilters.filter(
-    (filter) => typeof filter.id === 'string' && filterIds.has(filter.id),
+    (filter): boolean => typeof filter.id === 'string' && filterIds.has(filter.id),
   );
 
   const scoped: PlainRecord = { ...document, sections };

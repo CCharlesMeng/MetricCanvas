@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('selected columns appear first; a failed supplement keeps them and prevents export', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto('/progressive-columns-review');
   const table = page.locator('.table-widget');
   await expect(table.getByRole('cell', { name: '测试项目1', exact: true })).toBeVisible();
@@ -49,7 +49,7 @@ test('selected columns appear first; a failed supplement keeps them and prevents
 
 test('a supplement that owns sorting selects the page before any rows are displayed', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/progressive-columns-review');
   const table = page.locator('.table-widget');
   await page.getByRole('button', { name: '返回下一批补列', exact: true }).click();

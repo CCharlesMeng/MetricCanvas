@@ -17,9 +17,9 @@ const filters = [
   'contract-decision-site',
 ];
 
-async function responses(page: Page, state: 'ready' | 'empty' | 'error') {
+async function responses(page: Page, state: 'ready' | 'empty' | 'error'): Promise<QueryItem[]> {
   const items: QueryItem[] = [];
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const queries: QueryItem[] = route.request().postDataJSON().dsl_list;
     items.push(...queries);
     await route.fulfill({
@@ -40,7 +40,7 @@ function response(query: QueryItem, state: 'ready' | 'empty' | 'error') {
     };
   }
   const office = query.filter?.dims
-    ?.find((dim) => dim.dim_name === '代表处')
+    ?.find((dim): boolean => dim.dim_name === '代表处')
     ?.dim_value_list.includes('合成重点代表处')
     ? '合成重点代表处'
     : '合成代表处';
@@ -50,7 +50,7 @@ function response(query: QueryItem, state: 'ready' | 'empty' | 'error') {
       state === 'ready'
         ? [
             Object.fromEntries([
-              ...(query.output_dims ?? []).map((field) => [field, office]),
+              ...(query.output_dims ?? []).map((field): string[] => [field, office]),
               ...(query.output_metrics ?? []).map((field) => [field, 0.5]),
             ]),
           ]
@@ -62,7 +62,7 @@ function response(query: QueryItem, state: 'ready' | 'empty' | 'error') {
 for (const state of ['ready', 'empty', 'error'] as const) {
   test(`global URL retains four independent chart filters with ${state} data`, async ({
     page,
-  }, info) => {
+  }, info): Promise<void> => {
     const items = await responses(page, state);
     await page.goto(`/pages/governance-compliance?${search}&region-dept=全球`);
     for (const id of filters) {
@@ -74,7 +74,7 @@ for (const state of ['ready', 'empty', 'error'] as const) {
       await expect(group.getByRole('button', { name: '海外', exact: true })).toBeVisible();
     }
     await expect
-      .poll(() => items.filter((query) => query.output_metrics?.length).length)
+      .poll((): number => items.filter((query): number | undefined => query.output_metrics?.length).length)
       .toBeGreaterThanOrEqual(6);
     const table = page.locator('[data-component$="/rep-office-norms-table"]');
     await expect(
@@ -103,17 +103,17 @@ for (const state of ['ready', 'empty', 'error'] as const) {
 
 test('specific department and office URLs hide controls and omit site predicates', async ({
   page,
-}) => {
+}): Promise<void> => {
   const items = await responses(page, 'ready');
   for (const region of ['region-dept=海外地区部', 'rep-office=巴黎代表处']) {
     const before = items.length;
     await page.goto(`/pages/governance-compliance?${search}&${region}`);
     await expect
-      .poll(() => items.slice(before).filter((query) => query.output_metrics?.length).length)
+      .poll((): number => items.slice(before).filter((query): number | undefined => query.output_metrics?.length).length)
       .toBeGreaterThanOrEqual(6);
     await expect(page.locator('[data-filter-group]')).toHaveCount(0);
-    for (const query of items.slice(before).filter((query) => query.output_metrics?.length)) {
-      expect(query.filter?.dims?.some((dim) => dim.dim_name === '国内或海外')).toBe(false);
+    for (const query of items.slice(before).filter((query): number | undefined => query.output_metrics?.length)) {
+      expect(query.filter?.dims?.some((dim): boolean => dim.dim_name === '国内或海外')).toBe(false);
     }
   }
 });
@@ -121,7 +121,7 @@ test('specific department and office URLs hide controls and omit site predicates
 for (const regionName of ['全球', '海外地区部']) {
   test(`legacy key-rep-only refreshes all queries and intersects ${regionName}`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     const document = JSON.parse(
       readFileSync(
         new URL(
@@ -132,14 +132,14 @@ for (const regionName of ['全球', '海外地区部']) {
       ),
     );
     expect(document.filters[0].id).toBe('key-rep-only');
-    const region = document.filters.find((filter: { id: string }) => filter.id === 'region');
+    const region = document.filters.find((filter: { id: string }): boolean => filter.id === 'region');
     region.default = [regionName];
     region.defaultLevel = regionName === '全球' ? 'geo' : 'region-dept';
     // Synthetic authorized membership, supplied only at the integration boundary.
     const prepared = await prepareIocHeaderFilters(
       document,
       {
-        async fetchData() {
+        async fetchData(): Promise<never> {
           throw Error('Only the membership endpoint is used before mounting');
         },
         async fetchFilterCandidates() {
@@ -169,15 +169,15 @@ for (const regionName of ['全球', '海外地区部']) {
       });
     }
     const items = await responses(page, 'ready');
-    const business = () => items.filter((query) => expectedQueries.has(querySignature(query)));
+    const business = (): QueryItem[] => items.filter((query): boolean => expectedQueries.has(querySignature(query)));
     await page.goto('/preview');
     await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(JSON.stringify(prepared));
-    await expect.poll(() => new Set(business().map(querySignature))).toEqual(expectedQueries);
+    await expect.poll((): Set<string> => new Set(business().map(querySignature))).toEqual(expectedQueries);
     const table = page.locator('[data-component$="/rep-office-norms-table"]');
     await expect(table.getByText('合成代表处', { exact: true })).toBeVisible();
     const before = business().length;
     await page.getByRole('checkbox', { name: '仅看重点国代', exact: true }).check();
-    await expect.poll(() => business().length).toBeGreaterThanOrEqual(before + 6);
+    await expect.poll((): number => business().length).toBeGreaterThanOrEqual(before + 6);
     expect(new Set(business().slice(before).map(querySignature))).toEqual(expectedQueries);
     for (const query of business().slice(before)) {
       expect(query.filter?.dims).toContainEqual(
@@ -190,7 +190,7 @@ for (const regionName of ['全球', '海外地区部']) {
           expect.objectContaining({ dim_name: '地区部', dim_value_list: [regionName] }),
         );
       } else {
-        expect(query.filter?.dims?.some((dim) => dim.dim_name === '地区部')).toBe(false);
+        expect(query.filter?.dims?.some((dim): boolean => dim.dim_name === '地区部')).toBe(false);
       }
     }
     await expect(table.getByText('合成重点代表处', { exact: true })).toBeVisible();
@@ -229,12 +229,12 @@ async function numericAxes(chart: Locator) {
 
 test('all four charts put units above both numeric axes without repeating them on ticks', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const items = await responses(page, 'ready');
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
+  await page.addInitScript((): void => performance.setResourceTimingBufferSize(10000));
   await page.goto(`/pages/governance-compliance?${search}&region-dept=全球`);
   await expect
-    .poll(() => items.filter((query) => query.output_metrics?.length).length)
+    .poll((): number => items.filter((query): number | undefined => query.output_metrics?.length).length)
     .toBeGreaterThanOrEqual(6);
   for (const [id, units] of [
     ['sdt-duration-card', ['天', '天']],

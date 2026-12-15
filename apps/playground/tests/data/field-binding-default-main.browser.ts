@@ -10,14 +10,14 @@ const fixture = JSON.parse(
 
 test('object bindings use main across single and multi-source tables, cards and charts', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => {
     const labels: string[] = [];
     Object.assign(window, { bindingChartLabels: labels });
     const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       labels.push(args[0]);
       return fillText.apply(this, args);
     };

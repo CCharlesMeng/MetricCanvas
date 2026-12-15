@@ -6,12 +6,12 @@ import document from '../../../../pages/capabilities/table/table-joins-union-and
 for (const nulls of ['first', 'last']) {
   test(`nullable amount keeps backend nulls ${nulls} through sorting and paging`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     expect(
       document.dataSources['pjod-project-information'].fields['contract-amount'].nullable,
     ).toBe(true);
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error): number => errors.push(error.message));
     await page.goto(
       `/pages/${document.id}?section=paged-join-on-demand&nulls=${nulls}#paged-join-on-demand`,
     );
@@ -65,13 +65,13 @@ for (const nulls of ['first', 'last']) {
 
 test('query join keeps a ten-row page, performs source replacement and has no idle full read', async ({
   page,
-}) => {
-  await page.addInitScript(() => {
+}): Promise<void> => {
+  await page.addInitScript((): void => {
     const calls: unknown[] = [];
     Object.assign(window, { pagedJoinCalls: calls });
-    window.addEventListener('metriccanvas:synthetic-paged-join', (event) => {
+    window.addEventListener('metriccanvas:synthetic-paged-join', (event): void => {
       const detail = (event as CustomEvent<{ dataSourceIds?: string[] }>).detail;
-      if (detail.dataSourceIds?.some((id) => id.startsWith('pjod-'))) {
+      if (detail.dataSourceIds?.some((id): boolean => id.startsWith('pjod-'))) {
         calls.push(detail);
       }
     });
@@ -93,9 +93,9 @@ test('query join keeps a ten-row page, performs source replacement and has no id
     );
   await expect.poll(async () => await calls()).toHaveLength(2);
   await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        const flush = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    (): Promise<void> =>
+      new Promise<void>((resolve): void => {
+        const flush = (): number => requestAnimationFrame((): number => requestAnimationFrame((): void => resolve()));
         if (typeof requestIdleCallback === 'function') {
           requestIdleCallback(flush);
         } else {
@@ -113,17 +113,17 @@ test('query join keeps a ten-row page, performs source replacement and has no id
   await expect(table).toContainText('总条数： 40');
   await table.locator('th[data-column-field="approval-count"] button').first().click();
   await expect(table).toContainText('总条数： 80');
-  expect((await calls()).every((query) => query.pagination?.limit === 10)).toBe(true);
+  expect((await calls()).every((query): boolean => query.pagination?.limit === 10)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('query-page.png') });
 });
 
 test('preloads the supplementary member before opening its menu and supports explicit all', async ({
   page,
-}) => {
-  await page.addInitScript(() => {
+}): Promise<void> => {
+  await page.addInitScript((): void => {
     const requests: Array<{ field: string; queryField: string }> = [];
     Object.assign(window, { joinCandidateRequests: requests });
-    window.addEventListener('metriccanvas:synthetic-paged-join-candidates', (event) =>
+    window.addEventListener('metriccanvas:synthetic-paged-join-candidates', (event): number =>
       requests.push((event as CustomEvent).detail),
     );
   });
@@ -141,9 +141,9 @@ test('preloads the supplementary member before opening its menu and supports exp
   await expect(table).toContainText('总条数： 80', { timeout: 20_000 });
   await table.scrollIntoViewIfNeeded();
   await expect
-    .poll(async () =>
+    .poll(async (): Promise<boolean> =>
       (await requests()).some(
-        (request) => request.field === 'project-status' && request.queryField === '项目状态',
+        (request): boolean => request.field === 'project-status' && request.queryField === '项目状态',
       ),
     )
     .toBe(true);
@@ -167,7 +167,7 @@ test('preloads the supplementary member before opening its menu and supports exp
 
 test('record join preserves ten record rows without offering unsupported empty filtering', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/table-joins-union-and-recovery?section=record-join-on-demand#record-join-on-demand',
   );
@@ -186,14 +186,14 @@ test('record join preserves ten record rows without offering unsupported empty f
 
 test('record join query params initialize dynamic title and paginate across main and basic sources', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requests: Array<
     Array<{
       query_type?: string;
       filter?: { fields?: Array<{ field_name?: string; value_list?: string[] }> };
     }>
   > = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.url().includes('/dsl/execute') && request.method() === 'POST') {
       requests.push(request.postDataJSON().dsl_list);
     }
@@ -213,9 +213,9 @@ test('record join query params initialize dynamic title and paginate across main
   const items = requests.flat();
   expect(
     items.some(
-      (item) =>
+      (item): boolean | undefined =>
         item.query_type === 'object' &&
-        item.filter?.fields?.some((f) => f.field_name === '审批人姓名'),
+        item.filter?.fields?.some((f): boolean => f.field_name === '审批人姓名'),
     ),
   ).toBe(true);
 });

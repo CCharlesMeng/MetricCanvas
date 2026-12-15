@@ -6,7 +6,7 @@ export function createRowCachePreview(): { dataGateway: DataGateway } {
       async fetchData(query, _context, signal) {
         signal?.throwIfAborted();
         const input = query.filterValues.find(
-          (value) => value.target === 'dimension' && value.queryField === 'row_customer',
+          (value): boolean => value.target === 'dimension' && value.queryField === 'row_customer',
         );
         const parent = input?.target === 'dimension' ? String(input.values[0]) : '';
         if (!parent) {

@@ -18,7 +18,7 @@ export function createTableRecoveryPreview(state = 'mixed') {
     },
     async fetchData(query, diagnostics, signal) {
       const isUnion = Object.keys(query.fieldMappings).some(
-        (field) => field.startsWith('contract-') || field.startsWith('commercial-'),
+        (field): boolean => field.startsWith('contract-') || field.startsWith('commercial-'),
       );
       const result = await (isUnion ? union.dataGateway : records.dataGateway).fetchData(
         query,

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('colors only configured primary values and stacks primary-detail changes by default', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=mcvc-metrics#mcvc-metrics');
   const card = (id: string) => page.locator(`[data-component="mcvc-metrics/${id}"]`);
   await expect(card('gain').locator('.row-value')).toHaveCSS('color', 'rgb(82, 196, 26)');
@@ -23,7 +23,7 @@ test('colors only configured primary values and stacks primary-detail changes by
 
 test('wraps long changes and narrow metric cards without overlap, glued deltas, or card overflow', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/preview');
   const overflowDocument = {
@@ -174,12 +174,12 @@ test('wraps long changes and narrow metric cards without overlap, glued deltas, 
   await page.getByLabel('Page JSON 编辑器').fill(JSON.stringify(overflowDocument));
   await expect(page.locator('[data-component="overflow-guard/dual-panel"]')).toBeVisible();
 
-  const defects = await page.evaluate(() => {
-    const overlaps = (a: DOMRect, b: DOMRect) =>
+  const defects = await page.evaluate((): string[] => {
+    const overlaps = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
 
-    const checkCardBounds = (card: Element, id: string, found: string[]) => {
+    const checkCardBounds = (card: Element, id: string, found: string[]): void => {
       const cardRect = card.getBoundingClientRect();
       for (const el of card.querySelectorAll(
         '.metric-row, .value-line, .changes, .change, .progress-slot',
@@ -197,7 +197,7 @@ test('wraps long changes and narrow metric cards without overlap, glued deltas, 
       }
     };
 
-    const checkRowLayout = (row: Element, id: string, found: string[]) => {
+    const checkRowLayout = (row: Element, id: string, found: string[]): void => {
       const val = row.querySelector('.value-line');
       const changes = row.querySelector('.changes');
       if (
@@ -217,7 +217,7 @@ test('wraps long changes and narrow metric cards without overlap, glued deltas, 
       }
     };
 
-    const checkProgressCollision = (card: Element, id: string, found: string[]) => {
+    const checkProgressCollision = (card: Element, id: string, found: string[]): void => {
       const prog = card.querySelector('.progress-slot');
       if (!prog) {
         return;

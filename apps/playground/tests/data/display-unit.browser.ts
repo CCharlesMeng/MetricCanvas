@@ -17,13 +17,13 @@ declare global {
 }
 test('custom units appear on the real canvas, hover tooltips and table cells', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => {
     window.__unitTexts = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       window.__unitTexts.push(args[0]);
       return fillText.apply(this, args);
     };
@@ -42,7 +42,7 @@ test('custom units appear on the real canvas, hover tooltips and table cells', a
     '-2 天',
     '2.5 万元',
   ]) {
-    await expect.poll(() => page.evaluate(() => window.__unitTexts)).toContain(text);
+    await expect.poll((): Promise<string[]> => page.evaluate((): string[] => window.__unitTexts)).toContain(text);
   }
   const rows = section.locator('.table-widget tbody tr');
   await expect(rows).toHaveCount(5);
@@ -78,7 +78,7 @@ test('custom units appear on the real canvas, hover tooltips and table cells', a
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(rows.nth(1).getByText('12.5 天', { exact: true })).toBeVisible();
   await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   await page.screenshot({ path: testInfo.outputPath('unit-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

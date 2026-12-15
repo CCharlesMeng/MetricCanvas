@@ -10,7 +10,7 @@ export function isDirectoryHref(href: string): boolean {
   );
 }
 
-export function rememberDirectoryHref(href: string) {
+export function rememberDirectoryHref(href: string): void {
   if (!isDirectoryHref(href)) {
     return;
   }

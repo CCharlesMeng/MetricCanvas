@@ -17,7 +17,7 @@ const fixture = JSON.parse(
 const sourceRows: { id: string; opinion: string | null }[] =
   fixture.dataSources.opinions.source.rows;
 const longText = sourceRows[0]!.opinion!;
-const shortText = sourceRows.find((row) => row.id === '未配置导航')!.opinion!;
+const shortText = sourceRows.find((row): boolean => row.id === '未配置导航')!.opinion!;
 
 async function textMetrics(cell: Locator) {
   return cell.locator('.cell-text').evaluate((element) => ({
@@ -30,15 +30,15 @@ async function textMetrics(cell: Locator) {
   }));
 }
 
-async function hoverText(text: Locator) {
+async function hoverText(text: Locator): Promise<void> {
   // Center the value below the sticky page header before moving the pointer.
-  await text.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await text.evaluate((element): void => element.scrollIntoView({ block: 'center' }));
   await text
     .page()
     .evaluate(
-      () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      (): Promise<void> =>
+        new Promise<void>((resolve): number =>
+          requestAnimationFrame((): number => requestAnimationFrame((): void => resolve())),
         ),
     );
   await text.hover();
@@ -53,7 +53,7 @@ for (const id of [
 ]) {
   test(`${id}: plain text has width, truncates overflow, reveals full text and exports it`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await page.goto(`/pages/${fixture.id}?section=table-long-text#table-long-text`);
     const table = page.locator(`[data-component="table-long-text/${id}"]`);
     const longCell = table.locator('tbody tr').first().locator('td[data-column-field="opinion"]');

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('table expands across its row and keeps its sort and neighboring rows', async ({ page }) => {
+test('table expands across its row and keeps its sort and neighboring rows', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/table-hierarchy-and-expansion#regions');
   const grid = page.locator('[data-section-id="regions"] > .section-grid');
@@ -34,7 +34,7 @@ test('table expands across its row and keeps its sort and neighboring rows', asy
   await expect(firstRow).toContainText('亚太');
 });
 
-test('a stacked table is already full width', async ({ page }) => {
+test('a stacked table is already full width', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 680, height: 900 });
   await page.goto('/pages/table-hierarchy-and-expansion#regions');
   const table = page.locator('[data-component="regions/texp-details"]');
@@ -43,8 +43,8 @@ test('a stacked table is already full width', async ({ page }) => {
   await expect(page.locator('[data-section-id="regions"]').getByText('同行说明', { exact: true })).toBeVisible();
 });
 
-test('row expansion cache reuses collapsed child page and resets on parent pagination', async ({ page }) => {
-  await page.addInitScript(() => {
+test('row expansion cache reuses collapsed child page and resets on parent pagination', async ({ page }): Promise<void> => {
+  await page.addInitScript((): void => {
     const cacheRequests: unknown[] = [];
     Object.assign(window, { __rowCacheRequests: cacheRequests });
     window.addEventListener('metriccanvas:row-cache-query', event => {
@@ -53,7 +53,7 @@ test('row expansion cache reuses collapsed child page and resets on parent pagin
   });
   await page.goto('/pages/table-hierarchy-and-expansion#trec-default');
   const parent = page.locator('[data-component="trec-default/trec-customers-default"]');
-  const queries = () => page.evaluate(() => (window as unknown as { __rowCacheRequests: unknown[] }).__rowCacheRequests.length);
+  const queries = (): Promise<number> => page.evaluate((): number => (window as unknown as { __rowCacheRequests: unknown[] }).__rowCacheRequests.length);
   await parent.getByRole('button', { name: '展开子表格', exact: true }).first().click();
   const children = parent.getByRole('region', { name: '子表格', exact: true });
   await expect(children.first()).toContainText('C01-001');

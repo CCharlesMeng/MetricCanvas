@@ -4,7 +4,7 @@ import { createSourceProgram } from '../../../../packages/data-execution/src/run
 import fixture from '../../../../pages/capabilities/table/table-search-and-filters.json';
 import { createFullQueryCandidatesPreview } from '../../fixtures/full-query-candidates';
 
-it('registers full-query reads through the application gateway, preserves metrics and excludes only the target header', async () => {
+it('registers full-query reads through the application gateway, preserves metrics and excludes only the target header', async (): Promise<void> => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -61,7 +61,7 @@ it('registers full-query reads through the application gateway, preserves metric
   }
 });
 
-it('rejects 1001 raw rows by default, but allows an explicit application runtime override', async () => {
+it('rejects 1001 raw rows by default, but allows an explicit application runtime override', async (): Promise<void> => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -101,7 +101,7 @@ it('rejects 1001 raw rows by default, but allows an explicit application runtime
   }
 });
 
-it('does not present a truncated source response as complete candidates', async () => {
+it('does not present a truncated source response as complete candidates', async (): Promise<void> => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));

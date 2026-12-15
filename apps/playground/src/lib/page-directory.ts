@@ -32,12 +32,12 @@ export function pageFolders(pages: PlaygroundPageEntry[]) {
     }
   }
   return [...paths]
-    .sort((a, b) => a.localeCompare(b, 'zh-CN'))
+    .sort((a, b): number => a.localeCompare(b, 'zh-CN'))
     .map((path) => ({
       path,
       title: folderTitle(path),
       depth: path === '.' ? 0 : path.split('/').length - 1,
-      count: pages.filter((page) => folderIncludes(pageFolder(page), path)).length,
+      count: pages.filter((page): boolean => folderIncludes(pageFolder(page), path)).length,
     }));
 }
 
@@ -51,10 +51,10 @@ export function organizePageDirectory(pages: PlaygroundPageEntry[]) {
     groups.get(path)!.pages.push(page);
   }
   return [...groups.values()]
-    .sort((a, b) => a.id.localeCompare(b.id, 'zh-CN'))
+    .sort((a, b): number => a.id.localeCompare(b.id, 'zh-CN'))
     .map((group) => ({
       ...group,
-      pages: group.pages.sort((a, b) => a.title.localeCompare(b.title, 'zh-CN')),
+      pages: group.pages.sort((a, b): number => a.title.localeCompare(b.title, 'zh-CN')),
     }));
 }
 
@@ -68,10 +68,10 @@ export function filterPageDirectory(
 ) {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return groups
-    .filter((group) => folderIncludes(group.id, folder))
+    .filter((group): boolean => folderIncludes(group.id, folder))
     .map((group) => ({
       ...group,
-      pages: group.pages.filter((page) => {
+      pages: group.pages.filter((page): boolean => {
         if (layout !== 'all' && page.layoutForm !== layout) {
           return false;
         }
@@ -81,7 +81,7 @@ export function filterPageDirectory(
         if (dataKind !== 'all' && page.dataKind !== dataKind) {
           return false;
         }
-        const components = pageComponentTypes.filter((item) =>
+        const components = pageComponentTypes.filter((item): boolean =>
           page.componentTypes.includes(item.id),
         );
         const text = [
@@ -91,12 +91,12 @@ export function filterPageDirectory(
           page.filePath,
           page.layoutForm,
           ...page.componentTypes,
-          ...components.map((item) => item.title),
+          ...components.map((item): string => item.title),
         ]
           .join(' ')
           .toLocaleLowerCase();
-        return words.every((word) => text.includes(word));
+        return words.every((word): boolean => text.includes(word));
       }),
     }))
-    .filter((group) => group.pages.length > 0);
+    .filter((group): boolean => group.pages.length > 0);
 }

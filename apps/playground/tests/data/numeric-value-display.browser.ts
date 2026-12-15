@@ -17,9 +17,9 @@ const fixture = JSON.parse(
 
 test('numeric consumers omit integer fractions and share the em dash placeholder', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto(`/pages/${fixture.id}?section=values#values`);
   const section = page.locator('[data-section-id="values"]');
   const rows = section.locator('[data-component$="/values-table"] tbody tr');
@@ -40,7 +40,7 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
   expect(errors).toEqual([]);
 });
 
-test('table remarks bottom-align with the title or align left when untitled', async ({ page }) => {
+test('table remarks bottom-align with the title or align left when untitled', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/pages/${fixture.id}?section=values`);
 
@@ -72,7 +72,7 @@ test('table remarks bottom-align with the title or align left when untitled', as
 
 test('downloads numeric values, literal dashes and missing cells with reusable formats', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   await page.goto(`/pages/${fixture.id}?section=values`);
   const table = page.locator('[data-component$="/values-table"]');
   const pending = page.waitForEvent('download');

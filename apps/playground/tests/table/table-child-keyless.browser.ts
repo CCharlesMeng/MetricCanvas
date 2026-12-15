@@ -13,10 +13,10 @@ async function workbook(table: ReturnType<Page['locator']>) {
   await book.xlsx.readFile((await file.path())!);
   return book;
 }
-function counts(book: InstanceType<typeof ExcelJS.Workbook>) {
+function counts(book: InstanceType<typeof ExcelJS.Workbook>): number[] {
   const result = [0, 0];
-  expect(book.worksheets.map((sheet) => sheet.name)).toEqual(['父子表格']);
-  book.worksheets[0]!.eachRow((row, number) => {
+  expect(book.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
+  book.worksheets[0]!.eachRow((row, number): void => {
     if (number === 1) {
       return;
     }
@@ -30,7 +30,7 @@ function counts(book: InstanceType<typeof ExcelJS.Workbook>) {
 }
 test('keyless query and inline children keep duplicates, paging, folds and complete exports', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/pages/table-hierarchy-and-expansion#tck-hierarchy');
   const parent = page.locator('[data-component="tck-hierarchy/keyless-query-table"]');
@@ -71,7 +71,7 @@ test('keyless query and inline children keep duplicates, paging, folds and compl
 
 test('a one-row page stays collapsed when the parent result spans multiple pages', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#table-row-expansion-inline');
   const table = page.locator('[data-component="table-row-expansion-inline/customers"]');
   await table.getByRole('button', { name: '下一页', exact: true }).click();
@@ -79,7 +79,7 @@ test('a one-row page stays collapsed when the parent result spans multiple pages
   await expect(table.getByRole('region', { name: '子表格', exact: true })).toHaveCount(0);
 });
 
-test('local parent search auto-expands the only matching row', async ({ page }) => {
+test('local parent search auto-expands the only matching row', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-search-and-filters#scope-main');
   const table = page.locator('[data-component="scope-main/scope-parent"]');
   const search = table.getByPlaceholder('搜索客户、项目或负责人');

@@ -16,7 +16,7 @@ import {
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../../../../tools/dqe-sim/src/server';
 import { createHierarchyGateway } from '../../fixtures/hierarchy-gateway';
 
-it('the actual Playground page chooses an office inside one tree and resolves its parent over Sim HTTP', async () => {
+it('the actual Playground page chooses an office inside one tree and resolves its parent over Sim HTTP', async (): Promise<void> => {
   const server = createDqeSimServer({ logger: false });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
@@ -26,7 +26,7 @@ it('the actual Playground page chooses an office inside one tree and resolves it
     }
     const gateway = createHierarchyGateway(`http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`);
     const { page, table, filters } = hierarchyFixture();
-    const region = page.filters!.find((filter) => filter.id === 'region')!;
+    const region = page.filters!.find((filter): boolean => filter.id === 'region')!;
     if (region.type !== 'dimension') {
       throw Error('region declaration');
     }
@@ -50,15 +50,15 @@ it('the actual Playground page chooses an office inside one tree and resolves it
     expect(snapshot.status).toBe('ready');
     const tree = hierarchyTreeOptions(snapshot, 'region-dept', []);
     const shanghai = tree
-      .find((node) => node.label === '华东')!
-      .children!.find((node) => node.label === '上海')!;
+      .find((node): boolean => node.label === '华东')!
+      .children!.find((node): boolean => node.label === '上海')!;
     const next = hierarchyTreeSelection(snapshot, [shanghai.value], 'region-dept')!;
     expect(next).toEqual({ level: 'office', values: ['O101'] });
     const state = createFilterState(filters, page.filters, new Map(), {
       iocRegion: !!iocHeaderDeclaration(page),
     });
     const changes: FilterValues[] = [];
-    const stop = state.subscribe((values) => changes.push(values));
+    const stop = state.subscribe((values): number => changes.push(values));
     state.write('region', { type: 'dimension', dimension: 'h_office', ...next });
     stop();
     expect(changes).toHaveLength(2);
@@ -75,11 +75,11 @@ it('the actual Playground page chooses an office inside one tree and resolves it
         signal,
       ),
     ).toMatchObject({ status: 'selected', parentValue: 'R01', childValue: 'O101' });
-    expect(tree.map((node) => node.label)).toContain('定位无结果（异常验收）');
+    expect(tree.map((node): string => node.label)).toContain('定位无结果（异常验收）');
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
+      server.close((error): void => (error ? reject(error) : resolve())),
     );
   }
 });

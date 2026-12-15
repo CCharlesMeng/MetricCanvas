@@ -29,12 +29,12 @@ export function previewError(code: string, message: string): Error {
 
 function waitForRead(delayMs: number, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
-  return new Promise((resolve, reject) => {
-    const abort = () => {
+  return new Promise((resolve, reject): void => {
+    const abort = (): void => {
       clearTimeout(timer);
       reject(previewError('DQE_CANCELLED', '演示查询已取消'));
     };
-    const timer = setTimeout(() => {
+    const timer = setTimeout((): void => {
       signal.removeEventListener('abort', abort);
       resolve();
     }, delayMs);
@@ -58,7 +58,7 @@ export function createMemberReader(options: PreviewOptions = {}) {
     if (requests.length > 500) {
       requests.shift();
     }
-    const ordered = [...rows[request.member]].sort((a, b) =>
+    const ordered = [...rows[request.member]].sort((a, b): number =>
       compareOpinionRows(a, b, request.sort),
     );
     return {

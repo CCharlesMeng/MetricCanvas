@@ -51,8 +51,8 @@ function execute(item: QueryItem) {
         values: filter.dim_value_list,
         operator: filter.operator,
       }));
-  const matching = records.filter((row) =>
-    filters.every((filter) =>
+  const matching = records.filter((row): boolean =>
+    filters.every((filter): boolean =>
       filter.operator === 'contains'
         ? String((row as SyntheticRow)[filter.field]).includes(String(filter.values[0]))
         : filter.values.includes((row as SyntheticRow)[filter.field]),
@@ -79,7 +79,7 @@ function receipt(item: QueryItem, mode: string) {
   const result = execute(item);
   if (
     mode === 'overflow' &&
-    item.filter?.fields?.some((filter) => filter.field_name === '责任人名称')
+    item.filter?.fields?.some((filter): boolean => filter.field_name === '责任人名称')
   ) {
     return { ...result, total_count: 100001 };
   }
@@ -88,12 +88,12 @@ function receipt(item: QueryItem, mode: string) {
 
 function slotSearchDocument(): unknown {
   const document = structuredClone(businessPage);
-  const section = document.sections.find((item) => item.id === 'detail-section');
-  const props = section?.components.find((component) => component.id === 'detail-tabs')?.props;
+  const section = document.sections.find((item): boolean => item.id === 'detail-section');
+  const props = section?.components.find((component): boolean => component.id === 'detail-tabs')?.props;
   if (!props || !('tabs' in props)) {
     throw new Error('Expected detail tabs');
   }
-  const toolbar = props.tabs.find((tab) => tab.id === 'approval-detail')?.component.props.toolbar;
+  const toolbar = props.tabs.find((tab): boolean => tab.id === 'approval-detail')?.component.props.toolbar;
   if (!toolbar) {
     throw new Error('Expected approval detail search toolbar');
   }
@@ -115,7 +115,7 @@ function slotSearchDocument(): unknown {
 
 async function open(page: Page, mode = 'ready') {
   const requests: QueryItem[] = [];
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
     const items: QueryItem[] = route.request().postDataJSON().dsl_list;
     requests.push(...items);
     await route.fulfill({
@@ -133,9 +133,9 @@ async function open(page: Page, mode = 'ready') {
 
 test('business approval detail searches owner and customer across all pages and clears to the original scope', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('console', (message) => {
+  page.on('console', (message): void => {
     if (message.type() === 'error') {
       errors.push(message.text());
     }
@@ -150,7 +150,7 @@ test('business approval detail searches owner and customer across all pages and 
   await expect(table).toContainText('总条数： 2');
   const lookups = requests
     .slice(beforeSearch)
-    .filter((item) => item.filter?.fields?.some((filter) => filter.field_name === '责任人名称'));
+    .filter((item): boolean | undefined => item.filter?.fields?.some((filter): boolean => filter.field_name === '责任人名称'));
   expect(lookups).toHaveLength(1);
   expect(lookups[0].filter?.fields).toEqual([
     { field_name: '责任人名称', value_list: ['责任人乙'], operator: 'contains' },
@@ -181,9 +181,9 @@ test('business approval detail searches owner and customer across all pages and 
 
 test('an over-budget lookup reports its error and does not issue a filtered main query', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('console', (message) => {
+  page.on('console', (message): void => {
     if (message.type() === 'error') {
       errors.push(message.text());
     }
@@ -195,20 +195,20 @@ test('an over-budget lookup reports its error and does not issue a filtered main
   const beforeSearch = requests.length;
   await table.getByRole('searchbox').fill('责任人乙');
   await expect
-    .poll(() => errors.some((message) => message.includes('DQE_QUERY_REJECTED')))
+    .poll((): boolean => errors.some((message): boolean => message.includes('DQE_QUERY_REJECTED')))
     .toBe(true);
   await expect(table.getByText('暂无数据', { exact: true })).toBeVisible();
   const searchRequests = requests.slice(beforeSearch);
   expect(
-    searchRequests.some((item) =>
-      item.filter?.fields?.some((rule) => rule.field_name === '责任人名称'),
+    searchRequests.some((item): boolean | undefined =>
+      item.filter?.fields?.some((rule): boolean => rule.field_name === '责任人名称'),
     ),
   ).toBe(true);
   expect(
     searchRequests.filter(
-      (item) =>
+      (item): boolean | undefined =>
         item.output_metrics?.includes('商审决策时长') &&
-        item.filter?.dims?.some((rule) => rule.dim_name === '商务编号'),
+        item.filter?.dims?.some((rule): boolean => rule.dim_name === '商务编号'),
     ),
   ).toHaveLength(0);
 });

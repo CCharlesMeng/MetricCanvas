@@ -51,7 +51,7 @@ function currencyRows(item: JsonObject) {
     ) {
       throw new Error('演示金额谓词不受支持');
     }
-    rows = rows.filter((row) =>
+    rows = rows.filter((row): boolean =>
       predicate.operator === '>=' ? Number(row[name]) >= bound : Number(row[name]) <= bound,
     );
   }
@@ -69,7 +69,7 @@ function currencyRows(item: JsonObject) {
 }
 
 /** No network fallback: only explicit IOC synthetic queries are accepted. */
-const previewFetch: typeof fetch = async (_input, init) => {
+const previewFetch: typeof fetch = async (_input, init): Promise<Response> => {
   init?.signal?.throwIfAborted();
   const body = JSON.parse(String(init?.body)) as { dsl_list: JsonObject[] };
   const results = body.dsl_list.map(
@@ -133,7 +133,7 @@ function calendarCandidates(request: FilterCandidatesRequest): FilterCandidatesR
       const offset = month! - 1 + i;
       const value = `${year! + Math.floor(offset / 12)}-${String((offset % 12) + 1).padStart(2, '0')}`;
       return { value, label: value };
-    }).filter((item) => item.value <= window.to),
+    }).filter((item): boolean => item.value <= window.to),
   };
 }
 
@@ -197,7 +197,7 @@ export function createIocHeaderPreview() {
       if (
         !allowedDimensions.has(dimension) ||
         !fixture ||
-        Object.keys(options?.constraints ?? {}).some((key) => key !== fixture.parent)
+        Object.keys(options?.constraints ?? {}).some((key): boolean => key !== fixture.parent)
       ) {
         return { kind: 'unavailable' };
       }
@@ -205,11 +205,11 @@ export function createIocHeaderPreview() {
       return {
         kind: 'values',
         candidates: fixture.values
-          .filter((item) => !parent?.length || parent.includes(item.of ?? ''))
+          .filter((item): boolean => !parent?.length || parent.includes(item.of ?? ''))
           .map((item) => ({ value: item.value, label: item.label ?? item.value })),
       };
     },
-    async fetchFilterCandidates(request, { signal }) {
+    async fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {
       signal.throwIfAborted();
       return candidates(request);
     },
@@ -232,8 +232,8 @@ export function createIocHeaderPreview() {
     },
   };
   const displayInputs: DisplayInputs = {
-    getSnapshot: () => structuredClone(snapshot),
-    subscribe: () => () => {},
+    getSnapshot: (): DisplaySnapshot => structuredClone(snapshot),
+    subscribe: (): () => void => (): void => {},
   };
   return { dataGateway, displayInputs };
 }

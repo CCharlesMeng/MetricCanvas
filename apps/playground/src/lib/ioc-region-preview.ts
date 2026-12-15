@@ -32,7 +32,7 @@ export function createDeferredRegionDisplayInputs(base: DisplayInputsSource): {
       ? snap
       : { ...snap, values: { ...snap.values, regionDepartment: { status: 'pending' } } };
   };
-  const unsubscribe = base.subscribe(() => {
+  const unsubscribe = base.subscribe((): void => {
     const next = read();
     for (const run of listeners) {
       run(next);
@@ -41,9 +41,9 @@ export function createDeferredRegionDisplayInputs(base: DisplayInputsSource): {
   return {
     source: {
       getSnapshot: read,
-      subscribe(run) {
+      subscribe(run): () => void {
         listeners.add(run);
-        return () => {
+        return (): void => {
           listeners.delete(run);
           if (listeners.size === 0) {
             unsubscribe();
@@ -51,7 +51,7 @@ export function createDeferredRegionDisplayInputs(base: DisplayInputsSource): {
         };
       },
     },
-    release() {
+    release(): void {
       if (released) {
         return;
       }

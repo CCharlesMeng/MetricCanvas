@@ -10,11 +10,11 @@ import reportFiltersFixture from '../../../../pages/capabilities/report/report-f
 
 test.use({ acceptDownloads: true });
 
-async function settleCharts(charts: ReturnType<Page['locator']>) {
+async function settleCharts(charts: ReturnType<Page['locator']>): Promise<void> {
   let previous = Buffer.alloc(0);
   await expect
     .poll(
-      async () => {
+      async (): Promise<boolean> => {
         const items = await charts.all();
         const current = Buffer.concat(await Promise.all(items.map((chart) => chart.screenshot())));
         const stable = current.equals(previous);
@@ -36,12 +36,12 @@ const REPORT_MONTHLY_METRICS = new Set([
 ]);
 const REPORT_MONTHLY_DIMS = new Set(['月份', '区域']);
 
-test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ page }, info) => {
+test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ page }, info): Promise<void> => {
   test.setTimeout(150000);
   const errors: string[] = [];
   const requests: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('request', (request) => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  page.on('request', (request): void => {
     if (!request.url().includes('/dsl/execute')) {
       return;
     }
@@ -51,9 +51,9 @@ test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ p
     }>;
     if (
       items.some(
-        (item) =>
-          item.output_metrics?.some((m) => REPORT_MONTHLY_METRICS.has(m)) ||
-          item.output_dims?.some((d) => REPORT_MONTHLY_DIMS.has(d)),
+        (item): boolean | undefined =>
+          item.output_metrics?.some((m): boolean => REPORT_MONTHLY_METRICS.has(m)) ||
+          item.output_dims?.some((d): boolean => REPORT_MONTHLY_DIMS.has(d)),
       )
     ) {
       requests.push(request.url());
@@ -103,7 +103,7 @@ test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ p
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 1100 });
     await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
       .toBe(true);
     await settleCharts(charts);
     await page.screenshot({
@@ -124,11 +124,11 @@ test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ p
   expect(requests).toEqual([]);
 });
 
-test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async ({ page }) => {
+test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async ({ page }): Promise<void> => {
   test.setTimeout(120_000);
   await page.goto('/pages/report-filters-and-queries?section=cover#cover');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate((full) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate((full): void => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       doc: unknown,
@@ -140,10 +140,10 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
     document.body.append(host);
     const sections = structuredClone(
       full.sections.filter(
-        (s: { id: string }) => s.id === 'tcvr-report-header' || s.id.startsWith('visibility-'),
+        (s: { id: string }): boolean => s.id === 'tcvr-report-header' || s.id.startsWith('visibility-'),
       ),
     ) as Array<{ id: string; components: Array<{ type: string; props: Record<string, unknown> }> }>;
-    const header = sections[0]?.components.find((c) => c.type === 'reportHeader');
+    const header = sections[0]?.components.find((c): boolean => c.type === 'reportHeader');
     if (header) {
       delete header.props.exportButtons;
       header.props.pngExport = { scale: 3 };
@@ -153,7 +153,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
       id: 'tcvr-scoped-export',
       layout: 'report',
       meta: full.meta,
-      filters: full.filters.filter((f: { id: string }) => f.id === 'columns'),
+      filters: full.filters.filter((f: { id: string }): boolean => f.id === 'columns'),
       dataSources: { 'tcvr-records': full.dataSources['tcvr-records'] },
       sections,
     };
@@ -165,7 +165,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
       .locator('[data-section-id="tcvr-report-header"]')
       .getByRole('button', { name: '下载 PDF', exact: true }),
   ).toBeVisible();
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const columnExportFacts: Array<{ headers: string[] }> = [];
     Object.assign(window, { __columnExportFacts: columnExportFacts });
     const OriginalWorker = window.Worker;
@@ -178,14 +178,14 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
         if (view) {
           columnExportFacts.push({
             headers: [...view.querySelectorAll('[data-section-id^="visibility-"] th')].map(
-              (n) => n.textContent?.trim() ?? '',
+              (n): string => n.textContent?.trim() ?? '',
             ),
           });
         }
       }
     };
   });
-  const setColumnMode = async (label: string) => {
+  const setColumnMode = async (label: string): Promise<void> => {
     const filter = host.locator('[data-filter-id="columns"]');
     await filter.getByRole('button', { name: '列范围', exact: true }).click();
     await filter.getByRole('option', { name: label, exact: true }).click();
@@ -219,10 +219,10 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
 
 test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PDF 且无残留错误控件', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/report-filters-and-queries?section=cover#cover');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate((fixture) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate((fixture): void => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       doc: unknown,
@@ -284,7 +284,7 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
     });
     const handle = mountPdf(host, doc, {
       async fetchData(_q: unknown, ctx?: { dataSourceIds?: string[] }) {
-        if (ctx?.dataSourceIds?.some((id) => id.startsWith('failed'))) {
+        if (ctx?.dataSourceIds?.some((id): boolean => id.startsWith('failed'))) {
           throw new Error('simulated unavailable source');
         }
         return {
@@ -306,7 +306,7 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
       }
     ).__partialHandle;
     let facts: { rows: number; customErrors: number; controls: number; text: string } | undefined;
-    const pdf = await handle.export((view) => {
+    const pdf = await handle.export((view): void => {
       facts = {
         rows: view.querySelectorAll('[data-export-component="sales-table"] tbody tr').length,
         customErrors: view.querySelectorAll('[data-export-error]').length,

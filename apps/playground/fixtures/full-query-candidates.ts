@@ -2,7 +2,7 @@ import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 import { dqeRecord, type JsonObject } from '@metriccanvas/page/internal';
 import { candidateEnvelope, candidateHttpRoot } from './full-query-candidate-data';
 
-function trace(phase: 'start' | 'abort', items: readonly JsonObject[], tag?: string) {
+function trace(phase: 'start' | 'abort', items: readonly JsonObject[], tag?: string): void {
   if (typeof globalThis.dispatchEvent !== 'function') {
     return;
   }
@@ -26,8 +26,8 @@ function blockedCandidate(
   items: readonly JsonObject[],
   tag?: string,
 ): Promise<never> {
-  return new Promise((_resolve, reject) => {
-    const abort = () => {
+  return new Promise((_resolve, reject): void => {
+    const abort = (): void => {
       trace('abort', items, tag);
       reject(Object.assign(new Error('synthetic cancelled'), { name: 'AbortError' }));
     };
@@ -44,15 +44,15 @@ function waitForCandidateRelease(
   items: readonly JsonObject[],
   tag?: string,
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve, reject): void => {
     const type = 'metriccanvas:synthetic-column-continue';
-    const finish = () => {
+    const finish = (): void => {
       clearTimeout(timer);
       globalThis.removeEventListener(type, finish);
       signal?.removeEventListener('abort', abort);
       resolve();
     };
-    const abort = () => {
+    const abort = (): void => {
       clearTimeout(timer);
       globalThis.removeEventListener(type, finish);
       trace('abort', items, tag);
@@ -78,7 +78,7 @@ export function createFullQueryCandidatesPreview(
 ) {
   const requests: JsonObject[] = [];
   let held = false;
-  const fetchImpl: typeof fetch = async (url, init) => {
+  const fetchImpl: typeof fetch = async (url, init): Promise<Response> => {
     init?.signal?.throwIfAborted();
     const body = JSON.parse(String(init?.body)) as { dsl_list: JsonObject[] };
     requests.push(...structuredClone(body.dsl_list));
@@ -88,7 +88,7 @@ export function createFullQueryCandidatesPreview(
     }
     if (
       state === 'blocked-candidates' &&
-      body.dsl_list.some((item) => Number(dqeRecord(item.order).limit) > 20)
+      body.dsl_list.some((item): boolean => Number(dqeRecord(item.order).limit) > 20)
     ) {
       await blockedCandidate(init?.signal, body.dsl_list, tag);
     }
@@ -96,7 +96,7 @@ export function createFullQueryCandidatesPreview(
     if (
       delayed &&
       !held &&
-      body.dsl_list.some((item) => Number(dqeRecord(item.order).offset) === 200)
+      body.dsl_list.some((item): boolean => Number(dqeRecord(item.order).offset) === 200)
     ) {
       held = true;
       await waitForCandidateRelease(init?.signal, body.dsl_list, tag);
@@ -119,18 +119,18 @@ export function createFullQueryCandidatesPreview(
 
 /** Hold only the first second-batch request for this Playground page instance. */
 export function createHttpCandidatePreview(tag?: string) {
-  const run = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) =>
+  const run = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part): string =>
     part.toString(16).padStart(8, '0'),
   ).join('');
   let held = false;
   let released = false;
-  const transport: CandidateHttpFetch = async (items, url, init) => {
-    if (released || held || !items.some((item) => Number(dqeRecord(item.order).offset) === 200)) {
+  const transport: CandidateHttpFetch = async (items, url, init): Promise<Response> => {
+    if (released || held || !items.some((item): boolean => Number(dqeRecord(item.order).offset) === 200)) {
       return fetch(url, init);
     }
     held = true;
     const signal = init?.signal;
-    const onAbort = () => trace('abort', items, tag);
+    const onAbort = (): void => trace('abort', items, tag);
     signal?.addEventListener('abort', onAbort, { once: true });
     try {
       return await fetch(`${url}?hold=${run}`, init);
@@ -140,7 +140,7 @@ export function createHttpCandidatePreview(tag?: string) {
   };
   return {
     ...createFullQueryCandidatesPreview('ready', transport, tag),
-    async release() {
+    async release(): Promise<void> {
       released = true;
       if (held) {
         await fetch(`${candidateHttpRoot}/release?hold=${run}`, { method: 'POST' });

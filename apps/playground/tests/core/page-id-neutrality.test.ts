@@ -8,15 +8,15 @@ import ts from 'typescript';
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const sourceExtensions = new Set(['.css', '.js', '.json', '.svelte', '.ts']);
 
-const productSourceRoots = ['apps', 'packages'].flatMap((scope) =>
+const productSourceRoots = ['apps', 'packages'].flatMap((scope): string[] =>
   readdirSync(resolve(repoRoot, scope), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => resolve(repoRoot, scope, entry.name, 'src'))
+    .filter((entry): boolean => entry.isDirectory())
+    .map((entry): string => resolve(repoRoot, scope, entry.name, 'src'))
     .filter(existsSync),
 );
 
 function productSourceFiles(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry): string[] => {
     const path = resolve(root, entry.name);
     // Prototype routes may link to concrete examples; runtime product logic stays page-neutral.
     if (entry.isDirectory() && entry.name === 'prototypes') {
@@ -104,8 +104,8 @@ function literalPageIds(source: string): Set<string> {
   return values;
 }
 
-describe('页面 id 中立性', () => {
-  it('检查完整页面 id 字面量，不误报导入路径与注释', () => {
+describe('页面 id 中立性', (): void => {
+  it('检查完整页面 id 字面量，不误报导入路径与注释', (): void => {
     const values = literalPageIds(
       "import './ioc-header-controls'; // ioc-header-controls\nif(page.id==='ioc-header-controls'){}",
     );
@@ -118,7 +118,7 @@ describe('页面 id 中立性', () => {
   });
   it.each(['', ' satisfies Record<string, unknown>'])(
     '仅忽略能力登记键，保留真实分支检查（%s）',
-    (annotation) => {
+    (annotation): void => {
       const declaration = `export const pageCapabilities = {'example-page': {minor:89}}${annotation};`;
       expect(pageIdCheckSource(versionRegistry, declaration)).not.toContain('example-page');
       const predicate = `export const pageCapabilities = {'example-page': {usedAt: page => page.id === 'example-page'}}${annotation};`;
@@ -129,14 +129,14 @@ describe('页面 id 中立性', () => {
     },
   );
 
-  it('产品源码不得根据任何正式页面 id 分支', () => {
+  it('产品源码不得根据任何正式页面 id 分支', (): void => {
     const pageIds = playgroundPageEntries(repoRoot)
       .map((item) => JSON.parse(readFileSync(item.fullPath, 'utf8')) as { id: string })
-      .map((page) => page.id);
+      .map((page): string => page.id);
     const violations = productSourceRoots.flatMap(productSourceFiles).flatMap((file) => {
       const source = pageIdCheckSource(file, readFileSync(file, 'utf8'));
       const values = literalPageIds(source);
-      return pageIds.filter((id) => values.has(id)).map((id) => ({ file, id }));
+      return pageIds.filter((id): boolean => values.has(id)).map((id) => ({ file, id }));
     });
 
     expect(violations).toEqual([]);

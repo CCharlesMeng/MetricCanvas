@@ -19,7 +19,7 @@ const business: { dataSources: Record<string, { fields: Record<string, Field> }>
 const fieldTypes = new Map<string, string>(
   Object.values(business.dataSources).flatMap((value) =>
     Object.values(value.fields)
-      .filter((field) => field.queryField)
+      .filter((field): string | undefined => field.queryField)
       .map((field) => [field.queryField, field.type] as [string, string]),
   ),
 );
@@ -48,10 +48,10 @@ function simulatedResult(query: Query) {
 
 test('the exact partner-health page sorts both computed tables locally and titles the clicked row', async ({
   page,
-}) => {
+}): Promise<void> => {
   test.setTimeout(60000);
   let requests = 0;
-  await page.route('**/dsl/execute', async (route) => {
+  await page.route('**/dsl/execute', async (route): Promise<void> => {
     requests++;
     const body = route.request().postDataJSON();
     await route.fulfill({
@@ -96,10 +96,10 @@ test('the exact partner-health page sorts both computed tables locally and title
 
 test('computed health scores sort before local pagination, compose row titles and paint totals', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const calls: string[] = [];
   const errors: string[] = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (!request.url().includes('/dsl/execute')) {
       return;
     }
@@ -108,21 +108,21 @@ test('computed health scores sort before local pagination, compose row titles an
       output_metrics?: string[];
     }>;
     if (
-      items.some((item) =>
+      items.some((item): boolean =>
         [...(item.output_dims ?? []), ...(item.output_metrics ?? [])].some(
-          (field) => field.includes('伙伴') || field === '地区部' || field === '代表处',
+          (field): boolean => field.includes('伙伴') || field === '地区部' || field === '代表处',
         ),
       )
     ) {
       calls.push(request.url());
     }
   });
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => {
     const paints: string[] = [];
     Object.assign(window, { healthTotalPaints: paints });
     const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       paints.push(args[0]);
       return fillText.apply(this, args);
     };
@@ -161,7 +161,7 @@ test('computed health scores sort before local pagination, compose row titles an
   expect(errors).toEqual([]);
 });
 
-test('legend filters move the stack totals without changing their values', async ({ page }) => {
+test('legend filters move the stack totals without changing their values', async ({ page }): Promise<void> => {
   const chartSelector =
     '[data-component="partner-health-interactions/regional-chart"] [_echarts_instance_]';
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -191,12 +191,12 @@ test('legend filters move the stack totals without changing their values', async
           .getZr()
           .storage.getDisplayList(true);
         const totals = display
-          .filter((item) => item.type === 'tspan' && item.style.fill === '#121e3b')
-          .map((item) => Number(item.style.text))
-          .sort((left, right) => left - right);
+          .filter((item): boolean => item.type === 'tspan' && item.style.fill === '#121e3b')
+          .map((item): number => Number(item.style.text))
+          .sort((left, right): number => left - right);
         return {
           totals,
-          anchors: markers.map((marker) => marker.coord[1]),
+          anchors: markers.map((marker): number => marker.coord[1]),
           selected: option.legend[0].selected,
         };
       },
@@ -205,21 +205,21 @@ test('legend filters move the stack totals without changing their values', async
   const initial = await chartState();
   expect(initial.totals).toHaveLength(12);
   await chartState('风险管控');
-  await expect.poll(async () => (await chartState()).totals).toEqual(initial.totals);
+  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual(initial.totals);
   await chartState('伙伴能力与贡献');
-  await expect.poll(async () => (await chartState()).anchors[0]).toBeLessThan(initial.anchors[0]);
-  await expect.poll(async () => (await chartState()).totals).toEqual(initial.totals);
+  await expect.poll(async (): Promise<number> => (await chartState()).anchors[0]).toBeLessThan(initial.anchors[0]);
+  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual(initial.totals);
   await page.setViewportSize({ width: 900, height: 1100 });
   await expect
     .poll(async () => (await chartState()).selected)
     .toMatchObject({ 风险管控: false, 伙伴能力与贡献: false });
   await chartState('伙伴对华为的感知');
   await chartState('客户对伙伴的满意度');
-  await expect.poll(async () => (await chartState()).totals).toEqual([]);
+  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual([]);
   await chartState('风险管控');
-  await expect.poll(async () => (await chartState()).totals).toEqual(initial.totals);
+  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual(initial.totals);
   await expect
-    .poll(async () => (await chartState()).anchors.every((anchor) => anchor <= 0))
+    .poll(async (): Promise<boolean> => (await chartState()).anchors.every((anchor): boolean => anchor <= 0))
     .toBe(true);
 });
 

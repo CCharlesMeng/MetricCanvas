@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
-test('Tiny OS 表格皮肤与 compact 样式、排序搜索及分页在 L2 页面保持一致', async ({ page }, testInfo) => {
+test('Tiny OS 表格皮肤与 compact 样式、排序搜索及分页在 L2 页面保持一致', async ({ page }, testInfo): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=tto-ordinary,tto-forecast,tto-embedded,tto-compact#tto-ordinary');
   for (const id of ['tto-ordinary', 'tto-forecast', 'tto-embedded']) {
     const widget = page.locator(`[data-component="${id}/${id}-table"] .table-widget`);
@@ -29,11 +29,11 @@ test('Tiny OS 表格皮肤与 compact 样式、排序搜索及分页在 L2 页�
   await ordinary.screenshot({ path: testInfo.outputPath('ordinary-os.png') });
 });
 
-test('表格序号列在翻页、排序、搜索、范围筛选与 Excel 导出时连续重排', async ({ page }) => {
+test('表格序号列在翻页、排序、搜索、范围筛选与 Excel 导出时连续重排', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=table-row-number,trn-embedded#table-row-number');
   const table = page.locator('[data-component="table-row-number/trn-records-table"]');
   const numbers = table.locator('tbody > tr > td[data-row-number]');
-  await expect(numbers).toHaveText(Array.from({ length: 10 }, (_, i) => String(i + 1)), { timeout: 15_000 });
+  await expect(numbers).toHaveText(Array.from({ length: 10 }, (_, i): string => String(i + 1)), { timeout: 15_000 });
   await table.getByRole('button', { name: '2', exact: true }).click();
   await expect(numbers.first()).toHaveText('11');
   await table.getByRole('button', { name: /^金额/ }).click();
@@ -58,7 +58,7 @@ test('表格序号列在翻页、排序、搜索、范围筛选与 Excel 导出�
   await expect(embedded.locator('tbody > tr > td[data-row-number]')).toHaveText(['1', '2', '3']);
 });
 
-test('表格单元格选择写入筛选并只重查绑定明细表', async ({ page }) => {
+test('表格单元格选择写入筛选并只重查绑定明细表', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#table-cell-selection');
   const source = page.locator('[data-component="table-cell-selection/regions"]');
   const details = page.locator('[data-component="table-cell-selection/tcs-details"]');
@@ -73,7 +73,7 @@ test('表格单元格选择写入筛选并只重查绑定明细表', async ({ pa
   await expect(details.getByRole('cell', { name: '杭州代表处', exact: true })).toBeVisible();
 });
 
-test('父子行展开支持内联与按需查询子表并保持独立分页', async ({ page }) => {
+test('父子行展开支持内联与按需查询子表并保持独立分页', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#table-row-expansion-inline');
   const inlineTable = page.locator('[data-component="table-row-expansion-inline/customers"]');
   await expect(inlineTable.locator('tbody tr').first()).toBeVisible({ timeout: 15_000 });
@@ -89,7 +89,7 @@ test('父子行展开支持内联与按需查询子表并保持独立分页', as
   await expect(queryTable.getByRole('region', { name: '子表格', exact: true }).locator('tbody tr').first()).toBeVisible();
 });
 
-test('表格搜索字段切换器与全量列候选菜单联动可用', async ({ page }) => {
+test('表格搜索字段切换器与全量列候选菜单联动可用', async ({ page }): Promise<void> => {
   await page.goto('/pages/table-search-and-filters#table-search-options-demo');
   const localTable = page.locator('[data-component="table-search-options-demo/local-table"]');
   await expect(localTable.locator('tbody tr').first()).toBeVisible({ timeout: 15_000 });

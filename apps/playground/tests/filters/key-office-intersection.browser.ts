@@ -3,9 +3,9 @@ import { chooseTree, closeSelection, openSelection } from '../selection-actions'
 
 test('key office intersection follows Region immediately and preserves empty selections', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto('/pages/filters-key-office?key-office=true#kop-results');
   const section = page.locator('[data-section-id="kop-results"]');
   const rows = section.locator('tbody tr:not(:has(.empty-row))');
@@ -34,14 +34,14 @@ test('key office intersection follows Region immediately and preserves empty sel
   expect(errors).toEqual([]);
 });
 
-test('离开仍在加载的页面后，迟到的文档不能覆盖下一次打开时的共享筛选', async ({ page }) => {
+test('离开仍在加载的页面后，迟到的文档不能覆盖下一次打开时的共享筛选', async ({ page }): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   let documentUrl = '';
   // 开发服务按文件名加载，生产构建按内容哈希加载。仅延迟包含目标分区的模块。
   await page.route(
     /\/(?:filters-key-office\.json|_app\/immutable\/chunks\/[^/]+\.js)(?:\?.*)?$/,
-    async (route) => {
+    async (route): Promise<void> => {
       if (documentUrl) {
         await route.continue();
         return;
@@ -55,15 +55,15 @@ test('离开仍在加载的页面后，迟到的文档不能覆盖下一次打�
     },
   );
   await page.goto('/pages/filters-key-office?key-office=true', { waitUntil: 'domcontentloaded' });
-  await expect.poll(() => documentUrl).not.toBe('');
+  await expect.poll((): string => documentUrl).not.toBe('');
   await page.getByRole('link', { name: 'JSON 即时预览' }).click();
   await expect(page.locator('.preview-page')).toBeVisible();
 
   // 等首个模块实际加载完，再通过同一应用打开没有显式选择的页面。
-  await page.evaluate(async (url) => {
+  await page.evaluate(async (url): Promise<void> => {
     await import(url);
   }, documentUrl);
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const link = document.createElement('a');
     link.href = '/pages/filters-key-office';
     document.body.append(link);

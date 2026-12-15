@@ -17,7 +17,7 @@ const organizations = [
 ] as const;
 function selected(query: EffectiveQuery, field: string): readonly string[] | undefined {
   const item = query.filterValues.find(
-    (value) => value.target === 'dimension' && value.queryField === field,
+    (value): boolean => value.target === 'dimension' && value.queryField === field,
   );
   return item?.target === 'dimension' ? item.values.map(String) : undefined;
 }
@@ -37,7 +37,7 @@ export function createSourceCandidatesPreview(state = 'ready') {
       requests.push(structuredClone(query));
       if (
         context?.dataSourceIds?.some(
-          (id) => id === 'service-options' || id.endsWith('-service-options'),
+          (id): boolean => id === 'service-options' || id.endsWith('-service-options'),
         )
       ) {
         if (state === 'candidate-pending') {
@@ -87,7 +87,7 @@ function organizationRows(query: EffectiveQuery) {
     multiplier = 1;
   }
   const rows = organizations
-    .filter(([value]) => !org || org.includes(value))
+    .filter(([value]): boolean => !org || org.includes(value))
     .map(([org, amount]) => ({ org, amount: amount * multiplier }));
   return { rows, totalCount: rows.length };
 }
@@ -106,10 +106,10 @@ function serviceWindow(query: EffectiveQuery, context: QueryDiagnosticContext, s
   }
   const values = Array.from(
     { length: size },
-    (_, index) => `${scope}云服务${String(index + 1).padStart(2, '0')}`,
+    (_, index): string => `${scope}云服务${String(index + 1).padStart(2, '0')}`,
   );
   const members = query.tableFilters?.find(
-    (value) => value.target === 'dimension' && value.queryField === '云服务',
+    (value): boolean => value.target === 'dimension' && value.queryField === '云服务',
   );
   const match = query.search?.query ?? '';
   const order = query.body.dsl_list[0]?.order as { type?: string } | undefined;
@@ -119,11 +119,11 @@ function serviceWindow(query: EffectiveQuery, context: QueryDiagnosticContext, s
   const includesPayment = Object.hasOwn(query.fieldMappings, 'net-payment');
   const rows = values
     .filter(
-      (value) =>
+      (value): boolean =>
         value.includes(match) &&
         (members?.target !== 'dimension' || members.values.includes(value)),
     )
-    .map((service) => {
+    .map((service): Row => {
       const row: Row = { service };
       if (includesPayment) {
         row['net-payment'] = 100;
@@ -137,8 +137,8 @@ function serviceWindow(query: EffectiveQuery, context: QueryDiagnosticContext, s
 }
 
 function untilCancelled(signal: AbortSignal | undefined): Promise<never> {
-  return new Promise((_resolve, reject) => {
+  return new Promise((_resolve, reject): void => {
     signal?.throwIfAborted();
-    signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+    signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
   });
 }

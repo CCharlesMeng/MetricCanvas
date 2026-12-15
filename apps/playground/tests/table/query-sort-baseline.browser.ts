@@ -22,7 +22,7 @@ async function categoryPaints(page: Page, chart: string) {
   return page.evaluate(
     (id) =>
       ['乙代表处', '丙代表处', '甲代表处'].map((text) =>
-        window.__sortCategoryPaints.find((paint) => paint.chart === id && paint.text === text),
+        window.__sortCategoryPaints.find((paint): boolean => paint.chart === id && paint.text === text),
       ),
     chart,
   );
@@ -30,13 +30,13 @@ async function categoryPaints(page: Page, chart: string) {
 
 test('query default direction is visible before clicking, with constant baseline charts', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => {
     window.__sortCategoryPaints = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       const chart = this.canvas.closest('[_echarts_instance_]')?.getAttribute('_echarts_instance_');
       if (chart && args[0].endsWith('代表处')) {
         const transform = this.getTransform();
@@ -60,7 +60,7 @@ test('query default direction is visible before clicking, with constant baseline
   );
   await expect(charts).toHaveCount(2);
   const sortedSection = fixture.sections.find(
-    (section: { id: string }) => section.id === 'sorted',
+    (section: { id: string }): boolean => section.id === 'sorted',
   )!;
   for (const [index, values] of [
     [6, 3, 1],
@@ -69,7 +69,7 @@ test('query default direction is visible before clicking, with constant baseline
     const chart = charts.nth(index);
     const baseline = sortedSection.components[index + 1].props.series[1];
     const id = (await chart.getAttribute('_echarts_instance_'))!;
-    await expect.poll(async () => (await categoryPaints(page, id)).filter(Boolean).length).toBe(3);
+    await expect.poll(async (): Promise<number> => (await categoryPaints(page, id)).filter(Boolean).length).toBe(3);
     const paints = await categoryPaints(page, id);
     expect(paints[0]!.x).toBeLessThan(paints[1]!.x);
     expect(paints[1]!.x).toBeLessThan(paints[2]!.x);

@@ -114,7 +114,7 @@ function queryRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] {
 
 function matchesValue(value: Value, values: (string | number)[], operator = '='): boolean {
   if (operator === 'contains') {
-    return values.some((term) => String(value).toLowerCase().includes(String(term).toLowerCase()));
+    return values.some((term): boolean => String(value).toLowerCase().includes(String(term).toLowerCase()));
   }
   if (operator === '>=') {
     return value !== null && value >= values[0];
@@ -146,13 +146,13 @@ function matchingRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] 
   const { fields = [], dims = [], time } = item.filter ?? {};
   const from = time?.start?.replaceAll('-', '').slice(0, 6);
   const to = time?.end?.replaceAll('-', '').slice(0, 6);
-  return rows.filter((row) => {
+  return rows.filter((row): boolean => {
     const month = String(row.账期).slice(0, 7).replace('-', '');
     return (
       (!from || month >= from) &&
       (!to || month <= to) &&
-      fields.every((rule) => matchesField(row, rule.field_name, rule.value_list, rule.operator)) &&
-      dims.every((rule) => matchesField(row, rule.dim_name, rule.dim_value_list, rule.operator))
+      fields.every((rule): boolean => matchesField(row, rule.field_name, rule.value_list, rule.operator)) &&
+      dims.every((rule): boolean => matchesField(row, rule.dim_name, rule.dim_value_list, rule.operator))
     );
   });
 }
@@ -165,7 +165,7 @@ function summaryRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] {
   return [
     {
       商审SDT平均决策时长:
-        approvals.reduce((total, row) => total + Number(row.商审决策时长), 0) / approvals.length,
+        approvals.reduce((total, row): number => total + Number(row.商审决策时长), 0) / approvals.length,
       商审SDT平均决策人数: 4,
       区域商审闭环率: 86,
       销售合同决策代表处闭环率: 92,
@@ -182,9 +182,9 @@ function previewResultRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawR
 
 /** Synthetic November 2026 data evaluated through the IOC page's existing DQE bindings. */
 export function createExecutionEfficiencyTabPreview() {
-  const rows = Array.from({ length: 16 }, (_, index) => business(index));
+  const rows = Array.from({ length: 16 }, (_, index): RawRow => business(index));
   return createDqeGateway({
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (_url, init): Promise<Response> => {
       const { dsl_list: items } = JSON.parse(String(init?.body)) as {
         dsl_list: ExecutionEfficiencyQuery[];
       };

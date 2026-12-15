@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const compactMonth = (value: string) => value.replace(/-/g, '');
+const compactMonth = (value: string): string => value.replace(/-/g, '');
 
 async function interceptSdtDqe(page: Page) {
   const requests: Array<{
@@ -8,7 +8,7 @@ async function interceptSdtDqe(page: Page) {
     output_dims: string[];
     output_metrics: string[];
   }> = [];
-  await page.route('**/dsl/execute', async (route) => {
+  await page.route('**/dsl/execute', async (route): Promise<void> => {
     const items = route.request().postDataJSON().dsl_list;
     requests.push(...items);
     const results = items.map(
@@ -24,7 +24,7 @@ async function interceptSdtDqe(page: Page) {
             ? []
             : [
                 Object.fromEntries([
-                  ...item.output_dims.map((field) => [
+                  ...item.output_dims.map((field): string[] => [
                     field,
                     field === '账期(month)' ? item.filter.time.end : `合成验收-${field}`,
                   ]),
@@ -39,21 +39,21 @@ async function interceptSdtDqe(page: Page) {
   return requests;
 }
 
-test('商务 SDT 单月报告绑定 14 个查询、禁止超界月份与窄屏下限回退', async ({ page }, info) => {
+test('商务 SDT 单月报告绑定 14 个查询、禁止超界月份与窄屏下限回退', async ({ page }, info): Promise<void> => {
   await page.clock.install({ time: new Date('2026-10-15T12:00:00+08:00') });
   const requests = await interceptSdtDqe(page);
   await page.goto('/pages/business-sdt-report-monthly');
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toHaveText('2026-10 商务SDT行权效率专项报告', { timeout: 15_000 });
   await expect(page.locator('.as-of')).toHaveText('统计月份：2026-10');
-  await expect.poll(() => requests.length).toBe(14);
+  await expect.poll((): number => requests.length).toBe(14);
   const month = page.getByRole('combobox', { name: '报告月份', exact: true });
   await month.fill('2026-09');
   await month.press('Enter');
   await expect(heading).toHaveText('2026-09 商务SDT行权效率专项报告');
-  await expect.poll(() => requests.length).toBe(28);
+  await expect.poll((): number => requests.length).toBe(28);
   expect(
-    requests.slice(14).filter((item) => compactMonth(item.filter.time.start) === '202604'),
+    requests.slice(14).filter((item): boolean => compactMonth(item.filter.time.start) === '202604'),
   ).toHaveLength(3);
   await month.fill('2020-05');
   await month.press('Enter');
@@ -67,25 +67,25 @@ test('商务 SDT 单月报告绑定 14 个查询、禁止超界月份与窄屏�
   await page.screenshot({ path: info.outputPath('sdt-monthly.png') });
 });
 
-test('SDT 终版报告默认 2026-10 且未来月份输入不触发查询', async ({ page }) => {
+test('SDT 终版报告默认 2026-10 且未来月份输入不触发查询', async ({ page }): Promise<void> => {
   await page.clock.install({ time: new Date('2026-10-15T12:00:00+08:00') });
   const requests = await interceptSdtDqe(page);
   await page.goto('/pages/commercial-sdt-efficiency-ultimate-monthly');
   const input = page.getByRole('combobox', { name: '报告期间', exact: true });
   await expect(input).toHaveValue('2026-10', { timeout: 15_000 });
-  await expect.poll(() => requests.length).toBe(15);
+  await expect.poll((): number => requests.length).toBe(15);
   await input.fill('2026-11');
   await input.press('Enter');
   await expect(page.getByRole('status')).toHaveText('日期不得晚于 2026-10');
   expect(requests).toHaveLength(15);
   await input.fill('2026-09');
   await input.press('Enter');
-  await expect.poll(() => requests.length).toBe(30);
+  await expect.poll((): number => requests.length).toBe(30);
 });
 
-test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏本地检索与导出独立', async ({ page }) => {
+test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏本地检索与导出独立', async ({ page }): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   for (const pageId of [
     'customer-activity-risk-briefing',
     'flow-analysis-report',
@@ -94,9 +94,9 @@ test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏
     await page.goto(`/pages/${pageId}`);
     await expect(page.locator('[data-page-layout-form="report"]')).toBeVisible({ timeout: 15_000 });
     await expect
-      .poll(() =>
+      .poll((): Promise<boolean> =>
         page.evaluate(
-          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          (): boolean => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
         ),
       )
       .toBe(true);

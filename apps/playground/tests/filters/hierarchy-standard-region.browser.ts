@@ -3,7 +3,7 @@ import { chooseTree, closeSelection, openSelection } from '../selection-actions'
 
 test('standard Region defaults to geo global and retains parent/child selection and clear intent', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/ioc-header-controls-and-map#thsr-hierarchy');
   const region = page.locator('[data-filter-id="region"]');
   const table = page.locator('[data-component="thsr-hierarchy/region-office-table"]');
@@ -45,7 +45,7 @@ test('standard Region defaults to geo global and retains parent/child selection 
 
 test('an empty parent lookup uses the table empty state and a valid selection restores the rows', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/ioc-header-controls-and-map?rep-office=O-empty#thsr-hierarchy');
   const table = page.locator('[data-component="thsr-hierarchy/region-office-table"]');
   const child = table.getByRole('region', { name: '子表格', exact: true });
@@ -65,9 +65,9 @@ for (const [office, reason] of [
 ] as const) {
   test(`parent lookup for ${office} keeps the empty table and reports the reason to diagnostics`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     const diagnostics: string[] = [];
-    page.on('console', (message) => {
+    page.on('console', (message): void => {
       if (message.type() === 'error') {
         diagnostics.push(message.text());
       }
@@ -78,6 +78,6 @@ for (const [office, reason] of [
     await expect(table.getByRole('cell', { name: '暂无数据', exact: true })).toBeVisible();
     await expect(table.getByRole('alert')).toHaveCount(0);
     await expect(table.getByRole('region', { name: '子表格' })).toHaveCount(0);
-    await expect.poll(() => diagnostics.some((message) => message.includes(reason))).toBe(true);
+    await expect.poll((): boolean => diagnostics.some((message): boolean => message.includes(reason))).toBe(true);
   });
 }

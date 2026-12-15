@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
-test('英文宿主内的标题气泡使用中文文案', async ({ page }, testInfo) => {
-  await page.route('**/pages/layout-cards-tabs-and-i18n*', async (route) => {
+test('英文宿主内的标题气泡使用中文文案', async ({ page }, testInfo): Promise<void> => {
+  await page.route('**/pages/layout-cards-tabs-and-i18n*', async (route): Promise<void> => {
     const response = await route.fetch();
     const body = (await response.text()).replace('<html lang="zh-CN">', '<html lang="en-US">');
     await route.fulfill({ response, body });
@@ -69,7 +69,7 @@ test('英文宿主内的标题气泡使用中文文案', async ({ page }, testIn
   ).toHaveCount(0);
 });
 
-test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }) => {
+test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1600 });
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=operating-metrics#operating-metrics');
   const trigger = page.getByRole('button', { name: '查看销售收入的指标定义' });
@@ -81,7 +81,7 @@ test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }) 
   await expect(panel).toHaveCSS('width', '400px');
   await expect(panel).toHaveCSS('height', '400px');
   await more.scrollIntoViewIfNeeded();
-  expect(await panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await panel.evaluate((element): number => element.scrollTop)).toBeGreaterThan(0);
   await expect(more).toBeInViewport();
 
   await page.keyboard.press('Escape');
@@ -93,15 +93,15 @@ test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }) 
   await expect(panel).toHaveCSS('width', '304px');
   await expect(panel).toBeInViewport({ ratio: 1 });
   await expect
-    .poll(async () => {
-      await more.evaluate((element) => element.scrollIntoView({ block: 'end' }));
-      return panel.evaluate((element) => element.scrollTop);
+    .poll(async (): Promise<number> => {
+      await more.evaluate((element): void => element.scrollIntoView({ block: 'end' }));
+      return panel.evaluate((element): number => element.scrollTop);
     })
     .toBeGreaterThan(0);
   await expect(more).toBeInViewport();
 });
 
-test('左右两组主次指标各自开启问号，共享结果字段仍按行控制', async ({ page }, testInfo) => {
+test('左右两组主次指标各自开启问号，共享结果字段仍按行控制', async ({ page }, testInfo): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
     '/pages/layout-cards-tabs-and-i18n?section=row-definition-metrics#row-definition-metrics',

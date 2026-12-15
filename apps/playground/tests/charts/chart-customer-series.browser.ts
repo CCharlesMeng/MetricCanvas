@@ -21,7 +21,7 @@ async function chartValues(chart: Locator) {
       series: option.series.map(
         (series: { name: string; data: Array<number | null | { value: number }> }) => ({
           name: series.name,
-          values: series.data.map((value) =>
+          values: series.data.map((value): number | null =>
             typeof value === 'object' && value !== null ? value.value : value,
           ),
         }),
@@ -34,7 +34,7 @@ async function expectValues(
   chart: Locator,
   na: Array<number | null>,
   commercial: Array<number | null>,
-) {
+): Promise<void> {
   await expect
     .poll(() => chartValues(chart))
     .toEqual({
@@ -48,14 +48,14 @@ async function expectValues(
 
 test('header selections requery and update all four groups without changing series membership', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   const requests: unknown[] = [];
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.exposeFunction('captureCustomerQuery', (query: unknown) => requests.push(query));
-  await page.addInitScript(() => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.exposeFunction('captureCustomerQuery', (query: unknown): number => requests.push(query));
+  await page.addInitScript((): void => {
     performance.setResourceTimingBufferSize(10000);
-    window.addEventListener('metriccanvas:customer-series-query', (event) => {
+    window.addEventListener('metriccanvas:customer-series-query', (event): void => {
       window.captureCustomerQuery((event as CustomEvent).detail);
     });
   });
@@ -98,13 +98,13 @@ test('header selections requery and update all four groups without changing seri
   await control.hover();
   await control.getByRole('button', { name: '清空客户分类', exact: true }).click();
   await expectValues(chart, [200, 160, 120, 70], [80, 120, 100, 60]);
-  await expect.poll(() => requests.length).toBeGreaterThanOrEqual(4);
+  await expect.poll((): number => requests.length).toBeGreaterThanOrEqual(4);
   expect(errors).toEqual([]);
 });
 
 test('narrow screens retain the header and empty synthetic results do not invent groups', async ({
   page,
-}, info) => {
+}, info): Promise<void> => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/pages/ioc-header-controls-and-map#chart-customer-series');
   const chart = page.locator('[data-component="chart-customer-series/sales-chart"] .echart');
@@ -112,7 +112,7 @@ test('narrow screens retain the header and empty synthetic results do not invent
     '华东',
   );
   await expect(page.getByRole('group', { name: '客户分类', exact: true })).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await waitEChartSettled(chart);
   await page.screenshot({ path: info.outputPath('mobile.png'), fullPage: true });
   await page.goto('/pages/ioc-header-controls-and-map?state=empty#chart-customer-series');
@@ -122,12 +122,12 @@ test('narrow screens retain the header and empty synthetic results do not invent
   await expect(page.getByRole('group', { name: '客户分类', exact: true })).toBeVisible();
 });
 
-test('URL restoration and query failures keep their real runtime states', async ({ page }) => {
+test('URL restoration and query failures keep their real runtime states', async ({ page }): Promise<void> => {
   const events: unknown[] = [];
-  await page.exposeFunction('captureCustomerRuntime', (event: unknown) => events.push(event));
-  await page.addInitScript(() => {
+  await page.exposeFunction('captureCustomerRuntime', (event: unknown): number => events.push(event));
+  await page.addInitScript((): void => {
     performance.setResourceTimingBufferSize(10000);
-    window.addEventListener('metriccanvas:customer-series-runtime', (event) => {
+    window.addEventListener('metriccanvas:customer-series-runtime', (event): void => {
       window.captureCustomerRuntime((event as CustomEvent).detail);
     });
   });

@@ -3,10 +3,10 @@ import { currentHealthResult } from '../../../../tests/fixtures/partner-health/c
 
 test('global URL retains regional tabs, correct overall scope and default local score ordering', async ({
   page,
-}, testInfo) => {
+}, testInfo): Promise<void> => {
   test.setTimeout(60000);
   const bodies: unknown[] = [];
-  await page.route('**/dsl/execute', async (route) => {
+  await page.route('**/dsl/execute', async (route): Promise<void> => {
     const body = route.request().postDataJSON();
     bodies.push(body);
     await route.fulfill({
@@ -49,7 +49,7 @@ test('global URL retains regional tabs, correct overall scope and default local 
 
 test('local default sort applies after computation and pagination stays isolated by table', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/table-presentation-and-columns?section=table-default-sort#table-default-sort',
   );
@@ -69,8 +69,8 @@ test('local default sort applies after computation and pagination stays isolated
 for (const state of ['empty', 'error']) {
   test(`global ${state} keeps tabs and presents missing scores without a fabricated total`, async ({
     page,
-  }) => {
-    await page.route('**/dsl/execute', async (route) => {
+  }): Promise<void> => {
+    await page.route('**/dsl/execute', async (route): Promise<void> => {
       const body = route.request().postDataJSON();
       await route.fulfill({
         json: {

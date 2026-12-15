@@ -147,7 +147,7 @@ export function initialReviews(): Record<string, Review> {
     [...userReview, ...userReviewSupplement].map((entry) => [
       entry.id,
       {
-        decision: decisions.find((decision) => decision === entry.decision),
+        decision: decisions.find((decision): boolean => decision === entry.decision),
         note: entry.note,
       },
     ]),
@@ -371,7 +371,7 @@ export const breakdownProps: CategoryBreakdownProps = {
   ],
 };
 export function revenueComposition(title: string, rows: { name: string; amount: number }[]) {
-  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const total = rows.reduce((sum, row): number => sum + row.amount, 0);
   const data = slot(
     rows.map((row) => ({
       category: row.name,

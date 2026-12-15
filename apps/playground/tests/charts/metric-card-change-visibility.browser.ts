@@ -10,7 +10,7 @@ import example from '../../../../packages/page/fixtures/contract-valid/metric-ca
 
 test('switches change items by applied period while preserving both metric values', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics#mccv-metrics');
   const card = page.locator('[data-component="mccv-metrics/rates"]');
   const period = page.locator('[data-filter-id="mccv-period"]');
@@ -40,10 +40,10 @@ test('switches change items by applied period while preserving both metric value
   await expect(card.locator('.change-label')).toHaveText(['环比', '环比', '较目标']);
 });
 
-test('PDF and PNG use the projected change items for the captured period', async ({ page }) => {
+test('PDF and PNG use the projected change items for the captured period', async ({ page }): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics#mccv-metrics');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate(async (input) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate(async (input): Promise<void> => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
       | ((
           target: HTMLElement,
@@ -84,10 +84,10 @@ test('PDF and PNG use the projected change items for the captured period', async
         if (!card) {
           return;
         }
-        const changeLabels = Array.from(card.querySelectorAll('.change-label'), (item) =>
+        const changeLabels = Array.from(card.querySelectorAll('.change-label'), (item): string =>
           item.textContent?.trim(),
         );
-        const metricValues = Array.from(card.querySelectorAll('.row-value'), (item) =>
+        const metricValues = Array.from(card.querySelectorAll('.row-value'), (item): string =>
           item.textContent?.trim(),
         );
         Reflect.set(window, 'metricChangeExport', { changeLabels, metricValues });
@@ -104,7 +104,7 @@ test('PDF and PNG use the projected change items for the captured period', async
     await report.getByRole('button', { name: mode, exact: true }).click();
     const changeLabels = [label, label, '较目标'];
     await expect(card.locator('.change-label')).toHaveText(changeLabels);
-    await page.evaluate(() => Reflect.deleteProperty(window, 'metricChangeExport'));
+    await page.evaluate((): boolean => Reflect.deleteProperty(window, 'metricChangeExport'));
     const downloadEvent = page.waitForEvent('download');
     await report.locator(button).click();
     const download = await downloadEvent;
@@ -119,10 +119,10 @@ test('PDF and PNG use the projected change items for the captured period', async
 
 test('renders the current value and table while a separate comparison request is pending', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate(async (document) => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
+  await page.evaluate(async (document): Promise<void> => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
       | ((
           target: HTMLElement,
@@ -136,8 +136,8 @@ test('renders the current value and table while a separate comparison request is
     const host = window.document.createElement('div');
     host.id = 'comparison-demand';
     window.document.body.append(host);
-    const comparison = new Promise<void>((resolve) =>
-      host.addEventListener('release-comparison', () => resolve(), { once: true }),
+    const comparison = new Promise<void>((resolve): void =>
+      host.addEventListener('release-comparison', (): void => resolve(), { once: true }),
     );
     const gateway: RuntimeDataGateway = {
       async fetchData(query) {

@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }): Promise<void> => {
   await page.clock.install({ time: new Date('2026-11-09T12:00:00+08:00') });
 });
 
 test('schema default, user edits, rolling period and drill-through share the applied time', async ({
   page,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.goto('/pages/filters-period-and-finalization#fin-detail');
   const period = page.locator('[data-filter-id="fin-period-filter"]');
   await expect(period.getByRole('combobox')).toHaveValue('2026-10');
@@ -30,7 +30,7 @@ test('schema default, user edits, rolling period and drill-through share the app
 });
 
 for (const state of ['error', 'missing', 'invalid', 'conflict', 'timeout']) {
-  test(`falls back to current month for ${state}`, async ({ page }) => {
+  test(`falls back to current month for ${state}`, async ({ page }): Promise<void> => {
     await page.goto(`/pages/filters-period-and-finalization?state=${state}#fin-detail`);
     const period = page.locator('[data-filter-id="fin-period-filter"]');
     if (state === 'timeout') {
@@ -48,7 +48,7 @@ for (const state of ['error', 'missing', 'invalid', 'conflict', 'timeout']) {
   });
 }
 
-test('shows post-finalization months greyed out as soon as the panel opens', async ({ page }) => {
+test('shows post-finalization months greyed out as soon as the panel opens', async ({ page }): Promise<void> => {
   await page.goto('/pages/filters-period-and-finalization#fin-detail');
   const period = page.locator('[data-filter-id="fin-period-filter"]');
   const month = period.getByRole('combobox');
@@ -71,7 +71,7 @@ test('shows post-finalization months greyed out as soon as the panel opens', asy
   await expect(month).toHaveValue('2026-10');
 });
 
-test('uses the available cutoff when one configured name is missing', async ({ page }) => {
+test('uses the available cutoff when one configured name is missing', async ({ page }): Promise<void> => {
   await page.goto(
     '/pages/filters-period-and-finalization?state=partial&fin-period-filter=month:2026-10#fin-detail',
   );
@@ -87,7 +87,7 @@ test('uses the available cutoff when one configured name is missing', async ({ p
 
 test('defaults to and restores a rolling window ending in the finalized month', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/navigation-target-capabilities#detail');
   await expect(page.getByText('2025-11 至 2026-10；定稿查询 1 次', { exact: true })).toBeVisible();
   await page.goto(
@@ -96,7 +96,7 @@ test('defaults to and restores a rolling window ending in the finalized month', 
   await expect(page.getByText('2025-11 至 2026-10；定稿查询 1 次', { exact: true })).toBeVisible();
 });
 
-test('still executes the schema lookup when a navigation period is supplied', async ({ page }) => {
+test('still executes the schema lookup when a navigation period is supplied', async ({ page }): Promise<void> => {
   await page.goto('/pages/navigation-target-capabilities?period-filter=month%3A2026-08#detail');
   await expect(page.locator('[data-filter-id="period-filter"]').getByRole('combobox')).toHaveValue(
     '2026-08',
@@ -106,7 +106,7 @@ test('still executes the schema lookup when a navigation period is supplied', as
 
 test('a mode-only drill-through reapplies each destination cutoff in both directions', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(
     '/pages/filters-period-and-finalization?fin-period-filter=last12Months#fin-detail',
   );

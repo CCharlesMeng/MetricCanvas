@@ -77,13 +77,13 @@ export async function mergeOpinionPage(
   signal: AbortSignal,
 ) {
   const cursors = await Promise.all(
-    request.members.map((member) => openCursor(member, request, read, signal)),
+    request.members.map((member): Promise<Cursor> => openCursor(member, request, read, signal)),
   );
-  const totalCount = cursors.reduce((sum, cursor) => sum + cursor.totalCount, 0);
+  const totalCount = cursors.reduce((sum, cursor): number => sum + cursor.totalCount, 0);
   const rows: OpinionRow[] = [];
   for (let position = 0; position < request.offset + request.limit; position++) {
     signal.throwIfAborted();
-    await Promise.all(cursors.map((cursor) => refill(cursor, request, read, signal)));
+    await Promise.all(cursors.map((cursor): Promise<void> => refill(cursor, request, read, signal)));
     const next = firstCursor(cursors, request.sort);
     if (!next) {
       break;

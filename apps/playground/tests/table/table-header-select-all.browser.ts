@@ -6,13 +6,13 @@ const example = JSON.parse(
     'utf8',
   ),
 );
-const tableOf = (page: Page, title: string) =>
+const tableOf = (page: Page, title: string): Locator =>
   page
     .locator(
       '[data-section-id="thsa-examples"] .table-widget, [data-section-id="parameter-initialization"] .table-widget',
     )
     .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
-async function openField(table: Locator, field: string) {
+async function openField(table: Locator, field: string): Promise<Locator> {
   const column = table.locator(`th[data-column-field="${field}"]`);
   if ((await column.locator('details').getAttribute('open')) === null) {
     await column.locator('summary').click();
@@ -20,7 +20,7 @@ async function openField(table: Locator, field: string) {
   return column;
 }
 for (const title of ['静态候选：显示全选', '动态候选：显示全选', 'Tab 内动态全选']) {
-  test(`${title}: explicit all includes null and can be cancelled`, async ({ page }) => {
+  test(`${title}: explicit all includes null and can be cancelled`, async ({ page }): Promise<void> => {
     await page.goto(`/pages/${example.id}#thsa-examples`);
     const table = tableOf(page, title);
     const column = await openField(table, 'status');
@@ -50,7 +50,7 @@ for (const title of ['静态候选：显示全选', '动态候选：显示全选
     await expect(column.getByRole('button', { name: '清除筛选', exact: true })).toHaveCount(0);
   });
 }
-test('false and omission hide all and retain value-set filtering', async ({ page }) => {
+test('false and omission hide all and retain value-set filtering', async ({ page }): Promise<void> => {
   await page.goto(`/pages/${example.id}#thsa-examples`);
   for (const title of ['省略开关：不显示全选', 'false：不显示全选']) {
     const table = tableOf(page, title);
@@ -64,7 +64,7 @@ test('false and omission hide all and retain value-set filtering', async ({ page
 });
 test('dynamic all preserves another column and cancelling clears stale selections', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(`/pages/${example.id}#thsa-examples`);
   const table = tableOf(page, '动态候选：显示全选');
   const status = await openField(table, 'status');
@@ -82,7 +82,7 @@ test('dynamic all preserves another column and cancelling clears stale selection
   await expect(all).not.toBeChecked();
   await expect(table).toContainText('总条数： 3');
 });
-test('checking the last complete dynamic candidate also means unrestricted', async ({ page }) => {
+test('checking the last complete dynamic candidate also means unrestricted', async ({ page }): Promise<void> => {
   await page.goto(`/pages/${example.id}#thsa-examples`);
   const table = tableOf(page, '动态候选：显示全选');
   const column = await openField(table, 'status');
@@ -92,7 +92,7 @@ test('checking the last complete dynamic candidate also means unrestricted', asy
   await expect(column.getByRole('checkbox', { name: '全选', exact: true })).toBeChecked();
   await expect(table).toContainText('总条数： 4');
 });
-test('legacy allBehavior keeps its original schema and behavior', async ({ page }) => {
+test('legacy allBehavior keeps its original schema and behavior', async ({ page }): Promise<void> => {
   await page.goto(`/pages/${example.id}?is-valid=是#parameter-initialization`);
   const table = tableOf(page, '参数初值（全选不限）');
   const column = await openField(table, 'is-valid');
@@ -101,7 +101,7 @@ test('legacy allBehavior keeps its original schema and behavior', async ({ page 
   await expect(table).toContainText('总条数： 4');
   await expect(column.getByRole('checkbox', { name: '是', exact: true })).not.toBeChecked();
 });
-test('an empty non-null candidate list can still select all null rows', async ({ page }) => {
+test('an empty non-null candidate list can still select all null rows', async ({ page }): Promise<void> => {
   await page.goto(`/pages/${example.id}#thsa-examples`);
   const table = tableOf(page, '仅空值：全选仍不限');
   const column = await openField(table, 'status');
@@ -115,7 +115,7 @@ test('an empty non-null candidate list can still select all null rows', async ({
 });
 test('remote dynamic all waits for complete candidate pages and stays outside search', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(`/pages/${example.id}#table-header-select-all-query`);
   const table = page.locator(
     '[data-component="table-header-select-all-query/thsaq-records-table"]',
@@ -143,7 +143,7 @@ test('remote dynamic all waits for complete candidate pages and stays outside se
 
 test('header param navigation, remote parameter initialization and invalid URL errors work together', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requests: Array<
     Array<{
       object_type?: string;
@@ -151,7 +151,7 @@ test('header param navigation, remote parameter initialization and invalid URL e
       filter?: { fields?: Array<{ value_list?: string[] }> };
     }>
   > = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.method() === 'POST' && request.url().includes('/dsl/execute')) {
       requests.push(request.postDataJSON().dsl_list ?? []);
     }
@@ -181,12 +181,12 @@ test('header param navigation, remote parameter initialization and invalid URL e
     requests
       .flat()
       .filter(
-        (item) => item.object_type === 'Demo/Approval Details' && item.output_fields?.length === 4,
+        (item): boolean => item.object_type === 'Demo/Approval Details' && item.output_fields?.length === 4,
       );
   expect(
     objectQueries()
       .slice(0, 2)
-      .map((q) => q.filter?.fields?.[0]?.value_list?.[0])
+      .map((q): string | undefined => q.filter?.fields?.[0]?.value_list?.[0])
       .sort(),
   ).toEqual(['东区', '西区']);
   const column = await openField(remote, 'region');

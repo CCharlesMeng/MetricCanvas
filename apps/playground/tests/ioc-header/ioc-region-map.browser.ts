@@ -8,13 +8,13 @@ function chartState(chart: Locator, name?: string) {
     ];
     const option = instance.getOption();
     const series = option.series[1];
-    const symbol = series.data.find((item: { name: string }) => item.name === name);
+    const symbol = series.data.find((item: { name: string }): boolean => item.name === name);
     const { formatter } = series.label;
     return {
       point: symbol?.value,
       label: typeof formatter === 'function' ? formatter({ name }) : name,
       areas: option.series[0].data.filter(
-        (item: { value?: unknown }) =>
+        (item: { value?: unknown }): boolean =>
           typeof item.value === 'number' && Number.isFinite(item.value),
       ),
       zoom: option.geo[0].zoom,
@@ -26,15 +26,15 @@ function chartState(chart: Locator, name?: string) {
   }, name);
 }
 
-async function clickPoint(chart: Locator, name: string) {
+async function clickPoint(chart: Locator, name: string): Promise<void> {
   let target: [number, number] | undefined;
   await expect
-    .poll(async () => {
+    .poll(async (): Promise<boolean> => {
       const pos = (await chartState(chart, name)).position;
       if (!pos || !Number.isFinite(pos[0]) || !Number.isFinite(pos[1])) {
         return false;
       }
-      const ready = await chart.evaluate((element, [px, py]) => {
+      const ready = await chart.evaluate((element, [px, py]): boolean => {
         const instance = (element as unknown as ChartHost<MapOptions, HitTest>)[
           Symbol.for('metriccanvas.echartInstance')
         ];
@@ -55,7 +55,7 @@ async function clickPoint(chart: Locator, name: string) {
 
 const mapSections = 'page-header-section,global-overview,china-overview,regional-overview';
 
-test('共享结果行驱动地图点，点击切换页头 Region 和列表', async ({ page }) => {
+test('共享结果行驱动地图点，点击切换页头 Region 和列表', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/pages/ioc-header-controls-and-map?section=${mapSections}#global-overview`);
   const header = page.locator('[data-filter-id="region"]');
@@ -93,11 +93,11 @@ test('共享结果行驱动地图点，点击切换页头 Region 和列表', asy
   await trigger.click();
   await header.getByRole('tree').getByText('全球', { exact: true }).click();
   await expect(global).toBeVisible();
-  await expect.poll(async () => (await chartState(global)).zoom).toBe(1);
+  await expect.poll(async (): Promise<number> => (await chartState(global)).zoom).toBe(1);
   await expect(table.getByText('欧洲地区部', { exact: true })).toBeVisible();
 });
 
-test('地图简称保留页头、明细和点击使用的组织全称', async ({ page }) => {
+test('地图简称保留页头、明细和点击使用的组织全称', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(
     `/pages/ioc-header-controls-and-map?section=${mapSections}&mapLabels=short#global-overview`,
