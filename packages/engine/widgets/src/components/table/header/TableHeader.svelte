@@ -67,7 +67,7 @@
     return rowIndex * headerRowHeight;
   }
 
-  function toggleSort(column: TableColumn, event: MouseEvent) {
+  function toggleSort(column: TableColumn, event: MouseEvent): void {
     const field = columnField(column);
     if (!column.sortable || view.pausedFields?.includes(field)) {
       return;

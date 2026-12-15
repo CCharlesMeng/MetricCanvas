@@ -96,14 +96,14 @@
       });
     },
   });
-  function requireAuth(_event: AuthRequiredEvent) {
+  function requireAuth(_event: AuthRequiredEvent): void {
     handled++;
   }
-  function request(next: number) {
+  function request(next: number): void {
     status = next;
     attempt++;
   }
-  function reenter() {
+  function reenter(): void {
     status = 200;
     attempt = 0;
     instance++;

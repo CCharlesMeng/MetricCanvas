@@ -17,8 +17,8 @@
     onchange: (values: Array<string | number>, all: boolean) => void;
   } = $props();
   const allSelected = $derived(all);
-  const someSelected = $derived(values.some((value) => selected.includes(value)));
-  function toggle(event: Event) {
+  const someSelected = $derived(values.some((value): boolean => selected.includes(value)));
+  function toggle(event: Event): void {
     const input = event.currentTarget as HTMLInputElement;
     // Restore controlled DOM state before emitting; the owner may reject a change.
     input.checked = allSelected;

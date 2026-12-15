@@ -68,12 +68,12 @@
   $effect(() => {
     let alive = true;
     const requested = basemapId;
-    void ensureBasemap(requested).then((meta) => {
+    void ensureBasemap(requested).then((meta): void => {
       if (alive) {
         basemap = { id: requested, meta };
       }
     });
-    return () => {
+    return (): void => {
       alive = false;
     };
   });
@@ -94,7 +94,7 @@
         : undefined),
   );
 
-  function handleClick(_dataIndex: number, name?: string, seriesIndex?: number) {
+  function handleClick(_dataIndex: number, name?: string, seriesIndex?: number): void {
     const row = name && (seriesIndex === 1 ? locations.points : locations.areas).get(name);
     if (row) {
       onregionclick?.({ row });
@@ -130,7 +130,7 @@
     }
     const match = resolveField(declaration.matchField, data);
     const row = slotRows(data.main).find(
-      (candidate) => candidate[match.field] === declaration.matchValue,
+      (candidate): boolean => candidate[match.field] === declaration.matchValue,
     );
     if (!row) {
       return undefined;
@@ -192,14 +192,14 @@
 
     let active = true;
     let frame: number | undefined;
-    const schedule = () => {
+    const schedule = (): void => {
       if (!active) {
         return;
       }
       if (frame !== undefined) {
         cancelAnimationFrame(frame);
       }
-      frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame((): void => {
         frame = undefined;
         const next = readSafeArea(element);
         const changed =
@@ -226,10 +226,10 @@
       attributes: true,
       attributeFilter: ['style'],
     });
-    const onResize = () => schedule();
+    const onResize = (): void => schedule();
     window.addEventListener('resize', onResize);
 
-    return () => {
+    return (): void => {
       active = false;
       if (frame !== undefined) {
         cancelAnimationFrame(frame);

@@ -15,12 +15,12 @@
   let { label, value, onchange }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  const search = createSearchInput((query) => {
+  const search = createSearchInput((query): void => {
     if (query !== value) {
       onchange(query);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     value;
     search.cancel();
   });

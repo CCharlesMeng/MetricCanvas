@@ -51,16 +51,16 @@
       { basemap: activeBasemap, level, value },
       controller.signal,
     ).then(
-      (viewport) => {
+      (viewport): void => {
         if (!controller.signal.aborted && viewport) {
           applied = { ...current, viewport };
         }
       },
-      () => {
+      (): void => {
         /* A missing host viewport leaves the configured basemap view available. */
       },
     );
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
   const dynamic = $derived(
     applied?.key === key && applied.adapter === adapter ? applied.viewport : undefined,

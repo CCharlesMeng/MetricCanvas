@@ -15,7 +15,7 @@
   } = $props();
 
   let replace = $state(false);
-  function field(key: 'title' | 'description' | 'accessPath', text: string) {
+  function field(key: 'title' | 'description' | 'accessPath', text: string): void {
     onchange({ ...value, [key]: text });
   }
 </script>

@@ -47,25 +47,25 @@
   let showFormulaHint = $state(false);
 
   const availableMetrics = $derived(
-    catalog.metrics.filter((m) => !summary.metrics.includes(m.queryField)),
+    catalog.metrics.filter((m): boolean => !summary.metrics.includes(m.queryField)),
   );
   const availableDims = $derived(
-    catalog.dimensions.filter((d) => !summary.dimensions.includes(d.queryField)),
+    catalog.dimensions.filter((d): boolean => !summary.dimensions.includes(d.queryField)),
   );
   const availableObjectFields = $derived(
-    catalog.objectFields.filter((f) => !summary.objectFields.includes(f.queryField)),
+    catalog.objectFields.filter((f): boolean => !summary.objectFields.includes(f.queryField)),
   );
   const filterFieldCandidates = $derived(
     summary.kind === 'object'
-      ? [...new Set([...summary.objectFields, ...catalog.objectFields.map((f) => f.queryField)])]
-      : [...new Set([...summary.dimensions, ...catalog.dimensions.map((d) => d.queryField)])],
+      ? [...new Set([...summary.objectFields, ...catalog.objectFields.map((f): string => f.queryField)])]
+      : [...new Set([...summary.dimensions, ...catalog.dimensions.map((d): string => d.queryField)])],
   );
   const sortableFields = $derived(
     summary.kind === 'object' ? summary.objectFields : [...summary.metrics, ...summary.dimensions],
   );
   const nonFormulaSteps = $derived(
     summary.computeSteps.filter(
-      (step) => step.op !== 'delta' && step.op !== 'ratio' && step.op !== 'sumFields',
+      (step): boolean => step.op !== 'delta' && step.op !== 'ratio' && step.op !== 'sumFields',
     ),
   );
 
@@ -82,7 +82,7 @@
   });
 
   let lastSourceId = '';
-  $effect(() => {
+  $effect((): void => {
     const currentId = summary.id;
     if (currentId !== lastSourceId) {
       lastSourceId = currentId;
@@ -119,7 +119,7 @@
     return addObjectFieldToDataSource(draft, summary.id, candidate);
   }
 
-  function addCatalogItem(kind: 'metric' | 'dimension' | 'objectField', queryField: string) {
+  function addCatalogItem(kind: 'metric' | 'dimension' | 'objectField', queryField: string): void {
     if (!queryField) {
       return;
     }
@@ -199,7 +199,7 @@
   }
 
   function fieldDisplayLabel(queryField: string): string {
-    return summary.fields.find((f) => f.queryField === queryField)?.label ?? queryField;
+    return summary.fields.find((f): boolean => f.queryField === queryField)?.label ?? queryField;
   }
 </script>
 

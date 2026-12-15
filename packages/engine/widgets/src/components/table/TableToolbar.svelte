@@ -55,13 +55,13 @@
   let lastInputDraft = $state<string | undefined>(undefined);
   const search = createSearchInput(
     (query) => onsearch?.(query),
-    (query) => {
+    (query): void => {
       lastInputDraft = query;
       ondraft?.(query);
     },
   );
   let previousOption = $state<string | undefined>(undefined);
-  $effect(() => {
+  $effect((): void => {
     const nextOption = selected?.value;
     const nextDraft = draft;
     if (

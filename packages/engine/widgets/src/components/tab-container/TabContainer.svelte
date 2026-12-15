@@ -20,10 +20,10 @@
 
   let { title, variant, tabs, defaultTab, initialTab, activeTab, onselect, children }: Props =
     $props();
-  let selected = $state<string | undefined>(untrack(() => initialTab));
+  let selected = $state<string | undefined>(untrack((): string | undefined => initialTab));
   const activeId = $derived(resolveActiveTab(tabs, activeTab ?? selected, defaultTab));
   let visited = $state<Record<string, boolean>>({});
-  $effect(() => {
+  $effect((): void => {
     if (activeId && !visited[activeId]) {
       visited[activeId] = true;
     }

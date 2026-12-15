@@ -25,7 +25,7 @@
     binding: TableRenderBinding;
   } = $props();
   let revision = $state(0);
-  const readRevision = () => revision;
+  const readRevision = (): number => revision;
   let controller = $state.raw<ReturnType<typeof createRowExpansionController>>();
   const expansionContext = $derived.by(() => {
     if (!binding.expansion) {
@@ -78,7 +78,7 @@
         contextGateway,
         expansionContext.filters,
         expansionContext.params,
-        () => revision++,
+        (): number => revision++,
         expansionContext.displaySnapshot,
         expansionContext.filterRevision,
       ),
@@ -86,16 +86,16 @@
     controller = next;
     previousView = undefined;
     previousDefault = undefined;
-    return () => next.dispose();
+    return (): void => next.dispose();
   });
-  $effect(() => {
+  $effect((): void => {
     const current = controller;
     const key = parentViewKey;
     const rows = safeData.main.snapshot.rows;
     const loading = snapshot.status === 'loading';
     const context = expansionContext;
     const defaultExpansion = context.defaultExpansion;
-    untrack(() => {
+    untrack((): void => {
       if (!current) {
         return;
       }
@@ -122,7 +122,7 @@
       current.sync(rows, context, context.selection, newDefault ? defaultExpansion.row : undefined);
     });
   });
-  $effect(() => {
+  $effect((): void => {
     const snapshot = expansionContext.displaySnapshot;
     const revision = expansionContext.filterRevision;
     const current = controller;
@@ -133,8 +133,8 @@
     void revision;
     return {
       id: `${expansionContext.instanceId}-${component.id}-row`,
-      key: (row: Row) => controller?.keyOf(row),
-      expanded: (row: Row) => Boolean(controller?.get(row)),
+      key: (row: Row): string | undefined => controller?.keyOf(row),
+      expanded: (row: Row): boolean => Boolean(controller?.get(row)),
       toggle: (row: Row) => controller?.toggle(row),
     };
   });

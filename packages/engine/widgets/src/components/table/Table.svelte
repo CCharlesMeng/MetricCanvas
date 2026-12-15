@@ -107,7 +107,7 @@
           })
       : currentPagination,
   );
-  $effect(() => {
+  $effect((): void => {
     if (!loading) {
       previousPagination = currentPagination;
     }
@@ -191,7 +191,7 @@
     onheaderfilter,
   });
 
-  $effect(() => {
+  $effect((): void => {
     const warnings = tableDataWarnings(data);
     if (warnings.length) {
       debugWarn('[MetricCanvas][TABLE_DATA_WARNING]', { warnings });

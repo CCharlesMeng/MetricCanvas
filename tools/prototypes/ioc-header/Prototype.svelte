@@ -42,7 +42,7 @@
   ];
   const params = new URLSearchParams(location.search);
   let scene = $state(
-    scenes.some((x) => x[0] === params.get('scene')) ? params.get('scene')! : 'overview',
+    scenes.some((x): boolean => x[0] === params.get('scene')) ? params.get('scene')! : 'overview',
   );
   let variant = $state(
     ['A', 'B', 'C'].includes(params.get('variant') ?? '') ? params.get('variant')! : 'A',
@@ -168,11 +168,11 @@
   const regionLabels = $derived(
     applied.region
       .map(
-        (id) => regionNodes.flatMap((n) => [n, ...n.children]).find((n) => n.id === id)?.label ?? id,
+        (id): string => regionNodes.flatMap((n) => [n, ...n.children]).find((n): boolean => n.id === id)?.label ?? id,
       )
       .join('、'),
   );
-  const modelOptions = $derived.by(() => {
+  const modelOptions = $derived.by((): string[] => {
     if (applied.mode === 'month' || applied.mode === 'singleMonth') {
       return ['通用模型', '月度模型'];
     }
@@ -182,7 +182,7 @@
     return ['通用模型', '日度模型'];
   });
   const businessOptions = $derived(
-    (shown.dims['产业'] ?? []).flatMap((x) => {
+    (shown.dims['产业'] ?? []).flatMap((x): string[] => {
       if (x === '计算') {
         return ['基础设施 / 服务器', '基础设施 / 网络'];
       }
@@ -195,36 +195,36 @@
       return ['网络 / 交换机'];
     }),
   );
-  function groups(region: string[], business: string[]) {
-    const allowed = region.some((x) => ['region:AP', 'office:TH', 'office:SG'].includes(x))
+  function groups(region: string[], business: string[]): string[] {
+    const allowed = region.some((x): boolean => ['region:AP', 'office:TH', 'office:SG'].includes(x))
       ? ['授权小组 B']
       : ['授权小组 A', '授权小组 B'];
     return business.length
-      ? allowed.filter((x) =>
-          business.some((v) => v.includes('服务器')) ? x === '授权小组 A' : x === '授权小组 B',
+      ? allowed.filter((x): boolean =>
+          business.some((v): boolean => v.includes('服务器')) ? x === '授权小组 A' : x === '授权小组 B',
         )
       : allowed;
   }
   const collabOptions = $derived(groups(shown.region, shown.dims['业务类型'] ?? []));
-  const rows = $derived.by(() => {
+  const rows = $derived.by((): number[] => {
     const start = (page - 1) * 6;
     const term = search;
     const stage = columnStage;
     const ascending = sort === '金额升序';
-    return Array.from({ length: 6 }, (_, i) => i + start)
+    return Array.from({ length: 6 }, (_, i): number => i + start)
       .filter(
-        (i) =>
+        (i): boolean =>
           (!term || entityAt(i).name.includes(term)) &&
           (!stage || (i % 2 ? '方案' : '验证') === stage),
       )
-      .sort(ascending ? (a, b) => b - a : (a, b) => a - b);
+      .sort(ascending ? (a, b): number => b - a : (a, b): number => a - b);
   });
   const amounts = $derived(
     applied.amount
       ? `${applied.amount.min ?? '不限'} ～ ${applied.amount.max ?? '不限'} ${applied.currency === 'RMB' ? '元' : '美元'}`
       : '全部金额',
   );
-  const periodLabel = $derived.by(() => {
+  const periodLabel = $derived.by((): string => {
     if (applied.period.selection.mode === 'last12Months') {
       return periodRangeLabel(applied.period);
     }
@@ -236,7 +236,7 @@
     }
     return applied.period.selection.value;
   });
-  const title = $derived.by(() => {
+  const title = $derived.by((): string => {
     if (!contextReady) {
       return '正在初始化页面';
     }
@@ -257,7 +257,7 @@
     }
     return '项目地图' + (dynamicTitle ? ' · ' + periodLabel : '');
   });
-  const period = $derived.by(() => {
+  const period = $derived.by((): string => {
     if (scene === 'contract') {
       return applied.months.join('、') || '未选月份';
     }
@@ -330,7 +330,7 @@
     { id: 'F23', label: '激励策略', options: ['策略 A', '策略 B'] },
     { id: 'F24', label: '协同小组', options: [] },
   ];
-  const monthOptions = Array.from({ length: 12 }, (_, i) => {
+  const monthOptions = Array.from({ length: 12 }, (_, i): string => {
     const d = new Date(2026, 8 - i, 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
@@ -340,13 +340,13 @@
     ['F03', '含 YW 客户'],
     ['F04', '仅看中资出海'],
   ];
-  function monthEnd(month: string) {
+  function monthEnd(month: string): string {
     return month + '-' + new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   }
-  function log(text: string) {
+  function log(text: string): void {
     events = [text, ...events].slice(0, 40);
   }
-  function query(reason: string) {
+  function query(reason: string): void {
     if (paused) {
       queryPending = true;
       log(reason + '；依赖候选/可信上下文未就绪，查询暂停');
@@ -356,7 +356,7 @@
     queries++;
     log(`#${queries} ${reason}`);
   }
-  function commit(patch: Partial<Applied>, reason: string, run = true) {
+  function commit(patch: Partial<Applied>, reason: string, run = true): void {
     if (pageReadOnly) {
       notice = '本页只读：来自上级已锁定的业务视图';
       return;
@@ -374,7 +374,7 @@
       log(reason + ' · 等待候选');
     }
   }
-  function applyDraft() {
+  function applyDraft(): void {
     if (!Object.keys(pendingPatch).length || pageReadOnly) {
       return;
     }
@@ -389,7 +389,7 @@
       query('应用全部筛选草稿 · 一次提交');
     }
   }
-  function applyPeriod(next: PeriodRange, anchor: string) {
+  function applyPeriod(next: PeriodRange, anchor: string): void {
     if (
       next.selection.mode === 'month' &&
       next.selection.value > latest &&
@@ -403,18 +403,18 @@
       '统计期间 ' + next.selection.mode,
     );
   }
-  function changeRegion(values: string[]) {
+  function changeRegion(values: string[]): void {
     let next = { ...shown.dims };
     const valid = groups(values, next['业务类型'] ?? []);
-    next['协同小组'] = (next['协同小组'] ?? []).filter((v) => valid.includes(v));
+    next['协同小组'] = (next['协同小组'] ?? []).filter((v): boolean => valid.includes(v));
     commit({ region: values, dims: next }, '区域更新；只校验依赖的协同小组，保留产业/行业等无关条件');
   }
-  function displayDimension(label: string, values: string[]) {
+  function displayDimension(label: string, values: string[]): string {
     if (label === '行业') {
       return values
         .map(
-          (id) =>
-            industryNodes.flatMap((n) => [n, ...n.children]).find((n) => n.id === id)?.label ?? id,
+          (id): string =>
+            industryNodes.flatMap((n) => [n, ...n.children]).find((n): boolean => n.id === id)?.label ?? id,
         )
         .join('、');
     }
@@ -423,10 +423,10 @@
     }
     return values.join('、');
   }
-  function dimension(label: string, value: string[]) {
+  function dimension(label: string, value: string[]): void {
     let next = { ...shown.dims, [label]: value };
     if (label === '产业') {
-      const valid = value.flatMap((x) => {
+      const valid = value.flatMap((x): string[] => {
         if (x === '计算') {
           return ['基础设施 / 服务器', '基础设施 / 网络'];
         }
@@ -439,33 +439,33 @@
         return ['网络 / 交换机'];
       });
       const old = next['业务类型'] ?? [];
-      next['业务类型'] = old.filter((v) => valid.includes(v));
+      next['业务类型'] = old.filter((v): boolean => valid.includes(v));
       if (next['业务类型'].length !== old.length || !value.length) {
         next['协同小组'] = [];
       }
     }
     if (label === '业务类型') {
       const valid = groups(shown.region, value);
-      next['协同小组'] = (next['协同小组'] ?? []).filter((v) => valid.includes(v));
+      next['协同小组'] = (next['协同小组'] ?? []).filter((v): boolean => valid.includes(v));
     }
     commit({ dims: next }, label + '更新；只清理失效后代');
   }
-  function constrainSmb(allowed: boolean) {
+  function constrainSmb(allowed: boolean): void {
     allowSmb = allowed;
     commit(
       {
         dims: {
           ...shown.dims,
-          客户分类: (shown.dims['客户分类'] ?? []).filter((x) => allowed || x !== 'SMB'),
+          客户分类: (shown.dims['客户分类'] ?? []).filter((x): boolean => allowed || x !== 'SMB'),
         },
       },
       '客户上下文约束改变，校验 SMB 选值',
     );
   }
-  function syncUrl() {
+  function syncUrl(): void {
     history.replaceState(null, '', '?' + new URLSearchParams({ scene, variant }));
   }
-  function invalidateTasks() {
+  function invalidateTasks(): void {
     generation++;
     modelLoading = false;
     actionToken++;
@@ -478,7 +478,7 @@
       closeMoney();
     }
   }
-  function chooseScene(v: string) {
+  function chooseScene(v: string): void {
     invalidateTasks();
     notice = '';
     settingsOpen = ['edge', 'time'].includes(v);
@@ -505,14 +505,14 @@
     entity = entityAt(0);
     longTitle = v === 'edge';
     syncUrl();
-    log('切换场景：' + scenes.find((x) => x[0] === v)?.[1]);
+    log('切换场景：' + scenes.find((x): boolean => x[0] === v)?.[1]);
   }
-  function cycle(delta: number) {
-    variant = layouts[(layouts.findIndex((x) => x[0] === variant) + delta + 3) % 3][0];
+  function cycle(delta: number): void {
+    variant = layouts[(layouts.findIndex((x): boolean => x[0] === variant) + delta + 3) % 3][0];
     syncUrl();
     log('布局切换 ' + variant + '；已应用值不变');
   }
-  function measure() {
+  function measure(): void {
     if (!filterRow) {
       return;
     }
@@ -521,19 +521,19 @@
       return;
     }
     const top = children[0].offsetTop;
-    firstCount = children.filter((c) => c.offsetTop === top).length;
+    firstCount = children.filter((c): boolean => c.offsetTop === top).length;
     overflow = firstCount < children.length;
     firstRowHeight = Math.max(
-      ...children.filter((c) => c.offsetTop === top).map((c) => c.offsetHeight),
+      ...children.filter((c): boolean => c.offsetTop === top).map((c): number => c.offsetHeight),
     );
-    children.forEach((c) => (c.inert = dense && !expanded && c.offsetTop !== top));
+    children.forEach((c): boolean => (c.inert = dense && !expanded && c.offsetTop !== top));
   }
   onMount(() => {
     const ro = new ResizeObserver(measure);
     ro.observe(filterRow);
-    return () => ro.disconnect();
+    return (): void => ro.disconnect();
   });
-  $effect(() => {
+  $effect((): void => {
     scene;
     variant;
     dense;
@@ -547,19 +547,19 @@
     modelState;
     tick().then(measure);
   });
-  function money() {
+  function money(): void {
     minDraft = shown.amount?.min?.toString() ?? '';
     maxDraft = shown.amount?.max?.toString() ?? '';
     amountError = '';
     moneyPanel.showModal();
     amountOpen = true;
   }
-  function closeMoney() {
+  function closeMoney(): void {
     moneyPanel.close();
     amountOpen = false;
     amountError = '';
   }
-  function applyMoney() {
+  function applyMoney(): void {
     const min = minDraft.trim() === '' ? null : Number(minDraft);
     const max = maxDraft.trim() === '' ? null : Number(maxDraft);
     if (
@@ -573,17 +573,17 @@
     commit({ amount: min === null && max === null ? null : { min, max } }, '应用金额范围');
     closeMoney();
   }
-  function currency(v: string) {
+  function currency(v: string): void {
     if (v !== shown.currency) {
       commit({ currency: v, amount: null }, '切换币种并清空金额');
     }
   }
-  async function models(response = modelResponse, delay = 700) {
+  async function models(response = modelResponse, delay = 700): Promise<void> {
     const id = ++generation;
     modelLoading = true;
     modelState = 'loading';
     log('模型候选请求代次 ' + id + '，范围 ' + applied.from + '～' + applied.to);
-    await new Promise((r) => setTimeout(r, delay));
+    await new Promise((r): ReturnType<typeof setTimeout> => setTimeout(r, delay));
     if (id !== generation) {
       log('拒绝迟到' + (response === 'failed' ? '失败' : '成功') + '：代次 ' + id);
       return;
@@ -595,7 +595,7 @@
         ...applied,
         dims: {
           ...applied.dims,
-          模型: (applied.dims['模型'] ?? []).filter((x) => modelOptions.includes(x)),
+          模型: (applied.dims['模型'] ?? []).filter((x): boolean => modelOptions.includes(x)),
         },
       };
       query('模型候选就绪，保留合法交集');
@@ -604,7 +604,7 @@
       log('模型候选 ' + stateText[response] + '；保留原合法选值，查询暂停');
     }
   }
-  function dates(from: string, to: string, nextMode = applied.mode) {
+  function dates(from: string, to: string, nextMode = applied.mode): void {
     notice = '';
     const latestValue = ['month', 'singleMonth'].includes(nextMode) ? monthEnd(latest) : anchor;
     if (latestPolicy === 'latest' && to > latestValue) {
@@ -639,7 +639,7 @@
       }
     }
   }
-  function mode(v: string) {
+  function mode(v: string): void {
     if (v === 'legacy') {
       notice = '旧系统周编号未知；保留上次合法时间，不发查询。';
       log('拒绝未知周编码');
@@ -654,7 +654,7 @@
       dates(remembered.from, remembered.to, v);
     }
   }
-  function recentMonths(n: number) {
+  function recentMonths(n: number): void {
     const d = new Date(2026, 9 - n, 1);
     dates(
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`,
@@ -662,12 +662,12 @@
       'month',
     );
   }
-  function recent(n: number) {
+  function recent(n: number): void {
     const d = new Date(anchor + 'T12:00:00');
     d.setDate(d.getDate() - n + 1);
     dates(d.toISOString().slice(0, 10), anchor, 'day');
   }
-  function singleMonth(value: string) {
+  function singleMonth(value: string): void {
     if (value > latest && latestPolicy !== 'allow') {
       notice = '单月上限为最新期 ' + latest + '；未应用超限选择';
       return;
@@ -681,7 +681,7 @@
       '详情单月更新',
     );
   }
-  function go(target: string, row?: number, missing = false) {
+  function go(target: string, row?: number, missing = false): void {
     if (target === 'detail' && missing) {
       notice = '缺少必需项目键，已阻止导航';
       log('导航输入校验失败：projectId 缺失');
@@ -744,7 +744,7 @@
     query('显式继承区域/期间/币种' + (target === 'detail' ? '及实体 ' + entity.id : ''));
     window.scrollTo(0, 0);
   }
-  async function back() {
+  async function back(): Promise<void> {
     const s = stack.at(-1);
     if (!s) {
       return;
@@ -781,7 +781,7 @@
     await tick();
     window.scrollTo(0, s.revision === revision ? s.scroll : 0);
   }
-  function candidateState(v: string) {
+  function candidateState(v: string): void {
     if (candidateTarget === 'region') {
       candidate = v;
     } else if (candidateTarget === 'model') {
@@ -796,7 +796,7 @@
       query('候选恢复就绪，执行待处理查询');
     }
   }
-  function invalidateContext() {
+  function invalidateContext(): void {
     invalidateTasks();
     contextReady = false;
     candidate = 'loading';
@@ -807,13 +807,13 @@
     log('身份修订：旧筛选/返回/导出/异步任务失效');
     notice = '可信上下文变化，正文暂停；重新初始化前不展示旧业务数据';
   }
-  async function initialize() {
+  async function initialize(): Promise<void> {
     invalidateTasks();
     const id = generation;
     contextReady = false;
     candidate = 'loading';
     log('初始化：默认 → 参数(2026-08) → 导航覆盖(2026-09) → 校验 → 等候授权候选');
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r): ReturnType<typeof setTimeout> => setTimeout(r, 600));
     if (id !== generation) {
       return;
     }
@@ -826,7 +826,7 @@
     notice = '已使用新可信上下文初始化；导航输入覆盖参数，仅模拟一次查询';
     query('初始化候选就绪');
   }
-  async function full() {
+  async function full(): Promise<void> {
     if (actionOutcome === 'unavailable') {
       notice = '全屏能力不可用，界面保留';
       return;
@@ -846,7 +846,7 @@
       actionError = '全屏请求被拒绝，可以重试';
     }
   }
-  function action(name: string) {
+  function action(name: string): void {
     if (actionState) {
       return;
     }
@@ -866,7 +866,7 @@
       dimensions: clone(effectiveDimensions),
     };
     log(name + '：捕获已应用快照并开始模拟任务');
-    setTimeout(() => {
+    setTimeout((): void => {
       if (token !== actionToken) {
         log(name + '：拒绝旧页面迟到回执');
         return;
@@ -881,14 +881,14 @@
       }
     }, 900);
   }
-  function retryAction() {
+  function retryAction(): void {
     if (lastAction === '全屏') {
       full();
     } else {
       action(lastAction);
     }
   }
-  function keyboard(e: KeyboardEvent) {
+  function keyboard(e: KeyboardEvent): void {
     if (
       (e.target as HTMLElement).closest(
         'input,textarea,select,button,[contenteditable],dialog,[popover]',
@@ -912,7 +912,7 @@
       return collabOptions;
     }
     if (d.id === 'F07') {
-      return d.options.filter((v) => allowSmb || v !== 'SMB');
+      return d.options.filter((v): boolean => allowSmb || v !== 'SMB');
     }
     if (d.id === 'F18' || d.id === 'F19') {
       return [

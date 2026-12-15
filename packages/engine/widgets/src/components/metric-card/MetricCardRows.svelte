@@ -43,7 +43,7 @@
     onaction,
   }: Props = $props();
 
-  function activateLink(field: FieldBinding, event: MouseEvent) {
+  function activateLink(field: FieldBinding, event: MouseEvent): void {
     const row = resolveMetricRowRecord(field, data);
     if (row) {
       onlink?.(row, event);
@@ -53,7 +53,7 @@
   function handleLinkKeydown(
     field: FieldBinding,
     event: KeyboardEvent & { currentTarget: HTMLAnchorElement },
-  ) {
+  ): void {
     if (
       !linkHref?.(resolveMetricRowRecord(field, data) ?? {}) &&
       (event.key === 'Enter' || event.key === ' ')

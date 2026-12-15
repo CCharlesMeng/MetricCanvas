@@ -16,7 +16,7 @@
   let { snapshot, componentId, ready, notices = [], retained = false }: Props = $props();
   const renderable = $derived(displayDataSnapshot(snapshot));
 
-  $effect(() => {
+  $effect((): void => {
     if (notices.length) {
       debugWarn('[MetricCanvas][DATA_NOTICE]', ...notices);
     }

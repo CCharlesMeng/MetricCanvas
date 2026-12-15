@@ -19,14 +19,14 @@
     allMeansUnlimited?: boolean;
   } = $props();
   const items = $derived(options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)));
-  const allSelected = $derived(items.length > 0 && items.every((o) => value.includes(o.value)));
+  const allSelected = $derived(items.length > 0 && items.every((o): boolean => value.includes(o.value)));
   let trigger: HTMLButtonElement;
   let panel: HTMLDivElement;
   let search = $state('');
   let open = $state(false);
   let left = $state(0);
   let top = $state(0);
-  function place() {
+  function place(): void {
     const p = popoverPosition(trigger, panel);
     left = p.left;
     top = p.top;
@@ -36,14 +36,14 @@
       return observePopover(trigger, place);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (disabled && open) {
       panel.hidePopover();
       open = false;
     }
   });
-  function toggle(v: string) {
-    onchange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  function toggle(v: string): void {
+    onchange(value.includes(v) ? value.filter((x): boolean => x !== v) : [...value, v]);
   }
 </script>
 <button class="select" bind:this={trigger} {disabled} title={reason} aria-label={label} aria-expanded={open} aria-haspopup="dialog" onclick={()=>{if(open)panel.hidePopover();else{panel.showPopover();place();panel.querySelector<HTMLInputElement>('input')?.focus();}open=!open;}}><span>{#if allMeansUnlimited&&allSelected}不限（是/否均选）{:else if value.length}{value.map(x=>items.find(o=>o.value===x)?.label??x).join('、')}{:else}不限{/if}</span><span>⌄</span></button>

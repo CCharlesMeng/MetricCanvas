@@ -29,7 +29,7 @@
   let busy = $state(false);
   let confirmation = $state<'remove' | 'restore' | null>(null);
   let restoreVersion = $state(0);
-  async function read() {
+  async function read(): Promise<void> {
     loading = true;
     error = '';
     try {
@@ -47,7 +47,7 @@
       }
     }
   }
-  async function readHistory() {
+  async function readHistory(): Promise<void> {
     if (historyLoaded || historyLoading) {
       return;
     }
@@ -69,7 +69,7 @@
       }
     }
   }
-  async function confirm() {
+  async function confirm(): Promise<void> {
     if (disabled || busy || !confirmation) {
       return;
     }
@@ -92,7 +92,7 @@
   }
   onMount(() => {
     void read();
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 </script>
 <section class="asset-info" aria-label="页面信息">

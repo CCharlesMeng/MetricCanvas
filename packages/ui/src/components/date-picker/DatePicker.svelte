@@ -65,8 +65,8 @@
   let panel = $state<HTMLDivElement>();
   let firstInput: HTMLInputElement;
   let open = $state(false);
-  let from = $state(untrack(() => value?.from ?? ''));
-  let to = $state(untrack(() => value?.to ?? ''));
+  let from = $state(untrack((): string => value?.from ?? ''));
+  let to = $state(untrack((): string => value?.to ?? ''));
   let error = $state('');
   let view = $state(untrack(() => calendarView(value?.from ?? '')));
   let level = $state<CalendarPrecision>(untrack(() => precision));
@@ -115,14 +115,14 @@
   const selectedFrom = $derived(resolveSelectedEdge(start, hover, value?.from ?? '', 'from'));
   const selectedTo = $derived(resolveSelectedEdge(start, hover, value?.to ?? '', 'to'));
 
-  function resetDraft() {
+  function resetDraft(): void {
     from = value?.from ?? '';
     to = value?.to ?? '';
     start = '';
     hover = '';
     error = '';
   }
-  $effect(() => {
+  $effect((): void => {
     value;
     precision;
     range;
@@ -130,18 +130,18 @@
     maximum;
     blockedRanges;
     disableFuture;
-    untrack(() => {
+    untrack((): void => {
       resetDraft();
       open = false;
     });
   });
-  $effect(() => {
+  $effect((): void => {
     if (disabled) {
       open = false;
     }
   });
 
-  function position() {
+  function position(): void {
     if (!anchor || !panel) {
       return;
     }
@@ -163,12 +163,12 @@
     const win = doc.defaultView!;
     openedPanel.showPopover();
     position();
-    const outside = (event: Event) => {
+    const outside = (event: Event): void => {
       if (!event.composedPath().includes(anchor) && !event.composedPath().includes(openedPanel)) {
         open = false;
       }
     };
-    const escape = (event: KeyboardEvent) => {
+    const escape = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.preventDefault();
         close(true);
@@ -181,7 +181,7 @@
     win.addEventListener('resize', position);
     win.visualViewport?.addEventListener('resize', position);
     win.visualViewport?.addEventListener('scroll', position);
-    const inertObserver = new MutationObserver(() => {
+    const inertObserver = new MutationObserver((): void => {
       if (anchor.closest('[inert]')) {
         open = false;
       }
@@ -192,7 +192,7 @@
     const observer = new ResizeObserver(position);
     observer.observe(anchor);
     observer.observe(openedPanel);
-    return () => {
+    return (): void => {
       if (openedPanel.matches(':popover-open')) {
         openedPanel.hidePopover();
       }
@@ -208,7 +208,7 @@
     };
   });
 
-  function show() {
+  function show(): void {
     if (disabled || open) {
       return;
     }
@@ -227,7 +227,7 @@
     view = calendarView(active);
     open = true;
   }
-  function close(focus = false) {
+  function close(focus = false): void {
     open = false;
     start = '';
     hover = '';
@@ -256,7 +256,7 @@
     }
     return '';
   }
-  function submit(event?: Event) {
+  function submit(event?: Event): void {
     if (disabled) {
       return;
     }
@@ -290,7 +290,7 @@
       close();
     }
   }
-  function clear() {
+  function clear(): void {
     if (required || disabled) {
       return;
     }
@@ -310,15 +310,15 @@
       blockedRanges,
     };
   }
-  function canNavigate(months: number) {
+  function canNavigate(months: number): boolean {
     return canNavigateCalendarView(view, months, { level, floor, max, range });
   }
-  function navigate(months: number) {
+  function navigate(months: number): void {
     if (canNavigate(months)) {
       view = shiftCalendar(view, months);
     }
   }
-  function cellDisabled(cell: CalendarCell) {
+  function cellDisabled(cell: CalendarCell): boolean {
     return isCalendarCellDisabled(cell, boundsOptions());
   }
   function years() {
@@ -330,7 +330,7 @@
       }),
     ).map((row, i) => (i === 2 ? row.slice(0, 2) : row));
   }
-  function choose(cell: CalendarCell) {
+  function choose(cell: CalendarCell): void {
     if (disabled || cellDisabled(cell)) {
       return;
     }
@@ -359,7 +359,7 @@
     to = start < cell.value ? cell.value : start;
     submit();
   }
-  function cellClass(cell: CalendarCell) {
+  function cellClass(cell: CalendarCell): string {
     const picking = level === precision;
     const current = picking && !range && cell.value === value?.from;
     const inRange =
@@ -380,7 +380,7 @@
       .filter(Boolean)
       .join(' ');
   }
-  async function focusCell(targetValue: string, fallbackValue?: string) {
+  async function focusCell(targetValue: string, fallbackValue?: string): Promise<void> {
     await tick();
     if (!panel) {
       return;
@@ -390,17 +390,17 @@
     ].filter((button) => !button.disabled && button.dataset.calendarValue);
     const resolvedValue = resolveCalendarFocusTarget(
       targetValue,
-      enabledButtons.map((button) => button.dataset.calendarValue ?? ''),
+      enabledButtons.map((button): string => button.dataset.calendarValue ?? ''),
       fallbackValue,
     );
     if (!resolvedValue) {
       return;
     }
-    const button = enabledButtons.find((item) => item.dataset.calendarValue === resolvedValue);
+    const button = enabledButtons.find((item): boolean => item.dataset.calendarValue === resolvedValue);
     button?.focus();
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  async function inputKey(event: KeyboardEvent) {
+  async function inputKey(event: KeyboardEvent): Promise<void> {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       show();
@@ -418,7 +418,7 @@
       close();
     }
   }
-  async function cellKey(event: KeyboardEvent, cell: CalendarCell) {
+  async function cellKey(event: KeyboardEvent, cell: CalendarCell): Promise<void> {
     const result = resolveCalendarKeyTarget({
       ...boundsOptions(),
       key: event.key,

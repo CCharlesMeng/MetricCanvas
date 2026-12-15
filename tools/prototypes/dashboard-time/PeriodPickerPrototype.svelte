@@ -15,9 +15,9 @@
   const year = $derived(Number(anchor.slice(0, 4)));
   const quarter = $derived(Math.ceil(Number(anchor.slice(5, 7)) / 3));
   const decade = $derived(Math.floor(viewYear / 10) * 10);
-  const years = $derived(Array.from({ length: 12 }, (_, i) => decade - 1 + i));
+  const years = $derived(Array.from({ length: 12 }, (_, i): number => decade - 1 + i));
   const text = $derived(mode === 'year' ? `${year} 年` : `${year} 年 Q${quarter}`);
-  async function show() {
+  async function show(): Promise<void> {
     viewYear = year;
     yearView = mode === 'year';
     open = true;
@@ -33,19 +33,19 @@
     }
     panel.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   }
-  function close() {
+  function close(): void {
     if (open) {
       panel?.hidePopover();
       open = false;
     }
   }
-  function choose(y: number, m: number) {
+  function choose(y: number, m: number): void {
     const day = Math.min(Number(anchor.slice(8)), new Date(y, m, 0).getDate());
     onchange(`${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
     close();
     trigger.focus();
   }
-  $effect(() => {
+  $effect((): void => {
     mode;
     untrack(close);
   });

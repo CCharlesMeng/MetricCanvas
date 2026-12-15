@@ -25,17 +25,17 @@
     return value === '' ? [] : [value];
   });
 
-  function isOpen(name: CollapseItemName) {
+  function isOpen(name: CollapseItemName): boolean {
     return accordion ? names[0] === name : names.includes(name);
   }
 
-  function toggle(name: CollapseItemName) {
+  function toggle(name: CollapseItemName): void {
     const opened = isOpen(name);
     let next: CollapseValue;
     if (accordion) {
       next = opened ? '' : name;
     } else {
-      next = opened ? names.filter((item) => item !== name) : [...names, name];
+      next = opened ? names.filter((item): boolean => item !== name) : [...names, name];
     }
     value = next;
     onchange?.(next);
@@ -44,7 +44,7 @@
   setCollapse({
     isOpen,
     toggle,
-    get compact() {
+    get compact(): boolean {
       return compact;
     },
   });

@@ -22,7 +22,7 @@
   const pages = $derived(
     Array.from(
       { length: Math.min(7, count) },
-      (_, i) => Math.max(1, Math.min(page - 3, count - 6)) + i,
+      (_, i): number => Math.max(1, Math.min(page - 3, count - 6)) + i,
     ),
   );
 </script>

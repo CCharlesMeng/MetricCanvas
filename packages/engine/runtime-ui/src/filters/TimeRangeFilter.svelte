@@ -40,14 +40,14 @@
     value,
     onchange,
   }: Props = $props();
-  let from = $state(untrack(() => value?.from ?? ''));
-  let to = $state(untrack(() => value?.to ?? ''));
+  let from = $state(untrack((): string => value?.from ?? ''));
+  let to = $state(untrack((): string => value?.to ?? ''));
   let error = $state('');
   let clock = $state(new Date());
   const datetimeMax = $derived(
     max && !max.includes('T') ? calendarEndpoint(max, true) + 'T23:59' : max,
   );
-  const maximum = $derived.by(() => {
+  const maximum = $derived.by((): string | undefined => {
     const nowValue = currentTimeValue('datetime', clock);
     if (datetimeMax && (!disableFuture || datetimeMax < nowValue)) {
       return datetimeMax;
@@ -55,7 +55,7 @@
     return disableFuture ? nowValue : undefined;
   });
   const inputType = $derived(precision === 'datetime' ? 'datetime-local' : precision);
-  $effect(() => {
+  $effect((): void => {
     from = value?.from ?? '';
     to = value?.to ?? '';
     error = '';

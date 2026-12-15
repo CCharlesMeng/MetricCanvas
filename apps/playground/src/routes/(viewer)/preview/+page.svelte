@@ -12,8 +12,8 @@
 
   let source = $state(DEFAULT_PREVIEW_JSON);
   const navigation = createPlaygroundNavigation(pageRepository, {
-    baseURL: () => location.href,
-    visit: (href, replace) => void goto(href, { replaceState: replace }),
+    baseURL: (): string => location.href,
+    visit: (href, replace): undefined => void goto(href, { replaceState: replace }),
   });
   let result = $derived(parsePreviewDocument(source, validate));
 </script>

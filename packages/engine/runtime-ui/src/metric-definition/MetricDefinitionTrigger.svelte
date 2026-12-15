@@ -12,7 +12,7 @@
 
   $effect(() => {
     const target = anchor;
-    return () => {
+    return (): void => {
       if (target) {
         tips.remove(target);
       }

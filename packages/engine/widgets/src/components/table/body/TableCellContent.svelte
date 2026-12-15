@@ -91,7 +91,7 @@
     'data-tone-color': toneColor ? '' : undefined,
   });
 
-  function handleLinkKeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
+  function handleLinkKeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }): void {
     if (
       actionEnabled &&
       !linkHref?.(row.main, column) &&
@@ -102,7 +102,7 @@
     }
   }
 
-  function handleLinkClick(event: MouseEvent) {
+  function handleLinkClick(event: MouseEvent): void {
     if (actionEnabled) {
       onlink?.({ rowIndex, column, row: row.main }, event);
     } else {

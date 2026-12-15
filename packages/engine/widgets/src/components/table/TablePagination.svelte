@@ -30,18 +30,18 @@
     shouldShowTablePaginationControls(pagination.totalCount, pagination.pageSize),
   );
 
-  function closePageSizeMenu(event: MouseEvent) {
+  function closePageSizeMenu(event: MouseEvent): void {
     (event.currentTarget as HTMLElement | null)?.closest('details')?.removeAttribute('open');
   }
 
-  function selectPageSize(event: MouseEvent, pageSize: number) {
+  function selectPageSize(event: MouseEvent, pageSize: number): void {
     closePageSizeMenu(event);
     if (pageSize !== pagination.pageSize) {
       onpagesize?.(pageSize);
     }
   }
 
-  function jumpToPage(input: HTMLInputElement) {
+  function jumpToPage(input: HTMLInputElement): void {
     const requested = Number(input.value.trim());
     if (!input.value.trim() || !Number.isSafeInteger(requested)) {
       input.value = String(pageIndex + 1);

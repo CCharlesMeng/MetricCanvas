@@ -25,10 +25,10 @@
     return listenForSavedDrafts({
       target: window,
       read: fixture.read,
-      onpage: (draft) => {
+      onpage: (draft): void => {
         result = draft.ref.revisionId;
       },
-      onerror: (message) => {
+      onerror: (message): void => {
         result = message;
       },
     });

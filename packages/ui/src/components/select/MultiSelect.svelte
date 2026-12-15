@@ -30,22 +30,22 @@
   let keyword = $state('');
   const filtered = $derived(
     options.filter(
-      (option) =>
+      (option): boolean =>
         !searchable ||
         `${option.label} ${option.value}`.toLowerCase().includes(keyword.toLowerCase()),
     ),
   );
   const summary = $derived(
     value.length
-      ? value.map((v) => options.find((o) => o.value === v)?.label ?? v).join(ui.listSeparator)
+      ? value.map((v): string => options.find((o): boolean => o.value === v)?.label ?? v).join(ui.listSeparator)
       : ui.all,
   );
-  function toggle(option: UiOption) {
+  function toggle(option: UiOption): void {
     if (disabled || loading || option.disabled) {
       return;
     }
     const next = value.includes(option.value)
-      ? value.filter((v) => v !== option.value)
+      ? value.filter((v): boolean => v !== option.value)
       : [...value, option.value];
     if (required && next.length !== 1) {
       return;

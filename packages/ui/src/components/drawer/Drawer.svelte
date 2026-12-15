@@ -14,7 +14,7 @@
     locks.set(target, lock);
     lock.count++;
     target.style.overflow = 'hidden';
-    return () => {
+    return (): void => {
       if (--lock.count === 0) {
         target.style.overflow = lock.overflow;
         locks.delete(target);
@@ -66,7 +66,7 @@
     } else {
       element.show();
     }
-    return () => {
+    return (): void => {
       element.close();
       unlock?.();
       pressedBackdrop = false;
@@ -76,7 +76,7 @@
     };
   });
 
-  function isBackdrop(event: MouseEvent) {
+  function isBackdrop(event: MouseEvent): boolean {
     if (!mask || event.target !== panel) {
       return false;
     }
@@ -89,7 +89,7 @@
     );
   }
 
-  function keydown(event: KeyboardEvent) {
+  function keydown(event: KeyboardEvent): void {
     if (event.defaultPrevented) {
       return;
     }
@@ -105,7 +105,7 @@
         'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]',
       ),
     ].filter(
-      (el) =>
+      (el): boolean =>
         el.tabIndex >= 0 &&
         !el.matches(':disabled') &&
         !el.closest('[inert]') &&

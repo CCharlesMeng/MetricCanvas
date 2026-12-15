@@ -52,11 +52,11 @@
     }
     return id === 'month' ? ui.monthShort : ui.isoWeekShort;
   };
-  $effect(() => {
+  $effect((): void => {
     if (value?.mode) {
       const current = value;
       const currentMode = value.mode;
-      untrack(() => {
+      untrack((): void => {
         memory = { ...memory, [currentMode]: current };
         error = '';
       });
@@ -80,7 +80,7 @@
   function changeMode(next: TimeMode): void {
     const now = new Date();
     const remembered = memory[next];
-    const legal = (range: TimeRangeValue) =>
+    const legal = (range: TimeRangeValue): boolean =>
       !timeAvailabilityIssue(declaration, { type: 'timeRange', ...range }, snapshot, revision) &&
       !timeFilterBoundaryError(declaration, { type: 'timeRange', ...range }, now);
     if (remembered && legal(remembered)) {

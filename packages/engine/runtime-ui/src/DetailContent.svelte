@@ -65,17 +65,17 @@
   const controller = untrack(() =>
     createTableController(
       page,
-      () => null,
-      () => (revision += 1),
+      (): null => null,
+      (): number => (revision += 1),
       () => filters,
       () => ({ displayInputs: displaySnapshot, filterRevision }),
     ),
   );
-  $effect(() => {
+  $effect((): void => {
     void filters;
     void displaySnapshot;
     void filterRevision;
-    untrack(() => {
+    untrack((): void => {
       for (const component of components) {
         if (component.type === 'table') {
           controller.syncColumns(component);
@@ -95,7 +95,7 @@
   const hostAllowsExport = getContext<(() => boolean) | undefined>(TABLE_EXPORT_ALLOWED);
   const readLocale = useRuntimeLocale();
   const exportController = createExportController((next) => (exports = next));
-  onDestroy(() => {
+  onDestroy((): void => {
     controller.dispose();
     exportController.reset();
   });
@@ -122,7 +122,7 @@
     }
     const frozen = JSON.parse(JSON.stringify(projected)) as TableComponent;
     try {
-      await exportController.run(component.id, async (task) => {
+      await exportController.run(component.id, async (task): Promise<void> => {
         const data = detailExportData(
           page,
           frozen,
@@ -200,10 +200,10 @@
         search: toolbarEnabled(component, 'search'),
         export: toolbarEnabled(component, 'export'),
       },
-      onexport: () => {
+      onexport: (): void => {
         void exportTable(component);
       },
-      oncancelexport: () => exportController.cancel(component.id),
+      oncancelexport: (): void => exportController.cancel(component.id),
       exporting: exports[component.id]?.busy,
       exportError: exports[component.id]?.error,
       pagination:
@@ -214,7 +214,7 @@
                 source?.status === 'ready' ? searchedRows(component, source.rows).length : 0,
             }
           : undefined,
-      oncellselect: () => {},
+      oncellselect: (): void => {},
     });
   }
 </script>

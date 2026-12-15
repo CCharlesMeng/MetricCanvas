@@ -36,7 +36,7 @@
   let alignment: RowAlignmentHandle | undefined;
 
   function alignedRows(): HTMLElement[] {
-    return rowElements.filter((element) => element?.isConnected);
+    return rowElements.filter((element): boolean => element?.isConnected);
   }
 
   $effect(() => {
@@ -45,9 +45,9 @@
     }
     alignment = publishRowAlignment({
       anchor: root,
-      measure: () => alignedRows().map((element) => element.getBoundingClientRect().height),
-      apply: (minHeights) => {
-        alignedRows().forEach((element, index) => {
+      measure: (): number[] => alignedRows().map((element): number => element.getBoundingClientRect().height),
+      apply: (minHeights): void => {
+        alignedRows().forEach((element, index): void => {
           const height = minHeights[index];
           if (height == null) {
             element.style.removeProperty('min-height');
@@ -57,13 +57,13 @@
         });
       },
     });
-    return () => {
+    return (): void => {
       alignment?.release();
       alignment = undefined;
     };
   });
 
-  $effect(() => {
+  $effect((): void => {
     void rows;
     alignment?.changed();
   });

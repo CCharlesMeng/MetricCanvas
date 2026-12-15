@@ -23,7 +23,7 @@
   }
   let draft = $state(initial());
   let error = $state('');
-  function editDate(edit: ReportDateEdit) {
+  function editDate(edit: ReportDateEdit): void {
     const result = editReportDate(draft, locator, edit);
     if (!result.ok) {
       error = result.message;

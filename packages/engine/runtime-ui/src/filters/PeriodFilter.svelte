@@ -86,7 +86,7 @@
     pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month',
   );
   type CalendarMode = Exclude<PeriodMode, 'last12Months'>;
-  let anchor = $state(untrack(() => anchorOf(value?.selection)));
+  let anchor = $state(untrack((): string => anchorOf(value?.selection)));
   // The anchor supplies the initial value for a mode that has not been used yet.
   const rememberedValues: Partial<Record<CalendarMode, string>> = {};
   function anchorOf(selection?: AppliedPeriodSelection): string {
@@ -105,13 +105,13 @@
     }
     return `${selection.value}-01`;
   }
-  $effect(() => {
+  $effect((): void => {
     const selection = value?.selection;
     if (!selection || selection.mode === 'last12Months') {
       return;
     }
     rememberedValues[selection.mode] = selection.value;
-    const previous = untrack(() => anchor);
+    const previous = untrack((): string => anchor);
     if (selection.mode === 'month') {
       anchor = selection.value;
     } else if (selection.mode === 'year') {
@@ -174,7 +174,7 @@
   const selected = $derived(
     range?.selection?.mode === 'last12Months' ? undefined : range?.selection.value,
   );
-  const text = $derived.by(() => {
+  const text = $derived.by((): string => {
     if (mode === 'last12Months') {
       return range ? periodRangeLabel(range, locale) : DEFAULT_NULL_TEXT;
     }

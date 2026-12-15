@@ -21,7 +21,7 @@
   let inputError = $state('');
   let candidateKey = '';
   onMount(() =>
-    publication.subscribe((value) => {
+    publication.subscribe((value): void => {
       view = value;
       const key = value.candidate?.reviewHash ?? '';
       if (key !== candidateKey) {
@@ -43,13 +43,13 @@
             return [p.parameterId, JSON.parse(value)];
           }
           if (p.valueType === 'string[]') {
-            return [p.parameterId, value.split(',').map((v) => v.trim())];
+            return [p.parameterId, value.split(',').map((v): string => v.trim())];
           }
           return [p.parameterId, value];
         }),
     );
   }
-  function preview() {
+  function preview(): void {
     acknowledged = false;
     publication.clearPreview();
     try {

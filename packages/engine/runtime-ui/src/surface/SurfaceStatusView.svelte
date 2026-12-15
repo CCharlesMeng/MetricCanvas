@@ -14,11 +14,11 @@
   async function copyDiagnostics(
     errors: ReadonlyArray<{ type: string; path: string; message: string }>,
   ): Promise<void> {
-    const text = errors.map((e) => `[${e.type}] ${e.path}: ${e.message}`).join('\n');
+    const text = errors.map((e): string => `[${e.type}] ${e.path}: ${e.message}`).join('\n');
     try {
       await navigator.clipboard?.writeText(text);
       copied = true;
-      setTimeout(() => { copied = false; }, 1800);
+      setTimeout((): void => { copied = false; }, 1800);
     } catch {
       copied = false;
     }

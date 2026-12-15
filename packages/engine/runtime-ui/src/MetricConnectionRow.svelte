@@ -22,7 +22,7 @@
   const columns = $derived(
     item.members
       .map(
-        ({ component }, index) =>
+        ({ component }, index): string =>
           `${index ? 'max-content ' : ''}minmax(0, ${component.layout.span}fr)`,
       )
       .join(' '),
@@ -36,18 +36,18 @@
       return;
     }
     const members = item.members;
-    const gaps = members.slice(1).map((member) => metricBefore(member.component)?.gap ?? 8);
+    const gaps = members.slice(1).map((member): number => metricBefore(member.component)?.gap ?? 8);
     let active = true;
-    const measure = () => {
+    const measure = (): void => {
       if (!active) {
         return;
       }
       const texts = [...content.querySelectorAll<HTMLElement>(':scope > .connector')];
       const reserved = texts.reduce(
-        (sum, node, index) => sum + node.getBoundingClientRect().width + 2 * gaps[index],
+        (sum, node, index): number => sum + node.getBoundingClientRect().width + 2 * gaps[index],
         0,
       );
-      const minimumSpan = Math.min(...members.map((member) => member.component.layout.span));
+      const minimumSpan = Math.min(...members.map((member): number => member.component.layout.span));
       // 144px 是连接行的最小卡片空间预算；内容自身的响应仍归指标卡。
       // 使用外框内的实际内容宽度，边框和内边距不计入卡片空间预算。
       stacked = ((content.getBoundingClientRect().width - reserved) * minimumSpan) / item.span < 144;
@@ -59,7 +59,7 @@
     }
     void document.fonts?.ready.then(measure);
     measure();
-    return () => {
+    return (): void => {
       active = false;
       observer.disconnect();
     };

@@ -62,7 +62,7 @@
   import { visibleFilterDeclarations } from './filter-bar';
 
   function closeInactiveMenus(node: HTMLElement): { destroy: () => void } {
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((): void => {
       if (node.closest('[inert]')) {
         for (const details of node.querySelectorAll('details[open]')) {
           details.removeAttribute('open');
@@ -73,7 +73,7 @@
     if (ancestor) {
       observer.observe(ancestor, { attributes: true, attributeFilter: ['inert'] });
     }
-    return { destroy: () => observer.disconnect() };
+    return { destroy: (): void => observer.disconnect() };
   }
   type DimensionDeclaration = Extract<FilterDeclaration, { type: 'dimension' }>;
 
@@ -185,7 +185,7 @@
     const current = dimensionValueOf(values, declaration.id);
     if (declaration.hierarchy) {
       const level =
-        declaration.hierarchy.find((item) => item.id === current.level) ?? declaration.hierarchy[0];
+        declaration.hierarchy.find((item): boolean => item.id === current.level) ?? declaration.hierarchy[0];
       return level?.dimension ?? declaration.dimension;
     }
     return declaration.dimension;
@@ -235,13 +235,13 @@
       return emptyText ?? declaration.label ?? ui.all;
     }
     if (allSelectedText && options) {
-      const enabled = options.filter((option) => !option.disabled);
-      if (enabled.length && enabled.every((option) => selected.includes(option.value))) {
+      const enabled = options.filter((option): boolean => !option.disabled);
+      if (enabled.length && enabled.every((option): boolean => selected.includes(option.value))) {
         return allSelectedText;
       }
     }
     return selected
-      .map((value) => options?.find((option) => option.value === value)?.label ?? value)
+      .map((value): string => options?.find((option): boolean => option.value === value)?.label ?? value)
       .join(ui.listSeparator);
   }
 

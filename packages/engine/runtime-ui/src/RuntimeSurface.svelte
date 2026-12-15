@@ -93,40 +93,40 @@
     getPageState: () => lifecycleState.pageState,
     getDeclarationPage: () => lifecycle.currentDeclarationPage,
     getDeclarations: () => lifecycleState.declarations,
-    getPreparingFilters: () => lifecycleState.preparingFilters,
-    getBlockedFilters: () => lifecycleState.blockedFilters,
+    getPreparingFilters: (): string[] => lifecycleState.preparingFilters,
+    getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
     getFilterValues: () => lifecycleState.filterValues,
     getPageParams: () => lifecycleState.pageParams,
-    getCandidateClock: () => lifecycleState.candidateClock,
+    getCandidateClock: (): Date => lifecycleState.candidateClock,
     getFilterState: () => lifecycle.currentFilterState,
-    getInitialSearch: () => lifecycle.currentAppliedInput?.initialSearch ?? '',
+    getInitialSearch: (): string => lifecycle.currentAppliedInput?.initialSearch ?? '',
     getNavigation: () => navigation,
     getEmit: () => onevent,
     getSnapshot: () => navState,
-    setPendingOffice: (office) => iocNav.setPendingOffice(office),
-    onChange: (next) => {
+    setPendingOffice: (office): void => iocNav.setPendingOffice(office),
+    onChange: (next): void => {
       navState = next;
     },
   });
 
   const iocNav: IocNavigationController = new IocNavigationController({
     getPageState: () => lifecycleState.pageState,
-    getInitializing: () => lifecycleState.initializing,
+    getInitializing: (): boolean => lifecycleState.initializing,
     getDeclarations: () => lifecycleState.declarations,
     getFilterValues: () => lifecycleState.filterValues,
-    getFilterEditingReadOnly: () => filterEditing?.readOnly,
+    getFilterEditingReadOnly: (): boolean | undefined => filterEditing?.readOnly,
     getRegionMap: () => regionMap,
     getPresentation: () => presentation,
     getEmit: () => onevent,
     sourceFilterCandidates: (declaration) => lifecycle.sourceFilterCandidatesFor(declaration),
-    writeDimension: (declaration, values, level) =>
+    writeDimension: (declaration, values, level): void =>
       lifecycle.writeDimension(declaration, values, level),
     targetResult: (target, row, filters, verifiedRegion) =>
       urlSync.targetResult(target, row, filters, verifiedRegion),
-    navigate: (href, event, entry, office) => urlSync.navigate(href, event, entry, office),
+    navigate: (href, event, entry, office): void => urlSync.navigate(href, event, entry, office),
     textLink: (link) => urlSync.textLink(link),
-    setNavigationMessage: (message) => urlSync.setNavigationMessage(message),
-    onChange: (next) => {
+    setNavigationMessage: (message): void => urlSync.setNavigationMessage(message),
+    onChange: (next): void => {
       iocState = next;
     },
   });
@@ -137,14 +137,14 @@
     getSnapshots: () => lifecycleState.snapshots,
     getFilterValues: () => lifecycleState.filterValues,
     getPageParams: () => lifecycleState.pageParams,
-    getPreparingFilters: () => lifecycleState.preparingFilters,
+    getPreparingFilters: (): string[] => lifecycleState.preparingFilters,
     getActiveGateway: () => lifecycle.currentGateway,
     getPresentation: () => presentation,
     getSurfaceRoot: () => surfaceRoot,
-    getLocale: () => activeLocale,
-    actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
+    getLocale: (): string => activeLocale,
+    actionAllowed: (component, action, row): boolean => bindings.actionAllowed(component, action, row),
     visibleTableRows: (component) => bindings.visibleTableRows(component),
-    onChange: (next) => {
+    onChange: (next): void => {
       detailState = next;
     },
   });
@@ -153,18 +153,18 @@
     getPageState: () => lifecycleState.pageState,
     getDeclarationPage: () => lifecycle.currentDeclarationPage,
     getDeclarations: () => lifecycleState.declarations,
-    getInitializing: () => lifecycleState.initializing,
-    getHostCanExport: () => hostCanExport,
+    getInitializing: (): boolean => lifecycleState.initializing,
+    getHostCanExport: (): boolean | undefined => hostCanExport,
     getExportHandler: () => exportHandler,
     getStream: () => lifecycle.currentStream,
     getSurfaceRoot: () => surfaceRoot,
     getActiveGateway: () => lifecycle.currentGateway,
     getDisplaySnapshot: () => displaySnapshot,
-    getFilterRevision: () => lifecycleState.filterRevision,
+    getFilterRevision: (): number => lifecycleState.filterRevision,
     getFilterValues: () => lifecycleState.filterValues,
     getPageParams: () => lifecycleState.pageParams,
     getSnapshots: () => lifecycleState.snapshots,
-    getBlockedFilters: () => lifecycleState.blockedFilters,
+    getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
     getTableViews: () => lifecycleState.tableViews,
     getAppliedTableHeaderFilters: () => lifecycleState.appliedTableHeaderFilters,
     getTableController: () => lifecycle.currentTableController,
@@ -174,13 +174,13 @@
     getValueSets: () => readResolvedValueSets(),
     getLiveViewports: () => liveViewports,
     getSummaryCapture: () => summaryCapture,
-    getLocale: () => activeLocale,
+    getLocale: (): string => activeLocale,
     getLocalizedPage: () => localizedReadyPage,
     sourceFilterCandidates: (declaration) => lifecycle.sourceFilterCandidatesFor(declaration),
     currentRegionMapSelection: () => iocNav.currentRegionMapSelection(),
-    actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
+    actionAllowed: (component, action, row): boolean => bindings.actionAllowed(component, action, row),
     adapters: { withReportView },
-    onChange: (next) => {
+    onChange: (next): void => {
       exportState = next;
     },
   });
@@ -196,23 +196,23 @@
   const lifecycle: PageLifecycleController = new PageLifecycleController({
     getDisplaySnapshot: () => displaySnapshot,
     getValueSets: () => readResolvedValueSets(),
-    getFilterEditingReadOnly: () => filterEditing?.readOnly,
+    getFilterEditingReadOnly: (): boolean | undefined => filterEditing?.readOnly,
     getAiSummary: () => untrack(() => aiSummary),
     getHeaderSharedState: () => untrack(() => headerSharedState),
     getOnAuthRequired: () => untrack(() => onAuthRequired),
     getOnEvent: () => untrack(() => onevent),
     getPresentation: () => presentation,
-    getLocale: () => activeLocale,
+    getLocale: (): string => activeLocale,
     urlSync,
     iocNav,
-    closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
-    resetExports: () => surfaceExport.reset(),
-    scrollToTarget: (page, targetId, sourceId) => {
+    closeDetail: (restoreFocus): void => untrack((): void => detailModal.closeDetail(restoreFocus)),
+    resetExports: (): void => surfaceExport.reset(),
+    scrollToTarget: (page, targetId, sourceId): void => {
       void scrollToMetricTarget(page, targetId, sourceId);
     },
-    cancelBlockedExports: (page) => surfaceExport.cancelBlockedExports(page),
-    clearSummaryCapture: () => summaryCapture.clear(),
-    onChange: (next, patch) => {
+    cancelBlockedExports: (page): void => surfaceExport.cancelBlockedExports(page),
+    clearSummaryCapture: (): void => summaryCapture.clear(),
+    onChange: (next, patch): void => {
       if ('pageState' in patch) {
         pageState = next.pageState;
       }
@@ -263,7 +263,7 @@
   let navSlice = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
   const lifecycleState: SurfaceLifecycleSnapshot = createLifecycleView({
     getPageState: () => pageState,
-    getInitializing: () => initializing,
+    getInitializing: (): boolean => initializing,
     getSourceSnapshot: () => sourceSnapshot,
     getDataSlice: () => dataSlice,
     getFilterSlice: () => filterSlice,
@@ -351,10 +351,10 @@
     getSortOrders: () => readResolvedSortOrders(),
     getValueSets: () => readResolvedValueSets(),
     getExportHandler: () => exportHandler,
-    getHostCanExport: () => hostCanExport,
+    getHostCanExport: (): boolean | undefined => hostCanExport,
     getDocument: () => document,
-    getPageRevisionId: () => pageRevisionId,
-    getLocale: () => activeLocale,
+    getPageRevisionId: (): string | undefined => pageRevisionId,
+    getLocale: (): string => activeLocale,
     currentRegionMapSelection: iocNav.currentRegionMapSelection,
   });
 
@@ -363,30 +363,30 @@
     const provider = navigation?.resolveTargetInputs;
     return untrack(() => urlSync.loadTargetInputs(hrefs, provider));
   });
-  $effect(() => {
+  $effect((): void => {
     void presentation;
     if (lifecycleState.pageState.phase === 'ready') {
       const page = lifecycleState.pageState.page;
-      untrack(() => lifecycle.syncPresentation(page));
+      untrack((): void => lifecycle.syncPresentation(page));
     }
   });
   $effect(() => {
     const source = displayInputs;
     return untrack(() => lifecycle.subscribeDisplayInputs(source));
   });
-  $effect(() => {
+  $effect((): void => {
     void lifecycleState.pageState;
     void lifecycleState.selectedGroup;
     const currentPresentation = presentation;
-    untrack(() => lifecycle.reconcileSelectedGroup(currentPresentation));
+    untrack((): void => lifecycle.reconcileSelectedGroup(currentPresentation));
   });
-  $effect(() => {
+  $effect((): void => {
     if (!detailState.detailOrigin || !detailState.openDetail || !presentation) {
       return;
     }
     detailModal.reconcileOrigin();
   });
-  $effect(() => {
+  $effect((): void => {
     const next = {
       document,
       dataGateway,
@@ -396,29 +396,29 @@
     };
     const adapter = navigation;
     const emit = onevent;
-    untrack(() => {
+    untrack((): void => {
       scrollStabilizer.cancel();
       lifecycle.applySessionInput(next, adapter, emit);
     });
   });
 
   let lastNotifiedLocale: string | undefined;
-  $effect(() => {
+  $effect((): void => {
     const currentLocale = activeLocale;
     if (lastNotifiedLocale !== undefined && lastNotifiedLocale !== currentLocale) {
-      untrack(() => lifecycle.notifyLocaleChange());
+      untrack((): void => lifecycle.notifyLocaleChange());
     }
     lastNotifiedLocale = currentLocale;
   });
 
-  onDestroy(() => {
+  onDestroy((): void => {
     scrollStabilizer.cancel();
     surfaceExport.dispose();
     lifecycle.destroy();
     detailModal.closeDetail(false);
   });
 
-  async function locateSection(page: Page, sectionId: string) {
+  async function locateSection(page: Page, sectionId: string): Promise<void> {
     const currentSession = lifecycle.currentSession;
     const targetGroup = sectionGroupFor(page, sectionId);
     if (targetGroup) {
@@ -430,7 +430,7 @@
     }
     const root = surfaceRoot;
     scrollStabilizer.scrollTo(
-      () =>
+      (): HTMLElement | undefined =>
         lifecycle.currentSession === currentSession
           ? findScrollTargetElement(root, { kind: 'section', sectionId, ambiguous: false })
           : undefined,
@@ -439,7 +439,7 @@
     );
   }
 
-  async function scrollToMetricTarget(page: Page, targetId: string, sourceId: string) {
+  async function scrollToMetricTarget(page: Page, targetId: string, sourceId: string): Promise<void> {
     const resolved = resolveMetricScrollTarget(page, targetId);
     if (!resolved) {
       return;
@@ -472,7 +472,7 @@
     }
     const root = surfaceRoot;
     scrollStabilizer.scrollTo(
-      () =>
+      (): HTMLElement | undefined =>
         lifecycle.currentSession === currentSession
           ? findScrollTargetElement(root, resolved)
           : undefined,

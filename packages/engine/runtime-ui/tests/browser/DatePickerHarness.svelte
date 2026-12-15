@@ -12,7 +12,7 @@
   let events = $state<(TimeRangeValue | null)[]>([]);
   const precision = $derived(mode.startsWith('month') ? 'month' : 'date');
   const range = $derived(mode.endsWith('range'));
-  function selectMode(next: string) {
+  function selectMode(next: string): void {
     mode = next;
     value = null;
     events = [];

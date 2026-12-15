@@ -13,10 +13,10 @@
     onchange: (from: string, to: string) => void;
     disabled?: boolean;
   } = $props();
-  function end(month: string) {
+  function end(month: string): string {
     return month + '-' + new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   }
-  function isoWeek(value: string) {
+  function isoWeek(value: string): string {
     const d = new Date(value + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
     const y = d.getUTCFullYear();

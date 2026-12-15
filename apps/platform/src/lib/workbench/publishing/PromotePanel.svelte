@@ -43,7 +43,7 @@
   let saving = $state(false);
   let saveError = $state('');
 
-  function suggestPageId() {
+  function suggestPageId(): void {
     const meta =
       document.meta && typeof document.meta === 'object'
         ? (document.meta as { title?: unknown })
@@ -77,7 +77,7 @@
   /** 临时指标闸的问题由勾选块呈现,不重复列入问题清单。 */
   const issues = $derived(
     preview !== null && !preview.ok
-      ? preview.issues.filter((issue) => issue.code !== 'AD_HOC_DEFINITIONS_NOT_ACCEPTED')
+      ? preview.issues.filter((issue): boolean => issue.code !== 'AD_HOC_DEFINITIONS_NOT_ACCEPTED')
       : [],
   );
   const ready = $derived(preview?.ok === true);
@@ -85,7 +85,7 @@
     preview?.ok === true ? pageIdConfirmationPayload(preview.document, pageId) : null,
   );
 
-  async function promote() {
+  async function promote(): Promise<void> {
     if (preview?.ok !== true || saving) {
       return;
     }

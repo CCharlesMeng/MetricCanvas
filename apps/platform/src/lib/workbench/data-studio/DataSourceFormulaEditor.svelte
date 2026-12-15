@@ -22,7 +22,7 @@
   } = $props();
 
   const numericFields = $derived(
-    summary.fields.filter((f) => f.role === 'measure' && (f.type === 'number' || f.type === 'money')),
+    summary.fields.filter((f): boolean => f.role === 'measure' && (f.type === 'number' || f.type === 'money')),
   );
 
   let op = $state<FormulaOp>('delta');
@@ -47,22 +47,22 @@
   ];
 
   let lastSourceId = '';
-  $effect(() => {
+  $effect((): void => {
     const currentId = summary.id;
     if (currentId !== lastSourceId) {
       lastSourceId = currentId;
       errorText = '';
       successText = '';
     }
-    if (!numericFields.some((f) => f.fieldId === leftFieldId)) {
+    if (!numericFields.some((f): boolean => f.fieldId === leftFieldId)) {
       leftFieldId = numericFields[0]?.fieldId ?? '';
     }
-    if (!numericFields.some((f) => f.fieldId === rightFieldId)) {
+    if (!numericFields.some((f): boolean => f.fieldId === rightFieldId)) {
       rightFieldId = numericFields[1]?.fieldId ?? numericFields[0]?.fieldId ?? '';
     }
   });
 
-  function handleOpChange(nextOp: string) {
+  function handleOpChange(nextOp: string): void {
     const typed = nextOp === 'ratio' || nextOp === 'sumFields' ? nextOp : 'delta';
     op = typed;
     if (typed === 'ratio') {
@@ -74,7 +74,7 @@
     }
   }
 
-  function submitFormula() {
+  function submitFormula(): void {
     if (busy || !leftFieldId || !rightFieldId || !label.trim()) {
       return;
     }
@@ -96,7 +96,7 @@
     onApplyDraft(result);
   }
 
-  function deleteFormula(computeIndex: number, outputLabel: string) {
+  function deleteFormula(computeIndex: number, outputLabel: string): void {
     const result = removeFormulaColumn(draft, summary.id, computeIndex);
     if (!result.ok) {
       errorText = result.message;

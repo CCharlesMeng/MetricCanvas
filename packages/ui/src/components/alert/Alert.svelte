@@ -47,7 +47,7 @@
   let visible = $state(true);
   let heading = $derived(size === 'large' && showTitle ? title || titles[type] : '');
 
-  function dismiss() {
+  function dismiss(): void {
     visible = false;
     onclose?.();
   }

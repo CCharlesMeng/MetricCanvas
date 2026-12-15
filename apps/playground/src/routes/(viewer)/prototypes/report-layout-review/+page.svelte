@@ -23,15 +23,15 @@
       note: reviews[option.id]?.note ?? '',
     })),
   );
-  function choose(id: string, decision: Decision) {
+  function choose(id: string, decision: Decision): void {
     reviews[id] = { ...reviews[id], decision };
     copyState = '复制审核记录';
   }
-  function annotate(id: string, note: string) {
+  function annotate(id: string, note: string): void {
     reviews[id] = { ...reviews[id], note };
     copyState = '复制审核记录';
   }
-  async function copyReview() {
+  async function copyReview(): Promise<void> {
     try {
       await navigator.clipboard.writeText(
         JSON.stringify({ kind: 'report-layout-review', date: '2026-10-27', records }, null, 2),

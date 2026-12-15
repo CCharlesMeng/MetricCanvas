@@ -23,7 +23,7 @@
   let open = $state(false);
   let x = $state(0);
   let y = $state(0);
-  function place() {
+  function place(): void {
     const rect = popoverPosition(anchor, popup);
     x = rect.left;
     y = rect.top;
@@ -31,7 +31,7 @@
       close();
     }
   }
-  function show() {
+  function show(): void {
     if (disabled) {
       return;
     }
@@ -40,12 +40,12 @@
     place();
     popup.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
   }
-  function close() {
+  function close(): void {
     popup.hidePopover();
     open = false;
     anchor.querySelector('button')?.focus({ preventScroll: true });
   }
-  function keys(e: KeyboardEvent) {
+  function keys(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
@@ -58,7 +58,7 @@
       return observePopover(anchor, place, popup);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (disabled && open) {
       close();
     }

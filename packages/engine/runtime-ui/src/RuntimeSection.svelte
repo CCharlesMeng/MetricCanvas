@@ -73,15 +73,15 @@
     return new Set(
       section.components
         .filter(
-          (component) =>
+          (component): boolean | undefined =>
             component.type === 'table' && component.props.expand && component.layout.span < columns,
         )
-        .map((component) => `${section.id}/${component.id}`),
+        .map((component): string => `${section.id}/${component.id}`),
     );
   });
   const backdropId = $derived(sectionBackdrop(section)?.id);
   const backdropOnly = $derived(
-    backdropId !== undefined && section.components.every((component) => component.id === backdropId),
+    backdropId !== undefined && section.components.every((component): boolean => component.id === backdropId),
   );
 
   function restoreExpandedTable(): void {
@@ -104,21 +104,21 @@
   }
 
   setContext<TableExpandControl>(TABLE_EXPAND_CONTEXT, {
-    available(anchor) {
+    available(anchor): boolean {
       if (staticExport || contentOnly || hidden) {
         return false;
       }
       const cell = tableExpandCell(sectionGrid, anchor);
       return expandableTableCells.has(cell?.dataset.component ?? '');
     },
-    expanded: (anchor) =>
+    expanded: (anchor): boolean =>
       expandedTable !== undefined && expandedTable.cell === tableExpandCell(sectionGrid, anchor),
     toggle: toggleExpandedTable,
   });
 
   let previousExpandableKeys: ReadonlySet<string> = new Set();
 
-  $effect(() => {
+  $effect((): void => {
     const grid = sectionGrid;
     const currentExpandable = expandableTableCells;
     // 依赖可见组件列表顺序与待定占位槽，确保同行对端组件（如地图随区域/期间切换或就绪）替换时重算隐藏集合。
@@ -175,7 +175,7 @@
   const safeAreaStyle = $derived(
     safeArea
       ? Object.entries(safeAreaCustomProperties(safeArea))
-          .map(([name, value]) => `${name}:${value};`)
+          .map(([name, value]): string => `${name}:${value};`)
           .join('')
       : '',
   );
@@ -218,14 +218,14 @@
 
     let active = true;
     let frame: number | undefined;
-    const schedule = () => {
+    const schedule = (): void => {
       if (!active) {
         return;
       }
       if (frame !== undefined) {
         cancelAnimationFrame(frame);
       }
-      frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame((): void => {
         frame = undefined;
         measureSafeArea(grid);
       });
@@ -242,11 +242,11 @@
     for (const cell of grid.querySelectorAll<HTMLElement>(':scope > .cell')) {
       resizeObserver.observe(cell);
     }
-    const onResize = () => schedule();
+    const onResize = (): void => schedule();
     window.addEventListener('resize', onResize);
     void document.fonts?.ready.then(schedule);
 
-    return () => {
+    return (): void => {
       active = false;
       if (frame !== undefined) {
         cancelAnimationFrame(frame);

@@ -19,9 +19,9 @@
   const controller = new AbortController();
   onMount(() => {
     void load();
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
-  async function load() {
+  async function load(): Promise<void> {
     try {
       const target = resourceId
         ? { pageId, resourceId }
@@ -39,7 +39,7 @@
       loading = false;
     }
   }
-  async function save() {
+  async function save(): Promise<void> {
     if (!value || !original || busy) {
       return;
     }

@@ -26,11 +26,11 @@
   const choices = $derived(filterConditionChoices(filters));
   const initial = untrack(() => basicConditionSelection(value, choices));
   let mode = $state(untrack(() => (value && !initial ? 'advanced' : 'basic')));
-  let choiceId = $state(untrack(() => initial?.choice ?? choices[0]?.value ?? ''));
+  let choiceId = $state(untrack((): string => initial?.choice ?? choices[0]?.value ?? ''));
   let selected = $state(initial?.selected !== false);
-  let raw = $state(untrack(() => (value ? JSON.stringify(value, null, 2) : '')));
+  let raw = $state(untrack((): string => (value ? JSON.stringify(value, null, 2) : '')));
   let error = $state('');
-  function commit(value: unknown) {
+  function commit(value: unknown): void {
     const message = onapply(value);
     if (message) {
       error = message;
@@ -38,12 +38,12 @@
       onclose();
     }
   }
-  function apply() {
+  function apply(): void {
     if (busy) {
       return;
     }
     if (mode === 'basic') {
-      const choice = choices.find((item) => item.value === choiceId);
+      const choice = choices.find((item): boolean => item.value === choiceId);
       if (choice) {
         commit(basicFilterCondition(choice, selected));
       }

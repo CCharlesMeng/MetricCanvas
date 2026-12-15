@@ -30,13 +30,13 @@
   let left = $state(0);
   let top = $state(0);
   let width = $state(0);
-  function place() {
+  function place(): void {
     const rect = popoverPosition(trigger, popup);
     left = rect.left;
     top = rect.top;
     width = rect.width;
   }
-  function show() {
+  function show(): void {
     if (disabled) {
       return;
     }
@@ -47,12 +47,12 @@
       .querySelector<HTMLButtonElement>('button[aria-selected="true"],button:not(:disabled)')
       ?.focus({ preventScroll: true });
   }
-  function close() {
+  function close(): void {
     popup.hidePopover();
     open = false;
     trigger.focus();
   }
-  function keys(e: KeyboardEvent) {
+  function keys(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
       e.preventDefault();
       close();
@@ -65,7 +65,7 @@
       return observePopover(trigger, place);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (disabled && open) {
       close();
     }

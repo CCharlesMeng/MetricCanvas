@@ -46,7 +46,7 @@
     const controller = new AbortController();
     void services.pageAssets
       .list({ page: 1, pageSize: 50 }, controller.signal)
-      .then((res) => {
+      .then((res): void => {
         if (controller.signal.aborted) {
           return;
         }
@@ -55,10 +55,10 @@
           label: item.description ? `${item.pageId} · ${item.description.slice(0, 18)}` : item.pageId,
         }));
       })
-      .catch(() => {
+      .catch((): void => {
         /* Target page directory is optional; fallback keeps current selection editable. */
       });
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 
   const pageFilters = $derived.by(() => {
@@ -97,16 +97,16 @@
     const sections = Array.isArray(draft.canvasDocument.sections)
       ? draft.canvasDocument.sections
       : [];
-    const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
+    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
+    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
     const rawCols = asObj(comp?.props)?.columns;
     const list: LeafColEntry[] = [];
-    const visit = (items: unknown, prefix: number[]) => {
+    const visit = (items: unknown, prefix: number[]): void => {
       if (!Array.isArray(items)) {
         return;
       }
-      items.forEach((raw, idx) => {
+      items.forEach((raw, idx): void => {
         const col = asObj(raw);
         if (!col) {
           return;
@@ -139,27 +139,27 @@
     return list;
   });
 
-  const topColumnCount = $derived.by(() => {
+  const topColumnCount = $derived.by((): number => {
     const sections = Array.isArray(draft.canvasDocument.sections)
       ? draft.canvasDocument.sections
       : [];
-    const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
+    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
+    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
     const rawCols = asObj(comp?.props)?.columns;
     return Array.isArray(rawCols) ? rawCols.length : 0;
   });
 
   const activeCol = $derived(columns[Math.min(selectedIdx, Math.max(0, columns.length - 1))] ?? null);
 
-  function patchColumn(patch: TableColumnInteractionPatch) {
+  function patchColumn(patch: TableColumnInteractionPatch): void {
     if (!activeCol || busy) {
       return;
     }
     onApplyDraft(editTableColumn(draft, locator, activeCol.indices, patch));
   }
 
-  function reorder(col: LeafColEntry, delta: -1 | 1) {
+  function reorder(col: LeafColEntry, delta: -1 | 1): void {
     if (!col.canReorder || busy) {
       return;
     }

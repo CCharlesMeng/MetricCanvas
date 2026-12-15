@@ -29,12 +29,12 @@
     createTableController(
       instance.page,
       () => instance.stream ?? null,
-      () => localRevision++,
+      (): number => localRevision++,
       () => instance.filters,
       () => ({ displayInputs: instance.displaySnapshot, filterRevision: instance.filterRevision }),
     ),
   );
-  onDestroy(() => controller.dispose());
+  onDestroy((): void => controller.dispose());
   // An explicit call retains dependency tracking when consumers compress with pure_getters.
   const snapshot = $derived.by(() => {
     readRevision();
@@ -44,9 +44,9 @@
     readRevision();
     return controller.project(instance.table);
   });
-  $effect(() => {
+  $effect((): void => {
     readRevision();
-    untrack(() => {
+    untrack((): void => {
       controller.syncColumns(instance.table);
       localRevision++;
     });
@@ -90,7 +90,7 @@
       filterOptions: {},
       paginationConfig: table.props.pagination,
       pagination,
-      oncellselect() {},
+      oncellselect(): void {},
     });
   });
   const displayDictionaries = $derived(readDisplayDictionaries?.());
@@ -119,7 +119,7 @@
     pageRequested = true;
     binding.onpagesize?.(size);
   }
-  $effect(() => {
+  $effect((): void => {
     const pending = screen.retained || snapshot?.status === 'loading';
     if (pending || !pageRequested) {
       return;

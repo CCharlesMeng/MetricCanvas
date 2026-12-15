@@ -68,7 +68,7 @@
     buildWorkbenchCoordinator({ taskUrl, readRuntimeConfig, authoringPort, readSavedDraft }),
   );
   const store = new WorkbenchStore(coordinator, {
-    settingsOpen: untrack(() => taskUrl?.searchParams.get('info') === '1'),
+    settingsOpen: untrack((): boolean => taskUrl?.searchParams.get('info') === '1'),
   });
   const recordManager = createAssetManagement(
     services.pageAssets,
@@ -97,36 +97,36 @@
       parameterSourcePort,
       publicationPort,
       humanConfirmation,
-      getActive: () => active,
+      getActive: (): boolean => active,
     }),
   );
 
-  $effect(() => {
+  $effect((): void => {
     void store.previewRef;
     store.resetSavedPreview();
   });
-  $effect(() => {
+  $effect((): void => {
     void store.selectedComponent?.componentId;
     if (store.previewOpen) {
       store.dataStudioSlot = null;
     }
   });
   let lastStudioComponentId: string | undefined;
-  $effect(() => {
+  $effect((): void => {
     const cid = store.selectedComponent?.componentId;
     if (cid !== lastStudioComponentId) {
       store.dataStudioSlot = null;
       lastStudioComponentId = cid;
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (!active) {
       store.activated = false;
     } else if (store.activateTask) {
       store.activateTask();
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (active && showPageInfo) {
       store.settingsOpen = true;
     }
@@ -136,11 +136,11 @@
       return services.authoring?.connect?.(store.language);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (taskUrl && store.authoring.draft) {
       void services.workSession
         .bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
-        .then((address) => {
+        .then((address): void => {
           if (
             active &&
             address &&
@@ -149,12 +149,12 @@
             void services.navigation.navigate(address, { replaceState: true, skipLeaveGuard: true });
           }
         })
-        .catch((error) => {
+        .catch((error): void => {
           store.editError = error instanceof Error ? error.message : String(error);
         });
     }
   });
-  const publishDisabled = $derived.by(() => {
+  const publishDisabled = $derived.by((): boolean => {
     if (store.cloudAgent) {
       return store.saveBlocked;
     }
@@ -177,7 +177,7 @@
     }
     return '发布页面';
   });
-  function triggerTopbarPublish() {
+  function triggerTopbarPublish(): void {
     if (store.cloudAgent) {
       void store.cloudAgent.start('请发布当前页面元数据。', 'publish');
     } else if (publicationPort.available) {
@@ -189,14 +189,14 @@
   function isNarrowViewport(): boolean {
     return (store.workbenchElement?.clientWidth ?? 1200) <= 760;
   }
-  function handleToggleChatPanel() {
+  function handleToggleChatPanel(): void {
     if (isNarrowViewport()) {
       store.toggleMobilePanel('chat');
     } else {
       store.toggleChatPanel();
     }
   }
-  function handleToggleInspectorPanel() {
+  function handleToggleInspectorPanel(): void {
     if (isNarrowViewport()) {
       store.toggleMobilePanel('inspector');
     } else {

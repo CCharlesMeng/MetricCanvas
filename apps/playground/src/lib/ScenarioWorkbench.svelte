@@ -29,8 +29,8 @@
   } = $props();
   // The parent keys this component by trusted example, so drafts and adapters cannot leak across examples.
   const initialEntry = untrack(() => entry);
-  const initialFocus = untrack(() => focus);
-  const isolate = untrack(() => scene.isolateComponents);
+  const initialFocus = untrack((): string => focus);
+  const isolate = untrack((): boolean | undefined => scene.isolateComponents);
   const loaded = pageRepository
     .load(initialEntry.id)
     .then((document) => (isolate ? isolatedDocument(document, initialFocus) : document));
@@ -52,18 +52,18 @@
     { value: 'edit', label: '在此基础上试改' },
   ];
 
-  function initialize(document: unknown) {
+  function initialize(document: unknown): void {
     original = JSON.stringify(document, null, 2);
     source = original;
   }
-  loaded.then(initialize).catch(() => {});
+  loaded.then(initialize).catch((): void => {});
 
-  function resetDraft() {
+  function resetDraft(): void {
     source = original;
     revision++;
   }
 
-  function trackFrame(event: Event) {
+  function trackFrame(event: Event): void {
     try {
       trackPage(event.currentTarget as HTMLIFrameElement);
     } catch {
@@ -71,7 +71,7 @@
     }
   }
 
-  function trackPage(frame: HTMLIFrameElement) {
+  function trackPage(frame: HTMLIFrameElement): void {
     const url = frame.contentWindow?.location;
     if (!url || url.origin !== window.location.origin) {
       return;
@@ -86,7 +86,7 @@
     }
   }
 
-  function trackMessage(event: MessageEvent) {
+  function trackMessage(event: MessageEvent): void {
     if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) {
       return;
     }

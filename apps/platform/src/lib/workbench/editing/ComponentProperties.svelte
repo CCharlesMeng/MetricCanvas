@@ -33,10 +33,10 @@
     USD: '美元（USD）',
   };
 
-  const valueText = (value: unknown) =>
+  const valueText = (value: unknown): string =>
     typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
-  const isSimpleNumericConstant = (control: PropertyControl) =>
+  const isSimpleNumericConstant = (control: PropertyControl): boolean =>
     control.kind === 'json' &&
     control.target.kind === 'chart-value' &&
     control.target.key === 'value' &&
@@ -58,15 +58,15 @@
 
   const fields = $derived(
     controls.filter(
-      (control) =>
+      (control): boolean =>
         control.target.kind !== 'presentation' &&
         (!hideTableColumns || control.target.kind !== 'table-column'),
     ),
   );
-  const conditions = $derived(controls.filter((control) => control.target.kind === 'presentation'));
+  const conditions = $derived(controls.filter((control): boolean => control.target.kind === 'presentation'));
   let conditionError = $state('');
 
-  function submit(control: PropertyControl, raw: string) {
+  function submit(control: PropertyControl, raw: string): void {
     let value: unknown = raw;
     if (control.kind === 'json') {
       try {
@@ -83,7 +83,7 @@
     } else if (control.kind === 'tags') {
       value = raw
         .split('\n')
-        .map((item) => item.trim())
+        .map((item): string => item.trim())
         .filter(Boolean);
     }
     onEdit({ ...control.target, value });

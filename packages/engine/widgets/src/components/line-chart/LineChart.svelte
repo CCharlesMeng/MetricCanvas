@@ -40,8 +40,8 @@
   const source = $derived.by(() => {
     void readLocale();
     const seriesOrder = grouped
-      ? grouped.series.map((_, index) => index)
-      : props.series.map((_, index) => index);
+      ? grouped.series.map((_, index): number => index)
+      : props.series.map((_, index): number => index);
     return cartesianChartSource(
       () => lineOption(data, props, palette, grouped),
       props,

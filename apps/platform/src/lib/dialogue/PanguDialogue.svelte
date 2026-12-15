@@ -14,7 +14,7 @@
     return attachDialogue(
       adapter,
       container,
-      (cause) => {
+      (cause): void => {
         error = cause instanceof Error ? cause.message : String(cause);
       },
       context,

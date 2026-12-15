@@ -36,11 +36,11 @@
     staticView?: boolean;
   } = $props();
   let browser = $state<BrowserReturn>();
-  onMount(() => {
+  onMount((): void => {
     browser = window;
   });
   const backAction = $derived(headerBackAction(model, onback, browser));
-  $effect(() => {
+  $effect((): void => {
     if (note && !staticView) {
       debugWarn('[MetricCanvas][IOC_HEADER_NOTICE]', note);
     }
@@ -72,26 +72,26 @@
     }
     const element = filters;
     let active = true;
-    const measure = () => {
+    const measure = (): void => {
       if (!active) {
         return;
       }
       const nodes = Array.from(element.children) as HTMLElement[];
       const first = nodes[0]?.getBoundingClientRect().top ?? 0;
-      const hidden = nodes.filter((node) => node.getBoundingClientRect().top > first + 2);
+      const hidden = nodes.filter((node): boolean => node.getBoundingClientRect().top > first + 2);
       hiddenIds = hidden
-        .map((node) => node.dataset.iocFilter)
+        .map((node): string | undefined => node.dataset.iocFilter)
         .filter((id) => id !== undefined);
       overflowing = hidden.length > 0;
       firstHeight = Math.max(
         0,
         ...nodes
-          .filter((node) => !hidden.includes(node))
-          .map((node) => node.getBoundingClientRect().bottom - first),
+          .filter((node): boolean => !hidden.includes(node))
+          .map((node): number => node.getBoundingClientRect().bottom - first),
       );
     };
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver((): void => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     });
@@ -101,7 +101,7 @@
     }
     void element.ownerDocument.fonts?.ready.then(measure);
     measure();
-    return () => {
+    return (): void => {
       active = false;
       cancelAnimationFrame(frame);
       observer.disconnect();

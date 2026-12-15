@@ -10,7 +10,7 @@
   let visible = $state(true);
   $effect(() => {
     if (anchor) {
-      return watchHeaderVisibility(anchor, (value) => {
+      return watchHeaderVisibility(anchor, (value): void => {
         visible = value;
       });
     }

@@ -140,7 +140,7 @@
   function scrollHashTarget(hashId: string): boolean {
     const target =
       Array.from(window.document.querySelectorAll<HTMLElement>('[data-section-id]')).find(
-        (element) => element.dataset.sectionId === hashId,
+        (element): boolean => element.dataset.sectionId === hashId,
       ) ?? window.document.getElementById(hashId);
     if (!target) {
       return false;
@@ -166,7 +166,7 @@
       scrolledHashKey = key;
       return;
     }
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((): void => {
       if (!scrollHashTarget(hashId)) {
         return;
       }
@@ -174,7 +174,7 @@
       observer.disconnect();
     });
     observer.observe(window.document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return (): void => observer.disconnect();
   });
 
   const regionMapPreview = $derived(
@@ -200,7 +200,7 @@
   const compactRuntimeToolbar = $derived(
     pageState.phase === 'ready' && documentUsesRuntimeBackToolbar(pageState.document),
   );
-  const returnHref = $derived.by(() => {
+  const returnHref = $derived.by((): string | undefined => {
     returnRevision;
     page.url.href;
     return returns.current()?.sourceHref;
@@ -208,18 +208,18 @@
 
   const navigation: RuntimeNavigation = $derived({
     ...createPlaygroundNavigation(repository, {
-      baseURL: () => location.href,
-      visit: (href, replace) => goto(href, { replaceState: replace }),
+      baseURL: (): string => location.href,
+      visit: (href, replace): Promise<void> => goto(href, { replaceState: replace }),
       returns,
-      onReturnChange: () => returnRevision++,
+      onReturnChange: (): number => returnRevision++,
       rememberSource: true,
       routeBase,
     }),
-    replaceSearch(search) {
+    replaceSearch(search): void {
       const url = new URL(location.href);
       url.search = search;
       activeURL = url.href;
-      preserveNavigationEntry(() => replaceState(url, page.state));
+      preserveNavigationEntry((): void => replaceState(url, page.state));
     },
   });
 
@@ -237,7 +237,7 @@
   ] as const;
   let activeLoadKey = '';
 
-  $effect(() => {
+  $effect((): void => {
     const id = pageId;
     const url = new URL(page.url.href);
     const address = new URL(location.href);
@@ -253,7 +253,7 @@
     activeLocale = normalizeLocale(url.searchParams.get('locale') ?? undefined);
     const loadKey = JSON.stringify([
       id,
-      ...PLAYGROUND_VIEWER_PARAMS.map((key) => url.searchParams.getAll(key)),
+      ...PLAYGROUND_VIEWER_PARAMS.map((key): string[] => url.searchParams.getAll(key)),
     ]);
     if (loadKey === activeLoadKey) {
       return;
@@ -314,7 +314,7 @@
     return httpCandidatePreview.dataGateway;
   }
 
-  function releaseCandidateBatch(event: KeyboardEvent) {
+  function releaseCandidateBatch(event: KeyboardEvent): void {
     if (!event.altKey || event.key !== 'Enter') {
       return;
     }
@@ -327,7 +327,7 @@
       return;
     }
     event.preventDefault();
-    void httpCandidatePreview?.release().catch(() => {});
+    void httpCandidatePreview?.release().catch((): void => {});
   }
 
   function queryTableGateway(input: ReturnType<typeof pageExternalInputs>): DataGateway | undefined {
@@ -461,7 +461,7 @@
     );
   }
 
-  function recordSharedFilters(event: RuntimeViewEvent) {
+  function recordSharedFilters(event: RuntimeViewEvent): void {
     if (event.type === 'filter-change' && hasRegionMap) {
       regionMapPreview.setSelection(event.search, event.filterRevision);
     }

@@ -54,11 +54,11 @@
       note.textContent = '确定性恢复端口替身，不连接生产服务。';
       const start = document.createElement('button');
       start.textContent = '测试开始新轮';
-      start.onclick = () => {
+      start.onclick = (): void => {
         void language?.start('修改当前页');
       };
       element.append(note, start);
-      return () => element.replaceChildren();
+      return (): void => element.replaceChildren();
     },
   };
 </script>

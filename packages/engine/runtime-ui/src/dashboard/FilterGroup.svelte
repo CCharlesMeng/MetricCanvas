@@ -13,7 +13,7 @@
     }
     return (
       source.candidates.candidates.find(
-        (option) => option.value === value && option.level === source.level,
+        (option): boolean => option.value === value && option.level === source.level,
       )?.label ?? value
     );
   }
@@ -39,10 +39,10 @@
   const ui = $derived(readUi());
   const selectedLabels = $derived(
     source
-      ? source.values.map((value) => selectedLabel(source, value)).join(ui.listSeparator) ||
+      ? source.values.map((value): string => selectedLabel(source, value)).join(ui.listSeparator) ||
           source.declaration.emptyLabel ||
           ui.all
-      : control.options?.find((option) => option.value === value)?.label,
+      : control.options?.find((option): boolean => option.value === value)?.label,
   );
 </script>
 

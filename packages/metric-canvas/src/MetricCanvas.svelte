@@ -20,7 +20,7 @@
       enabled?: boolean;
     } = $props();
   let dragSource = $state<AuthoringComponentLocator | null>(null);
-  $effect(() => {
+  $effect((): void => {
     if (!enabled) {
       dragSource = null;
     }

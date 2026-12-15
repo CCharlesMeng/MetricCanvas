@@ -25,15 +25,15 @@
   let level = $state('leaf');
   let collapsed = $state<string[]>([]);
   const all = $derived(nodes.flatMap((n) => [n, ...n.children]));
-  const selected = $derived(value.map((id) => all.find((n) => n.id === id)?.label ?? id).join('、'));
-  function place() {
+  const selected = $derived(value.map((id): string => all.find((n): boolean => n.id === id)?.label ?? id).join('、'));
+  function place(): void {
     const p = popoverPosition(trigger, panel);
     left = p.left;
     top = p.top;
   }
-  $effect(() => {
+  $effect((): void => {
     if (value.length) {
-      level = nodes.some((n) => n.id === value[0]) ? 'parent' : 'leaf';
+      level = nodes.some((n): boolean => n.id === value[0]) ? 'parent' : 'leaf';
     }
   });
   $effect(() => {
@@ -41,23 +41,23 @@
       return observePopover(trigger, place);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (open && disabled) {
       panel.hidePopover();
     }
   });
-  function changeLevel(next: string) {
+  function changeLevel(next: string): void {
     if (next === level) {
       return;
     }
     level = next;
     onchange([]);
   }
-  function choose(id: string) {
+  function choose(id: string): void {
     const allowed =
-      level === 'parent' ? nodes.map((n) => n.id) : nodes.flatMap((n) => n.children.map((c) => c.id));
-    const old = value.filter((v) => allowed.includes(v));
-    onchange(old.includes(id) ? old.filter((v) => v !== id) : [...old, id]);
+      level === 'parent' ? nodes.map((n): string => n.id) : nodes.flatMap((n): string[] => n.children.map((c): string => c.id));
+    const old = value.filter((v): boolean => allowed.includes(v));
+    onchange(old.includes(id) ? old.filter((v): boolean => v !== id) : [...old, id]);
   }
 </script>
 <button class="select" bind:this={trigger} {disabled} title={reason} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onclick={()=>{if(open)panel.hidePopover();else{panel.showPopover();place();panel.querySelector<HTMLInputElement>('input')?.focus();}}}><span>{selected||'授权范围内不限'}</span>⌄</button>

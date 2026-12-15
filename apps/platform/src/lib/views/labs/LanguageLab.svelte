@@ -55,11 +55,11 @@
       input.value = 'create';
       const button = document.createElement('button');
       button.textContent = '执行语言场景';
-      button.onclick = () => {
+      button.onclick = (): void => {
         void language?.start(input.value, { mode: openedPage ? 'existing' : 'new' });
       };
       element.append(label, input, button);
-      return () => element.replaceChildren();
+      return (): void => element.replaceChildren();
     },
   };
 </script>

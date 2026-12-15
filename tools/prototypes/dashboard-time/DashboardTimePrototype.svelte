@@ -8,8 +8,8 @@
     { id: 'rolling', label: '近一年' },
   ];
   const currentDate = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const formatDate = (date: Date) =>
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const formatDate = (date: Date): string =>
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   const today = formatDate(currentDate);
   const rollingStart = new Date(currentDate.getFullYear(), currentDate.getMonth() - 12, 1);
@@ -49,7 +49,7 @@
       unit: '月',
     };
   });
-  const chartLabels = $derived.by(() => {
+  const chartLabels = $derived.by((): string[] => {
     if (mode === 'month') {
       return ['01 日', '05 日', '10 日', '15 日', '20 日', '25 日', '月底'];
     }
@@ -57,7 +57,7 @@
       return [`${quarter * 3 - 2} 月`, `${quarter * 3 - 1} 月`, `${quarter * 3} 月`];
     }
     if (mode === 'rolling') {
-      return [0, 2, 4, 6, 8, 11].map((offset) => {
+      return [0, 2, 4, 6, 8, 11].map((offset): string => {
         const d = new Date(rollingStart.getFullYear(), rollingStart.getMonth() + offset, 1);
         return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth() + 1} 月`;
       });

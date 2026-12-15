@@ -104,10 +104,10 @@
     if (!chunkedStaticExport || exportRowLimit >= rows.length) {
       return;
     }
-    const timer = setTimeout(() => {
+    const timer = setTimeout((): void => {
       exportRowLimit = Math.min(rows.length, exportRowLimit + STATIC_EXPORT_ROW_CHUNK);
     }, 0);
-    return () => clearTimeout(timer);
+    return (): void => clearTimeout(timer);
   });
 
   function columnField(column: TableColumn): string {

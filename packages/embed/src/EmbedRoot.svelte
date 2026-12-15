@@ -24,11 +24,11 @@
   let exportHandler = $state.raw(untrack(() => initialInput.exportHandler));
   let authHandler = $state.raw(untrack(() => initialInput.onAuthRequired));
   let headerSharedState = $state.raw(untrack(() => initialInput.headerSharedState));
-  function readExportPermission(value: RuntimeInput['permissions']) {
+  function readExportPermission(value: RuntimeInput['permissions']): boolean | undefined {
     return value === undefined ? undefined : value?.canExport === true;
   }
-  let hostCanExport = $state(untrack(() => readExportPermission(initialInput.permissions)));
-  let locale = $state(untrack(() => initialInput.locale));
+  let hostCanExport = $state(untrack((): boolean | undefined => readExportPermission(initialInput.permissions)));
+  let locale = $state(untrack((): string | undefined => initialInput.locale));
   let previousInput = untrack(() => initialInput);
   let runtimeView: ReturnType<typeof RuntimeView> | undefined;
 
@@ -60,8 +60,8 @@
 
   function sameRenderInput(next: RuntimeInput, previous: RuntimeInput): boolean {
     return Object.keys({ ...previous, ...next })
-      .filter((key) => !independentKeySet.has(key))
-      .every((key) => next[key as keyof RuntimeInput] === previous[key as keyof RuntimeInput]);
+      .filter((key): boolean => !independentKeySet.has(key))
+      .every((key): boolean => next[key as keyof RuntimeInput] === previous[key as keyof RuntimeInput]);
   }
 
   export function update(next: RuntimeInput) {
@@ -81,7 +81,7 @@
     const hasHostUpdate =
       next.permissions !== undefined ||
       previousInput.permissions !== undefined ||
-      INDEPENDENT_INPUT_KEYS.some((key) => next[key] !== previousInput[key]);
+      INDEPENDENT_INPUT_KEYS.some((key): boolean => next[key] !== previousInput[key]);
     const keepSession = hasHostUpdate && sameRenderInput(next, previousInput);
     previousInput = next;
     if (keepSession) {

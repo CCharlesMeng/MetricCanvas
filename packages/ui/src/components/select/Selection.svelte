@@ -93,24 +93,24 @@
   const policy = $derived(tree ? treeSelection : 'independent');
   const selectable = $derived(
     flat.filter(
-      (node) =>
+      (node): boolean =>
         !node.disabled && node.selectable !== false && (policy !== 'leaf' || !node.children?.length),
     ),
   );
   const allSelected = $derived(
-    selectable.length > 0 && selectable.every((node) => value.includes(node.value)),
+    selectable.length > 0 && selectable.every((node): boolean => value.includes(node.value)),
   );
   const allSelectedText = $derived(!open && multiple && allSelected ? allSelectedLabel : undefined);
-  const someSelected = $derived(selectable.some((node) => value.includes(node.value)));
+  const someSelected = $derived(selectable.some((node): boolean => value.includes(node.value)));
   const canClear = $derived(clearable && !required && value.length > 0);
   const searchActive = $derived(searchable && keyword.trim().length > 0);
   const search = createSearchInput((term) => paging?.onsearch(term));
-  $effect(() => {
+  $effect((): void => {
     if (!searchable) {
       keyword = '';
     }
   });
-  $effect(() => {
+  $effect((): void => {
     if (disabled && open) {
       close(false);
     }
@@ -124,7 +124,7 @@
     if (!open || !trigger) {
       return;
     }
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((): void => {
       if (trigger.closest('[inert]')) {
         close(false);
       }
@@ -132,25 +132,25 @@
     for (let node: HTMLElement | null = trigger; node; node = node.parentElement) {
       observer.observe(node, { attributes: true, attributeFilter: ['inert'] });
     }
-    return () => observer.disconnect();
+    return (): void => observer.disconnect();
   });
   // Reposition after filtering/expanding, without persisting any business selection.
-  $effect(() => {
+  $effect((): void => {
     visible;
     expanded;
     if (open) {
       tick().then(place);
     }
   });
-  $effect(() => {
+  $effect((): void => {
     paging?.onopen(open);
   });
 
   function observeMore(node: HTMLElement, more: () => void) {
     let active = true;
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (active && entries.some((entry) => entry.isIntersecting)) {
+      (entries): void => {
+        if (active && entries.some((entry): boolean => entry.isIntersecting)) {
           more();
         }
       },
@@ -158,14 +158,14 @@
     );
     observer.observe(node);
     return {
-      destroy: () => {
+      destroy: (): void => {
         active = false;
         observer.disconnect();
       },
     };
   }
 
-  function place() {
+  function place(): void {
     if (!open) {
       return;
     }
@@ -177,7 +177,7 @@
       close(false);
     }
   }
-  async function show() {
+  async function show(): Promise<void> {
     if (disabled || popup.matches(':popover-open')) {
       return;
     }
@@ -198,10 +198,10 @@
         ?.focus({ preventScroll: true });
     }
   }
-  function rememberTriggerState() {
+  function rememberTriggerState(): void {
     pointerWasOpen = popup.matches(':popover-open');
   }
-  function toggleFromClick(event: MouseEvent) {
+  function toggleFromClick(event: MouseEvent): void {
     if (disabled) {
       return;
     }
@@ -212,17 +212,17 @@
       void show();
     }
   }
-  function close(focus = true) {
+  function close(focus = true): void {
     popup?.hidePopover();
     open = false;
     if (focus && !disabled) {
       trigger?.focus();
     }
   }
-  function branchOpen(node: SelectionNode) {
+  function branchOpen(node: SelectionNode): boolean {
     return searchActive || expanded.has(node.value);
   }
-  function expand(node: SelectionNode, force?: boolean) {
+  function expand(node: SelectionNode, force?: boolean): void {
     const next = new Set(expanded);
     if (force ?? !next.has(node.value)) {
       next.add(node.value);
@@ -231,7 +231,7 @@
     }
     expanded = next;
   }
-  function choose(node: SelectionNode) {
+  function choose(node: SelectionNode): void {
     if (disabled || node.disabled) {
       return;
     }
@@ -242,7 +242,7 @@
       expand(node);
       return;
     }
-    const original = tree ? (flat.find((candidate) => candidate.value === node.value) ?? node) : node;
+    const original = tree ? (flat.find((candidate): boolean => candidate.value === node.value) ?? node) : node;
     const next = toggleSelection(value, original, multiple, policy);
     if (required && next.length === 0) {
       return;
@@ -254,25 +254,25 @@
       close();
     }
   }
-  function remove(candidate: string) {
+  function remove(candidate: string): void {
     if (disabled || (required && value.length <= 1)) {
       return;
     }
-    onchange?.(value.filter((item) => item !== candidate));
-    tick().then(() => trigger?.focus());
+    onchange?.(value.filter((item): boolean => item !== candidate));
+    tick().then((): void => trigger?.focus());
   }
-  function clearExclusions() {
+  function clearExclusions(): void {
     onchange?.([]);
     (searchInput ?? popup).focus({ preventScroll: true });
   }
-  function scrollTags(event: WheelEvent) {
+  function scrollTags(event: WheelEvent): void {
     if (!tagStrip || tagStrip.scrollWidth <= tagStrip.clientWidth) {
       return;
     }
     event.preventDefault();
     tagStrip.scrollLeft += event.deltaX || event.deltaY;
   }
-  function handlePopupTab(event: KeyboardEvent) {
+  function handlePopupTab(event: KeyboardEvent): boolean {
     if (event.key !== 'Tab') {
       return false;
     }
@@ -281,7 +281,7 @@
     }
     return true;
   }
-  function closeExclusionsOnBlur(event: FocusEvent) {
+  function closeExclusionsOnBlur(event: FocusEvent): void {
     if (
       showExclusions &&
       event.relatedTarget instanceof Node &&
@@ -305,7 +305,7 @@
     }
     return -1;
   }
-  function popupKeys(event: KeyboardEvent) {
+  function popupKeys(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
       close();
@@ -320,7 +320,7 @@
     ];
     const index = choices.indexOf(target as HTMLButtonElement);
     if (tree && (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && index >= 0) {
-      const node = flat.find((node) => node.value === target.dataset.value);
+      const node = flat.find((node): boolean => node.value === target.dataset.value);
       if (!node) {
         return;
       }

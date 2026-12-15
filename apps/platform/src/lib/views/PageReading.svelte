@@ -33,18 +33,18 @@
   const title = $derived(parsed ? pageListEntry(parsed).title : pageId);
   const isDashboard = $derived(parsed?.layout === 'dashboard');
   onMount(() => {
-    const stop = services.navigation.subscribe((url) => {
+    const stop = services.navigation.subscribe((url): void => {
       const query = new URLSearchParams(url.search);
       query.delete('resource');
       inputSearch = query.toString();
     });
     void load();
-    return () => {
+    return (): void => {
       stop();
       controller.abort();
     };
   });
-  async function load() {
+  async function load(): Promise<void> {
     loading = true;
     error = '';
     try {

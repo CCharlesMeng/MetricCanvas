@@ -6,20 +6,20 @@
     { value: 'draft', label: '草稿' },
     { value: 'published', label: '已发布' },
   ];
-  const descriptionId = untrack(() => `status-filter-${crypto.randomUUID()}`);
+  const descriptionId = untrack((): string => `status-filter-${crypto.randomUUID()}`);
   let trigger: HTMLButtonElement;
   let panel: HTMLDivElement;
   let open = $state(false);
   let left = $state(0);
   let top = $state(0);
-  function close(restoreFocus = false) {
+  function close(restoreFocus = false): void {
     panel.hidePopover();
     open = false;
     if (restoreFocus) {
       trigger.focus();
     }
   }
-  function place() {
+  function place(): void {
     const rect = trigger.getBoundingClientRect();
     const viewport = window.visualViewport;
     const x = viewport?.offsetLeft ?? 0;
@@ -36,7 +36,7 @@
       close();
     }
   }
-  function toggle() {
+  function toggle(): void {
     if (open) {
       close(true);
       return;
@@ -46,7 +46,7 @@
     place();
     panel.querySelector<HTMLButtonElement>('button[aria-selected="true"]')?.focus();
   }
-  function keys(event: KeyboardEvent) {
+  function keys(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -79,7 +79,7 @@
     window.addEventListener('resize', place, settings);
     window.visualViewport?.addEventListener('resize', place, settings);
     window.visualViewport?.addEventListener('scroll', place, settings);
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 </script>
 

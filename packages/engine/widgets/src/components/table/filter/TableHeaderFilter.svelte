@@ -65,7 +65,7 @@
     const value = view.headerFilters[field];
     return value?.mode === 'select' ? value.values : [];
   });
-  const allSelected = $derived.by(() => {
+  const allSelected = $derived.by((): boolean => {
     const value = view.headerFilters[field];
     return value?.mode === 'select' && value.all === true;
   });
@@ -75,8 +75,8 @@
   function filteredEnumOptions() {
     const term = showSearch ? enumSearch.trim().toLowerCase() : '';
     return placeholderOptionsLast(
-      (column.enumValues ?? []).filter((option) => option.label.toLowerCase().includes(term)),
-      (option) => option.label,
+      (column.enumValues ?? []).filter((option): boolean => option.label.toLowerCase().includes(term)),
+      (option): string => option.label,
     );
   }
 
@@ -104,10 +104,10 @@
       return false;
     }
     const options = completeFilterValues();
-    return Boolean(options?.length && options.every((value) => values.includes(value)));
+    return Boolean(options?.length && options.every((value): boolean => values.includes(value)));
   }
 
-  function setFilterValues(values: Array<string | number>, all = false) {
+  function setFilterValues(values: Array<string | number>, all = false): void {
     if (all) {
       onheaderfilter?.(field, { mode: 'select', values, all: true });
       return;
@@ -115,13 +115,13 @@
     onheaderfilter?.(field, values.length > 0 ? { mode: 'select', values } : null);
   }
 
-  function toggleFilterValue(option: string | number) {
+  function toggleFilterValue(option: string | number): void {
     const current = allSelected ? completeFilterValues() : selected;
     if (!current) {
       return;
     }
     const next = current.includes(option)
-      ? current.filter((value) => value !== option)
+      ? current.filter((value): boolean => value !== option)
       : [...current, option];
     setFilterValues(next, isCompleteSelection(next));
   }
@@ -132,7 +132,7 @@
   }
 
   /** 每次端点变更都上抛草稿,由壳回显并决定何时重查;两端清空即清除。 */
-  function emitDateRange(from: string, to: string) {
+  function emitDateRange(from: string, to: string): void {
     dateMaximum = currentTimeValue('date');
     dateError =
       from > dateMaximum || to > dateMaximum
@@ -168,7 +168,7 @@
     return value?.mode === 'numberRange' ? value : { from: '', to: '' };
   }
 
-  function emitNumberRange(from: string, to: string) {
+  function emitNumberRange(from: string, to: string): void {
     onheaderfilter?.(field, from || to ? { mode: 'numberRange', from, to } : null);
   }
 

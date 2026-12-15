@@ -38,7 +38,7 @@
       return normalized;
     }
     let hasCapabilityDiagnostics = false;
-    const parsed = parseRuntimePage(document, {}, () => {
+    const parsed = parseRuntimePage(document, {}, (): void => {
       hasCapabilityDiagnostics = true;
     });
     if (!parsed.ok) {
@@ -58,7 +58,7 @@
     const expectedRevisionId = revisionId;
     const reader = readRevision;
     const executor = executeRevision;
-    void (async () => {
+    void (async (): Promise<void> => {
       try {
         const loaded = await reader(expectedPageId, expectedRevisionId, controller.signal);
         if (controller.signal.aborted) {
@@ -109,7 +109,7 @@
         }
       }
     })();
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 </script>
 

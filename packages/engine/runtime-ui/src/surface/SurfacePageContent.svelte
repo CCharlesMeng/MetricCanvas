@@ -101,12 +101,12 @@
       lifecycleState.selectedGroup,
     ),
   );
-  const headerNote = $derived.by(() => {
+  const headerNote = $derived.by((): string | undefined => {
     if (lifecycleState.blockedFilters.length) {
       const labels = lifecycleState.blockedFilters
         .map(
-          (id) =>
-            (readyPage.filters ?? lifecycleState.declarations).find((f) => f.id === id)?.label ?? id,
+          (id): string =>
+            (readyPage.filters ?? lifecycleState.declarations).find((f): boolean => f.id === id)?.label ?? id,
         )
         .join(ui.listSeparator);
       return formatUiMessage(ui.waitingFilterConfirmation, labels);
@@ -130,7 +130,7 @@
       return;
     }
     const declaration = lifecycleState.declarations.find(
-      (item) => item.id === component.props.filterId,
+      (item): boolean => item.id === component.props.filterId,
     );
     if (declaration?.type === 'dimension') {
       lifecycle.writeDimension(declaration, [value]);
@@ -142,7 +142,7 @@
       return [];
     }
     return (component.props.links ?? [])
-      .filter((link) => presentation?.gate(link).eligible !== false)
+      .filter((link): boolean => presentation?.gate(link).eligible !== false)
       .map((link) => ({
         ...urlSync.textLink(link),
         disabled: presentation?.gate(link).enabled === false,

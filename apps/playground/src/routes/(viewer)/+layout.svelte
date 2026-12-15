@@ -7,11 +7,11 @@
     Reflect.set(globalThis, '__mcMountPdfFixture', mountPdfRuntimeFixture);
   }
   const framed = browser && window.self !== window.top;
-  const directoryHref = $derived.by(() => {
+  const directoryHref = $derived.by((): string => {
     page.url.pathname;
     return readDirectoryHref();
   });
-  $effect(() => {
+  $effect((): void => {
     const href = page.url.href;
     if (framed) {
       window.parent.postMessage(

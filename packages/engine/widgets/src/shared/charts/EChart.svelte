@@ -83,7 +83,7 @@
     return !staticExport && prefersReducedMotion() ? { ...base, animation: false } : base;
   }
 
-  function dispose() {
+  function dispose(): void {
     if (container) {
       delete (container as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL];
     }
@@ -93,7 +93,7 @@
     instance = undefined;
     paintedSize = undefined;
   }
-  function markFailure() {
+  function markFailure(): void {
     if (!staticExport || !container) {
       return;
     }
@@ -141,7 +141,7 @@
       ...(xAxis ? { xAxis } : {}),
     };
   }
-  function apply(value: EChartsOption, markersOnly = false) {
+  function apply(value: EChartsOption, markersOnly = false): void {
     const el = container!;
     stage = 'layout';
     const option = copyChartOption(projectLegend?.(value, legendSelection) ?? value);
@@ -163,7 +163,7 @@
         staticExport ? { devicePixelRatio: exportScale } : undefined,
       );
       applyChartInstance(el, instance);
-      instance.on('legendselectchanged', (event) => {
+      instance.on('legendselectchanged', (event): void => {
         if (!projectLegend) {
           return;
         }
@@ -219,7 +219,7 @@
     }
     return selected;
   }
-  function handlePaintFailure(cause: unknown, active: ChartSource, el: HTMLDivElement) {
+  function handlePaintFailure(cause: unknown, active: ChartSource, el: HTMLDivElement): void {
     dispose();
     if (mode === 'extended' && active.base) {
       mode = 'base';
@@ -239,7 +239,7 @@
     markFailure();
     logChartFailure(active, stage, cause, false, active.failure?.path);
   }
-  function paint(markersOnly = false) {
+  function paint(markersOnly = false): void {
     if (!canPaint(container) || !current) {
       return;
     }
@@ -258,11 +258,11 @@
     mounted = true;
     const el = container!;
     let resizeFrame: number | undefined;
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver((): void => {
       if (resizeFrame !== undefined) {
         cancelAnimationFrame(resizeFrame);
       }
-      resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = requestAnimationFrame((): void => {
         resizeFrame = undefined;
         // 同行表格放大时容器会暂时隐藏，恢复尺寸后再调整图表。
         if (stopped || mode === 'failed' || el.clientWidth === 0 || el.clientHeight === 0) {
@@ -299,7 +299,7 @@
       });
     });
     observer.observe(el);
-    const freeze = () => {
+    const freeze = (): void => {
       stopped = true;
       observer.disconnect();
       if (resizeFrame !== undefined) {
@@ -310,18 +310,18 @@
     if (staticExport) {
       el.addEventListener('metriccanvas:freeze-export-chart', freeze, { once: true });
     }
-    return () => {
+    return (): void => {
       freeze();
       el.removeEventListener('metriccanvas:freeze-export-chart', freeze);
     };
   });
-  $effect(() => {
+  $effect((): void => {
     const declared = source ?? { base: option };
     const input = loading && !staticExport ? loadingChartSource(declared) : declared;
     if (!mounted) {
       return;
     }
-    untrack(() => {
+    untrack((): void => {
       current = input;
       mode = input.extended || (input.failure && input.base) ? 'extended' : 'base';
       if (container) {

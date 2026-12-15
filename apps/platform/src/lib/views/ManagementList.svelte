@@ -33,13 +33,13 @@
   let request = 0;
   const controller = new AbortController();
 
-  const edit = (page: AssetSummary) =>
+  const edit = (page: AssetSummary): string =>
     createHref(services.navigation.base, { pageId: page.pageId, resourceId: page.resourceId });
-  const read = (page: AssetSummary) =>
+  const read = (page: AssetSummary): string =>
     readingHref(services.navigation.base, page.pageId, page.resourceId);
 
   const hasAccessPath = $derived(
-    pages.some((page) => infoCache[page.resourceId]?.accessPath !== undefined),
+    pages.some((page): boolean => infoCache[page.resourceId]?.accessPath !== undefined),
   );
 
   const visiblePages = $derived.by(() => {
@@ -47,7 +47,7 @@
     if (!q) {
       return pages;
     }
-    return pages.filter((page) => {
+    return pages.filter((page): boolean => {
       const title = (infoCache[page.resourceId]?.title ?? page.pageId).toLowerCase();
       const desc = (infoCache[page.resourceId]?.description ?? page.description ?? '').toLowerCase();
       return title.includes(q) || desc.includes(q) || page.pageId.toLowerCase().includes(q);
@@ -62,13 +62,13 @@
     { key: 'actions', label: '操作', width: hasAccessPath ? '20%' : '26%' },
   ]);
 
-  async function change(page: number, state: string) {
+  async function change(page: number, state: string): Promise<void> {
     await navigate(managementHref(services.navigation.base, page, state));
   }
 
   onMount(() => {
     const old = services.workSession.snapshot();
-    void load().then(async () => {
+    void load().then(async (): Promise<void> => {
       await tick();
       if (controller.signal.aborted || error) {
         return;
@@ -77,19 +77,19 @@
       const sameDirectory =
         previous.pathname === initial.pathname &&
         ['page', 'state'].every(
-          (key) => (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
+          (key): boolean => (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
         );
       if (!sameDirectory) {
         return;
       }
       const target = [...list.querySelectorAll<HTMLElement>('[data-asset-focus]')].find(
-        (element) => element.dataset.assetFocus === old.focus,
+        (element): boolean => element.dataset.assetFocus === old.focus,
       );
       target?.focus({ preventScroll: true });
       list.scrollTop = old.scroll;
     });
     const stop = services.navigation.registerGuard(
-      async () => {
+      async (): Promise<boolean> => {
         try {
           await services.workSession.rememberDirectory(
             services.navigation.current(),
@@ -104,14 +104,14 @@
       },
       () => false,
     );
-    return () => {
+    return (): void => {
       request++;
       controller.abort();
       stop();
     };
   });
 
-  function displayDate(value: string) {
+  function displayDate(value: string): string {
     if (!value) {
       return '—';
     }
@@ -130,7 +130,7 @@
           .replaceAll('/', '-');
   }
 
-  async function load() {
+  async function load(): Promise<void> {
     const id = ++request;
     loading = true;
     error = '';
@@ -159,7 +159,7 @@
     }
   }
 
-  async function loadInfo(items: AssetSummary[], id: number) {
+  async function loadInfo(items: AssetSummary[], id: number): Promise<void> {
     const results = await Promise.allSettled(
       items.map((page) => services.pageInfo.read(page, controller.signal)),
     );

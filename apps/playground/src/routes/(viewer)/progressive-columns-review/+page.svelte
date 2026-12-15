@@ -4,10 +4,10 @@
   import fullDocument from '../../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
   import type { EffectiveQuery, PageSection } from '@metriccanvas/page/internal';
   const baseSection = structuredClone(
-    fullDocument.sections.find((section) => section.id === 'paged-join-progressive')!,
+    fullDocument.sections.find((section): boolean => section.id === 'paged-join-progressive')!,
   ) as unknown as PageSection;
   const tableComponent = baseSection.components.find(
-    (component) => component.id === 'pjp-projects-table',
+    (component): boolean => component.id === 'pjp-projects-table',
   );
   if (tableComponent?.type === 'table') {
     tableComponent.props.columns = tableComponent.props.columns.map((column) =>
@@ -55,25 +55,25 @@
     return 'project-status' in query.fieldMappings ? 'supplement' : 'selection';
   }
   function hold(kind: Pending['kind'], signal?: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve, reject): void => {
       const entry: Pending = { kind, resolve, reject };
       waiting = [...waiting, entry];
       signal?.addEventListener(
         'abort',
-        () => {
-          waiting = waiting.filter((item) => item !== entry);
+        (): void => {
+          waiting = waiting.filter((item): boolean => item !== entry);
           reject(new Error('合成查询已取消'));
         },
         { once: true },
       );
     });
   }
-  function release(kind: Pending['kind'], fail = false) {
-    const entry = waiting.find((item) => item.kind === kind);
+  function release(kind: Pending['kind'], fail = false): void {
+    const entry = waiting.find((item): boolean => item.kind === kind);
     if (!entry) {
       return;
     }
-    waiting = waiting.filter((item) => item !== entry);
+    waiting = waiting.filter((item): boolean => item !== entry);
     if (fail) {
       entry.reject(Object.assign(new Error('合成补充查询失败'), { code: 'DQE_FORBIDDEN' }));
     } else {

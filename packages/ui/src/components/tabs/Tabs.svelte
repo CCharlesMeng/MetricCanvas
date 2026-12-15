@@ -22,9 +22,9 @@
     const step = key === 'ArrowRight' ? 1 : -1;
     return (current + step + count) % count;
   }
-  function keys(event: KeyboardEvent) {
-    const items = options.filter((o) => !o.disabled);
-    let index = items.findIndex((o) => o.value === value);
+  function keys(event: KeyboardEvent): void {
+    const items = options.filter((o): boolean => !o.disabled);
+    let index = items.findIndex((o): boolean => o.value === value);
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       return;
     }

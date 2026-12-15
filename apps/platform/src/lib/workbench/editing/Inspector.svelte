@@ -70,7 +70,7 @@
   let tab = $state<'component' | 'page'>('component');
   let openGroups = $state<Array<string | number>>(['basic', 'data', 'style']);
   let previousSelection: string | undefined;
-  $effect(() => {
+  $effect((): void => {
     const componentId = selected?.componentId;
     if (componentId && componentId !== previousSelection) {
       tab = 'component';
@@ -96,10 +96,10 @@
     ]),
   ]);
   const filters = $derived((dateDraft?.pageDocument.filters ?? []) as ConditionFilter[]);
-  const availableCandidates = $derived(candidates.filter((candidate) => candidate.ok));
-  const unavailableCandidates = $derived(candidates.filter((candidate) => !candidate.ok));
+  const availableCandidates = $derived(candidates.filter((candidate): boolean => candidate.ok));
+  const unavailableCandidates = $derived(candidates.filter((candidate): boolean => !candidate.ok));
   const currentCandidate = $derived(
-    candidates.find((candidate) => candidate.type === selectedView?.componentType),
+    candidates.find((candidate): boolean => candidate.type === selectedView?.componentType),
   );
   const dataSlots = $derived(componentDataSlots(dateDraft ?? null, selected));
   const selectedRawProps = $derived.by(() => {
@@ -126,34 +126,34 @@
     selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null,
   );
   const coveredSchemaKeys = $derived.by(() => {
-    const keys = new Set(properties.map((p) => p.id));
+    const keys = new Set(properties.map((p): string => p.id));
     if (keys.has('chart-empty')) {
       keys.add('emptyBehavior');
     }
     return keys;
   });
   const extraSchemaScalars = $derived(
-    (schemaInspection?.scalars ?? []).filter((item) => !coveredSchemaKeys.has(item.key)),
+    (schemaInspection?.scalars ?? []).filter((item): boolean => !coveredSchemaKeys.has(item.key)),
   );
-  const conditionControls = $derived(properties.filter((p) => p.target.kind === 'presentation'));
+  const conditionControls = $derived(properties.filter((p): boolean => p.target.kind === 'presentation'));
   let draggingId = $state<string | null>(null);
   let dropTarget = $state<{ componentId: string; after: boolean } | null>(null);
   let orderList = $state<HTMLUListElement | null>(null);
   let dragSession: { componentId: string; pointerId: number; x: number; y: number } | null = null;
   let suppressClick = false;
-  $effect(() => {
+  $effect((): void => {
     if (busy) {
       clearListDrag();
     }
   });
 
-  function clearListDrag() {
+  function clearListDrag(): void {
     dragSession = null;
     draggingId = null;
     dropTarget = null;
   }
 
-  function startListDrag(event: PointerEvent, componentId: string) {
+  function startListDrag(event: PointerEvent, componentId: string): void {
     suppressClick = false;
     if (busy || !onMoveComponent || !dateDraft || event.button !== 0) {
       return;
@@ -182,7 +182,7 @@
     return intent ? { intent, target: { componentId, after } } : null;
   }
 
-  function overListItem(event: PointerEvent) {
+  function overListItem(event: PointerEvent): void {
     if (!dragSession || event.pointerId !== dragSession.pointerId) {
       return;
     }
@@ -196,7 +196,7 @@
     scrollListEdge(event);
   }
 
-  function scrollListEdge(event: PointerEvent) {
+  function scrollListEdge(event: PointerEvent): void {
     const container = orderList?.closest('.inspector-content');
     if (!(container instanceof HTMLElement)) {
       return;
@@ -209,7 +209,7 @@
     }
   }
 
-  function dropListItem(event: PointerEvent) {
+  function dropListItem(event: PointerEvent): void {
     if (!dragSession || event.pointerId !== dragSession.pointerId) {
       return;
     }
@@ -220,13 +220,13 @@
     }
   }
 
-  function selectListItem(event: MouseEvent, componentId: string) {
+  function selectListItem(event: MouseEvent, componentId: string): void {
     if (suppressClick && event.detail > 0) {
       return;
     }
     onSelectComponent(componentId);
   }
-  function commitSchemaScalar(key: string, value: unknown) {
+  function commitSchemaScalar(key: string, value: unknown): void {
     if (!dateDraft || !selected || !onApplyDraft) {
       return;
     }

@@ -40,7 +40,7 @@
   const document = $derived(documentFor(mode));
   const navigation = {
     returnContext: { entryId: 'component-acceptance', label: '返回验收入口' },
-    back: () => {
+    back: (): void => {
       backs++;
     },
   };
@@ -51,7 +51,7 @@
       props: { document, dataGateway, navigation },
     });
     return {
-      destroy: () => {
+      destroy: (): void => {
         void unmount(instance);
       },
     };

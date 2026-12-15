@@ -7,7 +7,7 @@
   let { children, path }: { children: import('svelte').Snippet; path: string } = $props();
   let work = $state(untrack(() => services.workSession.snapshot()));
   onMount(() => {
-    const stopWork = services.workSession.subscribe((value) => {
+    const stopWork = services.workSession.subscribe((value): void => {
       work = value;
     });
     return stopWork;

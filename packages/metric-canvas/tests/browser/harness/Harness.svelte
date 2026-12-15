@@ -36,10 +36,10 @@
   let draftSections = $state<AuthoringDraftSection[]>();
   let intents = $state<AuthoringIntent[]>([]);
   let calls = $state({ canvas: 0, runtime: 0 });
-  const canvasGateway = gateway(() => (calls.canvas += 1));
-  const runtimeGateway = gateway(() => (calls.runtime += 1));
+  const canvasGateway = gateway((): number => (calls.canvas += 1));
+  const runtimeGateway = gateway((): number => (calls.runtime += 1));
 
-  function onintent(intent: AuthoringIntent) {
+  function onintent(intent: AuthoringIntent): void {
     intents.push(intent);
     if (intent.type === 'select_component') {
       selected = intent.locator;
@@ -68,8 +68,8 @@
       });
     }
     if (intent.type === 'move_component' && draftSections) {
-      const from = draftSections.find((section) => section.id === intent.locator.sectionId)!;
-      const to = draftSections.find((section) => section.id === intent.destination.sectionId)!;
+      const from = draftSections.find((section): boolean => section.id === intent.locator.sectionId)!;
+      const to = draftSections.find((section): boolean => section.id === intent.destination.sectionId)!;
       const index = from.componentIds.indexOf(intent.locator.componentId);
       const target = normalizeAuthoringDropTarget(
         { sectionId: from.id, index },
@@ -80,7 +80,7 @@
         return;
       }
       draftSections = draftSections.map((section) => {
-        const ids = section.componentIds.filter((id) => id !== intent.locator.componentId);
+        const ids = section.componentIds.filter((id): boolean => id !== intent.locator.componentId);
         if (section.id === to.id) {
           ids.splice(target.destination.index, 0, intent.locator.componentId);
         }

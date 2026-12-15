@@ -26,15 +26,15 @@
       return;
     }
     if (new URLSearchParams(location.search).has('inline')) {
-      void import('$lib/workbench/publishing/InlineParameterFixture.svelte').then((module) => {
+      void import('$lib/workbench/publishing/InlineParameterFixture.svelte').then((module): void => {
         inlineFixture = module.default;
       });
       return;
     }
     let disposed = false;
-    let cleanup = () => {};
+    let cleanup = (): void => {};
     void import('../../../../tests/fixtures/publication-fixture').then(
-      ({ createPublicationFixture }) => {
+      ({ createPublicationFixture }): void => {
         if (disposed) {
           return;
         }
@@ -66,22 +66,22 @@
           human: fixture.human,
           identity: () => fixture.identity,
           synchronizedRef: () => fixture.ref,
-          scope: () => scope,
+          scope: (): string => scope,
         });
-        changeSource = () => {
+        changeSource = (): void => {
           scope += 'x';
           publication?.invalidate();
         };
-        const stop = publication.subscribe(() => {
+        const stop = publication.subscribe((): void => {
           counts = JSON.stringify(fixture.counts());
         });
-        cleanup = () => {
+        cleanup = (): void => {
           stop();
           publication?.dispose();
         };
       },
     );
-    return () => {
+    return (): void => {
       disposed = true;
       cleanup();
     };

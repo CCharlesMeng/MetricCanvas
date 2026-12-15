@@ -46,7 +46,7 @@
 
   const contentOffset = $derived(toolbar?.count ?? 0);
   const slots = $derived(compositeCardFlow(spans.slice(contentOffset)));
-  const hasMinHeights = $derived(minHeights?.some((height) => height > 0) ?? false);
+  const hasMinHeights = $derived(minHeights?.some((height): boolean => height > 0) ?? false);
 </script>
 
 <div

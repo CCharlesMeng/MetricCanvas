@@ -94,14 +94,14 @@
   const choices = $derived(dateBindingChoices(draft, granularity, range, window, form === 'period'));
   const incompletePeriod = $derived(
     form === 'period' &&
-      choices.some((choice) => selected.includes(choice.id) && periodChoiceIncomplete(choice)),
+      choices.some((choice): boolean => selected.includes(choice.id) && periodChoiceIncomplete(choice)),
   );
-  function periodChoiceIncomplete(choice: (typeof choices)[number]) {
+  function periodChoiceIncomplete(choice: (typeof choices)[number]): boolean {
     const current = policies[choice.id] ?? periodPolicyChoice(choice.binding, false);
     return !current || (current === 'selection' && !supported[choice.id]?.length);
   }
   const filters = $derived((draft.pageDocument.filters ?? []) as Array<Record<string, unknown>>);
-  function loadPeriodFilter(f: Record<string, unknown>) {
+  function loadPeriodFilter(f: Record<string, unknown>): void {
     const def = (f.default && typeof f.default === 'object' ? f.default : undefined) as
       | Record<string, unknown>
       | undefined;
@@ -112,7 +112,7 @@
     to = '';
     initialParam = String(f.initialParam ?? '');
   }
-  function loadStandardFilter(f: Record<string, unknown>) {
+  function loadStandardFilter(f: Record<string, unknown>): void {
     const isPoint = f.type === 'timePoint';
     const def = (f.default && typeof f.default === 'object' ? f.default : undefined) as
       | Record<string, unknown>
@@ -122,7 +122,7 @@
     to = String(def?.to ?? '');
     initialParam = String(f.initialParam ?? '');
   }
-  function load(id: string) {
+  function load(id: string): void {
     windowChanged = false;
     formatChanged = false;
     dirty = false;
@@ -132,7 +132,7 @@
     supported = {};
     policyChanged = {};
     filterId = id || (dashboard ? 'statistics-period' : 'report-period-filter');
-    const f = filters.find((item) => item.id === id);
+    const f = filters.find((item): boolean => item.id === id);
     if (!f) {
       label = dashboard ? '统计期间' : '报告期间';
       form = dashboard ? 'period' : 'monthRange';
@@ -149,7 +149,7 @@
     }
     loadBindings(id);
   }
-  function loadBindings(id: string) {
+  function loadBindings(id: string): void {
     const sources = draft.pageDocument.dataSources as Record<string, DataSource>;
     for (const { key, binding, mixed } of dateBindingsForFilter(sources, id)) {
       if (binding.target === 'time' && binding.window) {
@@ -174,7 +174,7 @@
           : [];
     }
   }
-  function save() {
+  function save(): void {
     const baseDeclaration =
       form === 'period'
         ? {
@@ -212,7 +212,7 @@
                   ...(initialParam ? { initialParam } : { default: from }),
                 }),
           };
-    const previous = filters.find((filter) => filter.id === filterId);
+    const previous = filters.find((filter): boolean => filter.id === filterId);
     const declaration =
       previous?.display === 'period' && form === 'period'
         ? { ...previous, ...baseDeclaration }
@@ -222,7 +222,7 @@
       delete (declaration as Record<string, unknown>).initialMode;
     }
     const bindings = choices
-      .filter((c) => selected.includes(c.id))
+      .filter((c): boolean => selected.includes(c.id))
       .map((c) => {
         const original = loadedBindings[c.id];
         if (form === 'period') {

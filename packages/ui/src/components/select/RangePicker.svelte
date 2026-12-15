@@ -26,12 +26,12 @@
   let from = $state('');
   let to = $state('');
   let error = $state('');
-  function draft(range: Range) {
+  function draft(range: Range): void {
     from = range.from === undefined ? '' : String(range.from);
     to = range.to === undefined ? '' : String(range.to);
     error = '';
   }
-  $effect(() => {
+  $effect((): void => {
     context;
     from = '';
     to = '';
@@ -43,12 +43,12 @@
       ? ui.all
       : `${value.from === undefined ? ui.unlimited : value.from}${ui.rangeDash}${value.to === undefined ? ui.unlimited : value.to}${unit}`,
   );
-  function apply() {
+  function apply(): void {
     const range = {
       ...(from.trim() ? { from: Number(from) } : {}),
       ...(to.trim() ? { to: Number(to) } : {}),
     };
-    error = [range.from, range.to].some((v) => v !== undefined && !Number.isFinite(v))
+    error = [range.from, range.to].some((v): boolean => v !== undefined && !Number.isFinite(v))
       ? ui.finiteNumberError
       : (validate?.(range) ?? '');
     if (error) {
@@ -59,7 +59,7 @@
   }
   function closeWhenInert(node: HTMLDetailsElement) {
     const ancestor = node.closest('[data-ioc-filter]');
-    const observer = new MutationObserver(() => {
+    const observer = new MutationObserver((): void => {
       if (node.closest('[inert]')) {
         open = false;
         error = '';
@@ -68,7 +68,7 @@
     if (ancestor) {
       observer.observe(ancestor, { attributes: true, attributeFilter: ['inert'] });
     }
-    return { destroy: () => observer.disconnect() };
+    return { destroy: (): void => observer.disconnect() };
   }
 </script>
 <details use:detailsPopover class="range-picker" bind:open use:closeWhenInert>

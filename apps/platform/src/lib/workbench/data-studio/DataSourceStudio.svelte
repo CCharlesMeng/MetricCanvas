@@ -68,10 +68,10 @@
     inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId),
   );
   const otherConsumers = $derived(
-    (rootSummary?.consumers ?? []).filter((c) => c.componentId !== locator.componentId),
+    (rootSummary?.consumers ?? []).filter((c): boolean => c.componentId !== locator.componentId),
   );
 
-  $effect(() => {
+  $effect((): void => {
     void dataSourceId;
     drilledSourceId = null;
   });
@@ -91,7 +91,7 @@
     return (): void => controller.abort();
   });
 
-  $effect(() => {
+  $effect((): void => {
     if (summary?.kind === 'composite' && activeTab === 'formula') {
       activeTab = 'query';
     }
@@ -108,7 +108,7 @@
       objectType: summary.objectType,
       dataContextPort,
       signal: controller.signal,
-    }).then((resolved) => {
+    }).then((resolved): void => {
       if (!controller.signal.aborted) {
         catalog = resolved;
       }
@@ -116,7 +116,7 @@
     return (): void => controller.abort();
   });
 
-  function detachForCurrent() {
+  function detachForCurrent(): void {
     const { result, newDataSourceId } = detachDataSourceForComponent(draft, locator, slot);
     onApplyDraft(result);
     if (result.ok && newDataSourceId) {

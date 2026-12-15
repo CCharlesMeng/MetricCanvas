@@ -128,7 +128,7 @@
     extraction.ok
       ? applyPageParamSelection(
           extraction,
-          extraction.candidates.map((c) => c.id),
+          extraction.candidates.map((c): string => c.id),
         )
       : null,
   );

@@ -20,7 +20,7 @@
       });
     }
     fixture = createApplyPageFixture(window);
-    return () => {
+    return (): void => {
       if (!previous) {
         installRuntimeConfig(null);
       }

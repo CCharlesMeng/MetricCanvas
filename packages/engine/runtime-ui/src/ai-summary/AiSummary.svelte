@@ -50,12 +50,12 @@
     }
     const id = componentId;
     capture.set(id, () => data);
-    return () => {
+    return (): void => {
       capture.delete(id);
     };
   });
 
-  $effect(() => {
+  $effect((): void => {
     const force = retry !== lastRetry;
     lastRetry = retry;
     if (hasAiSummaryBody(props)) {
@@ -73,7 +73,7 @@
     // A retained tab still receives its in-flight result. Its current projection can omit the query.
     if (
       !activePageComponents(context.page, context.tabs).some(
-        (component) => component.id === componentId,
+        (component): boolean => component.id === componentId,
       )
     ) {
       return;
@@ -91,7 +91,7 @@
     unsubscribe = untrack(() =>
       aiSummaryTaskSession(options).watch(
         input,
-        (next) => {
+        (next): void => {
           data = next;
         },
         force,

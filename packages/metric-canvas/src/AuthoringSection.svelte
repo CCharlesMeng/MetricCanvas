@@ -37,7 +37,7 @@
   let hoverState = $state<{ cell: HTMLElement; component: Component } | null>(null);
   let hoverCloseTimer: ReturnType<typeof setTimeout> | undefined;
   let hadDragSource = false;
-  $effect(() => {
+  $effect((): void => {
     if (!dragSource) {
       activeDropIndex = null;
       if (hadDragSource) {
@@ -46,15 +46,15 @@
     }
     hadDragSource = dragSource !== null;
   });
-  $effect(() => {
+  $effect((): void => {
     if (!authoring || !contextualActions) {
       clearHover();
     }
   });
-  onDestroy(() => cancelHoverClose());
+  onDestroy((): void => cancelHoverClose());
   let selectionRegistration = 0;
   let selectionCell = $state<HTMLElement | null>(null);
-  const selectedIndex = $derived(section.components.findIndex((component) => selected(component.id)));
+  const selectedIndex = $derived(section.components.findIndex((component): boolean => selected(component.id)));
   const selectedComponent = $derived(section.components[selectedIndex]);
   const contextualActions = $derived(authoring !== undefined && authoring.inlineControls === false);
   const showHoverDrag = $derived(
@@ -67,31 +67,31 @@
   const columnCount = $derived(sectionGridColumnCount(section.columnTracks));
   const dropSlots = $derived(authoringDropSlots(section.components.length));
 
-  function cancelHoverClose() {
+  function cancelHoverClose(): void {
     if (hoverCloseTimer !== undefined) {
       clearTimeout(hoverCloseTimer);
       hoverCloseTimer = undefined;
     }
   }
 
-  function clearHover() {
+  function clearHover(): void {
     cancelHoverClose();
     hoverState = null;
   }
 
-  function enterHover(cell: HTMLElement, component: Component) {
+  function enterHover(cell: HTMLElement, component: Component): void {
     cancelHoverClose();
     if (contextualActions && isAuthoringMovableComponent(component)) {
       hoverState = { cell, component };
     }
   }
 
-  function scheduleHoverClose(cell: HTMLElement) {
+  function scheduleHoverClose(cell: HTMLElement): void {
     cancelHoverClose();
     if (dragSource?.sectionId === section.id && dragSource.componentId === hoverState?.component.id) {
       return;
     }
-    hoverCloseTimer = setTimeout(() => {
+    hoverCloseTimer = setTimeout((): void => {
       hoverCloseTimer = undefined;
       if (hoverState?.cell === cell) {
         hoverState = null;
@@ -99,7 +99,7 @@
     }, 140);
   }
 
-  function handleCellKeydown(event: KeyboardEvent, node: HTMLElement, component: Component) {
+  function handleCellKeydown(event: KeyboardEvent, node: HTMLElement, component: Component): void {
     if (event.target !== node) {
       return;
     }
@@ -125,7 +125,7 @@
       node.classList.add('authoring-cell');
       node.classList.toggle('authoring-selected', selected(component.id));
       node.classList.toggle('authoring-dragging', dragSource?.componentId === component.id);
-      const measure = () => node.classList.toggle('authoring-full-row', isFullRow(node));
+      const measure = (): boolean => node.classList.toggle('authoring-full-row', isFullRow(node));
       measure();
       const observer = new ResizeObserver(measure);
       observer.observe(node);
@@ -135,12 +135,12 @@
         formatUiMessage(readUi().authoringComponentAria, componentTitle(component) ?? component.id),
       );
       const listeners = [
-        ['click', (event: MouseEvent) => select(event, component.id), true],
-        ['pointerenter', () => enterHover(node, component), false],
-        ['pointerleave', () => scheduleHoverClose(node), false],
+        ['click', (event: MouseEvent): void => select(event, component.id), true],
+        ['pointerenter', (): void => enterHover(node, component), false],
+        ['pointerleave', (): void => scheduleHoverClose(node), false],
         [
           'dragstart',
-          (event: DragEvent) => {
+          (event: DragEvent): void => {
             if (
               !(event.target instanceof Element) ||
               !event.target.closest('.authoring-drag-handle')
@@ -150,17 +150,17 @@
           },
           false,
         ],
-        ['keydown', (event: KeyboardEvent) => handleCellKeydown(event, node, component), false],
-        ['dragenter', (event: DragEvent) => dragOverComponent(event, index), false],
-        ['dragover', (event: DragEvent) => dragOverComponent(event, index), false],
+        ['keydown', (event: KeyboardEvent): void => handleCellKeydown(event, node, component), false],
+        ['dragenter', (event: DragEvent): void => dragOverComponent(event, index), false],
+        ['dragover', (event: DragEvent): void => dragOverComponent(event, index), false],
         ['dragleave', dragLeaveComponent, false],
-        ['drop', (event: DragEvent) => dropOnComponent(event, index), false],
+        ['drop', (event: DragEvent): void => dropOnComponent(event, index), false],
         ['dragend', clearDragState, false],
       ] as const;
       for (const [name, listener, capture] of listeners) {
         node.addEventListener(name, listener as EventListener, capture);
       }
-      return () => {
+      return (): void => {
         if (registration && registration === selectionRegistration && selectionCell === node) {
           selectionCell = null;
         }
@@ -205,7 +205,7 @@
     );
   }
 
-  function select(event: MouseEvent, componentId: string) {
+  function select(event: MouseEvent, componentId: string): void {
     if (!authoring) {
       return;
     }
@@ -230,7 +230,7 @@
     });
   }
 
-  function dragStart(event: DragEvent, componentId: string) {
+  function dragStart(event: DragEvent, componentId: string): void {
     if (!authoring) {
       return;
     }
@@ -243,14 +243,14 @@
     }
   }
 
-  function dragOverSlot(event: DragEvent, index: number) {
+  function dragOverSlot(event: DragEvent, index: number): void {
     if (!authoring || !dragSource) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     const sourceIndex = section.components.findIndex(
-      (component) => component.id === dragSource.componentId,
+      (component): boolean => component.id === dragSource.componentId,
     );
     if (
       normalizeAuthoringDropTarget(
@@ -284,11 +284,11 @@
     );
   }
 
-  function dragOverComponent(event: DragEvent, componentIndex: number) {
+  function dragOverComponent(event: DragEvent, componentIndex: number): void {
     dragOverSlot(event, componentDropIndex(event, componentIndex));
   }
 
-  function dragLeaveComponent(event: DragEvent) {
+  function dragLeaveComponent(event: DragEvent): void {
     const current = event.currentTarget;
     if (
       current instanceof HTMLElement &&
@@ -300,11 +300,11 @@
     activeDropIndex = null;
   }
 
-  function dropOnComponent(event: DragEvent, componentIndex: number) {
+  function dropOnComponent(event: DragEvent, componentIndex: number): void {
     dropAt(event, componentDropIndex(event, componentIndex));
   }
 
-  function dragLeaveSlot(event: DragEvent, index: number) {
+  function dragLeaveSlot(event: DragEvent, index: number): void {
     const current = event.currentTarget;
     if (
       current instanceof HTMLElement &&
@@ -318,7 +318,7 @@
     }
   }
 
-  function dropAt(event: DragEvent, index: number) {
+  function dropAt(event: DragEvent, index: number): void {
     if (!authoring) {
       return;
     }
@@ -326,7 +326,7 @@
     event.stopPropagation();
     const source = dragSource;
     const sourceIndex = section.components.findIndex(
-      (component) => component.id === source?.componentId,
+      (component): boolean => component.id === source?.componentId,
     );
     if (
       source &&
@@ -345,12 +345,12 @@
     clearDragState();
   }
 
-  function clearDragState() {
+  function clearDragState(): void {
     onDragSourceChange(null);
     activeDropIndex = null;
   }
 
-  function moveSelected(delta: number) {
+  function moveSelected(delta: number): void {
     if (
       !authoring ||
       !selectedComponent ||
@@ -366,13 +366,13 @@
     });
   }
 
-  function remove(component: Component) {
+  function remove(component: Component): void {
     if (authoring?.allowDelete) {
       authoring.onintent({ type: 'delete_component', locator: locator(component.id) });
     }
   }
 
-  function scrollNearEdge(event: DragEvent) {
+  function scrollNearEdge(event: DragEvent): void {
     let node = event.currentTarget instanceof HTMLElement ? event.currentTarget.parentElement : null;
     while (node) {
       if (
@@ -395,7 +395,7 @@
     return component.type === 'iocHeader' ? component.props.identity?.title : component.props.title;
   }
 
-  function editTitle(event: Event, component: Component) {
+  function editTitle(event: Event, component: Component): void {
     if (!authoring) {
       return;
     }
@@ -410,7 +410,7 @@
     });
   }
 
-  function resize(component: Component, delta: number) {
+  function resize(component: Component, delta: number): void {
     authoring?.onintent({
       type: 'edit_component',
       locator: locator(component.id),

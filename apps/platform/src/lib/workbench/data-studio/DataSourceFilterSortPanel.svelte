@@ -39,7 +39,7 @@
   let draftFilterValues = $state('');
 
   let lastSourceId = '';
-  $effect(() => {
+  $effect((): void => {
     const currentId = summary.id;
     if (currentId !== lastSourceId) {
       lastSourceId = currentId;
@@ -50,11 +50,11 @@
   function parseFilterValues(raw: string): string[] {
     return raw
       .split(/[、,，]/)
-      .map((item) => item.trim())
+      .map((item): string => item.trim())
       .filter(Boolean);
   }
 
-  function commitNewFilter() {
+  function commitNewFilter(): void {
     const result = upsertDataSourceFilterCondition(draft, summary.id, null, {
       fieldName: draftFilterField,
       operator: draftFilterOp,
@@ -72,7 +72,7 @@
     index: number,
     patch: Partial<FilterConditionEdit>,
     current: FilterConditionEdit,
-  ) {
+  ): void {
     onApplyResult(
       upsertDataSourceFilterCondition(draft, summary.id, index, {
         fieldName: patch.fieldName ?? current.fieldName,

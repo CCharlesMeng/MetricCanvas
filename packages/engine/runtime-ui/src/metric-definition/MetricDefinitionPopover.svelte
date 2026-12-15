@@ -45,7 +45,7 @@
     }
     const doc = trigger.ownerDocument;
     const root = trigger.getRootNode();
-    const reposition = (event?: Event) => {
+    const reposition = (event?: Event): void => {
       if (
         event?.type === 'scroll' &&
         event.target instanceof Node &&
@@ -75,7 +75,7 @@
     root.addEventListener('scroll', reposition, true);
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('keydown', escape);
-    return () => {
+    return (): void => {
       stop();
       root.removeEventListener('scroll', reposition, true);
       doc.removeEventListener('pointerdown', outside, true);
@@ -84,7 +84,7 @@
     };
   });
 
-  $effect(() => {
+  $effect((): void => {
     if (!panel?.matches(':popover-open')) {
       return;
     }
@@ -95,7 +95,7 @@
     place(anchor, panel);
   });
 
-  $effect(() => {
+  $effect((): void => {
     anchor;
     if (keyboard) {
       panel?.focus({ preventScroll: true });

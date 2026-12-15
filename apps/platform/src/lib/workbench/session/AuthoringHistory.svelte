@@ -22,7 +22,7 @@
   let busy = $state(false);
   const controller = new AbortController();
   const cursors = new Set<string>();
-  async function load() {
+  async function load(): Promise<void> {
     if (busy) {
       return;
     }
@@ -35,8 +35,8 @@
       }
       if (
         (page.nextCursor && (page.nextCursor === next || cursors.has(page.nextCursor))) ||
-        page.revisions.some((entry) =>
-          entries.some((prior) => prior.ref.revisionId === entry.ref.revisionId),
+        page.revisions.some((entry): boolean =>
+          entries.some((prior): boolean => prior.ref.revisionId === entry.ref.revisionId),
         )
       ) {
         throw Error('历史分页出现重复修订或循环游标，已停止加载。');
@@ -55,7 +55,7 @@
       busy = false;
     }
   }
-  async function choose(ref: DraftRef) {
+  async function choose(ref: DraftRef): Promise<void> {
     if (busy) {
       return;
     }
@@ -77,7 +77,7 @@
   }
   onMount(() => {
     void load();
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 </script>
 <section aria-label="页面修订历史" class="history">

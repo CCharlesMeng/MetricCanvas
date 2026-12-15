@@ -29,7 +29,7 @@
   let replacementError = $state('');
 
   onMount(() =>
-    publication.subscribe((s) => {
+    publication.subscribe((s): void => {
       view = s;
       confirmed = false;
     }),
@@ -70,7 +70,7 @@
     return value === undefined || value === null ? '—' : String(value);
   }
 
-  function syncStructuredInputs() {
+  function syncStructuredInputs(): void {
     const next: Record<string, unknown> = {};
     for (const c of view.extraction?.candidates ?? []) {
       if (!view.selected.includes(c.id)) {
@@ -90,7 +90,7 @@
       if (c.declaration.type === 'dimension') {
         next[c.id] = raw
           .split(/[,，、]/)
-          .map((v) => v.trim())
+          .map((v): string => v.trim())
           .filter(Boolean);
       } else if (c.declaration.type === 'number' && !Number.isNaN(Number(raw))) {
         next[c.id] = Number(raw);
@@ -103,7 +103,7 @@
     publication.setInputs(next);
   }
 
-  function setInputs(text: string) {
+  function setInputs(text: string): void {
     inputs = text;
     try {
       publication.setInputs(JSON.parse(text));
@@ -114,7 +114,7 @@
     }
   }
 
-  function setReplacements(text: string) {
+  function setReplacements(text: string): void {
     replacements = text;
     try {
       publication.setTextReplacements(JSON.parse(text));

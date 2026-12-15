@@ -17,15 +17,15 @@
     readOnly?: boolean;
     anchor?: string;
   } = $props();
-  let remembered = $state(untrack(() => anchor ?? value.from.slice(0, 7)));
-  $effect(() => {
+  let remembered = $state(untrack((): string => anchor ?? value.from.slice(0, 7)));
+  $effect((): void => {
     if (anchor) {
       remembered = anchor;
     } else if (value.selection.mode === 'month') {
       remembered = value.selection.value;
     }
   });
-  function change(next: PeriodRange) {
+  function change(next: PeriodRange): void {
     const previous = value.selection.mode;
     const nextMode = next.selection.mode;
     if (nextMode === 'last12Months') {

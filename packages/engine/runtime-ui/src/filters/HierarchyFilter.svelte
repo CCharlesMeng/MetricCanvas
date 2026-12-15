@@ -55,7 +55,7 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   let draftLevel = $state('');
-  $effect(() => {
+  $effect((): void => {
     draftLevel = level;
   });
   const activeLevel = $derived(selection?.required ? draftLevel : level);
@@ -63,7 +63,7 @@
   const activeCandidates: DimensionValuesSnapshot = $derived(
     structural &&
       levelCandidates.status === 'ready' &&
-      !levelCandidates.candidates.some((item) => item.level === activeLevel && !item.disabled)
+      !levelCandidates.candidates.some((item): boolean => item.level === activeLevel && !item.disabled)
       ? { status: 'empty' }
       : levelCandidates,
   );

@@ -32,28 +32,28 @@
     return '复制 JSON';
   });
 
-  onMount(() => () => {
+  onMount(() => (): void => {
     active = false;
     if (timer) {
       clearTimeout(timer);
     }
   });
 
-  $effect(() => {
-    const available = new Set(sources.map((source) => source.id));
-    const next = includedInitialSourceIds.filter((id) => available.has(id));
+  $effect((): void => {
+    const available = new Set(sources.map((source): string => source.id));
+    const next = includedInitialSourceIds.filter((id): boolean => available.has(id));
     if (next.length !== includedInitialSourceIds.length) {
       includedInitialSourceIds = next;
     }
   });
 
-  function toggleSource(id: string, checked: boolean) {
+  function toggleSource(id: string, checked: boolean): void {
     includedInitialSourceIds = checked
       ? [...includedInitialSourceIds, id]
-      : includedInitialSourceIds.filter((item) => item !== id);
+      : includedInitialSourceIds.filter((item): boolean => item !== id);
   }
 
-  async function copy() {
+  async function copy(): Promise<void> {
     try {
       await copyMetadataJson(formatted);
       if (active) {
@@ -70,7 +70,7 @@
     if (timer) {
       clearTimeout(timer);
     }
-    timer = setTimeout(() => (copyState = 'idle'), 1800);
+    timer = setTimeout((): string => (copyState = 'idle'), 1800);
   }
 </script>
 

@@ -18,11 +18,11 @@
     topic,
     query,
   }: { features: FeatureView[]; layout: DataLayout; topic: string; query: string } = $props();
-  const grouped = $derived(features.filter((feature) => feature.topic === topic));
+  const grouped = $derived(features.filter((feature): boolean => feature.topic === topic));
   const selected = $derived(resolveFeature(grouped, page.url.searchParams));
   const matches = $derived(featureSearch(features, query));
 
-  function changeLayout(value: string) {
+  function changeLayout(value: string): void {
     const url = new URL(page.url);
     url.searchParams.set('layout', value);
     url.searchParams.delete('example');
@@ -31,21 +31,21 @@
     void goto(url, { noScroll: true, keepFocus: true });
   }
 
-  function selectExample(id: string, search?: string) {
+  function selectExample(id: string, search?: string): void {
     const feature = selected.feature;
     if (!feature) {
       return;
     }
-    const example = feature.entries.find((item) => item.entry.id === id);
+    const example = feature.entries.find((item): boolean => item.entry.id === id);
     if (!example) {
       return;
     }
     void goto(featureHref(feature, layout, example, search), { noScroll: true, keepFocus: true });
   }
 
-  function featureLink(feature: FeatureView) {
+  function featureLink(feature: FeatureView): string {
     const current = feature.entries.find(
-      (example) => example.entry.id === selected.example?.entry.id,
+      (example): boolean => example.entry.id === selected.example?.entry.id,
     );
     return featureHref(
       feature,

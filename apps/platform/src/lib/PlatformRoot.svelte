@@ -13,7 +13,7 @@
   let { services }: { services: PlatformServices } = $props();
   untrack(() => setContext(PLATFORM_CONTEXT, services));
   let url = $state(untrack(() => services.navigation.current()));
-  let active = $state(untrack(() => services.session.isActive()));
+  let active = $state(untrack((): boolean => services.session.isActive()));
   let work = $state(untrack(() => services.workSession.snapshot()));
   let restored = $state(false);
   let opening = $state(false);
@@ -25,24 +25,24 @@
   const key = $derived(platformRouteKey(route));
   const createRouteKey = $derived(route.kind === 'create' ? key : null);
   onMount(() => {
-    const stopWork = services.workSession.subscribe((value) => {
+    const stopWork = services.workSession.subscribe((value): void => {
       work = value;
     });
     void services.workSession
       .restore()
-      .then(() => {
+      .then((): void => {
         restored = true;
       })
-      .catch((error) => {
+      .catch((error): void => {
         workError = formatAssetViewError(error, 'session-open');
       });
-    const stopRoute = services.navigation.subscribe((value) => {
+    const stopRoute = services.navigation.subscribe((value): void => {
       url = value;
     });
-    const stopSession = services.session.onInvalidate(() => {
+    const stopSession = services.session.onInvalidate((): void => {
       active = false;
     });
-    return () => {
+    return (): void => {
       stopRoute();
       stopSession();
       stopWork();
@@ -61,7 +61,7 @@
     const next = untrack(() => new URL(url));
     const from = services.navigation.checkpoint();
     const controller = new AbortController();
-    void (async () => {
+    void (async (): Promise<void> => {
       if (services.dialogueSessions) {
         const id = await services.dialogueSessions.open(currentRoute.sessionId, next.href);
         controller.signal.throwIfAborted();
@@ -86,22 +86,22 @@
         });
       }
     })()
-      .catch((error) => {
+      .catch((error): void => {
         if (!controller.signal.aborted) {
           workError = formatAssetViewError(error, 'session-open');
         }
       })
-      .finally(() => {
+      .finally((): void => {
         if (!controller.signal.aborted) {
           opening = false;
         }
       });
-    return () => {
+    return (): void => {
       controller.abort();
       opening = false;
     };
   });
-  $effect(() => {
+  $effect((): void => {
     if (!services.embedded) {
       document.title =
         route.kind === 'management' || route.kind === 'settings'
@@ -121,13 +121,13 @@
       };
       let cancelled = false;
       if (labs[path]) {
-        void labs[path]().then((m) => {
+        void labs[path]().then((m): void => {
           if (!cancelled) {
             DevView = m.default;
           }
         });
       }
-      return () => {
+      return (): void => {
         cancelled = true;
       };
     }

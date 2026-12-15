@@ -50,13 +50,13 @@
   const effectiveEmptyLabel = $derived(emptyLabel ?? ui.all);
   const loading = $derived(candidates.status === 'idle' || candidates.status === 'loading');
   let pages = $state<CandidatePages>({ candidates: [], loading: false, error: false });
-  const browser = candidatePaging((next) => {
+  const browser = candidatePaging((next): void => {
     pages = next;
   });
-  $effect(() => {
+  $effect((): void => {
     browser.configure(pagination && disabled ? { ...pagination, preload: false } : pagination);
   });
-  $effect(() => () => browser.dispose());
+  $effect(() => (): void => browser.dispose());
   const hasRows = $derived(pages.candidates.length > 0);
   const complete = $derived(pages.total === pages.candidates.length);
   const paging = $derived(
@@ -120,7 +120,7 @@
       return { options: [], error: true };
     }
   });
-  const statusText = $derived.by(() => {
+  const statusText = $derived.by((): string | undefined => {
     if (treeResult.error) {
       return ui.candidatesInvalidHierarchy;
     }

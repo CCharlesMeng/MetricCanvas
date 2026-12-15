@@ -72,7 +72,7 @@
   });
   setContext(PRESENTATION_CONTEXT, () => presentation);
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
-    const declaration = exportState.page.filters?.find((filter) => filter.id === id);
+    const declaration = exportState.page.filters?.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
       return;
     }
@@ -80,16 +80,16 @@
       declaration,
       ...sourceFilterSelection(exportState.filters, id),
       candidates: exportState.sourceCandidates?.get(id) ?? { status: 'unavailable' },
-      onchange: () => {},
-      onretry: () => {},
+      onchange: (): void => {},
+      onretry: (): void => {},
     };
   });
   setContext(CHART_OPTION_PATHS, () => chartOptionPaths(exportState.page));
-  setContext(RUNTIME_LOCALE_CONTEXT, () => normalizeLocale(exportState.locale));
+  setContext(RUNTIME_LOCALE_CONTEXT, (): string => normalizeLocale(exportState.locale));
   setContext(STATIC_EXPORT_CONTEXT, true);
   setContext(
     EXPORT_SCALE_CONTEXT,
-    untrack(() => scale),
+    untrack((): number => scale),
   );
   const ui = $derived(engineUiMessages(exportState.locale));
   function table(component: Component): TableRenderBinding | undefined {
@@ -98,11 +98,11 @@
           view: exportState.tables[component.id] ?? { pageIndex: 0, sort: [], headerFilters: {} },
           filterOptions: {},
           paginationConfig: { mode: 'none' },
-          onpage: () => {},
-          onpagesize: () => {},
-          onsort: () => {},
-          onheaderfilter: () => {},
-          oncellselect: () => {},
+          onpage: (): void => {},
+          onpagesize: (): void => {},
+          onsort: (): void => {},
+          onheaderfilter: (): void => {},
+          oncellselect: (): void => {},
         }
       : undefined;
   }
@@ -123,12 +123,12 @@
     data: (c) => exportComponentData(exportState, c),
     snapshot: (c) => exportComponentSnapshot(exportState, c),
     table,
-    onchartclick: () => undefined,
-    onmetriclink: () => undefined,
-    metricHref: () => () => undefined,
+    onchartclick: (): undefined => undefined,
+    onmetriclink: (): undefined => undefined,
+    metricHref: () => (): undefined => undefined,
   };
   const mountPlan = $derived(buildExportMountPlan(presentation.sections));
-  let mountedSteps = $state(untrack(() => initialMountStep));
+  let mountedSteps = $state(untrack((): number | undefined => initialMountStep));
   const visibleSections = $derived(
     mountedSteps === undefined
       ? presentation.sections

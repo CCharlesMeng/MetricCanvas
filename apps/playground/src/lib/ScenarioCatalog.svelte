@@ -37,9 +37,9 @@
   const location = $derived(directoryLocation(dimension, topic));
   const topics = $derived(directoryTopics(location.dimension));
   const query = $derived(page.url.searchParams.get('q') ?? '');
-  $effect(() => rememberDirectoryHref(page.url.pathname + page.url.search));
+  $effect((): void => rememberDirectoryHref(page.url.pathname + page.url.search));
 
-  function setQuery(value: string) {
+  function setQuery(value: string): void {
     const url = new URL(page.url);
     if (value) {
       url.searchParams.set('q', value);
@@ -49,16 +49,16 @@
     void goto(url, { replaceState: true, noScroll: true, keepFocus: true });
   }
 
-  function changeDimension(value: string) {
+  function changeDimension(value: string): void {
     const kind = value as Dimension;
     void goto(catalogHref(kind, directoryTopics(kind)[0]!.id), { keepFocus: true });
   }
 
-  function selectScene(sceneId: string) {
+  function selectScene(sceneId: string): void {
     void goto(catalogHref(location.dimension, location.topic.id, sceneId), { noScroll: true });
   }
 
-  function selectExample(scene: Scene, example: string, search?: string) {
+  function selectExample(scene: Scene, example: string, search?: string): void {
     const target = new URL(
       catalogHref(location.dimension, location.topic.id, scene.id, example),
       page.url,
@@ -74,8 +74,8 @@
     pages: PlaygroundPageEntry[],
     id: string,
     search?: string,
-  ) {
-    const example = featureExamples(feature, available, pages).find((item) => item.entry.id === id);
+  ): void {
+    const example = featureExamples(feature, available, pages).find((item): boolean => item.entry.id === id);
     if (!example) {
       return;
     }

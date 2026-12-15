@@ -17,8 +17,8 @@
     onEdit: (edit: PropertyEdit) => string | void;
   } = $props();
   let editing = $state<string | null>(null);
-  const configured = $derived(controls.filter((control) => control.value !== undefined));
-  const current = $derived(controls.find((control) => control.id === editing));
+  const configured = $derived(controls.filter((control): boolean => control.value !== undefined));
+  const current = $derived(controls.find((control): boolean => control.id === editing));
   function apply(value: unknown) {
     if (busy || !current) {
       return '页面当前不可编辑。';

@@ -56,7 +56,7 @@
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
   const source = $derived.by(() => {
     void readLocale();
-    const seriesOrder = grouped ? grouped.series.map((_, index) => index) : barSeriesOrder(props);
+    const seriesOrder = grouped ? grouped.series.map((_, index): number => index) : barSeriesOrder(props);
     return cartesianChartSource(
       () => barOption(data, props, palette, rows, grouped),
       props,
@@ -64,13 +64,13 @@
       seriesOrder,
     );
   });
-  const forecast = $derived(props.series.some((series) => series.role === 'forecast'));
+  const forecast = $derived(props.series.some((series): boolean => series.role === 'forecast'));
   const category = $derived(resolveField(props.categoryField, data));
   const categories = $derived(
     grouped
       ? grouped.categories.filter(Boolean)
       : rows
-          .map((row) =>
+          .map((row): string =>
             formatRowFieldValue(row, category, {
               displayDictionaries: data.main.displayDictionaries,
             }),
@@ -79,8 +79,8 @@
   );
   const seriesLabels = $derived(
     grouped
-      ? grouped.series.map((item) => item.name)
-      : props.series.map((series) => series.label).filter(Boolean),
+      ? grouped.series.map((item): string => item.name)
+      : props.series.map((series): string | undefined => series.label).filter(Boolean),
   );
   function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
     if (grouped) {

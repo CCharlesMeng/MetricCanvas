@@ -20,18 +20,18 @@
 
   const headerProps = $derived.by(() => {
     const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
-    const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
+    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
+    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
     return asObj(comp?.props);
   });
 
-  const activeFilterIds = $derived.by(() => {
+  const activeFilterIds = $derived.by((): string[] => {
     const comps = Array.isArray(headerProps?.components) ? headerProps.components : [];
     return comps
       .map(asObj)
-      .filter((c) => c?.type === 'filterControl')
-      .map((c) => String(asObj(c?.props)?.filterId ?? ''))
+      .filter((c): boolean => c?.type === 'filterControl')
+      .map((c): string => String(asObj(c?.props)?.filterId ?? ''))
       .filter(Boolean);
   });
 
@@ -43,10 +43,10 @@
       .map((f) => ({ id: String(f.id), label: typeof f.label === 'string' && f.label ? f.label : String(f.id) }));
   });
 
-  function toggleFilter(id: string, checked: boolean) {
+  function toggleFilter(id: string, checked: boolean): void {
     const next = checked
       ? [...activeFilterIds, id]
-      : activeFilterIds.filter((item) => item !== id);
+      : activeFilterIds.filter((item): boolean => item !== id);
     onApplyDraft(editIocHeader(draft, locator, { filterIds: next }));
   }
 </script>

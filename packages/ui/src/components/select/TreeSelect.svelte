@@ -30,7 +30,7 @@
   );
   let collapsed = $state<Record<string, boolean>>({});
   const selected = $derived(new Set(value));
-  function toggle(node: UiTreeNode) {
+  function toggle(node: UiTreeNode): void {
     if (
       disabled ||
       loading ||
@@ -41,7 +41,7 @@
       return;
     }
     onchange(
-      selected.has(node.value) ? value.filter((v) => v !== node.value) : [...value, node.value],
+      selected.has(node.value) ? value.filter((v): boolean => v !== node.value) : [...value, node.value],
     );
   }
 </script>

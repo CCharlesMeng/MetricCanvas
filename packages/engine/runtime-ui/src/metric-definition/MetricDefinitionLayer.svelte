@@ -22,7 +22,7 @@
   const panelId = $props.id();
   const tip = createMetricDefinitionTip(
     (next) => (active = next),
-    () => readLocale(),
+    (): string => readLocale(),
   );
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -53,16 +53,16 @@
   }
 
   setContext<MetricDefinitionTips>(METRIC_DEFINITION_TIPS, {
-    available: () => fetchDefinitions !== undefined,
-    expanded: (anchor) => active !== undefined && active.anchor === anchor,
-    open(target) {
+    available: (): boolean => fetchDefinitions !== undefined,
+    expanded: (anchor): boolean => active !== undefined && active.anchor === anchor,
+    open(target): void {
       clearTimeout(closeTimer);
       if (fetchDefinitions) {
         tip.open(target, fetchDefinitions);
       }
     },
     leave,
-    remove(anchor) {
+    remove(anchor): void {
       if (active?.anchor === anchor) {
         close();
       }
@@ -70,7 +70,7 @@
     panelId,
   });
 
-  $effect(() => tip.setFetch(fetchDefinitions));
+  $effect((): void => tip.setFetch(fetchDefinitions));
 
   $effect(() => {
     tabs;

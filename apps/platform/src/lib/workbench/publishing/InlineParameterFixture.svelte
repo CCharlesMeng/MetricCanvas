@@ -8,7 +8,7 @@
   let key = 'fixture-r1';
   const gateway = createDqeGateway({ endpoint: '/inline-publication-dqe' });
   const publication = createInlineParameterPublication({
-    sourceKey: () => key,
+    sourceKey: (): string => key,
     readVerifiedSource: async () => ({
       document: source,
       baseline: key,
@@ -30,7 +30,7 @@
       return await response.json();
     },
   });
-  onMount(() => () => publication.dispose());
+  onMount(() => (): void => publication.dispose());
 </script>
 <p>参数模板本地 HTTP 替身验收，不代表真实 Java 已接通。</p>
 <button onclick={() => {

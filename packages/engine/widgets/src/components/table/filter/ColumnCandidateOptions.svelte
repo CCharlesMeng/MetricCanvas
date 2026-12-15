@@ -35,14 +35,14 @@
     onmore?: (field: string) => void;
     onretry?: (field: string) => void;
   } = $props();
-  const key = (value: string | number) => JSON.stringify([typeof value, value]);
+  const key = (value: string | number): string => JSON.stringify([typeof value, value]);
   const complete = $derived(
     (snapshot?.status === 'ready' || snapshot?.status === 'empty') &&
       !snapshot.search &&
       snapshot.totalCount === snapshot.candidates.length,
   );
   const missing = $derived(
-    all ? [] : selected.filter((value) => !snapshot?.candidates.some((c) => c.value === value)),
+    all ? [] : selected.filter((value): boolean => !snapshot?.candidates.some((c): boolean => c.value === value)),
   );
   const options = $derived(
     placeholderOptionsLast(
@@ -50,7 +50,7 @@
         ...missing.map((value) => ({ value, label: String(value), missing: true })),
         ...(snapshot?.candidates ?? []).map((candidate) => ({ ...candidate, missing: false })),
       ],
-      (candidate) => candidate.label,
+      (candidate): string => candidate.label,
     ),
   );
   const limited = $derived(
@@ -58,20 +58,20 @@
   );
   let searchDraft = $state<string>();
   const search = createSearchInput(
-    (query) => {
+    (query): void => {
       onsearch?.(field, query);
       searchDraft = undefined;
     },
-    (query) => {
+    (query): void => {
       searchDraft = query;
     },
-    () => {
+    (): string => {
       searchDraft = undefined;
       return snapshot?.search ?? '';
     },
   );
   let list = $state<HTMLDivElement>();
-  function continueCandidates() {
+  function continueCandidates(): void {
     if (
       !list ||
       snapshot?.status !== 'ready' ||
