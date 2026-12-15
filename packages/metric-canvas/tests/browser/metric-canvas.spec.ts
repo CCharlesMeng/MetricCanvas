@@ -186,7 +186,7 @@ test('带内边距的分区按实际内容宽度识别整行，落点横线与�
   const transfer = await page.evaluateHandle(() => new DataTransfer());
   await source.getByRole('button', { name: '拖动组件 sales', exact: true }).dispatchEvent('dragstart', { dataTransfer: transfer });
   const bounds = await target.boundingBox();
-  await target.dispatchEvent('dragover', { dataTransfer: transfer, clientX: bounds!.x + bounds!.width * .8, clientY: bounds!.y + bounds!.height * .25 });
+  await target.dispatchEvent('dragover', { dataTransfer: transfer, clientX: bounds!.x + bounds!.width * 0.8, clientY: bounds!.y + bounds!.height * 0.25 });
   const before = target.locator('[data-drop-index="0"]');
   await expect(before).toHaveAttribute('data-drop-active', 'true');
   expect(await before.evaluate(node => getComputedStyle(node, '::after').height)).toBe('3px');
@@ -234,7 +234,8 @@ test('C 操作条滚出视野后隐藏，滚回与调整尺寸后重新定位，
   await page.evaluate(() => window.scrollTo(0,0));
   await expect(actions).toBeVisible();
   await page.locator('#canvas').evaluate(node => (node as HTMLElement).style.width='720px');
-  await expect.poll(async () => { const box=await actions.boundingBox(),cellBox=await source.boundingBox(); return box&&cellBox?Math.abs(box.x+box.width-cellBox.x-cellBox.width):100; }).toBeLessThan(2);
+  await expect.poll(async () => { const box=await actions.boundingBox();
+  const cellBox=await source.boundingBox(); return box&&cellBox?Math.abs(box.x+box.width-cellBox.x-cellBox.width):100; }).toBeLessThan(2);
   await page.getByRole('button', { name: '切换编辑', exact: true }).click();
   await expect(page.locator('.selection-actions')).toHaveCount(0);
   await page.getByRole('button', { name: '切换编辑', exact: true }).click();

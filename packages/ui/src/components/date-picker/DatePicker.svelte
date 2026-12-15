@@ -252,6 +252,18 @@
     if (result.updateHover && start) hover = active;
     await focusCell(active, cell.value);
   }
+
+  const startPlaceholder = $derived.by((): string => {
+    if (range) return precision === 'month' ? ui.startMonthPlaceholder : ui.startDatePlaceholder;
+    return precision === 'month' ? ui.selectMonthPlaceholder : ui.selectDatePlaceholder;
+  });
+
+  function calendarRows(board: (typeof boards)[number]) {
+    if (level === 'date') return calendarDays(board);
+    if (level === 'month') return calendarMonths(board.year);
+    if (level === 'quarter') return calendarQuarters(board.year);
+    return years();
+  }
 </script>
 
 <div class="mc-date-picker" data-date-picker={range ? `${precision}range` : precision}>
@@ -261,7 +273,7 @@
       type="text" autocomplete="off" aria-label={range ? formatUiTemplate(ui.startSuffix, label ?? ui.periodLabel) : label ?? ui.dateLabel}
       role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
       aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
-      placeholder={range ? precision === 'month' ? ui.startMonthPlaceholder : ui.startDatePlaceholder : precision === 'month' ? ui.selectMonthPlaceholder : ui.selectDatePlaceholder}
+      placeholder={startPlaceholder}
       {disabled} {required} value={calendarDisplayValue(disabled ? value?.from ?? '' : from,precision,locale)}
       onclick={show} onkeydown={inputKey} oninput={e => { from = e.currentTarget.value; error = ''; }} onchange={submit} />
     {#if range}
@@ -310,7 +322,7 @@
                 <table class:tiny-date-table={level === 'date'} class:tiny-month-table={level === 'month' || level === 'quarter'} class:tiny-year-table={level === 'year'} cellspacing="0" cellpadding="0">
                   <tbody>
                     {#if level === 'date'}<tr class="tiny-date-table__week">{#each ui.weekdays as day}<th scope="col">{day}</th>{/each}</tr>{/if}
-                    {#each level === 'date' ? calendarDays(board) : level === 'month' ? calendarMonths(board.year) : level === 'quarter' ? calendarQuarters(board.year) : years() as row}
+                    {#each calendarRows(board) as row}
                       <tr class:tiny-date-table__row={level === 'date'}>
                         {#each row as cell}
                           <td class={cellClass(cell)}>
@@ -320,7 +332,7 @@
                                   onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{cell.label}</button></span>
                               {:else}
                                 <button type="button" class="cell" data-calendar-value={cell.value} aria-label={cell.value} disabled={cellDisabled(cell)} aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
-                                  onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{level === 'quarter' ? `Q${cell.label}` : level === 'month' ? ui.monthLabels[cell.label - 1] : cell.label}</button>
+                                  onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{#if level === 'quarter'}{`Q${cell.label}`}{:else if level === 'month'}{ui.monthLabels[cell.label - 1]}{:else}{cell.label}{/if}</button>
                               {/if}
                             </div>
                           </td>

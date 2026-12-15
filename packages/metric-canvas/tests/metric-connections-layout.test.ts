@@ -7,7 +7,8 @@ function source(){
   if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));return parsed.page.sections;
 }
 it('搭建草稿重排时只清理断开的连接，原页面保持原样',()=>{
-  const sections=source(), original=structuredClone(sections);
+  const sections=source();
+  const original=structuredClone(sections);
   const drafts=sections.map(section=>({id:section.id,title:section.title,container:section.container,
     componentIds:section.id==='equation'?['total-card','service-card','product-card','other-card']:section.components.map(c=>c.id)}));
   const projected=resolveAuthoringSections(sections,drafts).find(s=>s.id==='equation')!;

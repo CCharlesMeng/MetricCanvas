@@ -155,6 +155,11 @@
     const position = nextChoicePosition(event.key, index, choices.length);
     if (position >= 0) { event.preventDefault(); choices[position]?.focus(); }
   }
+
+  function checkboxIcon(checked: boolean, partial: boolean): 'halfselect' | 'checked-sur' | 'check' {
+    if (partial) return 'halfselect';
+    return checked ? 'checked-sur' : 'check';
+  }
 </script>
 
 <Theme>
@@ -207,7 +212,7 @@
       {/if}
     {:else if statusText}<p class="selection-status" class:selection-visually-hidden={showExclusions} role={statusError ? 'alert' : 'status'}>{statusText}</p>{#if !showExclusions && statusError && onretry}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>{ui.retry}</button>{/if}
     {:else if !paging?.waiting && (!paging || paging.complete || matching.length > 0) && (!visible.length || showExclusions && !matching.length)}
-      <p class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{searchActive ? ui.noMatchingOptions : showExclusions ? ui.noAddableOptions : ui.noOptions}</p>
+      <p class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{#if searchActive}{ui.noMatchingOptions}{:else if showExclusions}{ui.noAddableOptions}{:else}{ui.noOptions}{/if}</p>
     {/if}
     {#if visible.length && (candidatesReady || showExclusions)}
       {#if tree}
@@ -233,12 +238,13 @@
 </Theme>
 
 {#snippet checkbox(checked: boolean, partial: boolean)}
-  <span class="selection-check mc-ui-checkbox__input" class:is-checked={checked} class:is-indeterminate={partial} aria-hidden="true"><Icon name={partial ? 'halfselect' : checked ? 'checked-sur' : 'check'}/></span>
+  <span class="selection-check mc-ui-checkbox__input" class:is-checked={checked} class:is-indeterminate={partial} aria-hidden="true"><Icon name={checkboxIcon(checked, partial)}/></span>
 {/snippet}
 {#snippet treeRow(node: SelectionNode, depth: number)}
   {@const state = multiple ? selectionState(flat.find(candidate => candidate.value === node.value) ?? node, value, policy) : {checked:value.includes(node.value), partial:false, targets:[node.value]}}
   {@const canChoose = !node.disabled && (multiple ? state.targets.length > 0 : node.selectable !== false && (policy !== 'leaf' || !node.children?.length))}
-  <div class="mc-ui-tree-node" class:is-expanded={branchOpen(node)} role="treeitem" aria-level={depth} aria-selected={state.checked} aria-checked={multiple ? state.partial ? 'mixed' : state.checked : undefined} aria-expanded={node.children?.length ? branchOpen(node) : undefined}>
+  {@const checkedState = state.partial ? 'mixed' : state.checked}
+  <div class="mc-ui-tree-node" class:is-expanded={branchOpen(node)} role="treeitem" aria-level={depth} aria-selected={state.checked} aria-checked={multiple ? checkedState : undefined} aria-expanded={node.children?.length ? branchOpen(node) : undefined}>
     <div class="mc-ui-tree-node__content">
       <button type="button" class="mc-ui-tree-node__expand-icon expand" class:is-leaf={!node.children?.length} tabindex="-1" aria-label={formatUiTemplate(branchOpen(node) ? ui.collapseLabel : ui.expandLabel, node.label)} aria-hidden={!node.children?.length} disabled={!node.children?.length} onclick={() => expand(node)}><Icon name={branchOpen(node) ? 'expand' : 'put-away'}/></button>
       <button type="button" class="tree-choice choice" class:is-disabled={!canChoose} data-selection-choice data-value={node.value} disabled={node.disabled} aria-label={node.label} title={node.path} onclick={() => choose(node)}>

@@ -8,9 +8,14 @@
   const layout = params.get('layout') === 'dashboard' ? 'dashboard' : 'report';
   const { layout: _defaultLayout, ...baseContent } = document;
   const content = { ...baseContent, sections: baseContent.sections.map(section => ({ ...section, container: params.get('container') === 'panel' ? 'panel' : section.container })) };
-  const initial = params.get('scenario') === 'metric-before' ? metricExample : params.get('schemaVersion') === '6.0'
-    ? { ...content, schemaVersion: '6.5', layoutForm: layout }
-    : { ...content, schemaVersion: '6.5', layout };
+  let initial;
+  if (params.get('scenario') === 'metric-before') {
+    initial = metricExample;
+  } else if (params.get('schemaVersion') === '6.0') {
+    initial = { ...content, schemaVersion: '6.5', layoutForm: layout };
+  } else {
+    initial = { ...content, schemaVersion: '6.5', layout };
+  }
   let current = $state.raw(validDocument(initial));
   let selected = $state<AuthoringComponentLocator>();
   let enabled = $state(true);

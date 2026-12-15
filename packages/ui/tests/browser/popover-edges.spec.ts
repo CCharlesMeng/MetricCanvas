@@ -9,7 +9,8 @@ for (const shadow of [false, true]) {
     await trigger.click();
     const popup = page.locator('.options:popover-open');
     await expect(popup).toBeVisible();
-    const anchor = (await trigger.boundingBox())!, panel = (await popup.boundingBox())!;
+    const anchor = (await trigger.boundingBox())!;
+    const panel = (await popup.boundingBox())!;
     expect(panel.y >= anchor.y + anchor.height || panel.y + panel.height <= anchor.y).toBe(true);
     expect(panel.y).toBeGreaterThanOrEqual(7);
     expect(panel.y + panel.height).toBeLessThanOrEqual(173);
@@ -51,7 +52,8 @@ for (const shadow of [false, true]) {
           const panel = await popup.boundingBox();
           return !!panel && panel.y >= 7 && panel.y + panel.height <= 473 && panel.x >= 7 && panel.x + panel.width <= 383;
         }).toBe(true);
-        const anchor = (await trigger.boundingBox())!, panel = (await popup.boundingBox())!;
+        const anchor = (await trigger.boundingBox())!;
+        const panel = (await popup.boundingBox())!;
         if (kind === 'multi' || kind === 'tree') expect(panel.width).toBeGreaterThanOrEqual(anchor.width);
         if (edge === 'start') expect(panel.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
         else expect(panel.y + panel.height).toBeLessThanOrEqual(anchor.y);
