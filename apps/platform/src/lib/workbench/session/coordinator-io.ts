@@ -212,7 +212,7 @@ function refreshBlockedReason(
   refresh: boolean,
 ): string | undefined {
   if (!refresh) {
-    return;
+    return undefined;
   }
   if (host.owner !== null && host.owner !== host.identityKey()) {
     return '身份已变化，保留当前页面。';

@@ -193,7 +193,7 @@
       <span class="muted">暂未配置公式列</span>
     {:else}
       <ul class="formula-list">
-        {#each summary.formulaItems as item (item.computeIndex + ':' + item.outputFieldId)}
+        {#each summary.formulaItems as item (`${item.computeIndex}:${item.outputFieldId}`)}
           <li>
             <div class="formula-copy">
               <div class="formula-title">

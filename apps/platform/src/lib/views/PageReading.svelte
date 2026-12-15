@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { Page } from '@metriccanvas/page';
   import { createReadingRuntimeNavigation } from '../integration/reading-navigation';
   import { createHref } from '../integration/routes';
   import ReadingHeader from '../ReadingHeader.svelte';
   import ToolAction from '../ToolAction.svelte';
   import { parseRuntimePage, pageListEntry } from '../page-bridge';
-  import { onMount } from 'svelte';
   import { usePlatformServices } from '../integration/services';
   import type { PageRevision } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';

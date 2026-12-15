@@ -1,6 +1,6 @@
 <script lang="ts">
-  import PrimaryAction from '../PrimaryAction.svelte';
   import { onMount } from 'svelte';
+  import PrimaryAction from '../PrimaryAction.svelte';
   import { Dialog, Tag } from '@metriccanvas/ui';
   import ToolAction from '../ToolAction.svelte';
   import { usePlatformServices } from '../integration/services';

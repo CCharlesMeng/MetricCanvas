@@ -36,7 +36,7 @@ export function createDialogueSessions(port: DialogueAgentPort): DialogueSession
         openedFrom.delete(sessionId);
         return sessionId;
       }
-      const key = sessionId ? 'restore:' + sessionId : 'create:' + openingKey;
+      const key = sessionId ? `restore:${sessionId}` : `create:${openingKey}`;
       const existing = pending.get(key);
       if (existing) {
         return existing;

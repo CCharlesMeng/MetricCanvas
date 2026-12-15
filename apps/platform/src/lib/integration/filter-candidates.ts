@@ -8,7 +8,7 @@ export function platformFilterCandidates(
   session: ReturnType<typeof createPlatformSession>,
 ): FilterCandidatesGateway | undefined {
   if (input === undefined) {
-    return;
+    return undefined;
   }
   if (
     !input ||

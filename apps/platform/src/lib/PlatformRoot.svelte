@@ -53,11 +53,11 @@
   });
   $effect((): (() => void) | undefined => {
     if (!active || !restored || !createRouteKey || DevView) {
-      return;
+      return undefined;
     }
     const currentRoute = untrack((): typeof route => route);
     if (currentRoute.kind !== 'create') {
-      return;
+      return undefined;
     }
     workError = '';
     opening = true;

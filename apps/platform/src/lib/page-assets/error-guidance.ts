@@ -36,8 +36,8 @@ export type AssetViewErrorScene =
   | 'info-save'
   | 'session-open';
 
-const STRUCTURED_ASSET_PREFIX = /^PageAssetsError\[(\d+):([^\]]*)\]\s*:\s*/;
-const STRUCTURED_DQE_PREFIX = /^DqeGatewayError\[([^\]]+)\]\s*:\s*/;
+const STRUCTURED_ASSET_PREFIX = /^PageAssetsError\[(?<status>\d+):(?<code>[^\]]*)\]\s*:\s*/;
+const STRUCTURED_DQE_PREFIX = /^DqeGatewayError\[(?<code>[^\]]+)\]\s*:\s*/;
 const ENGINE_WRAPPER_PREFIX = /^(?:Error|TypeError|PageAssetsError|DqeGatewayError)\s*:\s*/;
 const KNOWN_CODE_PREFIX =
   /^(?:RESPONSE_MISMATCH|CAPABILITY_UNAVAILABLE|PAGE_ASSETS_RESPONSE_ERROR|PAGE_ASSETS_HTTP_ERROR|DQE_CONFIG_ERROR|DQE_AUTH_REQUIRED|DQE_FORBIDDEN|DQE_TIMEOUT|DQE_TRANSPORT_ERROR|CONFIG_UNAVAILABLE|UNAUTHENTICATED|FORBIDDEN|IDENTITY_CHANGED|REVISION_CONFLICT|REVISION_NOT_FOUND|PAGE_NOT_FOUND|AMBIGUOUS_RESOURCE|INVALID_REQUEST|INVALID_INPUT)\s*[:：]\s*/;
@@ -80,16 +80,16 @@ export function stripInternalErrorPrefix(raw: string): string {
 
 function detectExplicitHttpStatus(text: string): number | undefined {
   const match =
-    /(?:\bHTTP\s*|\bstatus\s*[:=]?\s*|请求失败\s*[:：]\s*(?:HTTP\s*)?|[(（])([45]\d\d)(?:\b|[)）])/i.exec(
+    /(?:\bHTTP\s*|\bstatus\s*[:=]?\s*|请求失败\s*[:：]\s*(?:HTTP\s*)?|[(（])(?<status>[45]\d\d)(?:\b|[)）])/i.exec(
       text,
     );
-  return match ? Number(match[1]) : undefined;
+  return match ? Number(match.groups?.status) : undefined;
 }
 
 function detectLeadingCode(text: string): string | undefined {
   const withoutWrapper = text.replace(ENGINE_WRAPPER_PREFIX, '').trim();
-  const match = /^([A-Z][A-Z0-9_]{2,})\s*[:：]/.exec(withoutWrapper);
-  return match?.[1];
+  const match = /^(?<code>[A-Z][A-Z0-9_]{2,})\s*[:：]/.exec(withoutWrapper);
+  return match?.groups?.code;
 }
 
 export function parsePlatformError(raw: string): ParsedPlatformError {
@@ -98,8 +98,8 @@ export function parsePlatformError(raw: string): ParsedPlatformError {
   if (assetMatch) {
     return {
       raw: trimmed,
-      status: Number(assetMatch[1]),
-      code: assetMatch[2] || undefined,
+      status: Number(assetMatch.groups?.status),
+      code: assetMatch.groups?.code || undefined,
       detail: stripInternalErrorPrefix(trimmed),
     };
   }
@@ -108,7 +108,7 @@ export function parsePlatformError(raw: string): ParsedPlatformError {
     return {
       raw: trimmed,
       status: detectExplicitHttpStatus(trimmed),
-      code: dqeMatch[1],
+      code: dqeMatch.groups?.code,
       detail: stripInternalErrorPrefix(trimmed),
     };
   }

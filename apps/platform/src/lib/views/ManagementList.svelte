@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import PrimaryAction from '../PrimaryAction.svelte';
   import type { PageInfoRecord } from '../integration/contract';
   import { Grid, Input, Pagination, Tag } from '@metriccanvas/ui';
@@ -12,7 +13,6 @@
   } from '../integration/routes';
   import ToolAction from '../ToolAction.svelte';
   import { usePlatformServices } from '../integration/services';
-  import { onMount, tick } from 'svelte';
   import type { AssetSummary } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
 

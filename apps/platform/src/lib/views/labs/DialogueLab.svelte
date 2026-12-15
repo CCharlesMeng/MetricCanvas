@@ -19,7 +19,7 @@
   let result = $state('尚无页面');
   onMount((): (() => void) | undefined => {
     if (!dev) {
-      return;
+      return undefined;
     }
     fixture = createDialogueFixture(window);
     return listenForSavedDrafts({

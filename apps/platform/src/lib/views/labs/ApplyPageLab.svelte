@@ -7,7 +7,7 @@
   let fixture = $state<ReturnType<typeof createApplyPageFixture> | null>(null);
   onMount((): (() => void) | undefined => {
     if (!dev) {
-      return;
+      return undefined;
     }
     const previous = readRuntimeConfig();
     if (!previous) {

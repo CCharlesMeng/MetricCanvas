@@ -70,7 +70,7 @@
   let pageScrollEl = $state<HTMLElement | null>(null);
   $effect((): (() => void) | undefined => {
     if (!pageScrollEl) {
-      return;
+      return undefined;
     }
     return installCanvasScrollGuard(pageScrollEl);
   });

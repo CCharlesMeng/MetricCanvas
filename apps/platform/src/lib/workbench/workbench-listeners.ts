@@ -143,14 +143,14 @@ function setupExternalPageListeners(
     captureIdentity,
     onpreview: (previewJson): Promise<void> | undefined => {
       if (isDisposed() || !ctx.getActive()) {
-        return;
+        return undefined;
       }
       if (cloudAgent) {
         return cloudAgent.applyPreview(previewJson);
       }
       if (languagePort || store.publicationBusy || languageRecoveryPort) {
         store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
-        return;
+        return undefined;
       }
       if (coordinator.applyPreview(previewJson) && !isDisposed()) {
         store.previewOpen = false;

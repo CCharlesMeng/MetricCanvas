@@ -23,13 +23,13 @@
   >(null);
   onMount((): (() => void) | undefined => {
     if (!dev) {
-      return;
+      return undefined;
     }
     if (new URLSearchParams(location.search).has('inline')) {
       void import('$lib/workbench/publishing/InlineParameterFixture.svelte').then((module): void => {
         inlineFixture = module.default;
       });
-      return;
+      return undefined;
     }
     let disposed = false;
     let cleanup = (): void => {};

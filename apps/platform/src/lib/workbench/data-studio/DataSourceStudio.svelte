@@ -99,7 +99,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!open || !summary) {
-      return;
+      return undefined;
     }
     const controller = new AbortController();
     void resolveDataContextCatalog({

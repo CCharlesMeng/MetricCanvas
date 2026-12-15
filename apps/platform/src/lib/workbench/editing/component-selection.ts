@@ -207,8 +207,7 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
 
   const reasons: string[] = (reading.requiresFieldSemantics ?? []).map(
     (semantic): string =>
-      `数据形状「${entry.dataShape}」要求「${semantic}」语义，` +
-      '结果形状不携带字段语义，且不得从样例值推断',
+      `数据形状「${entry.dataShape}」要求「${semantic}」语义，结果形状不携带字段语义，且不得从样例值推断`,
   );
   const dimReason = countRangeReason(entry.dataShape, '维度字段', shape.dimensionCount, reading.dimensions);
   if (dimReason) {

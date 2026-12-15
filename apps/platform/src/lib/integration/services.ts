@@ -1,3 +1,4 @@
+import { getContext } from 'svelte';
 import { createDialogueSessions } from '../dialogue/sessions';
 import { createPageInfoPort } from '../page-assets/info';
 import type {
@@ -14,7 +15,6 @@ import type { AiSummaryConfig } from '@metriccanvas/engine/ui/types';
 import { createWorkSession } from '../workbench/session/work-session';
 import { createWorkbenchDqeGateway } from '../workbench/data-gateway';
 import { withWorkbenchQueryCache } from '../workbench/workbench-query-cache';
-import { getContext } from 'svelte';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 import { createPageAssetServices } from '../page-assets';
 import { createPlatformSession } from './session';

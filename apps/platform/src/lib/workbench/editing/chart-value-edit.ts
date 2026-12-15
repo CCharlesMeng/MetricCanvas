@@ -137,7 +137,7 @@ export function applyChartValueEdit(
   }
   if (edit.kind === 'chart-empty') {
     props.emptyBehavior = edit.value === true ? 'showConstants' : 'default';
-    return;
+    return undefined;
   }
   if (edit.kind === 'chart-series-add') {
     return appendConstantSeries(document, component, type, props, edit.value);
@@ -202,10 +202,10 @@ function changeSource(
   }
   const { target, fieldKey } = position;
   if (source === 'constant' && Object.hasOwn(target, 'value')) {
-    return;
+    return undefined;
   }
   if (source === 'field' && target[fieldKey] !== undefined) {
-    return;
+    return undefined;
   }
   const fields = mainFields(document, component);
   if (source === 'field') {
@@ -220,7 +220,7 @@ function changeSource(
       delete target[key];
     }
     target[fieldKey] = candidate[0];
-    return;
+    return undefined;
   }
   const binding = target[fieldKey];
   const definition = object(

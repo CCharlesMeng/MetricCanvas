@@ -304,7 +304,7 @@
                       ? [
                           {
                             value: currentCandidate.type,
-                            label: currentCandidate.label + ' · 当前形态',
+                            label: `${currentCandidate.label} · 当前形态`,
                             disabled: true,
                           },
                         ]
@@ -379,7 +379,7 @@
           <CollapseItem name="data" title="数据">
             <div class="group-body">
               {#if dataSlots.length > 0}
-                {#each dataSlots as slot (slot.slot + ':' + slot.dataSourceId)}
+                {#each dataSlots as slot (`${slot.slot}:${slot.dataSourceId}`)}
                   <div class="data-slot-card">
                     <div class="data-slot-head">
                       <span class="data-slot-label" title={`数据源：${slot.dataSourceId}`}>{slot.slotLabel}</span>

@@ -102,9 +102,9 @@ export function promoteToDataApp(input: PromoteToDataAppInput): PromoteResult {
       issues: [
         {
           code: 'AD_HOC_DEFINITIONS_NOT_ACCEPTED',
-          message:
-            '页面含临时指标,沉淀为 Data App 前必须由用户显式接受其无人负责:' +
-            adHocDefinitions.map((usage): string => usage.expression).join('、'),
+          message: `页面含临时指标,沉淀为 Data App 前必须由用户显式接受其无人负责:${adHocDefinitions
+            .map((usage): string => usage.expression)
+            .join('、')}`,
           adHocDefinitions,
         },
       ],
@@ -144,8 +144,7 @@ export function promoteToReport(input: PromoteToReportInput): PromoteResult {
       issues.push({
         code: 'REPORT_INITIAL_ROWS_MISSING',
         dataSourceId,
-        message:
-          `查询数据源 ${dataSourceId} 缺少内嵌初始行,` + '默认状态会重新查询,无法冻结在采集时点',
+        message: `查询数据源 ${dataSourceId} 缺少内嵌初始行,默认状态会重新查询,无法冻结在采集时点`,
       });
       continue;
     }

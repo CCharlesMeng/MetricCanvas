@@ -71,7 +71,7 @@
   }
   $effect((): (() => void) | undefined => {
     if (!open) {
-      return;
+      return undefined;
     }
     const controller = new AbortController();
     const settings = { signal: controller.signal };
