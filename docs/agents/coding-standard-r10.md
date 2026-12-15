@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v17` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v18` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -209,6 +209,20 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | P.19 | `library-target` 比较显式 ES5 或带年份的编译目标与直接点调用成员的标准库声明。仅当全部声明均能确认版本且最早版本晚于目标时提示。ESNext、自定义方法和未决来源不参与。编译目标仅作复核依据，需另核实际运行环境、兼容层和能力探测。 |
 | G.CORS.01 | `window-target` 定位解析为标准 Window.postMessage 的直接通配目标字面量，包括选项对象里可确认的最后一次目标设置。后续展开或计算键使结果不确定时跳过。保留 Worker、端口、自定义同名方法和动态值。接收身份、来源核验顺序与特殊通信契约另审。 |
 
+## v18 Node 入口与边界检视
+
+项目检视使用 TypeScript 解析出的 `@types/node` 声明，兼容具名导入别名。P.13 的输入清单限于类型可识别的进程参数项、环境项和请求头项。沿同文件先声明的简单常量、字符串加法、模板插值和标准路径函数追踪，每个实参最多访问 32 个表达式节点。仅报告首个可见来源类别及最外层转换。可变变量、其他函数及跨文件别名处停止。遇到未解析声明或自定义包装时不认定已验证。
+
+| 编号 | 自动检视的事实 | 语义检视需要的证据 |
+|---|---|---|
+| G.NOD.01 | `node-command-input` 检查进程执行函数的第一个实参。固定程序的独立参数数组不计入。 | 对照调用封装和允许值，确认参数分界、校验失败后的返回路径以及调用权限。 |
+| G.NOD.02 | `node-file-input` 检查文件读写、打开和流入口的路径。区分普通实参和 normalize、join、resolve。排除文件句柄上的同名数据方法。 | 逐平台核对真实归属目录、访问范围和判定时序。路径转换本身不能证明得到授权。 |
+| G.NOD.03 | `node-sql-input` 检查标准 DatabaseSync 的 prepare 和 exec 语句文本，独立绑定参数不计入。 | 复核数据访问层及参数绑定契约，动态标识符须核实允许值。其他数据库包装另审。 |
+| G.NOD.04 | `node-inflate-budget` 检视同步解压。default 表示未见输出上限，options 表示不能确认它是直接的正安全整数字面量。 | 查真实输入、输出及总资源预算。另查流式路径、归档提取的文件范围和失败清理，已有正整数也需确认预算合理。 |
+| G.NOD.07 | `node-header-input` 限标准 OutgoingMessage 的 setHeader 值位置。 | 核实请求或响应身份、允许的头和值、最终接收者与平台封装。客户端导航和服务端重定向另查。 |
+
+检视记录应保留来源类别、代码位置、控制流分支与防护证据。校验早退、已批准的受控映射及统一封装可能已满足要求。没有追踪到的路径保持未决，不能仅凭命中断言缺少防护。自动回执只留类别、位置与摘要，不复制原始参数或内容。
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -237,5 +251,5 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/bindings.mjs`、`coding-standard/lifecycle.mjs`、`coding-standard/effects.mjs`、`coding-standard/compatibility.mjs`、`coding-standard/conventions.mjs`、`coding-standard/module-review.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 及其引用的 `coding-standard/project-cases.mjs`、`coding-standard/module-cases.mjs`、`coding-standard/effect-cases.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/bindings.mjs`、`coding-standard/lifecycle.mjs`、`coding-standard/effects.mjs`、`coding-standard/compatibility.mjs`、`coding-standard/node-boundaries.mjs`、`coding-standard/conventions.mjs`、`coding-standard/module-review.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 及其引用的 `coding-standard/project-cases.mjs`、`coding-standard/module-cases.mjs`、`coding-standard/effect-cases.mjs`、`coding-standard/boundary-cases.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

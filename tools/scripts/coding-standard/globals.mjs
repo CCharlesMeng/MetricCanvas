@@ -1,8 +1,10 @@
 import ts from 'typescript';
 import { COMPATIBILITY_MESSAGES, compatibilityCall } from './compatibility.mjs';
+import { NODE_MESSAGES, nodeReview } from './node-boundaries.mjs';
 import { aliasTarget } from './project-modules.mjs';
 
 export const GLOBAL_MESSAGES = {
+  ...NODE_MESSAGES,
   ...COMPATIBILITY_MESSAGES,
   'global-eval': 'G.AOD.01 标准库 eval 调用，核实来源与可替代性',
   'timer-string': 'G.AOD.02 标准浏览器定时器接收字符串，核实回调契约',
@@ -144,6 +146,7 @@ function platformCall(node, name, ctx) {
 
 function standardCall(node, ctx) {
   compatibilityCall(node, ctx);
+  nodeReview(node, ctx);
   const decl = libraryMember(node.expression, ctx);
   if (!decl?.name || !ts.isIdentifier(decl.name)) {
     return;
