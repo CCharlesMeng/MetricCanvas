@@ -64,6 +64,14 @@ import type {
 // ':' cannot occur in a component id; page tasks cannot collide with table exports.
 export const PAGE_EXPORT_TASK = 'page:export';
 
+interface ReportFileRequest {
+  format: ReportExportButton['format'];
+  filename: string;
+  scale: ReturnType<typeof reportExportScale>;
+  generation: number;
+  locale: string | undefined;
+}
+
 export interface SurfaceExportAdapters {
   withReportView?: typeof withReportView;
   downloadReportPdf?: typeof downloadReportPdf;
@@ -401,6 +409,7 @@ export class SurfaceExportController {
     const filename = reportExportFilename(props, button, frozenLocale);
     const scale = runtimeOptions?.scale ?? reportExportScale(button.format, button.scale);
     const completeData = runtimeOptions?.completeData ?? true;
+    const request = { format: button.format, filename, scale, generation, locale: frozenLocale };
     this.publish({
       reportExportActive: button,
       reportExportError: undefined,
@@ -408,7 +417,7 @@ export class SurfaceExportController {
     });
     try {
       await this.prepareReport(
-        (view) => this.consumeReportExport(view, button, filename, scale, generation, frozenLocale),
+        (view) => this.consumeReportExport(view, request),
         scale,
         completeData,
       );
@@ -424,11 +433,7 @@ export class SurfaceExportController {
 
   private async consumeReportExport(
     view: { target: HTMLElement; signal: AbortSignal },
-    button: ReportExportButton,
-    filename: string,
-    scale: ReturnType<typeof reportExportScale>,
-    generation: number,
-    locale?: string,
+    { format, filename, scale, generation, locale }: ReportFileRequest,
   ): Promise<void> {
     const ui = engineUiMessages(locale);
     const updateMessage = (message: string) => {
@@ -436,7 +441,7 @@ export class SurfaceExportController {
         this.publish({ reportExportMessage: message });
       }
     };
-    if (button.format === 'pdf') {
+    if (format === 'pdf') {
       const pdf = this.deps.adapters?.downloadReportPdf ?? downloadReportPdf;
       await pdf(
         view.target,

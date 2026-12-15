@@ -1,6 +1,15 @@
 import { preservedQueryError } from '@metriccanvas/data-execution/runtime';
 import { ExportViewError } from '../../../runtime/src';
-export interface ExportTaskState { busy: boolean; error?: string; }
+export interface ExportTaskState {
+  busy: boolean;
+  error?: string;
+}
+
+interface ExportController {
+  run<T>(id: string, task: (controller: AbortController) => Promise<T>): Promise<T>;
+  cancel(id: string): void;
+  reset(): void;
+}
 
 function isCancelledExport(controller: AbortController, cause: unknown): boolean {
   const reason = controller.signal.aborted ? controller.signal.reason : undefined;
@@ -21,7 +30,9 @@ function exportFailureMessage(controller: AbortController, cause: unknown): stri
 }
 
 /** Task lifecycle only. Capture and data/DOM/file adapters stay at their existing seams. */
-export function createExportController(changed: (state: Record<string, ExportTaskState>) => void) {
+export function createExportController(
+  changed: (state: Record<string, ExportTaskState>) => void,
+): ExportController {
   const tasks = new Map<string, AbortController>();
   let states: Record<string, ExportTaskState> = {};
   let generation = 0;
@@ -31,10 +42,14 @@ export function createExportController(changed: (state: Record<string, ExportTas
       const controller = new AbortController();
       const token = generation;
       tasks.set(id, controller);
-      states = { ...states, [id]: { busy: true } }; changed(states);
+      states = { ...states, [id]: { busy: true } };
+      changed(states);
       try {
         const result = await task(controller);
-        if (token === generation) { states = { ...states, [id]: { busy: false } }; changed(states); }
+        if (token === generation) {
+          states = { ...states, [id]: { busy: false } };
+          changed(states);
+        }
         return result;
       } catch (cause) {
         if (token === generation) {
@@ -47,9 +62,20 @@ export function createExportController(changed: (state: Record<string, ExportTas
           changed(states);
         }
         throw cause;
-      } finally { if (tasks.get(id) === controller) tasks.delete(id); }
+      } finally {
+        if (tasks.get(id) === controller) tasks.delete(id);
+      }
     },
-    cancel(id: string) { tasks.get(id)?.abort(new ExportViewError('EXPORT_CANCELLED', '导出已取消')); },
-    reset() { generation++; for (const controller of tasks.values()) controller.abort(new ExportViewError('EXPORT_CANCELLED', '页面实例已更新')); tasks.clear(); states = {}; changed(states); }
+    cancel(id: string): void {
+      tasks.get(id)?.abort(new ExportViewError('EXPORT_CANCELLED', '导出已取消'));
+    },
+    reset(): void {
+      generation++;
+      for (const controller of tasks.values())
+        controller.abort(new ExportViewError('EXPORT_CANCELLED', '页面实例已更新'));
+      tasks.clear();
+      states = {};
+      changed(states);
+    },
   };
 }
