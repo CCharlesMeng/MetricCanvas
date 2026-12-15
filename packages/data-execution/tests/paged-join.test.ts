@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, resolvePageParams } from '@metriccanvas/page';
 import type {
+  FieldValue,
   EffectiveQuery,
   Row,
   TableQueryView,
@@ -45,7 +46,7 @@ async function read(
   }
   return outputs;
 }
-function rows(outputs: Map<string, DataSnapshot>) {
+function rows(outputs: Map<string, DataSnapshot>): Row[] {
   const s = outputs.get(root);
   if (s?.status !== 'ready') {
     throw Error(JSON.stringify(s));
@@ -97,7 +98,7 @@ const makeJoinPinnedPage = (followFilters?: boolean): Page => {
   }
   first.pinnedTop = { text: '合计' };
   const amountCol = table.props.columns.find(
-    (c) => c.kind !== 'group' && c.field === 'bidding-amount',
+    (c): boolean => c.kind !== 'group' && c.field === 'bidding-amount',
   );
   if (amountCol && amountCol.kind !== 'group') {
     amountCol.pinnedTop = { field: { data: 'summary', field: 'total-bidding' } };
@@ -115,7 +116,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     const gateway = officeGateway();
     const program = createSourceProgram(page, {
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           if ((query.pagination?.offset ?? 0) > 0) {
             throw Object.assign(new Error('unavailable'), { code: 'DQE_UPSTREAM_ERROR' });
           }
@@ -149,13 +150,17 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     }
   });
   it('globally switches the first page and preserves independent ordinary result', async (): Promise<void> => {
-    expect(rows(await read()).map((r) => r['rep-office-code'])).toEqual([
+    expect(rows(await read()).map((r): FieldValue => r['rep-office-code'])).toEqual([
       'SH-01',
       'BJ-01',
       'GD-01',
     ]);
     const result = await read({ sort: [{ field: 'analysis-meeting-rate', direction: 'desc' }] });
-    expect(rows(result).map((r) => r['rep-office-code'])).toEqual(['SH-01', 'SZ-01', 'BJ-01']);
+    expect(rows(result).map((r): FieldValue => r['rep-office-code'])).toEqual([
+      'SH-01',
+      'SZ-01',
+      'BJ-01',
+    ]);
     expect(result.get(root)).toMatchObject({ totalCount: 8 });
     expect(result.get('office-meeting')).toMatchObject({
       status: 'ready',
@@ -168,19 +173,23 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       sort: [{ field: 'analysis-meeting-rate', direction: 'desc' as const }],
       pageIndex: 1,
     };
-    expect(rows(await read(view)).map((r) => [r['rep-office-code'], r.rank])).toEqual([
-      ['HZ-01', 4],
-      ['CD-01', 5],
-      ['GD-01', 6],
+    expect(rows(await read(view)).map((r): FieldValue[] => [r['rep-office-code'], r.rank])).toEqual(
+      [
+        ['HZ-01', 4],
+        ['CD-01', 5],
+        ['GD-01', 6],
+      ],
+    );
+    expect(rows(await read({ ...view, pageIndex: 99 })).map((r): FieldValue => r.rank)).toEqual([
+      7, 8,
     ]);
-    expect(rows(await read({ ...view, pageIndex: 99 })).map((r) => r.rank)).toEqual([7, 8]);
   });
   it('filters the full joined population across sources and searches later rows', async (): Promise<void> => {
     const view = {
       sort: [{ field: 'analysis-meeting-rate', direction: 'desc' as const }],
       predicates: [{ field: 'bidding-amount', op: 'gte' as const, value: 150000000 }],
     };
-    expect(rows(await read(view)).map((r) => r['rep-office-code'])).toEqual([
+    expect(rows(await read(view)).map((r): FieldValue => r['rep-office-code'])).toEqual([
       'SH-01',
       'BJ-01',
       'GD-01',
@@ -205,10 +214,12 @@ describe('SourceProgram pagedJoin behavior', (): void => {
   });
   it('applies exact matching to the complete joined population and retains it for export', async (): Promise<void> => {
     const search = { fields: ['rep-office-name'], query: '天津代表处', match: 'equals' as const };
-    expect(rows(await read({ search })).map((row) => row['rep-office-code'])).toEqual(['TJ-01']);
-    expect(rows(await read({ search }, 'complete')).map((row) => row['rep-office-code'])).toEqual([
+    expect(rows(await read({ search })).map((row): FieldValue => row['rep-office-code'])).toEqual([
       'TJ-01',
     ]);
+    expect(
+      rows(await read({ search }, 'complete')).map((row): FieldValue => row['rep-office-code']),
+    ).toEqual(['TJ-01']);
     expect((await read({ search: { ...search, query: '天津' } })).get(root)).toMatchObject({
       status: 'empty',
       totalCount: 0,
@@ -220,7 +231,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       'complete',
     );
     expect(rows(result)).toHaveLength(8);
-    expect(rows(result).map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(rows(result).map((r): FieldValue => r.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const resolved = resolvePageParams(fixture);
     if (!resolved.ok) {
       throw Error('fixture');
@@ -246,7 +257,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
         { sort: [{ field: 'analysis-meeting-rate', direction: 'desc' }] },
         'screen',
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<DataGatewayResult> {
             const data = await gateway.fetchData(query);
             if ('bidding-amount' in query.fieldMappings) {
               if (mode === 'failure') {
@@ -327,8 +338,8 @@ describe('SourceProgram pagedJoin behavior', (): void => {
         expect(result?.status).toBe('ready');
         if (result?.status === 'ready') {
           expect(result.rows.at(-1)?.['rep-office-code']).toBe('SZ-01');
-          const tied = result.rows.filter((row) => row['analysis-meeting-rate'] === 91.2);
-          expect(tied.map((row) => row['rep-office-code'])).toEqual(['BJ-01', 'SH-01']);
+          const tied = result.rows.filter((row): boolean => row['analysis-meeting-rate'] === 91.2);
+          expect(tied.map((row): FieldValue => row['rep-office-code'])).toEqual(['BJ-01', 'SH-01']);
         }
       }
     } finally {
@@ -336,18 +347,20 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     }
     const emptyCalls: EffectiveQuery[] = [];
     const empty = await read({ search: { fields: ['rep-office-name'], query: 'any' } }, 'screen', {
-      async fetchData(query) {
+      async fetchData(query): Promise<{ rows: never[]; totalCount: number }> {
         emptyCalls.push(query);
         return { rows: [], totalCount: 0 };
       },
     });
     expect(empty.get(root)).toMatchObject({ status: 'empty', totalCount: 0 });
-    expect(emptyCalls.filter((q) => !('analysis-meeting-rate' in q.fieldMappings))).toHaveLength(1);
+    expect(
+      emptyCalls.filter((q): boolean => !('analysis-meeting-rate' in q.fieldMappings)),
+    ).toHaveLength(1);
     const missing = await read(
       { sort: [{ field: 'analysis-meeting-rate', direction: 'desc' }] },
       'screen',
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await gateway.fetchData(query);
           if ('support-rate' in query.fieldMappings) {
             result.rows = [];
@@ -357,7 +370,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
         },
       },
     );
-    expect(rows(missing).every((row) => row['support-rate'] === null)).toBe(true);
+    expect(rows(missing).every((row): boolean => row['support-rate'] === null)).toBe(true);
   });
   it('rejects fallback limits and warns about changing export totals', async (): Promise<void> => {
     const page = parsed();
@@ -393,7 +406,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       { sort: [{ field: 'analysis-meeting-rate', direction: 'desc' }] },
       'complete',
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await gateway.fetchData(query);
           if ((query.pagination?.offset ?? 0) > 0) {
             result.totalCount = 9;
@@ -430,7 +443,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
         delete source.source.query.filterBindings?.period;
       }
     }
-    document.filters = document.filters?.filter((f) => f.id !== 'period');
+    document.filters = document.filters?.filter((f): boolean => f.id !== 'period');
     const filled = await createPageDataExecutor({ gateway: officeGateway() }).execute(document);
     expect(filled.dataSources[root].source).toHaveProperty('initial');
     const changed = resolvePageParams(filled, {
@@ -467,9 +480,9 @@ describe('SourceProgram pagedJoin behavior', (): void => {
         }
       }
       expect(
-        calls.some((query) =>
+        calls.some((query): boolean =>
           query.filterValues.some(
-            (v) =>
+            (v): boolean =>
               v.target === 'dimension' &&
               v.queryField === 'region_dept_code' &&
               v.values.includes('X'),
@@ -523,7 +536,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       search: EffectiveQuery['search'];
     }> = [];
     const gateway: DataGateway = {
-      async fetchData(query, context) {
+      async fetchData(query, context): Promise<DataGatewayResult> {
         const sourceId = context?.dataSourceIds?.[0] ?? '';
         seen.push({ sourceId, tableFilters: query.tableFilters, search: query.search });
         if (sourceId === 'office-summary') {
@@ -536,7 +549,9 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     const linked = createSourceProgram(linkedPage, { gateway });
     try {
       const conditions = initialFilterValues(linkedPage.filters ?? []);
-      const readSummary = async (view: Partial<TableQueryView>) => {
+      const readSummary = async (
+        view: Partial<TableQueryView>,
+      ): Promise<DataSnapshot | undefined> => {
         for await (const update of linked.read({
           roots: ['office-summary'],
           conditions,

@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type VitestUtils, afterEach, describe, expect, it, vi } from 'vitest';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { createDqeGateway } from '../src/dqe';
+import type { DataGatewayResult, DimensionValuesResult } from '../src/ports';
 
 const query: EffectiveQuery = {
   language: 'dqe',
@@ -24,7 +25,7 @@ function controlledUpstream() {
     count: number;
     respond(response: Response): void;
   }> = [];
-  const fetchImpl: typeof fetch = async (_input, init) => {
+  const fetchImpl: typeof fetch = async (_input, init): Promise<Response> => {
     const signal = init?.signal;
     return new Promise<Response>((resolve, reject): void => {
       requests.push({
@@ -32,25 +33,37 @@ function controlledUpstream() {
         count: JSON.parse(String(init?.body)).dsl_list.length,
         respond: resolve,
       });
-      signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
-        once: true,
-      });
+      signal?.addEventListener(
+        'abort',
+        (): void => reject(new DOMException('Aborted', 'AbortError')),
+        {
+          once: true,
+        },
+      );
     });
   };
   return {
     fetchImpl,
-    aborted: () => requests.every((request) => request.signal?.aborted),
+    aborted: (): boolean =>
+      requests.every((request): boolean | undefined => request.signal?.aborted),
     succeed(): void {
       for (const request of requests) {
         request.respond(
           new Response(
             JSON.stringify({
               retCode: 'CBC.0000',
-              results: Array.from({ length: request.count }, () => ({
-                code: 'SUCCESS',
-                data: [{ region: 'east', amount: 7 }],
-                total_count: 1,
-              })),
+              results: Array.from(
+                { length: request.count },
+                (): {
+                  code: string;
+                  data: Array<{ region: string; amount: number }>;
+                  total_count: number;
+                } => ({
+                  code: 'SUCCESS',
+                  data: [{ region: 'east', amount: 7 }],
+                  total_count: 1,
+                }),
+              ),
             }),
           ),
         );
@@ -62,20 +75,24 @@ function controlledUpstream() {
 const operations = [
   {
     name: 'single query',
-    start: (gateway: ReturnType<typeof createDqeGateway>) => gateway.fetchData(query),
+    start: (gateway: ReturnType<typeof createDqeGateway>): Promise<DataGatewayResult> =>
+      gateway.fetchData(query),
   },
   {
     name: 'concurrent queries',
-    start: (gateway: ReturnType<typeof createDqeGateway>) =>
+    start: (
+      gateway: ReturnType<typeof createDqeGateway>,
+    ): Promise<[DataGatewayResult, DataGatewayResult]> =>
       Promise.all([gateway.fetchData(query), gateway.fetchData(query)]),
   },
   {
     name: 'dimension candidates',
-    start: (gateway: ReturnType<typeof createDqeGateway>) => gateway.fetchDimensionValues('region'),
+    start: (gateway: ReturnType<typeof createDqeGateway>): Promise<DimensionValuesResult> =>
+      gateway.fetchDimensionValues('region'),
   },
 ];
 
-afterEach(() => vi.useRealTimers());
+afterEach((): VitestUtils => vi.useRealTimers());
 
 describe.each(operations)('DQE timeout: $name', ({ start }): void => {
   it('waits past 120s and aborts at the default 180s boundary', async (): Promise<void> => {

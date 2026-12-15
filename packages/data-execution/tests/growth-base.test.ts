@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { applyComputation } from '../src/compute';
+import type { FieldValue } from '@metriccanvas/page/internal';
 
 it('relative change rejects a nonpositive or missing base without changing general division', (): void => {
   const rows = [
@@ -23,7 +24,7 @@ it('relative change rejects a nonpositive or missing base without changing gener
         },
       ],
       rows,
-    ).map((row) => row.growth),
+    ).map((row): FieldValue => row.growth),
   ).toEqual([null, null, null, 100]);
   expect(
     applyComputation(
@@ -38,7 +39,7 @@ it('relative change rejects a nonpositive or missing base without changing gener
         },
       ],
       rows,
-    ).map((row) => row.ratio),
+    ).map((row): FieldValue => row.ratio),
   ).toEqual([0, 0, -100, 200]);
   expect(rows).toEqual(original);
 });

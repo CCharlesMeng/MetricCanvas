@@ -1,7 +1,12 @@
 import { expect, it, vi } from 'vitest';
-import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import type { DataSnapshot, EffectiveQuery } from '@metriccanvas/page/internal';
 import { createQueryRunner } from '../src/query-runner';
-import type { DataGateway, ColumnCandidateProgress, ColumnCandidatesPage } from '../src/ports';
+import type {
+  DataGatewayResult,
+  DataGateway,
+  ColumnCandidateProgress,
+  ColumnCandidatesPage,
+} from '../src/ports';
 import { fixtureValue } from './fixtures/required';
 const query = (id = 1): EffectiveQuery => ({
   language: 'dqe',
@@ -13,13 +18,16 @@ it('dispatches all fifteen independent foreground reads without waiting for a sl
   const calls: Array<{ resolve: (result: { rows: []; totalCount: 0 }) => void }> = [];
   const runner = createQueryRunner({
     gateway: {
-      fetchData() {
-        return new Promise((resolve) => calls.push({ resolve }));
+      fetchData(): Promise<DataGatewayResult> {
+        return new Promise((resolve): number => calls.push({ resolve }));
       },
     },
   });
   try {
-    const work = Array.from({ length: 15 }, (_, id) => runner.run(query(id), {}, 'session'));
+    const work = Array.from(
+      { length: 15 },
+      (_, id): Promise<DataSnapshot> => runner.run(query(id), {}, 'session'),
+    );
     expect(calls).toHaveLength(15);
     calls[14].resolve({ rows: [], totalCount: 0 });
     expect(await work[14]).toMatchObject({ status: 'empty' });
@@ -38,8 +46,8 @@ it('shares identical requests; cancellation detaches one consumer and aborts onl
   }> = [];
   const runner = createQueryRunner({
     gateway: {
-      fetchData(_q, _d, signal) {
-        return new Promise((resolve) => calls.push({ signal, resolve }));
+      fetchData(_q, _d, signal): Promise<DataGatewayResult> {
+        return new Promise((resolve): number => calls.push({ signal, resolve }));
       },
     },
   });
@@ -67,20 +75,22 @@ it('caps global concurrency and removes cancelled queued consumers', async (): P
   const runner = createQueryRunner({
     maxConcurrent: 5,
     gateway: {
-      fetchData() {
-        return new Promise((resolve) => calls.push({ resolve }));
+      fetchData(): Promise<DataGatewayResult> {
+        return new Promise((resolve): number => calls.push({ resolve }));
       },
     },
   });
   const queued = new AbortController();
-  const work = Array.from({ length: 7 }, (_, id) =>
-    runner.run(query(id), {}, 'session', id === 5 ? queued.signal : undefined),
+  const work = Array.from(
+    { length: 7 },
+    (_, id): Promise<DataSnapshot> =>
+      runner.run(query(id), {}, 'session', id === 5 ? queued.signal : undefined),
   );
   expect(calls).toHaveLength(5);
   queued.abort();
   expect((await work[5]).status).toBe('error');
   calls[0].resolve({ rows: [], totalCount: 0 });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   expect(calls).toHaveLength(6);
   runner.dispose();
   await Promise.all(work);
@@ -91,7 +101,7 @@ it('normalizes typed dimension sets for request identity without changing ordere
   let resolve: (value: { rows: []; totalCount: 0 }) => void = (): void => {};
   const runner = createQueryRunner({
     gateway: {
-      fetchData() {
+      fetchData(): Promise<DataGatewayResult> {
         calls++;
         return new Promise((done) => (resolve = done));
       },
@@ -125,7 +135,12 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
   let publish: ColumnCandidateProgress | undefined;
   let finish!: (page: ColumnCandidatesPage) => void;
   const fetchColumnCandidates = vi.fn<NonNullable<DataGateway['fetchColumnCandidates']>>(
-    (_request, _diagnostics, _signal, progress?: ColumnCandidateProgress) => {
+    (
+      _request,
+      _diagnostics,
+      _signal,
+      progress?: ColumnCandidateProgress,
+    ): Promise<ColumnCandidatesPage> => {
       publish = progress;
       return new Promise<ColumnCandidatesPage>((resolve): void => {
         finish = resolve;
@@ -134,7 +149,7 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
   );
   const runner = createQueryRunner({
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
       fetchColumnCandidates,

@@ -25,7 +25,7 @@ beforeAll(async (): Promise<void> => {
   endpoint = `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`;
 });
 afterAll(async (): Promise<void> => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await new Promise<void>((resolve) => server.close((): void => resolve()));
 });
 
 function setup(): {
@@ -48,13 +48,16 @@ function setup(): {
   const requests: JsonObject[] = [];
   const gateway = createDqeGateway({
     endpoint,
-    fetchImpl: async (url, init) => {
+    fetchImpl: async (url, init): Promise<Response> => {
       requests.push(...requestBody(init?.body).dsl_list);
       return fetch(url, init);
     },
   });
   const program = createSourceProgram(page, { gateway });
-  async function candidates(field: string, patch: Partial<TableQueryView> = {}) {
+  async function candidates(
+    field: string,
+    patch: Partial<TableQueryView> = {},
+  ): Promise<ColumnCandidatesPage> {
     return program.readColumnCandidates({
       sourceId: 'rejection-details',
       field,
@@ -160,15 +163,20 @@ function candidateRequest(): ColumnCandidatesQuery {
 it('deduplicates only complete projected values and applies independent candidate search and pagination', async (): Promise<void> => {
   const request = { ...candidateRequest(), search: '审', offset: 1, limit: 1 };
   const original = structuredClone(request);
-  const result = await objectColumnCandidates(request, async (query) => {
-    expect(query.body.dsl_list[0].output_fields).toEqual(['阶段名称']);
-    expect(query.body.dsl_list[0].order).toEqual({});
-    expect(query.pagination).toBeUndefined();
-    return {
-      rows: [{ stage: '复审' }, { stage: '初审' }, { stage: '复审' }, { stage: null }],
-      totalCount: 4,
-    };
-  });
+  const result = await objectColumnCandidates(
+    request,
+    async (
+      query,
+    ): Promise<{ rows: Array<{ stage: string } | { stage: null }>; totalCount: number }> => {
+      expect(query.body.dsl_list[0].output_fields).toEqual(['阶段名称']);
+      expect(query.body.dsl_list[0].order).toEqual({});
+      expect(query.pagination).toBeUndefined();
+      return {
+        rows: [{ stage: '复审' }, { stage: '初审' }, { stage: '复审' }, { stage: null }],
+        totalCount: 4,
+      };
+    },
+  );
   expect(result).toEqual({
     kind: 'values',
     totalCount: 2,
@@ -181,20 +189,26 @@ it.each([undefined, 0, 2])(
   'rejects incomplete projected candidates when total is %s',
   async (totalCount): Promise<void> => {
     await expect(
-      objectColumnCandidates(candidateRequest(), async () => ({
-        rows: [{ stage: '初审' }],
-        totalCount,
-      })),
+      objectColumnCandidates(
+        candidateRequest(),
+        async (): Promise<{ rows: Array<{ stage: string }>; totalCount: number | undefined }> => ({
+          rows: [{ stage: '初审' }],
+          totalCount,
+        }),
+      ),
     ).rejects.toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
   },
 );
 
 it('keeps empty results empty and propagates upstream failure without partial values', async (): Promise<void> => {
   expect(
-    await objectColumnCandidates(candidateRequest(), async () => ({ rows: [], totalCount: 0 })),
+    await objectColumnCandidates(
+      candidateRequest(),
+      async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+    ),
   ).toEqual({ kind: 'values', totalCount: 0, candidates: [] });
   await expect(
-    objectColumnCandidates(candidateRequest(), async () => {
+    objectColumnCandidates(candidateRequest(), async (): Promise<never> => {
       throw Object.assign(new Error('upstream'), { code: 'DQE_TRANSPORT_ERROR' });
     }),
   ).rejects.toMatchObject({ code: 'DQE_TRANSPORT_ERROR' });
@@ -204,7 +218,7 @@ it('does not broaden fixed TopN and discards a response after cancellation', asy
   const request = candidateRequest();
   request.query.body.dsl_list[0].order = { limit: 5 };
   expect(
-    await objectColumnCandidates(request, async () => {
+    await objectColumnCandidates(request, async (): Promise<never> => {
       throw Error('TopN must not read');
     }),
   ).toEqual({ kind: 'unavailable' });
@@ -212,7 +226,7 @@ it('does not broaden fixed TopN and discards a response after cancellation', asy
   await expect(
     objectColumnCandidates(
       candidateRequest(),
-      async () => {
+      async (): Promise<{ rows: Array<{ stage: string }>; totalCount: number }> => {
         controller.abort();
         return { rows: [{ stage: '初审' }], totalCount: 1 };
       },
@@ -228,7 +242,7 @@ it('retains the configured full-query fallback for a fixed object TopN', async (
   request.query.body.dsl_list[0].order = { limit: 2 };
   const gateway = createDqeGateway({
     columnCandidates: { mode: 'fullQuery' },
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (_url, init): Promise<Response> => {
       requests.push(...requestBody(init?.body).dsl_list);
       return Response.json({
         retCode: 'CBC.0000',
@@ -258,7 +272,7 @@ it('honors an explicitly configured object projection cap without returning part
   await expect(
     objectColumnCandidates(
       candidateRequest(),
-      async (query) => {
+      async (query): Promise<{ rows: Array<{ stage: string }>; totalCount: number }> => {
         expect(query.body.dsl_list[0].order).toEqual({ offset: 0, limit: 1 });
         return { rows: [{ stage: '初审' }], totalCount: 2 };
       },
@@ -270,7 +284,7 @@ it('honors an explicitly configured object projection cap without returning part
   await expect(
     objectColumnCandidates(
       candidateRequest(),
-      async () => {
+      async (): Promise<never> => {
         throw Error('must not query');
       },
       undefined,

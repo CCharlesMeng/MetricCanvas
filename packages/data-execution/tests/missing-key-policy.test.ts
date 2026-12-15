@@ -30,7 +30,7 @@ const combined: DataSource = { fields, source: { type: 'inline', rows: [] }, com
 function calculate(
   rows: DataRow[],
   snapshot: DataSnapshot = { status: 'ready', rows, totalCount: rows.length },
-) {
+): Map<string, DataSnapshot> {
   return computedSnapshots(
     new Map([
       ['scores', scores],
@@ -134,7 +134,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', (): void => {
   });
   it.each([NaN, Infinity, [], {}])('非法键不会被缺失策略吞掉 %s', (value): void => {
     const op = { ...operators[0], keys: ['org', 'team'] };
-    expect(() =>
+    expect((): DataRow[] =>
       applyComputation(
         [op],
         [],
@@ -150,9 +150,9 @@ describe('引擎统一跳过缺失组织键，无需页面配置', (): void => {
     if (!normalized.ok) {
       throw Error('归一化失败');
     }
-    expect(() => applyComputation(operators, [], new Map([['scores', normalized.rows]]))).toThrow(
-      '类型不合法',
-    );
+    expect((): DataRow[] =>
+      applyComputation(operators, [], new Map([['scores', normalized.rows]])),
+    ).toThrow('类型不合法');
   });
   it('有效组织重复仍失败；没有依赖仍失败', (): void => {
     expect(
@@ -161,12 +161,12 @@ describe('引擎统一跳过缺失组织键，无需页面配置', (): void => {
         { org: '甲', score: 1 },
       ]).get('combined')?.status,
     ).toBe('error');
-    expect(() => applyComputation(operators, [], new Map())).toThrow('依赖尚未完成');
+    expect((): DataRow[] => applyComputation(operators, [], new Map())).toThrow('依赖尚未完成');
   });
   it.each([
     { status: 'loading' },
     { status: 'error', error: { code: 'DQE_EXECUTION_ERROR', message: '失败' } },
-  ] as DataSnapshot[])('保留依赖状态 %s', (snapshot) =>
+  ] as DataSnapshot[])('保留依赖状态 %s', (snapshot): void =>
     expect(calculate([], snapshot).get('combined')?.status).toBe(snapshot.status),
   );
   it('非零总数矛盾仍失败，跳过后不改写上游总数', (): void => {

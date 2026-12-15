@@ -5,6 +5,7 @@ import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { dqeDimensionConditions } from '@metriccanvas/page/internal';
 import type {
+  FieldValue,
   DataSnapshot,
   EffectiveQuery,
   JsonObject,
@@ -65,7 +66,7 @@ function businessPage(): Page {
   return result.page;
 }
 function inPeriod(row: Row, conditions: JsonObject[]): boolean {
-  return conditions.every((condition) => {
+  return conditions.every((condition): boolean => {
     const value = (condition.dim_value_list as string[])[0];
     return condition.operator === '>='
       ? String(row['biz-approve-time']) >= value
@@ -77,7 +78,7 @@ function responseFor(item: JsonObject, page: Page, requests: JsonObject[]): Json
   const isMain = ((item.output_fields ?? item.output_dims) as string[]).includes('审批完成时间');
   const definition = page.dataSources[isMain ? 'rejection-details' : 'business-basic'];
   const conditions = dqeDimensionConditions(item);
-  const period = conditions.filter((condition) => condition.dim_name === '审批完成时间');
+  const period = conditions.filter((condition): boolean => condition.dim_name === '审批完成时间');
   const raw = rejectionRows(12);
   const order = item.order as { offset: number; limit: number };
   if (isMain && !period.length) {
@@ -86,7 +87,7 @@ function responseFor(item: JsonObject, page: Page, requests: JsonObject[]): Json
       total_count: 1299225,
       data: Array.from({ length: order.limit }, () =>
         Object.fromEntries(
-          Object.entries(definition.fields).map(([id, field]) => [
+          Object.entries(definition.fields).map(([id, field]): [unknown, FieldValue] => [
             'queryField' in field ? field.queryField : id,
             raw[0][id],
           ]),
@@ -95,12 +96,13 @@ function responseFor(item: JsonObject, page: Page, requests: JsonObject[]): Json
     };
   }
   const records = isMain
-    ? raw.filter((row) => inPeriod(row, period))
-    : [...new Map(raw.map((row) => [row['biz-id'], row])).values()];
-  const keys = conditions.find((condition) => condition.dim_name === '商务ID')?.dim_value_list as
-    | string[]
-    | undefined;
-  const filtered = keys ? records.filter((row) => keys.includes(String(row['biz-id']))) : records;
+    ? raw.filter((row): boolean => inPeriod(row, period))
+    : [...new Map(raw.map((row): [FieldValue, Row] => [row['biz-id'], row])).values()];
+  const keys = conditions.find((condition): boolean => condition.dim_name === '商务ID')
+    ?.dim_value_list as string[] | undefined;
+  const filtered = keys
+    ? records.filter((row): boolean => keys.includes(String(row['biz-id'])))
+    : records;
   return {
     code: 'SUCCESS',
     total_count: filtered.length,
@@ -108,7 +110,7 @@ function responseFor(item: JsonObject, page: Page, requests: JsonObject[]): Json
       .slice(order.offset, order.offset + order.limit)
       .map((row) =>
         Object.fromEntries(
-          Object.entries(definition.fields).map(([id, field]) => [
+          Object.entries(definition.fields).map(([id, field]): [unknown, FieldValue] => [
             'queryField' in field ? field.queryField : id,
             row[id],
           ]),
@@ -137,13 +139,14 @@ it.each(['metric', 'object'])(
             order: {},
           }
         : { output_dims: fields, output_metrics: [], filter: { dims: [], metrics: [] }, order: {} };
-    const fetchImpl = vi.fn<typeof fetch>(async (_url, init) =>
-      Response.json({
-        retCode: 'CBC.0000',
-        results: requestBody(init?.body).dsl_list.map((item: JsonObject) =>
-          responseFor(item, page, requests),
-        ),
-      }),
+    const fetchImpl = vi.fn<typeof fetch>(
+      async (_url, init): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          results: requestBody(init?.body).dsl_list.map(
+            (item: JsonObject): JsonObject => responseFor(item, page, requests),
+          ),
+        }),
     );
     const program = createSourceProgram(page, { gateway: createDqeGateway({ fetchImpl }) });
     try {
@@ -158,7 +161,7 @@ it.each(['metric', 'object'])(
       if (snapshot?.status !== 'ready') {
         throw Error('records');
       }
-      expect(snapshot.rows.filter((row) => row['biz-id'] === 'B-00001')).toEqual(
+      expect(snapshot.rows.filter((row): boolean => row['biz-id'] === 'B-00001')).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             'approval-stage': '初审',
@@ -238,7 +241,7 @@ it('keeps existing time slot behavior and requires both named field settings', (
   query.filterValues = [
     { target: 'time', queryField: '审批完成时间', value: { from: '2026-09', to: '2026-09' } },
   ];
-  expect(() => effectiveDqeItem(query)).toThrow('必须同时声明');
+  expect((): JsonObject => effectiveDqeItem(query)).toThrow('必须同时声明');
 });
 it('preserves stricter static approval predicates when adding the selected period', (): void => {
   const query: EffectiveQuery = {
@@ -289,6 +292,6 @@ it.each(['2026-02-30', '2026-09-01T12:00'])(
         },
       ],
     };
-    expect(() => effectiveDqeItem(query)).toThrow('合法的日或月范围');
+    expect((): JsonObject => effectiveDqeItem(query)).toThrow('合法的日或月范围');
   },
 );

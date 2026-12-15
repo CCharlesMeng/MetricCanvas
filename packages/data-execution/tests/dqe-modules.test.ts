@@ -22,6 +22,7 @@ import {
   unpackDimensionValuesResult,
 } from '../src/dqe/response';
 import { TableFilterConflict } from '../src/dqe/table-filters';
+import type { DataGatewayResult, ColumnCandidatesPage } from '../src/ports';
 
 const baseQuery: EffectiveQuery = {
   language: 'dqe',
@@ -214,8 +215,12 @@ describe('DQE errors module', (): void => {
 describe('DQE response unpacking module', (): void => {
   it('validates envelope retCode and results length', (): void => {
     expect(envelopeResults({ retCode: 'CBC.0000', results: [{}] }, 1)).toEqual([{}]);
-    expect(() => envelopeResults({ retCode: 'ERR.1', results: [] }, 1)).toThrow(DqeGatewayError);
-    expect(() => envelopeResults({ retCode: 'CBC.0000', results: [] }, 1)).toThrow(DqeGatewayError);
+    expect((): unknown[] => envelopeResults({ retCode: 'ERR.1', results: [] }, 1)).toThrow(
+      DqeGatewayError,
+    );
+    expect((): unknown[] => envelopeResults({ retCode: 'CBC.0000', results: [] }, 1)).toThrow(
+      DqeGatewayError,
+    );
   });
 
   it('unpacks batch results and allows non-SUCCESS payloads when data rows exist', (): void => {
@@ -231,9 +236,9 @@ describe('DQE response unpacking module', (): void => {
       rows: [{ region: '华东', revenue: 42 }],
       totalCount: 1,
     });
-    expect(() => unpackBatchResult({ code: 'FAILED', data: [] }, baseQuery)).toThrow(
-      DqeGatewayError,
-    );
+    expect(
+      (): DataGatewayResult => unpackBatchResult({ code: 'FAILED', data: [] }, baseQuery),
+    ).toThrow(DqeGatewayError);
   });
 
   it('dedupes dimension values and unpacks unavailable results cleanly', (): void => {
@@ -269,8 +274,9 @@ describe('DQE response unpacking module', (): void => {
       candidates: [{ value: 'A', label: '甲' }],
       totalCount: 1,
     });
-    expect(() =>
-      decodeEncodedColumnCandidates({ rows: [{ code: 'A' }] }, { valueField: 'code' }, 0, 50),
+    expect(
+      (): ColumnCandidatesPage =>
+        decodeEncodedColumnCandidates({ rows: [{ code: 'A' }] }, { valueField: 'code' }, 0, 50),
     ).toThrow(DqeGatewayError);
   });
 });
@@ -285,7 +291,7 @@ describe('DQE diagnostics module', (): void => {
 
     const store = createInMemoryDqeDiagnostics(1);
     const seen: number[] = [];
-    const unsubscribe = store.subscribe((records) => seen.push(records.length));
+    const unsubscribe = store.subscribe((records): number => seen.push(records.length));
 
     recordDqeDiagnostic(
       store,
@@ -311,7 +317,7 @@ describe('DQE diagnostics module', (): void => {
 
   it('invokes fetchImpl unbound so browser window.fetch never throws Illegal invocation', async (): Promise<void> => {
     let observedThis: unknown = Symbol('unset');
-    const strictFetch = async function (this: unknown) {
+    const strictFetch = async function (this: unknown): Promise<Response> {
       observedThis = this;
       return new Response(
         JSON.stringify({

@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, JoinAggregateOperator } from '@metriccanvas/page/internal';
+import type { DataRow, DataSnapshot, JoinAggregateOperator } from '@metriccanvas/page/internal';
 import { applyComputation } from '../src/compute';
 import { createSourceProgram } from '../src/source-program/session';
 import { createGlobalBenchmarkPreview } from '../../../apps/playground/fixtures/global-benchmark';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult } from '../src/ports';
 
 const op: JoinAggregateOperator = {
   op: 'joinAggregate',
@@ -35,7 +36,10 @@ it('copies a scalar to every existing row, keeps identity/order/zero/null and do
     { office: 'A', actual: 20 },
   ];
   expect(applyComputation([op], rows, new Map([['benchmark', [{ average: 15 }]]]))).toEqual(
-    rows.map((row) => ({ ...row, average: 15 })),
+    rows.map((row): { average: number; office: string; actual: number } => ({
+      ...row,
+      average: 15,
+    })),
   );
   expect(applyComputation([op], rows, new Map([['benchmark', [{ average: 0 }]]]))[0].average).toBe(
     0,
@@ -46,7 +50,7 @@ it('copies a scalar to every existing row, keeps identity/order/zero/null and do
   expect(applyComputation([op], rows, new Map([['benchmark', []]]))[0].average).toBeNull();
   expect(applyComputation([op], [], new Map([['benchmark', [{ average: 15 }]]]))).toEqual([]);
   expect(rows[0]).not.toHaveProperty('average');
-  expect(() =>
+  expect((): DataRow[] =>
     applyComputation([op], rows, new Map([['benchmark', [{ average: 15 }, { average: 15 }]]])),
   ).toThrow('重复');
 });
@@ -73,11 +77,11 @@ it('keeps the global query independent of region and updates all values on share
     totalCount: 2,
   });
   const benchmark = fixtureValue(
-    preview.requests.find((query) => !Object.hasOwn(query.fieldMappings, 'office')),
+    preview.requests.find((query): boolean => !Object.hasOwn(query.fieldMappings, 'office')),
   );
   expect(
     benchmark.filterValues.some(
-      (value) => value.target === 'dimension' && value.queryField === '地区部',
+      (value): boolean => value.target === 'dimension' && value.queryField === '地区部',
     ),
   ).toBe(false);
   conditions.set('month', { type: 'dimension', dimension: 'month', values: ['2026-11'] });
@@ -98,7 +102,9 @@ it.each(['error', 'duplicate', 'truncated', 'zeroTotal'])(
   async (state): Promise<void> => {
     const preview = createGlobalBenchmarkPreview(state);
     const gateway = {
-      fetchData: async (...args: Parameters<typeof preview.dataGateway.fetchData>) => {
+      fetchData: async (
+        ...args: Parameters<typeof preview.dataGateway.fetchData>
+      ): Promise<DataGatewayResult> => {
         const result = await preview.dataGateway.fetchData(...args);
         if (args[1]?.dataSourceIds?.includes('benchmark') && state === 'truncated') {
           return { ...result, totalCount: 2 };

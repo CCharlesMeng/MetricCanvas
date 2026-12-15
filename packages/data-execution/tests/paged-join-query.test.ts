@@ -3,6 +3,8 @@ import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import pageDocument from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type Row,
+  type FieldValue,
   dqeRecord,
   type JsonObject,
   type DataSnapshot,
@@ -21,6 +23,7 @@ import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import type { DataGateway } from '../src';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult } from '../src/ports';
 
 afterEach((): void => {
   vi.restoreAllMocks();
@@ -59,7 +62,7 @@ async function read(
     program.dispose();
   }
 }
-function rows(snapshot: DataSnapshot) {
+function rows(snapshot: DataSnapshot): Row[] {
   if (snapshot.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -91,7 +94,7 @@ describe('query-paged join', (): void => {
   it('encodes limit, offset, sort and page keys at the native DQE request boundary', async (): Promise<void> => {
     const requests: JsonObject[] = [];
     const gateway = createDqeGateway({
-      fetchImpl: async (_url, init) => {
+      fetchImpl: async (_url, init): Promise<Response> => {
         const items: JsonObject[] = JSON.parse(String(init?.body)).dsl_list;
         requests.push(...items);
         return Response.json({ retCode: 'CBC.0000', results: items.map(nativeReceipt) });
@@ -109,7 +112,7 @@ describe('query-paged join', (): void => {
     expect(requests[1].order).toMatchObject({ limit: 10, offset: 0 });
     expect(dqeRecord(requests[1].filter).dims).toContainEqual({
       dim_name: '项目编号',
-      dim_value_list: rows(snapshot).map((row) => row['project-id']),
+      dim_value_list: rows(snapshot).map((row): FieldValue => row['project-id']),
     });
   });
   it('applies the record byte budget to a page without retrying a complete read', async (): Promise<void> => {
@@ -136,10 +139,10 @@ describe('query-paged join', (): void => {
     source.records.timeoutMs = 5;
     const calls: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query, _context, signal) {
+      async fetchData(query, _context, signal): Promise<never> {
         calls.push(query);
-        return new Promise<never>((_resolve, reject) =>
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true }),
+        return new Promise<never>((_resolve, reject): void | undefined =>
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true }),
         );
       },
     };
@@ -156,11 +159,11 @@ describe('query-paged join', (): void => {
       expect(snapshot).toMatchObject({ status: 'ready', totalCount: count });
       expect(rows(snapshot)).toHaveLength(10);
       expect(preview.calls).toHaveLength(2);
-      expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
+      expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
       expect(preview.calls[0].pagination).toEqual({ offset: 0, limit: 10 });
       expect(
         preview.calls[1].filterValues.find((value) => value.target === 'dimension'),
-      ).toMatchObject({ values: rows(snapshot).map((row) => row['project-id']) });
+      ).toMatchObject({ values: rows(snapshot).map((row): FieldValue => row['project-id']) });
     },
   );
   it('keeps display page size separate from bounded supplement batches', async (): Promise<void> => {
@@ -175,7 +178,9 @@ describe('query-paged join', (): void => {
     expect(rows(snapshot)).toHaveLength(10);
     expect(preview.calls[0].pagination).toEqual({ offset: 20, limit: 10 });
     expect(preview.calls.slice(1)).toHaveLength(4);
-    expect(preview.calls.slice(1).every((query) => query.pagination?.limit === 3)).toBe(true);
+    expect(preview.calls.slice(1).every((query): boolean => query.pagination?.limit === 3)).toBe(
+      true,
+    );
   });
   it('selects a filtered B page then looks A up without using the old A sort', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
@@ -184,7 +189,7 @@ describe('query-paged join', (): void => {
       predicates: [{ field: 'project-status', op: 'in', values: ['已关闭'] }],
     });
     expect(snapshot).toMatchObject({ totalCount: 40 });
-    expect(rows(snapshot).every((row) => row['project-status'] === '已关闭')).toBe(true);
+    expect(rows(snapshot).every((row): boolean => row['project-status'] === '已关闭')).toBe(true);
     expect(preview.calls[0].fieldMappings).toHaveProperty('project-status');
     expect(preview.calls[0].sort).toEqual([{ queryField: '项目编号', direction: 'asc' }]);
   });
@@ -194,8 +199,8 @@ describe('query-paged join', (): void => {
     expect(rows(snapshot)).toHaveLength(25);
     expect(
       preview.calls
-        .filter((query) => 'approval-count' in query.fieldMappings)
-        .map((query) => query.pagination?.offset),
+        .filter((query): boolean => 'approval-count' in query.fieldMappings)
+        .map((query): number | undefined => query.pagination?.offset),
     ).toEqual([0, 10, 20]);
   });
   it('preserves record identities and repeated association keys without collecting all records', async (): Promise<void> => {
@@ -203,11 +208,11 @@ describe('query-paged join', (): void => {
     const snapshot = await read(parsed(), preview.dataGateway, {}, 'rjod-rejection-overview');
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 1205 });
     expect(rows(snapshot)).toHaveLength(10);
-    expect(new Set(rows(snapshot).map((row) => row['record-id'])).size).toBe(10);
-    const main = preview.calls.filter((query) => 'approval-stage' in query.fieldMappings);
+    expect(new Set(rows(snapshot).map((row): FieldValue => row['record-id'])).size).toBe(10);
+    const main = preview.calls.filter((query): boolean => 'approval-stage' in query.fieldMappings);
     expect(main).toHaveLength(1);
     expect(main[0].pagination).toEqual({ offset: 0, limit: 10 });
-    expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
+    expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
   });
   it('rejects record-mode B operations before making requests', async (): Promise<void> => {
     const preview = createRejectionPreview({ rows: 12 });
@@ -225,7 +230,7 @@ describe('query-paged join', (): void => {
     async (fault): Promise<void> => {
       const preview = createPagedJoinPreview();
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('project-status' in query.fieldMappings) {
             if (fault === 'duplicate') {
@@ -300,24 +305,38 @@ describe('query-paged join', (): void => {
 function nativeReceipt(item: JsonObject): JsonObject {
   const order = dqeRecord(item.order);
   const filter = dqeRecord(item.filter);
-  let source = Array.from({ length: 80 }, (_, index) => ({
-    项目编号: `P${String(index + 1).padStart(6, '0')}`,
-    项目名称: `测试项目${index + 1}`,
-    审批次数: 80 - index,
-    项目状态: index % 2 ? '已关闭' : '进行中',
-    合同金额: (index + 1) * 1000,
-  }));
+  let source = Array.from(
+    { length: 80 },
+    (
+      _,
+      index,
+    ): {
+      项目编号: string;
+      项目名称: string;
+      审批次数: number;
+      项目状态: string;
+      合同金额: number;
+    } => ({
+      项目编号: `P${String(index + 1).padStart(6, '0')}`,
+      项目名称: `测试项目${index + 1}`,
+      审批次数: 80 - index,
+      项目状态: index % 2 ? '已关闭' : '进行中',
+      合同金额: (index + 1) * 1000,
+    }),
+  );
   for (const value of Array.isArray(filter.dims) ? filter.dims : []) {
     const predicate = dqeRecord(value);
     source = source.filter(
-      (row) =>
+      (row): boolean =>
         Array.isArray(predicate.dim_value_list) &&
         predicate.dim_value_list.includes(row['项目编号']),
     );
   }
-  const all = source.map((row) => row as JsonObject);
+  const all = source.map((row): JsonObject => row as JsonObject);
   const field = String(order.order_by_field);
-  all.sort((a, b) => (Number(a[field]) - Number(b[field])) * (order.type === 'desc' ? -1 : 1));
+  all.sort(
+    (a, b): number => (Number(a[field]) - Number(b[field])) * (order.type === 'desc' ? -1 : 1),
+  );
   return {
     code: 'SUCCESS',
     total_count: all.length,

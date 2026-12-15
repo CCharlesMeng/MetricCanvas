@@ -1,4 +1,4 @@
-import type { JsonObject } from '@metriccanvas/page/internal';
+import type { FieldValue, JsonObject } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { dqeDefaultSort, stableRowQuery, type EffectiveQuery } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
@@ -35,11 +35,12 @@ describe('metric DQE ordering at the transport boundary', (): void => {
   it('sends the service single-field syntax, preserving the saved definition', async (): Promise<void> => {
     const input = query();
     const before = structuredClone(input);
-    const fetchImpl = vi.fn<typeof fetch>(async () =>
-      Response.json({
-        retCode: 'CBC.0000',
-        results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
-      }),
+    const fetchImpl = vi.fn<typeof fetch>(
+      async (): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
+        }),
     );
     await createDqeGateway({ fetchImpl }).fetchData(input);
     expect(requestBody(fetchImpl.mock.calls[0][1]?.body).dsl_list[0].order).toEqual({
@@ -125,12 +126,16 @@ describe('metric DQE ordering at the transport boundary', (): void => {
         throw Error('SDT fixture');
       }
       const requests: unknown[] = [];
-      const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
+      const fetchImpl = vi.fn<typeof fetch>(async (_url, init): Promise<Response> => {
         const items = requestBody(init?.body).dsl_list;
         requests.push(...items);
         return Response.json({
           retCode: 'CBC.0000',
-          results: items.map(() => ({ code: 'SUCCESS', data: [], total_count: 0 })),
+          results: items.map((): { code: string; data: never[]; total_count: number } => ({
+            code: 'SUCCESS',
+            data: [],
+            total_count: 0,
+          })),
         });
       });
       await createPageDataExecutor({ gateway: createDqeGateway({ fetchImpl }) }).execute(
@@ -196,7 +201,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
         .slice(order.offset, order.offset + order.limit)
         .map((row) =>
           Object.fromEntries(
-            Object.entries(fields).map(([id, field]) => [
+            Object.entries(fields).map(([id, field]): [unknown, FieldValue] => [
               'queryField' in field ? field.queryField : id,
               row[id.slice(member.length + 1)],
             ]),
@@ -204,7 +209,7 @@ describe('metric DQE ordering at the transport boundary', (): void => {
         );
       return { code: 'SUCCESS', data, total_count: preview.data[member].length };
     }
-    const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
+    const fetchImpl = vi.fn<typeof fetch>(async (_url, init): Promise<Response> => {
       const body = requestBody(init?.body);
       const results = body.dsl_list.map(sortedPage);
       return Response.json({ retCode: 'CBC.0000', results });
@@ -220,11 +225,11 @@ describe('metric DQE ordering at the transport boundary', (): void => {
       })) {
         expect(update.snapshot.status).toBe('ready');
         if (update.snapshot.status === 'ready') {
-          actual = update.snapshot.rows.map((row) => row.rowKey);
+          actual = update.snapshot.rows.map((row): FieldValue => row.rowKey);
         }
       }
       const expected = [...preview.data.commercial, ...preview.data.contract].map(
-        (row) => row.rowKey,
+        (row): string => row.rowKey,
       );
       expect(actual).toEqual(expected);
       expect(actual).toHaveLength(2018);

@@ -43,14 +43,16 @@ describe('combined request signals without native AbortSignal.any', (): void => 
     const lifetime = new AbortController();
     const attach = vi.spyOn(lifetime.signal, 'addEventListener');
     const detach = vi.spyOn(lifetime.signal, 'removeEventListener');
-    await expect(withAbortSignals([lifetime.signal], async () => 42)).resolves.toBe(42);
     await expect(
-      withAbortSignals([lifetime.signal], () => {
+      withAbortSignals([lifetime.signal], async (): Promise<number> => 42),
+    ).resolves.toBe(42);
+    await expect(
+      withAbortSignals([lifetime.signal], (): never => {
         throw Error('sync');
       }),
     ).rejects.toThrow('sync');
     await expect(
-      withAbortSignals([lifetime.signal], async () => {
+      withAbortSignals([lifetime.signal], async (): Promise<never> => {
         throw Error('async');
       }),
     ).rejects.toThrow('async');

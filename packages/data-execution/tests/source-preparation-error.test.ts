@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { fixtureValue } from './fixtures/required';
 import { parsePage, type Page } from '@metriccanvas/page';
 import {
+  type DisplaySnapshot,
   resolvePeriodSelection,
   type DataSnapshot,
   type DisplayInputsSnapshot,
@@ -49,14 +50,20 @@ function setup(): {
   });
   const requests: EffectiveQuery[] = [];
   const gateway = {
-    async fetchData(query: EffectiveQuery) {
+    async fetchData(query: EffectiveQuery): Promise<{ rows: never[]; totalCount: number }> {
       requests.push(query);
       return { rows: [], totalCount: 0 };
     },
   };
   let inputs: DisplayInputsSnapshot | undefined;
-  const program = createSourceProgram(page, { gateway, now, displayInputs: () => inputs });
-  async function read(options: Partial<Parameters<typeof program.read>[0]> = {}) {
+  const program = createSourceProgram(page, {
+    gateway,
+    now,
+    displayInputs: (): DisplaySnapshot | undefined => inputs,
+  });
+  async function read(
+    options: Partial<Parameters<typeof program.read>[0]> = {},
+  ): Promise<Map<string, DataSnapshot>> {
     const snapshots = new Map<string, DataSnapshot>();
     for await (const update of program.read({
       roots: Object.keys(page.dataSources),

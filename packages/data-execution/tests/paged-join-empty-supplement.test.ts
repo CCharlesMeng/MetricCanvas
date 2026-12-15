@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type FieldValue,
   setRowCellFallbacks,
   type DataSnapshot,
   type Page,
@@ -13,6 +14,7 @@ import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import type { DataGateway } from '../src';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult } from '../src/ports';
 
 function page(input: unknown = document): Page {
   const parsed = parsePage(input);
@@ -57,7 +59,7 @@ describe('query-paged supplement empty association keys', (): void => {
   it('keeps ten selected rows when supplement row eleven has a null key', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query);
         if ('project-status' in query.fieldMappings) {
           result.rows.push({ ...result.rows[0], 'project-id': null });
@@ -75,14 +77,14 @@ describe('query-paged supplement empty association keys', (): void => {
       ],
     });
     expect(preview.calls).toHaveLength(2);
-    expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
+    expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
   });
   it.each([null, '', '   ', undefined])(
     'keeps the selected row and leaves unmatched columns empty for key %s',
     async (key): Promise<void> => {
       const preview = createPagedJoinPreview();
       const snapshot = await read({
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('project-status' in query.fieldMappings) {
             if (key === undefined) {
@@ -108,23 +110,26 @@ describe('query-paged supplement empty association keys', (): void => {
   it('preserves every selected row when all supplement keys are empty', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query);
         if ('project-status' in query.fieldMappings) {
-          result.rows = result.rows.map((row) => ({ ...row, 'project-id': null }));
+          result.rows = result.rows.map((row): { 'project-id': null } => ({
+            ...row,
+            'project-id': null,
+          }));
         }
         return result;
       },
     });
     expect(ready(snapshot)).toHaveLength(10);
-    expect(ready(snapshot).every((row) => row['project-status'] === null)).toBe(true);
+    expect(ready(snapshot).every((row): boolean => row['project-status'] === null)).toBe(true);
     expect(snapshot).toMatchObject({ totalCount: 80, warnings: [{ count: 10 }] });
   });
   it('merges warning counts across export pages without expanding supplemental reads', async (): Promise<void> => {
     const preview = createPagedJoinPreview(25);
     const snapshot = await read(
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('project-status' in query.fieldMappings) {
             result.rows.push({ ...result.rows[0], 'project-id': null });
@@ -141,7 +146,7 @@ describe('query-paged supplement empty association keys', (): void => {
       warnings: [{ sourceId: 'pjod-project-information', count: 3 }],
     });
     expect(preview.calls).toHaveLength(6);
-    expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
+    expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
   });
   it.each([
     'wrong-type',
@@ -153,7 +158,7 @@ describe('query-paged supplement empty association keys', (): void => {
   ] as const)('still rejects %s supplement results', async (fault): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query);
         if ('project-status' in query.fieldMappings) {
           switch (fault) {
@@ -173,7 +178,7 @@ describe('query-paged supplement empty association keys', (): void => {
               result.totalCount = NaN;
               break;
             case 'raw-limit':
-              result.rows = Array.from({ length: 1001 }, () => ({
+              result.rows = Array.from({ length: 1001 }, (): { 'project-id': null } => ({
                 ...result.rows[0],
                 'project-id': null,
               }));
@@ -196,7 +201,7 @@ describe('query-paged supplement empty association keys', (): void => {
   ])('propagates %s instead of retrying a full query', async (code): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query);
         if ('project-status' in query.fieldMappings) {
           throw Object.assign(new Error('unavailable'), { code });
@@ -213,7 +218,7 @@ describe('query-paged supplement empty association keys', (): void => {
       const preview = createPagedJoinPreview();
       const snapshot = await read(
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<DataGatewayResult> {
             const result = await preview.dataGateway.fetchData(query);
             if ('approval-count' in query.fieldMappings) {
               result.rows[0]['project-id'] = null;
@@ -239,12 +244,12 @@ describe('query-paged supplement empty association keys', (): void => {
       throw Error('join');
     }
     const member = fixtureValue(
-      Object.entries(source.members).find(([id]) => id !== source.domainMember),
+      Object.entries(source.members).find(([id]): boolean => id !== source.domainMember),
     )[1];
     const preview = createRejectionPreview({ rows: 1205 });
     const snapshot = await read(
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('life-status' in query.fieldMappings) {
             result.rows[0][member.key.field] = null;
@@ -258,7 +263,7 @@ describe('query-paged supplement empty association keys', (): void => {
       'rjod-rejection-overview',
     );
     expect(ready(snapshot)).toHaveLength(10);
-    expect(new Set(ready(snapshot).map((row) => row['record-id'])).size).toBe(10);
+    expect(new Set(ready(snapshot).map((row): FieldValue => row['record-id'])).size).toBe(10);
     expect(snapshot).toMatchObject({ totalCount: 1205, warnings: [{ count: 1 }] });
     expect(preview.calls).toHaveLength(2);
   });
@@ -267,7 +272,7 @@ describe('query-paged supplement empty association keys', (): void => {
     const preview = createPagedJoinPreview();
     const program = createSourceProgram(input, {
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('project-status' in query.fieldMappings) {
             result.rows[0]['project-id'] = null;
@@ -294,7 +299,7 @@ describe('query-paged supplement empty association keys', (): void => {
   it('does not reinterpret a typed display fallback as a genuinely empty key', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query);
         if ('project-status' in query.fieldMappings) {
           result.rows[0]['project-id'] = null;

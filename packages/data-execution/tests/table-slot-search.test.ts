@@ -11,6 +11,7 @@ import { requestBody } from './fixtures/dqe-body';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { createDqeGateway } from '../src/dqe';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult } from '../src/ports';
 
 export function slotSearchPage(): Page {
   const parsed = parsePage({
@@ -127,51 +128,63 @@ const fieldIds: Record<string, keyof (typeof rows)[number]> = {
 function gateway(mode = 'ready') {
   const requests: QueryRow[] = [];
   const dataGateway = createDqeGateway({
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (_url, init): Promise<Response> => {
       const body = requestBody(init?.body);
-      const results = body.dsl_list.map((item: QueryRow) => {
-        requests.push(item);
-        const object = item.query_type === 'object';
-        const filter = item.filter as
-          | {
-              fields?: Array<{ field_name: string; value_list: string[]; operator?: string }>;
-              dims?: Array<{ dim_name: string; dim_value_list: string[]; operator?: string }>;
-            }
-          | undefined;
-        const conditions = object
-          ? (filter?.fields ?? []).map((f) => ({
-              field: f.field_name,
-              values: f.value_list,
-              operator: f.operator,
-            }))
-          : (filter?.dims ?? []).map((f) => ({
-              field: f.dim_name,
-              values: f.dim_value_list,
-              operator: f.operator,
-            }));
-        const matching = rows.filter((row) =>
-          conditions.every((f) =>
-            f.operator === 'contains'
-              ? String(row[fieldIds[f.field]]).includes(f.values[0])
-              : f.values.includes(String(row[fieldIds[f.field]])),
-          ),
-        );
-        const order = item.order as { offset?: number; limit?: number };
-        const fields = (
-          object
-            ? item.output_fields
-            : [...(item.output_dims as string[]), ...(item.output_metrics as string[])]
-        ) as string[];
-        const data = matching
-          .slice(order.offset ?? 0, (order.offset ?? 0) + (order.limit ?? 1000))
-          .map((row) => Object.fromEntries(fields.map((field) => [field, row[fieldIds[field]]])));
-        const lookup = object && conditions.some((f) => f.field !== '编号');
-        return {
-          code: 'SUCCESS',
-          total_count: lookup && mode === 'overflow' ? 100001 : matching.length,
-          data: lookup && mode === 'truncated' ? [] : data,
-        };
-      });
+      const results = body.dsl_list.map(
+        (
+          item: QueryRow,
+        ): { code: string; total_count: number; data: Array<{ [k: string]: string | number }> } => {
+          requests.push(item);
+          const object = item.query_type === 'object';
+          const filter = item.filter as
+            | {
+                fields?: Array<{ field_name: string; value_list: string[]; operator?: string }>;
+                dims?: Array<{ dim_name: string; dim_value_list: string[]; operator?: string }>;
+              }
+            | undefined;
+          const conditions = object
+            ? (filter?.fields ?? []).map(
+                (f): { field: string; values: string[]; operator: string | undefined } => ({
+                  field: f.field_name,
+                  values: f.value_list,
+                  operator: f.operator,
+                }),
+              )
+            : (filter?.dims ?? []).map(
+                (f): { field: string; values: string[]; operator: string | undefined } => ({
+                  field: f.dim_name,
+                  values: f.dim_value_list,
+                  operator: f.operator,
+                }),
+              );
+          const matching = rows.filter((row): boolean =>
+            conditions.every((f): boolean =>
+              f.operator === 'contains'
+                ? String(row[fieldIds[f.field]]).includes(f.values[0])
+                : f.values.includes(String(row[fieldIds[f.field]])),
+            ),
+          );
+          const order = item.order as { offset?: number; limit?: number };
+          const fields = (
+            object
+              ? item.output_fields
+              : [...(item.output_dims as string[]), ...(item.output_metrics as string[])]
+          ) as string[];
+          const data = matching
+            .slice(order.offset ?? 0, (order.offset ?? 0) + (order.limit ?? 1000))
+            .map((row): { [k: string]: string | number } =>
+              Object.fromEntries(
+                fields.map((field): [string, string | number] => [field, row[fieldIds[field]]]),
+              ),
+            );
+          const lookup = object && conditions.some((f): boolean => f.field !== '编号');
+          return {
+            code: 'SUCCESS',
+            total_count: lookup && mode === 'overflow' ? 100001 : matching.length,
+            data: lookup && mode === 'truncated' ? [] : data,
+          };
+        },
+      );
       return Response.json({ retCode: 'CBC.0000', results });
     },
   });
@@ -316,7 +329,7 @@ describe('table supplementary-slot contains search', (): void => {
     let calls = 0;
     const program = createSourceProgram(page, {
       gateway: {
-        fetchData() {
+        fetchData(): Promise<DataGatewayResult> {
           calls++;
           entered();
           return new Promise((resolve): void => {
@@ -354,7 +367,7 @@ describe('table supplementary-slot contains search', (): void => {
         status: 'error',
         error: { code: mode === 'overflow' ? 'DQE_QUERY_REJECTED' : 'DQE_ROW_CONTRACT_ERROR' },
       });
-      expect(requests.every((item) => item.query_type === 'object')).toBe(true);
+      expect(requests.every((item): boolean => item.query_type === 'object')).toBe(true);
     },
   );
   it('complete reads include all matching main and supplementary rows using the 1000-row export batch size', async (): Promise<void> => {
@@ -374,7 +387,11 @@ describe('table supplementary-slot contains search', (): void => {
     const program = createSourceProgram(page, {
       gateway: {
         ...transport.dataGateway,
-        async fetchColumnCandidates(request) {
+        async fetchColumnCandidates(request): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string }>;
+          totalCount: number;
+        }> {
           queried = request.query;
           return {
             kind: 'values' as const,

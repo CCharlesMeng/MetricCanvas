@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
 import {
+  type FieldValue,
+  type JsonValue,
   isQueryDataSource,
   stableRowQuery,
   type EffectiveQuery,
@@ -14,6 +16,7 @@ import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
 import { fixtureValue } from './fixtures/required';
+import type { SourceUpdate } from '../src/runtime';
 const load = (): Page => {
   const result = parsePage(
     JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8')),
@@ -38,7 +41,7 @@ function composed(page = load()): EffectiveQuery {
 }
 function port() {
   const requests: JsonObject[][] = [];
-  const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
+  const fetchImpl = vi.fn<typeof fetch>(async (_url, init): Promise<Response> => {
     const items = requestBody(init?.body).dsl_list;
     requests.push(items);
     return Response.json({ retCode: 'CBC.0000', results: items.map(executeDqeItem) });
@@ -48,7 +51,7 @@ function port() {
 async function read(
   program: ReturnType<typeof createSourceProgram>,
   request: Parameters<typeof program.read>[0],
-) {
+): Promise<SourceUpdate[]> {
   const results = [];
   for await (const result of program.read(request)) {
     results.push(result);
@@ -102,7 +105,7 @@ describe('object gateway and shared source execution', (): void => {
       filterValues: [],
     };
     const gateway = createDqeGateway({
-      fetchImpl: vi.fn<typeof fetch>(async () => Response.json(response)),
+      fetchImpl: vi.fn<typeof fetch>(async (): Promise<Response> => Response.json(response)),
     });
     const result = await gateway.fetchData(query);
     expect(result.rows).toHaveLength(10);
@@ -130,8 +133,8 @@ describe('object gateway and shared source execution', (): void => {
       throw Error('rows');
     }
     expect(raw.rows).toHaveLength(24);
-    expect(new Set(raw.rows.map((row) => row.business)).size).toBe(12);
-    expect(requests.flat().map((item) => (item.order as JsonObject).offset)).toEqual([
+    expect(new Set(raw.rows.map((row): FieldValue => row.business)).size).toBe(12);
+    expect(requests.flat().map((item): JsonValue => (item.order as JsonObject).offset)).toEqual([
       0, 5, 10, 15, 20,
     ]);
     program.dispose();
@@ -163,7 +166,7 @@ describe('object gateway and shared source execution', (): void => {
     const program = createSourceProgram(page, { gateway });
     const conditions = initialFilterValues(page.filters ?? []);
     const results = await read(program, { roots: ['complete'], conditions });
-    const result = results.find((result) => result.sourceId === 'complete');
+    const result = results.find((result): boolean => result.sourceId === 'complete');
     expect(result?.snapshot).toMatchObject({
       status: 'ready',
       totalCount: 24,
@@ -181,10 +184,10 @@ describe('object gateway and shared source execution', (): void => {
     const program = createSourceProgram(page, { gateway });
     const conditions = initialFilterValues(page.filters ?? []);
     const results = await read(program, { roots: ['linked', 'reverse'], conditions });
-    expect(results.find((result) => result.sourceId === 'linked')?.raw).toMatchObject({
+    expect(results.find((result): boolean => result.sourceId === 'linked')?.raw).toMatchObject({
       totalCount: 3,
     });
-    expect(results.find((result) => result.sourceId === 'reverse')?.raw).toMatchObject({
+    expect(results.find((result): boolean => result.sourceId === 'reverse')?.raw).toMatchObject({
       totalCount: 28,
     });
     program.dispose();
@@ -197,16 +200,23 @@ describe('object gateway and shared source execution', (): void => {
         { queryField: '审批记录ID', direction: 'asc' as const },
       ],
     };
-    expect(() => effectiveDqeItem(query)).toThrow('encodeObjectSort');
-    const fetchImpl = vi.fn<typeof fetch>(async () =>
-      Response.json({
-        retCode: 'CBC.0000',
-        results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
-      }),
+    expect((): JsonObject => effectiveDqeItem(query)).toThrow('encodeObjectSort');
+    const fetchImpl = vi.fn<typeof fetch>(
+      async (): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
+        }),
     );
     const gateway = createDqeGateway({
       fetchImpl,
-      encodeObjectSort: (item, sort) => ({ ...item, approved_sort: sort }),
+      encodeObjectSort: (
+        item,
+        sort,
+      ): { approved_sort: Array<{ queryField: string; direction: 'asc' | 'desc' }> } => ({
+        ...item,
+        approved_sort: sort,
+      }),
     });
     await gateway.fetchData(query);
     expect(requestBody(fetchImpl.mock.calls[0][1]?.body).dsl_list[0].approved_sort).toEqual(
@@ -218,34 +228,35 @@ describe('object gateway and shared source execution', (): void => {
   });
   it('rejects excess counts during complete reads instead of returning a partial result', async (): Promise<void> => {
     const page = load();
-    const fetchImpl = vi.fn<typeof fetch>(async () =>
-      Response.json({
-        retCode: 'CBC.0000',
-        results: [
-          {
-            code: 'SUCCESS',
-            total_count: 1,
-            data: [
-              {
-                审批记录ID: 'R1',
-                商务编号: 'B1',
-                特价审批通过时间: '2025-01-01 12:00:00',
-                区域: '东区',
-                审批金额: 1,
-                预算金额: 2,
-              },
-              {
-                审批记录ID: 'R2',
-                商务编号: 'B2',
-                特价审批通过时间: '2025-01-01 12:00:00',
-                区域: '东区',
-                审批金额: 1,
-                预算金额: 2,
-              },
-            ],
-          },
-        ],
-      }),
+    const fetchImpl = vi.fn<typeof fetch>(
+      async (): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          results: [
+            {
+              code: 'SUCCESS',
+              total_count: 1,
+              data: [
+                {
+                  审批记录ID: 'R1',
+                  商务编号: 'B1',
+                  特价审批通过时间: '2025-01-01 12:00:00',
+                  区域: '东区',
+                  审批金额: 1,
+                  预算金额: 2,
+                },
+                {
+                  审批记录ID: 'R2',
+                  商务编号: 'B2',
+                  特价审批通过时间: '2025-01-01 12:00:00',
+                  区域: '东区',
+                  审批金额: 1,
+                  预算金额: 2,
+                },
+              ],
+            },
+          ],
+        }),
     );
     const program = createSourceProgram(page, { gateway: createDqeGateway({ fetchImpl }) });
     await expect(
@@ -266,8 +277,10 @@ it('keeps object context and excludes only the current header in candidate reque
   const calls: import('../src/ports').ColumnCandidatesQuery[] = [];
   const program = createSourceProgram(page, {
     gateway: {
-      fetchData: async () => ({ rows: [] }),
-      fetchColumnCandidates: async (request) => {
+      fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
+      fetchColumnCandidates: async (
+        request,
+      ): Promise<{ kind: 'values'; candidates: never[]; totalCount: number }> => {
         calls.push(request);
         return { kind: 'values', candidates: [], totalCount: 0 };
       },

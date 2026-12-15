@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import type { Page } from '@metriccanvas/page/internal';
+import type {
+  TimeMode,
+  AppliedPeriodSelection,
+  DisplaySnapshot,
+  DataRow,
+  FieldValue,
+  Page,
+} from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
 import {
   resolvePeriodSelection,
@@ -32,7 +39,16 @@ function fixture(): Page {
   }
   return result.page;
 }
-const conditions = () =>
+const conditions = (): Map<
+  string,
+  {
+    mode?: TimeMode;
+    from: string;
+    to: string;
+    selection: AppliedPeriodSelection;
+    type: 'timeRange';
+  }
+> =>
   new Map([
     [
       'period',
@@ -63,7 +79,7 @@ it('computes all periods and historical-only objects before global sorting/filte
   const page = fixture();
   const program = createSourceProgram(page, {
     gateway: preview.dataGateway,
-    displayInputs: () => comparisonInputs,
+    displayInputs: (): DisplaySnapshot => comparisonInputs,
     now,
   });
   let snapshot: DataSnapshot = { status: 'loading' };
@@ -77,26 +93,28 @@ it('computes all periods and historical-only objects before global sorting/filte
     throw Error('comparison failed');
   }
   const rows = snapshot.rows;
-  expect(rows.find((row) => row.customer === '甲')).toMatchObject({
+  expect(rows.find((row): boolean => row.customer === '甲')).toMatchObject({
     'previous-growth': 20,
     'year-ago-growth': 50,
     'previous-rate-delta': 10,
   });
-  expect(rows.find((row) => row.customer === '丁')).toMatchObject({
+  expect(rows.find((row): boolean => row.customer === '丁')).toMatchObject({
     'current-sales': 0,
     'previous-growth': -100,
     'previous-rate-delta': null,
   });
-  expect(rows.find((row) => row.customer === '仅去年')).toMatchObject({
+  expect(rows.find((row): boolean => row.customer === '仅去年')).toMatchObject({
     'current-sales': 0,
     'year-ago-growth': -100,
   });
-  expect(rows.find((row) => row.customer === '乙')).toMatchObject({ 'previous-growth': null });
-  expect(rows.find((row) => row.customer === '新增')).toMatchObject({
+  expect(rows.find((row): boolean => row.customer === '乙')).toMatchObject({
+    'previous-growth': null,
+  });
+  expect(rows.find((row): boolean => row.customer === '新增')).toMatchObject({
     'previous-sales': 0,
     'previous-growth': null,
   });
-  expect(rows.find((row) => row.customer === '丙')).toMatchObject({
+  expect(rows.find((row): boolean => row.customer === '丙')).toMatchObject({
     'current-rate': null,
     'previous-rate-delta': null,
   });
@@ -124,7 +142,7 @@ it('never turns a failed comparison request into zero or a successful complete e
   const preview = createPeriodComparisonPreview('error');
   const program = createSourceProgram(fixture(), {
     gateway: preview.dataGateway,
-    displayInputs: () => comparisonInputs,
+    displayInputs: (): DisplaySnapshot => comparisonInputs,
     now,
   });
   for (const purpose of [undefined, 'complete'] as const) {
@@ -167,7 +185,7 @@ it('only replaces absent records, never explicit null or a failed/unknown value'
     { id: 'null', prior: null },
     { id: 'zero', prior: 0 },
   ]);
-  expect(() =>
+  expect((): DataRow[] =>
     joinAggregate(
       op,
       [{ id: 'x' }],
@@ -197,5 +215,5 @@ it('rejects nonpositive growth baselines', async (): Promise<void> => {
     { current: 0, base: 0 },
     { current: 100, base: 0 },
   ]);
-  expect(result.map((row) => row.growth)).toEqual([null, null, null]);
+  expect(result.map((row): FieldValue => row.growth)).toEqual([null, null, null]);
 });

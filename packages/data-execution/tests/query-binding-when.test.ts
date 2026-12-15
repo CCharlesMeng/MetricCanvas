@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
-import type { QueryDataSource, Page, EffectiveQuery } from '@metriccanvas/page/internal';
+import type {
+  DqeEffectiveQuery,
+  QueryDataSource,
+  Page,
+  EffectiveQuery,
+} from '@metriccanvas/page/internal';
 import { createFilterBindingWhenPreview } from '../../../apps/playground/fixtures/filter-binding-when';
 import { initialFilterValues } from '../src/query/filter-values';
 import { composeEffectiveQuery } from '../src/query/effective-query';
@@ -25,7 +30,7 @@ function setup(): {
   const page = parsed.page;
   const values = initialFilterValues(page.filters ?? []);
   const preview = createFilterBindingWhenPreview();
-  const compose = () =>
+  const compose = (): DqeEffectiveQuery =>
     composeEffectiveQuery(
       { page, filters: page.filters, dataSource: page.dataSources.offices as QueryDataSource },
       values,

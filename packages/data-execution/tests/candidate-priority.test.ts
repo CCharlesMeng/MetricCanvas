@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import type { EffectiveQuery } from '@metriccanvas/page/internal';
-import type { ColumnCandidatesPage } from '../src/ports';
+import type { DqeEffectiveQuery, EffectiveQuery } from '@metriccanvas/page/internal';
+import type { DataGatewayResult, ColumnCandidatesPage } from '../src/ports';
 import { createQueryRunner } from '../src/query-runner';
 
 const query = (id: number): EffectiveQuery => ({
@@ -9,7 +9,16 @@ const query = (id: number): EffectiveQuery => ({
   fieldMappings: {},
   filterValues: [],
 });
-const candidate = (id: number) => ({
+const candidate = (
+  id: number,
+): {
+  query: DqeEffectiveQuery;
+  field: string;
+  queryField: string;
+  search: string;
+  offset: number;
+  limit: number;
+} => ({
   query: query(id),
   field: 'office',
   queryField: 'office',
@@ -24,8 +33,11 @@ it('preempts a hung candidate at concurrency one and ignores its late receipt wi
   const runner = createQueryRunner({
     maxConcurrent: 1,
     gateway: {
-      fetchData: async () => ({ rows: [], totalCount: 0 }),
-      fetchColumnCandidates: (_request, _context, current) => {
+      fetchData: async (): Promise<{ rows: never[]; totalCount: number }> => ({
+        rows: [],
+        totalCount: 0,
+      }),
+      fetchColumnCandidates: (_request, _context, current): Promise<ColumnCandidatesPage> => {
         signal = current;
         return new Promise((resolve) => (release = resolve));
       },
@@ -51,8 +63,10 @@ it('queues candidates after data and scans only one column at a time', async ():
   const runner = createQueryRunner({
     maxConcurrent: 5,
     gateway: {
-      fetchData: () => new Promise((resolve) => (releaseData = resolve)),
-      fetchColumnCandidates: () => new Promise((resolve) => releaseCandidates.push(resolve)),
+      fetchData: (): Promise<DataGatewayResult> =>
+        new Promise((resolve) => (releaseData = resolve)),
+      fetchColumnCandidates: (): Promise<ColumnCandidatesPage> =>
+        new Promise((resolve): number => releaseCandidates.push(resolve)),
     },
   });
   try {
@@ -62,11 +76,11 @@ it('queues candidates after data and scans only one column at a time', async ():
     expect(releaseCandidates).toHaveLength(0);
     releaseData({ rows: [], totalCount: 0 });
     await data;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     expect(releaseCandidates).toHaveLength(1);
     releaseCandidates[0]({ kind: 'values', candidates: [], totalCount: 0 });
     await first;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     expect(releaseCandidates).toHaveLength(2);
     releaseCandidates[1]({ kind: 'values', candidates: [], totalCount: 0 });
     await second;
@@ -80,9 +94,12 @@ it('promotes a matching preload in place and lets another explicit menu request 
   const runner = createQueryRunner({
     maxConcurrent: 1,
     gateway: {
-      fetchData: async () => ({ rows: [], totalCount: 0 }),
-      fetchColumnCandidates: (_request, _context, signal) =>
-        new Promise((resolve) => calls.push({ signal, resolve })),
+      fetchData: async (): Promise<{ rows: never[]; totalCount: number }> => ({
+        rows: [],
+        totalCount: 0,
+      }),
+      fetchColumnCandidates: (_request, _context, signal): Promise<ColumnCandidatesPage> =>
+        new Promise((resolve): number => calls.push({ signal, resolve })),
     },
   });
   try {
@@ -94,7 +111,7 @@ it('promotes a matching preload in place and lets another explicit menu request 
     await Promise.all([first, promoted]);
     const background = runner.runCandidates(candidate(2), {}, 'session', undefined, true);
     const cancelled = expect(background).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     const demand = runner.runCandidates(candidate(3), {}, 'session');
     await cancelled;
     expect(calls[1].signal?.aborted).toBe(true);

@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, resolvePageParams } from '@metriccanvas/page';
-import type { DataSnapshot, Page, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  Row,
+  CellFallbacks,
+  DataWarning,
+  FieldValue,
+  DataSnapshot,
+  Page,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/paged-union-composite-key.json';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { createPageDataExecutor } from '../src/execute';
-import type { DataGateway } from '../src/ports';
+import type { DataGatewayResult, DataGateway } from '../src/ports';
 
 function page(): Page {
   const p = parsePage(fixture);
@@ -19,7 +27,7 @@ async function read(
   p: Page,
   view: Partial<TableQueryView> = {},
   purpose: 'screen' | 'complete' = 'screen',
-) {
+): Promise<DataSnapshot | undefined> {
   let result: DataSnapshot | undefined;
   for await (const update of program.read({
     roots: ['opinions'],
@@ -31,7 +39,13 @@ async function read(
   }
   return result;
 }
-function ready(snapshot: DataSnapshot | undefined) {
+function ready(snapshot: DataSnapshot | undefined): {
+  status: 'ready';
+  rows: Row[];
+  totalCount?: number;
+  cellFallbacks?: CellFallbacks;
+  warnings?: DataWarning[];
+} {
   if (snapshot?.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -46,11 +60,11 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
     try {
       const result = ready(await read(program, p));
       expect(result.rows).toHaveLength(8);
-      expect(new Set(result.rows.map((row) => row.rowKey)).size).toBe(8);
+      expect(new Set(result.rows.map((row): FieldValue => row.rowKey)).size).toBe(8);
       expect(
         result.rows
-          .filter((row) => row.memberId === 'contract' && row.approver === '审批人甲')
-          .map((row) => row.office),
+          .filter((row): boolean => row.memberId === 'contract' && row.approver === '审批人甲')
+          .map((row): FieldValue => row.office),
       ).toEqual(['示例一处', '示例二处']);
       expect(JSON.parse(String(result.rows[0].rowKey))).toEqual([
         'commercial',
@@ -67,7 +81,7 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
     } finally {
       program.dispose();
     }
-    expect(preview.requests.every((query) => query.sort?.length === 1)).toBe(true);
+    expect(preview.requests.every((query): boolean => query.sort?.length === 1)).toBe(true);
     const resolved = resolvePageParams(fixture);
     if (!resolved.ok) {
       throw Error('fixture');
@@ -90,7 +104,9 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
           all.slice(pageIndex * 20, pageIndex * 20 + 20),
         );
       }
-      expect(preview.requests.some((query) => (query.pagination?.offset ?? 0) >= 200)).toBe(true);
+      expect(
+        preview.requests.some((query): boolean => (query.pagination?.offset ?? 0) >= 200),
+      ).toBe(true);
     } finally {
       program.dispose();
     }
@@ -102,7 +118,7 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
         const p = page();
         const preview = createUnionPreview({ generatedCount: 0 });
         const gateway: DataGateway = {
-          async fetchData(query) {
+          async fetchData(query): Promise<DataGatewayResult> {
             const result = await preview.dataGateway.fetchData(query);
             if (Object.hasOwn(query.fieldMappings, field)) {
               result.rows[0][field] = value;
@@ -130,7 +146,7 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
       const p = page();
       const preview = createUnionPreview({ generatedCount: 230 });
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if (Object.hasOwn(query.fieldMappings, 'commercial-approver')) {
             result.rows[0]['commercial-approver'] = 'PRIVATE-APPROVER';

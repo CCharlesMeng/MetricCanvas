@@ -23,7 +23,7 @@ function gateway(code: string, data: unknown, totalCount: unknown = 1, status = 
     diagnostics,
     gateway: createDqeGateway({
       diagnostics,
-      fetchImpl: async () =>
+      fetchImpl: async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -85,7 +85,7 @@ describe('DQE 有数据的非成功返回码兼容', (): void => {
       throw new Error('验收页面无法解析');
     }
     const transport = createDqeGateway({
-      fetchImpl: async (_url, options) => {
+      fetchImpl: async (_url, options): Promise<Response> => {
         const body = requestBody(options?.body);
         return new Response(
           JSON.stringify({

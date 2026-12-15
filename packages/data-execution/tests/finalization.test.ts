@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage, type PageDocument } from '@metriccanvas/page';
-import type { FilterDeclaration, Page } from '@metriccanvas/page/internal';
+import type {
+  QueryDataSourceFieldDefinition,
+  FilterDeclaration,
+  Page,
+} from '@metriccanvas/page/internal';
 import {
   resolveFinalizationDates,
   type FinalizationSourceDefinition,
@@ -10,7 +14,7 @@ import {
 import { initialFilterValues } from '../src/query/filter-values';
 import { createPageDataExecutor } from '../src/execute';
 import { createDqeGateway } from '../src/dqe';
-import type { RuntimeDataGateway } from '../src/ports';
+import type { DataGatewayResult, RuntimeDataGateway } from '../src/ports';
 
 const now = new Date(2026, 10, 9, 12);
 const source: FinalizationSourceDefinition = {
@@ -31,7 +35,10 @@ const page = { id: 'finalization-test', filters };
 function gateway(
   rows: Record<string, string | null>[] = [{ name: '经营数据', date: '2026-10-18' }],
 ): RuntimeDataGateway {
-  return { finalizationSource: source, fetchData: vi.fn(async () => ({ rows })) };
+  return {
+    finalizationSource: source,
+    fetchData: vi.fn(async (): Promise<{ rows: Record<string, string | null>[] }> => ({ rows })),
+  };
 }
 function document(): PageDocument {
   const value = fixtureDocument(
@@ -140,7 +147,9 @@ describe('page-scoped finalization initialization', (): void => {
         { name: '经营数据', date: '2026-10-18' },
         { name: '经营数据', date: '2026-09-30' },
       ],
-    ].map((rows) => [rows]),
+    ].map((rows): [Array<{ name: string; date: string }> | Array<{ name: string; date: null }>] => [
+      rows,
+    ]),
   )(
     'falls back to the captured current date for missing or invalid records',
     async (rows): Promise<void> => {
@@ -186,7 +195,7 @@ describe('page-scoped finalization initialization', (): void => {
       const base: RuntimeDataGateway = {
         ...gateway(),
         finalizationSource: { ...source, timeoutMs },
-        fetchData: () => new Promise((): void => {}),
+        fetchData: (): Promise<DataGatewayResult> => new Promise((): void => {}),
       };
       const pending = resolveFinalizationDates(page, base, now);
       let settled = false;
@@ -201,7 +210,10 @@ describe('page-scoped finalization initialization', (): void => {
   );
   it('cancels an obsolete page without publishing a fallback', async (): Promise<void> => {
     const controller = new AbortController();
-    const base: RuntimeDataGateway = { ...gateway(), fetchData: () => new Promise((): void => {}) };
+    const base: RuntimeDataGateway = {
+      ...gateway(),
+      fetchData: (): Promise<DataGatewayResult> => new Promise((): void => {}),
+    };
     const pending = resolveFinalizationDates(page, base, now, controller.signal);
     controller.abort(new Error('page disposed'));
     await expect(pending).rejects.toThrow('page disposed');
@@ -304,31 +316,34 @@ describe('page-scoped finalization initialization', (): void => {
     ];
     const base: RuntimeDataGateway = {
       ...gateway(),
-      fetchData: vi.fn<RuntimeDataGateway['fetchData']>(async (query) =>
-        query.fieldMappings.name
-          ? {
-              rows: [
-                { name: '收入', date: '2026-10-18' },
-                { name: '利润', date: '2026-09-30' },
-              ],
-            }
-          : { rows: [] },
+      fetchData: vi.fn<RuntimeDataGateway['fetchData']>(
+        async (query): Promise<{ rows: Array<{ name: string; date: string }> }> =>
+          query.fieldMappings.name
+            ? {
+                rows: [
+                  { name: '收入', date: '2026-10-18' },
+                  { name: '利润', date: '2026-09-30' },
+                ],
+              }
+            : { rows: [] },
       ),
     };
     await createPageDataExecutor({ gateway: base, now }).execute(metadata);
     const calls = vi.mocked(base.fetchData).mock.calls;
-    expect(calls.filter(([query]) => query.fieldMappings.name)).toHaveLength(1);
     expect(
-      calls.some(([query]) =>
+      calls.filter(([query]): QueryDataSourceFieldDefinition => query.fieldMappings.name),
+    ).toHaveLength(1);
+    expect(
+      calls.some(([query]): boolean =>
         query.filterValues.some(
-          (value) => value.target === 'time' && value.value.from.startsWith('2026-09'),
+          (value): boolean => value.target === 'time' && value.value.from.startsWith('2026-09'),
         ),
       ),
     ).toBe(true);
   });
   it('uses the configured DQE transport and normalizes external name/date fields', async (): Promise<void> => {
     const fetchImpl = vi.fn(
-      async () =>
+      async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -355,10 +370,11 @@ describe('page-scoped finalization initialization', (): void => {
     const metadata = document();
     const base: RuntimeDataGateway = {
       ...gateway(),
-      fetchData: vi.fn<RuntimeDataGateway['fetchData']>(async (query) =>
-        query.fieldMappings.name
-          ? { rows: [{ name: '经营数据', date: '2026-10-18' }] }
-          : { rows: [] },
+      fetchData: vi.fn<RuntimeDataGateway['fetchData']>(
+        async (query): Promise<{ rows: Array<{ name: string; date: string }> }> =>
+          query.fieldMappings.name
+            ? { rows: [{ name: '经营数据', date: '2026-10-18' }] }
+            : { rows: [] },
       ),
     };
     expect(parsePage(metadata).ok).toBe(true);
@@ -368,9 +384,9 @@ describe('page-scoped finalization initialization', (): void => {
     expect(
       calls
         .slice(1)
-        .some(([query]) =>
+        .some(([query]): boolean =>
           query.filterValues.some(
-            (value) => value.target === 'time' && value.value.from.startsWith('2026-10'),
+            (value): boolean => value.target === 'time' && value.value.from.startsWith('2026-10'),
           ),
         ),
     ).toBe(true);

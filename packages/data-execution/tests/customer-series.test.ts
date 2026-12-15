@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot } from '@metriccanvas/page/internal';
+import type { FieldValue, DataSnapshot } from '@metriccanvas/page/internal';
 import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram } from '../src/source-program/session';
 import { createCustomerSeriesPreview } from '../../../apps/playground/fixtures/customer-series';
@@ -46,9 +46,14 @@ it.each(cases)(
       if (snapshot?.status !== 'ready') {
         throw Error('Expected computed rows');
       }
-      expect(snapshot.rows.map((row) => row.region)).toEqual(['华东', '华南', '华北', '西部']);
-      expect(snapshot.rows.map((row) => row['huawei-na'])).toEqual(na);
-      expect(snapshot.rows.map((row) => row.commercial)).toEqual(commercial);
+      expect(snapshot.rows.map((row): FieldValue => row.region)).toEqual([
+        '华东',
+        '华南',
+        '华北',
+        '西部',
+      ]);
+      expect(snapshot.rows.map((row): FieldValue => row['huawei-na'])).toEqual(na);
+      expect(snapshot.rows.map((row): FieldValue => row.commercial)).toEqual(commercial);
       expect(preview.requests).toHaveLength(1);
       expect(preview.requests[0]).toMatchObject({
         output_dims: ['大区', '客户级别'],

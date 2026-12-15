@@ -8,17 +8,18 @@ const request: FilterCandidatesRequest = {
   constraints: { dimensions: {}, times: {} },
 };
 it('loads real HTTP candidates with declared levels and forwards the same endpoint, auth and predicates', async (): Promise<void> => {
-  const fetchImpl = vi.fn(async () =>
-    Response.json({
-      retCode: 'CBC.0000',
-      results: [
-        {
-          code: 'SUCCESS',
-          data: [{ 'region-dept-code': 'REAL-DEPT', 'region-dept-code__label': '真实地区部' }],
-          total_count: 1,
-        },
-      ],
-    }),
+  const fetchImpl = vi.fn(
+    async (): Promise<Response> =>
+      Response.json({
+        retCode: 'CBC.0000',
+        results: [
+          {
+            code: 'SUCCESS',
+            data: [{ 'region-dept-code': 'REAL-DEPT', 'region-dept-code__label': '真实地区部' }],
+            total_count: 1,
+          },
+        ],
+      }),
   );
   const gateway = createDqeGateway({
     endpoint: 'https://intranet.invalid/execute',
@@ -40,7 +41,7 @@ it('loads real HTTP candidates with declared levels and forwards the same endpoi
   ]);
 });
 it('does not drop unsupported time/boolean dependencies or broaden an empty dimension intersection', async (): Promise<void> => {
-  const fetchImpl = vi.fn(async () => {
+  const fetchImpl = vi.fn(async (): Promise<never> => {
     throw Error('must not send');
   });
   const gateway = createDqeGateway({ fetchImpl });
@@ -75,17 +76,18 @@ it('does not drop unsupported time/boolean dependencies or broaden an empty dime
 });
 
 it('forwards opt-in localeHeader on DQE data and candidate requests without adding headers by default', async (): Promise<void> => {
-  const fetchImpl = vi.fn<typeof fetch>(async () =>
-    Response.json({
-      retCode: 'CBC.0000',
-      results: [
-        {
-          code: 'SUCCESS',
-          data: [{ 'region-dept-code': 'R1', 'region-dept-code__label': 'East' }],
-          total_count: 1,
-        },
-      ],
-    }),
+  const fetchImpl = vi.fn<typeof fetch>(
+    async (): Promise<Response> =>
+      Response.json({
+        retCode: 'CBC.0000',
+        results: [
+          {
+            code: 'SUCCESS',
+            data: [{ 'region-dept-code': 'R1', 'region-dept-code__label': 'East' }],
+            total_count: 1,
+          },
+        ],
+      }),
   );
   const defaultGateway = createDqeGateway({
     endpoint: 'https://intranet.invalid/execute',
@@ -112,7 +114,9 @@ it('forwards opt-in localeHeader on DQE data and candidate requests without addi
 
   const fnHeaderGateway = createDqeGateway({
     endpoint: 'https://intranet.invalid/execute',
-    localeHeader: (locale) => ({ 'x-lang': locale === 'en-US' ? 'en' : 'zh' }),
+    localeHeader: (locale): { 'x-lang': string } => ({
+      'x-lang': locale === 'en-US' ? 'en' : 'zh',
+    }),
     fetchImpl,
   });
   await fnHeaderGateway.fetchDimensionValues('region-dept-code', {

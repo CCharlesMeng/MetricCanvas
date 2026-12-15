@@ -15,17 +15,18 @@ function customerPage(id: string, component: boolean): Page {
   const document = structuredClone(raw);
   const headerComp = structuredClone(document.sections[0].components[0]);
   const resultsSection = structuredClone(
-    document.sections.find((section: { id: string }) => section.id === 'icqf-results'),
+    document.sections.find((section: { id: string }): boolean => section.id === 'icqf-results'),
   );
   if (!resultsSection || headerComp.type !== 'iocHeader') {
     throw Error('缺少 IOC 页头或结果区域');
   }
   const header = headerComp.props;
-  document.filters = fixtureValue(document.filters).filter((filter: { id: string }) =>
+  document.filters = fixtureValue(document.filters).filter((filter: { id: string }): boolean =>
     ['region', 'mtime', 'customer-category', 'key-office'].includes(filter.id),
   );
-  fixtureValue(document.filters.find((filter) => filter.id === 'customer-category')).id = id;
-  header.filterIds = fixtureValue(header.filterIds).map((value: string) =>
+  fixtureValue(document.filters.find((filter): boolean => filter.id === 'customer-category')).id =
+    id;
+  header.filterIds = fixtureValue(header.filterIds).map((value: string): string =>
     value === 'customer-category' ? id : value,
   );
   const source = document.dataSources['icqf-offices'];

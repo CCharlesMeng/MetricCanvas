@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { Page, DataSnapshot, JsonObject, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  Row,
+  FieldValue,
+  JsonValue,
+  Page,
+  DataSnapshot,
+  JsonObject,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import { createDqeGateway, effectiveDqeItem } from '../src/dqe/dqe';
 import {
   type SourceProgram,
@@ -33,7 +41,7 @@ function setup(fault?: 'truncated' | 'changed-total'): {
 } {
   const page = load();
   const requests: JsonObject[] = [];
-  const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
+  const fetchImpl = vi.fn<typeof fetch>(async (_url, init): Promise<Response> => {
     const items: JsonObject[] = JSON.parse(String(init?.body)).dsl_list;
     requests.push(...items);
     return Response.json({
@@ -80,7 +88,7 @@ function setup(fault?: 'truncated' | 'changed-total'): {
     read,
   };
 }
-function rows(snapshot: DataSnapshot) {
+function rows(snapshot: DataSnapshot): Row[] {
   if (snapshot.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -94,19 +102,21 @@ it('sends object record batches through the default DQE encoder and preserves re
     const all = rows(snapshot);
     expect(snapshot).toMatchObject({ totalCount: 24 });
     expect(all).toHaveLength(24);
-    expect(new Set(all.map((row) => row.business)).size).toBe(12);
-    expect(new Set(all.map((row) => row['row-id'])).size).toBe(24);
-    expect(all.filter((row) => row.business === 'B003')).toEqual(
+    expect(new Set(all.map((row): FieldValue => row.business)).size).toBe(12);
+    expect(new Set(all.map((row): FieldValue => row['row-id'])).size).toBe(24);
+    expect(all.filter((row): boolean => row.business === 'B003')).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ record: 'R005', contract: 3000 }),
         expect.objectContaining({ record: 'R006', contract: 3000 }),
       ]),
     );
-    const main = test.requests.filter((item) => item.query_type === 'object');
-    expect(main.map((item) => (item.order as JsonObject).offset)).toEqual([0, 5, 10, 15, 20]);
+    const main = test.requests.filter((item): boolean => item.query_type === 'object');
+    expect(main.map((item): JsonValue => (item.order as JsonObject).offset)).toEqual([
+      0, 5, 10, 15, 20,
+    ]);
     expect(
       main.every(
-        (item) =>
+        (item): boolean =>
           (item.order as JsonObject).order_by_field === '商务编号' &&
           (item.order as JsonObject).by === undefined,
       ),
@@ -117,7 +127,7 @@ it('sends object record batches through the default DQE encoder and preserves re
         { field_name: '特价审批通过时间', operator: '<=', value_list: ['2025-01-31 23:59:59'] },
       ]),
     });
-    expect(test.requests.filter((item) => item.query_type !== 'object')).toHaveLength(3);
+    expect(test.requests.filter((item): boolean => item.query_type !== 'object')).toHaveLength(3);
   } finally {
     test.program.dispose();
   }
@@ -127,7 +137,13 @@ it('keeps global paging, search, header filters, sorting and complete export on 
   const test = setup();
   try {
     const first = rows(await test.read());
-    expect(first.map((row) => row.record)).toEqual(['R024', 'R023', 'R022', 'R021', 'R020']);
+    expect(first.map((row): FieldValue => row.record)).toEqual([
+      'R024',
+      'R023',
+      'R022',
+      'R021',
+      'R020',
+    ]);
     const requests = test.requests.length;
     expect(rows(await test.read({ pageIndex: 1 }))[0].record).toBe('R019');
     expect(rows(await test.read({ search: { fields: ['business'], query: 'B003' } }))).toHaveLength(
@@ -135,7 +151,7 @@ it('keeps global paging, search, header filters, sorting and complete export on 
     );
     expect(
       rows(await test.read({ predicates: [{ field: 'contract', op: 'gte', value: 12000 }] })).map(
-        (row) => row.record,
+        (row): FieldValue => row.record,
       ),
     ).toEqual(['R024', 'R023']);
     expect(rows(await test.read({ sort: [{ field: 'amount', direction: 'asc' }] }))[0].record).toBe(
@@ -211,6 +227,8 @@ it.each(['approval', 'basic'])(
     query.sort = [{ queryField: '审批记录ID', direction: 'asc' }];
     expect(recordReadOrder(plan, id, query)).toBe(query);
     query.sort.push({ queryField: '商务编号', direction: 'asc' });
-    expect(() => effectiveDqeItem(recordReadOrder(plan, id, query))).toThrow('encodeObjectSort');
+    expect((): JsonObject => effectiveDqeItem(recordReadOrder(plan, id, query))).toThrow(
+      'encodeObjectSort',
+    );
   },
 );

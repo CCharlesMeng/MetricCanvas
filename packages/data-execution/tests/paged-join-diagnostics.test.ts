@@ -5,6 +5,7 @@ import fixture from '../../../pages/capabilities/table/table-joins-union-and-rec
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { createDqeGateway } from '../src/dqe/dqe';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
+import type { DataGatewayResult } from '../src/ports';
 
 const root = 'pjd-office-overview';
 function parsed(): Page {
@@ -25,7 +26,7 @@ async function read(
   const page = parsed();
   const calls: EffectiveQuery[] = [];
   const gateway = createDqeGateway({
-    fetchImpl: async (_url, init) =>
+    fetchImpl: async (_url, init): Promise<Response> =>
       Response.json({
         retCode: 'CBC.0000',
         results: JSON.parse(String(init?.body)).dsl_list.map(executeDqeItem),
@@ -38,7 +39,7 @@ async function read(
   const log = vi.spyOn(console, 'error').mockImplementation((): void => {});
   const program = createSourceProgram(page, {
     gateway: {
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         calls.push(query);
         const result = await gateway.fetchData(query);
         if ('region-dept-name' in query.fieldMappings) {

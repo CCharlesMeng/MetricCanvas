@@ -3,7 +3,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery } from '@metriccanvas/page/internal';
-import type { DataGateway } from '../src/ports';
+import type { DataGatewayResult, DataGateway } from '../src/ports';
 import { type SourceProgram, createSourceProgram, initialFilterValues } from '../src/runtime';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import { fixtureValue } from './fixtures/required';
@@ -41,7 +41,7 @@ function setup(
   }
   fixtureValue(source.records).timeoutMs = timeoutMs;
   const program = createSourceProgram(page, { gateway });
-  async function read(signal?: AbortSignal) {
+  async function read(signal?: AbortSignal): Promise<DataSnapshot | undefined> {
     let snapshot: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: [root],
@@ -74,11 +74,11 @@ describe('records per-batch timeout', (): void => {
       await vi.advanceTimersByTimeAsync(540_000);
       expect(await pending).toMatchObject({ status: 'ready', totalCount: 12 });
       expect(performance.now() - start).toBeGreaterThan(180_000);
-      expect(preview.calls.filter((query) => 'approval-stage' in query.fieldMappings)).toHaveLength(
-        6,
-      );
       expect(
-        preview.calls.filter((query) => !('approval-stage' in query.fieldMappings)),
+        preview.calls.filter((query): boolean => 'approval-stage' in query.fieldMappings),
+      ).toHaveLength(6);
+      expect(
+        preview.calls.filter((query): boolean => !('approval-stage' in query.fieldMappings)),
       ).toHaveLength(3);
       await test.read();
       expect(preview.calls).toHaveLength(9);
@@ -99,7 +99,7 @@ describe('records per-batch timeout', (): void => {
         release = resolve;
       });
       const gateway: DataGateway = {
-        async fetchData(query, context, signal) {
+        async fetchData(query, context, signal): Promise<DataGatewayResult> {
           if (!blocked && isTarget(query, member)) {
             blocked = true;
             signal?.addEventListener(
@@ -119,7 +119,7 @@ describe('records per-batch timeout', (): void => {
       const test = setup(gateway, 30);
       try {
         let settled = false;
-        const pending = test.read().then((result) => {
+        const pending = test.read().then((result): DataSnapshot | undefined => {
           settled = true;
           return result;
         });
@@ -132,7 +132,8 @@ describe('records per-batch timeout', (): void => {
         expect(await test.read()).toMatchObject({ status: 'ready', totalCount: 12 });
         expect(
           preview.calls.filter(
-            (query) => 'approval-stage' in query.fieldMappings && query.pagination?.offset === 0,
+            (query): boolean =>
+              'approval-stage' in query.fieldMappings && query.pagination?.offset === 0,
           ),
         ).toHaveLength(2);
         release();
@@ -152,7 +153,7 @@ describe('records per-batch timeout', (): void => {
     const preview = createRejectionPreview({ rows: 12 });
     const controller = new AbortController();
     const gateway: DataGateway = {
-      async fetchData(query, context, signal) {
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
         if (!('approval-stage' in query.fieldMappings)) {
           controller.abort();
         }

@@ -1,6 +1,7 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { type VitestUtils, afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type QueryError,
   ordinaryQuery,
   isQueryDataSource,
   type DataSnapshot,
@@ -13,7 +14,7 @@ import { resolveQueryResultInputs } from '../src/query/query-result-inputs';
 import { fetchComplete } from '../src/source-program/range-policy';
 import type { QueryRunner } from '../src/query-runner';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach((): VitestUtils => vi.restoreAllMocks());
 
 function sources(): { input: QueryDataSource; upstream: QueryDataSource } {
   const parsed = parsePage(structuredClone(fixture));
@@ -158,7 +159,11 @@ it.each([false, true])(
         ? { status: 'ready', rows: [{ id: 'A' }, { id: 'B' }], totalCount: 2 }
         : forbidden,
     );
-    expect(source.run.mock.calls.map(([request]) => request.pagination)).toEqual([
+    expect(
+      source.run.mock.calls.map(
+        ([request]): { offset: number; limit: number } | undefined => request.pagination,
+      ),
+    ).toEqual([
       { offset: 0, limit: 2 },
       { offset: 2, limit: 2 },
     ]);
@@ -171,7 +176,7 @@ it('checks cancellation after a response before using it or describing a source'
   const source = runner();
   const describe = vi.fn();
   const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
-  source.run.mockImplementation(async () => {
+  source.run.mockImplementation(async (): Promise<{ status: 'error'; error: QueryError }> => {
     controller.abort(Error('cancelled after read'));
     return forbidden;
   });
@@ -212,9 +217,11 @@ it.each([false, true])(
       { batchSize: 1000, trustedComplete },
     );
     expect(result).toMatchObject({ status: 'ready', rows });
-    expect(source.run.mock.calls.map(([request]) => request.pagination)).toEqual([
-      trustedComplete ? undefined : { offset: 0, limit: 1000 },
-    ]);
+    expect(
+      source.run.mock.calls.map(
+        ([request]): { offset: number; limit: number } | undefined => request.pagination,
+      ),
+    ).toEqual([trustedComplete ? undefined : { offset: 0, limit: 1000 }]);
   },
 );
 
@@ -223,7 +230,7 @@ it('defaults fetchComplete paged fallback to 1000 rows per batch when batchSize 
   delete input.pagination;
   delete input.body.dsl_list[0].order;
   const source = runner();
-  const firstBatch = Array.from({ length: 1000 }, (_, i) => ({ id: String(i) }));
+  const firstBatch = Array.from({ length: 1000 }, (_, i): { id: string } => ({ id: String(i) }));
   const secondBatch = [{ id: '1000' }];
   source.run
     .mockResolvedValueOnce({ status: 'ready', rows: [{ id: 'partial' }], totalCount: 1001 })
@@ -231,9 +238,9 @@ it('defaults fetchComplete paged fallback to 1000 rows per batch when batchSize 
     .mockResolvedValueOnce({ status: 'ready', rows: secondBatch, totalCount: 1001 });
   const result = await fetchComplete(input, source, 'scope', undefined, {}, {});
   expect(result).toMatchObject({ status: 'ready', totalCount: 1001 });
-  expect(source.run.mock.calls.map(([request]) => request.pagination)).toEqual([
-    undefined,
-    { offset: 0, limit: 1000 },
-    { offset: 1000, limit: 1000 },
-  ]);
+  expect(
+    source.run.mock.calls.map(
+      ([request]): { offset: number; limit: number } | undefined => request.pagination,
+    ),
+  ).toEqual([undefined, { offset: 0, limit: 1000 }, { offset: 1000, limit: 1000 }]);
 });

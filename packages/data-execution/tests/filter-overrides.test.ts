@@ -3,6 +3,7 @@ import { officePage, type OfficePage } from './fixtures/ioc-page';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import type {
+  DqeEffectiveQuery,
   DimensionFilterDeclaration,
   Page,
   QueryDataSource,
@@ -105,7 +106,7 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     const result = parsePage(copy);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some((error) => error.message.includes(message))).toBe(true);
+      expect(result.errors.some((error): boolean => error.message.includes(message))).toBe(true);
     }
   });
   it('keeps empty override arrays invalid', (): void => {
@@ -120,7 +121,7 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     delete fixtureValue((page.dataSources.offices as QueryDataSource).source.query.filterBindings)[
       'focus-only'
     ];
-    expect(() => query(page, input)).toThrow('缺少替代查询条件');
+    expect((): DqeEffectiveQuery => query(page, input)).toThrow('缺少替代查询条件');
     const copy = ordinaryOverride();
     copy.filters[0].candidateContext = { filterIds: ['focus-only'], reconcile: 'intersection' };
     expect(parsePage(copy).ok).toBe(false);
@@ -174,10 +175,10 @@ describe('intersection across queries, candidates and execution', (): void => {
     expect(state.blocked().has('region')).toBe(true);
     expect(state.toURL()).toContain(encodeURIComponent('南京代表处'));
     const validator = createCandidateValidator(page, {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
-      async fetchFilterCandidates() {
+      async fetchFilterCandidates(): Promise<{ kind: 'denied' }> {
         return { kind: 'denied' };
       },
     });
@@ -274,7 +275,7 @@ describe('intersection across queries, candidates and execution', (): void => {
       dims: [{ dim_name: '代表处', dim_value_list: ['上海代表处'] }],
     });
     const gateway = createDqeGateway({
-      fetchImpl: async () => {
+      fetchImpl: async (): Promise<never> => {
         throw Error('Empty intersection must not call HTTP');
       },
     });

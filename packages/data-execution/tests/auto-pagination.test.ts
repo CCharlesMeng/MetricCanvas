@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
-import type { DataSnapshot, TableQueryView } from '@metriccanvas/page/internal';
+import type { Row, FieldValue, DataSnapshot, TableQueryView } from '@metriccanvas/page/internal';
 import document from '../../page/fixtures/contract-valid/record-join-auto-page.json';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { compilePagedJoin } from '../src/paged-join/plan';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
-import type { DataGateway } from '../src/ports';
+import type { DataGatewayResult, DataGateway } from '../src/ports';
 import { fixtureValue } from './fixtures/required';
 const root = 'rejection-overview';
 function load(): Page {
@@ -18,7 +18,7 @@ function load(): Page {
 function setup(count = 1205, page = load(), wrap?: (gateway: DataGateway) => DataGateway) {
   const preview = createRejectionPreview({ rows: count });
   const gateway: DataGateway = {
-    fetchData(query, context, signal) {
+    fetchData(query, context, signal): Promise<DataGatewayResult> {
       if (query.search?.match === 'equals') {
         query = {
           ...query,
@@ -60,7 +60,7 @@ function setup(count = 1205, page = load(), wrap?: (gateway: DataGateway) => Dat
     read,
   };
 }
-function rows(snapshot: DataSnapshot) {
+function rows(snapshot: DataSnapshot): Row[] {
   if (snapshot.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -77,15 +77,15 @@ it('reads only the current domain page out of 100001 records, deduplicates suppl
     expect(test.calls[0].pagination).toEqual({ offset: 0, limit: 10 });
     expect(
       test.calls[1].filterValues.find(
-        (value) => value.target === 'dimension' && value.queryField === '商务ID',
+        (value): boolean => value.target === 'dimension' && value.queryField === '商务ID',
       ),
     ).toMatchObject({ values: expect.any(Array) });
     const last = rows(await test.read({ pageIndex: 10000 }));
     expect(last).toHaveLength(1);
     expect(
       test.calls
-        .filter((query) => 'approval-stage' in query.fieldMappings)
-        .map((query) => query.pagination?.offset),
+        .filter((query): boolean => 'approval-stage' in query.fieldMappings)
+        .map((query): number | undefined => query.pagination?.offset),
     ).toEqual([0, 100000]);
   } finally {
     test.program.dispose();
@@ -108,7 +108,7 @@ it('publishes distinct generated row identities while a supplement is still pend
     entered = resolve;
   });
   const test = setup(20, page, (gateway) => ({
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       if (!('approval-stage' in query.fieldMappings)) {
         entered();
         await gate;
@@ -122,19 +122,21 @@ it('publishes distinct generated row identities while a supplement is still pend
   try {
     const pending = test.read(
       { pageIndex: 1 },
-      { onProgress: (_id, value) => progress.push(value) },
+      { onProgress: (_id, value): number => progress.push(value) },
     );
     await waiting;
     expect(progress[0].snapshot.rows).toHaveLength(10);
     expect(progress[0].pendingFields).toContain('biz-owner-name');
-    expect(new Set(progress[0].snapshot.rows.map((row) => row['record-id'])).size).toBe(10);
+    expect(new Set(progress[0].snapshot.rows.map((row): FieldValue => row['record-id'])).size).toBe(
+      10,
+    );
     expect(progress[0].snapshot.rows[0]['record-id']).toBe('000000000010');
     release();
     const result = rows(await pending);
-    expect(result.map((row) => row['record-id'])).toEqual(
-      progress[0].snapshot.rows.map((row) => row['record-id']),
+    expect(result.map((row): FieldValue => row['record-id'])).toEqual(
+      progress[0].snapshot.rows.map((row): FieldValue => row['record-id']),
     );
-    expect(new Set(result.map((row) => row['biz-id'])).size).toBe(5);
+    expect(new Set(result.map((row): FieldValue => row['biz-id'])).size).toBe(5);
   } finally {
     release();
     test.program.dispose();
@@ -154,7 +156,7 @@ it('pushes domain predicates to a page query and preserves non-domain predicates
     expect(plan.strategy).toBe('autoPage');
     const filtered = await test.read(patch);
     expect(filtered).toMatchObject({ totalCount: 10 });
-    expect(rows(filtered).every((row) => row['approval-stage'] === '复审')).toBe(true);
+    expect(rows(filtered).every((row): boolean => row['approval-stage'] === '复审')).toBe(true);
     expect(test.calls[0].tableFilters).toContainEqual({
       target: 'dimension',
       queryField: '阶段名称',
@@ -213,7 +215,12 @@ it('falls back for nullable ordering, local time filters, row budgets and unsupp
   if (source.type !== 'pagedJoin') {
     throw Error('join');
   }
-  const plan = () => compilePagedJoin(page, root, conditions, view).strategy;
+  const plan = ():
+    | 'autoPage'
+    | 'queryPage'
+    | 'selectPageThenFill'
+    | 'completeJoin'
+    | 'recordJoin' => compilePagedJoin(page, root, conditions, view).strategy;
   const raw = page.dataSources['rejection-details'].fields['biz-approve-time'];
   raw.nullable = true;
   expect(plan()).toBe('recordJoin');
@@ -233,7 +240,7 @@ it('falls back for nullable ordering, local time filters, row budgets and unsupp
 it('does not silently read all records after a failed fast page and retries after refresh', async (): Promise<void> => {
   let fail = true;
   const test = setup(20, load(), (gateway) => ({
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       if (fail) {
         throw Object.assign(new Error('Synthetic unavailable'), { code: 'DQE_TRANSPORT_ERROR' });
       }
@@ -255,7 +262,7 @@ it('does not silently read all records after a failed fast page and retries afte
 
 it('rejects a truncated fast window instead of retrying it as a complete scan', async (): Promise<void> => {
   const test = setup(20, load(), (gateway) => ({
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       const result = await gateway.fetchData(query, context, signal);
       return 'approval-stage' in query.fieldMappings
         ? { ...result, rows: result.rows.slice(1) }
@@ -287,7 +294,7 @@ it('cancels pending supplements, suppresses late progress and permits a fresh su
   const controller = new AbortController();
   const progress: unknown[] = [];
   const test = setup(20, load(), (gateway) => ({
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       if (hold && !('approval-stage' in query.fieldMappings)) {
         entered();
         await gate;
@@ -298,14 +305,14 @@ it('cancels pending supplements, suppresses late progress and permits a fresh su
   try {
     const pending = test.read(
       {},
-      { signal: controller.signal, onProgress: (_id, value) => progress.push(value) },
+      { signal: controller.signal, onProgress: (_id, value): number => progress.push(value) },
     );
     await waiting;
     controller.abort();
     await expect(pending).rejects.toBeDefined();
     const count = progress.length;
     release();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     expect(progress).toHaveLength(count);
     hold = false;
     expect(await test.read({}, { freshness: 'refresh' })).toMatchObject({
@@ -334,7 +341,10 @@ it('enforces projected page bytes before publishing progressive rows', async ():
   const progress: unknown[] = [];
   try {
     expect(
-      await test.read({ pageSize: 1 }, { onProgress: (_id, value) => progress.push(value) }),
+      await test.read(
+        { pageSize: 1 },
+        { onProgress: (_id, value): number => progress.push(value) },
+      ),
     ).toMatchObject({ status: 'error', error: { code: 'DQE_QUERY_REJECTED' } });
     expect(progress).toEqual([]);
     expect(test.calls).toHaveLength(1);

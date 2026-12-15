@@ -2,7 +2,13 @@ import fs from 'node:fs';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import { parsePage } from '@metriccanvas/page';
-import type { Page, DataSnapshot, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  Row,
+  FieldValue,
+  Page,
+  DataSnapshot,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import {
   type SourceProgram,
   type SourceRead,
@@ -12,6 +18,7 @@ import {
 } from '../src/runtime';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult } from '../src/ports';
 
 afterEach((): void => {
   vi.restoreAllMocks();
@@ -72,10 +79,10 @@ function setup(
     page,
   };
 }
-function total(snapshot: DataSnapshot) {
+function total(snapshot: DataSnapshot): number | undefined {
   return 'totalCount' in snapshot ? snapshot.totalCount : undefined;
 }
-function rows(snapshot: DataSnapshot) {
+function rows(snapshot: DataSnapshot): Row[] {
   if (snapshot.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -89,12 +96,15 @@ describe('record-preserving pagedJoin', (): void => {
       expect(total(result)).toBe(1205);
       const first = rows(result);
       expect(first).toHaveLength(1000);
-      expect(new Set(first.map((row) => row['record-id'])).size).toBe(1000);
-      expect(new Set(first.map((row) => row['biz-id'])).size).toBeLessThan(1000);
+      expect(new Set(first.map((row): FieldValue => row['record-id'])).size).toBe(1000);
+      expect(new Set(first.map((row): FieldValue => row['biz-id'])).size).toBeLessThan(1000);
       const next = rows(await test.read({ pageIndex: 1, pageSize: 1000 }));
       expect(next).toHaveLength(205);
       expect(
-        next.every((row) => !first.some((previous) => previous['record-id'] === row['record-id'])),
+        next.every(
+          (row): boolean =>
+            !first.some((previous): boolean => previous['record-id'] === row['record-id']),
+        ),
       ).toBe(true);
     } finally {
       test.program.dispose();
@@ -109,7 +119,7 @@ describe('record-preserving pagedJoin', (): void => {
       expect(total(search)).toBe(2);
       expect(
         rows(search)
-          .map((row) => row['approval-stage'])
+          .map((row): FieldValue => row['approval-stage'])
           .sort(),
       ).toEqual(['初审', '复审']);
       const candidates = await test.program.readColumnCandidates({
@@ -134,7 +144,7 @@ describe('record-preserving pagedJoin', (): void => {
         await test.read({ search: { fields: ['biz-code'], query: 'BIZ-00000' } }),
       );
       expect(missing).toHaveLength(2);
-      expect(missing.every((row) => row['life-status'] === null)).toBe(true);
+      expect(missing.every((row): boolean => row['life-status'] === null)).toBe(true);
       const closed = await test.read({
         predicates: [{ field: 'life-status', op: 'in', values: ['已关闭'] }],
       });
@@ -154,9 +164,13 @@ describe('record-preserving pagedJoin', (): void => {
         totalCount: 0,
       });
       expect(total(await test.read())).toBe(8);
-      const basicCalls = test.calls.filter((query) => !('approval-stage' in query.fieldMappings));
+      const basicCalls = test.calls.filter(
+        (query): boolean => !('approval-stage' in query.fieldMappings),
+      );
       expect(
-        basicCalls.every((query) => query.filterValues.every((value) => value.target !== 'time')),
+        basicCalls.every((query): boolean =>
+          query.filterValues.every((value) => value.target !== 'time'),
+        ),
       ).toBe(true);
     } finally {
       test.program.dispose();
@@ -167,7 +181,7 @@ describe('record-preserving pagedJoin', (): void => {
     try {
       const result = await test.read({}, { purpose: 'complete' });
       expect(rows(result)).toHaveLength(1205);
-      expect(new Set(rows(result).map((row) => row['record-id'])).size).toBe(1205);
+      expect(new Set(rows(result).map((row): FieldValue => row['record-id'])).size).toBe(1205);
     } finally {
       test.program.dispose();
     }
@@ -264,7 +278,9 @@ describe('record-preserving pagedJoin', (): void => {
       const page = parsed();
       const preview = createRejectionPreview({ rows: 1205 });
       const gateway = {
-        async fetchData(query: Parameters<typeof preview.dataGateway.fetchData>[0]) {
+        async fetchData(
+          query: Parameters<typeof preview.dataGateway.fetchData>[0],
+        ): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('approval-stage' in query.fieldMappings && (query.pagination?.offset ?? 0) > 0) {
             if (fault === 'truncated') {
@@ -327,10 +343,12 @@ describe('record-preserving pagedJoin', (): void => {
       delete fixtureValue(main.query.filterBindings).mtime;
       const preview = createRejectionPreview({ rows: 6 });
       const gateway = {
-        async fetchData(query: Parameters<typeof preview.dataGateway.fetchData>[0]) {
+        async fetchData(
+          query: Parameters<typeof preview.dataGateway.fetchData>[0],
+        ): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ('approval-stage' in query.fieldMappings) {
-            result.rows = result.rows.map((row) => ({
+            result.rows = result.rows.map((row): { 'biz-approve-time': string } => ({
               ...row,
               'biz-approve-time': dateValue(String(row['biz-approve-time']), format),
             }));
@@ -412,7 +430,9 @@ it('continues past an upstream total of 1299225 when no row budget is declared',
   const preview = createRejectionPreview({ rows: 500 });
   let mainBatches = 0;
   const gateway = {
-    async fetchData(query: Parameters<typeof preview.dataGateway.fetchData>[0]) {
+    async fetchData(
+      query: Parameters<typeof preview.dataGateway.fetchData>[0],
+    ): Promise<DataGatewayResult> {
       if ('approval-stage' in query.fieldMappings) {
         mainBatches++;
         if (mainBatches === 2) {

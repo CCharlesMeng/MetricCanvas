@@ -18,15 +18,16 @@ function loadGroupedPage(): Page {
 describe('seedPageParamFilters 边界行为', (): void => {
   it('校验必填参数与参数类型，缺值或错型即报错', (): void => {
     const page = loadGroupedPage();
-    expect(() => seedPageParamFilters(page, new Map())).toThrow('参数取值缺失或类型错误');
-    expect(() =>
-      seedPageParamFilters(
-        {
-          ...page,
-          params: [{ id: 'code', type: 'number', required: false }],
-        },
-        new Map([['code', 'not-a-number']]),
-      ),
+    expect((): Page => seedPageParamFilters(page, new Map())).toThrow('参数取值缺失或类型错误');
+    expect(
+      (): Page =>
+        seedPageParamFilters(
+          {
+            ...page,
+            params: [{ id: 'code', type: 'number', required: false }],
+          },
+          new Map([['code', 'not-a-number']]),
+        ),
     ).toThrow('参数取值缺失或类型错误:code');
   });
 
@@ -78,9 +79,9 @@ describe('seedPageParamFilters 边界行为', (): void => {
         },
       ],
     };
-    expect(() => seedPageParamFilters(singlePage, new Map([['pMulti', ['CN', 'US']]]))).toThrow(
-      '筛选参数不符合已声明选择规则',
-    );
+    expect(
+      (): Page => seedPageParamFilters(singlePage, new Map([['pMulti', ['CN', 'US']]])),
+    ).toThrow('筛选参数不符合已声明选择规则');
   });
 
   it('为 timeRange 写入自然期间与普通区间初值并执行边界校验', (): void => {
@@ -109,11 +110,19 @@ describe('seedPageParamFilters 边界行为', (): void => {
     expect(validPeriod.filters?.[0]).toMatchObject({
       default: { mode: 'month', value: '2026-05' },
     });
-    expect(() =>
-      seedPageParamFilters(periodPage, new Map([['pTime', { start: '2026-01', end: '2026-02' }]])),
+    expect(
+      (): Page =>
+        seedPageParamFilters(
+          periodPage,
+          new Map([['pTime', { start: '2026-01', end: '2026-02' }]]),
+        ),
     ).toThrow('参数不是完整自然期间');
-    expect(() =>
-      seedPageParamFilters(periodPage, new Map([['pTime', { start: '2026-07', end: '2026-07' }]])),
+    expect(
+      (): Page =>
+        seedPageParamFilters(
+          periodPage,
+          new Map([['pTime', { start: '2026-07', end: '2026-07' }]]),
+        ),
     ).toThrow('筛选器 fPeriod:');
 
     const rangePage = {
@@ -138,11 +147,12 @@ describe('seedPageParamFilters 边界行为', (): void => {
     expect(validRange.filters?.[0]).toMatchObject({
       default: { from: '2026-02-01', to: '2026-02-10' },
     });
-    expect(() =>
-      seedPageParamFilters(
-        rangePage,
-        new Map([['pDay', { start: '2025-12-01', end: '2025-12-31' }]]),
-      ),
+    expect(
+      (): Page =>
+        seedPageParamFilters(
+          rangePage,
+          new Map([['pDay', { start: '2025-12-01', end: '2025-12-31' }]]),
+        ),
     ).toThrow('筛选器 fRange:');
   });
 
@@ -183,8 +193,9 @@ describe('seedPageParamFilters 边界行为', (): void => {
     const cleared = seedPageParamFilters(page, new Map());
     expect('default' in (cleared.filters?.[0] ?? {})).toBe(false);
 
-    expect(() =>
-      seedPageParamFilters(page, new Map([['pMonth', { start: '2024-12', end: '2024-12' }]])),
+    expect(
+      (): Page =>
+        seedPageParamFilters(page, new Map([['pMonth', { start: '2024-12', end: '2024-12' }]])),
     ).toThrow('筛选器 fPoint:');
   });
 });

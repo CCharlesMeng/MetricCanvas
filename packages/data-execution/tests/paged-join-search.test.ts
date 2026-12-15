@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, EffectiveQuery, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  FieldValue,
+  DataSnapshot,
+  EffectiveQuery,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createContractPreviewGateway } from '../../../apps/playground/fixtures/contract-closure-search';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult, ColumnCandidatesPage } from '../src/ports';
 
 const root = 'contract-closure-joined';
 const now = new Date('2026-11-11T00:00:00+08:00');
@@ -22,7 +28,7 @@ async function read(
   const program = createSourceProgram(page, {
     now,
     gateway: {
-      async fetchData(query, context, signal) {
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
         calls.push(structuredClone(query));
         return base.fetchData(query, context, signal);
       },
@@ -66,8 +72,8 @@ describe('query pagedJoin member-owned search', (): void => {
     if (snapshot?.status !== 'ready') {
       throw Error('ready');
     }
-    expect(snapshot.rows.map((row) => row['contract-code'])).toEqual(
-      Array.from({ length: 10 }, (_, index) => `HT-202611-00${index + 11}`),
+    expect(snapshot.rows.map((row): FieldValue => row['contract-code'])).toEqual(
+      Array.from({ length: 10 }, (_, index): string => `HT-202611-00${index + 11}`),
     );
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({
@@ -78,7 +84,9 @@ describe('query pagedJoin member-owned search', (): void => {
     expect(calls[1].search).toBeUndefined();
     expect(calls[1].pagination?.limit).toBe(10);
     expect(
-      calls.every((query) => query.filterValues.some((filter) => filter.target === 'time')),
+      calls.every((query): boolean =>
+        query.filterValues.some((filter) => filter.target === 'time'),
+      ),
     ).toBe(true);
   });
   it('finds an off-page contract, preserves equals matching and skips B for no matches', async (): Promise<void> => {
@@ -107,9 +115,14 @@ describe('query pagedJoin member-owned search', (): void => {
       throw Error('ready');
     }
     expect(snapshot.rows).toHaveLength(36);
-    expect(calls.filter((query) => query.search).map((query) => query.pagination?.offset)).toEqual([
-      0, 10, 20, 30,
-    ]);
+    expect(
+      calls
+        .filter(
+          (query): { queryFields: string[]; query: string; match?: 'equals' } | undefined =>
+            query.search,
+        )
+        .map((query): number | undefined => query.pagination?.offset),
+    ).toEqual([0, 10, 20, 30]);
     expect(calls).toHaveLength(8);
   });
   it('keeps A candidates inside the search scope and refuses B candidates during the search', async (): Promise<void> => {
@@ -123,7 +136,7 @@ describe('query pagedJoin member-owned search', (): void => {
       now,
       gateway: {
         fetchData: base.fetchData,
-        async fetchColumnCandidates(request, context, signal) {
+        async fetchColumnCandidates(request, context, signal): Promise<ColumnCandidatesPage> {
           queries.push(request.query);
           return fixtureValue(base.fetchColumnCandidates).bind(base)(request, context, signal);
         },

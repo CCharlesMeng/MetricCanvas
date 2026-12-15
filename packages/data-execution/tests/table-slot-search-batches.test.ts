@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type Page,
   type EffectiveQuery,
   type DataSnapshot,
   type TableQueryView,
@@ -11,7 +12,12 @@ import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { SLOT_SEARCH_TIMEOUT_MS } from '../src/source-program/slot-search-batches';
 import { fixtureValue } from './fixtures/required';
 
-function fixture(count = 1205, maxValues = 1000) {
+interface SearchBatchFixture {
+  page: Page;
+  basic: Array<{ code: string; owner: string }>;
+  main: Array<{ code: string; amount: number }>;
+}
+function fixture(count = 1205, maxValues = 1000): SearchBatchFixture {
   const parsed = parsePage({
     schemaVersion: '6.110',
     id: 'batch-search',
@@ -104,26 +110,30 @@ function fixture(count = 1205, maxValues = 1000) {
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));
   }
-  const basic = Array.from({ length: count }, (_, i) => ({
+  const basic = Array.from({ length: count }, (_, i): { code: string; owner: string } => ({
     code: `K${String(i).padStart(5, '0')}`,
     owner: 'target',
   }));
-  const main = basic.flatMap((row, i) => [
-    { code: row.code, amount: i * 2 },
-    { code: row.code, amount: i * 2 + 1 },
-  ]);
+  const main = basic.flatMap(
+    (row, i): Array<{ code: string; amount: number }> => [
+      { code: row.code, amount: i * 2 },
+      { code: row.code, amount: i * 2 + 1 },
+    ],
+  );
   return { page: parsed.page, basic, main };
 }
 
-function matching(rows: Row[], query: EffectiveQuery) {
+function matching(rows: Row[], query: EffectiveQuery): Row[] {
   return rows.filter(
-    (row) =>
+    (row): boolean =>
       query.filterValues.every(
-        (filter) =>
+        (filter): boolean =>
           filter.target !== 'dimension' || filter.values.includes(row[filter.queryField] as string),
       ) &&
       (!query.search ||
-        query.search.queryFields.some((field) => row[field] === fixtureValue(query.search).query)),
+        query.search.queryFields.some(
+          (field): boolean => row[field] === fixtureValue(query.search).query,
+        )),
   );
 }
 
@@ -161,7 +171,7 @@ async function read(
   complete = false,
   freshness?: 'refresh',
   completeReadMaxRows?: number,
-) {
+): Promise<Map<string, DataSnapshot>> {
   const snapshots = new Map<string, DataSnapshot>();
   for await (const update of program.read({
     roots: ['main', 'basic'],
@@ -207,8 +217,8 @@ describe('materialized supplementary search', (): void => {
       expect(result.rows).toHaveLength(2410);
       expect(result.rows.at(-1)).toMatchObject({ amount: 0 });
       expect(network.requests).toHaveLength(beforePage);
-      const sizes = network.requests.flatMap((query) =>
-        query.filterValues.flatMap((filter) =>
+      const sizes = network.requests.flatMap((query): number[] =>
+        query.filterValues.flatMap((filter): number[] =>
           filter.target === 'dimension' && filter.queryField === 'code'
             ? [filter.values.length]
             : [],
@@ -245,9 +255,9 @@ describe('materialized supplementary search', (): void => {
       await read(program, applied, false, 'refresh');
       expect(network.requests.length).toBeGreaterThan(size);
       expect(
-        network.requests.every((query) =>
+        network.requests.every((query): boolean =>
           query.filterValues.every(
-            (filter) => filter.target !== 'dimension' || filter.values.length <= 71,
+            (filter): boolean => filter.target !== 'dimension' || filter.values.length <= 71,
           ),
         ),
       ).toBe(true);
@@ -298,14 +308,14 @@ describe('materialized supplementary search', (): void => {
       expect(snapshots.get('main')).toMatchObject({ status: 'ready', totalCount: 2410 });
       expect(snapshots.get('basic')).toMatchObject({ status: 'ready', totalCount: 1205 });
       const bound = network.requests.filter(
-        (query) => query.body.dsl_list[0].query_type === 'object',
+        (query): boolean => query.body.dsl_list[0].query_type === 'object',
       );
       expect(bound.length).toBeGreaterThan(1);
-      expect(bound.every((query) => query.pagination?.limit === 1000)).toBe(true);
+      expect(bound.every((query): boolean => query.pagination?.limit === 1000)).toBe(true);
       expect(
-        bound.every((query) =>
+        bound.every((query): boolean =>
           query.filterValues.every(
-            (filter) => filter.target !== 'dimension' || filter.values.length <= 1000,
+            (filter): boolean => filter.target !== 'dimension' || filter.values.length <= 1000,
           ),
         ),
       ).toBe(true);
@@ -319,10 +329,11 @@ describe('materialized supplementary search', (): void => {
     const network = transport(data);
     const program = createSourceProgram(data.page, {
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           if (
             query.filterValues.some(
-              (filter) => filter.target === 'dimension' && filter.values.includes('K01000'),
+              (filter): boolean =>
+                filter.target === 'dimension' && filter.values.includes('K01000'),
             )
           ) {
             throw Object.assign(new Error('later batch failed'), { code: 'DQE_UPSTREAM_ERROR' });
@@ -358,9 +369,9 @@ describe('materialized supplementary search', (): void => {
 
   it('uses one 180-second deadline and does not cache timed-out reads', async (): Promise<void> => {
     vi.useFakeTimers();
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms): AbortSignal => {
       const controller = new AbortController();
-      setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
+      setTimeout((): void => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms);
       return controller.signal;
     });
     let stalled = true;
@@ -375,8 +386,8 @@ describe('materialized supplementary search', (): void => {
           if (!signal) {
             throw new Error('Expected cancellation signal');
           }
-          return new Promise((_, reject) =>
-            signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+          return new Promise((_, reject): void =>
+            signal.addEventListener('abort', (): void => reject(signal.reason), { once: true }),
           );
         },
       },

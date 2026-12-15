@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { fixtureValue } from './fixtures/required';
-import type { DataRow, EffectiveQuery } from '@metriccanvas/page/internal';
+import type { FieldValue, DataRow, EffectiveQuery } from '@metriccanvas/page/internal';
 import type { PageDocument } from '@metriccanvas/page';
 import { createPageDataExecutor, type DataGateway } from '../src';
 const input = (): PageDocument =>
@@ -25,7 +25,7 @@ it('one-shot metadata execution keeps all A initial rows and uses B/C filtered r
   const before = structuredClone(document);
   const received: Array<{ id: string; query: EffectiveQuery }> = [];
   const gateway: DataGateway = {
-    async fetchData(query, context) {
+    async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
       const id = fixtureValue(context?.dataSourceIds?.[0]);
       received.push({ id, query });
       return id === 'projects'
@@ -40,7 +40,7 @@ it('one-shot metadata execution keeps all A initial rows and uses B/C filtered r
     },
   };
   const result = await createPageDataExecutor({ gateway }).execute(document);
-  expect(received.map((c) => c.id)).toEqual(['projects', 'details-high', 'details-low']);
+  expect(received.map((c): string => c.id)).toEqual(['projects', 'details-high', 'details-low']);
   expect(received[1].query.filterValues).toEqual([
     { target: 'dimension', queryField: '项目编号', values: ['HIGH'] },
   ]);
@@ -63,7 +63,7 @@ it('one-shot metadata execution keeps all A initial rows and uses B/C filtered r
 it('one-shot empty filtered B writes empty initial while retaining full A and executing C', async (): Promise<void> => {
   const received: string[] = [];
   const gateway: DataGateway = {
-    async fetchData(_query, context) {
+    async fetchData(_query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
       const id = fixtureValue(context?.dataSourceIds?.[0]);
       received.push(id);
       return id === 'projects'
@@ -90,7 +90,7 @@ it('one-shot execution consumes the first declared page and sends only selected 
       'utf8',
     ),
   );
-  const window: DataRow[] = Array.from({ length: 10 }, (_, i) => ({
+  const window: DataRow[] = Array.from({ length: 10 }, (_, i): { 'project-name': string } => ({
     ...project(`ID-${i}`, i % 2 ? 4e6 : 2e6),
     'project-name': `项目${i}`,
   }));
@@ -102,15 +102,32 @@ it('one-shot execution consumes the first declared page and sends only selected 
       return id === 'projects'
         ? { rows: window, totalCount: 80 }
         : {
-            rows: query.filterValues.flatMap((value) =>
-              value.target === 'dimension'
-                ? value.values.map((id) => ({
-                    'project-id': id,
-                    'project-name': `项目${id}`,
-                    score: 1,
-                    amount: 1,
-                  }))
-                : [],
+            rows: query.filterValues.flatMap(
+              (
+                value,
+              ): Array<{
+                'project-id': string | number;
+                'project-name': string;
+                score: number;
+                amount: number;
+              }> =>
+                value.target === 'dimension'
+                  ? value.values.map(
+                      (
+                        id,
+                      ): {
+                        'project-id': string | number;
+                        'project-name': string;
+                        score: number;
+                        amount: number;
+                      } => ({
+                        'project-id': id,
+                        'project-name': `项目${id}`,
+                        score: 1,
+                        amount: 1,
+                      }),
+                    )
+                  : [],
             ),
             totalCount: 5,
           };
@@ -119,16 +136,19 @@ it('one-shot execution consumes the first declared page and sends only selected 
   const result = await createPageDataExecutor({ gateway }).execute(document);
   expect(calls).toHaveLength(3);
   expect(calls[0].query.pagination).toEqual({ offset: 0, limit: 10 });
-  expect(calls.find((c) => c.id === 'details-high')?.query.filterValues[0]).toMatchObject({
+  expect(calls.find((c): boolean => c.id === 'details-high')?.query.filterValues[0]).toMatchObject({
     values: ['ID-1', 'ID-3', 'ID-5', 'ID-7', 'ID-9'],
   });
-  expect(calls.find((c) => c.id === 'details-low')?.query.filterValues[0]).toMatchObject({
+  expect(calls.find((c): boolean => c.id === 'details-low')?.query.filterValues[0]).toMatchObject({
     values: ['ID-0', 'ID-2', 'ID-4', 'ID-6', 'ID-8'],
   });
   for (const call of calls.slice(1)) {
     expect(call.query.pagination).toBeUndefined();
   }
   expect(result.dataSources.projects.source).toMatchObject({
-    initial: { totalCount: 80, rows: window.map((row) => ({ 项目编号: row['project-id'] })) },
+    initial: {
+      totalCount: 80,
+      rows: window.map((row): { 项目编号: FieldValue } => ({ 项目编号: row['project-id'] })),
+    },
   });
 });

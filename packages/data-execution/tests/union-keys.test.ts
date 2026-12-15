@@ -57,7 +57,7 @@ describe('组织键并集求值', (): void => {
         ]),
       ),
     ).toEqual(a);
-    expect(() =>
+    expect((): DataRow[] =>
       applyComputation(
         [op],
         [],
@@ -69,7 +69,7 @@ describe('组织键并集求值', (): void => {
     ).toThrow('重复组合键');
   });
   it.each([NaN, Infinity, []])('拒绝非法组织键 %s', (value): void => {
-    expect(() =>
+    expect((): DataRow[] =>
       applyComputation(
         [op],
         [],
@@ -93,14 +93,16 @@ describe('组织键并集求值', (): void => {
     ).toEqual([{ org: '甲' }]);
   });
   it('缺依赖不视作空集，归一化失配的维度不能变成组织键', (): void => {
-    expect(() => applyComputation([op], [], new Map([['a', []]]))).toThrow('并集依赖尚未完成');
+    expect((): DataRow[] => applyComputation([op], [], new Map([['a', []]]))).toThrow(
+      '并集依赖尚未完成',
+    );
     const normalized = normalizeQueryRows([{ org: 12 }], {
       org: { type: 'string', role: 'dimension', queryField: 'org' },
     });
     if (!normalized.ok) {
       throw Error('归一化失败');
     }
-    expect(() =>
+    expect((): DataRow[] =>
       applyComputation(
         [op],
         [],
@@ -131,7 +133,7 @@ describe('完整快照边界', (): void => {
     ['b', { fields, source: { type: 'inline', rows: [] } }],
     ['combined', { fields, source: { type: 'inline', rows: [] }, compute: [op] }],
   ]);
-  const calculate = (snapshot: DataSnapshot, allowZeroTotal = false) =>
+  const calculate = (snapshot: DataSnapshot, allowZeroTotal = false): Map<string, DataSnapshot> =>
     computedSnapshots(
       sources,
       new Map<string, DataSnapshot>([
@@ -554,7 +556,7 @@ describe('表格键并集渐进显示与期间裁剪', (): void => {
       ...combined,
       source: combined.source,
       compute: fixtureValue(combined.compute).filter(
-        (op) => op.op !== 'joinAggregate' || op.source !== 'quarter',
+        (op): boolean => op.op !== 'joinAggregate' || op.source !== 'quarter',
       ),
     });
     projectPeriodKeyUnions(page, projected, {
@@ -645,13 +647,13 @@ describe('严格去重算子 distinct', (): void => {
       { region: '华东', rule: '是' },
       { region: '华东', rule: '否' },
     ];
-    expect(() => applyComputation([{ op: 'distinct', keys: ['region'] }], rows)).toThrow(
+    expect((): DataRow[] => applyComputation([{ op: 'distinct', keys: ['region'] }], rows)).toThrow(
       '字段值不一致',
     );
   });
 
   it.each([null, undefined, '', '   '])('去重键为空值 %s 时直接报错', (value): void => {
-    expect(() =>
+    expect((): DataRow[] =>
       applyComputation(
         [{ op: 'distinct', keys: ['region'] }],
         [{ region: value, rule: '是' } as DataRow],

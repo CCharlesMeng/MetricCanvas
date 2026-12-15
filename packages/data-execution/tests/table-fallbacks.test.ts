@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type FieldValue,
   normalizeQueryRows,
   projectSnapshotRows,
   restoreCellFallbacks,
@@ -128,7 +129,7 @@ describe('serializable table cell fallbacks', (): void => {
       result.rows,
     );
     const sorted = sortTableRows(output, [{ field: 'value', direction: 'desc' }]);
-    expect(sorted.map((row) => row.id)).toEqual(['c', 'a', null]);
+    expect(sorted.map((row): FieldValue => row.id)).toEqual(['c', 'a', null]);
     const payload: Extract<DataSnapshot, { status: 'ready' }> = JSON.parse(
       JSON.stringify({
         status: 'ready',
@@ -179,13 +180,18 @@ describe('serializable table cell fallbacks', (): void => {
   });
   it('keeps all dash and whitespace tokens last in both directions and preserves secondary-key order', (): void => {
     const values = [null, '', ' ', '-', '--', '—', '——', ' –—- ', '0', 'false', 'A-01'];
-    const rows = values.map((value, index) => ({ value, index }));
+    const rows = values.map((value, index): { value: string | null; index: number } => ({
+      value,
+      index,
+    }));
     for (const direction of ['asc', 'desc'] as const) {
       const sorted = sortTableRows(rows, [
         { field: 'value', direction },
         { field: 'index', direction: 'asc' },
       ]);
-      expect(sorted.slice(-8).map((row) => row.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      expect(sorted.slice(-8).map((row): FieldValue => row.index)).toEqual([
+        0, 1, 2, 3, 4, 5, 6, 7,
+      ]);
     }
     expect(
       sortTableRows([{ v: null }, { v: false }, { v: 0 }], [{ field: 'v', direction: 'desc' }]).at(

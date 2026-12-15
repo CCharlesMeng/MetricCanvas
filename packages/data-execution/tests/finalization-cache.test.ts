@@ -38,7 +38,7 @@ function page(
 function gateway(): RuntimeDataGateway {
   return {
     finalizationSource: structuredClone(source),
-    fetchData: vi.fn(async () => structuredClone(result)),
+    fetchData: vi.fn(async (): Promise<DataGatewayResult> => structuredClone(result)),
   };
 }
 afterEach((): void => {

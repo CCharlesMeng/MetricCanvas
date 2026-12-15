@@ -194,10 +194,10 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const controller = new AbortController();
     let seenSignal: AbortSignal | undefined;
     const gateway: DataGateway = {
-      fetchData(_query, _diagnostics, signal) {
+      fetchData(_query, _diagnostics, signal): Promise<DataGatewayResult> {
         seenSignal = signal;
         return new Promise((_resolve, reject): void => {
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
           controller.abort(new DOMException('user cancelled', 'AbortError'));
         });
       },
@@ -228,10 +228,10 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const unionController = new AbortController();
     let unionSignal: AbortSignal | undefined;
     const unionGateway: DataGateway = {
-      fetchData(_query, _diagnostics, signal) {
+      fetchData(_query, _diagnostics, signal): Promise<DataGatewayResult> {
         unionSignal = signal;
         return new Promise((_resolve, reject): void => {
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
           unionController.abort(new DOMException('cancel union', 'AbortError'));
         });
       },
@@ -364,7 +364,10 @@ describe('source-program read policy: cancellation & failure propagation', (): v
   it('propagates SourceRangeError on ordinary complete reads even when allowPartial is true', async (): Promise<void> => {
     const page = ordinaryPage();
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{
+        rows: Array<{ region: string; amount: number }>;
+        totalCount: number;
+      }> {
         return {
           rows: [
             { region: '华东', amount: 1 },
@@ -409,7 +412,7 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const page = parseFixture(pagedUnionFixture);
     const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
     const failingGateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Object.assign(new Error('union upstream down'), { code: 'DQE_UPSTREAM_ERROR' });
       },
     };
@@ -479,7 +482,7 @@ describe('source-program read policy: cancellation & failure propagation', (): v
     const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
     const conditions = initialFilterValues(page.filters ?? []);
     const failingGateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Object.assign(new Error('join upstream down'), { code: 'DQE_UPSTREAM_ERROR' });
       },
     };
@@ -598,7 +601,7 @@ describe('source-program read policy: cancellation & failure propagation', (): v
   it('captures initialSnapshots and effective queries consistently for inline and query sources', (): void => {
     const page = ordinaryPage(true);
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
         return { rows: [], totalCount: 0 };
       },
     };
@@ -682,7 +685,7 @@ describe('computed source publication after a suspended read', (): void => {
 
   it('reads the clock only once per stream and respects an explicit request time', async (): Promise<void> => {
     const roots = ['first', 'second'];
-    const clock = vi.fn(() => new Date('2026-12-15T00:00:00Z'));
+    const clock = vi.fn((): Date => new Date('2026-12-15T00:00:00Z'));
     const program = createSourceProgram(computedPage(roots), {
       gateway: { fetchData: vi.fn<DataGateway['fetchData']>() },
       clock,

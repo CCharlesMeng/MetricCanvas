@@ -6,7 +6,7 @@ import { createCandidateValidator } from '../src/candidates/candidate-validation
 import { initialFilterValues } from '../src/query/filter-values';
 import type { RuntimeDataGateway } from '../src/ports';
 const gateway: RuntimeDataGateway = {
-  async fetchData() {
+  async fetchData(): Promise<never> {
     throw Error('candidate trust must not execute a query');
   },
 };
@@ -29,9 +29,11 @@ it('ordinary optional empty single choices preserve initial rows; selected value
     filters: Array<{ id: string; treeSelection?: unknown }>;
   } = JSON.parse(readFileSync(files['ioc-project-overview'], 'utf8'));
   delete raw.iocHeader;
-  raw.sections = raw.sections.filter((section) => section.components?.[0]?.type !== 'iocHeader');
+  raw.sections = raw.sections.filter(
+    (section): boolean => section.components?.[0]?.type !== 'iocHeader',
+  );
   // Ordinary hierarchy dimensions retain the legacy presentation and receipt rules.
-  const region = raw.filters.find((filter) => filter.id === 'region');
+  const region = raw.filters.find((filter): boolean => filter.id === 'region');
   if (!region) {
     throw new Error('示例缺少 region 筛选');
   }

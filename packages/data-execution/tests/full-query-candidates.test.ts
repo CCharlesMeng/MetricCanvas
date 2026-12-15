@@ -37,7 +37,7 @@ function request(): ColumnCandidatesQuery {
 }
 
 function rowReader(rows: Row[]): DataGateway['fetchData'] {
-  return async (query) => {
+  return async (query): Promise<{ rows: Row[]; totalCount: number }> => {
     const { offset, limit } = fixtureValue(query.pagination);
     return { rows: rows.slice(offset, offset + limit), totalCount: rows.length };
   };
@@ -64,7 +64,11 @@ it('reads beyond both display pages, preserves the complete original query and d
     totalCount: 3,
     candidates: [{ value: '乙', label: '乙' }],
   });
-  expect(fetchData.mock.calls.map(([query]) => query.pagination)).toEqual([
+  expect(
+    fetchData.mock.calls.map(
+      ([query]): { offset: number; limit: number } | undefined => query.pagination,
+    ),
+  ).toEqual([
     { offset: 0, limit: 2 },
     { offset: 2, limit: 2 },
     { offset: 4, limit: 2 },
@@ -93,7 +97,11 @@ it('retains a declared business TopN while ignoring the table display window', a
   expect(
     await fullQueryColumnCandidates(input, fetchData, { mode: 'fullQuery', batchSize: 2 }),
   ).toMatchObject({ totalCount: 2 });
-  expect(fetchData.mock.calls.map(([query]) => query.pagination)).toEqual([
+  expect(
+    fetchData.mock.calls.map(
+      ([query]): { offset: number; limit: number } | undefined => query.pagination,
+    ),
+  ).toEqual([
     { offset: 0, limit: 2 },
     { offset: 2, limit: 1 },
   ]);
@@ -130,12 +138,18 @@ it('rejects a changing total and propagates a later page failure without returni
 it('passes cancellation and diagnostics through, ignores late receipts and stops reading', async (): Promise<void> => {
   const controller = new AbortController();
   const context = { pageId: 'demo' };
-  const fetchData = vi.fn<DataGateway['fetchData']>(async (_query, received, signal) => {
-    expect(received).toBe(context);
-    expect(signal).toBe(controller.signal);
-    controller.abort();
-    return { rows: [{ office: '甲' }], totalCount: 2 };
-  });
+  const fetchData = vi.fn<DataGateway['fetchData']>(
+    async (
+      _query,
+      received,
+      signal,
+    ): Promise<{ rows: Array<{ office: string }>; totalCount: number }> => {
+      expect(received).toBe(context);
+      expect(signal).toBe(controller.signal);
+      controller.abort();
+      return { rows: [{ office: '甲' }], totalCount: 2 };
+    },
+  );
   await expect(
     fullQueryColumnCandidates(
       request(),
@@ -162,7 +176,9 @@ it('handles empty results, numeric zero and null without inventing options', asy
 });
 
 it('allows larger complete ranges only with an explicit maxRows override, independent of the export limit', async (): Promise<void> => {
-  const fetchData = vi.fn(rowReader(Array.from({ length: 10001 }, () => ({ office: '甲' }))));
+  const fetchData = vi.fn(
+    rowReader(Array.from({ length: 10001 }, (): { office: string } => ({ office: '甲' }))),
+  );
   expect(
     await fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery', maxRows: 10001 }),
   ).toMatchObject({ totalCount: 1 });
@@ -175,20 +191,31 @@ it('allows larger complete ranges only with an explicit maxRows override, indepe
 });
 
 it('defaults to 200 rows per read and scans exactly five batches at the inclusive 1000-row boundary', async (): Promise<void> => {
-  const rows = Array.from({ length: 1000 }, (_, index) => ({ office: String(index) }));
+  const rows = Array.from({ length: 1000 }, (_, index): { office: string } => ({
+    office: String(index),
+  }));
   const fetchData = vi.fn(rowReader(rows));
   expect(
     await fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery' }),
   ).toMatchObject({ totalCount: 1000 });
-  expect(fetchData.mock.calls.map(([query]) => query.pagination)).toEqual(
-    [0, 200, 400, 600, 800].map((offset) => ({ offset, limit: 200 })),
+  expect(
+    fetchData.mock.calls.map(
+      ([query]): { offset: number; limit: number } | undefined => query.pagination,
+    ),
+  ).toEqual(
+    [0, 200, 400, 600, 800].map((offset): { offset: number; limit: number } => ({
+      offset,
+      limit: 200,
+    })),
   );
 });
 
 it.each([1001, 10000])(
   'stops after the first batch when %i raw rows exceed the budget, even with one distinct value',
   async (length): Promise<void> => {
-    const fetchData = vi.fn(rowReader(Array.from({ length }, () => ({ office: '甲' }))));
+    const fetchData = vi.fn(
+      rowReader(Array.from({ length }, (): { office: string } => ({ office: '甲' }))),
+    );
     await expect(
       fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery' }),
     ).rejects.toMatchObject({
@@ -201,7 +228,9 @@ it.each([1001, 10000])(
 );
 
 it('caps each read at the remaining budget and preserves business TopN inside the budget', async (): Promise<void> => {
-  const fetchData = vi.fn(rowReader(Array.from({ length: 1001 }, () => ({ office: '甲' }))));
+  const fetchData = vi.fn(
+    rowReader(Array.from({ length: 1001 }, (): { office: string } => ({ office: '甲' }))),
+  );
   await expect(
     fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery', batchSize: 2000 }),
   ).rejects.toMatchObject({ code: 'DQE_CANDIDATE_LIMIT_EXCEEDED' });
@@ -236,7 +265,7 @@ it('uses native DQE HTTP reads with the metric preserved and keeps the explicit 
   const items: unknown[] = [];
   const gateway = createDqeGateway({
     columnCandidates: { mode: 'fullQuery', batchSize: 1 },
-    fetchImpl: async (_input, init) => {
+    fetchImpl: async (_input, init): Promise<Response> => {
       const item = requestBody(init?.body).dsl_list[0];
       items.push(item);
       if (!item.order || typeof item.order !== 'object' || Array.isArray(item.order)) {
@@ -261,7 +290,7 @@ it('uses native DQE HTTP reads with the metric preserved and keeps the explicit 
     output_metrics: ['收入'],
     order: { offset: 0, limit: 1 },
   });
-  const encodeColumnCandidates = vi.fn(() => {
+  const encodeColumnCandidates = vi.fn((): never => {
     throw Error('explicit encoder');
   });
   const explicit = createDqeGateway({

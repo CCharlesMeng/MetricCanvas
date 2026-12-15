@@ -4,6 +4,7 @@ import { iocPage } from './fixtures/ioc-page';
 import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type DqeEffectiveQuery,
   resolvePeriodSelection,
   type Page,
   type JsonObject,
@@ -53,11 +54,13 @@ function document(): Page {
   const query = quarterData(page).source.query;
   const headerComp = structuredClone(page.sections[0].components[0]);
   const quarterSection = structuredClone(
-    page.sections.find((section: { id: string }) => section.id === 'quarter-query-section'),
+    page.sections.find(
+      (section: { id: string }): boolean => section.id === 'quarter-query-section',
+    ),
   );
   page.schemaVersion = '6.95';
   const period = page.filters?.find(
-    (filter: { id: string }) => filter.id === 'qtr-statistics-period',
+    (filter: { id: string }): boolean => filter.id === 'qtr-statistics-period',
   );
   if (!quarterSection || headerComp.type !== 'iocHeader' || period?.type !== 'timeRange') {
     throw Error('缺少季度筛选或 IOC 页头');
@@ -145,7 +148,7 @@ it('supports legacy headers and filterControl declarations', (): void => {
 });
 it('accepts a minimal binding without a legacy period or precision declaration', (): void => {
   const input = document();
-  const period = input.filters?.find((filter) => filter.id === 'qtr-statistics-period');
+  const period = input.filters?.find((filter): boolean => filter.id === 'qtr-statistics-period');
   if (period?.type !== 'timeRange') {
     throw Error('缺少季度筛选');
   }
@@ -204,7 +207,7 @@ it('defaults each selected query branch independently of explicit fixed branches
   query.queryModes = { filterId: 'route', cases: { auto, fixed } };
   const page = load(input);
   const conditions = initialFilterValues(fixtureValue(page.filters), now);
-  const composeBranch = () =>
+  const composeBranch = (): JsonObject =>
     effectiveDqeItem(
       composeEffectiveQuery(
         {
@@ -236,7 +239,7 @@ it('keeps explicit fixed and supported-period policies authoritative', (): void 
     filter: { time: { period: 'month', start: '2026-07', end: '2026-09' } },
   });
   binding.periodPolicy = { kind: 'selection', supportedPeriods: ['month'] };
-  expect(() => compose(load(input))).toThrow('不支持');
+  expect((): DqeEffectiveQuery => compose(load(input))).toThrow('不支持');
 });
 it('preserves comparison and field-based range bindings', (): void => {
   const input = document();
@@ -375,19 +378,20 @@ it('keeps object queries on their explicit date field and range encoding', (): v
 });
 it('rejects missing applied selections before encoding a default period query', (): void => {
   const page = load();
-  expect(() =>
-    composeEffectiveQuery(
-      {
-        page,
-        filters: page.filters,
-        dataSource: quarterData(page),
-        now,
-      },
-      new Map(),
-      0,
-      [],
-      {},
-    ),
+  expect(
+    (): DqeEffectiveQuery =>
+      composeEffectiveQuery(
+        {
+          page,
+          filters: page.filters,
+          dataSource: quarterData(page),
+          now,
+        },
+        new Map(),
+        0,
+        [],
+        {},
+      ),
   ).toThrow('已应用的期间选择');
 });
 it('does not reuse old monthly initials or captured predicates for screen and complete reads', async (): Promise<void> => {
@@ -403,7 +407,9 @@ it('does not reuse old monthly initials or captured predicates for screen and co
   const program = createSourceProgram(page, {
     now,
     gateway: {
-      async fetchData(query) {
+      async fetchData(
+        query,
+      ): Promise<{ rows: Array<{ region: string; amount: number }>; totalCount: number }> {
         queries.push(effectiveDqeItem(query));
         return { rows: [{ region: '新季度数据', amount: 30 }], totalCount: 1 };
       },
@@ -454,10 +460,14 @@ it('uses the same selected grain for remote column candidates', async (): Promis
   const program = createSourceProgram(page, {
     now,
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('Expected a DISTINCT candidate request');
       },
-      async fetchColumnCandidates(request) {
+      async fetchColumnCandidates(request): Promise<{
+        kind: 'values';
+        candidates: Array<{ value: string; label: string }>;
+        totalCount: number;
+      }> {
         queries.push(effectiveDqeItem(request.query));
         return {
           kind: 'values',
@@ -499,7 +509,7 @@ it('removes unproven old initials from one-shot output when the new period query
   const output = await createPageDataExecutor({
     now,
     gateway: {
-      async fetchData(query) {
+      async fetchData(query): Promise<never> {
         queries.push(effectiveDqeItem(query));
         throw Object.assign(Error('Synthetic unsupported quarter'), { code: 'DQE_QUERY_REJECTED' });
       },

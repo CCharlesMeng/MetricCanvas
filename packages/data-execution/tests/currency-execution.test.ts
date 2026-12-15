@@ -45,7 +45,9 @@ describe('currency execution boundary', (): void => {
       metric: 'ioc_amount_base_usd',
       from: 1000000,
     });
-    const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(
+      async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+    );
     const program = createSourceProgram(page, { gateway: { fetchData } });
     const captured = program.captureQueries(values, new Map(), new Map());
     expect(captured.get('main')?.filterValues).toEqual(query.filterValues);
@@ -75,7 +77,9 @@ describe('currency execution boundary', (): void => {
       if (kind === 'unknown-currency') {
         values.set('currency', { type: 'dimension', dimension: 'currency_code', values: ['BAD'] });
       }
-      const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+      const fetchData = vi.fn(
+        async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+      );
       const program = createSourceProgram(page, { gateway: { fetchData } });
       const updates = [];
       expect(program.initialSnapshots({ roots: ['main'], conditions: values }).get('main')).toEqual(
@@ -89,7 +93,7 @@ describe('currency execution boundary', (): void => {
         updates.push(update);
       }
       expect(fetchData).toHaveBeenCalledOnce();
-      expect(updates.find((v) => v.sourceId === 'main')).toMatchObject({
+      expect(updates.find((v): boolean => v.sourceId === 'main')).toMatchObject({
         candidateRejected: true,
         snapshot: { status: 'error' },
       });

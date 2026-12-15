@@ -8,17 +8,17 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', (): void => {
     expect(applyTableFilters(untouched, [])).toBe(true);
     expect(applyTableFilters(untouched, undefined)).toBe(true);
 
-    expect(() =>
+    expect((): boolean =>
       applyTableFilters({ filter: 'invalid' }, [
         { target: 'dimension', queryField: 'reg', values: ['CN'] },
       ]),
     ).toThrow(TableFilterConflict);
-    expect(() =>
+    expect((): boolean =>
       applyTableFilters({ filter: { dims: 'bad' } }, [
         { target: 'dimension', queryField: 'reg', values: ['CN'] },
       ]),
     ).toThrow(TableFilterConflict);
-    expect(() =>
+    expect((): boolean =>
       applyTableFilters({ filter: { metrics: 123 } }, [
         { target: 'dimension', queryField: 'reg', values: ['CN'] },
       ]),
@@ -76,28 +76,28 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', (): void => {
   });
 
   it('dimension 遇到聚合条件、未知操作符或类型不一致比较边界时抛出冲突错误', (): void => {
-    expect(() =>
+    expect((): boolean =>
       applyTableFilters(
         { filter: { dims: [{ dim_name: 'reg', dim_value_list: ['CN'], is_aggregate: true }] } },
         [{ target: 'dimension', queryField: 'reg', values: ['CN'] }],
       ),
     ).toThrow(TableFilterConflict);
 
-    expect(() =>
+    expect((): boolean =>
       applyTableFilters(
         { filter: { dims: [{ dim_name: 'reg', dim_value_list: ['CN'], operator: 'like' }] } },
         [{ target: 'dimension', queryField: 'reg', values: ['CN'] }],
       ),
     ).toThrow(TableFilterConflict);
 
-    expect(() =>
+    expect((): boolean =>
       applyTableFilters(
         { filter: { dims: [{ dim_name: 'score', dim_value_list: ['10'], operator: '<' }] } },
         [{ target: 'dimension', queryField: 'score', values: [5] }],
       ),
     ).toThrow(TableFilterConflict);
 
-    expect(() => applyTableFilters({}, [{ target: 'unknown' } as never])).toThrow(
+    expect((): boolean => applyTableFilters({}, [{ target: 'unknown' } as never])).toThrow(
       TableFilterConflict,
     );
   });

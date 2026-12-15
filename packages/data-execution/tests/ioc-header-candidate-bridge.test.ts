@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { officePage } from './fixtures/ioc-page';
-import { iocHeaderDeclaration } from '@metriccanvas/page/internal';
+import { type DqeFilterBinding, iocHeaderDeclaration } from '@metriccanvas/page/internal';
 import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { queryLeaves, type QueryDataSource, type DataSnapshot } from '@metriccanvas/page/internal';
@@ -144,10 +144,12 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       'blocks %s membership before page initialization',
       async (kind): Promise<void> => {
         const gateway: RuntimeDataGateway = {
-          async fetchData() {
+          async fetchData(): Promise<{ rows: never[] }> {
             return { rows: [] };
           },
-          async fetchFilterCandidates() {
+          async fetchFilterCandidates(): Promise<{
+            kind: 'unavailable' | 'denied' | 'unconfigured';
+          }> {
             return { kind };
           },
         };
@@ -159,11 +161,11 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
     it('does not query a broad result when an authorized complete membership is empty', async (): Promise<void> => {
       let executions = 0;
       const gateway: RuntimeDataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           executions++;
           return { rows: [] };
         },
-        async fetchFilterCandidates() {
+        async fetchFilterCandidates(): Promise<{ kind: 'values'; candidates: never[] }> {
           return { kind: 'values', candidates: [] };
         },
       };
@@ -180,7 +182,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       expect(await executeQuery(query, gateway, {})).toEqual({ status: 'empty', totalCount: 0 });
       expect(executions).toBe(0);
       const dqe = createDqeGateway({
-        fetchImpl: async () => {
+        fetchImpl: async (): Promise<never> => {
           executions++;
           throw Error('Empty membership must not call HTTP');
         },
@@ -205,7 +207,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       expect(executions).toBe(0);
       const older = structuredClone(page);
       older.schemaVersion = '6.80';
-      const olderKey = older.filters?.find((filter) => filter.id === filterId);
+      const olderKey = older.filters?.find((filter): boolean => filter.id === filterId);
       if (olderKey?.type === 'boolean') {
         delete olderKey.overridesFilters;
       }
@@ -214,10 +216,13 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
     it('rejects malformed or partial structural membership and never accepts a late cancelled receipt', async (): Promise<void> => {
       const controller = new AbortController();
       const gateway: RuntimeDataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
-        async fetchFilterCandidates() {
+        async fetchFilterCandidates(): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string }>;
+        }> {
           controller.abort();
           return { kind: 'values', candidates: [{ value: '上海代表处', label: '上海代表处' }] };
         },
@@ -281,7 +286,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
               });
             }
             const customerIds = ['customer-category', 'na-type'].filter(
-              (customerId) => leaf.filterBindings?.[customerId],
+              (customerId): DqeFilterBinding | undefined => leaf.filterBindings?.[customerId],
             );
             for (const customerId of customerIds) {
               expect(fixtureValue(leaf.filterBindings)[customerId]).toEqual(
@@ -289,7 +294,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
               );
               customerQueries++;
             }
-            const filter = page.filters?.find((f) =>
+            const filter = page.filters?.find((f): boolean =>
               ['key-office', 'key-national-only', 'key-rep-only'].includes(f.id),
             );
             if (filter && leaf.filterBindings?.[filter.id]) {

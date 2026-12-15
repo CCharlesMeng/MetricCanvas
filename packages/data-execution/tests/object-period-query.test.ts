@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type DqeEffectiveQuery,
   resolvePeriodSelection,
   type Page,
   type JsonObject,
@@ -18,7 +19,11 @@ import { createObjectPeriodPreview } from '../../../apps/playground/fixtures/obj
 
 import raw from '../../page/fixtures/contract-valid/object-period-query.json';
 const now = new Date(2026, 10, 9);
-const field = (name: string, value: string, operator = '=') => ({
+const field = (
+  name: string,
+  value: string,
+  operator = '=',
+): { field_name: string; value_list: string[]; operator: string } => ({
   field_name: name,
   value_list: [value],
   operator,
@@ -108,15 +113,16 @@ it('rejects an unsupported selected grain and missing selection before requestin
     supportedPeriods: ['month'],
   };
   const page = load(input);
-  expect(() => compose(page, { mode: 'year', value: '2026' })).toThrow('不支持');
-  expect(() =>
-    composeEffectiveQuery(
-      { page, filters: page.filters, dataSource: page.dataSources.auto as QueryDataSource },
-      new Map(),
-      0,
-      [],
-      {},
-    ),
+  expect((): DqeEffectiveQuery => compose(page, { mode: 'year', value: '2026' })).toThrow('不支持');
+  expect(
+    (): DqeEffectiveQuery =>
+      composeEffectiveQuery(
+        { page, filters: page.filters, dataSource: page.dataSources.auto as QueryDataSource },
+        new Map(),
+        0,
+        [],
+        {},
+      ),
   ).toThrow('已应用的期间选择');
 });
 it.each([
@@ -160,7 +166,7 @@ it.each([
   const result = parsePage(input);
   expect(result.ok).toBe(false);
   if (!result.ok) {
-    expect(result.errors.some((error) => message.test(error.message))).toBe(true);
+    expect(result.errors.some((error): boolean => message.test(error.message))).toBe(true);
   }
 });
 it('prevents result bindings from replacing the standard ledger fields', (): void => {
@@ -181,7 +187,7 @@ it('prevents result bindings from replacing the standard ledger fields', (): voi
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(
-      result.errors.some((error) => error.message.includes('结果输入与已有维度条件重复')),
+      result.errors.some((error): boolean => error.message.includes('结果输入与已有维度条件重复')),
     ).toBe(true);
   }
 });
@@ -211,7 +217,7 @@ it('selects object period and hand-written queryModes branches independently', (
   delete query.filterBindings;
   const page = load(input);
   const values = initialFilterValues(fixtureValue(page.filters), now);
-  const selected = () =>
+  const selected = (): JsonObject =>
     effectiveDqeItem(
       composeEffectiveQuery(
         { page, filters: page.filters, dataSource: page.dataSources.auto as QueryDataSource },
@@ -243,11 +249,15 @@ it.each(['auto', 'fixed'] as const)(
     const program = createSourceProgram(page, {
       now,
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<{ rows: Array<{ request: string }>; totalCount: number }> {
           requests.push(effectiveDqeItem(query));
           return { rows: [{ request: '新账期' }], totalCount: 1 };
         },
-        async fetchColumnCandidates(request) {
+        async fetchColumnCandidates(request): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string }>;
+          totalCount: number;
+        }> {
           requests.push(effectiveDqeItem(request.query));
           return { kind: 'values', candidates: [{ value: '候选', label: '候选' }], totalCount: 1 };
         },
@@ -388,7 +398,7 @@ it('rejects 6.152 object period range binding on 6.151 and blocks competing 周�
   const oldVersion = parsePage(input);
   expect(oldVersion.ok).toBe(false);
   if (!oldVersion.ok) {
-    expect(oldVersion.errors.some((error) => error.message.includes('6.152'))).toBe(true);
+    expect(oldVersion.errors.some((error): boolean => error.message.includes('6.152'))).toBe(true);
   }
 
   input.schemaVersion = '6.152';
@@ -399,6 +409,6 @@ it('rejects 6.152 object period range binding on 6.151 and blocks competing 周�
   const competing = parsePage(input);
   expect(competing.ok).toBe(false);
   if (!competing.ok) {
-    expect(competing.errors.some((error) => error.message.includes('已拥有'))).toBe(true);
+    expect(competing.errors.some((error): boolean => error.message.includes('已拥有'))).toBe(true);
   }
 });

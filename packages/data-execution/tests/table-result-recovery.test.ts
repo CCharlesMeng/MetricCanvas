@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, Page } from '@metriccanvas/page/internal';
+import type { FieldValue, DataSnapshot, Page } from '@metriccanvas/page/internal';
 import unionFixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import joinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import { officeGateway } from './fixtures/office-gateway';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
-import type { DataGateway } from '../src/ports';
+import type { DataGatewayResult, DataGateway } from '../src/ports';
 
 function parsed(value: unknown): Page {
   const result = parsePage(value);
@@ -15,7 +15,12 @@ function parsed(value: unknown): Page {
   }
   return result.page;
 }
-async function read(page: Page, id: string, gateway: DataGateway, purpose: 'screen' | 'complete') {
+async function read(
+  page: Page,
+  id: string,
+  gateway: DataGateway,
+  purpose: 'screen' | 'complete',
+): Promise<DataSnapshot | undefined> {
   const program = createSourceProgram(page, { gateway });
   let result: DataSnapshot | undefined;
   try {
@@ -39,7 +44,7 @@ describe('composed table result recovery', (): void => {
     const base = createUnionPreview({ generatedCount: 1030 }).dataGateway;
     const program = createSourceProgram(page, {
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await base.fetchData(query);
           if ('commercial-localRowId' in query.fieldMappings) {
             const offset = query.pagination?.offset ?? 0;
@@ -92,7 +97,8 @@ describe('composed table result recovery', (): void => {
     let healthy = false;
     const program = createSourceProgram(page, {
       gateway: {
-        fetchData: (...args) => (healthy ? normal : faulty).dataGateway.fetchData(...args),
+        fetchData: (...args): Promise<DataGatewayResult> =>
+          (healthy ? normal : faulty).dataGateway.fetchData(...args),
       },
     });
     const request = {
@@ -125,7 +131,7 @@ describe('composed table result recovery', (): void => {
     const controller = new AbortController();
     const program = createSourceProgram(page, {
       gateway: {
-        async fetchData(query, diagnostics, signal) {
+        async fetchData(query, diagnostics, signal): Promise<DataGatewayResult> {
           if (query.resultPolicy === 'display') {
             controller.abort();
           }
@@ -154,13 +160,13 @@ describe('composed table result recovery', (): void => {
       const result = await read(parsed(unionFixture), 'opinions', preview.dataGateway, purpose);
       expect(result).toMatchObject({ status: 'ready', totalCount: 7, warnings: expect.any(Array) });
       if (result?.status === 'ready') {
-        expect(new Set(result.rows.map((row) => row.rowKey)).size).toBe(7);
+        expect(new Set(result.rows.map((row): FieldValue => row.rowKey)).size).toBe(7);
       }
     });
     it(`fills missing cells and skips malformed union rows for ${purpose}`, async (): Promise<void> => {
       const base = createUnionPreview({ generatedCount: 0 }).dataGateway;
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await base.fetchData(query);
           if ('contract-localRowId' in query.fieldMappings) {
             delete result.rows[0]['contract-approver'];
@@ -172,13 +178,13 @@ describe('composed table result recovery', (): void => {
       const result = await read(parsed(unionFixture), 'opinions', gateway, purpose);
       expect(result).toMatchObject({ status: 'ready', totalCount: 7, warnings: expect.any(Array) });
       if (result?.status === 'ready') {
-        expect(result.rows.some((row) => row.approver === null)).toBe(true);
+        expect(result.rows.some((row): boolean => row.approver === null)).toBe(true);
       }
     });
     it(`retains domain rows when join supplements contain duplicates or extra keys for ${purpose}`, async (): Promise<void> => {
       const base = officeGateway();
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await base.fetchData(query);
           if ('bidding-amount' in query.fieldMappings) {
             result.rows.push(result.rows[0], { ...result.rows[0], 'rep-office-code': 'OUTSIDE' });

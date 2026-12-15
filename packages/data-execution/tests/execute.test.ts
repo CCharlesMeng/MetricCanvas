@@ -65,7 +65,7 @@ describe('complete metadata execution', (): void => {
     const before = structuredClone(input);
     const queries: Array<{ id: string; query: EffectiveQuery }> = [];
     const gateway: DataGateway = {
-      async fetchData(query, context) {
+      async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
         const id = primarySourceId(context);
         queries.push({ id, query });
         return id === main
@@ -75,7 +75,7 @@ describe('complete metadata execution', (): void => {
     };
     const result = await createPageDataExecutor({ gateway }).execute(input);
     expect(input).toEqual(before);
-    expect(queries.map((call) => call.id)).toEqual([main, detail]);
+    expect(queries.map((call): string => call.id)).toEqual([main, detail]);
     expect(queries[0].query.body.dsl_list[0].filter).toMatchObject({
       time: { start: '2026-09', end: '2026-09' },
     });
@@ -98,7 +98,7 @@ describe('complete metadata execution', (): void => {
     }
     let snapshots: import('../../engine/runtime/src').PageDataSnapshots = new Map();
     const noFetch: DataGateway = {
-      fetchData: () => {
+      fetchData: (): never => {
         throw new Error('unexpected browser query');
       },
     };
@@ -120,7 +120,7 @@ describe('complete metadata execution', (): void => {
     const ids: string[] = [];
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           const id = primarySourceId(context);
           ids.push(id);
           return id === main
@@ -146,7 +146,7 @@ describe('complete metadata execution', (): void => {
     const ids: string[] = [];
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<never> {
           ids.push(primarySourceId(context));
           throw new Error('failed');
         },
@@ -161,12 +161,14 @@ describe('complete metadata execution', (): void => {
     page.dataSources.unused = structuredClone(page.dataSources[main]);
     delete page.dataSources.unused.compute;
     page.dataSources.unused.fields = Object.fromEntries(
-      Object.entries(page.dataSources.unused.fields).filter(([, field]) => 'queryField' in field),
+      Object.entries(page.dataSources.unused.fields).filter(
+        ([, field]): boolean => 'queryField' in field,
+      ),
     );
     const ids: string[] = [];
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           const id = primarySourceId(context);
           ids.push(id);
           if (id === main) {
@@ -186,7 +188,7 @@ describe('complete metadata execution', (): void => {
     let calls = 0;
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
           calls++;
           return { rows: [], totalCount: 0 };
         },
@@ -205,7 +207,7 @@ describe('complete metadata execution', (): void => {
     ]);
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           if (primarySourceId(context) === detail) {
             throw new Error('failed');
           }
@@ -218,7 +220,7 @@ describe('complete metadata execution', (): void => {
     if (!parsed.ok) {
       throw new Error(JSON.stringify(parsed.errors));
     }
-    const fetchData = () => {
+    const fetchData = (): never => {
       throw new Error('unexpected query');
     };
     const stream = orchestrate(parsed.page, { fetchData });
@@ -249,7 +251,7 @@ describe('complete metadata execution', (): void => {
     const queries: Array<{ id: string; query: EffectiveQuery }> = [];
     const filters = createFilterState();
     const gateway: DataGateway = {
-      async fetchData(query, context) {
+      async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
         const id = primarySourceId(context);
         queries.push({ id, query });
         return id === main
@@ -258,14 +260,14 @@ describe('complete metadata execution', (): void => {
       },
     };
     const stop = orchestrate(parsed.page, gateway, filters).subscribe((): void => {});
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(queries.map((call) => call.id)).toEqual([detail]);
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+    expect(queries.map((call): string => call.id)).toEqual([detail]);
     expect(queries[0].query.filterValues).toEqual([
       { target: 'dimension', queryField: '商务编号', values: ['A'] },
     ]);
     filters.write('region', { type: 'dimension', dimension: 'customer', values: ['西区'] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(queries.map((call) => call.id)).toEqual([detail, main, detail]);
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+    expect(queries.map((call): string => call.id)).toEqual([detail, main, detail]);
     expect(queries[2].query.filterValues).toEqual([
       { target: 'dimension', queryField: '商务编号', values: ['B'] },
     ]);
@@ -279,7 +281,7 @@ describe('complete metadata execution', (): void => {
     ]);
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           return primarySourceId(context) === main
             ? { rows: projects(), totalCount: 1 }
             : { rows: stages(), totalCount: 2 };
@@ -297,7 +299,7 @@ describe('complete metadata execution', (): void => {
   it('clears affected initial before a condition change and preserves data for a display-only change', async (): Promise<void> => {
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           return primarySourceId(context) === main
             ? { rows: projects(), totalCount: 1 }
             : { rows: stages(), totalCount: 1 };
@@ -312,7 +314,7 @@ describe('complete metadata execution', (): void => {
       expect(changed.document.dataSources[id].source).not.toHaveProperty('initial');
     }
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw new Error('unavailable');
       },
     };
@@ -360,7 +362,7 @@ describe('complete metadata execution', (): void => {
     const ids: string[] = [];
     const result = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: never[]; totalCount: number }> {
           ids.push(primarySourceId(context));
           return { rows: [], totalCount: 0 };
         },
@@ -380,7 +382,7 @@ describe('complete metadata execution', (): void => {
     delete unused.query.filterBindings;
     const filled = await createPageDataExecutor({
       gateway: {
-        async fetchData(_q, context) {
+        async fetchData(_q, context): Promise<{ rows: never[]; totalCount: number }> {
           ids.push(primarySourceId(context));
           return { rows: [], totalCount: 0 };
         },
@@ -396,13 +398,15 @@ describe('complete metadata execution', (): void => {
     page.dataSources.twin = structuredClone(page.dataSources[main]);
     delete page.dataSources.twin.compute;
     page.dataSources.twin.fields = Object.fromEntries(
-      Object.entries(page.dataSources.twin.fields).filter(([, field]) => 'queryField' in field),
+      Object.entries(page.dataSources.twin.fields).filter(
+        ([, field]): boolean => 'queryField' in field,
+      ),
     );
     page.dataSources['twin-two'] = structuredClone(page.dataSources.twin);
     const calls: string[] = [];
     const executor = createPageDataExecutor({
       gateway: {
-        async fetchData(_query, context) {
+        async fetchData(_query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           const id = primarySourceId(context);
           calls.push(id);
           return id === detail

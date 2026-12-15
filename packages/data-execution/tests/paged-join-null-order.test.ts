@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type FieldValue,
   dqeRecord,
   dqeDimensionConditions,
   hasQueryFieldMapping,
@@ -71,14 +72,14 @@ async function read(
 
 function expectedKeys(nulls: string, direction: string): string[] {
   const missing = [1, 12, 23];
-  const present = Array.from({ length: 25 }, (_, index) => index + 1).filter(
-    (id) => !missing.includes(id),
+  const present = Array.from({ length: 25 }, (_, index): number => index + 1).filter(
+    (id): boolean => !missing.includes(id),
   );
   if (direction === 'desc') {
     present.reverse();
   }
   const ordered = nulls === 'first' ? [...missing, ...present] : [...present, ...missing];
-  return ordered.map((id) => `P${String(id).padStart(6, '0')}`);
+  return ordered.map((id): string => `P${String(id).padStart(6, '0')}`);
 }
 
 describe.each(['first', 'last'])('query-paged join preserves backend nulls %s', (nulls): void => {
@@ -103,19 +104,25 @@ describe.each(['first', 'last'])('query-paged join preserves backend nulls %s', 
       for (const pageIndex of [0, 1, 2]) {
         const snapshot = await read(page, preview.dataGateway, { ...view, pageIndex });
         expect(snapshot.totalCount).toBe(25);
-        expect(snapshot.rows.map((row) => row['project-id'])).toEqual(
+        expect(snapshot.rows.map((row): FieldValue => row['project-id'])).toEqual(
           expected.slice(pageIndex * 10, (pageIndex + 1) * 10),
         );
-        actual.push(...snapshot.rows.map((row) => String(row['project-id'])));
+        actual.push(...snapshot.rows.map((row): string => String(row['project-id'])));
       }
       expect(actual).toEqual(expected);
       expect(new Set(actual).size).toBe(25);
       const exported = await read(page, preview.dataGateway, view, true);
-      expect(exported.rows.map((row) => row['project-id'])).toEqual(expected);
-      expect(exported.rows.filter((row) => row['contract-amount'] === null)).toHaveLength(3);
-      const selections = preview.calls.filter((query) => 'contract-amount' in query.fieldMappings);
-      expect(selections.map((query) => query.pagination?.offset)).toEqual([0, 10, 20, 0, 10, 20]);
-      expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
+      expect(exported.rows.map((row): FieldValue => row['project-id'])).toEqual(expected);
+      expect(exported.rows.filter((row): boolean => row['contract-amount'] === null)).toHaveLength(
+        3,
+      );
+      const selections = preview.calls.filter(
+        (query): boolean => 'contract-amount' in query.fieldMappings,
+      );
+      expect(selections.map((query): number | undefined => query.pagination?.offset)).toEqual([
+        0, 10, 20, 0, 10, 20,
+      ]);
+      expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
     },
   );
 });
@@ -144,7 +151,7 @@ it.each([
         fixtureValue(source.source.query.body).dsl_list[0] = {
           query_type: 'object',
           object_type: 'Synthetic/Projects',
-          output_fields: Object.values(source.fields).flatMap((field) =>
+          output_fields: Object.values(source.fields).flatMap((field): string[] =>
             hasQueryFieldMapping(field) ? [field.queryField] : [],
           ),
           filter: { fields: [] },
@@ -154,7 +161,7 @@ it.each([
     }
     const requests: JsonObject[] = [];
     const gateway = createDqeGateway({
-      fetchImpl: async (_url, init) => {
+      fetchImpl: async (_url, init): Promise<Response> => {
         const items: JsonObject[] = JSON.parse(String(init?.body)).dsl_list;
         requests.push(...items);
         return Response.json({ retCode: 'CBC.0000', results: items.map(nativeReceipt) });
@@ -166,13 +173,15 @@ it.each([
       { pageSize: 2, sort: [{ field, direction: 'desc' }] },
       true,
     );
-    expect(snapshot.rows.map((row) => [row['project-id'], row['contract-amount']])).toEqual([
+    expect(
+      snapshot.rows.map((row): FieldValue[] => [row['project-id'], row['contract-amount']]),
+    ).toEqual([
       ['P4', null],
       ['P1', null],
       ['P3', 20],
       ['P2', 10],
     ]);
-    expect(snapshot.rows.map((row) => row['project-name'])).toEqual([
+    expect(snapshot.rows.map((row): FieldValue => row['project-name'])).toEqual([
       null,
       null,
       '乙项目',
@@ -196,7 +205,7 @@ it.each([
 function nativeReceipt(item: JsonObject): JsonObject {
   const order = dqeRecord(item.order);
   const keys = dqeDimensionConditions(item).find(
-    (condition) => condition.dim_name === '项目编号',
+    (condition): boolean => condition.dim_name === '项目编号',
   )?.dim_value_list;
   const records = [
     ['P4', null, null],
@@ -210,7 +219,9 @@ function nativeReceipt(item: JsonObject): JsonObject {
     项目状态: '进行中',
     合同金额: amount,
   }));
-  const matching = records.filter((row) => !Array.isArray(keys) || keys.includes(row['项目编号']));
+  const matching = records.filter(
+    (row): boolean => !Array.isArray(keys) || keys.includes(row['项目编号']),
+  );
   return {
     code: 'SUCCESS',
     total_count: matching.length,

@@ -6,6 +6,7 @@ import { restrictKeys } from '../src/paged-join/member-query';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { officeGateway } from './fixtures/office-gateway';
+import type { DataGatewayResult } from '../src/ports';
 
 it('intersects static object key constraints before binding joined keys', (): void => {
   const query: EffectiveQuery = {
@@ -27,7 +28,9 @@ it('intersects static object key constraints before binding joined keys', (): vo
   (query.body.dsl_list[0].filter as JsonObject).fields = [
     { field_name: 'key', value_list: ['A'], operator: 'contains' },
   ];
-  expect(() => restrictKeys(query, 'key', ['A', 'B'])).toThrow('无法安全求交集');
+  expect((): Array<string | number> => restrictKeys(query, 'key', ['A', 'B'])).toThrow(
+    '无法安全求交集',
+  );
 });
 function objectJoinPage(): Page {
   const page: {
@@ -54,7 +57,7 @@ function objectJoinPage(): Page {
     query.body.dsl_list[0] = {
       query_type: 'object',
       object_type: 'Demo/Offices',
-      output_fields: Object.values(source.fields).flatMap((field) =>
+      output_fields: Object.values(source.fields).flatMap((field): string[] =>
         field.queryField ? [field.queryField] : [],
       ),
       filter: { fields: [] },
@@ -78,7 +81,7 @@ it('collects capped object member responses before joined projection and keeps g
   const calls: EffectiveQuery[] = [];
   const program = createSourceProgram(page, {
     gateway: {
-      async fetchData(query) {
+      async fetchData(query): Promise<DataGatewayResult> {
         calls.push(structuredClone(query));
         const result = await base.fetchData(query);
         if (!query.pagination) {
@@ -97,6 +100,6 @@ it('collects capped object member responses before joined projection and keeps g
     results.push(result);
   }
   expect(results.at(-1)?.snapshot).toMatchObject({ status: 'ready', totalCount: 8 });
-  expect(calls.some((query) => query.pagination?.offset === 0)).toBe(true);
+  expect(calls.some((query): boolean => query.pagination?.offset === 0)).toBe(true);
   program.dispose();
 });

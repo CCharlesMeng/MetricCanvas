@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import periodFixture from '../../page/fixtures/contract-valid/dashboard-period-filter.json';
-import type { Page } from '@metriccanvas/page/internal';
+import type { DqeEffectiveQuery, Page } from '@metriccanvas/page/internal';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
@@ -66,18 +66,19 @@ it('rejects incompatible intersections instead of comparing mixed encoded bounda
     {},
   );
   query.filterValues.push({ target: 'time', period: 'year', value: { from: '2026', to: '2026' } });
-  expect(() => intersectQueryFilters(query)).toThrow('不同查询粒度');
+  expect((): DqeEffectiveQuery | undefined => intersectQueryFilters(query)).toThrow('不同查询粒度');
 });
 it('missing applied selections are rejected rather than silently sending an unbounded query', (): void => {
   const page = fixture({ kind: 'fixed', period: 'month' });
-  expect(() =>
-    composeEffectiveQuery(
-      { dataSource: page.dataSources.sales as QueryDataSource },
-      new Map(),
-      0,
-      [],
-      {},
-    ),
+  expect(
+    (): DqeEffectiveQuery =>
+      composeEffectiveQuery(
+        { dataSource: page.dataSources.sales as QueryDataSource },
+        new Map(),
+        0,
+        [],
+        {},
+      ),
   ).toThrow('已应用的期间选择');
 });
 it('selects each declared query branch before resolving its own period policy', (): void => {

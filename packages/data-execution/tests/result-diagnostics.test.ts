@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type VitestUtils, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery, QueryDataSource } from '@metriccanvas/page/internal';
@@ -9,7 +9,7 @@ import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { fixtureValue } from './fixtures/required';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach((): VitestUtils => vi.restoreAllMocks());
 
 function page(): Page {
   const parsed = parsePage(structuredClone(fixture));
@@ -115,7 +115,7 @@ describe('结果总数不一致仅告警', (): void => {
     const loaded = page();
     const program = createSourceProgram(loaded, {
       gateway: {
-        async fetchData() {
+        async fetchData(): Promise<never> {
           throw Object.assign(new Error('响应缺少映射字段:容错数值'), {
             code: 'DQE_FIELD_MAPPING_ERROR',
           });
@@ -188,7 +188,7 @@ describe('结果总数不一致仅告警', (): void => {
     });
     expect(
       updates.every(
-        (update) => update.initial === undefined && update.viewCorrection === undefined,
+        (update): boolean => update.initial === undefined && update.viewCorrection === undefined,
       ),
     ).toBe(true);
     expect(warn).toHaveBeenCalledTimes(1);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
-import type { Page } from '@metriccanvas/page/internal';
+import type { DisplaySnapshot, Page } from '@metriccanvas/page/internal';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
@@ -8,6 +8,7 @@ import { type DisplayInputsSnapshot } from '@metriccanvas/page/internal';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { filterCandidatesRequest } from '../src/candidates/filter-candidates';
+import type { SourceUpdate } from '../src/runtime';
 const load = (name = 'time-modes'): Page => {
   const p = parsePage(
     JSON.parse(
@@ -38,7 +39,7 @@ const facts: DisplayInputsSnapshot = {
 const collect = async (
   program: ReturnType<typeof createSourceProgram>,
   request: Parameters<ReturnType<typeof createSourceProgram>['read']>[0],
-) => {
+): Promise<SourceUpdate[]> => {
   const result = [];
   for await (const update of program.read(request)) {
     result.push(update);
@@ -61,7 +62,12 @@ describe('B4 execution boundaries', (): void => {
         from,
         to,
       });
-      const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
+      const fetchData = vi.fn(
+        async (..._args: unknown[]): Promise<{ rows: never[]; totalCount: number }> => ({
+          rows: [],
+          totalCount: 0,
+        }),
+      );
       const program = createSourceProgram(page, { gateway: { fetchData } });
       expect(
         program.initialSnapshots({ roots: ['bound'], conditions: values }).get('bound'),
@@ -83,7 +89,9 @@ describe('B4 execution boundaries', (): void => {
   it('rejects a captured query for another mode before executing', async (): Promise<void> => {
     const page = load();
     const values = initialFilterValues(page.filters ?? []);
-    const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(
+      async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+    );
     const program = createSourceProgram(page, { gateway: { fetchData } });
     const captured = program.captureQueries(values, new Map(), new Map());
     values.set('period', { type: 'timeRange', mode: 'month', from: '2026-08', to: '2026-09' });
@@ -117,11 +125,13 @@ describe('B4 execution boundaries', (): void => {
         }
         snapshot.periods = { sales: { status: 'ready', granularity: 'month', latest: '2026-10' } };
       }
-      const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+      const fetchData = vi.fn(
+        async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+      );
       const program = createSourceProgram(page, {
         gateway: { fetchData },
-        displayInputs: () => snapshot,
-        filterRevision: () => 1,
+        displayInputs: (): DisplaySnapshot => snapshot,
+        filterRevision: (): number => 1,
       });
       const result = await collect(program, {
         roots: ['bound', 'unbound'],
@@ -129,7 +139,7 @@ describe('B4 execution boundaries', (): void => {
         seeds: new Map([['bound', { status: 'ready', rows: [] }]]),
       });
       expect(fetchData).toHaveBeenCalledOnce();
-      expect(result.find((x) => x.sourceId === 'bound')).toMatchObject({
+      expect(result.find((x): boolean => x.sourceId === 'bound')).toMatchObject({
         candidateRejected: true,
         snapshot: { status: 'error' },
       });
@@ -139,7 +149,7 @@ describe('B4 execution boundaries', (): void => {
   it('uses calendar windows and mode/full upstream context without filling gaps', (): void => {
     const page = load('calendar-window');
     const values = initialFilterValues(page.filters ?? []);
-    const filter = fixtureValue(page.filters?.find((f) => f.id === 'months'));
+    const filter = fixtureValue(page.filters?.find((f): boolean => f.id === 'months'));
     if (filter.type !== 'dimension') {
       throw Error();
     }
@@ -153,7 +163,7 @@ describe('B4 execution boundaries', (): void => {
       to: '2026-10',
     });
     expect(request.factRevision).toContain('2026-10');
-    const model = fixtureValue(page.filters?.find((f) => f.id === 'model'));
+    const model = fixtureValue(page.filters?.find((f): boolean => f.id === 'model'));
     if (model.type !== 'dimension') {
       throw Error();
     }
@@ -166,11 +176,13 @@ describe('B4 execution boundaries', (): void => {
   });
   it('does not fall back to a legacy dimension port when calendarWindow alone requires V2', async (): Promise<void> => {
     const page = load('calendar-window');
-    const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(
+      async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+    );
     const fetchDimensionValues = vi.fn();
     const program = createSourceProgram(page, {
       gateway: { fetchData, fetchDimensionValues },
-      displayInputs: () => facts,
+      displayInputs: (): DisplaySnapshot => facts,
     });
     const result = await collect(program, {
       roots: ['bound'],
@@ -185,7 +197,12 @@ describe('B4 execution boundaries', (): void => {
 it('rebuilds captured temporal predicates from frozen conditions and rejects invalid calendar ranges', async (): Promise<void> => {
   const page = load('time-presets');
   const values = initialFilterValues(page.filters ?? []);
-  const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
+  const fetchData = vi.fn(
+    async (..._args: unknown[]): Promise<{ rows: never[]; totalCount: number }> => ({
+      rows: [],
+      totalCount: 0,
+    }),
+  );
   const program = createSourceProgram(page, { gateway: { fetchData } });
   const queries = program.captureQueries(values, new Map(), new Map());
   fixtureValue(queries.get('bound')).filterValues = [
@@ -204,7 +221,12 @@ it('rebuilds captured temporal predicates from frozen conditions and rejects inv
 it('uses a frozen read/capture clock throughout effective compilation', async (): Promise<void> => {
   const page = load();
   const values = initialFilterValues(page.filters ?? []);
-  const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
+  const fetchData = vi.fn(
+    async (..._args: unknown[]): Promise<{ rows: never[]; totalCount: number }> => ({
+      rows: [],
+      totalCount: 0,
+    }),
+  );
   values.set('period', { type: 'timeRange', mode: 'day', from: '2030-10-01', to: '2030-10-07' });
   const program = createSourceProgram(page, { gateway: { fetchData }, now: new Date(2030, 9, 19) });
   const queries = program.captureQueries(values, new Map(), new Map());
@@ -232,7 +254,10 @@ it('one-shot execution writes fresh mode rows and removes old unproved rows afte
   const result = await createPageDataExecutor({
     now: new Date(2026, 9, 19),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<{
+        rows: Array<{ scope: string; count: number }>;
+        totalCount: number;
+      }> {
         return { rows: [{ scope: 'fresh', count: 1 }], totalCount: 1 };
       },
     },
@@ -243,7 +268,7 @@ it('one-shot execution writes fresh mode rows and removes old unproved rows afte
   const failed = await createPageDataExecutor({
     now: new Date(2026, 9, 19),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('failed');
       },
     },

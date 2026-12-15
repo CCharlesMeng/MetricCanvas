@@ -8,7 +8,7 @@ function isBatch(value: unknown): value is BatchBody {
     'dsl_list' in value &&
     Array.isArray(value.dsl_list) &&
     value.dsl_list.every(
-      (item: unknown) => item !== null && typeof item === 'object' && !Array.isArray(item),
+      (item: unknown): boolean => item !== null && typeof item === 'object' && !Array.isArray(item),
     )
   );
 }

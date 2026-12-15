@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, versionPolicy, type PageDocument } from '@metriccanvas/page';
 import {
+  type FieldValue,
   rowCellFallback,
   type DataSnapshot,
   type EffectiveQuery,
@@ -17,6 +18,7 @@ import { officeGateway } from './fixtures/office-gateway';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
 import { lineOption } from '../../engine/widgets/src/components/line-chart/options';
 import { formatValue } from '../../engine/widgets/src/shared/formatting/value-format';
+import type { DataGatewayResult } from '../src/ports';
 
 const expected = [10, null, null, 12.5, 0, -4, null, null];
 const document = (): PageDocument => JSON.parse(JSON.stringify(fixture));
@@ -26,7 +28,7 @@ function gateway(missingFields: string[] = []) {
   let requests = 0;
   const result = createDqeGateway({
     diagnostics,
-    fetchImpl: (async (_url, options) => {
+    fetchImpl: (async (_url, options): Promise<Response> => {
       requests++;
       const body = requestBody(options?.body);
       const results = body.dsl_list.map(executeDqeItem);
@@ -38,7 +40,7 @@ function gateway(missingFields: string[] = []) {
       return new Response(JSON.stringify({ retCode: 'CBC.0000', results }));
     }) as typeof fetch,
   });
-  return { result, diagnostics, requests: () => requests };
+  return { result, diagnostics, requests: (): number => requests };
 }
 
 async function read(input: unknown, useInitial: boolean, transport: ReturnType<typeof gateway>) {
@@ -75,8 +77,16 @@ describe('完整页面的查询数值容错', (): void => {
       { sample: '真实零', value: 0, amount: null },
       { sample: '负数', value: -4, amount: null },
     ]);
-    expect(result.rows.map((row) => formatValue(row.value, 'number-1'))).toEqual(['—', '0', '-4']);
-    expect(result.rows.map((row) => formatValue(row.amount, 'number-2'))).toEqual(['—', '—', '—']);
+    expect(result.rows.map((row): string => formatValue(row.value, 'number-1'))).toEqual([
+      '—',
+      '0',
+      '-4',
+    ]);
+    expect(result.rows.map((row): string => formatValue(row.amount, 'number-2'))).toEqual([
+      '—',
+      '—',
+      '—',
+    ]);
   });
 
   it('响应漏返数值属性时保留声明、行和其他值；首屏、动态与保存重开一致', async (): Promise<void> => {
@@ -145,9 +155,18 @@ describe('完整页面的查询数值容错', (): void => {
     const dynamic = await read(input, false, transport);
     expect(transport.requests()).toBe(1);
     expect(dynamic.rows).toEqual(initial.rows);
-    expect(dynamic.rows.map((row) => row.value)).toEqual(expected);
-    expect(dynamic.rows.map((row) => row.rate)).toEqual([10, null, null, 12.5, 0, -4, null, null]);
-    expect(dynamic.rows.map((row) => row.amount)).toEqual([
+    expect(dynamic.rows.map((row): FieldValue => row.value)).toEqual(expected);
+    expect(dynamic.rows.map((row): FieldValue => row.rate)).toEqual([
+      10,
+      null,
+      null,
+      12.5,
+      0,
+      -4,
+      null,
+      null,
+    ]);
+    expect(dynamic.rows.map((row): FieldValue => row.amount)).toEqual([
       100,
       null,
       null,
@@ -159,7 +178,7 @@ describe('完整页面的查询数值容错', (): void => {
     ]);
     expect(dynamic.rows[1].details).toEqual([{ label: '示例', value: null }]);
     expect(dynamic.rows[3].details).toEqual([{ label: '示例', value: 3.5 }]);
-    expect(dynamic.rows.map((row) => formatValue(row.value, 'number-1'))).toEqual([
+    expect(dynamic.rows.map((row): string => formatValue(row.value, 'number-1'))).toEqual([
       '10',
       '—',
       '—',
@@ -199,7 +218,7 @@ describe('完整页面的查询数值容错', (): void => {
     const output = await createPageDataExecutor({ gateway: transport.result }).execute(document());
     expect(parsePage(output).errors).toEqual([]);
     const reopened = await read(JSON.parse(JSON.stringify(output)), true, transport);
-    expect(reopened.rows.map((row) => row.value)).toEqual(expected);
+    expect(reopened.rows.map((row): FieldValue => row.value)).toEqual(expected);
     expect(rowCellFallback(reopened.rows[1], 'value')?.raw).toBe('--');
     expect(transport.requests()).toBe(1);
     const summed = applyComputation(
@@ -227,10 +246,13 @@ describe('完整页面的查询数值容错', (): void => {
     const office = officeGateway();
     const program = createSourceProgram(parsed.page, {
       gateway: {
-        async fetchData(query: EffectiveQuery) {
+        async fetchData(query: EffectiveQuery): Promise<DataGatewayResult> {
           const result = await office.fetchData(query);
           if ('bidding-amount' in query.fieldMappings) {
-            result.rows = result.rows.map((row) => ({ ...row, 'bidding-amount': null }));
+            result.rows = result.rows.map((row): { 'bidding-amount': null } => ({
+              ...row,
+              'bidding-amount': null,
+            }));
           }
           return result;
         },
@@ -246,7 +268,9 @@ describe('完整页面的查询数值容错', (): void => {
         }
         expect(update.snapshot.status).toBe('ready');
         if (update.snapshot.status === 'ready') {
-          expect(update.snapshot.rows.every((row) => row['bidding-amount'] === null)).toBe(true);
+          expect(update.snapshot.rows.every((row): boolean => row['bidding-amount'] === null)).toBe(
+            true,
+          );
         }
         if (update.initial) {
           const output = structuredClone(joinDocument);

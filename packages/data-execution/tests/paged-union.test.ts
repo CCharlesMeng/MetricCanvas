@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, resolvePageParams } from '@metriccanvas/page';
 import type {
+  FieldValue,
   DataSnapshot,
   QueryDataSource,
   EffectiveQuery,
@@ -253,9 +254,9 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
     const preview = createUnionPreview({ generatedCount: 0 });
     const evidence = { raw: '原始占比', reason: 'TYPE_MISMATCH' as const };
     const gateway: DataGateway = {
-      async fetchData(query, diagnostics, signal) {
+      async fetchData(query, diagnostics, signal): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query, diagnostics, signal);
-        const index = result.rows.findIndex((row) => row['contract-localRowId'] === '004');
+        const index = result.rows.findIndex((row): boolean => row['contract-localRowId'] === '004');
         if (index >= 0) {
           result.cellFallbacks = { [index]: { 'contract-validOpinionRate': evidence } };
         }
@@ -267,7 +268,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
       for (const purpose of ['screen', 'complete'] as const) {
         const result = await read(program, p, {}, purpose);
         const index = rows(result).findIndex(
-          (row) => row.memberId === 'contract' && row.localRowId === '004',
+          (row): boolean => row.memberId === 'contract' && row.localRowId === '004',
         );
         expect(rowCellFallback(rows(result)[index], 'validOpinionRate')).toEqual(evidence);
         expect(
@@ -290,7 +291,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
     expect(
       'view' in initial &&
         Object.values(initial.cellFallbacks ?? {}).some(
-          (cells) => cells.validOpinionRate?.raw === evidence.raw,
+          (cells): boolean => cells.validOpinionRate?.raw === evidence.raw,
         ),
     ).toBe(true);
   });
@@ -300,7 +301,9 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
     const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       const result = await read(program, p, { pageSize: 3 });
-      expect(rows(result).map((row) => [row.memberId, row.localRowId, row.decisionCount])).toEqual([
+      expect(
+        rows(result).map((row): FieldValue[] => [row.memberId, row.localRowId, row.decisionCount]),
+      ).toEqual([
         ['commercial', '001', 130],
         ['contract', '001', 120],
         ['commercial', '002', 100],
@@ -320,9 +323,11 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
     try {
       const result = rows(await read(program, p, {}, 'complete'));
       expect(result).toHaveLength(8);
-      expect(new Set(result.map((row) => row.rowKey)).size).toBe(8);
+      expect(new Set(result.map((row): FieldValue => row.rowKey)).size).toBe(8);
       expect(
-        result.filter((row) => row.localRowId === '001').map((row) => row.decisionCount),
+        result
+          .filter((row): boolean => row.localRowId === '001')
+          .map((row): FieldValue => row.decisionCount),
       ).toEqual([120, 120]);
     } finally {
       program.dispose();
@@ -344,15 +349,17 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
           ]);
           for (const pageIndex of [0, 14, 15, 4, 53]) {
             const result = await read(program, p, { sort, pageSize: 20, pageIndex });
-            expect(rows(result).map((row) => [row.memberId, row.localRowId])).toEqual(
+            expect(rows(result).map((row): FieldValue[] => [row.memberId, row.localRowId])).toEqual(
               expected
                 .slice(pageIndex * 20, pageIndex * 20 + 20)
-                .map((row) => [row.memberId, row.localRowId]),
+                .map((row): FieldValue[] => [row.memberId, row.localRowId]),
             );
           }
         }
       }
-      expect(preview.requests.some((query) => (query.pagination?.offset ?? 0) > 0)).toBe(true);
+      expect(preview.requests.some((query): boolean => (query.pagination?.offset ?? 0) > 0)).toBe(
+        true,
+      );
     } finally {
       program.dispose();
     }
@@ -370,10 +377,10 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
         search: { fields: ['approver', 'region'], query: '审批人' },
       });
       expect(result).toMatchObject({ totalCount: 3 });
-      expect(rows(result).every((row) => row.businessType === '合同')).toBe(true);
+      expect(rows(result).every((row): boolean => row.businessType === '合同')).toBe(true);
       expect(
-        preview.requests.every((query) =>
-          Object.keys(query.fieldMappings).some((field) => field.startsWith('contract-')),
+        preview.requests.every((query): boolean =>
+          Object.keys(query.fieldMappings).some((field): boolean => field.startsWith('contract-')),
         ),
       ).toBe(true);
       expect((await read(program, p))?.status).toBe('error');
@@ -388,7 +395,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
     try {
       const result = await read(program, p, { search: { fields: ['missingNote'], query: '专属' } });
       expect(result).toMatchObject({ totalCount: 4 });
-      expect(rows(result).every((row) => row.memberId === 'contract')).toBe(true);
+      expect(rows(result).every((row): boolean => row.memberId === 'contract')).toBe(true);
       expect(
         await read(program, p, {
           predicates: [{ field: 'missingNote', op: 'in', values: ['不存在'] }],
@@ -548,7 +555,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
       const p = page();
       const preview = createUnionPreview({ generatedCount: 0 });
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if (failure === 'duplicate' && result.rows[1]) {
             result.rows[1] = result.rows[0];
@@ -618,7 +625,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
       const preview = createUnionPreview({ generatedCount: 430 });
       let changes = 0;
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<DataGatewayResult> {
           const result = await preview.dataGateway.fetchData(query);
           if ((query.pagination?.offset ?? 0) > 0 && (persistent || changes === 0)) {
             result.totalCount = fixtureValue(result.totalCount) + 1;
@@ -716,7 +723,9 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
     try {
       const exported = await read(program, p, {}, 'complete');
       expect(rows(exported)).toHaveLength(2108);
-      const exportPaginations = preview.requests.map((query) => query.pagination);
+      const exportPaginations = preview.requests.map(
+        (query): { offset: number; limit: number } | undefined => query.pagination,
+      );
       expect(exportPaginations).toEqual([
         { offset: 0, limit: 1000 },
         { offset: 0, limit: 1000 },
@@ -727,7 +736,11 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
       expect(rows(await read(program, p, { pageIndex: 0, pageSize: 20 }, 'screen'))).toHaveLength(
         20,
       );
-      expect(preview.requests.map((query) => query.pagination)).toEqual([
+      expect(
+        preview.requests.map(
+          (query): { offset: number; limit: number } | undefined => query.pagination,
+        ),
+      ).toEqual([
         { offset: 0, limit: 200 },
         { offset: 0, limit: 200 },
       ]);
@@ -748,7 +761,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
         const all = await readPinned(program, linkedPage, {});
         expect(all.get('biz-sum')).toMatchObject({ status: 'ready' });
         expect(all.get('contract-sum')).toMatchObject({ status: 'ready' });
-        expect(seen.map((s) => s.sourceId).sort()).toEqual(['biz-sum', 'contract-sum']);
+        expect(seen.map((s): string => s.sourceId).sort()).toEqual(['biz-sum', 'contract-sum']);
 
         // Filter constant bizType='商务' + dimension approver='张三': contract-sum pruned (no DQE), biz-sum gets queryField pushdown
         seen.length = 0;
@@ -800,7 +813,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
         expect(seen).toHaveLength(2);
         expect(
           seen.every(
-            (entry) =>
+            (entry): boolean | undefined =>
               entry.search?.queryFields.includes('approver_name') && entry.search?.query === '张',
           ),
         ).toBe(true);
@@ -822,7 +835,9 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
         expect(out.get('biz-sum')).toMatchObject({ status: 'ready' });
         expect(out.get('contract-sum')).toMatchObject({ status: 'ready' });
         expect(
-          seen.every((entry) => entry.tableFilters === undefined && entry.search === undefined),
+          seen.every(
+            (entry): boolean => entry.tableFilters === undefined && entry.search === undefined,
+          ),
         ).toBe(true);
       } finally {
         independent.dispose();

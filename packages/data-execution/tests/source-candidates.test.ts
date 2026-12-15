@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@metriccanvas/page/internal';
+import type { JsonValue, Page } from '@metriccanvas/page/internal';
 import { expect, it, vi } from 'vitest';
 import {
   parsePage,
@@ -29,9 +29,9 @@ function page(): Page {
   }
   return parsed.page;
 }
-function filter(id = 'channel') {
+function filter(id = 'channel'): DimensionFilterDeclaration {
   return fixtureValue(page().filters).find(
-    (filter) => filter.id === id,
+    (filter): boolean => filter.id === id,
   ) as DimensionFilterDeclaration;
 }
 async function candidates(
@@ -59,8 +59,10 @@ it('reads every query page, deduplicates the output and preserves query metrics'
         { value: 'online', label: '线上' },
       ],
     });
-    expect(requests.map((query) => query.pagination?.offset)).toEqual([0, 2, 4]);
-    expect(requests.map((query) => query.body.dsl_list[0].output_metrics)).toEqual([
+    expect(requests.map((query): number | undefined => query.pagination?.offset)).toEqual([
+      0, 2, 4,
+    ]);
+    expect(requests.map((query): JsonValue => query.body.dsl_list[0].output_metrics)).toEqual([
       ['weight'],
       ['weight'],
       ['weight'],
@@ -123,10 +125,10 @@ it.each([
     ],
   ],
 ])('rejects invalid complete tree batch %#', (rows): void => {
-  expect(() => projectSourceCandidates(filter('organization'), rows)).toThrow();
+  expect((): FilterCandidate[] => projectSourceCandidates(filter('organization'), rows)).toThrow();
 });
 it('rejects conflicting pagination totals and duplicate identity labels without leaking partial choices', async (): Promise<void> => {
-  expect(() =>
+  expect((): FilterCandidate[] =>
     projectSourceCandidates(filter(), [
       { code: 'a', name: '甲' },
       { code: 'a', name: '乙' },
@@ -150,9 +152,9 @@ it('headless execution validates candidates and submits only chosen parent and c
   }
   expect(rows).toEqual([{ org: 'north', amount: 300 }]);
   const request = fixtureValue(
-    preview.requests.find((query) =>
+    preview.requests.find((query): boolean =>
       query.filterValues.some(
-        (value) => value.target === 'dimension' && value.queryField === 'org',
+        (value): boolean => value.target === 'dimension' && value.queryField === 'org',
       ),
     ),
   );
@@ -178,7 +180,7 @@ it('does not reuse partial query initial rows as a complete candidate list', asy
     filterCandidatesRequest(filter(), fixtureValue(p.filters), new Map()),
     { signal: new AbortController().signal },
   );
-  expect(result.kind === 'values' && result.candidates.map((item) => item.value)).toEqual([
+  expect(result.kind === 'values' && result.candidates.map((item): string => item.value)).toEqual([
     'direct',
     'partner',
     'online',
@@ -188,7 +190,10 @@ it('does not reuse partial query initial rows as a complete candidate list', asy
 it('rejects excess rows even when an upstream zero total would otherwise tolerate them', async (): Promise<void> => {
   const p = page();
   const gateway = sourceCandidatesGateway(p, {
-    fetchData: async () => ({ rows: [{ code: 'a', name: '甲', weight: 1 }], totalCount: 0 }),
+    fetchData: async (): Promise<{
+      rows: Array<{ code: string; name: string; weight: number }>;
+      totalCount: number;
+    }> => ({ rows: [{ code: 'a', name: '甲', weight: 1 }], totalCount: 0 }),
   });
   await expect(
     candidateReader(gateway)(
@@ -278,7 +283,10 @@ it('retains the selected hierarchy level for candidate source predicates', async
   const preview = createSourceCandidatesPreview();
   const gateway = sourceCandidatesGateway(p, {
     ...preview.dataGateway,
-    fetchDimensionValues: async () => ({
+    fetchDimensionValues: async (): Promise<{
+      kind: 'values';
+      candidates: Array<{ value: string; label: string }>;
+    }> => ({
       kind: 'values',
       candidates: [{ value: 'SH', label: '上海' }],
     }),
@@ -400,7 +408,7 @@ it.each([
     { code: '1', label: '重复父', level: 'parent' },
   ],
 ])('rejects malformed inline hierarchy %j', (...rows): void => {
-  expect(() => projectSourceCandidates(hierarchyFilter(), rows)).toThrow(
+  expect((): FilterCandidate[] => projectSourceCandidates(hierarchyFilter(), rows)).toThrow(
     expect.objectContaining({ code: 'DQE_ROW_CONTRACT_ERROR' }),
   );
 });

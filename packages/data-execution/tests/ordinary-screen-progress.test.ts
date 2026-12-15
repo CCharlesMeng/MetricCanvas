@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { DataSource, DataSnapshot, Row } from '@metriccanvas/page/internal';
+import type { FieldValue, DataSource, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import { ordinaryScreenProgress } from '../src/source-program/snapshot-read/screen-progress';
 import { fixtureValue } from './fixtures/required';
 
@@ -24,10 +24,13 @@ const source = {
 
 it('aggregates each ready dependency once for the entire progressive row set', (): void => {
   let reads = 0;
-  const rows: Row[] = Array.from({ length: 200 }, (_, key) => ({ key, amount: key }));
-  const dependency: Row[] = rows.map((row) => ({
+  const rows: Row[] = Array.from({ length: 200 }, (_, key): { key: number; amount: number } => ({
+    key,
+    amount: key,
+  }));
+  const dependency: Row[] = rows.map((row): { key: FieldValue; readonly amount: number } => ({
     key: row.key,
-    get amount() {
+    get amount(): number {
       reads++;
       return 10;
     },

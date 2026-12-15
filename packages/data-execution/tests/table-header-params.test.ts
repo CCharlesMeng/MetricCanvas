@@ -37,13 +37,13 @@ function document(
     },
   };
   const table = flattenPageComponents(raw).find(
-    (node) => node.type === 'table' && node.data.main === root,
+    (node): boolean => node.type === 'table' && node.data.main === root,
   );
   if (table?.type !== 'table') {
     throw Error('table');
   }
   const column = table.props.columns.find(
-    (column) => column.kind !== 'group' && column.field === field,
+    (column): boolean => column.kind !== 'group' && column.field === field,
   );
   if (!column || column.kind === 'group') {
     throw Error('column');
@@ -149,7 +149,7 @@ it('pagedUnion consumes a header-only parameter for a projected constant without
     const result = await read(page, 'opinions', preview.dataGateway, undefined, purpose);
     expect(result.snapshot?.status).toBe('ready');
     if (result.snapshot?.status === 'ready') {
-      expect(result.snapshot.rows.every((row) => row.businessType === '合同')).toBe(true);
+      expect(result.snapshot.rows.every((row): boolean => row.businessType === '合同')).toBe(true);
     }
   }
 });

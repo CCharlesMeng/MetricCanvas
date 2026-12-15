@@ -13,16 +13,21 @@ import type { FilterCandidatesResult, RuntimeDataGateway } from '../src/ports';
 import { candidateReader, fixtureValue, fixtureDocument } from './fixtures/required';
 
 it('evicts the least recently used receipt before exceeding the candidate count budget', async (): Promise<void> => {
-  const candidates = Array.from({ length: 5000 }, (_, index) => ({
+  const candidates = Array.from({ length: 5000 }, (_, index): { value: string; label: string } => ({
     value: String(index),
     label: String(index),
   }));
-  const fetchFilterCandidates = vi.fn(async () => ({ kind: 'values' as const, candidates }));
+  const fetchFilterCandidates = vi.fn(
+    async (): Promise<{ kind: 'values'; candidates: Array<{ value: string; label: string }> }> => ({
+      kind: 'values' as const,
+      candidates,
+    }),
+  );
   const session = createCandidateGatewaySession({
-    fetchData: async () => ({ rows: [] }),
+    fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
     fetchFilterCandidates,
   });
-  const load = (dimension: string) =>
+  const load = (dimension: string): Promise<FilterCandidatesResult> =>
     candidateReader(session.gateway)(
       { filterId: 'f', dimension, constraints: { dimensions: {}, times: {} } },
       { signal: new AbortController().signal },
@@ -80,7 +85,9 @@ describe('B2 complete execution boundary', (): void => {
       {},
     );
     expect(
-      query.filterValues.some((v) => v.target === 'dimension' && v.queryField === 'breakthrough'),
+      query.filterValues.some(
+        (v): boolean => v.target === 'dimension' && v.queryField === 'breakthrough',
+      ),
     ).toBe(false);
     expect(values.get('breakthrough')).toMatchObject({ values: ['1', '0'] });
     expect(query.body.dsl_list[0].filter).toMatchObject({
@@ -89,7 +96,7 @@ describe('B2 complete execution boundary', (): void => {
     const seen: EffectiveQuery[] = [];
     const program = createSourceProgram(page, {
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<{ rows: never[]; totalCount: number }> {
           seen.push(query);
           return { rows: [], totalCount: 0 };
         },
@@ -111,7 +118,9 @@ describe('B2 complete execution boundary', (): void => {
     const page = load('options');
     const conditions = initialFilterValues(page.filters ?? []);
     conditions.delete('kind');
-    const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(
+      async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+    );
     const program = createSourceProgram(page, { gateway: { fetchData } });
     expect(program.initialSnapshots({ roots: ['bound'], conditions }).get('bound')).toEqual({
       status: 'loading',
@@ -139,7 +148,7 @@ describe('B2 complete execution boundary', (): void => {
       const conditions = initialFilterValues(page.filters ?? []);
       const queries: EffectiveQuery[] = [];
       const gateway: RuntimeDataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<{ rows: never[]; totalCount: number }> {
           queries.push(query);
           return { rows: [], totalCount: 0 };
         },
@@ -162,8 +171,12 @@ describe('B2 complete execution boundary', (): void => {
       })) {
         updates.push(item);
       }
-      expect(updates.find((item) => item.sourceId === 'bound')?.snapshot.status).toBe('error');
-      expect(updates.find((item) => item.sourceId === 'unbound')?.snapshot.status).toBe('empty');
+      expect(updates.find((item): boolean => item.sourceId === 'bound')?.snapshot.status).toBe(
+        'error',
+      );
+      expect(updates.find((item): boolean => item.sourceId === 'unbound')?.snapshot.status).toBe(
+        'empty',
+      );
       expect(queries).toHaveLength(1);
       expect(queries[0].filterValues).toEqual([]);
       program.dispose();
@@ -179,16 +192,23 @@ describe('B2 complete execution boundary', (): void => {
         dimension: 'ancestor',
         default: [value],
       });
-      const model = fixtureValue(page.filters).find((f) => f.id === 'model');
+      const model = fixtureValue(page.filters).find((f): boolean => f.id === 'model');
       if (model?.type !== 'dimension') {
         throw Error();
       }
       fixtureValue(model.candidateContext).filterIds.push('ancestor');
-      const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
-      const fetchDimensionValues = vi.fn(async () => ({
-        kind: 'values' as const,
-        candidates: [{ value: 'real', label: 'Real' }],
-      }));
+      const fetchData = vi.fn(
+        async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+      );
+      const fetchDimensionValues = vi.fn(
+        async (): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string }>;
+        }> => ({
+          kind: 'values' as const,
+          candidates: [{ value: 'real', label: 'Real' }],
+        }),
+      );
       const gateway: RuntimeDataGateway = {
         fetchData,
         fetchDimensionValues,
@@ -230,11 +250,14 @@ describe('B2 complete execution boundary', (): void => {
       level: 'office',
       values: [],
     });
-    const fetchData = vi.fn(async () => ({ rows: [] }));
+    const fetchData = vi.fn(async (): Promise<{ rows: never[] }> => ({ rows: [] }));
     const program = createSourceProgram(page, {
       gateway: {
         fetchData,
-        async fetchFilterCandidates() {
+        async fetchFilterCandidates(): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string; level: string }>;
+        }> {
           return {
             kind: 'values',
             candidates: [{ value: 'same', label: 'Parent only', level: 'department' }],
@@ -254,17 +277,22 @@ describe('B2 complete execution boundary', (): void => {
     'checks a new selection-only dynamic filter through the legacy port: %s',
     async (value): Promise<void> => {
       const page = load('options');
-      const filter = fixtureValue(page.filters).find((f) => f.id === 'kind');
+      const filter = fixtureValue(page.filters).find((f): boolean => f.id === 'kind');
       if (filter?.type !== 'dimension') {
         throw Error();
       }
       delete filter.options;
       filter.default = [value];
-      const fetchData = vi.fn(async () => ({ rows: [] }));
-      const fetchDimensionValues = vi.fn(async () => ({
-        kind: 'values' as const,
-        candidates: [{ value: 'real', label: 'Real' }],
-      }));
+      const fetchData = vi.fn(async (): Promise<{ rows: never[] }> => ({ rows: [] }));
+      const fetchDimensionValues = vi.fn(
+        async (): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string }>;
+        }> => ({
+          kind: 'values' as const,
+          candidates: [{ value: 'real', label: 'Real' }],
+        }),
+      );
       const program = createSourceProgram(page, { gateway: { fetchData, fetchDimensionValues } });
       for await (const _ of program.read({
         roots: ['bound'],
@@ -300,7 +328,7 @@ describe('B2 complete execution boundary', (): void => {
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    const fetchData = vi.fn(async () => ({ rows: [] }));
+    const fetchData = vi.fn(async (): Promise<{ rows: never[] }> => ({ rows: [] }));
     const program = createSourceProgram(parsed.page, { gateway: { fetchData } });
     const updates = [];
     for await (const item of program.read({
@@ -340,11 +368,11 @@ describe('B2 complete execution boundary', (): void => {
           },
         ],
       };
-      const fetchData = vi.fn(async () => ({ rows: [] }));
+      const fetchData = vi.fn(async (): Promise<{ rows: never[] }> => ({ rows: [] }));
       const result = await createPageDataExecutor({
         gateway: {
           fetchData,
-          async fetchFilterCandidates() {
+          async fetchFilterCandidates(): Promise<{ kind: 'denied' }> {
             if (kind === 'network') {
               throw Object.assign(new Error('upstream private details'), {
                 code: 'DQE_NETWORK_ERROR',
@@ -361,10 +389,11 @@ describe('B2 complete execution boundary', (): void => {
   it('an instance receipt session reuses complete UI receipts and a forced reload cannot resurrect an old response', async (): Promise<void> => {
     const calls: Array<(value: FilterCandidatesResult) => void> = [];
     const gateway: RuntimeDataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
-      fetchFilterCandidates: () => new Promise((resolve) => calls.push(resolve)),
+      fetchFilterCandidates: (): Promise<FilterCandidatesResult> =>
+        new Promise((resolve): number => calls.push(resolve)),
     };
     const session = createCandidateGatewaySession(gateway);
     const request = { filterId: 'f', dimension: 'd', constraints: { dimensions: {}, times: {} } };
@@ -404,13 +433,13 @@ it('shares an in-flight candidate read while cancelling consumers independently'
     result: Awaited<ReturnType<NonNullable<RuntimeDataGateway['fetchFilterCandidates']>>>,
   ) => void;
   const fetchFilterCandidates = vi.fn<NonNullable<RuntimeDataGateway['fetchFilterCandidates']>>(
-    () =>
+    (): Promise<FilterCandidatesResult> =>
       new Promise((done): void => {
         resolve = done;
       }),
   );
   const session = createCandidateGatewaySession({
-    fetchData: async () => ({ rows: [] }),
+    fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
     fetchFilterCandidates,
   });
   const first = new AbortController();
@@ -438,9 +467,11 @@ it('shares an in-flight candidate read while cancelling consumers independently'
 it('abandons a candidate flight when every consumer cancels and discards its late result', async (): Promise<void> => {
   type Fetch = NonNullable<RuntimeDataGateway['fetchFilterCandidates']>;
   const pending: Array<(result: Awaited<ReturnType<Fetch>>) => void> = [];
-  const fetchFilterCandidates = vi.fn<Fetch>(() => new Promise((resolve) => pending.push(resolve)));
+  const fetchFilterCandidates = vi.fn<Fetch>(
+    (): Promise<FilterCandidatesResult> => new Promise((resolve): number => pending.push(resolve)),
+  );
   const session = createCandidateGatewaySession({
-    fetchData: async () => ({ rows: [] }),
+    fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
     fetchFilterCandidates,
   });
   const request = {

@@ -2,11 +2,19 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, Page, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  DisplaySnapshot,
+  Row,
+  FieldValue,
+  DataSnapshot,
+  Page,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { createQueryComparisonPreview } from '../../../apps/playground/fixtures/query-comparison-gateway';
 import { comparisonInputs } from '../../../apps/playground/fixtures/period-comparison';
 import { effectiveDqeItem } from '../src/dqe/dqe';
+import type { DataGatewayResult } from '../src/ports';
 
 const now = new Date(2026, 9, 30);
 function fixture(): Page {
@@ -34,7 +42,7 @@ async function read(
 ): Promise<{ snapshot: DataSnapshot; initial: unknown }> {
   const program = createSourceProgram(page, {
     gateway: preview.dataGateway,
-    displayInputs: () => comparisonInputs,
+    displayInputs: (): DisplaySnapshot => comparisonInputs,
     now,
   });
   let snapshot: DataSnapshot | undefined;
@@ -56,7 +64,7 @@ async function read(
     program.dispose();
   }
 }
-function rows(snapshot: DataSnapshot) {
+function rows(snapshot: DataSnapshot): Row[] {
   if (snapshot.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -76,7 +84,7 @@ it('reads only a ten-row page from a hundred-thousand-object domain and fills ex
     expect(query.filterValues).toContainEqual({
       target: 'dimension',
       queryField: 'customer',
-      values: rows(snapshot).map((row) => row.customer),
+      values: rows(snapshot).map((row): FieldValue => row.customer),
     });
   }
 });
@@ -112,7 +120,7 @@ it('keeps metric selection predicates on the current query and only carries keys
     metric: 'sales',
     from: 300,
   });
-  expect(preview.calls.slice(1).every((query) => !query.tableFilters?.length)).toBe(true);
+  expect(preview.calls.slice(1).every((query): boolean => !query.tableFilters?.length)).toBe(true);
 });
 it('preserves sales-area and fixed product conditions in every native period request', async (): Promise<void> => {
   const page = fixture();
@@ -167,7 +175,7 @@ it('splits supplement key batches without reading another business page', async 
   expect(
     preview.calls
       .slice(1)
-      .every((query) => query.pagination?.offset === 0 && query.pagination.limit === 3),
+      .every((query): boolean => query.pagination?.offset === 0 && query.pagination.limit === 3),
   ).toBe(true);
 });
 it('exports all pages with computed values and preserves the captured ordering', async (): Promise<void> => {
@@ -177,10 +185,10 @@ it('exports all pages with computed values and preserves the captured ordering',
   expect(rows(snapshot)[0]['previous-growth']).toBe(75);
   expect(
     preview.calls
-      .filter((query) => query.filterValues.length === 1)
-      .map((query) => query.pagination?.offset),
+      .filter((query): boolean => query.filterValues.length === 1)
+      .map((query): number | undefined => query.pagination?.offset),
   ).toEqual([0, 10, 20]);
-  expect(new Set(rows(snapshot).map((row) => row.customer)).size).toBe(23);
+  expect(new Set(rows(snapshot).map((row): FieldValue => row.customer)).size).toBe(23);
 });
 it.each(['error', 'duplicate', 'truncated'])(
   'rejects %s supplements without a complete recovery scan',
@@ -189,7 +197,7 @@ it.each(['error', 'duplicate', 'truncated'])(
     const { snapshot } = await read(preview);
     expect(snapshot.status).toBe('error');
     expect(preview.calls.length).toBeLessThanOrEqual(3);
-    expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
+    expect(preview.calls.every((query): boolean => query.pagination?.limit === 10)).toBe(true);
   },
 );
 it('fails before making a request without a trusted cutoff and rejects calculated-field view operations', async (): Promise<void> => {
@@ -202,7 +210,7 @@ it('fails before making a request without a trusted cutoff and rejects calculate
   const ready = createSourceProgram(page, {
     gateway: preview.dataGateway,
     now,
-    displayInputs: () => comparisonInputs,
+    displayInputs: (): DisplaySnapshot => comparisonInputs,
   });
   expect(() =>
     ready.prepareView('comparison', conditions, {
@@ -218,11 +226,13 @@ it('times out a stalled comparison request without reading a complete population
   const timeout = AbortSignal.timeout.bind(AbortSignal);
   const spy = vi
     .spyOn(AbortSignal, 'timeout')
-    .mockImplementation((milliseconds) => timeout(milliseconds === 180000 ? 5 : milliseconds));
+    .mockImplementation(
+      (milliseconds): AbortSignal => timeout(milliseconds === 180000 ? 5 : milliseconds),
+    );
   const preview = createQueryComparisonPreview();
-  preview.dataGateway.fetchData = (_query, _context, signal) =>
-    new Promise((_resolve, reject) =>
-      signal?.addEventListener('abort', () => reject(signal.reason), { once: true }),
+  preview.dataGateway.fetchData = (_query, _context, signal): Promise<DataGatewayResult> =>
+    new Promise((_resolve, reject): void | undefined =>
+      signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true }),
     );
   try {
     expect((await read(preview)).snapshot).toMatchObject({
@@ -239,7 +249,7 @@ it('freezes the period fact across all pages of a complete comparison read', asy
   const preview = createQueryComparisonPreview();
   const program = createSourceProgram(page, {
     gateway: {
-      async fetchData(query, context, signal) {
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
         const result = await preview.dataGateway.fetchData(query, context, signal);
         inputs.periods = {
           'sales-through': { status: 'ready', granularity: 'date', latest: '2026-10-27' },
@@ -248,7 +258,7 @@ it('freezes the period fact across all pages of a complete comparison read', asy
       },
     },
     now,
-    displayInputs: () => inputs,
+    displayInputs: (): DisplaySnapshot => inputs,
   });
   let snapshot: DataSnapshot | undefined;
   try {
@@ -264,14 +274,14 @@ it('freezes the period fact across all pages of a complete comparison read', asy
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 23 });
     expect(
       preview.calls
-        .filter((query) =>
+        .filter((query): boolean =>
           query.filterValues.some(
-            (value) => value.target === 'time' && value.value.from === '2026-10-01',
+            (value): boolean => value.target === 'time' && value.value.from === '2026-10-01',
           ),
         )
-        .every((query) =>
+        .every((query): boolean =>
           query.filterValues.some(
-            (value) => value.target === 'time' && value.value.to === '2026-10-28',
+            (value): boolean => value.target === 'time' && value.value.to === '2026-10-28',
           ),
         ),
     ).toBe(true);
@@ -286,7 +296,7 @@ it('uses the frozen period fact for explicit candidate reads and rejects calcula
   const program = createSourceProgram(page, {
     gateway: preview.dataGateway,
     now,
-    displayInputs: () => comparisonInputs,
+    displayInputs: (): DisplaySnapshot => comparisonInputs,
   });
   const request = {
     sourceId: 'comparison',

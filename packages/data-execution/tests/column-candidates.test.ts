@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { EffectiveQuery, Page, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  DqeEffectiveQuery,
+  EffectiveQuery,
+  Page,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import fixture from '../../../pages/capabilities/report/report-filters-and-queries.json';
 import joined from '../../page/fixtures/contract-valid/paged-join-page.json';
 import {
@@ -70,7 +75,7 @@ describe('table result column candidates', (): void => {
     const page = parsed();
     const program = createSourceProgram(page, {
       gateway: {
-        fetchData: async () => {
+        fetchData: async (): Promise<never> => {
           throw Error('inline must not query');
         },
       },
@@ -127,7 +132,7 @@ describe('table result column candidates', (): void => {
     ).toMatchObject({ filter: { dims: [{ dim_name: 'code', dim_value_list: [2] }] } });
     let calls = 0;
     const gateway = createDqeGateway({
-      fetchImpl: async () => {
+      fetchImpl: async (): Promise<never> => {
         calls++;
         throw Error('must not send');
       },
@@ -151,14 +156,17 @@ describe('table result column candidates', (): void => {
       limit: 2,
     };
     const unavailable = createDqeGateway({
-      fetchImpl: async () => {
+      fetchImpl: async (): Promise<never> => {
         throw Error('no unverified query');
       },
     });
     expect(await unavailable.fetchColumnCandidates?.(request)).toEqual({ kind: 'unavailable' });
     const gateway = createDqeGateway({
-      encodeColumnCandidates: (value) => ({ query: value.query, valueField: 'code' }),
-      fetchImpl: async () =>
+      encodeColumnCandidates: (value): { query: DqeEffectiveQuery; valueField: string } => ({
+        query: value.query,
+        valueField: 'code',
+      }),
+      fetchImpl: async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -176,8 +184,12 @@ describe('table result column candidates', (): void => {
     });
     const invalid = createQueryRunner({
       gateway: {
-        fetchData: async () => ({ rows: [] }),
-        fetchColumnCandidates: async () => ({
+        fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
+        fetchColumnCandidates: async (): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: number; label: string }>;
+          totalCount: number;
+        }> => ({
           kind: 'values',
           candidates: [{ value: 1, label: '1' }],
           totalCount: 10,
@@ -194,11 +206,15 @@ describe('table result column candidates', (): void => {
     let calls = 0;
     const gate = new Promise<void>((done) => (release = done));
     const gateway: DataGateway = {
-      fetchData: async () => {
+      fetchData: async (): Promise<{ rows: never[] }> => {
         await gate;
         return { rows: [] };
       },
-      fetchColumnCandidates: async () => {
+      fetchColumnCandidates: async (): Promise<{
+        kind: 'values';
+        candidates: never[];
+        totalCount: number;
+      }> => {
         calls++;
         return { kind: 'values', candidates: [], totalCount: 0 };
       },
@@ -230,7 +246,7 @@ describe('table result column candidates', (): void => {
 it('detects disjoint fixed/table scalar ranges without an HTTP request', async (): Promise<void> => {
   let calls = 0;
   const gateway = createDqeGateway({
-    fetchImpl: async () => {
+    fetchImpl: async (): Promise<never> => {
       calls++;
       throw Error('must not send');
     },
@@ -276,10 +292,12 @@ it('remote source candidate context preserves business bindings and removes only
   const calls: ColumnCandidatesQuery[] = [];
   const program = createSourceProgram(page, {
     gateway: {
-      fetchData: async () => {
+      fetchData: async (): Promise<never> => {
         throw Error('not a data read');
       },
-      fetchColumnCandidates: async (request) => {
+      fetchColumnCandidates: async (
+        request,
+      ): Promise<{ kind: 'values'; candidates: never[]; totalCount: number }> => {
         calls.push(request);
         return { kind: 'values', candidates: [], totalCount: 0 };
       },
@@ -349,8 +367,8 @@ it('does not broaden an empty upstream result binding for remote candidates', as
   let called = false;
   const program = createSourceProgram(page, {
     gateway: {
-      fetchData: async () => ({ rows: [] }),
-      fetchColumnCandidates: async () => {
+      fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
+      fetchColumnCandidates: async (): Promise<{ kind: 'unavailable' }> => {
         called = true;
         return { kind: 'unavailable' };
       },
@@ -416,8 +434,10 @@ it('passes the fixed business TopN unchanged to the verified remote encoder', as
   const received: ColumnCandidatesQuery[] = [];
   const program = createSourceProgram(page, {
     gateway: {
-      fetchData: async () => ({ rows: [] }),
-      fetchColumnCandidates: async (request) => {
+      fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
+      fetchColumnCandidates: async (
+        request,
+      ): Promise<{ kind: 'values'; candidates: never[]; totalCount: number }> => {
         received.push(request);
         return { kind: 'values', candidates: [], totalCount: 0 };
       },
@@ -447,7 +467,7 @@ it('does not replace an opaque existing filter with a broader table predicate', 
   base.body.dsl_list[0].filter = { dims: 'opaque-condition' };
   let calls = 0;
   const gateway = createDqeGateway({
-    fetchImpl: async () => {
+    fetchImpl: async (): Promise<never> => {
       calls++;
       throw Error('must not send');
     },
@@ -490,8 +510,12 @@ it('validates declared page filter choices before sending remote column candidat
   let calls = 0;
   const program = createSourceProgram(page, {
     gateway: {
-      fetchData: async () => ({ rows: [] }),
-      fetchColumnCandidates: async () => {
+      fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
+      fetchColumnCandidates: async (): Promise<{
+        kind: 'values';
+        candidates: never[];
+        totalCount: number;
+      }> => {
         calls++;
         return { kind: 'values', candidates: [], totalCount: 0 };
       },
@@ -528,10 +552,18 @@ it('isolates cached column candidates across trusted display context revisions',
   let revision = 'one';
   let calls = 0;
   const program = createSourceProgram(page, {
-    displayInputs: () => ({ permissionRevision: revision, permissions: {}, values: {} }),
+    displayInputs: (): { permissionRevision: string; permissions: {}; values: {} } => ({
+      permissionRevision: revision,
+      permissions: {},
+      values: {},
+    }),
     gateway: {
-      fetchData: async () => ({ rows: [] }),
-      fetchColumnCandidates: async () => {
+      fetchData: async (): Promise<{ rows: never[] }> => ({ rows: [] }),
+      fetchColumnCandidates: async (): Promise<{
+        kind: 'values';
+        candidates: Array<{ value: string; label: string }>;
+        totalCount: number;
+      }> => {
         calls++;
         return {
           kind: 'values',

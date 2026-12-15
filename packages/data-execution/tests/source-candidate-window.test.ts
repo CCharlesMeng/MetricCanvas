@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import {
+  type JsonValue,
+  type PeriodRange,
   parsePage,
   resolvePeriodSelection,
   type DimensionFilterDeclaration,
@@ -19,6 +21,8 @@ import { sourceCandidateWindow } from '../src/candidates/source-candidate-window
 import type { FilterValues } from '../src/query/filter-values';
 import { createSourceCandidatesPreview } from '../../../apps/playground/fixtures/source-candidates';
 import { candidateReader, fixtureValue } from './fixtures/required';
+import type { SourceUpdate } from '../src/runtime';
+import type { FilterCandidatesResult, DataGatewayResult } from '../src/ports';
 
 function document(name = 'filter-source-query-pagination'): Page {
   const file = new URL(`../../page/fixtures/contract-valid/${name}.json`, import.meta.url);
@@ -36,7 +40,7 @@ function loadPage(file: URL): Page {
 function setup(state?: string, pageName?: string) {
   const page = document(pageName);
   const filter = fixtureValue(page.filters).find(
-    (item) => item.id === 'service',
+    (item): boolean => item.id === 'service',
   ) as DimensionFilterDeclaration;
   const preview = createSourceCandidatesPreview(state);
   const gateway = sourceCandidatesGateway(page, preview.dataGateway);
@@ -65,12 +69,16 @@ it('reads exactly one bounded window, then applies server search before paginati
     totalCount: 25,
     candidates: expect.arrayContaining([{ value: '甲云服务10', label: '甲云服务10' }]),
   });
-  expect(preview.requests.map((query) => query.pagination)).toEqual([{ offset: 0, limit: 10 }]);
+  expect(
+    preview.requests.map(
+      (query): { offset: number; limit: number } | undefined => query.pagination,
+    ),
+  ).toEqual([{ offset: 0, limit: 10 }]);
   const next = await candidateReader(gateway)(
     { ...request, sourceRead: { kind: 'page', offset: 10, search: '' } },
     options,
   );
-  expect(next.kind === 'values' && next.candidates.map((item) => item.value)).toContain(
+  expect(next.kind === 'values' && next.candidates.map((item): string => item.value)).toContain(
     '甲云服务20',
   );
   const searched = await candidateReader(gateway)(
@@ -116,13 +124,9 @@ it('pages by the cloud service dimension and does not expose returned measure va
     { ...request, sourceRead: { kind: 'page', offset: 20, search: '' } },
     options,
   );
-  expect(next.kind === 'values' && next.candidates.map((candidate) => candidate.value)).toEqual([
-    '甲云服务05',
-    '甲云服务04',
-    '甲云服务03',
-    '甲云服务02',
-    '甲云服务01',
-  ]);
+  expect(
+    next.kind === 'values' && next.candidates.map((candidate): string => candidate.value),
+  ).toEqual(['甲云服务05', '甲云服务04', '甲云服务03', '甲云服务02', '甲云服务01']);
   const searched = await candidateReader(gateway)(
     { ...request, sourceRead: { kind: 'page', offset: 0, search: '01' } },
     options,
@@ -133,10 +137,17 @@ it('pages by the cloud service dimension and does not expose returned measure va
     candidates: [{ value: '甲云服务01', label: '甲云服务01' }],
   });
   const sent = preview.requests.map(effectiveDqeItem);
-  expect(sent.map((item) => item.order)).toEqual(
-    [0, 20, 0].map((offset) => ({ order_by_field: '云服务', type: 'desc', offset, limit: 20 })),
+  expect(sent.map((item): JsonValue => item.order)).toEqual(
+    [0, 20, 0].map(
+      (offset): { order_by_field: string; type: string; offset: number; limit: number } => ({
+        order_by_field: '云服务',
+        type: 'desc',
+        offset,
+        limit: 20,
+      }),
+    ),
   );
-  expect(sent.map((item) => item.output_metrics)).toEqual([
+  expect(sent.map((item): JsonValue => item.output_metrics)).toEqual([
     ['净付费金额'],
     ['净付费金额'],
     ['净付费金额'],
@@ -151,26 +162,32 @@ it('pages by the cloud service dimension and does not expose returned measure va
 it('reuses a passed upstream check within the same page context and rechecks scope or permission changes', async (): Promise<void> => {
   const { page, filter, preview } = setup();
   const scope = fixtureValue(page.filters).find(
-    (item) => item.id === 'service-scope',
+    (item): boolean => item.id === 'service-scope',
   ) as DimensionFilterDeclaration;
   delete scope.options;
-  const fetchDimensionValues = vi.fn(async () => ({
-    kind: 'values' as const,
-    candidates: [
-      { value: '甲', label: '甲' },
-      { value: '乙', label: '乙' },
-    ],
-  }));
+  const fetchDimensionValues = vi.fn(
+    async (): Promise<{ kind: 'values'; candidates: Array<{ value: string; label: string }> }> => ({
+      kind: 'values' as const,
+      candidates: [
+        { value: '甲', label: '甲' },
+        { value: '乙', label: '乙' },
+      ],
+    }),
+  );
   let permissionRevision = 'allowed';
   let revision = 0;
   const context = {
     now: new Date(2026, 10, 16),
-    filterRevision: () => revision,
-    displayInputs: () => ({ permissionRevision, permissions: {}, values: {} }),
+    filterRevision: (): number => revision,
+    displayInputs: (): { permissionRevision: string; permissions: {}; values: {} } => ({
+      permissionRevision,
+      permissions: {},
+      values: {},
+    }),
   };
   const base = { ...preview.dataGateway, fetchDimensionValues };
   let gateway = sourceCandidatesGateway(page, base, context);
-  function read(value: string, offset: number, search = '') {
+  function read(value: string, offset: number, search = ''): Promise<FilterCandidatesResult> {
     const values: FilterValues = new Map([
       ['service-scope', { type: 'dimension', dimension: 'scope', values: [value] }],
     ]);
@@ -184,7 +201,9 @@ it('reuses a passed upstream check within the same page context and rechecks sco
   await read('甲', 10);
   await read('甲', 0, '25');
   expect(fetchDimensionValues).toHaveBeenCalledTimes(1);
-  expect(preview.requests.map((query) => query.pagination?.offset)).toEqual([0, 10, 0]);
+  expect(preview.requests.map((query): number | undefined => query.pagination?.offset)).toEqual([
+    0, 10, 0,
+  ]);
   await read('乙', 0);
   expect(fetchDimensionValues).toHaveBeenCalledTimes(2);
   revision++;
@@ -205,7 +224,10 @@ it('reuses a passed upstream check within the same page context and rechecks sco
 it('keeps business selection verification independent of the open menu and rejects out-of-scope values', async (): Promise<void> => {
   const { page, preview, values } = setup();
   const program = createSourceProgram(page, { gateway: preview.dataGateway });
-  async function read(value: string, purpose: 'screen' | 'complete' = 'screen') {
+  async function read(
+    value: string,
+    purpose: 'screen' | 'complete' = 'screen',
+  ): Promise<SourceUpdate | undefined> {
     const conditions = new Map(values);
     conditions.set('service', { type: 'dimension', dimension: 'service', values: [value] });
     for await (const update of program.read({ roots: ['chart-data'], conditions, purpose })) {
@@ -216,10 +238,11 @@ it('keeps business selection verification independent of the open menu and rejec
   }
   try {
     expect((await read('甲云服务25'))?.snapshot.status).toBe('ready');
-    expect(preview.requests.map((query) => query.pagination)).toEqual([
-      { offset: 0, limit: 1 },
-      undefined,
-    ]);
+    expect(
+      preview.requests.map(
+        (query): { offset: number; limit: number } | undefined => query.pagination,
+      ),
+    ).toEqual([{ offset: 0, limit: 1 }, undefined]);
     expect(effectiveDqeItem(preview.requests[1])).toMatchObject({
       filter: {
         dims: expect.arrayContaining([
@@ -230,7 +253,11 @@ it('keeps business selection verification independent of the open menu and rejec
     expect((await read('乙云服务01'))?.candidateRejected).toBe(true);
     expect(preview.requests).toHaveLength(3);
     expect((await read('甲云服务25', 'complete'))?.snapshot.status).toBe('ready');
-    expect(preview.requests.filter((query) => query.pagination)).toHaveLength(2);
+    expect(
+      preview.requests.filter(
+        (query): { offset: number; limit: number } | undefined => query.pagination,
+      ),
+    ).toHaveLength(2);
   } finally {
     program.dispose();
   }
@@ -253,14 +280,16 @@ it('recognizes only explicit single-dimension windows and rejects invalid page t
     ),
   );
   const services = fixtureValue(business.filters).find(
-    (item) => item.id === 'cloud-service',
+    (item): boolean => item.id === 'cloud-service',
   ) as DimensionFilterDeclaration;
   expect(sourceCandidateWindow(business, services)).toMatchObject({
     sourceId: 'cloud-service-options',
   });
-  const fetchData = vi.fn(async (_query: EffectiveQuery) => ({
-    rows: [{ service: '甲云服务01' }],
-  }));
+  const fetchData = vi.fn(
+    async (_query: EffectiveQuery): Promise<{ rows: Array<{ service: string }> }> => ({
+      rows: [{ service: '甲云服务01' }],
+    }),
+  );
   const gateway = sourceCandidatesGateway(page, { fetchData });
   await expect(
     candidateReader(gateway)(
@@ -285,8 +314,8 @@ function keyOfficeBusinessPage(): Page {
   return result.page;
 }
 
-function businessMonth(page: Page) {
-  const period = page.filters?.find((filter) => filter.id === 'mtime');
+function businessMonth(page: Page): PeriodRange {
+  const period = page.filters?.find((filter): boolean => filter.id === 'mtime');
   if (
     period?.type !== 'timeRange' ||
     (period.precision !== 'date' && period.precision !== 'month')
@@ -303,9 +332,11 @@ function businessMonth(page: Page) {
 it('does not send the time-bound cloud service window before its required period is applied', async (): Promise<void> => {
   const page = keyOfficeBusinessPage();
   const filter = fixtureValue(page.filters).find(
-    (item) => item.id === 'cloud-service',
+    (item): boolean => item.id === 'cloud-service',
   ) as DimensionFilterDeclaration;
-  const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+  const fetchData = vi.fn(
+    async (): Promise<{ rows: never[]; totalCount: number }> => ({ rows: [], totalCount: 0 }),
+  );
   const gateway = sourceCandidatesGateway(page, { fetchData });
   const request = filterCandidatesRequest(
     filter,
@@ -330,15 +361,17 @@ it.each([
   async (sourceRead): Promise<void> => {
     const page = keyOfficeBusinessPage();
     const filter = fixtureValue(page.filters).find(
-      (item) => item.id === 'cloud-service',
+      (item): boolean => item.id === 'cloud-service',
     ) as DimensionFilterDeclaration;
-    const fetchData = vi.fn(async (query: EffectiveQuery) => {
-      const row: Row = { service: '重点云服务' };
-      if (Object.hasOwn(query.fieldMappings, 'net-payment')) {
-        row['net-payment'] = 100;
-      }
-      return { rows: [row], totalCount: 1 };
-    });
+    const fetchData = vi.fn(
+      async (query: EffectiveQuery): Promise<{ rows: Row[]; totalCount: number }> => {
+        const row: Row = { service: '重点云服务' };
+        if (Object.hasOwn(query.fieldMappings, 'net-payment')) {
+          row['net-payment'] = 100;
+        }
+        return { rows: [row], totalCount: 1 };
+      },
+    );
     const gateway = sourceCandidatesGateway(page, {
       fetchData,
       async fetchFilterCandidates(request) {
@@ -380,7 +413,7 @@ it.each(['empty', 'denied'] as const)(
   async (status): Promise<void> => {
     const page = keyOfficeBusinessPage();
     const filter = fixtureValue(page.filters).find(
-      (item) => item.id === 'cloud-service',
+      (item): boolean => item.id === 'cloud-service',
     ) as DimensionFilterDeclaration;
     const fetchData = vi.fn<import('../src/ports').RuntimeDataGateway['fetchData']>();
     const gateway = sourceCandidatesGateway(page, {
@@ -422,27 +455,31 @@ it('cancels the previous permission scope and prevents its late window from bein
   type Result = import('../src/ports').DataGatewayResult;
   const replies: Array<(result: Result) => void> = [];
   const fetchData = vi.fn<import('../src/ports').RuntimeDataGateway['fetchData']>(
-    () => new Promise((resolve) => replies.push(resolve)),
+    (): Promise<DataGatewayResult> => new Promise((resolve): number => replies.push(resolve)),
   );
   let permissionRevision = 'first';
   const session = createSourceCandidateSession(
     page,
     { fetchData },
     {
-      displayInputs: () => ({ permissionRevision, permissions: {}, values: {} }),
+      displayInputs: (): { permissionRevision: string; permissions: {}; values: {} } => ({
+        permissionRevision,
+        permissions: {},
+        values: {},
+      }),
     },
   );
   const window = { ...request, sourceRead: { kind: 'page' as const, offset: 0, search: '' } };
-  const load = () =>
+  const load = (): Promise<FilterCandidatesResult> =>
     candidateReader(session.gateway)(window, { signal: new AbortController().signal });
   try {
     const superseded = expect(load()).rejects.toMatchObject({ name: 'AbortError' });
-    await vi.waitFor(() => expect(fetchData).toHaveBeenCalledTimes(1));
+    await vi.waitFor((): void => expect(fetchData).toHaveBeenCalledTimes(1));
     permissionRevision = 'second';
     const current = load();
     await superseded;
     expect(fetchData.mock.calls[0][2]?.aborted).toBe(true);
-    await vi.waitFor(() => expect(fetchData).toHaveBeenCalledTimes(2));
+    await vi.waitFor((): void => expect(fetchData).toHaveBeenCalledTimes(2));
     replies[0]({ rows: [{ service: '旧范围' }], totalCount: 1 });
     replies[1]({ rows: [{ service: '当前范围' }], totalCount: 1 });
     const expected = {

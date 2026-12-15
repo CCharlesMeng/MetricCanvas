@@ -27,7 +27,7 @@ function gateway(promise: Promise<DataGatewayResult>): RuntimeDataGateway {
       nameField: '名称',
       dateField: '日期',
     },
-    fetchData: vi.fn(() => promise),
+    fetchData: vi.fn((): Promise<DataGatewayResult> => promise),
   };
 }
 const result = { rows: [{ name: '合成经营数据', date: '2026-04-18' }], totalCount: 1 };
@@ -125,8 +125,8 @@ it('applies an explicit legal month without waiting when the gateway has no fina
 it('rejects programmatic writes while the cutoff loads and beyond the finalized month', (): void => {
   let dates: ReadonlyMap<string, string> | undefined;
   const state = createFilterState(new Map(), page().filters, new Map(), {
-    now: () => now,
-    finalizationDates: () => dates,
+    now: (): Date => now,
+    finalizationDates: (): ReadonlyMap<string, string> | undefined => dates,
   });
   state.preparing('mtime', true);
   expect(state.commit({ type: 'set', filterId: 'mtime', value: month('2026-11') }).ok).toBe(false);

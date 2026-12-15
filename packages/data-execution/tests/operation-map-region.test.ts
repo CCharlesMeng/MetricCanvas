@@ -29,7 +29,7 @@ const nodes = [
   },
 ];
 const base: RuntimeDataGateway = {
-  async fetchData() {
+  async fetchData(): Promise<{ rows: never[] }> {
     return { rows: [] };
   },
 };
@@ -56,13 +56,13 @@ describe('application-installed Operation Map Region', (): void => {
     const calls: string[] = [];
     const source: RuntimeDataGateway = {
       ...base,
-      async fetchFilterCandidates(r) {
+      async fetchFilterCandidates(r): Promise<{ kind: 'denied' }> {
         calls.push(r.filterId);
         return { kind: 'denied' };
       },
     };
     const gateway = withOperationMapRegion(source, {
-      async fetchRegionCandidates() {
+      async fetchRegionCandidates(): Promise<never> {
         throw Error('unexpected Region request');
       },
     });
@@ -79,7 +79,9 @@ describe('application-installed Operation Map Region', (): void => {
     'preserves %s without fallback',
     async (kind): Promise<void> => {
       const gateway = withOperationMapRegion(base, {
-        async fetchRegionCandidates() {
+        async fetchRegionCandidates(): Promise<{
+          kind: 'unavailable' | 'denied' | 'unconfigured';
+        }> {
           return { kind };
         },
       });
@@ -92,7 +94,7 @@ describe('application-installed Operation Map Region', (): void => {
     const controller = new AbortController();
     let calls = 0;
     const gateway = withOperationMapRegion(base, {
-      async fetchRegionCandidates() {
+      async fetchRegionCandidates(): Promise<{ kind: 'values'; candidates: never[] }> {
         calls++;
         controller.abort();
         return { kind: 'values', candidates: [] };
@@ -119,7 +121,9 @@ describe('application-installed Operation Map Region', (): void => {
     const queries: unknown[] = [];
     const gateway = withOperationMapRegion(
       {
-        async fetchData(query) {
+        async fetchData(
+          query,
+        ): Promise<{ rows: Array<{ region: string; amount: number }>; totalCount: number }> {
           queries.push(query.filterValues);
           return { rows: [{ region: '上海代表处', amount: 100 }], totalCount: 1 };
         },

@@ -101,7 +101,7 @@ describe('IOC global Region is unrestricted', (): void => {
       },
     ];
     const normalized = normalizeIocRegionCandidates(candidates);
-    expect(normalized.map((candidate) => candidate.value)).toEqual([
+    expect(normalized.map((candidate): string => candidate.value)).toEqual([
       '全球',
       'R99',
       'R77',
@@ -115,13 +115,16 @@ describe('IOC global Region is unrestricted', (): void => {
     const base = createKeyOfficePriorityGateway();
     const gateway = {
       ...base,
-      async fetchFilterCandidates() {
+      async fetchFilterCandidates(): Promise<{
+        kind: 'values';
+        candidates: Array<{ level: string; value: string; label: string }>;
+      }> {
         return {
           kind: 'values' as const,
           candidates: [{ level: 'geo', value: 'WORLD', label: '全球' }],
         };
       },
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
         requests++;
         return { rows: [], totalCount: 0 };
       },
@@ -235,10 +238,10 @@ describe('IOC global Region is unrestricted', (): void => {
       const document = fixtureDocument(readFileSync(file, 'utf8'));
       if (
         !document.filters?.some(
-          (f) =>
+          (f): boolean | undefined =>
             f.type === 'dimension' &&
             f.id === 'region' &&
-            f.hierarchy?.some((level) => level.id === 'geo'),
+            f.hierarchy?.some((level): boolean => level.id === 'geo'),
         )
       ) {
         continue;

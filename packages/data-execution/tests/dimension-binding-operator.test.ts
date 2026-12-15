@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import type {
+  DqeEffectiveQuery,
   EffectiveQuery,
   Page,
   TableHeaderFilters,
@@ -31,7 +32,10 @@ function setup(): {
   }
   const page = parsed.page;
   const values = initialFilterValues(fixtureValue(page.filters));
-  const query = (id = 'excluded', headers: Parameters<typeof composeEffectiveQuery>[4] = {}) =>
+  const query = (
+    id = 'excluded',
+    headers: Parameters<typeof composeEffectiveQuery>[4] = {},
+  ): DqeEffectiveQuery =>
     composeEffectiveQuery(
       { page, filters: page.filters, dataSource: page.dataSources[id] as QueryDataSource },
       values,
@@ -250,12 +254,14 @@ it('merges multiple business exclusions before applying a same-field table selec
   const business = [predicate(['A'], '!='), predicate(['B'], '!=')];
   const header = predicate(['A', 'B', 'C']);
   const query = { ...bare([...business, header]), bindingValues: business, tableFilters: [header] };
-  const fetchData = vi.fn(async (effective: EffectiveQuery) => {
-    expect(effectiveDqeItem(effective).filter).toEqual({
-      dims: [{ dim_name: 'code', dim_value_list: ['C'] }],
-    });
-    return { rows: [], totalCount: 0 };
-  });
+  const fetchData = vi.fn(
+    async (effective: EffectiveQuery): Promise<{ rows: never[]; totalCount: number }> => {
+      expect(effectiveDqeItem(effective).filter).toEqual({
+        dims: [{ dim_name: 'code', dim_value_list: ['C'] }],
+      });
+      return { rows: [], totalCount: 0 };
+    },
+  );
   expect(await executeQuery(query, { fetchData }, {})).toMatchObject({ status: 'empty' });
   expect(fetchData).toHaveBeenCalledTimes(1);
 });

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot } from '@metriccanvas/page/internal';
+import type { FieldValue, DataSnapshot } from '@metriccanvas/page/internal';
 import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {
   createSourceProgram,
@@ -13,8 +13,10 @@ import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-
 import type { DataGateway } from '../src';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import { fixtureValue } from './fixtures/required';
+import type { DataGatewayResult } from '../src/ports';
 
-const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+const turn = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 function fixture(): Page {
   const parsed = parsePage(document);
   if (!parsed.ok) {
@@ -52,7 +54,7 @@ it('publishes selected rows and each validated batch without completing the exec
   const preview = createPagedJoinPreview();
   let batches = 0;
   const gateway: DataGateway = {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       if ('project-status' in query.fieldMappings && ++batches === 2) {
         await held;
       }
@@ -115,7 +117,7 @@ it('keeps selected columns when a supplement fails; execution and complete reads
       for await (const _ of program.read({
         ...request,
         purpose: 'complete',
-        onProgress() {
+        onProgress(): never {
           throw Error('export must not publish display progress');
         },
       })) {
@@ -148,8 +150,8 @@ it('a supplemental sort selects the correct rows before publishing any display p
   expect(progress[0].snapshot.rows[0]['project-id']).toBe('P000080');
   expect(progress[0].snapshot.rows[0]['contract-amount']).toBe(80000);
   expect(progress[0].snapshot.rows[0]['project-name']).toBeNull();
-  expect(progress.at(-1)?.snapshot.rows.map((row) => row['project-id'])).toEqual(
-    progress[0].snapshot.rows.map((row) => row['project-id']),
+  expect(progress.at(-1)?.snapshot.rows.map((row): FieldValue => row['project-id'])).toEqual(
+    progress[0].snapshot.rows.map((row): FieldValue => row['project-id']),
   );
   program.dispose();
 });
@@ -179,7 +181,7 @@ it('a failed member does not hide another member that finishes later', async ():
   });
   const preview = createPagedJoinPreview();
   const gateway: DataGateway = {
-    async fetchData(query, context) {
+    async fetchData(query, context): Promise<DataGatewayResult> {
       if (context?.dataSourceIds?.includes('pjod-project-information')) {
         throw Object.assign(new Error('synthetic failure'), { code: 'DQE_FORBIDDEN' });
       }
@@ -236,8 +238,10 @@ it('record pages keep separate row identities when selected records share the sa
   }
   const rows = progress[0].snapshot.rows;
   expect(rows).toHaveLength(10);
-  expect(new Set(rows.map((row) => row['record-id'])).size).toBe(10);
+  expect(new Set(rows.map((row): FieldValue => row['record-id'])).size).toBe(10);
   expect(rows[0]['biz-owner-name']).toBeNull();
-  expect(progress.at(-1)?.snapshot.rows.every((row) => row['biz-owner-name'] !== null)).toBe(true);
+  expect(
+    progress.at(-1)?.snapshot.rows.every((row): boolean => row['biz-owner-name'] !== null),
+  ).toBe(true);
   program.dispose();
 });

@@ -4,20 +4,20 @@ import type { DataSnapshot, Row } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
-import type { DataGateway } from '../src/ports';
+import type { DataGatewayResult, DataGateway } from '../src/ports';
 
 async function failure(
   transform: (rows: Row[], offset: number) => void,
   generatedCount = 0,
   pageSize = 20,
-) {
+): Promise<string> {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error('fixture');
   }
   const preview = createUnionPreview({ generatedCount });
   const gateway: DataGateway = {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       const result = await preview.dataGateway.fetchData(query);
       if ('commercial-localRowId' in query.fieldMappings) {
         transform(result.rows, query.pagination?.offset ?? 0);

@@ -31,20 +31,29 @@ it.each(['dimension', 'object'])(
     const requests: JsonObject[] = [];
     const gateway = createDqeGateway({
       columnCandidates: { mode: 'fullQuery' },
-      fetchImpl: async (_url, init) => {
+      fetchImpl: async (_url, init): Promise<Response> => {
         const items: JsonObject[] = JSON.parse(String(init?.body)).dsl_list;
         requests.push(...items);
         return Response.json({
           retCode: 'CBC.0000',
-          results: items.map(() => ({
-            code: 'SUCCESS',
-            total_count: 80,
-            data: Array.from({ length: 80 }, (_, index) => ({
-              项目编号: `P${index}`,
-              项目状态: index % 2 ? '已关闭' : '进行中',
-              合同金额: index * 1000,
-            })),
-          })),
+          results: items.map(
+            (): {
+              code: string;
+              total_count: number;
+              data: Array<{ 项目编号: string; 项目状态: string; 合同金额: number }>;
+            } => ({
+              code: 'SUCCESS',
+              total_count: 80,
+              data: Array.from(
+                { length: 80 },
+                (_, index): { 项目编号: string; 项目状态: string; 合同金额: number } => ({
+                  项目编号: `P${index}`,
+                  项目状态: index % 2 ? '已关闭' : '进行中',
+                  合同金额: index * 1000,
+                }),
+              ),
+            }),
+          ),
         });
       },
     });
@@ -92,11 +101,15 @@ it('keeps an ineligible supplementary member unavailable without issuing a query
   let calls = 0;
   const program = createSourceProgram(parsed.page, {
     gateway: {
-      fetchData: async () => {
+      fetchData: async (): Promise<{ rows: never[]; totalCount: number }> => {
         calls++;
         return { rows: [], totalCount: 0 };
       },
-      fetchColumnCandidates: async () => {
+      fetchColumnCandidates: async (): Promise<{
+        kind: 'values';
+        candidates: never[];
+        totalCount: number;
+      }> => {
         calls++;
         return { kind: 'values', candidates: [], totalCount: 0 };
       },

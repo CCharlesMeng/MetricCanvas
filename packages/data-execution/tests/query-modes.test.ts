@@ -10,7 +10,7 @@ import { initialFilterValues } from '../src/query/filter-values';
 import type { ColumnCandidatesQuery, ColumnCandidatesPage } from '../src/ports';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { composeEffectiveQuery } from '../src/query/effective-query';
-import { defaultSourceView } from '../src/runtime';
+import { type SourceUpdate, defaultSourceView } from '../src/runtime';
 import { officeGateway } from './fixtures/office-gateway';
 const load = (): Page => {
   const result = parsePage(
@@ -29,7 +29,7 @@ const load = (): Page => {
 async function collect(
   program: ReturnType<typeof createSourceProgram>,
   request: Parameters<ReturnType<typeof createSourceProgram>['read']>[0],
-) {
+): Promise<SourceUpdate[]> {
   const updates = [];
   for await (const update of program.read(request)) {
     updates.push(update);
@@ -37,15 +37,19 @@ async function collect(
   return updates;
 }
 const gateway = () => ({
-  fetchData: vi.fn(async (query: EffectiveQuery) => ({
-    rows: [
-      {
-        month: '2026-01',
-        amount: JSON.stringify(query.body).includes('商机金额') ? 330000 : 110000,
-      },
-    ],
-    totalCount: 1,
-  })),
+  fetchData: vi.fn(
+    async (
+      query: EffectiveQuery,
+    ): Promise<{ rows: Array<{ month: string; amount: number }>; totalCount: number }> => ({
+      rows: [
+        {
+          month: '2026-01',
+          amount: JSON.stringify(query.body).includes('商机金额') ? 330000 : 110000,
+        },
+      ],
+      totalCount: 1,
+    }),
+  ),
 });
 
 describe('query mode source execution', (): void => {
@@ -180,7 +184,7 @@ describe('query mode source execution', (): void => {
       rows: expect.any(Array),
     });
     expect(
-      calls.find((query) =>
+      calls.find((query): boolean =>
         JSON.stringify(query.body.dsl_list[0].output_metrics).includes('alternate_support_rate'),
       ),
     ).toMatchObject({
@@ -238,7 +242,8 @@ describe('query mode source execution', (): void => {
     const values = initialFilterValues(page.filters ?? []);
     const port = gateway();
     const program = createSourceProgram(page, { gateway: port });
-    const read = () => collect(program, { roots: ['amount-trend'], conditions: values });
+    const read = (): Promise<SourceUpdate[]> =>
+      collect(program, { roots: ['amount-trend'], conditions: values });
     expect((await read()).at(-1)?.snapshot).toMatchObject({ rows: [{ amount: 110000 }] });
     values.set('business', {
       type: 'dimension',
@@ -340,7 +345,7 @@ describe('query mode source execution', (): void => {
       dimension: 'business_mode',
       values: ['opportunities'],
     });
-    const fetchData = vi.fn(async () => {
+    const fetchData = vi.fn(async (): Promise<never> => {
       throw Object.assign(new Error('upstream unavailable'), { code: 'DQE_UPSTREAM_ERROR' });
     });
     const program = createSourceProgram(page, { gateway: { fetchData } });

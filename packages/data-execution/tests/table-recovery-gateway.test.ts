@@ -16,7 +16,7 @@ const query: EffectiveQuery = {
 it('recovers malformed DQE rows and missing totals only in bounded composition requests', async (): Promise<void> => {
   const bodies: unknown[] = [];
   const gateway = createDqeGateway({
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (_url, init): Promise<Response> => {
       bodies.push(JSON.parse(String(init?.body)));
       return Response.json({
         retCode: 'CBC.0000',
@@ -40,7 +40,7 @@ it('recovers malformed DQE rows and missing totals only in bounded composition r
 
 it('treats a null result set as unavailable rows without changing the ordinary contract', async (): Promise<void> => {
   const gateway = createDqeGateway({
-    fetchImpl: async () =>
+    fetchImpl: async (): Promise<Response> =>
       Response.json({
         retCode: 'CBC.0000',
         results: [{ code: 'SUCCESS', data: null, total_count: 0 }],

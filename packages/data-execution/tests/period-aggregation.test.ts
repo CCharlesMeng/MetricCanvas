@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type DqeEffectiveQuery,
   resolvePeriodSelection,
   type Page,
   type DataSnapshot,
@@ -35,7 +36,7 @@ function setup(state = 'ready'): {
   const now = new Date('2026-11-07T04:00:00Z');
   const values = initialFilterValues(fixtureValue(page.filters), now);
   const preview = createPeriodAggregationPreview(state);
-  const query = () =>
+  const query = (): DqeEffectiveQuery =>
     composeEffectiveQuery(
       {
         page,
@@ -75,7 +76,7 @@ it('folds 12 calendar months by office with sum, arithmetic mean, zero and all-n
   });
   expect(items[11]).toMatchObject({ filter: { time: { start: '2026-11', end: '2026-11' } } });
   expect(
-    test.preview.requests.every((query) => !query.periodAggregation && !query.pagination),
+    test.preview.requests.every((query): boolean => !query.periodAggregation && !query.pagination),
   ).toBe(true);
   expect(test.page).toEqual(saved);
 });
@@ -97,7 +98,8 @@ it('averages existing monthly values without adding absent months or replacing n
   const test = setup('missing');
   const result = await executeQuery(test.query(), test.preview.dataGateway, {});
   expect(
-    result.status === 'ready' && result.rows.find((row) => row['rep-office'] === '合成代表处乙'),
+    result.status === 'ready' &&
+      result.rows.find((row): boolean => row['rep-office'] === '合成代表处乙'),
   ).toMatchObject({ 'decision-count': 55, 'avg-decision-time': 0 });
   let month = 0;
   const gateway = {
@@ -137,7 +139,7 @@ it('filters and sorts annual values before selecting a window', async (): Promis
   });
   expect(
     test.preview.requests.every(
-      (query) => !query.filterValues.some((value) => value.target === 'metricRange'),
+      (query): boolean => !query.filterValues.some((value) => value.target === 'metricRange'),
     ),
   ).toBe(true);
 });
@@ -197,10 +199,12 @@ it('shares the complete folded snapshot between table and chart, exports all gro
 it('propagates cancellation without continuing the remaining monthly queries', async (): Promise<void> => {
   const test = setup();
   const controller = new AbortController();
-  const fetchData = vi.fn(async (_query: EffectiveQuery) => {
-    controller.abort();
-    return { rows: [], totalCount: 0 };
-  });
+  const fetchData = vi.fn(
+    async (_query: EffectiveQuery): Promise<{ rows: never[]; totalCount: number }> => {
+      controller.abort();
+      return { rows: [], totalCount: 0 };
+    },
+  );
   const result = await executeQuery(test.query(), { fetchData }, {}, controller.signal);
   expect(result).toMatchObject({ status: 'error' });
   expect(fetchData).toHaveBeenCalledTimes(1);
@@ -238,11 +242,17 @@ it('rejects monthly input beyond the complete-read budget', async (): Promise<vo
   const gateway = {
     async fetchData() {
       return {
-        rows: Array.from({ length: 10001 }, (_, index) => ({
-          'rep-office': String(index),
-          'decision-count': 1,
-          'avg-decision-time': 1,
-        })),
+        rows: Array.from(
+          { length: 10001 },
+          (
+            _,
+            index,
+          ): { 'rep-office': string; 'decision-count': number; 'avg-decision-time': number } => ({
+            'rep-office': String(index),
+            'decision-count': 1,
+            'avg-decision-time': 1,
+          }),
+        ),
         totalCount: 10001,
       };
     },
@@ -270,7 +280,7 @@ it('retains dimension exclusion through monthly requests and annual projection',
         operator: '!=',
       });
       const result = await test.preview.dataGateway.fetchData(monthly);
-      const rows = result.rows.filter((row) => row['rep-office'] !== '合成代表处甲');
+      const rows = result.rows.filter((row): boolean => row['rep-office'] !== '合成代表处甲');
       return { ...result, rows, totalCount: rows.length };
     },
   };
