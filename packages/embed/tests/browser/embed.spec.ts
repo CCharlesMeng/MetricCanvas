@@ -1,7 +1,33 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { RuntimeEvent } from '../../src';
 // @test-governance-allow-assertion-change: Wave T3 orthogonalized embed.spec.ts to Embed boundary specs after consolidating page/widget specs into Playground.
 
-async function runtimeShellSnapshot(page: Page) {
+type ReadyEvent = Extract<RuntimeEvent, { type: 'ready' }>;
+type DataErrorEvent = Extract<RuntimeEvent, { type: 'data-error' }>;
+
+interface SurfaceStyle {
+  padding: string;
+  background: string;
+  borderRadius: string;
+}
+
+interface ShellSnapshot {
+  runtimeClass: string | null;
+  shell: { width: number; maxWidth: string; padding: string; background: string };
+  section: SurfaceStyle;
+  cell: SurfaceStyle;
+}
+
+interface CellStyle {
+  tag: string;
+  width: number;
+  font: string;
+  fontSize: string;
+  color: string;
+  padding: string;
+}
+
+async function runtimeShellSnapshot(page: Page): Promise<ShellSnapshot> {
   const host = page.locator('[data-metriccanvas-runtime]');
   const runtime = host.locator('.runtime-view');
   const shell = host.locator('.page-content');
@@ -10,7 +36,7 @@ async function runtimeShellSnapshot(page: Page) {
 
   return {
     runtimeClass: await runtime.getAttribute('class'),
-    shell: await shell.evaluate((element) => {
+    shell: await shell.evaluate((element): ShellSnapshot['shell'] => {
       const style = getComputedStyle(element);
       return {
         width: element.getBoundingClientRect().width,
@@ -19,7 +45,7 @@ async function runtimeShellSnapshot(page: Page) {
         background: style.backgroundColor,
       };
     }),
-    section: await section.evaluate((element) => {
+    section: await section.evaluate((element): SurfaceStyle => {
       const style = getComputedStyle(element);
       return {
         padding: style.padding,
@@ -27,7 +53,7 @@ async function runtimeShellSnapshot(page: Page) {
         borderRadius: style.borderRadius,
       };
     }),
-    cell: await cell.evaluate((element) => {
+    cell: await cell.evaluate((element): SurfaceStyle => {
       const style = getComputedStyle(element);
       return {
         padding: style.padding,
@@ -67,7 +93,7 @@ test('挂载接口支持更新、重复挂载复用和幂等销毁', async ({ pa
     '独立 HTML 经营概览',
   );
 
-  const duplicateMount = await page.evaluate(() => {
+  const duplicateMount = await page.evaluate((): { sameHandle: boolean; sameHost: boolean } => {
     const host = document.querySelector('[data-metriccanvas-runtime]');
     const handle = MetricCanvas.mount('#dashboard', { document: window.pageDocument });
     return {
@@ -143,9 +169,9 @@ for (const width of [1280, 390]) {
     await expect(table.getByText('386,000', { exact: true })).toBeVisible();
     await page.evaluate((): Promise<undefined> => document.fonts.ready.then((): undefined => undefined));
     const cells = table.locator('thead th, tbody tr:first-child td');
-    const measure = () =>
-      cells.evaluateAll((elements) =>
-        elements.map((element) => {
+    const measure = (): Promise<CellStyle[]> =>
+      cells.evaluateAll((elements): CellStyle[] =>
+        elements.map((element): CellStyle => {
           const style = getComputedStyle(element);
           return {
             tag: element.tagName,
@@ -186,12 +212,21 @@ test('query 页面以内嵌初始行启动，翻页后通过数据网关查询',
   expect(await page.evaluate((): number => window.queryCalls.length)).toBe(0);
   await host.getByRole('button', { name: '下一页' }).click();
   await expect(table.getByText('区域11', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => window.queryCalls[0]?.pagination)).toEqual({
+  expect(
+    await page.evaluate(
+      (): { offset: number; limit: number } | undefined => window.queryCalls[0]?.pagination,
+    ),
+  ).toEqual({
     offset: 10,
     limit: 10,
   });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => window.queryEvents.some((event) => event.type === 'ready')))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean =>
+          window.queryEvents.some((event): event is ReadyEvent => event.type === 'ready'),
+        ),
+    )
     .toBe(true);
 });
 
@@ -287,8 +322,13 @@ test('查询失败显示空表并打印诊断，仍上抛 data-error 嵌入事�
       )
       .toBe(true);
     await expect
-      .poll(() =>
-        page.evaluate(() => window.queryEvents.filter((event) => event.type === 'data-error')),
+      .poll(
+        (): Promise<DataErrorEvent[]> =>
+          page.evaluate((): DataErrorEvent[] =>
+            window.queryEvents.filter(
+              (event): event is DataErrorEvent => event.type === 'data-error',
+            ),
+          ),
       )
       .toEqual([
         {
@@ -316,7 +356,9 @@ test('AI 总结通过异步生成接口渲染完整 semantic HTML 且只发送�
   const host = page.locator('[data-metriccanvas-runtime]');
   await expect(host.getByRole('heading', { name: '风险总结' })).toBeVisible();
   await expect(host.getByText(/华东代表处有 3 个未考察客户/u)).toBeVisible();
-  const request = await page.evaluate(() => window.aiSummaryRequests[0]);
+  const request = await page.evaluate(
+    (): Window['aiSummaryRequests'][number] => window.aiSummaryRequests[0],
+  );
   expect(request.question).toContain('只使用输入数据总结');
   expect(request.contextInfo.dataSources[0].result).toMatchObject({
     status: 'ready',

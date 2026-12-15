@@ -35,7 +35,7 @@ test('modular chart runtime retains declared chart variants and map overlays', a
         });
       }, JSON.stringify(fixture.document));
       const expected = fixture.document.sections
-        .flatMap((section) => section.components)
+        .flatMap((section): typeof section.components => section.components)
         .reduce((count, component): number => count + drawingCount(component), 0);
       await expect(page.locator('.echart')).toHaveCount(expected);
       await expect

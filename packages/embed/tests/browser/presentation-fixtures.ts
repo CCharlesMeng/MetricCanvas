@@ -4,6 +4,12 @@ import { filterGroupOptions, type Component } from '@metriccanvas/page/internal'
 import type { PageDocument } from '@metriccanvas/page';
 import { responsiveFixtures } from '../../../engine/widgets/tests/responsive-fixtures';
 
+interface PresentationFixture {
+  name: string;
+  document: PageDocument;
+}
+type PresentationComponent = Exclude<Component, { type: 'filterGroup' }>;
+
 const examples = new URL(
   '../../../../contracts/metriccanvas/page/reference/examples/',
   import.meta.url,
@@ -12,11 +18,13 @@ const examples = new URL(
 /** Public contract examples supply all schema branches; no business attachment is checked in. */
 export function presentationFixtures(
   layout: 'report' | 'dashboard' = 'report',
-): Array<{ name: string; document: PageDocument }> {
+): PresentationFixture[] {
   return Object.entries(responsiveFixtures)
-    .filter(([type]): boolean => type !== 'filterGroup' && (layout === 'report' || type !== 'aiSummary'))
-    .flatMap(([type, { variants }]) =>
-      variants.map((variant) => {
+    .filter(
+      ([type]): boolean => type !== 'filterGroup' && (layout === 'report' || type !== 'aiSummary'),
+    )
+    .flatMap(([type, { variants }]): PresentationFixture[] =>
+      variants.map((variant): PresentationFixture => {
         const name = `${type}${variant === 'default' ? '' : `-${variant}`}`;
         const document: PageDocument = JSON.parse(
           readFileSync(new URL(`component-${name}.json`, examples), 'utf8'),
@@ -26,12 +34,13 @@ export function presentationFixtures(
         const placedFilters = filterGroupOptions(document);
         for (const section of document.sections) {
           section.components = section.components.filter(
-            (component: Component) => component.type !== 'filterGroup',
+            (component: Component): component is PresentationComponent =>
+              component.type !== 'filterGroup',
           );
           for (const component of section.components) {
             if (component.type === 'compositeCard') {
               component.props.components = component.props.components.filter(
-                (child: Component) => child.type !== 'filterGroup',
+                (child: Component): child is PresentationComponent => child.type !== 'filterGroup',
               );
             }
           }
@@ -61,16 +70,18 @@ export function presentationFixtures(
               capturedAt: '2026-10-08T00:00:00Z',
               rows: [
                 Object.fromEntries(
-                  Object.entries(source.fields).map(([id, field]) => {
-                    const key = field.queryField ?? id;
-                    if (field.type === 'number') {
-                      return [key, 65];
-                    }
-                    if (field.type === 'boolean') {
-                      return [key, true];
-                    }
-                    return [key, field.type === 'date' ? '2026-01-01' : '北京'];
-                  }),
+                  Object.entries(source.fields).map(
+                    ([id, field]): [string, number | boolean | string] => {
+                      const key = field.queryField ?? id;
+                      if (field.type === 'number') {
+                        return [key, 65];
+                      }
+                      if (field.type === 'boolean') {
+                        return [key, true];
+                      }
+                      return [key, field.type === 'date' ? '2026-01-01' : '北京'];
+                    },
+                  ),
                 ),
               ],
             };

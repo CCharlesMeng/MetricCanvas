@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test';
 
+interface ComponentSize {
+  id: string | null;
+  width: number;
+}
+
+interface LayoutSnapshot {
+  text: string;
+  width: number;
+  components: ComponentSize[];
+}
+
 for (const mode of ['classic', 'esm'] as const) {
   for (const layout of ['report', 'dashboard'] as const) {
     test(`${mode} 新旧 ${layout} 文档渲染等价且非法文档失败关闭`, async ({ page }): Promise<void> => {
@@ -19,14 +30,18 @@ for (const mode of ['classic', 'esm'] as const) {
       const surface = page.locator('[data-page-layout-form]');
       await expect(surface).toHaveAttribute('data-page-layout-form', layout);
       await expect(surface.getByText('128,600')).toBeVisible();
-      const before = await surface.evaluate((el) => ({
-        text: el.textContent,
-        width: el.getBoundingClientRect().width,
-        components: [...el.querySelectorAll('[data-component-id]')].map((c) => ({
-          id: c.getAttribute('data-component-id'),
-          width: c.getBoundingClientRect().width,
-        })),
-      }));
+      const before = await surface.evaluate(
+        (el): LayoutSnapshot => ({
+          text: el.textContent,
+          width: el.getBoundingClientRect().width,
+          components: [...el.querySelectorAll('[data-component-id]')].map(
+            (c): ComponentSize => ({
+              id: c.getAttribute('data-component-id'),
+              width: c.getBoundingClientRect().width,
+            }),
+          ),
+        }),
+      );
       await page.evaluate(
         (layout): void =>
           window.runtime.update({
@@ -35,14 +50,18 @@ for (const mode of ['classic', 'esm'] as const) {
         layout,
       );
       await expect(surface).toHaveAttribute('data-page-layout-form', layout);
-      const after = await surface.evaluate((el) => ({
-        text: el.textContent,
-        width: el.getBoundingClientRect().width,
-        components: [...el.querySelectorAll('[data-component-id]')].map((c) => ({
-          id: c.getAttribute('data-component-id'),
-          width: c.getBoundingClientRect().width,
-        })),
-      }));
+      const after = await surface.evaluate(
+        (el): LayoutSnapshot => ({
+          text: el.textContent,
+          width: el.getBoundingClientRect().width,
+          components: [...el.querySelectorAll('[data-component-id]')].map(
+            (c): ComponentSize => ({
+              id: c.getAttribute('data-component-id'),
+              width: c.getBoundingClientRect().width,
+            }),
+          ),
+        }),
+      );
       expect(after).toEqual(before);
       for (const layoutForm of ['report', 'dashboard']) {
         await page.evaluate(

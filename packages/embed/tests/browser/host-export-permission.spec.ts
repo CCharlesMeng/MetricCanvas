@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { RuntimeInput } from '../../src/types';
+import type { DisplayInputsSnapshot, RuntimeInput } from '../../src/types';
 
 declare global {
   interface Window {
@@ -21,7 +21,7 @@ for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
         dataGateway: window.dataGateway,
         initialSearch: location.search,
         displayInputs: {
-          getSnapshot: () => ({
+          getSnapshot: (): DisplayInputsSnapshot => ({
             permissionRevision: 'demo',
             values: {},
             permissions: { canExport: { status: 'ready', value: false } },

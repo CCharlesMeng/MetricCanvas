@@ -1,8 +1,13 @@
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
 import type { LastFilterRequest, LastFilterStatus, RuntimeDataGateway } from '../../src';
 
 type Query = Parameters<RuntimeDataGateway['fetchData']>[0];
+
+interface RegionCandidate {
+  value: string;
+  label: string;
+}
 
 interface ExecutionState {
   calls: Query[];
@@ -96,16 +101,23 @@ for (const mode of ['classic', 'esm']) {
           execution,
           initialSearch: 'regions=FORBIDDEN&heading=Wrong',
           dataGateway: {
-            async fetchData(q: Query) {
+            async fetchData(
+              q: Query,
+            ): Promise<{ rows: Array<{ region: string; gmv: number }>; totalCount: number }> {
               state.calls.push(q);
               const filter = q.filterValues[0];
               const selected = filter && 'values' in filter ? filter.values : [];
               return { rows: [{ region: selected.join('|') || 'ALL', gmv: 1 }], totalCount: 1 };
             },
-            async fetchDimensionValues() {
+            async fetchDimensionValues(): Promise<{
+              kind: 'values';
+              candidates: RegionCandidate[];
+            }> {
               return {
                 kind: 'values',
-                candidates: ['NA', 'APAC'].map((value) => ({ value, label: value })),
+                candidates: ['NA', 'APAC'].map(
+                  (value): RegionCandidate => ({ value, label: value }),
+                ),
               };
             },
           },
@@ -130,20 +142,29 @@ for (const mode of ['classic', 'esm']) {
       .poll((): Promise<number> => page.evaluate((): number => window.executionState.records.length))
       .toBe(2);
     expect(
-      await page.evaluate(() =>
-        window.executionState.records.map((r) => [
-          r.actorId,
-          r.workspaceId,
-          r.targetMetadata,
-          r.clientSequence,
-        ]),
+      await page.evaluate(
+        (): Array<Array<string | number>> =>
+          window.executionState.records.map(
+            (r): Array<string | number> => [
+              r.actorId,
+              r.workspaceId,
+              r.targetMetadata,
+              r.clientSequence,
+            ],
+          ),
       ),
     ).toEqual([
       ['alice', 'workspace', 'metadata', 1],
       ['alice', 'workspace', 'metadata', 2],
     ]);
     await expect
-      .poll(() => page.evaluate((): 'unavailable' | 'recorded' | 'failed' | undefined => window.executionState.statuses.at(-1)?.status))
+      .poll(
+        (): Promise<'unavailable' | 'recorded' | 'failed' | undefined> =>
+          page.evaluate(
+            (): 'unavailable' | 'recorded' | 'failed' | undefined =>
+              window.executionState.statuses.at(-1)?.status,
+          ),
+      )
       .toBe('failed');
     await expect(page.getByRole('table').first().getByText('ALL', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);

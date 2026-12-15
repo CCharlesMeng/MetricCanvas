@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { supportedVersions, versionPolicy } from '@metriccanvas/page';
-import { readFileSync } from 'node:fs';
-import type { MountOptions } from '../../src/types';
+import type { MountOptions, RuntimeEvent } from '../../src/types';
+
+type EventType = RuntimeEvent['type'];
+type ReadyEvent = Extract<RuntimeEvent, { type: 'ready' }>;
 
 const expansionDoc = JSON.parse(
   readFileSync(
@@ -48,7 +51,7 @@ for (const mode of ['classic', 'esm'] as const) {
             futureUnsupportedFeature: true,
           },
           dataGateway: {
-            async fetchData() {
+            async fetchData(): Promise<{ rows: never[] }> {
               window.queryCalls.push({});
               return { rows: [] };
             },
@@ -61,7 +64,10 @@ for (const mode of ['classic', 'esm'] as const) {
     );
     await expect(host.getByRole('heading', { name: '引擎不支持页面协议版本' })).toBeVisible();
     expect(
-      await page.evaluate(() => ({ events: window.queryEvents, calls: window.queryCalls })),
+      await page.evaluate((): { events: Window['queryEvents']; calls: Window['queryCalls'] } => ({
+        events: window.queryEvents,
+        calls: window.queryCalls,
+      })),
     ).toMatchObject({
       calls: [],
       events: [
@@ -77,7 +83,9 @@ for (const mode of ['classic', 'esm'] as const) {
 
     // Recover the example's declared version, every compatible 5.x input,
     // the current protocol, and mismatched versions whose actual properties are all supported.
-    const originalVersion = await page.evaluate(() => window.queryPageDocument.schemaVersion);
+    const originalVersion = await page.evaluate(
+      (): string => window.queryPageDocument.schemaVersion,
+    );
     for (const schemaVersion of new Set([
       originalVersion,
       '5.0',
@@ -96,7 +104,10 @@ for (const mode of ['classic', 'esm'] as const) {
         window.missingRuntime.update({
           document: { ...window.queryPageDocument, schemaVersion },
           dataGateway: {
-            async fetchData() {
+            async fetchData(): Promise<{
+              rows: Array<{ region: string; gmv: number }>;
+              totalCount: number;
+            }> {
               window.queryCalls.push({});
               return { rows: [{ region: `恢复查询 ${schemaVersion}`, gmv: 42 }], totalCount: 1 };
             },
@@ -107,7 +118,9 @@ for (const mode of ['classic', 'esm'] as const) {
       await expect(host.getByText(`恢复查询 ${schemaVersion}`, { exact: true })).toBeVisible();
       expect(await page.evaluate((): number => window.queryCalls.length)).toBeGreaterThan(0);
       expect(
-        await page.evaluate((): boolean => window.queryEvents.some((event) => event.type === 'ready')),
+        await page.evaluate((): boolean =>
+          window.queryEvents.some((event): event is ReadyEvent => event.type === 'ready'),
+        ),
       ).toBe(true);
     }
 
@@ -122,7 +135,7 @@ for (const mode of ['classic', 'esm'] as const) {
             futureUnsupportedFeature: true,
           },
           dataGateway: {
-            async fetchData() {
+            async fetchData(): Promise<{ rows: never[] }> {
               window.queryCalls.push({});
               return { rows: [] };
             },
@@ -132,10 +145,12 @@ for (const mode of ['classic', 'esm'] as const) {
       await expect(
         host.getByText(`页面需要协议版本 ${schemaVersion}`, { exact: false }),
       ).toBeVisible();
-      expect(await page.evaluate(() => window.queryCalls)).toEqual([]);
-      expect(await page.evaluate(() => window.queryEvents.map((event) => event.type))).toEqual([
-        'version-error',
-      ]);
+      expect(await page.evaluate((): Window['queryCalls'] => window.queryCalls)).toEqual([]);
+      expect(
+        await page.evaluate((): EventType[] =>
+          window.queryEvents.map((event): EventType => event.type),
+        ),
+      ).toEqual(['version-error']);
       await expect(host.getByRole('table')).toHaveCount(0);
     }
 
@@ -147,9 +162,11 @@ for (const mode of ['classic', 'esm'] as const) {
       { ...table, schemaVersion: '6.136' },
     );
     await expect(host.getByRole('button', { name: '放大表格' })).toBeVisible();
-    expect(await page.evaluate(() => window.queryEvents.map((event) => event.type))).toEqual([
-      'ready',
-    ]);
+    expect(
+      await page.evaluate((): EventType[] =>
+        window.queryEvents.map((event): EventType => event.type),
+      ),
+    ).toEqual(['ready']);
 
     await page.evaluate((): void => {
       window.queryEvents = [];
@@ -158,8 +175,10 @@ for (const mode of ['classic', 'esm'] as const) {
       });
     });
     await expect(host.getByRole('heading', { name: '页面文档未通过校验' })).toBeVisible();
-    expect(await page.evaluate(() => window.queryEvents.map((event) => event.type))).toEqual([
-      'invalid',
-    ]);
+    expect(
+      await page.evaluate((): EventType[] =>
+        window.queryEvents.map((event): EventType => event.type),
+      ),
+    ).toEqual(['invalid']);
   });
 }

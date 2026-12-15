@@ -1,11 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { expect, test, type Page } from '@playwright/test';
 import webpack from 'webpack';
 import MinimizerPlugin from 'minimizer-webpack-plugin';
 import { build } from 'vite';
+import type { RuntimeDataGateway } from '../../src';
 import config from '../../vite.config';
 
 async function buildImageProbe(root: string): Promise<void> {
@@ -257,7 +258,7 @@ async function mountDeferredChildren(page: Page): Promise<void> {
     window.runtime = window.rebundledMetricCanvas.mount('#dashboard', {
       document,
       dataGateway: {
-        async fetchData(query) {
+        async fetchData(query): ReturnType<RuntimeDataGateway['fetchData']> {
           window.webpackChildProbe.calls++;
           const predicate = query.filterValues.find(
             (value): boolean => value.target === 'dimension' && value.queryField === 'row_customer',
@@ -270,12 +271,18 @@ async function mountDeferredChildren(page: Page): Promise<void> {
             throw new Error('Missing child row pagination');
           }
           const { offset, limit } = query.pagination;
-          const rows = Array.from({ length: Math.min(limit, 25 - offset) }, (_, index) => ({
-            'customer-id': id,
-            'order-id': `${id}-${String(offset + index + 1).padStart(3, '0')}`,
-            product: '合成订单',
-            amount: 100,
-          }));
+          const rows = Array.from(
+            { length: Math.min(limit, 25 - offset) },
+            (
+              _,
+              index,
+            ): { 'customer-id': string; 'order-id': string; product: string; amount: number } => ({
+              'customer-id': id,
+              'order-id': `${id}-${String(offset + index + 1).padStart(3, '0')}`,
+              product: '合成订单',
+              amount: 100,
+            }),
+          );
           return new Promise((resolve, reject): number =>
             pending.push((fail): void => {
               if (fail) {

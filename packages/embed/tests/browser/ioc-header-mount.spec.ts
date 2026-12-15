@@ -1,6 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
-import { readFileSync } from 'node:fs';
 
 const full = JSON.parse(
   readFileSync(

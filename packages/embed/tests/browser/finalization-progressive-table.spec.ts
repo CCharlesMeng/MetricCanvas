@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, type JSHandle, type Locator, type Page, type Route } from '@playwright/test';
 import {
   discountMetric,
   finalizationName,
@@ -15,11 +15,21 @@ type QueryItem = {
   output_metrics: string[];
   filter?: {
     time?: { period?: string; start?: string; end?: string };
-    dims?: { dim_name: string; dim_value_list: string[] }[];
+    dims?: Array<{ dim_name: string; dim_value_list: string[] }>;
   };
 };
 
-function gate() {
+interface QueryCalls {
+  finalizations: number;
+  business: QueryItem[];
+}
+
+interface TableWatch {
+  changes: string[];
+  observer: MutationObserver;
+}
+
+function gate(): { pending: Promise<void>; release: () => void } {
   let release!: () => void;
   const pending = new Promise<void>((resolve): void => {
     release = resolve;
@@ -36,10 +46,16 @@ function fulfillRow(route: Route, row: Record<string, string | number | undefine
   });
 }
 
-async function routeQueries(page: Page) {
+async function routeQueries(
+  page: Page,
+): Promise<{
+  calls: QueryCalls;
+  finalization: ReturnType<typeof gate>;
+  discount: ReturnType<typeof gate>;
+}> {
   const finalization = gate();
   const discount = gate();
-  const calls: { finalizations: number; business: QueryItem[] } = {
+  const calls: QueryCalls = {
     finalizations: 0,
     business: [],
   };
@@ -51,7 +67,13 @@ async function routeQueries(page: Page) {
   });
   return { calls, finalization, discount };
 
-  async function reply(item: QueryItem) {
+  async function reply(
+    item: QueryItem,
+  ): Promise<
+    | { 名称: string; 截止日期: string }
+    | { 区域: string; 折扣变化: number }
+    | { 区域: string; 金额: number }
+  > {
     if (item.output_dims.includes('名称')) {
       calls.finalizations++;
       await finalization.pending;
@@ -100,8 +122,8 @@ async function mountTable(page: Page, id: string): Promise<void> {
   );
 }
 
-async function watchDisplayedRow(row: Locator) {
-  return row.evaluateHandle((element: HTMLTableRowElement) => {
+async function watchDisplayedRow(row: Locator): Promise<JSHandle<TableWatch>> {
+  return row.evaluateHandle((element: HTMLTableRowElement): TableWatch => {
     const table = element.closest('table');
     if (!table) {
       throw new Error('Missing table in finalization-progressive-table fixture');

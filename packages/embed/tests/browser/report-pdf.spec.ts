@@ -5,8 +5,8 @@ declare global {
   }
 }
 
-import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
 
 type PdfNavigationIntent = {
   kind: 'window-open' | 'link';
@@ -237,10 +237,12 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
           context
             .pages()
             .filter((candidate): boolean => !existingPages.includes(candidate))
-            .map(async (candidate) => ({
-              url: candidate.url(),
-              hasOpener: !!(await candidate.opener().catch((): null => null)),
-            })),
+            .map(
+              async (candidate): Promise<{ url: string; hasOpener: boolean }> => ({
+                url: candidate.url(),
+                hasOpener: !!(await candidate.opener().catch((): null => null)),
+              }),
+            ),
         ),
         null,
         2,

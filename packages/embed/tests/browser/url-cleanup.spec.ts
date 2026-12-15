@@ -1,6 +1,44 @@
-import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import type { RuntimeEvent } from '../../src/types';
+import { expect, test, type Page } from '@playwright/test';
+import type { PageDocument } from '@metriccanvas/page';
+import type { HeaderSharedSlotValue, RuntimeEvent } from '../../src';
+
+interface RegionCandidate {
+  value: string;
+  label: string;
+  level: string;
+  parent?: { level: string; value: string };
+}
+
+interface RegionValues {
+  kind: 'values';
+  candidates: RegionCandidate[];
+}
+
+interface DimensionValues {
+  kind: 'values';
+  candidates: Array<{ value: string; label: string }>;
+}
+
+type StartupCandidates = RegionValues | DimensionValues | { kind: 'unavailable' };
+
+interface DualRouterResult {
+  replaceCalls: number;
+  dualRouterEchoes: number;
+  page2Events: string[];
+  watchedHasRegionDept: boolean;
+  sameWithExternal: boolean;
+  diffWithFilter: boolean;
+}
+
+interface SharedStateResult {
+  bSnapshot: Record<string, HeaderSharedSlotValue>;
+  bEvents: Array<{ page?: string; search: string }>;
+  bReplaceCount: number;
+  survivesAfterUnmount: number;
+  disposed: boolean;
+  sizeAfterDispose: number;
+}
 
 const document = JSON.parse(
   readFileSync(
@@ -18,16 +56,18 @@ declare global {
   }
 }
 
-async function open(page: Page, mode: string, url: string, adapter = 'default') {
+async function open(page: Page, mode: string, url: string, adapter = 'default'): Promise<void> {
   await page.goto('/examples/inline.html');
-  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+  await expect
+    .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
+    .toBe(true);
   await page.evaluate(
-    async ({ document, mode, url, adapter }) => {
+    async ({ document, mode, url, adapter }): Promise<void> => {
       window.runtime.destroy();
       history.replaceState({ navigationId: 7, custom: 'retained' }, '', url);
       window.cleanupProbe = { replacements: 0, searches: [], events: [] };
       const replace = history.replaceState.bind(history);
-      history.replaceState = (state, title, href) => {
+      history.replaceState = (state, title, href): void => {
         window.cleanupProbe.replacements++;
         replace(state, title, href);
       };
@@ -36,13 +76,13 @@ async function open(page: Page, mode: string, url: string, adapter = 'default') 
       let navigation: { replaceSearch: (search: string) => void | Promise<void> } | undefined;
       if (adapter === 'custom') {
         navigation = {
-          replaceSearch(search: string) {
+          replaceSearch(search: string): void {
             window.cleanupProbe.searches.push(search);
           },
         };
       } else if (adapter === 'failure') {
         navigation = {
-          replaceSearch: async () => {
+          replaceSearch: async (): Promise<never> => {
             throw Error('host rejected URL update');
           },
         };
@@ -50,7 +90,7 @@ async function open(page: Page, mode: string, url: string, adapter = 'default') 
       window.runtime = api.mount('#dashboard', {
         document,
         navigation,
-        onEvent(event: RuntimeEvent) {
+        onEvent(event: RuntimeEvent): void {
           window.cleanupProbe.events.push(event.type);
         },
       });
@@ -62,7 +102,7 @@ async function open(page: Page, mode: string, url: string, adapter = 'default') 
 for (const mode of ['esm', 'classic']) {
   test(`${mode}: NAV-URL-04 default initialization preserves unknown host keys without extra history or events`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     const input =
       '/examples/inline.html?account=A%2BB&active=true&view=detail&tenant=t&assistantOpen=true#section';
     await open(page, mode, input);
@@ -75,29 +115,33 @@ for (const mode of ['esm', 'classic']) {
     await expect(page).toHaveURL(
       /account=A%2BB&active=true&view=detail&tenant=t&assistantOpen=true#section$/,
     );
-    expect(await page.evaluate(() => history.state)).toEqual({
+    expect(
+      await page.evaluate((): { navigationId: number; custom: string } => history.state),
+    ).toEqual({
       navigationId: 7,
       custom: 'retained',
     });
-    expect(await page.evaluate(() => window.cleanupProbe)).toEqual({
+    expect(await page.evaluate((): Window['cleanupProbe'] => window.cleanupProbe)).toEqual({
       replacements: 0,
       searches: [],
       events: ['ready'],
     });
-    const length = await page.evaluate(() => history.length);
+    const length = await page.evaluate((): number => history.length);
     await page.getByRole('tab', { name: '概况', exact: true }).click();
     await expect(page).toHaveURL(/tab.views=overview/);
     expect(new URL(page.url()).searchParams.get('assistantOpen')).toBe('true');
     expect(new URL(page.url()).searchParams.get('tenant')).toBe('t');
-    expect(await page.evaluate(() => history.length)).toBe(length);
+    expect(await page.evaluate((): number => history.length)).toBe(length);
     await page.reload();
-    await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+    await expect
+      .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
+      .toBe(true);
     expect(new URL(page.url()).searchParams.get('assistantOpen')).toBe('true');
   });
 
   test(`${mode}: preserves unknown keys in both query areas and retains outer host keys across tab switches`, async ({
     page,
-  }) => {
+  }): Promise<void> => {
     await open(
       page,
       mode,
@@ -108,7 +152,7 @@ for (const mode of ['esm', 'classic']) {
     expect(url.search).toBe('?tenant=t&account=outer&extra=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(url.hash).toBe('#!/detail?account=inner&active=true&view=detail&extra=y#section'); // floor-allow: 用户确认移除严格模式（2026-12-14）
     await page.getByRole('tab', { name: '概况', exact: true }).click();
-    await expect.poll(() => new URL(page.url()).hash).toContain('tab.views=overview');
+    await expect.poll((): string => new URL(page.url()).hash).toContain('tab.views=overview');
     expect(new URL(page.url()).search).toBe('?tenant=t');
     expect(new URL(page.url()).hash).toContain('extra=y'); // floor-allow: 用户确认移除严格模式（2026-12-14）
   });
@@ -116,37 +160,39 @@ for (const mode of ['esm', 'classic']) {
 
 test('custom host adapter owns writing; a full update without it restores the browser default', async ({
   page,
-}) => {
+}): Promise<void> => {
   await open(page, 'esm', '/examples/inline.html?account=A&tenant=t&unused=x', 'custom');
   await expect(page.getByText('A', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: '明细', exact: true }).click();
-  expect(await page.evaluate(() => window.cleanupProbe.searches)).toEqual([
+  expect(await page.evaluate((): string[] => window.cleanupProbe.searches)).toEqual([
     'account=A&tenant=t&unused=x&tab.views=detail',
   ]); // floor-allow: 用户确认移除严格模式（2026-12-14）
   expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
-  expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(0);
-  await page.evaluate((document) => window.runtime.update({ document }), document);
+  expect(await page.evaluate((): number => window.cleanupProbe.replacements)).toBe(0);
+  await page.evaluate((document): void => window.runtime.update({ document }), document);
   await page.getByRole('tab', { name: '概况', exact: true }).click();
   await expect(page).toHaveURL(/tab\.views=overview/); // floor-allow: 用户确认移除严格模式（2026-12-14）
   expect(new URL(page.url()).searchParams.get('tenant')).toBe('t');
   expect(new URL(page.url()).searchParams.get('unused')).toBe('x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
-  expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(1);
+  expect(await page.evaluate((): number => window.cleanupProbe.replacements)).toBe(1);
 });
 
 test('NAV-URL-03 invalid declared input blocks initialization and leaves the original URL available for diagnosis', async ({
   page,
-}) => {
+}): Promise<void> => {
   await open(page, 'esm', '/examples/inline.html?account=A&active=invalid&extra=x');
   await expect(
     page.getByRole('heading', { name: '页面输入不完整或无效', exact: true }),
   ).toBeVisible();
   expect(new URL(page.url()).searchParams.get('extra')).toBe('x');
-  expect(await page.evaluate(() => window.cleanupProbe.replacements)).toBe(0);
+  expect(await page.evaluate((): number => window.cleanupProbe.replacements)).toBe(0);
 });
 
-test('an asynchronous host rejection does not break the initialized page', async ({ page }) => {
+test('an asynchronous host rejection does not break the initialized page', async ({
+  page,
+}): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await open(page, 'esm', '/examples/inline.html?account=A&extra=x', 'failure');
   await expect(page.getByText('A', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: '明细', exact: true }).click();
@@ -156,7 +202,7 @@ test('an asynchronous host rejection does not break the initialized page', async
 
 test('cross-page update into finalization + key-national-only page with inline navigation closures converges without query storms', async ({
   page,
-}) => {
+}): Promise<void> => {
   const pageA = JSON.parse(
     readFileSync(
       new URL(
@@ -178,8 +224,8 @@ test('cross-page update into finalization + key-national-only page with inline n
   const setFinalization = (
     doc: { filters?: Array<{ id: string; default?: Record<string, unknown> }> },
     name: string,
-  ) => {
-    const mtime = doc.filters?.find((filter) => filter.id === 'mtime');
+  ): void => {
+    const mtime = doc.filters?.find((filter): boolean => filter.id === 'mtime');
     if (mtime?.default && typeof mtime.default === 'object') {
       mtime.default.finalizationName = name;
     }
@@ -190,23 +236,23 @@ test('cross-page update into finalization + key-national-only page with inline n
   let executeStarted = 0;
   let executeSucceeded = 0;
   let executeAborted = 0;
-  page.on('request', (req) => {
+  page.on('request', (req): void => {
     if (req.url().includes('/repro-dsl-execute')) {
       executeStarted++;
     }
   });
-  page.on('response', (res) => {
+  page.on('response', (res): void => {
     if (res.url().includes('/repro-dsl-execute') && res.status() === 200) {
       executeSucceeded++;
     }
   });
-  page.on('requestfailed', (req) => {
+  page.on('requestfailed', (req): void => {
     if (req.url().includes('/repro-dsl-execute')) {
       executeAborted++;
     }
   });
 
-  await page.route('**/repro-dsl-execute', async (route) => {
+  await page.route('**/repro-dsl-execute', async (route): Promise<void> => {
     const item = route.request().postDataJSON()?.dsl_list?.[0] as
       | { output_dims?: string[]; output_metrics?: string[] }
       | undefined;
@@ -240,9 +286,11 @@ test('cross-page update into finalization + key-national-only page with inline n
   });
 
   await page.goto('/examples/inline.html');
-  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+  await expect
+    .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
+    .toBe(true);
   await page.evaluate(
-    async ({ pageA }) => {
+    async ({ pageA }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') = await import(moduleURL);
@@ -261,7 +309,7 @@ test('cross-page update into finalization + key-national-only page with inline n
       const regionHandler = async (
         request: { level?: string },
         options: { signal: AbortSignal },
-      ) => {
+      ): Promise<RegionValues> => {
         options.signal.throwIfAborted();
         const values = request.level === 'geo' ? [] : regionNodes;
         return {
@@ -290,7 +338,7 @@ test('cross-page update into finalization + key-national-only page with inline n
         {
           ...base,
           fetchData: base.fetchData.bind(base),
-          fetchFilterCandidates: async (request, options) => {
+          fetchFilterCandidates: async (request, options): Promise<StartupCandidates> => {
             if (request.filterId === 'region') {
               return regionHandler(request, options);
             }
@@ -299,7 +347,7 @@ test('cross-page update into finalization + key-national-only page with inline n
             }
             return { kind: 'unavailable' };
           },
-          fetchDimensionValues: async () => ({
+          fetchDimensionValues: async (): Promise<DimensionValues> => ({
             kind: 'values',
             candidates: [{ value: '卓越NA', label: '卓越NA' }],
           }),
@@ -321,10 +369,10 @@ test('cross-page update into finalization + key-national-only page with inline n
       host.__testLatestNavTag = 0;
       host.__testReadyPages = [];
       let navId = 0;
-      host.__testMakeNav = () => {
+      host.__testMakeNav = (): { replaceSearch: (search: string) => void } => {
         const currentTag = ++navId;
         return {
-          replaceSearch: (search: string) => {
+          replaceSearch: (search: string): void => {
             host.__testLatestNavTag = currentTag;
             const serialized = search.replaceAll('%3A', ':');
             const nextUrl = `${location.pathname}${serialized ? `?${serialized}` : ''}`;
@@ -332,7 +380,7 @@ test('cross-page update into finalization + key-national-only page with inline n
             history.replaceState(history.state, '', nextUrl);
             if (mismatch && host.__testUpdates < 30) {
               host.__testUpdates++;
-              queueMicrotask(() => {
+              queueMicrotask((): void => {
                 window.runtime.update({
                   document: host.__testDoc,
                   dataGateway: host.__testGateway,
@@ -350,7 +398,7 @@ test('cross-page update into finalization + key-national-only page with inline n
         dataGateway: gateway,
         initialSearch: location.search,
         navigation: host.__testMakeNav(),
-        onEvent(event: RuntimeEvent) {
+        onEvent(event: RuntimeEvent): void {
           if (event.type === 'ready') {
             host.__testReadyPages.push(event.pageId);
           }
@@ -361,17 +409,20 @@ test('cross-page update into finalization + key-national-only page with inline n
   );
 
   await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __testReadyPages: string[] }).__testReadyPages),
+    .poll(
+      (): Promise<string[]> =>
+        page.evaluate(
+          (): string[] => (window as unknown as { __testReadyPages: string[] }).__testReadyPages,
+        ),
     )
     .toContain('governance-compliance');
-  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(7);
+  await expect.poll((): number => executeSucceeded).toBeGreaterThanOrEqual(7);
 
   executeStarted = 0;
   executeSucceeded = 0;
   executeAborted = 0;
   await page.evaluate(
-    ({ pageB }) => {
+    ({ pageB }): void => {
       const host = window as unknown as {
         __testGateway: unknown;
         __testDoc: unknown;
@@ -398,21 +449,26 @@ test('cross-page update into finalization + key-national-only page with inline n
   );
 
   await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __testReadyPages: string[] }).__testReadyPages),
+    .poll(
+      (): Promise<string[]> =>
+        page.evaluate(
+          (): string[] => (window as unknown as { __testReadyPages: string[] }).__testReadyPages,
+        ),
     )
     .toContain('region-authorization-norms');
-  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(5);
+  await expect.poll((): number => executeSucceeded).toBeGreaterThanOrEqual(5);
   expect(executeAborted).toBe(0);
   expect(executeStarted).toBe(executeSucceeded);
   expect(
-    await page.evaluate(() => (window as unknown as { __testUpdates: number }).__testUpdates),
+    await page.evaluate(
+      (): number => (window as unknown as { __testUpdates: number }).__testUpdates,
+    ),
   ).toBeLessThanOrEqual(2);
 });
 
 test('cross-page update avoids default replaceSearch dual-router ping-pong, refreshes onEvent, and ignores external host URL params', async ({
   page,
-}) => {
+}): Promise<void> => {
   const pageA = JSON.parse(
     readFileSync(
       new URL(
@@ -434,8 +490,8 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   const setFinalization = (
     doc: { filters?: Array<{ id: string; default?: Record<string, unknown> }> },
     name: string,
-  ) => {
-    const mtime = doc.filters?.find((filter) => filter.id === 'mtime');
+  ): void => {
+    const mtime = doc.filters?.find((filter): boolean => filter.id === 'mtime');
     if (mtime?.default && typeof mtime.default === 'object') {
       mtime.default.finalizationName = name;
     }
@@ -446,23 +502,23 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   let executeStarted = 0;
   let executeSucceeded = 0;
   let executeAborted = 0;
-  page.on('request', (req) => {
+  page.on('request', (req): void => {
     if (req.url().includes('/dual-router-dsl')) {
       executeStarted++;
     }
   });
-  page.on('response', (res) => {
+  page.on('response', (res): void => {
     if (res.url().includes('/dual-router-dsl') && res.status() === 200) {
       executeSucceeded++;
     }
   });
-  page.on('requestfailed', (req) => {
+  page.on('requestfailed', (req): void => {
     if (req.url().includes('/dual-router-dsl')) {
       executeAborted++;
     }
   });
 
-  await page.route('**/dual-router-dsl', async (route) => {
+  await page.route('**/dual-router-dsl', async (route): Promise<void> => {
     const item = route.request().postDataJSON()?.dsl_list?.[0] as
       | { output_dims?: string[]; output_metrics?: string[] }
       | undefined;
@@ -496,9 +552,11 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   });
 
   await page.goto('/examples/inline.html');
-  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+  await expect
+    .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
+    .toBe(true);
   await page.evaluate(
-    async ({ pageA }) => {
+    async ({ pageA }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') = await import(moduleURL);
@@ -509,7 +567,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       const regionHandler = async (
         request: { level?: string },
         options: { signal: AbortSignal },
-      ) => {
+      ): Promise<RegionValues> => {
         options.signal.throwIfAborted();
         return { kind: 'values' as const, candidates: request.level === 'geo' ? [] : regionNodes };
       };
@@ -534,7 +592,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         {
           ...base,
           fetchData: base.fetchData.bind(base),
-          fetchFilterCandidates: async (request, options) => {
+          fetchFilterCandidates: async (request, options): Promise<StartupCandidates> => {
             if (request.filterId === 'region') {
               return regionHandler(request, options);
             }
@@ -543,7 +601,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
             }
             return { kind: 'unavailable' };
           },
-          fetchDimensionValues: async () => ({
+          fetchDimensionValues: async (): Promise<DimensionValues> => ({
             kind: 'values',
             candidates: [{ value: '卓越NA', label: '卓越NA' }],
           }),
@@ -559,15 +617,15 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         dualRouterEchoes: 0,
         page1Events: [] as string[],
         page2Events: [] as string[],
-        makeNav: () => ({
-          replaceSearch(search: string) {
+        makeNav: (): { replaceSearch(search: string): void } => ({
+          replaceSearch(search: string): void {
             state.replaceCalls++;
             const nextUrl = `${location.pathname}${search ? `?${search}` : ''}`;
             history.replaceState(history.state, '', nextUrl);
             // Simulate a single-spa host shell router asynchronously echoing this replaceState back as popstate -> update().
             if (state.dualRouterEchoes < 20) {
               state.dualRouterEchoes++;
-              setTimeout(() => {
+              setTimeout((): void => {
                 history.replaceState(history.state, '', nextUrl);
                 window.runtime.update({
                   document: state.activeDoc,
@@ -587,7 +645,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         dataGateway: gateway,
         initialSearch: '',
         navigation: state.makeNav(),
-        onEvent(event: RuntimeEvent) {
+        onEvent(event: RuntimeEvent): void {
           if (event.type === 'ready' || event.type === 'filter-change') {
             state.page1Events.push(
               `${event.type}:${event.type === 'ready' ? event.pageId : event.filterRevision}`,
@@ -600,22 +658,23 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   );
 
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __dualRouter: { page1Events: string[] } }).__dualRouter
-            .page1Events,
-      ),
+    .poll(
+      (): Promise<string[]> =>
+        page.evaluate(
+          (): string[] =>
+            (window as unknown as { __dualRouter: { page1Events: string[] } }).__dualRouter
+              .page1Events,
+        ),
     )
     .toContain('ready:governance-compliance');
-  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(7);
+  await expect.poll((): number => executeSucceeded).toBeGreaterThanOrEqual(7);
 
   // Switch via menu to pageB on an empty URL + microtask geography regionMap update + fresh Page 2 onEvent.
   executeStarted = 0;
   executeSucceeded = 0;
   executeAborted = 0;
   await page.evaluate(
-    ({ pageB }) => {
+    ({ pageB }): void => {
       const state = (
         window as unknown as {
           __dualRouter: {
@@ -638,8 +697,11 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         dataGateway: state.gateway,
         initialSearch: '',
         navigation: state.makeNav(),
-        regionMap: { geography: { world: {} }, resolveViewport: async () => undefined },
-        onEvent(event: RuntimeEvent) {
+        regionMap: {
+          geography: { world: {} },
+          resolveViewport: async (): Promise<undefined> => undefined,
+        },
+        onEvent(event: RuntimeEvent): void {
           if (event.type === 'ready' || event.type === 'filter-change') {
             state.page2Events.push(
               `${event.type}:${event.type === 'ready' ? event.pageId : event.filterRevision}`,
@@ -648,12 +710,12 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         },
       };
       window.runtime.update(input);
-      Promise.resolve().then(() => {
+      Promise.resolve().then((): void => {
         window.runtime.update({
           ...input,
           regionMap: {
             geography: { world: {}, china: {} },
-            resolveViewport: async () => undefined,
+            resolveViewport: async (): Promise<undefined> => undefined,
           },
         });
       });
@@ -662,18 +724,19 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   );
 
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __dualRouter: { page2Events: string[] } }).__dualRouter
-            .page2Events,
-      ),
+    .poll(
+      (): Promise<string[]> =>
+        page.evaluate(
+          (): string[] =>
+            (window as unknown as { __dualRouter: { page2Events: string[] } }).__dualRouter
+              .page2Events,
+        ),
     )
     .toContain('ready:region-authorization-norms');
-  await expect.poll(() => executeSucceeded).toBeGreaterThanOrEqual(5);
+  await expect.poll((): number => executeSucceeded).toBeGreaterThanOrEqual(5);
 
   const afterSwitch = await page.evaluate(
-    ({ pageB }) => {
+    ({ pageB }): DualRouterResult => {
       const state = (
         window as unknown as {
           __dualRouter: {
@@ -712,7 +775,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   // External host URL parameter change arriving via update() with cloned document + fresh navigation must not re-query.
   const queriesBeforeExternal = executeStarted;
   await page.evaluate(
-    ({ pageB }) => {
+    ({ pageB }): void => {
       const state = (
         window as unknown as {
           __dualRouter: {
@@ -731,8 +794,11 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
     { pageB },
   );
   await expect
-    .poll(() =>
-      page.evaluate(() => document.querySelectorAll('[data-metriccanvas-runtime]').length),
+    .poll(
+      (): Promise<number> =>
+        page.evaluate(
+          (): number => document.querySelectorAll('[data-metriccanvas-runtime]').length,
+        ),
     )
     .toBe(1);
   expect(executeStarted).toBe(queriesBeforeExternal);
@@ -740,11 +806,13 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
 
 test('shares IOC header state across pages with different filter names via external createHeaderSharedState, with zero replaceSearch and clean dispose', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/examples/inline.html');
-  await expect.poll(() => page.evaluate(() => !!window.runtime)).toBe(true);
+  await expect
+    .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
+    .toBe(true);
 
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (): Promise<SharedStateResult> => {
     window.runtime.destroy();
     const moduleURL = '/dist/metriccanvas-runtime.es.js';
     const api: typeof import('../../src') = await import(moduleURL);
@@ -752,7 +820,7 @@ test('shares IOC header state across pages with different filter names via exter
     const replaceCalls: string[] = [];
     const filterEvents: Array<{ page?: string; search: string }> = [];
 
-    const makeDoc = (id: string, standard: boolean) => ({
+    const makeDoc = (id: string, standard: boolean): PageDocument => ({
       schemaVersion: '6.148',
       id,
       layout: 'dashboard',
@@ -771,7 +839,7 @@ test('shares IOC header state across pages with different filter names via exter
                 default: { mode: 'month' },
               },
               { id: 'key-office', type: 'boolean', label: '重点国代', default: false },
-            ]),
+            ] satisfies NonNullable<PageDocument['filters']>),
         {
           id: standard ? 'customer-category' : 'customer-class',
           type: 'dimension',
@@ -832,11 +900,11 @@ test('shares IOC header state across pages with different filter names via exter
       ],
     });
 
-    const waitReady = (pageId: string, opts: Parameters<typeof api.mount>[1]) =>
-      new Promise<void>((resolve) => {
+    const waitReady = (pageId: string, opts: Parameters<typeof api.mount>[1]): Promise<void> =>
+      new Promise<void>((resolve): void => {
         const nextOpts = {
           ...opts,
-          onEvent(event: RuntimeEvent) {
+          onEvent(event: RuntimeEvent): void {
             if (event.type === 'filter-change') {
               filterEvents.push({ page: pageId, search: event.search });
             }
@@ -859,7 +927,7 @@ test('shares IOC header state across pages with different filter names via exter
       initialSearch: '?period=month:2026-09&key-office=true&customer-class=%E6%88%98%E7%95%A5NA',
       headerSharedState: shared,
       navigation: {
-        replaceSearch: (s: string) => {
+        replaceSearch: (s: string): void => {
           replaceCalls.push(s);
         },
       },
@@ -876,14 +944,14 @@ test('shares IOC header state across pages with different filter names via exter
       initialSearch: '',
       headerSharedState: shared,
       navigation: {
-        replaceSearch: (s: string) => {
+        replaceSearch: (s: string): void => {
           replaceCalls.push(s);
         },
       },
     });
 
     const bSnapshot = Object.fromEntries(shared.snapshot());
-    const bEvents = filterEvents.filter((e) => e.page === 'share-b');
+    const bEvents = filterEvents.filter((e): boolean => e.page === 'share-b');
     const bReplaceCount = replaceCalls.length;
     window.runtime.destroy();
     const survivesAfterUnmount = shared.size;
@@ -914,11 +982,13 @@ test('shares IOC header state across pages with different filter names via exter
 });
 
 for (const mode of ['esm', 'classic']) {
-  test(`${mode}: tab changes keep host edits and deletions made after mount`, async ({ page }) => {
+  test(`${mode}: tab changes keep host edits and deletions made after mount`, async ({
+    page,
+  }): Promise<void> => {
     await open(page, mode, '/examples/inline.html?account=A&view=detail&tenant=old&gone=1#section');
     const tab = page.getByRole('tab', { name: '概况', exact: true });
     await expect(tab).toBeVisible();
-    const length = await page.evaluate(() => {
+    const length = await page.evaluate((): number => {
       const url = new URL(location.href);
       url.searchParams.set('tenant', 'live');
       url.searchParams.delete('gone');
@@ -934,8 +1004,13 @@ for (const mode of ['esm', 'classic']) {
     expect(url.searchParams.has('gone')).toBe(false);
     expect(url.searchParams.get('added')).toBe('yes');
     expect(url.hash).toBe('#section');
-    expect(await page.evaluate(() => history.length)).toBe(length);
-    expect(await page.evaluate(() => history.state)).toEqual({ navigationId: 8 });
-    expect(await page.evaluate(() => window.cleanupProbe.events)).toEqual(['ready', 'tab-change']);
+    expect(await page.evaluate((): number => history.length)).toBe(length);
+    expect(await page.evaluate((): { navigationId: number } => history.state)).toEqual({
+      navigationId: 8,
+    });
+    expect(await page.evaluate((): string[] => window.cleanupProbe.events)).toEqual([
+      'ready',
+      'tab-change',
+    ]);
   });
 }

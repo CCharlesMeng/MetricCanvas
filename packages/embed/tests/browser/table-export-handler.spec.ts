@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import type { McExportRequest } from '../../src';
+import { expect, test } from '@playwright/test';
+import type { McExportResult, McExportRequest } from '../../src';
 
 test('hands displayed cells to OM once and settles each host outcome', async ({ page }): Promise<void> => {
   await page.goto('/examples/table-export-handler.html');
@@ -65,7 +65,7 @@ test('updates only the handler during a pending export and preserves filtered ro
     window.pageDocument = doc;
     window.runtime = MetricCanvas.mount('#dashboard', {
       document: doc,
-      exportHandler: ({ signal }) => {
+      exportHandler: ({ signal }): Promise<McExportResult> => {
         signal.addEventListener('abort', (): void => {
           document.body.dataset.aborted = 'yes';
         });
@@ -81,7 +81,7 @@ test('updates only the handler during a pending export and preserves filtered ro
   await page.evaluate((): void => {
     window.runtime.update({
       document: window.pageDocument,
-      exportHandler: async (request) => {
+      exportHandler: async (request): Promise<{ status: 'submitted' }> => {
         document.body.dataset.count = String(request.meta.rowCount);
         return { status: 'submitted' };
       },
@@ -114,9 +114,12 @@ test('exports all detail rows and aborts a pending request when the detail close
     window.runtime.update({
       document: doc,
       dataGateway: {
-        async fetchData() {
+        async fetchData(): Promise<{
+          rows: Array<{ period: string; value: number }>;
+          totalCount: number;
+        }> {
           return {
-            rows: Array.from({ length: 15 }, (_, index) => ({
+            rows: Array.from({ length: 15 }, (_, index): { period: string; value: number } => ({
               period: String(index + 1),
               value: index + 1,
             })),
@@ -124,7 +127,7 @@ test('exports all detail rows and aborts a pending request when the detail close
           };
         },
       },
-      exportHandler: (request) => {
+      exportHandler: (request): Promise<McExportResult> => {
         document.body.dataset.detailCount = String(request.meta.rowCount);
         request.signal.addEventListener('abort', (): void => {
           document.body.dataset.detailAbort = 'yes';

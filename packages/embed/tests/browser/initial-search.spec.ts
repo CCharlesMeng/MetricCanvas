@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 
 const document = JSON.parse(
   readFileSync(new URL('../fixtures/embed-url-params.json', import.meta.url), 'utf8'),
@@ -87,11 +87,13 @@ test('automatic input reaches native DQE conditions and missing input blocks req
     await route.fulfill({
       json: {
         retCode: 'CBC.0000',
-        results: items.map(() => ({
-          code: 'SUCCESS',
-          data: [{ region: 'EU', gmv: 1 }],
-          total_count: 1,
-        })),
+        results: items.map(
+          (): { code: string; data: Array<{ region: string; gmv: number }>; total_count: number } => ({
+            code: 'SUCCESS',
+            data: [{ region: 'EU', gmv: 1 }],
+            total_count: 1,
+          }),
+        ),
       },
     });
   });

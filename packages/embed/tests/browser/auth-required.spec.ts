@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import type { MountOptions, RuntimeEvent, RuntimeDataGateway } from '../../src';
+import { expect, test, type Page } from '@playwright/test';
+import type { AuthRequiredEvent, MountOptions, RuntimeEvent, RuntimeDataGateway } from '../../src';
 
 const document = JSON.parse(
   readFileSync(new URL('../fixtures/dqe-request-timeout.json', import.meta.url), 'utf8'),
@@ -97,8 +97,10 @@ for (const mode of ['esm', 'global']) {
       await expect.poll((): Promise<number> => page.evaluate((): number => window.authState.handled)).toBe(1);
       expect(await page.evaluate((): number => window.authState.requests)).toBe(1);
       expect(
-        await page.evaluate(() =>
-          window.authState.events.filter((event) => event.type === 'auth-required'),
+        await page.evaluate((): AuthRequiredEvent[] =>
+          window.authState.events.filter(
+            (event): event is AuthRequiredEvent => event.type === 'auth-required',
+          ),
         ),
       ).toEqual([{ type: 'auth-required', status }]);
       await expect(page.getByRole('table')).toHaveCount(0);

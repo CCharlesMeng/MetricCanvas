@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { expect, test } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
@@ -27,7 +27,7 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
       structuredClone(full.sections.find((s: { id: string }): boolean => s.id === 'table-row-number')),
     ],
   };
-  const rows = Array.from({ length: 1000 }, (_, index) => ({
+  const rows = Array.from({ length: 1000 }, (_, index): { name: string; value: number } => ({
     name: `客户${index + 1}-${'导出验证'.repeat(35)}`,
     value: index + 0.5,
   }));
