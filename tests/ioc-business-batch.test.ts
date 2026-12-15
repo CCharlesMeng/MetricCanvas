@@ -16,8 +16,8 @@ function load(id: string) {
   return parsed.page;
 }
 it('model candidates depend only on the date range, preserving unrelated selection', () => {
-  const page = load('ioc-header-models'),
-    model = page.filters!.find((f) => f.id === 'model')!;
+  const page = load('ioc-header-models');
+  const model = page.filters!.find((f) => f.id === 'model')!;
   if (model.type !== 'dimension') throw Error();
   const state = createFilterState(initialFilterValues(page.filters!), page.filters);
   const before = filterCandidatesRequest(model, page.filters!, initialFilterValues(page.filters!));
@@ -26,8 +26,8 @@ it('model candidates depend only on the date range, preserving unrelated selecti
   expect(before.constraints.times.range.to).toBe('2026-09-30');
 });
 it('required multiple preserves a discrete month set, rejects clear, and keeps single strict', () => {
-  const page = load('ioc-header-months'),
-    state = createFilterState(initialFilterValues(page.filters!), page.filters);
+  const page = load('ioc-header-months');
+  const state = createFilterState(initialFilterValues(page.filters!), page.filters);
   expect(state.blocked().size).toBe(0);
   expect(state.commit({ type: 'clear', filterId: 'months' }).ok).toBe(false);
   expect(
@@ -48,8 +48,8 @@ it('required multiple preserves a discrete month set, rejects clear, and keeps s
     });
 });
 it('currency change clears both original preset ranges in one transaction', () => {
-  const page = load('ioc-header-currency'),
-    state = createFilterState(initialFilterValues(page.filters!), page.filters);
+  const page = load('ioc-header-currency');
+  const state = createFilterState(initialFilterValues(page.filters!), page.filters);
   state.write('amount', { type: 'numberRange', from: 2000000, to: 10000000 });
   let changes = 0;
   const stop = state.subscribe(() => changes++);

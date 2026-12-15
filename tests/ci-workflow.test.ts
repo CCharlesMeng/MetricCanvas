@@ -8,8 +8,8 @@ import { sourceCheckCommands } from '../tools/package-build/compatibility-profil
 import vitestConfig from '../vitest.config';
 
 const root = resolve(import.meta.dirname, '..');
-const sha = 'a'.repeat(40),
-  tree = 'b'.repeat(40);
+const sha = 'a'.repeat(40);
+const tree = 'b'.repeat(40);
 const context = {
   githubActions: 'true',
   ci: 'true',

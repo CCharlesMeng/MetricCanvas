@@ -12,9 +12,11 @@ afterEach(()=>vi.restoreAllMocks());
 function fixture(){
   const parsed=parsePage(structuredClone(document));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,table=page.sections[1]!.components[0]!;
+  const page=parsed.page;
+  const table=page.sections[1]!.components[0]!;
   if(table.type!=='table')throw Error('table fixture');
-  const filters=initialFilterValues(page.filters??[]),gateway=createZeroTotalPreview().dataGateway;
+  const filters=initialFilterValues(page.filters??[]);
+  const gateway=createZeroTotalPreview().dataGateway;
   const controller=createTableController(page,()=>null,()=>{},()=>filters,()=>({}),()=>({filters,params:new Map(),gateway}));
   controller.captureTables(page.sections);
   return {page,table,filters,gateway,controller};

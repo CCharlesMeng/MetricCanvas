@@ -17,7 +17,8 @@ async function main(){
  const headers:unknown=JSON.parse(process.env.METRICCANVAS_DQE_HEADERS??'{}');
  if(!headers||typeof headers!=='object'||Array.isArray(headers)||Object.values(headers).some(v=>typeof v!=='string'))throw Error('可信请求头配置不合法');
  const program=createSourceProgram(page,{gateway:createDqeGateway({endpoint,headers:headers as Record<string,string>})});
- const conditions=initialFilterValues(page.filters??[]),raw=new Map<string,Row[]>();
+ const conditions=initialFilterValues(page.filters??[]);
+ const raw=new Map<string,Row[]>();
  const roots=[...new Set(Object.values(definition.members).map(member=>member.source))];
  try{
   for await(const update of program.read({roots,conditions,freshness:'refresh',signal:AbortSignal.timeout(60_000)})){

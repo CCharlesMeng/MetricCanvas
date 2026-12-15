@@ -17,9 +17,9 @@ const scan = (files) => {
 };
 
 test('growing a cycle and adding a chord inside the same cycle both fail; removing an edge passes', () => {
-  const a = exec + 'a.ts',
-    b = exec + 'b.ts',
-    c = exec + 'c.ts';
+  const a = exec + 'a.ts';
+  const b = exec + 'b.ts';
+  const c = exec + 'c.ts';
   const pair = scan([
     [a, "import './b'"],
     [b, "import './a'"],
@@ -43,10 +43,10 @@ test('growing a cycle and adding a chord inside the same cycle both fail; removi
 });
 
 test('exposes transitive re-export violations and a second route to an existing forbidden target', () => {
-  const a = exec + 'a.ts',
-    b = page + 'b.ts',
-    c = page + 'c.ts',
-    d = view + 'private.ts';
+  const a = exec + 'a.ts';
+  const b = page + 'b.ts';
+  const c = page + 'c.ts';
+  const d = view + 'private.ts';
   const common = [
     [
       'packages/engine/package.json',
@@ -75,8 +75,8 @@ test('exposes transitive re-export violations and a second route to an existing 
 });
 
 test('keeps explicit type imports out of cycles and retains side-effect imports under verbatimModuleSyntax', () => {
-  const a = exec + 'a.ts',
-    b = exec + 'b.ts';
+  const a = exec + 'a.ts';
+  const b = exec + 'b.ts';
   const tree = new Map([
     [a, "import type { B } from './b'; export type { B } from './b'; type C = import('./b').B"],
     [b, "import './a'"],
@@ -89,8 +89,8 @@ test('keeps explicit type imports out of cycles and retains side-effect imports 
 });
 
 test('resolves Svelte module scripts, literal dynamic template imports and extension substitutions', () => {
-  const a = view + 'View.svelte',
-    b = view + 'bridge.ts';
+  const a = view + 'View.svelte';
+  const b = view + 'bridge.ts';
   const types = "<script module lang='ts'>import type { Value } from './bridge';</script>";
   const files = [
     [a, types + '<button onclick={() => import(`./bridge.js`)}>Open</button>'],
@@ -104,8 +104,8 @@ test('resolves Svelte module scripts, literal dynamic template imports and exten
 });
 
 test('resolves an inherited TypeScript paths mapping from the source snapshot', () => {
-  const a = page + 'caller.ts',
-    b = view + 'View.svelte';
+  const a = page + 'caller.ts';
+  const b = view + 'View.svelte';
   const tree = new Map([
     [
       'tsconfig.base.json',

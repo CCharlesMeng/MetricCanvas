@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "755923ce877e7a4a71b735e880ad67249aa2bbd8",
+  "sourceCommit": "2e94256946d8a0baddddfd055549bcc5d5f4691c",
   "snapshot": "HEAD",
-  "inventorySha256": "b7561e0a5e1346cae4252de697dee009ecd0ccff7b47fb67c0fb6c5a1c8c7978",
+  "inventorySha256": "ac5aa475ff4f4fe92c6c7cf2ae1cece58b46c9d2367e65b8222029d7a189edf8",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -683,9 +683,9 @@
       "file": "apps/platform/src/lib/page-assets/java-adapter.ts",
       "language": "typescript-javascript",
       "qualifiedName": "createPageAssetsClient",
-      "line": 56,
+      "line": 69,
       "selfCC": 1,
-      "subtreeCC": 70,
+      "subtreeCC": 68,
       "nestedFunctions": 28
     },
     {
@@ -694,8 +694,8 @@
       "qualifiedName": "validateCandidateRelations",
       "line": 157,
       "selfCC": 11,
-      "subtreeCC": 78,
-      "nestedFunctions": 22
+      "subtreeCC": 76,
+      "nestedFunctions": 21
     },
     {
       "file": "packages/data-execution/src/query-runner.ts",

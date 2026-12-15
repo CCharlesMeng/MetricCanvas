@@ -8,7 +8,8 @@ const script = resolve(import.meta.dirname, '../tools/scripts/wait-ci.mjs');
 const sha = 'a'.repeat(40);
 function waitFixture(conclusion = 'success', headSha = sha, status = 'completed', initial = 'in_progress') {
   const dir = mkdtempSync(join(tmpdir(), 'ci-wait-test-'));
-  const executable = join(dir, 'gh'), log = join(dir, 'calls.jsonl');
+  const executable = join(dir, 'gh');
+  const log = join(dir, 'calls.jsonl');
   writeFileSync(executable, `#!${process.execPath}
 const fs=require('node:fs');const args=process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)},JSON.stringify(args)+'\\n');
