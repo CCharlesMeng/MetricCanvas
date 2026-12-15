@@ -5,6 +5,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import { type Page, type PageDocument, parsePage, versionPolicy } from '@metriccanvas/page';
 import {
+  type TableColumnNode,
   type CellFallbacks,
   type Row,
   type DataSnapshot,
@@ -19,6 +20,7 @@ import { expect, it } from 'vitest';
 import fixture from '../../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { executeTableEnhancements } from '../../../../../tools/dqe-sim/src/table-enhancements';
 import {
+  type PageSnapshotStream,
   orchestrate,
   type PageDataSnapshots,
   type RuntimeDataGateway,
@@ -558,7 +560,7 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   };
   const percentRows = projectTableRows(both, {
     ...component.props,
-    columns: component.props.columns.map((col, index) => (index === 4 ? percentRateColumn : col)),
+    columns: component.props.columns.map((col, index): TableColumnNode => (index === 4 ? percentRateColumn : col)),
   });
   expect(
     alignedCellText(
@@ -936,7 +938,7 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
   });
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {

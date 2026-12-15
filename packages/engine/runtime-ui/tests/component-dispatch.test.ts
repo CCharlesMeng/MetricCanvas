@@ -40,6 +40,7 @@ import ReportHeaderView from '../src/ReportHeaderView.svelte';
 import { createRetainedScreenData } from '../src/retained-screen-data';
 import ExpandableTable from '../src/table/views/ExpandableTable.svelte';
 import { COMPONENT_HOST_POLICIES, type ComponentHostPolicyMap } from '../src/widget-host-state';
+import type { Presentation } from '../../runtime/src/internal';
 
 const READY_SNAPSHOT: DataSnapshot = {
   status: 'ready',
@@ -394,11 +395,11 @@ describe('dispatch parity per component family', (): void => {
   it('handles filterGroup label fallback, disabled gate, and button action gate', (): void => {
     const onfiltergroup = vi.fn();
     const onclick = vi.fn();
-    const presentation = () =>
+    const presentation = (): Presentation | null =>
       ({
         context: { declarations: [{ id: 'region', label: '区域' }] },
-        component: () => ({ enabled: false }),
-        gate: () => ({ enabled: false }),
+        component: (): { enabled: boolean } => ({ enabled: false }),
+        gate: (): { enabled: boolean } => ({ enabled: false }),
       }) as unknown as ReturnType<NonNullable<ComponentDispatchRuntime['presentation']>>;
 
     const fg = resolveComponentDispatch(
@@ -445,7 +446,7 @@ describe('dispatch parity per component family', (): void => {
     const liveTabs = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.tabContainer),
       makeRuntime({
-        tabSelection: { selections: () => ({}), select, selectFromMetric: vi.fn() },
+        tabSelection: { selections: (): Record<string, never> => ({}), select, selectFromMetric: vi.fn() },
       }),
     );
     expect(liveTabs.type).toBe('tabContainer');
@@ -517,7 +518,7 @@ describe('dispatch parity per component family', (): void => {
           close: vi.fn(),
           state: (): undefined => undefined,
         } as unknown as ComponentDispatchRuntime['metricDefinitionTips'],
-        tabSelection: { selections: () => ({}), select: vi.fn(), selectFromMetric },
+        tabSelection: { selections: (): Record<string, never> => ({}), select: vi.fn(), selectFromMetric },
       }),
     );
     expect(plan.type).toBe('metricCard');
@@ -569,11 +570,14 @@ describe('dispatch parity per component family', (): void => {
     );
     expect(exportPlan.type === 'metricCard' && exportPlan.props.onaction).toBeUndefined();
 
-    const disabledPresentation = () =>
+    const disabledPresentation = (): Presentation | null =>
       ({
         context: { declarations: [] },
-        component: () => ({ eligible: true, enabled: false }),
-        gate: () => ({ eligible: true, enabled: false }),
+        component: (): { eligible: boolean; enabled: boolean } => ({
+          eligible: true,
+          enabled: false,
+        }),
+        gate: (): { eligible: boolean; enabled: boolean } => ({ eligible: true, enabled: false }),
       }) as unknown as ReturnType<NonNullable<ComponentDispatchRuntime['presentation']>>;
     const disabledPlan = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.metricCard),

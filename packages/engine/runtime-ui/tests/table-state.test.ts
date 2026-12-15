@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Row } from '@metriccanvas/page/internal';
+import type { FieldValue, Row } from '@metriccanvas/page/internal';
 import { applySearchFilters } from '../src/filters/inline-search';
 import type { Page } from '@metriccanvas/page';
 import type { FilterValues } from '../../runtime/src';
@@ -90,7 +90,7 @@ describe('IOC F4/F7 表格状态', (): void => {
       { id: 'e', amount: 9 },
       { id: 'f', amount: Infinity },
     ];
-    expect(sortTableRows(rows, [{ field: 'amount', direction: 'asc' }]).map((r) => r.id)).toEqual([
+    expect(sortTableRows(rows, [{ field: 'amount', direction: 'asc' }]).map((r): FieldValue => r.id)).toEqual([
       'e',
       'a',
       'c',
@@ -98,7 +98,7 @@ describe('IOC F4/F7 表格状态', (): void => {
       'd',
       'f',
     ]);
-    expect(sortTableRows(rows, [{ field: 'amount', direction: 'desc' }]).map((r) => r.id)).toEqual([
+    expect(sortTableRows(rows, [{ field: 'amount', direction: 'desc' }]).map((r): FieldValue => r.id)).toEqual([
       'c',
       'a',
       'e',

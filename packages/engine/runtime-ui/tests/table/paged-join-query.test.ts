@@ -5,6 +5,8 @@ import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
 import { createRejectionPreview } from '../../../../../apps/playground/fixtures/rejection-details/gateway';
+import type { Component } from '@metriccanvas/page/internal';
+import type { PageSnapshotStream } from '../../../runtime/src';
 
 function scopedPage(sectionId: string) {
   const result = parsePage(document);
@@ -28,7 +30,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {
@@ -70,7 +72,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
 it('shows an unsupported record-source operation while retaining the valid page', async (): Promise<void> => {
   const page = scopedPage('record-join-on-demand');
   const table = page.sections
-    .flatMap((section) => section.components)
+    .flatMap((section): Component[] => section.components)
     .find((component) => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('table');
@@ -80,7 +82,7 @@ it('shows an unsupported record-source operation while retaining the valid page'
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {

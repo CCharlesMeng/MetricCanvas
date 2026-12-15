@@ -1,8 +1,9 @@
 import { supportedVersions } from '@metriccanvas/page';
-import type { EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
+import type { FieldValue, EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveMetricScrollTarget } from '../../src/metric-row-action';
 import { createLifecycleHarness } from './harness';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 describe('surface/page-lifecycle', (): void => {
   it('applies local filterTable from metricCard idempotently without navigating or mutating URL', async (): Promise<void> => {
@@ -193,7 +194,7 @@ describe('surface/page-lifecycle', (): void => {
       navigation: { navigate, replaceSearch },
     });
     const doc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'supported page version'),
       id: 'metric-filter-remote',
       layout: 'dashboard',
       meta: { title: 'Remote Metric Filter' },
@@ -476,7 +477,7 @@ describe('surface/page-lifecycle', (): void => {
       )
       .toBe(true);
     const mergedSnap = h.getState().snapshots.get('merged');
-    expect(mergedSnap?.status === 'ready' && mergedSnap.rows.map((r) => r.bizType)).toEqual([
+    expect(mergedSnap?.status === 'ready' && mergedSnap.rows.map((r): FieldValue => r.bizType)).toEqual([
       '商务',
     ]);
 
@@ -525,7 +526,7 @@ describe('surface/page-lifecycle', (): void => {
   it('blocks metricCard filterTable when source card or target table is disabled or target column is hidden', async (): Promise<void> => {
     const h = createLifecycleHarness({ withPresentation: true });
     const doc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'supported page version'),
       id: 'metric-filter-gated',
       layout: 'dashboard',
       meta: { title: 'Gated Metric Filter' },

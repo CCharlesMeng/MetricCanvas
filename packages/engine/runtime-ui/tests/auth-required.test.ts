@@ -3,6 +3,7 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeDataGateway } from '../../runtime/src';
 import { createAuthRequiredGateway, notifyAuthRequired } from '../src/auth-required';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 
 const query: EffectiveQuery = {
   language: 'dqe',
@@ -117,7 +118,7 @@ describe('page-owned authentication request observation', (): void => {
   it('isolates page cancellation when two instances share a non-cooperative Adapter', async (): Promise<void> => {
     let finish!: (value: { rows: [] }) => void;
     const base: RuntimeDataGateway = {
-      fetchData: () =>
+      fetchData: (): Promise<DataGatewayResult> =>
         new Promise((resolve): void => {
           finish = resolve;
         }),
@@ -145,7 +146,7 @@ describe('page-owned authentication request observation', (): void => {
     const caller = new AbortController();
     const session = createAuthRequiredGateway(
       {
-        fetchData: () =>
+        fetchData: (): Promise<DataGatewayResult> =>
           new Promise((_resolve, reject): void => {
             fail = reject;
           }),

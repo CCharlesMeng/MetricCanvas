@@ -1,17 +1,18 @@
-import { supportedVersions } from '@metriccanvas/page';
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
+import { type PageDocument, supportedVersions } from '@metriccanvas/page';
 import type { DisplaySnapshot } from '../../../runtime/src';
-import { compilePresentation } from '../../../runtime/src/internal';
+import { type Presentation, compilePresentation } from '../../../runtime/src/internal';
 import type { HeaderSharedState } from '../../src/header-shared-state';
 import { IocNavigationController } from '../../src/surface/ioc-navigation-controller';
 import { PageLifecycleController } from '../../src/surface/page-lifecycle';
 import type { SurfaceLifecycleSnapshot, UrlSyncSnapshot } from '../../src/surface/types';
 import { UrlParamSyncController } from '../../src/surface/url-param-sync';
 import type { AuthRequiredEvent, RuntimeNavigation, RuntimeViewEvent } from '../../src/types';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-export function validInlineDocument() {
+export function validInlineDocument(): PageDocument {
   return {
-    schemaVersion: supportedVersions().at(-1)!,
+    schemaVersion: requiredFixture(supportedVersions().at(-1), 'supported page version'),
     id: 'lifecycle-demo',
     layout: 'dashboard',
     meta: { title: 'Lifecycle Demo' },
@@ -40,6 +41,18 @@ export function validInlineDocument() {
   };
 }
 
+interface LifecycleHarness {
+  lifecycle: PageLifecycleController;
+  events: RuntimeViewEvent[];
+  closeDetail: Mock;
+  resetExports: Mock;
+  clearSummaryCapture: Mock;
+  scrollToTarget: Mock;
+  getState: () => SurfaceLifecycleSnapshot;
+  getPresentation: () => Presentation | null;
+  setDisplaySnapshot: (next: DisplaySnapshot | undefined) => void;
+}
+
 export function createLifecycleHarness(
   options: {
     onAuthRequired?: (e: AuthRequiredEvent) => void;
@@ -48,9 +61,9 @@ export function createLifecycleHarness(
     getLocale?: () => string;
     headerSharedState?: HeaderSharedState;
   } = {},
-) {
+): LifecycleHarness {
   const events: RuntimeViewEvent[] = [];
-  let lifecycleState!: SurfaceLifecycleSnapshot;
+  let lifecycleState: SurfaceLifecycleSnapshot;
   let navState: UrlSyncSnapshot = { navigationMessage: '', targetInputs: new Map() };
   let displaySnapshot: DisplaySnapshot | undefined;
   const closeDetail = vi.fn();
@@ -58,7 +71,7 @@ export function createLifecycleHarness(
   const clearSummaryCapture = vi.fn();
   const scrollToTarget = vi.fn();
 
-  const currentPresentation = () => {
+  const currentPresentation = (): Presentation | null => {
     if (!options.withPresentation || lifecycleState.pageState.phase !== 'ready') {
       return null;
     }
@@ -108,12 +121,12 @@ export function createLifecycleHarness(
   });
 
   const lifecycle: PageLifecycleController = new PageLifecycleController({
-    getDisplaySnapshot: () => displaySnapshot ?? lifecycleState.sourceSnapshot,
-    getFilterEditingReadOnly: () => false,
-    getAiSummary: () => undefined,
-    getHeaderSharedState: () => options.headerSharedState,
-    getOnAuthRequired: () => options.onAuthRequired,
-    getOnEvent: () => (e) => events.push(e),
+    getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot ?? lifecycleState.sourceSnapshot,
+    getFilterEditingReadOnly: (): boolean => false,
+    getAiSummary: (): undefined => undefined,
+    getHeaderSharedState: (): HeaderSharedState | undefined => options.headerSharedState,
+    getOnAuthRequired: (): typeof options.onAuthRequired => options.onAuthRequired,
+    getOnEvent: (): ((event: RuntimeViewEvent) => number) => (e): number => events.push(e),
     getPresentation: currentPresentation,
     getLocale: options.getLocale,
     urlSync,
@@ -121,9 +134,9 @@ export function createLifecycleHarness(
     closeDetail,
     resetExports,
     scrollToTarget,
-    cancelBlockedExports: () => {},
+    cancelBlockedExports: (): void => {},
     clearSummaryCapture,
-    onChange: (next) => {
+    onChange: (next): void => {
       lifecycleState = next;
     },
   });
@@ -136,9 +149,9 @@ export function createLifecycleHarness(
     resetExports,
     clearSummaryCapture,
     scrollToTarget,
-    getState: () => lifecycleState,
+    getState: (): SurfaceLifecycleSnapshot => lifecycleState,
     getPresentation: currentPresentation,
-    setDisplaySnapshot: (next: DisplaySnapshot | undefined) => {
+    setDisplaySnapshot: (next: DisplaySnapshot | undefined): void => {
       displaySnapshot = next;
     },
   };

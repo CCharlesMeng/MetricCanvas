@@ -7,6 +7,9 @@ import { initialFilterValues } from '../../../../../packages/data-execution/src/
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import type { FilterValue } from '@metriccanvas/data-execution/runtime';
+import type { PageSnapshotStream } from '../../../runtime/src';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 
 it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async (): Promise<void> => {
   const parsed = parsePage(document);
@@ -29,7 +32,7 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     page,
     {
       fetchColumnCandidates: base.fetchColumnCandidates,
-      async fetchData(query, context, signal) {
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
         calls.push(structuredClone(query));
         return base.fetchData(query, context, signal);
       },
@@ -42,9 +45,9 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
-    () => initialFilterValues(page.filters ?? [], now),
+    (): Map<string, FilterValue> => initialFilterValues(page.filters ?? [], now),
   );
   const root = table.data.main;
   function snapshot(): DataSnapshot | undefined {

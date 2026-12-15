@@ -89,8 +89,14 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     expect(lookupDisplayDictionary(dictionaries, 'unknown', '德国代表处')).toBeUndefined();
   });
 
-  it('表格屏幕、Workbook 导出和宿主 Excel 导出同步消费 dictionary 格式，未声明列与显式 text 保持原文，enumValues 优先', async (): Promise<void> => {
-    const rows = [
+  function officeRows(): Array<{
+    'org-key': string;
+    'region-key': string;
+    'raw-region': string;
+    status: number;
+    discount: number;
+  }> {
+    return [
       {
         'org-key': '德国代表处',
         'region-key': '欧洲地区部',
@@ -113,10 +119,16 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
         discount: 45.2,
       },
     ];
+  }
+
+  it('表格屏幕、Workbook 导出和宿主 Excel 导出同步消费 dictionary 格式，未声明列与显式 text 保持原文，enumValues 优先', async (): Promise<void> => {
+    const rows = officeRows();
     const snapshots = new Map([['offices', { status: 'ready' as const, rows }]]);
     const frozen = freezeDisplayDictionaries(dictionaries, snapshots);
     // 冻结后的产物可安全 structuredClone（不含函数）
-    expect(() => structuredClone(frozen)).not.toThrow();
+    expect((): typeof frozen =>
+      structuredClone(frozen),
+    ).not.toThrow();
 
     const data = exportComponentData(
       {

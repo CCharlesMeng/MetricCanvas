@@ -10,6 +10,8 @@ import { initialFilterValues } from '../../../runtime/src/filter-state';
 import joinFixture from '../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import type { Component, DisplaySnapshot } from '@metriccanvas/page/internal';
+import type { PageSnapshotStream } from '../../../runtime/src';
 
 it('automatically reads supplementary-member candidates on idle and reuses them on open', async (): Promise<void> => {
   const parsed = parsePage(joinFixture);
@@ -31,7 +33,7 @@ it('automatically reads supplementary-member candidates on idle and reuses them 
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {
@@ -68,14 +70,14 @@ it('reads candidates from the owning member despite a failed comparison suppleme
     throw Error(JSON.stringify(parsed.errors));
   }
   const table = parsed.page.sections
-    .flatMap((section) => section.components)
+    .flatMap((section): Component[] => section.components)
     .find((component) => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('table');
   }
   const preview = createQueryComparisonPreview('error');
   const context = {
-    displayInputs: () => preview.displayInputs.getSnapshot(),
+    displayInputs: (): DisplaySnapshot => preview.displayInputs.getSnapshot(),
     now: new Date('2026-10-30T12:00:00+08:00'),
   };
   const conditions = initialFilterValues(
@@ -94,10 +96,13 @@ it('reads candidates from the owning member despite a failed comparison suppleme
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     parsed.page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
     (): Map<string, FilterValue> => conditions,
-    () => ({ now: context.now, displayInputs: context.displayInputs() }),
+    (): { now: Date; displayInputs: DisplaySnapshot } => ({
+      now: context.now,
+      displayInputs: context.displayInputs(),
+    }),
   );
   try {
     await vi.waitFor((): void =>
@@ -126,7 +131,7 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   );
   const page = { ...parsed.page, sections: candidateSections };
   const table = candidateSections
-    .flatMap((section) => section.components)
+    .flatMap((section): Component[] => section.components)
     .find((component) => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('table');
@@ -146,7 +151,7 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {
@@ -172,7 +177,7 @@ it('refreshes only affected candidates and isolates same-source table state', as
   );
   const page = { ...parsed.page, sections: candidateSections };
   const tables = candidateSections
-    .flatMap((section) => section.components)
+    .flatMap((section): Component[] => section.components)
     .filter((component) => component.type === 'table');
   const first = tables[0];
   const second = tables[1];
@@ -188,7 +193,7 @@ it('refreshes only affected candidates and isolates same-source table state', as
   const conditions = new Map<string, FilterValue>();
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
     (): Map<string, FilterValue> => conditions,
   );
@@ -239,7 +244,7 @@ it('opens union candidates when ordinary member snapshots are intentionally abse
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {

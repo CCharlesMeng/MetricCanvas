@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../../../page/fixtures/contract-valid/report-ai-summary-regions.json';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type DataRow,
   aiSummaryRelatedData,
   flattenPageComponents,
   type AiSummaryComponent,
@@ -19,19 +20,25 @@ import {
 } from '../../../data-execution/src/source-program/compiler';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
-function setup() {
+function setup(): {
+  page: Page;
+  snapshots: Map<string, DataSnapshot>;
+  runtime: AiSummaryRuntimeContext;
+} {
   const result = parsePage(fixture);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));
   }
   const page = result.page;
   const snapshots = new Map<string, DataSnapshot>(
-    Object.entries(page.dataSources).map(([id, data]) => {
-      if (data.source.type !== 'inline') {
-        throw Error('Inline fixture required');
-      }
-      return [id, { status: 'ready', rows: data.source.rows }];
-    }),
+    Object.entries(page.dataSources).map(
+      ([id, data]): [string, { status: 'ready'; rows: DataRow[] }] => {
+        if (data.source.type !== 'inline') {
+          throw Error('Inline fixture required');
+        }
+        return [id, { status: 'ready', rows: data.source.rows }];
+      },
+    ),
   );
   const runtime: AiSummaryRuntimeContext = {
     page,

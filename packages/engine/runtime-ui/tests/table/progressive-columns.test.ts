@@ -12,6 +12,7 @@ import { progressiveSlotData, usableTableProgress } from '../../src/table/screen
 import { createRetainedScreenData } from '../../src/retained-screen-data';
 import { SurfaceTableBindings } from '../../src/surface/table-bindings';
 import type { SurfaceExportSnapshot, SurfaceLifecycleSnapshot } from '../../src/surface/types';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 const table = {
   id: 'table',
@@ -32,7 +33,7 @@ const data: NamedDataSlots = {
 it('reveals a fresh main slot without mixing in a retained supplementary receipt', (): void => {
   const cache = createRetainedScreenData();
   cache.read(table, data, { status: 'ready', rows: [] });
-  const partial = progressiveSlotData(table, data, view)!;
+  const partial = requiredFixture(progressiveSlotData(table, data, view), 'partial slot data');
   expect(partial.main?.snapshot.rows).toEqual([{ key: 'A', value: 10 }]);
   expect(partial.supplement?.snapshot.rows).toEqual([]);
   expect(cache.read(table, partial, { status: 'loading' }).retained).toBe(false);

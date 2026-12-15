@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import document from '../../../../page/fixtures/contract-valid/table-default-sort.json';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type FilterValue,
   initialFilterValues,
   sortTableRows,
   type SortOrders,
@@ -13,6 +14,7 @@ import {
   mergeTableSortOrders,
   tableSortOrdersPending,
 } from '../../src/table/sort-orders';
+import type { FieldValue } from '@metriccanvas/page/internal';
 
 it('exports the committed default ordering across all pages and preserves explicit clearing', async (): Promise<void> => {
   const result = parsePage(document);
@@ -29,7 +31,7 @@ it('exports the committed default ordering across all pages and preserves explic
     page,
     (): null => null,
     (): void => {},
-    () => filters,
+    (): Map<string, FilterValue> => filters,
   );
   const state = {
     filters,
@@ -51,7 +53,7 @@ it('exports the committed default ordering across all pages and preserves explic
   };
   try {
     const snapshot = (await prepareTableExport(input)).main?.snapshot;
-    expect(snapshot?.rows.map((row) => row['total-score'])).toEqual([
+    expect(snapshot?.rows.map((row): FieldValue => row['total-score'])).toEqual([
       13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
     ]);
     controller.sort(table, []);
@@ -133,7 +135,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
       'region-dept': ['中国地区部', '亚太地区部', '欧洲地区部', '拉美地区部'],
     };
     const asc = sortTableRows(rows, [{ field: 'region-dept', order: 'region-dept' }], orders);
-    expect(asc.map((r) => r['region-dept'])).toEqual([
+    expect(asc.map((r): FieldValue => r['region-dept'])).toEqual([
       '中国地区部',
       '亚太地区部',
       '欧洲地区部',
@@ -146,7 +148,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
       [{ field: 'region-dept', order: 'region-dept', direction: 'desc' }],
       orders,
     );
-    expect(desc.map((r) => r['region-dept'])).toEqual([
+    expect(desc.map((r): FieldValue => r['region-dept'])).toEqual([
       '拉美地区部',
       '欧洲地区部',
       '亚太地区部',
@@ -160,7 +162,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
       [{ field: 'region-dept', order: 'unknown-order' }],
       orders,
     );
-    expect(fallback.map((r) => r['region-dept'])).toEqual(rows.map((r): string | null => r['region-dept']));
+    expect(fallback.map((r): FieldValue => r['region-dept'])).toEqual(rows.map((r): string | null => r['region-dept']));
   });
 
   it('derives built-in region/office orders from OM candidates, lets host override, and gates loading', (): void => {
@@ -239,7 +241,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
       page,
       (): null => null,
       (): void => {},
-      () => filters,
+      (): Map<string, FilterValue> => filters,
     );
     let dynamicRank: Record<string, number> = {
       中国地区部: 0,
@@ -259,7 +261,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
         true,
         sortOrders,
       );
-      expect(initial.rows.map((r) => r['region-dept'])).toEqual([
+      expect(initial.rows.map((r): FieldValue => r['region-dept'])).toEqual([
         '中国地区部',
         '欧洲地区部',
         '亚太地区部',
@@ -288,7 +290,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
         },
       });
       dynamicRank = { 拉美地区部: 0 };
-      expect(exported.main?.snapshot.rows.map((r) => r['region-dept'])).toEqual([
+      expect(exported.main?.snapshot.rows.map((r): FieldValue => r['region-dept'])).toEqual([
         '中国地区部',
         '欧洲地区部',
         '亚太地区部',

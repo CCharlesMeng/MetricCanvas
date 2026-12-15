@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FilterDeclaration } from '@metriccanvas/page/internal';
+import type { FieldValue, FilterDeclaration } from '@metriccanvas/page/internal';
 import {
   currentHierarchyLevelId,
   filterMapRows,
@@ -66,7 +66,7 @@ describe('地图层级下钻', (): void => {
   });
 
   it('按当前层级与父级取值收窄行', (): void => {
-    expect(filterMapRows(rows, props, region, undefined).map((row) => row['region-code'])).toEqual([
+    expect(filterMapRows(rows, props, region, undefined).map((row): FieldValue => row['region-code'])).toEqual([
       'CN',
       'JP',
     ]);
@@ -76,7 +76,7 @@ describe('地图层级下钻', (): void => {
         dimension: 'region-dept-code',
         values: ['CN'],
         level: 'region-dept',
-      }).map((row) => row['region-code']),
+      }).map((row): FieldValue => row['region-code']),
     ).toEqual(['BJ-01']);
     expect(
       filterMapRows(rows, props, region, {
@@ -84,7 +84,7 @@ describe('地图层级下钻', (): void => {
         dimension: 'geo-pc-code',
         values: ['CN'],
         level: 'geo',
-      }).map((row) => row['region-code']),
+      }).map((row): FieldValue => row['region-code']),
     ).toEqual(['CN']);
   });
 

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
-import type { TableComponent } from '@metriccanvas/page/internal';
+import type { Component, TableComponent } from '@metriccanvas/page/internal';
 import fixture from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createTableRecoveryPreview } from '../../../../apps/playground/fixtures/table-recovery';
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
@@ -18,7 +18,7 @@ for (const source of ['opinions', 'recov-rejection-overview']) {
     const page = parsed.page;
     const dataMain = source === 'opinions' ? 'recov-opinions' : source;
     const component = page.sections
-      .flatMap((section) => section.components)
+      .flatMap((section): Component[] => section.components)
       .find(
         (component): boolean => component.type === 'table' && component.data.main === dataMain,
       ) as TableComponent;

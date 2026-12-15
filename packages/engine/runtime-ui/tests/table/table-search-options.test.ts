@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { type Page, parsePage } from '@metriccanvas/page';
-import type { TableComponent } from '@metriccanvas/page/internal';
+import type { FieldValue, TableComponent } from '@metriccanvas/page/internal';
 import { createTableController } from '../../src/table/controller';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { orchestrate, type PageDataSnapshots } from '../../../runtime/src/orchestrator';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import type { PageSnapshotStream } from '../../../runtime/src';
 
 function fixture(): Page {
   const result = parsePage(
@@ -91,7 +92,7 @@ it('switches using the current draft, keeps instance state isolated and clears w
   if (source.source.type !== 'inline') {
     throw new Error('Expected inline fixture');
   }
-  expect(controller.present(table, source.source.rows, true).rows.map((row) => row.code)).toEqual([
+  expect(controller.present(table, source.source.rows, true).rows.map((row): FieldValue => row.code)).toEqual([
     '00123',
   ]);
   const before = controller.view(table);
@@ -113,7 +114,7 @@ it('switches using the current draft, keeps instance state isolated and clears w
       },
     },
   });
-  expect(data.main?.snapshot.rows.map((row) => row.code)).toEqual(['00123']);
+  expect(data.main?.snapshot.rows.map((row): FieldValue => row.code)).toEqual(['00123']);
   controller.selectSearchOption(table, 'missing');
   expect(controller.view(table)).toEqual(before);
   const other = { ...table, id: 'another' };
@@ -167,7 +168,7 @@ it.each([true, false])(
     });
     const controller = createTableController(
       page,
-      () => stream,
+      (): PageSnapshotStream => stream,
       (): void => {},
     );
     await vi.waitFor((): void => expect(snapshots.get('queried')?.status).toBe('ready'));

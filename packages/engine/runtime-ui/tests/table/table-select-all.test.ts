@@ -1,11 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { parsePage, type EffectiveQuery, type TableComponent } from '@metriccanvas/page/internal';
+import {
+  type FieldValue,
+  type Page,
+  parsePage,
+  type EffectiveQuery,
+  type TableComponent,
+} from '@metriccanvas/page/internal';
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
 import { filterTableRowsByHeaders } from '../../src/table/state';
 import { prepareTableExport } from '../../src/table/export/prepare';
-function fixture() {
+import type { PageSnapshotStream } from '../../../runtime/src';
+function fixture(): Page {
   const result = parsePage(
     JSON.parse(
       readFileSync(
@@ -56,8 +63,8 @@ it.each([0, 1])(
         },
       },
     });
-    expect(result.main?.snapshot.rows.map((row) => row.id)).toEqual(['A', 'B', 'D']);
-    expect(result.main?.snapshot.rows.map((row) => row.status)).toContain(null);
+    expect(result.main?.snapshot.rows.map((row): FieldValue => row.id)).toEqual(['A', 'B', 'D']);
+    expect(result.main?.snapshot.rows.map((row): FieldValue => row.status)).toContain(null);
     controller.header(table, 'status', { mode: 'select', values: ['是'] });
     expect(controller.headers(table).status).toEqual({ mode: 'select', values: ['是'] });
     controller.header(table, 'status', null);
@@ -107,7 +114,7 @@ it('removes only the remote column predicate and keeps fixed business conditions
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   await expect.poll((): number => queries.length).toBe(1);

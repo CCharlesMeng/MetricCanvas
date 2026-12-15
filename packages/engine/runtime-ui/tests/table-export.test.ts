@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
-import type { EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
+import type {
+  Component,
+  FieldValue,
+  EffectiveQuery,
+  TableComponent,
+} from '@metriccanvas/page/internal';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { detailExportData, prepareTableExport } from '../src/table/export/prepare';
 import { hierarchyWorkbookSheet } from '../src/table/export/workbook-hierarchy';
@@ -99,7 +104,7 @@ it('exports all matched rows without querying unrelated sources and freezes subm
   });
   state.tables[component.id].searchQuery = '客户1';
   const data = await promise;
-  expect(data.main?.snapshot.rows.map((row) => row.name)).toEqual([
+  expect(data.main?.snapshot.rows.map((row): FieldValue => row.name)).toEqual([
     '客户25',
     '客户24',
     '客户23',
@@ -268,7 +273,7 @@ it('preserves an upstream page window and executes only the selected table depen
   }
   const page = parsed.page;
   const component = page.sections
-    .flatMap((section) => section.components)
+    .flatMap((section): Component[] => section.components)
     .find((component): boolean => component.id === 'details-high-table') as TableComponent;
   const queries = new Map<string, EffectiveQuery>();
   for (const [id, source] of Object.entries(page.dataSources)) {

@@ -1,7 +1,14 @@
 import { versionPolicy } from '@metriccanvas/page';
 import type { FilterDeclaration } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
-import type { DisplayInputs, DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
+import type {
+  DisplayInputs,
+  DisplaySnapshot,
+  RuntimeDataGateway,
+  DataGatewayResult,
+  DimensionValuesResult,
+  MetricDefinition,
+} from '../../runtime/src';
 import {
   collectPendingInitialFilters,
   computePeriodFactKey,
@@ -20,6 +27,7 @@ import {
 import type { AuthRequiredEvent } from '../src/types';
 import { pageWatchedURLKeys, samePageURLInputs } from '../src/url-search';
 import { createLifecycleHarness, validInlineDocument } from './lifecycle/harness';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 describe('surface/page-lifecycle', (): void => {
   it('validates documents and surfaces configuration/bootstrap/schema issues', (): void => {
@@ -148,7 +156,7 @@ describe('surface/page-lifecycle', (): void => {
       'rev-1',
       undefined,
     );
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     expect(h.getState().pageState.phase).toBe('ready');
     expect(h.getState().initializing).toBe(false);
@@ -175,13 +183,13 @@ describe('surface/page-lifecycle', (): void => {
     let listener: ((snapshot: DisplaySnapshot) => void) | undefined;
     const unsubscribe = vi.fn();
     const source: DisplayInputs = {
-      getSnapshot: () => ({
+      getSnapshot: (): DisplaySnapshot => ({
         permissionRevision: 'p1',
         timeZone: 'UTC',
         permissions: {},
         values: {},
       }),
-      subscribe: (fn) => {
+      subscribe: (fn): typeof unsubscribe => {
         listener = fn;
         return unsubscribe;
       },
@@ -205,7 +213,7 @@ describe('surface/page-lifecycle', (): void => {
     let filterSlice = h.lifecycle.snapshot;
     let navSlice = h.lifecycle.snapshot;
     const view = createLifecycleView({
-      getPageState: () => pageState,
+      getPageState: (): typeof pageState => pageState,
       getInitializing: (): boolean => initializing,
       getSourceSnapshot: (): DisplaySnapshot | undefined => sourceSnapshot,
       getDataSlice: (): SurfaceLifecycleSnapshot => dataSlice,
@@ -373,7 +381,7 @@ describe('surface/page-lifecycle', (): void => {
       .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
 
-    const filterState = h.lifecycle.currentFilterState!;
+    const filterState = requiredFixture(h.lifecycle.currentFilterState, 'active filter state');
     filterState.preparing('region', true);
     const replaceCalls = replaceSearch.mock.calls.length;
     const closeCalls = h.closeDetail.mock.calls.length;
@@ -424,12 +432,12 @@ describe('surface/page-lifecycle', (): void => {
     const seenCandidateLocales: Array<string | undefined> = [];
     const seenMetricLocales: Array<string | undefined> = [];
     const gateway: RuntimeDataGateway = {
-      fetchData: vi.fn(async (_query, diagnostics) => {
+      fetchData: vi.fn(async (_query, diagnostics): Promise<DataGatewayResult> => {
         seenDataLocales.push(diagnostics?.locale);
         return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
       }),
       fetchDimensionValues: vi.fn<NonNullable<RuntimeDataGateway['fetchDimensionValues']>>(
-        async (_dimension, opts) => {
+        async (_dimension, opts): Promise<DimensionValuesResult> => {
           seenCandidateLocales.push(opts?.locale);
           return {
             kind: 'values',
@@ -438,9 +446,9 @@ describe('surface/page-lifecycle', (): void => {
         },
       ),
       fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(
-        async (codes, opts) => {
+        async (codes, opts): Promise<MetricDefinition[]> => {
           seenMetricLocales.push(opts?.locale);
-          return codes.map((code) => ({
+          return codes.map((code): MetricDefinition => ({
             code,
             name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
             definition: 'def',

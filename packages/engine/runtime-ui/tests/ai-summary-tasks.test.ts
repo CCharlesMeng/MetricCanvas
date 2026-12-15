@@ -30,7 +30,7 @@ function deferred() {
   });
   return { promise, resolve };
 }
-afterEach(() => vi.useRealTimers());
+afterEach((): typeof vi => vi.useRealTimers());
 
 describe('Report summary application tasks', (): void => {
   it('a discarded generation that never finishes does not occupy the next login session', async (): Promise<void> => {

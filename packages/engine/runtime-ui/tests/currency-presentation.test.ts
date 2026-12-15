@@ -1,14 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import { projectFieldSelections, type TableComponent } from '@metriccanvas/page/internal';
+import {
+  type Page,
+  projectFieldSelections,
+  type TableComponent,
+} from '@metriccanvas/page/internal';
 import { initialFilterValues } from '../../runtime/src/filter-state';
 import { createTableController } from '../src/table/controller';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import ExcelJS from 'exceljs';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
-function fixture() {
+function fixture(): Page {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(

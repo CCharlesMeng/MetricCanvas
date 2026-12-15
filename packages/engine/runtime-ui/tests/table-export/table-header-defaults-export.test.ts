@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import document from '../../../../page/fixtures/contract-valid/table-header-filter-defaults.json';
 import { parsePage } from '@metriccanvas/page';
-import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
+import { type FilterValue, initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createTableController } from '../../src/table/controller';
 import { prepareTableExport } from '../../src/table/export/prepare';
+import type { FieldValue } from '@metriccanvas/page/internal';
 
 it('freezes applied defaults for export and respects subsequent explicit clearing', async (): Promise<void> => {
   const parsed = parsePage(document);
@@ -20,7 +21,7 @@ it('freezes applied defaults for export and respects subsequent explicit clearin
     page,
     (): null => null,
     (): void => {},
-    () => filters,
+    (): Map<string, FilterValue> => filters,
   );
   const state = {
     filters,
@@ -44,7 +45,7 @@ it('freezes applied defaults for export and respects subsequent explicit clearin
   controller.header(table, 'status', null);
   controller.header(table, 'code', null);
   state.headerFilters[table.id] = controller.headers(table);
-  expect((await pending).main?.snapshot.rows.map((row) => row.id)).toEqual(['A001', 'A003']);
+  expect((await pending).main?.snapshot.rows.map((row): FieldValue => row.id)).toEqual(['A001', 'A003']);
   const cleared = await prepareTableExport({ ...input, controller: new AbortController() });
   expect(cleared.main?.snapshot.rows).toHaveLength(6);
   expect(controller.headers(table)).toEqual({});

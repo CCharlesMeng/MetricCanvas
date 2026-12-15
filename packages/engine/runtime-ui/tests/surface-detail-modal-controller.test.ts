@@ -17,6 +17,7 @@ import {
   type PageState,
   type PresentationResult,
 } from '../src/surface/types';
+import type { Presentation } from '../../runtime/src/internal';
 
 function makeTableComponent(): TableComponent {
   return {
@@ -47,7 +48,12 @@ function createHarness(options: {
   allowed?: boolean;
   visibleRows?: Row[];
   page?: Page;
-} = {}) {
+} = {}): {
+  controller: DetailModalController;
+  getSnapshot: () => DetailModalSnapshot;
+  setAllowed: (next: boolean) => void;
+  setVisibleRows: (next: Row[]) => void;
+} {
   let allowed = options.allowed ?? true;
   let visibleRows: Row[] = options.visibleRows ?? [{ id: '1', name: 'Alpha' }];
   let snapshot: DetailModalSnapshot = {
@@ -80,7 +86,7 @@ function createHarness(options: {
     getPageParams: () => new Map(),
     getPreparingFilters: (): never[] => [],
     getActiveGateway: () => inlineGateway,
-    getPresentation: () => presentation,
+    getPresentation: (): Presentation => presentation,
     getSurfaceRoot: (): undefined => undefined,
     actionAllowed: (): boolean => allowed,
     visibleTableRows: (): Row[] => visibleRows,
@@ -164,9 +170,14 @@ describe('surface/detail-modal-controller', (): void => {
       close: vi.fn(),
       querySelector: vi.fn(() => closeBtn),
       querySelectorAll: vi.fn(() => [closeBtn, lastBtn]),
-      getRootNode: () => ({ activeElement }),
+      getRootNode: (): { activeElement: unknown } => ({ activeElement }),
       contains: (): boolean => true,
-      getBoundingClientRect: () => ({ left: 100, right: 400, top: 100, bottom: 300 }),
+      getBoundingClientRect: (): { left: number; right: number; top: number; bottom: number } => ({
+        left: 100,
+        right: 400,
+        top: 100,
+        bottom: 300,
+      }),
     } as unknown as HTMLDialogElement;
 
     const handle = h.controller.mountDetailDialog(dialog);

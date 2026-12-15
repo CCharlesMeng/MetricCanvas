@@ -1,11 +1,16 @@
-import { supportedVersions } from '@metriccanvas/page';
+import { type PageDocument, supportedVersions } from '@metriccanvas/page';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeDataGateway } from '../../../runtime/src';
 import type { RuntimeNavigation, RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function deferred<T>() {
+function deferred<T>(): {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (cause: unknown) => void;
+} {
   let resolve!: (value: T) => void;
   let reject!: (cause: unknown) => void;
   const promise = new Promise<T>((onResolve, onReject): void => {
@@ -18,7 +23,7 @@ function deferred<T>() {
 /** 让在途微任务与宏任务全部排空，仅用于“什么都没发生”的否定断言（均配有正向对照）。 */
 async function drainTasks(): Promise<void> {
   for (let i = 0; i < 5; i++) {
-    await new Promise<void>((done) => setImmediate(done));
+    await new Promise<void>((done): NodeJS.Immediate => setImmediate(done));
   }
 }
 
@@ -45,9 +50,9 @@ function isFinalizationQuery(query: EffectiveQuery): boolean {
   return Array.isArray(dims) && dims.includes('名称');
 }
 
-function finalizationSessionDocument(id: string) {
+function finalizationSessionDocument(id: string): PageDocument {
   return {
-    schemaVersion: supportedVersions().at(-1)!,
+    schemaVersion: requiredFixture(supportedVersions().at(-1), 'supported page version'),
     id,
     layout: 'dashboard',
     meta: { title: id },
@@ -151,11 +156,17 @@ function regionQueryDocument(id: string, remoteChannel = false) {
   };
 }
 
-function finalizationGateway(finalization: Promise<GatewayResult>) {
+function finalizationGateway(finalization: Promise<GatewayResult>): {
+  gateway: {
+    finalizationSource: typeof FINALIZATION_SOURCE;
+    fetchData: (query: EffectiveQuery) => Promise<GatewayResult>;
+  };
+  dataQueries: EffectiveQuery[];
+} {
   const dataQueries: EffectiveQuery[] = [];
   const gateway = {
     finalizationSource: FINALIZATION_SOURCE,
-    async fetchData(query: EffectiveQuery) {
+    async fetchData(query: EffectiveQuery): Promise<GatewayResult> {
       if (isFinalizationQuery(query)) {
         return finalization;
       }
@@ -209,7 +220,9 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
 
     if (!superseded) {
       await expect
-        .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'late-page-a'))
+        .poll((): boolean =>
+          h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'late-page-a'),
+        )
         .toBe(true);
       await expect.poll((): number => dataQueries.length).toBeGreaterThan(0);
       expect(replaceSearch.mock.calls).toEqual([
@@ -233,7 +246,9 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
       await drainTasks();
       expect(replaceSearch).not.toHaveBeenCalled();
       expect(filterChangeEvents(h.events)).toEqual([]);
-      expect(h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'late-page-a')).toBe(false);
+      expect(h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'late-page-a')).toBe(
+        false,
+      );
       expect(dataQueries).toEqual([]);
       const pageState = h.getState().pageState;
       expect(pageState.phase === 'ready' && pageState.page.id).toBe('lifecycle-demo');
@@ -267,11 +282,15 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     );
     await Promise.all([first, second]);
     await expect
-      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
+      .poll((): boolean =>
+        h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'),
+      )
       .toBe(true);
     await drainTasks();
     expect(fetchData).not.toHaveBeenCalled();
-    expect(h.events.some((e): boolean => 'pageId' in e && e.pageId === 'superseded-page')).toBe(false);
+    expect(h.events.some((e): boolean => 'pageId' in e && e.pageId === 'superseded-page')).toBe(
+      false,
+    );
     expect(filterChangeEvents(h.events)).toEqual([]);
     h.lifecycle.dispose();
   });
@@ -286,7 +305,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     }>();
     const signals: { data?: AbortSignal; candidates?: AbortSignal } = {};
     const gateway: RuntimeDataGateway = {
-      fetchData: (_query, _diagnostics, signal) => {
+      fetchData: (_query, _diagnostics, signal): Promise<GatewayResult> => {
         signals.data = signal;
         return data.promise;
       },
@@ -323,7 +342,9 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     expect(signals.data?.aborted).toBe(true);
     expect(signals.candidates?.aborted).toBe(true);
     await expect
-      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
+      .poll((): boolean =>
+        h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'),
+      )
       .toBe(true);
     h.lifecycle.dispose();
   });
@@ -349,7 +370,9 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
       finalization.reject(Object.assign(new Error('finalization lookup failed'), { code }));
 
       await expect
-        .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'rejected-page'))
+        .poll((): boolean =>
+          h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'rejected-page'),
+        )
         .toBe(true);
       expect(h.events.some((e) => e.type === 'invalid')).toBe(false);
       expect(h.getState().pageState.phase).toBe('ready');
@@ -363,81 +386,93 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
   it.each([
     { label: 'dispose()', switchPage: false },
     { label: 'applySessionInput to another page', switchPage: true },
-  ])('cancels in-flight queries and ignores late receipts after $label', async ({ switchPage }): Promise<void> => {
-    const replaceSearch = vi.fn();
-    const navigation = { replaceSearch };
-    const h = createLifecycleHarness({ navigation });
-    const data = deferred<GatewayResult>();
-    const candidates = deferred<{
-      kind: 'values';
-      candidates: { value: string; label: string }[];
-    }>();
-    const signals: { data?: AbortSignal; candidates?: AbortSignal } = {};
-    const gateway: RuntimeDataGateway = {
-      fetchData: (_query, _diagnostics, signal) => {
-        signals.data = signal;
-        return data.promise;
-      },
-      fetchDimensionValues: (_dimension, options) => {
-        signals.candidates = options?.signal;
-        return candidates.promise;
-      },
-    };
-    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
-    h.lifecycle.applySessionInput(
-      {
-        document: regionQueryDocument('disposed-page', true),
-        dataGateway: gateway,
-        initialSearch: 'region=east',
-        pageRevisionId: 'rev-d',
-        execution: undefined,
-      },
-      navigation,
-      emit,
-    );
-    await expect
-      .poll((): boolean => signals.data !== undefined && signals.candidates !== undefined)
-      .toBe(true);
-    const staleFilterState = h.lifecycle.currentFilterState!;
-    expect(signals.data?.aborted).toBe(false);
-
-    if (switchPage) {
+  ])(
+    'cancels in-flight queries and ignores late receipts after $label',
+    async ({ switchPage }): Promise<void> => {
+      const replaceSearch = vi.fn();
+      const navigation = { replaceSearch };
+      const h = createLifecycleHarness({ navigation });
+      const data = deferred<GatewayResult>();
+      const candidates = deferred<{
+        kind: 'values';
+        candidates: { value: string; label: string }[];
+      }>();
+      const signals: { data?: AbortSignal; candidates?: AbortSignal } = {};
+      const gateway: RuntimeDataGateway = {
+        fetchData: (_query, _diagnostics, signal): Promise<GatewayResult> => {
+          signals.data = signal;
+          return data.promise;
+        },
+        fetchDimensionValues: (_dimension, options) => {
+          signals.candidates = options?.signal;
+          return candidates.promise;
+        },
+      };
+      const emit = (e: RuntimeViewEvent): number => h.events.push(e);
       h.lifecycle.applySessionInput(
         {
-          document: validInlineDocument(),
-          dataGateway: undefined,
-          initialSearch: '',
-          pageRevisionId: 'rev-e',
+          document: regionQueryDocument('disposed-page', true),
+          dataGateway: gateway,
+          initialSearch: 'region=east',
+          pageRevisionId: 'rev-d',
           execution: undefined,
         },
         navigation,
         emit,
       );
       await expect
-        .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
+        .poll((): boolean => signals.data !== undefined && signals.candidates !== undefined)
         .toBe(true);
-    } else {
+      const staleFilterState = requiredFixture(
+        h.lifecycle.currentFilterState,
+        'active filter state',
+      );
+      expect(signals.data?.aborted).toBe(false);
+
+      if (switchPage) {
+        h.lifecycle.applySessionInput(
+          {
+            document: validInlineDocument(),
+            dataGateway: undefined,
+            initialSearch: '',
+            pageRevisionId: 'rev-e',
+            execution: undefined,
+          },
+          navigation,
+          emit,
+        );
+        await expect
+          .poll((): boolean =>
+            h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'),
+          )
+          .toBe(true);
+      } else {
+        h.lifecycle.dispose();
+      }
+      expect(signals.data?.aborted).toBe(true);
+      expect(signals.candidates?.aborted).toBe(true);
+      const eventsAfterTrigger = h.events.length;
+      const snapshotsAfterTrigger = h.getState().snapshots;
+      const candidatesAfterTrigger = h.getState().dimensionCandidates;
+
+      data.resolve({ rows: [{ amount: 7 }], totalCount: 1 });
+      candidates.resolve({ kind: 'values', candidates: [{ value: 'east', label: '华东' }] });
+      await drainTasks();
+      expect(h.getState().snapshots).toBe(snapshotsAfterTrigger);
+      expect(h.getState().dimensionCandidates).toBe(candidatesAfterTrigger);
+
+      // 用户提交落在已销毁会话：旧筛选状态已解除订阅，不写地址、不发 filter-change。
+      staleFilterState.write('region', {
+        type: 'dimension',
+        dimension: 'region',
+        values: ['west'],
+      });
+      await drainTasks();
+      expect(h.events.length).toBe(eventsAfterTrigger);
+      expect(replaceSearch).not.toHaveBeenCalled();
       h.lifecycle.dispose();
-    }
-    expect(signals.data?.aborted).toBe(true);
-    expect(signals.candidates?.aborted).toBe(true);
-    const eventsAfterTrigger = h.events.length;
-    const snapshotsAfterTrigger = h.getState().snapshots;
-    const candidatesAfterTrigger = h.getState().dimensionCandidates;
-
-    data.resolve({ rows: [{ amount: 7 }], totalCount: 1 });
-    candidates.resolve({ kind: 'values', candidates: [{ value: 'east', label: '华东' }] });
-    await drainTasks();
-    expect(h.getState().snapshots).toBe(snapshotsAfterTrigger);
-    expect(h.getState().dimensionCandidates).toBe(candidatesAfterTrigger);
-
-    // 用户提交落在已销毁会话：旧筛选状态已解除订阅，不写地址、不发 filter-change。
-    staleFilterState.write('region', { type: 'dimension', dimension: 'region', values: ['west'] });
-    await drainTasks();
-    expect(h.events.length).toBe(eventsAfterTrigger);
-    expect(replaceSearch).not.toHaveBeenCalled();
-    h.lifecycle.dispose();
-  });
+    },
+  );
 
   // 外部 URL：页面加载后宿主仅改动陌生参数时不发 filter-change、不重查、不重置会话；宿主参数始终保留在会话地址里，
   // 用户随后提交筛选时写回的地址仍带宿主参数（关键不变量）。

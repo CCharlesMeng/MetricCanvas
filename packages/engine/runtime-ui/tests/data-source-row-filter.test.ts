@@ -7,6 +7,7 @@ import {
   type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
 import {
+  type FieldValue,
   parsePage,
   type DataSnapshot,
   type MapChartComponent,
@@ -223,13 +224,13 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     // Array allow-list keeps matched rows + grandTotal summary row.
     expect(
       filterDataSourceRows(regionSource, rows, { 'region-dept': ['中国地区部', '欧洲地区部'] }).map(
-        (r) => r['org-key'],
+        (r): FieldValue => r['org-key'],
       ),
     ).toEqual(['欧洲地区部', '中国地区部', '合计']);
 
     // Predicate function works and throwing predicate falls back safely.
     const fnSets: ValueSets = { 'region-dept': (v): boolean => String(v).startsWith('中国') };
-    expect(filterDataSourceRows(regionSource, rows, fnSets).map((r) => r['org-key'])).toEqual([
+    expect(filterDataSourceRows(regionSource, rows, fnSets).map((r): FieldValue => r['org-key'])).toEqual([
       '中国地区部',
       '合计',
     ]);
@@ -238,7 +239,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
         throw new Error('boom');
       },
     };
-    expect(filterDataSourceRows(regionSource, rows, throwingSets).map((r) => r['org-key'])).toEqual(
+    expect(filterDataSourceRows(regionSource, rows, throwingSets).map((r): FieldValue => r['org-key'])).toEqual(
       ['历史已撤并地区部', '欧洲地区部', '中国地区部', '合计'],
     );
 
@@ -300,11 +301,11 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
 
     const mapExport = exportComponentData(exportState, mapComp);
     const tableExport = exportComponentData(exportState, tableComp);
-    expect(mapExport.main?.snapshot.rows.map((r) => r['org-key'])).toEqual([
+    expect(mapExport.main?.snapshot.rows.map((r): FieldValue => r['org-key'])).toEqual([
       '欧洲地区部',
       '中国地区部',
     ]);
-    expect(tableExport.main?.snapshot.rows.map((r) => r['org-key'])).toEqual([
+    expect(tableExport.main?.snapshot.rows.map((r): FieldValue => r['org-key'])).toEqual([
       '欧洲地区部',
       '中国地区部',
     ]);
@@ -312,10 +313,10 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     // When valueSets is absent (e.g., header candidates failed), both map and table export all original rows.
     const fallbackState = { ...exportState, valueSets: undefined };
     expect(
-      exportComponentData(fallbackState, mapComp).main?.snapshot.rows.map((r) => r['org-key']),
+      exportComponentData(fallbackState, mapComp).main?.snapshot.rows.map((r): FieldValue => r['org-key']),
     ).toEqual(['历史已撤并地区部', '欧洲地区部', '总部虚拟汇总区', '中国地区部']);
     expect(
-      exportComponentData(fallbackState, tableComp).main?.snapshot.rows.map((r) => r['org-key']),
+      exportComponentData(fallbackState, tableComp).main?.snapshot.rows.map((r): FieldValue => r['org-key']),
     ).toEqual(['历史已撤并地区部', '欧洲地区部', '总部虚拟汇总区', '中国地区部']);
   });
 });

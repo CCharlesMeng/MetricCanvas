@@ -27,12 +27,15 @@ it('shares formats across distinct amounts and ratios while keeping dashes, blan
       ],
     },
   };
-  const rows = Array.from({ length: 600 }, (_, index) => ({
-    amount: index * 10.01 - 2000,
-    adaptive: index < 300 ? index + 0.1 : index * 1000010.01,
-    ratio: (index - 300) / 7,
-    note: index % 2 ? '—' : '-',
-  }));
+  const rows = Array.from(
+    { length: 600 },
+    (_, index): { amount: number; adaptive: number; ratio: number; note: string } => ({
+      amount: index * 10.01 - 2000,
+      adaptive: index < 300 ? index + 0.1 : index * 1000010.01,
+      ratio: (index - 300) / 7,
+      note: index % 2 ? '—' : '-',
+    }),
+  );
   const data: NamedDataSlots = {
     main: {
       fields: {
@@ -97,14 +100,15 @@ it('bounds the combined format list for all sheets and preserves dates and ratio
       snapshot: { status: 'ready', rows: [{ n: 12.3, date: '2026-11-26' }] },
     },
   };
-  const tables = Array.from({ length: 3 }, (_, sheet) => ({
+  type Sheet = Parameters<typeof encodeWorkbookTables>[0][number];
+  const tables = Array.from({ length: 3 }, (_, sheet): Sheet => ({
     name: `Sheet ${sheet}`,
     data,
     component: {
       ...component,
       props: {
         columns: [
-          ...Array.from({ length: 90 }, (_, index) => ({
+          ...Array.from({ length: 90 }, (_, index): { field: string; unit: string } => ({
             field: 'n',
             unit: `单位${sheet}-${index}`,
           })),
@@ -119,7 +123,7 @@ it('bounds the combined format list for all sheets and preserves dates and ratio
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
   for (const sheet of book.worksheets) {
-    expect(Array.from({ length: 90 }, (_, index) => sheet.getCell(2, index + 1).value)).toEqual(
+    expect(Array.from({ length: 90 }, (_, index): ExcelJS.CellValue => sheet.getCell(2, index + 1).value)).toEqual(
       Array(90).fill(12.3),
     );
     expect(sheet.getCell(2, 91).value).toEqual(new Date('2026-11-26'));

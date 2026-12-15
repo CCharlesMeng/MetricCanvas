@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type Component,
+  type FieldValue,
+  type JsonValue,
   mainColumnField,
   resolvePeriodSelection,
   tableColumnLeaves,
@@ -13,6 +16,7 @@ import {
   createFilterState,
   orchestrate,
   type PageDataSnapshots,
+  type DataGatewayResult,
   type RuntimeDataGateway,
 } from '../../runtime/src';
 import business from '../../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json';
@@ -53,12 +57,12 @@ function periodPrecision(page: Page): 'date' | 'month' {
 }
 function syntheticGateway(requests: EffectiveQuery[]): RuntimeDataGateway {
   return {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       requests.push(query);
       const row = Object.fromEntries(
         Object.entries(query.fieldMappings)
           .filter(([, field]): boolean => 'queryField' in field)
-          .map(([id, field]) => {
+          .map(([id, field]): [string, string] | [string, number] | [string, null] => {
             if (field.type === 'number' || field.type === 'money') {
               return [id, 10];
             }
@@ -126,7 +130,12 @@ it('renders the supplied business page with selection policies and only the matc
         rows: [{ [`net-discount-${mode}-change`]: 10, 'net-discount-avg': 10 }],
       });
       const changes = requests
-        .flatMap((query) => query.body.dsl_list.flatMap((item) => item.output_metrics ?? []))
+        .flatMap((query): JsonValue[] =>
+          query.body.dsl_list.flatMap(
+            (item): NonNullable<JsonValue> =>
+              item.output_metrics ?? [],
+          ),
+        )
         .filter((metric): boolean => typeof metric === 'string' && metric.includes('变化'));
       expect(changes).toEqual([`净商务折扣（原价）${label}变化`]);
       for (const query of requests.filter((query): boolean =>
@@ -336,7 +345,7 @@ it.each(periodCases)(
     const program = createSourceProgram(page, { gateway, now });
     const summaries = new Map<string, DataSnapshot>();
     try {
-      for (const component of page.sections.flatMap((section) => section.components)) {
+      for (const component of page.sections.flatMap((section): Component[] => section.components)) {
         if (component.type !== 'table') {
           continue;
         }
@@ -431,7 +440,7 @@ it('reveals ready region-dept union rows progressively while net-discount curren
   });
 
   const gateway: RuntimeDataGateway = {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       const metrics = queryMetrics(query);
       const rawDims = query.body.dsl_list[0].output_dims;
       const dims = Array.isArray(rawDims)
@@ -530,7 +539,7 @@ it('reveals ready region-dept union rows progressively while net-discount curren
     releaseCurrent();
     await vi.waitFor((): void => {
       const progress = stream.getScreenProgress?.('region-dept-metrics');
-      expect(progress?.snapshot.rows.map((row) => row['region-dept-name'])).toEqual([
+      expect(progress?.snapshot.rows.map((row): FieldValue => row['region-dept-name'])).toEqual([
         '中国区',
         '拉美',
       ]);

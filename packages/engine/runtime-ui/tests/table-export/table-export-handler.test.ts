@@ -62,7 +62,7 @@ const data: NamedDataSlots = {
   },
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach((): typeof vi => vi.restoreAllMocks());
 
 it('exports readable markup, local time, expanded fields, pinned rows and display units', async (): Promise<void> => {
   const handler = vi.fn<TableExportHandler>().mockResolvedValue({ status: 'submitted' });

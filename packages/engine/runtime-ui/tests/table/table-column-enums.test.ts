@@ -11,6 +11,7 @@ import type { NamedDataSlots } from '../../../widgets/src/shared/component-data'
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 import { createTableController } from '../../src/table/controller';
 import { orchestrate } from '../../../runtime/src/orchestrator';
+import type { PageSnapshotStream } from '../../../runtime/src';
 
 function fixture() {
   const parsed = parsePage(document);
@@ -65,7 +66,7 @@ it('does not preload enum candidates and filters with the raw code', async (): P
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {

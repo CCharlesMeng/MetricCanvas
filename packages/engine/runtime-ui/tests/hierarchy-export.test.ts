@@ -6,6 +6,8 @@ import { hierarchyFixture, hierarchySim, choose } from '../../runtime/tests/hier
 import { prepareHierarchyExport } from '../src/table/export/hierarchy';
 import { encodeWorkbookTables } from '../src/table/export/workbook';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
+import type { FilterValue } from '@metriccanvas/data-execution/runtime';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 function state(filters: ReturnType<typeof choose>) {
   const table: TableViewState = {
     pageIndex: 1,
@@ -112,7 +114,7 @@ it('rejects any failed child query and aborts remaining work instead of returnin
   const controller = new AbortController();
   const gateway = {
     ...sim.gateway,
-    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
+    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>): Promise<DataGatewayResult> {
       if (
         args[0].filterValues.some(
           (f): boolean =>
@@ -236,7 +238,7 @@ it('allows an empty child and rejects an incomplete child receipt', async (): Pr
   let incomplete = false;
   const gateway = {
     ...sim.gateway,
-    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
+    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>): Promise<DataGatewayResult> {
       if (args[0].fieldMappings['office-id']) {
         return { rows: [], totalCount: incomplete ? 3 : 0 };
       }
@@ -284,7 +286,7 @@ it('exports only parent headers for zero parent rows, without resolving irreleva
   }
   const gateway = {
     ...sim.gateway,
-    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
+    async fetchData(...args: Parameters<typeof sim.gateway.fetchData>): Promise<DataGatewayResult> {
       if (args[0].fieldMappings['row-id']) {
         return { rows: [], totalCount: 0 };
       }
@@ -320,7 +322,7 @@ it('keeps the parent page on common changes and resets defaults on a hierarchy i
     page,
     (): null => null,
     (): void => {},
-    () => filters,
+    (): Map<string, FilterValue> => filters,
   );
   try {
     controller.page(table, 1);

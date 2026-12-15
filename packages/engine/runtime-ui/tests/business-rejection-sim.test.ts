@@ -3,6 +3,9 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import type {
+  JsonValue,
+  Row,
+  Page,
   DataSnapshot,
   JsonObject,
   TableComponent,
@@ -32,7 +35,14 @@ beforeAll(async (): Promise<void> => {
 afterAll(async (): Promise<void> => {
   await new Promise<void>((resolve) => server.close((): void => resolve()));
 });
-function setup() {
+function setup(): {
+  page: Page;
+  program: ReturnType<typeof createSourceProgram>;
+  conditions: ReturnType<typeof initialFilterValues>;
+  requests: JsonObject[];
+  read: (patch?: Partial<TableQueryView>) => Promise<DataSnapshot>;
+  exportWorkbook: (patch?: Partial<TableQueryView>) => Promise<ExcelJS.Worksheet>;
+} {
   const parsed = parsePage(
     JSON.parse(
       readFileSync('packages/page/fixtures/compat/business-rejection-details.json', 'utf8'),
@@ -67,7 +77,7 @@ function setup() {
     }
     return snapshot;
   }
-  async function exportWorkbook(patch: Partial<TableQueryView> = {}) {
+  async function exportWorkbook(patch: Partial<TableQueryView> = {}): Promise<ExcelJS.Worksheet> {
     const controller = new AbortController();
     const view = { ...defaultSourceView(page, root), ...patch };
     const data = await prepareTableExport({
@@ -94,7 +104,7 @@ function setup() {
     exportWorkbook,
   };
 }
-function rows(snapshot: DataSnapshot) {
+function rows(snapshot: DataSnapshot): Row[] {
   if (snapshot.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }
@@ -147,7 +157,7 @@ it('reads the original object metadata over HTTP, keeps approvals and joins owne
     ).toBe(true);
     expect(test.requests).toHaveLength(count);
     const main = test.requests.filter((item): boolean => item.query_type === 'object');
-    expect(main.map((item) => (item.order as JsonObject).offset)).toEqual([0, 500, 1000]);
+    expect(main.map((item): JsonValue => (item.order as JsonObject).offset)).toEqual([0, 500, 1000]);
     expect(main.every((item): boolean => (item.order as JsonObject).order_by_field === '商务ID')).toBe(true);
   } finally {
     test.program.dispose();

@@ -1,204 +1,222 @@
-import { supportedVersions } from '@metriccanvas/page';
+import { type Page, type PageDocument, supportedVersions } from '@metriccanvas/page';
 import type { EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
-import type { DisplaySnapshot, RuntimeDataGateway } from '../../runtime/src';
-import { compilePresentation } from '../../runtime/src/internal';
+import { type Mock, describe, expect, it, vi } from 'vitest';
+import type {
+  DisplaySnapshot,
+  RuntimeDataGateway,
+  DataGatewayResult,
+  DimensionValuesResult,
+} from '../../runtime/src';
+import { type Presentation, compilePresentation } from '../../runtime/src/internal';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
 import { PageLifecycleController } from '../src/surface/page-lifecycle';
-import type { SurfaceLifecycleSnapshot, UrlSyncSnapshot } from '../src/surface/types';
+import type { SessionInput, SurfaceLifecycleSnapshot, UrlSyncSnapshot } from '../src/surface/types';
 import { UrlParamSyncController } from '../src/surface/url-param-sync';
 import type { RuntimeViewEvent } from '../src/types';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
-function createQueryDocument() {
-  return {
-    schemaVersion: supportedVersions().at(-1)!,
-    id: 'hot-patch-demo',
-    layout: 'dashboard' as const,
-    meta: { title: '原始看板标题', description: '原始描述' },
-    filters: [
-      {
-        id: 'region',
-        type: 'dimension',
-        dimension: 'region',
-        label: '区域',
-        default: ['华北'],
-      },
-    ],
-    dataSources: {
-      orders: {
-        fields: {
-          orderId: {
-            type: 'string',
-            role: 'dimension',
-            nullable: false,
-            label: '订单号',
-            queryField: 'order_id',
-          },
-          region: {
-            type: 'string',
-            role: 'dimension',
-            nullable: false,
-            label: '区域',
-            queryField: 'region',
-          },
-          amount: {
-            type: 'number',
-            role: 'measure',
-            nullable: false,
-            label: '金额',
-            queryField: 'amount',
-          },
+const queryTemplate = {
+  id: 'hot-patch-demo',
+  layout: 'dashboard' as const,
+  meta: { title: '原始看板标题', description: '原始描述' },
+  filters: [
+    {
+      id: 'region',
+      type: 'dimension',
+      dimension: 'region',
+      label: '区域',
+      default: ['华北'],
+    },
+  ],
+  dataSources: {
+    orders: {
+      fields: {
+        orderId: {
+          type: 'string',
+          role: 'dimension',
+          nullable: false,
+          label: '订单号',
+          queryField: 'order_id',
         },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              region: { target: 'dimension', queryField: 'region' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['order_id', 'region'],
-                  output_metrics: ['amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: { offset: 0, limit: 1 },
-                },
-              ],
-            },
-          },
+        region: {
+          type: 'string',
+          role: 'dimension',
+          nullable: false,
+          label: '区域',
+          queryField: 'region',
+        },
+        amount: {
+          type: 'number',
+          role: 'measure',
+          nullable: false,
+          label: '金额',
+          queryField: 'amount',
         },
       },
-      summary: {
-        fields: {
-          totalAmount: {
-            type: 'number',
-            role: 'measure',
-            nullable: false,
-            label: '总额',
-            queryField: 'total_amount',
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            region: { target: 'dimension', queryField: 'region' },
           },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              region: { target: 'dimension', queryField: 'region' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['total_amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['order_id', 'region'],
+                output_metrics: ['amount'],
+                filter: { dims: [], metrics: [] },
+                order: { offset: 0, limit: 1 },
+              },
+            ],
           },
         },
       },
     },
-    sectionGroups: [
-      { id: 'grp-main', label: '主视图', sectionIds: ['sec-kpi', 'sec-table'] },
-      { id: 'grp-alt', label: '说明视图', sectionIds: ['sec-notes'] },
-    ],
-    sections: [
-      {
-        id: 'sec-kpi',
-        title: '指标分区',
-        components: [
-          {
-            id: 'kpi-1',
-            type: 'metricCard',
-            layout: { span: 6 },
-            data: { main: 'summary' },
-            props: {
-              title: '总成交额',
-              rows: [{ label: '金额', valueField: 'totalAmount' }],
-            },
-          },
-          {
-            id: 'tabs-1',
-            type: 'tabContainer',
-            layout: { span: 6 },
-            props: {
-              defaultTab: 'tab-a',
-              tabs: [
-                {
-                  id: 'tab-a',
-                  label: '页签A',
-                  components: [
-                    {
-                      id: 'txt-a',
-                      type: 'text',
-                      layout: { span: 12 },
-                      props: { body: 'A 内容' },
-                    },
-                  ],
-                },
-                {
-                  id: 'tab-b',
-                  label: '页签B',
-                  components: [
-                    {
-                      id: 'txt-b',
-                      type: 'text',
-                      layout: { span: 12 },
-                      props: { body: 'B 内容' },
-                    },
-                  ],
-                },
-              ],
-            },
-          },
-        ],
+    summary: {
+      fields: {
+        totalAmount: {
+          type: 'number',
+          role: 'measure',
+          nullable: false,
+          label: '总额',
+          queryField: 'total_amount',
+        },
       },
-      {
-        id: 'sec-table',
-        title: '明细分区',
-        components: [
-          {
-            id: 'tbl-1',
-            type: 'table',
-            layout: { span: 12 },
-            data: { main: 'orders' },
-            props: {
-              title: '订单明细表',
-              pagination: { mode: 'query' },
-              columns: [
-                { field: 'orderId', title: '订单编号', width: 120 },
-                { field: 'region', title: '所属区域', width: 100 },
-                { field: 'amount', title: '订单金额', width: 140 },
-              ],
-            },
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            region: { target: 'dimension', queryField: 'region' },
           },
-        ],
-      },
-      {
-        id: 'sec-notes',
-        title: '口径说明',
-        components: [
-          {
-            id: 'txt-notes',
-            type: 'text',
-            layout: { span: 12 },
-            props: { body: '数据统计说明' },
+          body: {
+            dsl_list: [
+              {
+                output_dims: [],
+                output_metrics: ['total_amount'],
+                filter: { dims: [], metrics: [] },
+                order: {},
+              },
+            ],
           },
-        ],
+        },
       },
-    ],
+    },
+  },
+  sectionGroups: [
+    { id: 'grp-main', label: '主视图', sectionIds: ['sec-kpi', 'sec-table'] },
+    { id: 'grp-alt', label: '说明视图', sectionIds: ['sec-notes'] },
+  ],
+  sections: [
+    {
+      id: 'sec-kpi',
+      title: '指标分区',
+      components: [
+        {
+          id: 'kpi-1',
+          type: 'metricCard',
+          layout: { span: 6 },
+          data: { main: 'summary' },
+          props: {
+            title: '总成交额',
+            rows: [{ label: '金额', valueField: 'totalAmount' }],
+          },
+        },
+        {
+          id: 'tabs-1',
+          type: 'tabContainer',
+          layout: { span: 6 },
+          props: {
+            defaultTab: 'tab-a',
+            tabs: [
+              {
+                id: 'tab-a',
+                label: '页签A',
+                components: [
+                  {
+                    id: 'txt-a',
+                    type: 'text',
+                    layout: { span: 12 },
+                    props: { body: 'A 内容' },
+                  },
+                ],
+              },
+              {
+                id: 'tab-b',
+                label: '页签B',
+                components: [
+                  {
+                    id: 'txt-b',
+                    type: 'text',
+                    layout: { span: 12 },
+                    props: { body: 'B 内容' },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: 'sec-table',
+      title: '明细分区',
+      components: [
+        {
+          id: 'tbl-1',
+          type: 'table',
+          layout: { span: 12 },
+          data: { main: 'orders' },
+          props: {
+            title: '订单明细表',
+            pagination: { mode: 'query' },
+            columns: [
+              { field: 'orderId', title: '订单编号', width: 120 },
+              { field: 'region', title: '所属区域', width: 100 },
+              { field: 'amount', title: '订单金额', width: 140 },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      id: 'sec-notes',
+      title: '口径说明',
+      components: [
+        {
+          id: 'txt-notes',
+          type: 'text',
+          layout: { span: 12 },
+          props: { body: '数据统计说明' },
+        },
+      ],
+    },
+  ],
+} satisfies Omit<PageDocument, 'schemaVersion'>;
+
+type QueryDocument = typeof queryTemplate & Pick<PageDocument, 'schemaVersion'>;
+
+function createQueryDocument(): QueryDocument {
+  return {
+    schemaVersion: requiredFixture(supportedVersions().at(-1), 'supported page version'),
+    ...structuredClone(queryTemplate),
   };
 }
 
-function createHarness() {
+function createHarness(): {
+  lifecycle: PageLifecycleController;
+  urlSync: UrlParamSyncController;
+  events: RuntimeViewEvent[];
+  closeDetail: Mock;
+  getState: () => SurfaceLifecycleSnapshot;
+} {
   const events: RuntimeViewEvent[] = [];
-  let lifecycleState!: SurfaceLifecycleSnapshot;
+  let lifecycleState: SurfaceLifecycleSnapshot;
   let navState: UrlSyncSnapshot = { navigationMessage: '', targetInputs: new Map() };
   const displaySnapshot: DisplaySnapshot | undefined = undefined;
 
-  const currentPresentation = () => {
+  const currentPresentation = (): Presentation | null => {
     if (lifecycleState.pageState.phase !== 'ready') {
       return null;
     }
@@ -249,11 +267,11 @@ function createHarness() {
 
   const closeDetail = vi.fn();
   const lifecycle: PageLifecycleController = new PageLifecycleController({
-    getDisplaySnapshot: () => displaySnapshot,
-    getFilterEditingReadOnly: () => false,
-    getAiSummary: () => undefined,
-    getOnAuthRequired: () => undefined,
-    getOnEvent: () => (event) => events.push(event),
+    getDisplaySnapshot: (): undefined => displaySnapshot,
+    getFilterEditingReadOnly: (): boolean => false,
+    getAiSummary: (): undefined => undefined,
+    getOnAuthRequired: (): undefined => undefined,
+    getOnEvent: (): ((event: RuntimeViewEvent) => number) => (event): number => events.push(event),
     getPresentation: currentPresentation,
     urlSync,
     iocNav,
@@ -261,7 +279,7 @@ function createHarness() {
     resetExports: vi.fn(),
     cancelBlockedExports: vi.fn(),
     clearSummaryCapture: vi.fn(),
-    onChange: (next) => {
+    onChange: (next): void => {
       lifecycleState = next;
     },
   });
@@ -272,15 +290,19 @@ function createHarness() {
     urlSync,
     events,
     closeDetail,
-    getState: () => lifecycleState,
+    getState: (): SurfaceLifecycleSnapshot => lifecycleState,
   };
 }
 
-function createCountingGateway() {
+function createCountingGateway(): {
+  gateway: RuntimeDataGateway;
+  queries: EffectiveQuery[];
+  getCandidateCalls: () => number;
+} {
   const queries: EffectiveQuery[] = [];
   let candidateCalls = 0;
   const gateway: RuntimeDataGateway = {
-    async fetchDimensionValues() {
+    async fetchDimensionValues(): Promise<DimensionValuesResult> {
       candidateCalls += 1;
       return {
         kind: 'values',
@@ -291,7 +313,7 @@ function createCountingGateway() {
         ],
       };
     },
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       queries.push(query);
       const metrics = query.body?.dsl_list?.[0]?.output_metrics;
       if (
@@ -306,10 +328,10 @@ function createCountingGateway() {
       };
     },
   };
-  return { gateway, queries, getCandidateCalls: () => candidateCalls };
+  return { gateway, queries, getCandidateCalls: (): number => candidateCalls };
 }
 
-async function waitUntilReady(getState: () => SurfaceLifecycleSnapshot) {
+async function waitUntilReady(getState: () => SurfaceLifecycleSnapshot): Promise<void> {
   await expect
     .poll(() => {
       const s = getState();
@@ -330,37 +352,74 @@ async function waitUntilReady(getState: () => SurfaceLifecycleSnapshot) {
     });
 }
 
-describe('surface/document-hot-patch', () => {
-  it('hot-patches pure presentation edits with zero extra DQE queries and preserves filter, pagination, tab, and group state', async () => {
+function patchPresentation(initialDoc: QueryDocument): QueryDocument {
+  // Pure presentation update: title/description, reversed section order, span, section title,
+  // component titles, column width/title/order, tab label, group label.
+  const patchedDoc = structuredClone(initialDoc);
+  patchedDoc.meta = { title: '热更新后的标题', description: '更新描述' };
+  patchedDoc.sectionGroups[0].label = '主视图（新）';
+  patchedDoc.sections = [patchedDoc.sections[1], patchedDoc.sections[0], patchedDoc.sections[2]];
+  patchedDoc.sections[0].title = '调整后的明细分区';
+  const patchedTable = patchedDoc.sections[0].components[0] as {
+    layout: { span: number };
+    props: { title: string; columns: Array<{ field: string; title: string; width: number }> };
+  };
+  patchedTable.layout.span = 12;
+  patchedTable.props.title = '新版订单表';
+  patchedTable.props.columns = [
+    { field: 'amount', title: '金额（元）', width: 180 },
+    { field: 'orderId', title: '单号', width: 150 },
+  ];
+  const patchedKpi = patchedDoc.sections[1].components[0] as {
+    layout: { span: number };
+    props: { title: string };
+  };
+  patchedKpi.layout.span = 8;
+  patchedKpi.props.title = '核心成交额';
+
+  return patchedDoc;
+}
+
+function applyDocument(
+  lifecycle: PageLifecycleController,
+  document: SessionInput['document'],
+  dataGateway: RuntimeDataGateway,
+  emit: (event: RuntimeViewEvent) => number,
+): void {
+  lifecycle.applySessionInput(
+    {
+      document,
+      dataGateway,
+      initialSearch: '',
+      pageRevisionId: 'rev-1',
+      execution: undefined,
+    },
+    undefined,
+    emit,
+  );
+}
+
+describe('surface/document-hot-patch', (): void => {
+  it('hot-patches pure presentation edits with zero extra DQE queries and preserves filter, pagination, tab, and group state', async (): Promise<void> => {
     const h = createHarness();
     const { gateway, queries, getCandidateCalls } = createCountingGateway();
     const initialDoc = createQueryDocument();
-    const emit = (event: RuntimeViewEvent) => h.events.push(event);
+    const emit = (event: RuntimeViewEvent): number => h.events.push(event);
 
-    h.lifecycle.applySessionInput(
-      {
-        document: initialDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, initialDoc, gateway, emit);
     await waitUntilReady(h.getState);
 
     const initialSession = h.lifecycle.currentSession;
     const initialStream = h.lifecycle.currentStream;
 
     // User interacts with filter, table pagination, tab, and section group.
-    const regionFilter = h.getState().declarations.find((f) => f.id === 'region');
+    const regionFilter = h.getState().declarations.find((f): boolean => f.id === 'region');
     expect(regionFilter?.type).toBe('dimension');
     if (regionFilter?.type !== 'dimension') {
       return;
     }
     h.lifecycle.writeDimension(regionFilter, ['华东']);
-    await expect.poll(() => h.getState().snapshots.get('orders')?.status === 'ready').toBe(true);
+    await expect.poll((): boolean => h.getState().snapshots.get('orders')?.status === 'ready').toBe(true);
 
     const readyBefore = h.getState().pageState;
     expect(readyBefore.phase).toBe('ready');
@@ -368,57 +427,26 @@ describe('surface/document-hot-patch', () => {
       return;
     }
     const tableBefore = readyBefore.page.sections[1].components[0] as TableComponent;
-    h.lifecycle.currentTableController!.page(tableBefore, 1);
-    await expect.poll(() => h.getState().snapshots.get('orders')?.status === 'ready').toBe(true);
-    h.lifecycle.selectTab('tabs-1', 'tab-b');
-    h.lifecycle.selectGroup('grp-alt');
+    const controller = requiredFixture(h.lifecycle.currentTableController, 'active table controller');
+    controller.page(tableBefore, 1);
+    await expect
+      .poll((): boolean => h.getState().snapshots.get('orders')?.status === 'ready')
+      .toBe(true);
+    function selectDetailTabAndGroup(): void {
+      h.lifecycle.selectTab('tabs-1', 'tab-b');
+      h.lifecycle.selectGroup('grp-alt');
 
-    expect(h.getState().tableViews['tbl-1']?.pageIndex).toBe(1);
-    expect(h.getState().tabSelections['tabs-1']).toBe('tab-b');
-    expect(h.getState().selectedGroup).toBe('grp-alt');
+      expect(h.getState().tableViews['tbl-1']?.pageIndex).toBe(1);
+      expect(h.getState().tabSelections['tabs-1']).toBe('tab-b');
+      expect(h.getState().selectedGroup).toBe('grp-alt');
+    }
+    selectDetailTabAndGroup();
 
     const queriesBeforeHotPatch = queries.length;
     const candidateCallsBeforeHotPatch = getCandidateCalls();
 
-    // Pure presentation update: title/description, reversed section order, span, section title,
-    // component titles, column width/title/order, tab label, group label.
-    const patchedDoc = structuredClone(initialDoc);
-    patchedDoc.meta = { title: '热更新后的标题', description: '更新描述' };
-    patchedDoc.sectionGroups[0].label = '主视图（新）';
-    patchedDoc.sections = [
-      patchedDoc.sections[1],
-      patchedDoc.sections[0],
-      patchedDoc.sections[2],
-    ];
-    patchedDoc.sections[0].title = '调整后的明细分区';
-    const patchedTable = patchedDoc.sections[0].components[0] as {
-      layout: { span: number };
-      props: { title: string; columns: Array<{ field: string; title: string; width: number }> };
-    };
-    patchedTable.layout.span = 12;
-    patchedTable.props.title = '新版订单表';
-    patchedTable.props.columns = [
-      { field: 'amount', title: '金额（元）', width: 180 },
-      { field: 'orderId', title: '单号', width: 150 },
-    ];
-    const patchedKpi = patchedDoc.sections[1].components[0] as {
-      layout: { span: number };
-      props: { title: string };
-    };
-    patchedKpi.layout.span = 8;
-    patchedKpi.props.title = '核心成交额';
-
-    h.lifecycle.applySessionInput(
-      {
-        document: patchedDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    const patchedDoc = patchPresentation(initialDoc);
+    applyDocument(h.lifecycle, patchedDoc, gateway, emit);
 
     // 0 additional DQE requests, 0 candidate reloads, same live session & stream, detail overlay closed.
     expect(queries.length).toBe(queriesBeforeHotPatch);
@@ -443,28 +471,31 @@ describe('surface/document-hot-patch', () => {
     if (readyAfter.phase !== 'ready') {
       return;
     }
-    expect(readyAfter.page.meta?.title).toBe('热更新后的标题');
-    expect(readyAfter.page.sections.map((section) => section.id)).toEqual([
-      'sec-table',
-      'sec-kpi',
-      'sec-notes',
-    ]);
-    expect(readyAfter.page.sections[0].title).toBe('调整后的明细分区');
-    const updatedTable = readyAfter.page.sections[0].components[0] as TableComponent;
-    expect(updatedTable.props.title).toBe('新版订单表');
-    expect(updatedTable.props.columns).toEqual([
-      { field: 'amount', title: '金额（元）', width: 180 },
-      { field: 'orderId', title: '单号', width: 150 },
-    ]);
+    function expectPatchedTable(page: Page): void {
+      expect(page.meta?.title).toBe('热更新后的标题');
+      expect(page.sections.map((section): string => section.id)).toEqual([
+        'sec-table',
+        'sec-kpi',
+        'sec-notes',
+      ]);
+      expect(page.sections[0].title).toBe('调整后的明细分区');
+      const updatedTable = page.sections[0].components[0] as TableComponent;
+      expect(updatedTable.props.title).toBe('新版订单表');
+      expect(updatedTable.props.columns).toEqual([
+        { field: 'amount', title: '金额（元）', width: 180 },
+        { field: 'orderId', title: '单号', width: 150 },
+      ]);
+    }
+    expectPatchedTable(readyAfter.page);
 
     // Subsequent filter edits keep the hot-patched presentation instead of reverting.
     h.lifecycle.writeDimension(regionFilter, ['华南']);
-    await expect.poll(() => queries.length > queriesBeforeHotPatch).toBe(true);
+    await expect.poll((): boolean => queries.length > queriesBeforeHotPatch).toBe(true);
     const afterNextFilter = h.getState().pageState;
     expect(afterNextFilter.phase).toBe('ready');
     if (afterNextFilter.phase === 'ready') {
       expect(afterNextFilter.page.meta?.title).toBe('热更新后的标题');
-      expect(afterNextFilter.page.sections.map((section) => section.id)).toEqual([
+      expect(afterNextFilter.page.sections.map((section): string => section.id)).toEqual([
         'sec-table',
         'sec-kpi',
         'sec-notes',
@@ -474,23 +505,13 @@ describe('surface/document-hot-patch', () => {
     h.lifecycle.dispose();
   });
 
-  it('rebuilds session and re-queries when dataSources, filters, component type/data, or dataGateway change', async () => {
+  it('rebuilds session and re-queries when dataSources, filters, component type/data, or dataGateway change', async (): Promise<void> => {
     const h = createHarness();
     const { gateway, queries } = createCountingGateway();
     const baseDoc = createQueryDocument();
-    const emit = (event: RuntimeViewEvent) => h.events.push(event);
+    const emit = (event: RuntimeViewEvent): number => h.events.push(event);
 
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, baseDoc, gateway, emit);
     await waitUntilReady(h.getState);
 
     // 1. Changing dataSources triggers full rebuild and new DQE queries.
@@ -502,17 +523,7 @@ describe('surface/document-hot-patch', () => {
       'net_total_amount',
     ];
 
-    h.lifecycle.applySessionInput(
-      {
-        document: changedDsDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, changedDsDoc, gateway, emit);
     await waitUntilReady(h.getState);
     expect(h.lifecycle.currentSession).toBeGreaterThan(dsSession);
     expect(queries.length).toBeGreaterThan(dsQueries);
@@ -523,17 +534,7 @@ describe('surface/document-hot-patch', () => {
     const changedFilterDoc = structuredClone(changedDsDoc);
     changedFilterDoc.filters[0].default = ['华南'];
 
-    h.lifecycle.applySessionInput(
-      {
-        document: changedFilterDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, changedFilterDoc, gateway, emit);
     await waitUntilReady(h.getState);
     expect(h.lifecycle.currentSession).toBeGreaterThan(filterSession);
     expect(queries.length).toBeGreaterThan(filterQueries);
@@ -548,38 +549,18 @@ describe('surface/document-hot-patch', () => {
       props: { body: '替换为文本' },
     } as never;
 
-    h.lifecycle.applySessionInput(
-      {
-        document: changedCompDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, changedCompDoc, gateway, emit);
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     expect(h.lifecycle.currentSession).toBeGreaterThan(compSession);
 
     // 4. Swapping dataGateway instance triggers full rebuild against the new gateway.
     const gwSession = h.lifecycle.currentSession;
     const second = createCountingGateway();
-    h.lifecycle.applySessionInput(
-      {
-        document: changedCompDoc,
-        dataGateway: second.gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, changedCompDoc, second.gateway, emit);
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && second.queries.length > 0)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && second.queries.length > 0)
       .toBe(true);
     expect(h.lifecycle.currentSession).toBeGreaterThan(gwSession);
 
@@ -597,49 +578,29 @@ describe('surface/document-hot-patch', () => {
       emit,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     expect(h.lifecycle.currentSession).toBeGreaterThan(navSession);
 
     h.lifecycle.dispose();
   });
 
-  it('falls back to invalid error state when an invalid document arrives after ready', async () => {
+  it('falls back to invalid error state when an invalid document arrives after ready', async (): Promise<void> => {
     const h = createHarness();
     const { gateway } = createCountingGateway();
     const baseDoc = createQueryDocument();
-    const emit = (event: RuntimeViewEvent) => h.events.push(event);
+    const emit = (event: RuntimeViewEvent): number => h.events.push(event);
 
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
+    applyDocument(h.lifecycle, baseDoc, gateway, emit);
     await waitUntilReady(h.getState);
 
     const invalidDoc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'supported page version'),
       id: 'hot-patch-demo',
       sections: [],
     };
-    h.lifecycle.applySessionInput(
-      {
-        document: invalidDoc,
-        dataGateway: gateway,
-        initialSearch: '',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      undefined,
-      emit,
-    );
-    await expect.poll(() => h.getState().pageState.phase).toBe('invalid');
+    applyDocument(h.lifecycle, invalidDoc, gateway, emit);
+    await expect.poll((): SurfaceLifecycleSnapshot['pageState']['phase'] => h.getState().pageState.phase).toBe('invalid');
     expect(h.events.some((event) => event.type === 'invalid')).toBe(true);
 
     h.lifecycle.dispose();

@@ -5,6 +5,7 @@ import type { TableComponent } from '@metriccanvas/page/internal';
 import { createTableController } from '../../src/table/controller';
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import type { PageSnapshotStream } from '../../../runtime/src';
 
 function fixture(): { page: Page; table: TableComponent } {
   const parsed = parsePage(
@@ -62,7 +63,7 @@ it('preserves query initial reuse and keeps execution view unchanged for remote 
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
-    () => stream,
+    (): PageSnapshotStream => stream,
     (): void => {},
   );
   try {

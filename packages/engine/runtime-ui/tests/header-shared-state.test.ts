@@ -18,8 +18,9 @@ import {
   enrichSharedRegionParentDept,
   reconcileSharedHeaderCandidates,
 } from '../src/header-shared-adapt';
+import type { Page } from '@metriccanvas/page/internal';
 
-function makeIocPage(id: string, filters: unknown[], components: unknown[], version = '6.148') {
+function makeIocPage(id: string, filters: unknown[], components: unknown[], version = '6.148'): Page {
   const parsed = parsePage({
     schemaVersion: version,
     id,
