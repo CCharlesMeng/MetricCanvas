@@ -127,6 +127,28 @@ function expectProjectedExample(content: string, actual: string, file: string): 
   expect(JSON.parse(actual), file).not.toHaveProperty('dashboardToolbar');
 }
 
+function expectExampleComponent(
+  document: unknown,
+  example: { pointer: string; file: string; type: string; variant?: string },
+): void {
+  const component = atPointer(document, example.pointer);
+  if (!component || typeof component !== 'object' || !('type' in component)) {
+    throw new Error(example.file);
+  }
+  expect(component.type).toBe(example.type);
+  if (example.variant !== undefined) {
+    if (
+      !('props' in component) ||
+      !component.props ||
+      typeof component.props !== 'object' ||
+      !('variant' in component.props)
+    ) {
+      throw new Error(example.file);
+    }
+    expect(component.props.variant).toBe(example.variant);
+  }
+}
+
 describe('页面参考手册生成与分发', () => {
   it('派生参考按实际能力选择稳定版本，不随生成器当前作者戳变化', () => {
     const document = {
@@ -239,22 +261,7 @@ describe('页面参考手册生成与分发', () => {
     ).toHaveLength(Object.keys(authorMap.branchExceptions ?? {}).length);
     for (const example of index.exampleCoverage) {
       const document = JSON.parse(reference.get(example.file)!);
-      const component = atPointer(document, example.pointer);
-      if (!component || typeof component !== 'object' || !('type' in component)) {
-        throw new Error(example.file);
-      }
-      expect(component.type).toBe(example.type);
-      if (example.variant !== undefined) {
-        if (
-          !('props' in component) ||
-          !component.props ||
-          typeof component.props !== 'object' ||
-          !('variant' in component.props)
-        ) {
-          throw new Error(example.file);
-        }
-        expect(component.props.variant).toBe(example.variant);
-      }
+      expectExampleComponent(document, example);
     }
     for (const [file, content] of inputs) {
       if (file.startsWith('page/conformance/invalid/')) {
