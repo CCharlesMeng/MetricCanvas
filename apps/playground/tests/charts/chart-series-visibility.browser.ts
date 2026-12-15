@@ -24,7 +24,7 @@ test('top filters remove and restore the actual series, legend, tooltip and unus
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}#vis-charts`);
+  await page.goto(`/pages/${fixture.id}?section=vis-charts#vis-charts`);
   const mixed = page.locator('[data-component="vis-charts/vis-mixed"] .echart');
   const single = page.locator('[data-component="vis-charts/rate-only"] .echart');
   await expect(mixed).toHaveAttribute('_echarts_instance_', /.+/);

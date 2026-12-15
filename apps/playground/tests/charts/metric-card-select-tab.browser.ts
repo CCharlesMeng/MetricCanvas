@@ -31,7 +31,7 @@ test('metric value activates the same page’s Tab with the currently applied fi
   const regions = await captureDetailRequests(page);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/pages/layout-cards-tabs-and-i18n?demo-context=订单监控&tmc-orders-region=UNRELATED#orders');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=orders&demo-context=订单监控&tmc-orders-region=UNRELATED#orders');
   const orders = page.locator('[data-section-id="orders"]');
   const summary = orders.getByRole('tab', { name: '订单概览' });
   const details = orders.getByRole('tab', { name: '超期明细' });
@@ -98,7 +98,7 @@ test('metric value switches Tab in the JSON preview without an address adapter',
 });
 
 test('the metric anchor and click use the same eligible navigation', async ({ page, context }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n#orders');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=orders#orders');
   const orders = page.locator('[data-section-id="orders"]');
   const link = orders.getByRole('link', { name: '区域超期单数 12' });
   await expect(link).toHaveAttribute('href', '/pages/navigation-target-capabilities?project=P001');
@@ -126,7 +126,7 @@ test('the metric anchor and click use the same eligible navigation', async ({ pa
 });
 
 test('the IOC page routes the configured metric values and keeps the applied header filters', async ({ page }) => {
-  const url = new URLSearchParams({ 'roee-period': 'month:2026-11', 'customer-category': '卓越NA' });
+  const url = new URLSearchParams({ section: 'page-header-section,kpi-section,detail-section', 'roee-period': 'month:2026-11', 'customer-category': '卓越NA' });
   await page.goto(`/pages/layout-cards-tabs-and-i18n?${url}#kpi-section`);
   const people = page.getByRole('button', { name: /商务代表处SDT平均决策人数/ });
   await expect(people.locator('.row-value')).toHaveCSS('text-decoration-line', 'underline');

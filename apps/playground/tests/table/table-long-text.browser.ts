@@ -28,7 +28,7 @@ async function hoverText(text: Locator) {
 
 for (const id of ['tlt-default', 'embedded', 'forecast-matrix', 'report-compact', 'link-fallback']) {
   test(`${id}: plain text has width, truncates overflow, reveals full text and exports it`, async ({ page }) => {
-    await page.goto(`/pages/${fixture.id}#table-long-text`);
+    await page.goto(`/pages/${fixture.id}?section=table-long-text#table-long-text`);
     const table = page.locator(`[data-component="table-long-text/${id}"]`);
     const longCell = table.locator('tbody tr').first().locator('td[data-column-field="opinion"]');
     const longValue = longCell.locator('.cell-text');

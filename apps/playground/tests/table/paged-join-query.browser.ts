@@ -6,7 +6,7 @@ for(const nulls of ['first','last']){
     expect(document.dataSources['pjod-project-information'].fields['contract-amount'].nullable).toBe(true);
     const errors:string[]=[];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(`/pages/${document.id}?nulls=${nulls}#paged-join-on-demand`);
+    await page.goto(`/pages/${document.id}?section=paged-join-on-demand&nulls=${nulls}#paged-join-on-demand`);
     const table=page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
     await expect(table).toContainText('总条数： 80', { timeout: 20_000 });
     const amount=table.locator('th[data-column-field="contract-amount"] button');
@@ -39,7 +39,7 @@ test('query join keeps a ten-row page, performs source replacement and has no id
       if(detail.dataSourceIds?.some(id=>id.startsWith('pjod-')))calls.push(detail);
     });
   });
-  await page.goto('/pages/table-joins-union-and-recovery#paged-join-on-demand');
+  await page.goto('/pages/table-joins-union-and-recovery?section=paged-join-on-demand#paged-join-on-demand');
   const table=page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   await expect(table).toContainText('总条数： 80', { timeout: 20_000 });await expect(table.locator('tbody tr')).toHaveCount(10);
   const calls=()=>page.evaluate(()=>(window as typeof window&{pagedJoinCalls:Array<{pagination?:{limit:number;offset:number}}>}).pagedJoinCalls);
@@ -69,7 +69,7 @@ test('preloads the supplementary member before opening its menu and supports exp
     Object.assign(window,{joinCandidateRequests:requests});
     window.addEventListener('metriccanvas:synthetic-paged-join-candidates',event=>requests.push((event as CustomEvent).detail));
   });
-  await page.goto(`/pages/${document.id}#paged-join-on-demand`);
+  await page.goto(`/pages/${document.id}?section=paged-join-on-demand#paged-join-on-demand`);
   const table=page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   const requests=()=>page.evaluate(()=>(window as typeof window&{joinCandidateRequests:Array<{field:string;queryField:string}>}).joinCandidateRequests);
   await expect(table).toContainText('总条数： 80', { timeout: 20_000 });
@@ -94,7 +94,7 @@ test('preloads the supplementary member before opening its menu and supports exp
 });
 
 test('record join preserves ten record rows without offering unsupported empty filtering',async({page})=>{
-  await page.goto('/pages/table-joins-union-and-recovery#record-join-on-demand');
+  await page.goto('/pages/table-joins-union-and-recovery?section=record-join-on-demand#record-join-on-demand');
   const table=page.locator('[data-component="record-join-on-demand/rjod-rejection-details-table"]');
   await expect(table).toContainText('总条数： 1205', { timeout: 20_000 });await expect(table.locator('tbody tr')).toHaveCount(10);
   const filter=table.locator('th details.filter').first();
@@ -110,7 +110,7 @@ test('record join query params initialize dynamic title and paginate across main
   page.on('request',request=>{
     if(request.url().includes('/dsl/execute')&&request.method()==='POST')requests.push(request.postDataJSON().dsl_list);
   });
-  await page.goto('/pages/table-joins-union-and-recovery?approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E7%94%B2&approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E4%B9%99#record-join-query-params');
+  await page.goto('/pages/table-joins-union-and-recovery?section=record-join-query-params&approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E7%94%B2&approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E4%B9%99#record-join-query-params');
   const table=page.locator('[data-component="record-join-query-params/approvals"]');
   await expect(table).toContainText('总条数： 4',{timeout:20_000});
   await expect(table.getByText('合成审批人甲、合成审批人乙 - 商务决策明细',{exact:true})).toBeVisible();

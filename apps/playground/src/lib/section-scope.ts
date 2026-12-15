@@ -60,20 +60,19 @@ function collectReferencedIds(
   return { dataSourceIds, filterIds };
 }
 
-function collectAllStrings(value: unknown, out: Set<string>): void {
-  if (typeof value === 'string') {
-    out.add(value);
-    return;
-  }
+function collectConsumedParamIds(value: unknown, out: Set<string>): void {
   if (Array.isArray(value)) {
-    for (const item of value) collectAllStrings(item, out);
+    for (const item of value) collectConsumedParamIds(item, out);
     return;
   }
   if (!isRecord(value)) return;
-  for (const [key, entry] of Object.entries(value)) {
-    out.add(key);
-    collectAllStrings(entry, out);
+  if (typeof value.param === 'string') out.add(value.param);
+  if (typeof value.initialParam === 'string') out.add(value.initialParam);
+  if (value.source === 'param' && typeof value.id === 'string') out.add(value.id);
+  if (isRecord(value.paramBindings)) {
+    for (const key of Object.keys(value.paramBindings)) out.add(key);
   }
+  for (const entry of Object.values(value)) collectConsumedParamIds(entry, out);
 }
 
 function filterParamArray(items: unknown, usedTokens: Set<string>): unknown[] {
@@ -116,6 +115,7 @@ function applyScopedGroups(scoped: PlainRecord, keptGroups: PlainRecord[]): void
   if (keptGroups.length === 0) {
     delete scoped.sectionGroups;
     delete scoped.defaultSectionGroup;
+    delete scoped.sectionGroupParam;
     return;
   }
   scoped.sectionGroups = keptGroups;
@@ -148,9 +148,10 @@ function applyScopedParams(
   parts: unknown[],
 ): void {
   if (!('params' in document)) return;
-  const usedTokens = new Set<string>();
-  for (const part of parts) collectAllStrings(part, usedTokens);
-  const nextParams = pruneParams(document.params, usedTokens);
+  const usedParams = new Set<string>();
+  if (typeof scoped.sectionGroupParam === 'string') usedParams.add(scoped.sectionGroupParam);
+  for (const part of parts) collectConsumedParamIds(part, usedParams);
+  const nextParams = pruneParams(document.params, usedParams);
   if (nextParams !== undefined) scoped.params = nextParams;
   else delete scoped.params;
 }
@@ -190,7 +191,7 @@ export function scopeDocumentToSections(document: unknown, rawSectionParam: stri
     if (keptDetailViews.length > 0) scoped.detailViews = keptDetailViews;
     else delete scoped.detailViews;
   }
-  applyScopedParams(scoped, document, [sections, nextSources, nextFilters]);
   if ('sectionGroups' in document) applyScopedGroups(scoped, keptGroups);
+  applyScopedParams(scoped, document, [sections, keptDetailViews, nextSources, nextFilters]);
   return scoped;
 }

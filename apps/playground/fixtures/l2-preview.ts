@@ -344,7 +344,7 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   }).dataGateway;
   const pagedJoin = createPagedJoinPreview(80, opts.supplementKey ?? 'ready', opts.nulls ?? 'none').dataGateway;
   const failure = opts.sourceFailure === 'true';
-  const largeRowBudgetDemo = !opts.catalogMode && (typeof location === 'undefined' || location.hash === '' || location.hash === '#record-join-no-row-limit');
+  const largeRowBudgetDemo = !opts.catalogMode && (typeof location === 'undefined' || location.hash === '#record-join-no-row-limit' || location.search.includes('record-join-no-row-limit'));
   const rjnl = createRejectionPreview({ rows: largeRowBudgetDemo ? 100001 : undefined, failure }).dataGateway;
   const slowBatchDemo = opts.sourceTimeout || (typeof location !== 'undefined' && location.hash === '#record-join-batch-timeout');
   const rjbt = createRejectionPreview({ rows: 12, delayMs: opts.sourceTimeout ? 180_001 : slowBatchDemo ? 60_000 : 0, failure }).dataGateway;

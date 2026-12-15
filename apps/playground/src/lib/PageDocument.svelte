@@ -15,7 +15,7 @@
   const isEn = $derived(locale.toLowerCase().startsWith('en'));
 </script>
 
-<aside class="page-document" aria-label="页面 JSON">
+<aside class="page-document" aria-label="页面 JSON" data-page-id={pageId}>
   <div class="bar">
     <details ontoggle={(event) => { open = (event.currentTarget as HTMLDetailsElement).open; }}>
       <summary>查看页面 JSON</summary>
