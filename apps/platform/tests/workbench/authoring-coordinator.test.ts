@@ -113,10 +113,13 @@ describe('authoring coordination public boundary', () => {
           resolve = done;
         }),
     );
-    const { coordinator, identity } = setup(save);
+    const { coordinator, identity, port } = setup(save);
     await coordinator.load('p');
     const pending = coordinator.save();
     expect(await coordinator.save()).toMatchObject({ status: 'pending' });
+    await coordinator.load('p', { refreshCurrent: true });
+    expect(coordinator.snapshot().error).toContain('当前操作尚未结束');
+    expect(port.getLatest).toHaveBeenCalledTimes(1);
     expect(coordinator.replaceDraft(coordinator.snapshot().draft!)).toBe(false);
     identity();
     resolve(revision('r2'));
