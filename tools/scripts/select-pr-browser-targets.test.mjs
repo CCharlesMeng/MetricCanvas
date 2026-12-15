@@ -162,9 +162,11 @@ test('parseSelectorArgs and formatGithubOutputs produce valid GitHub Actions out
   assert.throws(() => parseSelectorArgs(['--help']), /Unknown option: --help/);
 });
 
-test('behavior chains select URL, shared-filter, report-export, and platform SDK targets without dropping base targets', () => {
+test('URL and shared-filter changes retain smoke coverage and run the affected interactions', () => {
   for (const urlFile of [
     'packages/engine/runtime-ui/src/url-search.ts',
+    'packages/engine/runtime-ui/src/initial-filter-input.ts',
+    'packages/engine/runtime-ui/src/filters/initial-filter-input.ts',
     'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
     'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
     'packages/embed/src/browser-navigation.ts',
@@ -220,12 +222,17 @@ test('behavior chains select URL, shared-filter, report-export, and platform SDK
       filterFile,
     );
   }
+});
 
+test('report exports retain image, PDF and fidelity suites across directory moves', () => {
   for (const exportFile of [
     'packages/engine/runtime-ui/src/report-export/report-png-client.ts',
     'packages/engine/runtime-ui/src/report-export/report-pdf-capture.ts',
     'packages/engine/runtime-ui/src/surface/export-controller.ts',
     'packages/engine/runtime-ui/src/ExportView.svelte',
+    'packages/engine/runtime-ui/src/export/ExportView.svelte',
+    'packages/engine/runtime-ui/src/export-render-state.ts',
+    'packages/engine/runtime-ui/src/export/export-render-state.ts',
   ]) {
     const targets = selectPrBrowserTargets({
       eventName: 'pull_request',
@@ -252,7 +259,9 @@ test('behavior chains select URL, shared-filter, report-export, and platform SDK
   });
   assert.deepEqual(exportReadmeOnly.playgroundSpecs, []);
   assert.deepEqual(exportReadmeOnly.embedSpecs, [...DEFAULT_EMBED_SMOKE_SPECS]);
+});
 
+test('platform SDK checks stay distinct from regular platform checks', () => {
   const platformRegular = selectPrBrowserTargets({
     eventName: 'pull_request',
     changedFiles: ['apps/platform/src/routes/+page.svelte'],
@@ -277,6 +286,28 @@ test('behavior chains select URL, shared-filter, report-export, and platform SDK
     assert.equal(sdkTargets.embed, false, sdkFile);
     assert.equal(sdkTargets.installChrome, true, sdkFile);
     assert.match(formatGithubOutputs(sdkTargets), /^platform_embed=true$/m);
+  }
+});
+
+test('initial tab resolution runs reload and manual switching checks across directory moves', () => {
+  const scenario = 'tests/charts/metric-card-select-tab.browser.ts';
+  const files = [
+    'packages/engine/runtime-ui/src/initial-tabs.ts',
+    'packages/engine/runtime-ui/src/surface/initial-tabs.ts',
+  ];
+  for (const changedFiles of [[files[0]], [files[1]], files]) {
+    const targets = selectPrBrowserTargets({ changedFiles });
+    assert.deepEqual(targets.playgroundSpecs, [scenario]);
+    assert.deepEqual(targets.embedSpecs, [...DEFAULT_EMBED_SMOKE_SPECS, 'url-cleanup.spec.ts']);
+    assert.equal(targets.installChrome, true);
+    assert.throws(
+      () =>
+        selectPrBrowserTargets({
+          changedFiles,
+          fileExists: (path) => !path.endsWith(scenario),
+        }),
+      /metric-card-select-tab/,
+    );
   }
 });
 
@@ -590,6 +621,7 @@ test('unavailable PR diff preserves every required chain, distinct from an empty
       'tests/ioc-header/ioc-office-drill.browser.ts',
       'tests/ioc-header/contract-overview-map.browser.ts',
       'tests/report/report-pdf-fidelity.browser.ts',
+      'tests/charts/metric-card-select-tab.browser.ts',
     ]),
   );
   assert.deepEqual(targets.embedSpecs, [

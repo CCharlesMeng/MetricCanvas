@@ -17,7 +17,7 @@ const INFRA_PATTERNS = [
   /^package\.json$/,
   /^pnpm-lock\.yaml$/,
   /^pnpm-workspace\.yaml$/,
-  /^tsconfig(\.[^/]+)?\.json$/,
+  /^tsconfig(?:\.[^/]+)?\.json$/,
   /^\.github\//,
   /^tools\/package-build\//,
   /^tools\/scripts\/(?:select-pr-browser-targets|check-ci-results)\./,
@@ -57,6 +57,8 @@ const PLAYGROUND_CONFIG_FILES = new Set([
 const URL_NAVIGATION_FILES = new Set([
   'packages/engine/runtime/src/filter-state/url.ts',
   'packages/engine/runtime-ui/src/url-search.ts',
+  'packages/engine/runtime-ui/src/initial-filter-input.ts',
+  'packages/engine/runtime-ui/src/filters/initial-filter-input.ts',
   'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
   'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
   'packages/embed/src/browser-navigation.ts',
@@ -71,8 +73,16 @@ const SHARED_FILTER_FILES = new Set([
   'packages/engine/runtime/src/filter-state.ts',
   'packages/engine/runtime-ui/src/surface/ioc-navigation-controller.ts',
 ]);
-const REPORT_EXPORT_RE =
-  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|(?:surface\/)?export-controller\.ts|export\/task-lifecycle\.ts|surface\/page-export\.ts|ExportView\.svelte)$/;
+const REPORT_EXPORT_FILES = new Set([
+  'packages/engine/runtime-ui/src/export-controller.ts',
+  'packages/engine/runtime-ui/src/surface/export-controller.ts',
+  'packages/engine/runtime-ui/src/export/task-lifecycle.ts',
+  'packages/engine/runtime-ui/src/surface/page-export.ts',
+  'packages/engine/runtime-ui/src/ExportView.svelte',
+  'packages/engine/runtime-ui/src/export/ExportView.svelte',
+  'packages/engine/runtime-ui/src/export-render-state.ts',
+  'packages/engine/runtime-ui/src/export/export-render-state.ts',
+]);
 const PLATFORM_SDK_RE =
   /^apps\/platform\/(?:src\/embed\/|tests\/embed\/|scripts\/pack-workbench-embed\.mjs$|playwright\.embed\.config\.ts$)/;
 
@@ -98,10 +108,21 @@ const BEHAVIOR_CHAIN_IMPACTS = [
     ],
   },
   {
-    matches: (filePath) => REPORT_EXPORT_RE.test(filePath),
+    matches: (filePath) =>
+      REPORT_EXPORT_FILES.has(filePath) ||
+      (filePath.startsWith('packages/engine/runtime-ui/src/report-export/') &&
+        !filePath.endsWith('.md')),
     embed: true,
     embedSpecs: ['report-image.spec.ts', 'report-pdf.spec.ts'],
     playgroundSpecs: ['tests/report/report-pdf-fidelity.browser.ts'],
+  },
+  {
+    matches: (filePath) =>
+      filePath === 'packages/engine/runtime-ui/src/initial-tabs.ts' ||
+      filePath === 'packages/engine/runtime-ui/src/surface/initial-tabs.ts',
+    embed: true,
+    embedSpecs: ['url-cleanup.spec.ts'],
+    playgroundSpecs: ['tests/charts/metric-card-select-tab.browser.ts'],
   },
   {
     matches: (filePath) => PLATFORM_SDK_RE.test(filePath),
