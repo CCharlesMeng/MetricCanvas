@@ -24,7 +24,7 @@ import {
 } from './check-coding-standard.mjs';
 import { registerEffectCases } from './coding-standard/effect-cases.mjs';
 import { reviewProject } from './coding-standard/project.mjs';
-import { registerLifecycleCases } from './coding-standard/project-cases.mjs';
+import { registerProjectCases } from './coding-standard/project-cases.mjs';
 import { verifyModuleCli } from './coding-standard/module-cases.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -297,27 +297,32 @@ test('命令行：无效基线与无效参数返回 2，同提交返回 0', () =
   assert.throws(() => parseArgs(['--merge-base']));
 });
 
+const runtimeModules = [
+  'syntax',
+  'layout',
+  'project',
+  'conventions',
+  'module-review',
+  'project-modules',
+  'expressions',
+  'project-scope',
+  'errors',
+  'globals',
+  'effects',
+  'compatibility',
+  'collections',
+  'bindings',
+  'lifecycle',
+].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
+
 test('检查器自身与其测试用同版本规则复验为零硬命中', () => {
   for (const f of [
     'tools/scripts/check-coding-standard.mjs',
     'tools/scripts/check-coding-standard.test.mjs',
-    'tools/scripts/coding-standard/syntax.mjs',
-    'tools/scripts/coding-standard/layout.mjs',
-    'tools/scripts/coding-standard/project.mjs',
-    'tools/scripts/coding-standard/conventions.mjs',
-    'tools/scripts/coding-standard/project-modules.mjs',
-    'tools/scripts/coding-standard/expressions.mjs',
-    'tools/scripts/coding-standard/project-scope.mjs',
-    'tools/scripts/coding-standard/errors.mjs',
-    'tools/scripts/coding-standard/globals.mjs',
-    'tools/scripts/coding-standard/collections.mjs',
-    'tools/scripts/coding-standard/bindings.mjs',
-    'tools/scripts/coding-standard/lifecycle.mjs',
+    ...runtimeModules,
     'tools/scripts/coding-standard/project-cases.mjs',
     'tools/scripts/coding-standard/module-cases.mjs',
     'tools/scripts/coding-standard/effect-cases.mjs',
-    'tools/scripts/coding-standard/effects.mjs',
-    'tools/scripts/coding-standard/module-review.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -411,23 +416,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   git('commit', '--allow-empty', '-m', 'empty');
   mkdirSync(join(cwd, 'tools/scripts/coding-standard'), { recursive: true });
   copyFileSync(SCRIPT, script);
-  const modules = [
-    'syntax',
-    'layout',
-    'project',
-    'conventions',
-    'module-review',
-    'project-modules',
-    'expressions',
-    'project-scope',
-    'errors',
-    'globals',
-    'effects',
-    'collections',
-    'bindings',
-    'lifecycle',
-  ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
-  for (const path of modules) {
+  for (const path of runtimeModules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
   }
   const a = join(cwd, 'a.ts');
@@ -436,7 +425,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   writeFileSync(a, 'var a = 1;');
   writeFileSync(b, 'let a = 1;');
   assert.equal(run().status, 2);
-  git('add', 'a.ts', 'b.ts', ...modules, 'tools/scripts/check-coding-standard.mjs');
+  git('add', 'a.ts', 'b.ts', ...runtimeModules, 'tools/scripts/check-coding-standard.mjs');
   git('commit', '-m', 'base');
   renameSync(a, c);
   assert.equal(run().status, 0);
@@ -1993,5 +1982,5 @@ test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪�
   );
 });
 
-registerLifecycleCases(projectFixture);
+registerProjectCases(projectFixture);
 registerEffectCases(projectFixture);

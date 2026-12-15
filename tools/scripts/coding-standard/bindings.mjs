@@ -1,6 +1,7 @@
 import ts from 'typescript';
 
 export const BINDING_MESSAGES = {
+  'related-data-name': 'P.01 局部变量与 CONTEXT 关联数据旧词同名，核实实际领域及兼容约束',
   'any-keyword': 'P.21 显式 any 位置，核实外部契约与收窄边界',
   'any-binding': 'P.21 声明绑定的实际类型为 any，核实标注、推断与上游来源',
   'utility-equivalent': 'P.22 映射结构与标准工具类型同形，核实可选与只读语义',
@@ -16,6 +17,24 @@ const LITERALS = new Set([
   S.BigIntLiteral,
   S.NullKeyword,
 ]);
+
+const RELATED_DATA_NAMES = new Set(['dataQuestions', 'contentSources']);
+
+function relatedDataName(node, ctx) {
+  const { name, initializer } = node;
+  if (ctx.test || !ts.isIdentifier(name) || !RELATED_DATA_NAMES.has(name.text)) {
+    return;
+  }
+  if (
+    initializer &&
+    (ts.isPropertyAccessExpression(initializer) || ts.isElementAccessExpression(initializer))
+  ) {
+    return;
+  }
+  if (ts.findAncestor(node, ts.isFunctionLike)) {
+    ctx.report('related-data-name', name);
+  }
+}
 
 function wideBinding(node, ctx) {
   if (!ts.isIdentifier(node.name) || node.type?.kind === S.AnyKeyword) {
@@ -176,6 +195,7 @@ const CHECKS = new Map([
   [
     S.VariableDeclaration,
     (node, ctx) => {
+      relatedDataName(node, ctx);
       wideBinding(node, ctx);
       detached(node, ctx);
       trackLiteral(node, ctx);

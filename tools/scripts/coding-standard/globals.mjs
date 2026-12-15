@@ -1,7 +1,9 @@
 import ts from 'typescript';
+import { COMPATIBILITY_MESSAGES, compatibilityCall } from './compatibility.mjs';
 import { aliasTarget } from './project-modules.mjs';
 
 export const GLOBAL_MESSAGES = {
+  ...COMPATIBILITY_MESSAGES,
   'global-eval': 'G.AOD.01 标准库 eval 调用，核实来源与可替代性',
   'timer-string': 'G.AOD.02 标准浏览器定时器接收字符串，核实回调契约',
   'product-console': 'G.AOD.03 产品目录控制台输出，核实构建入口和诊断必要性',
@@ -141,6 +143,7 @@ function platformCall(node, name, ctx) {
 }
 
 function standardCall(node, ctx) {
+  compatibilityCall(node, ctx);
   const decl = libraryMember(node.expression, ctx);
   if (!decl?.name || !ts.isIdentifier(decl.name)) {
     return;
