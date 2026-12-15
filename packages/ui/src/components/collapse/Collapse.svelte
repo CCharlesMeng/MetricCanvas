@@ -18,20 +18,23 @@
     children?: Snippet;
   } = $props();
 
-  let names = $derived(Array.isArray(value) ? value : value === '' ? [] : [value]);
+  let names = $derived.by(() => {
+    if (Array.isArray(value)) return value;
+    return value === '' ? [] : [value];
+  });
 
   function isOpen(name: CollapseItemName) {
     return accordion ? names[0] === name : names.includes(name);
   }
 
   function toggle(name: CollapseItemName) {
-    const next: CollapseValue = accordion
-      ? isOpen(name)
-        ? ''
-        : name
-      : isOpen(name)
-        ? names.filter((item) => item !== name)
-        : [...names, name];
+    const opened = isOpen(name);
+    let next: CollapseValue;
+    if (accordion) {
+      next = opened ? '' : name;
+    } else {
+      next = opened ? names.filter((item) => item !== name) : [...names, name];
+    }
     value = next;
     onchange?.(next);
   }

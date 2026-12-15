@@ -29,7 +29,9 @@
   let keyword = $state('');
   let pointerWasOpen = false;
   let expanded = $state(new Set<string>());
-  let left = $state(0), top = $state(0), width = $state(0);
+  let left = $state(0);
+  let top = $state(0);
+  let width = $state(0);
   const nodes = $derived(selectionNodes(options));
   const flat = $derived(flattenNodes(nodes));
   const matching = $derived(paging ? nodes : filterNodes(nodes, keyword));
@@ -124,6 +126,13 @@
   function closeExclusionsOnBlur(event: FocusEvent) {
     if (showExclusions && event.relatedTarget instanceof Node && !popup.contains(event.relatedTarget)) close(false);
   }
+  function nextChoicePosition(key: string, index: number, count: number): number {
+    if (key === 'Home') return 0;
+    if (key === 'End') return count - 1;
+    if (key === 'ArrowDown') return (index + 1) % count;
+    if (key === 'ArrowUp') return index <= 0 ? count - 1 : index - 1;
+    return -1;
+  }
   function popupKeys(event: KeyboardEvent) {
     if (event.key === 'Escape') { event.preventDefault(); close(); return; }
     if (handlePopupTab(event)) return;
@@ -143,7 +152,7 @@
       return;
     }
     if (target.tagName === 'INPUT' && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
-    const position = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1 : event.key === 'ArrowDown' ? (index + 1) % choices.length : event.key === 'ArrowUp' ? (index <= 0 ? choices.length - 1 : index - 1) : -1;
+    const position = nextChoicePosition(event.key, index, choices.length);
     if (position >= 0) { event.preventDefault(); choices[position]?.focus(); }
   }
 </script>

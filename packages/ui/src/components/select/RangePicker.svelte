@@ -6,7 +6,10 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   let {label,value,unit='',context='',presets=[],validate,onchange}:{label:string;value:Range;unit?:string;context?:string;presets?:readonly {id:string;label:string;range:Range}[];validate?:(range:Range)=>string|undefined;onchange:(range:Range)=>void}=$props();
-  let open=$state(false),from=$state(''),to=$state(''),error=$state('');
+  let open = $state(false);
+  let from = $state('');
+  let to = $state('');
+  let error = $state('');
   function draft(range:Range){from=range.from===undefined?'':String(range.from);to=range.to===undefined?'':String(range.to);error='';}
   $effect(()=>{context;from='';to='';error='';open=false;});
   const summary=$derived(value.from===undefined&&value.to===undefined?ui.all:`${value.from===undefined?ui.unlimited:value.from}${ui.rangeDash}${value.to===undefined?ui.unlimited:value.to}${unit}`);
