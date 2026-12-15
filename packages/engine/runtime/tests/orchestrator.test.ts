@@ -12,6 +12,7 @@ import {
   reusableSnapshot,
   sameFilterValues,
 } from '../src/orchestrator/helpers';
+import { requiredFixture } from './required-fixture';
 import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';
 
@@ -434,10 +435,13 @@ describe('orchestrator', (): void => {
       if (sales.source.type !== 'query') {
         throw new Error('测试数据源必须为 query');
       }
-      sales.source.query.body!.dsl_list[0].order = { offset: 0, limit: 10 };
+      requiredFixture(sales.source.query.body, 'sales query body').dsl_list[0].order = {
+        offset: 0,
+        limit: 10,
+      };
       sales.source.initial = {
         capturedAt: '2026-08-04T00:00:00+08:00',
-        rows: Array.from({ length: 10 }, (_, index) => ({
+        rows: Array.from({ length: 10 }, (_, index): { region: string; revenue: number } => ({
           region: `首屏${index + 1}`,
           revenue: index + 1,
         })),
@@ -658,8 +662,11 @@ describe('section-request-order', (): void => {
       throw Error(JSON.stringify(parsed.errors));
     }
     const page = parsed.page;
-    const cards = page.sections.find((section): boolean => section.id === 'requests')!.components;
-    page.sections = [0, 5, 10].map((start) => ({
+    const cards = requiredFixture(
+      page.sections.find((section): boolean => section.id === 'requests'),
+      'requests section',
+    ).components;
+    page.sections = [0, 5, 10].map((start): { id: string; components: typeof cards } => ({
       id: `section-${start}`,
       components: cards.slice(start, start + 5),
     }));
