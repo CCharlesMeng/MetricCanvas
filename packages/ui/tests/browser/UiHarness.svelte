@@ -9,6 +9,25 @@
     if (mode === 'year' || mode === 'quarter') return mode;
     return mode.startsWith('month') ? 'month' : 'date';
   });
+  let settings = $state(false);
+  let confirmation = $state(false);
+  let nextStep: HTMLButtonElement;
+
+  function closeSettings(): void {
+    settings = false;
+  }
+
+  function cancelConfirmation(): void {
+    confirmation = false;
+  }
+
+  function redirectFocus(event: MouseEvent): void {
+    if (event.currentTarget instanceof Element) {
+      event.currentTarget.closest('dialog')?.close();
+    }
+    nextStep.focus();
+    closeSettings();
+  }
 </script>
 <main>
  <h1>MetricCanvas UI</h1><label><input type="checkbox" bind:checked={disabled}/>禁用控件</label>
@@ -31,6 +50,22 @@
   </Collapse>
   <Button onclick={()=>drawer=true}>打开抽屉</Button>
   <Drawer open={drawer} title="抽屉标题" onclose={()=>drawer=false}><p>抽屉正文</p></Drawer>
+ </section>
+ <section aria-label="对话框焦点">
+  <Button onclick={(): void => { settings = true; }}>打开设置</Button>
+  <button type="button" bind:this={nextStep}>后续操作</button>
+  {#if settings}
+   <Dialog open title="设置" onclose={closeSettings}>
+    <Button onclick={(): void => { confirmation = true; }}>二次确认</Button>
+    <Button onclick={closeSettings}>关闭设置</Button>
+    <Button onclick={redirectFocus}>转到后续操作</Button>
+    {#if confirmation}
+     <Dialog open title="二次确认" onclose={cancelConfirmation}>
+      <Button onclick={cancelConfirmation}>取消</Button>
+     </Dialog>
+    {/if}
+   </Dialog>
+  {/if}
  </section>
 </main>
 <style>main{padding:24px;max-width:1000px;margin:auto}section{display:grid;gap:16px;max-width:480px}main>:global(*){margin-bottom:16px}h1{font:600 20px Arial}main{font:14px Arial}@media(max-width:600px){main{padding:16px}}</style>
