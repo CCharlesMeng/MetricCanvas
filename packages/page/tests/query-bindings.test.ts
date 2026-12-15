@@ -1,3 +1,4 @@
+import type { DqeQueryDefinition } from '../src/query/query-primitives';
 import { readFileSync } from 'node:fs';
 import type { Page } from '../src/page-types';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,7 @@ import {
   materializeMainBindingSlots,
 } from '../src/fields/field-binding-defaults';
 import { resolveField } from '../src/fields/field-resolution';
-import { fieldSlot, staticFieldBinding } from '../src/fields/field';
+import { fieldSlot, staticFieldBinding, type FieldDefinition } from '../src/fields/field';
 import { mainColumnField, columnBindingKey } from '../src/table/columns';
 import { fieldReferenceZ, staticFieldBindingZ } from '../src/schema/primitives';
 import currencyPage from '../fixtures/contract-valid/currency-selection-page.json';
@@ -25,6 +26,7 @@ import { ordinaryQuery } from '../src/period/time-mode';
 import { isQueryDataSource } from '../src/query/data-source';
 import { queryResultBindingErrors } from '../src/validate/validate-query-results';
 import { requiredFixture } from './fixtures/required-fixture';
+import type { RawComponentTuplePage, RawPageFixture } from './fixtures/raw-page';
 
 describe('data-source-fields', (): void => {
   describe('v4 页面数据源字段解析', (): void => {
@@ -130,7 +132,23 @@ describe('data-source-fields', (): void => {
 });
 
 describe('field-binding-default-main', (): void => {
-  function document() {
+  type BindingPage = RawComponentTuplePage<
+    [
+      {
+        columns: Array<{ field: { data?: unknown }; selection?: unknown }>;
+        rowExpansion?: unknown;
+      },
+      unknown,
+      unknown,
+      { echartsOption?: unknown },
+      ...unknown[],
+    ],
+    Record<
+      string,
+      { fields: Record<string, FieldDefinition>; source: { rows: Array<Record<string, unknown>> } }
+    >
+  >;
+  function document(): BindingPage {
     const scene = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/number-precision-five.json', import.meta.url),
@@ -272,7 +290,7 @@ describe('field-binding-default-main', (): void => {
 
     it('finds bindings in inactive Tabs, detail views, grouped columns and child tables', (): void => {
       const table = structuredClone(document().sections[0].components[0]);
-      table.props.columns = [
+      (table.props as { columns: unknown[] }).columns = [
         {
           kind: 'group',
           id: 'group',
@@ -306,7 +324,28 @@ describe('field-binding-default-main', (): void => {
 
 describe('query-output-measures', (): void => {
   const normalizePageDocument = __m_normalizePageDocument_2;
-  function document() {
+
+  type CountPage = RawComponentTuplePage<
+    [{ series: Array<{ field: string }> }, ...unknown[]],
+    {
+      counts: {
+        fields: Record<string, Record<string, unknown>>;
+        source: {
+          initial?: { rows: Array<Record<string, unknown>> };
+          query: {
+            body: {
+              dsl_list: Array<{
+                output_dims: string[];
+                output_metrics: string[];
+                filter: { time?: unknown };
+              }>;
+            };
+          };
+        };
+      };
+    }
+  >;
+  function document(): CountPage {
     return JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/stored-count-measures.json', 'utf8'),
     );
@@ -357,8 +396,10 @@ describe('query-output-measures', (): void => {
         dimensions: { region, regionId },
         measures: { projects, completed },
       };
-      input.dataSources.counts.source.initial.rows[0]['存量项目数量'] = '12';
-      input.dataSources.counts.source.initial.rows[1]['存量项目数量'] = '--';
+      requiredFixture(input.dataSources.counts.source.initial, 'initial').rows[0]['存量项目数量'] =
+        '12';
+      requiredFixture(input.dataSources.counts.source.initial, 'initial').rows[1]['存量项目数量'] =
+        '--';
       expect(requiredMinorVersion(input)).toBe(56);
       const result = parsePage(input);
       expect(result.ok, JSON.stringify(result)).toBe(true);
@@ -605,7 +646,12 @@ describe('query-result-where', (): void => {
 });
 
 describe('query-binding-when', (): void => {
-  const document = () =>
+  type WhenQuery = DqeQueryDefinition &
+    Required<Pick<DqeQueryDefinition, 'body' | 'filterBindings'>>;
+  type WhenPage = RawPageFixture<{ offices: { source: { query: WhenQuery } } }> & {
+    filters: unknown[];
+  };
+  const document = (): WhenPage =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json', 'utf8'),
     );
@@ -628,7 +674,8 @@ describe('query-binding-when', (): void => {
       { row: 'region', op: 'eq', value: 'geo' },
     ])('rejects an invalid or external condition %j', (condition): void => {
       const input = document();
-      input.dataSources.offices.source.query.filterBindings.site.when = condition;
+      (input.dataSources.offices.source.query.filterBindings.site as { when?: unknown }).when =
+        condition;
       expect(parsePage(input)).toMatchObject({
         ok: false,
         errors: expect.arrayContaining([
@@ -642,7 +689,8 @@ describe('query-binding-when', (): void => {
       const input = document();
       input.schemaVersion = '6.98';
       expect(parsePage(input).ok).toBe(false);
-      delete input.dataSources.offices.source.query.filterBindings.site.when;
+      delete (input.dataSources.offices.source.query.filterBindings.site as { when?: unknown })
+        .when;
       expect(parsePage(input).ok).toBe(true);
     });
     it('validates queryModes conditions in every case at their original paths', (): void => {
@@ -659,7 +707,7 @@ describe('query-binding-when', (): void => {
         ],
         selection: { mode: 'single', required: true },
       });
-      input.dataSources.offices.source.query = {
+      (input.dataSources.offices.source as { query: DqeQueryDefinition }).query = {
         language: 'dqe',
         queryModes: {
           filterId: 'mode',
@@ -670,8 +718,10 @@ describe('query-binding-when', (): void => {
         },
       };
       expect(parsePage(input).ok).toBe(true);
-      input.dataSources.offices.source.query.queryModes.cases.b.filterBindings.site.when.filter =
-        'missing';
+      (
+        requiredFixture(input.dataSources.offices.source.query.queryModes, 'queryModes').cases.b
+          .filterBindings.site as { when: { filter: string } }
+      ).when.filter = 'missing';
       expect(parsePage(input)).toMatchObject({
         ok: false,
         errors: expect.arrayContaining([
@@ -685,7 +735,29 @@ describe('query-binding-when', (): void => {
 });
 
 describe('query-result-bindings', (): void => {
-  const fixture = () =>
+  interface CascadeSource<Bindings> {
+    source: {
+      resultScope?: string;
+      query: {
+        resultBindings: Bindings;
+        body: { dsl_list: Array<{ filter: { dims: unknown[] }; order: { offset?: number } }> };
+      };
+    };
+    compute: Array<{ columns: Array<{ valueField?: string }> }>;
+    fields: Record<string, { unit?: string }>;
+  }
+  type ResultBindings = Array<{
+    source: string;
+    field: string;
+    target: string;
+    queryField: string;
+    maxValues: number;
+  }>;
+  type CascadeInput = RawPageFixture<{
+    'project-efficiency-bottom5': CascadeSource<ResultBindings | undefined>;
+    'project-efficiency-bottom5-stages': CascadeSource<ResultBindings>;
+  }>;
+  const fixture = (): CascadeInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/query-cascade-page.json', import.meta.url),
@@ -698,7 +770,7 @@ describe('query-result-bindings', (): void => {
   describe('raw query result bindings', (): void => {
     it('rejects an incomplete shared fixture before creating validation cases', (): void => {
       const input = fixture();
-      delete input.dataSources[detail];
+      delete (input.dataSources as Partial<CascadeInput['dataSources']>)[detail];
       const before = structuredClone(input);
       expect((): unknown => queryResultCases(input)).toThrow('both participating sources');
       expect(input).toEqual(before);

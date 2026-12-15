@@ -13,6 +13,7 @@ import {
 } from '../src/internal';
 import { computeOutputFields, isFoldingOperator } from '../src/compute';
 import { validate } from '../src/validate';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('result-field-contract', (): void => {
   /**
@@ -624,7 +625,23 @@ describe('compute', (): void => {
 });
 
 describe('compute-dependencies', (): void => {
-  const fixture = () =>
+  interface ComputeSource {
+    fields: Record<string, Record<string, unknown>>;
+    compute?: Array<Record<string, unknown>>;
+    source: {
+      type: string;
+      rows?: Array<Record<string, unknown>>;
+      resultScope?: string;
+      query?: { language: string; body: { dsl_list: Array<Record<string, unknown>> } };
+    };
+  }
+  type ComputePage = RawPageFixture<
+    Record<string, ComputeSource>,
+    {
+      components: Array<{ data: { main: string }; props: { columns: unknown[] } }>;
+    }
+  >;
+  const fixture = (): ComputePage =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/cross-source-page.json', import.meta.url),
@@ -639,7 +656,7 @@ describe('compute-dependencies', (): void => {
       page.schemaVersion = '6.11';
       expect(validate(page).some((error): boolean => error.message.includes('6.12'))).toBe(true);
       delete page.dataSources.customers.compute;
-      page.dataSources.customers.source.rows.forEach(
+      requiredFixture(page.dataSources.customers.source.rows, 'rows').forEach(
         (row: Record<string, unknown>): null => (row.revenue = null),
       );
       expect(validate(page)).toEqual([]);
@@ -648,12 +665,12 @@ describe('compute-dependencies', (): void => {
       [
         '未知源',
         (page: ReturnType<typeof fixture>): string =>
-          (page.dataSources.customers.compute[0].source = 'missing'),
+          (requiredFixture(page.dataSources.customers.compute, 'compute')[0].source = 'missing'),
       ],
       [
         '自循环',
         (page: ReturnType<typeof fixture>): string =>
-          (page.dataSources.customers.compute[0].source = 'customers'),
+          (requiredFixture(page.dataSources.customers.compute, 'compute')[0].source = 'customers'),
       ],
       [
         '不可折叠',
@@ -678,12 +695,14 @@ describe('compute-dependencies', (): void => {
       [
         '重复产出',
         (page: ReturnType<typeof fixture>): number =>
-          page.dataSources.customers.compute.push(page.dataSources.customers.compute[0]),
+          requiredFixture(page.dataSources.customers.compute, 'compute').push(
+            requiredFixture(page.dataSources.customers.compute, 'compute')[0],
+          ),
       ],
       [
         '输入伪造产出',
         (page: ReturnType<typeof fixture>): number =>
-          (page.dataSources.customers.source.rows[0].revenue = 100),
+          (requiredFixture(page.dataSources.customers.source.rows, 'rows')[0].revenue = 100),
       ],
     ])('拒绝%s', (_, change): void => {
       const page = fixture();
@@ -693,7 +712,7 @@ describe('compute-dependencies', (): void => {
     it('跨源链不可提前读取后续产出', (): void => {
       const page = fixture();
       page.dataSources.customers.fields.gap = { type: 'number', role: 'measure' };
-      page.dataSources.customers.compute.unshift({
+      requiredFixture(page.dataSources.customers.compute, 'compute').unshift({
         op: 'delta',
         minuend: 'revenue',
         subtrahend: 'revenue',
@@ -728,7 +747,10 @@ describe('compute-dependencies', (): void => {
     expect(validate(page).some((error): boolean => error.message.includes('完整行集'))).toBe(true);
     page.dataSources.revenue.source.resultScope = 'complete';
     expect(validate(page)).toEqual([]);
-    page.dataSources.revenue.source.query.body.dsl_list[0].order = { limit: 10, offset: 0 };
+    requiredFixture(page.dataSources.revenue.source.query, 'query').body.dsl_list[0].order = {
+      limit: 10,
+      offset: 0,
+    };
     expect(validate(page).some((error): boolean => error.message.includes('完整行集'))).toBe(true);
   });
 

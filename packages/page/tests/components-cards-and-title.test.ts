@@ -1202,10 +1202,32 @@ describe('metric-card', (): void => {
 describe('metric-before', (): void => {
   const parsePage = __m_parsePage_2;
   const validate = __m_validate_3;
-  const example = () =>
+
+  interface EquationComponent {
+    id: string;
+    type: string;
+    props: Record<string, unknown>;
+    layout: {
+      span: number;
+      before?: { text: string; gap?: unknown };
+      after?: unknown;
+      layer?: string;
+      connectPrevious?: boolean;
+    };
+  }
+  interface EquationSection {
+    id: string;
+    columnTracks?: number[];
+    container?: string;
+    components: EquationComponent[];
+  }
+  const example = (): RawPageFixture<Record<string, unknown>, EquationSection> =>
     JSON.parse(readFileSync('packages/page/tests/fixtures/metric-before-legacy.json', 'utf8'));
-  const cards = (page: ReturnType<typeof example>) =>
-    page.sections.find((section: { id: string }): boolean => section.id === 'equation').components;
+  const cards = (page: ReturnType<typeof example>): EquationComponent[] =>
+    requiredFixture(
+      page.sections.find((section): boolean => section.id === 'equation'),
+      'equation',
+    ).components;
 
   describe('指标卡前置连接文字', (): void => {
     it('验收原有声明：四张卡各占三列，连接文字不再作为组件占列', (): void => {
@@ -1224,12 +1246,12 @@ describe('metric-before', (): void => {
     });
     it.each([4, 8, 12, 16, 24, undefined])('支持受控间距 %s', (gap): void => {
       const page = example();
-      cards(page)[1].layout.before.gap = gap;
+      requiredFixture(cards(page)[1].layout.before, 'before').gap = gap;
       expect(parsePage(page).ok).toBe(true);
     });
     it.each([-1, 0, 7, 32, '8', '8px'])('拒绝非法间距 %s', (gap): void => {
       const page = example();
-      cards(page)[1].layout.before.gap = gap;
+      requiredFixture(cards(page)[1].layout.before, 'before').gap = gap;
       expect(parsePage(page).ok).toBe(false);
     });
     it.each([
@@ -1246,7 +1268,10 @@ describe('metric-before', (): void => {
       'version',
     ])('拒绝超出首期范围：%s', (kind): void => {
       const page = example();
-      const section = page.sections.find((s: { id: string }): boolean => s.id === 'equation');
+      const section = requiredFixture(
+        page.sections.find((s): boolean => s.id === 'equation'),
+        'equation',
+      );
       if (kind === 'report') {
         page.layout = 'report';
       }
@@ -1266,7 +1291,7 @@ describe('metric-before', (): void => {
         section.components[0].layout.span = 4;
       }
       if (kind === 'empty') {
-        section.components[1].layout.before.text = '   ';
+        requiredFixture(section.components[1].layout.before, 'before').text = '   ';
       }
       if (kind === 'previous') {
         section.components[0] = {
@@ -1300,7 +1325,9 @@ describe('metric-before', (): void => {
     it('缺失可选参数只移除对应连接，不删除指标卡或改写原文', (): void => {
       const page = example();
       page.params = [{ id: 'connector', type: 'string', required: false }];
-      cards(page)[1].layout.before.text = { param: 'connector' };
+      (requiredFixture(cards(page)[1].layout.before, 'before') as { text: unknown }).text = {
+        param: 'connector',
+      };
       const parsed = parsePage(page);
       expect(parsed.ok).toBe(true);
       if (!parsed.ok) {
@@ -1312,7 +1339,9 @@ describe('metric-before', (): void => {
       );
       expect(section.components).toHaveLength(4);
       expect(section.components[1].layout).not.toHaveProperty('before');
-      expect(cards(page)[1].layout.before.text).toEqual({ param: 'connector' });
+      expect(requiredFixture(cards(page)[1].layout.before, 'before').text).toEqual({
+        param: 'connector',
+      });
     });
     it('首卡 before 保留声明，实际是否显示由相邻排布决定', (): void => {
       const page = example();

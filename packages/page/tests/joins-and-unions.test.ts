@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { readFileSync } from 'node:fs';
-import type { RawPageFixture } from './fixtures/raw-page';
+import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import recordJoin from '../fixtures/contract-valid/record-join-query-params.json';
 import legacyJoin from '../fixtures/contract-valid/paged-join-page.json';
@@ -20,7 +20,7 @@ import {
   type TableQueryView,
 } from '../src/internal';
 import { parsePage as __m_parsePage_2, validate } from '../src/validate';
-import { computeDependencies, computeOutputFields } from '../src/compute';
+import { computeDependencies, computeOutputFields, type ComputeOperator } from '../src/compute';
 import __m_document_2 from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import __m_document_3 from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import __m_fixture_4 from '../fixtures/contract-valid/paged-union-generated-key.json';
@@ -466,7 +466,20 @@ describe('record-join', (): void => {
 });
 
 describe('union-keys', (): void => {
-  const fixture = () =>
+  type UnionPage = RawPageFixture<{
+    combined: {
+      source: { rows: unknown[] };
+      compute: [
+        Extract<ComputeOperator, { op: 'unionKeys' }> & { source?: string },
+        ...ComputeOperator[],
+      ];
+    };
+    a: RawSourceFixture<Record<string, unknown>> & {
+      source: { query?: { language: string; body: { dsl_list: Array<Record<string, unknown>> } } };
+    };
+    b: RawSourceFixture<Record<string, unknown>>;
+  }>;
+  const fixture = (): UnionPage =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/union-keys-demo.json', import.meta.url),
@@ -557,7 +570,9 @@ describe('union-keys', (): void => {
       expect(validate(page).some((e): boolean => e.message.includes('完整行集'))).toBe(true);
       page.dataSources.a.source.resultScope = 'complete';
       expect(validate(page)).toEqual([]);
-      page.dataSources.a.source.query.body.dsl_list[0].order = { limit: 1 };
+      requiredFixture(page.dataSources.a.source.query, 'query').body.dsl_list[0].order = {
+        limit: 1,
+      };
       expect(validate(page).some((e): boolean => e.message.includes('完整行集'))).toBe(true);
     });
   });

@@ -50,6 +50,7 @@ import { presentationPolicyErrors } from '../src/edit/presentation-policy';
 import { parsePage, validate as validatePageInput } from '../src/validate';
 import type { TypedError } from '../src/errors';
 import type { Page } from '../src/page';
+import type { RawPageFixture } from './fixtures/raw-page';
 import { hotspotCases } from './fixtures/complexity-hotspot-cases';
 import hotspotErrors from './fixtures/complexity-hotspot-errors.json';
 import dateFixture from '../fixtures/contract-valid/report-date-filters-page.json';
@@ -879,7 +880,7 @@ describe('complexity-hotspot-parity', (): void => {
 describe('complexity-validation-parity', (): void => {
   const expected = __m_expected_2;
   // Freeze complete ordered diagnostics; unified period defaults own precision/source conflicts.
-  function invalidDatePage() {
+  function invalidDatePage(): RawPageFixture {
     const page = JSON.parse(JSON.stringify(dateFixture));
     page.layout = 'dashboard';
     page.sections[0].components[0].props.filterIds = [
@@ -898,7 +899,7 @@ describe('complexity-validation-parity', (): void => {
     return page;
   }
 
-  function invalidJoinPage() {
+  function invalidJoinPage(): RawPageFixture {
     const page = JSON.parse(JSON.stringify(joinFixture));
     const joined = page.dataSources['office-overview'];
     joined.fields['rep-office-code'].nullable = true;
@@ -923,7 +924,8 @@ describe('complexity-validation-parity', (): void => {
       (kind, createPage, validate): void => {
         const page = createPage();
         const original = structuredClone(page);
-        expect(validate(page)).toEqual(expected[kind]);
+        // 直接向内部校验器传入故意破坏的原始输入，以核对完整诊断顺序。
+        expect(validate(page as Page)).toEqual(expected[kind]);
         expect(page).toEqual(original);
       },
     );

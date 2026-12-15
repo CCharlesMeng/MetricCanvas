@@ -29,3 +29,21 @@ export interface RawSectionFixture<Props = Record<string, unknown>> {
     props: Props;
   }>;
 }
+
+/** 按夹具里的组件顺序标注读写路径，未触及的组件不假设其属性。 */
+export type RawComponentTuplePage<
+  Props extends unknown[],
+  Sources = Record<string, unknown>,
+> = RawPageFixture<Sources, { components: { [K in keyof Props]: { props: Props[K] } } }>;
+
+export type MoneyFormatPage = RawComponentTuplePage<
+  [
+    unknown,
+    { rows: Array<{ valueField: { byFilter: { cases: Record<string, { format: string }> } } }> },
+    { series: Array<{ value: number; format: string; currency: string }> },
+    unknown,
+    { columns: Array<{ field: { format: string } }> },
+    ...unknown[],
+  ],
+  { cases: RawSourceFixture<{ currency: unknown }> }
+>;

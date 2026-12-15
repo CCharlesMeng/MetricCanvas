@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type {
+  MoneyFormatPage,
   RawComponentPage,
   RawPageFixture,
   RawSectionFixture,
@@ -1413,7 +1414,7 @@ describe('i18n', (): void => {
 
 describe('adaptive-money-formats', (): void => {
   const parsePage = __m_parsePage_2;
-  const fixture = () =>
+  const fixture = (): MoneyFormatPage =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/operation-money-formats.json', 'utf8'),
     );

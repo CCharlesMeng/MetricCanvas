@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { RawComponentPage } from './fixtures/raw-page';
+import type { RawComponentPage, RawPageFixture } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { parsePage, normalizePageDocument } from '../src/validate';
@@ -58,7 +58,12 @@ import { filterURLKeys } from '../src/filters/filter-url';
 import { requiredFixture } from './fixtures/required-fixture';
 
 describe('ioc-header', (): void => {
-  const load = (name: string) =>
+  type HeaderPage = RawPageFixture<Record<string, unknown>, { components: unknown[] }> & {
+    params?: { display: Array<{ id: string; type: string; required: boolean }> };
+    iocHeader: { filterIds?: string[]; identity?: { title: unknown } };
+    filters: Array<{ visible?: boolean }>;
+  };
+  const load = (name: string): HeaderPage =>
     JSON.parse(
       readFileSync(
         requiredFixture(
@@ -97,11 +102,16 @@ describe('ioc-header', (): void => {
     });
     it('drops missing optional identity units and retains an explicit unnamed title', (): void => {
       const doc = load('detail');
-      doc.params.display = doc.params.display.filter(
-        (p: { id: string }): boolean => p.id !== 'project-name',
-      );
-      doc.params.display.push({ id: 'optional-title', type: 'string', required: false });
-      doc.iocHeader.identity.title = { param: 'optional-title' };
+      requiredFixture(doc.params, 'params').display = requiredFixture(
+        doc.params,
+        'params',
+      ).display.filter((p: { id: string }): boolean => p.id !== 'project-name');
+      requiredFixture(doc.params, 'params').display.push({
+        id: 'optional-title',
+        type: 'string',
+        required: false,
+      });
+      requiredFixture(doc.iocHeader.identity, 'identity').title = { param: 'optional-title' };
       const result = parsePage(doc);
       expect(result.ok).toBe(true);
       if (!result.ok) {
@@ -142,7 +152,7 @@ describe('ioc-header', (): void => {
       const doc = load('overview');
       doc.layout = 'report';
       expect(parsePage(doc).ok).toBe(true);
-      delete doc.iocHeader;
+      delete (doc as Partial<HeaderPage>).iocHeader;
       expect(parsePage(doc).ok).toBe(false);
       const no = load('month-set');
       expect(no.iocHeader.identity).toBeUndefined();
@@ -151,7 +161,13 @@ describe('ioc-header', (): void => {
   });
 
   describe('IOC Region has exactly one legal control shape', (): void => {
-    const page = () =>
+    type RegionPage = RawComponentPage<
+      { filterIds: string[] },
+      { offices: { source: { query: { filterBindings: Record<string, unknown> } } } }
+    > & {
+      filters: [RegionDoc & Record<string, unknown>, ...unknown[]];
+    };
+    const page = (): RegionPage =>
       JSON.parse(
         readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
       );
@@ -228,7 +244,7 @@ describe('ioc-header', (): void => {
     it('keeps ordinary flat dimensions legal outside the IOC contract', (): void => {
       const raw = page();
       raw.sections[0].components.shift();
-      raw.filters[0] = {
+      (raw.filters as unknown[])[0] = {
         id: 'region',
         type: 'dimension',
         dimension: 'demo_region',
@@ -252,7 +268,18 @@ describe('ioc-header', (): void => {
 });
 
 describe('ioc-header-component', (): void => {
-  const load = (id = 'placement') =>
+  type PlacementPage = RawPageFixture<
+    Record<string, unknown>,
+    {
+      visibleWhen?: unknown;
+      components: Array<{
+        id: string;
+        layout: { span: number };
+        props: { identity?: { title: unknown }; readOnly?: boolean; filterIds?: string[] };
+      }>;
+    }
+  >;
+  const load = (id = 'placement'): PlacementPage =>
     JSON.parse(
       readFileSync(`packages/page/fixtures/contract-valid/ioc-header-section-${id}.json`, 'utf8'),
     );
@@ -346,7 +373,9 @@ describe('ioc-header-component', (): void => {
     it('resolves an optional title at the component path', (): void => {
       const doc = load();
       doc.params = { display: [{ id: 'title', type: 'string', required: false }] };
-      doc.sections[0].components[0].props.identity.title = { param: 'title' };
+      requiredFixture(doc.sections[0].components[0].props.identity, 'identity').title = {
+        param: 'title',
+      };
       const component = page(doc).sections[0].components[0];
       expect(component.type === 'iocHeader' && component.props.identity?.title).toBe('未命名');
     });
@@ -364,7 +393,7 @@ describe('ioc-header-component', (): void => {
     });
     it('migrates root IOC into a stable always-visible section with idempotence and no input mutation', (): void => {
       const doc = load();
-      const header = doc.sections[0].components.shift();
+      const header = requiredFixture(doc.sections[0].components.shift(), 'header');
       doc.schemaVersion = '6.80';
       doc.iocHeader = header.props;
       const before = JSON.stringify(doc);
@@ -412,7 +441,24 @@ describe('ioc-header-component', (): void => {
 });
 
 describe('ioc-header-controls', (): void => {
-  const sample = () =>
+  interface HeaderControlsDoc {
+    schemaVersion: string;
+    dataSources: { scope: { source: { query: { filterBindings: Record<string, unknown> } } } };
+    filters: Array<{ visible?: boolean } | ReturnType<typeof standardIocRegionFilter>>;
+    sections: Array<{
+      components: [
+        {
+          props: {
+            filterIds?: string[];
+            components: Array<{ id: string; type: string; props: { filterId?: string } }>;
+          };
+        },
+        { props: { columns: Array<{ selection: { writes: { region: { level?: string } } } }> } },
+        ...unknown[],
+      ];
+    }>;
+  }
+  const sample = (): HeaderControlsDoc =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json', 'utf8'),
     );
@@ -471,7 +517,7 @@ describe('ioc-header-controls', (): void => {
     it('keeps legacy controls, defaults and query bindings readable', (): void => {
       const source = sample();
       const header = source.sections[0].components[0].props;
-      delete header.components;
+      delete (header as { components?: unknown }).components;
       header.filterIds = ['stat-year', 'region'];
       source.filters.push(standardIocRegionFilter());
       source.schemaVersion = '6.88';
@@ -510,23 +556,11 @@ describe('ioc-header-controls', (): void => {
       }
       expect(parsed.page.filters?.some((filter): boolean => filter.id === 'region')).toBe(false);
     });
-    interface HeaderControlsDoc {
-      schemaVersion: string;
-      filters: Array<Record<string, unknown>>;
-      sections: Array<{
-        components: Array<{
-          props: {
-            filterIds?: string[];
-            components: Array<{ id: string; type: string; props: { filterId?: string } }>;
-          };
-        }>;
-      }>;
-    }
     it.each<readonly [string, (d: HeaderControlsDoc) => void]>([
       ['mixed lists', (d): string[] => (d.sections[0].components[0].props.filterIds = ['stat-year'])],
       [
         'duplicate Region definition',
-        (d): number => d.filters.push(standardIocRegionFilter() as unknown as Record<string, unknown>),
+        (d): number => d.filters.push(standardIocRegionFilter()),
       ],
       [
         'duplicate public Region',
@@ -659,11 +693,13 @@ describe('ioc-header-controls', (): void => {
 });
 
 describe('ioc-header-title-navigation', (): void => {
-  const source = () =>
+  type TitleIdentity = NonNullable<Parameters<typeof resolvedIocHeader>[0]['identity']>;
+  const source = (): RawComponentPage<{ identity: TitleIdentity }> =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-title-link.json', 'utf8'),
     );
-  const identity = (doc: ReturnType<typeof source>) => doc.sections[0].components[0].props.identity;
+  const identity = (doc: ReturnType<typeof source>): TitleIdentity =>
+    doc.sections[0].components[0].props.identity;
   const errors = (doc: unknown): TypedError[] => {
     const parsed = parsePage(doc);
     return parsed.ok ? [] : parsed.errors;
@@ -684,7 +720,7 @@ describe('ioc-header-title-navigation', (): void => {
       expect(resolvedIocHeader(doc.sections[0].components[0].props).titleNavigate).toEqual(
         identity(doc).titleNavigate,
       );
-      identity(doc).title = { param: 'project' };
+      (identity(doc) as { title?: unknown }).title = { param: 'project' };
       expect(parsePage(doc).ok).toBe(true);
     });
     it('keeps existing plain titles and accepts the current legacy root envelope', (): void => {
@@ -693,7 +729,7 @@ describe('ioc-header-title-navigation', (): void => {
       delete doc.params;
       expect(errors(doc)).toEqual([]);
       const root = source();
-      root.iocHeader = root.sections[0].components.shift().props;
+      root.iocHeader = requiredFixture(root.sections[0].components.shift(), 'header').props;
       expect(errors(root)).toEqual([]);
     });
     it.each(['6.114', '5.4'])('requires the new capability in %s', (version): void => {
@@ -710,7 +746,7 @@ describe('ioc-header-title-navigation', (): void => {
       '',
     ])('rejects unsafe or empty URLs: %s', (href): void => {
       const doc = source();
-      identity(doc).titleNavigate.href = href;
+      requiredFixture(identity(doc).titleNavigate, 'titleNavigate').href = href;
       expect(errors(doc).some((error): boolean => error.path.startsWith(at))).toBe(true);
     });
     it.each([
@@ -720,7 +756,12 @@ describe('ioc-header-title-navigation', (): void => {
       [{ source: 'filter', id: 'reviewed', part: 'from' }, '/part'],
     ])('validates source binding %j', (binding, suffix): void => {
       const doc = source();
-      identity(doc).titleNavigate.query.key = binding;
+      (
+        requiredFixture(
+          requiredFixture(identity(doc).titleNavigate, 'titleNavigate').query,
+          'query',
+        ) as Record<string, unknown>
+      ).key = binding;
       expect(errors(doc)).toContainEqual(
         expect.objectContaining({ path: `${at}/query/key${suffix}` }),
       );
@@ -730,15 +771,23 @@ describe('ioc-header-title-navigation', (): void => {
       delete identity(doc).title;
       expect(errors(doc)).toContainEqual(expect.objectContaining({ path: at }));
       const bad = source();
-      identity(bad).titleNavigate.enabledWhen = {
+      requiredFixture(identity(bad).titleNavigate, 'titleNavigate').enabledWhen = {
         filter: 'missing',
         part: 'value',
         op: 'eq',
         value: true,
       };
-      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(true);
-      identity(bad).titleNavigate.enabledWhen = { row: 'project', op: 'eq', value: 'P001' };
-      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(true);
+      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(
+        true,
+      );
+      requiredFixture(identity(bad).titleNavigate, 'titleNavigate').enabledWhen = {
+        row: 'project',
+        op: 'eq',
+        value: 'P001',
+      };
+      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(
+        true,
+      );
     });
     it('uses the same conditional eligibility and enabled gates as table navigation', (): void => {
       const doc = source();
@@ -751,12 +800,20 @@ describe('ioc-header-title-navigation', (): void => {
         ['allow-navigation', { type: 'boolean' as const, value: false }],
       ]);
       const compiled = compilePresentation(parsed.page);
-      expect(compiled.evaluate({ filters }).gate(identity(doc).titleNavigate)).toMatchObject({
+      expect(
+        compiled
+          .evaluate({ filters })
+          .gate(requiredFixture(identity(doc).titleNavigate, 'titleNavigate')),
+      ).toMatchObject({
         eligible: false,
         enabled: false,
       });
       filters.set('show-link', { type: 'boolean', value: true });
-      expect(compiled.evaluate({ filters }).gate(identity(doc).titleNavigate)).toMatchObject({
+      expect(
+        compiled
+          .evaluate({ filters })
+          .gate(requiredFixture(identity(doc).titleNavigate, 'titleNavigate')),
+      ).toMatchObject({
         eligible: true,
         enabled: false,
       });

@@ -31,6 +31,7 @@ import {
 import { barForecastBoundaryIssues as forecastIssues } from '../src/components/bar-forecast-boundary';
 import sample from '../fixtures/contract-valid/chart-series-visibility.json';
 import { geoRegionName } from '../../engine/widgets/src/components/map-chart/options';
+import { requiredFixture } from './fixtures/required-fixture';
 
 describe('chart-option', (): void => {
   function withOption(option: unknown, index = 1): typeof scene {
@@ -386,7 +387,16 @@ describe('chart-series-visibility', (): void => {
 describe('chart-tooltip-color-rule', (): void => {
   const validate = __m_validate_2;
   const requiredMinorVersion = __m_requiredMinorVersion_2;
-  function definition() {
+
+  interface TooltipSeries {
+    tooltip?: { colorRule?: unknown };
+    tooltipColorRule?: unknown;
+    field: string;
+  }
+  function definition(): RawComponentPage<
+    { series: TooltipSeries[] },
+    { changes: RawSourceFixture }
+  > {
     return JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/chart-tooltip-color-rule.json', import.meta.url),
@@ -410,7 +420,7 @@ describe('chart-tooltip-color-rule', (): void => {
     it('requires a nested rule and a numeric field', (): void => {
       const page = definition();
       const series = page.sections[0].components[0].props.series[0];
-      const tooltip = series.tooltip;
+      const tooltip = requiredFixture(series.tooltip, 'tooltip');
       series.tooltip = {};
       expect(validate(page)).not.toEqual([]);
       delete series.tooltip;
@@ -514,7 +524,17 @@ describe('bar-forecast-boundary', (): void => {
 
 describe('bar-series-average', (): void => {
   const parsePage = __m_parsePage_3;
-  function example() {
+
+  interface MeanChart {
+    id: string;
+    type: string;
+    layout: { span: number };
+    props: Record<string, unknown> & {
+      series?: Array<Record<string, unknown>>;
+      components?: MeanChart[];
+    };
+  }
+  function example(): RawPageFixture<Record<string, unknown>, { components: MeanChart[] }> {
     return JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'),
     );
@@ -522,7 +542,9 @@ describe('bar-series-average', (): void => {
   it('declares current and average field series in the same chart without changing the page', (): void => {
     const document = example();
     const before = structuredClone(document);
-    expect(document.sections[0].components.at(-1).props.series).toEqual([
+    expect(
+      requiredFixture(document.sections[0].components.at(-1), 'mean chart').props.series,
+    ).toEqual([
       { field: 'decision-count', label: '当前值', unit: '次' },
       { field: 'decision-count', label: '均值', aggregate: 'avg', unit: '次' },
     ]);
@@ -531,7 +553,7 @@ describe('bar-series-average', (): void => {
   });
   it('gates nested average series at 6.103 and keeps ordinary series readable at 6.97', (): void => {
     const document = example();
-    const chart = document.sections[0].components.pop();
+    const chart = requiredFixture(document.sections[0].components.pop(), 'mean chart');
     document.sections[0].components.push({
       id: 'charts',
       type: 'compositeCard',
@@ -547,13 +569,16 @@ describe('bar-series-average', (): void => {
         }),
       ]),
     );
-    delete chart.props.series[1].aggregate;
+    delete requiredFixture(chart.props.series, 'series')[1].aggregate;
     document.schemaVersion = '6.97';
     expect(parsePage(document).errors).toEqual([]);
   });
   it.each(['sum', true, {}, ['avg'], null])('rejects malformed aggregation %j', (value): void => {
     const document = example();
-    document.sections[0].components.at(-1).props.series[1].aggregate = value;
+    requiredFixture(
+      requiredFixture(document.sections[0].components.at(-1), 'mean chart').props.series,
+      'series',
+    )[1].aggregate = value;
     expect(
       parsePage(document).errors.some((error): boolean =>
         error.path.includes('/series/1/aggregate'),
@@ -562,7 +587,7 @@ describe('bar-series-average', (): void => {
   });
   it.each(['stacked', 'variant', 'role', 'line'])('rejects %s mean series', (kind): void => {
     const document = example();
-    const props = document.sections[0].components.at(-1).props;
+    const props = requiredFixture(document.sections[0].components.at(-1), 'mean chart').props;
     if (kind === 'stacked') {
       props.stacked = true;
     }
@@ -570,10 +595,14 @@ describe('bar-series-average', (): void => {
       props.variant = 'reportForecast';
     }
     if (kind === 'role') {
-      props.series[1].role = 'actual';
+      requiredFixture(props.series, 'series')[1].role = 'actual';
     }
     if (kind === 'line') {
-      props.series[1] = { ...props.series[1], kind: 'line', axis: 'primary' };
+      requiredFixture(props.series, 'series')[1] = {
+        ...requiredFixture(props.series, 'series')[1],
+        kind: 'line',
+        axis: 'primary',
+      };
     }
     expect(parsePage(document).errors).toEqual(
       expect.arrayContaining([
@@ -586,13 +615,13 @@ describe('bar-series-average', (): void => {
   });
   it('rejects the abandoned category option and aggregation on a constant', (): void => {
     const document = example();
-    const props = document.sections[0].components.at(-1).props;
+    const props = requiredFixture(document.sections[0].components.at(-1), 'mean chart').props;
     props.averageCategory = '均值';
     expect(
       parsePage(document).errors.some((error): boolean => error.path.endsWith('/averageCategory')),
     ).toBe(true);
     delete props.averageCategory;
-    props.series[1] = { value: 3, aggregate: 'avg' };
+    requiredFixture(props.series, 'series')[1] = { value: 3, aggregate: 'avg' };
     expect(parsePage(document).ok).toBe(false);
   });
 });

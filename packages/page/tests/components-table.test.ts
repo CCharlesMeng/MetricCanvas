@@ -905,7 +905,12 @@ describe('table-linter', (): void => {
 });
 
 describe('table-trend-arrows', (): void => {
-  const sample = () =>
+  interface ArrowColumn {
+    children: ArrowColumn[];
+    arrowRule?: Record<string, unknown>;
+    showTrendArrows?: unknown;
+  }
+  const sample = (): RawComponentPage<{ columns: ArrowColumn[] }, { sample: RawSourceFixture }> =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-trend-arrows.json', 'utf8'),
     );
@@ -935,8 +940,8 @@ describe('table-trend-arrows', (): void => {
     (position): void => {
       const page = sample();
       const columns = page.sections[0].components[0].props.columns;
-      columns[1].children[0].arrowRule.position = position;
-      columns[2].arrowRule.position = position;
+      requiredFixture(columns[1].children[0].arrowRule, 'arrowRule').position = position;
+      requiredFixture(columns[2].arrowRule, 'arrowRule').position = position;
       const before = structuredClone(page);
       expect(parsePage(page).ok).toBe(true);
       expect(page).toEqual(before);
@@ -984,7 +989,9 @@ describe('table-trend-arrows', (): void => {
     [{ mode: 'fixed', arrow: 'up', positive: 'down' }, `${path}/positive`, 'UNKNOWN_FIELD'],
   ] as const)('rejects invalid arrow rules %j', (setting, expectedPath, expectedCode): void => {
     const page = sample();
-    page.sections[0].components[0].props.columns[1].children[0].arrowRule = setting;
+    (
+      page.sections[0].components[0].props.columns[1].children[0] as { arrowRule?: unknown }
+    ).arrowRule = setting;
     const parsed = parsePage(page);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) {
@@ -1078,7 +1085,10 @@ describe('table-trend-arrows', (): void => {
 });
 
 describe('table-filter-search', (): void => {
-  function fixture(version = '6.112') {
+  interface SearchColumn {
+    filterable: { mode: string; showSearch?: unknown };
+  }
+  function fixture(version = '6.112'): RawComponentPage<{ columns: SearchColumn[] }> {
     const document = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-header-select-all.json', 'utf8'),
     );
@@ -1113,7 +1123,9 @@ describe('table-filter-search', (): void => {
       const table = document.sections[0].components[0];
       const column = table.props.columns[1];
       column.filterable.showSearch = value;
-      table.props.columns = [{ kind: 'group', id: 'group', title: '状态', children: [column] }];
+      (table.props as { columns: unknown[] }).columns = [
+        { kind: 'group', id: 'group', title: '状态', children: [column] },
+      ];
       expect(parsePage(document)).toMatchObject({
         ok: false,
         errors: expect.arrayContaining([
@@ -1179,10 +1191,10 @@ describe('table-filter-search', (): void => {
   it('preserves grouped dynamic columns inside a Tab when upgrading', (): void => {
     const document = fixture('6.111');
     const table = document.sections[0].components[1];
-    table.props.columns = [
+    (table.props as { columns: unknown[] }).columns = [
       { kind: 'group', id: 'status-group', title: '状态', children: [table.props.columns[1]] },
     ];
-    document.sections[0].components = [
+    (document.sections[0] as { components: unknown[] }).components = [
       {
         id: 'tabs',
         type: 'tabContainer',
@@ -1393,7 +1405,15 @@ describe('table-header-params', (): void => {
 });
 
 describe('table-column-visibility', (): void => {
-  const input = () =>
+  type VisibilityInput = RawComponentPage<
+    {
+      columns: Array<Record<string, unknown>>;
+      toolbar?: { search: { fields: string[] } };
+      pagination?: unknown;
+    },
+    { records: RawSourceFixture<Record<string, unknown>> }
+  > & { filters: unknown[] };
+  const input = (): VisibilityInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/table-column-visibility.json', import.meta.url),
@@ -1429,7 +1449,7 @@ describe('table-column-visibility', (): void => {
     ).toBe(true);
     const copy = input();
     const props = copy.sections[0].components[0].props;
-    props.toolbar.search.fields = ['id'];
+    requiredFixture(props.toolbar, 'toolbar').search.fields = ['id'];
     expect(
       parsePage(copy).errors.some(
         (error): boolean => error.path.endsWith('/search/fields/0') && error.message.includes('已声明列'),

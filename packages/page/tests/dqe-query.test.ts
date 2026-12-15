@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { RawPageFixture } from './fixtures/raw-page';
+import type { RawPageFixture, RawSectionFixture } from './fixtures/raw-page';
 import type { Component } from '../src/page-types';
 import type { FieldValue } from '../src/fields/field';
 import type { TypedError } from '../src/errors';
@@ -438,9 +438,26 @@ describe('dqe-query', (): void => {
 });
 
 describe('dqe-object-query', (): void => {
-  const load = () =>
+  type ObjectQuery = DqeQueryDefinition & {
+    body: {
+      dsl_list: [
+        Record<string, unknown> & {
+          output_fields: unknown[];
+          filter: { fields: Array<Record<string, unknown>> };
+        },
+      ];
+    };
+    filterBindings: Record<string, Record<string, unknown>>;
+  };
+  type ObjectPage = RawPageFixture<
+    {
+      records: { fields: Record<string, Record<string, unknown>>; source: { query: ObjectQuery } };
+    },
+    RawSectionFixture<{ columns?: Array<{ selection?: unknown }>; body?: string }>
+  > & { filters: unknown[] };
+  const load = (): ObjectPage =>
     JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8'));
-  const objectQuery = (page = load()) => page.dataSources.records.source.query;
+  const objectQuery = (page = load()): ObjectQuery => page.dataSources.records.source.query;
 
   describe('DQE object page contract', (): void => {
     it('validates the actual Dashboard with window bindings, complete computation and mixed query association', (): void => {
@@ -509,16 +526,16 @@ describe('dqe-object-query', (): void => {
         filterId: 'mode',
         cases: { a: structuredClone(leaf), b: structuredClone(leaf) },
       };
-      delete query.body;
-      delete query.filterBindings;
+      delete (query as Partial<ObjectQuery>).body;
+      delete (query as Partial<ObjectQuery>).filterBindings;
       expect(validate(page)).toEqual([]);
-      query.queryModes.cases.b.body.dsl_list[0].output_fields.pop();
+      (query.queryModes.cases.b.body.dsl_list[0].output_fields as JsonValue[]).pop();
       expect(validate(page).some((error): boolean => error.message.includes('相同字段'))).toBe(true);
     });
     it('resolves object dimension and paired date parameters without mutating the saved body', (): void => {
       const page = load();
       const query = objectQuery(page);
-      delete query.filterBindings;
+      delete (query as Partial<ObjectQuery>).filterBindings;
       page.params = {
         query: {
           dimensions: [
@@ -592,7 +609,7 @@ describe('dqe-object-query', (): void => {
     const query = objectQuery(page);
     page.schemaVersion = '6.58';
     page.filters = [];
-    delete query.filterBindings;
+    delete (query as Partial<ObjectQuery>).filterBindings;
     page.params = [
       {
         id: 'period-input',
@@ -612,8 +629,13 @@ describe('dqe-object-query', (): void => {
     };
     query.body.dsl_list[0].filter.fields = [];
     page.dataSources = { records: page.dataSources.records };
-    page.sections = [page.sections.find((s: { id: string }): boolean => s.id === 'object')];
-    delete page.sections[0].components[0].props.columns[1].selection;
+    page.sections = [
+      requiredFixture(
+        page.sections.find((s): boolean => s.id === 'object'),
+        'object',
+      ),
+    ];
+    delete requiredFixture(page.sections[0].components[0].props.columns, 'columns')[1].selection;
     const migrated = migrateParamBindings(page);
     if (!migrated.ok) {
       throw Error(JSON.stringify(migrated.issues));
@@ -636,7 +658,7 @@ describe('dqe-object-query', (): void => {
     const { extractPageParams, applyPageParamSelection } = await import('../src');
     const page = load();
     const query = objectQuery(page);
-    delete query.filterBindings;
+    delete (query as Partial<ObjectQuery>).filterBindings;
     page.filters = [];
     page.dataSources = { records: page.dataSources.records };
     page.sections = [
@@ -679,15 +701,15 @@ describe('dqe-object-query', (): void => {
     });
     const metric = structuredClone(leaf);
     metric.filterBindings['dqeobj-period'] = { target: 'time' };
-    metric.body.dsl_list[0] = {
+    (metric.body.dsl_list as unknown[])[0] = {
       output_dims: ['审批记录ID', '商务编号', '特价审批通过时间', '区域'],
       output_metrics: ['审批金额', '预算金额'],
       filter: { time: { period: 'day', is_aggregate: false }, dims: [], metrics: [] },
       order: { limit: 5, offset: 0 },
     };
     query.queryModes = { filterId: 'mode', cases: { object: leaf, metric } };
-    delete query.body;
-    delete query.filterBindings;
+    delete (query as Partial<ObjectQuery>).body;
+    delete (query as Partial<ObjectQuery>).filterBindings;
     expect(validate(page)).toEqual([]);
   });
 });
@@ -794,7 +816,25 @@ describe('query-language', (): void => {
 });
 
 describe('query-modes', (): void => {
-  const load = () =>
+  interface ModeSource {
+    source: {
+      query: DqeQueryDefinition & { queryModes: NonNullable<DqeQueryDefinition['queryModes']> };
+      initial?: unknown;
+    };
+    fields: Record<string, Record<string, unknown>>;
+  }
+  type ModePage = RawPageFixture<
+    Record<string, ModeSource>,
+    RawSectionFixture<{
+      components?: Array<{ props: { options: unknown } }>;
+      body?: string;
+    }>
+  > & {
+    filters: Array<
+      Record<string, unknown> & { id: string; selection?: { mode: string; required: boolean } }
+    >;
+  };
+  const load = (): ModePage =>
     JSON.parse(
       readFileSync(
         'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
@@ -846,7 +886,8 @@ describe('query-modes', (): void => {
         query.filterBindings = {};
       }
       if (kind === 'unknown-field') {
-        cases.opportunities.filterBindings['qmode-region'].queryField = '';
+        (cases.opportunities.filterBindings['qmode-region'] as { queryField?: string }).queryField =
+          '';
       }
       if (kind === 'selector-predicate') {
         cases.opportunities.filterBindings.business = {
@@ -861,10 +902,18 @@ describe('query-modes', (): void => {
     });
     it('also accepts a required single enum without a filterGroup', (): void => {
       const page = load();
-      const components = page.sections.find((s: { id: string }): boolean => s.id === 'qmode-overview')
-        .components[0].props.components;
-      const business = page.filters.find((f: { id: string }): boolean => f.id === 'business');
-      const control = components.shift();
+      const components = requiredFixture(
+        requiredFixture(
+          page.sections.find((s): boolean => s.id === 'qmode-overview'),
+          'qmode-overview',
+        ).components[0].props.components,
+        'components',
+      );
+      const business = requiredFixture(
+        page.filters.find((f): boolean => f.id === 'business'),
+        'business',
+      );
+      const control = requiredFixture(components.shift(), 'control');
       business.options = control.props.options;
       business.selection = { mode: 'single', required: true };
       expect(validate(page)).toEqual([]);
@@ -894,13 +943,13 @@ describe('query-modes', (): void => {
       const source = page.dataSources['amount-trend'];
       const leaf = source.source.query.queryModes.cases.opportunities;
       if (kind === 'missing') {
-        delete leaf.fieldMappings.amount;
+        delete requiredFixture(leaf.fieldMappings, 'fieldMappings').amount;
       }
       if (kind === 'unknown') {
-        leaf.fieldMappings.unknown = '商机金额';
+        requiredFixture(leaf.fieldMappings, 'fieldMappings').unknown = '商机金额';
       }
       if (kind === 'duplicate') {
-        leaf.fieldMappings.amount = '月份';
+        requiredFixture(leaf.fieldMappings, 'fieldMappings').amount = '月份';
       }
       if (kind === 'mixed-root') {
         source.fields.amount.queryField = '金额';
@@ -992,9 +1041,7 @@ describe('query-modes', (): void => {
         const id = `mode-${index}`;
         const copy = structuredClone(source);
         copy.source.query.queryModes.filterId = id;
-        for (const leaf of Object.values(copy.source.query.queryModes.cases) as Array<
-          Record<string, unknown>
-        >) {
+        for (const leaf of Object.values(copy.source.query.queryModes.cases)) {
           leaf.filterBindings = {};
         }
         page.dataSources[id] = copy;

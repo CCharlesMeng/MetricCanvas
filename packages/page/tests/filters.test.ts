@@ -42,6 +42,7 @@ import __m_fixture_2 from '../../../pages/capabilities/ioc-header/ioc-header-lay
 import { projectFieldSelections, fieldSelectionVariants } from '../src/fields/field-selection';
 import { numberRangeIssue, rangeInBaseUnits, queryFilterIds } from '../src/filters/amount-filter';
 import { requiredFixture } from './fixtures/required-fixture';
+import type { RawComponentTuplePage, RawPageFixture } from './fixtures/raw-page';
 
 describe('filter-invariants', (): void => {
   describe('筛选器不变式', (): void => {
@@ -355,7 +356,19 @@ describe('filter-text-value', (): void => {
 
 describe('filter-group', (): void => {
   const parsePage = __m_parsePage_3;
-  const original = JSON.parse(
+  interface GroupComponent {
+    id: string;
+    visibleWhen?: unknown;
+    props: Record<string, unknown> & {
+      components: GroupComponent[];
+      options: Array<{ value: string; label: string }>;
+    };
+  }
+  type GroupPage = RawPageFixture<
+    Record<string, { source: { query: { filterBindings?: unknown } } }>,
+    { id: string; components: GroupComponent[] }
+  > & { filters: Array<Record<string, unknown> & { id: string }> };
+  const original: GroupPage = JSON.parse(
     readFileSync(
       new URL(
         '../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
@@ -364,11 +377,11 @@ describe('filter-group', (): void => {
       'utf8',
     ),
   );
-  const copy = () => structuredClone(original);
+  const copy = (): GroupPage => structuredClone(original);
   const fgsIndex = (id: string): number =>
-    (original.filters as Array<{ id: string }>).findIndex((filter): boolean => filter.id === id);
+    original.filters.findIndex((filter): boolean => filter.id === id);
   const sectionIndex = (id: string): number =>
-    (original.sections as Array<{ id: string }>).findIndex((section): boolean => section.id === id);
+    original.sections.findIndex((section): boolean => section.id === id);
   const fgsSection = (): number => sectionIndex('fgs-controls');
   const viewsSection = (): number => sectionIndex('views');
   const nestedSection = (): number => sectionIndex('nested');
@@ -1173,7 +1186,18 @@ describe('dimension-selection', (): void => {
 
 describe('dimension-binding-operator', (): void => {
   const parsePage = __m_parsePage_9;
-  const document = () =>
+
+  interface OperatorLeaf {
+    body: unknown;
+    filterBindings: Record<string, Record<string, unknown>>;
+  }
+  type OperatorPage = RawPageFixture<
+    Record<
+      string,
+      { source: { query: OperatorLeaf & { queryModes?: { cases: Record<string, OperatorLeaf> } } } }
+    >
+  > & { filters: unknown[] };
+  const document = (): OperatorPage =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/dimension-binding-operator.json', 'utf8'),
     );
@@ -1227,7 +1251,7 @@ describe('dimension-binding-operator', (): void => {
       ],
       selection: { mode: 'single', required: true },
     });
-    input.dataSources.excluded.source.query = {
+    (input.dataSources.excluded.source as { query: unknown }).query = {
       language: 'dqe',
       queryModes: {
         filterId: 'mode',
@@ -1238,7 +1262,10 @@ describe('dimension-binding-operator', (): void => {
       },
     };
     expect(parsePage(input).ok).toBe(true);
-    input.dataSources.excluded.source.query.queryModes.cases.b.filterBindings.area.operator = '>';
+    requiredFixture(
+      input.dataSources.excluded.source.query.queryModes,
+      'queryModes',
+    ).cases.b.filterBindings.area.operator = '>';
     expect(parsePage(input).ok).toBe(false);
   });
   it('does not expose dimension comparison on other binding targets', (): void => {
@@ -1285,7 +1312,27 @@ describe('dimension-binding-operator', (): void => {
 
 describe('currency-selection', (): void => {
   const parsePage = __m_parsePage_10;
-  const doc = () =>
+
+  interface CurrencyField extends Record<string, unknown> {
+    byFilter: { cases: Record<string, Record<string, unknown>> };
+  }
+  type CurrencyPage = RawComponentTuplePage<
+    [unknown, unknown, { columns: Array<{ field: CurrencyField }> }, ...unknown[]],
+    {
+      main: {
+        source: {
+          query: {
+            filterBindings: {
+              amount: { metric?: string; metricByFilter: { cases: Record<string, string> } };
+            };
+          };
+        };
+        fields: Record<string, Record<string, unknown>>;
+        compute: Array<{ fields: string[] }>;
+      };
+    }
+  > & { filters: Array<{ selection: { required: boolean } }> };
+  const doc = (): CurrencyPage =>
     JSON.parse(
       readFileSync(
         'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json',
@@ -1394,7 +1441,7 @@ describe('currency-selection', (): void => {
     });
     it('rejects direct bindings with the wrong static currency format', (): void => {
       const page = doc();
-      page.sections[0].components[2].props.columns[1].field = {
+      (page.sections[0].components[2].props.columns[1] as { field: unknown }).field = {
         data: 'main',
         field: 'base-usd',
         format: 'cny-adaptive',
@@ -1548,7 +1595,7 @@ describe('currency-selection', (): void => {
     });
     it('rejects direct bindings with the wrong static currency format', (): void => {
       const page = doc();
-      page.sections[0].components[2].props.columns[1].field = {
+      (page.sections[0].components[2].props.columns[1] as { field: unknown }).field = {
         data: 'main',
         field: 'base-usd',
         format: 'cny-adaptive',

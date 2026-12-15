@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { RawPageFixture } from './fixtures/raw-page';
+import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import type { TimeRangeFilterDeclaration } from '../src/filters/filter-types';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
@@ -1019,7 +1019,24 @@ describe('tokens-parameter-roundtrip', (): void => {
 });
 
 describe('extract-page-params', (): void => {
-  function concrete() {
+  type ConcreteSource = RawSourceFixture & {
+    source: {
+      query: {
+        body: {
+          dsl_list: Array<{
+            output_dims?: string[];
+            filter: {
+              time: Record<string, unknown>;
+              dims: Array<{ dim_name: string; dim_value_list: string[] }>;
+            };
+          }>;
+        };
+        filterBindings?: unknown;
+      };
+    };
+  };
+  type ConcretePage = RawPageFixture<Record<string, ConcreteSource>, { components: unknown[] }>;
+  function concrete(): ConcretePage {
     const resolved = resolvePublicParams(filled);
     if (!resolved.ok) {
       throw Error('fixture');

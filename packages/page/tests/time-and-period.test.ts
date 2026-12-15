@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
-import type { RawPageFixture } from './fixtures/raw-page';
+import type { RawComponentPage, RawPageFixture } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import type { ResolvedPeriodQuery } from '../src/query/query-primitives';
 import type {
   TimeRangeFilterDeclaration,
+  TimePointFilterDeclaration,
   TimeRangeValue,
   PeriodRange,
 } from '../src/filters/filter-types';
@@ -815,7 +816,25 @@ describe('period-filter', (): void => {
 });
 
 describe('period-aggregation', (): void => {
-  function example() {
+  type AggregationPage = RawComponentPage<
+    { series: Array<{ aggregate?: string }> },
+    {
+      'rep-office-efficiency': {
+        source: {
+          resultScope?: string;
+          initial?: unknown;
+          query: {
+            periodAggregation: {
+              filterId: string;
+              cases: { last12Months: { aggregations: Array<Record<string, unknown>> } };
+            };
+            body: { dsl_list: Array<{ order: { limit: number } }> };
+          };
+        };
+      };
+    }
+  >;
+  function example(): AggregationPage {
     return JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'),
     );
@@ -890,9 +909,14 @@ describe('period-aggregation', (): void => {
   it('gates the new capability at 6.97 while old pages without it remain readable', (): void => {
     const document = example();
     document.schemaVersion = '6.96';
-    delete document.sections[0].components.at(-1).props.series[1].aggregate;
-    expect(parsePage(document).errors.some((error): boolean => error.message.includes('6.97'))).toBe(true);
-    delete document.dataSources['rep-office-efficiency'].source.query.periodAggregation;
+    delete requiredFixture(document.sections[0].components.at(-1), 'chart').props.series[1]
+      .aggregate;
+    expect(
+      parsePage(document).errors.some((error): boolean => error.message.includes('6.97')),
+    ).toBe(true);
+    delete (
+      document.dataSources['rep-office-efficiency'].source.query as { periodAggregation?: unknown }
+    ).periodAggregation;
     expect(parsePage(document).ok).toBe(true);
   });
 });
@@ -900,7 +924,29 @@ describe('period-aggregation', (): void => {
 describe('time-extensions', (): void => {
   const resolveRelativeTime = __m_resolveRelativeTime_2;
   type DisplayInputsSnapshot = __m_DisplayInputsSnapshot_2;
-  const load = (name = 'time-modes') =>
+
+  interface TimeModeCase {
+    body: { dsl_list: Array<{ filter: { time: { period: string } }; output_metrics: unknown[] }> };
+    filterBindings: Record<string, unknown>;
+  }
+  type TimeModePage = RawPageFixture<
+    Record<
+      string,
+      {
+        source: {
+          query: {
+            timeModes: { filterId: string; cases: Record<string, TimeModeCase> };
+            body?: unknown;
+          };
+        };
+      }
+    >,
+    { components: Array<{ data: { main: string } }> }
+  > & {
+    iocHeader: { filterIds: string[]; identity: { facts?: unknown } };
+    filters: Array<TimeRangeFilterDeclaration | TimePointFilterDeclaration>;
+  };
+  const load = (name = 'time-modes'): TimeModePage =>
     JSON.parse(
       readFileSync(
         requiredFixture(
@@ -1005,7 +1051,7 @@ describe('time-extensions', (): void => {
       expect(
         timeAvailabilityIssue(filter, { type: 'timePoint', value: '2026-07' }, facts),
       ).toContain('缺数');
-      delete filter.availability.blockMissing;
+      delete requiredFixture(filter.availability, 'availability').blockMissing;
       expect(
         timeAvailabilityIssue(filter, { type: 'timePoint', value: '2026-07' }, facts),
       ).toBeUndefined();
@@ -1117,7 +1163,19 @@ describe('time-extensions', (): void => {
 });
 
 describe('metric-field-time', (): void => {
-  const load = () => {
+  type DetailsPage = RawPageFixture<{
+    'rejection-details': {
+      source: {
+        query: {
+          body: unknown;
+          filterBindings: Record<string, Record<string, unknown>>;
+          queryModes?: unknown;
+        };
+      };
+    };
+    'rejection-overview': { source: { records: Record<string, unknown> } };
+  }> & { filters: Array<Record<string, unknown>> };
+  const load = (): DetailsPage => {
     const page = JSON.parse(
       readFileSync('packages/page/fixtures/compat/business-rejection-details.json', 'utf8'),
     );
@@ -1194,7 +1252,7 @@ describe('metric-field-time', (): void => {
       cases: { a: { body: query.body, filterBindings: query.filterBindings } },
     };
     delete query.body;
-    delete query.filterBindings;
+    delete (query as { filterBindings?: unknown }).filterBindings;
     expect(parsePage(page).errors).toEqual([]);
     page.schemaVersion = '6.67';
     expect(parsePage(page).ok).toBe(false);
@@ -1533,7 +1591,28 @@ describe('time-point-no-future', (): void => {
 });
 
 describe('period-comparison-query-page', (): void => {
-  const document = () =>
+  interface ComparisonMember {
+    source: {
+      query: { filterBindings: Record<string, { periodComparison: Record<string, string> }> };
+    };
+  }
+  type ComparisonPage = RawComponentPage<
+    { columns: Array<{ field: { field: string }; filterable?: unknown }> },
+    {
+      previous: ComparisonMember;
+      current: ComparisonMember;
+      comparison: {
+        fields: Record<string, { nullable?: boolean }>;
+        compute: Array<{ output: string; minuend?: string }>;
+        source: Record<string, unknown> & {
+          members: { previous: { canSelectPage?: boolean } };
+          ordering: { sortableFields: string[] };
+          projection: Record<string, { onMissing?: string }>;
+        };
+      };
+    }
+  >;
+  const document = (): ComparisonPage =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/period-comparison-query-page.json', import.meta.url),
@@ -1607,7 +1686,9 @@ describe('period-comparison-query-page', (): void => {
       source.projection.customer.onMissing = 'zero';
     }
     if (kind === 'unknown-operator') {
-      data.compute = [{ op: 'unionKeys', sources: ['current'], keys: ['customer'] }];
+      (data as { compute: unknown[] }).compute = [
+        { op: 'unionKeys', sources: ['current'], keys: ['customer'] },
+      ];
     }
     expect(parsePage(raw).ok).toBe(false);
   });
@@ -1615,7 +1696,7 @@ describe('period-comparison-query-page', (): void => {
     const raw = document();
     const data = raw.dataSources.comparison;
     const outputs = new Set(data.compute.map((op: { output: string }): string => op.output));
-    delete data.compute;
+    delete (data as { compute?: unknown }).compute;
     for (const field of outputs) {
       delete data.fields[field as string];
     }
