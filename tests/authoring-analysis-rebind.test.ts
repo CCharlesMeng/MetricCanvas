@@ -134,6 +134,25 @@ function rebind(input: unknown): TestReceipt<ReturnType<typeof rebindPageSource>
 }
 
 describe('report core and exact baseline identity', (): void => {
+  it('checks gap references even when a matched use has valid evidence', (): void => {
+    const entry = {
+      use: { path: '/x', field: 'f' },
+      matching: 'matched',
+      metricName: 'sales',
+      reason: 'source matches',
+      evidence: [{ from: 1, to: 1, quote: 'sales' }],
+      execution: 'not-run',
+    };
+    const draft = { formatVersion: 1, entries: [entry], gaps: [] };
+    const check = (missing: unknown): string[] =>
+      checkAnalysis({ ...draft, entries: [{ ...entry, missing }] }, draft, 'sales');
+    expect(check([])).toEqual([]);
+    expect(check(['g'])).toEqual(['entries/0: missing gap g']);
+    expect(check('g')).toEqual(['entries/0: missing must be an array']);
+    expect(check({})).toEqual(['entries/0: missing must be an array']);
+    expect(check([' '])).toEqual(['entries/0: invalid gap id']);
+  });
+
   it('preserves the frozen draft bytes and full ordered legacy rejection list', (): void => {
     const pageText = readFileSync(parity.page, 'utf8');
     const page: KnowledgeDemo = JSON.parse(pageText);

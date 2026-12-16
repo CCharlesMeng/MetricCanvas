@@ -232,7 +232,16 @@ function checkEntryGaps(entry: Json, i: number, gaps: unknown[], errors: string[
   if (entry.matching !== 'matched' && (!Array.isArray(entry.missing) || !entry.missing.length)) {
     errors.push(`entries/${i}: unresolved use needs a gap`);
   }
-  for (const gap of isList(entry.missing) ? entry.missing : []) {
+  const missing = entry.missing ?? [];
+  if (!isList(missing)) {
+    errors.push(`entries/${i}: missing must be an array`);
+    return;
+  }
+  for (const gap of missing) {
+    if (typeof gap !== 'string' || !gap.trim()) {
+      errors.push(`entries/${i}: invalid gap id`);
+      continue;
+    }
     if (
       !gaps.some(
         (value): boolean => {
