@@ -66,7 +66,11 @@ afterEach((): typeof vi => vi.restoreAllMocks());
 
 it('exports readable markup, local time, expanded fields, pinned rows and display units', async (): Promise<void> => {
   const handler = vi.fn<TableExportHandler>().mockResolvedValue({ status: 'submitted' });
-  await deliverTableExport(component, data, new AbortController().signal, 'page', handler);
+  await deliverTableExport(component, data, {
+    signal: new AbortController().signal,
+    pageId: 'page',
+    handler,
+  });
   const { sheets, meta } = handler.mock.calls[0][0];
   expect(meta.rowCount).toBe(2);
   expect(sheets[0].header[0]).toEqual(['序号', '客户', '合同额', 'note', '', '']);
@@ -100,16 +104,12 @@ it('routes warnings and over-capacity results to the internal workbook', async (
         },
       },
     },
-    signal,
-    'page',
-    handler,
+    { signal, pageId: 'page', handler },
   );
   await deliverTableExport(
     component,
     { main: { ...source, snapshot: { status: 'ready', rows: new Array(EXCEL_SHEET_ROWS) } } },
-    signal,
-    'page',
-    handler,
+    { signal, pageId: 'page', handler },
   );
   expect(download).toHaveBeenCalledTimes(2);
   expect(handler).not.toHaveBeenCalled();

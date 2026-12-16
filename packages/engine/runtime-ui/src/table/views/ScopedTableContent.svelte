@@ -30,11 +30,13 @@
       instance.page,
       (): NonNullable<RowTableInstance['stream']> | null => instance.stream ?? null,
       (): number => localRevision++,
-      (): RowTableInstance['filters'] => instance.filters,
-      (): {
-        displayInputs: RowTableInstance['displaySnapshot'];
-        filterRevision: RowTableInstance['filterRevision'];
-      } => ({ displayInputs: instance.displaySnapshot, filterRevision: instance.filterRevision }),
+      {
+        conditions: (): RowTableInstance['filters'] => instance.filters,
+        candidateContext: (): {
+            displayInputs: RowTableInstance['displaySnapshot'];
+            filterRevision: RowTableInstance['filterRevision'];
+          } => ({ displayInputs: instance.displaySnapshot, filterRevision: instance.filterRevision }),
+      },
     ),
   );
   onDestroy((): void => controller.dispose());

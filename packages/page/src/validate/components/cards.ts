@@ -94,7 +94,6 @@ export function validateMetricCard(
       ctx.componentPath,
       ctx.page,
       component,
-      ctx.filterIds,
       bindingChecker(ctx),
     ),
   );
@@ -158,7 +157,6 @@ export function validateRankingCard(
       ctx.componentPath,
       ctx.page,
       component,
-      ctx.filterIds,
       bindingChecker(ctx),
     ),
   );

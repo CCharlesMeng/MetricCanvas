@@ -116,6 +116,10 @@
     }
     return linkHref?.(row.main, column) ? undefined : 0;
   });
+  function primaryText(): string {
+    const { field, enumValues, unit, absoluteDisplayLimit } = column;
+    return alignedCellText(field, data, row, { enumValues, unit, absoluteDisplayLimit });
+  }
 </script>
 
 {#snippet arrowGlyph()}
@@ -132,7 +136,7 @@
     {#if trendArrow && column.arrowRule?.position !== 'after'}
       {@render arrowGlyph()}{' '}
     {/if}<span class="cell-trend-text">
-      {alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit)}
+      {primaryText()}
     </span>{#if trendArrow && column.arrowRule?.position === 'after'}
       {' '}{@render arrowGlyph()}
     {/if}
@@ -234,7 +238,7 @@
       <span class="cell-primary-value">
         {#if typeof rawValue === 'string' && resolved.definition?.type === 'string'}
           <OverflowCellText
-            text={alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit)}
+            text={primaryText()}
             enabled={interactive && !staticExport}
           />
         {:else}

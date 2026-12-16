@@ -118,10 +118,9 @@ describe('column-candidates', (): void => {
     await Promise.resolve();
     session.more('office');
     expect(offsets).toEqual([0, 1]);
-    expect(session.snapshots().office.candidates.map((candidate): string | number => candidate.value)).toEqual([
-      'A',
-      'B',
-    ]);
+    expect(
+      session.snapshots().office.candidates.map((candidate): string | number => candidate.value),
+    ).toEqual(['A', 'B']);
     session.dispose();
   });
 
@@ -181,7 +180,7 @@ describe('candidate-preload', (): void => {
       (): void => {},
       {
         fields: (): string[] => ['office', 'region'],
-        schedule: (work): () => void => {
+        schedule: (work): (() => void) => {
           idle.add(work);
           return (): void => {
             idle.delete(work);
@@ -397,7 +396,8 @@ describe('空闲预热执行前的表列变化', (): void => {
 });
 
 describe('table-search', (): void => {
-  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   const fixture = (): Page => ({
     schemaVersion: '6.21',
     id: 'query-search',
@@ -517,7 +517,8 @@ describe('table-search', (): void => {
 describe('table-slot-search', (): void => {
   it('keeps the visible supplementary search and removes it when its column is hidden', (): void => {
     const raw = structuredClone(approval);
-    const filters: Array<{ id: string; type: string; label?: string; default?: unknown }> = raw.filters;
+    const filters: Array<{ id: string; type: string; label?: string; default?: unknown }> =
+      raw.filters;
     filters.push({ id: 'show-project', type: 'boolean', label: '显示项目', default: true });
     const container = raw.sections[3].components[0].props;
     if (!('tabs' in container)) {
@@ -565,7 +566,8 @@ describe('table-slot-search', (): void => {
 });
 
 describe('table-header-defaults', (): void => {
-  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function fixture(remote = false): { page: Page; table: TableComponent } {
     const raw = structuredClone(sample);
     if (remote) {
@@ -623,13 +625,11 @@ describe('table-header-defaults', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): Map<string, FilterValue> => initialFilterValues(page.filters ?? []),
+      { conditions: (): Map<string, FilterValue> => initialFilterValues(page.filters ?? []) },
     );
-    expect(controller.present(table, source.rows, true).rows.map((row): FieldValue => row.id)).toEqual([
-      'A001',
-      'A002',
-      'A003',
-    ]);
+    expect(
+      controller.present(table, source.rows, true).rows.map((row): FieldValue => row.id),
+    ).toEqual(['A001', 'A002', 'A003']);
     controller.dispose();
   });
   it('isolates local defaults, preserves numeric values and never resurrects cleared or hidden constraints', (): void => {
@@ -639,13 +639,19 @@ describe('table-header-defaults', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
-        new Map([
-          [
-            'show-status',
-            { type: 'dimension', dimension: 'column-visibility', values: [show ? 'show' : 'hide'] },
-          ],
-        ]),
+      {
+        conditions: (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
+          new Map([
+            [
+              'show-status',
+              {
+                type: 'dimension',
+                dimension: 'column-visibility',
+                values: [show ? 'show' : 'hide'],
+              },
+            ],
+          ]),
+      },
     );
     expect(controller.headers(table)).toEqual({
       status: { mode: 'select', values: ['pending'] },
@@ -669,7 +675,9 @@ describe('table-header-defaults', (): void => {
     const { page } = fixture(true);
     const requests: EffectiveQuery[] = [];
     const stream = orchestrate(page, {
-      async fetchData(query): Promise<FixtureBatch<{ id: string; status: string; code: number; region: string }>> {
+      async fetchData(
+        query,
+      ): Promise<FixtureBatch<{ id: string; status: string; code: number; region: string }>> {
         requests.push(query);
         return {
           rows: [
@@ -954,10 +962,15 @@ describe('table-header-defaults', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
-        new Map([
-          ['show-status', { type: 'dimension', dimension: 'column-visibility', values: ['show'] }],
-        ]),
+      {
+        conditions: (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
+          new Map([
+            [
+              'show-status',
+              { type: 'dimension', dimension: 'column-visibility', values: ['show'] },
+            ],
+          ]),
+      },
     );
     expect(controller.headers(table)).toHaveProperty('status');
     controller.header(table, 'status', null);
@@ -972,10 +985,13 @@ describe('table-header-defaults', (): void => {
 
 describe('table-header-params', (): void => {
   type Page = __m_Page_2;
-  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function document(remote = false): typeof sample {
     const raw = structuredClone(sample);
-    raw.sections = raw.sections.filter((section): boolean => section.id === 'parameter-initialization');
+    raw.sections = raw.sections.filter(
+      (section): boolean => section.id === 'parameter-initialization',
+    );
     delete (raw as Partial<typeof raw>).filters;
     const decisions = raw.dataSources.decisions;
     raw.dataSources = { decisions } as typeof raw.dataSources;
@@ -1149,7 +1165,7 @@ describe('table-header-params', (): void => {
         ],
       ]),
     );
-    expect((): () => void => invalid.subscribe((): void => {})).toThrow('表头筛选值不合法');
+    expect((): (() => void) => invalid.subscribe((): void => {})).toThrow('表头筛选值不合法');
   });
   it('never trusts an ordinary initial or receipt without view proof, even with absent input or empty restore', async (): Promise<void> => {
     const { page } = instance('', true);
@@ -1235,7 +1251,9 @@ describe('table-header-params', (): void => {
     }
     expect(resolvePageParams('?is-valid=', parsed.page.params ?? []).missing).toEqual(['is-valid']);
     const inputs = resolvePageParams('?is-valid=unknown', parsed.page.params ?? []);
-    expect((): __m_Page_2 => initializePageParams(parsed.page, inputs.values)).toThrow('表头参数初值');
+    expect((): __m_Page_2 => initializePageParams(parsed.page, inputs.values)).toThrow(
+      '表头参数初值',
+    );
   });
   it('invalidates a combination initial when a header-only parameter changes', (): void => {
     const raw = document(true);
@@ -1286,7 +1304,9 @@ describe('table-header-params', (): void => {
   it('aborts initial parameter reads and discards their late responses after clear', async (): Promise<void> => {
     const { page } = instance('?is-valid=是', true);
     let finish: (result: { rows: []; totalCount: number }) => void = (): void => {};
-    const first = new Promise<{ rows: []; totalCount: number }>((resolve): typeof resolve => (finish = resolve));
+    const first = new Promise<{ rows: []; totalCount: number }>(
+      (resolve): typeof resolve => (finish = resolve),
+    );
     let calls = 0;
     let signal: AbortSignal | undefined;
     const stream = orchestrate(page, {

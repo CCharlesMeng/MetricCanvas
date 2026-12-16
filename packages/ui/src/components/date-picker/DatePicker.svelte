@@ -276,12 +276,14 @@
     const result = calendarDraft(
       calendarInputValue(from, precision).trim(),
       calendarInputValue(to, precision).trim(),
-      precision,
-      range,
-      required,
-      floor,
-      max,
-      locale,
+      {
+        precision,
+        range,
+        required,
+        min: floor,
+        max,
+        locale,
+      },
     );
     error = resolveSubmitError(result);
     if (result.ok && !error) {

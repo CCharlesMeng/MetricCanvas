@@ -60,12 +60,9 @@ class Surface {
     this.lifecycle.snapshots = this.snapshots;
     this.lifecycle.initializing = false;
     const presentation = compilePresentation(page);
-    this.tableController = createTableController(
-      page,
-      (): null => null,
-      vi.fn(),
-      (): Surface['lifecycle']['filterValues'] => this.lifecycle.filterValues,
-    );
+    this.tableController = createTableController(page, (): null => null, vi.fn(), {
+      conditions: (): Surface['lifecycle']['filterValues'] => this.lifecycle.filterValues,
+    });
     cleanups.add(this.tableController.dispose);
     this.bindings = new SurfaceComponentBindings({
       rowScopeInstanceId: 'surface',

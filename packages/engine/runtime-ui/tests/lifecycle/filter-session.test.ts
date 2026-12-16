@@ -126,7 +126,12 @@ function regionQueryDocument(id: string, remoteChannel = false): PageDocument {
       { value: 'west', label: '华西' },
     ],
   };
-  const channel: FilterDeclaration = { id: 'channel', type: 'dimension', dimension: 'channel', label: '渠道' };
+  const channel: FilterDeclaration = {
+    id: 'channel',
+    type: 'dimension',
+    dimension: 'channel',
+    label: '渠道',
+  };
   return {
     ...validInlineDocument(),
     id,
@@ -205,26 +210,22 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     const finalization = deferred<GatewayResult>();
     const { gateway, dataQueries } = finalizationGateway(finalization.promise);
     const emit = (e: RuntimeViewEvent): number => h.events.push(e);
-    await h.lifecycle.run(
-      finalizationSessionDocument('late-page-a'),
-      gateway,
-      '?mtime=month:2026-12&assistantOpen=1',
-      navigation,
+    await h.lifecycle.run({
+      document: finalizationSessionDocument('late-page-a'),
+      dataGateway: gateway,
+      initialSearch: '?mtime=month:2026-12&assistantOpen=1',
+      navigationAdapter: navigation,
       emit,
-      'rev-a',
-      undefined,
-    );
+      pageRevisionId: 'rev-a',
+    });
     expect(h.getState().preparingFilters).toEqual(['mtime']);
     if (superseded) {
-      await h.lifecycle.run(
-        validInlineDocument(),
-        undefined,
-        '',
-        undefined,
+      await h.lifecycle.run({
+        document: validInlineDocument(),
+        initialSearch: '',
         emit,
-        'rev-b',
-        undefined,
-      );
+        pageRevisionId: 'rev-b',
+      });
     }
     finalization.resolve({ rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 });
 
@@ -277,24 +278,19 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     );
     const h = createLifecycleHarness();
     const emit = (e: RuntimeViewEvent): number => h.events.push(e);
-    const first = h.lifecycle.run(
-      regionQueryDocument('superseded-page'),
-      { fetchData },
-      '',
-      undefined,
+    const first = h.lifecycle.run({
+      document: regionQueryDocument('superseded-page'),
+      dataGateway: { fetchData },
+      initialSearch: '',
       emit,
-      'rev-a',
-      undefined,
-    );
-    const second = h.lifecycle.run(
-      validInlineDocument(),
-      undefined,
-      '',
-      undefined,
+      pageRevisionId: 'rev-a',
+    });
+    const second = h.lifecycle.run({
+      document: validInlineDocument(),
+      initialSearch: '',
       emit,
-      'rev-b',
-      undefined,
-    );
+      pageRevisionId: 'rev-b',
+    });
     await Promise.all([first, second]);
     await expect
       .poll((): boolean =>
@@ -330,30 +326,25 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
       },
     };
     const emit = (e: RuntimeViewEvent): number => h.events.push(e);
-    await h.lifecycle.run(
-      regionQueryDocument('first-run-page', true),
-      gateway,
-      '',
-      undefined,
+    await h.lifecycle.run({
+      document: regionQueryDocument('first-run-page', true),
+      dataGateway: gateway,
+      initialSearch: '',
       emit,
-      'rev-1',
-      undefined,
-    );
+      pageRevisionId: 'rev-1',
+    });
     await expect
       .poll((): boolean => signals.data !== undefined && signals.candidates !== undefined)
       .toBe(true);
     expect(signals.data?.aborted).toBe(false);
     expect(signals.candidates?.aborted).toBe(false);
 
-    await h.lifecycle.run(
-      validInlineDocument(),
-      undefined,
-      '',
-      undefined,
+    await h.lifecycle.run({
+      document: validInlineDocument(),
+      initialSearch: '',
       emit,
-      'rev-2',
-      undefined,
-    );
+      pageRevisionId: 'rev-2',
+    });
     expect(signals.data?.aborted).toBe(true);
     expect(signals.candidates?.aborted).toBe(true);
     await expect
@@ -373,15 +364,13 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
       const finalization = deferred<GatewayResult>();
       const { gateway } = finalizationGateway(finalization.promise);
       const emit = (e: RuntimeViewEvent): number => h.events.push(e);
-      await h.lifecycle.run(
-        finalizationSessionDocument('rejected-page'),
-        gateway,
-        '',
-        undefined,
+      await h.lifecycle.run({
+        document: finalizationSessionDocument('rejected-page'),
+        dataGateway: gateway,
+        initialSearch: '',
         emit,
-        'rev-c',
-        undefined,
-      );
+        pageRevisionId: 'rev-c',
+      });
       finalization.reject(Object.assign(new Error('finalization lookup failed'), { code }));
 
       await expect
@@ -514,7 +503,9 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     });
     h.lifecycle.applySessionInput(input('region=east'), navigation, emit);
     await expect
-      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'host-url-page'))
+      .poll((): boolean =>
+        h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'host-url-page'),
+      )
       .toBe(true);
     await expect.poll((): number => fetchData.mock.calls.length).toBeGreaterThan(0);
     await drainTasks();

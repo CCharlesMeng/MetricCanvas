@@ -54,7 +54,7 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     page,
     (): PageSnapshotStream => stream,
     (): void => {},
-    (): Map<string, FilterValue> => initialFilterValues(page.filters ?? [], now),
+    { conditions: (): Map<string, FilterValue> => initialFilterValues(page.filters ?? [], now) },
   );
   const root = table.data.main;
   function snapshot(): DataSnapshot | undefined {

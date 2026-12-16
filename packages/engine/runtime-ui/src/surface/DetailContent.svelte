@@ -69,11 +69,13 @@
       page,
       (): null => null,
       (): number => (revision += 1),
-      (): FilterValues => filters,
-      (): { displayInputs: typeof displaySnapshot; filterRevision: typeof filterRevision } => ({
-        displayInputs: displaySnapshot,
-        filterRevision,
-      }),
+      {
+        conditions: (): FilterValues => filters,
+        candidateContext: (): { displayInputs: typeof displaySnapshot; filterRevision: typeof filterRevision } => ({
+            displayInputs: displaySnapshot,
+            filterRevision,
+          }),
+      },
     ),
   );
   $effect((): void => {
@@ -143,10 +145,7 @@
         await deliverTableExport(
           frozen,
           data,
-          task.signal,
-          page.id,
-          readExportHandler?.(),
-          readLocale(),
+          { signal: task.signal, pageId: page.id, handler: readExportHandler?.(), locale: readLocale() },
         );
       });
     } catch {

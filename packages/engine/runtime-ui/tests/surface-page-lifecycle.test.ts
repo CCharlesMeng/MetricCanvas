@@ -151,21 +151,20 @@ describe('surface/page-lifecycle', (): void => {
     const authEvents: AuthRequiredEvent[] = [];
     const h = createLifecycleHarness({ onAuthRequired: (event): number => authEvents.push(event) });
 
-    await h.lifecycle.run(
-      validInlineDocument(),
-      undefined,
-      '',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-1',
-      undefined,
-    );
+    await h.lifecycle.run({
+      document: validInlineDocument(),
+      initialSearch: '',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-1',
+    });
     await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     expect(h.getState().pageState.phase).toBe('ready');
     expect(h.getState().initializing).toBe(false);
     expect(
-      h.events.some((event): boolean => event.type === 'ready' && event.pageId === 'lifecycle-demo'),
+      h.events.some(
+        (event): boolean => event.type === 'ready' && event.pageId === 'lifecycle-demo',
+      ),
     ).toBe(true);
 
     const authEvent: AuthRequiredEvent = {
@@ -240,8 +239,249 @@ describe('surface/page-lifecycle', (): void => {
 
   it('drops invalid lenient local filterGroup URL params before preparation and updates activePageSections on selectedGroup change', async (): Promise<void> => {
     const h = createLifecycleHarness();
+
+
+    const gateway = {
+      fetchData: async (): Promise<{ status: 'ready'; rows: Array<{ amount: number }> }> => ({
+        status: 'ready' as const,
+        rows: [{ amount: 42 }],
+      }),
+    };
+    await h.lifecycle.run({
+      document: groupedFilterDocument(),
+      dataGateway: gateway,
+      initialSearch: '?metric=unknown',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-fg',
+    });
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
+
+    const state = h.getState();
+    expect(state.pageState.phase).toBe('ready');
+    expect(h.events.some((event): boolean => event.type === 'invalid')).toBe(false);
+    expect(state.filterValues.get('metric')).toEqual({
+      type: 'dimension',
+      dimension: 'region',
+      values: ['revenue'],
+    });
+
+    if (state.pageState.phase !== 'ready') {
+      return;
+    }
+    const readyPage = state.pageState.page;
+    expect(
+      h.lifecycle
+        .activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup)
+        .map((s): string => s.id),
+    ).toEqual(['sec-1']);
+
+    h.lifecycle.selectGroup('b');
+    expect(h.getState().selectedGroup).toBe('b');
+    expect(
+      h.lifecycle
+        .activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup)
+        .map((s): string => s.id),
+    ).toEqual(['sec-2']);
+  });
+
+  it('emits filter-change when filterRevision advances without value changes', async (): Promise<void> => {
+    const replaceSearch = vi.fn();
+    const h = createLifecycleHarness({ navigation: { replaceSearch } });
+    const doc = {
+      ...validInlineDocument(),
+      filters: [
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'office',
+          label: '区域',
+          default: ['A'],
+        },
+      ],
+    };
+
+    await h.lifecycle.run({
+      document: doc,
+      initialSearch: 'region=A',
+      navigationAdapter: { replaceSearch },
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-sync',
+    });
+    await expect
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .toBe(true);
+
+    const filterState = requiredFixture(h.lifecycle.currentFilterState, 'active filter state');
+    filterState.preparing('region', true);
+    const replaceCalls = replaceSearch.mock.calls.length;
+    const closeCalls = h.closeDetail.mock.calls.length;
+    filterState.completePreparation(
+      new Map([['region', { type: 'dimension', dimension: 'office', values: ['A'] }]]),
+    );
+
+    expect(h.getState().filterRevision).toBe(1);
+    expect(h.events.filter((e): e is FilterChange => e.type === 'filter-change').at(-1)).toEqual({
+      type: 'filter-change',
+      search: 'region=A',
+      filterRevision: 1,
+    });
+    expect(replaceSearch).toHaveBeenCalledTimes(replaceCalls);
+    expect(h.closeDetail).toHaveBeenCalledTimes(closeCalls);
+    h.lifecycle.dispose();
+  });
+
+  it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async (): Promise<void> => {
+    for (const ticks of [0, 1, 2]) {
+      const h = createLifecycleHarness();
+      const pendingRun = h.lifecycle.run({
+        document: validInlineDocument(),
+        initialSearch: '',
+        emit: (e): number => h.events.push(e),
+        pageRevisionId: `rev-${ticks}`,
+      });
+      for (let i = 0; i < ticks; i++) {
+        await Promise.resolve();
+      }
+      h.lifecycle.dispose();
+      await pendingRun;
+      expect(h.lifecycle.currentFilterState).toBeNull();
+      expect(h.lifecycle.currentStream).toBeNull();
+      expect(h.lifecycle.currentTableController).toBeUndefined();
+      expect(
+        h.events.some((event): boolean => event.type === 'ready' || event.type === 'invalid'),
+      ).toBe(false);
+    }
+  });
+
+  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async (): Promise<void> => {
+    let activeLocale = 'zh-CN';
+    const seenDataLocales: Array<string | undefined> = [];
+    const seenCandidateLocales: Array<string | undefined> = [];
+    const seenMetricLocales: Array<string | undefined> = [];
+    const gateway: RuntimeDataGateway = {
+      fetchData: vi.fn<FetchData>(async (_query, diagnostics): Promise<DataGatewayResult> => {
+        seenDataLocales.push(diagnostics?.locale);
+        return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
+      }),
+      fetchDimensionValues: vi.fn<NonNullable<RuntimeDataGateway['fetchDimensionValues']>>(
+        async (_dimension, opts): Promise<DimensionValuesResult> => {
+          seenCandidateLocales.push(opts?.locale);
+          return {
+            kind: 'values',
+            candidates: [{ value: 'east', label: opts?.locale === 'en-US' ? 'East' : '华东' }],
+          };
+        },
+      ),
+      fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(
+        async (codes, opts): Promise<MetricDefinition[]> => {
+          seenMetricLocales.push(opts?.locale);
+          return codes.map(
+            (code): MetricDefinition => ({
+              code,
+              name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
+              definition: 'def',
+              formula: 'f',
+              manager: 'owner',
+              latestUpdateTime: null,
+              url: null,
+            }),
+          );
+        },
+      ),
+    };
+
+    const h = createLifecycleHarness({ getLocale: (): string => activeLocale });
+    const queryDoc = {
+      ...validInlineDocument(),
+      id: 'locale-query-page',
+      filters: [
+        {
+          id: 'region',
+          type: 'dimension',
+          dimension: 'region',
+          label: '区域',
+          default: ['east'],
+        },
+      ],
+      dataSources: {
+        sales: {
+          fields: {
+            amount: {
+              type: 'number',
+              role: 'measure',
+              nullable: false,
+              label: '金额',
+              queryField: 'amount',
+            },
+          },
+          source: {
+            type: 'query',
+            query: {
+              language: 'dqe',
+              filterBindings: { region: { target: 'dimension', queryField: 'region' } },
+              body: {
+                dsl_list: [
+                  {
+                    output_dims: [],
+                    output_metrics: ['amount'],
+                    filter: { dims: [], metrics: [] },
+                    order: {},
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+
+    await h.lifecycle.run({
+      document: queryDoc,
+      dataGateway: gateway,
+      initialSearch: '',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-loc',
+    });
+    await expect.poll((): boolean => seenDataLocales.length >= 1).toBe(true);
+    expect(seenDataLocales).toContain('zh-CN');
+    expect(seenCandidateLocales).toContain('zh-CN');
+
+    // Metric definitions port also automatically inherits activeLocale.
+    await h.getState().fetchMetricDefinitions?.(['M1']);
+    expect(seenMetricLocales).toEqual(['zh-CN']);
+
+    // Hot-switch to en-US: refetches query & candidates with en-US while keeping filter selection ['east'].
+    activeLocale = 'en-US';
+    h.lifecycle.notifyLocaleChange();
+    await expect.poll((): boolean => seenDataLocales.includes('en-US')).toBe(true);
+    await expect.poll((): boolean => seenCandidateLocales.includes('en-US')).toBe(true);
+    expect(h.getState().filterValues.get('region')).toEqual({
+      type: 'dimension',
+      dimension: 'region',
+      values: ['east'],
+    });
+
+    // Inline page triggers zero gateway reads on notifyLocaleChange.
+    const callsBeforeInline = (gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length;
+    await h.lifecycle.run({
+      document: validInlineDocument(),
+      initialSearch: '',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-in',
+    });
+    await expect.poll((): boolean => h.getState().pageState.phase === 'ready').toBe(true);
+    activeLocale = 'zh-CN';
+    h.lifecycle.notifyLocaleChange();
+    expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(
+      callsBeforeInline,
+    );
+    h.lifecycle.dispose();
+  });
+});
+
+function groupedFilterDocument(): unknown {
     const base = validInlineDocument();
-    const groupedDoc = {
+    return {
       ...base,
       filters: [
         {
@@ -313,251 +553,4 @@ describe('surface/page-lifecycle', (): void => {
         },
       ],
     };
-
-    const gateway = {
-      fetchData: async (): Promise<{ status: 'ready'; rows: Array<{ amount: number }> }> => ({
-        status: 'ready' as const,
-        rows: [{ amount: 42 }],
-      }),
-    };
-    await h.lifecycle.run(
-      groupedDoc,
-      gateway,
-      '?metric=unknown',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-fg',
-      undefined,
-    );
-    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
-
-    const state = h.getState();
-    expect(state.pageState.phase).toBe('ready');
-    expect(h.events.some((event): boolean => event.type === 'invalid')).toBe(false);
-    expect(state.filterValues.get('metric')).toEqual({
-      type: 'dimension',
-      dimension: 'region',
-      values: ['revenue'],
-    });
-
-    if (state.pageState.phase !== 'ready') {
-      return;
-    }
-    const readyPage = state.pageState.page;
-    expect(
-      h.lifecycle
-        .activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup)
-        .map((s): string => s.id),
-    ).toEqual(['sec-1']);
-
-    h.lifecycle.selectGroup('b');
-    expect(h.getState().selectedGroup).toBe('b');
-    expect(
-      h.lifecycle
-        .activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup)
-        .map((s): string => s.id),
-    ).toEqual(['sec-2']);
-  });
-
-  it('emits filter-change when filterRevision advances without value changes', async (): Promise<void> => {
-    const replaceSearch = vi.fn();
-    const h = createLifecycleHarness({ navigation: { replaceSearch } });
-    const doc = {
-      ...validInlineDocument(),
-      filters: [
-        {
-          id: 'region',
-          type: 'dimension',
-          dimension: 'office',
-          label: '区域',
-          default: ['A'],
-        },
-      ],
-    };
-
-    await h.lifecycle.run(
-      doc,
-      undefined,
-      'region=A',
-      { replaceSearch },
-      (e): number => h.events.push(e),
-      'rev-sync',
-      undefined,
-    );
-    await expect
-      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
-      .toBe(true);
-
-    const filterState = requiredFixture(h.lifecycle.currentFilterState, 'active filter state');
-    filterState.preparing('region', true);
-    const replaceCalls = replaceSearch.mock.calls.length;
-    const closeCalls = h.closeDetail.mock.calls.length;
-    filterState.completePreparation(
-      new Map([['region', { type: 'dimension', dimension: 'office', values: ['A'] }]]),
-    );
-
-    expect(h.getState().filterRevision).toBe(1);
-    expect(h.events.filter((e): e is FilterChange => e.type === 'filter-change').at(-1)).toEqual({
-      type: 'filter-change',
-      search: 'region=A',
-      filterRevision: 1,
-    });
-    expect(replaceSearch).toHaveBeenCalledTimes(replaceCalls);
-    expect(h.closeDetail).toHaveBeenCalledTimes(closeCalls);
-    h.lifecycle.dispose();
-  });
-
-  it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async (): Promise<void> => {
-    for (const ticks of [0, 1, 2]) {
-      const h = createLifecycleHarness();
-      const pendingRun = h.lifecycle.run(
-        validInlineDocument(),
-        undefined,
-        '',
-        undefined,
-        (e): number => h.events.push(e),
-        `rev-${ticks}`,
-        undefined,
-      );
-      for (let i = 0; i < ticks; i++) {
-        await Promise.resolve();
-      }
-      h.lifecycle.dispose();
-      await pendingRun;
-      expect(h.lifecycle.currentFilterState).toBeNull();
-      expect(h.lifecycle.currentStream).toBeNull();
-      expect(h.lifecycle.currentTableController).toBeUndefined();
-      expect(h.events.some((event): boolean => event.type === 'ready' || event.type === 'invalid')).toBe(
-        false,
-      );
-    }
-  });
-
-  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async (): Promise<void> => {
-    let activeLocale = 'zh-CN';
-    const seenDataLocales: Array<string | undefined> = [];
-    const seenCandidateLocales: Array<string | undefined> = [];
-    const seenMetricLocales: Array<string | undefined> = [];
-    const gateway: RuntimeDataGateway = {
-      fetchData: vi.fn<FetchData>(async (_query, diagnostics): Promise<DataGatewayResult> => {
-        seenDataLocales.push(diagnostics?.locale);
-        return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
-      }),
-      fetchDimensionValues: vi.fn<NonNullable<RuntimeDataGateway['fetchDimensionValues']>>(
-        async (_dimension, opts): Promise<DimensionValuesResult> => {
-          seenCandidateLocales.push(opts?.locale);
-          return {
-            kind: 'values',
-            candidates: [{ value: 'east', label: opts?.locale === 'en-US' ? 'East' : '华东' }],
-          };
-        },
-      ),
-      fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(
-        async (codes, opts): Promise<MetricDefinition[]> => {
-          seenMetricLocales.push(opts?.locale);
-          return codes.map((code): MetricDefinition => ({
-            code,
-            name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
-            definition: 'def',
-            formula: 'f',
-            manager: 'owner',
-            latestUpdateTime: null,
-            url: null,
-          }));
-        },
-      ),
-    };
-
-    const h = createLifecycleHarness({ getLocale: (): string => activeLocale });
-    const queryDoc = {
-      ...validInlineDocument(),
-      id: 'locale-query-page',
-      filters: [
-        {
-          id: 'region',
-          type: 'dimension',
-          dimension: 'region',
-          label: '区域',
-          default: ['east'],
-        },
-      ],
-      dataSources: {
-        sales: {
-          fields: {
-            amount: {
-              type: 'number',
-              role: 'measure',
-              nullable: false,
-              label: '金额',
-              queryField: 'amount',
-            },
-          },
-          source: {
-            type: 'query',
-            query: {
-              language: 'dqe',
-              filterBindings: { region: { target: 'dimension', queryField: 'region' } },
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: [],
-                    output_metrics: ['amount'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-    };
-
-    await h.lifecycle.run(
-      queryDoc,
-      gateway,
-      '',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-loc',
-      undefined,
-    );
-    await expect.poll((): boolean => seenDataLocales.length >= 1).toBe(true);
-    expect(seenDataLocales).toContain('zh-CN');
-    expect(seenCandidateLocales).toContain('zh-CN');
-
-    // Metric definitions port also automatically inherits activeLocale.
-    await h.getState().fetchMetricDefinitions?.(['M1']);
-    expect(seenMetricLocales).toEqual(['zh-CN']);
-
-    // Hot-switch to en-US: refetches query & candidates with en-US while keeping filter selection ['east'].
-    activeLocale = 'en-US';
-    h.lifecycle.notifyLocaleChange();
-    await expect.poll((): boolean => seenDataLocales.includes('en-US')).toBe(true);
-    await expect.poll((): boolean => seenCandidateLocales.includes('en-US')).toBe(true);
-    expect(h.getState().filterValues.get('region')).toEqual({
-      type: 'dimension',
-      dimension: 'region',
-      values: ['east'],
-    });
-
-    // Inline page triggers zero gateway reads on notifyLocaleChange.
-    const callsBeforeInline = (gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length;
-    await h.lifecycle.run(
-      validInlineDocument(),
-      undefined,
-      '',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-in',
-      undefined,
-    );
-    await expect.poll((): boolean => h.getState().pageState.phase === 'ready').toBe(true);
-    activeLocale = 'zh-CN';
-    h.lifecycle.notifyLocaleChange();
-    expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(
-      callsBeforeInline,
-    );
-    h.lifecycle.dispose();
-  });
-});
+}

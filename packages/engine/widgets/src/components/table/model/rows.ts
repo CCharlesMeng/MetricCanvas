@@ -57,7 +57,10 @@ export function alignTableRows(data: NamedDataSlots, rowKey?: string): AlignedTa
     return mainRows.map((main, index): { main: Row; bySlot: { [k: string]: Row | undefined } } => ({
       main,
       bySlot: Object.fromEntries(
-        slotEntries.map(([slot, value]): [string, Row | undefined] => [slot, value?.snapshot.rows[index]]),
+        slotEntries.map(([slot, value]): [string, Row | undefined] => [
+          slot,
+          value?.snapshot.rows[index],
+        ]),
       ),
     }));
   }
@@ -123,10 +126,12 @@ export function projectTableRows(
   const body =
     options.showBody === false
       ? []
-      : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex): AlignedTableRow & { bodyIndex: number } => ({
-          ...row,
-          bodyIndex,
-        }));
+      : alignTableRows(alignedData, props.rowKey).map(
+          (row, bodyIndex): AlignedTableRow & { bodyIndex: number } => ({
+            ...row,
+            bodyIndex,
+          }),
+        );
   if (options.showPinned === false) {
     return body;
   }
@@ -401,10 +406,17 @@ export function alignedCellText(
   binding: FieldBinding,
   data: NamedDataSlots,
   row: AlignedTableRow,
-  enumValues?: TableColumn['enumValues'],
-  unit?: string,
-  absoluteDisplayLimit?: number,
-  locale?: string,
+  {
+    enumValues,
+    unit,
+    absoluteDisplayLimit,
+    locale,
+  }: {
+    enumValues?: TableColumn['enumValues'];
+    unit?: string;
+    absoluteDisplayLimit?: number;
+    locale?: string;
+  } = {},
 ): string {
   const resolved = resolveField(binding, data);
   if (row.kind === 'pinnedTop' && resolved.data === '__unbound') {

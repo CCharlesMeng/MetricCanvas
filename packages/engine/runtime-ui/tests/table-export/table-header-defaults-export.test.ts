@@ -21,7 +21,7 @@ it('freezes applied defaults for export and respects subsequent explicit clearin
     page,
     (): null => null,
     (): void => {},
-    (): Map<string, FilterValue> => filters,
+    { conditions: (): Map<string, FilterValue> => filters },
   );
   const state = {
     filters,
@@ -45,7 +45,10 @@ it('freezes applied defaults for export and respects subsequent explicit clearin
   controller.header(table, 'status', null);
   controller.header(table, 'code', null);
   state.headerFilters[table.id] = controller.headers(table);
-  expect((await pending).main?.snapshot.rows.map((row): FieldValue => row.id)).toEqual(['A001', 'A003']);
+  expect((await pending).main?.snapshot.rows.map((row): FieldValue => row.id)).toEqual([
+    'A001',
+    'A003',
+  ]);
   const cleared = await prepareTableExport({ ...input, controller: new AbortController() });
   expect(cleared.main?.snapshot.rows).toHaveLength(6);
   expect(controller.headers(table)).toEqual({});

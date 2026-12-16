@@ -145,14 +145,10 @@ function visualMap(option: unknown): VisualMap {
 describe('mapOption · 分档着色由档位决定', (): void => {
   it('声明了档位就按档位取色,不再按取值区间均分', (): void => {
     const mapped = visualMap(
-      mapOption(
-        data,
-        { ...props, legend: { title: '管道支持率', bands } },
-        centers,
-        undefined,
-        false,
+      mapOption(data, { ...props, legend: { title: '管道支持率', bands } }, centers, {
+        compact: false,
         scale,
-      ),
+      }),
     );
 
     expect(mapped.type).toBe('piecewise');
@@ -179,7 +175,7 @@ describe('mapOption · 分档着色由档位决定', (): void => {
   });
 
   it('没有档位声明时仍按色列长度均分,与改动前一致', (): void => {
-    const mapped = visualMap(mapOption(data, props, centers, undefined, false, scale));
+    const mapped = visualMap(mapOption(data, props, centers, { compact: false, scale }));
 
     expect(mapped.type).toBe('piecewise');
     expect(mapped.splitNumber).toBe(4);
@@ -307,12 +303,7 @@ describe('mapOption · en-US hover tooltip & point label localization', (): void
         ],
       },
       centers,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      undefined,
-      'en-US',
+      { compact: false, locale: 'en-US' },
     ) as {
       tooltip: { formatter?: (params: unknown) => string };
       series: Array<{ label?: { formatter?: (params: unknown) => string } }>;

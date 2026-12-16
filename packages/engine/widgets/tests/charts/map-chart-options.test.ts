@@ -95,8 +95,9 @@ describe('mapOption', (): void => {
   it('rejects placements from a different row snapshot', (): void => {
     const props = { map: 'china', nameField: 'region', valueField: 'rate' } as const;
     const stale = mapRows([{ region: '上海', rate: 4.24 }], 'region', props);
-    expect((): ReturnType<typeof mapOption> =>
-      mapOption(data, props, new Map(), undefined, false, undefined, undefined, stale),
+    expect(
+      (): ReturnType<typeof mapOption> =>
+        mapOption(data, props, new Map(), { compact: false, geography: stale }),
     ).toThrow(TypeError);
   });
 
@@ -131,7 +132,7 @@ describe('mapOption · 形态分档色', (): void => {
   });
 
   it('分档色给出时换成分档,档数取色列长度', (): void => {
-    const option = mapOption(data, props, new Map(), undefined, false, scale) as unknown as {
+    const option = mapOption(data, props, new Map(), { compact: false, scale }) as unknown as {
       visualMap: { type: string; splitNumber: number };
     };
 
@@ -140,7 +141,7 @@ describe('mapOption · 形态分档色', (): void => {
   });
 
   it('色列从高档到低档,而 inRange 从低到高,所以要翻过来', (): void => {
-    const option = mapOption(data, props, new Map(), undefined, false, scale) as unknown as {
+    const option = mapOption(data, props, new Map(), { compact: false, scale }) as unknown as {
       visualMap: { inRange: { color: string[] } };
     };
 
@@ -154,7 +155,7 @@ describe('mapOption · 形态分档色', (): void => {
 
   it('翻转不改写传入的色列', (): void => {
     const input = [...scale];
-    mapOption(data, props, new Map(), undefined, false, input);
+    mapOption(data, props, new Map(), { compact: false, scale: input });
 
     expect(input).toEqual(scale);
   });
@@ -187,10 +188,12 @@ const regionDeptData: MainDataSlots = {
   main: {
     snapshot: {
       status: 'ready',
-      rows: REGION_DEPTS.map(([dept], index): DepartmentRow => ({
-        'region-name': dept,
-        'support-rate': 40 + index,
-      })),
+      rows: REGION_DEPTS.map(
+        ([dept], index): DepartmentRow => ({
+          'region-name': dept,
+          'support-rate': 40 + index,
+        }),
+      ),
     },
     fields: {
       'region-name': { type: 'string', role: 'dimension', label: '地区部' },
@@ -234,7 +237,9 @@ interface ScatterSeries {
 
 function scatterSeries(option: unknown): ScatterSeries {
   const { series } = option as { series: ScatterSeries[] };
-  const found = series.find((item): boolean => item.type === 'scatter' || item.type === 'effectScatter');
+  const found = series.find(
+    (item): boolean => item.type === 'scatter' || item.type === 'effectScatter',
+  );
   if (!found) {
     throw new Error('option 里没有散点系列');
   }
@@ -246,7 +251,9 @@ describe('mapOption · 地区部散点(AT-IOC-S1-004)', (): void => {
     const scatter = scatterSeries(mapOption(regionDeptData, regionDeptProps, worldCenters));
 
     expect(scatter.data).toHaveLength(8);
-    expect(scatter.data.map((point): string => point.name)).toEqual(REGION_DEPTS.map(([dept]): DepartmentName => dept));
+    expect(scatter.data.map((point): string => point.name)).toEqual(
+      REGION_DEPTS.map(([dept]): DepartmentName => dept),
+    );
     // 坐标仍取映射后底图区域的中心点
     expect(scatter.data[0]?.value.slice(0, 2)).toEqual([9.68, 50.96]);
   });
@@ -281,7 +288,7 @@ describe('mapOption · 散点文字标签开关(AT-IOC-S1-008a)', (): void => {
   // 「紧凑档不含标签」在改动前就已成立(dev-baseline.md 的 F1-4)。
   it('桌面档散点带文字标签', (): void => {
     const scatter = scatterSeries(
-      mapOption(regionDeptData, regionDeptProps, worldCenters, undefined, false),
+      mapOption(regionDeptData, regionDeptProps, worldCenters, { compact: false }),
     );
 
     expect(scatter.label?.show).toBe(true);
@@ -289,7 +296,7 @@ describe('mapOption · 散点文字标签开关(AT-IOC-S1-008a)', (): void => {
 
   it('紧凑档散点不带文字标签', (): void => {
     const scatter = scatterSeries(
-      mapOption(regionDeptData, regionDeptProps, worldCenters, undefined, true),
+      mapOption(regionDeptData, regionDeptProps, worldCenters, { compact: true }),
     );
 
     expect(scatter.label?.show).toBe(false);
@@ -316,15 +323,10 @@ describe('mapOption · 地域概览的真实散点交互', (): void => {
 
   it('定位针、文字壳与 hover 强调都在 ECharts scatter 上', (): void => {
     const scatter = scatterSeries(
-      mapOption(
-        regionDeptData,
-        regionalProps,
-        worldCenters,
-        undefined,
-        true,
-        undefined,
-        'data:image/svg+xml,%3Csvg/%3E',
-      ),
+      mapOption(regionDeptData, regionalProps, worldCenters, {
+        compact: true,
+        regionalPinUrl: 'data:image/svg+xml,%3Csvg/%3E',
+      }),
     );
 
     expect(scatter.symbol).toMatch(/^image:\/\//);
@@ -376,12 +378,9 @@ describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', (): 
 
   it('给 projection rectangle 时 geo 产出同源 layoutCenter 与 layoutSize', (): void => {
     const projection = projectionRect({ x: 100, y: 50, width: 800, height: 400 });
-    const option = mapOption(
-      regionDeptData,
-      regionDeptProps,
-      worldCenters,
+    const option = mapOption(regionDeptData, regionDeptProps, worldCenters, {
       projection,
-    ) as unknown as {
+    }) as unknown as {
       geo: { layoutCenter?: [string, string]; layoutSize?: number };
     };
 
@@ -401,10 +400,12 @@ describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', (): 
 
   it('safeArea 宽或高非正时视为无解,同样退回全容器', (): void => {
     const option = mapOption(regionDeptData, regionDeptProps, worldCenters, {
-      x: 10,
-      y: 10,
-      width: 0,
-      height: 400,
+      projection: {
+        x: 10,
+        y: 10,
+        width: 0,
+        height: 400,
+      },
     }) as unknown as { geo: Record<string, unknown> };
 
     expect(option.geo).not.toHaveProperty('layoutCenter');
@@ -446,16 +447,11 @@ describe('代表处地图的区域、散点和取景', (): void => {
   it('重叠区域不显示任一代表处的数据，散点按原始名称查找并保留零值', (): void => {
     const locations = mapRows(rows, 'region', props, geography);
     const tooltipRows = [{ field: 'rate', label: '增长率' }];
-    const option = mapOption(
-      slots,
-      { ...props, tooltipRows },
-      worldCenters,
-      undefined,
-      false,
-      undefined,
-      'pin',
-      locations,
-    ) as {
+    const option = mapOption(slots, { ...props, tooltipRows }, worldCenters, {
+      compact: false,
+      regionalPinUrl: 'pin',
+      geography: locations,
+    }) as {
       series: [{ data: unknown[] }, { label: { formatter: (item: unknown) => string } }];
       tooltip: { formatter: (item: unknown) => string };
     };
@@ -478,16 +474,10 @@ describe('代表处地图的区域、散点和取景', (): void => {
   it('等待数值补列时只保留点位，未到达的值不参与区域着色', (): void => {
     const locations = mapRows(rows, 'region', props, geography);
     const main = { ...slots.main, progress: { pendingFields: ['rate'] } };
-    const option = mapOption(
-      { main },
-      props,
-      worldCenters,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      locations,
-    );
+    const option = mapOption({ main }, props, worldCenters, {
+      compact: false,
+      geography: locations,
+    });
     expect(option.series).toMatchObject([
       { type: 'map', data: [] },
       {
@@ -557,16 +547,7 @@ describe('代表处地图的区域、散点和取景', (): void => {
         [22.4, 52.4],
       ],
     });
-    const base = mapOption(
-      slots,
-      props,
-      worldCenters,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      locations,
-    );
+    const base = mapOption(slots, props, worldCenters, { compact: false, geography: locations });
     expect(withMapViewport(base, focus).geo).toMatchObject({ map: 'world', ...focus });
     expect(base.geo).not.toHaveProperty('boundingCoords');
     expect(withMapViewport(base, undefined)).toBe(base);

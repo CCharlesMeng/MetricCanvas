@@ -13,11 +13,19 @@ export function recordFilterIds(source: PagedJoinSource, name: string): string[]
 export function memberFilterErrors(
   page: Page,
   source: PagedJoinSource,
-  name: string,
-  member: PagedJoinMember,
-  filters: Set<string>,
-  path: string,
-  error: ErrorReporter,
+  {
+    name,
+    member,
+    filters,
+    path,
+    error,
+  }: {
+    name: string;
+    member: PagedJoinMember;
+    filters: Set<string>;
+    path: string;
+    error: ErrorReporter;
+  },
 ): void {
   const ref = page.dataSources[member.source];
   if (ref?.source.type !== 'query') {

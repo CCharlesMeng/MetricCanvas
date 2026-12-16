@@ -34,14 +34,12 @@ export function mapTooltipRows(
   const activeLocale = currentWidgetLocale(locale);
   return fields.map((entry): { label: string; value: string } => ({
     label: entry.label,
-    value: formatChartNumber(
-      entry.read ? entry.read(row) : row?.[entry.field ?? ''],
-      entry.format ?? 'number',
-      entry.missingText,
-      entry.unit,
-      undefined,
-      activeLocale,
-    ),
+    value: formatChartNumber(entry.read ? entry.read(row) : row?.[entry.field ?? ''], {
+      format: entry.format ?? 'number',
+      missingText: entry.missingText,
+      unit: entry.unit,
+      locale: activeLocale,
+    }),
   }));
 }
 
@@ -56,7 +54,9 @@ export function mapTooltipMarkup(
 ): string {
   const colon = isEnglishLocale(currentWidgetLocale(locale)) ? ': ' : '：';
   const body = rows
-    .map((row): string => `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`)
+    .map(
+      (row): string => `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`,
+    )
     .join('');
   return `<div><b>${escapeText(title)}</b></div>${body}`;
 }
@@ -77,22 +77,27 @@ export function groupedMapTooltip(
   locale?: string,
 ): (title: string, row: Row) => string {
   const activeLocale = currentWidgetLocale(locale);
-  const rows = declarations.map(({ label, field, comparison }): TooltipMetrics => ({
-    metric: resolveTooltipMetric({ label, field }, data, emptyBehavior),
-    comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior),
-  }));
+  const rows = declarations.map(
+    ({ label, field, comparison }): TooltipMetrics => ({
+      metric: resolveTooltipMetric({ label, field }, data, emptyBehavior),
+      comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior),
+    }),
+  );
   return (title: string, row: Row): string => {
-    const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${
-      escapeText(title)
-    }</div>`;
+    const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${escapeText(
+      title,
+    )}</div>`;
     return (
       heading +
       rows
         .map(
           ({ metric, comparison }): string =>
-            `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${
-              groupedMetricMarkup(metric, row, false, activeLocale)
-            }${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
+            `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(
+              metric,
+              row,
+              false,
+              activeLocale,
+            )}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
         )
         .join('')
     );
@@ -114,23 +119,21 @@ function groupedMetricMarkup(
   locale?: string,
 ): string {
   const raw = metric.read(row);
-  const value = formatChartNumber(
-    raw,
-    metric.format,
-    metric.missingText,
-    metric.unit,
-    undefined,
+  const value = formatChartNumber(raw, {
+    format: metric.format,
+    missingText: metric.missingText,
+    unit: metric.unit,
     locale,
-  );
+  });
   const isChange =
     comparison || (typeof metric.format === 'string' && metric.format.endsWith('-signed'));
   const color = isChange
     ? (valueColorStyle(valueColor(raw, changeColors, metric.format)) ?? '#000')
     : '#000';
   const margin = comparison ? '12px' : '0';
-  return `<span style="margin-left:${margin}">${
-    escapeText(metric.label)
-  } <span data-map-tooltip-value style="color:${color};font-weight:400">${escapeText(value)}</span></span>`;
+  return `<span style="margin-left:${margin}">${escapeText(
+    metric.label,
+  )} <span data-map-tooltip-value style="color:${color};font-weight:400">${escapeText(value)}</span></span>`;
 }
 
 function escapeText(value: string): string {

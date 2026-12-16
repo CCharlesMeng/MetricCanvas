@@ -141,7 +141,13 @@ function memberErrors(
         }
       }
     }
-    memberFilterErrors(page, source, name, member, bindings, mp, error);
+    memberFilterErrors(page, source, {
+      name,
+      member,
+      filters: bindings,
+      path: mp,
+      error,
+    });
   }
 }
 
@@ -172,7 +178,10 @@ function projectionErrors(
       keyProjection?.member !== source.domainMember ||
       keyProjection?.field !== domain.key.field)
   ) {
-    error(`${path}/source/projection/${escapePointer(source.rowKey)}`, '行键投影必须来自业务行域成员键');
+    error(
+      `${path}/source/projection/${escapePointer(source.rowKey)}`,
+      '行键投影必须来自业务行域成员键',
+    );
   }
   for (const [fieldId, field] of Object.entries(pagedJoinProjectionFields(data))) {
     if ('queryField' in field) {
@@ -364,7 +373,10 @@ export function initialErrors(
     error(`${path}/source/initial/view`, '组合初始行必须匹配默认视图');
   }
   const fields = Object.fromEntries(
-    Object.entries(data.fields).map(([id, field]): [string, typeof field] => [id, queryResultFieldContract(field)]),
+    Object.entries(data.fields).map(([id, field]): [string, typeof field] => [
+      id,
+      queryResultFieldContract(field),
+    ]),
   );
   if (
     initial.rows.length !== Math.min(initial.totalCount, source.pagination.pageSize) ||

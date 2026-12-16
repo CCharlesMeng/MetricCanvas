@@ -53,7 +53,7 @@
     void readLocale();
     return props.stacked && props.showStackTotalLabels
       ? (((option, selection): EChartsOption =>
-          barLegendProjection(option, data, props, selection, rows, grouped)) satisfies NonNullable<
+          barLegendProjection(option, data, props, { selection, rows, preGrouped: grouped })) satisfies NonNullable<
           import('svelte').ComponentProps<typeof EChart>['projectLegend']
         >)
       : undefined;

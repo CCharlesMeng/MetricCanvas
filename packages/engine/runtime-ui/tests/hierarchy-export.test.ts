@@ -329,7 +329,7 @@ it('keeps the parent page on common changes and resets defaults on a hierarchy i
     page,
     (): null => null,
     (): void => {},
-    (): Map<string, FilterValue> => filters,
+    { conditions: (): Map<string, FilterValue> => filters },
   );
   try {
     controller.page(table, 1);

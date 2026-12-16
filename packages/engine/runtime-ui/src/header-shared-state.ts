@@ -339,10 +339,17 @@ export function serializeFilterValueToSlot(
 export function recordHeaderFilterValues(
   store: HeaderSharedState,
   page: Page,
-  declarations: readonly FilterDeclaration[],
-  values: FilterValues,
-  changedIds: ReadonlySet<string>,
-  resolveRegionParentDept?: (officeValue: string) => string | undefined,
+  {
+    declarations,
+    values,
+    changedIds,
+    resolveRegionParentDept,
+  }: {
+    declarations: readonly FilterDeclaration[];
+    values: FilterValues;
+    changedIds: ReadonlySet<string>;
+    resolveRegionParentDept?: (officeValue: string) => string | undefined;
+  },
 ): void {
   if (store.disposed || changedIds.size === 0) {
     return;

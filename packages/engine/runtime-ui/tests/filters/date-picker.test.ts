@@ -19,29 +19,51 @@ describe('日期选择器业务日期与提交边界', (): void => {
     expect(validCalendarValue('2026-13', 'month')).toBe(false);
   });
   it('半范围及倒置范围无可应用值', (): void => {
-    expect(calendarDraft('2026-01', '', 'month', true, false).ok).toBe(false);
-    expect(calendarDraft('', '2026-06', 'month', true, false).ok).toBe(false);
-    expect(calendarDraft('2026-06', '2026-01', 'month', true, false).ok).toBe(false);
-    expect(calendarDraft('2026-02-29', '2026-03-01', 'date', true, false).ok).toBe(false);
+    expect(
+      calendarDraft('2026-01', '', { precision: 'month', range: true, required: false }).ok,
+    ).toBe(false);
+    expect(
+      calendarDraft('', '2026-06', { precision: 'month', range: true, required: false }).ok,
+    ).toBe(false);
+    expect(
+      calendarDraft('2026-06', '2026-01', { precision: 'month', range: true, required: false }).ok,
+    ).toBe(false);
+    expect(
+      calendarDraft('2026-02-29', '2026-03-01', { precision: 'date', range: true, required: false })
+        .ok,
+    ).toBe(false);
   });
   it('同日及跨年完整范围提交原字符串', (): void => {
-    expect(calendarDraft('2026-12', '2027-01', 'month', true, false)).toEqual({
+    expect(
+      calendarDraft('2026-12', '2027-01', { precision: 'month', range: true, required: false }),
+    ).toEqual({
       ok: true,
       value: { from: '2026-12', to: '2027-01' },
     });
-    expect(calendarDraft('2024-02-29', '2024-02-29', 'date', true, true)).toEqual({
+    expect(
+      calendarDraft('2024-02-29', '2024-02-29', { precision: 'date', range: true, required: true }),
+    ).toEqual({
       ok: true,
       value: { from: '2024-02-29', to: '2024-02-29' },
     });
   });
   it('单值不依赖范围终点；required 不允许清空', (): void => {
-    expect(calendarDraft('2026-01', '', 'month', false, true)).toEqual({
+    expect(
+      calendarDraft('2026-01', '', { precision: 'month', range: false, required: true }),
+    ).toEqual({
       ok: true,
       value: { from: '2026-01', to: '2026-01' },
     });
-    expect(calendarDraft('', '', 'date', false, true).ok).toBe(false);
-    expect(calendarDraft('', '', 'date', true, true).ok).toBe(false);
-    expect(calendarDraft('', '', 'date', true, false)).toEqual({ ok: true, value: null });
+    expect(calendarDraft('', '', { precision: 'date', range: false, required: true }).ok).toBe(
+      false,
+    );
+    expect(calendarDraft('', '', { precision: 'date', range: true, required: true }).ok).toBe(
+      false,
+    );
+    expect(calendarDraft('', '', { precision: 'date', range: true, required: false })).toEqual({
+      ok: true,
+      value: null,
+    });
   });
   it('日历显示周日开头、相邻月份与闰日，42 个连续业务日期', (): void => {
     const rows = calendarDays({ year: 2024, month: 2 });
@@ -61,7 +83,9 @@ describe('日期选择器业务日期与提交边界', (): void => {
       calendarMonths(2027)
         .flat()
         .map((cell): string => cell.value),
-    ).toEqual(Array.from({ length: 12 }, (_, i): string => `2027-${String(i + 1).padStart(2, '0')}`));
+    ).toEqual(
+      Array.from({ length: 12 }, (_, i): string => `2027-${String(i + 1).padStart(2, '0')}`),
+    );
     expect(calendarValue(new Date(2026, 0, 31, 23, 59), 'date')).toBe('2026-01-31');
   });
 });

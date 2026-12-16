@@ -126,9 +126,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     const snapshots = new Map([['offices', { status: 'ready' as const, rows }]]);
     const frozen = freezeDisplayDictionaries(dictionaries, snapshots);
     // 冻结后的产物可安全 structuredClone（不含函数）
-    expect((): typeof frozen =>
-      structuredClone(frozen),
-    ).not.toThrow();
+    expect((): typeof frozen => structuredClone(frozen)).not.toThrow();
 
     const data = exportComponentData(
       {
@@ -144,8 +142,8 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       tableComponent,
     );
     const aligned = projectTableRows(data, tableComponent.props);
-    const [orgCol, regionCol, optOutCol, undeclaredCol, statusCol] =
-      tableComponent.props.columns as TableColumn[];
+    const [orgCol, regionCol, optOutCol, undeclaredCol, statusCol] = tableComponent.props
+      .columns as TableColumn[];
 
     expect(aligned.map((row): string => alignedCellText(orgCol.field, data, row))).toEqual([
       '德国',
@@ -181,7 +179,9 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       ...orgCol,
       enumValues: [{ value: '德国代表处', label: 'DE' }],
     };
-    expect(alignedCellText(withEnum.field, data, aligned[0], withEnum.enumValues)).toBe('DE');
+    expect(
+      alignedCellText(withEnum.field, data, aligned[0], { enumValues: withEnum.enumValues }),
+    ).toBe('DE');
     expect(tableWorkbookCell(withEnum, aligned[0], data, null)).toEqual({
       value: 'DE',
       type: String,
@@ -200,16 +200,14 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
 
     // 宿主 Excel 导出与屏幕一致
     let captured: McExportRequest | undefined;
-    await deliverTableExport(
-      tableComponent,
-      data,
-      new AbortController().signal,
-      page.id,
-      async (request): Promise<{ status: 'submitted'; taskId: string }> => {
+    await deliverTableExport(tableComponent, data, {
+      signal: new AbortController().signal,
+      pageId: page.id,
+      handler: async (request): Promise<{ status: 'submitted'; taskId: string }> => {
         captured = request;
         return { status: 'submitted', taskId: 'ok' };
       },
-    );
+    });
     expect(captured?.sheets[0].rows).toEqual([
       ['德国', '欧洲', '德国代表处', '欧洲地区部', '生效'],
       ['深圳办事处', '中国区', '深圳办事处', '中国地区部', '2'],
@@ -248,16 +246,10 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     const legacyGeo = mapRows(rows, 'org-key', mapProps, {
       displayNames: { office: { 德国代表处: '旧德国别名' } },
     });
-    const option = mapOption(
-      data,
-      mapProps,
-      new Map([['Germany', [10.45, 51.16]]]),
-      undefined,
-      false,
-      undefined,
-      undefined,
-      legacyGeo,
-    );
+    const option = mapOption(data, mapProps, new Map([['Germany', [10.45, 51.16]]]), {
+      compact: false,
+      geography: legacyGeo,
+    });
     const series = option.series as Array<{
       data?: Array<{ name: string }>;
       label?: { formatter?: (params: unknown) => string };
@@ -267,8 +259,11 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     expect(scatter.data?.[0]?.name).toBe('德国代表处');
     // 页面 dictionary 格式优先于旧 regionMap.displayNames
     expect(scatter.label?.formatter?.({ name: '德国代表处' })).toBe('德国 {metric|35.7%}');
-    const tooltipFormatter = (option.tooltip as { formatter?: (params: unknown) => string }).formatter;
+    const tooltipFormatter = (option.tooltip as { formatter?: (params: unknown) => string })
+      .formatter;
     expect(tooltipFormatter?.({ seriesType: 'scatter', name: '德国代表处' })).toContain('德国');
-    expect(tooltipFormatter?.({ seriesType: 'scatter', name: '德国代表处' })).not.toContain('旧德国别名');
+    expect(tooltipFormatter?.({ seriesType: 'scatter', name: '德国代表处' })).not.toContain(
+      '旧德国别名',
+    );
   });
 });

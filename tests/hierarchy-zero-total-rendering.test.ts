@@ -1,8 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
 import { parsePage } from '../packages/page/src/index';
-import type { DataSnapshot, Page, PageParamValue, Row, TableComponent } from '../packages/page/src/internal';
-import { createSourceProgram, initialFilterValues, type FilterValue } from '../packages/data-execution/src/runtime';
+import type {
+  DataSnapshot,
+  Page,
+  PageParamValue,
+  Row,
+  TableComponent,
+} from '../packages/page/src/internal';
+import {
+  createSourceProgram,
+  initialFilterValues,
+  type FilterValue,
+} from '../packages/data-execution/src/runtime';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
 import { createRowExpansionController } from '../packages/engine/runtime/src/table/expansion';
 import { prepareHierarchyExport } from '../packages/engine/runtime-ui/src/table/export/hierarchy';
@@ -36,11 +46,13 @@ function fixture(): HierarchyFixture {
     page,
     (): null => null,
     (): void => {},
-    (): Map<string, FilterValue> => filters,
-    (): Record<string, never> => ({}),
-    (): Pick<HierarchyFixture, 'filters' | 'gateway'> & {
-      params: Map<string, PageParamValue>;
-    } => ({ filters, params: new Map(), gateway }),
+    {
+      conditions: (): Map<string, FilterValue> => filters,
+      candidateContext: (): Record<string, never> => ({}),
+      hierarchyContext: (): Pick<HierarchyFixture, 'filters' | 'gateway'> & {
+        params: Map<string, PageParamValue>;
+      } => ({ filters, params: new Map(), gateway }),
+    },
   );
   controller.captureTables(page.sections);
   return {

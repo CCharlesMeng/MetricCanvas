@@ -109,13 +109,22 @@ export function mapOption(
   data: MainDataSlots,
   props: MapChartProps,
   centers: ReadonlyMap<string, [number, number]>,
-  projection?: MapProjectionRect,
-  compact = false,
-  scale?: ColorList,
-  /** 地域概览定位针由 Svelte 资源管线解析，纯 option 层只消费 URL。 */
-  regionalPinUrl?: string,
-  geography?: ReturnType<typeof mapRows>,
-  locale?: string,
+  {
+    projection,
+    compact = false,
+    scale,
+    regionalPinUrl,
+    geography,
+    locale,
+  }: {
+    projection?: MapProjectionRect;
+    compact?: boolean;
+    scale?: ColorList;
+    /** 地域概览定位针由 Svelte 资源管线解析，纯 option 层只消费 URL。 */
+    regionalPinUrl?: string;
+    geography?: ReturnType<typeof mapRows>;
+    locale?: string;
+  } = {},
 ): EChartsOption {
   const activeLocale = currentWidgetLocale(locale);
   const rows = slotRows(data.main);
@@ -338,7 +347,7 @@ function mapPointLabel(
       if (finiteNumber(metric) === undefined) {
         return label;
       }
-      return `${label} {metric|${formatChartNumber(metric, value.format, value.missingText, value.unit, undefined, locale)}}`;
+      return `${label} {metric|${formatChartNumber(metric, { format: value.format, missingText: value.missingText, unit: value.unit, locale })}}`;
     },
   };
 }
@@ -407,14 +416,12 @@ function mapTooltip(
     return {
       trigger: 'item',
       valueFormatter: (raw: unknown): string =>
-        formatChartNumber(
-          mapFormatterValue(raw),
-          value.format ?? 'number',
-          value.missingText,
-          value.unit,
-          undefined,
+        formatChartNumber(mapFormatterValue(raw), {
+          format: value.format ?? 'number',
+          missingText: value.missingText,
+          unit: value.unit,
           locale,
-        ),
+        }),
     };
   }
   return {
@@ -426,14 +433,12 @@ function mapTooltip(
         [
           {
             label: value.label,
-            value: formatChartNumber(
-              row ? value.read(row) : undefined,
-              value.format,
-              value.missingText,
-              value.unit,
-              undefined,
+            value: formatChartNumber(row ? value.read(row) : undefined, {
+              format: value.format,
+              missingText: value.missingText,
+              unit: value.unit,
               locale,
-            ),
+            }),
           },
           ...mapTooltipRows(row, fields, locale),
         ],

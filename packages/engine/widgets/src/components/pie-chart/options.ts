@@ -92,7 +92,9 @@ function pieGeometry(
   return { radius: [props.ring, '72%'] };
 }
 
-function pieLabelLayout(total: number): Pick<
+function pieLabelLayout(
+  total: number,
+): Pick<
   NonNullable<PieSeriesOption['label']>,
   'edgeDistance' | 'bleedMargin' | 'overflow' | 'lineHeight' | 'alignTo'
 > {
@@ -137,14 +139,12 @@ export function pieOption(
       ...(value.format
         ? {
             valueFormatter: (raw: unknown): string =>
-              formatChartNumber(
-                formatterValue(raw),
-                value.format,
-                value.missingText,
-                value.unit,
-                undefined,
-                activeLocale,
-              ),
+              formatChartNumber(formatterValue(raw), {
+                format: value.format,
+                missingText: value.missingText,
+                unit: value.unit,
+                locale: activeLocale,
+              }),
           }
         : {}),
     },
@@ -158,11 +158,7 @@ export function pieOption(
           formatter: (params: DefaultLabelFormatterCallbackParams): string =>
             `${params.name}: ${formatChartNumber(
               piePercentage(formatterValue(params.value), total),
-              'percent-adaptive',
-              undefined,
-              undefined,
-              undefined,
-              activeLocale,
+              { format: 'percent-adaptive', locale: activeLocale },
             )}`,
         },
         labelLine:

@@ -56,11 +56,19 @@ export const CHART_PALETTE = [
 /** 柱、线与混合图的数值入口：显式格式优先，缺省最多两位小数。 */
 export function formatChartNumber(
   value: FieldValue | undefined,
-  format?: ValueFormat,
-  missingText?: string,
-  unit?: string,
-  displayUnit?: string,
-  locale?: string,
+  {
+    format,
+    missingText,
+    unit,
+    displayUnit,
+    locale,
+  }: {
+    format?: ValueFormat;
+    missingText?: string;
+    unit?: string;
+    displayUnit?: string;
+    locale?: string;
+  } = {},
 ): string {
   const activeLocale = currentWidgetLocale(locale);
   return appendDisplayUnit(
@@ -123,8 +131,8 @@ export function alignedSecondaryAxis<T extends object>(axis: T): T & SecondaryAx
 export function formattedValueAxis(group: AxisFormat[], hideAxis = false): ValueAxis {
   // One axis has one scale. Mixed formats use basic two-decimal ticks rather than choosing
   // the first series' unit for unrelated values on that axis.
-  const fields = group.map((item): AxisField =>
-    typeof item === 'object' && !('type' in item) ? item : { format: item },
+  const fields = group.map(
+    (item): AxisField => (typeof item === 'object' && !('type' in item) ? item : { format: item }),
   );
   return {
     type: 'value' as const,
@@ -155,13 +163,19 @@ export function formatterValue(value: unknown): string | number | null | undefin
     : undefined;
 }
 
-type WindowAxis = { yAxisIndex: number; xAxisIndex?: undefined } | { xAxisIndex: number; yAxisIndex?: undefined };
-type WindowSlider = { type: 'slider' } & ({ right: number; width: number } | { bottom: number; height: number });
-type WindowControl = WindowAxis & (WindowSlider | { type: 'inside' }) & {
-  startValue: number;
-  endValue: number;
-  filterMode: 'none';
-};
+type WindowAxis =
+  | { yAxisIndex: number; xAxisIndex?: undefined }
+  | { xAxisIndex: number; yAxisIndex?: undefined };
+type WindowSlider = { type: 'slider' } & (
+  | { right: number; width: number }
+  | { bottom: number; height: number }
+);
+type WindowControl = WindowAxis &
+  (WindowSlider | { type: 'inside' }) & {
+    startValue: number;
+    endValue: number;
+    filterMode: 'none';
+  };
 
 type CategoryWindow = { dataZoom?: undefined } | { dataZoom: WindowControl[] };
 

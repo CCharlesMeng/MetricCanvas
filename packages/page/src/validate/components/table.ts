@@ -120,7 +120,6 @@ function checkTableColumnPresentation(
         path,
         ctx.page,
         component,
-        ctx.filterIds,
         check,
       ),
     );
@@ -157,14 +156,7 @@ export function validateTable(
     ),
   );
   ctx.errors.push(
-    ...actionErrors(
-      component.props.actions,
-      ctx.componentPath,
-      ctx.page,
-      component,
-      ctx.filterIds,
-      check,
-    ),
+    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, check),
   );
 }
 

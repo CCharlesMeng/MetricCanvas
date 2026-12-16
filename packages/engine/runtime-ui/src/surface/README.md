@@ -2,7 +2,7 @@
 
 承载 `../RuntimeSurface.svelte` 的页面级生命周期、筛选与取数会话绑定、URL 参数同步、详情浮层、导出及 IOC 导航编排。
 
-首屏页签或筛选值不符合预期时，先查[首屏状态](initial-state/README.md)。[页面初始化](page-document-init.ts)分别取得显式页签初值和受控选择。[页面会话](page-lifecycle.ts)在筛选准备完成后重新检查会话身份，随后才激活筛选状态并接入取数。
+首屏页签或筛选值不符合预期时，先查[首屏状态](initial-state/README.md)。[页面初始化](page-document-init.ts)分别取得显式页签初值和受控选择。[页面会话](page-lifecycle.ts)使用同一份 `SessionInput` 接收文档、网关、初始地址、修订号与执行输入。导航回调和上一页状态随本次调用传入。它在筛选准备完成后重新检查会话身份，随后才激活筛选状态并接入取数。
 
 ## 入口与模块清单
 

@@ -72,7 +72,13 @@ export function pointValueLabel(
       const value = finiteNumber(formatterValue(params));
       return value === undefined
         ? ''
-        : formatChartNumber(value, valueFormat, missingText, unit, displayUnit, activeLocale);
+        : formatChartNumber(value, {
+            format: valueFormat,
+            missingText,
+            unit,
+            displayUnit,
+            locale: activeLocale,
+          });
     },
   };
 }

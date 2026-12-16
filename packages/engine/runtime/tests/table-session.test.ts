@@ -371,7 +371,7 @@ describe('table-column-visibility', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): FilterValues => values,
+      { conditions: (): FilterValues => values },
     );
     controller.search(table, '华南');
     values = filters('summary');
@@ -399,7 +399,7 @@ describe('table-column-visibility', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): FilterValues => values,
+      { conditions: (): FilterValues => values },
     );
     controller.setSearchDraft(table, '华南项目');
     controller.search(table, '华南项目');

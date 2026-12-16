@@ -148,11 +148,7 @@
           label: entry.label,
           value: formatChartNumber(
             field.read(row),
-            field.format ?? 'number',
-            field.missingText,
-            field.unit,
-            undefined,
-            locale,
+            { format: field.format ?? 'number', missingText: field.missingText, unit: field.unit, locale },
           ),
         };
       }),
@@ -262,12 +258,14 @@
           data,
           chartProps,
           basemap.meta.centers,
-          projection,
-          false,
-          mapScale,
-          regionalPinUrl,
-          locations,
-          locale,
+          {
+            projection,
+            compact: false,
+            scale: mapScale,
+            regionalPinUrl,
+            geography: locations,
+            locale,
+          },
         ), basemap.id === basemapId ? focus : undefined)}
         onitemclick={onregionclick ? handleClick : undefined}
       />

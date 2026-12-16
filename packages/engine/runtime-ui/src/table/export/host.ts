@@ -85,15 +85,12 @@ function displayCell(
       ? inlineText(parsed.document.nodes, semantic.format)
       : engineUiMessages(locale).unsupportedContentFormat;
   }
-  const text = alignedCellText(
-    field,
-    data,
-    row,
-    column.enumValues,
-    column.unit,
-    column.absoluteDisplayLimit,
+  const text = alignedCellText(field, data, row, {
+    enumValues: column.enumValues,
+    unit: column.unit,
+    absoluteDisplayLimit: column.absoluteDisplayLimit,
     locale,
-  );
+  });
   const arrow = alignedCellArrow(column, data, row);
   if (!arrow) {
     return text;
@@ -146,10 +143,12 @@ function singleDisplaySheet(
 export async function deliverTableExport(
   component: TableComponent,
   data: NamedDataSlots,
-  signal: AbortSignal,
-  pageId: string,
-  handler?: TableExportHandler,
-  locale?: string,
+  {
+    signal,
+    pageId,
+    handler,
+    locale,
+  }: { signal: AbortSignal; pageId: string; handler?: TableExportHandler; locale?: string },
 ): Promise<void> {
   signal.throwIfAborted();
   const sheet = handler && singleDisplaySheet(component, data, signal, locale);
