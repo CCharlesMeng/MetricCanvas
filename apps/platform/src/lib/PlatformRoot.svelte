@@ -36,7 +36,7 @@
       .then((): void => {
         restored = true;
       })
-      .catch((error): void => {
+      .catch((error: unknown): void => {
         workError = formatAssetViewError(error, 'session-open');
       });
     const stopRoute = services.navigation.subscribe((value): void => {
@@ -89,7 +89,7 @@
         });
       }
     })()
-      .catch((error): void => {
+      .catch((error: unknown): void => {
         if (!controller.signal.aborted) {
           workError = formatAssetViewError(error, 'session-open');
         }

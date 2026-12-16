@@ -437,7 +437,8 @@ function componentIndex(section: Record<string, unknown>, componentId: string): 
   );
 }
 
-function findComponent(
+/** 按分区和组件双重标识定位。写入方须传入自己的文档副本。 */
+export function findComponent(
   document: Record<string, unknown>,
   locator: ComponentLocator,
 ): MutableComponent | null {
@@ -450,6 +451,14 @@ function findComponent(
     return null;
   }
   return (section.components as unknown[])[index] as MutableComponent;
+}
+
+/** 检查器、页头与表格列面板共用草稿中的组件属性。 */
+export function readCanvasComponentProps(
+  draft: CanvasAuthoringDraft,
+  locator: ComponentLocator,
+): Record<string, unknown> | null {
+  return recordOf(findComponent(draft.canvasDocument, locator)?.props);
 }
 
 function recordOf(value: unknown): Record<string, unknown> | null {

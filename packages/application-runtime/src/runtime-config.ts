@@ -51,40 +51,17 @@ const globalConfigSource: RuntimeConfigSource = (): InjectedRuntimeConfig | null
 export function readRuntimeConfig(
   source: RuntimeConfigSource = globalConfigSource,
 ): InjectedRuntimeConfig | null {
-  const raw = source();
-  if (!raw || typeof raw !== 'object') {
-    return null;
-  }
-  const dqeEndpoint = trimmedField(raw, 'dqeEndpoint');
-  const pageMetadataBaseUrl = trimmedField(raw, 'pageMetadataBaseUrl');
-  const authToken = trimmedField(raw, 'authToken');
-  const operatorId = trimmedField(raw, 'operatorId');
-  const workspaceId = trimmedField(raw, 'workspaceId');
-  if (!dqeEndpoint || !pageMetadataBaseUrl || !authToken || !operatorId || !workspaceId) {
-    return null;
-  }
-  const cftk = trimmedField(raw, 'cftk');
-  return {
-    dqeEndpoint,
-    pageMetadataBaseUrl,
-    authToken,
-    operatorId,
-    workspaceId,
-    ...candidateRuntimeConfig(raw),
-    ...(cftk ? { cftk } : {}),
-  };
+  const config = readPageAssetsRuntimeConfig(source);
+  return config?.dqeEndpoint ? config : null;
 }
 
 function candidateRuntimeConfig(
   source: Partial<InjectedRuntimeConfig>,
 ): Pick<InjectedRuntimeConfig, 'columnCandidatesMaxRows' | 'finalizationSource'> {
+  const { columnCandidatesMaxRows, finalizationSource } = source;
   return {
-    ...(source.columnCandidatesMaxRows === undefined
-      ? {}
-      : { columnCandidatesMaxRows: source.columnCandidatesMaxRows }),
-    ...(source.finalizationSource === undefined
-      ? {}
-      : { finalizationSource: source.finalizationSource }),
+    ...(columnCandidatesMaxRows === undefined ? {} : { columnCandidatesMaxRows }),
+    ...(finalizationSource === undefined ? {} : { finalizationSource }),
   };
 }
 
@@ -135,6 +112,7 @@ export function installLocalDevRuntimeConfig(overrides: Partial<InjectedRuntimeC
   if (holder()[RUNTIME_CONFIG_SOURCE_KEY]) {
     return;
   }
+  const cftk = trimmedField(overrides, 'cftk');
   installRuntimeConfig({
     dqeEndpoint: trimmedField(overrides, 'dqeEndpoint') ?? DEFAULT_DQE_ENDPOINT,
     pageMetadataBaseUrl:
@@ -143,7 +121,7 @@ export function installLocalDevRuntimeConfig(overrides: Partial<InjectedRuntimeC
     operatorId: trimmedField(overrides, 'operatorId') ?? 'developer-1',
     workspaceId: trimmedField(overrides, 'workspaceId') ?? 'local',
     ...candidateRuntimeConfig(overrides),
-    ...(trimmedField(overrides, 'cftk') ? { cftk: trimmedField(overrides, 'cftk') } : {}),
+    ...(cftk ? { cftk } : {}),
   });
 }
 

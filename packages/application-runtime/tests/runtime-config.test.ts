@@ -86,6 +86,20 @@ describe('runtime-config readers and installers', (): void => {
     ).toBeNull();
   });
 
+  it('每次读取只从同一份注入配置提取一次可选字段，不跨调用复用', (): void => {
+    const rows = vi.fn((): number => 1500);
+    const source = vi.fn((): InjectedRuntimeConfig => ({
+      ...FULL_CONFIG,
+      get columnCandidatesMaxRows(): number {
+        return rows();
+      },
+    }));
+    expect(readRuntimeConfig(source)?.columnCandidatesMaxRows).toBe(1500);
+    expect(readPageAssetsRuntimeConfig(source)?.columnCandidatesMaxRows).toBe(1500);
+    expect(source).toHaveBeenCalledTimes(2);
+    expect(rows).toHaveBeenCalledTimes(2);
+  });
+
   it('installs local dev defaults only when no runtime config is already present', (): void => {
     installLocalDevRuntimeConfig({ cftk: ' dev-cftk ', operatorId: ' custom-op ' });
     expect(readRuntimeConfig()).toMatchObject({

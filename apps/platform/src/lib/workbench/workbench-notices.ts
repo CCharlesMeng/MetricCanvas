@@ -9,6 +9,20 @@ import {
 import type { AuthoringSnapshot } from './session/authoring-coordinator';
 import type { StableSavePort } from './session/authoring-sync';
 
+const OPERATION_STATUS_LABELS = new Map([
+  ['applied', '已应用'],
+  ['saved', '已保存'],
+  ['waiting', '等待中'],
+  ['failed', '失败'],
+  ['unknown', '状态未确认'],
+  ['text', '文本回复'],
+  ['cancelled', '已取消'],
+]);
+
+export function formatOperationStatus(status: string): string {
+  return OPERATION_STATUS_LABELS.get(status) ?? status;
+}
+
 export type NoticeActionKind =
   | 'save'
   | 'retry-sync'

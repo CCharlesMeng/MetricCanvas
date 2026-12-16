@@ -1,5 +1,6 @@
 import { pageSchema, versionPolicy } from '@metriccanvas/page';
 import {
+  findComponent,
   projectCanvasDraft,
   type CanvasAuthoringDraft,
   type ComponentLocator,
@@ -203,16 +204,6 @@ export function inspectComponentSchema(
   return { type, scalars, complexFallbacks, tier3SchemaKeys };
 }
 
-function locateComponent(
-  document: Record<string, unknown>,
-  locator: ComponentLocator,
-): Record<string, unknown> | null {
-  const sections = Array.isArray(document.sections) ? document.sections : [];
-  const section = sections.map(asObject).find((s): boolean => s?.id === locator.sectionId);
-  const components = Array.isArray(section?.components) ? section.components : [];
-  return components.map(asObject).find((c): boolean => c?.id === locator.componentId) ?? null;
-}
-
 /** Atomically writes a single Tier 1 scalar prop without disturbing sibling or Tier 3 complex fields. */
 export function applySchemaScalarEdit(
   draft: CanvasAuthoringDraft,
@@ -221,7 +212,7 @@ export function applySchemaScalarEdit(
   value: unknown,
 ): DocumentEditResult {
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = locateComponent(next, locator);
+  const component = findComponent(next, locator);
   const props = asObject(component?.props);
   if (!component || !props) {
     return { ok: false, message: '未找到目标组件，未修改页面。' };
@@ -246,7 +237,7 @@ export function moveTableColumn(
   toIndex: number,
 ): DocumentEditResult {
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = locateComponent(next, locator);
+  const component = findComponent(next, locator);
   const props = asObject(component?.props);
   if (!component || component.type !== 'table' || !Array.isArray(props?.columns)) {
     return { ok: false, message: '目标不是有效表格，未调整列顺序。' };
@@ -329,7 +320,7 @@ export function editTableColumn(
   patch: TableColumnInteractionPatch,
 ): DocumentEditResult {
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = locateComponent(next, locator);
+  const component = findComponent(next, locator);
   const props = asObject(component?.props);
   if (!component || component.type !== 'table' || !props) {
     return { ok: false, message: '目标不是有效表格，未修改列设置。' };
@@ -360,7 +351,7 @@ export function editIocHeader(
   patch: { title?: string; filterIds?: string[] },
 ): DocumentEditResult {
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = locateComponent(next, locator);
+  const component = findComponent(next, locator);
   const props = asObject(component?.props);
   if (!component || component.type !== 'iocHeader' || !props) {
     return { ok: false, message: '目标不是页面顶栏，未修改。' };

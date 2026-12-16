@@ -263,7 +263,8 @@ function readInput(input: RuntimeInput, configuration: MountConfiguration): Runt
   return runtimeInput(input, configuration.navigation);
 }
 
-function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHandle {
+function createRuntimeHandle(initial: AttachedRuntime): RuntimeHandle {
+  let attached: AttachedRuntime | undefined = initial;
   return {
     update(input): void {
       if (!attached) {
@@ -313,8 +314,7 @@ export function mount(target: string | HTMLElement, options: MountOptions): Runt
     return existing.handle;
   }
 
-  const onEvent = options.onEvent;
-  const navigationInput = options.navigation;
+  const { onEvent, navigation: navigationInput } = options;
   const configuration: MountConfiguration = {
     onEvent,
     navigationInput,

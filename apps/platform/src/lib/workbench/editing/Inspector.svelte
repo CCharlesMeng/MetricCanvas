@@ -8,7 +8,11 @@
   import ConditionProperties from './ConditionProperties.svelte';
   import { componentDataSlots, type ComponentDataSlotInfo } from '../data-studio/data-source-studio';
   import { applySchemaScalarEdit, inspectComponentSchema } from './schema-editor';
-  import type { CanvasAuthoringDraft, DocumentEditResult } from './document-edit';
+  import {
+    readCanvasComponentProps,
+    type CanvasAuthoringDraft,
+    type DocumentEditResult,
+  } from './document-edit';
   import type { ReportDateEdit } from './report-date-edit';
   import ComponentProperties from './ComponentProperties.svelte';
   import type { PropertyControl, PropertyEdit } from './property-edit';
@@ -102,26 +106,9 @@
     candidates.find((candidate): boolean => candidate.type === selectedView?.componentType),
   );
   const dataSlots = $derived(componentDataSlots(dateDraft ?? null, selected));
-  const selectedRawProps = $derived.by((): Record<string, unknown> | null => {
-    if (!dateDraft || !selected) {
-      return null;
-    }
-    const sections = Array.isArray(dateDraft.canvasDocument.sections)
-      ? dateDraft.canvasDocument.sections
-      : [];
-    const sec = sections.find(
-      (s): s is Record<string, unknown> =>
-        !!s && typeof s === 'object' && (s as Record<string, unknown>).id === selected.sectionId,
-    );
-    const comps = Array.isArray(sec?.components) ? sec.components : [];
-    const comp = comps.find(
-      (c): c is Record<string, unknown> =>
-        !!c && typeof c === 'object' && (c as Record<string, unknown>).id === selected.componentId,
-    );
-    return comp?.props && typeof comp.props === 'object' && !Array.isArray(comp.props)
-      ? (comp.props as Record<string, unknown>)
-      : null;
-  });
+  const selectedRawProps = $derived(
+    dateDraft && selected ? readCanvasComponentProps(dateDraft, selected) : null,
+  );
   const schemaInspection = $derived(
     selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null,
   );

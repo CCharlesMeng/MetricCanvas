@@ -1,6 +1,11 @@
 <script lang="ts">
   import { Checkbox } from '@metriccanvas/ui';
-  import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
+  import {
+    readCanvasComponentProps,
+    type CanvasAuthoringDraft,
+    type ComponentLocator,
+    type DocumentEditResult,
+  } from './document-edit';
   import { editIocHeader } from './schema-editor';
 
   let {
@@ -18,15 +23,7 @@
   const asObj = (v: unknown): Record<string, unknown> | null =>
     v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
-  const headerProps = $derived.by((): Record<string, unknown> | null => {
-    const sections = Array.isArray(draft.canvasDocument.sections)
-      ? draft.canvasDocument.sections
-      : [];
-    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
-    const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
-    return asObj(comp?.props);
-  });
+  const headerProps = $derived(readCanvasComponentProps(draft, locator));
 
   const activeFilterIds = $derived.by((): string[] => {
     const comps = Array.isArray(headerProps?.components) ? headerProps.components : [];

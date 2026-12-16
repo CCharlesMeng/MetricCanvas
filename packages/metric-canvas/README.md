@@ -29,11 +29,13 @@
 
 ## 交付与组合接缝
 
-正式包名为 `@metriccanvas/metric-canvas`，与 page、engine、embed 锁步为 `1.0.0-rc.1`，已解除 private，尚未执行 registry 发布。本包使用 Svelte attachments，peer 范围为 `>=5.29.0 <6`；当前版本与 5.29.0 均通过仓外 tarball 安装、构建和 Chrome / Edge 浏览器门禁。
+正式包名为 `@metriccanvas/metric-canvas`，版本及依赖由 [package.json](package.json) 声明。本包使用 Svelte attachments，peer 范围为 `>=5.29.0 <6`；当前版本与 5.29.0 均通过仓外 tarball 安装、构建和 Chrome / Edge 浏览器门禁。
 
-本包使用 `@metriccanvas/engine/ui/composition` 的四项导出：`RuntimeSurface`、`RuntimeSection`、`ComponentContent`、`sectionGridColumnCount`。该子入口不从渲染包默认入口转出，但仍是需要版本管理的跨包 Interface，#100 必须显式对账。
+本包使用 `@metriccanvas/engine/ui/composition` 的五项导出，包括 `RuntimeSurface`、`RuntimeSection`、`ComponentContent`、`sectionGridColumnCount` 和 `useUiMessages`。该子入口不从渲染包默认入口转出，但仍是需要版本管理的跨包 Interface，#100 必须显式对账。
 
 `RuntimeSurface.sectionsContent` 接收已校验的内容分区及绑定到当前数据快照的组件渲染片段。`RuntimeSection` 保留网格、布局盒、行对齐和安全区所有权，通过 `cellAttachment`、`cellOverlay`、`emptyContent` 接受局部装饰；attachment 必须清理监听器与自己添加的属性。创作代码不读取或修改纯渲染组件内部 DOM，也不改变取数编排。
+
+悬浮拖动手柄与选中操作条各自向所在根节点注入样式，定位和销毁共用 [selection-actions.ts](src/selection-actions.ts)。
 
 ## 验证
 

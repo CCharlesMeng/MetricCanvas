@@ -59,7 +59,7 @@
     event.preventDefault();
     const items = [...panel.querySelectorAll<HTMLButtonElement>('button')];
     const current = items.indexOf(event.target as HTMLButtonElement);
-    let index;
+    let index: number;
     if (event.key === 'Home') {
       index = 0;
     } else if (event.key === 'End') {

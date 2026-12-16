@@ -66,7 +66,7 @@
   let status = 200;
   let sends = $state(0);
   let handled = $state(0);
-  let events = $state<RuntimeViewEvent[]>([]);
+  const events = $state<RuntimeViewEvent[]>([]);
   const dataGateway = createDqeGateway({
     fetchImpl: async (): Promise<Response> => {
       sends++;

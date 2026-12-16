@@ -13,9 +13,16 @@ import { formatAssetViewError } from '../../src/lib/page-assets/error-guidance';
 import { formatRecoveryError } from '../../src/lib/workbench/ai-bridge/language-recovery-protocol';
 import {
   buildWorkbenchNotices,
+  formatOperationStatus,
   humanizeWorkbenchMessage,
   stripErrorPrefix,
 } from '../../src/lib/workbench/workbench-notices';
+
+it('只翻译工作台已声明的操作状态，未知状态原样显示', (): void => {
+  expect(formatOperationStatus('applied')).toBe('已应用');
+  expect(formatOperationStatus('constructor')).toBe('constructor');
+  expect(formatOperationStatus('__proto__')).toBe('__proto__');
+});
 
 function baseSnapshot(patch: Partial<AuthoringSnapshot> = {}): AuthoringSnapshot {
   return {

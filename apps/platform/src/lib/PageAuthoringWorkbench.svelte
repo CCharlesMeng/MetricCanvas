@@ -154,7 +154,7 @@
             void services.navigation.navigate(address, { replaceState: true, skipLeaveGuard: true });
           }
         })
-        .catch((error): void => {
+        .catch((error: unknown): void => {
           store.editError = error instanceof Error ? error.message : String(error);
         });
     }

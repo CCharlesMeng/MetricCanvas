@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { ExportViewError } from '@metriccanvas/engine';
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import { untrack } from 'svelte';
   import type { ReportDownloadOptions, RuntimeInput, RuntimeEvent } from './types';
 
   let {

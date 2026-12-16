@@ -19,6 +19,8 @@
 
 `publishing/promote.ts` 和 `publishing/promote-flow.ts` 保留临时页面态的沉淀规则、留痕和保存命令转换。当前工作台没有接入临时页面态面板。这两份规则的单测只验证命令和文档。旧版修订比较、编辑历史与输入框模型仅供 `tests/support/legacy-*` 的历史用例，现有工作台的编辑、历史和对话分别由 `document-edit.test.ts`、`authoring-history.test.ts` 和 `dialogue.test.ts` 验证。
 
+检查器、IOC 页头与表格列面板通过 `readCanvasComponentProps` 读取当前草稿。属性和 Schema 编辑在副本上调用同一个 `findComponent`，先按内容分区定位，再在该分区内查找组件。操作状态文案由 `workbench-notices.ts` 统一处理。
+
 ## 数据配置的异步结果
 
 手动字段验真会提交整份候选工作副本。工作副本、数据源或数据网关发生变化时，数据配置编辑器取消原请求，停止写入旧候选并清除旧的试跑预览。关闭编辑器同样取消在途请求。已取消请求的返回结果不更新新请求的加载或错误状态。

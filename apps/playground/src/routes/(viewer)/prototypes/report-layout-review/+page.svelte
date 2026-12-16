@@ -12,7 +12,7 @@
     type Decision,
     type Review,
   } from '$lib/prototypes/report-layout-review/model';
-  let reviews = $state<Record<string, Review>>(initialReviews());
+  const reviews = $state<Record<string, Review>>(initialReviews());
   let copyState = $state('复制审核记录');
   const reviewed = $derived(Object.values(reviews).filter((review): Decision | undefined => review.decision).length);
   const records = $derived(

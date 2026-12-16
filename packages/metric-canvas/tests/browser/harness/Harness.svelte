@@ -20,7 +20,7 @@
       container: params.get('container') === 'panel' ? 'panel' : section.container,
     })),
   };
-  let initial;
+  let initial: unknown;
   if (params.get('scenario') === 'metric-before') {
     initial = metricExample;
   } else if (params.get('schemaVersion') === '6.0') {
@@ -37,8 +37,8 @@
   let inlineControls = $state(params.get('controls') !== 'contextual');
   let mounted = $state(true);
   let draftSections = $state<AuthoringDraftSection[]>();
-  let intents = $state<AuthoringIntent[]>([]);
-  let calls = $state({ canvas: 0, runtime: 0 });
+  const intents = $state<AuthoringIntent[]>([]);
+  const calls = $state({ canvas: 0, runtime: 0 });
   const canvasGateway = gateway((): number => (calls.canvas += 1));
   const runtimeGateway = gateway((): number => (calls.runtime += 1));
 

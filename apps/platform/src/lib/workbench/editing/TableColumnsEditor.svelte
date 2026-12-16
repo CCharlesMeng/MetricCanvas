@@ -2,7 +2,12 @@
   import { onMount } from 'svelte';
   import { Input, Select, Switch } from '@metriccanvas/ui';
   import { usePlatformServices } from '../../integration/services';
-  import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
+  import {
+    readCanvasComponentProps,
+    type CanvasAuthoringDraft,
+    type ComponentLocator,
+    type DocumentEditResult,
+  } from './document-edit';
   import {
     editTableColumn,
     moveTableColumn,
@@ -93,20 +98,14 @@
     };
   }
 
+  const rawCols = $derived(readCanvasComponentProps(draft, locator)?.columns);
   const columns = $derived.by((): LeafColEntry[] => {
-    const sections = Array.isArray(draft.canvasDocument.sections)
-      ? draft.canvasDocument.sections
-      : [];
-    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
-    const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
-    const rawCols = asObj(comp?.props)?.columns;
     const list: LeafColEntry[] = [];
     const visit = (items: unknown, prefix: number[]): void => {
       if (!Array.isArray(items)) {
         return;
       }
-      items.forEach((raw, idx): void => {
+      items.forEach((raw: unknown, idx): void => {
         const col = asObj(raw);
         if (!col) {
           return;
@@ -139,16 +138,7 @@
     return list;
   });
 
-  const topColumnCount = $derived.by((): number => {
-    const sections = Array.isArray(draft.canvasDocument.sections)
-      ? draft.canvasDocument.sections
-      : [];
-    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
-    const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
-    const rawCols = asObj(comp?.props)?.columns;
-    return Array.isArray(rawCols) ? rawCols.length : 0;
-  });
+  const topColumnCount = $derived(Array.isArray(rawCols) ? rawCols.length : 0);
 
   const activeCol = $derived(columns[Math.min(selectedIdx, Math.max(0, columns.length - 1))] ?? null);
 

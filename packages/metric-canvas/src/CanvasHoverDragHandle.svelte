@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { formatUiMessage } from '@metriccanvas/page/internal';
   import { useUiMessages } from '@metriccanvas/engine/ui/composition';
