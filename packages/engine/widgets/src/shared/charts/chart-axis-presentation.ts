@@ -52,7 +52,7 @@ function inferredUnit(format: ValueFormat | undefined, english: boolean): string
 function sharedFormat(fields: AxisField[]): ValueFormat | undefined {
   const first = fields[0]?.format;
   if (
-    fields.length &&
+    fields.length > 0 &&
     fields.every((field): boolean => typeof field.format === 'string' && field.format.startsWith('percent-'))
   ) {
     return fields.every((field): boolean => field.format === first) ? first : 'percent-adaptive';

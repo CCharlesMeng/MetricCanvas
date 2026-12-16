@@ -34,7 +34,7 @@ export function visibleAfterPaint(
     });
   }
   function connect(): void {
-    if (observer || !callback) {
+    if (observer != null || !callback) {
       return;
     }
     observer = new IntersectionObserver((entries): void =>

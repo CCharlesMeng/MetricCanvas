@@ -15,7 +15,7 @@ export type { CellFallbacks, RowCellFallbacks, ScalarDisplayFallback };
 const evidence = new WeakMap<Row, RowCellFallbacks>();
 
 export function setRowCellFallbacks(row: Row, cells: RowCellFallbacks): void {
-  if (Object.keys(cells).length) {
+  if (Object.keys(cells).length > 0) {
     evidence.set(row, cells);
   }
 }
@@ -44,7 +44,7 @@ export function snapshotCellFallbacks(rows: readonly Row[]): { cellFallbacks?: C
       cells[index] = fields;
     }
   });
-  return Object.keys(cells).length ? { cellFallbacks: cells } : {};
+  return Object.keys(cells).length > 0 ? { cellFallbacks: cells } : {};
 }
 export function copyRowFallbacks(source: Row, target: Row): Row {
   const fields = evidence.get(source);

@@ -117,7 +117,7 @@ function jsonErrors(
   if (!isPlainObjectOrArray(value)) {
     return [issue(path, 'ECharts 配置只接受普通 JSON 对象')];
   }
-  if (Object.getOwnPropertySymbols(value).length) {
+  if (Object.getOwnPropertySymbols(value).length > 0) {
     return [issue(path, 'ECharts 配置不接受 Symbol 属性')];
   }
   ancestors.add(value);
@@ -301,7 +301,7 @@ export function chartOptionErrorsFor(
 ): TypedError[] {
   const option = props.echartsOption;
   const errors = jsonErrors(option, path);
-  if (errors.length) {
+  if (errors.length > 0) {
     return errors;
   }
   if (!record(option)) {

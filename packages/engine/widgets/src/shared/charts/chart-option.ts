@@ -17,7 +17,7 @@ export const CHART_FONT_FAMILY =
 /** 为 ECharts 配置补齐默认字体与字号，保留用户显式声明的 textStyle 子项。 */
 export function withChartTextStyle(option: EChartsOption): EChartsOption {
   const existing =
-    option.textStyle && typeof option.textStyle === 'object' ? option.textStyle : undefined;
+    option.textStyle != null && typeof option.textStyle === 'object' ? option.textStyle : undefined;
   return {
     ...option,
     textStyle: {

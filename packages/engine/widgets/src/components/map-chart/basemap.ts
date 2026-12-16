@@ -46,7 +46,7 @@ async function load(name: BasemapName): Promise<BasemapMeta> {
   for (const feature of (geoJson as { features: GeoFeature[] }).features) {
     const geometry = feature.geometry;
     bounds.set(feature.properties.name, polygonBounds(geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates));
-    if (feature.properties.name && feature.properties.cp) {
+    if (feature.properties.name && feature.properties.cp != null) {
       centers.set(feature.properties.name, feature.properties.cp);
     }
   }

@@ -32,7 +32,7 @@ export function nativeIocBindingTargets(
         ),
       )
       .map((filter): string => filter.id);
-    if (ids.length) {
+    if (ids.length > 0) {
       targets.set(id, ids);
     }
   }

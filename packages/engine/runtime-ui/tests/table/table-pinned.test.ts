@@ -553,12 +553,12 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
     },
     'biz-summary': {
       fields: parsed.page.dataSources['biz-sum'].fields,
-      sourceStatus: bizRows.length ? ('ready' as const) : ('empty' as const),
+      sourceStatus: bizRows.length > 0 ? ('ready' as const) : ('empty' as const),
       snapshot: { status: 'ready' as const, rows: bizRows, totalCount: bizRows.length },
     },
     'contract-summary': {
       fields: parsed.page.dataSources['contract-sum'].fields,
-      sourceStatus: contractRows.length ? ('ready' as const) : ('empty' as const),
+      sourceStatus: contractRows.length > 0 ? ('ready' as const) : ('empty' as const),
       snapshot: { status: 'ready' as const, rows: contractRows, totalCount: contractRows.length },
     },
   });

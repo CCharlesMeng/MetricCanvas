@@ -354,7 +354,7 @@ export function tableRowColumn(
     navigateBySource: undefined,
   };
   if (
-    pinned &&
+    pinned != null &&
     (('sum' in pinned && pinned.sum !== undefined) ||
       ('ratio' in pinned && pinned.ratio !== undefined))
   ) {

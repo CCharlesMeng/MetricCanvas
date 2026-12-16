@@ -263,7 +263,7 @@ function computedDeclarations(
   }
   for (const name of INHERITED_PROPERTIES) {
     const value = style.getPropertyValue(name);
-    if (parentStyle && value === parentStyle.getPropertyValue(name)) {
+    if (parentStyle != null && value === parentStyle.getPropertyValue(name)) {
       continue;
     }
     out.push(`${name}:${value}`);
@@ -366,7 +366,7 @@ export async function copyPdfView(
     const computed = getComputedStyle(element);
     computedByElement.set(element, computed);
     const parentStyle =
-      index > 0 && INHERIT_SAFE_TAGS.has(element.tagName) && element.parentElement
+      index > 0 && INHERIT_SAFE_TAGS.has(element.tagName) && element.parentElement != null
         ? computedByElement.get(element.parentElement)
         : undefined;
     const clone = copies[index];
@@ -395,7 +395,7 @@ export async function copyPdfView(
     .map(([declarations, id]): string => `.mc-pdf-s${id}{${declarations}}`)
     .join('\n');
   copy.append(frozenStyles);
-  if (pseudoRules.length) {
+  if (pseudoRules.length > 0) {
     const style = target.ownerDocument.createElement('style');
     style.textContent = pseudoRules.join('\n');
     copy.append(style);

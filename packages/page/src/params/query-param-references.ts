@@ -179,7 +179,7 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
       checkDimParamRefs(query, filter, filterPath, validation);
       checkTimeParamRef(query, filter, filterPath, validation);
       visitUnexpectedParamRefs(query.body, root, allowed, error);
-      if (allowed.size && Object.keys(query.paramBindings ?? {}).length) {
+      if (allowed.size && Object.keys(query.paramBindings ?? {}).length > 0) {
         error(root, '同一查询不得混用原位引用和paramBindings');
       }
       if (allowed.size && (!page.params || Array.isArray(page.params))) {

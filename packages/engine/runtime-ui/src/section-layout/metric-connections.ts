@@ -25,7 +25,7 @@ export function metricConnectionItems(
 ): SectionLayoutItem[] {
   const items: SectionLayoutItem[] = [];
   components.forEach((component, index): void => {
-    if (shown && !shown.has(component.id)) {
+    if (shown != null && !shown.has(component.id)) {
       return;
     }
     const previous = components[index - 1];

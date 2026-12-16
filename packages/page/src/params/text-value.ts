@@ -347,7 +347,7 @@ function normalizeIdentityItems(identity: Record<string, unknown>, key: string):
     return;
   }
   const filtered = items.filter((item): unknown => (key === 'tags' ? item.text : item.value && item.label));
-  if (filtered.length) {
+  if (filtered.length > 0) {
     identity[key] = filtered;
   } else {
     delete identity[key];

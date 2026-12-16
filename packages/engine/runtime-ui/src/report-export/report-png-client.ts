@@ -77,7 +77,7 @@ async function encodeMultiBlock(
   let inflight: Promise<PngWorkerReply> | undefined;
   let inflightFailed = false;
   for (let top = 0; top < height; top += blockRows) {
-    if (inflightFailed && inflight) {
+    if (inflightFailed && inflight != null) {
       await inflight;
     }
     signal.throwIfAborted();

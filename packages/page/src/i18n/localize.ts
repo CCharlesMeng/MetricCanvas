@@ -410,8 +410,8 @@ export function formatPageI18n(
   );
 
   const nextBundle: PageLocaleBundle = {
-    ...(Object.keys(msgResult.nextMessages).length ? { messages: msgResult.nextMessages } : {}),
-    ...(Object.keys(ovrResult.nextOverrides).length ? { overrides: ovrResult.nextOverrides } : {}),
+    ...(Object.keys(msgResult.nextMessages).length > 0 ? { messages: msgResult.nextMessages } : {}),
+    ...(Object.keys(ovrResult.nextOverrides).length > 0 ? { overrides: ovrResult.nextOverrides } : {}),
   };
 
   let versionUpgraded = false;

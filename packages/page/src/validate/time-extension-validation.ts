@@ -64,7 +64,7 @@ function timeModeExtensionErrors(
     if (
       preset.range.anchor &&
       validateCalendarTimeRange({ from: preset.range.anchor, to: preset.range.anchor }, 'date')
-        .length
+        .length > 0
     ) {
       fail(path, '预设锚点须为合法日期');
     }
@@ -103,13 +103,13 @@ function timeBoundaryExtensionErrors(
     }
     if (
       value &&
-      validateCalendarTimeRange({ from: value, to: value }, boundaryPrecision(filter, value)).length
+      validateCalendarTimeRange({ from: value, to: value }, boundaryPrecision(filter, value)).length > 0
     ) {
       fail(`${path}/${key}`, '静态日期边界须为合法日历值');
     }
   }
   for (const range of filter.blockedRanges ?? []) {
-    if (validateCalendarTimeRange(range, blockedRangePrecision(filter, range)).length) {
+    if (validateCalendarTimeRange(range, blockedRangePrecision(filter, range)).length > 0) {
       fail(path, '禁选范围不合法');
     }
   }

@@ -58,13 +58,13 @@ export function deriveRegionSortOrders(
   );
   const offices = collectLevelValues(regionCandidates.candidates, IOC_REGION_LEVELS.office, false);
   const derived: Record<string, readonly string[]> = {};
-  if (regionDepts.length) {
+  if (regionDepts.length > 0) {
     derived['region-dept'] = regionDepts;
   }
-  if (offices.length) {
+  if (offices.length > 0) {
     derived['rep-office'] = offices;
   }
-  return Object.keys(derived).length ? derived : undefined;
+  return Object.keys(derived).length > 0 ? derived : undefined;
 }
 
 /** Host-supplied sortOrders always win; built-in region candidate tree fills missing region orders. */
@@ -95,7 +95,7 @@ export function tableBaselineSort(
     return rules;
   }
   const active = rules.filter((rule): boolean => visibleFields.has(rule.field));
-  return active.length ? active : undefined;
+  return active.length > 0 ? active : undefined;
 }
 
 /** Wait for the IOC region candidate tree before first paint when an ordered rule relies on it. */

@@ -120,7 +120,7 @@ export function lineOption(
       ? (preGrouped ?? groupChartRows(rows, data, props.xField, props.seriesField))
       : undefined;
   const { categories, entries, showLegend } = buildLineEntries(data, props, rows, grouped);
-  const axisEntries = grouped && entries.length > 0 ? [entries[0]] : entries;
+  const axisEntries = grouped != null && entries.length > 0 ? [entries[0]] : entries;
 
   return {
     ...(palette ? { color: [...palette] } : {}),

@@ -58,7 +58,7 @@ export function writeTimeRangeFilter(
     return;
   }
   const precision = range?.mode === 'month' ? 'month' : (declaration.precision ?? 'date');
-  if (range && validateCalendarTimeRange(range, precision).length) {
+  if (range != null && validateCalendarTimeRange(range, precision).length > 0) {
     return;
   }
   filterState?.write(filterId, range ? { type: 'timeRange', ...range } : null);

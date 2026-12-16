@@ -110,7 +110,7 @@ function singleDisplaySheet(
   signal: AbortSignal,
   locale?: string,
 ): McExportSheet | undefined {
-  if (tableDataWarnings(data).length) {
+  if (tableDataWarnings(data).length > 0) {
     return undefined;
   }
   const layout = buildTableColumnLayout(

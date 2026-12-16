@@ -86,7 +86,7 @@ export function applyPendingPeriodsToFilterState(
   const now = state.clock();
   const chosen = (page.filters ?? []).flatMap((filter): never[] | readonly [readonly [string, FilterValue]] => {
     const choice = chosenPendingPeriods.get(filter.id);
-    return filter.type === 'timeRange' && choice && pending.has(filter.id)
+    return filter.type === 'timeRange' && choice != null && pending.has(filter.id)
       ? ([[filter.id, resolvePendingPeriodChoice(filter, choice, dates, now)] as const] as const)
       : [];
   });

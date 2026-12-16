@@ -97,7 +97,7 @@ function collectQueryCandidates(
   }
   const query = ds.source.query;
   const base = `/dataSources/${escapePointer(id)}/source/query/body/dsl_list/0/filter`;
-  if (Object.keys(query.paramBindings ?? {}).length) {
+  if (Object.keys(query.paramBindings ?? {}).length > 0) {
     skipped.push({ path: base, reason: '旧绑定须先显式迁移' });
     return;
   }

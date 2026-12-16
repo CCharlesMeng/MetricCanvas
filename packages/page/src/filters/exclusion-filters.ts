@@ -95,7 +95,7 @@ function conditionalDefaultIssue(
   if (
     driver?.type !== 'dimension' ||
     driver.selection?.mode !== 'single' ||
-    filterDependencies(driver).length
+    filterDependencies(driver).length > 0
   ) {
     return '联动默认条件须引用一个独立的显式单选维度';
   }

@@ -114,7 +114,7 @@ export function selectedViewport(
 ): MapViewport | undefined {
   const { host, page } = organizationEntries(input, request.basemap, request.level, request.value);
   const merged = { ...dynamic, ...host?.viewport, ...page?.viewport };
-  if (merged.center && merged.zoom) {
+  if (merged.center != null && merged.zoom) {
     return { center: merged.center, zoom: merged.zoom };
   }
 }

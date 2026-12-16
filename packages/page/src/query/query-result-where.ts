@@ -151,7 +151,7 @@ export function filterQueryResultRows(
   where: QueryResultWhere,
   fields: Record<string, QueryDataSourceFieldDefinition>,
 ): Row[] {
-  if (queryResultWhereErrors(where, fields, '').length) {
+  if (queryResultWhereErrors(where, fields, '').length > 0) {
     throw new Error('查询输入过滤声明不合法');
   }
   const referenced = new Set<string>();

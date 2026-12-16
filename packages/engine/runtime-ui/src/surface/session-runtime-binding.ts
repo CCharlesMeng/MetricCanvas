@@ -89,7 +89,7 @@ export function activateSessionFilterState(
     state.preparing(IOC_REGION_FILTER_ID, true);
   }
   const sharedState = host.getHeaderSharedState?.();
-  if (sharedState && prepared.fromURL.size > 0) {
+  if (sharedState != null && prepared.fromURL.size > 0) {
     recordHeaderFilterValues(sharedState, loaded, {
       declarations: host.getState().declarations,
       values: prepared.fromURL,
@@ -392,7 +392,7 @@ function subscribeFilterState(
       const changed = changedFilters(previous, values);
       const revisionChanged = state.revision !== previousRevision;
       const loader = host.getCandidatesLoader();
-      if (loader && changed.size) {
+      if (loader != null && changed.size) {
         loadAll(loader, values);
         receiveCandidates(host.getState().dimensionCandidates);
       }

@@ -34,7 +34,7 @@ export function filterNodes(nodes: readonly SelectionNode[], keyword: string): S
       return [node];
     }
     const children = filterNodes(node.children ?? [], keyword);
-    return children.length ? [{ ...node, children }] : [];
+    return children.length > 0 ? [{ ...node, children }] : [];
   });
 }
 /** Keep selected exclusions editable independently of the current candidate window. */

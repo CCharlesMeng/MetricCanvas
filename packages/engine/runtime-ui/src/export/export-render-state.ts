@@ -124,7 +124,7 @@ function exportTableRows(
     state.headerFilters[component.id] ?? {},
   );
   const userSort = state.tables[component.id]?.sort ?? [];
-  const activeSort = userSort.length ? userSort : (tableBaselineSort(component) ?? []);
+  const activeSort = userSort.length > 0 ? userSort : (tableBaselineSort(component) ?? []);
   return sortTableRows(rows, activeSort, state.sortOrders);
 }
 export function exportComponentData(

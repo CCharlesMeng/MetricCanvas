@@ -69,10 +69,10 @@ export function applyParameterCandidates(
     }
   }
   const pending = remainingLiteralPaths(document, selected);
-  if (pending.length) {
+  if (pending.length > 0) {
     return fail(`以下文本仍含原值，须显式替换或改为参数引用：${pending.join('、')}`, pending[0]);
   }
-  if (selected.length) {
+  if (selected.length > 0) {
     discardInitialData(document);
   }
   const resolved = resolvePageParams(document, originalValues, evaluation);
@@ -104,13 +104,13 @@ function initializeDocument(
 ): Failure | undefined {
   if (selected.some((c): boolean => c.declaration.type === 'timeRange')) {
     document.schemaVersion = compatibleWriteVersion(document);
-  } else if (selected.length && Number(document.schemaVersion.split('.')[1]) < 11) {
+  } else if (selected.length > 0 && Number(document.schemaVersion.split('.')[1]) < 11) {
     document.schemaVersion = '6.11';
   }
-  if (Array.isArray(document.params) && document.params.length) {
+  if (Array.isArray(document.params) && document.params.length > 0) {
     return fail('已有旧参数须先显式迁移，不能在提取时丢弃');
   }
-  if (selected.length && (!document.params || Array.isArray(document.params))) {
+  if (selected.length > 0 && (!document.params || Array.isArray(document.params))) {
     document.params = { query: {} };
   }
 }

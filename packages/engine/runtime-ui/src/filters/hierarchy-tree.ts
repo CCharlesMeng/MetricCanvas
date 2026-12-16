@@ -50,7 +50,7 @@ export function hierarchyTreeSnapshot(
     for (const candidate of batch.candidates) {
       const key = candidateTreeKey(candidate.level, candidate.value);
       const previous = candidates.get(key);
-      if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
+      if (previous != null && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
         return invalidTree();
       }
       candidates.set(key, candidate);
@@ -73,7 +73,7 @@ export function hierarchyTreeSnapshot(
   ) {
     return invalidTree();
   }
-  return nodes.length ? { status: 'ready', candidates: nodes } : { status: 'empty' };
+  return nodes.length > 0 ? { status: 'ready', candidates: nodes } : { status: 'empty' };
 }
 
 type LeveledCandidate = FilterCandidate & { level: string };

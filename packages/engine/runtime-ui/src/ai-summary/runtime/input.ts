@@ -179,7 +179,7 @@ function headerTimeFilters(runtime: AiSummaryRuntimeContext): Record<string, Fil
   return Object.fromEntries(
     [...ids].sort().flatMap((id): [] | [[string, TimePointFilterValue | TimeRangeFilterValue]] => {
       const value = runtime.filters.get(id);
-      return value && (value.type === 'timePoint' || value.type === 'timeRange')
+      return value != null && (value.type === 'timePoint' || value.type === 'timeRange')
         ? [[id, value]]
         : [];
     }),

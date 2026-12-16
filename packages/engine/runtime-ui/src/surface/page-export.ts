@@ -135,7 +135,7 @@ function captureSourceCandidates(
   ) => ReturnType<typeof sourceFilterCandidates>,
 ): Map<string, ReturnType<typeof sourceFilterCandidates>> {
   const entries = declarations.flatMap((filter): readonly [CandidateEntry] | never[] =>
-    filter.type === 'dimension' && filter.candidates
+    filter.type === 'dimension' && filter.candidates != null
       ? ([[filter.id, readCandidates(filter)] as const] as const)
       : [],
   );
@@ -506,7 +506,7 @@ export class SurfaceExportController {
     );
     view.signal.throwIfAborted();
     const surfaceRoot = this.deps.getSurfaceRoot();
-    if (generation === this.reportExportGeneration && surfaceRoot) {
+    if (generation === this.reportExportGeneration && surfaceRoot != null) {
       downloadBlob(surfaceRoot.ownerDocument, file.blob, filename);
     }
   }

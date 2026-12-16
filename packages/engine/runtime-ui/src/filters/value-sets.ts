@@ -51,13 +51,13 @@ export function deriveRegionValueSets(
     false,
   );
   const derived: Record<string, readonly string[]> = {};
-  if (regionDepts.length) {
+  if (regionDepts.length > 0) {
     derived['region-dept'] = regionDepts;
   }
-  if (offices.length) {
+  if (offices.length > 0) {
     derived['rep-office'] = offices;
   }
-  return Object.keys(derived).length ? derived : undefined;
+  return Object.keys(derived).length > 0 ? derived : undefined;
 }
 
 /** Host-supplied valueSets always win; built-in IOC region candidate tree fills missing region sets. */

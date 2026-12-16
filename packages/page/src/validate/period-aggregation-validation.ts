@@ -120,7 +120,7 @@ function sourceErrors(
     errors.push(issue(path, '期间聚合查询不能携带明细窗口，请在完整聚合结果上分页'));
   }
   const filter = item.filter as { metrics?: unknown[] } | undefined;
-  if (filter?.metrics?.length) {
+  if ((filter?.metrics?.length ?? 0) > 0) {
     errors.push(issue(path, '期间聚合不接受静态指标阈值，请使用聚合后的表头筛选'));
   }
   return errors;

@@ -186,7 +186,7 @@ function checkChildData(
         childSource?.source.type !== 'query' ||
         childSource.source.resultScope === 'complete' ||
         childSource.compute?.length ||
-        queryResultDependencies(childSource).length
+        queryResultDependencies(childSource).length > 0
       ) {
         errors.push(
           error(

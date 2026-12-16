@@ -103,7 +103,7 @@ export function resolveMetricValueDisplay(
   const field = resolveField(row.valueField, data);
   const pending = isFieldLoading(row.valueField, data, loading);
   const color =
-    !pending && row.colorRule ? valueColor(raw, row.colorRule, field.format) : undefined;
+    !pending && row.colorRule != null ? valueColor(raw, row.colorRule, field.format) : undefined;
   const text = formatFieldValue(raw, field, row.unit);
   const unit = hasDisplayValue(raw) ? fieldUnitText(row.unit, field.format, text) : undefined;
   return {
@@ -121,7 +121,7 @@ function resolveChangeDirection(
   format: ValueFormat | undefined,
   color: ReturnType<typeof changeValueColor>,
 ): 'positive' | 'negative' | 'neutral' {
-  if (change.colorRule || isSignedNumberFormat(format)) {
+  if (change.colorRule != null || isSignedNumberFormat(format)) {
     return valuePolarity(value, format);
   }
   if (color === 'green') {

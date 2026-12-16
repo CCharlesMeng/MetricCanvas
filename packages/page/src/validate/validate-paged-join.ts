@@ -367,7 +367,7 @@ export function initialErrors(
     initial.view.pageIndex !== 0 ||
     initial.view.pageSize !== source.pagination.pageSize ||
     JSON.stringify(initial.view.sort) !== JSON.stringify(source.ordering.default) ||
-    initial.view.predicates.length ||
+    initial.view.predicates.length > 0 ||
     initial.view.search?.query.trim()
   ) {
     error(`${path}/source/initial/view`, '组合初始行必须匹配默认视图');

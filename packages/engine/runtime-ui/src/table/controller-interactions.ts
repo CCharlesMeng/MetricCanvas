@@ -171,7 +171,7 @@ export function renderTableViewState(
 ): TableViewState {
   const committed = currentTableView(ctx, table);
   const sort =
-    committed.sort.length ||
+    committed.sort.length > 0 ||
     ctx.sortTouched.has(table.id) ||
     hasOrderedDefaultSort(table.props.defaultSort)
       ? committed.sort

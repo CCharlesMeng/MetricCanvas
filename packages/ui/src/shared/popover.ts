@@ -48,7 +48,7 @@ export function observePopover(
   const doc = anchor.ownerDocument;
   const win = ownerWindow(anchor);
   const onscroll = (event: Event): void => {
-    if (panel && event.target instanceof Node && panel.contains(event.target)) {
+    if (panel != null && event.target instanceof Node && panel.contains(event.target)) {
       return;
     }
     place();

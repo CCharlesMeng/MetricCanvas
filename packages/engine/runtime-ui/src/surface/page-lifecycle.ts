@@ -970,7 +970,7 @@ export class PageLifecycleController {
   }
 
   choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
-    if (this.state.resolvedFinalizationDates || !this.filterState) {
+    if (this.state.resolvedFinalizationDates != null || !this.filterState) {
       return;
     }
     this.publish({

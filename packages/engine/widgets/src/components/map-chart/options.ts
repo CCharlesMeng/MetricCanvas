@@ -178,7 +178,7 @@ export function mapOption(
   /* 档位既是图例的档,也是着色的档:声明了 `legend` 就按档位取色,不再把取值
      区间均分。没有分档色板(报表形态)时档位无色可配,退回原来的连续渐变。 */
   const levels = props.legend ? mapLegendLevels(props.legend.bands, scale) : undefined;
-  const pieces = levels && scale ? mapLegendPieces(levels) : undefined;
+  const pieces = levels != null && scale != null ? mapLegendPieces(levels) : undefined;
 
   const resolvedLocations = {
     ...locations,

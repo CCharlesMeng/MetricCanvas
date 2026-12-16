@@ -41,12 +41,12 @@ export function normalizeTableSelectView(
       column.filterable.allBehavior !== undefined
     ) {
       const type = fields[predicate.field]?.type;
-      if (selectValueErrors(column, predicate.values, type).length) {
+      if (selectValueErrors(column, predicate.values, type).length > 0) {
         throw new Error(`表头筛选值不合法: ${predicate.field}`);
       }
     }
     const values = normalizeTableSelectValues(column, predicate.values);
-    return values.length ? [{ ...predicate, values: [...values] }] : [];
+    return values.length > 0 ? [{ ...predicate, values: [...values] }] : [];
   });
   return { ...view, predicates };
 }

@@ -143,11 +143,11 @@ function parsePageDocument(
     ...chartConstantInputErrors(document),
     ...iocHeaderControlErrors(document),
   ];
-  if (removed.length) {
+  if (removed.length > 0) {
     return { ok: false, errors: removed };
   }
   const optionErrors = chartOptionErrors(document);
-  if (optionErrors.length) {
+  if (optionErrors.length > 0) {
     const other = parsePageDocument(
       withoutChartOptions(document),
       options,
@@ -177,7 +177,7 @@ function parsePageDocument(
   }
 
   const timeContractErrors = timeExtensionErrors(validationDocument as Page);
-  if (timeContractErrors.length) {
+  if (timeContractErrors.length > 0) {
     return withVersionDiagnostics({ ok: false, errors: timeContractErrors }, versionDiagnostics);
   }
   return withVersionDiagnostics(
@@ -240,7 +240,7 @@ function materializeValidatedPage(
   }
   const result = validateMaterializedPage(page, materialized, options);
   const diagnostics = [...versionDiagnostics, ...capabilityIssues];
-  if (result.ok && runtimeRead && diagnostics.length) {
+  if (result.ok && runtimeRead && diagnostics.length > 0) {
     reportCapabilityDiagnostics(diagnostics);
   }
   return result;
@@ -301,7 +301,7 @@ function validateMaterializedPage(
     ...periodAggregationErrors(page),
     ...queryBindingWhenErrors(page),
   ];
-  if (selectionErrors.length) {
+  if (selectionErrors.length > 0) {
     return { ok: false, errors: selectionErrors };
   }
   const errors: TypedError[] = [
@@ -353,11 +353,11 @@ export function normalizePageDocument(
     ...chartConstantInputErrors(document),
     ...iocHeaderControlErrors(document),
   ];
-  if (removed.length) {
+  if (removed.length > 0) {
     return { ok: false, errors: removed };
   }
   const optionErrors = chartOptionErrors(document);
-  if (optionErrors.length) {
+  if (optionErrors.length > 0) {
     return { ok: false, errors: parsePage(document, options).errors };
   }
   const compatibleDocument = normalizeReportExportScales(adaptLegacyPageDocument(document));
@@ -369,7 +369,7 @@ export function normalizePageDocument(
   const cloned = JSON.parse(JSON.stringify(compatibleDocument)) as PageDocument;
   const normalized = canonicalLayoutDocument(cloned);
   const positionErrors = aiSummaryPositionErrors(normalized as Page);
-  if (positionErrors.length) {
+  if (positionErrors.length > 0) {
     return { ok: false, errors: positionErrors };
   }
   return { ok: true, document: normalized, errors: [] };

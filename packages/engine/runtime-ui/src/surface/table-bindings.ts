@@ -285,7 +285,7 @@ export class SurfaceTableBindings {
       return { eligible: false, enabled: false };
     }
     const target = tableColumnNavigation(column, row);
-    if (column.navigateBySource && !target) {
+    if (column.navigateBySource != null && !target) {
       return { eligible: false, enabled: false };
     }
     const presentation = this.deps.getPresentation();
@@ -495,7 +495,7 @@ export class SurfaceTableBindings {
         if (target && this.deps.actionAllowed(component, target, row)) {
           return this.deps.urlSync.targetHref(target, row);
         }
-        return column?.openDetail || column?.navigateBySource
+        return column?.openDetail != null || column?.navigateBySource != null
           ? undefined
           : this.deps.componentHref(component, row);
       },
