@@ -4,16 +4,17 @@ import {
   affectedSourceIds,
   conditionSourceIds,
 } from '../../../packages/page/src/query/data-source-references';
-import { scanPageData, type DataUse } from './data-scan';
+import type { DataUse, Json } from './analysis-types';
+import { scanPageData } from './data-scan';
 import {
   configReading,
+  isObjectRecord,
   contractReading,
   sampleReading,
   fieldContractItems,
 } from './data-read-values';
 import { within, fieldLocation, pointerValue } from './data-read-location';
 
-type Json = Record<string, any>;
 export interface DataReadOptions {
   at?: string;
   component?: string;
@@ -99,24 +100,30 @@ function selectedUses(page: Json, uses: DataUse[], at: string): DataUse[] {
   return uses.filter((use): boolean => within(use.path, at) && trustedUse(page, use));
 }
 
-function graphSource(definition: Json): boolean {
-  const source = definition?.source;
-  if (!source || typeof source.type !== 'string') {
+function graphQuery(query: unknown): boolean {
+  const bindings = isObjectRecord(query) ? query.resultBindings : undefined;
+  return Boolean(query && (!bindings || Array.isArray(bindings)));
+}
+
+function graphSource(definition: unknown): boolean {
+  if (!isObjectRecord(definition)) {
+    return false;
+  }
+  const source = definition.source;
+  if (!isObjectRecord(source) || typeof source.type !== 'string') {
     return false;
   }
   if (definition.compute !== undefined && !Array.isArray(definition.compute)) {
     return false;
   }
   if (source.type === 'query') {
-    return Boolean(
-      source.query && (!source.query.resultBindings || Array.isArray(source.query.resultBindings)),
-    );
+    return graphQuery(source.query);
   }
   if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
     return Boolean(
       source.members &&
         Object.values(source.members).every(
-          (member): boolean =>
+          (member: unknown): boolean =>
             !!member &&
             typeof member === 'object' &&
             'source' in member &&
@@ -129,15 +136,15 @@ function graphSource(definition: Json): boolean {
 function graphSources(page: Json): Json {
   return Object.fromEntries(
     Object.entries(page.dataSources ?? {}).filter(([, definition]): boolean =>
-      graphSource(definition as Json),
+      graphSource(definition),
     ),
   );
 }
 function sourceIds(page: Json, uses: DataUse[], selected: DataReadLocation): string[] {
-  const slots = selected.component.data;
+  const slots: unknown = selected.component.data;
   const direct = Object.values(
     slots && typeof slots === 'object' && !Array.isArray(slots) ? slots : {},
-  ).filter((id): id is string => typeof id === 'string' && id.length > 0);
+  ).filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
   const seeds = [
     ...direct,
     ...uses.flatMap((use): string[] =>
@@ -250,7 +257,7 @@ function pageMetadata(page: Json): Json {
 }
 function sourceItems(scan: ReturnType<typeof scanPageData>, ids: string[]): Json[] {
   return ids.map((id): { status?: string; kind: string; id: string; type: string } => {
-    const type = scan.sources[id]?.source?.type;
+    const type: unknown = scan.sources[id]?.source?.type;
     const known = typeof type === 'string' && type.length > 0 && type.length <= 40;
     return {
       kind: 'source',

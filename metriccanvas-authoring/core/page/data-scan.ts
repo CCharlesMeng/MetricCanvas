@@ -3,21 +3,9 @@ import { walkDocumentComponents } from '../../../packages/page/src/components/co
 import type { AiSummaryRelatedDataDefinition } from '../../../packages/page/src/page-types';
 import type { StaticFieldBinding } from '../../../packages/page/src/fields/field';
 import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
+import type { DataUse, Json } from './analysis-types';
 
-type Json = Record<string, any>;
-export interface DataUse {
-  path: string;
-  componentId: string;
-  componentType: string;
-  label: string;
-  kind: string;
-  source?: string;
-  slot?: string;
-  field?: string;
-  recordListField?: string;
-  declaration?: Json;
-  bindingRole?: 'navigation';
-}
+export type { DataUse } from './analysis-types';
 type ScanContext = Omit<DataUse, 'path' | 'kind'> & { presentationOnly?: true };
 const pointerToken = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
@@ -97,7 +85,7 @@ function visitSchema(value: unknown, node: Json, visit: SchemaVisit & { depth?: 
   if (navigationSchemaUse(value, node, visit)) {
     return;
   }
-  const fieldPattern = root.definitions?.staticFieldBinding?.anyOf?.find(
+  const fieldPattern: unknown = root.definitions?.staticFieldBinding?.anyOf?.find(
     (branch: Json): boolean => branch.type === 'string',
   )?.pattern;
   if (
@@ -114,12 +102,13 @@ function visitSchema(value: unknown, node: Json, visit: SchemaVisit & { depth?: 
     return;
   }
   for (const key of ['anyOf', 'oneOf', 'allOf']) {
-    for (const branch of node[key] ?? []) {
+    const branches: readonly Json[] = node[key] ?? [];
+    for (const branch of branches) {
       visitSchema(value, branch, { ...visit, depth: depth + 1 });
     }
   }
   if (Array.isArray(value) && node.items) {
-    value.forEach((item, i): void =>
+    value.forEach((item: unknown, i): void =>
       visitSchema(item, node.items, {
         root,
         path: `${path}/${i}`,
@@ -186,7 +175,7 @@ function visitProperties(
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return;
   }
-  let label;
+  let label: string;
   if ('label' in value && typeof value.label === 'string') {
     label = value.label;
   } else if ('title' in value && typeof value.title === 'string') {
@@ -195,7 +184,7 @@ function visitProperties(
     label = context.label;
   }
   for (const [key, item] of Object.entries(value)) {
-    const child =
+    const child: Json | undefined =
       node.properties?.[key] ??
       (typeof node.additionalProperties === 'object' ? node.additionalProperties : undefined);
     if (child) {
@@ -278,7 +267,7 @@ function auxiliaryUses(value: unknown, path: string, context: ScanContext, uses:
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((v, i): void => auxiliaryUses(v, `${path}/${i}`, context, uses));
+    value.forEach((v: unknown, i): void => auxiliaryUses(v, `${path}/${i}`, context, uses));
     return;
   }
   auxiliaryFieldUses(value, path, context, uses);
@@ -484,7 +473,7 @@ function scanRowExpansion(
   if (!child) {
     return;
   }
-  const definition = schema.definitions?.rowExpansionTable;
+  const definition: Json | undefined = schema.definitions?.rowExpansionTable;
   if (!definition) {
     diagnostics.push({ path: location, type: 'UNSUPPORTED_ROW_EXPANSION_CONTEXT' });
     return;
@@ -556,7 +545,7 @@ function scanComponent(
 }
 
 export function useFieldContract(use: DataUse, sources: Json): Json | undefined {
-  const fields = sources[use.source ?? '']?.fields;
+  const fields: Record<string, Json> | undefined = sources[use.source ?? '']?.fields;
   return (use.recordListField ? fields?.[use.recordListField]?.items?.fields : fields)?.[
     use.field ?? ''
   ];
@@ -637,7 +626,7 @@ export function projectDataSources(dataSources: Json): { sources: Json; diagnost
 }
 
 function relatedSourceFields(use: DataUse, sources: Json): DataUse[] {
-  const fields = sources[use.source ?? '']?.fields ?? {};
+  const fields: Record<string, Json> = sources[use.source ?? '']?.fields ?? {};
   return [
     use,
     ...Object.entries<{ role?: string; label?: string }>(fields)

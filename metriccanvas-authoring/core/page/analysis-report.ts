@@ -128,7 +128,7 @@ function fieldIssues(
   record: Json,
   location: string,
 ): AnalysisIssue[] {
-  const output = record.source
+  const output: Record<string, Json> | undefined = record.source
     ? projectDataSources({ result: record.source }).sources.result.fields
     : {};
   const before = useFieldContract(use, sources);
@@ -343,7 +343,7 @@ export function analyzePageData(input: AnalysisInput): {
 function materialIssues(input: AnalysisInput): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
   for (const [i, requirement] of (input.requirements ?? []).entries()) {
-    const evidence = (requirement as Json).evidence ?? [];
+    const evidence = requirement.evidence ?? [];
     for (const [j, entry] of evidence.entries()) {
       const lines = input.materialText?.split('\n');
       const valid = lines && entry.from >= 1 && entry.to >= entry.from && entry.to <= lines.length;
