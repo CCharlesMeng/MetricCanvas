@@ -42,7 +42,7 @@ function array<N extends Node<unknown>>(item: N, minimum = 0): Node<Value<N>[]> 
     schema: { type: 'array', items: item.schema, minItems: minimum },
     check: (value, path, context): ContractIssue[] =>
       Array.isArray(value) && value.length >= minimum
-        ? value.flatMap((entry, index): ContractIssue[] =>
+        ? value.flatMap((entry: unknown, index): ContractIssue[] =>
             item.check(entry, `${path}/${index}`, context),
           )
         : issue(path),

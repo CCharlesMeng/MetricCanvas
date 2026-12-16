@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { decodeKnowledge } from '../../tools/scripts/local-authoring/local-authoring-knowledge-core';
 import { resolveDocumentContext } from '../../tools/scripts/local-authoring/local-authoring-document-context';
 import { type QueryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query-types';
@@ -453,10 +453,13 @@ describe('local-authoring-document-context', (): void => {
 
     it('布尔false属性同样排除且不因缺少非判别必填字段拒绝局部修复', (): void => {
       const altered = structuredClone(model);
-      const branches: Array<{ properties: Record<string, object | boolean>; required: string[] }> =
-        altered.schema.definitions.barChartSeries.anyOf;
-      branches[0].properties.value = false;
-      branches[1].properties.field = false;
+      const branches = altered.schema.definitions?.barChartSeries.anyOf;
+      assert.isDefined(branches);
+      assert.isDefined(branches[0].properties);
+      assert.isDefined(branches[1].properties);
+      assert.isDefined(branches[0].required);
+      Object.assign(branches[0].properties, { value: false });
+      Object.assign(branches[1].properties, { field: false });
       branches[0].required.push('unrelatedRepairField');
       expect(
         resolveDocumentContext(altered, chart({ field: 'amount' }), `${seriesAt}/field`).status,

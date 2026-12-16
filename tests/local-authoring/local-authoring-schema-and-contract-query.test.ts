@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { requiredFixture } from '../fixtures/required-fixture';
 import { decodeKnowledge } from '../../tools/scripts/local-authoring/local-authoring-knowledge-core';
 import { type QueryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query-types';
@@ -215,6 +215,7 @@ describe('local-authoring-schema-query', (): void => {
 
     it('shape 原样保留 type、零值 const/default 和标量边界', (): void => {
       const document = model();
+      assert.isDefined(document.schema.definitions);
       document.schema.definitions.bounded = {
         type: 'number',
         const: 0,
@@ -235,6 +236,7 @@ describe('local-authoring-schema-query', (): void => {
 
     it('allOf 共同约束单独保留，不能与某一分支的 required 混为一组', (): void => {
       const document = model();
+      assert.isDefined(document.schema.definitions);
       document.schema.definitions.composed = {
         type: 'object',
         required: ['shared'],
@@ -263,6 +265,7 @@ describe('local-authoring-schema-query', (): void => {
 
     it('oneOf 分支不合并兄弟约束，后续直接读取子节点仍保留共同 required', (): void => {
       const document = model();
+      assert.isDefined(document.schema.definitions);
       document.schema.definitions.choice = {
         type: 'object',
         required: ['common'],
@@ -308,6 +311,7 @@ describe('local-authoring-schema-query', (): void => {
 
     it('注册的使用与定义规则在 card、placement、shape 中出现，没有 owner 时不贴使用规则', (): void => {
       const document = model();
+      assert.isDefined(document.schema.definitions);
       document.schema.definitions.box = {
         type: 'object',
         properties: { entry: { $ref: '#/definitions/value' } },

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
-type Json = Record<string, any>;
 export interface KnowledgeSchema extends Record<string, unknown> {
   $ref?: string;
   const?: unknown;
@@ -24,7 +23,7 @@ export interface KnowledgeTopic {
 }
 export interface AuthoringKnowledge {
   schemaVersion: string;
-  schema: Json;
+  schema: KnowledgeSchema;
   topics: Record<string, KnowledgeTopic>;
   modules: Record<
     string,

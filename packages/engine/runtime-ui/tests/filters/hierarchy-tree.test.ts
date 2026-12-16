@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { pageFilesById } from '../../../../../tools/scripts/page-files.mjs';
-import { iocHeaderDeclaration, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
+import { iocHeaderDeclaration, type FilterHierarchyLevel, type Page } from '@metriccanvas/page/internal';
 import type { DimensionValuesSnapshot } from '../../../runtime/src';
 import {
   hierarchyTreeOptions,
@@ -33,7 +33,7 @@ const ready: DimensionValuesSnapshot = {
 it('all actual IOC Header region defaults use one single tree; map-owned explicit pickers remain opt-in', (): void => {
   let checked = 0;
   for (const file of pageFilesById('pages').values()) {
-    const document = JSON.parse(readFileSync(file, 'utf8'));
+    const document: Page = JSON.parse(readFileSync(file, 'utf8'));
     const header = iocHeaderDeclaration(document);
     const ownsRegion =
       header?.filterIds?.includes('region') ||
@@ -48,7 +48,7 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
     const region = document.filters?.find(
       (filter: { id: string }): boolean => filter.id === 'region',
     );
-    if (!region?.hierarchy || region.hierarchyPicker !== undefined) {
+    if (!region || !('hierarchy' in region) || !region.hierarchy || region.hierarchyPicker !== undefined) {
       continue;
     }
     expect(region.selection?.mode, file).toBe('single');
