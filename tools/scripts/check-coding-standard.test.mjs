@@ -421,6 +421,23 @@ function verifyReviewCli(run, cwd, b) {
   assert.deepEqual(JSON.parse(run().stdout).hints, []);
 }
 
+function verifyFullGate(script, git, file) {
+  const check = (...args) =>
+    spawnSync(process.execPath, [script, '--full', ...args], { encoding: 'utf8' });
+  const detected = check('--head', 'HEAD');
+  assert.equal(detected.status, 1, detected.stderr);
+  assert.match(detected.stderr, /a\.ts:1:/);
+  assert.equal(check('--base', 'HEAD').status, 2);
+  assert.equal(check('--inventory').status, 2);
+  assert.equal(check('--project', 'tsconfig.json').status, 2);
+  writeFileSync(file, 'class wrong_name {}');
+  const fixed = check();
+  assert.equal(fixed.status, 0, fixed.stderr);
+  assert.equal(JSON.parse(fixed.stdout).hints['class-name'], 1);
+  assert.equal(check('--head', 'HEAD').status, 1);
+  git('restore', 'a.ts');
+}
+
 test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文件，拒绝空基线', (t) => {
   const cwd = mkdtempSync(join(ROOT, 'node_modules', 'r10-test-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -448,6 +465,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   assert.equal(run().status, 2);
   git('add', 'a.ts', 'b.ts', ...runtimeModules, 'tools/scripts/check-coding-standard.mjs');
   git('commit', '-m', 'base');
+  verifyFullGate(script, git, a);
   renameSync(a, c);
   assert.equal(run().status, 0);
   git('add', 'a.ts', 'c.ts');

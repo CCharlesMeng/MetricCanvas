@@ -155,6 +155,14 @@ describe('parallel CI keeps a complete required gate', (): void => {
     }
   });
 
+  it('checks all tracked sources at the full CI commit without subtracting a baseline', (): void => {
+    expect(full.jobs.types.steps).toContainEqual(
+      expect.objectContaining({
+        run: 'node tools/scripts/check-coding-standard.mjs --full --head HEAD',
+      }),
+    );
+  });
+
   it('shards the frequent suite and defers only the listed files to the complete suite', (): void => {
     const sharding = { 'fail-fast': false, matrix: { shard: [1, 2, 3] } };
     const run = 'pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3';

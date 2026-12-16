@@ -2,6 +2,7 @@
  * R10 编码规范增量检查器。规则、正反例与手检清单见 docs/agents/coding-standard-r10.md。
  *
  *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
+ *   node tools/scripts/check-coding-standard.mjs --full [--head <ref>]        # 全量硬规则阻断
  *   node tools/scripts/check-coding-standard.mjs --inventory [--head <ref>] [--json]
  *   node tools/scripts/check-coding-standard.mjs --project <tsconfig.json> [--list] [--json]
  *   node tools/scripts/check-coding-standard.mjs [--head <ref>] [--list]      # 存量报告，退出码 0
@@ -627,6 +628,8 @@ export function parseArgs(argv) {
       opts.mergeBase = true;
     } else if (a === '--json') {
       opts.json = true;
+    } else if (a === '--full') {
+      opts.full = true;
     } else if (a === '--inventory') {
       opts.inventory = true;
     } else if (a === '--list') {
@@ -639,6 +642,9 @@ export function parseArgs(argv) {
 }
 
 function validateModes(opts) {
+  if (opts.full && (opts.base || opts.inventory || opts.project)) {
+    throw new Error('--full 仅检查一棵树，不与基线、清单或项目合并');
+  }
   if (opts.inventory && (opts.project || opts.base || opts.mergeBase)) {
     throw new Error('--inventory 仅统计一棵树，不与项目或基线合并');
   }
@@ -698,6 +704,30 @@ function printGate(result, opts) {
   }
 }
 
+function reportTree(files, rows, opts) {
+  const hard = rows.filter((r) => r.level === 'hard');
+  console.log(
+    JSON.stringify({
+      ruleset: RULESET_VERSION,
+      files,
+      hard: countBy(hard),
+      hints: countBy(rows.filter((r) => r.level === 'hint')),
+    }),
+  );
+  if (opts.list) {
+    for (const r of rows) {
+      console.log(describe(r));
+    }
+  }
+  if (opts.full && hard.length) {
+    for (const row of hard) {
+      console.error(describe(row));
+    }
+    return 1;
+  }
+  return 0;
+}
+
 export function run(argv) {
   const opts = parseArgs(argv);
   if (opts.project) {
@@ -715,21 +745,7 @@ export function run(argv) {
   const cache = new Map();
   const rows = scan(head, headPaths, cache);
   if (!opts.base) {
-    const hard = rows.filter((r) => r.level === 'hard');
-    console.log(
-      JSON.stringify({
-        ruleset: RULESET_VERSION,
-        files: head.size,
-        hard: countBy(hard),
-        hints: countBy(rows.filter((r) => r.level === 'hint')),
-      }),
-    );
-    if (opts.list) {
-      for (const r of rows) {
-        console.log(describe(r));
-      }
-    }
-    return 0;
+    return reportTree(head.size, rows, opts);
   }
   let base = resolveCommit(opts.base);
   if (opts.mergeBase) {

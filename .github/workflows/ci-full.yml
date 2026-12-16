@@ -36,6 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-workspace
+      - name: 检查当前提交的全量编码硬规则
+        run: node tools/scripts/check-coding-standard.mjs --full --head HEAD
       - name: 检查测试治理门禁
         run: node tools/scripts/check-test-governance.mjs
       - name: 运行覆盖率棘轮与 SVG 优化器单元测试

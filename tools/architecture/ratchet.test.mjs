@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { dependencyGraph } from './imports.mjs';
 import { additions, findingsFor } from './ratchet.mjs';
+
+import { layerOf, workingTree } from './source-tree.mjs';
 
 const page = 'packages/page/src/';
 const exec = 'packages/data-execution/src/';
@@ -93,7 +96,7 @@ test('resolves Svelte module scripts, literal dynamic template imports and exten
   const b = `${view}bridge.ts`;
   const types = "<script module lang='ts'>import type { Value } from './bridge';</script>";
   const files = [
-    [a, types + '<button onclick={() => import(`./bridge.js`)}>Open</button>'],
+    [a, [types, '<button onclick={() => import(`./bridge.js`)}>Open</button>'].join('')],
     [b, "export { default as View } from './View.svelte'"],
   ];
   assert.equal(scan(files).size, 2);
@@ -375,4 +378,37 @@ test('allows intentional same-layer widget composition such as PieChart composin
     ],
   ]);
   assert.equal(findings.size, 0);
+});
+
+test('architecture guide lists every direct layer dependency and distinguishes type-only links', () => {
+  const { graph, allImports } = dependencyGraph(workingTree());
+  const aliases = new Map([
+    ['application-runtime', 'appRt'],
+    ['data-execution', 'exec'],
+    ['data-gateway', 'gw'],
+    ['runtime-ui', 'rui'],
+    ['metric-canvas', 'mc'],
+  ]);
+  const label = (file) => aliases.get(layerOf(file)) ?? layerOf(file);
+  const links = new Map();
+  for (const [source, targets] of allImports) {
+    for (const target of targets) {
+      const from = label(source);
+      const to = label(target);
+      if (from !== to && to !== 'outside') {
+        const key = [from, to].join(' ');
+        links.set(key, links.get(key) || graph.get(source).has(target));
+      }
+    }
+  }
+  const expected = Array.from(links, ([key, value]) =>
+    key.replace(' ', value ? ' --> ' : ' -. type .-> '),
+  );
+  const guide = readFileSync(new URL('../../ARCHITECTURE.md', import.meta.url), 'utf8');
+  const diagram = guide.split('```mermaid')[1].split('```')[0];
+  const actual = diagram
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => /-->|\.->/.test(line));
+  assert.deepEqual(actual.sort(), expected.sort());
 });
