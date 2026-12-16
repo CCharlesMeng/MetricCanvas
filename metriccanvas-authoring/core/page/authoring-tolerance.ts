@@ -3,6 +3,7 @@
  * 执行零业务歧义的确定性清洗，不篡改业务数据载荷与输入对象，随后联动
  * `@metriccanvas/page` 的 `normalizePageDocument`、`parsePage` 与 `lintPageTables`。
  */
+import { isRecord } from './analysis-types';
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import type { TypedError } from '../../../packages/page/src/errors';
@@ -31,10 +32,6 @@ export interface PageNormalizeReceipt {
     runtimePreconditions: TableLintFinding[];
   };
   diagnostics: Array<Record<string, unknown>>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function encodePointerSegment(part: string | number): string {
@@ -81,12 +78,12 @@ function defaultTopLevelLayouts(doc: Record<string, unknown>, adjustments: PageA
     return;
   }
   for (let si = 0; si < doc.sections.length; si++) {
-    const section = doc.sections[si];
+    const section: unknown = doc.sections[si];
     if (!isRecord(section) || !Array.isArray(section.components)) {
       continue;
     }
     for (let ci = 0; ci < section.components.length; ci++) {
-      const component = section.components[ci];
+      const component: unknown = section.components[ci];
       if (!isRecord(component) || component.layout !== undefined) {
         continue;
       }
@@ -181,7 +178,7 @@ function canMigrateRootIocHeader(doc: Record<string, unknown>): boolean {
   if (!Array.isArray(doc.sections) || doc.sections.length === 0) {
     return false;
   }
-  const firstSection = doc.sections[0];
+  const firstSection: unknown = doc.sections[0];
   return isRecord(firstSection) && Array.isArray(firstSection.components);
 }
 

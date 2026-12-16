@@ -6,6 +6,8 @@
  * Used by `dataSource.build`, Dashboard/Report `page.validate`, and `page.lint`.
  */
 
+import { isList } from './analysis-types';
+
 type JsonObj = Record<string, unknown>;
 
 // Both profile CLIs forward these closed error objects as JSON records.
@@ -150,15 +152,15 @@ export function collectDqeDslFilterErrors(dsl: unknown, basePath: string): DqeGu
   const filter = dsl.filter;
   const errors: DqeGuardError[] = [];
   if (Array.isArray(filter.dims)) {
-    filter.dims.forEach((entry, i): void => checkDimEntry(entry, `${basePath}/filter/dims/${i}`, errors));
+    filter.dims.forEach((entry: unknown, i): void => checkDimEntry(entry, `${basePath}/filter/dims/${i}`, errors));
   }
   if (Array.isArray(filter.metrics)) {
-    filter.metrics.forEach((entry, i): void =>
+    filter.metrics.forEach((entry: unknown, i): void =>
       checkMetricEntry(entry, `${basePath}/filter/metrics/${i}`, errors),
     );
   }
   if (Array.isArray(filter.fields)) {
-    filter.fields.forEach((entry, i): void =>
+    filter.fields.forEach((entry: unknown, i): void =>
       checkObjectFieldEntry(entry, `${basePath}/filter/fields/${i}`, errors),
     );
   }
@@ -174,7 +176,7 @@ function collectQueryDsls(
     if (!isObj(body) || !Array.isArray(body.dsl_list)) {
       return;
     }
-    body.dsl_list.forEach((dsl, i): number => out.push({ dsl, path: `${bodyPath}/dsl_list/${i}` }));
+    body.dsl_list.forEach((dsl: unknown, i): number => out.push({ dsl, path: `${bodyPath}/dsl_list/${i}` }));
   };
   pushBody(query.body, `${basePath}/body`);
   for (const modeKey of ['queryModes', 'timeModes'] as const) {
@@ -212,7 +214,7 @@ function collectFilterGroupTrustedIds(node: unknown, out: Set<string>): void {
   if (!node || typeof node !== 'object') {
     return;
   }
-  if (Array.isArray(node)) {
+  if (isList(node)) {
     for (const item of node) {
       collectFilterGroupTrustedIds(item, out);
     }
@@ -262,7 +264,7 @@ function collectVisibilityFilterDeps(node: unknown, deps: Set<string>): void {
   if (!node || typeof node !== 'object') {
     return;
   }
-  if (Array.isArray(node)) {
+  if (isList(node)) {
     for (const item of node) {
       collectVisibilityFilterDeps(item, deps);
     }
@@ -298,7 +300,7 @@ export function collectUntrustedDimensionBlockingErrors(document: unknown): DqeG
   const deps = collectFilterDependencyIds(document);
   const errors: DqeGuardError[] = [];
 
-  document.filters.forEach((raw, idx): void => {
+  document.filters.forEach((raw: unknown, idx): void => {
     if (!isObj(raw) || raw.type !== 'dimension') {
       return;
     }

@@ -180,6 +180,19 @@ describe('report core and exact baseline identity', (): void => {
     ).toBe(false);
   });
 
+  it('keeps declared fields on incomplete sources without inheriting prototype fields', (): void => {
+    const document = ordinaryPage();
+    const { fields } = document.dataSources.sales;
+    const columns = document.sections[0].components[0].props.columns;
+    columns.push({ field: 'constructor', width: 180 });
+    const dataSources = { ...document.dataSources, sales: { fields } };
+    const scan = scanPageData({ ...document, dataSources }, pageSchema);
+    expect(scan.sources.sales.fields).toEqual(fields);
+    expect(scan.diagnostics).toContainEqual(
+      expect.objectContaining({ type: 'UNKNOWN_FIELD', source: 'sales', field: 'constructor' }),
+    );
+  });
+
   it('keeps stable semantic uses across component and column reorder, with current pointers', (): void => {
     const document = ordinaryPage();
     const first = analyze(rawInput(document));
@@ -484,6 +497,7 @@ describe('atomic ordinary source replacement', (): void => {
     }
     if (kind === 'period') {
       record.request.time.end = '2026-12';
+      assert.isNotNull(input.report.dataRequests[0].time);
       input.report.dataRequests[0].time.end = '2026-12';
       record.source.source.query.body.dsl_list[0].filter.time.end = '2026-12';
     }

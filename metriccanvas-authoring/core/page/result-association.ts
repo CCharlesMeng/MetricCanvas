@@ -1,10 +1,17 @@
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
-import { issue, type Json, type AnalysisIssue } from './analysis-types';
+import {
+  issue,
+  type Json,
+  type AnalysisIssue,
+  type AnalysisRequest,
+  type ResultRecord,
+  type AnalysisResultReference,
+} from './analysis-types';
 import { projectDataSources } from './data-scan';
 
 /** Only compare supplied provenance facts; authorization and actual record lookup belong to Relay. */
 export function resultAssociationIssues(
-  record: Json | undefined,
+  record: ResultRecord | undefined,
   context: Json | undefined,
   path: string,
 ): AnalysisIssue[] {
@@ -52,18 +59,22 @@ export function resultAssociationIssues(
   return issues;
 }
 
-export function requestScope(request: Json): Json {
-  return Object.fromEntries(
-    ['dataSourceId', 'businessDomain', 'metrics', 'groupBy', 'filters', 'time']
-      .filter((key): boolean => Object.hasOwn(request, key))
-      .map((key): [string, unknown] => [key, structuredClone(request[key])]),
-  );
+export function requestScope(request: AnalysisRequest): AnalysisRequest {
+  const { dataSourceId, businessDomain, metrics, groupBy, filters, time } = request;
+  return structuredClone({
+    dataSourceId,
+    businessDomain,
+    metrics,
+    groupBy,
+    filters,
+    time,
+  });
 }
 
 /** No rows, source.initial, query body or caller-defined extensions enter the report. */
-export function resultReference(record: Json): Json {
+export function resultReference(record: ResultRecord): AnalysisResultReference {
   const fields = record.source
-    ? projectDataSources({ result: record.source }).sources.result.fields
+    ? projectDataSources({ result: record.source }).sources.result.fields ?? {}
     : {};
   return {
     resultRef: record.resultRef,
@@ -71,12 +82,12 @@ export function resultReference(record: Json): Json {
     binding: structuredClone(record.binding ?? null),
     dataContextVersion: record.dataContextVersion ?? null,
     validationPolicy: record.validationPolicy ?? null,
-    request: requestScope(record.request ?? {}),
+    request: requestScope(record.request),
     capturedAt: record.capturedAt ?? null,
     returnedCount: record.returnedCount ?? null,
     totalCount: record.totalCount ?? null,
     fields: Object.fromEntries(
-      Object.entries(fields).map(([id, field]): [string, Json] => [id, projectField(field as Json)]),
+      Object.entries(fields).map(([id, field]): [string, Json] => [id, projectField(field)]),
     ),
   };
 }

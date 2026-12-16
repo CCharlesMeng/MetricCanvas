@@ -3,10 +3,10 @@ import {
   affectedSourceIds,
   conditionSourceIds,
 } from '../../../packages/page/src/query/data-source-references';
-import type { DataSources } from '../../../packages/page/src/query/data-source';
-import type { scanPageData } from './data-scan';
+import { isRecord, recordOf } from './analysis-types';
+import type { DataSource, DataSources } from '../../../packages/page/src/query/data-source';
+import type { PageInput, scanPageData } from './data-scan';
 
-type Json = Record<string, unknown>;
 type Scan = ReturnType<typeof scanPageData>;
 interface ComponentLocation {
   id: string;
@@ -14,7 +14,7 @@ interface ComponentLocation {
   path: string;
 }
 
-function componentLocations(page: Json): ComponentLocation[] {
+function componentLocations(page: PageInput): ComponentLocation[] {
   const locations: ComponentLocation[] = [];
   walkDocumentComponents(page, (component, path): void => {
     locations.push({ id: String(component.id ?? ''), type: String(component.type ?? ''), path });
@@ -38,13 +38,66 @@ function within(path: string, parent: string): boolean {
   return path === parent || path.startsWith(`${parent}/`);
 }
 
-function sourceScope(page: Json, seeds: string[]): Set<string> {
+function graphQuery(query: unknown): boolean {
+  const bindings = isRecord(query) ? query.resultBindings : undefined;
+  return Boolean(query && (!bindings || Array.isArray(bindings)));
+}
+
+export function graphSource(definition: unknown): boolean {
+  if (!isRecord(definition)) {
+    return false;
+  }
+  const source = definition.source;
+  if (!isRecord(source) || typeof source.type !== 'string') {
+    return false;
+  }
+  if (definition.compute !== undefined && !Array.isArray(definition.compute)) {
+    return false;
+  }
+  if (source.type === 'query') {
+    return graphQuery(source.query);
+  }
+  if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
+    return Boolean(
+      source.members &&
+        Object.values(source.members).every(
+          (member: unknown): boolean =>
+            !!member &&
+            typeof member === 'object' &&
+            'source' in member &&
+            typeof member.source === 'string',
+        ),
+    );
+  }
+  return true;
+}
+
+interface DependencyGraph {
+  affected: (ids: string[]) => Set<string>;
+  conditions: (id: string) => Set<string>;
+}
+
+// The product traversal only reads compute, resultBindings and member references.
+// Keep this pre-validation view local. No source can be read or executed through the graph.
+export function dependencyGraph(page: PageInput): DependencyGraph {
+  const sources: DataSources = Object.fromEntries(
+    Object.entries(recordOf(page.dataSources)).filter(
+      (entry): entry is [string, DataSource] => graphSource(entry[1]),
+    ),
+  );
+  return {
+    affected: (ids): Set<string> => affectedSourceIds(sources, ids),
+    conditions: (id): Set<string> => conditionSourceIds({ dataSources: sources }, id),
+  };
+}
+
+function sourceScope(page: PageInput, seeds: string[]): Set<string> {
   // Reuse product query-result, compute and paged member references. No row data is needed.
-  const sources = (page.dataSources ?? {}) as DataSources;
-  const affected = affectedSourceIds(sources, seeds);
+  const graph = dependencyGraph(page);
+  const affected = graph.affected(seeds);
   const included = new Set<string>();
   for (const id of affected) {
-    for (const dependency of conditionSourceIds({ dataSources: sources }, id)) {
+    for (const dependency of graph.conditions(id)) {
       included.add(dependency);
     }
   }
@@ -61,7 +114,7 @@ function addAncestors(locations: ComponentLocation[], ids: Set<string>): void {
 }
 
 function readingClosure(
-  page: Json,
+  page: PageInput,
   scan: Scan,
   locations: ComponentLocation[],
   selected: ComponentLocation[],
@@ -99,7 +152,7 @@ interface ScopedPageData extends Scan {
 }
 
 /** A smaller reading view, never a smaller validation or matching-coverage boundary. */
-export function scopePageData(page: Json, scan: Scan, componentIds: string[]): ScopedPageData {
+export function scopePageData(page: PageInput, scan: Scan, componentIds: string[]): ScopedPageData {
   const locations = componentLocations(page);
   const requested = requestedLocations(locations, componentIds);
   const selected = locations.filter((component): boolean =>

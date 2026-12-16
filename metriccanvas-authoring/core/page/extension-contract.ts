@@ -1,3 +1,4 @@
+import { isRecord, recordOf } from './analysis-types';
 import { defineObjectSchema, EVALUATION_SCHEMA } from './product-contract';
 import { ERROR_TYPES } from '../../../packages/page/src/errors';
 import { pageSchema } from '../../../packages/page/src/schema';
@@ -288,24 +289,25 @@ export const EXTENSION_OPERATIONS = {
 };
 
 function sourceDefinitions(): Record<string, unknown> {
-  const source = (pageSchema as unknown as { definitions: Record<string, unknown> }).definitions;
+  const source = recordOf(recordOf(pageSchema).definitions);
   const pending = new Set(['queryDataSource']);
-  const definitions: Record<string, unknown> = {};
+  const definitions = new Map<string, unknown>();
   for (const name of pending) {
-    definitions[name] = structuredClone(source[name]);
-    visitReferences(source[name], pending);
+    const definition: unknown = Object.hasOwn(source, name) ? source[name] : undefined;
+    definitions.set(name, structuredClone(definition));
+    visitReferences(definition, pending);
   }
-  return definitions;
+  return Object.fromEntries(definitions);
 }
 function visitReferences(value: unknown, pending: Set<string>): void {
   if (Array.isArray(value)) {
-    value.forEach((child): void => visitReferences(child, pending));
+    value.forEach((child: unknown): void => visitReferences(child, pending));
     return;
   }
-  if (!value || typeof value !== 'object') {
+  if (!isRecord(value)) {
     return;
   }
-  const node = value as Record<string, unknown>;
+  const node = value;
   if (typeof node.$ref === 'string' && node.$ref.startsWith('#/definitions/')) {
     pending.add(node.$ref.slice('#/definitions/'.length));
   }

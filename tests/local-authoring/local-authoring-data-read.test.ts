@@ -2,7 +2,7 @@ import { readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { describe, expect, it, afterAll, beforeAll } from 'vitest';
+import { assert, describe, expect, it, afterAll, beforeAll } from 'vitest';
 import { parsePage } from '../../packages/page/src/validate';
 import joinedTable from '../../packages/page/fixtures/contract-valid/table-paged-fallback-page.json';
 import unionTable from '../../packages/page/fixtures/contract-valid/paged-union-branches.json';
@@ -753,6 +753,7 @@ describe('local-authoring-data-read', (): void => {
       const document = page();
       const scan = scanPageData(document, schema);
       const scoped = scopePageData(document, scan, ['same']);
+      assert.isDefined(scoped.sources.main.fields);
       expect(scoped.sources.main.fields.amount.defaultFormat).toBe('number-2');
       expect(scoped.filters).toEqual(document.filters);
       expect((): void =>
