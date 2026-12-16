@@ -1,4 +1,19 @@
-import type { TemporalEvaluation } from '../page/evaluation-context';
+import type { Edit } from './edit-types';
+import type {
+  Block,
+  CandidateResult,
+  Component,
+  DataSource,
+  DraftPage,
+  OperationOutcome,
+  PagedJoin,
+  PendingSection,
+  Records,
+  ResultRecord,
+  Section,
+  Sources,
+  TableBlock,
+} from './model';
 import { blockTextComponent, buildSingleSourceBlock } from './component-building';
 import {
   addQueryTablePagination,
@@ -13,6 +28,8 @@ import { buildMultislotTable, slotCoverage } from './multislot-table';
 import {
   clone,
   isSchemaValid,
+  ownValue,
+  writeEntry,
   StructureError,
   validatePageDocument,
   type JsonRecord,
@@ -28,23 +45,23 @@ class ComponentValidationError extends StructureError {
   }
 }
 
-export function incompleteInitial(source: JsonRecord, record: JsonRecord): boolean {
-  const initial = source.source.initial ?? {};
-  return record.totalCount === null || (initial.rows ?? []).length !== record.totalCount;
+export function incompleteInitial(source: DataSource, record: ResultRecord): boolean {
+  const initial = source.source.type === 'query' ? source.source.initial : undefined;
+  return record.totalCount === null || (initial?.rows ?? []).length !== record.totalCount;
 }
 
 export function blockComponent(
-  block: JsonRecord,
-  sources: Record<string, JsonRecord>,
+  block: Block,
+  sources: Sources,
   pattern = 'custom',
   options: {
     relations?: readonly JsonRecord[];
-    evidence?: JsonRecord | null;
-    evidenceRecords?: Record<string, JsonRecord | null | undefined>;
+    evidence?: ResultRecord | null;
+    evidenceRecords?: Records;
     adjustments?: JsonRecord[];
     blockPath?: string;
   } = {},
-): JsonRecord {
+): Component {
   if (block.type === 'text') {
     return blockTextComponent(block);
   }
@@ -87,7 +104,7 @@ function failedBlockOutcome(
   error: StructureError,
   sectionIndex: number,
   blockIndex: number,
-): JsonRecord {
+): OperationOutcome {
   const path = error.path.startsWith('/sections/')
     ? error.path
     : `/sections/${sectionIndex}/blocks/${blockIndex}${error.path}`;
@@ -107,9 +124,9 @@ function failedBlockOutcome(
 function failedCompose(
   code: string,
   path = '',
-  operations: JsonRecord[] = [],
+  operations: OperationOutcome[] = [],
   validationIssues: readonly PageContractIssue[] = [],
-): JsonRecord {
+): CandidateResult {
   return {
     status: 'failed',
     document: null,
@@ -118,11 +135,9 @@ function failedCompose(
   };
 }
 
-function structureIdsValid(sections: JsonRecord[]): boolean {
-  const ids = sections.flatMap((sec): string[] =>
-    (sec.blocks as JsonRecord[]).map((b): string => b.id as string),
-  );
-  const sectionIds = sections.map((sec): string => sec.id as string);
+function structureIdsValid(sections: PendingSection[]): boolean {
+  const ids = sections.flatMap((sec): string[] => sec.blocks.map((b): string => b.id));
+  const sectionIds = sections.map((sec): string => sec.id);
   const generated = new Set<string>([
     'page-header',
     ...sectionIds.map((id): string => `structure-scope-${id}`),
@@ -138,30 +153,30 @@ function structureIdsValid(sections: JsonRecord[]): boolean {
 }
 
 interface CompositionContext {
-  sources: Record<string, JsonRecord>;
-  combinations: Record<string, JsonRecord>;
-  records: Record<string, JsonRecord | null | undefined>;
-  evaluation: TemporalEvaluation | undefined;
+  sources: Sources;
+  combinations: Record<string, PagedJoin>;
+  records: Records;
+  evaluation: unknown;
   multislot: boolean;
   composeAdjustments: JsonRecord[];
 }
 
 function trialComponent(
-  document: JsonRecord,
-  target: JsonRecord,
-  component: JsonRecord,
+  document: DraftPage,
+  target: Section,
+  component: Component,
   { sources, combinations, evaluation }: CompositionContext,
 ): void {
   const trial = clone(document);
   for (const [key, value] of Object.entries(sources)) {
-    if (!(key in combinations)) {
-      trial.dataSources[key] = clone(value);
+    if (!Object.hasOwn(combinations, key)) {
+      writeEntry(trial.dataSources, key, clone(value));
     }
   }
-  for (const existing of [...(target.components as JsonRecord[]), component]) {
+  for (const existing of [...target.components, component]) {
     const root: string | undefined = existing.data?.main;
-    if (root && root in combinations) {
-      Object.assign(trial.dataSources, referencedDefinitions(sources, root));
+    if (root !== undefined && root.length > 0 && Object.hasOwn(combinations, root)) {
+      trial.dataSources = { ...trial.dataSources, ...referencedDefinitions(sources, root) };
     }
   }
   trial.sections.push({
@@ -174,19 +189,32 @@ function trialComponent(
   }
 }
 
+function isTableBlock(block: Block): block is TableBlock {
+  return 'tableSlots' in block;
+}
+
+function validBlock(schema: object, value: unknown): value is Block {
+  return isSchemaValid(schema, value);
+}
+
 function composeBlock(
-  document: JsonRecord,
-  target: JsonRecord,
-  { section, block, si, bi }: { section: JsonRecord; block: JsonRecord; si: number; bi: number },
+  document: DraftPage,
+  target: Section,
+  {
+    section,
+    block,
+    si,
+    bi,
+  }: { section: PendingSection; block: PendingSection['blocks'][number]; si: number; bi: number },
   context: CompositionContext,
-): JsonRecord {
+): OperationOutcome {
   const { sources, records, multislot, composeAdjustments } = context;
   const schema =
     multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
-  if (!isSchemaValid(schema, block)) {
+  if (!validBlock(schema, block)) {
     throw new StructureError('STRUCTURE_BLOCK_INVALID');
   }
-  const record = block.source ? records[block.source] : undefined;
+  const record = block.type === 'data' ? ownValue(records, block.source) : undefined;
   const blockAdjustments: JsonRecord[] = [];
   const component = blockComponent(block, sources, section.pattern, {
     relations: record?.relations ?? [],
@@ -198,15 +226,19 @@ function composeBlock(
   trialComponent(document, target, component, context);
   target.components.push(component);
   if (
-    (component.type === 'pieChart' || block.match) &&
-    record &&
+    block.type === 'data' &&
+    (component.type === 'pieChart' || block.match !== undefined) &&
+    record != null &&
     incompleteInitial(sources[block.source], record)
   ) {
-    delete sources[block.source].source.initial;
+    const raw = sources[block.source].source;
+    if (raw.type === 'query') {
+      delete raw.initial;
+    }
   }
   const adjustments = [
     ...blockAdjustments,
-    ...('tableSlots' in block
+    ...(isTableBlock(block)
       ? [{ code: 'TABLE_SLOT_ALIGNMENT_COVERAGE', slots: slotCoverage(block, sources, records) }]
       : []),
   ];
@@ -221,27 +253,27 @@ function composeBlock(
 }
 
 function composeSection(
-  document: JsonRecord,
-  section: JsonRecord,
+  document: DraftPage,
+  section: PendingSection,
   si: number,
   context: CompositionContext,
-): JsonRecord[] {
+): OperationOutcome[] {
   const { sources, composeAdjustments } = context;
-  const target: JsonRecord = { id: clone(section.id) };
-  if ('title' in section) {
-    target.title = clone(section.title);
-  }
-  target.container = section.container ?? 'panel';
-  target.components = [];
+  const target: Section = {
+    id: clone(section.id),
+    ...('title' in section ? { title: clone(section.title) } : {}),
+    container: section.container ?? 'panel',
+    components: [],
+  };
 
-  const outcomes: JsonRecord[] = [];
+  const outcomes: OperationOutcome[] = [];
   const used: string[] = [];
   for (let bi = 0; bi < section.blocks.length; bi++) {
     const block = section.blocks[bi];
     try {
       outcomes.push(composeBlock(document, target, { section, block, si, bi }, context));
       const last = target.components[target.components.length - 1];
-      used.push(...(Object.values(last.data ?? {}) as string[]));
+      used.push(...Object.values(last.data ?? {}));
     } catch (error) {
       if (error instanceof StructureError) {
         outcomes.push(failedBlockOutcome(block.id, error, si, bi));
@@ -257,7 +289,7 @@ function composeSection(
     }
   }
   for (const key of used) {
-    Object.assign(document.dataSources, referencedDefinitions(sources, key));
+    document.dataSources = { ...document.dataSources, ...referencedDefinitions(sources, key) };
   }
   packDefaultWidths(target.components, section.blocks, {
     layout: document.layout,
@@ -268,27 +300,24 @@ function composeSection(
   return outcomes;
 }
 
-function composeSources(
-  records: Record<string, JsonRecord | null | undefined>,
-  combinations: Record<string, JsonRecord>,
-): Record<string, JsonRecord> {
-  const sources: Record<string, JsonRecord> = {};
+function composeSources(records: Records, combinations: Record<string, PagedJoin>): Sources {
+  const sources: Sources = {};
   for (const [key, value] of Object.entries(records)) {
     if (value !== null && value !== undefined) {
-      sources[key] = clone(value.source);
+      writeEntry<DataSource>(sources, key, clone(value.source));
     }
   }
   for (const [key, spec] of Object.entries(combinations)) {
-    sources[key] = buildPagedJoin(sources, spec);
+    writeEntry(sources, key, buildPagedJoin(sources, spec));
   }
   return sources;
 }
 
 function applyComposeDateFilters(
-  document: JsonRecord,
-  dateFilters: JsonRecord[],
-  evaluation: TemporalEvaluation | undefined,
-): JsonRecord | null {
+  document: DraftPage,
+  dateFilters: Edit<'add_date_filter'>[],
+  evaluation: unknown,
+): DraftPage | null {
   let current = document;
   for (const op of dateFilters) {
     const { candidate } = applyPageOperation(clone(current), op);
@@ -300,30 +329,45 @@ function applyComposeDateFilters(
   return current;
 }
 
+interface ComposeRequest {
+  title: string;
+  layout?: string;
+  sections: PendingSection[];
+  dateFilters?: Edit<'add_date_filter'>[];
+  pagedJoins?: Record<string, PagedJoin>;
+}
+
+function validComposeRequest(
+  schema: typeof COMPOSE_SCHEMA,
+  value: unknown,
+): value is ComposeRequest {
+  return isSchemaValid(composeEnvelope(schema), value);
+}
+
 export function composeCandidate(
   pageId: string,
   schemaVersion: string,
   rawRequest: unknown,
-  records: Record<string, JsonRecord | null | undefined>,
-  options: { evaluation?: TemporalEvaluation; composeSchema?: JsonRecord } = {},
-): JsonRecord {
+  records: Records,
+  options: { evaluation?: unknown; composeSchema?: typeof COMPOSE_SCHEMA } = {},
+): CandidateResult {
   const composeSchema = options.composeSchema ?? COMPOSE_SCHEMA;
   const multislot = composeSchema !== COMPOSE_SCHEMA;
   const { value: request, adjustments } = normalizeCompose(rawRequest, composeSchema);
-  if (!isSchemaValid(composeEnvelope(composeSchema), request)) {
+  if (!validComposeRequest(composeSchema, request)) {
     return failedCompose('COMPOSE_REQUEST_INVALID');
   }
   if (!structureIdsValid(request.sections)) {
     return failedCompose('STRUCTURE_ID_CONFLICT');
   }
-  const combinations: Record<string, JsonRecord> = request.pagedJoins ?? {};
-  let sources: Record<string, JsonRecord>;
+  const combinations: Record<string, PagedJoin> = request.pagedJoins ?? {};
+  let sources: Sources;
   try {
     sources = composeSources(records, combinations);
   } catch {
     return failedCompose('COMPOSE_REQUEST_INVALID', '/pagedJoins');
   }
-  let document: JsonRecord = {
+  let document: DraftPage = {
     id: pageId,
     schemaVersion,
     layout: request.layout ?? 'report',
@@ -343,7 +387,7 @@ export function composeCandidate(
       },
     ],
   };
-  const outcomes: JsonRecord[] = [];
+  const outcomes: OperationOutcome[] = [];
   const context: CompositionContext = {
     sources,
     combinations,

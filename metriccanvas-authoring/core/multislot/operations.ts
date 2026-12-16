@@ -1,5 +1,6 @@
+import type { CandidateResult, Records } from './model';
 import { versionPolicy } from '../../../packages/page/src/version';
-import { checkTemporalEvaluation, type TemporalEvaluation } from '../page/evaluation-context';
+import { checkTemporalEvaluation } from '../page/evaluation-context';
 import { runPresentationOperation } from '../presentation/operation';
 import { composeCandidate, editCandidate } from './composition-and-editing';
 import {
@@ -13,7 +14,8 @@ import {
 } from './contracts';
 import {
   clone,
-  inputIssues,
+  validateInput,
+  isList,
   isPlainObject,
   type JsonRecord,
   type MultislotOperationResult,
@@ -24,7 +26,12 @@ export { MULTISLOT_SELF_TESTS, POSTPROCESS_SELF_TESTS };
 export type { MultislotOperationResult } from './shared';
 export type { MultislotSelfTest, PostprocessSelfTest } from './vectors';
 
-function descriptor(inputSchema: JsonRecord): { inputSchema: JsonRecord; outputSchema: JsonRecord; errorCodes: string[]; sideEffects: 'none' } {
+function descriptor(inputSchema: JsonRecord): {
+  inputSchema: JsonRecord;
+  outputSchema: JsonRecord;
+  errorCodes: string[];
+  sideEffects: 'none';
+} {
   return {
     inputSchema: clone(inputSchema),
     outputSchema: clone(OUTPUT_SCHEMA),
@@ -50,49 +57,80 @@ export const POSTPROCESS: Readonly<
   'page.edit.v2': { operation: 'page.presentation', baseline: true },
 };
 
-function collectDiagnostics(result: JsonRecord): Array<Record<string, unknown>> {
+function collectDiagnostics(result: CandidateResult): Array<Record<string, unknown>> {
   const issues: Array<Record<string, unknown>> = clone(result.issues ?? []);
-  for (const operation of (result.operations ?? []) as JsonRecord[]) {
+  for (const operation of result.operations) {
     issues.push(...clone(operation.issues ?? []));
   }
   return issues;
+}
+
+interface CommonInput {
+  request: JsonRecord;
+  resultRecords: Records;
+  evaluation?: unknown;
+}
+interface ComposeInput extends CommonInput {
+  pageId: string;
+  schemaVersion?: string;
+}
+interface EditInput extends CommonInput {
+  baseline: JsonRecord;
+  summaryEnabled?: boolean;
+  scopeAnnotations?: JsonRecord;
+}
+
+function isComposeInput(value: unknown, issues: JsonRecord[]): value is ComposeInput {
+  return validateInput(COMPOSE_ENVELOPE_SCHEMA, value, issues);
+}
+
+function isEditInput(value: unknown, issues: JsonRecord[]): value is EditInput {
+  return validateInput(EDIT_ENVELOPE_SCHEMA, value, issues);
+}
+
+function isOperation(operation: string): operation is MultislotOperationName {
+  return Object.hasOwn(MULTISLOT_OPERATIONS, operation);
 }
 
 export function invokeMultislotOperation(
   operation: string,
   value: unknown,
 ): MultislotOperationResult {
-  if (!(operation in MULTISLOT_OPERATIONS)) {
+  if (!isOperation(operation)) {
     return {
       status: 'error',
       data: {},
       diagnostics: [{ code: 'OPERATION_UNSUPPORTED', path: '' }],
     };
   }
-  const envelopeSchema =
-    operation === 'page.compose.v2' ? COMPOSE_ENVELOPE_SCHEMA : EDIT_ENVELOPE_SCHEMA;
-  const issues = inputIssues(envelopeSchema, value);
-  if (issues.length > 0) {
-    return { status: 'error', data: {}, diagnostics: issues };
+  const diagnostics: JsonRecord[] = [];
+  let candidateResult: CandidateResult;
+  if (operation === 'page.compose.v2') {
+    if (!isComposeInput(value, diagnostics)) {
+      return {
+        status: 'error',
+        data: {},
+        diagnostics,
+      };
+    }
+    candidateResult = composeCandidate(
+      value.pageId,
+      value.schemaVersion ?? versionPolicy.current,
+      value.request,
+      value.resultRecords,
+      { evaluation: clone(value.evaluation), composeSchema: MULTISLOT_COMPOSE },
+    );
+  } else {
+    if (!isEditInput(value, diagnostics)) {
+      return { status: 'error', data: {}, diagnostics };
+    }
+    candidateResult = editCandidate(value.baseline, value.request, value.resultRecords, {
+      summaryEnabled: value.summaryEnabled ?? false,
+      scopeAnnotations: value.scopeAnnotations,
+      evaluation: clone(value.evaluation),
+      multislot: true,
+    });
   }
-  const input = value as JsonRecord;
-  const evaluation =
-    'evaluation' in input ? (clone(input.evaluation) as TemporalEvaluation) : undefined;
-  const candidateResult =
-    operation === 'page.compose.v2'
-      ? composeCandidate(
-          input.pageId,
-          input.schemaVersion ?? versionPolicy.current,
-          input.request,
-          input.resultRecords,
-          { evaluation, composeSchema: MULTISLOT_COMPOSE },
-        )
-      : editCandidate(input.baseline, input.request, input.resultRecords, {
-          summaryEnabled: input.summaryEnabled ?? false,
-          scopeAnnotations: input.scopeAnnotations,
-          evaluation,
-          multislot: true,
-        });
   let status: MultislotOperationResult['status'];
   if (candidateResult.status === 'partial') {
     status = 'partial';
@@ -119,7 +157,7 @@ export function applyPostprocess(
   },
 ): MultislotOperationResult {
   const merged = clone(result);
-  if (!(operation in POSTPROCESS) || merged.data.document == null) {
+  if (!Object.hasOwn(POSTPROCESS, operation) || merged.data.document == null) {
     return merged;
   }
   merged.data.presentation = clone(auditResult.data);
@@ -128,7 +166,9 @@ export function applyPostprocess(
     merged.status = 'error';
     merged.data.status = 'failed';
     merged.data.document = null;
-    (merged.data.issues as Array<Record<string, unknown>>).push(...clone(auditResult.diagnostics));
+    if (isList(merged.data.issues)) {
+      merged.data.issues.push(...clone(auditResult.diagnostics));
+    }
   } else if (auditResult.status === 'partial') {
     merged.status = 'partial';
   }
@@ -136,7 +176,7 @@ export function applyPostprocess(
 }
 
 export function runMultislotOperation(operation: string, value: unknown): MultislotOperationResult {
-  if (!(operation in MULTISLOT_OPERATIONS)) {
+  if (!isOperation(operation)) {
     return {
       status: 'error',
       data: {},
@@ -154,12 +194,15 @@ export function runMultislotOperation(operation: string, value: unknown): Multis
     }
   }
   const result = invokeMultislotOperation(operation, value);
-  const plan = POSTPROCESS[operation as MultislotOperationName];
+  const plan = POSTPROCESS[operation];
   const document = result.data.document;
   if ((result.status !== 'ok' && result.status !== 'partial') || !isPlainObject(document)) {
     return result;
   }
-  const input = value as JsonRecord;
+  if (!isPlainObject(value)) {
+    return result;
+  }
+  const input = value;
   const payload: Record<string, unknown> = { document };
   if ('evaluation' in input) {
     payload.evaluation = input.evaluation;
@@ -173,7 +216,7 @@ export function runMultislotOperation(operation: string, value: unknown): Multis
   const audit = runPresentationOperation(payload);
   return applyPostprocess(operation, value, result, {
     status: audit.status,
-    data: audit.data as Record<string, unknown>,
-    diagnostics: audit.diagnostics as Array<Record<string, unknown>>,
+    data: { ...audit.data },
+    diagnostics: audit.diagnostics.map((diagnostic): JsonRecord => ({ ...diagnostic })),
   });
 }

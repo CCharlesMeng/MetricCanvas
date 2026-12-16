@@ -1,3 +1,4 @@
+import type { Component, DataSource, DraftPage, InitialRows, JsonRecord } from './model';
 import { createHash } from 'node:crypto';
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
@@ -6,7 +7,36 @@ import { parsePage } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
 import { evaluationContextIssue, type TemporalEvaluation } from '../page/evaluation-context';
 
-export type JsonRecord = Record<string, any>;
+export type { JsonRecord } from './model';
+
+export function ownValue<T>(values: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(values, key) ? values[key] : undefined;
+}
+
+/** Preserve JSON keys such as __proto__ without invoking inherited setters. */
+export function writeEntry<T>(values: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(values, key, {
+    value,
+    configurable: true,
+    enumerable: true,
+    writable: true,
+  });
+}
+
+export function initialRows(source: DataSource['source']): InitialRows | undefined {
+  if (source.type === 'inline') {
+    return source;
+  }
+  return source.initial;
+}
+
+export function queryField(field: JsonRecord, fallback: string): string {
+  return typeof field.queryField === 'string' ? field.queryField : fallback;
+}
+
+export function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
 
 export interface MultislotOperationResult {
   status: 'ok' | 'partial' | 'error';
@@ -233,7 +263,7 @@ export function deepEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) {
     return true;
   }
-  if (Array.isArray(left) && Array.isArray(right)) {
+  if (isList(left) && isList(right)) {
     return (
       left.length === right.length &&
       left.every((item, index): boolean => deepEqual(item, right[index]))
@@ -260,18 +290,20 @@ export function escapePointer(part: unknown): string {
   return String(part).replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
+function removeSchemaMeta(value: unknown): void {
+  if (isList(value)) {
+    value.forEach(removeSchemaMeta);
+  } else if (isPlainObject(value)) {
+    delete value.$schema;
+    delete value.$id;
+    Object.values(value).forEach(removeSchemaMeta);
+  }
+}
+
 export function stripSchemaMeta<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map(stripSchemaMeta) as T;
-  }
-  if (!isPlainObject(value)) {
-    return value;
-  }
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]): boolean => key !== '$schema' && key !== '$id')
-      .map(([key, item]): [string, unknown] => [key, stripSchemaMeta(item)]),
-  ) as T;
+  const copy = clone(value);
+  removeSchemaMeta(copy);
+  return copy;
 }
 
 export function inlineLocalRefs(
@@ -279,7 +311,7 @@ export function inlineLocalRefs(
   root: JsonRecord,
   visiting: ReadonlySet<string> = new Set(),
 ): unknown {
-  if (Array.isArray(value)) {
+  if (isList(value)) {
     return value.map((item): unknown => inlineLocalRefs(item, root, visiting));
   }
   if (!isPlainObject(value)) {
@@ -296,7 +328,7 @@ export function inlineLocalRefs(
     let target: unknown = root;
     for (const token of reference.slice(2).split('/')) {
       target = isPlainObject(target)
-        ? target[token.replaceAll('~1', '/').replaceAll('~0', '~')]
+        ? ownValue(target, token.replaceAll('~1', '/').replaceAll('~0', '~'))
         : undefined;
     }
     const nextVisiting = new Set(visiting);
@@ -319,7 +351,7 @@ export function inlineLocalRefs(
 
 export function compileValidator(schema: object): ValidateFunction {
   const cached = validatorCache.get(schema);
-  if (cached) {
+  if (cached !== undefined) {
     return cached;
   }
   const compiled = ajv.compile(stripSchemaMeta(schema));
@@ -341,7 +373,7 @@ export function issueDetails(
     stage === 'execution' ? 'inspect_execution_failure' : 'correct_affected_input',
     stage === 'execution' ? 'integration' : 'model',
   ];
-  const [message, action, recoveryOwner] = Object.hasOwn(GUIDANCE, code) ? GUIDANCE[code] : fallback;
+  const [message, action, recoveryOwner] = ownValue(GUIDANCE, code) ?? fallback;
   return {
     code,
     path,
@@ -364,13 +396,12 @@ export function publicIssue(error: {
   return result;
 }
 
-export function inputIssues(schema: object, value: unknown): JsonRecord[] {
+export function validateInput(schema: object, value: unknown, issues: JsonRecord[]): boolean {
   const validate = compileValidator(schema);
   if (validate(value)) {
-    return [];
+    return true;
   }
   const seenRequired = new Set<string>();
-  const issues: JsonRecord[] = [];
   for (const error of validate.errors ?? []) {
     if (error.keyword === 'required') {
       const key = `${error.instancePath}::${error.schemaPath}`;
@@ -384,15 +415,19 @@ export function inputIssues(schema: object, value: unknown): JsonRecord[] {
       constraint: error.keyword,
     });
   }
-  return issues;
+  return false;
 }
 
 function selectOperationVariant(schema: JsonRecord, value: unknown): JsonRecord {
-  if (!isPlainObject(value) || !Array.isArray(schema.oneOf)) {
+  if (!isPlainObject(value) || !isList(schema.oneOf)) {
     return schema;
   }
   const branches = schema.oneOf.filter(
-    (branch: JsonRecord): boolean => branch?.properties?.type?.const === value.type,
+    (branch): branch is JsonRecord =>
+      isPlainObject(branch) &&
+      isPlainObject(branch.properties) &&
+      isPlainObject(branch.properties.type) &&
+      branch.properties.type.const === value.type,
   );
   return branches.length === 1 ? branches[0] : schema;
 }
@@ -443,7 +478,7 @@ export function schemaIssues(
   return issues;
 }
 
-function walkComponentTree(component: JsonRecord, out: JsonRecord[]): void {
+function walkComponentTree(component: Component, out: Component[]): void {
   out.push(component);
   const props = component.props ?? {};
   if (component.type === 'compositeCard') {
@@ -452,7 +487,7 @@ function walkComponentTree(component: JsonRecord, out: JsonRecord[]): void {
     }
   } else if (component.type === 'tabContainer') {
     for (const tab of props.tabs ?? []) {
-      if ('component' in tab && tab.component) {
+      if (tab.component !== undefined) {
         walkComponentTree(tab.component, out);
       }
       for (const child of tab.components ?? []) {
@@ -462,8 +497,8 @@ function walkComponentTree(component: JsonRecord, out: JsonRecord[]): void {
   }
 }
 
-export function walkSectionComponents(page: JsonRecord): JsonRecord[] {
-  const out: JsonRecord[] = [];
+export function walkSectionComponents(page: Pick<DraftPage, 'sections'>): Component[] {
+  const out: Component[] = [];
   for (const section of page.sections ?? []) {
     for (const component of section.components ?? []) {
       walkComponentTree(component, out);
@@ -472,7 +507,7 @@ export function walkSectionComponents(page: JsonRecord): JsonRecord[] {
   return out;
 }
 
-export function walkAllPageComponents(page: JsonRecord): JsonRecord[] {
+export function walkAllPageComponents(page: DraftPage): Component[] {
   const out = walkSectionComponents(page);
   for (const detail of page.detailViews ?? []) {
     if (detail?.mode === 'snapshot') {
@@ -494,10 +529,18 @@ export function bindingKeys(binding: unknown): Array<readonly [string, string]> 
   const seen = new Set<string>();
   const pairs: Array<readonly [string, string]> = [];
   for (const leaf of leaves) {
-    const pair: readonly [string, string] =
-      typeof leaf === 'string'
-        ? ['main', leaf]
-        : [(leaf as JsonRecord).data, (leaf as JsonRecord).field];
+    let pair: readonly [string, string];
+    if (typeof leaf === 'string') {
+      pair = ['main', leaf];
+    } else if (
+      isPlainObject(leaf) &&
+      typeof leaf.data === 'string' &&
+      typeof leaf.field === 'string'
+    ) {
+      pair = [leaf.data, leaf.field];
+    } else {
+      continue;
+    }
     const token = `${pair[0]}\u0000${pair[1]}`;
     if (!seen.has(token)) {
       seen.add(token);
@@ -519,31 +562,48 @@ function toContractIssue(error: TypedError): PageContractIssue {
   };
 }
 
-export function validatePageDocument(
-  document: unknown,
-  evaluation?: TemporalEvaluation,
-): PageContractIssue[] {
+function temporalContext(value: unknown): TemporalEvaluation | undefined {
+  if (
+    isPlainObject(value) &&
+    typeof value.instant === 'string' &&
+    typeof value.timeZone === 'string'
+  ) {
+    return { instant: value.instant, timeZone: value.timeZone };
+  }
+  return undefined;
+}
+
+export function validatePageDocument(document: unknown, evaluation?: unknown): PageContractIssue[] {
   const req: JsonRecord = { document };
   if (evaluation !== undefined) {
     req.evaluation = evaluation;
   }
   const ctxIssue = evaluationContextIssue('page.validate', req);
-  if (ctxIssue) {
+  if (ctxIssue !== undefined) {
     return [{ type: ctxIssue.code, path: ctxIssue.path, message: ctxIssue.message }];
   }
-  const parsed = parsePage(document, { evaluation });
+  const parsed = parsePage(document, { evaluation: temporalContext(evaluation) });
   return parsed.ok ? [] : parsed.errors.map(toContractIssue);
+}
+
+function validDraft(
+  value: unknown,
+  evaluation: unknown,
+  issues: PageContractIssue[],
+): value is DraftPage {
+  issues.push(...validatePageDocument(value, evaluation));
+  return issues.length === 0;
 }
 
 export function normalizePageDocument(
   value: unknown,
-  evaluation?: TemporalEvaluation,
-): { ok: true; document: JsonRecord; errors: [] } | { ok: false; errors: PageContractIssue[] } {
-  const issues = validatePageDocument(value, evaluation);
-  if (issues.length > 0) {
+  evaluation?: unknown,
+): { ok: true; document: DraftPage; errors: [] } | { ok: false; errors: PageContractIssue[] } {
+  const issues: PageContractIssue[] = [];
+  if (!validDraft(value, evaluation, issues)) {
     return { ok: false, errors: issues };
   }
-  const document = clone(value as JsonRecord);
+  const document = clone(value);
   if (!['6.5', '6.13', '6.14'].includes(document.schemaVersion)) {
     document.schemaVersion = versionPolicy.current;
   }
@@ -617,7 +677,11 @@ export function resolvedFields(
         });
       }
     }
-    return { fields: Object.fromEntries(groupedFields), paths: Object.fromEntries(groupedPaths), issues };
+    return {
+      fields: Object.fromEntries(groupedFields),
+      paths: Object.fromEntries(groupedPaths),
+      issues,
+    };
   }
   const fields = new Map<string, JsonRecord>();
   const paths = new Map<string, string>();

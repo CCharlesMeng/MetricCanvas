@@ -1,3 +1,12 @@
+import type { Component, DataSource, DraftPage, QueryLeaf, QuerySource } from './model';
+import type {
+  ColumnTarget,
+  DateBinding,
+  DimensionBinding,
+  Edit,
+  PageEdits,
+  SummaryEdit,
+} from './edit-types';
 import { versionPolicy } from '../../../packages/page/src/version';
 import {
   addAiSummary,
@@ -10,8 +19,11 @@ import {
   clone,
   deepEqual,
   EditFailure,
+  isList,
   isPlainObject,
+  ownValue,
   publicIssue,
+  writeEntry,
   resolvedFields,
   type JsonRecord,
 } from './shared';
@@ -48,7 +60,7 @@ const VERSIONED_FILTER_KEYS: readonly string[] = [
   'hierarchy',
 ];
 
-function findDimensionFilter(page: JsonRecord, filterId: string): JsonRecord {
+function findDimensionFilter(page: DraftPage, filterId: string): JsonRecord {
   const existing = (page.filters ?? []).find((item: JsonRecord): boolean => item.id === filterId);
   if (!existing) {
     throw new EditFailure('FILTER_NOT_FOUND', '/filterId');
@@ -60,13 +72,15 @@ function findDimensionFilter(page: JsonRecord, filterId: string): JsonRecord {
 }
 
 function buildDimensionBinding(
-  binding: JsonRecord,
+  binding: DimensionBinding,
   fields: Record<string, JsonRecord>,
 ): JsonRecord {
   const mapped = new Set(
     Object.values(fields)
       .filter((f): boolean => f.role === 'dimension')
-      .map((f): string | undefined => f.queryField as string | undefined),
+      .map((f): string | undefined =>
+        typeof f.queryField === 'string' ? f.queryField : undefined,
+      ),
   );
   const candidates: string[] =
     'levelQueryFields' in binding ? Object.values(binding.levelQueryFields) : [binding.queryField];
@@ -84,33 +98,35 @@ function buildDimensionBinding(
 }
 
 function applyDesiredDimensionBindings(
-  page: JsonRecord,
+  page: DraftPage,
   filterId: string,
-  desired: Record<string, JsonRecord>,
+  desired: ReadonlyMap<string, JsonRecord>,
 ): void {
-  for (const [sourceId, source] of Object.entries(
-    (page.dataSources ?? {}) as Record<string, JsonRecord>,
-  )) {
+  for (const [sourceId, source] of Object.entries(page.dataSources ?? {})) {
     if (source.source.type !== 'query') {
       continue;
     }
     const query = source.source.query;
-    if ('timeModes' in query) {
-      for (const leaf of Object.values(query.timeModes.cases as Record<string, JsonRecord>)) {
-        if (sourceId in desired) {
+    const next = desired.get(sourceId);
+    if (query.timeModes !== undefined) {
+      for (const leaf of Object.values(query.timeModes.cases)) {
+        if (next !== undefined) {
           leaf.filterBindings ??= {};
-          leaf.filterBindings[filterId] = clone(desired[sourceId]);
-        } else if (leaf.filterBindings) {
+          writeEntry(leaf.filterBindings, filterId, clone(next));
+        } else if (leaf.filterBindings !== undefined) {
           delete leaf.filterBindings[filterId];
         }
       }
       delete source.source.initial;
       continue;
     }
-    if (sourceId in desired) {
+    if (next !== undefined) {
       query.filterBindings ??= {};
-      query.filterBindings[filterId] = desired[sourceId];
-    } else if (query.filterBindings && filterId in query.filterBindings) {
+      writeEntry(query.filterBindings, filterId, next);
+    } else if (
+      query.filterBindings !== undefined &&
+      Object.hasOwn(query.filterBindings, filterId)
+    ) {
       delete query.filterBindings[filterId];
       if (Object.keys(query.filterBindings).length === 0) {
         delete query.filterBindings;
@@ -120,17 +136,17 @@ function applyDesiredDimensionBindings(
 }
 
 function replaceDimensionBindings(
-  page: JsonRecord,
+  page: DraftPage,
   filterId: string,
-  bindings: JsonRecord[],
+  bindings: DimensionBinding[],
 ): void {
-  const desired: Record<string, JsonRecord> = {};
+  const desired = new Map<string, JsonRecord>();
   for (const binding of bindings) {
     const sourceId: string = binding.dataSourceId;
-    if (sourceId in desired) {
+    if (desired.has(sourceId)) {
       throw new EditFailure('DUPLICATE_FILTER_BINDING', '/bindings');
     }
-    const source = page.dataSources?.[sourceId];
+    const source = ownValue(page.dataSources, sourceId);
     if (!source || source.source.type !== 'query') {
       throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/bindings');
     }
@@ -138,25 +154,25 @@ function replaceDimensionBindings(
       throw new EditFailure('FILTER_QUERY_LANGUAGE_UNSUPPORTED', '/bindings');
     }
     const { fields } = resolvedFields(source.fields, '');
-    desired[sourceId] = buildDimensionBinding(binding, fields);
+    desired.set(sourceId, buildDimensionBinding(binding, fields));
   }
   applyDesiredDimensionBindings(page, filterId, desired);
 }
 
-function bumpFilterVersion(page: JsonRecord, declaration: JsonRecord): void {
+function bumpFilterVersion(page: DraftPage, declaration: JsonRecord): void {
   if (VERSIONED_FILTER_KEYS.some((key): boolean => key in declaration)) {
     page.schemaVersion = versionPolicy.current;
   }
 }
 
-function addDimensionFilter(page: JsonRecord, op: JsonRecord): unknown[] {
+function addDimensionFilter(page: DraftPage, op: Edit<'add_dimension_filter'>): unknown[] {
   if ((page.filters ?? []).some((item: JsonRecord): boolean => item.id === op.filterId)) {
     throw new EditFailure('FILTER_ID_EXISTS', '/filterId');
   }
   const flat: JsonRecord = {};
   for (const key of FILTER_PROPERTIES) {
     if (key in op && key !== 'dependsOn') {
-      flat[key] = clone(op[key]);
+      writeEntry(flat, key, clone(op[key]));
     }
   }
   const nested: JsonRecord = op.declaration ?? {};
@@ -171,7 +187,7 @@ function addDimensionFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function updateDimensionFilter(page: JsonRecord, op: JsonRecord): unknown[] {
+function updateDimensionFilter(page: DraftPage, op: Edit<'update_dimension_filter'>): unknown[] {
   const declaration = findDimensionFilter(page, op.filterId);
   if ('dimension' in op.changes && declaration.hierarchy) {
     throw new EditFailure('HIERARCHICAL_DIMENSION_CHANGE_UNSUPPORTED', '/changes/dimension');
@@ -182,10 +198,10 @@ function updateDimensionFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function removeDimensionFilter(page: JsonRecord, op: JsonRecord): unknown[] {
+function removeDimensionFilter(page: DraftPage, op: Edit<'remove_dimension_filter'>): unknown[] {
   const declaration = findDimensionFilter(page, op.filterId);
   replaceDimensionBindings(page, op.filterId, []);
-  page.filters = (page.filters as JsonRecord[]).filter((item): boolean => item !== declaration);
+  page.filters = (page.filters ?? []).filter((item): boolean => item !== declaration);
   if (page.filters.length === 0) {
     delete page.filters;
   }
@@ -193,9 +209,9 @@ function removeDimensionFilter(page: JsonRecord, op: JsonRecord): unknown[] {
 }
 
 function resolveTableColumn(
-  page: JsonRecord,
-  op: JsonRecord,
-): { table: JsonRecord; column: JsonRecord; columns: JsonRecord[] } {
+  page: DraftPage,
+  op: ColumnTarget,
+): { table: Component; column: JsonRecord; columns: JsonRecord[] } {
   const component = componentById(page, op.componentId);
   if (component.type !== 'table') {
     throw new EditFailure('TABLE_REQUIRED', '/componentId');
@@ -203,7 +219,9 @@ function resolveTableColumn(
   const columns = flattenTableColumns(component.props.columns);
   const targetSlot = op.slot ?? 'main';
   const matches = columns.filter((col): boolean =>
-    bindingKeys(col.field).some(([slot, field]): boolean => slot === targetSlot && field === op.fieldId),
+    bindingKeys(col.field).some(
+      ([slot, field]): boolean => slot === targetSlot && field === op.fieldId,
+    ),
   );
   if (matches.length !== 1) {
     throw new EditFailure('COLUMN_NOT_FOUND', '/fieldId');
@@ -211,7 +229,7 @@ function resolveTableColumn(
   return { table: component, column: matches[0], columns };
 }
 
-function setTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
+function setTableLink(page: DraftPage, op: Edit<'set_table_link'>): unknown[] {
   const { table, column, columns } = resolveTableColumn(page, op);
   if (column.selection) {
     throw new EditFailure('TABLE_LINK_SELECTION_CONFLICT', '/fieldId');
@@ -238,14 +256,14 @@ function setTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function removeTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
+function removeTableLink(page: DraftPage, op: Edit<'remove_table_link'>): unknown[] {
   const { table, column, columns } = resolveTableColumn(page, op);
   if (!column.link) {
     return [];
   }
   delete column.link;
   if (!columns.some((col): boolean => Boolean(col.link))) {
-    const remaining = ((table.props.actions ?? []) as JsonRecord[]).filter(
+    const remaining = (table.props.actions ?? []).filter(
       (action): boolean => !('navigate' in action),
     );
     if (remaining.length > 0) {
@@ -257,19 +275,22 @@ function removeTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function setReportHeaderFilters(page: JsonRecord, op: JsonRecord): unknown[] {
+function setReportHeaderFilters(
+  page: DraftPage,
+  op: PageEdits['set_report_header_filters'],
+): unknown[] {
   const header = componentById(page, op.headerId);
   if (header.type !== 'reportHeader' || (page.layout ?? 'report') !== 'report') {
     throw new EditFailure('REPORT_HEADER_REQUIRED', '/headerId');
   }
   const ids: string[] = op.filterIds;
   const idSet = new Set(ids);
-  for (const section of page.sections as JsonRecord[]) {
-    for (const other of section.components as JsonRecord[]) {
+  for (const section of page.sections) {
+    for (const other of section.components) {
       if (other.type !== 'reportHeader' || other === header) {
         continue;
       }
-      const remaining = ((other.props.filterIds ?? []) as string[]).filter((id): boolean => !idSet.has(id));
+      const remaining = (other.props.filterIds ?? []).filter((id): boolean => !idSet.has(id));
       if (remaining.length > 0) {
         other.props.filterIds = remaining;
       } else {
@@ -287,9 +308,9 @@ function setReportHeaderFilters(page: JsonRecord, op: JsonRecord): unknown[] {
 }
 
 function validateOneDateBinding(
-  source: JsonRecord | undefined,
+  source: DataSource | undefined,
   declaration: JsonRecord,
-  binding: JsonRecord,
+  binding: DateBinding,
 ): JsonRecord {
   if (!source || source.source.type !== 'query') {
     throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/bindings');
@@ -312,7 +333,7 @@ function validateOneDateBinding(
   } else if (declaration.type === 'timeRange' && binding.window) {
     throw new EditFailure('DATE_RANGE_WINDOW_CONFLICT', '/bindings');
   }
-  if (target === 'time' && binding.queryField) {
+  if (target === 'time' && binding.queryField !== undefined && binding.queryField.length > 0) {
     throw new EditFailure('DATE_BINDING_INVALID', '/bindings');
   }
   const { dataSourceId: _ignored, ...rest } = binding;
@@ -320,87 +341,87 @@ function validateOneDateBinding(
 }
 
 function writeTimeModeDateBindings(
-  cases: Record<string, JsonRecord>,
+  cases: Record<string, QueryLeaf>,
   filterId: string,
   binding: JsonRecord | undefined,
 ): void {
   for (const leaf of Object.values(cases)) {
-    if (binding) {
+    if (binding !== undefined) {
       leaf.filterBindings ??= {};
-      leaf.filterBindings[filterId] = clone(binding);
-    } else if (leaf.filterBindings) {
+      writeEntry(leaf.filterBindings, filterId, clone(binding));
+    } else if (leaf.filterBindings !== undefined) {
       delete leaf.filterBindings[filterId];
     }
   }
 }
 
-function stripBoundRawTimeFilters(rawFilter: JsonRecord, binding: JsonRecord): void {
+function stripBoundRawTimeFilters(rawFilter: unknown, binding: JsonRecord): void {
+  if (!isPlainObject(rawFilter)) {
+    return;
+  }
   if (binding.target === 'time' && isPlainObject(rawFilter.time)) {
     delete rawFilter.time.start;
     delete rawFilter.time.end;
   }
-  if (binding.target === 'timePoint' && Array.isArray(rawFilter.dims)) {
+  if (binding.target === 'timePoint' && isList(rawFilter.dims)) {
     rawFilter.dims = rawFilter.dims.filter(
-      (dim: JsonRecord): boolean => dim.dim_name !== binding.queryField,
+      (dim): boolean => !isPlainObject(dim) || dim.dim_name !== binding.queryField,
     );
   }
 }
 
 function writeDateBindingToSource(
-  source: JsonRecord,
+  source: QuerySource,
   filterId: string,
   binding: JsonRecord | undefined,
 ): void {
-  const query = source.source.query;
-  if ('timeModes' in query) {
-    writeTimeModeDateBindings(
-      query.timeModes.cases as Record<string, JsonRecord>,
-      filterId,
-      binding,
-    );
-    delete source.source.initial;
+  const query = source.query;
+  if (query.timeModes !== undefined) {
+    writeTimeModeDateBindings(query.timeModes.cases, filterId, binding);
+    delete source.initial;
     return;
   }
-  if (binding) {
+  if (binding !== undefined) {
     query.filterBindings ??= {};
-    query.filterBindings[filterId] = binding;
+    writeEntry(query.filterBindings, filterId, binding);
     stripBoundRawTimeFilters(query.body?.dsl_list?.[0]?.filter ?? {}, binding);
-    delete source.source.initial;
-  } else if (query.filterBindings && filterId in query.filterBindings) {
+    delete source.initial;
+  } else if (query.filterBindings !== undefined && Object.hasOwn(query.filterBindings, filterId)) {
     delete query.filterBindings[filterId];
-    delete source.source.initial;
+    delete source.initial;
   }
-  if (query.filterBindings && Object.keys(query.filterBindings).length === 0) {
+  if (query.filterBindings !== undefined && Object.keys(query.filterBindings).length === 0) {
     delete query.filterBindings;
   }
 }
 
 function applyDateBindings(
-  page: JsonRecord,
+  page: DraftPage,
   filterId: string,
   declaration: JsonRecord,
-  bindings: JsonRecord[],
+  bindings: DateBinding[],
 ): void {
-  const desired: Record<string, JsonRecord> = {};
+  const desired = new Map<string, JsonRecord>();
   for (const binding of bindings) {
     const sourceId: string = binding.dataSourceId;
-    if (sourceId in desired) {
+    if (desired.has(sourceId)) {
       throw new EditFailure('DUPLICATE_FILTER_BINDING', '/bindings');
     }
-    desired[sourceId] = validateOneDateBinding(page.dataSources?.[sourceId], declaration, binding);
+    desired.set(
+      sourceId,
+      validateOneDateBinding(ownValue(page.dataSources, sourceId), declaration, binding),
+    );
   }
-  for (const [sourceId, source] of Object.entries(
-    (page.dataSources ?? {}) as Record<string, JsonRecord>,
-  )) {
+  for (const [sourceId, source] of Object.entries(page.dataSources ?? {})) {
     if (source.source.type !== 'query') {
       continue;
     }
-    writeDateBindingToSource(source, filterId, desired[sourceId]);
+    writeDateBindingToSource(source.source, filterId, desired.get(sourceId));
   }
 }
 
 function nodeConsumesParam(node: unknown, paramId: string): boolean {
-  if (Array.isArray(node)) {
+  if (isList(node)) {
     return node.some((item): boolean => nodeConsumesParam(item, paramId));
   }
   if (!isPlainObject(node)) {
@@ -420,19 +441,20 @@ function nodeConsumesParam(node: unknown, paramId: string): boolean {
   );
 }
 
-function pruneDateParam(page: JsonRecord, paramId: string | undefined): void {
-  if (!paramId || nodeConsumesParam(page, paramId)) {
+function pruneDateParam(page: DraftPage, paramId: unknown): void {
+  if (typeof paramId !== 'string' || paramId.length === 0 || nodeConsumesParam(page, paramId)) {
     return;
   }
   if (
-    !isPlainObject(page.params) ||
+    page.params === undefined ||
+    Array.isArray(page.params) ||
     !isPlainObject(page.params.query) ||
     !('times' in page.params.query)
   ) {
     return;
   }
   const query = page.params.query;
-  query.times = (query.times as JsonRecord[]).filter((item): boolean => item.id !== paramId);
+  query.times = (query.times ?? []).filter((item): boolean => item.id !== paramId);
   if (query.times.length === 0) {
     delete query.times;
   }
@@ -444,7 +466,7 @@ function pruneDateParam(page: JsonRecord, paramId: string | undefined): void {
   }
 }
 
-function addDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
+function addDateFilter(page: DraftPage, op: Edit<'add_date_filter'>): unknown[] {
   if ((page.filters ?? []).some((item: JsonRecord): boolean => item.id === op.filterId)) {
     throw new EditFailure('FILTER_ID_EXISTS', '/filterId');
   }
@@ -453,7 +475,7 @@ function addDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   page.filters ??= [];
   page.filters.push(declaration);
   page.schemaVersion = versionPolicy.current;
-  if (op.headerId) {
+  if (op.headerId !== undefined && op.headerId.length > 0) {
     const header = componentById(page, op.headerId);
     const ids: string[] = header.props.filterIds ?? [];
     setReportHeaderFilters(page, { headerId: op.headerId, filterIds: [...ids, op.filterId] });
@@ -461,12 +483,14 @@ function addDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function updateDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
-  const existing = (page.filters ?? []).find((item: JsonRecord): boolean => item.id === op.filterId);
+function updateDateFilter(page: DraftPage, op: Edit<'update_date_filter'>): unknown[] {
+  const existing = (page.filters ?? []).find(
+    (item: JsonRecord): boolean => item.id === op.filterId,
+  );
   if (!existing || (existing.type !== 'timePoint' && existing.type !== 'timeRange')) {
     throw new EditFailure('DATE_FILTER_REQUIRED', '/filterId');
   }
-  const oldParam: string | undefined = existing.initialParam;
+  const oldParam = existing.initialParam;
   for (const key of Object.keys(existing)) {
     delete existing[key];
   }
@@ -474,29 +498,29 @@ function updateDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   applyDateBindings(page, op.filterId, existing, op.bindings);
   pruneDateParam(page, oldParam);
   page.schemaVersion = versionPolicy.current;
-  if (op.headerId) {
+  if (op.headerId !== undefined && op.headerId.length > 0) {
     const header = componentById(page, op.headerId);
-    const mergedIds = [...new Set([...((header.props.filterIds ?? []) as string[]), op.filterId])];
+    const mergedIds = [...new Set([...(header.props.filterIds ?? []), op.filterId])];
     setReportHeaderFilters(page, { headerId: op.headerId, filterIds: mergedIds });
   }
   return [];
 }
 
-function removeDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
-  const existing = (page.filters ?? []).find((item: JsonRecord): boolean => item.id === op.filterId);
+function removeDateFilter(page: DraftPage, op: Edit<'remove_date_filter'>): unknown[] {
+  const existing = (page.filters ?? []).find(
+    (item: JsonRecord): boolean => item.id === op.filterId,
+  );
   if (!existing || (existing.type !== 'timePoint' && existing.type !== 'timeRange')) {
     throw new EditFailure('DATE_FILTER_REQUIRED', '/filterId');
   }
   applyDateBindings(page, op.filterId, existing, []);
-  page.filters = (page.filters as JsonRecord[]).filter((item): boolean => item !== existing);
-  for (const section of page.sections as JsonRecord[]) {
-    for (const component of section.components as JsonRecord[]) {
+  page.filters = (page.filters ?? []).filter((item): boolean => item !== existing);
+  for (const section of page.sections) {
+    for (const component of section.components) {
       if (component.type !== 'reportHeader') {
         continue;
       }
-      const ids = ((component.props.filterIds ?? []) as string[]).filter(
-        (id): boolean => id !== op.filterId,
-      );
+      const ids = (component.props.filterIds ?? []).filter((id): boolean => id !== op.filterId);
       if (ids.length > 0) {
         component.props.filterIds = ids;
       } else {
@@ -511,7 +535,7 @@ function removeDateFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function setIocHeader(page: JsonRecord, op: JsonRecord): unknown[] {
+function setIocHeader(page: DraftPage, op: Edit<'set_ioc_header'>): unknown[] {
   if (op.header === null) {
     delete page.iocHeader;
   } else {
@@ -524,8 +548,10 @@ function setIocHeader(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function setTimeProgram(page: JsonRecord, op: JsonRecord): unknown[] {
-  const existing = (page.filters ?? []).find((item: JsonRecord): boolean => item.id === op.filterId);
+function setTimeProgram(page: DraftPage, op: Edit<'set_time_program'>): unknown[] {
+  const existing = (page.filters ?? []).find(
+    (item: JsonRecord): boolean => item.id === op.filterId,
+  );
   const declaration = clone(op.declaration);
   if (
     (declaration.type !== 'timePoint' && declaration.type !== 'timeRange') ||
@@ -533,8 +559,8 @@ function setTimeProgram(page: JsonRecord, op: JsonRecord): unknown[] {
   ) {
     throw new EditFailure('DATE_FILTER_REQUIRED', '/declaration');
   }
-  for (const sourceId of Object.keys(op.queries as Record<string, JsonRecord>)) {
-    const source = page.dataSources?.[sourceId];
+  for (const sourceId of Object.keys(op.queries)) {
+    const source = ownValue(page.dataSources, sourceId);
     if (!source || source.source.type !== 'query') {
       throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/queries');
     }
@@ -549,16 +575,18 @@ function setTimeProgram(page: JsonRecord, op: JsonRecord): unknown[] {
     }
     Object.assign(existing, replacement);
   }
-  for (const [sourceId, query] of Object.entries(op.queries as Record<string, JsonRecord>)) {
+  for (const [sourceId, query] of Object.entries(op.queries)) {
     const source = page.dataSources[sourceId].source;
-    source.query = clone(query);
-    delete source.initial;
+    if (source.type === 'query') {
+      source.query = clone(query);
+      delete source.initial;
+    }
   }
   page.schemaVersion = versionPolicy.current;
   return [];
 }
 
-function setUrlInputValidation(page: JsonRecord, op: JsonRecord): unknown[] {
+function setUrlInputValidation(page: DraftPage, op: Edit<'set_url_input_validation'>): unknown[] {
   if (op.enabled) {
     page.strictURLInputs = true;
     page.schemaVersion = versionPolicy.current;
@@ -569,46 +597,48 @@ function setUrlInputValidation(page: JsonRecord, op: JsonRecord): unknown[] {
 }
 
 function applyNumberRangeBindings(
-  page: JsonRecord,
+  page: DraftPage,
   filterId: string,
-  bindings: JsonRecord[],
+  bindings: PageEdits['add_number_range_filter']['bindings'],
 ): void {
-  const desired: Record<string, JsonRecord> = {};
+  const desired = new Map<string, JsonRecord>();
   for (const binding of bindings) {
     const sourceId: string = binding.dataSourceId;
-    const source = page.dataSources?.[sourceId];
-    if (sourceId in desired) {
+    const source = ownValue(page.dataSources, sourceId);
+    if (desired.has(sourceId)) {
       throw new EditFailure('DUPLICATE_FILTER_BINDING', '/bindings');
     }
     if (!source || source.source.type !== 'query') {
       throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/bindings');
     }
     const { dataSourceId: _ignored, ...rest } = binding;
-    desired[sourceId] = { target: 'numberRange', ...clone(rest) };
+    desired.set(sourceId, { target: 'numberRange', ...clone(rest) });
   }
-  for (const [sourceId, source] of Object.entries(
-    (page.dataSources ?? {}) as Record<string, JsonRecord>,
-  )) {
+  for (const [sourceId, source] of Object.entries(page.dataSources ?? {})) {
     if (source.source.type !== 'query') {
       continue;
     }
     const query = source.source.query;
-    if (sourceId in desired) {
+    const next = desired.get(sourceId);
+    if (next !== undefined) {
       query.filterBindings ??= {};
-      query.filterBindings[filterId] = desired[sourceId];
-    } else if (query.filterBindings && filterId in query.filterBindings) {
+      writeEntry(query.filterBindings, filterId, next);
+    } else if (
+      query.filterBindings !== undefined &&
+      Object.hasOwn(query.filterBindings, filterId)
+    ) {
       delete query.filterBindings[filterId];
     } else {
       continue;
     }
     delete source.source.initial;
-    if (query.filterBindings && Object.keys(query.filterBindings).length === 0) {
+    if (query.filterBindings !== undefined && Object.keys(query.filterBindings).length === 0) {
       delete query.filterBindings;
     }
   }
 }
 
-function addNumberRangeFilter(page: JsonRecord, op: JsonRecord): unknown[] {
+function addNumberRangeFilter(page: DraftPage, op: Edit<'add_number_range_filter'>): unknown[] {
   if ((page.filters ?? []).some((item: JsonRecord): boolean => item.id === op.filterId)) {
     throw new EditFailure('FILTER_ID_EXISTS', '/filterId');
   }
@@ -620,8 +650,13 @@ function addNumberRangeFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-function updateNumberRangeFilter(page: JsonRecord, op: JsonRecord): unknown[] {
-  const declaration = (page.filters ?? []).find((item: JsonRecord): boolean => item.id === op.filterId);
+function updateNumberRangeFilter(
+  page: DraftPage,
+  op: Edit<'update_number_range_filter'>,
+): unknown[] {
+  const declaration = (page.filters ?? []).find(
+    (item: JsonRecord): boolean => item.id === op.filterId,
+  );
   if (!declaration || declaration.type !== 'numberRange') {
     throw new EditFailure('NUMBER_RANGE_FILTER_REQUIRED', '/filterId');
   }
@@ -634,9 +669,7 @@ function updateNumberRangeFilter(page: JsonRecord, op: JsonRecord): unknown[] {
   return [];
 }
 
-const INTERACTION_HANDLERS: Readonly<
-  Record<string, (page: JsonRecord, op: JsonRecord) => unknown[]>
-> = {
+const INTERACTION_HANDLERS = {
   add_dimension_filter: addDimensionFilter,
   update_dimension_filter: updateDimensionFilter,
   remove_dimension_filter: removeDimensionFilter,
@@ -653,23 +686,27 @@ const INTERACTION_HANDLERS: Readonly<
   update_number_range_filter: updateNumberRangeFilter,
 };
 
-const ALL_PAGE_OPERATION_HANDLERS: Readonly<
-  Record<string, (page: JsonRecord, op: JsonRecord) => unknown[]>
-> = {
+const ALL_PAGE_OPERATION_HANDLERS: {
+  [K in keyof PageEdits]: (page: DraftPage, op: Edit<K>) => unknown[];
+} = {
   ...COMPONENT_EDIT_HANDLERS,
   ...INTERACTION_HANDLERS,
 };
 
+function dispatchPageEdit<K extends keyof PageEdits>(page: DraftPage, op: Edit<K>): unknown[] {
+  return ALL_PAGE_OPERATION_HANDLERS[op.type](page, op);
+}
+
 export function applyPageOperation(
-  document: JsonRecord,
-  op: JsonRecord,
+  document: DraftPage,
+  op: Edit | SummaryEdit,
   summaryEnabled = false,
-): { candidate: JsonRecord | null; issues: JsonRecord[]; adjustments: unknown[] } {
+): { candidate: DraftPage | null; issues: JsonRecord[]; adjustments: unknown[] } {
   try {
     const adjustments =
       op.type === 'add_ai_summary'
         ? addAiSummary(document, op, summaryEnabled)
-        : ALL_PAGE_OPERATION_HANDLERS[op.type](document, op);
+        : dispatchPageEdit(document, op);
     return { candidate: document, issues: [], adjustments };
   } catch (error) {
     if (error instanceof EditFailure) {

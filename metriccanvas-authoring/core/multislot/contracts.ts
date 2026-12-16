@@ -5,31 +5,38 @@ import planSchemaJson from '../../contracts/authored/page-structure-plan.schema.
 import patternsJson from '../../contracts/authored/section-patterns.json';
 import analysisIntentsJson from '../../contracts/exported/analysis-intents.json';
 import { EVALUATION_SCHEMA } from '../page/product-contract';
-import { clone, inlineLocalRefs, stripSchemaMeta, type JsonRecord } from './shared';
+import { clone, inlineLocalRefs, isPlainObject, stripSchemaMeta, type JsonRecord } from './shared';
 
-export function objSchema(properties: JsonRecord, required: string[]): JsonRecord {
+export function objSchema<T extends JsonRecord>(
+  properties: T,
+  required: string[],
+): JsonRecord & { properties: T } {
   return { type: 'object', additionalProperties: false, properties, required };
 }
 
-export const PATTERNS: JsonRecord = clone(patternsJson);
+export const PATTERNS = clone(patternsJson);
 export const ANALYSIS_INTENT_MAP: Readonly<Record<string, string>> =
   analysisIntentsJson.visualizationIntentByAnalysisIntent;
-export const MAP_REGIONS: Readonly<Record<string, { regions: readonly string[] }>> = mapRegionsJson.maps;
+export const MAP_REGIONS: Readonly<Record<string, { regions: readonly string[] }>> =
+  mapRegionsJson.maps;
 
-const rawPlanSchema = stripSchemaMeta(clone(planSchemaJson) as JsonRecord);
+const rawPlanSchema = stripSchemaMeta(planSchemaJson);
 for (const versionSchema of rawPlanSchema.oneOf) {
   versionSchema.properties.scene.enum = Object.values(PATTERNS.scenes);
   versionSchema.properties.sections.items.properties.pattern.enum = Object.keys(PATTERNS.patterns);
 }
 
-export const PLAN_SCHEMA: JsonRecord = rawPlanSchema;
-export const CURRENT_PLAN_SCHEMA: JsonRecord = PLAN_SCHEMA.oneOf[0];
-export const SECTION_SCHEMA: JsonRecord = CURRENT_PLAN_SCHEMA.properties.sections.items;
-export const BLOCK_SCHEMA: JsonRecord = SECTION_SCHEMA.properties.blocks.items;
-export const TEXT_BLOCK: JsonRecord = BLOCK_SCHEMA.oneOf[0];
-export const DATA_BLOCK: JsonRecord = BLOCK_SCHEMA.oneOf[1];
+export const PLAN_SCHEMA = rawPlanSchema;
+export const CURRENT_PLAN_SCHEMA = PLAN_SCHEMA.oneOf[0];
+export const SECTION_SCHEMA = CURRENT_PLAN_SCHEMA.properties.sections.items;
+export const BLOCK_SCHEMA = SECTION_SCHEMA.properties.blocks.items;
+export const TEXT_BLOCK = BLOCK_SCHEMA.oneOf[0];
+export const DATA_BLOCK = BLOCK_SCHEMA.oneOf[1];
 export const ID_SCHEMA: JsonRecord = DATA_BLOCK.properties.id;
-export const TEXT_SCHEMA: JsonRecord = TEXT_BLOCK.properties.body;
+if (TEXT_BLOCK.properties.body === undefined || DATA_BLOCK.properties.fields === undefined) {
+  throw new Error('Missing block schema properties');
+}
+export const TEXT_SCHEMA = TEXT_BLOCK.properties.body;
 export const NAME_SCHEMA: JsonRecord = CURRENT_PLAN_SCHEMA.properties.dataContextVersion;
 
 export const SOURCE_REFS: JsonRecord = {
@@ -39,7 +46,7 @@ export const SOURCE_REFS: JsonRecord = {
   additionalProperties: NAME_SCHEMA,
 };
 
-function buildResultSection(): JsonRecord {
+function buildResultSection(): typeof SECTION_SCHEMA {
   const resultSection = clone(SECTION_SCHEMA);
   resultSection.required = ['id', 'pattern', 'blocks'];
   for (const blockSchema of resultSection.properties.blocks.items.oneOf) {
@@ -48,15 +55,21 @@ function buildResultSection(): JsonRecord {
   return resultSection;
 }
 
-export const RESULT_SECTION: JsonRecord = buildResultSection();
-export const EDIT_SCHEMA: JsonRecord = stripSchemaMeta(clone(editSchemaJson) as JsonRecord);
-export const DATE_FILTER_OPERATIONS: JsonRecord[] = EDIT_SCHEMA.properties.operations.items.oneOf.filter(
-  (op: JsonRecord): boolean => op.properties?.type?.const === 'add_date_filter',
+export const RESULT_SECTION = buildResultSection();
+export const EDIT_SCHEMA = stripSchemaMeta(editSchemaJson);
+export const DATE_FILTER_OPERATIONS = EDIT_SCHEMA.properties.operations.items.oneOf.filter(
+  (op): boolean => op.properties?.type?.const === 'add_date_filter',
 );
 
-const rawPageSchema = pageSchema as unknown as JsonRecord;
+function pageDefinitions(root: JsonRecord): { definitions: JsonRecord; properties: JsonRecord } {
+  if (!isPlainObject(root.definitions) || !isPlainObject(root.properties)) {
+    throw new Error('Missing page schema definitions');
+  }
+  return { definitions: root.definitions, properties: root.properties };
+}
+const rawPageSchema = pageDefinitions(pageSchema);
 
-export const COMPOSE_SCHEMA: JsonRecord = {
+export const COMPOSE_SCHEMA = {
   ...objSchema(
     {
       title: TEXT_SCHEMA,
@@ -67,17 +80,24 @@ export const COMPOSE_SCHEMA: JsonRecord = {
       pagedJoins: {
         type: 'object',
         propertyNames: ID_SCHEMA,
-        additionalProperties: inlineLocalRefs(rawPageSchema.definitions.pagedJoinSource, rawPageSchema),
+        additionalProperties: inlineLocalRefs(
+          rawPageSchema.definitions.pagedJoinSource,
+          pageSchema,
+        ),
       },
     },
     ['title', 'sources', 'sections'],
   ),
 };
 
-const SECTION_COMMON = { id: ID_SCHEMA, sectionId: ID_SCHEMA, dependsOn: { type: 'array', items: ID_SCHEMA } };
+const SECTION_COMMON = {
+  id: ID_SCHEMA,
+  sectionId: ID_SCHEMA,
+  dependsOn: { type: 'array', items: ID_SCHEMA },
+};
 const SECTION_CONTAINER = { enum: ['plain', 'panel', 'card'] };
 
-export const SECTION_OPERATIONS: JsonRecord[] = [
+export const SECTION_OPERATIONS = [
   objSchema(
     {
       ...SECTION_COMMON,
@@ -93,11 +113,18 @@ export const SECTION_OPERATIONS: JsonRecord[] = [
     {
       ...SECTION_COMMON,
       type: { const: 'set_section' },
-      changes: { ...objSchema({ title: TEXT_SCHEMA, container: SECTION_CONTAINER }, []), minProperties: 1 },
+      changes: {
+        ...objSchema({ title: TEXT_SCHEMA, container: SECTION_CONTAINER }, []),
+        minProperties: 1,
+      },
     },
     ['id', 'type', 'sectionId', 'changes'],
   ),
-  objSchema({ ...SECTION_COMMON, type: { const: 'move_section' }, beforeId: ID_SCHEMA }, ['id', 'type', 'sectionId']),
+  objSchema({ ...SECTION_COMMON, type: { const: 'move_section' }, beforeId: ID_SCHEMA }, [
+    'id',
+    'type',
+    'sectionId',
+  ]),
   objSchema(
     {
       ...SECTION_COMMON,
@@ -115,7 +142,7 @@ export const SECTION_OPERATIONS: JsonRecord[] = [
 ];
 
 export const SECTION_TYPES: ReadonlySet<string> = new Set(
-  SECTION_OPERATIONS.map((item): string => item.properties.type.const as string),
+  SECTION_OPERATIONS.map((item): string => item.properties.type.const),
 );
 
 export const RESULT_OPERATION: JsonRecord = objSchema(
@@ -130,21 +157,31 @@ export const RESULT_OPERATION: JsonRecord = objSchema(
   ['id', 'type', 'sectionId', 'resultRef', 'block'],
 );
 
-function buildEditResultSchema(): JsonRecord {
-  const schema = clone(EDIT_SCHEMA);
-  schema.properties.operations.items.oneOf.push(...clone(SECTION_OPERATIONS), clone(RESULT_OPERATION));
+interface EditSchema extends JsonRecord {
+  properties: { operations: { items: { oneOf: JsonRecord[] } } };
+}
+
+function buildEditResultSchema(): EditSchema {
+  const schema: EditSchema = clone(EDIT_SCHEMA);
+  schema.properties.operations.items.oneOf.push(
+    ...clone(SECTION_OPERATIONS),
+    clone(RESULT_OPERATION),
+  );
   return schema;
 }
 
-export const EDIT_RESULT_SCHEMA: JsonRecord = buildEditResultSchema();
+export const EDIT_RESULT_SCHEMA = buildEditResultSchema();
 
-const SLOT_SCHEMA = objSchema({ source: ID_SCHEMA, fields: clone(DATA_BLOCK.properties.fields) }, ['source', 'fields']);
+const SLOT_SCHEMA = objSchema({ source: ID_SCHEMA, fields: clone(DATA_BLOCK.properties.fields) }, [
+  'source',
+  'fields',
+]);
 const PERIOD_SCHEMA = objSchema(
   { start: NAME_SCHEMA, end: NAME_SCHEMA, granularity: { enum: ['year', 'month', 'day'] } },
   ['start', 'end', 'granularity'],
 );
 
-function buildMultislotBlock(): JsonRecord {
+function buildMultislotBlock(): typeof DATA_BLOCK {
   const block = clone(DATA_BLOCK);
   Object.assign(block.properties, {
     tableSlots: {
@@ -167,17 +204,17 @@ function buildMultislotBlock(): JsonRecord {
   return block;
 }
 
-export const MULTISLOT_BLOCK: JsonRecord = buildMultislotBlock();
+export const MULTISLOT_BLOCK = buildMultislotBlock();
 
-function buildMultislotCompose(): JsonRecord {
+function buildMultislotCompose(): typeof COMPOSE_SCHEMA {
   const compose = clone(COMPOSE_SCHEMA);
   compose.properties.sections.items.properties.blocks.items.oneOf.push(clone(MULTISLOT_BLOCK));
   return compose;
 }
 
-export const MULTISLOT_COMPOSE: JsonRecord = buildMultislotCompose();
+export const MULTISLOT_COMPOSE = buildMultislotCompose();
 
-function buildMultislotEdit(): JsonRecord {
+function buildMultislotEdit(): EditSchema {
   const edit = clone(EDIT_RESULT_SCHEMA);
   edit.properties.operations.items.oneOf.push(
     objSchema(
@@ -206,7 +243,7 @@ function buildMultislotEdit(): JsonRecord {
   return edit;
 }
 
-export const MULTISLOT_EDIT: JsonRecord = buildMultislotEdit();
+export const MULTISLOT_EDIT = buildMultislotEdit();
 
 export const PRESENTATION_INTENT_SCHEMA: JsonRecord = {
   type: 'object',
@@ -216,7 +253,7 @@ export const PRESENTATION_INTENT_SCHEMA: JsonRecord = {
   additionalProperties: false,
 };
 
-function buildRecordsSchema(sourceSchema: JsonRecord): JsonRecord {
+function buildRecordsSchema(sourceSchema: unknown): JsonRecord {
   return {
     type: 'object',
     additionalProperties: {
@@ -239,7 +276,7 @@ function buildRecordsSchema(sourceSchema: JsonRecord): JsonRecord {
 
 const COMPACT_RECORDS_SCHEMA = buildRecordsSchema({ type: 'object' });
 const FULL_RECORDS_SCHEMA = buildRecordsSchema(clone(rawPageSchema.definitions.queryDataSource));
-const PAGE_DEFINITIONS = stripSchemaMeta(clone(rawPageSchema.definitions));
+const PAGE_DEFINITIONS = stripSchemaMeta(rawPageSchema.definitions);
 
 export const COMPOSE_ENVELOPE_SCHEMA: JsonRecord = {
   ...objSchema(
@@ -464,4 +501,6 @@ const EXTRA_MULTISLOT_CODES = [
   'INVALID_EVALUATION_CONTEXT',
 ];
 
-export const MULTISLOT_ERROR_CODES: string[] = [...new Set([...EXTRA_MULTISLOT_CODES, ...ERROR_CODES])].sort();
+export const MULTISLOT_ERROR_CODES: string[] = [
+  ...new Set([...EXTRA_MULTISLOT_CODES, ...ERROR_CODES]),
+].sort();
