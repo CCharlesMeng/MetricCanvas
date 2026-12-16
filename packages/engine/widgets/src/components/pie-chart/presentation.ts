@@ -1,5 +1,6 @@
 import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
 import {
+  ownEntry,
   copyFieldFallback,
   type CategoryBreakdownProps,
   type ColorRule,
@@ -114,7 +115,7 @@ function projectColumn(
       missingText: resolved.missingText,
       format: resolved.format,
       definition: projectedDefinition(resolved, 'measure'),
-      read: (row): FieldValue => row[resolved.field],
+      read: (row): FieldValue | undefined => ownEntry(row, resolved.field),
     };
   }
   return {
@@ -134,7 +135,7 @@ function projectLegendRow(
   columns: readonly ProjectedColumn[],
 ): Row {
   const projected: Row = {
-    __category: row[categoryField] ?? null,
+    __category: ownEntry(row, categoryField) ?? null,
     ...Object.fromEntries(
       columns.map((column, index): [string, FieldValue] => [`__value_${index}`, column.read(row) ?? null]),
     ),

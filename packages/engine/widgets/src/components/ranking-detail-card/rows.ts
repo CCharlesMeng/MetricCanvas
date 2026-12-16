@@ -5,6 +5,7 @@ import {
   rowFieldRawValue,
 } from '../../shared/formatting/field-presentation';
 import type { DisplayDictionaries } from '../../shared/formatting/display-dictionary';
+import { ownEntry } from '@metriccanvas/page/internal';
 import type {
   DetailRecord,
   RankingDetailCardProps,
@@ -71,7 +72,7 @@ export function buildRankingDetailRows(
       ? {
           change: {
             text: formatRowChangeValue(row, change, false, undefined, dictionaries),
-            polarity: valuePolarity(row[change.field]),
+            polarity: valuePolarity(ownEntry(row, change.field)),
           },
         }
       : {}),
@@ -89,7 +90,7 @@ function buildSemanticDescription(
   row: Row,
   resolved: ResolvedField,
 ): Pick<RankingDetailRow, 'semanticDescription'> {
-  const value = row[resolved.field];
+  const value = ownEntry(row, resolved.field);
   if (typeof value !== 'string' || value.trim().length === 0) {
     return {};
   }
@@ -101,7 +102,7 @@ function buildNestedDetails(
   resolved: ResolvedField,
   props: RecordListDetailsProps,
 ): Pick<RankingDetailRow, 'details'> {
-  const value = row[resolved.field];
+  const value = ownEntry(row, resolved.field);
   if (!Array.isArray(value) || value.length === 0) {
     return {};
   }
@@ -121,7 +122,7 @@ function nestedItem(
   props: RecordListDetailsProps,
 ): RankingDetailNestedItem {
   const slots = { main: { fields: definition?.items.fields ?? {} } };
-  const title = formatFieldValue(item[props.titleField], resolveField(props.titleField, slots));
+  const title = formatFieldValue(ownEntry(item, props.titleField), resolveField(props.titleField, slots));
   const valueField = props.valueField;
   const descriptionField = props.descriptionField;
   return {
@@ -129,7 +130,7 @@ function nestedItem(
     ...(valueField
       ? {
           value: formatFieldValue(
-            item[valueField.field],
+            ownEntry(item, valueField.field),
             resolveField(
               { data: 'main', field: valueField.field, format: valueField.format },
               slots,
@@ -137,10 +138,10 @@ function nestedItem(
           ),
         }
       : {}),
-    ...(descriptionField && hasDisplayValue(item[descriptionField])
+    ...(descriptionField && hasDisplayValue(ownEntry(item, descriptionField))
       ? {
           description: formatFieldValue(
-            item[descriptionField],
+            ownEntry(item, descriptionField),
             resolveField(descriptionField, slots),
           ),
         }

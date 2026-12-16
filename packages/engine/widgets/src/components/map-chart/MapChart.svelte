@@ -5,7 +5,7 @@
   import { resolveComponentValue } from '../../shared/component-value';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
-  import type { MapChartProps, Row } from '@metriccanvas/page/internal';
+  import { ownEntry, type MapChartProps, type Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { resolveField, slotRows } from '../../shared/component-data';
   import EChart from '../../shared/charts/EChart.svelte';
@@ -131,7 +131,7 @@
     }
     const match = resolveField(declaration.matchField, data);
     const row = slotRows(data.main).find(
-      (candidate): boolean => candidate[match.field] === declaration.matchValue,
+      (candidate): boolean => ownEntry(candidate, match.field) === declaration.matchValue,
     );
     if (!row) {
       return undefined;

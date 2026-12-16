@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   isDictionaryValueFormat,
   localizeDisplayUnit,
   rowCellFallback,
@@ -19,7 +20,7 @@ import {
 import { formatIncludesUnit } from './numeric-presentation';
 
 export function rowFieldRawValue(row: Row | undefined, field: string): FieldValue | undefined {
-  const value = row?.[field];
+  const value = ownEntry(row, field);
   return value != null ? value : rowCellFallback(row, field)?.raw;
 }
 
@@ -52,7 +53,7 @@ export function formatRowFieldValue(
   field: ResolvedField,
   options?: ValueFormatContext,
 ): string {
-  const value = row?.[field.field];
+  const value = ownEntry(row, field.field);
   if (value == null) {
     const fallback = rowCellFallback(row, field.field);
     if (fallback !== undefined) {
@@ -113,7 +114,7 @@ export function formatRowChangeValue(
   unit?: string,
   displayDictionaries?: DisplayDictionaries,
 ): string {
-  const value = row?.[field.field];
+  const value = ownEntry(row, field.field);
   if (value == null && rowCellFallback(row, field.field) !== undefined) {
     return formatRowFieldValue(row, field, { displayDictionaries });
   }

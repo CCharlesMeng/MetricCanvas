@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   restoreCellFallbacks,
   staticFieldBinding,
   resolveField,
@@ -70,7 +71,7 @@ export function fieldValue(
   rowIndex = 0,
 ): FieldValue | undefined {
   const resolved = resolveField(binding, data);
-  return resolvedRow(binding, data, rowIndex)?.[resolved.field] as FieldValue | undefined;
+  return ownEntry(resolvedRow(binding, data, rowIndex), resolved.field);
 }
 
 /** 返回数据槽行集并确保标量降级原文（cellFallbacks）已绑定到行对象。 */
@@ -89,11 +90,11 @@ function resolvedRow(
 ): Row | undefined {
   binding = staticFieldBinding(binding);
   const resolved = resolveField(binding, data);
-  const rows = slotRows(data[resolved.data]);
+  const rows = slotRows(ownEntry(data, resolved.data));
   const match = typeof binding === 'string' ? undefined : binding.match;
   const selectedIndex =
     match !== undefined
-      ? rows.findIndex((row): boolean => row[match.field] === match.equals)
+      ? rows.findIndex((row): boolean => ownEntry(row, match.field) === match.equals)
       : rowIndex;
   return selectedIndex < 0 ? undefined : rows[selectedIndex];
 }

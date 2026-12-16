@@ -1,4 +1,4 @@
-import { rowKinds, type FieldValue, type RowKind } from '@metriccanvas/page/internal';
+import { ownEntry, rowKinds, type FieldValue, type RowKind } from '@metriccanvas/page/internal';
 import type { AlignedTableRow } from './rows';
 
 /**
@@ -22,7 +22,7 @@ export function tableRowTier(row: AlignedTableRow, rowKindField: string | undefi
   if (rowKindField === undefined) {
     return 'detail';
   }
-  const value = row.main[rowKindField];
+  const value = ownEntry(row.main, rowKindField);
   return typeof value === 'string' && RECOGNIZED.has(value) ? (value as RowKind) : 'detail';
 }
 
@@ -47,7 +47,7 @@ export function mergeSpans(rows: readonly AlignedTableRow[], field: string | und
       previous = undefined;
       return;
     }
-    const value = row.main[field];
+    const value = ownEntry(row.main, field);
     if (value == null) {
       anchor = -1;
       previous = undefined;

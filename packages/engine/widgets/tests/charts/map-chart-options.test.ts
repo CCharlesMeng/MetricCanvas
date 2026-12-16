@@ -30,6 +30,15 @@ const data: MainDataSlots = {
 };
 
 describe('mapOption', (): void => {
+  it.each(['constructor', 'toString', '__proto__'])(
+    '区域 %s 缺失改名时保留原名，显式同名改名生效',
+    (region): void => {
+      const row = { region };
+      expect(geoRegionName(row, 'region', {})).toBe(region);
+      expect(geoRegionName(row, 'region', { [region]: '上海' })).toBe('上海');
+    },
+  );
+
   it('地图 tooltip 使用组件字段绑定的最终格式', (): void => {
     const option = mapOption(
       data,

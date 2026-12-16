@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   isEnglishLocale,
   type MapChartProps,
   type Row,
@@ -34,7 +35,7 @@ export function mapTooltipRows(
   const activeLocale = currentWidgetLocale(locale);
   return fields.map((entry): { label: string; value: string } => ({
     label: entry.label,
-    value: formatChartNumber(entry.read ? entry.read(row) : row?.[entry.field ?? ''], {
+    value: formatChartNumber(entry.read ? entry.read(row) : ownEntry(row, entry.field ?? ''), {
       format: entry.format ?? 'number',
       missingText: entry.missingText,
       unit: entry.unit,

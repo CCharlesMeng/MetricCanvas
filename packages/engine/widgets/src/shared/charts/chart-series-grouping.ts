@@ -1,4 +1,4 @@
-import type { FieldBinding, Row } from '@metriccanvas/page/internal';
+import { ownEntry, type FieldBinding, type Row } from '@metriccanvas/page/internal';
 import type { MainDataSlots } from '../component-data';
 import { resolveField, type ResolvedField } from '../component-data';
 import { debugWarn } from '../contexts/debug-warnings';
@@ -17,7 +17,7 @@ export interface GroupedChartRows {
 }
 
 function groupingKey(row: Row, field: ResolvedField, formatted: string): string {
-  const raw = row[field.field];
+  const raw = ownEntry(row, field.field);
   if (raw === null || raw === undefined) {
     return `fallback:${formatted}`;
   }
