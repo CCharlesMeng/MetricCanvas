@@ -80,9 +80,10 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
   };
 
   it('preserves a dictionary ID matching an inherited property during capture', (): void => {
-    const source = { ['__proto__']: { current: '本期' } };
+    const labels = { current: '本期' };
+    const source = { ['__proto__']: labels };
     const copy = cloneDisplayDictionaries(source);
-    source['__proto__'].current = '上期';
+    labels.current = '上期';
     expect(lookupDisplayDictionary(copy, '__proto__', 'current')).toBe('本期');
     expect(lookupDisplayDictionary(copy, 'constructor', 'current')).toBeUndefined();
   });
@@ -109,7 +110,8 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       { ...tableComponent, data: { main: 'offices', ['__proto__']: 'offices' } },
     );
     expect(Object.hasOwn(data, '__proto__')).toBe(true);
-    expect(data['__proto__']?.snapshot).toEqual({ status: 'ready', rows: [{ status: 1 }] });
+    const slot = Object.entries(data).find(([name]): boolean => name === '__proto__')?.[1];
+    expect(slot?.snapshot).toEqual({ status: 'ready', rows: [{ status: 1 }] });
   });
 
   it('支持纯函数与静态字典，异常、空白和未注册 ID 均安全回退 undefined', (): void => {

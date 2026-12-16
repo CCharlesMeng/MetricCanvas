@@ -1,11 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
-import type { Component } from 'svelte';
 import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { loadServerComponent } from './server-component';
 import type { MetricCardProps, MetricCardRow } from '@metriccanvas/page/internal';
 import type { MetricDataSlots } from '../src/shared/component-data';
 import {
@@ -16,49 +13,6 @@ import {
   resolveMetricValueDisplay,
   resolveRowDefinitionCode,
 } from '../src/components/metric-card/metric-card-model';
-
-const require = createRequire(import.meta.url);
-const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
-
-async function loadMetricCard(): Promise<Component<Record<string, unknown>>> {
-  const bundled = await build({
-    stdin: {
-      resolveDir: srcDir,
-      contents: "export { default } from './components/metric-card/MetricCard.svelte';",
-    },
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'esm',
-    conditions: ['svelte'],
-    external: ['svelte', 'svelte/*'],
-    plugins: [
-      {
-        name: 'svelte-server',
-        setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
-            contents: compile(readFileSync(args.path, 'utf8'), {
-              generate: 'server',
-              filename: args.path,
-            }).js.code,
-            loader: 'js',
-          }));
-        },
-      },
-    ],
-  });
-  const code = bundled.outputFiles[0].text.replace(
-    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote: string, specifier: string): string =>
-      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
-  );
-  const mod = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
-  )) as {
-    default: Component<Record<string, unknown>>;
-  };
-  return mod.default;
-}
 
 const sampleData: MetricDataSlots = {
   main: {
@@ -162,7 +116,7 @@ describe('metric-card-model pure helpers', (): void => {
 
 describe('MetricCard SSR variants and CSS injection', (): void => {
   it('renders every layout variant with expected root classes and injected styles', async (): Promise<void> => {
-    const MetricCard = await loadMetricCard();
+    const MetricCard = await loadServerComponent('./components/metric-card/MetricCard.svelte');
     const variants: Array<{ variant: MetricCardProps['variant']; expectedClass: string }> = [
       { variant: undefined, expectedClass: 'metric-card' },
       { variant: 'summary', expectedClass: 'summary' },
@@ -205,7 +159,7 @@ describe('MetricCard SSR variants and CSS injection', (): void => {
   });
 
   it('renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted', async (): Promise<void> => {
-    const MetricCard = await loadMetricCard();
+    const MetricCard = await loadServerComponent('./components/metric-card/MetricCard.svelte');
     const filterAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
       filterTable: { componentId: 'detail-table', field: 'bizType', values: ['商务'] },
@@ -250,7 +204,7 @@ describe('MetricCard SSR variants and CSS injection', (): void => {
   });
 
   it('renders non-null change actions as clickable buttons and suppresses clicks for null, loading, or static export', async (): Promise<void> => {
-    const MetricCard = await loadMetricCard();
+    const MetricCard = await loadServerComponent('./components/metric-card/MetricCard.svelte');
     const changeAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
       selectTab: { componentId: 'norms-detail-tabs', tabId: 'decision-valid' },

@@ -518,7 +518,7 @@ it('preserves a pinned total whose field name matches an inherited property', ()
   );
   expect(rows[0].kind).toBe('pinnedTop');
   expect(Object.hasOwn(rows[0].main, '__proto__')).toBe(true);
-  expect(rows[0].main['__proto__']).toBe(12);
+  expect(rows[0].main).toHaveProperty(['__proto__'], 12);
 });
 
 it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {

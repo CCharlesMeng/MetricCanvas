@@ -1,56 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build, type OnLoadResult } from 'esbuild';
-import type { Component } from 'svelte';
-import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { loadServerComponent } from './server-component';
 import type { Condition, TableColumn, TableProps } from '@metriccanvas/page/internal';
 import { gateTableCellProgress } from '../src/components/table/model/progress-interaction';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import { alignTableRows, alignedCellLoading } from '../src/components/table/model/rows';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
-
-async function loadTableComponent(): Promise<Component<Record<string, unknown>>> {
-  const entry = {
-    resolveDir: fileURLToPath(new URL('../src/', import.meta.url)),
-    contents: `export { default } from './components/table/Table.svelte';`,
-  };
-  const require = createRequire(import.meta.url);
-  const bundled = await build({
-    stdin: entry,
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'esm',
-    conditions: ['svelte'],
-    external: ['svelte', 'svelte/*'],
-    plugins: [
-      {
-        name: 'svelte-server',
-        setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args): OnLoadResult => ({
-            contents: compile(readFileSync(args.path, 'utf8'), {
-              generate: 'server',
-              filename: args.path,
-            }).js.code,
-            loader: 'js',
-          }));
-        },
-      },
-    ],
-  });
-  const code = bundled.outputFiles[0].text.replace(
-    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote: string, specifier: string): string =>
-      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
-  );
-  const mod = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
-  )) as { default: Component<Record<string, unknown>> };
-  return mod.default;
-}
 
 it('distinguishes pending fields from zero, confirmed missing values and failed supplements', (): void => {
   const data: NamedDataSlots = {
@@ -74,7 +29,7 @@ it('distinguishes pending fields from zero, confirmed missing values and failed 
 });
 
 it('keeps ready hyperlink cells active in tbody while other columns are pending or failed', async (): Promise<void> => {
-  const Table = await loadTableComponent();
+  const Table = await loadServerComponent('./components/table/Table.svelte');
   const baseProps = {
     rowKey: 'id',
     columns: [

@@ -1,47 +1,16 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, expect, it } from 'vitest';
-import { compile } from 'svelte/compiler';
-import { build } from 'esbuild';
 import { render } from 'svelte/server';
 import type { Component, ComponentProps } from 'svelte';
+import { loadServerModule } from './server-component';
 import type TableComponent from '../src/components/table/Table.svelte';
 import { placeholderOptionsLast } from '../src/components/table/model/view-state';
 
 let Table: Component<ComponentProps<typeof TableComponent>>;
 beforeAll(async (): Promise<void> => {
-  const require = createRequire(import.meta.url);
-  const bundled = await build({
-    entryPoints: [fileURLToPath(new URL('../src/components/table/Table.svelte', import.meta.url))],
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'esm',
-    conditions: ['svelte'],
-    external: ['svelte', 'svelte/*'],
-    plugins: [
-      {
-        name: 'svelte-server',
-        setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
-            contents: compile(readFileSync(args.path, 'utf8'), {
-              generate: 'server',
-              filename: args.path,
-            }).js.code,
-            loader: 'js',
-          }));
-        },
-      },
-    ],
+  const module = await loadServerModule<{ default: typeof Table }>({
+    component: '../src/components/table/Table.svelte',
   });
-  const code = bundled.outputFiles[0].text.replace(
-    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote: string, specifier: string): string =>
-      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
-  );
-  Table = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`))
-    .default;
+  Table = module.default;
 });
 
 function props(): ComponentProps<typeof TableComponent> {
