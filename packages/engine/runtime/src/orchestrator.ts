@@ -92,7 +92,7 @@ export function orchestrate(
         }
         subscribed = false;
         subscribers.delete(run);
-        if (subscribers.size) {
+        if (subscribers.size > 0) {
           return;
         }
         // Aborting a gateway request may synchronously subscribe to this stream again.

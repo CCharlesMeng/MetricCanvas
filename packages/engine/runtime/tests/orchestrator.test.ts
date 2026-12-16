@@ -235,11 +235,11 @@ describe('orchestrator', (): void => {
       document.sections[0].components = [];
       for (const [index, totalCount] of [6, 6, 30, 41, 714].entries()) {
         const id = `source-${index}`;
-        const source = structuredClone(base);
-        if (source.source.type !== 'query') {
+        const sourceDefinition = structuredClone(base);
+        if (sourceDefinition.source.type !== 'query') {
           throw new Error('query required');
         }
-        source.source.initial = {
+        sourceDefinition.source.initial = {
           capturedAt: '2026-10-08T00:00:00Z',
           totalCount,
           rows: Array.from(
@@ -250,7 +250,7 @@ describe('orchestrator', (): void => {
             }),
           ),
         };
-        document.dataSources[id] = source;
+        document.dataSources[id] = sourceDefinition;
         document.sections[0].components.push({
           ...structuredClone(table),
           id: `table-${index}`,
@@ -650,11 +650,10 @@ describe('orchestrator-helpers', (): void => {
 
     it('isolates exceptions thrown by snapshot subscribers', (): void => {
       const spy = vi.spyOn(console, 'error').mockImplementation((): void => {});
-      expect((): void =>
-        notifySnapshotSubscriber((): never => {
-          throw new Error('subscriber boom');
-        }, new Map()),
-      ).not.toThrow();
+      const subscriber = (): never => {
+        throw new Error('subscriber boom');
+      };
+      expect((): void => notifySnapshotSubscriber(subscriber, new Map())).not.toThrow();
       expect(spy).toHaveBeenCalledTimes(1);
       spy.mockRestore();
     });
@@ -715,7 +714,7 @@ describe('section-request-order', (): void => {
   }
 
   it('submits ready queries in section/component order on mount and filter refresh without waiting for responses', async (): Promise<void> => {
-    const pending: Array<{ field: string; resolve(response: Response): void }> = [];
+    const pending: Array<{ field: string; resolve: (response: Response) => void }> = [];
     const gateway = createDqeGateway({
       fetchImpl: async (_url, init): Promise<Response> => {
         const {

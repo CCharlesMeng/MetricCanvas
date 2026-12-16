@@ -28,13 +28,17 @@ import {
 import { createCoreSourceProgram } from '../source-program/core';
 import { SourceRangeError } from '../source-program/range-policy';
 
-type Context = {
+interface Context {
   displayInputs?: () => DisplayInputsSnapshot | undefined;
   filterRevision?: () => number;
   clock?: () => Date;
   now?: Date;
-};
-type FrozenContext = { displayInputs?: DisplayInputsSnapshot; filterRevision?: number; now: Date };
+}
+interface FrozenContext {
+  displayInputs?: DisplayInputsSnapshot;
+  filterRevision?: number;
+  now: Date;
+}
 
 export interface SourceCandidateSession {
   gateway: RuntimeDataGateway;
@@ -94,47 +98,65 @@ export function createSourceCandidateSession(
     if (!hasPageCandidates && !base.fetchFilterCandidates) {
       return base;
     }
-    const gateway = bindCandidateGateway(base, async (request, { signal }): Promise<FilterCandidatesResult> => {
-      const frozen = freeze();
-      const scope = capturedScope ?? scopeFor(frozen);
-      scope.controller.signal.throwIfAborted();
-      const copy = structuredClone(request);
-      const filter = filters.get(copy.filterId);
-      if (!filter?.candidates) {
+    const gateway = bindCandidateGateway(
+      base,
+      async (request, { signal }): Promise<FilterCandidatesResult> => {
+        const frozen = freeze();
+        const scope = capturedScope ?? scopeFor(frozen);
+        scope.controller.signal.throwIfAborted();
+        const copy = structuredClone(request);
+        const filter = filters.get(copy.filterId);
+        if (!filter?.candidates) {
+          return scope.pool.read(
+            copy,
+            '',
+            signal,
+            (shared): Promise<FilterCandidatesResult> =>
+              base.fetchFilterCandidates?.(copy, { signal: shared }) ??
+              Promise.resolve({ kind: 'unavailable' }),
+          );
+        }
+        if (!validSources) {
+          fail('DQE_CONFIG_ERROR', '页面数据源候选声明无效');
+        }
+        const conditions = candidateConditions(page, copy);
+        const key = sourceReceiptScope(page, filter.candidates.dataSource, conditions, frozen);
+        const plan = inspectSourceCandidateWindow(page, filter);
+        if (copy.sourceRead) {
+          if (plan.kind !== 'window') {
+            return { kind: 'unavailable' };
+          }
+          const read = copy.sourceRead;
+          return scope.pool.read(
+            copy,
+            key,
+            signal,
+            async (shared): Promise<FilterCandidatesResult> => {
+              await native.ensure(plan.sourceId, conditions, shared);
+              return scope.readWindow(plan, read, {
+                filterId: filter.id,
+                conditions,
+                gateway,
+                signal: shared,
+                context: frozen,
+              });
+            },
+          );
+        }
+        const reason = plan.kind === 'complete' ? plan.reason : 'complete-candidate-read';
         return scope.pool.read(
           copy,
-          '',
+          key,
           signal,
-          (shared): Promise<FilterCandidatesResult> =>
-            base.fetchFilterCandidates?.(copy, { signal: shared }) ??
-            Promise.resolve({ kind: 'unavailable' }),
+          (shared): ReturnType<typeof readCompleteCandidates> =>
+            readCompleteCandidates(session, gateway, filter, reason, {
+              conditions,
+              signal: shared,
+              context: frozen,
+            }),
         );
-      }
-      if (!validSources) {
-        fail('DQE_CONFIG_ERROR', '页面数据源候选声明无效');
-      }
-      const conditions = candidateConditions(page, copy);
-      const key = sourceReceiptScope(page, filter.candidates.dataSource, conditions, frozen);
-      const plan = inspectSourceCandidateWindow(page, filter);
-      if (copy.sourceRead) {
-        if (plan.kind !== 'window') {
-          return { kind: 'unavailable' };
-        }
-        const read = copy.sourceRead;
-        return scope.pool.read(copy, key, signal, async (shared): Promise<FilterCandidatesResult> => {
-          await native.ensure(plan.sourceId, conditions, shared);
-          return scope.readWindow(plan, filter.id, read, conditions, gateway, shared, frozen);
-        });
-      }
-      const reason = plan.kind === 'complete' ? plan.reason : 'complete-candidate-read';
-      return scope.pool.read(copy, key, signal, (shared): ReturnType<typeof readCompleteCandidates> =>
-        readCompleteCandidates(session, gateway, filter, reason, {
-          conditions,
-          signal: shared,
-          context: frozen,
-        }),
-      );
-    });
+      },
+    );
     return gateway;
   }
 
@@ -274,7 +296,7 @@ function sourceReceiptScope(
   const factIds = new Set<string>();
   for (const id of conditions.keys()) {
     const filter = page.filters?.find((item): boolean => item.id === id);
-    if ((filter?.type === 'timePoint' || filter?.type === 'timeRange') && filter.availability) {
+    if ((filter?.type === 'timePoint' || filter?.type === 'timeRange') && filter.availability != null) {
       factIds.add(filter.availability.fact);
     }
   }
@@ -310,10 +332,10 @@ function usesLegacyCandidateDependency(page: Page, conditions: FilterValues): bo
     page.filters?.some((filter): boolean => {
       if (
         filter.type !== 'dimension' ||
-        filter.options ||
-        filter.candidates ||
-        filter.candidateContext ||
-        filter.candidateWindow ||
+        filter.options != null ||
+        filter.candidates != null ||
+        filter.candidateContext != null ||
+        filter.candidateWindow != null ||
         filter.treeSelection === 'level'
       ) {
         return false;
@@ -419,7 +441,7 @@ export function projectSourceCandidates(
     const parent = spec.parentField ? scalar(row[spec.parentField]) : undefined;
     const candidate = { value, label, ...(parent !== undefined ? { parentValue: parent } : {}) };
     const previous = byValue.get(value);
-    if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
+    if (previous != null && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
       fail('DQE_ROW_CONTRACT_ERROR', '候选稳定值对应的显示名或父节点不一致');
     }
     byValue.set(value, candidate);
@@ -449,7 +471,7 @@ function projectHierarchyCandidates(
     }
     const key = JSON.stringify([candidate.level, candidate.value]);
     const previous = byIdentity.get(key);
-    if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
+    if (previous != null && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
       fail('DQE_ROW_CONTRACT_ERROR', '候选层级及稳定值对应的显示名或父节点不一致');
     }
     byIdentity.set(key, candidate);
@@ -515,7 +537,7 @@ function validateParents(nodes: ReadonlyMap<string, FilterCandidate>): void {
   for (const node of nodes.values()) {
     const seen = new Set<string>();
     let current: FilterCandidate | undefined = node;
-    while (current && !complete.has(current.value)) {
+    while (current != null && !complete.has(current.value)) {
       if (seen.has(current.value)) {
         fail('DQE_ROW_CONTRACT_ERROR', '候选父子关系存在循环');
       }

@@ -35,11 +35,11 @@ import type {
 } from '../ports';
 import { withSourceCandidateSelection } from './source-candidate-window';
 
-type CandidateValidatorContext = {
+interface CandidateValidatorContext {
   displayInputs?: () => DisplayInputsSnapshot | undefined;
   filterRevision?: () => number;
   now?: Date;
-};
+}
 
 type DimensionFilter = Extract<FilterDeclaration, { type: 'dimension' }>;
 interface ValidatorModel {
@@ -138,7 +138,7 @@ function isTimeSelectionValid(
     return false;
   }
   if (
-    value &&
+    value != null &&
     (value.type === 'timeRange' || value.type === 'timePoint') &&
     timeFilterBoundaryError(filter, value, context.now)
   ) {
@@ -156,7 +156,7 @@ function isNumberRangeSelectionValid(
   values: FilterValues,
 ): boolean {
   const value = values.get(filter.id);
-  if (value && value.type !== 'numberRange') {
+  if (value != null && value.type !== 'numberRange') {
     return false;
   }
   if (value?.type === 'numberRange' && numberRangeIssue(filter, value)) {
@@ -220,13 +220,13 @@ function areSelectedValuesAllowed(
 }
 
 function requiresDimensionValidation(filter: DimensionFilter): boolean {
-  return !!(
-    filter.selection ||
-    filter.options ||
-    filter.candidates ||
-    filter.candidateContext ||
-    filter.treeSelection ||
-    filter.candidateWindow
+  return (
+    Boolean(filter.selection) ||
+    filter.options != null ||
+    filter.candidates != null ||
+    filter.candidateContext != null ||
+    Boolean(filter.treeSelection) ||
+    filter.candidateWindow != null
   );
 }
 
@@ -246,7 +246,10 @@ function filterRequiresValidation(
   if (requiresTimeValidation(filter)) {
     return true;
   }
-  return filter.type === 'numberRange' && !!(filter.constraints || filter.units || filter.presets);
+  return (
+    filter.type === 'numberRange' &&
+    (filter.constraints != null || filter.units != null || filter.presets != null)
+  );
 }
 
 function requiresSourceValidation(model: ValidatorModel, sourceId: string): boolean {
@@ -256,11 +259,11 @@ function requiresSourceValidation(model: ValidatorModel, sourceId: string): bool
 }
 
 function usesStructuredCandidates(dimension: DimensionFilter): boolean {
-  return !!(
-    dimension.candidates ||
-    dimension.candidateContext ||
+  return (
+    dimension.candidates != null ||
+    dimension.candidateContext != null ||
     dimension.treeSelection === 'level' ||
-    dimension.candidateWindow
+    dimension.candidateWindow != null
   );
 }
 
@@ -454,7 +457,7 @@ function legacyConstraints(
     !isUnrestrictedIocRegion(page, filter.dependsOn, values.get(filter.dependsOn))
       ? values.get(filter.dependsOn)
       : undefined;
-  return parent?.type === 'dimension' && parent.values.length
+  return parent?.type === 'dimension' && parent.values.length > 0
     ? { [parent.dimension]: parent.values }
     : {};
 }
@@ -488,10 +491,10 @@ function needsCandidateReceipt(
   filter: Extract<FilterDeclaration, { type: 'dimension' }>,
   selected: FilterValue | undefined,
 ): boolean {
-  return !!(
-    filter.candidates ||
-    filter.candidateContext ||
-    filter.candidateWindow ||
+  return (
+    filter.candidates != null ||
+    filter.candidateContext != null ||
+    filter.candidateWindow != null ||
     (selected?.type === 'dimension' && selected.values.length > 0)
   );
 }

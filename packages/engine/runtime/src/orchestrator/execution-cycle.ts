@@ -32,8 +32,7 @@ export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<st
     ctx.tables,
     ctx.initialization.pending,
     context,
-    ctx.compiled.limits,
-    ctx.initialViews,
+    { limits: ctx.compiled.limits, restored: ctx.initialViews },
   );
   const changed = new Set([
     ...initialized,
@@ -84,10 +83,17 @@ async function fetchSourceRoot(
   ctx: OrchestratorSessionContext,
   root: string,
   controller: AbortController,
-  capturedToken: number | undefined,
-  generation: number | undefined,
-  seeds: Map<string, DataSnapshot>,
-  freshness: 'refresh' | 'reuse',
+  {
+    capturedToken,
+    generation,
+    seeds,
+    freshness,
+  }: {
+    capturedToken: number | undefined;
+    generation: number | undefined;
+    seeds: Map<string, DataSnapshot>;
+    freshness: 'refresh' | 'reuse';
+  },
 ): Promise<void> {
   try {
     for await (const update of ctx.program.read({
@@ -109,7 +115,7 @@ async function fetchSourceRoot(
         ) {
           return;
         }
-        if (value.viewCorrection && generation !== undefined) {
+        if (value.viewCorrection != null && generation !== undefined) {
           ctx.tables.get(root)?.correct(value.viewCorrection, generation);
         }
         ctx.progress.set(root, value);
@@ -174,15 +180,12 @@ function dispatchTargetFetch(
   const controller = new AbortController();
   ctx.requests.set(root, controller);
   const freshness = ctx.resumed.delete(root) ? ('refresh' as const) : ('reuse' as const);
-  void fetchSourceRoot(
-    ctx,
-    root,
-    controller,
-    capturedTokens.get(root),
-    generations.get(root),
+  void fetchSourceRoot(ctx, root, controller, {
+    capturedToken: capturedTokens.get(root),
+    generation: generations.get(root),
     seeds,
     freshness,
-  );
+  });
 }
 
 function prepareRefetchTargets(
@@ -316,7 +319,7 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
       (id): boolean => queryCondition(ctx.values.get(id)) !== queryCondition(next.get(id)),
     ),
   );
-  if (changed.size) {
+  if (changed.size > 0) {
     ctx.pendingInitial.clear();
   }
   invalidateChangedFacts(ctx, changed);
@@ -347,10 +350,10 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
     ctx.requests.get(id)?.abort();
     ctx.raw.set(id, { status: 'loading' });
   }
-  if (targets.size) {
+  if (targets.size > 0) {
     refetchSources(ctx, targets, false, true);
   }
-  if (changed.size) {
+  if (changed.size > 0) {
     publishSessionSnapshots(ctx);
   }
 }

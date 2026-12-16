@@ -15,11 +15,7 @@ import {
   initialFilterValues,
   createSourceProgram,
 } from '@metriccanvas/data-execution/runtime';
-import {
-  createFilterState,
-  parseFilterSearch,
-  initialFilterValues as __m_initialFilterValues_2,
-} from '../src/filter-state';
+import { createFilterState, parseFilterSearch } from '../src/filter-state';
 import { orchestrate } from '../src/orchestrator';
 import { prepareExportSnapshots } from '../src/export-snapshots';
 import { type DataGateway } from '../src/ports';
@@ -254,14 +250,11 @@ describe('period-comparison', (): void => {
     const fetchData = vi.fn<DataGateway['fetchData']>(
       (_query, _context, signal): Promise<DataGatewayResult> =>
         new Promise((_resolve, reject): void => {
-          signal?.addEventListener(
-            'abort',
-            (): void => {
-              aborted = true;
-              reject(new DOMException('aborted', 'AbortError'));
-            },
-            { once: true },
-          );
+          const onAbort = (): void => {
+            aborted = true;
+            reject(new DOMException('aborted', 'AbortError'));
+          };
+          signal?.addEventListener('abort', onAbort, { once: true });
         }),
     );
     const stream = orchestrate(
@@ -357,17 +350,23 @@ describe('period-comparison-query-page', (): void => {
     const pending = new Promise<void>((resolve): void => {
       release = resolve;
     });
-    const fetchData = vi.fn<DataGateway['fetchData']>(async (query, context, signal): Promise<DataGatewayResult> => {
-      if (first) {
-        first = false;
-        signal?.addEventListener('abort', (): void => {
-          aborted = true;
-        });
-        await pending;
-        return preview.dataGateway.fetchData(query, context);
-      }
-      return preview.dataGateway.fetchData(query, context, signal);
-    });
+    const fetchData = vi.fn<DataGateway['fetchData']>(
+      async (query, context, signal): Promise<DataGatewayResult> => {
+        if (first) {
+          first = false;
+          signal?.addEventListener(
+            'abort',
+            (): void => {
+              aborted = true;
+            },
+            { once: true },
+          );
+          await pending;
+          return preview.dataGateway.fetchData(query, context);
+        }
+        return preview.dataGateway.fetchData(query, context, signal);
+      },
+    );
     const state = createFilterState(conditions(), page.filters);
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
       displayInputs: (): DisplaySnapshot => comparisonInputs,
@@ -415,16 +414,14 @@ describe('period-comparison-query-page', (): void => {
         },
       };
       state.refreshContext();
+      const matchesDate = (query: EffectiveQuery): boolean =>
+        query.filterValues.some(
+          (value): boolean => value.target === 'time' && value.value.to === '2026-10-27',
+        );
+      await vi.waitFor((): void => expect(preview.calls.some(matchesDate)).toBe(true));
       await vi.waitFor((): void =>
-        expect(
-          preview.calls.some((query): boolean =>
-            query.filterValues.some(
-              (value): boolean => value.target === 'time' && value.value.to === '2026-10-27',
-            ),
-          ),
-        ).toBe(true),
+        expect(snapshot).toMatchObject({ status: 'empty', totalCount: 0 }),
       );
-      await vi.waitFor((): void => expect(snapshot).toMatchObject({ status: 'empty', totalCount: 0 }));
     } finally {
       stop();
     }
@@ -576,7 +573,6 @@ describe('period-filter', (): void => {
 });
 
 describe('ioc-period-default', (): void => {
-  const initialFilterValues = __m_initialFilterValues_2;
   interface PeriodFixture {
     schemaVersion: string;
     id: string;
@@ -670,7 +666,9 @@ describe('ioc-period-default', (): void => {
         { now },
       );
       let snapshot: DataSnapshot | undefined;
-      const stop = stream.subscribe((values): DataSnapshot | undefined => (snapshot = values.get('quarter-query')));
+      const stop = stream.subscribe(
+        (snapshots): DataSnapshot | undefined => (snapshot = snapshots.get('quarter-query')),
+      );
       try {
         expect(snapshot).toEqual({ status: 'loading' });
         await vi.waitFor((): void =>

@@ -186,8 +186,8 @@ function evaluateRows(
     } else if (snapshot.totalCount !== undefined) {
       total = { totalCount: snapshot.totalCount };
     }
-    const diagnostic = warnings.length ? { warnings } : {};
-    return output.length
+    const diagnostic = warnings.length > 0 ? { warnings } : {};
+    return output.length > 0
       ? {
           status: 'ready',
           rows: output,

@@ -76,11 +76,11 @@ function mergeDimensions(left: Dimension, right: Dimension): Dimension | undefin
     return subtractDimension(right, left);
   }
   const values = right.values.filter((item): boolean => left.values.includes(item));
-  return values.length ? { ...right, values } : undefined;
+  return values.length > 0 ? { ...right, values } : undefined;
 }
 function subtractDimension(included: Dimension, excluded: Dimension): Dimension | undefined {
   const values = included.values.filter((item): boolean => !excluded.values.includes(item));
-  return values.length ? { ...included, values } : undefined;
+  return values.length > 0 ? { ...included, values } : undefined;
 }
 function inside(value: string | number, range: Bounds<string>): boolean {
   return (
@@ -127,7 +127,7 @@ function intersectPredicates(
 }
 /** Normalize business predicates independently before AND-narrowing with table conditions. */
 export function intersectQueryFilters(query: EffectiveQuery): EffectiveQuery | undefined {
-  if (query.matchNone) {
+  if (query.matchNone === true) {
     return undefined;
   }
   const filterValues = intersectPredicates(query.filterValues);
@@ -136,7 +136,7 @@ export function intersectQueryFilters(query: EffectiveQuery): EffectiveQuery | u
   }
   const bindingValues =
     query.bindingValues === undefined ? undefined : intersectPredicates(query.bindingValues);
-  if (query.bindingValues && !bindingValues) {
+  if (query.bindingValues != null && !bindingValues) {
     return undefined;
   }
   return { ...query, filterValues, ...(bindingValues ? { bindingValues } : {}) };

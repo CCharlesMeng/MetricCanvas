@@ -43,7 +43,7 @@ export function createCandidateCache<T>(count: (result: T) => number): Candidate
       candidates += size;
       while (entries.size > MAX_RECEIPTS || candidates > MAX_CACHED_CANDIDATES) {
         const oldest = entries.keys().next();
-        if (oldest.done) {
+        if (oldest.done === true) {
           break;
         }
         discard(oldest.value);

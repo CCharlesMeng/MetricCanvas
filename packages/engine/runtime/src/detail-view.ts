@@ -28,14 +28,10 @@ export function detailViewInput(
   if (!view) {
     throw new Error('详情视图不存在');
   }
-  const scoped = scopedFilterValues(
-    page,
-    view.filters ?? [],
-    detail.bindings ?? {},
-    row,
+  const scoped = scopedFilterValues(page, view.filters ?? [], detail.bindings ?? {}, row, {
     filters,
     params,
-  );
+  });
   const dataSources = Object.fromEntries(
     Object.entries(page.dataSources).map(([id, source]): [string, DataSource] => [
       id,
@@ -70,8 +66,7 @@ export function scopedFilterValues(
   ids: readonly string[],
   bindings: Record<string, NavigationBinding>,
   row: Row,
-  filters: FilterValues,
-  params: PageParamValues,
+  { filters, params }: { filters: FilterValues; params: PageParamValues },
 ): FilterValues {
   const scoped = new Map(filters);
   for (const id of ids) {
@@ -125,12 +120,12 @@ function readFilterBoundInput(
     return source;
   }
   if (part === 'from' || part === 'to') {
-    return source && 'from' in source ? source[part] : undefined;
+    return source != null && 'from' in source ? source[part] : undefined;
   }
   if (source?.type === 'dimension') {
     return part === 'level' ? source.level : source.values;
   }
-  return source && 'value' in source ? source.value : undefined;
+  return source != null && 'value' in source ? source.value : undefined;
 }
 
 function coerceScopedFilterValue(
@@ -187,7 +182,7 @@ function coerceTimeRangeFilterValue(value: unknown): FilterValue {
     !range ||
     typeof range.from !== 'string' ||
     typeof range.to !== 'string' ||
-    validateCalendarTimeRange({ from: range.from, to: range.to }).length
+    validateCalendarTimeRange({ from: range.from, to: range.to }).length > 0
   ) {
     throw new Error('详情时间范围无效');
   }

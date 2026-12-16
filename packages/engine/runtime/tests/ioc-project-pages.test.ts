@@ -25,11 +25,7 @@ import {
   type PageDataSnapshots,
   type FilterValues,
 } from '../src';
-import {
-  orchestrate as __m_orchestrate_2,
-  type PageDataSnapshots as __m_PageDataSnapshots_2,
-} from '../src/orchestrator';
-import { resolvePageParams as __m_resolvePageParams_2 } from '../src/page-params';
+import { type PageDataSnapshots as __m_PageDataSnapshots_2 } from '../src/orchestrator';
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
@@ -178,21 +174,27 @@ describe('ioc-project-overview', (): void => {
         ['kpi-review', 1],
       ]);
       expect(
-        board.components.find((component): boolean => component.id === 'overview-tabs')?.layout.span,
+        board.components.find((component): boolean => component.id === 'overview-tabs')?.layout
+          .span,
       ).toBe(1);
-      expect(composites.map((component): 'compact' | 'projectNorms' | 'metricGrid' | undefined => component.props.variant)).toEqual([
-        'compact',
-        'compact',
-        'compact',
-      ]);
-      expect(composites.map((component): 'opportunity' | 'tieredManagement' | 'review' | undefined => component.props.titleIcon)).toEqual([
-        'opportunity',
-        'tieredManagement',
-        'review',
-      ]);
+      expect(
+        composites.map(
+          (component): 'compact' | 'projectNorms' | 'metricGrid' | undefined =>
+            component.props.variant,
+        ),
+      ).toEqual(['compact', 'compact', 'compact']);
+      expect(
+        composites.map(
+          (component): 'opportunity' | 'tieredManagement' | 'review' | undefined =>
+            component.props.titleIcon,
+        ),
+      ).toEqual(['opportunity', 'tieredManagement', 'review']);
+      const childType = (child: CompositeChild): CompositeChild['type'] => child.type;
+      const childVariant = (child: CompositeChild): ChildVariant =>
+        'variant' in child.props ? child.props.variant : undefined;
       expect(
         composites.map((component): CompositeChild['type'][] =>
-          component.props.components.map((child): CompositeChild['type'] => child.type),
+          component.props.components.map(childType),
         ),
       ).toEqual([
         ['metricCard', 'pieChart', 'categoryBreakdown', 'gauge'],
@@ -200,11 +202,7 @@ describe('ioc-project-overview', (): void => {
         ['metricCard', 'keyValuePanel'],
       ]);
       expect(
-        composites.map((component): ChildVariant[] =>
-          component.props.components.map((child): ChildVariant =>
-            'variant' in child.props ? child.props.variant : undefined,
-          ),
-        ),
+        composites.map((component): ChildVariant[] => component.props.components.map(childVariant)),
       ).toEqual([
         ['compactStrip', 'compactRing', 'compactList', 'mini'],
         ['compactStack', 'compactRing', 'compactList', 'compactStrip'],
@@ -246,6 +244,59 @@ describe('ioc-project-overview', (): void => {
         throw new Error(label);
       }
       return (action as { navigate: Parameters<typeof navigationHref>[0] }).navigate;
+    }
+
+    function verifyManagementCard(components: Page['sections'][number]['components']): void {
+      const management = findById(
+        components,
+        'kpi-initiation-management',
+        'compositeCard',
+        '缺少分级管理卡',
+      );
+      const summary = findById(
+        management.props.components,
+        'initiation-summary',
+        'metricCard',
+        '缺少分级管理指标',
+      );
+      const rates = findById(
+        management.props.components,
+        'project-rates',
+        'metricCard',
+        '缺少分级管理指标',
+      );
+      expect(summary.props.rows).toHaveLength(1);
+      expect(summary.props.rows[0]).toMatchObject({
+        label: '已立项',
+        valueField: { field: 'initiated-cnt', format: 'number-grouped' },
+        unit: '个',
+      });
+      expect(summary.props.rows[0]?.changes?.[0]).toMatchObject({
+        label: '预签金额',
+        tone: 'neutral',
+        field: { field: 'initiated-amount', format: 'cny-adaptive' },
+      });
+      expect(rates.props.rows[1]).toMatchObject({
+        label: '项目分析会召开率',
+        context: '近60天',
+      });
+      const projectLevelRing = findById(
+        management.props.components,
+        'project-level-ring',
+        'pieChart',
+        '缺少项目分级环图',
+      );
+      expect(projectLevelRing).toMatchObject({
+        layout: { span: 3 },
+        data: { main: 'project-levels' },
+        props: {
+          variant: 'compactRing',
+          categoryField: 'level-name',
+          valueField: 'level-cnt',
+          ring: '60%',
+          labelLine: false,
+        },
+      });
     }
 
     it('紧凑呈现配方由显式闭集声明，不依赖页面 id 或业务标题分支', (): void => {
@@ -315,56 +366,7 @@ describe('ioc-project-overview', (): void => {
         },
       });
 
-      const management = findById(
-        board.components,
-        'kpi-initiation-management',
-        'compositeCard',
-        '缺少分级管理卡',
-      );
-      const summary = findById(
-        management.props.components,
-        'initiation-summary',
-        'metricCard',
-        '缺少分级管理指标',
-      );
-      const rates = findById(
-        management.props.components,
-        'project-rates',
-        'metricCard',
-        '缺少分级管理指标',
-      );
-      expect(summary.props.rows).toHaveLength(1);
-      expect(summary.props.rows[0]).toMatchObject({
-        label: '已立项',
-        valueField: { field: 'initiated-cnt', format: 'number-grouped' },
-        unit: '个',
-      });
-      expect(summary.props.rows[0]?.changes?.[0]).toMatchObject({
-        label: '预签金额',
-        tone: 'neutral',
-        field: { field: 'initiated-amount', format: 'cny-adaptive' },
-      });
-      expect(rates.props.rows[1]).toMatchObject({
-        label: '项目分析会召开率',
-        context: '近60天',
-      });
-      const projectLevelRing = findById(
-        management.props.components,
-        'project-level-ring',
-        'pieChart',
-        '缺少项目分级环图',
-      );
-      expect(projectLevelRing).toMatchObject({
-        layout: { span: 3 },
-        data: { main: 'project-levels' },
-        props: {
-          variant: 'compactRing',
-          categoryField: 'level-name',
-          valueField: 'level-cnt',
-          ring: '60%',
-          labelLine: false,
-        },
-      });
+      verifyManagementCard(board.components);
 
       const gauge = findFirstByType(opportunity.props.components, 'gauge', '缺少管道支撑率');
       expect(gauge.props).toMatchObject({
@@ -653,9 +655,7 @@ describe('ioc-project-overview', (): void => {
 });
 
 describe('ioc-project-detail', (): void => {
-  const orchestrate = __m_orchestrate_2;
   type PageDataSnapshots = __m_PageDataSnapshots_2;
-  const resolvePageParams = __m_resolvePageParams_2;
   /**
    * IOC 项目详情页骨架的回归:页面文档 + 计算阶段 + 页面参数三者合起来
    * 是否真的产出可渲染的内容。`pnpm validate` 只证明结构与不变式成立,
@@ -1027,7 +1027,7 @@ describe('ioc-project-navigation', (): void => {
     return result;
   }
 
-  function detailURL(page: Page, id: string, filters: FilterValues, row: Row): URL {
+  function detailURL(page: Page, id: string, filters: FilterValues, detailRow: Row): URL {
     const table = component(page, id);
     if (table.type !== 'table') {
       throw new Error('不是表格');
@@ -1040,7 +1040,7 @@ describe('ioc-project-navigation', (): void => {
       throw new Error(`缺少详情导航 ${id}`);
     }
     return new URL(
-      navigationHref(action.navigate, filters, new Map(), row),
+      navigationHref(action.navigate, filters, new Map(), detailRow),
       'https://example.test',
     );
   }

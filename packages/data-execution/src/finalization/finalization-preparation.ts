@@ -84,7 +84,7 @@ export function createFinalizationPreparation(
     const restored = new Map<string, FilterValue>();
     for (const filter of pendingFilters) {
       const input = deferred.get(filter.id);
-      if (input && !finalizationMonthIssue(filter, input.selection, dates, now)) {
+      if (input != null && !finalizationMonthIssue(filter, input.selection, dates, now)) {
         restored.set(filter.id, input);
       }
     }

@@ -20,8 +20,8 @@ interface QueryCall {
   id: string;
   query: EffectiveQuery;
   signal?: AbortSignal;
-  resolve(value: DataGatewayResult): void;
-  reject(error: Error): void;
+  resolve: (value: DataGatewayResult) => void;
+  reject: (error: Error) => void;
 }
 interface QueryHarness {
   calls: QueryCall[];
@@ -489,17 +489,17 @@ describe('query-result-where', (): void => {
     project('CLOSED', 3000000, '结束'),
   ];
   const flush = (): Promise<unknown> =>
-    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+    new Promise((finish): NodeJS.Timeout => setTimeout(finish, 0));
   function harness(page = fixture()): QueryHarness & { snapshots: () => PageDataSnapshots } {
     const calls: QueryCall[] = [];
     const gateway: DataGateway = {
       fetchData(query, context, signal): Promise<DataGatewayResult> {
-        return new Promise((resolve, reject): number =>
+        return new Promise((finish, reject): number =>
           calls.push({
             id: requiredFixture(context?.dataSourceIds?.[0], 'request source ID'),
             query,
             signal,
-            resolve,
+            resolve: finish,
             reject,
           }),
         );

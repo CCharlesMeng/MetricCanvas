@@ -131,11 +131,11 @@ function demandSize(demand: Demand): number {
   );
 }
 
-type ComputeProjection = {
+interface ComputeProjection {
   sources: Map<string, DataSource>;
   required: Map<string, Set<string>>;
   full: Set<string>;
-};
+}
 
 /** Fixed point over field needs, shared consumers, and transitive execution prerequisites. */
 export function projectComputeDemand(

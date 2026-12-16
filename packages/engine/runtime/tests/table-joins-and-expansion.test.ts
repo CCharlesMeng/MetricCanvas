@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { type Mock, expect, it, beforeAll, afterAll, describe, vi } from 'vitest';
 import pagedJoinDocument from '../../../page/fixtures/contract-valid/paged-join-page.json';
 import { officeGateway } from '../../../data-execution/tests/fixtures/office-gateway';
@@ -15,8 +17,6 @@ import {
 } from '@metriccanvas/page/internal';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGatewayResult, createPageDataExecutor } from '@metriccanvas/data-execution';
-import fs from 'node:fs';
-import { readFileSync } from 'node:fs';
 import { createFilterState } from '../src/filter-state';
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createRejectionPreview } from '../../../../apps/playground/fixtures/rejection-details/gateway';
@@ -26,10 +26,8 @@ import { withIocRegionCandidates } from '../../../../apps/playground/src/lib/ioc
 import { createDqeGateway } from '../../../data-execution/src/dqe/dqe';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../../../../tools/dqe-sim/src/server';
 import {
-  resolvePageParams as __m_resolvePageParams_2,
+  resolvePageParams as resolveRuntimeParams,
   initializePageParams,
-  createFilterState as __m_createFilterState_2,
-  orchestrate as __m_orchestrate_2,
   type PageDataSnapshots as __m_PageDataSnapshots_2,
 } from '../src';
 import {
@@ -206,9 +204,6 @@ describe('record-join-session', (): void => {
 });
 
 describe('record-join-query-params', (): void => {
-  const resolvePageParams = __m_resolvePageParams_2;
-  const createFilterState = __m_createFilterState_2;
-  const orchestrate = __m_orchestrate_2;
   type PageDataSnapshots = __m_PageDataSnapshots_2;
   const server = createDqeSimServer({ logger: false });
   let endpoint = '';
@@ -229,7 +224,7 @@ describe('record-join-query-params', (): void => {
     if (!declared.ok) {
       throw new Error(JSON.stringify(declared.errors));
     }
-    const inputs = resolvePageParams(search, declared.page.params ?? []);
+    const inputs = resolveRuntimeParams(search, declared.page.params ?? []);
     expect(inputs.missing).toEqual([]);
     const parsed = parsePage(raw, { textValues: { values: inputs.values } });
     if (!parsed.ok) {
@@ -1096,7 +1091,8 @@ describe('table-row-navigation', (): void => {
   }
   const rows = requiredFixture(slots.main, 'main source').snapshot.rows;
   const column = table.props.columns.find(
-    (column): false | NavigationTarget | undefined => 'navigate' in column && column.navigate,
+    (candidate): false | NavigationTarget | undefined =>
+      'navigate' in candidate && candidate.navigate,
   );
   if (!column || !('navigate' in column) || !column.navigate) {
     throw Error('missing navigation');

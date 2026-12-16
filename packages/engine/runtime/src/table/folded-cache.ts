@@ -7,12 +7,12 @@ interface Entry {
   row: string;
 }
 
-type FoldedTableCache = {
-  keep(instance: RowTableInstance, context: string): boolean;
-  take(key: string, row: Row, context: string): RowTableInstance | undefined;
-  retain(rows: readonly Row[], keyOf: (row: Row) => string | undefined, context: string): void;
+interface FoldedTableCache {
   clear: () => void;
-};
+  keep: (instance: RowTableInstance, context: string) => boolean;
+  take: (key: string, row: Row, context: string) => RowTableInstance | undefined;
+  retain: (rows: readonly Row[], keyOf: (row: Row) => string | undefined, context: string) => void;
+}
 
 /** Only completed query sessions survive a fold; evictions own their disposal. */
 export function createFoldedTableCache(): FoldedTableCache {
@@ -46,11 +46,11 @@ export function createFoldedTableCache(): FoldedTableCache {
     take(key: string, row: Row, context: string): RowTableInstance | undefined {
       const entry = entries.get(key);
       if (!entry) {
-        return;
+        return undefined;
       }
       if (entry.context !== context || entry.row !== canonicalizeJson(row)) {
         discard(key);
-        return;
+        return undefined;
       }
       entries.delete(key);
       entry.instance.row = row;

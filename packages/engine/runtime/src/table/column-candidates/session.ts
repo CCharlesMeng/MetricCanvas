@@ -17,7 +17,7 @@ export interface ColumnCandidatesSnapshot {
   totalCount?: number;
   error?: import('@metriccanvas/page/internal').QueryError;
 }
-type Entry = {
+interface Entry {
   key: string;
   open: boolean;
   generation: number;
@@ -25,13 +25,13 @@ type Entry = {
   controller?: AbortController;
   pending?: Promise<void>;
   available?: readonly ColumnCandidate[];
-};
+}
 function readySnapshot(
   candidates: ColumnCandidate[],
   totalCount: number,
   search: string,
 ): ColumnCandidatesSnapshot {
-  return { status: candidates.length ? 'ready' : 'empty', candidates, totalCount, search };
+  return { status: candidates.length > 0 ? 'ready' : 'empty', candidates, totalCount, search };
 }
 
 function completePage(
@@ -45,14 +45,14 @@ function completePage(
     return { status: 'unavailable', candidates: [], search };
   }
 
-  if (value.open && value.available) {
+  if (value.open && value.available != null) {
     const visible = value.snapshot.candidates;
     const displayed = new Set(visible.map((candidate): string => candidateKey(candidate.value)));
     const remaining = sortColumnCandidates(
       value.available.filter((candidate): boolean => !displayed.has(candidateKey(candidate.value))),
     );
     value.available = [...visible, ...remaining];
-    return readySnapshot(visible.length ? visible : page.candidates, page.totalCount, search);
+    return readySnapshot(visible.length > 0 ? visible : page.candidates, page.totalCount, search);
   }
   value.available = undefined;
 
@@ -80,18 +80,18 @@ function candidateFailure(value: Entry, cause: unknown): ColumnCandidatesSnapsho
   return { status: 'error', candidates: retain ? candidates : [], search, error };
 }
 
-type ColumnCandidatesSession = {
+interface ColumnCandidatesSession {
   preloadVisible: (value: boolean) => void;
-  retain(fields: ReadonlySet<string>): void;
-  snapshots(): Record<string, ColumnCandidatesSnapshot>;
-  open(field: string): void;
-  close(field: string): void;
-  sync(): void;
-  search(field: string, search: string): void;
-  more(field: string): void;
-  retry(field: string): void;
-  dispose(): void;
-};
+  retain: (fields: ReadonlySet<string>) => void;
+  snapshots: () => Record<string, ColumnCandidatesSnapshot>;
+  open: (field: string) => void;
+  close: (field: string) => void;
+  sync: () => void;
+  search: (field: string, search: string) => void;
+  more: (field: string) => void;
+  retry: (field: string) => void;
+  dispose: () => void;
+}
 
 /** Candidate UI state is per consumer; business views stay in TableSession. */
 export function createColumnCandidatesSession(

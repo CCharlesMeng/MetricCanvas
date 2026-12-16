@@ -22,7 +22,7 @@ const rowError = (message: string): Error & { code: string } =>
   Object.assign(new Error(message), { code: 'DQE_ROW_CONTRACT_ERROR' });
 
 function assertActive(signal?: AbortSignal): void {
-  if (signal?.aborted) {
+  if (signal?.aborted === true) {
     throw Object.assign(new Error('列候选读取已取消'), { code: 'DQE_CANCELLED' });
   }
 }
@@ -102,9 +102,15 @@ export async function fullQueryColumnCandidates(
   request: ColumnCandidatesQuery,
   fetchData: DataGateway['fetchData'],
   config: FullQueryCandidatesConfig,
-  context?: QueryDiagnosticContext,
-  signal?: AbortSignal,
-  onProgress?: ColumnCandidateProgress,
+  {
+    context,
+    signal,
+    onProgress,
+  }: {
+    context?: QueryDiagnosticContext;
+    signal?: AbortSignal;
+    onProgress?: ColumnCandidateProgress;
+  } = {},
 ): Promise<ColumnCandidatesPage> {
   const batchSize = positiveSize(config.batchSize ?? 200, '批量大小');
   const maxRows = positiveSize(config.maxRows ?? 1000, '查询上限');
@@ -123,7 +129,7 @@ export async function fullQueryColumnCandidates(
     assertWithinBudget(total, top, maxRows);
     const previousSize = values.size;
     collectValues(values, result.rows, request.field, search);
-    if (onProgress && request.offset === 0 && values.size > previousSize) {
+    if (onProgress != null && request.offset === 0 && values.size > previousSize) {
       onProgress([...values.values()]);
     }
     offset += result.rows.length;

@@ -18,7 +18,9 @@ export async function unionCandidates(
     [inputSignal, AbortSignal.timeout(MIN_DQE_TIMEOUT_MS)],
     async (signal): Promise<ColumnCandidatesPage> => {
       const view = candidateView(request.view, request.field);
-      const plan = compileUnion(page, request.sourceId, request.conditions, view, request.now);
+      const plan = compileUnion(page, request.sourceId, request.conditions, view, {
+        now: request.now,
+      });
       const values = new Map<string, ColumnCandidate>();
       for (const member of plan.members) {
         if (

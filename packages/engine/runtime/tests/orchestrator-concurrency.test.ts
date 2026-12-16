@@ -22,8 +22,8 @@ describe('cancel-stale-queries', (): void => {
   interface GatewayCall {
     query: EffectiveQuery;
     signal: AbortSignal | undefined;
-    resolve(result: { rows: Row[]; totalCount?: number }): void;
-    reject(cause: unknown): void;
+    resolve: (result: { rows: Row[]; totalCount?: number }) => void;
+    reject: (cause: unknown) => void;
   }
 
   /** 可控挂起的假网关:每次执行登记一条调用,由测试决定何时以何种方式结算。 */
@@ -437,10 +437,11 @@ describe('cancel-stale-queries', (): void => {
     it('中止通知内同步重挂使用新会话，旧会话释放不清空新订阅', (): void => {
       const { gateway, calls } = controllableGateway();
       const stream = orchestrate(singleSourcePage(), gateway);
+      const receive = (): void => {};
       const first = stream.subscribe((): void => {});
       let second: (() => void) | undefined;
       calls.at(0)?.signal?.addEventListener('abort', (): void => {
-        second = stream.subscribe((): void => {});
+        second = stream.subscribe(receive);
       });
       first();
       try {

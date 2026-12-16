@@ -48,7 +48,7 @@ export function joinAggregate(
     diagnostics?.sourceId ?? 'local',
     diagnostics,
   );
-  if (diagnostics && usable.length !== rows.length) {
+  if (diagnostics != null && usable.length !== rows.length) {
     diagnostics.rowCountChanged = true;
   }
   return usable.map((row): Row => {

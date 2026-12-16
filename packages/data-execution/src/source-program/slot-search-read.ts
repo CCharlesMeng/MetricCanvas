@@ -122,9 +122,10 @@ async function rowsForKeys(
       continue;
     }
     batch.sort = [{ queryField: mapping.queryField, direction: 'asc' }];
-    const found = await readSearchBatches(batch, input.runner, input.scope, budget, input.page.id, [
-      input.sourceId,
-    ]);
+    const found = await readSearchBatches(batch, input.runner, input.scope, budget, {
+      pageId: input.page.id,
+      ids: [input.sourceId],
+    });
     const scope = new Set(allowed);
     if (found.some((row): boolean => !scope.has(searchKey(row[key])))) {
       return searchFailure('跨槽搜索关联编号超出本批查询范围', 'DQE_ROW_CONTRACT_ERROR');
@@ -159,7 +160,7 @@ function boundSlot(
   if (
     binding.source !== input.sourceId ||
     binding.field !== key ||
-    binding.where ||
+    binding.where != null ||
     !field ||
     !hasQueryFieldMapping(field) ||
     binding.queryField !== field.queryField
@@ -181,14 +182,10 @@ export async function collectSearchRows(
   plan: SearchPlan,
   budget: SearchBudget,
 ): Promise<SearchRows> {
-  const lookup = await readSearchBatches(
-    plan.lookup,
-    input.runner,
-    input.scope,
-    budget,
-    input.page.id,
-    [input.sourceId, plan.binding.sourceId],
-  );
+  const lookup = await readSearchBatches(plan.lookup, input.runner, input.scope, budget, {
+    pageId: input.page.id,
+    ids: [input.sourceId, plan.binding.sourceId],
+  });
   const keys = [...new Set(lookup.map((row): string | number => searchKey(row[plan.binding.key])))];
   const rows = await rowsForKeys(
     input,

@@ -27,7 +27,7 @@ export function projectPresentationData<T extends Component>(component: T, enabl
     // Main owns the row/category domain, including constant chart series.
     slots.add('main');
     referencedSlots(component.props, slots);
-    if (component.type === 'table' && component.props.pinnedTop) {
+    if (component.type === 'table' && component.props.pinnedTop != null) {
       tablePinnedSlots(component.props).forEach((slot): Set<string> => slots.add(slot));
     }
   }

@@ -159,16 +159,16 @@ describe('candidate-preload', (): void => {
   interface PendingRequest {
     field: string;
     signal: AbortSignal;
-    resolve(page: ColumnCandidatesPage): void;
-    reject(cause: unknown): void;
+    resolve: (page: ColumnCandidatesPage) => void;
+    reject: (cause: unknown) => void;
   }
 
   function setup(): {
     session: ReturnType<typeof createColumnCandidatesSession>;
     calls: PendingRequest[];
     idle: Set<() => void>;
-    context(value: string): void;
-    runIdle(): void;
+    context: (value: string) => void;
+    runIdle: () => void;
   } {
     const idle = new Set<() => void>();
     const calls: PendingRequest[] = [];
@@ -283,7 +283,7 @@ describe('空闲预热执行前的表列变化', (): void => {
     session: ReturnType<typeof createColumnCandidatesSession>;
     jobs: Array<() => void>;
     calls: string[];
-    fields(next: string[]): void;
+    fields: (next: string[]) => void;
   } {
     let fields = initialFields;
     const jobs: Array<() => void> = [];
@@ -1029,7 +1029,7 @@ describe('table-header-params', (): void => {
       throw Error(JSON.stringify(parsed.errors));
     }
     const inputs = resolvePageParams(search, parsed.page.params ?? []);
-    if (inputs.missing.length) {
+    if (inputs.missing.length > 0) {
       throw Error('missing');
     }
     const page = initializePageParams(parsed.page, inputs.values);

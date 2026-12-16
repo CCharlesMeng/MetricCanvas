@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import {
   type FieldValue,
@@ -8,8 +10,6 @@ import {
   type QueryDataSource,
   type Row,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { type Page, parsePage } from '@metriccanvas/page';
 import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
@@ -560,8 +560,8 @@ describe('compute-dependencies', (): void => {
       const calls: Array<{
         id: string;
         signal?: AbortSignal;
-        resolve(value: DataGatewayResult): void;
-        reject(error: unknown): void;
+        resolve: (value: DataGatewayResult) => void;
+        reject: (error: unknown) => void;
       }> = [];
       const gateway: DataGateway = {
         fetchData(_query, context, signal): Promise<DataGatewayResult> {

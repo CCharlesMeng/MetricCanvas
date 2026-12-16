@@ -48,7 +48,7 @@ function parentExpansionKey(table: TableComponent, row: Row): string | undefined
   const { rowKindField, rowKey } = table.props;
   const kind = rowKindField && row[rowKindField];
   if (!rowKey || kind === 'subtotal' || kind === 'total') {
-    return;
+    return undefined;
   }
   return expansionRowKey(row[rowKey]);
 }
@@ -63,7 +63,7 @@ export function singleExpandableParent(
       continue;
     }
     if (onlyParent) {
-      return;
+      return undefined;
     }
     onlyParent = row;
   }
@@ -101,7 +101,7 @@ function limitedGateway(gateway: DataGateway): DataGateway {
         };
         const start = (): void => {
           signal?.removeEventListener('abort', abort);
-          if (signal?.aborted) {
+          if (signal?.aborted === true) {
             abort();
             return;
           }
@@ -112,12 +112,12 @@ function limitedGateway(gateway: DataGateway): DataGateway {
             .then(resolve, reject)
             .finally((): void => {
               active--;
-              while (active < 4 && queue.length) {
+              while (active < 4 && queue.length > 0) {
                 queue.shift()?.();
               }
             });
         };
-        if (signal?.aborted) {
+        if (signal?.aborted === true) {
           abort();
           return;
         }
@@ -150,43 +150,47 @@ function movedChildViews(
     !selection?.parentValue ||
     selection.parentValue === next.parentValue
   ) {
-    return;
+    return undefined;
   }
   return firstPageViews(instances.values().next().value?.stream);
 }
 
-type RowExpansionController = {
+interface RowExpansionController {
   keyOf: (row: Row) => string | undefined;
-  sync(
+  sync: (
     rows: readonly Row[],
     context: HierarchyContext,
     next?: HierarchySelection,
     defaultParent?: Row,
-  ): void;
-  updatePresentation(
+  ) => void;
+  updatePresentation: (
     snapshot: RowTableInstance['displaySnapshot'],
     revision: RowTableInstance['filterRevision'],
-  ): void;
-  get(row: Row): RowTableInstance | undefined;
-  toggle(row: Row): void;
-  retain(rows: readonly Row[]): void;
-  invalidateCache(): void;
-  clear(): void;
-  retry(row: Row): void;
-  dispose(): void;
-};
+  ) => void;
+  get: (row: Row) => RowTableInstance | undefined;
+  toggle: (row: Row) => void;
+  retain: (rows: readonly Row[]) => void;
+  invalidateCache: () => void;
+  clear: () => void;
+  retry: (row: Row) => void;
+  dispose: () => void;
+}
 
 /** Each parent owns an isolated query session; successful folds can be resumed. */
 export function createRowExpansionController(
   page: Page,
   parent: TableComponent,
   gateway: DataGateway,
-  filters: FilterValues,
-  params: PageParamValues,
+  initialFilters: FilterValues,
+  initialParams: PageParamValues,
   changed: () => void,
-  displaySnapshot?: import('@metriccanvas/page/internal').DisplaySnapshot,
-  filterRevision?: number,
+  initialDisplay?: DisplaySnapshot,
+  initialRevision?: number,
 ): RowExpansionController {
+  let filters = initialFilters;
+  let params = initialParams;
+  let displaySnapshot = initialDisplay;
+  let filterRevision = initialRevision;
   let selection: HierarchySelection | undefined;
   let presentationKey = JSON.stringify([displaySnapshot, filterRevision]);
   const instances = new Map<string, RowTableInstance>();
@@ -307,8 +311,8 @@ export function createRowExpansionController(
   function refresh(instance: RowTableInstance, row: Row): void {
     const values = rowExpansionFilters(page, parent, row, { filters, params }, selection);
     const ids = new Set(sourceFilterIds(instance.page.dataSources[instance.table.data.main]));
-    const signature = (values: FilterValues): string =>
-      JSON.stringify([...values].filter(([id]): boolean => ids.has(id)));
+    const signature = (input: FilterValues): string =>
+      JSON.stringify([...input].filter(([id]): boolean => ids.has(id)));
     instance.row = row;
     if (signature(values) === signature(instance.filters)) {
       return;
@@ -388,7 +392,7 @@ export function createRowExpansionController(
       }
       let removed = false;
       for (const [key, instance] of instances) {
-        const row = rows.find((row): boolean => keyOf(row) === key);
+        const row = rows.find((candidate): boolean => keyOf(candidate) === key);
         if (
           counts.get(key) !== 1 ||
           !row ||

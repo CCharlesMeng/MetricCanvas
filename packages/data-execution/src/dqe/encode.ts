@@ -95,7 +95,7 @@ function encodedMetricItem(query: EffectiveQuery, encodeSearch?: SearchEncoder):
   if (!applyTableFilters(item, query.tableFilters)) {
     throw new EmptyTableQuery();
   }
-  if (item.order !== undefined || query.pagination || query.sort) {
+  if (item.order !== undefined || query.pagination != null || query.sort != null) {
     item.order = metricOrder(item, query);
   }
   if (query.search) {
@@ -179,7 +179,7 @@ function encodeTableSearch(
   encodeSearch?: SearchEncoder,
 ): JsonObject {
   const contains = search.match !== 'equals';
-  if (contains && encodeSearch) {
+  if (contains && encodeSearch != null) {
     return encodeSearch(item, structuredClone(search));
   }
   if (search.queryFields.length !== 1) {
@@ -306,7 +306,7 @@ function setMetricTimeBinding(
   }
   if (
     validateCalendarTimeRange(predicate.value, predicate.value.from.length === 7 ? 'month' : 'date')
-      .length
+      .length > 0
   ) {
     throw new DqeGatewayError('DQE_FILTER_BINDING_ERROR', '字段时间绑定要求合法的日或月范围');
   }

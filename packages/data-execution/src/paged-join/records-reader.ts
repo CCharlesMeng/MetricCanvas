@@ -104,10 +104,7 @@ async function collectRecords(
     plan,
     domainId,
     recordReadOrder(plan, domainId, memberQuery(plan, domainId)),
-    runner,
-    scope,
-    budget,
-    true,
+    { runner, scope, budget, domain: true },
   );
   const domain = filterRecordTimes(plan, rawDomain, true);
   const keys = [...new Set(domain.map((row, index): string | number => memberKey(plan, domainId, row, index)))];
@@ -116,7 +113,7 @@ async function collectRecords(
     if (id === domainId) {
       continue;
     }
-    members.set(id, await supplementRows(plan, id, keys, runner, scope, budget));
+    members.set(id, await supplementRows(plan, id, keys, { runner, scope, budget }));
   }
   signal.throwIfAborted();
   const projected = projectRecordRows(plan, domain, members);
@@ -127,10 +124,17 @@ export async function supplementRows(
   plan: PagedJoinPlan,
   id: string,
   keys: Array<string | number>,
-  runner: QueryRunner,
-  scope: string,
-  budget: RecordBudget,
-  accept?: (rows: Map<string | number, Row>, keys: ReadonlyArray<string | number>) => void,
+  {
+    runner,
+    scope,
+    budget,
+    accept,
+  }: {
+    runner: QueryRunner;
+    scope: string;
+    budget: RecordBudget;
+    accept?: (rows: Map<string | number, Row>, keys: ReadonlyArray<string | number>) => void;
+  },
 ): Promise<Map<string | number, Row>> {
   const index = new Map<string | number, Row>();
   const size = recordConfig(plan).batchSize ?? 10;
@@ -141,14 +145,11 @@ export async function supplementRows(
     if (!allowed.length) {
       continue;
     }
-    const rows = await readRecordBatches(
-      plan,
-      id,
-      recordReadOrder(plan, id, query),
+    const rows = await readRecordBatches(plan, id, recordReadOrder(plan, id, query), {
       runner,
       scope,
       budget,
-    );
+    });
     for (const [rowIndex, row] of rows.entries()) {
       const key = memberKey(plan, id, row, rowIndex);
       if (!allowed.includes(key)) {

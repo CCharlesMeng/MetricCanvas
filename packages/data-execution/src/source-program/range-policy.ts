@@ -38,7 +38,7 @@ export function reusableInitialSnapshot(
   }
   if (
     source.source.type === 'pagedJoin' &&
-    source.source.records &&
+    source.source.records != null &&
     !isPagedJoinQuery(source.source)
   ) {
     return undefined;
@@ -55,7 +55,7 @@ export function reusableInitialSnapshot(
     ) {
       return undefined;
     }
-  } else if (view && changedInitialView(view)) {
+  } else if (view != null && changedInitialView(view)) {
     return undefined;
   }
   if (incompleteInitialWindow(source, initial, view, windowed)) {
@@ -177,16 +177,18 @@ interface CompleteQueryOptions {
 }
 export async function fetchComplete(
   query: EffectiveQuery,
-  runner: QueryRunner,
-  scope: string,
-  signal: AbortSignal | undefined,
+  {
+    runner,
+    scope,
+    signal,
+  }: { runner: QueryRunner; scope: string; signal: AbortSignal | undefined },
   diagnostics: QueryDiagnosticContext,
   options: CompleteQueryOptions,
 ): Promise<DataSnapshot> {
   const { trustedComplete, describeSource, allowPartial, allowZeroTotal, strictComplete, maxRows } =
     options;
   const { frozen, initiallyPaged, limit } = exportReadWindow(query, options);
-  const strict = strictComplete || isObjectDqeItem(query.body.dsl_list[0]);
+  const strict = strictComplete === true || isObjectDqeItem(query.body.dsl_list[0]);
   let paged = initiallyPaged;
   let offset = 0;
   let expected: number | undefined;
@@ -247,7 +249,7 @@ export async function fetchComplete(
   }
   function excessRows(pageRowCount: number): DataSnapshot {
     // Screen reads retain the contradictory total; strict full reads still fail.
-    if (allowZeroTotal && expected === 0) {
+    if (allowZeroTotal === true && expected === 0) {
       return rawSnapshot(rows, expected);
     }
     if (strict) {
@@ -376,7 +378,7 @@ function incompleteObjectSource(
   total: number | undefined,
   allowZeroTotal?: boolean,
 ): boolean {
-  if (allowZeroTotal && total === 0 && count > 0) {
+  if (allowZeroTotal === true && total === 0 && count > 0) {
     return false;
   }
   return (

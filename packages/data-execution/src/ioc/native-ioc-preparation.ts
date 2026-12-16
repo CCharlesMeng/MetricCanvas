@@ -88,7 +88,7 @@ function executionCopy(
   }
   return { page: { ...page, dataSources }, bindings };
 }
-type NativeIocPreparation = {
+interface NativeIocPreparation {
   page: Page;
   active: (sourceId: string, values: FilterValues) => boolean;
   waiting: (sourceId: string, values: FilterValues) => boolean;
@@ -97,11 +97,15 @@ type NativeIocPreparation = {
     values: FilterValues,
     query: EffectiveQuery | undefined,
   ) => EffectiveQuery | undefined;
-  retry(sourceId: string, values: FilterValues): void;
-  ensure(sourceId: string, values: FilterValues, signal: AbortSignal): Promise<void> | undefined;
-  reset(): void;
-  dispose(): void;
-};
+  retry: (sourceId: string, values: FilterValues) => void;
+  ensure: (
+    sourceId: string,
+    values: FilterValues,
+    signal: AbortSignal,
+  ) => Promise<void> | undefined;
+  reset: () => void;
+  dispose: () => void;
+}
 
 /** The candidate session owns one execution copy; pending bindings never escape through snapshots. */
 export function createNativeIocPreparation(
@@ -190,11 +194,15 @@ export function createNativeIocPreparation(
   }
   return {
     page: copy.page,
-    active: (sourceId: string, values: FilterValues): boolean => selected(sourceId, values).length > 0,
+    active: (sourceId: string, values: FilterValues): boolean =>
+      selected(sourceId, values).length > 0,
     waiting: (sourceId: string, values: FilterValues): boolean =>
       selected(sourceId, values).some((id): boolean => !ready.has(id)),
-    captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined): EffectiveQuery | undefined =>
-      selected(sourceId, values).length ? undefined : query,
+    captured: (
+      sourceId: string,
+      values: FilterValues,
+      query: EffectiveQuery | undefined,
+    ): EffectiveQuery | undefined => (selected(sourceId, values).length > 0 ? undefined : query),
     retry(sourceId: string, values: FilterValues): void {
       for (const id of selected(sourceId, values)) {
         failures.delete(id);
@@ -202,7 +210,7 @@ export function createNativeIocPreparation(
     },
     ensure(sourceId: string, values: FilterValues, signal: AbortSignal): Promise<void> | undefined {
       const ids = selected(sourceId, values);
-      if (ids.length) {
+      if (ids.length > 0) {
         return ensureSelected(ids, signal);
       }
     },

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, describe } from 'vitest';
 import example from '../../../page/fixtures/contract-valid/conditional-query-demand.json';
 import { parsePage } from '@metriccanvas/page';
@@ -17,20 +18,14 @@ import {
   createSourceProgram,
   initialFilterValues,
 } from '@metriccanvas/data-execution/runtime';
-import { createPageDataExecutor } from '../../../../packages/data-execution/src/execute';
+import { createPageDataExecutor } from '@metriccanvas/data-execution';
 import { compilePresentation } from '../src/presentation';
-import {
-  createFilterState,
-  type FilterValue,
-  initialFilterValues as __m_initialFilterValues_2,
-} from '../src/filter-state';
+import { createFilterState, type FilterValue } from '../src/filter-state';
 import { orchestrate } from '../src/orchestrator';
 import { prepareExportSnapshots } from '../src/export-snapshots';
 import { prepareTableExport } from '../../runtime-ui/src/table/export/prepare';
 import cardDemand from './fixtures/card-comparison-demand.json';
-import __m_example_2 from '../../../page/fixtures/contract-valid/conditional-compute-demand.json';
-import { createPageDataExecutor as __m_createPageDataExecutor_2 } from '@metriccanvas/data-execution';
-import { readFileSync } from 'node:fs';
+import computeExample from '../../../page/fixtures/contract-valid/conditional-compute-demand.json';
 import { type RuntimeDataGateway } from '../src';
 import { type FixtureBatch, type FixtureGateway, requiredFixture } from './required-fixture';
 
@@ -549,13 +544,11 @@ describe('conditional-query-demand', (): void => {
 });
 
 describe('conditional-compute-demand', (): void => {
-  const example = __m_example_2;
-  const createPageDataExecutor = __m_createPageDataExecutor_2;
   const now = new Date('2026-11-13T04:00:00Z');
   const flush = (): Promise<unknown> =>
     new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 20));
   function fixture(): Page {
-    const parsed = parsePage(structuredClone(example));
+    const parsed = parsePage(structuredClone(computeExample));
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
@@ -950,7 +943,6 @@ describe('conditional-compute-demand', (): void => {
 });
 
 describe('optional-region-startup', (): void => {
-  const initialFilterValues = __m_initialFilterValues_2;
   function businessPage(): Page {
     const parsed = parsePage(
       JSON.parse(

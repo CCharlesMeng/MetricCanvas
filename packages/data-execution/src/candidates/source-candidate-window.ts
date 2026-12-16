@@ -19,13 +19,13 @@ export type CompleteCandidateReason =
   | 'unsupported-value-field'
   | 'no-single-dimension-query-window';
 
-type Window = {
+interface Window {
   kind: 'window';
   source: QueryDataSource;
   sourceId: string;
   field: string;
   limit: number;
-};
+}
 type Plan = Window | { kind: 'complete'; reason: CompleteCandidateReason };
 
 /** Read the paging declaration at its owner. Keep complete consumers on their existing path. */
@@ -33,9 +33,9 @@ export function inspectSourceCandidateWindow(page: Page, filter: DimensionFilter
   const spec = filter.candidates;
   if (
     !spec ||
-    spec.parentField ||
-    filter.hierarchy ||
-    (filter.display && filter.display !== 'select')
+    Boolean(spec.parentField) ||
+    filter.hierarchy != null ||
+    (Boolean(filter.display) && filter.display !== 'select')
   ) {
     return complete('not-a-flat-dropdown');
   }
@@ -49,7 +49,7 @@ export function inspectSourceCandidateWindow(page: Page, filter: DimensionFilter
   if (source.source.resultScope === 'complete') {
     return complete('complete-result-declared');
   }
-  if (source.compute?.length) {
+  if ((source.compute?.length ?? 0) > 0) {
     return complete('computed-source');
   }
   return candidateQueryWindow(source as QueryDataSource, spec);
@@ -67,18 +67,21 @@ export function sourceCandidateWindow(
   return plan.kind === 'window' ? plan : undefined;
 }
 
+function requiresCompleteQuery(query: QueryDataSource['source']['query']): boolean {
+  return (
+    query.timeModes != null ||
+    query.queryModes != null ||
+    (query.resultBindings?.length ?? 0) > 0 ||
+    query.periodAggregation != null
+  );
+}
+
 function candidateQueryWindow(
   source: QueryDataSource,
   spec: NonNullable<DimensionFilterDeclaration['candidates']>,
 ): Plan {
   const query = source.source.query;
-  if (
-    !query.body ||
-    query.timeModes ||
-    query.queryModes ||
-    query.resultBindings?.length ||
-    query.periodAggregation
-  ) {
+  if (!query.body || requiresCompleteQuery(query)) {
     return complete('unsupported-query-shape');
   }
   const field = source.fields[spec.valueField];

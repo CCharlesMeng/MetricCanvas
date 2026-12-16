@@ -55,7 +55,7 @@ function interactionGate(
 function reason(result: ConditionResult): string | undefined {
   return result.reason ?? (result.status === 'deny' ? 'CONDITION_FALSE' : undefined);
 }
-function table(
+function projectTable(
   page: Page,
   node: TableComponent,
   context: ConditionContext,
@@ -71,10 +71,10 @@ function table(
     props: {
       ...projected.props,
       toolbar: {
-        ...(toolbar.search && policyGate(toolbar.search, context, gate).eligible
+        ...(toolbar.search != null && policyGate(toolbar.search, context, gate).eligible
           ? { search: toolbar.search }
           : {}),
-        ...(toolbar.export && policyGate(toolbar.export, context, gate).eligible
+        ...(toolbar.export != null && policyGate(toolbar.export, context, gate).eligible
           ? { export: toolbar.export }
           : {}),
       },
@@ -82,7 +82,7 @@ function table(
   };
 }
 
-export type Presentation = {
+export interface Presentation {
   sections: PageSection[];
   pendingSlots: Map<string, readonly PendingSectionSlot[]>;
   filters: NonNullable<Page['filters']>;
@@ -90,10 +90,10 @@ export type Presentation = {
   components: Map<string, PresentationGate>;
   sectionGates: Map<string, PresentationGate>;
   context: ConditionContext;
-  gate(node: PolicyNode, row?: Row, parent?: PresentationGate): PresentationGate;
-  component(id: string): PresentationGate;
-  rows(table: TableComponent, rows: readonly Row[]): Row[];
-};
+  gate: (node: PolicyNode, row?: Row, parent?: PresentationGate) => PresentationGate;
+  component: (id: string) => PresentationGate;
+  rows: (table: TableComponent, rows: readonly Row[]) => Row[];
+}
 
 /** Pure presentation projection. Original Page and source graph remain immutable. */
 export function compilePresentation(page: Page): {
@@ -119,7 +119,7 @@ export function compilePresentation(page: Page): {
         const own = policyGate(node, context, parent);
         let gate = node.type === 'button' ? interactionGate(node.props.action, context, own) : own;
         if (node.type === 'filterGroup') {
-          const filter = page.filters?.find((filter): boolean => filter.id === node.props.filterId);
+          const filter = page.filters?.find((item): boolean => item.id === node.props.filterId);
           gate =
             !filter || filter.visible === false
               ? { eligible: false, enabled: false }
@@ -166,9 +166,9 @@ export function compilePresentation(page: Page): {
           };
         }
         if (node.type === 'table') {
-          return table(page, node, context, gate);
+          return projectTable(page, node, context, gate);
         }
-        if (node.type === 'text' && node.props.parts) {
+        if (node.type === 'text' && node.props.parts != null) {
           return {
             ...node,
             props: {
@@ -183,7 +183,9 @@ export function compilePresentation(page: Page): {
         return node;
       }
       const renderSections: PageSection[] = page.sections.flatMap((section): PageSection[] => {
-        const group = page.sectionGroups?.find((group): boolean => group.sectionIds.includes(section.id));
+        const group = page.sectionGroups?.find((item): boolean =>
+          item.sectionIds.includes(section.id),
+        );
         const gate = policyGate(section, context, group ? groups.get(group.id) : allowed);
         sections.set(section.id, gate);
         if (!gate.eligible) {
@@ -203,7 +205,7 @@ export function compilePresentation(page: Page): {
           // A connection belongs to the original adjacent pair; hiding an endpoint breaks it.
           if (
             projected.type === 'metricCard' &&
-            projected.layout.before &&
+            projected.layout.before != null &&
             index > 0 &&
             !components.get(section.components[index - 1].id)?.eligible
           ) {
@@ -259,7 +261,7 @@ export function resolvePresentationRow(
   }
   const key = clicked[field];
   if (typeof key !== 'string' && (typeof key !== 'number' || !Number.isFinite(key))) {
-    return;
+    return undefined;
   }
   if (rows.includes(clicked)) {
     return clicked;

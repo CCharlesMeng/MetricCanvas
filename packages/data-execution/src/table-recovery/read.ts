@@ -88,9 +88,7 @@ export async function recoveryRows(
   runner: QueryRunner,
   scope: string,
   context: RecoveryContext,
-  sourceId: string,
-  maxRows: number,
-  batchSize = 200,
+  { sourceId, maxRows, batchSize = 200 }: { sourceId: string; maxRows: number; batchSize?: number },
 ): Promise<Row[]> {
   const rows: Row[] = [];
   const limit = Math.min(batchSize, maxRows);

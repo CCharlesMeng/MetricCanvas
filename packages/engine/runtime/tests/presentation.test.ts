@@ -138,7 +138,7 @@ describe('presentation', (): void => {
 
   it('hides filter controls without deleting the declared filter or its applied state', (): void => {
     const copy = structuredClone(page);
-    const filter = copy.filters?.find((filter): boolean => filter.id === 'mode');
+    const filter = copy.filters?.find((candidate): boolean => candidate.id === 'mode');
     if (!filter) {
       throw Error('missing filter');
     }
@@ -149,8 +149,8 @@ describe('presentation', (): void => {
       ['mode', { type: 'dimension', values: ['base'] }],
     ]);
     const result = compilePresentation(copy).evaluate({ filters });
-    expect(result.filters.some((filter): boolean => filter.id === 'mode')).toBe(false);
-    expect(copy.filters?.some((filter): boolean => filter.id === 'mode')).toBe(true);
+    expect(result.filters.some((candidate): boolean => candidate.id === 'mode')).toBe(false);
+    expect(copy.filters?.some((candidate): boolean => candidate.id === 'mode')).toBe(true);
     expect(filters.get('mode')?.values).toEqual(['base']);
   });
 
@@ -162,11 +162,11 @@ describe('presentation', (): void => {
       'equation',
     );
     Object.assign(section.components[1], { visibleWhen: { permission: 'read' } });
-    const parsed = parsePage(document);
-    if (!parsed.ok) {
-      throw Error(JSON.stringify(parsed.errors));
+    const parsedPage = parsePage(document);
+    if (!parsedPage.ok) {
+      throw Error(JSON.stringify(parsedPage.errors));
     }
-    const program = compilePresentation(parsed.page);
+    const program = compilePresentation(parsedPage.page);
     const evaluate = (value: boolean): Component[] =>
       requiredFixture(
         program
@@ -178,7 +178,7 @@ describe('presentation', (): void => {
               permissions: { read: { status: 'ready', value } },
             },
           })
-          .sections.find((section): boolean => section.id === 'equation'),
+          .sections.find((item): boolean => item.id === 'equation'),
         'page section',
       ).components;
     const hidden = evaluate(false);
@@ -189,7 +189,7 @@ describe('presentation', (): void => {
     ).toEqual([[section.components[0].id], [section.components[2].id, section.components[3].id]]);
     expect(
       requiredFixture(
-        parsed.page.sections.find((section): boolean => section.id === 'equation'),
+        parsedPage.page.sections.find((item): boolean => item.id === 'equation'),
         'page section',
       ).components[2].layout,
     ).toHaveProperty('before');
@@ -517,6 +517,309 @@ describe('metric-card-change-visibility', (): void => {
   });
 });
 
+const pendingSlotCases = [
+  [
+    'boolean fact partition',
+    [
+      {
+        id: 'left-true',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'A' },
+        visibleWhen: { fact: 'flag', op: 'eq', value: true },
+      },
+      {
+        id: 'left-false',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'B' },
+        visibleWhen: { fact: 'flag', op: 'eq', value: false },
+      },
+      { id: 'right', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
+    ],
+    { permissions: {}, values: { flag: { status: 'pending' as const } } },
+    [{ id: 's:pending:right:0', beforeComponentId: 'right', span: 8, chart: false }],
+  ],
+  [
+    'numeric fact partition',
+    [
+      {
+        id: 'pos',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'A' },
+        visibleWhen: { fact: 'score', op: 'gte', value: 60 },
+      },
+      {
+        id: 'neg',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'B' },
+        visibleWhen: { fact: 'score', op: 'lt', value: 60 },
+      },
+    ],
+    { permissions: {}, values: { score: { status: 'pending' as const } } },
+    [{ id: 's:pending:end:0', span: 6, chart: false }],
+  ],
+  [
+    'null vs non-null fact partition',
+    [
+      {
+        id: 'nil',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'A' },
+        visibleWhen: { fact: 'dept', op: 'isNull' },
+      },
+      {
+        id: 'non-nil',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'B' },
+        visibleWhen: { fact: 'dept', op: 'isNotNull' },
+      },
+    ],
+    { permissions: {}, values: { dept: { status: 'pending' as const } } },
+    [{ id: 's:pending:end:0', span: 6, chart: false }],
+  ],
+  [
+    'array fact partition',
+    [
+      {
+        id: 'has-cn',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'A' },
+        visibleWhen: { fact: 'tags', op: 'containsAny', values: ['CN'] },
+      },
+      {
+        id: 'no-cn',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'B' },
+        visibleWhen: { not: { fact: 'tags', op: 'containsAny', values: ['CN'] } },
+      },
+    ],
+    { permissions: {}, values: { tags: { status: 'pending' as const } } },
+    [{ id: 's:pending:end:0', span: 8, chart: false }],
+  ],
+  [
+    'permission partition (allow vs not allow)',
+    [
+      {
+        id: 'full-view',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'A' },
+        visibleWhen: { permission: 'pro' },
+      },
+      {
+        id: 'lite-view',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'B' },
+        visibleWhen: { not: { permission: 'pro' } },
+      },
+      { id: 'side', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
+    ],
+    { permissions: { pro: { status: 'pending' as const } }, values: {} },
+    [{ id: 's:pending:side:0', beforeComponentId: 'side', span: 8, chart: false }],
+  ],
+  [
+    'single optional permission stays fail-closed (no slot reserved)',
+    [
+      {
+        id: 'secret',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'A' },
+        visibleWhen: { permission: 'admin' },
+      },
+      { id: 'side', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
+    ],
+    { permissions: { admin: { status: 'pending' as const } }, values: {} },
+    undefined,
+  ],
+  [
+    'single optional isNotNull fact stays fail-closed (no slot reserved)',
+    [
+      {
+        id: 'opt',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'A' },
+        visibleWhen: { fact: 'dept', op: 'isNotNull' },
+      },
+      { id: 'side', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
+    ],
+    { permissions: {}, values: { dept: { status: 'pending' as const } } },
+    undefined,
+  ],
+  [
+    'mismatched branch spans do not reserve an ambiguous slot',
+    [
+      {
+        id: 'wide',
+        type: 'text',
+        layout: { span: 8 },
+        props: { body: 'A' },
+        visibleWhen: { permission: 'pro' },
+      },
+      {
+        id: 'narrow',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'B' },
+        visibleWhen: { not: { permission: 'pro' } },
+      },
+    ],
+    { permissions: { pro: { status: 'pending' as const } }, values: {} },
+    undefined,
+  ],
+  [
+    'multi-threshold numeric partition with Kleene not/any pruning',
+    [
+      {
+        id: 'pruned',
+        type: 'text',
+        layout: { span: 12 },
+        props: { body: 'P' },
+        visibleWhen: {
+          all: [
+            { not: { fact: 'readyFlag', op: 'eq', value: true } },
+            { fact: 'score', op: 'gt', value: 0 },
+          ],
+        },
+      },
+      {
+        id: 'high',
+        type: 'text',
+        layout: { span: 4 },
+        props: { body: 'H' },
+        visibleWhen: {
+          any: [
+            { fact: 'readyFlag', op: 'eq', value: false },
+            { fact: 'score', op: 'gte', value: 80 },
+          ],
+        },
+      },
+      {
+        id: 'mid',
+        type: 'text',
+        layout: { span: 4 },
+        props: { body: 'M' },
+        visibleWhen: {
+          all: [
+            { fact: 'score', op: 'gte', value: 60 },
+            { fact: 'score', op: 'lt', value: 80 },
+          ],
+        },
+      },
+      {
+        id: 'low',
+        type: 'text',
+        layout: { span: 4 },
+        props: { body: 'L' },
+        visibleWhen: {
+          any: [
+            { fact: 'readyFlag', op: 'eq', value: true },
+            { fact: 'score', op: 'lt', value: 0 },
+          ],
+        },
+      },
+      {
+        id: 'neg',
+        type: 'text',
+        layout: { span: 4 },
+        props: { body: 'N' },
+        visibleWhen: { fact: 'score', op: 'lt', value: 60 },
+      },
+    ],
+    {
+      permissions: {},
+      values: {
+        readyFlag: { status: 'ready' as const, value: true },
+        score: { status: 'pending' as const },
+      },
+    },
+    [
+      { id: 's:pending:end:0', span: 4, chart: false },
+      { id: 's:pending:end:1', span: 4, chart: false },
+    ],
+  ],
+  [
+    'mixed scalar literal types on pending fact fail closed',
+    [
+      {
+        id: 'num',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: '1' },
+        visibleWhen: { fact: 'mixed', op: 'eq', value: 1 },
+      },
+      {
+        id: 'str',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'a' },
+        visibleWhen: { fact: 'mixed', op: 'ne', value: 'a' },
+      },
+    ],
+    { permissions: {}, values: { mixed: { status: 'pending' as const } } },
+    undefined,
+  ],
+  [
+    'mixed array and scalar operators on pending fact fail closed',
+    [
+      {
+        id: 'arr',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: '1' },
+        visibleWhen: { fact: 'arrOrStr', op: 'containsAny', values: ['a'] },
+      },
+      {
+        id: 'str',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: '2' },
+        visibleWhen: { fact: 'arrOrStr', op: 'ne', value: 'a' },
+      },
+    ],
+    { permissions: {}, values: { arrOrStr: { status: 'pending' as const } } },
+    undefined,
+  ],
+  [
+    'more than three distinct pending keys bail out safely',
+    [
+      {
+        id: 'many-a',
+        type: 'text',
+        layout: { span: 6 },
+        props: { body: 'A' },
+        visibleWhen: {
+          all: [
+            { permission: 'p1' },
+            { permission: 'p2' },
+            { permission: 'p3' },
+            { permission: 'p4' },
+          ],
+        },
+      },
+    ],
+    {
+      permissions: {
+        p1: { status: 'pending' as const },
+        p2: { status: 'pending' as const },
+        p3: { status: 'pending' as const },
+        p4: { status: 'pending' as const },
+      },
+      values: {},
+    },
+    undefined,
+  ],
+] as const;
+
 describe('pending-period-and-slot-reservation', (): void => {
   const contractOverviewRaw: unknown = JSON.parse(
     readFileSync(
@@ -624,308 +927,7 @@ describe('pending-period-and-slot-reservation', (): void => {
     ]);
   });
 
-  it.each([
-    [
-      'boolean fact partition',
-      [
-        {
-          id: 'left-true',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'A' },
-          visibleWhen: { fact: 'flag', op: 'eq', value: true },
-        },
-        {
-          id: 'left-false',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'B' },
-          visibleWhen: { fact: 'flag', op: 'eq', value: false },
-        },
-        { id: 'right', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
-      ],
-      { permissions: {}, values: { flag: { status: 'pending' as const } } },
-      [{ id: 's:pending:right:0', beforeComponentId: 'right', span: 8, chart: false }],
-    ],
-    [
-      'numeric fact partition',
-      [
-        {
-          id: 'pos',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'A' },
-          visibleWhen: { fact: 'score', op: 'gte', value: 60 },
-        },
-        {
-          id: 'neg',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'B' },
-          visibleWhen: { fact: 'score', op: 'lt', value: 60 },
-        },
-      ],
-      { permissions: {}, values: { score: { status: 'pending' as const } } },
-      [{ id: 's:pending:end:0', span: 6, chart: false }],
-    ],
-    [
-      'null vs non-null fact partition',
-      [
-        {
-          id: 'nil',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'A' },
-          visibleWhen: { fact: 'dept', op: 'isNull' },
-        },
-        {
-          id: 'non-nil',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'B' },
-          visibleWhen: { fact: 'dept', op: 'isNotNull' },
-        },
-      ],
-      { permissions: {}, values: { dept: { status: 'pending' as const } } },
-      [{ id: 's:pending:end:0', span: 6, chart: false }],
-    ],
-    [
-      'array fact partition',
-      [
-        {
-          id: 'has-cn',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'A' },
-          visibleWhen: { fact: 'tags', op: 'containsAny', values: ['CN'] },
-        },
-        {
-          id: 'no-cn',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'B' },
-          visibleWhen: { not: { fact: 'tags', op: 'containsAny', values: ['CN'] } },
-        },
-      ],
-      { permissions: {}, values: { tags: { status: 'pending' as const } } },
-      [{ id: 's:pending:end:0', span: 8, chart: false }],
-    ],
-    [
-      'permission partition (allow vs not allow)',
-      [
-        {
-          id: 'full-view',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'A' },
-          visibleWhen: { permission: 'pro' },
-        },
-        {
-          id: 'lite-view',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'B' },
-          visibleWhen: { not: { permission: 'pro' } },
-        },
-        { id: 'side', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
-      ],
-      { permissions: { pro: { status: 'pending' as const } }, values: {} },
-      [{ id: 's:pending:side:0', beforeComponentId: 'side', span: 8, chart: false }],
-    ],
-    [
-      'single optional permission stays fail-closed (no slot reserved)',
-      [
-        {
-          id: 'secret',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'A' },
-          visibleWhen: { permission: 'admin' },
-        },
-        { id: 'side', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
-      ],
-      { permissions: { admin: { status: 'pending' as const } }, values: {} },
-      undefined,
-    ],
-    [
-      'single optional isNotNull fact stays fail-closed (no slot reserved)',
-      [
-        {
-          id: 'opt',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'A' },
-          visibleWhen: { fact: 'dept', op: 'isNotNull' },
-        },
-        { id: 'side', type: 'text', layout: { span: 4 }, props: { body: 'R' } },
-      ],
-      { permissions: {}, values: { dept: { status: 'pending' as const } } },
-      undefined,
-    ],
-    [
-      'mismatched branch spans do not reserve an ambiguous slot',
-      [
-        {
-          id: 'wide',
-          type: 'text',
-          layout: { span: 8 },
-          props: { body: 'A' },
-          visibleWhen: { permission: 'pro' },
-        },
-        {
-          id: 'narrow',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'B' },
-          visibleWhen: { not: { permission: 'pro' } },
-        },
-      ],
-      { permissions: { pro: { status: 'pending' as const } }, values: {} },
-      undefined,
-    ],
-    [
-      'multi-threshold numeric partition with Kleene not/any pruning',
-      [
-        {
-          id: 'pruned',
-          type: 'text',
-          layout: { span: 12 },
-          props: { body: 'P' },
-          visibleWhen: {
-            all: [
-              { not: { fact: 'readyFlag', op: 'eq', value: true } },
-              { fact: 'score', op: 'gt', value: 0 },
-            ],
-          },
-        },
-        {
-          id: 'high',
-          type: 'text',
-          layout: { span: 4 },
-          props: { body: 'H' },
-          visibleWhen: {
-            any: [
-              { fact: 'readyFlag', op: 'eq', value: false },
-              { fact: 'score', op: 'gte', value: 80 },
-            ],
-          },
-        },
-        {
-          id: 'mid',
-          type: 'text',
-          layout: { span: 4 },
-          props: { body: 'M' },
-          visibleWhen: {
-            all: [
-              { fact: 'score', op: 'gte', value: 60 },
-              { fact: 'score', op: 'lt', value: 80 },
-            ],
-          },
-        },
-        {
-          id: 'low',
-          type: 'text',
-          layout: { span: 4 },
-          props: { body: 'L' },
-          visibleWhen: {
-            any: [
-              { fact: 'readyFlag', op: 'eq', value: true },
-              { fact: 'score', op: 'lt', value: 0 },
-            ],
-          },
-        },
-        {
-          id: 'neg',
-          type: 'text',
-          layout: { span: 4 },
-          props: { body: 'N' },
-          visibleWhen: { fact: 'score', op: 'lt', value: 60 },
-        },
-      ],
-      {
-        permissions: {},
-        values: {
-          readyFlag: { status: 'ready' as const, value: true },
-          score: { status: 'pending' as const },
-        },
-      },
-      [
-        { id: 's:pending:end:0', span: 4, chart: false },
-        { id: 's:pending:end:1', span: 4, chart: false },
-      ],
-    ],
-    [
-      'mixed scalar literal types on pending fact fail closed',
-      [
-        {
-          id: 'num',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: '1' },
-          visibleWhen: { fact: 'mixed', op: 'eq', value: 1 },
-        },
-        {
-          id: 'str',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'a' },
-          visibleWhen: { fact: 'mixed', op: 'ne', value: 'a' },
-        },
-      ],
-      { permissions: {}, values: { mixed: { status: 'pending' as const } } },
-      undefined,
-    ],
-    [
-      'mixed array and scalar operators on pending fact fail closed',
-      [
-        {
-          id: 'arr',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: '1' },
-          visibleWhen: { fact: 'arrOrStr', op: 'containsAny', values: ['a'] },
-        },
-        {
-          id: 'str',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: '2' },
-          visibleWhen: { fact: 'arrOrStr', op: 'ne', value: 'a' },
-        },
-      ],
-      { permissions: {}, values: { arrOrStr: { status: 'pending' as const } } },
-      undefined,
-    ],
-    [
-      'more than three distinct pending keys bail out safely',
-      [
-        {
-          id: 'many-a',
-          type: 'text',
-          layout: { span: 6 },
-          props: { body: 'A' },
-          visibleWhen: {
-            all: [
-              { permission: 'p1' },
-              { permission: 'p2' },
-              { permission: 'p3' },
-              { permission: 'p4' },
-            ],
-          },
-        },
-      ],
-      {
-        permissions: {
-          p1: { status: 'pending' as const },
-          p2: { status: 'pending' as const },
-          p3: { status: 'pending' as const },
-          p4: { status: 'pending' as const },
-        },
-        values: {},
-      },
-      undefined,
-    ],
-  ] as const)(
+  it.each(pendingSlotCases)(
     'evaluates pending slot reservation for %s',
     (_caseName, components, snapshot, expected): void => {
       const doc = parsePage({

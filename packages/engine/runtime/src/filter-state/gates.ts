@@ -119,7 +119,7 @@ export function computeBlockedFilters(ctx: FilterStoreContext): Set<string> {
         ctx.revision,
       ) ||
       ((declaration.type === 'timeRange' || declaration.type === 'timePoint') &&
-        declaration.required &&
+        declaration.required === true &&
         !ctx.current.has(declaration.id))
     ) {
       result.add(declaration.id);
@@ -171,7 +171,7 @@ export function reconcileCandidateReceipt(
     return null;
   }
   const kept = selected.values.filter((value): boolean | undefined => values?.includes(value));
-  if (kept.length) {
+  if (kept.length > 0) {
     ctx.confirmation.delete(filterId);
   } else {
     ctx.confirmation.add(filterId);
@@ -180,7 +180,7 @@ export function reconcileCandidateReceipt(
     return null;
   }
   const normalized = new Map<string, FilterValue | null>([
-    [filterId, kept.length ? { ...selected, values: kept } : null],
+    [filterId, kept.length > 0 ? { ...selected, values: kept } : null],
   ]);
   invalidateDependents(ctx, [filterId], normalized, false);
   const next = new Map(ctx.current);
@@ -226,7 +226,7 @@ function blockDimensions(ctx: FilterStoreContext, result: Set<string>): void {
       continue;
     }
     if (
-      declaration.selection?.required &&
+      declaration.selection?.required === true &&
       (selected?.type !== 'dimension' || selected.values.length === 0)
     ) {
       result.add(declaration.id);
@@ -247,7 +247,7 @@ function blockCandidate(
   if (ctx.exclusions.has(declaration.id)) {
     return;
   }
-  if (!ctx.editing.candidates || ctx.dimensionOptions.has(declaration.id) || declaration.options) {
+  if (!ctx.editing.candidates || ctx.dimensionOptions.has(declaration.id) || declaration.options != null) {
     return;
   }
   const receipt = ctx.receipts.get(declaration.id);
@@ -269,5 +269,9 @@ function blockCandidate(
 function requiresCandidateReceipt(
   declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
 ): boolean {
-  return !!(declaration.candidates || declaration.candidateContext || declaration.candidateWindow);
+  return (
+    declaration.candidates != null ||
+    declaration.candidateContext != null ||
+    declaration.candidateWindow != null
+  );
 }

@@ -13,8 +13,9 @@ import type { QueryRunner } from '../query-runner';
 import { intersectQueryFilters } from '../query/intersect-filters';
 import { joinMember, recordConfig, type PagedJoinPlan } from './plan';
 import { rowFailure } from './rows';
-export const recordLimit = (message: string): Error & { code: string } =>
-  Object.assign(new Error(message), { code: 'DQE_QUERY_REJECTED' });
+export function recordLimit(message: string): Error & { code: string } {
+  return Object.assign(new Error(message), { code: 'DQE_QUERY_REJECTED' });
+}
 export interface RecordBudget {
   rows: number;
   bytes: number;
@@ -112,10 +113,12 @@ export async function readRecordBatches(
   plan: PagedJoinPlan,
   id: string,
   query: EffectiveQuery,
-  runner: QueryRunner,
-  scope: string,
-  budget: RecordBudget,
-  domain = false,
+  {
+    runner,
+    scope,
+    budget,
+    domain = false,
+  }: { runner: QueryRunner; scope: string; budget: RecordBudget; domain?: boolean },
 ): Promise<Row[]> {
   if (!intersectQueryFilters(query)) {
     return [];

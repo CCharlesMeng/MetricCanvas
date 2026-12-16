@@ -341,7 +341,7 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
     return;
   }
   const missing = queryResultDependencies(source).filter((depId): boolean => !ctx.raw.has(depId));
-  if (missing.length) {
+  if (missing.length > 0) {
     await Promise.all(missing.map((depId): Promise<void> => runSourceTask(ctx, depId)));
   }
   if (ctx.raw.has(id)) {
@@ -511,7 +511,7 @@ export async function* readSourceProgram(
     // Dependency graph execution is shared by all consumers. Stream complete source terminals.
     const pending = new Map([...ctx.ids].map((id): [string, Promise<string>] => [id, runSourceTask(ctx, id).then((): string => id)]));
     void Promise.allSettled(pending.values());
-    while (pending.size) {
+    while (pending.size > 0) {
       // On resume, check cancellation before waiting for another task.
       request.signal.throwIfAborted();
       const id = await Promise.race(pending.values());
@@ -549,7 +549,7 @@ export async function* readSourceProgram(
       allowZeroTotal: request.purpose !== 'complete',
     });
     for (const id of ctx.ids) {
-      if (state.compiled.sources.get(id)?.compute?.length) {
+      if ((state.compiled.sources.get(id)?.compute?.length ?? 0) > 0) {
         request.signal.throwIfAborted();
         const snapshot = requiredSnapshot(final, id);
         reportError(ctx, id, snapshot);

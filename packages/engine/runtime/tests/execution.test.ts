@@ -1,4 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, it, vi, describe } from 'vitest';
 import { parsePage, type Page, validate } from '@metriccanvas/page';
 import {
@@ -10,18 +12,12 @@ import {
   prepareExecution,
   type ExecutionRequest,
 } from '../src';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   declaredPaginationLimit,
   type EffectiveQuery,
   type Row,
 } from '@metriccanvas/page/internal';
-import {
-  orchestrate as __m_orchestrate_2,
-  orchestrate as __m_orchestrate_3,
-  type PageDataSnapshots,
-} from '../src/orchestrator';
+import { type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway } from '../src/ports';
 import inlineParams from '../../../page/fixtures/contract-valid/inline-params-page.json';
 import inlineReportDocument from '../../../page/fixtures/contract-valid/inline-report.json';
@@ -36,7 +32,7 @@ type ExecutionEntry = [
 ];
 
 describe('execution', (): void => {
-  const fixtures = JSON.parse(
+  const fixtures: { cases: Array<{ id: string; steps: ArchivedStep<CaseId>[] }> } = JSON.parse(
     readFileSync('docs/archive/authoring-tickets-126/t04-contract-examples.json', 'utf8'),
   );
   type CaseId =
@@ -96,12 +92,16 @@ describe('execution', (): void => {
   }
 
   const scenario = <Id extends CaseId>(id: Id): ArchivedStep<Id> => {
-    const scenario = structuredClone(fixtures.cases.find((c: { id: string }): boolean => c.id === id).steps[0]);
+    const input = requiredFixture(
+      fixtures.cases.find((entry): boolean => entry.id === id),
+      id,
+    );
+    const step = structuredClone(requiredFixture(input.steps[0], id)) as ArchivedStep<Id>;
     // Archived T04 examples retain their original version; current execution uses the supported compatibility version.
-    if (scenario.response?.document) {
-      scenario.response.document.schemaVersion = '6.5';
+    if ('document' in step.response) {
+      step.response.document.schemaVersion = '6.5';
     }
-    return scenario;
+    return step;
   };
   const flush = (): Promise<unknown> => new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
   it('accepts an executable snapshot whose document understates a used capability', (): void => {
@@ -614,8 +614,8 @@ describe('execution', (): void => {
 });
 
 describe('dialect-neutrality', (): void => {
-  const orchestrate = __m_orchestrate_2;
-  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   /**
    * 编排器方言无关性(ADR-0034/issue #79):统一运行时不知道查询定义背后是
@@ -758,8 +758,8 @@ describe('dialect-neutrality', (): void => {
 });
 
 describe('page-contract-integration', (): void => {
-  const orchestrate = __m_orchestrate_3;
-  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   function page(document: unknown): Page {
     expect(validate(document)).toEqual([]);

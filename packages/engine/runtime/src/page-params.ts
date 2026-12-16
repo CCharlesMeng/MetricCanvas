@@ -127,13 +127,13 @@ function resolveScalarOrDimensionParam(
   const duplicateUnsupported =
     query.getAll(declaration.id).length > 1 &&
     !(declaration.type === 'dimension' && declaration.multiple);
-  if (options.strict && duplicateUnsupported) {
+  if (options.strict === true && duplicateUnsupported) {
     missing.push(declaration.id);
     return;
   }
   const parsed = parseScalarOrDimension(declaration, query);
   if (
-    options.strict &&
+    options.strict === true &&
     query.has(declaration.id) &&
     !matchesParamDeclaration(parsed, declaration)
   ) {
@@ -153,7 +153,7 @@ function parseScalarOrDimension(
   declaration: PageParamDeclaration,
   query: URLSearchParams,
 ): PageParamValue | string[] | undefined {
-  if (declaration.type === 'dimension' && declaration.multiple) {
+  if (declaration.type === 'dimension' && declaration.multiple === true) {
     return query.has(declaration.id) ? query.getAll(declaration.id) : undefined;
   }
   if (declaration.type === 'dimension' && query.getAll(declaration.id).length > 1) {

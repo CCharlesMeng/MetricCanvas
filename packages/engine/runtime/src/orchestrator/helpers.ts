@@ -97,8 +97,10 @@ export function initializePendingTableDefaults(
   sessions: ReadonlyMap<string, TableSession>,
   pending: Set<string>,
   context: ConditionContext,
-  limits: ReadonlyMap<string, number>,
-  restored: ReadonlyMap<string, TableQueryView>,
+  {
+    limits,
+    restored,
+  }: { limits: ReadonlyMap<string, number>; restored: ReadonlyMap<string, TableQueryView> },
 ): Set<string> {
   if (!pending.size) {
     return new Set();
@@ -135,8 +137,13 @@ export function captureTableViews(ctx: OrchestratorSessionContext): Map<string, 
 export function captureLocalTableViews(
   ctx: OrchestratorSessionContext,
 ): Map<string, TableQueryView> | undefined {
-  return ctx.localTableViews.size
-    ? new Map([...ctx.localTableViews].map(([id, view]): [string, TableQueryView] => [id, structuredClone(view)]))
+  return ctx.localTableViews.size > 0
+    ? new Map(
+        [...ctx.localTableViews].map(([id, view]): [string, TableQueryView] => [
+          id,
+          structuredClone(view),
+        ]),
+      )
     : undefined;
 }
 
@@ -268,7 +275,7 @@ export function resolveQuerySortUpdate(
     source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion'
       ? source.source.ordering.sortableFields
       : undefined;
-  if (sortable && value.some((rule): boolean => !sortable.includes(rule.field))) {
+  if (sortable != null && value.some((rule): boolean => !sortable.includes(rule.field))) {
     return undefined;
   }
   const resolved =

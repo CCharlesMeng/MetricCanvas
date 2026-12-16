@@ -63,7 +63,7 @@ export function metricCardFields(card: MetricCardComponent, slot: string): Set<s
       continue;
     }
     fields.add(fieldName(binding));
-    if (typeof binding !== 'string' && binding.match) {
+    if (typeof binding !== 'string' && binding.match != null) {
       fields.add(binding.match.field);
     }
   }

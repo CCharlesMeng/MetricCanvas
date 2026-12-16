@@ -12,9 +12,11 @@ export async function recoverUnion(
   plan: UnionPlan,
   runner: QueryRunner,
   scope: string,
-  signal: AbortSignal,
-  complete: boolean,
-  maxRows = DEFAULT_COMPLETE_READ_MAX_ROWS,
+  {
+    signal,
+    complete,
+    maxRows = DEFAULT_COMPLETE_READ_MAX_ROWS,
+  }: { signal: AbortSignal; complete: boolean; maxRows?: number },
 ): Promise<ReturnType<typeof recoveryView>> {
   const context = recoveryContext(
     plan.page.id,
@@ -25,16 +27,14 @@ export async function recoverUnion(
   try {
     context.maxScan = complete ? maxRows : 100_000;
     const rows: Row[] = [];
-    for (const member of [...plan.members].sort((left, right): number => (left.id < right.id ? -1 : 1))) {
-      const input = await recoveryRows(
-        member.query,
-        runner,
-        scope,
-        context,
-        member.member.source,
-        context.maxScan,
-        plan.batchSize,
-      );
+    for (const member of [...plan.members].sort((left, right): number =>
+      left.id < right.id ? -1 : 1,
+    )) {
+      const input = await recoveryRows(member.query, runner, scope, context, {
+        sourceId: member.member.source,
+        maxRows: context.maxScan,
+        batchSize: plan.batchSize,
+      });
       appendRecoveredRows(plan, member, input, context, rows);
     }
     return recoveryView(context, rows, plan.view, complete, maxRows);

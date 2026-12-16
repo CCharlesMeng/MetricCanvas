@@ -57,7 +57,7 @@ export function choose(
 }
 export async function hierarchySim(): Promise<{
   gateway: RuntimeDataGateway;
-  close(): Promise<void>;
+  close: () => Promise<void>;
 }> {
   const server = createDqeSimServer({ logger: false });
   await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));

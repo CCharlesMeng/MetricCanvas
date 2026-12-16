@@ -64,7 +64,7 @@ export function distinctRows(
     }
   }
   const output = [...unique.values()];
-  if (diagnostics && output.length !== rows.length) {
+  if (diagnostics != null && output.length !== rows.length) {
     diagnostics.rowCountChanged = true;
   }
   return output;

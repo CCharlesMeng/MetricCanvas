@@ -55,7 +55,7 @@ function requiresFreshTime(
 }
 
 function dynamicPeriodDefault(filter: NonNullable<Page['filters']>[number] | undefined): boolean {
-  if (filter && finalizationName(filter)) {
+  if (filter != null && finalizationName(filter)) {
     return true;
   }
   if (filter?.type !== 'timeRange' || filter.display !== 'period') {
@@ -279,10 +279,12 @@ export function prepareProgramView(
     id,
     conditions,
     reconcilePagedJoinView(source as PagedJoinDataSource, normalized, field, previous),
-    state.config.now ?? state.config.clock?.(),
     {
-      displayInputs: state.config.displayInputs?.(),
-      filterRevision: state.config.filterRevision?.(),
+      now: state.config.now ?? state.config.clock?.(),
+      context: {
+        displayInputs: state.config.displayInputs?.(),
+        filterRevision: state.config.filterRevision?.(),
+      },
     },
   ).view;
 }

@@ -139,5 +139,5 @@ function exportFreshness(
   const materialized = [...(views?.values() ?? [])].some(
     (view): string | false | undefined => view.search?.data && view.search.data !== 'main' && view.search.query.trim(),
   );
-  return program && materialized ? 'reuse' : 'refresh';
+  return program != null && materialized ? 'reuse' : 'refresh';
 }

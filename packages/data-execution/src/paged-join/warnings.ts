@@ -7,7 +7,7 @@ export function joinWarningSnapshot(
   total: number | undefined,
   warnings: DataWarning[],
 ): DataSnapshot {
-  return { ...rawSnapshot(rows, total), ...(warnings.length ? { warnings } : {}) };
+  return { ...rawSnapshot(rows, total), ...(warnings.length > 0 ? { warnings } : {}) };
 }
 
 /** Counts describe discarded result rows, including separate batches and export pages. */

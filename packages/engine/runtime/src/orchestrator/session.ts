@@ -85,14 +85,14 @@ function syncLocalTableView(
     return;
   }
   const pinnedIds = pinnedFollowSourceIds(ctx.page, id);
-  if (pinnedIds.length) {
+  if (pinnedIds.length > 0) {
     refetchSources(ctx, new Set(pinnedIds));
   }
 }
 
 function syncSessionPresentation(ctx: OrchestratorSessionContext): void {
   const changed = new Set([...reconcileSessionColumns(ctx), ...reconcileSessionDemand(ctx)]);
-  if (changed.size) {
+  if (changed.size > 0) {
     refetchSources(ctx, changed);
   } else {
     publishSessionSnapshots(ctx);

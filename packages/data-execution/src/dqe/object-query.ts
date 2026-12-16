@@ -45,9 +45,9 @@ export function encodeObjectQuery(
   if (query.pagination) {
     item.order = { ...dqeRecord(item.order), ...query.pagination };
   }
-  if (query.sort?.length) {
+  if (query.sort != null && query.sort.length > 0) {
     item = encodeObjectSort(item, query.sort, encodeSort);
-  } else if (defaults.length) {
+  } else if (defaults.length > 0) {
     item = encodeObjectSort(item, defaults, encodeSort);
   }
   return item;

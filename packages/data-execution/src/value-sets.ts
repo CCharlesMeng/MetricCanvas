@@ -85,7 +85,7 @@ export function filterDataSourceRows(
   }
   const markers = foldingRowMarkers(source);
   return rows.filter((row): boolean => {
-    if (markers.length && isFoldingSummaryRow(row, markers)) {
+    if (markers.length > 0 && isFoldingSummaryRow(row, markers)) {
       return true;
     }
     return activeRules.every(

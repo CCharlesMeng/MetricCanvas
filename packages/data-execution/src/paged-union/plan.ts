@@ -20,10 +20,12 @@ import { unionMemberKeyFields, validUnionKeyPart } from '@metriccanvas/page/inte
 import { createUnionUuid } from './generated-key';
 
 export const UNION_SCREEN_BATCH_SIZE = 200;
-export const unionError = (
+export function unionError(
   message: string,
   code = 'DQE_ROW_CONTRACT_ERROR',
-): Error & { code: string } => Object.assign(new Error(message), { code });
+): Error & { code: string } {
+  return Object.assign(new Error(message), { code });
+}
 export interface UnionMemberPlan {
   id: string;
   member: PagedUnionMember;
@@ -74,9 +76,10 @@ export function unionMemberError(
   } else if ('rowKeyFields' in member.member) {
     keyProperty = 'rowKeyFields';
   }
-  const identity = keyFields.length
-    ? `行键 ${keyFields.join(',')}（queryField=${queryField}）`
-    : '行键由前端生成UUID';
+  const identity =
+    keyFields.length > 0
+      ? `行键 ${keyFields.join(',')}（queryField=${queryField}）`
+      : '行键由前端生成UUID';
   const pointer = [plan.id, 'source', 'members', member.id, keyProperty]
     .map((part): string => part.replaceAll('~', '~0').replaceAll('/', '~1'))
     .join('/');
@@ -96,8 +99,7 @@ export function compileUnion(
   id: string,
   conditions: FilterValues,
   input: TableQueryView,
-  now?: Date,
-  batchSize = UNION_SCREEN_BATCH_SIZE,
+  { now, batchSize = UNION_SCREEN_BATCH_SIZE }: { now?: Date; batchSize?: number } = {},
 ): UnionPlan {
   const data = page.dataSources[id] as PagedUnionDataSource;
   const view = structuredClone(input);
@@ -233,14 +235,14 @@ function memberSearch(
   const search = view.search;
   if (
     !search?.query.trim() ||
-    searchTableRows([literals], search.fields, search.query, search.match).length
+    searchTableRows([literals], search.fields, search.query, search.match).length > 0
   ) {
     return undefined;
   }
   const fields = search.fields
     .filter((field): boolean => !Object.hasOwn(literals, field))
     .map((field): string => mappedField(member, field));
-  return fields.length ? { ...search, fields } : false;
+  return fields.length > 0 ? { ...search, fields } : false;
 }
 export function unionRow(
   plan: UnionPlan,

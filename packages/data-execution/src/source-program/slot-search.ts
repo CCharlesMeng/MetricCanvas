@@ -42,15 +42,15 @@ function defaultSort(input: SlotSearchRead): TableQueryView['sort'] {
   });
 }
 
-export type TableSlotSearchReader = {
-  clear(): void;
-  owns(
+export interface TableSlotSearchReader {
+  clear: () => void;
+  owns: (
     input: Pick<SlotSearchRead, 'page'>,
     id: string,
     views?: ReadonlyMap<string, TableQueryView>,
-  ): boolean;
-  read(input: SlotSearchRead): Promise<SearchRows | undefined>;
-};
+  ) => boolean;
+  read: (input: SlotSearchRead) => Promise<SearchRows | undefined>;
+}
 
 /** Only a complete successful materialization is cached. No pending or failed read can seed another view. */
 export function createTableSlotSearchReader(): TableSlotSearchReader {
@@ -138,7 +138,7 @@ export function selectSearchRows(
   data: SearchRows,
   complete: boolean,
 ): { snapshots: Map<string, DataSnapshot>; pageIndex: number } {
-  const sort = input.view.sort.length ? input.view.sort : defaultSort(input);
+  const sort = input.view.sort.length > 0 ? input.view.sort : defaultSort(input);
   const result = evaluateTableView(data.rows, { ...input.view, sort, search: undefined }, complete);
   if (complete) {
     assertCompleteRowLimit(result.totalCount, input.completeReadMaxRows);

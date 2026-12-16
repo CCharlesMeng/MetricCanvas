@@ -36,7 +36,7 @@ function projectedQuery(
 }
 
 function assertActive(signal?: AbortSignal): void {
-  if (signal?.aborted) {
+  if (signal?.aborted === true) {
     throw Object.assign(new Error('列候选读取已取消'), { code: 'DQE_CANCELLED' });
   }
 }

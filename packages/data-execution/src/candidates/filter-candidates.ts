@@ -73,12 +73,12 @@ export function candidateContextKey(
     }),
   ]);
 }
-type CandidateContext = {
+interface CandidateContext {
   page?: import('@metriccanvas/page/internal').Page;
   now?: Date;
   displayInputs?: DisplayInputsSnapshot;
   filterRevision?: number;
-};
+}
 export function candidateDependencyIds(
   declaration: DimensionFilterDeclaration,
   declarations: readonly FilterDeclaration[],
@@ -124,7 +124,7 @@ function candidateConstraints(
   const booleans = new Map<string, boolean>();
   for (const id of ids) {
     const value = values.get(id);
-    if (value?.type === 'dimension' && value.values.length) {
+    if (value?.type === 'dimension' && value.values.length > 0) {
       const previous = dimensions.get(value.dimension);
       dimensions.set(
         value.dimension,
@@ -150,7 +150,7 @@ function candidateConstraints(
   return {
     dimensions: Object.fromEntries(dimensions),
     times: Object.fromEntries(times),
-    ...(booleans.size ? { booleans: Object.fromEntries(booleans) } : {}),
+    ...(booleans.size > 0 ? { booleans: Object.fromEntries(booleans) } : {}),
   };
 }
 function calendarWindow(

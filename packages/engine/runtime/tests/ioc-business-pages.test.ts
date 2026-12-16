@@ -26,6 +26,34 @@ import type { FixtureBatch, FixtureLevelValues } from './required-fixture';
 type MetricProps = Extract<Component, { type: 'metricCard' }>['props'];
 type MetricLayout = Array<number | MetricProps['variant']>;
 
+function metricLayout(card: Component): MetricLayout[] {
+  if (card.type !== 'compositeCard') {
+    return [];
+  }
+  return card.props.components.map(
+    (child): MetricLayout => [
+      child.layout.span,
+      child.type === 'metricCard' ? child.props.variant : undefined,
+    ],
+  );
+}
+
+function metricRows(card: Component): MetricProps['rows'] {
+  if (card.type !== 'compositeCard') {
+    return [];
+  }
+  return card.props.components.flatMap((child): MetricProps['rows'] =>
+    child.type === 'metricCard' ? child.props.rows : [],
+  );
+}
+
+function hasNoMetricLink(component: Component): boolean {
+  return (
+    component.type !== 'metricCard' ||
+    component.props.rows.every((row): boolean => row.link !== true)
+  );
+}
+
 describe('ioc-opportunity-list', (): void => {
   const document = JSON.parse(
     readFileSync(
@@ -359,18 +387,7 @@ describe('ioc-opportunity-analysis', (): void => {
         }
         expect(card.props.dividers).toBe(true);
       }
-      expect(
-        cards
-          .slice(0, 2)
-          .map((card): MetricLayout[] =>
-            card.type === 'compositeCard'
-              ? card.props.components.map((child): MetricLayout => [
-                  child.layout.span,
-                  child.type === 'metricCard' ? child.props.variant : undefined,
-                ])
-              : [],
-          ),
-      ).toEqual([
+      expect(cards.slice(0, 2).map(metricLayout)).toEqual([
         [
           [12, 'compactStrip'],
           [12, 'compactStrip'],
@@ -380,18 +397,7 @@ describe('ioc-opportunity-analysis', (): void => {
           [12, 'compactStrip'],
         ],
       ]);
-      expect(
-        cards
-          .slice(2)
-          .map((card): MetricLayout[] =>
-            card.type === 'compositeCard'
-              ? card.props.components.map((child): MetricLayout => [
-                  child.layout.span,
-                  child.type === 'metricCard' ? child.props.variant : undefined,
-                ])
-              : [],
-          ),
-      ).toEqual([
+      expect(cards.slice(2).map(metricLayout)).toEqual([
         [
           [4, 'compactStack'],
           [4, 'compactStack'],
@@ -404,13 +410,7 @@ describe('ioc-opportunity-analysis', (): void => {
         ],
       ]);
 
-      const rows = (metrics?.components ?? []).flatMap((component): MetricProps['rows'] =>
-        component.type === 'compositeCard'
-          ? component.props.components.flatMap((child): MetricProps['rows'] =>
-              child.type === 'metricCard' ? child.props.rows : [],
-            )
-          : [],
-      );
+      const rows = cards.flatMap(metricRows);
       expect(rows).toHaveLength(20);
       expect(rows.map((row): string => row.label)).toEqual([
         '机会点个数',
@@ -486,13 +486,7 @@ describe('ioc-opportunity-analysis', (): void => {
       expect(components.map((component): string => component.id)).not.toEqual(
         expect.arrayContaining([expect.stringMatching(/modal|detail-dialog/u)]),
       );
-      expect(
-        components.every(
-          (component): boolean =>
-            component.type !== 'metricCard' ||
-            component.props.rows.every((row): boolean => row.link !== true),
-        ),
-      ).toBe(true);
+      expect(components.every(hasNoMetricLink)).toBe(true);
     });
   });
 });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { type Mock, describe, expect, it, vi } from 'vitest';
 import {
   type FilterDeclaration,
@@ -14,7 +15,6 @@ import {
   parseFilterSearch,
   filterSearch,
 } from '../src/filter-state';
-import { readFileSync } from 'node:fs';
 import { parsePage } from '@metriccanvas/page';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type RuntimeDataGateway } from '../src';
@@ -36,13 +36,8 @@ import {
 import { seedPageParamFilters } from '../../../data-execution/src/page-params';
 import { detailViewInput } from '../src/detail-view';
 import fixture from '../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json';
-import { parsePage as __m_parsePage_2 } from '../../../page/src/validate';
 import { filterExtensionErrors } from '../../../page/src/filters/filter-dependencies';
 import { capabilityFloorErrors } from '../../../page/src/version';
-import {
-  filterCandidatesRequest as __m_filterCandidatesRequest_2,
-  candidateContextKey as __m_candidateContextKey_2,
-} from '../../../data-execution/src/candidates/filter-candidates';
 import { createDimensionValuesLoader, type DimensionValuesSnapshot } from '../src/dimension-values';
 import { compilePresentation } from '../src/presentation';
 import { createSharedFilterBridge } from '../../../embed/examples/shared-filter-bridge';
@@ -684,13 +679,13 @@ describe('exclusion-candidates', (): void => {
     };
     return result;
   }
-  function stateFor(document: Page, selected = false): ReturnType<typeof createFilterState> {
-    const values = initialFilterValues(document.filters ?? []);
+  function stateFor(pageDocument: Page, selected = false): ReturnType<typeof createFilterState> {
+    const values = initialFilterValues(pageDocument.filters ?? []);
     if (selected) {
       values.set('service', { type: 'dimension', dimension: 'service', values: ['甲云服务01'] });
     }
-    return createFilterState(values, document.filters, new Map(), {
-      schemaVersion: document.schemaVersion,
+    return createFilterState(values, pageDocument.filters, new Map(), {
+      schemaVersion: pageDocument.schemaVersion,
       candidates: true,
     });
   }
@@ -716,10 +711,10 @@ describe('exclusion-candidates', (): void => {
   it.each([false, true])(
     'runs the exclusion query while its candidate request is pending; selected=%s',
     async (selected): Promise<void> => {
-      const document = page();
-      const state = stateFor(document, selected);
+      const pageDocument = page();
+      const state = stateFor(pageDocument, selected);
       const gateway = pendingGateway();
-      const stop = orchestrate(document, gateway, state).subscribe((): void => {});
+      const stop = orchestrate(pageDocument, gateway, state).subscribe((): void => {});
       try {
         await vi.waitFor((): void => expect(gateway.fetchData).toHaveBeenCalledTimes(1), {
           timeout: 800,
@@ -742,10 +737,10 @@ describe('exclusion-candidates', (): void => {
   );
 
   it('retains an exclusion through scope changes, absent candidates and candidate failures', async (): Promise<void> => {
-    const document = page();
-    const state = stateFor(document, true);
+    const pageDocument = page();
+    const state = stateFor(pageDocument, true);
     const gateway = pendingGateway();
-    const stop = orchestrate(document, gateway, state).subscribe((): void => {});
+    const stop = orchestrate(pageDocument, gateway, state).subscribe((): void => {});
     try {
       state.candidate('service', 'ready', ['甲云服务01']);
       state.write('service-scope', { type: 'dimension', dimension: 'scope', values: ['乙'] });
@@ -756,18 +751,12 @@ describe('exclusion-candidates', (): void => {
         expect(state.blocked()).not.toContain('service');
       }
       state.candidate('service', 'ready', ['乙云服务01']);
-      await vi.waitFor((): void =>
-        expect(
-          gateway.fetchData.mock.calls.some(([query]): boolean =>
-            query.filterValues.some(
-              (item): boolean =>
-                item.target === 'dimension' &&
-                item.queryField === '范围' &&
-                item.values.includes('乙'),
-            ),
-          ),
-        ).toBe(true),
-      );
+      const inScope = ([request]: [EffectiveQuery, ...unknown[]]): boolean =>
+        request.filterValues.some(
+          (item): boolean =>
+            item.target === 'dimension' && item.queryField === '范围' && item.values.includes('乙'),
+        );
+      await vi.waitFor((): void => expect(gateway.fetchData.mock.calls.some(inScope)).toBe(true));
       const query = requiredFixture(gateway.fetchData.mock.calls.at(-1), 'latest request')[0];
       expect(query.filterValues).toContainEqual(
         expect.objectContaining({ queryField: '云服务', operator: '!=', values: ['甲云服务01'] }),
@@ -789,12 +778,12 @@ describe('exclusion-candidates', (): void => {
   });
 
   it.each(['6.124', 'include'])('keeps the existing candidate gate for %s', (version): void => {
-    const document = page(
+    const pageDocument = page(
       version === 'include' ? '6.125' : version,
       version === 'include' ? '=' : '!=',
     );
-    const state = stateFor(document, true);
-    const stop = orchestrate(document, pendingGateway(), state).subscribe((): void => {});
+    const state = stateFor(pageDocument, true);
+    const stop = orchestrate(pageDocument, pendingGateway(), state).subscribe((): void => {});
     try {
       expect(state.blocked()).toContain('service');
       state.write('service-scope', { type: 'dimension', dimension: 'scope', values: ['乙'] });
@@ -970,9 +959,6 @@ describe('dimension-selection', (): void => {
 });
 
 describe('key-office-filter', (): void => {
-  const parsePage = __m_parsePage_2;
-  const filterCandidatesRequest = __m_filterCandidatesRequest_2;
-  const candidateContextKey = __m_candidateContextKey_2;
   type FilterDeclaration = __m_FilterDeclaration_2;
   // Generic boolean candidate dependency remains available outside the standard key-office identifiers.
   const source: unknown = JSON.parse(
@@ -1092,14 +1078,15 @@ describe('key-office-filter', (): void => {
         input.set('region', dimension(selected));
       }
       // Generic non-IOC multi-selection still uses the same coordinator.
-      const declarations = filters.map((f): __m_FilterDeclaration_2 =>
-        f.id === 'region' && f.type === 'dimension'
-          ? { ...f, selection: { mode: 'multiple' as const } }
-          : f,
+      const declarations = filters.map(
+        (f): __m_FilterDeclaration_2 =>
+          f.id === 'region' && f.type === 'dimension'
+            ? { ...f, selection: { mode: 'multiple' as const } }
+            : f,
       );
-      const state = createFilterState(input, declarations, new Map(), { candidates: true });
-      state.candidate('region', 'ready', ['A1', 'A2']);
-      return state;
+      const filterState = createFilterState(input, declarations, new Map(), { candidates: true });
+      filterState.candidate('region', 'ready', ['A1', 'A2']);
+      return filterState;
     }
     it('continues after a nonempty receipt when no office was previously selected', (): void => {
       const s = state();
@@ -1223,14 +1210,14 @@ describe('key-office-filter', (): void => {
   });
 
   it('default Region candidate requests preserve the complete organization tree while checked', async (): Promise<void> => {
-    const document: unknown = JSON.parse(
+    const pageDocument: unknown = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
     );
-    const parsed = parsePage(document);
-    if (!parsed.ok) {
-      throw Error(JSON.stringify(parsed.errors));
+    const parsedPage = parsePage(pageDocument);
+    if (!parsedPage.ok) {
+      throw Error(JSON.stringify(parsedPage.errors));
     }
-    const declarations = requiredFixture(parsed.page.filters, 'filter declarations');
+    const declarations = requiredFixture(parsedPage.page.filters, 'filter declarations');
     const region = declarations[0] as DimensionFilterDeclaration;
     const gateway = createKeyOfficeGateway();
     const controller = new AbortController();
@@ -1493,7 +1480,6 @@ describe('region-url', (): void => {
       /目标未声明URL输入/,
     );
 
-    const search = 'rep-office=上海代表处&region=其他&undefined=甲&undefined=乙';
     const values = new Map<string, FilterValue>([
       [
         'region',
@@ -1506,6 +1492,7 @@ describe('region-url', (): void => {
       ],
     ]);
     const state = createFilterState(values, [local], undefined, { iocRegion: true });
+    const search = 'rep-office=上海代表处&region=其他&undefined=甲&undefined=乙';
     expect(parseFilterSearch(search, [local], undefined, true).size).toBe(0);
     expect(state.toURL()).toBe('');
     state.fromURL(search, [local]);

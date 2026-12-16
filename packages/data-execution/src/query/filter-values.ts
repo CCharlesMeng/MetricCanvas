@@ -149,7 +149,7 @@ export function applyConditionalDimensionDefaults(
     if (
       declaration.type !== 'dimension' ||
       !declaration.defaultWhen ||
-      explicit?.has(declaration.id)
+      explicit?.has(declaration.id) === true
     ) {
       continue;
     }
@@ -225,7 +225,7 @@ function dimensionInitial(
   if (decl.defaultWhen) {
     return undefined;
   }
-  if (decl.default && dimensionSelectionIssue(decl, decl.default)) {
+  if (decl.default != null && dimensionSelectionIssue(decl, decl.default)) {
     throw new Error('筛选初值不符合已声明选择规则');
   }
   if (!decl.default?.length) {
@@ -305,7 +305,7 @@ function pointInitial(
 function checkedNumberInitial(
   decl: Extract<FilterDeclaration, { type: 'numberRange' }>,
 ): FilterValue | undefined {
-  if (decl.default && numberRangeIssue(decl, decl.default)) {
+  if (decl.default != null && numberRangeIssue(decl, decl.default)) {
     throw new Error('数值范围默认值不符合声明');
   }
   return numberRangeInitial(decl.default);

@@ -37,7 +37,7 @@ export function keyRows(
 ): readonly DataRow[] {
   const usable = rows.filter((row): boolean => !missingKey(row, fields));
   const count = rows.length - usable.length;
-  if (count && diagnostics) {
+  if (count && diagnostics != null) {
     recordSkipped(diagnostics.warnings, sourceId, fields, count);
   }
   return usable;

@@ -18,11 +18,13 @@ export async function exportPagedJoin(
   plan: PagedJoinPlan,
   runner: QueryRunner,
   scope: string,
-  signal?: AbortSignal,
-  allowPartial = false,
-  maxRows?: number,
+  {
+    signal,
+    allowPartial = false,
+    maxRows,
+  }: { signal?: AbortSignal; allowPartial?: boolean; maxRows?: number } = {},
 ): Promise<Awaited<ReturnType<typeof executePagedJoin>>> {
-  if (plan.source.source.records && plan.strategy !== 'queryPage') {
+  if (plan.source.source.records != null && plan.strategy !== 'queryPage') {
     return recordJoinReader(runner).read(
       plan,
       scope,
@@ -32,7 +34,7 @@ export async function exportPagedJoin(
     );
   }
   if (!plan.selection) {
-    return executePagedJoin(plan, runner, scope, signal, true, undefined, maxRows);
+    return executePagedJoin(plan, runner, scope, { signal, complete: true, maxRows });
   }
   const rows: Row[] = [];
   const warnings: DataWarning[] = [];
@@ -73,14 +75,11 @@ export async function exportPagedJoin(
         { ...plan, view: { ...plan.view, pageIndex } },
         runner,
         scope,
-        signal,
-        false,
-        undefined,
-        maxRows,
+        { signal, complete: false, maxRows },
       );
     } catch (cause) {
       signal?.throwIfAborted();
-      if (canReturnPartial && rows.length) {
+      if (canReturnPartial && rows.length > 0) {
         return partial();
       }
       throw cause;
@@ -88,7 +87,7 @@ export async function exportPagedJoin(
     const snapshot = result.snapshot;
     signal?.throwIfAborted();
     if (snapshot.status !== 'ready' && snapshot.status !== 'empty') {
-      if (canReturnPartial && rows.length) {
+      if (canReturnPartial && rows.length > 0) {
         return partial();
       }
       throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '组合导出执行失败');

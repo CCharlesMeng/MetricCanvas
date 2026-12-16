@@ -16,9 +16,9 @@ export interface SearchBudget {
   bytes: number;
   signal: AbortSignal;
 }
-export const searchFailure = (message: string, code = 'DQE_QUERY_REJECTED'): never => {
+export function searchFailure(message: string, code = 'DQE_QUERY_REJECTED'): never {
   throw Object.assign(new Error(message), { code });
-};
+}
 
 export function searchKey(value: unknown): string | number {
   if (typeof value === 'string' && value.trim()) {
@@ -80,8 +80,7 @@ export async function readSearchBatches(
   runner: QueryRunner,
   scope: string,
   budget: SearchBudget,
-  pageId: string,
-  ids: string[],
+  { pageId, ids }: { pageId: string; ids: string[] },
 ): Promise<Row[]> {
   const rows: Row[] = [];
   let expected: number | undefined;

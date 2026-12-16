@@ -72,7 +72,7 @@ export function createPageDataExecutor(config: {
           freshness: 'refresh',
         })) {
           const source = output.dataSources[update.sourceId].source;
-          if (update.candidateRejected && source.type !== 'inline') {
+          if (update.candidateRejected === true && source.type !== 'inline') {
             delete source.initial;
           }
           if (!capturableInitial(update, filtered, source.type)) {
@@ -94,7 +94,7 @@ function prepareTableExecution(
   context: import('@metriccanvas/page/internal').ConditionContext,
 ): { initialization: ReturnType<typeof initialTableViews>; filtered: Set<string> } {
   const initialization = initialTableViews(page, context);
-  if (initialization.pending.size) {
+  if (initialization.pending.size > 0) {
     throw new Error('表格默认筛选的条件尚未就绪');
   }
   const filtered = remoteHeaderDefaultSources(page);

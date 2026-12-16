@@ -21,11 +21,11 @@ function componentSources(page: Page, component: Component, context?: ConditionC
   return Object.values((projected ?? component).data ?? {});
 }
 
-type CompiledSources = {
+interface CompiledSources {
   sources: Map<string, DataSource>;
   limits: Map<string, number>;
   automatic: Set<string>;
-};
+}
 
 export function compileSources(page: Page): CompiledSources {
   const sources = new Map<string, DataSource>(Object.entries(page.dataSources));

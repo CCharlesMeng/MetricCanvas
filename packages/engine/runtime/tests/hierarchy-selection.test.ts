@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, vi, describe } from 'vitest';
 import { hierarchyFixture, hierarchySim, choose } from './hierarchy-fixture';
 import {
@@ -11,7 +12,6 @@ import { createRowExpansionController } from '../src/table/expansion';
 import { orchestrate } from '../src/orchestrator';
 import { createFilterState } from '../src/filter-state';
 import { initialQuerySourceIds } from '../../../data-execution/src/query/source-scope';
-import { readFileSync } from 'node:fs';
 import { parsePage } from '@metriccanvas/page';
 import { type Row, flattenPageComponents, type TableComponent } from '@metriccanvas/page/internal';
 import { type DataGatewayResult, type FilterValues, type RuntimeDataGateway } from '../src';
@@ -276,7 +276,7 @@ describe('hierarchy-selection', (): void => {
       await sim.close();
     }
   });
-  it('preserves expansion and committed child state on common refresh, resets its page before one request and honors manual collapse', async (): Promise<void> => {
+  it('preserves expansion and committed state on refresh, resets paging before one request and honors manual collapse', async (): Promise<void> => {
     const { page, table, filters } = hierarchyFixture();
     const sim = await hierarchySim();
     const calls: number[] = [];

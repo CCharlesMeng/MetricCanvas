@@ -13,8 +13,8 @@ import {
 import { requiredFixture } from './required-fixture';
 
 interface Deferred {
-  resolve(result: DimensionValuesResult): void;
-  reject(cause: unknown): void;
+  resolve: (result: DimensionValuesResult) => void;
+  reject: (cause: unknown) => void;
 }
 
 interface CandidateCall {

@@ -17,9 +17,9 @@ export function dimensionFilterCandidates(
 ): FilterCandidatesGateway['fetchFilterCandidates'] {
   return dimensionOnlyCandidates(async (request, { signal }): Promise<FilterCandidatesResult> => {
     if (
-      request.calendarWindow ||
-      Object.keys(request.constraints.times).length ||
-      Object.keys(request.constraints.booleans ?? {}).length
+      request.calendarWindow != null ||
+      Object.keys(request.constraints.times).length > 0 ||
+      Object.keys(request.constraints.booleans ?? {}).length > 0
     ) {
       return { kind: 'unavailable' };
     }
