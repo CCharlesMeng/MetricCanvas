@@ -7,6 +7,6 @@ export {
   pageMetaZ,
   sectionContainerZ,
   sectionZ,
-  pageDocumentSchemaZ
+  pageDocumentSchemaZ,
 } from './page';
 export { componentCatalogRegistry, type ComponentCatalogMeta } from './registry';

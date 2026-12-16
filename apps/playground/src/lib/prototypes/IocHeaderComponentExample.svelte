@@ -1,42 +1,85 @@
 <script lang="ts">
-  import { mount,unmount } from 'svelte';
+  import { mount, unmount } from 'svelte';
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import { RuntimeSurface } from '@metriccanvas/engine/ui/composition';
-  import RuntimeSection from '../../../../../packages/engine/runtime-ui/src/RuntimeSection.svelte';
-  import ExportView from '../../../../../packages/engine/runtime-ui/src/ExportView.svelte';
+  import { RuntimeSection, RuntimeSurface } from '@metriccanvas/engine/ui/composition';
+  // This prototype renders static export snapshots directly for browser regression checks.
+  import ExportView from '../../../../../packages/engine/runtime-ui/src/export/ExportView.svelte';
   import { parsePage } from '@metriccanvas/page';
   import { dataGateway } from '../services';
   import placement from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
   import sticky from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-sticky.json';
   import grouped from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-groups.json';
   import filterRows from '../../../../../packages/page/fixtures/contract-valid/ioc-header-filter-rows.json';
-  import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export-render-state';
-  let mode=$state('custom'),backs=$state(0);
-  function documentFor(mode:string):any {
-    const examples = { custom: placement, 'export-groups': grouped, 'export-filter-rows': filterRows };
-    const document=structuredClone(examples[mode as keyof typeof examples] ?? sticky) as any;
-    if(mode.includes('legacy')) {
-      document.schemaVersion='6.80';
-      const header=document.sections[0].components.shift();
-      if(mode.includes('toolbar'))document.dashboardToolbar={variant:'compact'};
-      else document.iocHeader=header.props;
+  import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export/export-render-state';
+  let mode = $state('custom');
+  let backs = $state(0);
+  function documentFor(mode: string): unknown {
+    const examples = {
+      custom: placement,
+      'export-groups': grouped,
+      'export-filter-rows': filterRows,
+    };
+    const example = Object.hasOwn(examples, mode) ? examples[mode as keyof typeof examples] : sticky;
+    const document = structuredClone(example);
+    if (mode.includes('legacy')) {
+      document.schemaVersion = '6.80';
+      const header = document.sections[0].components.shift();
+      if (mode.includes('toolbar')) {
+        return { ...document, dashboardToolbar: { variant: 'compact' } };
+      }
+      if (!header) {
+        throw new Error('页头示例缺少首个组件');
+      }
+      return { ...document, iocHeader: header.props };
     }
-    if(mode==='no-header')document.sections[0].components.shift();
+    if (mode === 'no-header') {
+      document.sections[0].components.shift();
+    }
     return document;
   }
-  const document=$derived(documentFor(mode));
-  const navigation={returnContext:{entryId:'component-acceptance',label:'返回验收入口'},back:()=>{backs++;}};
-  function shadowRuntime(node:HTMLElement) {
-    const shadow=node.attachShadow({mode:'open'});
-    const instance=mount(RuntimeView,{target:shadow,props:{document,dataGateway,navigation}});
-    return {destroy:()=>{void unmount(instance);}};
+  const document = $derived(documentFor(mode));
+  const navigation = {
+    returnContext: { entryId: 'component-acceptance', label: '返回验收入口' },
+    back: (): void => {
+      backs++;
+    },
+  };
+  function shadowRuntime(node: HTMLElement): { destroy: () => void } {
+    const shadow = node.attachShadow({ mode: 'open' });
+    const instance = mount(RuntimeView, {
+      target: shadow,
+      props: { document, dataGateway, navigation },
+    });
+    return {
+      destroy: (): void => {
+        void unmount(instance);
+      },
+    };
   }
-  function exportState(document:unknown,hidden:boolean):ExportRenderState {
-    const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-    const filters: ExportRenderState['filters'] = parsed.page.id === filterRows.id
-      ? new Map([['show-audit', {type:'boolean', value:true}], ['include-audit', {type:'boolean', value:true}]])
-      : new Map([['team',{type:'dimension',dimension:'team',values:['B']}],['show-header',{type:'boolean',value:!hidden}]]);
-    return {page:parsed.page,currentYear:2026,filters,snapshots:new Map(),tables:{},headerFilters:{},summaries:{}};
+  function exportState(document: unknown, hidden: boolean): ExportRenderState {
+    const parsed = parsePage(document);
+    if (!parsed.ok) {
+      throw Error(JSON.stringify(parsed.errors));
+    }
+    const filters: ExportRenderState['filters'] =
+      parsed.page.id === filterRows.id
+        ? new Map([
+            ['show-audit', { type: 'boolean', value: true }],
+            ['include-audit', { type: 'boolean', value: true }],
+          ])
+        : new Map([
+            ['team', { type: 'dimension', dimension: 'team', values: ['B'] }],
+            ['show-header', { type: 'boolean', value: !hidden }],
+          ]);
+    return {
+      page: parsed.page,
+      currentYear: 2026,
+      filters,
+      snapshots: new Map(),
+      tables: {},
+      headerFilters: {},
+      summaries: {},
+    };
   }
 </script>
 <label>验收模式<select bind:value={mode}>
@@ -50,25 +93,25 @@
 </select></label>
 <output>返回次数：{backs}</output>
 {#key mode}
-  {#if mode==='shadow'}
+  {#if mode === 'shadow'}
     <div use:shadowRuntime data-shadow-host></div>
-  {:else if mode==='mount-scroll'}
+  {:else if mode === 'mount-scroll'}
     <div class="mount-shell">
       <header data-public-header>集成应用公共页头</header>
       <div class="nested" data-mount-scroll><div use:shadowRuntime></div></div>
     </div>
   {:else if mode.startsWith('export')}
-    <ExportView state={exportState(document,mode==='export-hidden')} width={1000} padding="0px" gap="16px"/>
-  {:else if mode==='custom'||mode.startsWith('legacy')}
+    <ExportView state={exportState(document, mode === 'export-hidden')} width={1000} padding="0px" gap="16px"/>
+  {:else if mode === 'custom' || mode.startsWith('legacy')}
     <RuntimeSurface {document} {dataGateway} {navigation}>
       {#snippet sectionsContent(sections,componentContent)}
-        <div data-custom-section-ids={sections.map(section=>section.id).join(',')}>
+        <div data-custom-section-ids={sections.map((section): string => section.id).join(',')}>
           {#each sections as section (section.id)}<RuntimeSection {section} {componentContent}/>{/each}
         </div>
       {/snippet}
     </RuntimeSurface>
   {:else}
-    <div data-nested-scroll class:nested={mode==='nested'}><RuntimeView {document} {dataGateway} {navigation}/></div>
+    <div data-nested-scroll class:nested={mode === 'nested'}><RuntimeView {document} {dataGateway} {navigation}/></div>
   {/if}
 {/key}
 <style>

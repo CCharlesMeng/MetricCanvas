@@ -27,11 +27,13 @@ import { fileURLToPath } from 'node:url';
 
 const outDir = join(
   dirname(fileURLToPath(import.meta.url)),
-  '../../packages/engine/widgets/src/components/map-chart/maps'
+  '../../packages/engine/widgets/src/components/map-chart/maps',
 );
 const [admin1Raw, countriesRaw] = process.argv.slice(2);
 if (!admin1Raw || !countriesRaw) {
-  console.error('用法:node tools/scripts/prepare-geo.mjs <ne_50m_admin_1.geojson> <ne_110m_admin_0.geojson>');
+  console.error(
+    '用法:node tools/scripts/prepare-geo.mjs <ne_50m_admin_1.geojson> <ne_110m_admin_0.geojson>',
+  );
   process.exit(2);
 }
 
@@ -39,11 +41,15 @@ const round = (n) => Math.round(n * 100) / 100;
 
 /** 递归舍入坐标并去除舍入后的连续重复点(环闭合点保留) */
 function slimCoords(coords) {
-  if (typeof coords[0] === 'number') return coords.map(round);
+  if (typeof coords[0] === 'number') {
+    return coords.map(round);
+  }
   const slimmed = coords.map(slimCoords);
-  if (typeof slimmed[0]?.[0] !== 'number') return slimmed;
+  if (typeof slimmed[0]?.[0] !== 'number') {
+    return slimmed;
+  }
   return slimmed.filter(
-    (point, i) => i === 0 || point[0] !== slimmed[i - 1][0] || point[1] !== slimmed[i - 1][1]
+    (point, i) => i === 0 || point[0] !== slimmed[i - 1][0] || point[1] !== slimmed[i - 1][1],
   );
 }
 
@@ -66,7 +72,9 @@ function centroid(geometry) {
       best = { area, cx, cy };
     }
   }
-  if (!best || best.area === 0) return null;
+  if (!best || best.area === 0) {
+    return null;
+  }
   return [round(best.cx / (3 * best.area)), round(best.cy / (3 * best.area))];
 }
 
@@ -78,9 +86,12 @@ function slim(features, pickName, pickCp) {
       return {
         type: 'Feature',
         properties: { name: pickName(feature) ?? '', ...(cp ? { cp } : {}) },
-        geometry: { type: feature.geometry.type, coordinates: slimCoords(feature.geometry.coordinates) }
+        geometry: {
+          type: feature.geometry.type,
+          coordinates: slimCoords(feature.geometry.coordinates),
+        },
       };
-    })
+    }),
   };
 }
 
@@ -93,7 +104,7 @@ const admin1 = JSON.parse(readFileSync(admin1Raw, 'utf8'));
 const china = slim(
   admin1.features.filter((feature) => feature.properties.admin === 'China'),
   (feature) => feature.properties.name_zh || feature.properties.name,
-  (feature) => labelPoint(feature.properties.longitude, feature.properties.latitude)
+  (feature) => labelPoint(feature.properties.longitude, feature.properties.latitude),
 );
 writeFileSync(join(outDir, 'china.json'), JSON.stringify(china));
 
@@ -104,8 +115,8 @@ const world = slim(
   (feature) =>
     labelPoint(
       feature.properties.LABEL_X ?? feature.properties.label_x,
-      feature.properties.LABEL_Y ?? feature.properties.label_y
-    )
+      feature.properties.LABEL_Y ?? feature.properties.label_y,
+    ),
 );
 writeFileSync(join(outDir, 'world.json'), JSON.stringify(world));
 

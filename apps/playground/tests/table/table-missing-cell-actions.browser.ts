@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const variant of ['default', 'forecast-matrix', 'embedded', 'report-compact']) {
-  test(`${variant}: missing cells are plain text while real zero and dash remain actionable`, async ({ page }) => {
+  test(`${variant}: missing cells are plain text while real zero and dash remain actionable`, async ({ page }): Promise<void> => {
     await page.goto('/pages/table-hierarchy-and-expansion#table-missing-cell-actions');
     const runtime = page.locator('.runtime-view');
     const table = runtime.locator(`[data-component="table-missing-cell-actions/${variant}"]`);

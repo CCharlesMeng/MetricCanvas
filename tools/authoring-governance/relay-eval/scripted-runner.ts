@@ -31,7 +31,11 @@ export interface ScriptedPackReport {
 
 const MCP_CARD_LIMIT_BYTES = 20 * 1024;
 
-function runCli(cliPath: string, args: string[], inputObj?: Record<string, unknown>): {
+function runCli(
+  cliPath: string,
+  args: string[],
+  inputObj?: Record<string, unknown>,
+): {
   status: number;
   parsed: Record<string, unknown>;
   durationMs: number;
@@ -63,13 +67,16 @@ function runCli(cliPath: string, args: string[], inputObj?: Record<string, unkno
 function scanCardSizes(contentDir: string): { maxBytes: number; overLimit: string[] } {
   let maxBytes = 0;
   const overLimit: string[] = [];
-  const walk = (dir: string) => {
+  const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const abs = join(dir, entry.name);
-      if (entry.isDirectory()) walk(abs);
-      else if (entry.isFile() && entry.name.endsWith('.md')) {
+      if (entry.isDirectory()) {
+        walk(abs);
+      } else if (entry.isFile() && entry.name.endsWith('.md')) {
         const size = statSync(abs).size;
-        if (size > maxBytes) maxBytes = size;
+        if (size > maxBytes) {
+          maxBytes = size;
+        }
         if (size > MCP_CARD_LIMIT_BYTES) {
           overLimit.push(`${relative(contentDir, abs)} (${size}B)`);
         }
@@ -98,7 +105,11 @@ function extractErrorCodes(parsed: Record<string, unknown>): string[] {
   const diagnostics = Array.isArray(parsed.diagnostics) ? parsed.diagnostics : [];
   const codes: string[] = [];
   for (const item of [...errors, ...diagnostics]) {
-    if (item && typeof item === 'object' && typeof (item as Record<string, unknown>).code === 'string') {
+    if (
+      item &&
+      typeof item === 'object' &&
+      typeof (item as Record<string, unknown>).code === 'string'
+    ) {
       codes.push((item as Record<string, unknown>).code as string);
     }
   }
@@ -112,11 +123,28 @@ function runLayoutLintProbe(
   const layoutProbeDoc = structuredClone(seedPage) as Record<string, unknown>;
   const lpFilters = layoutProbeDoc.filters as Array<Record<string, unknown>>;
   lpFilters.push(
-    { id: 'dim-a', label: '维度A', type: 'dimension', dimension: 'dim_a', display: 'select', options: [{ value: 'a', label: 'A' }] },
-    { id: 'dim-b', label: '维度B', type: 'dimension', dimension: 'dim_b', display: 'select', options: [{ value: 'b', label: 'B' }] },
+    {
+      id: 'dim-a',
+      label: '维度A',
+      type: 'dimension',
+      dimension: 'dim_a',
+      display: 'select',
+      options: [{ value: 'a', label: 'A' }],
+    },
+    {
+      id: 'dim-b',
+      label: '维度B',
+      type: 'dimension',
+      dimension: 'dim_b',
+      display: 'select',
+      options: [{ value: 'b', label: 'B' }],
+    },
   );
   const lpSecs = layoutProbeDoc.sections as Array<Record<string, unknown>>;
-  const lpHdr = (lpSecs[0]!.components as Array<Record<string, unknown>>)[0]!.props as Record<string, unknown>;
+  const lpHdr = (lpSecs[0]!.components as Array<Record<string, unknown>>)[0]!.props as Record<
+    string,
+    unknown
+  >;
   lpHdr.filterIds = ['period', 'dim-a', 'dim-b'];
   lpHdr.filterRows = [{ title: '筛选', filterIds: ['period', 'dim-a', 'dim-b'] }];
   lpSecs.push({
@@ -134,9 +162,11 @@ function runLayoutLintProbe(
     type: 'boolean',
     default: false,
   });
-  const boHdr = ((badOrderDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
-    Record<string, unknown>
-  >)[0]!.props as Record<string, unknown>;
+  const boHdr = (
+    (badOrderDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
+      Record<string, unknown>
+    >
+  )[0]!.props as Record<string, unknown>;
   boHdr.filterIds = ['period', 'key-only'];
   const boRes = runCli(cliPath, ['invoke', 'page.lint'], { document: badOrderDoc });
   const boWarns = extractWarningCodes(boRes.parsed);
@@ -178,7 +208,10 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
   const builtSource = (builtDs.source ?? {}) as Record<string, unknown>;
   probes.push({
     name: 'dataSource.build zero-initial',
-    passed: buildRes.parsed.status === 'ok' && builtSource.type === 'query' && builtSource.initial === undefined,
+    passed:
+      buildRes.parsed.status === 'ok' &&
+      builtSource.type === 'query' &&
+      builtSource.initial === undefined,
     durationMs: buildRes.durationMs,
     detail: `status=${String(buildRes.parsed.status)} hasInitial=${String(builtSource.initial !== undefined)}`,
   });
@@ -192,7 +225,8 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
   const boundErrors = extractErrorCodes(valBound.parsed);
   probes.push({
     name: 'page.bind + page.validate roundtrip',
-    passed: bindRes.parsed.status === 'ok' && valBound.parsed.status === 'ok' && boundErrors.length === 0,
+    passed:
+      bindRes.parsed.status === 'ok' && valBound.parsed.status === 'ok' && boundErrors.length === 0,
     durationMs: bindRes.durationMs + valBound.durationMs,
     detail: `bind=${String(bindRes.parsed.status)} validateErrors=${boundErrors.length}`,
   });
@@ -216,9 +250,11 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
     type: 'dimension',
     dimension: 'ghost_dim',
   });
-  const headerProps = (((deadFilterDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
-    Record<string, unknown>
-  >)[0]!.props as Record<string, unknown>);
+  const headerProps = (
+    (deadFilterDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
+      Record<string, unknown>
+    >
+  )[0]!.props as Record<string, unknown>;
   headerProps.filterIds = ['period', 'ghost-dim'];
   const ghostRes = runCli(cliPath, ['invoke', 'page.lint'], { document: deadFilterDoc });
   const ghostWarns = extractWarningCodes(ghostRes.parsed);
@@ -238,7 +274,10 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
 
 export function runScriptedEval(packLabel: string, packPath: string): ScriptedPackReport {
   const started = Date.now();
-  const workDir = join(tmpdir(), `mc-relay-scripted-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  const workDir = join(
+    tmpdir(),
+    `mc-relay-scripted-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  );
   mkdirSync(workDir, { recursive: true });
   try {
     extractTarGz(readFileSync(packPath), workDir);
@@ -246,12 +285,15 @@ export function runScriptedEval(packLabel: string, packPath: string): ScriptedPa
     const cr = runCli(cliPath, ['check-release']);
     const st = runCli(cliPath, ['self-test']);
     const checks = Array.isArray(st.parsed.checks) ? st.parsed.checks : [];
-    const passedChecks = checks.filter((c) => c && typeof c === 'object' && (c as Record<string, unknown>).passed).length;
+    const passedChecks = checks.filter(
+      (c) => c && typeof c === 'object' && (c as Record<string, unknown>).passed,
+    ).length;
     const { maxBytes, overLimit } = scanCardSizes(join(workDir, 'mc-content'));
     const probes = runOperatorProbes(cliPath);
     const releaseOk = cr.parsed.status === 'ok';
     const selfTestOk = st.parsed.status === 'ok';
-    const allPassed = releaseOk && selfTestOk && overLimit.length === 0 && probes.every((p) => p.passed);
+    const allPassed =
+      releaseOk && selfTestOk && overLimit.length === 0 && probes.every((p): boolean => p.passed);
     return {
       packLabel,
       packPath,

@@ -1,6 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { formatUiMessage, type TableColumn, type TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+  import {
+    formatUiMessage,
+    type TableColumn,
+    type TableProps as TableComponentProps,
+  } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField } from '../../../shared/component-data';
   import { useUiMessages } from '../../../shared/contexts/locale-context';
@@ -46,14 +50,14 @@
     view,
     sortReset,
     filterSource,
-    onsort
+    onsort,
   }: Props = $props();
 
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   const osTheme = $derived(props.variant !== 'reportCompact');
   const reportCompact = $derived(props.variant === 'reportCompact');
-  const sortIndexOf = $derived(new Map(view.sort.map((rule, index) => [rule.field, index])));
+  const sortIndexOf = $derived(new Map(view.sort.map((rule, index): [string, number] => [rule.field, index])));
 
   function columnField(column: TableColumn): string {
     return resolveField(column.field, data).field;
@@ -63,9 +67,11 @@
     return rowIndex * headerRowHeight;
   }
 
-  function toggleSort(column: TableColumn, event: MouseEvent) {
+  function toggleSort(column: TableColumn, event: MouseEvent): void {
     const field = columnField(column);
-    if (!column.sortable || view.pausedFields?.includes(field)) return;
+    if (!column.sortable || view.pausedFields?.includes(field)) {
+      return;
+    }
     onsort?.(computeNextTableSort(view.sort, field, event.shiftKey, Boolean(sortReset)));
   }
 </script>
@@ -113,6 +119,7 @@
         {:else}
           {@const column = cell.column}
           {@const field = columnField(column)}
+          {@const sortIndex = sortIndexOf.get(field)}
           <th
             scope="col"
             class:align-right={column.align === 'right'}
@@ -132,18 +139,18 @@
                   data-mc-view-control
                   disabled={view.pausedFields?.includes(field)}
                   title={view.pausedFields?.includes(field) ? ui.sortPausedTip : ui.sortClickTip}
-                  onclick={(event) => toggleSort(column, event)}
+                  onclick={(event): void => toggleSort(column, event)}
                 >
                   <span>{cell.title}</span>
-                  {#if sortIndexOf.has(field)}
-                    {@const rule = view.sort[sortIndexOf.get(field)!]!}
+                  {#if sortIndex !== undefined}
+                    {@const rule = view.sort[sortIndex]}
                     <span class="sort-state" aria-label={formatUiMessage(ui.sortStateAria, rule.direction)}>
                       {#if reportCompact}
                         {rule.direction === 'asc' ? '↑' : '↓'}
                       {:else}
                         <TableControlIcon name={rule.direction === 'asc' ? 'sortAsc' : 'sortDesc'} />
                       {/if}
-                      {#if view.sort.length > 1}<sup>{sortIndexOf.get(field)! + 1}</sup>{/if}
+                      {#if view.sort.length > 1}<sup>{sortIndex + 1}</sup>{/if}
                     </span>
                   {:else}
                     <span class="sort-hint" aria-hidden="true">

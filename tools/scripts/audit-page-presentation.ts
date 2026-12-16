@@ -9,83 +9,181 @@ import { walkPageComponents } from '../../packages/page/src/components/component
 import { type MainDataSlots } from '../../packages/engine/widgets/src/shared/component-data';
 import { barOption } from '../../packages/engine/widgets/src/components/bar-chart/options';
 import { lineOption } from '../../packages/engine/widgets/src/components/line-chart/options';
-import { chartAxisField, numericAxisPresentation, type AxisField } from '../../packages/engine/widgets/src/shared/charts/chart-axis-presentation';
+import {
+  chartAxisField,
+  numericAxisPresentation,
+  type AxisField,
+} from '../../packages/engine/widgets/src/shared/charts/chart-axis-presentation';
 
 type Finding = { code: string; path: string; detail?: string };
-type Axis = { type?: string; name?: string; axisLabel?: { show?: boolean; formatter?: (value: number) => string } };
+type Axis = {
+  type?: string;
+  name?: string;
+  axisLabel?: { show?: boolean; formatter?: (value: number) => string };
+};
 
 /** Accept a page or one unambiguous previewJson inside a delivery envelope. */
 export function extractPreview(input: unknown): unknown {
-  if (input && typeof input === 'object' && 'schemaVersion' in input) return input;
+  if (input && typeof input === 'object' && 'schemaVersion' in input) {
+    return input;
+  }
   const found: unknown[] = [];
-  function visit(value: unknown) {
-    if (!value || typeof value !== 'object') return;
+  function visit(value: unknown): void {
+    if (!value || typeof value !== 'object') {
+      return;
+    }
     for (const [key, child] of Object.entries(value)) {
-      if (key === 'previewJson') found.push(typeof child === 'string' ? JSON.parse(child) : child);
-      else visit(child);
+      if (key === 'previewJson') {
+        found.push(typeof child === 'string' ? JSON.parse(child) : child);
+      } else {
+        visit(child);
+      }
     }
   }
   visit(input);
-  if (found.length !== 1) throw new Error(`Expected exactly one previewJson, found ${found.length}`);
+  if (found.length !== 1) {
+    throw new Error(`Expected exactly one previewJson, found ${found.length}`);
+  }
   return found[0];
 }
 
-export function auditPresentation(input: unknown) {
+interface AxisCheck {
+  axisIndex: number;
+  hidden: boolean;
+  format: ValueFormat | null;
+  unit: { actual: string | undefined; expected: string | undefined };
+  probes: Array<{ value: number; expected: string; actual: string | null }>;
+}
+
+interface ChartAudit {
+  path: string;
+  componentId: string;
+  formats: Array<ValueFormat | undefined>;
+  axisChecks: unknown[];
+}
+
+type PresentationAudit =
+  | { valid: boolean; errors: ReturnType<typeof parsePage>['errors']; findings: never[]; charts: never[] }
+  | { valid: boolean; errors: never[]; findings: Finding[]; charts: ChartAudit[] };
+
+export function auditPresentation(input: unknown): PresentationAudit {
   const parsed = parsePage(extractPreview(input));
-  if (!parsed.ok) return { valid: false, errors: parsed.errors, findings: [], charts: [] };
+  if (!parsed.ok) {
+    return { valid: false, errors: parsed.errors, findings: [], charts: [] };
+  }
   const page = parsed.page;
   const findings: Finding[] = [];
-  const charts: Array<{ path: string; componentId: string; formats: Array<ValueFormat | undefined>; axisChecks: unknown[] }> = [];
+  const charts: ChartAudit[] = [];
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type === 'query' && source.source.initial) {
       const initial = source.source.initial;
       if (initial.totalCount === undefined || initial.totalCount !== initial.rows.length) {
-        findings.push({ code: 'INITIAL_NOT_COMPLETE', path: `/dataSources/${id}/source/initial`,
-          detail: `rows=${initial.rows.length}, totalCount=${initial.totalCount ?? 'unknown'}; requires runtime query, not a full offline preview` });
+        findings.push({
+          code: 'INITIAL_NOT_COMPLETE',
+          path: `/dataSources/${id}/source/initial`,
+          detail: `rows=${initial.rows.length}, totalCount=${initial.totalCount ?? 'unknown'}; requires runtime query, not a full offline preview`,
+        });
       }
     }
   }
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     if (component.type === 'text' && component.id.startsWith('structure-scope-')) {
-      findings.push({ code: 'LEGACY_SCOPE_TEXT', path, detail: 'May be an old artifact; does not by itself prove deployment version' });
+      findings.push({
+        code: 'LEGACY_SCOPE_TEXT',
+        path,
+        detail: 'May be an old artifact; does not by itself prove deployment version',
+      });
     }
-    if (component.type !== 'barChart' && component.type !== 'lineChart') return;
-    const source = page.dataSources[component.data.main]!;
+    if (component.type !== 'barChart' && component.type !== 'lineChart') {
+      return;
+    }
+    const source = page.dataSources[component.data.main];
     // Axis formatting depends on field contracts, not actual data values. Empty rows
     // deliberately avoid treating partial initial or uncomputed rows as full results.
-    const data: MainDataSlots = { main: { fields: source.fields, snapshot: { status: 'ready', rows: [] } } };
-    const fields = component.props.series.map(series => resolveComponentValue(series, data, component.props.emptyBehavior));
-    const formats = fields.map(field => field.format);
-    fields.forEach((field, index) => {
+    const data: MainDataSlots = {
+      main: { fields: source.fields, snapshot: { status: 'ready', rows: [] } },
+    };
+    const fields = component.props.series.map((series): ReturnType<typeof resolveComponentValue> =>
+      resolveComponentValue(series, data, component.props.emptyBehavior),
+    );
+    const formats = fields.map((field): ValueFormat | undefined => field.format);
+    fields.forEach((field, index): void => {
       const fieldPath = `${path}/props/series/${index}/${component.props.series[index].field === undefined ? 'value' : 'field'}`;
-      if (!field.format || field.format === 'number') findings.push({ code: 'RAW_VALUE_FORMAT', path: fieldPath });
-      if (!field.unit) findings.push({ code: 'BUSINESS_UNIT_UNKNOWN', path: fieldPath });
+      if (!field.format || field.format === 'number') {
+        findings.push({ code: 'RAW_VALUE_FORMAT', path: fieldPath });
+      }
+      if (!field.unit) {
+        findings.push({ code: 'BUSINESS_UNIT_UNKNOWN', path: fieldPath });
+      }
     });
-    const option = component.type === 'barChart' ? barOption(data, component.props) : lineOption(data, component.props);
-    const axes = component.type === 'barChart' && component.props.horizontal ? option.xAxis : option.yAxis;
+    const option =
+      component.type === 'barChart'
+        ? barOption(data, component.props)
+        : lineOption(data, component.props);
+    const axes =
+      component.type === 'barChart' && component.props.horizontal ? option.xAxis : option.yAxis;
     const axisList = (Array.isArray(axes) ? axes : [axes]) as Axis[];
     const groups = new Map<number, AxisField[]>();
-    component.props.series.forEach((series, index) => {
-      const explicit = component.type === 'barChart' && component.props.series.some(s => s.axis !== undefined || s.kind !== undefined);
-      const axisIndex = explicit ? ('axis' in series && series.axis === 'secondary' ? 1 : 0)
-        : component.props.dualAxis && index > 0 ? 1 : 0;
-      groups.set(axisIndex, [...(groups.get(axisIndex) ?? []), chartAxisField(fields[index]!, [], series.unit)]);
+    component.props.series.forEach((series, index): void => {
+      const explicit =
+        component.type === 'barChart' &&
+        component.props.series.some((s): boolean => s.axis !== undefined || s.kind !== undefined);
+      let axisIndex: number;
+      if (explicit) {
+        if ('axis' in series && series.axis === 'secondary') {
+          axisIndex = 1;
+        } else {
+          axisIndex = 0;
+        }
+      } else if (component.props.dualAxis && index > 0) {
+        axisIndex = 1;
+      } else {
+        axisIndex = 0;
+      }
+      groups.set(axisIndex, [
+        ...(groups.get(axisIndex) ?? []),
+        chartAxisField(fields[index], [], series.unit),
+      ]);
     });
-    const axisChecks = [...groups].map(([axisIndex, group]) => {
+    const axisChecks = [...groups].map(([axisIndex, group]): AxisCheck => {
       const axis = axisList[axisIndex];
       const hidden = axis?.axisLabel?.show === false;
-      const groupFormats = group.map(field => field.format);
-      const common = groupFormats[0] && groupFormats.every(format => format === groupFormats[0]) ? groupFormats[0] : undefined;
+      const groupFormats = group.map((field): ValueFormat | undefined => field.format);
+      const common =
+        groupFormats[0] && groupFormats.every((format): boolean => format === groupFormats[0])
+          ? groupFormats[0]
+          : undefined;
       const expected = numericAxisPresentation(group);
-      if (new Set(groupFormats).size > 1) findings.push({ code: 'AXIS_FORMAT_CONFLICT', path, detail: `axis=${axisIndex}; formats=${JSON.stringify(groupFormats)}` });
-      const probes = [0, -10000, 10000, 100000000].map(value => ({ value,
+      if (new Set(groupFormats).size > 1) {
+        findings.push({
+          code: 'AXIS_FORMAT_CONFLICT',
+          path,
+          detail: `axis=${axisIndex}; formats=${JSON.stringify(groupFormats)}`,
+        });
+      }
+      const probes = [0, -10000, 10000, 100000000].map((value): { value: number; expected: string; actual: string | null } => ({
+        value,
         expected: expected.axisLabel.formatter(value),
-        actual: axis?.axisLabel?.formatter ? axis.axisLabel.formatter(value) : null }));
-      if (!hidden && common && common !== 'number' && probes.some(probe => probe.actual !== probe.expected)) {
+        actual: axis?.axisLabel?.formatter ? axis.axisLabel.formatter(value) : null,
+      }));
+      if (
+        !hidden &&
+        common &&
+        common !== 'number' &&
+        probes.some((probe): boolean => probe.actual !== probe.expected)
+      ) {
         findings.push({ code: 'AXIS_FORMAT_NOT_APPLIED', path, detail: `axis=${axisIndex}` });
       }
-      if (!hidden && axis?.name !== expected.name) findings.push({ code: 'AXIS_UNIT_NOT_APPLIED', path, detail: `axis=${axisIndex}` });
-      return { axisIndex, hidden, format: common ?? null, unit: { actual: axis?.name, expected: expected.name }, probes };
+      if (!hidden && axis?.name !== expected.name) {
+        findings.push({ code: 'AXIS_UNIT_NOT_APPLIED', path, detail: `axis=${axisIndex}` });
+      }
+      return {
+        axisIndex,
+        hidden,
+        format: common ?? null,
+        unit: { actual: axis?.name, expected: expected.name },
+        probes,
+      };
     });
     charts.push({ path, componentId: component.id, formats, axisChecks });
   });
@@ -94,7 +192,7 @@ export function auditPresentation(input: unknown) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const result = auditPresentation(JSON.parse(readFileSync(process.argv[2]!, 'utf8')));
+    const result = auditPresentation(JSON.parse(readFileSync(process.argv[2], 'utf8')));
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = !result.valid || result.findings.length ? 1 : 0;
   } catch (error) {

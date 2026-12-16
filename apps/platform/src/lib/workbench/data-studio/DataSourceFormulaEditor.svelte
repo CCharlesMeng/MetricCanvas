@@ -22,7 +22,9 @@
   } = $props();
 
   const numericFields = $derived(
-    summary.fields.filter((f) => f.role === 'measure' && (f.type === 'number' || f.type === 'money')),
+    summary.fields.filter(
+      (f): boolean => f.role === 'measure' && (f.type === 'number' || f.type === 'money'),
+    ),
   );
 
   let op = $state<FormulaOp>('delta');
@@ -47,31 +49,37 @@
   ];
 
   let lastSourceId = '';
-  $effect(() => {
+  $effect((): void => {
     const currentId = summary.id;
     if (currentId !== lastSourceId) {
       lastSourceId = currentId;
       errorText = '';
       successText = '';
     }
-    if (!numericFields.some((f) => f.fieldId === leftFieldId)) {
+    if (!numericFields.some((f): boolean => f.fieldId === leftFieldId)) {
       leftFieldId = numericFields[0]?.fieldId ?? '';
     }
-    if (!numericFields.some((f) => f.fieldId === rightFieldId)) {
+    if (!numericFields.some((f): boolean => f.fieldId === rightFieldId)) {
       rightFieldId = numericFields[1]?.fieldId ?? numericFields[0]?.fieldId ?? '';
     }
   });
 
-  function handleOpChange(nextOp: string) {
+  function handleOpChange(nextOp: string): void {
     const typed = nextOp === 'ratio' || nextOp === 'sumFields' ? nextOp : 'delta';
     op = typed;
-    if (typed === 'ratio') format = 'percent';
-    else if (typed === 'delta') format = 'points';
-    else format = 'number';
+    if (typed === 'ratio') {
+      format = 'percent';
+    } else if (typed === 'delta') {
+      format = 'points';
+    } else {
+      format = 'number';
+    }
   }
 
-  function submitFormula() {
-    if (busy || !leftFieldId || !rightFieldId || !label.trim()) return;
+  function submitFormula(): void {
+    if (busy || !leftFieldId || !rightFieldId || !label.trim()) {
+      return;
+    }
     const result = addFormulaColumn(draft, summary.id, {
       op,
       leftFieldId,
@@ -90,7 +98,7 @@
     onApplyDraft(result);
   }
 
-  function deleteFormula(computeIndex: number, outputLabel: string) {
+  function deleteFormula(computeIndex: number, outputLabel: string): void {
     const result = removeFormulaColumn(draft, summary.id, computeIndex);
     if (!result.ok) {
       errorText = result.message;
@@ -133,7 +141,7 @@
             value={format}
             disabled={busy}
             options={FORMAT_OPTIONS}
-            onchange={(v) => (format = v as NonNullable<FormulaColumnInput['format']>)}
+            onchange={(v): NonNullable<FormulaColumnInput['format']> => (format = v as NonNullable<FormulaColumnInput['format']>)}
           />
         </label>
       </div>
@@ -145,8 +153,8 @@
             label="公式字段 A"
             value={leftFieldId}
             disabled={busy}
-            options={numericFields.map((f) => ({ value: f.fieldId, label: f.label }))}
-            onchange={(v) => (leftFieldId = v)}
+            options={numericFields.map((f): { value: string; label: string } => ({ value: f.fieldId, label: f.label }))}
+            onchange={(v): string => (leftFieldId = v)}
           />
         </label>
         <label class="field">
@@ -155,8 +163,8 @@
             label="公式字段 B"
             value={rightFieldId}
             disabled={busy}
-            options={numericFields.map((f) => ({ value: f.fieldId, label: f.label }))}
-            onchange={(v) => (rightFieldId = v)}
+            options={numericFields.map((f): { value: string; label: string } => ({ value: f.fieldId, label: f.label }))}
+            onchange={(v): string => (rightFieldId = v)}
           />
         </label>
       </div>
@@ -167,8 +175,8 @@
           value={label}
           placeholder="填写新列名称，例如：毛利偏差、完成率"
           disabled={busy}
-          oninput={(v) => (label = v)}
-          oncommit={(v) => (label = v)}
+          oninput={(v): string => (label = v)}
+          oncommit={(v): string => (label = v)}
         />
         <Button
           variant="primary"
@@ -185,7 +193,7 @@
       <span class="muted">暂未配置公式列</span>
     {:else}
       <ul class="formula-list">
-        {#each summary.formulaItems as item (item.computeIndex + ':' + item.outputFieldId)}
+        {#each summary.formulaItems as item (`${item.computeIndex}:${item.outputFieldId}`)}
           <li>
             <div class="formula-copy">
               <div class="formula-title">
@@ -199,7 +207,7 @@
               class="del-btn"
               disabled={busy}
               aria-label={`删除公式列 ${item.outputLabel}`}
-              onclick={() => deleteFormula(item.computeIndex, item.outputLabel)}
+              onclick={(): void => deleteFormula(item.computeIndex, item.outputLabel)}
             >删除</button>
           </li>
         {/each}

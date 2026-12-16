@@ -39,7 +39,9 @@ function buildPythonEnv(root) {
 
 function ensureWorktreeEnvFile(root) {
   const localEnv = join(root, 'apps/platform/.env');
-  if (existsSync(localEnv)) return localEnv;
+  if (existsSync(localEnv)) {
+    return localEnv;
+  }
   try {
     const out = execFileSync('git', ['worktree', 'list', '--porcelain'], {
       cwd: root,
@@ -62,7 +64,13 @@ function ensureWorktreeEnvFile(root) {
 export function parseEddArgs(argv) {
   const mode = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'check';
   const rest = argv[0] === mode ? argv.slice(1) : argv;
-  const options = { mode, tier: 'smoke', repeats: null, updateBaseline: false, cases: [] };
+  const options = {
+    mode,
+    tier: 'smoke',
+    repeats: null,
+    updateBaseline: false,
+    cases: [],
+  };
   for (let i = 0; i < rest.length; i += 1) {
     const token = rest[i];
     if (token === '--tier' && rest[i + 1]) {
@@ -81,10 +89,14 @@ export function parseEddArgs(argv) {
 }
 
 function formatScorecardSummary(reportPath) {
-  if (!existsSync(reportPath)) return null;
+  if (!existsSync(reportPath)) {
+    return null;
+  }
   const report = JSON.parse(readFileSync(reportPath, 'utf8'));
   const card = report.eddScorecard;
-  if (!card) return null;
+  if (!card) {
+    return null;
+  }
   const dims = card.dimensions;
   const byLayout = card.byLayout ?? {};
   const layoutParts = ['report', 'dashboard']
@@ -120,17 +132,23 @@ function runCheck(root, python) {
 }
 
 export function canUpdateBaseline(report, previous, options, status) {
-  if (!options.updateBaseline || status !== 0 || options.cases.length || !report?.passed)
+  if (!options.updateBaseline || status !== 0 || options.cases.length || !report?.passed) {
     return false;
+  }
   if (
     !report.model ||
     !report.cases?.length ||
     report.notRun?.length ||
     report.tier !== options.tier
-  )
+  ) {
     return false;
-  if (report.cases.some((item) => !item.passed)) return false;
-  if (!previous) return true;
+  }
+  if (report.cases.some((item) => !item.passed)) {
+    return false;
+  }
+  if (!previous) {
+    return true;
+  }
   const ids = (r) => JSON.stringify(r.cases?.map((item) => item.id).sort());
   return (
     previous.model === report.model &&
@@ -165,9 +183,15 @@ function runEval(root, python, options) {
     '--output',
     outDir,
   ];
-  if (!isReal) args.push('--scripted');
-  if (options.cases.length > 0) args.push('--cases', ...options.cases);
-  if (existsSync(baselinePath)) args.push('--compare', baselinePath);
+  if (!isReal) {
+    args.push('--scripted');
+  }
+  if (options.cases.length > 0) {
+    args.push('--cases', ...options.cases);
+  }
+  if (existsSync(baselinePath)) {
+    args.push('--compare', baselinePath);
+  }
 
   const run = spawnSync(python, args, {
     cwd: root,
@@ -176,7 +200,9 @@ function runEval(root, python, options) {
   });
   const reportPath = join(outDir, 'report.json');
   const summary = formatScorecardSummary(reportPath);
-  if (summary) console.log(`\n${summary}`);
+  if (summary) {
+    console.log(`\n${summary}`);
+  }
   const previous = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : null;
   const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : null;
   if (canUpdateBaseline(report, previous, options, run.status)) {

@@ -10,9 +10,15 @@ export const IOC_KEY_OFFICE_CANONICAL_ID = 'key-national-only' as const;
 
 /** Child identity is independent from the existing public filter identity. */
 export function iocHeaderControlFilterId(control: IocHeaderControl): string {
-  if (control.type === 'regionFilter') return 'region';
-  if (control.type === 'periodFilter') return IOC_PERIOD_FILTER_ID;
-  if (control.type === 'keyOfficeFilter') return IOC_KEY_OFFICE_CANONICAL_ID;
+  if (control.type === 'regionFilter') {
+    return 'region';
+  }
+  if (control.type === 'periodFilter') {
+    return IOC_PERIOD_FILTER_ID;
+  }
+  if (control.type === 'keyOfficeFilter') {
+    return IOC_KEY_OFFICE_CANONICAL_ID;
+  }
   return control.props.filterId;
 }
 
@@ -20,8 +26,15 @@ export function iocHeaderFilterIds(header: IocHeaderDeclaration): string[] {
   return header.components?.map(iocHeaderControlFilterId) ?? header.filterIds ?? [];
 }
 
-export function iocOfficeNavigation(header: IocHeaderDeclaration | undefined) {
-  const region = header?.components?.find((control) => control.type === 'regionFilter');
+type RegionProps = NonNullable<Extract<IocHeaderControl, { type: 'regionFilter' }>['props']>;
+
+export function iocOfficeNavigation(
+  header: IocHeaderDeclaration | undefined,
+): RegionProps['officeNavigate'] {
+  const region = header?.components?.find(
+    (control): control is Extract<IocHeaderControl, { type: 'regionFilter' }> =>
+      control.type === 'regionFilter',
+  );
   return region?.props?.officeNavigate;
 }
 

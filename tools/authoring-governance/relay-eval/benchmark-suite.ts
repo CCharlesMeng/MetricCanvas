@@ -236,7 +236,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '交付金额', type: 'desc' },
           },
-          sampleRows: [{ 交付大区: '中国区', 交付金额: 320000000 }, { 交付大区: '欧洲区', 交付金额: 145000000 }],
+          sampleRows: [
+            { 交付大区: '中国区', 交付金额: 320000000 },
+            { 交付大区: '欧洲区', 交付金额: 145000000 },
+          ],
         },
         {
           suggestedId: 'product-line-options',
@@ -246,7 +249,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '交付金额', type: 'desc' },
           },
-          sampleRows: [{ 产品线: 'ICT基础设施', 交付金额: 260000000 }, { 产品线: '数字能源', 交付金额: 180000000 }],
+          sampleRows: [
+            { 产品线: 'ICT基础设施', 交付金额: 260000000 },
+            { 产品线: '数字能源', 交付金额: 180000000 },
+          ],
         },
       ],
       businessQueries: [
@@ -259,7 +265,12 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
           },
           sampleRows: [{ 交付金额: 618000000, 按期交付率: 96.4, 超期订单数: 14 }],
           note: '交付金额单位为人民币元；按期交付率 96.4 代表 96.4%',
-          supportedFilterFields: { keyRep: '是否重点国代', period: '统计月份', region: '交付大区', productLine: '产品线' },
+          supportedFilterFields: {
+            keyRep: '是否重点国代',
+            period: '统计月份',
+            region: '交付大区',
+            productLine: '产品线',
+          },
         },
         {
           suggestedId: 'delivery-trend',
@@ -269,8 +280,16 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '统计月份', type: 'asc' },
           },
-          sampleRows: [{ 统计月份: '2026-10', 交付金额: 290000000, 按期交付率: 95.8 }, { 统计月份: '2026-11', 交付金额: 328000000, 按期交付率: 96.4 }],
-          supportedFilterFields: { keyRep: '是否重点国代', period: '统计月份', region: '交付大区', productLine: '产品线' },
+          sampleRows: [
+            { 统计月份: '2026-10', 交付金额: 290000000, 按期交付率: 95.8 },
+            { 统计月份: '2026-11', 交付金额: 328000000, 按期交付率: 96.4 },
+          ],
+          supportedFilterFields: {
+            keyRep: '是否重点国代',
+            period: '统计月份',
+            region: '交付大区',
+            productLine: '产品线',
+          },
         },
         {
           suggestedId: 'region-delivery',
@@ -280,8 +299,16 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '交付金额', type: 'desc' },
           },
-          sampleRows: [{ 交付大区: '中国区', 交付金额: 320000000 }, { 交付大区: '欧洲区', 交付金额: 145000000 }],
-          supportedFilterFields: { keyRep: '是否重点国代', period: '统计月份', region: '交付大区', productLine: '产品线' },
+          sampleRows: [
+            { 交付大区: '中国区', 交付金额: 320000000 },
+            { 交付大区: '欧洲区', 交付金额: 145000000 },
+          ],
+          supportedFilterFields: {
+            keyRep: '是否重点国代',
+            period: '统计月份',
+            region: '交付大区',
+            productLine: '产品线',
+          },
         },
         {
           suggestedId: 'office-delivery',
@@ -291,8 +318,21 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '交付金额', type: 'desc' },
           },
-          sampleRows: [{ 代表处: '深圳代表处', 交付大区: '中国区', 交付金额: 98000000, 按期交付率: 97.2, 超期订单数: 1 }],
-          supportedFilterFields: { keyRep: '是否重点国代', period: '统计月份', region: '交付大区', productLine: '产品线' },
+          sampleRows: [
+            {
+              代表处: '深圳代表处',
+              交付大区: '中国区',
+              交付金额: 98000000,
+              按期交付率: 97.2,
+              超期订单数: 1,
+            },
+          ],
+          supportedFilterFields: {
+            keyRep: '是否重点国代',
+            period: '统计月份',
+            region: '交付大区',
+            productLine: '产品线',
+          },
         },
       ],
     },
@@ -338,7 +378,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             { 省份名称: '广东', 渠道签约额: 186000000, 同比增长率: 18.4 },
             { 省份名称: '江苏', 渠道签约额: 152000000, 同比增长率: 14.2 },
           ],
-          supportedFilterFields: { period: '统计月份', orgHierarchy: { geo: '全国编码', province: '省份名称', city: '城市名称' } },
+          supportedFilterFields: {
+            period: '统计月份',
+            orgHierarchy: { geo: '全国编码', province: '省份名称', city: '城市名称' },
+          },
         },
         {
           suggestedId: 'province-commentary',
@@ -349,9 +392,17 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             order: { order_by_field: '渠道签约额', type: 'desc' },
           },
           sampleRows: [
-            { 省份名称: '广东', 渠道签约额: 186000000, 同比增长率: 18.4, 经营点评: '政企与商业市场双引擎拉动，大单签约率显著提升' },
+            {
+              省份名称: '广东',
+              渠道签约额: 186000000,
+              同比增长率: 18.4,
+              经营点评: '政企与商业市场双引擎拉动，大单签约率显著提升',
+            },
           ],
-          supportedFilterFields: { period: '统计月份', orgHierarchy: { geo: '全国编码', province: '省份名称', city: '城市名称' } },
+          supportedFilterFields: {
+            period: '统计月份',
+            orgHierarchy: { geo: '全国编码', province: '省份名称', city: '城市名称' },
+          },
         },
       ],
     },
@@ -359,7 +410,14 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
       minDynamicCandidateFilters: 0,
       requireStrictHeaderOrder: true,
       requireNavigate: true,
-      requiredComponents: ['iocHeader', 'button', 'mapChart', 'rankingCard', 'rankingDetailCard', 'table'],
+      requiredComponents: [
+        'iocHeader',
+        'button',
+        'mapChart',
+        'rankingCard',
+        'rankingDetailCard',
+        'table',
+      ],
     },
   },
   {
@@ -384,7 +442,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '发布次数', type: 'desc' },
           },
-          sampleRows: [{ 研发产品部: '计算产品部', 发布次数: 420 }, { 研发产品部: '存储产品部', 发布次数: 310 }],
+          sampleRows: [
+            { 研发产品部: '计算产品部', 发布次数: 420 },
+            { 研发产品部: '存储产品部', 发布次数: 310 },
+          ],
         },
       ],
       businessQueries: [
@@ -395,8 +456,21 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             output_metrics: ['SLA达成率', '发布次数', '平均恢复时长', '变更成功率'],
             filter: { dims: [], metrics: [] },
           },
-          sampleRows: [{ SLA达成率: 99.95, 发布次数: 1280, 平均恢复时长: 14.5, 变更成功率: 99.2, 复盘结论: '本月核心集群可用性达 99.95%，主要风险集中在灰度回滚自动化覆盖不足，下月重点推进全链路自动止血。' }],
-          supportedFilterFields: { period: '统计月份', dept: '研发产品部', impactRange: '故障影响金额' },
+          sampleRows: [
+            {
+              SLA达成率: 99.95,
+              发布次数: 1280,
+              平均恢复时长: 14.5,
+              变更成功率: 99.2,
+              复盘结论:
+                '本月核心集群可用性达 99.95%，主要风险集中在灰度回滚自动化覆盖不足，下月重点推进全链路自动止血。',
+            },
+          ],
+          supportedFilterFields: {
+            period: '统计月份',
+            dept: '研发产品部',
+            impactRange: '故障影响金额',
+          },
         },
         {
           suggestedId: 'incident-severity',
@@ -406,8 +480,16 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '故障数', type: 'desc' },
           },
-          sampleRows: [{ 故障等级: 'P1', 故障数: 1 }, { 故障等级: 'P2', 故障数: 5 }, { 故障等级: 'P3', 故障数: 18 }],
-          supportedFilterFields: { period: '统计月份', dept: '研发产品部', impactRange: '故障影响金额' },
+          sampleRows: [
+            { 故障等级: 'P1', 故障数: 1 },
+            { 故障等级: 'P2', 故障数: 5 },
+            { 故障等级: 'P3', 故障数: 18 },
+          ],
+          supportedFilterFields: {
+            period: '统计月份',
+            dept: '研发产品部',
+            impactRange: '故障影响金额',
+          },
         },
         {
           suggestedId: 'incident-root-cause',
@@ -417,8 +499,15 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '故障数', type: 'desc' },
           },
-          sampleRows: [{ 故障原因: '配置变更', 故障数: 11, 故障占比: 45.8 }, { 故障原因: '依赖超时', 故障数: 8, 故障占比: 33.3 }],
-          supportedFilterFields: { period: '统计月份', dept: '研发产品部', impactRange: '故障影响金额' },
+          sampleRows: [
+            { 故障原因: '配置变更', 故障数: 11, 故障占比: 45.8 },
+            { 故障原因: '依赖超时', 故障数: 8, 故障占比: 33.3 },
+          ],
+          supportedFilterFields: {
+            period: '统计月份',
+            dept: '研发产品部',
+            impactRange: '故障影响金额',
+          },
         },
       ],
     },
@@ -427,7 +516,14 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
       requireStrictHeaderOrder: true,
       requireSearchable: true,
       requireMultiSelect: true,
-      requiredComponents: ['iocHeader', 'gauge', 'pieChart', 'categoryBreakdown', 'keyValuePanel', 'fieldText'],
+      requiredComponents: [
+        'iocHeader',
+        'gauge',
+        'pieChart',
+        'categoryBreakdown',
+        'keyValuePanel',
+        'fieldText',
+      ],
     },
   },
   {
@@ -468,7 +564,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '年度消费额', type: 'desc' },
           },
-          sampleRows: [{ 云服务类型: '弹性计算', 年度消费额: 14200000 }, { 云服务类型: 'AI算力', 年度消费额: 9600000 }],
+          sampleRows: [
+            { 云服务类型: '弹性计算', 年度消费额: 14200000 },
+            { 云服务类型: 'AI算力', 年度消费额: 9600000 },
+          ],
           supportedFilterFields: { period: '统计月份', serviceScope: '服务范围' },
           supportedParams: { 'customer-name': '客户名称' },
         },
@@ -480,7 +579,9 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '响应时长', type: 'desc' },
           },
-          sampleRows: [{ 工单号: 'TK-2026-881', 云服务类型: '弹性计算', 响应时长: 12, 工单满意度: 98.0 }],
+          sampleRows: [
+            { 工单号: 'TK-2026-881', 云服务类型: '弹性计算', 响应时长: 12, 工单满意度: 98.0 },
+          ],
           supportedFilterFields: { period: '统计月份' },
           supportedParams: { 'customer-name': '客户名称' },
         },
@@ -491,7 +592,16 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
       requireStrictHeaderOrder: true,
       requireFilterGroup: true,
       requireVisibleWhen: true,
-      requiredComponents: ['iocHeader', 'metricCard', 'tabContainer', 'compositeCard', 'filterGroup', 'barChart', 'table', 'text'],
+      requiredComponents: [
+        'iocHeader',
+        'metricCard',
+        'tabContainer',
+        'compositeCard',
+        'filterGroup',
+        'barChart',
+        'table',
+        'text',
+      ],
     },
   },
   {
@@ -518,7 +628,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '应付金额', type: 'desc' },
           },
-          sampleRows: [{ 币种区域: '中国区CNY', 应付金额: 120000000 }, { 币种区域: '海外USD', 应付金额: 85000000 }],
+          sampleRows: [
+            { 币种区域: '中国区CNY', 应付金额: 120000000 },
+            { 币种区域: '海外USD', 应付金额: 85000000 },
+          ],
         },
       ],
       businessQueries: [
@@ -542,7 +655,15 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
             output_metrics: ['合作年限'],
             filter: { dims: [], metrics: [] },
           },
-          sampleRows: [{ 供应商编码: 'SUP-001', 供应商名称: '华芯微电子', 信用等级: 'A+', 责任采购员: '张明', 合作年限: 8 }],
+          sampleRows: [
+            {
+              供应商编码: 'SUP-001',
+              供应商名称: '华芯微电子',
+              信用等级: 'A+',
+              责任采购员: '张明',
+              合作年限: 8,
+            },
+          ],
           supportedFilterFields: { keyRep: '是否重点国代', period: '统计月份', region: '币种区域' },
         },
       ],
@@ -577,7 +698,10 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
           filter: { dims: [], metrics: [] },
           order: { order_by_field: '重大告警数', type: 'desc' },
         },
-        sampleRows: [{ 站点类型: '光伏储能站', 重大告警数: 12 }, { 站点类型: '超充站', 重大告警数: 7 }],
+        sampleRows: [
+          { 站点类型: '光伏储能站', 重大告警数: 12 },
+          { 站点类型: '超充站', 重大告警数: 7 },
+        ],
       },
       newFilterBindings: {
         keyRep: { queryField: '是否重点国代', whenTrue: ['是'], targets: ['ops-kpi', 'site-list'] },

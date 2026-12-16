@@ -44,7 +44,13 @@ export function check(
       : (outcome ?? { status: 'not-run', evidence: '' });
   const status =
     observation.status === 'pass' && !observation.evidence?.trim() ? 'blocked' : observation.status;
-  return { ...observation, checkId, dimension, required: true, status };
+  return {
+    ...observation,
+    checkId,
+    dimension,
+    required: true,
+    status,
+  };
 }
 
 export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
@@ -62,7 +68,9 @@ export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
     check('interaction', 'visual', sample.runtime),
   ];
   const entries = Object.entries(q.caseChecks);
-  if (!entries.length) checks.push(check('business', 'analysis', undefined));
+  if (!entries.length) {
+    checks.push(check('business', 'analysis', undefined));
+  }
   for (const [key, value] of entries) {
     const dim = /Field|numberRange|timePoint|notice/.test(key) ? 'analysis' : 'visual';
     checks.push(check(key, dim, value, 'quality.caseChecks.' + key));
@@ -80,30 +88,35 @@ export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
   };
 }
 
-function ratio(numerator: number, denominator: number) {
+function ratio(numerator: number, denominator: number): { numerator: number; denominator: number; rate: number | null } {
   return { numerator, denominator, rate: denominator ? numerator / denominator : null };
 }
 
 function judge(run: Attempt) {
-  const required = run.checks.filter((c) => c.required);
-  const failed = required.filter((c) => c.status === 'fail');
+  const required = run.checks.filter((c): boolean => c.required);
+  const failed = required.filter((c): boolean => c.status === 'fail');
   const gaps = required.filter(
-    (c) => c.status !== 'fail' && (c.status !== 'pass' || !c.evidence?.trim()),
+    (c): boolean => c.status !== 'fail' && (c.status !== 'pass' || !c.evidence?.trim()),
   );
-  const status: Status = failed.length
-    ? 'fail'
-    : !required.length
-      ? 'blocked'
-      : gaps.length
-        ? gaps.every((c) => c.status === 'not-run')
-          ? 'not-run'
-          : 'blocked'
-        : 'pass';
+  let status: Status;
+  if (failed.length) {
+    status = 'fail';
+  } else if (!required.length) {
+    status = 'blocked';
+  } else if (gaps.length) {
+    if (gaps.every((c): boolean => c.status === 'not-run')) {
+      status = 'not-run';
+    } else {
+      status = 'blocked';
+    }
+  } else {
+    status = 'pass';
+  }
   return {
     ...run,
     status,
-    failed: failed.map((c) => c.checkId),
-    gaps: gaps.map((c) => c.checkId),
+    failed: failed.map((c): string => c.checkId),
+    gaps: gaps.map((c): string => c.checkId),
     firstError: failed[0] ?? gaps[0],
     graderVersion: GRADER,
   };
@@ -116,8 +129,9 @@ function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
   for (const run of input) {
     const slot = run.caseId + '/' + run.trial;
     if (runs.has(run.runId)) {
-      if (JSON.stringify(runs.get(run.runId)) !== JSON.stringify(run))
+      if (JSON.stringify(runs.get(run.runId)) !== JSON.stringify(run)) {
         gaps.push('conflict:' + run.runId);
+      }
       continue;
     }
     if (
@@ -141,10 +155,10 @@ function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
 }
 
 function passThree(plan: Plan, runs: ReturnType<typeof uniqueAttempts>) {
-  const groups = plan.caseIds.map((id) => runs.filter((r) => r.caseId === id && r.trial <= 3));
-  const complete = groups.filter((g) => g.length === 3);
+  const groups = plan.caseIds.map((id) => runs.filter((r): boolean => r.caseId === id && r.trial <= 3));
+  const complete = groups.filter((g): boolean => g.length === 3);
   const metric = ratio(
-    complete.filter((g) => g.every((r) => r.status === 'pass')).length,
+    complete.filter((g): boolean => g.every((r): boolean => r.status === 'pass')).length,
     groups.length,
   );
   return {
@@ -157,39 +171,46 @@ function passThree(plan: Plan, runs: ReturnType<typeof uniqueAttempts>) {
 function coverage(plan: Plan, runs: Attempt[]) {
   const dimensions: Dimension[] = ['analysis', 'visual', 'stability'];
   return dimensions.map((dimension) => {
-    const hard = runs.flatMap((r) =>
-      r.checks.filter((c) => c.dimension === dimension && c.required),
+    const hard = runs.flatMap((r): Check[] =>
+      r.checks.filter((c): boolean => c.dimension === dimension && c.required),
     );
     const ratings = runs
-      .map((r) =>
+      .map((r): Rating | undefined =>
         r.ratings?.find(
-          (v) =>
+          (v): boolean | '' =>
             v.dimension === dimension && v.reviewer && v.evidence && [0, 1, 2].includes(v.score),
         ),
       )
-      .filter((v) => v !== undefined);
+      .filter((v): v is Rating => v !== undefined);
     const applicable = plan.softRequired?.includes(dimension)
       ? plan.caseIds.length * plan.repeats
       : ratings.length;
     return {
       dimension,
-      hard: ratio(hard.filter((c) => c.status === 'pass' && c.evidence).length, hard.length),
+      hard: ratio(hard.filter((c): string | false => c.status === 'pass' && c.evidence).length, hard.length),
       soft: ratio(ratings.length, applicable),
       score: ratio(
-        ratings.reduce((n, r) => n + r.score, 0),
+        ratings.reduce((n, r): number => n + r.score, 0),
         ratings.length * 2,
       ).rate,
     };
   });
 }
 
-function planGaps(plan: Plan) {
+function planGaps(plan: Plan): string[] {
   const gaps: string[] = [];
-  if (!plan.caseIds.length || new Set(plan.caseIds).size !== plan.caseIds.length)
+  if (!plan.caseIds.length || new Set(plan.caseIds).size !== plan.caseIds.length) {
     gaps.push('invalid-suite');
-  if (!Number.isSafeInteger(plan.repeats) || plan.repeats < 1) gaps.push('invalid-repeats');
-  if (!plan.releaseId || plan.releaseId === 'unknown') gaps.push('unknown-release');
-  if (!plan.batchId || !plan.model || !plan.source) gaps.push('unknown-batch');
+  }
+  if (!Number.isSafeInteger(plan.repeats) || plan.repeats < 1) {
+    gaps.push('invalid-repeats');
+  }
+  if (!plan.releaseId || plan.releaseId === 'unknown') {
+    gaps.push('unknown-release');
+  }
+  if (!plan.batchId || !plan.model || !plan.source) {
+    gaps.push('unknown-batch');
+  }
   return gaps;
 }
 
@@ -199,24 +220,40 @@ export function evaluate(plan: Plan, input: Attempt[]) {
   const started = runs.length;
   const planned = plan.caseIds.length * plan.repeats;
   const missing = planned - started;
-  const failed = runs.filter((r) => r.status === 'fail').length;
-  const passed = runs.filter((r) => r.status === 'pass').length;
+  const failed = runs.filter((r): boolean => r.status === 'fail').length;
+  const passed = runs.filter((r): boolean => r.status === 'pass').length;
   const dimensions = coverage(plan, runs);
   const soft = ratio(
-    dimensions.reduce((n, d) => n + d.soft.numerator, 0),
-    dimensions.reduce((n, d) => n + d.soft.denominator, 0),
+    dimensions.reduce((n, d): number => n + d.soft.numerator, 0),
+    dimensions.reduce((n, d): number => n + d.soft.denominator, 0),
   );
-  if (missing) gaps.push('missing-trials');
-  if (plan.softRequired?.length && soft.rate !== 1) gaps.push('missing-soft');
-  for (const run of runs) for (const key of run.gaps) gaps.push(run.runId + ':' + key);
-  const exitCode = failed ? 1 : gaps.length || !started || passed !== started ? 2 : 0;
-  const checks = runs.flatMap((r) => r.checks);
+  if (missing) {
+    gaps.push('missing-trials');
+  }
+  if (plan.softRequired?.length && soft.rate !== 1) {
+    gaps.push('missing-soft');
+  }
+  for (const run of runs) {
+    for (const key of run.gaps) {
+      gaps.push(run.runId + ':' + key);
+    }
+  }
+  let exitCode: 0 | 1 | 2;
+  if (failed) {
+    exitCode = 1;
+  } else if (gaps.length || !started || passed !== started) {
+    exitCode = 2;
+  } else {
+    exitCode = 0;
+  }
+  const checks = runs.flatMap((r): Check[] => r.checks);
   const schema = checks.filter(
-    (c) => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),
+    (c): boolean => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),
   );
   const passAll3 = passThree(plan, runs);
-  if (gaps.some((g) => g.startsWith('not-independent:') || g.endsWith(':independent-session')))
+  if (gaps.some((g): boolean => g.startsWith('not-independent:') || g.endsWith(':independent-session'))) {
     passAll3.rate = null;
+  }
   const passAt1 = ratio(passed, started);
   return {
     plan,
@@ -232,10 +269,10 @@ export function evaluate(plan: Plan, input: Attempt[]) {
     recommendation: ['review', 'repair', 'collect-evidence'][exitCode],
     coverage: ratio(started, planned),
     delivery: ratio(
-      checks.filter((c) => c.checkId === 'delivery' && c.status === 'pass').length,
+      checks.filter((c): boolean => c.checkId === 'delivery' && c.status === 'pass').length,
       started,
     ),
-    schema: ratio(schema.filter((c) => c.status === 'pass').length, schema.length),
+    schema: ratio(schema.filter((c): boolean => c.status === 'pass').length, schema.length),
     decidable: ratio(passed + failed, started),
     task: ratio(passed, passed + failed),
     passAt1,
@@ -247,10 +284,13 @@ export function evaluate(plan: Plan, input: Attempt[]) {
 }
 export type Evaluation = ReturnType<typeof evaluate>;
 
-export function compareEvaluations(a: Evaluation, b: Evaluation) {
-  if (a.graderVersion !== b.graderVersion) return ['incomparable'];
-  if (a.plan.batchId === b.plan.batchId)
+export function compareEvaluations(a: Evaluation, b: Evaluation): string[] {
+  if (a.graderVersion !== b.graderVersion) {
+    return ['incomparable'];
+  }
+  if (a.plan.batchId === b.plan.batchId) {
     return [JSON.stringify(a) === JSON.stringify(b) ? 'duplicate' : 'conflict'];
+  }
   if (
     !a.plan.releaseId ||
     !b.plan.releaseId ||
@@ -259,14 +299,21 @@ export function compareEvaluations(a: Evaluation, b: Evaluation) {
     a.plan.source !== b.plan.source ||
     a.plan.model !== b.plan.model ||
     a.plan.repeats !== b.plan.repeats
-  )
+  ) {
     return ['incomparable'];
-  const previous = new Map(a.runs.map((r) => [r.caseId + '/' + r.trial, r.status]));
+  }
+  const previous = new Map(a.runs.map((r): [string, 'fail' | 'not-run' | 'blocked' | 'pass'] => [r.caseId + '/' + r.trial, r.status]));
   return b.runs.map((r) => {
     const old = previous.get(r.caseId + '/' + r.trial);
-    if (!old) return 'new';
-    if (![old, r.status].every((s) => s === 'pass' || s === 'fail')) return 'gap';
-    if (old === r.status) return old === 'pass' ? 'stable' : 'persistent-failure';
+    if (!old) {
+      return 'new';
+    }
+    if (![old, r.status].every((s): s is 'fail' | 'pass' => s === 'pass' || s === 'fail')) {
+      return 'gap';
+    }
+    if (old === r.status) {
+      return old === 'pass' ? 'stable' : 'persistent-failure';
+    }
     return old === 'fail' ? 'improved' : 'regression';
   });
 }
@@ -277,7 +324,7 @@ function maturity(
   passAt1: ReturnType<typeof ratio>,
   passAll3: ReturnType<typeof passThree>,
   exitCode: number,
-) {
+): { standard: string; industrial: string } {
   const standard = plan.foundation === true && (passAt1.rate ?? 0) >= 0.85 && exitCode === 0;
   const industrial =
     standard &&
@@ -286,7 +333,7 @@ function maturity(
     plan.softRequired?.includes('analysis') &&
     plan.softRequired.includes('visual') &&
     dimensions.every(
-      (d) =>
+      (d): boolean =>
         d.hard.rate === 1 &&
         (d.dimension === 'stability' || (d.soft.rate === 1 && (d.score ?? 0) >= 0.75)),
     );

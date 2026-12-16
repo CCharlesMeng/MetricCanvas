@@ -1,12 +1,18 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import PrimaryAction from '../PrimaryAction.svelte';
   import type { PageInfoRecord } from '../integration/contract';
   import { Grid, Input, Pagination, Tag } from '@metriccanvas/ui';
   import StatusColumnFilter from '../StatusColumnFilter.svelte';
-  import { createHref, managementHref, readingHref, resolvePlatformRoute, settingsHref } from '../integration/routes';
+  import {
+    createHref,
+    managementHref,
+    readingHref,
+    resolvePlatformRoute,
+    settingsHref,
+  } from '../integration/routes';
   import ToolAction from '../ToolAction.svelte';
   import { usePlatformServices } from '../integration/services';
-  import { onMount, tick } from 'svelte';
   import type { AssetSummary } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
 
@@ -27,19 +33,21 @@
   let request = 0;
   const controller = new AbortController();
 
-  const edit = (page: AssetSummary) =>
+  const edit = (page: AssetSummary): string =>
     createHref(services.navigation.base, { pageId: page.pageId, resourceId: page.resourceId });
-  const read = (page: AssetSummary) =>
+  const read = (page: AssetSummary): string =>
     readingHref(services.navigation.base, page.pageId, page.resourceId);
 
   const hasAccessPath = $derived(
-    pages.some((page) => infoCache[page.resourceId]?.accessPath !== undefined),
+    pages.some((page): boolean => infoCache[page.resourceId]?.accessPath !== undefined),
   );
 
-  const visiblePages = $derived.by(() => {
+  const visiblePages = $derived.by((): AssetSummary[] => {
     const q = keyword.trim().toLowerCase();
-    if (!q) return pages;
-    return pages.filter((page) => {
+    if (!q) {
+      return pages;
+    }
+    return pages.filter((page): boolean => {
       const title = (infoCache[page.resourceId]?.title ?? page.pageId).toLowerCase();
       const desc = (infoCache[page.resourceId]?.description ?? page.description ?? '').toLowerCase();
       return title.includes(q) || desc.includes(q) || page.pageId.toLowerCase().includes(q);
@@ -54,30 +62,35 @@
     { key: 'actions', label: '操作', width: hasAccessPath ? '20%' : '26%' },
   ]);
 
-  async function change(page: number, state: string) {
+  async function change(page: number, state: string): Promise<void> {
     await navigate(managementHref(services.navigation.base, page, state));
   }
 
-  onMount(() => {
+  onMount((): (() => void) => {
     const old = services.workSession.snapshot();
-    void load().then(async () => {
+    void load().then(async (): Promise<void> => {
       await tick();
-      if (controller.signal.aborted || error) return;
+      if (controller.signal.aborted || error) {
+        return;
+      }
       const previous = new URL(old.directory, initial);
       const sameDirectory =
         previous.pathname === initial.pathname &&
         ['page', 'state'].every(
-          (key) => (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
+          (key): boolean =>
+            (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
         );
-      if (!sameDirectory) return;
+      if (!sameDirectory) {
+        return;
+      }
       const target = [...list.querySelectorAll<HTMLElement>('[data-asset-focus]')].find(
-        (element) => element.dataset.assetFocus === old.focus,
+        (element): boolean => element.dataset.assetFocus === old.focus,
       );
       target?.focus({ preventScroll: true });
       list.scrollTop = old.scroll;
     });
     const stop = services.navigation.registerGuard(
-      async () => {
+      async (): Promise<boolean> => {
         try {
           await services.workSession.rememberDirectory(
             services.navigation.current(),
@@ -90,17 +103,19 @@
           return false;
         }
       },
-      () => false,
+      (): false => false,
     );
-    return () => {
+    return (): void => {
       request++;
       controller.abort();
       stop();
     };
   });
 
-  function displayDate(value: string) {
-    if (!value) return '—';
+  function displayDate(value: string): string {
+    if (!value) {
+      return '—';
+    }
     const date = new Date(value);
     return Number.isNaN(date.valueOf())
       ? value
@@ -116,7 +131,7 @@
           .replaceAll('/', '-');
   }
 
-  async function load() {
+  async function load(): Promise<void> {
     const id = ++request;
     loading = true;
     error = '';
@@ -135,33 +150,41 @@
         await loadInfo(result.items, id);
       }
     } catch (cause) {
-      if (id === request) error = formatAssetViewError(cause, 'directory');
+      if (id === request) {
+        error = formatAssetViewError(cause, 'directory');
+      }
     } finally {
-      if (id === request) loading = false;
+      if (id === request) {
+        loading = false;
+      }
     }
   }
 
-  async function loadInfo(items: AssetSummary[], id: number) {
+  async function loadInfo(items: AssetSummary[], id: number): Promise<void> {
     const results = await Promise.allSettled(
-      items.map((page) => services.pageInfo.read(page, controller.signal)),
+      items.map((page): Promise<PageInfoRecord> => services.pageInfo.read(page, controller.signal)),
     );
-    if (id !== request || controller.signal.aborted) return;
-    const values = results.flatMap((result) =>
+    if (id !== request || controller.signal.aborted) {
+      return;
+    }
+    const values = results.flatMap((result): PageInfoRecord[] =>
       result.status === 'fulfilled' ? [result.value] : [],
     );
-    infoCache = Object.fromEntries(values.map((value) => [value.resourceId, value]));
+    infoCache = Object.fromEntries(
+      values.map((value): [string, PageInfoRecord] => [value.resourceId, value]),
+    );
   }
 </script>
 
 {#snippet statusHeader()}
-  <StatusColumnFilter value={status} onchange={(value) => change(1, value)} />
+  <StatusColumnFilter value={status} onchange={(value): Promise<void> => change(1, value)} />
 {/snippet}
 
 <section bind:this={list} class="management">
   <header><h1>页面管理</h1></header>
   <div class="management-panel">
     <div class="table-toolbar" aria-label="页面目录操作">
-      <PrimaryAction onclick={() => navigate(createHref(services.navigation.base, { newTask: true }))}>
+      <PrimaryAction onclick={(): Promise<boolean> => navigate(createHref(services.navigation.base, { newTask: true }))}>
         新建页面
       </PrimaryAction>
       <div class="search-box">
@@ -169,7 +192,7 @@
           label="搜索页面"
           placeholder="搜索页面名称或描述…"
           value={keyword}
-          oninput={(value) => (keyword = value)}
+          oninput={(value): string => (keyword = value)}
         />
       </div>
       <ToolAction icon="refresh" disabled={loading} onclick={load}>刷新</ToolAction>
@@ -179,7 +202,7 @@
       rows={visiblePages}
       headers={{ state: statusHeader }}
       {columns}
-      rowKey={(page) => page.resourceId}
+      rowKey={(page): string => page.resourceId}
       {loading}
       {error}
       emptyText={keyword.trim() ? '未找到匹配的页面，可清空搜索词重试。' : '当前筛选下暂无页面，可新建页面。'}
@@ -203,7 +226,7 @@
           </span>
         {:else if column.key === 'state'}
           <Tag type={page.state === 'published' ? 'success' : 'info'}>
-            {page.state === 'published' ? '已发布' : page.state === 'draft' ? '草稿' : '状态待核实'}
+            {#if page.state === 'published'}已发布{:else if page.state === 'draft'}草稿{:else}状态待核实{/if}
           </Tag>
         {:else if column.key === 'updated'}
           <time datetime={page.updatedAt}>{displayDate(page.updatedAt)}</time>
@@ -220,7 +243,7 @@
     </Grid>
     {#if error}<ToolAction onclick={load}>重试</ToolAction>{/if}
     <div class="pagination">
-      <Pagination page={pageNo} {total} disabled={loading} onchange={(page) => change(page, status)} />
+      <Pagination page={pageNo} {total} disabled={loading} onchange={(page): Promise<void> => change(page, status)} />
     </div>
   </div>
 </section>
@@ -242,7 +265,18 @@
   a:focus-visible { outline: 2px solid #1476ff; outline-offset: 2px; border-radius: 2px; }
   .pagination { display: flex; justify-content: flex-end; margin-top: 24px; }
   time { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .directory-description { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin: 2px 0 0; color: #808080; font-size: 12px; line-height: 18px; }
+  .directory-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin: 2px 0 0;
+    color: #808080;
+    font-size: 12px;
+    line-height: 18px;
+  }
   @media (max-width: 700px) {
     .management { padding: 16px; }
     .management-panel { padding: 16px; }

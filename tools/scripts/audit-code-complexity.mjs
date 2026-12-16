@@ -32,13 +32,18 @@ export function svelteLogicalLines(source) {
 }
 
 export function categoryOf(file) {
-  if (generatedFiles.has(file) || generatedPrefixes.some((prefix) => file.startsWith(prefix)))
+  if (generatedFiles.has(file) || generatedPrefixes.some((prefix) => file.startsWith(prefix))) {
     return 'generated';
-  if (/^(docs|artifacts)\//.test(file) || /\/(?:prototype|prototypes)\//.test(file))
+  }
+  if (/^(?:docs|artifacts)\//.test(file) || /\/(?:prototype|prototypes)\//.test(file)) {
     return 'historical';
-  if (/(?:^|\/)(?:tests?|fixtures?|test-harness)(?:\/|$)|\.test\.[cm]?[jt]sx?$/.test(file))
+  }
+  if (/(?:^|\/)(?:tests?|fixtures?|test-harness)(?:\/|$)|\.test\.[cm]?[jt]sx?$/.test(file)) {
     return 'tests';
-  if (/^(?:tools|scripts)\/|\/scripts\/|(?:^|\/)\w+\.config\./.test(file)) return 'tooling';
+  }
+  if (/^(?:tools|scripts)\/|\/scripts\/|(?:^|\/)\w+\.config\./.test(file)) {
+    return 'tooling';
+  }
   return 'production';
 }
 
@@ -47,7 +52,9 @@ export function svelteScript(file, source) {
   const ast = parse(source, { modern: true, filename: file });
   const chars = source.split('').map((char) => (char === '\n' ? '\n' : ' '));
   for (const script of [ast.module, ast.instance].filter(Boolean)) {
-    for (let i = script.content.start; i < script.content.end; i++) chars[i] = source[i];
+    for (let i = script.content.start; i < script.content.end; i++) {
+      chars[i] = source[i];
+    }
   }
   return chars.join('');
 }
@@ -67,7 +74,9 @@ export function fileSizeAdvisoryLimit(file) {
 }
 
 export function isFileSizeAdvisory(file) {
-  if (file.category !== 'production' || file.language !== 'typescript-javascript') return false;
+  if (file.category !== 'production' || file.language !== 'typescript-javascript') {
+    return false;
+  }
   const measured = file.file?.endsWith('.svelte') ? (file.logicalLines ?? file.lines) : file.lines;
   return typeof measured === 'number' && measured > fileSizeAdvisoryLimit(file);
 }
@@ -124,7 +133,7 @@ function baselineMetadata(repository, ref) {
     .filter((entry) => supported(entry.file));
   const blobs = execFileSync('git', ['cat-file', '--batch'], {
     cwd: repository,
-    input: entries.map((entry) => entry.oid).join('\n') + '\n',
+    input: `${entries.map((entry) => entry.oid).join('\n')}\n`,
     maxBuffer: 128 * 1024 * 1024,
   });
   let offset = 0;
@@ -163,7 +172,9 @@ function measureJavaScript(metadata) {
   };
 }
 function pythonMeasurements(repository, files, python) {
-  if (!files.length) return [];
+  if (!files.length) {
+    return [];
+  }
   const output = execFileSync(
     python,
     [resolve(repository, 'tools/scripts/measure-python-complexity.py')],
@@ -212,11 +223,13 @@ export function gateFailures(report, enforceFunctions = false) {
   for (const [language, summary] of Object.entries(report.languages)) {
     for (const scope of ['maintained', 'inclusive']) {
       const average = summary[scope]?.average;
-      if (typeof average === 'number' && average >= limits.averageExclusive)
+      if (typeof average === 'number' && average >= limits.averageExclusive) {
         failures.push(`${language}: ${scope} average ${average} must be <5`);
+      }
     }
-    if (enforceFunctions && summary.maintained.overFunctionMaximum)
+    if (enforceFunctions && summary.maintained.overFunctionMaximum) {
       failures.push(`${language}: ${summary.maintained.overFunctionMaximum} functions exceed 15`);
+    }
   }
   return failures;
 }
@@ -265,7 +278,9 @@ function metricRegressions(violations, baseline, { keyOf, scoreOf, limit, descri
     scores.push(scoreOf(row));
     available.set(key, scores);
   }
-  for (const scores of available.values()) scores.sort((a, b) => a - b);
+  for (const scores of available.values()) {
+    scores.sort((a, b) => a - b);
+  }
   const failures = [];
   for (const row of [...violations].sort((a, b) => scoreOf(b) - scoreOf(a))) {
     const maximum = available.get(keyOf(row))?.pop();
@@ -403,7 +418,12 @@ export function staleLedgerAdvisories(measured, candidate) {
 }
 export function allLedgerFailures(measured, candidate, previous, options = {}) {
   const failures = [
-    ...ledgerFailures(measured.violations, candidate.violations ?? [], previous?.violations, options),
+    ...ledgerFailures(
+      measured.violations,
+      candidate.violations ?? [],
+      previous?.violations,
+      options,
+    ),
   ];
   if (!Array.isArray(candidate.subtreeViolations)) {
     failures.push('ledger missing required array "subtreeViolations"');
@@ -477,8 +497,11 @@ export function audit(
     metadata.filter((file) => file.file.endsWith('.py')),
     python,
   );
-  for (const file of pythonFiles)
-    if (file.error) errors.push({ file: file.file, error: file.error });
+  for (const file of pythonFiles) {
+    if (file.error) {
+      errors.push({ file: file.file, error: file.error });
+    }
+  }
   files.push(...pythonFiles);
   files.sort((a, b) => a.file.localeCompare(b.file, 'en'));
   const violations = collectViolations(files);
@@ -516,12 +539,14 @@ function main() {
     },
   });
   const report = audit(root, resolveMetricCanvasPython(root), values.baseline);
-  if (values.output) writeFileSync(resolve(values.output), JSON.stringify(report, null, 2) + '\n');
+  if (values.output) {
+    writeFileSync(resolve(values.output), `${JSON.stringify(report, null, 2)}\n`);
+  }
   if (values['write-debt']) {
     const currentLedger = readFullLedger(root);
     const tightened = tightenLedger(report, currentLedger);
     if (tightened.changed) {
-      writeFileSync(resolve(root, ledgerPath), JSON.stringify(tightened.ledger, null, 2) + '\n');
+      writeFileSync(resolve(root, ledgerPath), `${JSON.stringify(tightened.ledger, null, 2)}\n`);
       console.log(`Complexity debt ledger tightened (${ledgerPath}).`);
     } else {
       console.log('Complexity debt ledger already tight (no debt reduction to write).');
@@ -561,7 +586,9 @@ function main() {
       `[advisory] ${staleAdvisories.length} complexity debt entry(s) shrunk or resolved; run \`pnpm sync\` to tighten ${ledgerPath}.`,
     );
   }
-  if (values.check || values['check-functions']) process.exitCode = Number(failures.length > 0);
+  if (values.check || values['check-functions']) {
+    process.exitCode = Number(failures.length > 0);
+  }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {

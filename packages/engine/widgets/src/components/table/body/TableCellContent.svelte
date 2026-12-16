@@ -1,7 +1,16 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import type { FieldValue, Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
-  import type { NamedDataSlots, ResolvedField, SemanticHtmlFieldPresentation } from '../../../shared/component-data';
+  import type {
+    FieldValue,
+    Row,
+    TableColumn,
+    TableProps as TableComponentProps,
+  } from '@metriccanvas/page/internal';
+  import type {
+    NamedDataSlots,
+    ResolvedField,
+    SemanticHtmlFieldPresentation,
+  } from '../../../shared/component-data';
   import { useUiMessages } from '../../../shared/contexts/locale-context';
   import SemanticHtml from '../../../shared/semantic-html/SemanticHtml.svelte';
   import Skeleton from '../../../shared/Skeleton.svelte';
@@ -34,7 +43,10 @@
     toneColor: boolean;
     linkHref?: (row: Row, column?: TableColumn) => string | undefined;
     oncellselect?: (context: { rowIndex: number; column: TableColumn; row?: Row }) => void;
-    onlink?: (context: { rowIndex: number; column: TableColumn; row: Row }, event: MouseEvent) => void;
+    onlink?: (
+      context: { rowIndex: number; column: TableColumn; row: Row },
+      event: MouseEvent,
+    ) => void;
   }
 
   let {
@@ -63,7 +75,7 @@
     toneColor,
     linkHref,
     oncellselect,
-    onlink
+    onlink,
   }: Props = $props();
 
   const readUi = useUiMessages();
@@ -76,20 +88,34 @@
     'data-compound-inline': compoundInline ? '' : undefined,
     'data-overflow-text': overflowText ? '' : undefined,
     'data-explicit-color': explicitColor ? '' : undefined,
-    'data-tone-color': toneColor ? '' : undefined
+    'data-tone-color': toneColor ? '' : undefined,
   });
 
-  function handleLinkKeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
-    if (actionEnabled && !linkHref?.(row.main, column) && (event.key === 'Enter' || event.key === ' ')) {
+  function handleLinkKeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }): void {
+    if (
+      actionEnabled &&
+      !linkHref?.(row.main, column) &&
+      (event.key === 'Enter' || event.key === ' ')
+    ) {
       event.preventDefault();
       event.currentTarget.click();
     }
   }
 
-  function handleLinkClick(event: MouseEvent) {
-    if (actionEnabled) onlink?.({ rowIndex, column, row: row.main }, event);
-    else event.preventDefault();
+  function handleLinkClick(event: MouseEvent): void {
+    if (actionEnabled) {
+      onlink?.({ rowIndex, column, row: row.main }, event);
+    } else {
+      event.preventDefault();
+    }
   }
+
+  const actionTabIndex = $derived.by((): number | undefined => {
+    if (!actionEnabled) {
+      return -1;
+    }
+    return linkHref?.(row.main, column) ? undefined : 0;
+  });
 </script>
 
 {#snippet arrowGlyph()}
@@ -103,7 +129,13 @@
 
 {#snippet primaryValue()}
   <span class="cell-trend-value" class:with-trend-arrow={Boolean(trendArrow)}>
-    {#if trendArrow && column.arrowRule?.position !== 'after'}{@render arrowGlyph()}{' '}{/if}<span class="cell-trend-text">{alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit)}</span>{#if trendArrow && column.arrowRule?.position === 'after'}{' '}{@render arrowGlyph()}{/if}
+    {#if trendArrow && column.arrowRule?.position !== 'after'}
+      {@render arrowGlyph()}{' '}
+    {/if}<span class="cell-trend-text">
+      {alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit)}
+    </span>{#if trendArrow && column.arrowRule?.position === 'after'}
+      {' '}{@render arrowGlyph()}
+    {/if}
   </span>
 {/snippet}
 
@@ -140,7 +172,7 @@
     {...styleAttrs}
     aria-pressed={selected}
     disabled={!actionEnabled}
-    onclick={() => oncellselect?.({ rowIndex, column, row: row.main })}
+    onclick={(): void => oncellselect?.({ rowIndex, column, row: row.main })}
   >
     <span class="cell-stack">
       {#if semanticPresentation}
@@ -161,7 +193,7 @@
     href={actionEnabled ? linkHref?.(row.main, column) : undefined}
     aria-disabled={!actionEnabled}
     role={linkHref?.(row.main, column) ? undefined : 'button'}
-    tabindex={!actionEnabled ? -1 : linkHref?.(row.main, column) ? undefined : 0}
+    tabindex={actionTabIndex}
     class="link-cell"
     {...styleAttrs}
     onkeydown={handleLinkKeydown}

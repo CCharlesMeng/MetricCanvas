@@ -7,9 +7,14 @@ const port = globalThis as unknown as {
 let encoder: ReturnType<typeof createPngEncoder> | undefined;
 let width = 0;
 
-function requireContext(canvas: OffscreenCanvas, willReadFrequently = false) {
+function requireContext(
+  canvas: OffscreenCanvas,
+  willReadFrequently = false,
+): OffscreenCanvasRenderingContext2D {
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently });
-  if (!context) throw Error('无法创建后台图片画布');
+  if (!context) {
+    throw Error('无法创建后台图片画布');
+  }
   return context;
 }
 
@@ -34,32 +39,36 @@ function encodeSingleBitmap(data: Extract<PngWorkerRequest, { kind: 'single' }>)
   }
   void canvas
     .convertToBlob({ type: 'image/png' })
-    .then((blob) => {
+    .then((blob): void => {
       assertPngByteLimit(blob.size);
       port.postMessage({ id: data.id, kind: 'file', blob });
     })
-    .catch((cause) => {
+    .catch((cause): void => {
       postWorkerError(data.id, cause);
     })
-    .finally(() => {
+    .finally((): void => {
       canvas.width = 0;
       canvas.height = 0;
     });
 }
 
-port.onmessage = ({ data }) => {
+port.onmessage = ({ data }): void => {
   try {
     if (data.kind === 'single') {
       encodeSingleBitmap(data);
       return;
     }
     if (data.kind === 'start') {
-      if (encoder) throw Error('图片任务已初始化');
+      if (encoder) {
+        throw Error('图片任务已初始化');
+      }
       width = data.width;
       encoder = createPngEncoder(width, data.height);
     } else if (data.kind === 'bitmap') {
       try {
-        if (!encoder || data.top !== encoder.rows || data.bitmap.width !== width) throw Error('图片像素块顺序或宽度无效');
+        if (!encoder || data.top !== encoder.rows || data.bitmap.width !== width) {
+          throw Error('图片像素块顺序或宽度无效');
+        }
         // Read at most 32 RGBA rows, independent of the report's full height.
         const canvas = new OffscreenCanvas(width, Math.min(32, data.bitmap.height));
         try {
@@ -69,10 +78,17 @@ port.onmessage = ({ data }) => {
             context.drawImage(data.bitmap, 0, top, width, count, 0, 0, width, count);
             encoder.push(context.getImageData(0, 0, width, count).data, count);
           }
-        } finally { canvas.width = 0; canvas.height = 0; }
-      } finally { data.bitmap.close(); }
+        } finally {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      } finally {
+        data.bitmap.close();
+      }
     } else {
-      if (!encoder) throw Error('图片任务未初始化');
+      if (!encoder) {
+        throw Error('图片任务未初始化');
+      }
       const blob = encoder.finish();
       encoder = undefined;
       port.postMessage({ id: data.id, kind: 'file', blob });

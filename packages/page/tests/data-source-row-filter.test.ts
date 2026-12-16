@@ -1,3 +1,4 @@
+import type { RawPageFixture, RawSectionFixture, RawSourceFixture } from './fixtures/raw-page';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,12 @@ import {
   suggestBuiltinNamedSetId,
 } from '../src/internal';
 
-function baseIocPage(overrides: Record<string, unknown> = {}) {
+function baseIocPage(
+  overrides: Record<string, unknown> = {},
+): RawPageFixture<
+  { regions: RawSourceFixture & { rowFilter: Array<{ field: string; in: string }> } },
+  RawSectionFixture
+> {
   return {
     schemaVersion: '6.151',
     id: 'row-filter-contract-demo',
@@ -75,15 +81,15 @@ function baseIocPage(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
-  it('accepts valid 6.151 rowFilter on inline and complete query sources and enforces capability floor', () => {
+describe('dataSource.rowFilter (6.151) schema, validator, and linter', (): void => {
+  it('accepts valid 6.151 rowFilter on inline and complete query sources and enforces capability floor', (): void => {
     expect(parsePage(baseIocPage()).ok).toBe(true);
 
     const floorBlocked = parsePage(baseIocPage({ schemaVersion: '6.150' }));
     expect(floorBlocked.ok).toBe(false);
     expect(
       !floorBlocked.ok &&
-        floorBlocked.errors.some((err) => err.path === '/dataSources/regions/rowFilter'),
+        floorBlocked.errors.some((err): boolean => err.path === '/dataSources/regions/rowFilter'),
     ).toBe(true);
 
     const completeQuery = baseIocPage({
@@ -117,7 +123,7 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
     expect(parsePage(completeQuery).ok).toBe(true);
   });
 
-  it('rejects non-complete query sources, query-paginated tables, undeclared/non-scalar fields, and duplicate rules', () => {
+  it('rejects non-complete query sources, query-paginated tables, undeclared/non-scalar fields, and duplicate rules', (): void => {
     const incompleteQuery = baseIocPage({
       dataSources: {
         regions: {
@@ -150,19 +156,19 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
     expect(
       !incompleteResult.ok &&
         incompleteResult.errors.some(
-          (err) => err.path === '/dataSources/regions/rowFilter' && err.message.includes('complete'),
+          (err): boolean => err.path === '/dataSources/regions/rowFilter' && err.message.includes('complete'),
         ),
     ).toBe(true);
 
     const queryPagedTable = baseIocPage();
-    (queryPagedTable.sections[1]!.components[0]!.props as Record<string, unknown>).pagination = {
+    (queryPagedTable.sections[1].components[0].props as Record<string, unknown>).pagination = {
       mode: 'query',
     };
     const pagedResult = parsePage(queryPagedTable);
     expect(pagedResult.ok).toBe(false);
     expect(
       !pagedResult.ok &&
-        pagedResult.errors.some((err) => err.path.endsWith('/props/pagination')),
+        pagedResult.errors.some((err): boolean => err.path.endsWith('/props/pagination')),
     ).toBe(true);
 
     const missingField = baseIocPage();
@@ -171,7 +177,7 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
     expect(missingResult.ok).toBe(false);
     expect(
       !missingResult.ok &&
-        missingResult.errors.some((err) => err.path === '/dataSources/regions/rowFilter/0/field'),
+        missingResult.errors.some((err): boolean => err.path === '/dataSources/regions/rowFilter/0/field'),
     ).toBe(true);
 
     const duplicate = baseIocPage();
@@ -183,11 +189,11 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
     expect(dupResult.ok).toBe(false);
     expect(
       !dupResult.ok &&
-        dupResult.errors.some((err) => err.path === '/dataSources/regions/rowFilter/1'),
+        dupResult.errors.some((err): boolean => err.path === '/dataSources/regions/rowFilter/1'),
     ).toBe(true);
   });
 
-  it('rejects misspellings and non-canonical aliases for built-in IOC named sets in validator and defaultSort', () => {
+  it('rejects misspellings and non-canonical aliases for built-in IOC named sets in validator and defaultSort', (): void => {
     expect(suggestBuiltinNamedSetId('region-dept')).toBeUndefined();
     expect(suggestBuiltinNamedSetId('rep-office')).toBeUndefined();
     expect(suggestBuiltinNamedSetId('active-product-lines')).toBeUndefined();
@@ -206,7 +212,7 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
       expect(
         !result.ok &&
           result.errors.some(
-            (err) => err.path === '/dataSources/regions/rowFilter/0/in' && err.message.includes('标准内建标识'),
+            (err): boolean => err.path === '/dataSources/regions/rowFilter/0/in' && err.message.includes('标准内建标识'),
           ),
       ).toBe(true);
     }
@@ -218,7 +224,7 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
 
     // Table defaultSort[].order gets the same spelling guard.
     const badSortPage = baseIocPage();
-    (badSortPage.sections[1]!.components[0]!.props as Record<string, unknown>).defaultSort = [
+    (badSortPage.sections[1].components[0].props as Record<string, unknown>).defaultSort = [
       { field: 'org-key', order: 'region-depts' },
     ];
     const badSortResult = parsePage(badSortPage);
@@ -226,39 +232,39 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
     expect(
       !badSortResult.ok &&
         badSortResult.errors.some(
-          (err) =>
+          (err): boolean =>
             err.path.endsWith('/props/defaultSort/0/order') && err.message.includes('region-dept'),
         ),
     ).toBe(true);
   });
 
-  it('emits structured lint findings for typos, custom valueSets, and missing IOC region header', () => {
+  it('emits structured lint findings for typos, custom valueSets, and missing IOC region header', (): void => {
     // Clean IOC page with built-in region-dept emits zero rowFilter warnings.
     const cleanReport = lintPageTables(baseIocPage());
     expect(
-      cleanReport.warnings.filter((w) => w.code.startsWith('DATASOURCE_ROW_FILTER_')),
+      cleanReport.warnings.filter((w): boolean => w.code.startsWith('DATASOURCE_ROW_FILTER_')),
     ).toEqual([]);
 
     // Typo emits DATASOURCE_ROW_FILTER_TYPO_SET_ID.
     const typoPage = baseIocPage();
     typoPage.dataSources.regions.rowFilter = [{ field: 'org-key', in: 'regin-dept' }];
-    expect(lintPageTables(typoPage).warnings.some((w) => w.code === 'DATASOURCE_ROW_FILTER_TYPO_SET_ID')).toBe(true);
+    expect(lintPageTables(typoPage).warnings.some((w): boolean => w.code === 'DATASOURCE_ROW_FILTER_TYPO_SET_ID')).toBe(true);
 
     // Custom ID emits DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET reminder.
     const customPage = baseIocPage();
     customPage.dataSources.regions.rowFilter = [{ field: 'org-key', in: 'active-product-lines' }];
     expect(
-      lintPageTables(customPage).warnings.some((w) => w.code === 'DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET'),
+      lintPageTables(customPage).warnings.some((w): boolean => w.code === 'DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET'),
     ).toBe(true);
 
     // Built-in ID on a page without IOC region header emits DATASOURCE_ROW_FILTER_MISSING_IOC_REGION.
-    const noHeaderPage = baseIocPage({ sections: [baseIocPage().sections[1]!] });
+    const noHeaderPage = baseIocPage({ sections: [baseIocPage().sections[1]] });
     expect(
-      lintPageTables(noHeaderPage).warnings.some((w) => w.code === 'DATASOURCE_ROW_FILTER_MISSING_IOC_REGION'),
+      lintPageTables(noHeaderPage).warnings.some((w): boolean => w.code === 'DATASOURCE_ROW_FILTER_MISSING_IOC_REGION'),
     ).toBe(true);
   });
 
-  it('validates all updated IOC pages and L2 capability demo without rowFilter lint warnings', () => {
+  it('validates all updated IOC pages and L2 capability demo without rowFilter lint warnings', (): void => {
     const repoRoot = resolve(import.meta.dirname, '../../..');
     const targetPages = [
       'pages/business/dashboard/ioc/commercial/contract-business-overview.json',
@@ -273,7 +279,7 @@ describe('dataSource.rowFilter (6.151) schema, validator, and linter', () => {
       expect(parsed.ok, `${rel} failed validation: ${!parsed.ok ? JSON.stringify(parsed.errors) : ''}`).toBe(true);
       const lint = lintPageTables(doc);
       expect(
-        lint.warnings.filter((w) => w.code.startsWith('DATASOURCE_ROW_FILTER_')),
+        lint.warnings.filter((w): boolean => w.code.startsWith('DATASOURCE_ROW_FILTER_')),
         `${rel} produced unexpected rowFilter lint warnings`,
       ).toEqual([]);
     }

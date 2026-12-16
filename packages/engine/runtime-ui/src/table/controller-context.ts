@@ -24,6 +24,7 @@ import {
   type TableComponent,
   type TableHeaderFilters,
   type TableQueryView,
+  type UnionKeysOperator,
   tableColumnLeaves,
   tableDefaultsRemote,
 } from '@metriccanvas/page/internal';
@@ -39,7 +40,7 @@ import {
   shouldApplyTableHeaderFilter,
   type TableHeaderFilterValue,
 } from '../../../widgets/src/internal';
-import type { TableRenderBinding } from '../component-render';
+import type { TableRenderBinding } from '../component-dispatch/component-render';
 import { remoteTableSearch } from './search';
 
 export type TableCandidateContextGetter = () => Pick<
@@ -70,19 +71,17 @@ export interface TableControllerContext {
   searchOptions: Map<string, string>;
 }
 
-export function createTableControllerContext(
-  page: Page,
-  stream: () => PageSnapshotStream | null,
-  changed: () => void,
-  conditions: () => FilterValues,
-  candidateContext: TableCandidateContextGetter,
-  hierarchyContext?: TableHierarchyContextGetter,
-  valueSets?: () => ValueSets | undefined,
-): TableControllerContext {
+type TableControllerInputs = Pick<
+  TableControllerContext,
+  'page' | 'stream' | 'changed' | 'conditions' | 'candidateContext' | 'hierarchyContext' | 'valueSets'
+>;
+
+export function createTableControllerContext(input: TableControllerInputs): TableControllerContext {
+  const { page, stream, changed, conditions, candidateContext, hierarchyContext, valueSets } = input;
   const declarations = new Map(
     flattenPageComponents(page)
       .filter((node): node is DeclaredTable => node.type === 'table')
-      .map((node) => [node.id, node]),
+      .map((node): [string, DeclaredTable] => [node.id, node]),
   );
   return {
     page,
@@ -113,16 +112,22 @@ export function updateTableControllerPage(ctx: TableControllerContext, page: Pag
   ctx.declarations = new Map(
     flattenPageComponents(page)
       .filter((node): node is DeclaredTable => node.type === 'table')
-      .map((node) => [node.id, node]),
+      .map((node): [string, DeclaredTable] => [node.id, node]),
   );
 }
 
 export function normalizeHeaderDraft(
   value: TableHeaderFilterValue,
 ): TableHeaderFilters[string] | undefined {
-  if (!shouldApplyTableHeaderFilter(value)) return undefined;
-  if (value.mode === 'select' && value.all) return undefined;
-  if (value.mode !== 'numberRange') return value;
+  if (!shouldApplyTableHeaderFilter(value)) {
+    return undefined;
+  }
+  if (value.mode === 'select' && value.all) {
+    return undefined;
+  }
+  if (value.mode !== 'numberRange') {
+    return value;
+  }
   const from = value.from.trim() ? Number(value.from) : undefined;
   const to = value.to.trim() ? Number(value.to) : undefined;
   return {
@@ -132,11 +137,16 @@ export function normalizeHeaderDraft(
   };
 }
 
+type NumberRangeDraft = Extract<TableHeaderFilterValue, { mode: 'numberRange' }>;
+type HeaderEntry =
+  | [string, NumberRangeDraft]
+  | [string, Exclude<TableHeaderFilterValue, NumberRangeDraft>];
+
 export function renderTableHeaders(
   headers: TableHeaderFilters,
 ): Record<string, TableHeaderFilterValue> {
   return Object.fromEntries(
-    Object.entries(headers).map(([field, value]) => {
+    Object.entries(headers).map(([field, value]): HeaderEntry => {
       if (value.mode === 'numberRange') {
         return [
           field,
@@ -167,7 +177,10 @@ export function tableConditionContext(ctx: TableControllerContext): ConditionCon
   };
 }
 
-export function tableColumns(ctx: TableControllerContext, table: TableComponent) {
+export function tableColumns(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): ReturnType<typeof tableColumnPresentation> {
   return tableColumnPresentation(
     ctx.page,
     ctx.declarations.get(table.id) ?? table,
@@ -177,7 +190,9 @@ export function tableColumns(ctx: TableControllerContext, table: TableComponent)
 
 export function isRemoteTable(ctx: TableControllerContext, table: TableComponent): boolean {
   const currentStream = ctx.stream();
-  if (currentStream?.getQueryView(table.data.main) === undefined) return false;
+  if (currentStream?.getQueryView(table.data.main) === undefined) {
+    return false;
+  }
   if (hasHeaderDefaults(table.props.columns)) {
     return tableDefaultsRemote(ctx.page, table);
   }
@@ -188,7 +203,10 @@ export function isRemoteTable(ctx: TableControllerContext, table: TableComponent
   );
 }
 
-export function localTableSession(ctx: TableControllerContext, table: TableComponent): TableSession {
+export function localTableSession(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): TableSession {
   const declaration = ctx.declarations.get(table.id) ?? table;
   const conditionContext = tableConditionContext(ctx);
   let session = ctx.sessions.get(table.id);
@@ -204,7 +222,8 @@ export function localTableSession(ctx: TableControllerContext, table: TableCompo
     session = createTableSession(
       defaultTableView(ctx.page, declaration, conditionContext, base),
       ctx.changed,
-      (view) => normalizeTableSelectView(ctx.page, table.data.main, declaration.props.columns, view),
+      (view): TableQueryView =>
+        normalizeTableSelectView(ctx.page, table.data.main, declaration.props.columns, view),
     );
     ctx.sessions.set(table.id, session);
   }
@@ -225,9 +244,14 @@ export function localTableSession(ctx: TableControllerContext, table: TableCompo
   return session;
 }
 
-export function currentTableView(ctx: TableControllerContext, table: TableComponent): TableQueryView {
+export function currentTableView(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): TableQueryView {
   if (isRemoteTable(ctx, table)) {
-    return ctx.stream()?.getQueryView(table.data.main) ?? defaultSourceView(ctx.page, table.data.main);
+    return (
+      ctx.stream()?.getQueryView(table.data.main) ?? defaultSourceView(ctx.page, table.data.main)
+    );
   }
   return localTableSession(ctx, table).snapshot();
 }
@@ -243,7 +267,9 @@ export function operateRemoteTable(
     ctx.headers.set(
       table.id,
       Object.fromEntries(
-        Object.entries(ctx.headers.get(table.id) ?? {}).filter(([, value]) => isAllSelection(value)),
+        Object.entries(ctx.headers.get(table.id) ?? {}).filter(([, value]): boolean =>
+          isAllSelection(value),
+        ),
       ),
     );
   } catch (cause) {
@@ -266,7 +292,9 @@ export function candidateViewForTable(
   field: string,
 ): TableQueryView {
   const view = currentTableView(ctx, table);
-  if (pausedTableFields(ctx, table).includes(field)) return view;
+  if (pausedTableFields(ctx, table).includes(field)) {
+    return view;
+  }
   const source = ctx.page.dataSources[table.data.main];
   return source.source.type === 'pagedJoin' && isPagedJoinQuery(source.source)
     ? pagedJoinCandidateView(source as PagedJoinDataSource, view, field)
@@ -275,17 +303,21 @@ export function candidateViewForTable(
 
 export function preloadTableFields(ctx: TableControllerContext, table: TableComponent): string[] {
   const source = ctx.page.dataSources[table.data.main]?.source;
-  if (source?.type === 'pagedJoin' && 'mode' in source.pagination && source.pagination.mode === 'auto') {
+  if (
+    source?.type === 'pagedJoin' &&
+    'mode' in source.pagination &&
+    source.pagination.mode === 'auto'
+  ) {
     return [];
   }
   const paused = new Set(pausedTableFields(ctx, table));
   return tableColumnLeaves(tableColumns(ctx, table).component.props.columns)
-    .filter((column) => column.filterable?.mode === 'select' && !column.enumValues)
-    .flatMap((column) => {
+    .filter((column): boolean => column.filterable?.mode === 'select' && !column.enumValues)
+    .flatMap((column): string[] => {
       const field = mainColumnField(column.field);
       return field === undefined ? [] : [field];
     })
-    .filter((field) => !paused.has(field));
+    .filter((field): boolean => !paused.has(field));
 }
 
 export function computedFailureBinding(
@@ -294,13 +326,17 @@ export function computedFailureBinding(
 ): Pick<TableRenderBinding, 'onretry'> {
   const source = ctx.page.dataSources[table.data.main];
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
-    return { onretry: () => ctx.stream()?.refreshQuery(table.data.main) };
+    return { onretry: (): void => ctx.stream()?.refreshQuery(table.data.main) };
   }
-  if (!source?.compute?.some((op) => op.op === 'unionKeys')) return {};
+  if (!source?.compute?.some((op): op is UnionKeysOperator => op.op === 'unionKeys')) {
+    return {};
+  }
   return {
-    onretry: () => {
+    onretry: (): void => {
       for (const id of conditionSourceIds(ctx.page, table.data.main)) {
-        if (ctx.page.dataSources[id]?.source.type === 'query') ctx.stream()?.refreshQuery(id);
+        if (ctx.page.dataSources[id]?.source.type === 'query') {
+          ctx.stream()?.refreshQuery(id);
+        }
       }
     },
   };
@@ -310,7 +346,7 @@ export function tableFailureNotice(source: DataSource | undefined): string | und
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
     return '比较期数据加载或计算失败，结果暂不可用。请重试。';
   }
-  if (source?.compute?.some((op) => op.op === 'unionKeys')) {
+  if (source?.compute?.some((op): op is UnionKeysOperator => op.op === 'unionKeys')) {
     return '关联数据加载或计算失败，结果暂不可用。请重试。';
   }
   return source?.source.type === 'pagedUnion' ? '多来源数据加载失败，请刷新重试。' : undefined;

@@ -30,8 +30,8 @@ function match(g, t, scoreId) {
   check(Array.isArray(t.observations) && Array.isArray(g.scores), '缺少 observations 或 scores');
   const matches = g.scores.filter((s) => !scoreId || s.id === scoreId);
   check(matches.length === 1, '多条评分需在 selection.json 指定唯一的 scoreId');
-  const s = matches[0],
-    m = s.metadata;
+  const s = matches[0];
+  const m = s.metadata;
   check(
     present(s.id) && s.traceId === t.trace_id && m?.target_trace_id === t.trace_id,
     '目标 trace 不一致',
@@ -78,8 +78,8 @@ const allowed = new Set([
 ]);
 function inspect(o) {
   check(Number.isSafeInteger(o.idx) && o.idx > 0, '无效 observation 序号');
-  const output = preview(o.output_preview),
-    input = preview(o.input_preview);
+  const output = preview(o.output_preview);
+  const input = preview(o.input_preview);
   const tool = allowed.has(o.name) ? o.name : 'other';
   const flags = [
     'HTTP_419',
@@ -169,8 +169,8 @@ export function loadCase(dir) {
   check(lstatSync(dir).isDirectory(), '需要普通目录');
   const names = readdirSync(dir);
   const load = (name) => read(join(dir, name + '.json'));
-  const g = load('score'),
-    t = load('trace');
+  const g = load('score');
+  const t = load('trace');
   const selected = names.includes('selection.json') ? load('selection').scoreId : undefined;
   const s = match(g, t, selected);
   const audit = summarize(g, t, s);

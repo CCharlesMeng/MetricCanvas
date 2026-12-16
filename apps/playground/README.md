@@ -101,6 +101,8 @@ Windows 首次使用还需：
 
 验收见 `tests/navigation/page-directory.test.ts`、`tests/navigation/directory-navigation-state.test.ts`、`tests/navigation/page-directory.browser.ts`、`tests/navigation/playground-routing.browser.ts` 和 `tests/navigation/ioc-business-pages.browser.ts`。
 
+页面试验场由 `PageViewer.svelte` 持有当前文档加载任务。切换文档或离开查看器时中止候选准备，忽略不可中止的静态模块迟到的结果和错误。只有当前任务能写入跨页共享筛选。用 `pnpm --filter playground exec playwright test --config playwright.key-office.config.ts` 复核筛选交互与卸载时序。
+
 ### 测试目录与评审/原型路由边界
 
 - **测试按领域分目录（`apps/playground/tests/`）**：按 `table/`、`filters/`、`ioc-header/`、`report/`、`charts/`、`data/`、`navigation/`、`core/` 划分。新增浏览器回归统一使用 Playwright `*.browser.ts`；遗留 `*-browser.mjs` / `*.browser.mjs` 脚本已在 Wave T4 全部清零退场，并在 `pnpm hygiene:check` 中禁止新增。

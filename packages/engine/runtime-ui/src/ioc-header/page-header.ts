@@ -59,22 +59,31 @@ export function resolvePageHeader(
     model = legacyHeader(page, config.compact);
   }
   const { readOnly, note } = config;
-  if (!model) return { primary: [], overflow: [], content: available, readOnly, note };
+  if (!model) {
+    return {
+      primary: [],
+      overflow: [],
+      content: available,
+      readOnly,
+      note,
+    };
+  }
   const selected = header ? selectHeaderFilters(available, header.filterIds) : available;
   const { primary, filterRows } = placeHeaderFilterRows(
     visibleFilterDeclarations(selected),
     header?.filterRows,
   );
+  const variant = model.density === 'compact' ? 'compact' : undefined;
   const groups =
     model.collapse === 'overflow'
-      ? headerFilterGroups(primary, model.density === 'compact' ? 'compact' : undefined)
+      ? headerFilterGroups(primary, variant)
       : { primary, overflow: [], content: [] };
-  const claimed = new Set(selected.map((filter) => filter.id));
+  const claimed = new Set(selected.map((filter): string => filter.id));
   return {
     model,
     ...groups,
     filterRows,
-    content: [...available.filter((filter) => !claimed.has(filter.id)), ...groups.content],
+    content: [...available.filter((filter): boolean => !claimed.has(filter.id)), ...groups.content],
     readOnly,
     note,
   };

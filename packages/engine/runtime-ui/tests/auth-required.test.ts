@@ -3,6 +3,7 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeDataGateway } from '../../runtime/src';
 import { createAuthRequiredGateway, notifyAuthRequired } from '../src/auth-required';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 
 const query: EffectiveQuery = {
   language: 'dqe',
@@ -19,14 +20,23 @@ const filter = {
   dimension: 'region',
   constraints: { dimensions: {}, times: {} },
 };
-const column = { query, field: 'value', queryField: 'value', search: '', offset: 0, limit: 10 };
+const column = {
+  query,
+  field: 'value',
+  queryField: 'value',
+  search: '',
+  offset: 0,
+  limit: 10,
+};
 
-describe('page-owned authentication request observation', () => {
+describe('page-owned authentication request observation', (): void => {
   it.each([401, 403, 419])(
     'observes structured HTTP %s before normalization and preserves the error',
-    async (status) => {
+    async (status): Promise<void> => {
       const observe = vi.fn();
-      const base = createDqeGateway({ fetchImpl: async () => new Response(null, { status }) });
+      const base = createDqeGateway({
+        fetchImpl: async (): Promise<Response> => new Response(null, { status }),
+      });
       const session = createAuthRequiredGateway(base, observe);
       await expect(session.gateway.fetchData(query)).rejects.toMatchObject({ detail: { status } });
       expect(observe).toHaveBeenCalledExactlyOnceWith({ type: 'auth-required', status });
@@ -34,10 +44,12 @@ describe('page-owned authentication request observation', () => {
     },
   );
 
-  it.each([400, 404, 429, 500])('leaves HTTP %s alone', async (status) => {
+  it.each([400, 404, 429, 500])('leaves HTTP %s alone', async (status): Promise<void> => {
     const observe = vi.fn();
     const session = createAuthRequiredGateway(
-      createDqeGateway({ fetchImpl: async () => new Response(null, { status }) }),
+      createDqeGateway({
+        fetchImpl: async (): Promise<Response> => new Response(null, { status }),
+      }),
       observe,
     );
     await expect(session.gateway.fetchData(query)).rejects.toMatchObject({
@@ -47,7 +59,7 @@ describe('page-owned authentication request observation', () => {
     session.dispose();
   });
 
-  it('does not infer HTTP status from error messages, result codes or cancellation', async () => {
+  it('does not infer HTTP status from error messages, result codes or cancellation', async (): Promise<void> => {
     const observe = vi.fn();
     for (const error of [
       new Error('HTTP 419'),
@@ -55,7 +67,7 @@ describe('page-owned authentication request observation', () => {
     ]) {
       const session = createAuthRequiredGateway(
         {
-          fetchData: async () => {
+          fetchData: async (): Promise<never> => {
             throw error;
           },
         },
@@ -67,8 +79,8 @@ describe('page-owned authentication request observation', () => {
     expect(observe).not.toHaveBeenCalled();
   });
 
-  it('covers every optional request port without mutating the supplied object', async () => {
-    const failure = async () => {
+  it('covers every optional request port without mutating the supplied object', async (): Promise<void> => {
+    const failure = async (): Promise<never> => {
       throw Object.assign(new Error('HTTP rejected'), { detail: { status: 419 } });
     };
     const base: RuntimeDataGateway = Object.freeze({
@@ -77,16 +89,23 @@ describe('page-owned authentication request observation', () => {
       fetchFilterCandidates: failure,
       fetchColumnCandidates: failure,
     });
-    const observe = vi.fn(),
-      session = createAuthRequiredGateway(base, observe);
+    const observe = vi.fn();
+    const session = createAuthRequiredGateway(base, observe);
+    if (
+      !session.gateway.fetchDimensionValues ||
+      !session.gateway.fetchFilterCandidates ||
+      !session.gateway.fetchColumnCandidates
+    ) {
+      throw new Error('Missing optional gateway request methods');
+    }
     const calls = [
       session.gateway.fetchData(query),
-      session.gateway.fetchDimensionValues!('region'),
-      session.gateway.fetchFilterCandidates!(filter, { signal: new AbortController().signal }),
-      session.gateway.fetchColumnCandidates!(column),
+      session.gateway.fetchDimensionValues('region'),
+      session.gateway.fetchFilterCandidates(filter, { signal: new AbortController().signal }),
+      session.gateway.fetchColumnCandidates(column),
     ];
     await Promise.all(
-      calls.map((call) => expect(call).rejects.toHaveProperty('detail.status', 419)),
+      calls.map((call): Promise<void> => expect(call).rejects.toHaveProperty('detail.status', 419)),
     );
     expect(observe).toHaveBeenCalledTimes(4);
     expect(base.fetchData).toBe(failure);
@@ -96,18 +115,18 @@ describe('page-owned authentication request observation', () => {
     session.dispose();
   });
 
-  it('isolates page cancellation when two instances share a non-cooperative Adapter', async () => {
+  it('isolates page cancellation when two instances share a non-cooperative Adapter', async (): Promise<void> => {
     let finish!: (value: { rows: [] }) => void;
     const base: RuntimeDataGateway = {
-      fetchData: () =>
-        new Promise((resolve) => {
+      fetchData: (): Promise<DataGatewayResult> =>
+        new Promise((resolve): void => {
           finish = resolve;
         }),
     };
-    const observe = vi.fn(),
-      first = createAuthRequiredGateway(base, observe),
-      second = createAuthRequiredGateway(base, observe);
-    const abandoned = first.gateway.fetchData(query).catch((error) => error);
+    const observe = vi.fn();
+    const first = createAuthRequiredGateway(base, observe);
+    const second = createAuthRequiredGateway(base, observe);
+    const abandoned = first.gateway.fetchData(query).catch((error: unknown): unknown => error);
     await Promise.resolve();
     first.dispose();
     expect(await abandoned).toHaveProperty('code', 'DQE_CANCELLED');
@@ -121,14 +140,14 @@ describe('page-owned authentication request observation', () => {
     second.dispose();
   });
 
-  it('discards a late 419 after caller cancellation', async () => {
+  it('discards a late 419 after caller cancellation', async (): Promise<void> => {
     let fail!: (error: Error) => void;
-    const observe = vi.fn(),
-      caller = new AbortController();
+    const observe = vi.fn();
+    const caller = new AbortController();
     const session = createAuthRequiredGateway(
       {
-        fetchData: () =>
-          new Promise((_resolve, reject) => {
+        fetchData: (): Promise<DataGatewayResult> =>
+          new Promise((_resolve, reject): void => {
             fail = reject;
           }),
       },
@@ -136,7 +155,7 @@ describe('page-owned authentication request observation', () => {
     );
     const result = session.gateway
       .fetchData(query, undefined, caller.signal)
-      .catch((error) => error);
+      .catch((error: unknown): unknown => error);
     await Promise.resolve();
     caller.abort();
     expect(await result).toHaveProperty('code', 'DQE_CANCELLED');
@@ -146,37 +165,40 @@ describe('page-owned authentication request observation', () => {
     session.dispose();
   });
 
-  it('does not send a queued dimension request after page termination', async () => {
+  it('does not send a queued dimension request after page termination', async (): Promise<void> => {
     let respond!: (response: Response) => void;
     const transport = vi.fn<typeof fetch>(
-      () =>
-        new Promise((resolve) => {
+      (): Promise<Response> =>
+        new Promise((resolve): void => {
           respond = resolve;
         }),
     );
     const base = createDqeGateway({ fetchImpl: transport, maxConcurrentBatches: 1 });
-    const session = createAuthRequiredGateway(base, () => session.dispose());
+    const session = createAuthRequiredGateway(base, (): void => session.dispose());
+    if (!session.gateway.fetchDimensionValues) {
+      throw new Error('Missing dimension request method');
+    }
     const results = [
       session.gateway.fetchData(query),
-      session.gateway.fetchDimensionValues!('region'),
-    ].map((call) => call.catch((error) => error));
-    await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+      session.gateway.fetchDimensionValues('region'),
+    ].map((call): Promise<unknown> => call.catch((error: unknown): unknown => error));
+    await vi.waitFor((): void => expect(transport).toHaveBeenCalledTimes(1));
     respond(new Response(null, { status: 419 }));
     await Promise.all(results);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
-  it('contains observer failures including accidentally asynchronous rejection', async () => {
+  it('contains observer failures including accidentally asynchronous rejection', async (): Promise<void> => {
     const event = { type: 'auth-required' as const, status: 419 as const };
-    expect(() =>
-      notifyAuthRequired(() => {
+    expect((): void =>
+      notifyAuthRequired((): never => {
         throw Error('application failed');
       }, event),
     ).not.toThrow();
-    notifyAuthRequired(async () => {
+    notifyAuthRequired(async (): Promise<never> => {
       throw Error('application failed');
     }, event);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   });
 });

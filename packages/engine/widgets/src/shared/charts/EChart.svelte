@@ -7,7 +7,12 @@
   import type { EChartsOption, SeriesOption, XAXisComponentOption } from 'echarts';
   import { withChartTextStyle } from './chart-option';
   import { cartesianFrame } from './chart-presentation';
-  import { copyChartOption, logChartFailure, type ChartSource, type ChartStage } from './chart-option-extension';
+  import {
+    copyChartOption,
+    logChartFailure,
+    type ChartSource,
+    type ChartStage,
+  } from './chart-option-extension';
 
   /**
    * ECharts 宿主(包内私有):初始化/尺寸自适应/销毁与点击上抛。
@@ -44,7 +49,7 @@
     projectLegend,
     updateMode = 'replace',
     container = $bindable(),
-    onitemclick
+    onitemclick,
   }: Props = $props();
 
   const staticExport = getContext<boolean>(STATIC_EXPORT_CONTEXT) ?? false;
@@ -62,7 +67,9 @@
   const ECHART_INSTANCE_SYMBOL = Symbol.for('metriccanvas.echartInstance');
 
   function prefersReducedMotion(): boolean {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return false;
+    }
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
@@ -76,35 +83,67 @@
     return !staticExport && prefersReducedMotion() ? { ...base, animation: false } : base;
   }
 
-  function dispose() {
-    if (container) delete (container as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL];
-    if (instance && !instance.isDisposed()) instance.dispose();
+  function dispose(): void {
+    if (container) {
+      delete (container as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL];
+    }
+    if (instance && !instance.isDisposed()) {
+      instance.dispose();
+    }
     instance = undefined;
     paintedSize = undefined;
   }
-  function markFailure() {
-    if (!staticExport || !container) return;
+  function markFailure(): void {
+    if (!staticExport || !container) {
+      return;
+    }
     container.dataset.exportChartErrorCode = 'CHART_RENDER_FAILED';
     container.dataset.exportChartError = `图表 ${current?.diagnostic?.componentId ?? ''} 自定义呈现未能完整导出`;
     container.dataset.exportChartReady = 'false';
   }
   function markerPatch(series: SeriesOption): SeriesOption {
-    if (series.type !== 'bar') return series;
+    if (series.type !== 'bar') {
+      return series;
+    }
     return { type: 'bar', markPoint: series.markPoint ?? { data: [] } };
   }
+  function exportSeries(input: EChartsOption['series']): SeriesOption[] | undefined {
+    if (input === undefined) {
+      return undefined;
+    }
+    const entries = Array.isArray(input) ? input : [input];
+    return entries.map((item): SeriesOption => ({ ...item, animation: false }));
+  }
+
   function exportOption(option: EChartsOption): EChartsOption {
-    const series = option.series === undefined ? undefined :
-      (Array.isArray(option.series) ? option.series : [option.series]).map(item => ({ ...item, animation: false }));
-    const fit = (axis: XAXisComponentOption): XAXisComponentOption => axis.type === 'category'
-      ? { ...axis, axisLabel: { ...axis.axisLabel, hideOverlap: axis.axisLabel?.hideOverlap ?? true, showMinLabel: true, showMaxLabel: true, alignMinLabel: 'left', alignMaxLabel: 'right' } } : axis;
+    const series = exportSeries(option.series);
+    const fit = (axis: XAXisComponentOption): XAXisComponentOption =>
+      axis.type === 'category'
+        ? {
+            ...axis,
+            axisLabel: {
+              ...axis.axisLabel,
+              hideOverlap: axis.axisLabel?.hideOverlap ?? true,
+              showMinLabel: true,
+              showMaxLabel: true,
+              alignMinLabel: 'left',
+              alignMaxLabel: 'right',
+            },
+          }
+        : axis;
     let xAxis: XAXisComponentOption | XAXisComponentOption[] | undefined;
     if (option.xAxis !== undefined) {
       xAxis = Array.isArray(option.xAxis) ? option.xAxis.map(fit) : fit(option.xAxis);
     }
-    return { ...option, dataZoom: [], animation: false, ...(series ? { series } : {}), ...(xAxis ? { xAxis } : {}) };
+    return {
+      ...option,
+      dataZoom: [],
+      animation: false,
+      ...(series ? { series } : {}),
+      ...(xAxis ? { xAxis } : {}),
+    };
   }
-  function apply(value: EChartsOption, markersOnly = false) {
-    const el = container!;
+  function apply(el: HTMLDivElement, value: EChartsOption, markersOnly = false): void {
     stage = 'layout';
     const option = copyChartOption(projectLegend?.(value, legendSelection) ?? value);
     if (markersOnly && instance && Array.isArray(option.series)) {
@@ -112,33 +151,62 @@
       instance.setOption({ series: option.series.map(markerPatch) });
       return;
     }
-    const frame = cartesian ? cartesianFrame(option, el.clientWidth, expandForLabels, el.clientHeight) : { option, minHeight: undefined };
+    const frame = cartesian
+      ? cartesianFrame(option, el.clientWidth, expandForLabels, el.clientHeight)
+      : { option, minHeight: undefined };
     minHeight = frame.minHeight;
     const final = nextChartOption(frame.option, staticExport);
     stage = 'init';
     if (!instance) {
-      instance = echarts.init(el, undefined, staticExport ? { devicePixelRatio: exportScale } : undefined);
+      instance = echarts.init(
+        el,
+        undefined,
+        staticExport ? { devicePixelRatio: exportScale } : undefined,
+      );
       applyChartInstance(el, instance);
-      instance.on('legendselectchanged', event => {
-        if (!projectLegend) return;
+      instance.on('legendselectchanged', (event): void => {
+        if (!projectLegend) {
+          return;
+        }
         legendSelection = (event as { selected: Record<string, boolean> }).selected;
         paint(true);
       });
-      instance.on('click', params => onitemclick?.(params.dataIndex, typeof params.name === 'string' ? params.name : undefined, params.seriesIndex));
+      instance.on('click', (params): void =>
+        onitemclick?.(
+          params.dataIndex,
+          typeof params.name === 'string' ? params.name : undefined,
+          params.seriesIndex,
+        ),
+      );
     }
     stage = 'apply';
     instance.setOption(final, { notMerge: staticExport || updateMode === 'replace' });
     paintedSize = { width: el.clientWidth, height: el.clientHeight };
-    if (staticExport && !el.dataset.exportChartError) el.dataset.exportChartReady = 'true';
+    if (staticExport && !el.dataset.exportChartError) {
+      el.dataset.exportChartReady = 'true';
+    }
   }
   function canPaint(el: HTMLDivElement | undefined): el is HTMLDivElement {
-    return !stopped && Boolean(el) && el!.clientWidth > 0 && el!.clientHeight > 0 && Boolean(current) && mode !== 'failed';
+    return (
+      !stopped &&
+      !!el &&
+      el.clientWidth > 0 &&
+      el.clientHeight > 0 &&
+      Boolean(current) &&
+      mode !== 'failed'
+    );
   }
   function exceedsExportBudget(el: HTMLDivElement): boolean {
-    if (!staticExport) return false;
+    if (!staticExport) {
+      return false;
+    }
     const width = Math.ceil(el.clientWidth * exportScale);
     const height = Math.ceil(el.clientHeight * exportScale);
-    return width > 8192 || height > 8192 || el.clientWidth * el.clientHeight * exportScale ** 2 > 16_777_216;
+    return (
+      width > 8192 ||
+      height > 8192 ||
+      el.clientWidth * el.clientHeight * (exportScale ** 2) > 16_777_216
+    );
   }
   function selectChartOption(active: ChartSource): EChartsOption {
     if (active.failure && mode === 'extended') {
@@ -152,88 +220,135 @@
     }
     return selected;
   }
-  function handlePaintFailure(cause: unknown, active: ChartSource, el: HTMLDivElement) {
+  function handlePaintFailure(cause: unknown, active: ChartSource, el: HTMLDivElement): void {
     dispose();
     if (mode === 'extended' && active.base) {
       mode = 'base';
       markFailure();
       el.dataset.chartRenderMode = 'degraded';
       logChartFailure(active, stage, cause, true, active.failure?.path);
-      try { apply(active.base); return; } catch (baseCause) { cause = baseCause; dispose(); }
+      try {
+        apply(el, active.base);
+        return;
+      } catch (baseCause) {
+        cause = baseCause;
+        dispose();
+      }
     }
     mode = 'failed';
     el.dataset.chartRenderMode = 'failed';
     markFailure();
     logChartFailure(active, stage, cause, false, active.failure?.path);
   }
-  function paint(markersOnly = false) {
-    if (!canPaint(container) || !current) return;
+  function paint(markersOnly = false): void {
+    if (!canPaint(container) || !current) {
+      return;
+    }
     if (exceedsExportBudget(container)) {
       container.dataset.exportChartError = '图表尺寸超出图片导出支持范围';
       return;
     }
     try {
-      apply(selectChartOption(current), markersOnly);
+      apply(container, selectChartOption(current), markersOnly);
     } catch (cause) {
       handlePaintFailure(cause, current, container);
     }
   }
-  onMount(() => {
+  onMount((): () => void => {
     stopped = false;
     mounted = true;
-    const el = container!;
+    const el = container;
+    if (!el) {
+      throw new TypeError('A mounted chart requires its container.');
+    }
     let resizeFrame: number | undefined;
-    const observer = new ResizeObserver(() => {
-      if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => {
+    const observer = new ResizeObserver((): void => {
+      if (resizeFrame !== undefined) {
+        cancelAnimationFrame(resizeFrame);
+      }
+      resizeFrame = requestAnimationFrame((): void => {
         resizeFrame = undefined;
         // 同行表格放大时容器会暂时隐藏，恢复尺寸后再调整图表。
-        if (stopped || mode === 'failed' || el.clientWidth === 0 || el.clientHeight === 0) return;
-        if (staticExport && instance && paintedSize && paintedSize.width === el.clientWidth && paintedSize.height === el.clientHeight) return;
+        if (stopped || mode === 'failed' || el.clientWidth === 0 || el.clientHeight === 0) {
+          return;
+        }
+        if (
+          staticExport &&
+          instance &&
+          paintedSize &&
+          paintedSize.width === el.clientWidth &&
+          paintedSize.height === el.clientHeight
+        ) {
+          return;
+        }
         // Repaint the selected mode: resizing never re-enables a failed extension.
-        try { instance?.resize(); } catch (cause) {
+        try {
+          instance?.resize();
+        } catch (cause) {
           dispose();
-          if (current) logChartFailure(current, 'resize', cause, mode === 'extended');
-          if (mode === 'extended') { mode = 'base'; el.dataset.chartRenderMode = 'degraded'; markFailure(); }
-          else { mode = 'failed'; el.dataset.chartRenderMode = 'failed'; markFailure(); }
+          if (current) {
+            logChartFailure(current, 'resize', cause, mode === 'extended');
+          }
+          if (mode === 'extended') {
+            mode = 'base';
+            el.dataset.chartRenderMode = 'degraded';
+            markFailure();
+          } else {
+            mode = 'failed';
+            el.dataset.chartRenderMode = 'failed';
+            markFailure();
+          }
         }
         paint();
       });
     });
     observer.observe(el);
-    const freeze = () => {
+    const freeze = (): void => {
       stopped = true;
       observer.disconnect();
-      if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+      if (resizeFrame !== undefined) {
+        cancelAnimationFrame(resizeFrame);
+      }
       dispose();
     };
-    if (staticExport) el.addEventListener('metriccanvas:freeze-export-chart', freeze, { once: true });
-    return () => {
+    if (staticExport) {
+      el.addEventListener('metriccanvas:freeze-export-chart', freeze, { once: true });
+    }
+    return (): void => {
       freeze();
       el.removeEventListener('metriccanvas:freeze-export-chart', freeze);
     };
   });
-  $effect(() => {
+  $effect((): void => {
     const declared = source ?? { base: option };
     const input = loading && !staticExport ? loadingChartSource(declared) : declared;
-    if (!mounted) return;
-    untrack(() => {
+    if (!mounted) {
+      return;
+    }
+    untrack((): void => {
       current = input;
-      mode = input.extended || input.failure && input.base ? 'extended' : 'base';
+      mode = input.extended || (input.failure && input.base) ? 'extended' : 'base';
       if (container) {
         container.dataset.chartRenderMode = mode === 'extended' ? 'extended' : 'base';
         delete container.dataset.exportChartError;
         delete container.dataset.exportChartErrorCode;
-        if (staticExport) container.dataset.exportChartReady = 'false';
+        if (staticExport) {
+          container.dataset.exportChartReady = 'false';
+        }
       }
       paint();
     });
   });
-
 </script>
 
-<div class="echart-frame" style:min-height={minHeight ? `${minHeight}px` : undefined} class:loading={loading && !staticExport} aria-busy={loading && !staticExport} inert={loading && !staticExport}>
-  <div bind:this={container} class="echart" data-export-chart={staticExport ? "" : undefined}></div>
+<div
+  class="echart-frame"
+  style:min-height={minHeight ? `${minHeight}px` : undefined}
+  class:loading={loading && !staticExport}
+  aria-busy={loading && !staticExport}
+  inert={loading && !staticExport}
+>
+  <div bind:this={container} class="echart" data-export-chart={staticExport ? '' : undefined}></div>
 </div>
 
 <style>

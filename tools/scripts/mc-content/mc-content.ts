@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { requiredOutput } from '../authoring-contracts/output-map';
 import {
   pageCapabilities,
   supportedVersions,
@@ -14,39 +15,59 @@ import { addMcKnowledge, knowledgeDenominator } from './mc-content-knowledge';
 import { schemaCatalog } from './mc-content-schema-catalog';
 
 type Outputs = Map<string, string>;
-const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
-const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+type Registration = Pick<typeof import('../../../metriccanvas-authoring/bundle.json'), 'toolServices'>;
+type ContractSnapshot = Parameters<typeof addMcKnowledge>[3] & {
+  tools: Record<string, { inputSchema: { properties: { request?: unknown } } }>;
+  literalErrorCodes: string[];
+  queryErrorCodes: string[];
+  pageErrorTypes: string[];
+  guidance: Record<string, unknown>;
+  literalErrorSources: Record<string, unknown>;
+  composeSchema: unknown;
+  patterns: unknown;
+  publicSources: string[];
+};
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 
 export async function copyTree(root: string, prefix = ''): Promise<Outputs> {
   const outputs: Outputs = new Map();
   for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
-    if (entry.name === '__pycache__') continue;
+    if (entry.name === '__pycache__') {
+      continue;
+    }
     const file = path.posix.join(prefix, entry.name);
-    if (entry.isDirectory()) for (const pair of await copyTree(root, file)) outputs.set(...pair);
-    else outputs.set(file, await readFile(path.join(root, file), 'utf8'));
+    if (entry.isDirectory()) {
+      for (const pair of await copyTree(root, file)) {
+        outputs.set(...pair);
+      }
+    } else {
+      outputs.set(file, await readFile(path.join(root, file), 'utf8'));
+    }
   }
   return outputs;
 }
 
-function addAtoms(outputs: Outputs, raw: any, source: string): void {
-  for (const [key, content] of Object.entries(raw.tools))
+function addAtoms(outputs: Outputs, raw: ContractSnapshot, source: string): void {
+  for (const [key, content] of Object.entries(raw.tools)) {
     outputs.set(
       `tool-contracts/${key}.json`,
       json({
-        ...(content as object),
+        ...content,
         source,
         ...(raw.tools[key].inputSchema.properties.request
           ? { requestSchema: raw.tools[key].inputSchema.properties.request }
           : {}),
       }),
     );
+  }
   const codes = new Set<string>([
     ...raw.literalErrorCodes,
     ...raw.queryErrorCodes,
     ...raw.pageErrorTypes,
     ...Object.keys(raw.guidance),
   ]);
-  for (const code of codes)
+  for (const code of codes) {
     outputs.set(
       `errors/${code}.json`,
       json({
@@ -67,6 +88,7 @@ function addAtoms(outputs: Outputs, raw: any, source: string): void {
         note: 'Dynamic codes and deployment errors may be returned at runtime. Consume structured issue fields; no retry or permission is granted by this reference.',
       }),
     );
+  }
 }
 
 function materialize(text: string, protocolVersion: string): string {
@@ -77,7 +99,7 @@ function materialize(text: string, protocolVersion: string): string {
 
 /** Compatibility projections are generated from MC facts; other Skill files remain authored. */
 export async function mcPlatformFacts(root: string): Promise<Outputs> {
-  const registration = JSON.parse(
+  const registration: Registration = JSON.parse(
     await readFile(path.join(root, 'metriccanvas-authoring/bundle.json'), 'utf8'),
   );
   const protocol =
@@ -106,10 +128,12 @@ export async function mcPlatformFacts(root: string): Promise<Outputs> {
       await readFile(path.join(root, 'tools/mc-content', source), 'utf8'),
       protocol,
     );
-    if (source === 'layouts/report.md')
+    if (source === 'layouts/report.md') {
       text = text.replace(/\]\(reading\.md\)/g, '](../scenarios.md)');
-    if (source === 'layouts/reading.md')
+    }
+    if (source === 'layouts/reading.md') {
       text = text.replaceAll('](report-composition.md)', '](layouts/report-composition.md)');
+    }
     outputs.set(target, text);
   }
   return outputs;
@@ -148,13 +172,13 @@ export function indexFor(outputs: Outputs): object {
     guide: '',
   };
   return Object.fromEntries(
-    Object.entries(directories).map(([topic, prefix]) => [
+    Object.entries(directories).map(([topic, prefix]): [string, { [k: string]: string }] => [
       topic,
       Object.fromEntries(
         [...outputs.keys()]
           .sort()
-          .filter((file) => (prefix ? file.startsWith(prefix) : !file.includes('/')))
-          .map((file) => [file.slice(prefix.length).replace(/\.(?:json|md|ts)$/, ''), file]),
+          .filter((file): boolean => (prefix ? file.startsWith(prefix) : !file.includes('/')))
+          .map((file): [string, string] => [file.slice(prefix.length).replace(/\.(?:json|md|ts)$/, ''), file]),
       ),
     ]),
   );
@@ -163,14 +187,20 @@ export function indexFor(outputs: Outputs): object {
 /** Catalog query references use the same canonical index as query_content. */
 function addLayoutQueryRefs(outputs: Outputs): void {
   const index = indexFor(outputs) as Record<string, Record<string, string>>;
-  const catalog = JSON.parse(outputs.get('layouts/catalog.json')!);
+  const catalog: {
+    scenes: Array<{ variants?: Array<{ templateFile?: string; queryRef?: { topic: string; key: string } }> }>;
+  } = JSON.parse(requiredOutput(outputs, 'layouts/catalog.json'));
   for (const scene of catalog.scenes) {
     for (const variant of scene.variants ?? []) {
-      if (!variant.templateFile) continue;
+      if (!variant.templateFile) {
+        continue;
+      }
       const key = Object.keys(index.layout).find(
-        (key) => index.layout[key] === `layouts/${variant.templateFile}`,
+        (key): boolean => index.layout[key] === `layouts/${variant.templateFile}`,
       );
-      if (!key) throw new Error(`Layout template is not indexed: ${variant.templateFile}`);
+      if (!key) {
+        throw new Error(`Layout template is not indexed: ${variant.templateFile}`);
+      }
       variant.queryRef = { topic: 'layout', key };
     }
   }
@@ -186,10 +216,15 @@ export interface McBuildGraph {
 async function listTreeFiles(root: string, prefix = ''): Promise<string[]> {
   const files: string[] = [];
   for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
-    if (entry.name === '__pycache__' || entry.name === '.DS_Store') continue;
+    if (entry.name === '__pycache__' || entry.name === '.DS_Store') {
+      continue;
+    }
     const file = path.posix.join(prefix, entry.name);
-    if (entry.isDirectory()) files.push(...(await listTreeFiles(root, file)));
-    else files.push(file);
+    if (entry.isDirectory()) {
+      files.push(...(await listTreeFiles(root, file)));
+    } else {
+      files.push(file);
+    }
   }
   return files;
 }
@@ -220,7 +255,7 @@ async function buildInputSources(root: string, sources: string[]): Promise<strin
 
 async function sourceIdentity(root: string, sources: string[]): Promise<object> {
   const files = await Promise.all(
-    (await buildInputSources(root, sources)).map(async (file) => ({
+    (await buildInputSources(root, sources)).map(async (file): Promise<{ file: string; sha256: string }> => ({
       file,
       sha256: hash(await readFile(path.join(root, file))),
     })),
@@ -249,11 +284,11 @@ export async function buildMcContentBundle(
     ...graph,
     authoring: new Map(
       [...authored]
-        .map(([file, text]) => [`authored/${file}`, text] as [string, string])
+        .map(([file, text]): [string, string] => [`authored/${file}`, text] as [string, string])
         .concat([...graph.authoring]),
     ),
   };
-  const raw = JSON.parse(
+  const raw: ContractSnapshot = JSON.parse(
     execFileSync(
       resolveMetricCanvasPython(root),
       [path.join(root, 'tools/scripts/mc-content/mc-contracts.py'), bundle],
@@ -269,22 +304,24 @@ export async function buildMcContentBundle(
     ),
   );
   const outputs = await copyTree(path.join(root, 'tools/mc-content'));
-  const lock = JSON.parse(graph.lock);
-  const registration = JSON.parse(await readFile(path.join(bundle, 'bundle.json'), 'utf8'));
+  const lock: Record<string, unknown> = JSON.parse(graph.lock);
+  const registration: Registration = JSON.parse(await readFile(path.join(bundle, 'bundle.json'), 'utf8'));
   const alignedWith = {
     ...lock,
     platformProtocolVersion:
       registration.toolServices['metriccanvas-platform-content'].platformProtocolVersion,
   };
-  for (const [file, text] of outputs)
-    if (file.endsWith('.md'))
+  for (const [file, text] of outputs) {
+    if (file.endsWith('.md')) {
       outputs.set(file, materialize(text, alignedWith.platformProtocolVersion));
+    }
+  }
   outputs.set('runtime/contract-alignment.json', json(alignedWith));
   outputs.set(
     'examples/tool-calls.json',
     json(
-      [...outputs.get('runtime/tool-examples.md')!.matchAll(/```json\n([\s\S]*?)\n```/g)].map(
-        (match) => JSON.parse(match[1]),
+      [...requiredOutput(outputs, 'runtime/tool-examples.md').matchAll(/```json\n([\s\S]*?)\n```/g)].map(
+        (match): unknown => JSON.parse(match[1]),
       ),
     ),
   );
@@ -297,14 +334,17 @@ export async function buildMcContentBundle(
     pageErrorTypes: raw.pageErrorTypes,
   });
   outputs.set('mc-closed-sets/snapshot.json', snapshot);
-  outputs.set('protocols/page-schema.json', graph.product.get('page/schema.json')!);
+  outputs.set('protocols/page-schema.json', requiredOutput(graph.product, 'page/schema.json'));
   outputs.set(
     'protocols/page-schema.authoring.json',
-    graph.product.get('page/schema.authoring.json')!,
+    requiredOutput(graph.product, 'page/schema.authoring.json'),
   );
-  for (const [file, text] of graph.product)
-    if (!file.startsWith('page/reference/')) outputs.set(`product-contracts/${file}`, text);
-  for (const [file, text] of graph.authoring)
+  for (const [file, text] of graph.product) {
+    if (!file.startsWith('page/reference/')) {
+      outputs.set(`product-contracts/${file}`, text);
+    }
+  }
+  for (const [file, text] of graph.authoring) {
     outputs.set(
       `authoring-contracts/${file}`,
       file.endsWith('.md')
@@ -314,6 +354,7 @@ export async function buildMcContentBundle(
           )
         : text,
     );
+  }
   await addMcKnowledge(root, outputs, graph.product, raw);
   outputs.set(
     'protocols/data-context.md',
@@ -336,7 +377,7 @@ export async function buildMcContentBundle(
       ...versionPolicy,
       readableVersions: supportedVersions(),
       capabilities: Object.fromEntries(
-        Object.entries(pageCapabilities).map(([id, item]) => [
+        Object.entries(pageCapabilities).map(([id, item]): [string, { minor: number; description: string; legacyReadable: boolean }] => [
           id,
           {
             minor: item.minor,
@@ -358,7 +399,7 @@ export async function buildMcContentBundle(
     'runtime/coverage.json',
     json(checkMcCoverage(outputs, graph.product, graph.authoring, raw, denominator)),
   );
-  const verifyDiskCoverage = async () => {
+  const verifyDiskCoverage = async (): Promise<void> => {
     const actual = await copyTree(path.join(bundle, 'mc-content'));
     checkMcCoverage(actual, graph.product, graph.authoring, raw, denominator);
   };
@@ -367,8 +408,8 @@ export async function buildMcContentBundle(
   }
   outputs.set('index.json', json(indexFor(outputs)));
   const files = [...outputs]
-    .map(([file, text]) => ({ file, sha256: hash(text) }))
-    .sort((a, b) => a.file.localeCompare(b.file, 'en'));
+    .map(([file, text]): { file: string; sha256: string } => ({ file, sha256: hash(text) }))
+    .sort((a, b): number => a.file.localeCompare(b.file, 'en'));
   outputs.set(
     'mc-content.version.json',
     json({

@@ -1,7 +1,38 @@
 <!-- THROWAWAY: native widgets plus explicitly scoped proposals for review. -->
 <script lang="ts">
-  import { MetricCard, Table, RankingDetailCard, PieChart, CategoryBreakdown, LineChart, BarChart, TabContainer } from '@metriccanvas/engine/widgets';
-  import { objectData, objectProps, matrixData, matrixProps, growthData, declineData, rankingProps, rankingData, rankingTable, stageData, groupedTable, stages, stageTable, categoryData, breakdownProps, categoryTable, history, historyTable, tableView, revenueCompositions, revenueBreakdownProps } from './model';
+  import {
+    MetricCard,
+    Table,
+    RankingDetailCard,
+    PieChart,
+    CategoryBreakdown,
+    LineChart,
+    BarChart,
+    TabContainer,
+  } from '@metriccanvas/engine/widgets';
+  import {
+    objectData,
+    objectProps,
+    matrixData,
+    matrixProps,
+    growthData,
+    declineData,
+    rankingProps,
+    rankingData,
+    rankingTable,
+    stageData,
+    groupedTable,
+    stages,
+    stageTable,
+    categoryData,
+    breakdownProps,
+    categoryTable,
+    history,
+    historyTable,
+    tableView,
+    revenueCompositions,
+    revenueBreakdownProps,
+  } from './model';
   let { id }: { id: string } = $props();
 </script>
 
@@ -17,7 +48,10 @@
     <h3>服务组指标对照</h3><div class="matrix-colors"><Table data={matrixData} props={matrixProps} view={tableView} interactive={false} /></div>
     <p class="color-note">仅变化值着色：时长下降绿、上升红；工单量增加绿、减少红，仅表示增减。</p>
   {:else if id === 'C2-A'}
-    <h3>重点客户变化</h3><div class="two-columns"><RankingDetailCard data={growthData} props={rankingProps('positive')} /><RankingDetailCard data={declineData} props={rankingProps('negative')} /></div>
+    <h3>重点客户变化</h3><div class="two-columns">
+      <RankingDetailCard data={growthData} props={rankingProps('positive')} /><RankingDetailCard
+        data={declineData} props={rankingProps('negative')} />
+    </div>
   {:else if id === 'C2-B'}
     <h3>重点客户变化及原因</h3><Table data={rankingData} props={rankingTable} view={tableView} interactive={false} />
   {:else if id === 'C3-A'}
@@ -25,14 +59,26 @@
   {:else if id === 'C3-B'}
     <h3>批次时长与各阶段参与量</h3>
     <p class="context">累计时长：北城批次 A 9.4 小时 · 南城批次 B 7.5 小时</p>
-    <div class="three-columns">{#each stages as stage (stage.id)}<section><h4>{stage.name}</h4><Table data={stageData} props={stageTable(stage.id)} view={tableView} interactive={false} /></section>{/each}</div>
+    <div class="three-columns">
+      {#each stages as stage (stage.id)}
+        <section><h4>{stage.name}</h4><Table data={stageData} props={stageTable(stage.id)} view={tableView} interactive={false} />
+        </section>
+      {/each}
+    </div>
   {:else if id === 'C4-A'}
     <div class="composition-row">
       {#each revenueCompositions as group (group.title)}
         <div class="horizontal-card" data-composition-module>
           <div class="card-heading"><h3>{group.title}</h3></div>
           <div class="ring-detail">
-            <div class="ring"><PieChart data={group.data} props={{ categoryField: 'category', valueField: 'count', ring: '50%', labelLine: false }} /><div class="ring-total"><strong>{group.total}</strong><span>万元</span></div></div>
+            <div class="ring">
+              <PieChart
+                data={group.data}
+                props={{ categoryField: 'category', valueField: 'count', ring: '50%', labelLine: false }}
+              /><div class="ring-total">
+                <strong>{group.total}</strong><span>万元</span>
+              </div>
+            </div>
             <div class="breakdown"><CategoryBreakdown data={group.data} props={revenueBreakdownProps} /></div>
           </div>
         </div>
@@ -42,21 +88,43 @@
     <div class="composition-card" class:narrow={id === 'C4-B'}>
       <div class="card-heading"><h3>业务工单构成</h3><span>2026 年 10 月</span></div>
       <div class="ring-detail" class:stacked={id === 'C4-B'}>
-        <div class="ring"><PieChart data={categoryData} props={{ categoryField: 'category', valueField: 'count', ring: '50%', labelLine: false }} /><div class="ring-total"><strong>60</strong><span>工单总量 · 件</span></div></div>
+        <div class="ring">
+          <PieChart
+            data={categoryData}
+            props={{ categoryField: 'category', valueField: 'count', ring: '50%', labelLine: false }}
+          /><div class="ring-total">
+            <strong>60</strong><span>工单总量 · 件</span>
+          </div>
+        </div>
         <div class="breakdown"><CategoryBreakdown data={categoryData} props={breakdownProps} /></div>
       </div>
     </div>
   {:else if id === 'C4-C'}
     <div class="card-heading"><h3>各类业务工单量</h3><span>合计 60 件</span></div>
-    <div class="bar-detail"><div class="bar"><BarChart data={categoryData} props={{ categoryField: 'category', horizontal: true, series: [{ field: 'count', label: '工单量（件）' }] }} /></div><CategoryBreakdown data={categoryData} props={{ ...breakdownProps, swatches: false }} /></div>
+    <div class="bar-detail">
+      <div class="bar"><BarChart data={categoryData}
+        props={{ categoryField: 'category', horizontal: true, series: [{ field: 'count', label: '工单量（件）' }] }} /></div><CategoryBreakdown
+        data={categoryData} props={{ ...breakdownProps, swatches: false }} />
+    </div>
   {:else if id === 'C4-D'}
-    <div class="plain-detail"><div class="card-heading"><h3>业务工单构成</h3><span>合计 60 件 · 100%</span></div><Table data={categoryData} props={categoryTable} view={tableView} interactive={false} /></div>
+    <div class="plain-detail">
+      <div class="card-heading"><h3>业务工单构成</h3><span>合计 60 件 · 100%</span></div><Table
+        data={categoryData} props={categoryTable} view={tableView} interactive={false} />
+    </div>
   {:else if id === 'C5-A'}
     <h3>近三个月工单量</h3><TabContainer tabs={[{ id: 'overview', label: '概览' }, { id: 'details', label: '逐月明细' }]} defaultTab="overview">
-      {#snippet children(tab)}{#if tab === 'overview'}{@render historyChart()}{:else}<div class="tab-detail"><Table data={history} props={historyTable} view={tableView} interactive={false} /></div>{/if}{/snippet}
+      {#snippet children(tab)}
+        {#if tab === 'overview'}
+          {@render historyChart()}
+        {:else}
+          <div class="tab-detail"><Table data={history} props={historyTable} view={tableView} interactive={false} /></div>
+        {/if}
+      {/snippet}
     </TabContainer>
   {:else if id === 'C5-B'}
-    <h3>近三个月工单量</h3>{@render historyChart()}<div class="continuous-detail"><h4>对应月份明细</h4><Table data={history} props={historyTable} view={tableView} interactive={false} /></div>
+    <h3>近三个月工单量</h3>{@render historyChart()}<div class="continuous-detail">
+      <h4>对应月份明细</h4><Table data={history} props={historyTable} view={tableView} interactive={false} />
+    </div>
   {/if}
 </div>
 

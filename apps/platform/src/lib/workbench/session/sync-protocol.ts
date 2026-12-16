@@ -30,7 +30,9 @@ export type StrongSaveOutcome =
   | { status: 'pending' | 'unknown'; operationId: string; message?: string }
   | { status: 'rejected'; operationId: string; code: string; message: string; retryable: boolean };
 
-export type OperationLookup = StrongSaveOutcome | { status: 'not-applied'; operationId: string; retrySafe: boolean };
+export type OperationLookup =
+  | StrongSaveOutcome
+  | { status: 'not-applied'; operationId: string; retrySafe: boolean };
 
 /** All methods are proposed service ports. No speculative production URL is installed. */
 export interface StableSavePort {
@@ -43,7 +45,7 @@ export interface StableSavePort {
 
 export const unavailableStableSave: StableSavePort = {
   stableSave: false,
-  async save(command) {
+  async save(command): Promise<StrongSaveOutcome> {
     return {
       status: 'rejected',
       operationId: command.context.operationId,
@@ -52,10 +54,10 @@ export const unavailableStableSave: StableSavePort = {
       retryable: false,
     };
   },
-  async lookup(context) {
+  async lookup(context): Promise<OperationLookup> {
     return { status: 'unknown', operationId: context.operationId };
   },
-  async verifySaved() {
+  async verifySaved(): Promise<false> {
     return false;
   },
 };
@@ -94,11 +96,21 @@ export interface SyncSnapshot {
 }
 
 export function canonicalSyncValue(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalSyncValue).join(',')}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalSyncValue).join(',')}]`;
+  }
   if (value && typeof value === 'object') {
     const entries = Object.entries(value)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, child]) => `${JSON.stringify(key)}:${canonicalSyncValue(child)}`);
+      .sort(([a], [b]): 1 | 0 | -1 => {
+        if (a < b) {
+          return -1;
+        }
+        if (a > b) {
+          return 1;
+        }
+        return 0;
+      })
+      .map(([key, child]): string => `${JSON.stringify(key)}:${canonicalSyncValue(child)}`);
     return `{${entries.join(',')}}`;
   }
   return JSON.stringify(value);
@@ -153,7 +165,10 @@ export function createInitialSyncStatus(state: DurableAuthoringState, durable: b
   };
 }
 
-export function buildSaveCommand(state: DurableAuthoringState, operation: QueuedOperation): DurableSaveCommand {
+export function buildSaveCommand(
+  state: DurableAuthoringState,
+  operation: QueuedOperation,
+): DurableSaveCommand {
   return {
     context: {
       operationId: operation.operationId,
@@ -182,7 +197,7 @@ export function isValidOutcomeEnvelope(command: DurableSaveCommand, outcome: Str
 }
 
 function hasNonEmptyStrings(values: readonly unknown[]): boolean {
-  return values.every((value) => typeof value === 'string' && value.length > 0);
+  return values.every((value): boolean => typeof value === 'string' && value.length > 0);
 }
 
 export function savedReceiptMatches(
@@ -190,22 +205,34 @@ export function savedReceiptMatches(
   outcome: StrongSaved,
   delivery: StableSavePort['delivery'],
 ): boolean {
-  if (!outcome.ref || typeof outcome.ref !== 'object') return false;
-  if (!sameSyncValue(outcome.base, command.base) || outcome.ref.pageId !== command.pageId) return false;
-  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber <= 0) return false;
+  if (!outcome.ref || typeof outcome.ref !== 'object') {
+    return false;
+  }
+  if (!sameSyncValue(outcome.base, command.base) || outcome.ref.pageId !== command.pageId) {
+    return false;
+  }
+  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber <= 0) {
+    return false;
+  }
   const requiredFields =
     delivery === 'single'
       ? [outcome.ref.revisionId, outcome.ref.resourceId]
       : [outcome.ref.revisionId, outcome.ref.resourceId, outcome.contentHash, outcome.canonicalization];
-  if (!hasNonEmptyStrings(requiredFields)) return false;
+  if (!hasNonEmptyStrings(requiredFields)) {
+    return false;
+  }
   return (
     !command.base ||
-    (outcome.ref.resourceId === command.base.resourceId && outcome.ref.revisionId !== command.base.revisionId)
+    (outcome.ref.resourceId === command.base.resourceId &&
+      outcome.ref.revisionId !== command.base.revisionId)
   );
 }
 
 /** Persist only the declared receipt fields, never arbitrary transport metadata. */
-export function projectDeclaredReceipt(command: DurableSaveCommand, outcome: StrongSaveOutcome): StrongSaveOutcome {
+export function projectDeclaredReceipt(
+  command: DurableSaveCommand,
+  outcome: StrongSaveOutcome,
+): StrongSaveOutcome {
   if (outcome.status === 'saved') {
     return {
       status: 'saved',

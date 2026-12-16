@@ -24,14 +24,28 @@ export interface TypedErrorDetails {
 }
 
 function withDetails(base: TypedError, details?: TypedErrorDetails): TypedError {
-  if (!details) return base;
+  if (!details) {
+    return base;
+  }
   const result: TypedError = { ...base };
-  if (details.code !== undefined) result.code = details.code;
-  if (details.expected !== undefined) result.expected = details.expected;
-  if (details.allowedValues !== undefined) result.allowedValues = details.allowedValues;
-  if (details.hint !== undefined) result.hint = details.hint;
-  if (details.relatedPaths !== undefined) result.relatedPaths = details.relatedPaths;
-  if (details.fixOptions !== undefined) result.fixOptions = details.fixOptions;
+  if (details.code !== undefined) {
+    result.code = details.code;
+  }
+  if (details.expected !== undefined) {
+    result.expected = details.expected;
+  }
+  if (details.allowedValues !== undefined) {
+    result.allowedValues = details.allowedValues;
+  }
+  if (details.hint !== undefined) {
+    result.hint = details.hint;
+  }
+  if (details.relatedPaths !== undefined) {
+    result.relatedPaths = details.relatedPaths;
+  }
+  if (details.fixOptions !== undefined) {
+    result.fixOptions = details.fixOptions;
+  }
   return result;
 }
 
@@ -64,14 +78,18 @@ export function jsonRecord(value: unknown): Record<string, unknown> | undefined 
 
 export function stringArray(value: unknown): string[] {
   return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
+    ? value.filter((item: unknown): item is string => typeof item === 'string')
     : [];
 }
 
 export function dqeMetricNames(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    if (typeof item === 'string') return [item];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item: unknown): string[] => {
+    if (typeof item === 'string') {
+      return [item];
+    }
     if (
       typeof item === 'object' &&
       item !== null &&
@@ -96,7 +114,7 @@ function isPrimitiveDiagnosticValue(value: unknown): value is string | number | 
 
 function primitiveAllowedValues(
   values: readonly unknown[],
-): readonly (string | number | boolean)[] | undefined {
+): ReadonlyArray<string | number | boolean> | undefined {
   const allowed = values.filter(isPrimitiveDiagnosticValue);
   return allowed.length > 0 ? allowed : undefined;
 }
@@ -237,22 +255,22 @@ type KeywordDetailBuilder = (params: Record<string, unknown>) => TypedErrorDetai
 const KEYWORD_DETAIL_BUILDERS: Record<string, KeywordDetailBuilder> = {
   const: constDetails,
   type: typeDetails,
-  minItems: (params) => arrayLengthDetails('minItems', params),
-  maxItems: (params) => arrayLengthDetails('maxItems', params),
+  minItems: (params): TypedErrorDetails => arrayLengthDetails('minItems', params),
+  maxItems: (params): TypedErrorDetails => arrayLengthDetails('maxItems', params),
   minimum: rangeDetails,
   maximum: rangeDetails,
   exclusiveMinimum: rangeDetails,
   exclusiveMaximum: rangeDetails,
-  minLength: (params) => stringLengthDetails('minLength', params),
-  maxLength: (params) => stringLengthDetails('maxLength', params),
+  minLength: (params): TypedErrorDetails => stringLengthDetails('minLength', params),
+  maxLength: (params): TypedErrorDetails => stringLengthDetails('maxLength', params),
   pattern: patternDetails,
-  uniqueItems: () => ({
+  uniqueItems: (): { code: string; expected: string; hint: string } => ({
     code: 'DUPLICATE_ARRAY_ITEM',
     expected: 'array with unique items',
     hint: '数组中存在重复项，请去重',
   }),
-  minProperties: (params) => propertyCountDetails('minProperties', params),
-  maxProperties: (params) => propertyCountDetails('maxProperties', params),
+  minProperties: (params): TypedErrorDetails => propertyCountDetails('minProperties', params),
+  maxProperties: (params): TypedErrorDetails => propertyCountDetails('maxProperties', params),
   propertyNames: propertyNameDetails,
 };
 
@@ -320,8 +338,10 @@ export function toTypedError(error: ErrorObject): TypedError {
  */
 export function withoutGuidedPaths(structural: TypedError[], guided: TypedError[]): TypedError[] {
   return structural.filter(
-    (error) =>
-      !guided.some((hint) => error.path === hint.path || error.path.startsWith(`${hint.path}/`)),
+    (error): boolean =>
+      !guided.some(
+        (hint): boolean => error.path === hint.path || error.path.startsWith(`${hint.path}/`),
+      ),
   );
 }
 
@@ -354,8 +374,10 @@ export function filterDeclarations(document: unknown): FilterDeclaration[] {
  */
 export function compositeCardStructureErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
-  walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'compositeCard') return;
+  walkDocumentComponents(document, (component, path): void => {
+    if (component.type !== 'compositeCard') {
+      return;
+    }
     checkCompositeCardNode(component, path, errors);
   });
   return errors;
@@ -384,19 +406,23 @@ function checkCompositeCardNode(
     );
   }
   const children = props?.components;
-  if (!Array.isArray(children)) return;
+  if (!Array.isArray(children)) {
+    return;
+  }
   if (children.length === 0) {
     errors.push(schemaError(`${path}/props/components`, '组合卡至少要有一个子组件'));
     return;
   }
-  children.forEach((candidate, index) =>
+  children.forEach((candidate: unknown, index): void =>
     checkCompositeCardChild(candidate, `${path}/props/components/${index}`, errors),
   );
 }
 
 function checkCompositeCardChild(candidate: unknown, path: string, errors: TypedError[]): void {
   const childType = (candidate as { type?: unknown } | null)?.type;
-  if (typeof childType !== 'string') return;
+  if (typeof childType !== 'string') {
+    return;
+  }
   if (childType === 'compositeCard' || childType === 'tabContainer') {
     errors.push(
       schemaError(
@@ -418,20 +444,29 @@ function checkCompositeCardChild(candidate: unknown, path: string, errors: Typed
 
 export function tabContainerStructureErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
-  walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'tabContainer') return;
+  walkDocumentComponents(document, (component, path): void => {
+    if (component.type !== 'tabContainer') {
+      return;
+    }
     const tabs = (
       component.props as
         | { tabs?: Array<{ component?: { type?: string }; components?: Array<{ type?: string }> }> }
         | undefined
     )?.tabs;
-    if (!Array.isArray(tabs)) return;
-    tabs.forEach((tab, index) => {
+    if (!Array.isArray(tabs)) {
+      return;
+    }
+    tabs.forEach((tab, index): void => {
       let children: Array<{ type?: unknown }> = [];
-      if (tab?.component) children = [tab.component];
-      else if (Array.isArray(tab?.components)) children = tab.components;
-      children.forEach((child, childIndex) => {
-        if (child?.type !== 'reportHeader' && child?.type !== 'tabContainer') return;
+      if (tab?.component) {
+        children = [tab.component];
+      } else if (Array.isArray(tab?.components)) {
+        children = tab.components;
+      }
+      children.forEach((child, childIndex): void => {
+        if (child?.type !== 'reportHeader' && child?.type !== 'tabContainer') {
+          return;
+        }
         const location = tab.component ? 'component' : `components/${childIndex}`;
         errors.push(
           schemaError(

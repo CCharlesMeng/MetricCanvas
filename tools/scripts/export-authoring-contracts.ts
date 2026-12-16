@@ -15,9 +15,14 @@ import { mcContentOutputs } from './mc-content/mc-content.ts';
 
 const checkOnly = process.argv.includes('--check');
 const verifyAll = process.argv.includes('--verify-all');
-if (process.argv.includes('--no-cache')) process.env.METRICCANVAS_LOCAL_BUILD_CACHE = '0';
+if (process.argv.includes('--no-cache')) {
+  process.env.METRICCANVAS_LOCAL_BUILD_CACHE = '0';
+}
 
-async function writeGenerationReport(destination: string, generationStarted: number): Promise<void> {
+async function writeGenerationReport(
+  destination: string,
+  generationStarted: number,
+): Promise<void> {
   await mkdir(path.dirname(path.resolve(destination)), { recursive: true });
   await writeFile(
     destination,

@@ -1,32 +1,14 @@
-import {
-  isObjectDqeItem,
-  setObjectFieldValues,
-  setObjectTimeRange,
-} from './query/dqe-object';
-import type { TimeRangeValue } from './filters/filter-types';
+import { isObjectDqeItem, setObjectFieldValues, setObjectTimeRange } from './query/dqe-object';
 import type { PageParamValue } from './params/page-param-types';
 import { bindingQueryFields } from './query/query-bindings';
 import { resolveQueryParamReferences } from './params/query-param-references';
 import {
-  QUERY_LANGUAGES,
-  isDqeQueryDefinition,
-  isQueryLanguage,
-  type DqeEffectiveQuery,
-  type DqeFilterBinding,
-  type DqeQueryCase,
-  type DqeQueryDefinition,
-  type DqeQueryModeCase,
-  type DqeRequestBody,
   type EffectiveQuery,
-  type JsonObject,
-  type JsonValue,
   type PageQuery,
   type QueryLanguage,
-  type QueryResultBinding,
-  type QueryResultWhere,
 } from './query/query-primitives';
 import { ordinaryQuery, queryLeaves, querySelection } from './query/query-selection';
-import { resolveTimeWindow, type TimeWindow } from './period/time-param';
+import { resolveTimeWindow } from './period/time-param';
 
 export {
   bindingQueryField,
@@ -86,7 +68,7 @@ void _queryLanguageClosedSetGuard;
 export function declaredPaginationLimit(query: PageQuery): number | undefined {
   if (querySelection(query)) {
     const limits = queryLeaves(query).map(declaredPaginationLimit);
-    return limits.every((value) => value === limits[0]) ? limits[0] : undefined;
+    return limits.every((value): boolean => value === limits[0]) ? limits[0] : undefined;
   }
   switch (query.language) {
     case 'dqe': {
@@ -109,7 +91,9 @@ export function declaredPaginationLimit(query: PageQuery): number | undefined {
 
 /** A first window can be paged without discarding a caller's explicit offset. */
 export function isFirstQueryWindow(query: PageQuery): boolean {
-  if (querySelection(query)) return queryLeaves(query).every(isFirstQueryWindow);
+  if (querySelection(query)) {
+    return queryLeaves(query).every(isFirstQueryWindow);
+  }
   switch (query.language) {
     case 'dqe': {
       const order = ordinaryQuery(query).body.dsl_list[0].order;
@@ -142,8 +126,11 @@ export function initializeQueryParams(
     return initialized;
   }
   for (const [id, binding] of Object.entries(initialized.paramBindings ?? {})) {
-    if (binding.target === 'time') initializeTimeParam(initialized, id, binding, values);
-    else initializeDimensionParam(initialized, id, binding, values);
+    if (binding.target === 'time') {
+      initializeTimeParam(initialized, id, binding, values);
+    } else {
+      initializeDimensionParam(initialized, id, binding, values);
+    }
   }
   return resolveInlineQueryParams(initialized, values);
 }
@@ -154,7 +141,9 @@ function initializeTimeParam(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   const value = values.get(id);
-  if (typeof value !== 'string') throw new Error(`时间绑定缺少有效参数:${id}`);
+  if (typeof value !== 'string') {
+    throw new Error(`时间绑定缺少有效参数:${id}`);
+  }
   const item = ordinaryQuery(query).body.dsl_list[0];
   const filter = item.filter;
   if (isObjectDqeItem(item)) {
@@ -162,11 +151,13 @@ function initializeTimeParam(
     setObjectTimeRange(item, binding, range.start, range.end);
     return;
   }
-  if (!filter || typeof filter !== 'object' || Array.isArray(filter))
+  if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
     throw new Error('时间绑定需要 filter.time');
+  }
   const time = filter.time;
-  if (!time || typeof time !== 'object' || Array.isArray(time))
+  if (!time || typeof time !== 'object' || Array.isArray(time)) {
     throw new Error('时间绑定需要 filter.time');
+  }
   filter.time = { ...time, ...resolveTimeWindow(value, binding.window) };
 }
 function initializeDimensionParam(
@@ -176,13 +167,16 @@ function initializeDimensionParam(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   if (
-    Object.values(query.filterBindings ?? {}).some((filter) =>
-      bindingQueryFields(filter).includes(binding.queryField),
+    Object.values(query.filterBindings ?? {}).some((filterBinding): boolean =>
+      bindingQueryFields(filterBinding).includes(binding.queryField),
     )
-  )
+  ) {
     return;
+  }
   const value = values.get(id);
-  if (value === undefined) return;
+  if (value === undefined) {
+    return;
+  }
   const item = ordinaryQuery(query).body.dsl_list[0];
   const rawFilter = item.filter;
   if (isObjectDqeItem(item)) {

@@ -3,39 +3,67 @@
   /**
    * 数值区间筛选器(纯渲染):上下界任一端可缺省,两端都空则清除。
    */
-  import {RangePicker} from '@metriccanvas/ui';
-  import {rangeInBaseUnits,type NumberRangeFilterDeclaration} from '@metriccanvas/page/internal';
+  import { RangePicker } from '@metriccanvas/ui';
+  import { rangeInBaseUnits, type NumberRangeFilterDeclaration } from '@metriccanvas/page/internal';
   import { useUiMessages } from '../../../widgets/src/internal';
   interface Props {
-    declaration?:NumberRangeFilterDeclaration;
-    unit?:{currency:'CNY'|'USD';label:string;scale:number;presets?:NumberRangeFilterDeclaration['presets']};
+    declaration?: NumberRangeFilterDeclaration;
+    unit?: {
+      currency: 'CNY' | 'USD';
+      label: string;
+      scale: number;
+      presets?: NumberRangeFilterDeclaration['presets'];
+    };
     label?: string;
     from?: number;
     to?: number;
     onchange: (range: { from?: number; to?: number } | null) => void;
   }
 
-  let { declaration,unit,label, from, to, onchange }: Props = $props();
+  let { declaration, unit, label, from, to, onchange }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  function emit(nextFrom: string, nextTo: string) {
+  function emit(nextFrom: string, nextTo: string): void {
     const parsedFrom = nextFrom === '' ? undefined : Number(nextFrom);
     const parsedTo = nextTo === '' ? undefined : Number(nextTo);
     if (parsedFrom === undefined && parsedTo === undefined) {
       onchange(null);
       return;
     }
-    if (parsedFrom !== undefined && !Number.isFinite(parsedFrom)) return;
-    if (parsedTo !== undefined && !Number.isFinite(parsedTo)) return;
+    if (parsedFrom !== undefined && !Number.isFinite(parsedFrom)) {
+      return;
+    }
+    if (parsedTo !== undefined && !Number.isFinite(parsedTo)) {
+      return;
+    }
     onchange({ from: parsedFrom, to: parsedTo });
   }
 </script>
 
-{#if declaration?.constraints||declaration?.units||declaration?.presets}
-<div class="filter">{#if label}<span class="label">{label}</span>{/if}<RangePicker label={label??ui.amountLabel} context={unit?.currency??''} unit={unit?.label} value={{...(from===undefined?{}:{from:from/(unit?.scale??1)}),...(to===undefined?{}:{to:to/(unit?.scale??1)})}} presets={unit?.presets??declaration.presets}
-validate={range=>{try{rangeInBaseUnits(declaration,range,unit?.scale??1);return undefined;}catch{return ui.amountRangeValidationError;}}}
-onchange={range=>{const value=rangeInBaseUnits(declaration,range,unit?.scale??1);onchange(value.from===undefined&&value.to===undefined?null:value);}}/></div>
+{#if declaration?.constraints || declaration?.units || declaration?.presets}
+<div class="filter">{#if label}<span class="label">{label}</span>{/if}<RangePicker
+  label={label ?? ui.amountLabel}
+  context={unit?.currency ?? ''}
+  unit={unit?.label}
+  value={{
+    ...(from === undefined ? {} : { from: from / (unit?.scale ?? 1) }),
+    ...(to === undefined ? {} : { to: to / (unit?.scale ?? 1) }),
+  }}
+  presets={unit?.presets ?? declaration.presets}
+  validate={(range): string | undefined => {
+    try {
+      rangeInBaseUnits(declaration, range, unit?.scale ?? 1);
+      return undefined;
+    } catch {
+      return ui.amountRangeValidationError;
+    }
+  }}
+  onchange={(range): void => {
+    const value = rangeInBaseUnits(declaration, range, unit?.scale ?? 1);
+    onchange(value.from === undefined && value.to === undefined ? null : value);
+  }}
+/></div>
 {:else}
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}
@@ -43,17 +71,17 @@ onchange={range=>{const value=rangeInBaseUnits(declaration,range,unit?.scale??1)
     type="number"
     value={from ?? ''}
     placeholder={ui.minPlaceholder}
-    onchange={(e) => emit(e.currentTarget.value, to === undefined ? '' : String(to))}
+    onchange={(e): void => emit(e.currentTarget.value, to === undefined ? '' : String(to))}
   />
   <span class="sep">{ui.rangeToShort}</span>
   <input
     type="number"
     value={to ?? ''}
     placeholder={ui.maxPlaceholder}
-    onchange={(e) => emit(from === undefined ? '' : String(from), e.currentTarget.value)}
+    onchange={(e): void => emit(from === undefined ? '' : String(from), e.currentTarget.value)}
   />
   {#if from !== undefined || to !== undefined}
-    <button type="button" class="clear" title={ui.clearNumberRange} onclick={() => onchange(null)}>✕</button>
+    <button type="button" class="clear" title={ui.clearNumberRange} onclick={(): void => onchange(null)}>✕</button>
   {/if}
 </div>
 

@@ -6,8 +6,8 @@ import {
   resolveCalendarKeyTarget,
 } from '../src/components/date-picker/keyboard-navigation';
 
-describe('DatePicker 键盘目标计算与焦点回退', () => {
-  it('日期视图支持四向移动、跨月、跨年与 Shift 翻年', () => {
+describe('DatePicker 键盘目标计算与焦点回退', (): void => {
+  it('日期视图支持四向移动、跨月、跨年与 Shift 翻年', (): void => {
     const base = {
       level: 'date' as const,
       precision: 'date' as const,
@@ -55,7 +55,7 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     });
   });
 
-  it('月份、季度与年份视图按各自列数移动并支持跨年翻页', () => {
+  it('月份、季度与年份视图按各自列数移动并支持跨年翻页', (): void => {
     expect(
       resolveCalendarKeyTarget({
         level: 'month',
@@ -150,7 +150,7 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     });
   });
 
-  it('min/max 边界阻止越界移动并对翻页后的活动值做夹紧', () => {
+  it('min/max 边界阻止越界移动并对翻页后的活动值做夹紧', (): void => {
     expect(
       resolveCalendarKeyTarget({
         level: 'date',
@@ -235,7 +235,7 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     ).toBe(false);
   });
 
-  it('禁用判定覆盖整期 min/max 边界与 blockedRanges 排除', () => {
+  it('禁用判定覆盖整期 min/max 边界与 blockedRanges 排除', (): void => {
     const blockedRanges = [{ from: '2026-07-15', to: '2026-07-16' }];
     expect(
       isCalendarCellDisabled(
@@ -264,12 +264,18 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     expect(
       isCalendarCellDisabled(
         { value: '2026-07', label: 7, adjacent: null },
-        { level: 'month', precision: 'month', range: false, min: '2026-06-10', maximum: '2026-07-20' },
+        {
+          level: 'month',
+          precision: 'month',
+          range: false,
+          min: '2026-06-10',
+          maximum: '2026-07-20',
+        },
       ),
     ).toBe(true);
   });
 
-  it('Home/End 与无关按键正确分流，禁用目标执行确定性焦点回退', () => {
+  it('Home/End 与无关按键正确分流，禁用目标执行确定性焦点回退', (): void => {
     const base = {
       level: 'date' as const,
       precision: 'date' as const,
@@ -288,7 +294,11 @@ describe('DatePicker 键盘目标计算与焦点回退', () => {
     expect(resolveCalendarKeyTarget({ ...base, key: 'Tab' })).toEqual({ kind: 'noop' });
 
     expect(
-      resolveCalendarFocusTarget('2026-07-15', ['2026-07-14', '2026-07-15', '2026-07-17'], '2026-07-14'),
+      resolveCalendarFocusTarget(
+        '2026-07-15',
+        ['2026-07-14', '2026-07-15', '2026-07-17'],
+        '2026-07-14',
+      ),
     ).toBe('2026-07-15');
     expect(
       resolveCalendarFocusTarget('2026-07-15', ['2026-07-14', '2026-07-17'], '2026-07-14'),

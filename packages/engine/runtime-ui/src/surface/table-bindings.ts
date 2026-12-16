@@ -1,4 +1,4 @@
-import type { SortOrders } from '@metriccanvas/data-execution/runtime';
+import type { ScreenProgress, SortOrders } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   type Component,
@@ -6,6 +6,7 @@ import {
   type DataSnapshot,
   fieldName,
   hierarchyLevelOf,
+  type NavigateAction,
   type OpenDetailAction,
   type PolicyNode,
   projectSnapshotRows,
@@ -29,18 +30,19 @@ import { resolvePresentationRow, singleExpandableParent } from '../../../runtime
 import {
   buildTableColumnLayout,
   gateTableProgressAction,
+  type TableActionGate,
   type TablePaginationState,
   type TableProgressContext,
   type TableSelectedCell,
 } from '../../../widgets/src/internal';
-import type { TableRenderBinding } from '../component-render';
+import type { TableRenderBinding } from '../component-dispatch/component-render';
 import { applySearchFilters } from '../filters/inline-search';
 import type { createTableController } from '../table/controller';
 import { tablePagination } from '../table/pagination';
 import { usableTableProgress } from '../table/screen-progress';
 import { remoteTableSearch } from '../table/search';
 import type { DetailModalController } from './detail-modal-controller';
-import type { SurfaceExportController } from './export-controller';
+import type { SurfaceExportController } from './page-export';
 import type {
   ComponentSnapshots,
   PresentationResult,
@@ -79,9 +81,13 @@ export function queryPageSize(
   if (source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion') {
     return source.source.pagination.pageSize;
   }
-  if (source?.source.type !== 'query') return undefined;
+  if (source?.source.type !== 'query') {
+    return undefined;
+  }
   const order = selectTimeQuery(source.source.query, filterValues).body.dsl_list[0].order;
-  if (typeof order !== 'object' || order === null || Array.isArray(order)) return undefined;
+  if (typeof order !== 'object' || order === null || Array.isArray(order)) {
+    return undefined;
+  }
   return typeof order.limit === 'number' && Number.isInteger(order.limit) && order.limit > 0
     ? order.limit
     : undefined;
@@ -90,7 +96,7 @@ export function queryPageSize(
 export class SurfaceTableBindings {
   constructor(private readonly deps: TableBindingsDeps) {}
 
-  private screenProgress(component: TableComponent) {
+  private screenProgress(component: TableComponent): ScreenProgress | undefined {
     return usableTableProgress(
       component,
       this.deps.getStream()?.getScreenProgress?.(component.data.main),
@@ -113,9 +119,14 @@ export class SurfaceTableBindings {
     let slotLoading = false;
     let slotError = false;
     for (const [slot, snapshot] of snapshots) {
-      if (slot === 'main' || pinned.has(slot)) continue;
-      if (snapshot.status === 'loading') slotLoading = true;
-      else if (snapshot.status === 'error') slotError = true;
+      if (slot === 'main' || pinned.has(slot)) {
+        continue;
+      }
+      if (snapshot.status === 'loading') {
+        slotLoading = true;
+      } else if (snapshot.status === 'error') {
+        slotError = true;
+      }
     }
     return {
       incomplete: slotLoading || slotError,
@@ -125,7 +136,8 @@ export class SurfaceTableBindings {
 
   visibleTableRows = (component: TableComponent): Row[] => {
     const snapshot =
-      this.screenProgress(component)?.snapshot ?? this.deps.componentSnapshots(component).get('main');
+      this.screenProgress(component)?.snapshot ??
+      this.deps.componentSnapshots(component).get('main');
     return snapshot?.status === 'ready' ? this.tableSnapshot(component, snapshot).rows : [];
   };
 
@@ -135,7 +147,9 @@ export class SurfaceTableBindings {
   ): Extract<DataSnapshot, { status: 'ready' }> {
     const lifecycle = this.deps.getLifecycleState();
     void lifecycle.tableRevision;
-    if (this.resolvedTablePagination(component)?.mode === 'query') return snapshot;
+    if (this.resolvedTablePagination(component)?.mode === 'query') {
+      return snapshot;
+    }
     const pagination = this.resolvedTablePagination(component, snapshot);
     const source =
       lifecycle.pageState.phase === 'ready'
@@ -143,7 +157,10 @@ export class SurfaceTableBindings {
         : undefined;
     const presentation = this.deps.getPresentation();
     if (remoteTableSearch(source)) {
-      return projectSnapshotRows(snapshot, presentation?.rows(component, snapshot.rows) ?? snapshot.rows);
+      return projectSnapshotRows(
+        snapshot,
+        presentation?.rows(component, snapshot.rows) ?? snapshot.rows,
+      );
     }
     const tableController = this.deps.getTableController();
     const baseRows = tableController?.hierarchyRows(component, snapshot.rows) ?? snapshot.rows;
@@ -180,13 +197,15 @@ export class SurfaceTableBindings {
       lifecycle.filterValues,
       source ? resolveDataSourceFields(source) : {},
     );
-    return tableController?.present(component, rows, true, this.deps.getSortOrders?.()).rows ?? rows;
+    return (
+      tableController?.present(component, rows, true, this.deps.getSortOrders?.()).rows ?? rows
+    );
   }
 
   resolvedTablePagination(
     component: TableComponent,
     snapshot = this.deps.componentSnapshots(component).get('main'),
-  ) {
+  ): ReturnType<typeof tablePagination> {
     return tablePagination(
       component,
       snapshot,
@@ -194,12 +213,18 @@ export class SurfaceTableBindings {
     );
   }
 
-  tableDefaultExpansion(loaded: Page, table: TableComponent, snapshot: DataSnapshot | undefined) {
-    if (snapshot?.status !== 'ready') return;
+  tableDefaultExpansion(
+    loaded: Page,
+    table: TableComponent,
+    snapshot: DataSnapshot | undefined,
+  ): { row: Row; snapshot: Extract<DataSnapshot, { status: 'ready' }> } | undefined {
+    if (snapshot?.status !== 'ready') {
+      return undefined;
+    }
     const pagination = this.resolvedTablePagination(table, snapshot);
     const remote = remoteTableSearch(loaded.dataSources[table.data.main]);
     if ((remote || pagination?.mode === 'query') && snapshot.totalCount !== snapshot.rows.length) {
-      return;
+      return undefined;
     }
     let rows: Row[];
     if (pagination?.mode === 'query') {
@@ -210,7 +235,9 @@ export class SurfaceTableBindings {
       rows = this.filteredTableRows(table, snapshot);
     }
     const row = singleExpandableParent(table, rows);
-    if (row) return { row, snapshot };
+    if (row) {
+      return { row, snapshot };
+    }
   }
 
   tablePaginationState(
@@ -219,56 +246,68 @@ export class SurfaceTableBindings {
     snapshotsBySlot: ComponentSnapshots,
   ): TablePaginationState | undefined {
     const pagination = this.resolvedTablePagination(component, snapshotsBySlot.get('main'));
-    if (!pagination || pagination.mode === 'none') return undefined;
+    if (!pagination || pagination.mode === 'none') {
+      return undefined;
+    }
     const progress = this.screenProgress(component);
     const snapshot = progress?.snapshot ?? snapshotsBySlot.get('main');
-    if (!snapshot || snapshot.status === 'loading') return undefined;
+    if (!snapshot || snapshot.status === 'loading') {
+      return undefined;
+    }
     const lifecycle = this.deps.getLifecycleState();
     if (pagination.mode === 'local') {
       const totalCount =
         snapshot.status === 'ready' ? this.filteredTableRows(component, snapshot).length : 0;
-      return { pageSize: lifecycle.tablePageSizes[component.id] ?? pagination.pageSize, totalCount };
+      return {
+        pageSize: lifecycle.tablePageSizes[component.id] ?? pagination.pageSize,
+        totalCount,
+      };
     }
     const pageSize =
       lifecycle.tablePageSizes[component.id] ??
       this.deps.getStream()?.getQueryPageSize(component.data.main) ??
       queryPageSize(loaded, component, lifecycle.filterValues);
     const totalCount = snapshot.status === 'error' ? 0 : snapshot.totalCount;
-    if (pageSize === undefined || totalCount === undefined) return undefined;
+    if (pageSize === undefined || totalCount === undefined) {
+      return undefined;
+    }
     return { pageSize, totalCount };
   }
 
-  tableInteractionGate(component: TableComponent, row: Row, column: TableColumn) {
-    if (component.props.rowExpansion?.selection && !this.visibleTableRows(component).includes(row)) {
+  tableInteractionGate(component: TableComponent, row: Row, column: TableColumn): TableActionGate {
+    if (
+      component.props.rowExpansion?.selection &&
+      !this.visibleTableRows(component).includes(row)
+    ) {
       return { eligible: false, enabled: false };
     }
     if (this.deps.getTableController()?.columnEligible(component, column) === false) {
       return { eligible: false, enabled: false };
     }
     const target = tableColumnNavigation(column, row);
-    if (column.navigateBySource && !target) return { eligible: false, enabled: false };
+    if (column.navigateBySource && !target) {
+      return { eligible: false, enabled: false };
+    }
     const presentation = this.deps.getPresentation();
     const progress = this.tableProgressContext(component);
     const node = column.selection ?? target ?? column.openDetail;
     if (node) {
-      const gate =
-        presentation?.gate(node, row, presentation.component(component.id)) ?? {
-          eligible: true,
-          enabled: true,
-        };
+      const gate = presentation?.gate(node, row, presentation.component(component.id)) ?? {
+        eligible: true,
+        enabled: true,
+      };
       return gateTableProgressAction(gate, row, target, progress, [node]);
     }
     const actions = component.props.actions ?? [];
-    const gates = actions.map((action) => {
-      const gate =
-        presentation?.gate(action, row, presentation.component(component.id)) ?? {
-          eligible: true,
-          enabled: true,
-        };
+    const gates = actions.map((action): TableActionGate => {
+      const gate = presentation?.gate(action, row, presentation.component(component.id)) ?? {
+        eligible: true,
+        enabled: true,
+      };
       const actionTarget = 'navigate' in action ? action.navigate : undefined;
       return gateTableProgressAction(gate, row, actionTarget, progress, [action, actionTarget]);
     });
-    return { eligible: gates.some((g) => g.eligible), enabled: gates.some((g) => g.enabled) };
+    return { eligible: gates.some((g): boolean => g.eligible), enabled: gates.some((g): boolean => g.enabled) };
   }
 
   tableSelectedCell(component: TableComponent): TableSelectedCell | undefined {
@@ -276,11 +315,13 @@ export class SurfaceTableBindings {
     const columns = buildTableColumnLayout(component.props.columns).leaves;
     const rows = this.visibleTableRows(component);
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-      const row = rows[rowIndex]!;
+      const row = rows[rowIndex];
       const matchedColumn = columns.find(
-        (column) => column.selection && this.selectionMatchesRow(column.selection, row, lifecycle),
+        (column): boolean | undefined => column.selection && this.selectionMatchesRow(column.selection, row, lifecycle),
       );
-      if (matchedColumn) return { rowIndex, columnField: fieldName(matchedColumn.field) };
+      if (matchedColumn) {
+        return { rowIndex, columnField: fieldName(matchedColumn.field) };
+      }
     }
     return undefined;
   }
@@ -290,9 +331,9 @@ export class SurfaceTableBindings {
     row: Row,
     lifecycle: SurfaceLifecycleSnapshot,
   ): boolean {
-    return Object.entries(selection.writes).every(([filterId, write]) => {
+    return Object.entries(selection.writes).every(([filterId, write]): boolean => {
       const current = lifecycle.filterValues.get(filterId);
-      const declaration = lifecycle.declarations.find((item) => item.id === filterId);
+      const declaration = lifecycle.declarations.find((item): boolean => item.id === filterId);
       const level =
         declaration?.type === 'dimension'
           ? hierarchyLevelOf(declaration, write.level)?.id
@@ -314,7 +355,9 @@ export class SurfaceTableBindings {
     column: TableColumn,
     clickedRow?: Row,
   ): void {
-    if (!column.selection || !this.deps.componentCapability(component)?.actions) return;
+    if (!column.selection || !this.deps.componentCapability(component)?.actions) {
+      return;
+    }
     const currentRows = this.visibleTableRows(component);
     const row = clickedRow
       ? resolvePresentationRow(component, currentRows, clickedRow)
@@ -329,9 +372,11 @@ export class SurfaceTableBindings {
     const declarations = this.deps.getLifecycleState().declarations;
     const updates: Array<readonly [string, FilterValue | null]> = [];
     for (const [filterId, write] of Object.entries(column.selection.writes)) {
-      const declaration = declarations.find((candidate) => candidate.id === filterId);
+      const declaration = declarations.find((candidate): boolean => candidate.id === filterId);
       const raw = 'field' in write ? row[fieldName(write.field)] : write.value;
-      if (declaration?.type !== 'dimension' || raw == null) return;
+      if (declaration?.type !== 'dimension' || raw == null) {
+        return;
+      }
       const level = hierarchyLevelOf(declaration, write.level);
       updates.push([
         filterId,
@@ -346,7 +391,12 @@ export class SurfaceTableBindings {
     this.deps.writeManyFilters(updates);
   }
 
-  handleTableLink(component: TableComponent, row: Row, event: MouseEvent, column?: TableColumn): void {
+  handleTableLink(
+    component: TableComponent,
+    row: Row,
+    event: MouseEvent,
+    column?: TableColumn,
+  ): void {
     if (component.props.rowKey) {
       const current = resolvePresentationRow(component, this.visibleTableRows(component), row);
       if (!current) {
@@ -375,7 +425,9 @@ export class SurfaceTableBindings {
       return;
     }
     const action =
-      'actions' in component.props ? component.props.actions?.find((a) => 'navigate' in a) : undefined;
+      'actions' in component.props
+        ? component.props.actions?.find((a): a is NavigateAction => 'navigate' in a)
+        : undefined;
     if (action && 'navigate' in action) {
       this.deps.urlSync.navigateTarget(action.navigate, row, event);
       return;
@@ -384,7 +436,12 @@ export class SurfaceTableBindings {
     const detail = this.deps.componentOpenDetail(component);
     if (detail) {
       event.preventDefault();
-      this.deps.detailModal.openDetailFor(component, detail, row, event.currentTarget as HTMLElement);
+      this.deps.detailModal.openDetailFor(
+        component,
+        detail,
+        row,
+        event.currentTarget as HTMLElement,
+      );
     }
   }
 
@@ -411,10 +468,10 @@ export class SurfaceTableBindings {
             defaultExpansion: this.tableDefaultExpansion(loaded, component, slots.get('main')),
           }
         : undefined,
-      onexport: () => {
+      onexport: (): void => {
         void this.deps.exportController.exportTable(component);
       },
-      oncancelexport: () => this.deps.exportController.cancelTableExport(component.id),
+      oncancelexport: (): void => this.deps.exportController.cancelTableExport(component.id),
       exporting: exportStates[component.id]?.busy,
       exportError: exportStates[component.id]?.error,
       selectedCell: this.tableSelectedCell(component),
@@ -422,7 +479,7 @@ export class SurfaceTableBindings {
       ...tableController.candidateBinding(component),
       pagination: this.tablePaginationState(loaded, component, slots),
       paginationConfig: this.resolvedTablePagination(component, slots.get('main')),
-      interactionGate: (row, column) => this.tableInteractionGate(component, row, column),
+      interactionGate: (row, column): TableActionGate => this.tableInteractionGate(component, row, column),
       toolbarEnabled: {
         search: component.props.toolbar?.search
           ? this.deps.actionAllowed(component, component.props.toolbar.search)
@@ -431,9 +488,9 @@ export class SurfaceTableBindings {
           ? this.deps.actionAllowed(component, component.props.toolbar.export)
           : true,
       },
-      oncellselect: ({ rowIndex, column, row }) =>
+      oncellselect: ({ rowIndex, column, row }): void =>
         this.handleTableCellSelect(component, rowIndex, column, row),
-      linkHref: (row, column) => {
+      linkHref: (row, column): string | undefined => {
         const target = tableColumnNavigation(column, row);
         if (target && this.deps.actionAllowed(component, target, row)) {
           return this.deps.urlSync.targetHref(target, row);
@@ -442,7 +499,7 @@ export class SurfaceTableBindings {
           ? undefined
           : this.deps.componentHref(component, row);
       },
-      onlink: ({ row, column }, event) => this.handleTableLink(component, row, event, column),
+      onlink: ({ row, column }, event): void => this.handleTableLink(component, row, event, column),
     });
   }
 }

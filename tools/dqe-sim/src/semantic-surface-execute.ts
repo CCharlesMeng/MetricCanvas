@@ -1,3 +1,4 @@
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 /**
  * 组合式语义面的确定性合成引擎。
  *
@@ -12,13 +13,13 @@
  */
 import type { DqeSimItemResult } from './execute';
 import {
+  type BusinessDomain,
   findDimension,
   findMetric,
-  semanticSurface,
-  type BusinessDomain,
   type SurfaceDimension,
   type SurfaceMetric,
-  type TimeGranularity
+  semanticSurface,
+  type TimeGranularity,
 } from './semantic-surface';
 
 type JsonRecord = Record<string, unknown>;
@@ -43,19 +44,100 @@ interface DimensionFilter {
   values: string[];
 }
 
-type OutputAxis =
-  | { kind: 'dimension'; dimension: SurfaceDimension }
-  | { kind: 'time' };
+type OutputAxis = { kind: 'dimension'; dimension: SurfaceDimension } | { kind: 'time' };
 
 export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
+  const fields = resolveSurfaceFields(item);
+  if (fields.kind !== 'fields') {
+    return fields;
+  }
+  const { metricNames, outputDimNames } = fields;
+  if (!isRecord(item.filter)) {
+    return rejected('语义面查询必须携带 filter 对象与 filter.time');
+  }
+  if (
+    Object.hasOwn(item.filter, 'metrics') &&
+    !(isInputArray(item.filter.metrics) && item.filter.metrics.length === 0)
+  ) {
+    return rejected('语义面仅支持 filter.metrics 为空数组');
+  }
+  const filters = parseDimensionFilters(item.filter.dims);
+  if ('reason' in filters) {
+    return rejected(filters.reason);
+  }
+
+  const resolution = resolveDomain(metricNames, outputDimNames, filters.entries);
+  if ('reason' in resolution) {
+    return rejected(resolution.reason);
+  }
+  const domain = resolution.domain;
+  const metrics = metricNames.map(
+    (name): SurfaceMetric => resolvedMember(findMetric(domain, name), name),
+  );
+
+  const buckets = parseTimeBuckets(domain, item.filter.time);
+  if ('reason' in buckets) {
+    return rejected(buckets.reason);
+  }
+
+  const allowed = applyFilters(domain, filters.entries);
+  if ('reason' in allowed) {
+    return rejected(allowed.reason);
+  }
+
+  const axes = outputDimNames.map<OutputAxis>(
+    (name): OutputAxis =>
+      name === domain.timeDimension.name
+        ? { kind: 'time' }
+        : { kind: 'dimension', dimension: resolvedMember(findDimension(domain, name), name) },
+  );
+
+  const columns = outputColumns(outputDimNames, metrics);
+  const hasEmptyDimension = domain.dimensions.some(
+    (dimension): boolean =>
+      resolvedMember(allowed.values.get(dimension.name), dimension.name).length === 0,
+  );
+  if (hasEmptyDimension) {
+    return { kind: 'rows', rows: [], columns };
+  }
+
+  const axisValues = axes.map((axis): string[] =>
+    axis.kind === 'time'
+      ? buckets.labels
+      : resolvedMember(allowed.values.get(axis.dimension.name), axis.dimension.name),
+  );
+  const rowCount = axisValues.reduce((total, values): number => total * values.length, 1);
+  if (rowCount > MAX_OUTPUT_ROWS) {
+    return rejected(`输出行数超过语义面上限 ${MAX_OUTPUT_ROWS}`);
+  }
+
+  const rows: JsonRecord[] = [];
+  for (const selection of cartesian(axisValues)) {
+    const { groupAssignment, groupBucket, row } = groupByAxes(domain, axes, selection);
+    const coordinates = enumerateCoordinates(domain, allowed.values, groupAssignment);
+    for (const metric of metrics) {
+      row[metric.name] = aggregateMetric(domain, metric, coordinates, buckets.labels, groupBucket);
+    }
+    rows.push(row);
+  }
+  return { kind: 'rows', rows, columns };
+}
+
+type SurfaceFields =
+  | { kind: 'fields'; metricNames: string[]; outputDimNames: string[] }
+  | Exclude<SemanticSurfaceOutcome, { kind: 'rows' }>;
+
+function resolveSurfaceFields(item: JsonRecord): SurfaceFields {
   const metricNames = stringArray(item.output_metrics);
   if (!metricNames || metricNames.length === 0) {
     return { kind: 'out-of-surface' };
   }
-  const touchesSurface = metricNames.some((name) =>
-    semanticSurface.some((domain) => findMetric(domain, name))
+  const touchesSurface = metricNames.some((name): boolean =>
+    semanticSurface.some((domain): SurfaceMetric | undefined => findMetric(domain, name)),
   );
-  if (!touchesSurface) return { kind: 'out-of-surface' };
+  if (!touchesSurface) {
+    return { kind: 'out-of-surface' };
+  }
 
   if (new Set(metricNames).size !== metricNames.length) {
     return rejected('语义面查询不支持重复的指标名');
@@ -68,104 +150,73 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
     return rejected('语义面查询不支持重复的输出维度');
   }
 
-  if (!isRecord(item.filter)) {
-    return rejected('语义面查询必须携带 filter 对象与 filter.time');
-  }
-  if (
-    Object.hasOwn(item.filter, 'metrics') &&
-    !(Array.isArray(item.filter.metrics) && item.filter.metrics.length === 0)
-  ) {
-    return rejected('语义面仅支持 filter.metrics 为空数组');
-  }
-  const filters = parseDimensionFilters(item.filter.dims);
-  if ('reason' in filters) return rejected(filters.reason);
-
-  const resolution = resolveDomain(metricNames, outputDimNames, filters.entries);
-  if ('reason' in resolution) return rejected(resolution.reason);
-  const domain = resolution.domain;
-  const metrics = metricNames.map((name) => findMetric(domain, name)!);
-
-  const buckets = parseTimeBuckets(domain, item.filter.time);
-  if ('reason' in buckets) return rejected(buckets.reason);
-
-  const allowed = applyFilters(domain, filters.entries);
-  if ('reason' in allowed) return rejected(allowed.reason);
-
-  const axes = outputDimNames.map<OutputAxis>((name) =>
-    name === domain.timeDimension.name
-      ? { kind: 'time' }
-      : { kind: 'dimension', dimension: findDimension(domain, name)! }
-  );
-
-  const columns: DqeSimItemResult['dqe']['columns'] = [
-    ...outputDimNames.map((caption) => ({
-      id: `dqe-sim.${caption}`,
-      caption,
-      data_type: 'STRING' as const,
-      type: 'dimension' as const
-    })),
-    ...metrics.map((metric) => ({
-      id: `dqe-sim.${metric.name}`,
-      caption: metric.name,
-      data_type: 'NUMBER' as const,
-      type: 'metric' as const
-    }))
-  ];
-
-  const hasEmptyDimension = domain.dimensions.some(
-    (dimension) => allowed.values.get(dimension.name)!.length === 0
-  );
-  if (hasEmptyDimension) return { kind: 'rows', rows: [], columns };
-
-  const axisValues = axes.map((axis) =>
-    axis.kind === 'time'
-      ? buckets.labels
-      : allowed.values.get(axis.dimension.name)!
-  );
-  const rowCount = axisValues.reduce((total, values) => total * values.length, 1);
-  if (rowCount > MAX_OUTPUT_ROWS) {
-    return rejected(`输出行数超过语义面上限 ${MAX_OUTPUT_ROWS}`);
-  }
-
-  const rows: JsonRecord[] = [];
-  for (const selection of cartesian(axisValues)) {
-    const groupAssignment = new Map<string, string>();
-    let groupBucket: string | undefined;
-    const row: JsonRecord = {};
-    axes.forEach((axis, index) => {
-      const value = selection[index]!;
-      if (axis.kind === 'time') {
-        groupBucket = value;
-        row[domain.timeDimension.name] = value;
-      } else {
-        groupAssignment.set(axis.dimension.name, value);
-        row[axis.dimension.name] = value;
-      }
-    });
-    const coordinates = enumerateCoordinates(domain, allowed.values, groupAssignment);
-    for (const metric of metrics) {
-      row[metric.name] = aggregateMetric(
-        domain,
-        metric,
-        coordinates,
-        buckets.labels,
-        groupBucket
-      );
-    }
-    rows.push(row);
-  }
-  return { kind: 'rows', rows, columns };
+  return { kind: 'fields', metricNames, outputDimNames };
 }
 
-function rejected(reason: string): SemanticSurfaceOutcome {
+function groupByAxes(
+  domain: BusinessDomain,
+  axes: OutputAxis[],
+  selection: string[],
+): { groupAssignment: Map<string, string>; groupBucket: string | undefined; row: JsonRecord } {
+  const groupAssignment = new Map<string, string>();
+  let groupBucket: string | undefined;
+  const row: JsonRecord = {};
+  axes.forEach((axis, index): void => {
+    const value = selection[index];
+    if (axis.kind === 'time') {
+      groupBucket = value;
+      row[domain.timeDimension.name] = value;
+    } else {
+      groupAssignment.set(axis.dimension.name, value);
+      row[axis.dimension.name] = value;
+    }
+  });
+  return { groupAssignment, groupBucket, row };
+}
+
+function outputColumns(
+  outputDimNames: string[],
+  metrics: SurfaceMetric[],
+): DqeSimItemResult['dqe']['columns'] {
+  return [
+    ...outputDimNames.map(
+      (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+        id: `dqe-sim.${caption}`,
+        caption,
+        data_type: 'STRING' as const,
+        type: 'dimension' as const,
+      }),
+    ),
+    ...metrics.map(
+      (metric): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+        id: `dqe-sim.${metric.name}`,
+        caption: metric.name,
+        data_type: 'NUMBER' as const,
+        type: 'metric' as const,
+      }),
+    ),
+  ];
+}
+
+/** resolveDomain 已匹配全部声明，筛选映射由同一个业务域的完整维度集建立。 */
+function resolvedMember<T>(value: T | undefined, name: string): T {
+  if (value === undefined) {
+    throw new Error(`DQE 仿真语义面缺少已匹配的声明 ${name}`);
+  }
+  return value;
+}
+
+function rejected(reason: string): Extract<SemanticSurfaceOutcome, { kind: 'rejected' }> {
   return { kind: 'rejected', reason };
 }
 
 function parseDimensionFilters(
-  value: unknown
+  value: unknown,
 ): { entries: DimensionFilter[] } | { reason: string } {
-  if (value === undefined) return { entries: [] };
-  if (!Array.isArray(value)) {
+  if (value === undefined) {
+    return { entries: [] };
+  }
+  if (!isInputArray(value)) {
     return { reason: '语义面查询的 filter.dims 必须是数组' };
   }
   const entries: DimensionFilter[] = [];
@@ -175,13 +226,13 @@ function parseDimensionFilters(
     }
     if (Object.hasOwn(entry, 'operator')) {
       return {
-        reason: `语义面维度筛选仅支持取值枚举,不支持 operator(维度「${entry.dim_name}」)`
+        reason: `语义面维度筛选仅支持取值枚举,不支持 operator(维度「${entry.dim_name}」)`,
       };
     }
     const values = stringArray(entry.dim_value_list);
     if (!values || values.length === 0) {
       return {
-        reason: `语义面维度筛选「${entry.dim_name}」的 dim_value_list 必须是非空字符串数组`
+        reason: `语义面维度筛选「${entry.dim_name}」的 dim_value_list 必须是非空字符串数组`,
       };
     }
     entries.push({ name: entry.dim_name, values });
@@ -192,44 +243,46 @@ function parseDimensionFilters(
 function resolveDomain(
   metricNames: string[],
   outputDimNames: string[],
-  filters: DimensionFilter[]
+  filters: DimensionFilter[],
 ): { domain: BusinessDomain } | { reason: string } {
   const candidates = semanticSurface.filter(
-    (domain) =>
-      metricNames.every((name) => findMetric(domain, name)) &&
+    (domain): boolean =>
+      metricNames.every((name): SurfaceMetric | undefined => findMetric(domain, name)) &&
       outputDimNames.every(
-        (name) =>
-          name === domain.timeDimension.name || findDimension(domain, name)
+        (name): true | SurfaceDimension | undefined =>
+          name === domain.timeDimension.name || findDimension(domain, name),
       ) &&
-      filters.every((filter) => findDimension(domain, filter.name))
+      filters.every((filter): SurfaceDimension | undefined => findDimension(domain, filter.name)),
   );
-  if (candidates.length === 1) return { domain: candidates[0]! };
+  if (candidates.length === 1) {
+    return { domain: candidates[0] };
+  }
   if (candidates.length > 1) {
     return {
       reason: `组合同时命中多个业务域(${candidates
-        .map((domain) => domain.name)
-        .join('、')}),请用维度或筛选消歧`
+        .map((domain): string => domain.name)
+        .join('、')}),请用维度或筛选消歧`,
     };
   }
   const notes = [
-    ...metricNames.map((name) => describeName('指标', name)),
-    ...outputDimNames.map((name) => describeName('维度', name)),
-    ...filters.map((filter) => describeName('筛选维度', filter.name))
+    ...metricNames.map((name): string => describeName('指标', name)),
+    ...outputDimNames.map((name): string => describeName('维度', name)),
+    ...filters.map((filter): string => describeName('筛选维度', filter.name)),
   ];
   return {
-    reason: `语义面内没有业务域同时支持该组合:${notes.join(';')}`
+    reason: `语义面内没有业务域同时支持该组合:${notes.join(';')}`,
   };
 }
 
 function describeName(kind: string, name: string): string {
   const metricDomains = semanticSurface
-    .filter((domain) => findMetric(domain, name))
-    .map((domain) => domain.name);
+    .filter((domain): SurfaceMetric | undefined => findMetric(domain, name))
+    .map((domain): string => domain.name);
   const dimensionDomains = semanticSurface
-    .filter((domain) => findDimension(domain, name))
-    .map((domain) => domain.name);
+    .filter((domain): SurfaceDimension | undefined => findDimension(domain, name))
+    .map((domain): string => domain.name);
   const isTimeDimension = semanticSurface.some(
-    (domain) => domain.timeDimension.name === name
+    (domain): boolean => domain.timeDimension.name === name,
   );
   if (kind === '指标' && metricDomains.length > 0) {
     return `指标「${name}」属于[${metricDomains.join('、')}]`;
@@ -248,7 +301,7 @@ function describeName(kind: string, name: string): string {
 
 function parseTimeBuckets(
   domain: BusinessDomain,
-  time: unknown
+  time: unknown,
 ): { labels: string[] } | { reason: string } {
   if (
     !isRecord(time) ||
@@ -261,98 +314,102 @@ function parseTimeBuckets(
   const period = time.period as TimeGranularity;
   if (!domain.granularities.includes(period)) {
     return {
-      reason: `业务域「${domain.name}」支持的时间粒度:${domain.granularities.join('、')},不支持 ${time.period}`
+      reason: `业务域「${domain.name}」支持的时间粒度:${domain.granularities.join('、')},不支持 ${time.period}`,
     };
   }
   const labels =
-    period === 'month'
-      ? monthBuckets(time.start, time.end)
-      : dayBuckets(time.start, time.end);
-  if ('reason' in labels) return labels;
+    period === 'month' ? monthBuckets(time.start, time.end) : dayBuckets(time.start, time.end);
+  if ('reason' in labels) {
+    return labels;
+  }
   if (labels.labels.length > MAX_TIME_BUCKETS) {
     return { reason: `时间范围超过语义面上限 ${MAX_TIME_BUCKETS} 个时间桶` };
   }
   return labels;
 }
 
-function monthBuckets(
-  start: string,
-  end: string
-): { labels: string[] } | { reason: string } {
+function monthBuckets(start: string, end: string): { labels: string[] } | { reason: string } {
   const startIndex = monthIndex(start);
   const endIndex = monthIndex(end);
   if (startIndex === undefined || endIndex === undefined) {
     return { reason: '月粒度时间必须是 YYYY-MM 或 YYYY-MM-DD' };
   }
-  if (endIndex < startIndex) return { reason: 'filter.time 的 start 不能晚于 end' };
+  if (endIndex < startIndex) {
+    return { reason: 'filter.time 的 start 不能晚于 end' };
+  }
   return {
-    labels: Array.from({ length: endIndex - startIndex + 1 }, (_, offset) => {
+    labels: Array.from({ length: endIndex - startIndex + 1 }, (_, offset): string => {
       const index = startIndex + offset;
       const year = Math.floor(index / 12);
       const month = (index % 12) + 1;
       return `${year}-${String(month).padStart(2, '0')}`;
-    })
+    }),
   };
 }
 
 function monthIndex(value: string): number | undefined {
-  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value);
-  if (!match) return undefined;
-  const month = Number(match[2]);
-  if (month < 1 || month > 12) return undefined;
-  return Number(match[1]) * 12 + month - 1;
+  const match = /^(?<year>\d{4})-(?<month>\d{2})(?:-\d{2})?$/.exec(value);
+  if (!match?.groups) {
+    return undefined;
+  }
+  const month = Number(match.groups.month);
+  if (month < 1 || month > 12) {
+    return undefined;
+  }
+  return Number(match.groups.year) * 12 + month - 1;
 }
 
-function dayBuckets(
-  start: string,
-  end: string
-): { labels: string[] } | { reason: string } {
+function dayBuckets(start: string, end: string): { labels: string[] } | { reason: string } {
   const startTime = dayTime(start);
   const endTime = dayTime(end);
   if (startTime === undefined || endTime === undefined) {
     return { reason: '日粒度时间必须是有效的 YYYY-MM-DD' };
   }
-  if (endTime < startTime) return { reason: 'filter.time 的 start 不能晚于 end' };
+  if (endTime < startTime) {
+    return { reason: 'filter.time 的 start 不能晚于 end' };
+  }
   const dayMs = 24 * 60 * 60 * 1000;
   const count = Math.round((endTime - startTime) / dayMs) + 1;
   if (count > MAX_TIME_BUCKETS) {
     return { reason: `时间范围超过语义面上限 ${MAX_TIME_BUCKETS} 个时间桶` };
   }
   return {
-    labels: Array.from({ length: count }, (_, offset) =>
-      new Date(startTime + offset * dayMs).toISOString().slice(0, 10)
-    )
+    labels: Array.from({ length: count }, (_, offset): string =>
+      new Date(startTime + offset * dayMs).toISOString().slice(0, 10),
+    ),
   };
 }
 
 function dayTime(value: string): number | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return undefined;
+  }
   const time = Date.parse(`${value}T00:00:00.000Z`);
-  if (Number.isNaN(time)) return undefined;
+  if (Number.isNaN(time)) {
+    return undefined;
+  }
   return new Date(time).toISOString().slice(0, 10) === value ? time : undefined;
 }
 
 function applyFilters(
   domain: BusinessDomain,
-  filters: DimensionFilter[]
+  filters: DimensionFilter[],
 ): { values: Map<string, string[]> } | { reason: string } {
   const values = new Map<string, string[]>(
-    domain.dimensions.map((dimension) => [dimension.name, dimension.values])
+    domain.dimensions.map((dimension): [string, string[]] => [dimension.name, dimension.values]),
   );
   for (const filter of filters) {
-    const dimension = findDimension(domain, filter.name)!;
-    const outside = filter.values.filter(
-      (value) => !dimension.values.includes(value)
-    );
+    const dimension = resolvedMember(findDimension(domain, filter.name), filter.name);
+    const outside = filter.values.filter((value): boolean => !dimension.values.includes(value));
     if (outside.length > 0) {
       return {
-        reason: `维度「${dimension.name}」存在取值域外取值:${outside.join('、')}`
+        reason: `维度「${dimension.name}」存在取值域外取值:${outside.join('、')}`,
       };
     }
-    const current = values.get(dimension.name)!;
+    const current = resolvedMember(values.get(dimension.name), dimension.name);
     values.set(
       dimension.name,
-      current.filter((value) => filter.values.includes(value))
+      current.filter((value): boolean => filter.values.includes(value)),
     );
   }
   return { values };
@@ -362,16 +419,18 @@ function applyFilters(
 function enumerateCoordinates(
   domain: BusinessDomain,
   allowed: Map<string, string[]>,
-  groupAssignment: Map<string, string>
+  groupAssignment: Map<string, string>,
 ): Array<Map<string, string>> {
-  const axisValues = domain.dimensions.map((dimension) => {
+  const axisValues = domain.dimensions.map((dimension): string[] => {
     const bound = groupAssignment.get(dimension.name);
-    return bound === undefined ? allowed.get(dimension.name)! : [bound];
+    return bound === undefined
+      ? resolvedMember(allowed.get(dimension.name), dimension.name)
+      : [bound];
   });
-  return cartesian(axisValues).map((selection) => {
+  return cartesian(axisValues).map((selection): Map<string, string> => {
     const coordinate = new Map<string, string>();
-    domain.dimensions.forEach((dimension, index) => {
-      coordinate.set(dimension.name, selection[index]!);
+    domain.dimensions.forEach((dimension, index): void => {
+      coordinate.set(dimension.name, selection[index]);
     });
     return coordinate;
   });
@@ -382,14 +441,14 @@ function aggregateMetric(
   metric: SurfaceMetric,
   coordinates: Array<Map<string, string>>,
   buckets: string[],
-  groupBucket: string | undefined
+  groupBucket: string | undefined,
 ): number {
-  const perCoordinate = coordinates.map((coordinate) => {
+  const perCoordinate = coordinates.map((coordinate): number => {
     if (groupBucket !== undefined) {
       return cellValueScaled(domain, metric, coordinate, groupBucket);
     }
-    const series = buckets.map((bucket) =>
-      cellValueScaled(domain, metric, coordinate, bucket)
+    const series = buckets.map((bucket): number =>
+      cellValueScaled(domain, metric, coordinate, bucket),
     );
     switch (metric.timeAggregation) {
       case '求和':
@@ -397,7 +456,7 @@ function aggregateMetric(
       case '均值':
         return Math.round(sum(series) / series.length);
       case '期末值':
-        return series[series.length - 1]!;
+        return series[series.length - 1];
     }
   });
   const scaled =
@@ -415,11 +474,11 @@ function cellValueScaled(
   domain: BusinessDomain,
   metric: SurfaceMetric,
   coordinate: Map<string, string>,
-  bucket: string
+  bucket: string,
 ): number {
   const parts = [domain.name, metric.name];
   for (const dimension of domain.dimensions) {
-    parts.push(`${dimension.name}=${coordinate.get(dimension.name)!}`);
+    parts.push(`${dimension.name}=${coordinate.get(dimension.name)}`);
   }
   parts.push(`${domain.timeDimension.name}=${bucket}`);
   const hash = fnv1a(parts.join(CELL_SEPARATOR));
@@ -439,25 +498,15 @@ function fnv1a(input: string): number {
 }
 
 function sum(values: number[]): number {
-  return values.reduce((total, value) => total + value, 0);
+  return values.reduce((total, value): number => total + value, 0);
 }
 
 function cartesian(axes: string[][]): string[][] {
   return axes.reduce<string[][]>(
-    (combinations, axis) =>
-      combinations.flatMap((combination) =>
-        axis.map((value) => [...combination, value])
+    (combinations, axis): string[][] =>
+      combinations.flatMap((combination): string[][] =>
+        axis.map((value): string[] => [...combination, value]),
       ),
-    [[]]
+    [[]],
   );
-}
-
-function stringArray(value: unknown): string[] | undefined {
-  return Array.isArray(value) && value.every((entry) => typeof entry === 'string')
-    ? value
-    : undefined;
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

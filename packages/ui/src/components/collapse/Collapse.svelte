@@ -9,7 +9,7 @@
     accordion = false,
     compact = false,
     onchange,
-    children
+    children,
   }: {
     value?: CollapseValue;
     accordion?: boolean;
@@ -18,22 +18,24 @@
     children?: Snippet;
   } = $props();
 
-  let names = $derived.by(() => {
-    if (Array.isArray(value)) return value;
+  let names = $derived.by((): CollapseItemName[] => {
+    if (Array.isArray(value)) {
+      return value;
+    }
     return value === '' ? [] : [value];
   });
 
-  function isOpen(name: CollapseItemName) {
+  function isOpen(name: CollapseItemName): boolean {
     return accordion ? names[0] === name : names.includes(name);
   }
 
-  function toggle(name: CollapseItemName) {
+  function toggle(name: CollapseItemName): void {
     const opened = isOpen(name);
     let next: CollapseValue;
     if (accordion) {
       next = opened ? '' : name;
     } else {
-      next = opened ? names.filter((item) => item !== name) : [...names, name];
+      next = opened ? names.filter((item): boolean => item !== name) : [...names, name];
     }
     value = next;
     onchange?.(next);
@@ -42,9 +44,9 @@
   setCollapse({
     isOpen,
     toggle,
-    get compact() {
+    get compact(): boolean {
       return compact;
-    }
+    },
   });
 </script>
 

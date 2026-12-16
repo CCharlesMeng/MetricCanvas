@@ -275,6 +275,214 @@ def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = True) -> dict:
     }
 
 
+def raw_lint_documents() -> dict:
+    sibling = {"type": "tabContainer", "props": {"defaultTab": "absent", "tabs": []}}
+    main = {"data": {"main": "rows"}}
+
+    def document(source, component, fields=None):
+        return {
+            "dataSources": {"rows": {"source": source, "fields": fields or {}}},
+            "sections": [{"components": [component, sibling]}],
+        }
+
+    def fixture(name):
+        path = ROOT / "packages/page/fixtures/contract-valid" / (name + ".json")
+        return json.loads(path.read_text(encoding="utf8"))
+
+    def expanded(include_scope):
+        page = fixture("table-child-keyless")
+        table = next(item for item in page["sections"][0]["components"]
+                     if item["id"] == "keyless-query-table")
+        if not include_scope:
+            del table["props"]["toolbar"]["export"]["rowExpansion"]
+        return {**page, "sections": [{"components": [table, sibling]}]}
+
+    def filter_group(include_when):
+        page = fixture("filter-binding-when")
+        bindings = page["dataSources"]["offices"]["source"]["query"]["filterBindings"]
+        del bindings["site"]
+        if include_when:
+            bindings["region"]["when"] = {
+                "filter": "site", "part": "values", "op": "containsAny", "values": ["国内"],
+            }
+        group = next(item for item in page["sections"][0]["components"] if item["type"] == "filterGroup")
+        return {**page, "sections": [{"components": [group, sibling]}]}
+
+    return {
+        "expandedExport": expanded(True),
+        "missingExportScope": expanded(False),
+        "whenFilter": filter_group(True),
+        "unusedFilter": filter_group(False),
+        "cyclicJoin": document(
+            {"type": "pagedJoin", "members": {"m": {"source": "rows"}},
+             "projection": {"a": {"member": "m", "field": "a"}}},
+            {**main, "type": "table", "props": {"toolbar": {"search": {"fields": ["a"]}}}},
+        ),
+        "incompleteRecord": document(
+            {"type": "query", "initial": {"rows": [{"a": []}]}},
+            {"type": "text", "props": {}},
+            {"a": {"type": "recordList", "role": "detail", "queryField": "a"}},
+        ),
+        "invalidAxis": document(
+            {"type": "inline", "rows": [{"x": {"toString": 1}}, {"x": "A"}]},
+            {**main, "type": "lineChart", "props": {"xField": "x"}},
+        ),
+        "inheritedSource": document(
+            {"type": "inline", "rows": []},
+            {"type": "aiSummary", "props": {"relatedDataSources": ["constructor"]}},
+        ),
+        "groupedLegend": document(
+            {"type": "query"},
+            {**main, "type": "pieChart", "props": {"legend": {"type": "table", "columns": [{"field": "amount"}]}}},
+            {"measures": {"amount": {"type": "number", "queryField": "amount", "label": "Amount"}}},
+        ),
+    }
+
+
+def path_lint_documents() -> dict:
+    """One changed input per control, including a non-empty body and a disabled sort."""
+    missing = {"filter": "missing", "part": "value", "op": "eq", "value": True}
+    nested = {"all": [{"permission": "canView"}, {"any": [{"not": missing}]}]}
+    source = {"type": "pagedJoin", "ordering": {"sortableFields": ["id"]},
+              "members": {"m": {"source": "base", "canSelectPage": False}},
+              "projection": {"name": {"member": "m", "field": "name"}}}
+
+    def document(component, paged=False):
+        sources = {"s": {"source": source}} if paged else {}
+        return {"dataSources": sources, "sections": [{"components": [component]}]}
+
+    def summary(body):
+        props = {"body": body, "relatedDataSources": ["missing"], "relatedSections": ["missing"]}
+        return document({"type": "aiSummary", "props": props})
+
+    def table(column, *, paged=True, child=False):
+        group = {"kind": "group", "id": "g", "title": "组", "children": [{"field": "name", **column}]}
+        props = {"columns": [group]}
+        if child:
+            props = {"columns": [{"field": "id"}], "rowExpansion": {"table": props}}
+        return document({"type": "table", "data": {"main": "s"}, "props": props}, paged)
+
+    def ioc(include_header):
+        filters = ("region", "mtime", "key-national-only", "missing")
+        conditions = [{"filter": key, "op": "eq", "value": True} for key in filters]
+        header = {"type": "iocHeader", "props": {"components": [
+            {"type": kind, "props": {}} for kind in ("regionFilter", "periodFilter", "keyOfficeFilter")
+        ]}}
+        components = [header] if include_header else []
+        components.extend({"type": "text", "visibleWhen": when, "props": {}}
+                          for when in ({"any": conditions}, conditions[0]))
+        return {"sections": [{"components": components}]}
+
+    return {
+        "map-projected": {"sections": [{"components": [
+            {"type": "iocHeader", "props": {"components": [{"type": "regionFilter", "props": {}}]}},
+            {"type": "mapChart", "props": {"hierarchyFilter": "region"}},
+            {"type": "mapChart", "props": {"hierarchyFilter": "city"}},
+        ]}]},
+        "map-missing": {"sections": [{"components": [
+            {"type": "mapChart", "props": {"hierarchyFilter": "region"}},
+        ]}]},
+        "ioc-projected": ioc(True),
+        "ioc-missing": ioc(False),
+        "named-set": {
+            "dataSources": {"sales": {"rowFilter": [
+                {"in": key} for key in ("constructor", "toString", "__proto__", "region-dep")
+            ]}},
+            "sections": [{"components": [{"type": "table", "data": {"main": "sales"},
+                "props": {"defaultSort": [{"order": "constructor"}, {"order": "region-dep"}]}}]}],
+        },
+        "provided": summary("已有正文"),
+        "blank": summary("  "),
+        "group-sort": table({"sortable": True}),
+        "group-conditional": table({"visibleWhen": nested}, paged=False),
+        "component-conditional": document({"type": "text", "props": {"body": "正文"}, "visibleWhen": nested}),
+        "child-conditional": table({"sortable": True, "visibleWhen": missing}, child=True),
+        "group-control": table({"sortable": False, "visibleWhen": {"not": {"permission": "canView"}}}),
+    }
+
+
+def verify_lint_paths(pack: Path, controls: dict) -> dict:
+    documents = path_lint_documents()
+    expected = controls["pathCases"]
+    if documents.keys() != expected.keys():
+        raise ValueError("Incomplete page.lint path controls")
+    results = {}
+    for name, document in documents.items():
+        code, result = invoke_op(pack, controls["operation"], {"document": document}, name)
+        target = expected[name]
+        data = result.get("data") or {}
+        status = "ok" if target["ok"] else "partial"
+        results[name] = (
+            code == 0 and result.get("status") == status and data.get("ok") is target["ok"]
+            and all([[item["code"], item["path"]] for item in data[key]] == target[key]
+                    for key in ("warnings", "runtimePreconditions"))
+        )
+    return results
+
+
+def verify_page_lint_controls(pack: Path) -> dict:
+    """Replay the same raw document boundary as the installed dashboard CLI."""
+    controls = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["pageLintControls"]
+    table = {
+        "type": "table",
+        "data": {"main": "joined"},
+        "props": {"defaultSort": [{"field": "id", "direction": "desc"}]},
+    }
+    tabs = {"type": "tabContainer", "props": {"tabs": [{"component": table}, {"components": [table]}]}}
+    card = {"type": "compositeCard", "props": {"components": [table]}}
+    binding = {"data": {"main": "rows"}, "props": {"swatches": True, "categoryField": "city"}}
+    breakdown = {**binding, "type": "categoryBreakdown"}
+    unknown = [{"type": name, "props": {}} for name in ("unknown", "__proto__", "constructor")]
+    raw = raw_lint_documents()
+    documents = {
+        **raw,
+        "dispatch": {"sections": [{"components": [
+            *unknown, {"type": "filterGroup", "props": {"filterId": "absent"}},
+        ]}]},
+        "pagination": {
+            "dataSources": {"joined": {"source": {"type": "pagedJoin"}}},
+            "sections": [{"components": [table, tabs, card]}],
+            "detailViews": [{"components": [table]}],
+        },
+        "visibility": {
+            "sections": [{"components": [breakdown]}],
+            "detailViews": [{"components": [{**binding, "type": "pieChart"}]}, {"components": [breakdown]}],
+        },
+    }
+    expected = {
+        "expandedExport": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "missingExportScope": (["TABLE_ROW_EXPANSION_EXPORT_CONFLICT", "TAB_DEFAULT_NOT_FOUND"], []),
+        "whenFilter": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "unusedFilter": (["FILTER_GROUP_NO_QUERY_CONSUMER", "TAB_DEFAULT_NOT_FOUND"], []),
+        "cyclicJoin": (["TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD", "TAB_DEFAULT_NOT_FOUND"],
+                       ["DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED"]),
+        "incompleteRecord": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "invalidAxis": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "inheritedSource": (["AI_SUMMARY_RELATED_SOURCE_MISSING", "TAB_DEFAULT_NOT_FOUND"], []),
+        "groupedLegend": (["TAB_DEFAULT_NOT_FOUND"], []),
+        "dispatch": (["FILTER_GROUP_UNDECLARED_FILTER"], []),
+        "pagination": (["TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION"] * 5,
+                       ["DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED"] * 5),
+        "visibility": (["CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE"] * 2, []),
+    }
+    results = {}
+    for name, *_ in controls["cases"]:
+        _, result = invoke_op(pack, controls["operation"], {"document": documents[name]}, name)
+        if result.get("status") != "partial":
+            results[name] = False
+            continue
+        data = result["data"]
+        warnings = [item["code"] for item in data.get("warnings", [])]
+        prerequisites = [item["code"] for item in data.get("runtimePreconditions", [])]
+        results[name] = (warnings, prerequisites) == expected[name]
+        if name in raw:
+            paths = [item["path"] for item in data.get("warnings", [])]
+            results[name] = results[name] and paths[-1:] == ["/sections/0/components/1/props/defaultTab"]
+    if results.keys() != expected.keys():
+        raise ValueError("Incomplete page.lint case list")
+    return {**results, **verify_lint_paths(pack, controls)}
+
+
 def run_dashboard_chain(dashboard_pack: Path) -> dict:
     started = time.perf_counter()
     steps = []
@@ -376,9 +584,11 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
             "negativeLintCaught": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes,
         }
     )
+    controls = verify_page_lint_controls(dashboard_pack)
     return {
         "chain": "dashboard",
-        "ok": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
+        "pageLintControls": controls,
+        "ok": all(controls.values()) and "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
         and all(item.get("lintWarnings", 0) == 0 for item in steps if "lintWarnings" in item),
         "elapsedMs": round((time.perf_counter() - started) * 1000, 1),
         "steps": steps,

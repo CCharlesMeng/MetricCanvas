@@ -1,7 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+  import type {
+    Row,
+    TableColumn,
+    TableProps as TableComponentProps,
+  } from '@metriccanvas/page/internal';
   import { columnBindingKey } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField, semanticHtmlFieldPresentation } from '../../../shared/component-data';
@@ -17,7 +21,7 @@
     alignedCellLoading,
     alignedFieldValue,
     tableRowColumn,
-    type AlignedTableRow
+    type AlignedTableRow,
   } from '../model/rows';
   import { gateTableCellProgress } from '../model/progress-interaction';
   import TableCellContent from './TableCellContent.svelte';
@@ -77,7 +81,7 @@
     linkHref,
     oncellselect,
     onlink,
-    onemptyretry
+    onemptyretry,
   }: Props = $props();
 
   const osTheme = $derived(props.variant !== 'reportCompact');
@@ -85,25 +89,25 @@
   const progressContext = $derived({
     incomplete: rowIncomplete,
     loading,
-    pendingFields: data.main.progress?.pendingFields
+    pendingFields: data.main.progress?.pendingFields,
   });
 
   const STATIC_EXPORT_ROW_CHUNK = 25;
   const chunkedStaticExport = $derived(staticExport && typeof window !== 'undefined');
   let exportRowLimit = $state(STATIC_EXPORT_ROW_CHUNK);
   const visibleRows = $derived(
-    chunkedStaticExport && rows.length > exportRowLimit
-      ? rows.slice(0, exportRowLimit)
-      : rows
+    chunkedStaticExport && rows.length > exportRowLimit ? rows.slice(0, exportRowLimit) : rows,
   );
   const exportRowsPending = $derived(chunkedStaticExport && visibleRows.length < rows.length);
 
-  $effect(() => {
-    if (!chunkedStaticExport || exportRowLimit >= rows.length) return;
-    const timer = setTimeout(() => {
+  $effect((): (() => void) | undefined => {
+    if (!chunkedStaticExport || exportRowLimit >= rows.length) {
+      return undefined;
+    }
+    const timer = setTimeout((): void => {
       exportRowLimit = Math.min(rows.length, exportRowLimit + STATIC_EXPORT_ROW_CHUNK);
     }, 0);
-    return () => clearTimeout(timer);
+    return (): void => clearTimeout(timer);
   });
 
   function columnField(column: TableColumn): string {
@@ -118,11 +122,16 @@
     return column.dangerValues?.includes(String(rawValue ?? '')) ?? false;
   }
 
-  function rowKey(row: AlignedTableRow, index: number): string | number {
-    if (expandable && row.kind !== 'pinnedTop' && validExpansionKeys.has(expansion?.key(row.main) ?? '')) {
-      return expansion!.key(row.main)!;
+  function expansionKey(row: AlignedTableRow): string | undefined {
+    if (!expandable) {
+      return undefined;
     }
-    return index;
+    const key = expansion?.key(row.main);
+    return key !== undefined && validExpansionKeys.has(key) ? key : undefined;
+  }
+
+  function rowKey(row: AlignedTableRow, index: number): string | number {
+    return row.kind === 'pinnedTop' ? index : (expansionKey(row) ?? index);
   }
 </script>
 
@@ -136,7 +145,8 @@
   data-export-table-pending={exportRowsPending ? 'true' : undefined}
 >
   {#each visibleRows as row, i (rowKey(row, i))}
-    {@const canExpandRow = expandable && rowTiers[i] === 'detail' && validExpansionKeys.has(expansion!.key(row.main) ?? '')}
+    {@const key = rowTiers[i] === 'detail' ? expansionKey(row) : undefined}
+    {@const regionId = expansion && key !== undefined ? `${expansion.id}-${encodeURIComponent(key)}` : undefined}
     <tr
       class:subtotal-row={rowTiers[i] === 'subtotal'}
       class:total-row={row.kind !== 'pinnedTop' && rowTiers[i] === 'total'}
@@ -144,18 +154,18 @@
     >
       {#if expandable}
         <td class="expand-column fixed" data-column-index="0" style="left:0">
-          {#if canExpandRow}
+          {#if expansion && regionId !== undefined}
             <button
               class="row-expand-button"
               type="button"
               data-mc-view-control
               disabled={rowIncomplete}
-              aria-label={expansion!.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
-              aria-expanded={expansion!.expanded(row.main)}
-              aria-controls={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
-              onclick={() => expansion!.toggle(row.main)}
+              aria-label={expansion.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
+              aria-expanded={expansion.expanded(row.main)}
+              aria-controls={regionId}
+              onclick={(): void => expansion?.toggle(row.main)}
             >
-              <TableControlIcon name={expansion!.expanded(row.main) ? 'down' : 'right'} />
+              <TableControlIcon name={expansion.expanded(row.main) ? 'down' : 'right'} />
             </button>
           {/if}
         </td>
@@ -183,7 +193,7 @@
           {@const semanticPresentation = semanticHtmlFieldPresentation(
             resolved,
             rawValue,
-            column.visual === 'signed' ? 'signed' : undefined
+            column.visual === 'signed' ? 'signed' : undefined,
           )}
           {@const actionGate =
             row.kind === 'pinnedTop'
@@ -193,7 +203,7 @@
                   column,
                   props.actions,
                   row.main,
-                  progressContext
+                  progressContext,
                 )}
           {@const selectable = Boolean(hasValue && column.selection && interactive && actionGate.eligible)}
           {@const linkable = Boolean(hasValue && column.link && interactive && !column.selection && actionGate.eligible)}
@@ -261,11 +271,11 @@
         {/if}
       {/each}
     </tr>
-    {#if canExpandRow && expandedRow && expansion!.expanded(row.main)}
+    {#if expansion && regionId !== undefined && expandedRow && expansion.expanded(row.main)}
       <tr class="row-expansion-row">
         <td class="row-expansion-cell" colspan={leaves.length + leadingColumnCount}>
           <div
-            id={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
+            id={regionId}
             role="region"
             aria-label={ui.subtableAria}
             class="row-expansion-content"

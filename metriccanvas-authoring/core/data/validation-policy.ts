@@ -39,12 +39,16 @@ function normalizeUnitTime(
   changes: RequestNormalizationChange[],
 ): void {
   const time = item.time;
-  if (!isRecord(time) || !hasRequiredTimeKeys(time)) return;
+  if (!isRecord(time) || !hasRequiredTimeKeys(time)) {
+    return;
+  }
   let normalized: Record<string, unknown>;
   try {
     normalized = normalizeTime(time);
   } catch (error) {
-    if (error instanceof TimeRangeError) return;
+    if (error instanceof TimeRangeError) {
+      return;
+    }
     throw error;
   }
   for (const key of TIME_KEYS) {
@@ -65,10 +69,14 @@ export function normalizeRequest<T>(request: T): {
 } {
   const value = structuredClone(request);
   const changes: RequestNormalizationChange[] = [];
-  if (!isRecord(value)) return { value, changes };
+  if (!isRecord(value)) {
+    return { value, changes };
+  }
   const listKey = 'requests' in value ? 'requests' : 'units';
   const items = value[listKey];
-  if (!Array.isArray(items)) return { value, changes };
+  if (!Array.isArray(items)) {
+    return { value, changes };
+  }
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (isRecord(item)) {
@@ -80,18 +88,19 @@ export function normalizeRequest<T>(request: T): {
 
 function isDimensionTimeEnum(value: unknown): boolean {
   return (
-    Array.isArray(value) &&
-    value.length === 2 &&
-    value[0] === 'dimension' &&
-    value[1] === 'time'
+    Array.isArray(value) && value.length === 2 && value[0] === 'dimension' && value[1] === 'time'
   );
 }
 
 function widenRoleHints(props: Record<string, unknown>): void {
   const roleHints = props.roleHints;
-  if (!isRecord(roleHints)) return;
+  if (!isRecord(roleHints)) {
+    return;
+  }
   const items = roleHints.items;
-  if (!isRecord(items)) return;
+  if (!isRecord(items)) {
+    return;
+  }
   if (isDimensionTimeEnum(items.enum)) {
     items.enum = ['dimension', 'time', 'measure'];
   }
@@ -102,20 +111,28 @@ function relaxOptionalGovernance(
   props: Record<string, unknown>,
   strict: boolean,
 ): void {
-  if (strict) return;
-  const hasAll = OPTIONAL_GOVERNANCE.every((key) => key in props);
-  if (!hasAll || !Array.isArray(node.required)) return;
+  if (strict) {
+    return;
+  }
+  const hasAll = OPTIONAL_GOVERNANCE.every((key): boolean => key in props);
+  if (!hasAll || !Array.isArray(node.required)) {
+    return;
+  }
   node.required = (node.required as unknown[]).filter(
-    (key) => typeof key !== 'string' || !OPTIONAL_GOVERNANCE_SET.has(key),
+    (key): boolean => typeof key !== 'string' || !OPTIONAL_GOVERNANCE_SET.has(key),
   );
 }
 
 function visitSchemaNode(node: unknown, strict: boolean): void {
   if (Array.isArray(node)) {
-    for (const child of node) visitSchemaNode(child, strict);
+    for (const child of node) {
+      visitSchemaNode(child, strict);
+    }
     return;
   }
-  if (!isRecord(node)) return;
+  if (!isRecord(node)) {
+    return;
+  }
   if (isRecord(node.properties)) {
     widenRoleHints(node.properties);
     relaxOptionalGovernance(node, node.properties, strict);
@@ -176,7 +193,9 @@ export function governanceWarnings(
   for (const env of environments) {
     const schemas = isRecord(env) && Array.isArray(env.schemas) ? env.schemas : [];
     for (const schema of schemas) {
-      if (!isRecord(schema) || !Array.isArray(schema.metrics)) continue;
+      if (!isRecord(schema) || !Array.isArray(schema.metrics)) {
+        continue;
+      }
       for (const metric of schema.metrics) {
         if (isRecord(metric)) {
           collectMetricGovernanceWarnings(String(schema.name), metric, warnings);

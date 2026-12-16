@@ -11,7 +11,7 @@ import { indexPagePaths, relativePagePath } from './page-file-index';
 const modules = import.meta.glob<{ default: unknown }>([
   '$pages/**/*.json',
   '$governed/dashboard/examples/*.json',
-  '$governed/report/examples/*.json'
+  '$governed/report/examples/*.json',
 ]);
 
 interface StaticPageRepository extends PageRepository {
@@ -19,17 +19,27 @@ interface StaticPageRepository extends PageRepository {
   list(): Promise<PlaygroundPageEntry[]>;
 }
 
-function createJsonPageRepository(sources: Record<string, () => Promise<{ default: unknown }>>): StaticPageRepository {
+function createJsonPageRepository(
+  sources: Record<string, () => Promise<{ default: unknown }>>,
+): StaticPageRepository {
   const paths = indexPagePaths(Object.keys(sources));
 
   return {
-    has: (pageId) => paths.has(pageId),
+    has: (pageId): boolean => paths.has(pageId),
     async load(pageId: string): Promise<unknown> {
       const path = paths.get(pageId);
       const loader = path ? sources[path] : undefined;
-      if (!loader) throw new Error(`页面不存在:${pageId}`);
+      if (!loader) {
+        throw new Error(`页面不存在:${pageId}`);
+      }
       const raw = (await loader()).default;
-      if (typeof raw === 'object' && raw !== null && 'id' in raw && typeof raw.id === 'string' && raw.id !== pageId) {
+      if (
+        typeof raw === 'object' &&
+        raw !== null &&
+        'id' in raw &&
+        typeof raw.id === 'string' &&
+        raw.id !== pageId
+      ) {
         throw new Error(`页面文件名与 ID 不一致: ${path} / ${raw.id}`);
       }
       const normalized = normalizePageDocument(raw);
@@ -37,15 +47,17 @@ function createJsonPageRepository(sources: Record<string, () => Promise<{ defaul
       return normalized.ok ? normalized.document : raw;
     },
 
-    async list() {
+    async list(): Promise<PlaygroundPageEntry[]> {
       const entries: PlaygroundPageEntry[] = [];
       for (const [id, path] of paths) {
-        const entry = pageEntry((await sources[path]!()).default, id);
-        if (entry.id !== id) throw new Error(`页面文件名与 ID 不一致: ${path} / ${entry.id}`);
+        const entry = pageEntry((await sources[path]()).default, id);
+        if (entry.id !== id) {
+          throw new Error(`页面文件名与 ID 不一致: ${path} / ${entry.id}`);
+        }
         entries.push({ ...entry, filePath: relativePagePath(path) });
       }
       return entries;
-    }
+    },
   };
 }
 

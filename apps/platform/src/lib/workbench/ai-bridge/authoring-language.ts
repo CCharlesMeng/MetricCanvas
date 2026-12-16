@@ -22,6 +22,11 @@ import {
   validateLanguageDelivery,
 } from './language-protocol';
 
+type AuthoringLanguage = Pick<
+  AuthoringLanguageController,
+  'snapshot' | 'subscribe' | 'start' | 'cancel' | 'lookup' | 'dispose'
+>;
+
 export {
   authoringDocumentHash,
   unavailableLanguagePort,
@@ -59,7 +64,9 @@ class AuthoringLanguageController {
 
   private emit(value: Partial<LanguageSnapshot>): void {
     this.state = { ...this.state, ...value };
-    for (const listener of this.listeners) listener(structuredClone(this.state));
+    for (const listener of this.listeners) {
+      listener(structuredClone(this.state));
+    }
   }
 
   private identityMatches(context: LanguageContext): boolean {
@@ -68,11 +75,15 @@ class AuthoringLanguageController {
   }
 
   private isCurrent(turn: ActiveLanguageTurn): boolean {
-    return !this.disposed && this.active === turn && turn.lease.current() && this.identityMatches(turn.context);
+    return (
+      !this.disposed && this.active === turn && turn.lease.current() && this.identityMatches(turn.context)
+    );
   }
 
   private finish(turn: ActiveLanguageTurn): void {
-    if (this.active !== turn) return;
+    if (this.active !== turn) {
+      return;
+    }
     this.stopNotifications?.();
     this.stopNotifications = null;
     turn.lease.release();
@@ -93,7 +104,11 @@ class AuthoringLanguageController {
     return validateLanguageDelivery(turn.context, draftId, result);
   }
 
-  private async trustedRead(turn: ActiveLanguageTurn, draftId: string, signal: AbortSignal): Promise<SavedDraft> {
+  private async trustedRead(
+    turn: ActiveLanguageTurn,
+    draftId: string,
+    signal: AbortSignal,
+  ): Promise<SavedDraft> {
     if (!this.isCurrent(turn) || turn.context.binding.access === 'read') {
       throw Error('语言操作身份、权限或工作范围已变化。');
     }
@@ -102,9 +117,9 @@ class AuthoringLanguageController {
   }
 
   private waitForSync(signal: AbortSignal): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      let unsubscribe = () => {};
-      const check = () => {
+    return new Promise<void>((resolve, reject): void => {
+      let unsubscribe = (): void => {};
+      const check = (): void => {
         const state = this.options.coordinator.snapshot();
         if (signal.aborted || this.disposed) {
           unsubscribe();
@@ -122,7 +137,7 @@ class AuthoringLanguageController {
           resolve();
         }
       };
-      unsubscribe = this.options.coordinator.subscribe(() => {
+      unsubscribe = this.options.coordinator.subscribe((): void => {
         queueMicrotask(check);
       });
       signal.addEventListener('abort', check, { once: true });
@@ -134,12 +149,23 @@ class AuthoringLanguageController {
     result: Extract<LanguageResult, { status: 'saved' }>,
   ): Promise<void> {
     if (turn.context.binding.access === 'read') {
-      this.emit({ phase: 'unknown', message: 'RESPONSE_MISMATCH：只读轮次收到写入回执，需核实服务结果。' });
+      this.emit({
+        phase: 'unknown',
+        message: 'RESPONSE_MISMATCH：只读轮次收到写入回执，需核实服务结果。',
+      });
       return;
     }
     if (result.delivery) {
-      const draft = this.validateDeliveryForTurn(turn, result.draftId, result.delivery, new AbortController().signal);
-      if (this.pageState.acceptVerifiedPage(turn.handle, draft.document) !== 'accepted' || !turn.lease.accept(draft)) {
+      const draft = this.validateDeliveryForTurn(
+        turn,
+        result.draftId,
+        result.delivery,
+        new AbortController().signal,
+      );
+      if (
+        this.pageState.acceptVerifiedPage(turn.handle, draft.document) !== 'accepted' ||
+        !turn.lease.accept(draft)
+      ) {
         throw Error('保存回执不能应用到当前工作副本。');
       }
       this.emit({ phase: 'saved', message: '已核对保存回执并更新页面。' });
@@ -147,22 +173,37 @@ class AuthoringLanguageController {
       return;
     }
     this.emit({ phase: 'reading', message: '已保存，正在读取可信程序回执。' });
-    this.options.target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: result.draftId } }));
+    this.options.target.dispatchEvent(
+      new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: result.draftId } }),
+    );
   }
 
   private async handleOutcome(turn: ActiveLanguageTurn, result: LanguageResult): Promise<void> {
-    if (!this.isCurrent(turn) || turn.cancelled) return;
-    this.emit({ operations: result.operations.map(({ id, status }) => ({ id, status })) });
+    if (!this.isCurrent(turn) || turn.cancelled) {
+      return;
+    }
+    this.emit({
+      operations: result.operations.map(({ id, status }): { id: string; status: string } => ({
+        id,
+        status,
+      })),
+    });
     if (result.status === 'saved') {
       await this.handleSavedOutcome(turn, result);
       return;
     }
     if (result.status === 'unknown' || result.status === 'pending') {
-      this.emit({ phase: 'unknown', message: '保存结果未确认，当前页面与程序候选保留；不会自动重发。' });
+      this.emit({
+        phase: 'unknown',
+        message: '保存结果未确认，当前页面与程序候选保留；不会自动重发。',
+      });
       return;
     }
-    if (result.status === 'waiting') this.pageState.waitForConfirmation(turn.handle);
-    else this.pageState.finishWithoutPage(turn.handle, result.status === 'text' ? 'text' : 'failed');
+    if (result.status === 'waiting') {
+      this.pageState.waitForConfirmation(turn.handle);
+    } else {
+      this.pageState.finishWithoutPage(turn.handle, result.status === 'text' ? 'text' : 'failed');
+    }
     this.emit({
       phase: result.status === 'not-applied' ? 'failed' : result.status,
       message: '本轮没有保存新修订，当前页面保留。',
@@ -196,9 +237,9 @@ class AuthoringLanguageController {
     return listenForSavedDrafts({
       target: this.options.target,
       captureScope: this.options.coordinator.scope,
-      captureIdentity: () => JSON.stringify(this.options.identity()),
-      read: (draftId, signal) => this.trustedRead(turn, draftId, signal),
-      onpage: (draft) => {
+      captureIdentity: (): string => JSON.stringify(this.options.identity()),
+      read: (draftId, signal): Promise<SavedDraft> => this.trustedRead(turn, draftId, signal),
+      onpage: (draft): boolean => {
         if (
           !this.isCurrent(turn) ||
           turn.cancelled ||
@@ -206,13 +247,17 @@ class AuthoringLanguageController {
         ) {
           return false;
         }
-        if (!turn.lease.accept(draft)) return false;
+        if (!turn.lease.accept(draft)) {
+          return false;
+        }
         this.emit({ phase: 'saved', message: '已核对保存结果并更新页面。' });
         this.finish(turn);
         return true;
       },
-      onerror: (error) => {
-        if (this.isCurrent(turn) && !turn.cancelled) this.emit({ phase: 'unknown', message: error });
+      onerror: (error): void => {
+        if (this.isCurrent(turn) && !turn.cancelled) {
+          this.emit({ phase: 'unknown', message: error });
+        }
       },
     });
   }
@@ -222,11 +267,14 @@ class AuthoringLanguageController {
     preparing: LanguagePreparation,
     intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' },
   ): Promise<ActiveLanguageTurn | null> {
-    if (!this.options.port.prepare) throw Error('CAPABILITY_UNAVAILABLE：可信本轮上下文服务尚未接通。');
+    if (!this.options.port.prepare) {
+      throw Error('CAPABILITY_UNAVAILABLE：可信本轮上下文服务尚未接通。');
+    }
     const mode = intent.mode ?? 'existing';
-    const latest: PageRevision | null = mode === 'existing' ? await preparing.latest(controller.signal) : null;
+    const latest: PageRevision | null =
+      mode === 'existing' ? await preparing.latest(controller.signal) : null;
     const selectedComponentId = resolveSelectedComponentId(latest, this.options.selection?.());
-    const nextId = this.options.id ?? (() => crypto.randomUUID());
+    const nextId = this.options.id ?? ((): ReturnType<Crypto['randomUUID']> => crypto.randomUUID());
     const request = buildPrepareLanguageRequest(
       this.options.identity(),
       nextId,
@@ -236,15 +284,21 @@ class AuthoringLanguageController {
       selectedComponentId,
     );
     const expectedHash = latest ? await authoringDocumentHash(latest.document) : null;
-    if (!this.preparationCurrent(controller, preparing)) return null;
+    if (!this.preparationCurrent(controller, preparing)) {
+      return null;
+    }
     const binding = await this.options.port.prepare(structuredClone(request), controller.signal);
-    if (!this.preparationCurrent(controller, preparing)) return null;
+    if (!this.preparationCurrent(controller, preparing)) {
+      return null;
+    }
     assertPreparedContext(binding, request, latest, expectedHash, selectedComponentId);
     if (latest) {
       await preparing.adoptLatest(latest);
       await this.waitForSync(controller.signal);
     }
-    if (!this.preparationCurrent(controller, preparing)) return null;
+    if (!this.preparationCurrent(controller, preparing)) {
+      return null;
+    }
     const lease = preparing.acquire(mode === 'new' ? binding.pageId : undefined);
     this.preparation = null;
     const context: LanguageContext = {
@@ -260,7 +314,12 @@ class AuthoringLanguageController {
 
   snapshot(): LanguageSnapshot {
     if (this.active && !this.identityMatches(this.active.context)) {
-      return { phase: 'unknown', message: '身份已变化，请重新打开页面。', operations: [], recovery: null };
+      return {
+        phase: 'unknown',
+        message: '身份已变化，请重新打开页面。',
+        operations: [],
+        recovery: null,
+      };
     }
     return structuredClone(this.state);
   }
@@ -268,25 +327,39 @@ class AuthoringLanguageController {
   subscribe(listener: (value: LanguageSnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
 
-  async start(prompt: string, intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' } = {}): Promise<void> {
-    if (this.startBlocked(prompt)) return;
+  async start(
+    prompt: string,
+    intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' } = {},
+  ): Promise<void> {
+    if (this.startBlocked(prompt)) {
+      return;
+    }
     const controller = new AbortController();
     this.startController = controller;
-    this.emit({ phase: 'synchronizing', message: '等待当前工作同步完成。', operations: [], recovery: null });
+    this.emit({
+      phase: 'synchronizing',
+      message: '等待当前工作同步完成。',
+      operations: [],
+      recovery: null,
+    });
     try {
       const preparing = this.options.coordinator.beginPreparation();
       this.preparation = preparing;
-      preparing.flush(() => this.options.flushPendingInput?.());
+      preparing.flush((): void => this.options.flushPendingInput?.());
       await preparing.synchronize();
       await this.waitForSync(controller.signal);
-      if (!this.preparationCurrent(controller, preparing)) return;
+      if (!this.preparationCurrent(controller, preparing)) {
+        return;
+      }
       const turn = await this.prepareActiveTurn(controller, preparing, intent);
-      if (!turn) return;
+      if (!turn) {
+        return;
+      }
       this.active = turn;
       this.stopNotifications = this.bindNotifications(turn);
       this.emit({ phase: 'running', message: '语言修改处理中，暂不能手工修改当前页面。' });
@@ -324,7 +397,9 @@ class AuthoringLanguageController {
       const draft = result.delivery
         ? this.validateDeliveryForTurn(turn, result.draftId, result.delivery, signal)
         : await this.trustedRead(turn, result.draftId, signal);
-      if (this.pageState.snapshot().phase !== 'cancelled') return;
+      if (this.pageState.snapshot().phase !== 'cancelled') {
+        return;
+      }
       this.emit({
         phase: 'recovered',
         recovery: draft.ref,
@@ -343,20 +418,34 @@ class AuthoringLanguageController {
 
   async lookup(): Promise<void> {
     const turn = this.active;
-    if (!turn || this.lookupPending) return;
+    if (!turn || this.lookupPending) {
+      return;
+    }
     if (!this.isCurrent(turn)) {
-      this.emit({ phase: 'unknown', message: '身份或工作范围已变化，请重新打开页面。', operations: [], recovery: null });
+      this.emit({
+        phase: 'unknown',
+        message: '身份或工作范围已变化，请重新打开页面。',
+        operations: [],
+        recovery: null,
+      });
       return;
     }
     this.lookupPending = true;
     try {
       const controller = new AbortController();
       const result = await this.options.port.lookup(structuredClone(turn.context), controller.signal);
-      if (!this.isCurrent(turn)) return;
-      if (!turn.cancelled) await this.handleOutcome(turn, result);
-      else await this.handleCancelledLookup(turn, result, controller.signal);
+      if (!this.isCurrent(turn)) {
+        return;
+      }
+      if (!turn.cancelled) {
+        await this.handleOutcome(turn, result);
+      } else {
+        await this.handleCancelledLookup(turn, result, controller.signal);
+      }
     } catch (error) {
-      if (this.isCurrent(turn)) this.emit({ phase: 'unknown', message: formatLanguageError(error) });
+      if (this.isCurrent(turn)) {
+        this.emit({ phase: 'unknown', message: formatLanguageError(error) });
+      }
     } finally {
       this.lookupPending = false;
     }
@@ -374,15 +463,18 @@ class AuthoringLanguageController {
   }
 }
 
-export function createAuthoringLanguage(options: AuthoringLanguageOptions) {
+export function createAuthoringLanguage(options: AuthoringLanguageOptions): AuthoringLanguage {
   const controller = new AuthoringLanguageController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (value: LanguageSnapshot) => void) => controller.subscribe(listener),
-    start: (prompt: string, intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' } = {}) =>
-      controller.start(prompt, intent),
-    cancel: () => controller.cancel(),
-    lookup: () => controller.lookup(),
-    dispose: () => controller.dispose(),
+    snapshot: (): LanguageSnapshot => controller.snapshot(),
+    subscribe: (listener: (value: LanguageSnapshot) => void): (() => void) =>
+      controller.subscribe(listener),
+    start: (
+      prompt: string,
+      intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' } = {},
+    ): Promise<void> => controller.start(prompt, intent),
+    cancel: (): void => controller.cancel(),
+    lookup: (): Promise<void> => controller.lookup(),
+    dispose: (): void => controller.dispose(),
   };
 }

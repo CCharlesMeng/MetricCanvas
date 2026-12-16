@@ -23,20 +23,29 @@ export interface HistoryShortcutEventLike {
 }
 
 const EDITABLE_SHORTCUT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
-const EDITABLE_SHORTCUT_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const EDITABLE_SHORTCUT_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 function isEditableShortcutTarget(node: unknown): boolean {
-  if (!node || typeof node !== 'object') return false;
+  if (!node || typeof node !== 'object') {
+    return false;
+  }
   const candidate = node as HistoryShortcutTargetLike;
   const tag = typeof candidate.tagName === 'string' ? candidate.tagName.toUpperCase() : '';
-  if (EDITABLE_SHORTCUT_TAGS.has(tag) || candidate.isContentEditable === true) return true;
+  if (EDITABLE_SHORTCUT_TAGS.has(tag) || candidate.isContentEditable === true) {
+    return true;
+  }
   const attr = candidate.getAttribute?.('contenteditable');
-  if (attr !== null && attr !== undefined && attr.toLowerCase() !== 'false') return true;
+  if (attr !== null && attr !== undefined && attr.toLowerCase() !== 'false') {
+    return true;
+  }
   return Boolean(candidate.closest?.(EDITABLE_SHORTCUT_SELECTOR));
 }
 
 function detectMacPlatform(): boolean {
-  if (typeof navigator === 'undefined') return false;
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
   return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
 }
 
@@ -49,11 +58,19 @@ export function resolveWorkbenchHistoryShortcut(
   blocked: boolean,
   isMac = detectMacPlatform(),
 ): WorkbenchHistoryShortcut {
-  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) return null;
-  if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) return null;
-  if (!hasPrimaryHistoryModifier(event, isMac)) return null;
+  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) {
+    return null;
+  }
+  if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) {
+    return null;
+  }
+  if (!hasPrimaryHistoryModifier(event, isMac)) {
+    return null;
+  }
   const key = event.key.toLowerCase();
-  if (key === 'z') return event.shiftKey ? 'redo' : 'undo';
+  if (key === 'z') {
+    return event.shiftKey ? 'redo' : 'undo';
+  }
   return !isMac && key === 'y' && !event.shiftKey ? 'redo' : null;
 }
 
@@ -62,12 +79,16 @@ export function resolveWorkbenchShortcut(
   blocked: boolean,
   isMac = detectMacPlatform(),
 ): WorkbenchActionShortcut {
-  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) return null;
+  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) {
+    return null;
+  }
   const key = event.key.toLowerCase();
   if (hasPrimaryHistoryModifier(event, isMac) && !event.shiftKey && key === 's') {
     return 'save';
   }
-  if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) return null;
+  if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) {
+    return null;
+  }
   if (key === 'escape' && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
     return 'deselect';
   }
@@ -98,6 +119,8 @@ export function isWorkbenchHistoryShortcutBlocked(
     store.publicationOpen ||
     store.parameterReviewOpen ||
     Boolean(store.dataStudioSlot);
-  const instanceOpen = Boolean(store.instanceState.document || store.instanceState.loading || store.instanceState.error);
+  const instanceOpen = Boolean(
+    store.instanceState.document || store.instanceState.loading || store.instanceState.error,
+  );
   return !active || modalOpen || instanceOpen || store.loading || store.savePending;
 }

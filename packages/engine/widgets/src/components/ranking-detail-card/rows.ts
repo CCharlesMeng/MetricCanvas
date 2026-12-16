@@ -9,7 +9,7 @@ import type {
   DetailRecord,
   RankingDetailCardProps,
   RecordListFieldDefinition,
-  Row
+  Row,
 } from '@metriccanvas/page/internal';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
 import { resolveField, slotRows } from '../../shared/component-data';
@@ -45,14 +45,14 @@ type RecordListDetailsProps = NonNullable<RankingDetailCardProps['details']>;
 /** 主数据槽顺序即排行顺序；本函数只映射展示字段，不排序也不截断。 */
 export function buildRankingDetailRows(
   data: MainDataSlots,
-  props: RankingDetailCardProps
+  props: RankingDetailCardProps,
 ): RankingDetailRow[] {
   const name = resolveField(props.nameField, data);
   const value = resolveField(props.valueField, data);
   const change = props.changeField ? resolveField(props.changeField, data) : undefined;
   const badges = (props.badgeFields ?? [])
     .slice(0, 2)
-    .map((binding) => resolveField(binding, data));
+    .map((binding): ResolvedField => resolveField(binding, data));
   const description = props.descriptionField
     ? resolveField(props.descriptionField, data)
     : undefined;
@@ -62,63 +62,63 @@ export function buildRankingDetailRows(
   const details = props.details ? resolveField(props.details.field, data) : undefined;
 
   const dictionaries = data.main.displayDictionaries;
-  return slotRows(data.main).map((row, index) => ({
+  return slotRows(data.main).map((row, index): RankingDetailRow => ({
     rank: index + 1,
     name: formatRowFieldValue(row, name, { displayDictionaries: dictionaries }),
     value: formatRowFieldValue(row, value, { displayDictionaries: dictionaries }),
-    badges: badges.flatMap((field) => badgeText(row, field, dictionaries)),
+    badges: badges.flatMap((field): string[] => badgeText(row, field, dictionaries)),
     ...(change
       ? {
           change: {
             text: formatRowChangeValue(row, change, false, undefined, dictionaries),
-            polarity: valuePolarity(row[change.field])
-          }
+            polarity: valuePolarity(row[change.field]),
+          },
         }
       : {}),
     ...(description && hasDisplayValue(rowFieldRawValue(row, description.field))
-      ? { description: formatRowFieldValue(row, description, { displayDictionaries: dictionaries }) }
+      ? {
+          description: formatRowFieldValue(row, description, { displayDictionaries: dictionaries }),
+        }
       : {}),
-    ...(semanticDescription
-      ? buildSemanticDescription(row, semanticDescription)
-      : {}),
-    ...(props.details && details
-      ? buildNestedDetails(row, details, props.details)
-      : {})
+    ...(semanticDescription ? buildSemanticDescription(row, semanticDescription) : {}),
+    ...(props.details && details ? buildNestedDetails(row, details, props.details) : {}),
   }));
 }
 
 function buildSemanticDescription(
   row: Row,
-  resolved: ResolvedField
+  resolved: ResolvedField,
 ): Pick<RankingDetailRow, 'semanticDescription'> {
   const value = row[resolved.field];
-  if (typeof value !== 'string' || value.trim().length === 0) return {};
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return {};
+  }
   return { semanticDescription: value };
 }
 
 function buildNestedDetails(
   row: Row,
   resolved: ResolvedField,
-  props: RecordListDetailsProps
+  props: RecordListDetailsProps,
 ): Pick<RankingDetailRow, 'details'> {
   const value = row[resolved.field];
-  if (!Array.isArray(value) || value.length === 0) return {};
-  const definition = resolved.definition?.type === 'recordList'
-    ? resolved.definition
-    : undefined;
-  const items = value.map((item) => nestedItem(item, definition, props));
+  if (!Array.isArray(value) || value.length === 0) {
+    return {};
+  }
+  const definition = resolved.definition?.type === 'recordList' ? resolved.definition : undefined;
+  const items = value.map((item): RankingDetailNestedItem => nestedItem(item, definition, props));
   return {
     details: {
       defaultExpanded: props.defaultExpanded ?? false,
-      items
-    }
+      items,
+    },
   };
 }
 
 function nestedItem(
   item: DetailRecord,
   definition: RecordListFieldDefinition | undefined,
-  props: RecordListDetailsProps
+  props: RecordListDetailsProps,
 ): RankingDetailNestedItem {
   const slots = { main: { fields: definition?.items.fields ?? {} } };
   const title = formatFieldValue(item[props.titleField], resolveField(props.titleField, slots));
@@ -128,21 +128,30 @@ function nestedItem(
     title,
     ...(valueField
       ? {
-          value: formatFieldValue(item[valueField.field], resolveField({ data: 'main', field: valueField.field, format: valueField.format }, slots))
+          value: formatFieldValue(
+            item[valueField.field],
+            resolveField(
+              { data: 'main', field: valueField.field, format: valueField.format },
+              slots,
+            ),
+          ),
         }
       : {}),
     ...(descriptionField && hasDisplayValue(item[descriptionField])
       ? {
-          description: formatFieldValue(item[descriptionField], resolveField(descriptionField, slots))
+          description: formatFieldValue(
+            item[descriptionField],
+            resolveField(descriptionField, slots),
+          ),
         }
-      : {})
+      : {}),
   };
 }
 
 function badgeText(
   row: Row,
   field: ResolvedField,
-  displayDictionaries?: DisplayDictionaries
+  displayDictionaries?: DisplayDictionaries,
 ): string[] {
   return hasDisplayValue(rowFieldRawValue(row, field.field))
     ? [formatRowFieldValue(row, field, { displayDictionaries })]

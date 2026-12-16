@@ -1,24 +1,26 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
-  import {
-    DEFAULT_LOCALE,
-    findIocRegionFilter,
-    normalizeLocale,
-  } from '@metriccanvas/page/internal';
+  import { DEFAULT_LOCALE, findIocRegionFilter, normalizeLocale } from '@metriccanvas/page/internal';
   import { onDestroy, tick, untrack } from 'svelte';
-  import { compilePresentation, withExportPermission } from '../../runtime/src/internal';
+  import type {
+    DimensionValuesSnapshot,
+    DisplaySnapshot,
+    PageSnapshotStream,
+    RuntimeDataGateway,
+  } from '../../runtime/src';
+  import { compilePresentation, type Presentation, withExportPermission } from '../../runtime/src/internal';
   import type { RuntimeSurfaceProps } from './composition-types';
-  import { filterTextPage, periodFactPage } from './filter-text';
+  import { filterTextPage, periodFactPage } from './filters/filter-text';
   import { visiblePendingPeriodModes } from './filters/pending-period-mode';
   import MetricDefinitionLayer from './metric-definition/MetricDefinitionLayer.svelte';
-  import { resolveMetricScrollTarget } from './metric-row-action';
+  import { resolveMetricScrollTarget } from './component-dispatch/metric-row-action';
   import { withReportView } from './report-export/report-view';
   import { warnRuntimeFallback } from './runtime-errors';
   import { sectionGroupFor } from './section-navigation';
   import { SurfaceComponentBindings } from './surface/component-bindings';
   import { DetailModalController } from './surface/detail-modal-controller';
-  import { SurfaceExportController } from './surface/export-controller';
+  import { SurfaceExportController } from './surface/page-export';
   import { IocNavigationController } from './surface/ioc-navigation-controller';
   import { localizeRuntimeDeclaration } from './surface/page-document-init';
   import { PageLifecycleController } from './surface/page-lifecycle';
@@ -42,29 +44,48 @@
   } from './surface/types';
   import { targetInputKeyForPage, UrlParamSyncController } from './surface/url-param-sync';
   import { mergeTableSortOrders } from './table/sort-orders';
-  import { mergeValueSets } from './value-sets';
+  import { mergeValueSets } from './filters/value-sets';
   import type { ReportDownloadOptions } from './types';
 
   const rowScopeInstanceId = $props.id();
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, valueSets, sectionsContent, dataGateway,
-    regionMap, aiSummary, initialSearch = '', navigation, filterEditing, onevent,
-    onAuthRequired, pageRevisionId, execution, locale, headerSharedState,
+    document,
+    hostCanExport,
+    exportHandler,
+    displayInputs,
+    displayDictionaries,
+    sortOrders,
+    valueSets,
+    sectionsContent,
+    dataGateway,
+    regionMap,
+    aiSummary,
+    initialSearch = '',
+    navigation,
+    filterEditing,
+    onevent,
+    onAuthRequired,
+    pageRevisionId,
+    execution,
+    locale,
+    headerSharedState,
   }: RuntimeSurfaceProps = $props();
 
-  function readRegionCandidates() {
+  function readRegionCandidates(): DimensionValuesSnapshot | undefined {
     void lifecycleState.dimensionCandidates;
-    if (lifecycleState.pageState.phase !== 'ready') return undefined;
+    if (lifecycleState.pageState.phase !== 'ready') {
+      return undefined;
+    }
     const declaration = findIocRegionFilter(lifecycleState.pageState.page);
     return declaration ? lifecycle.sourceFilterCandidatesFor(declaration) : undefined;
   }
 
-  function readResolvedSortOrders() {
+  function readResolvedSortOrders(): ReturnType<typeof mergeTableSortOrders> {
     return mergeTableSortOrders(sortOrders, readRegionCandidates());
   }
 
-  function readResolvedValueSets() {
+  function readResolvedValueSets(): ReturnType<typeof mergeValueSets> {
     return mergeValueSets(valueSets, readRegionCandidates());
   }
 
@@ -75,89 +96,102 @@
   const scrollStabilizer = createScrollStabilizer();
 
   const urlSync: UrlParamSyncController = new UrlParamSyncController({
-    getPageState: () => lifecycleState.pageState,
-    getDeclarationPage: () => lifecycle.currentDeclarationPage,
-    getDeclarations: () => lifecycleState.declarations,
-    getPreparingFilters: () => lifecycleState.preparingFilters,
-    getBlockedFilters: () => lifecycleState.blockedFilters,
-    getFilterValues: () => lifecycleState.filterValues,
-    getPageParams: () => lifecycleState.pageParams,
-    getCandidateClock: () => lifecycleState.candidateClock,
-    getFilterState: () => lifecycle.currentFilterState,
-    getInitialSearch: () => lifecycle.currentAppliedInput?.initialSearch ?? '',
-    getNavigation: () => navigation,
-    getEmit: () => onevent,
-    getSnapshot: () => navState,
-    setPendingOffice: (office) => iocNav.setPendingOffice(office),
-    onChange: (next) => { navState = next; },
+    getPageState: (): PageState => lifecycleState.pageState,
+    getDeclarationPage: (): Page | undefined => lifecycle.currentDeclarationPage,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getPreparingFilters: (): string[] => lifecycleState.preparingFilters,
+    getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getPageParams: (): SurfaceLifecycleSnapshot['pageParams'] => lifecycleState.pageParams,
+    getCandidateClock: (): Date => lifecycleState.candidateClock,
+    getFilterState: (): typeof lifecycle.currentFilterState => lifecycle.currentFilterState,
+    getInitialSearch: (): string => lifecycle.currentAppliedInput?.initialSearch ?? '',
+    getNavigation: (): RuntimeSurfaceProps['navigation'] => navigation,
+    getEmit: (): RuntimeSurfaceProps['onevent'] => onevent,
+    getSnapshot: (): UrlSyncSnapshot => navState,
+    setPendingOffice: (office): void => iocNav.setPendingOffice(office),
+    onChange: (next): void => {
+      navState = next;
+    },
   });
 
   const iocNav: IocNavigationController = new IocNavigationController({
-    getPageState: () => lifecycleState.pageState,
-    getInitializing: () => lifecycleState.initializing,
-    getDeclarations: () => lifecycleState.declarations,
-    getFilterValues: () => lifecycleState.filterValues,
-    getFilterEditingReadOnly: () => filterEditing?.readOnly,
-    getRegionMap: () => regionMap,
-    getPresentation: () => presentation,
-    getEmit: () => onevent,
-    sourceFilterCandidates: (declaration) => lifecycle.sourceFilterCandidatesFor(declaration),
-    writeDimension: (declaration, values, level) => lifecycle.writeDimension(declaration, values, level),
-    targetResult: (target, row, filters, verifiedRegion) => urlSync.targetResult(target, row, filters, verifiedRegion),
-    navigate: (href, event, entry, office) => urlSync.navigate(href, event, entry, office),
-    textLink: (link) => urlSync.textLink(link),
-    setNavigationMessage: (message) => urlSync.setNavigationMessage(message),
-    onChange: (next) => { iocState = next; },
+    getPageState: (): PageState => lifecycleState.pageState,
+    getInitializing: (): boolean => lifecycleState.initializing,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getFilterEditingReadOnly: (): boolean | undefined => filterEditing?.readOnly,
+    getRegionMap: (): RuntimeSurfaceProps['regionMap'] => regionMap,
+    getPresentation: (): Presentation | null => presentation,
+    getEmit: (): RuntimeSurfaceProps['onevent'] => onevent,
+    sourceFilterCandidates: (declaration): DimensionValuesSnapshot => lifecycle.sourceFilterCandidatesFor(declaration),
+    writeDimension: (declaration, values, level): void =>
+      lifecycle.writeDimension(declaration, values, level),
+    targetResult: (target, row, filters, verifiedRegion): ReturnType<typeof urlSync.targetResult> =>
+      urlSync.targetResult(target, row, filters, verifiedRegion),
+    navigate: (href, event, entry, office): void => urlSync.navigate(href, event, entry, office),
+    textLink: (link): ReturnType<typeof urlSync.textLink> => urlSync.textLink(link),
+    setNavigationMessage: (message): void => urlSync.setNavigationMessage(message),
+    onChange: (next): void => {
+      iocState = next;
+    },
   });
 
   const detailModal: DetailModalController = new DetailModalController({
-    getPageState: () => lifecycleState.pageState,
-    getDeclarationPage: () => lifecycle.currentDeclarationPage,
-    getSnapshots: () => lifecycleState.snapshots,
-    getFilterValues: () => lifecycleState.filterValues,
-    getPageParams: () => lifecycleState.pageParams,
-    getPreparingFilters: () => lifecycleState.preparingFilters,
-    getActiveGateway: () => lifecycle.currentGateway,
-    getPresentation: () => presentation,
-    getSurfaceRoot: () => surfaceRoot,
-    getLocale: () => activeLocale,
-    actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
-    visibleTableRows: (component) => bindings.visibleTableRows(component),
-    onChange: (next) => { detailState = next; },
+    getPageState: (): PageState => lifecycleState.pageState,
+    getDeclarationPage: (): Page | undefined => lifecycle.currentDeclarationPage,
+    getSnapshots: (): SurfaceLifecycleSnapshot['snapshots'] => lifecycleState.snapshots,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getPageParams: (): SurfaceLifecycleSnapshot['pageParams'] => lifecycleState.pageParams,
+    getPreparingFilters: (): string[] => lifecycleState.preparingFilters,
+    getActiveGateway: (): RuntimeDataGateway => lifecycle.currentGateway,
+    getPresentation: (): Presentation | null => presentation,
+    getSurfaceRoot: (): HTMLDivElement | undefined => surfaceRoot,
+    getLocale: (): string => activeLocale,
+    actionAllowed: (component, action, row): boolean => bindings.actionAllowed(component, action, row),
+    visibleTableRows: (component): ReturnType<typeof bindings.visibleTableRows> =>
+      bindings.visibleTableRows(component),
+    onChange: (next): void => {
+      detailState = next;
+    },
   });
 
   const surfaceExport: SurfaceExportController = new SurfaceExportController({
-    getPageState: () => lifecycleState.pageState,
-    getDeclarationPage: () => lifecycle.currentDeclarationPage,
-    getDeclarations: () => lifecycleState.declarations,
-    getInitializing: () => lifecycleState.initializing,
-    getHostCanExport: () => hostCanExport,
-    getExportHandler: () => exportHandler,
-    getStream: () => lifecycle.currentStream,
-    getSurfaceRoot: () => surfaceRoot,
-    getActiveGateway: () => lifecycle.currentGateway,
-    getDisplaySnapshot: () => displaySnapshot,
-    getFilterRevision: () => lifecycleState.filterRevision,
-    getFilterValues: () => lifecycleState.filterValues,
-    getPageParams: () => lifecycleState.pageParams,
-    getSnapshots: () => lifecycleState.snapshots,
-    getBlockedFilters: () => lifecycleState.blockedFilters,
-    getTableViews: () => lifecycleState.tableViews,
-    getAppliedTableHeaderFilters: () => lifecycleState.appliedTableHeaderFilters,
-    getTableController: () => lifecycle.currentTableController,
-    getRegionMap: () => regionMap,
-    getDisplayDictionaries: () => displayDictionaries,
-    getSortOrders: () => readResolvedSortOrders(),
-    getValueSets: () => readResolvedValueSets(),
-    getLiveViewports: () => liveViewports,
-    getSummaryCapture: () => summaryCapture,
-    getLocale: () => activeLocale,
-    getLocalizedPage: () => localizedReadyPage,
-    sourceFilterCandidates: (declaration) => lifecycle.sourceFilterCandidatesFor(declaration),
-    currentRegionMapSelection: () => iocNav.currentRegionMapSelection(),
-    actionAllowed: (component, action, row) => bindings.actionAllowed(component, action, row),
+    getPageState: (): PageState => lifecycleState.pageState,
+    getDeclarationPage: (): Page | undefined => lifecycle.currentDeclarationPage,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getInitializing: (): boolean => lifecycleState.initializing,
+    getHostCanExport: (): boolean | undefined => hostCanExport,
+    getExportHandler: (): RuntimeSurfaceProps['exportHandler'] => exportHandler,
+    getStream: (): PageSnapshotStream | null => lifecycle.currentStream,
+    getSurfaceRoot: (): HTMLDivElement | undefined => surfaceRoot,
+    getActiveGateway: (): RuntimeDataGateway => lifecycle.currentGateway,
+    getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot,
+    getFilterRevision: (): number => lifecycleState.filterRevision,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getPageParams: (): SurfaceLifecycleSnapshot['pageParams'] => lifecycleState.pageParams,
+    getSnapshots: (): SurfaceLifecycleSnapshot['snapshots'] => lifecycleState.snapshots,
+    getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
+    getTableViews: (): SurfaceLifecycleSnapshot['tableViews'] => lifecycleState.tableViews,
+    getAppliedTableHeaderFilters: (): SurfaceLifecycleSnapshot['appliedTableHeaderFilters'] => lifecycleState.appliedTableHeaderFilters,
+    getTableController: (): typeof lifecycle.currentTableController =>
+      lifecycle.currentTableController,
+    getRegionMap: (): RuntimeSurfaceProps['regionMap'] => regionMap,
+    getDisplayDictionaries: (): RuntimeSurfaceProps['displayDictionaries'] => displayDictionaries,
+    getSortOrders: (): ReturnType<typeof readResolvedSortOrders> => readResolvedSortOrders(),
+    getValueSets: (): ReturnType<typeof readResolvedValueSets> => readResolvedValueSets(),
+    getLiveViewports: (): typeof liveViewports => liveViewports,
+    getSummaryCapture: (): typeof summaryCapture => summaryCapture,
+    getLocale: (): string => activeLocale,
+    getLocalizedPage: (): Page | null => localizedReadyPage,
+    sourceFilterCandidates: (declaration): DimensionValuesSnapshot => lifecycle.sourceFilterCandidatesFor(declaration),
+    currentRegionMapSelection: (): ReturnType<typeof iocNav.currentRegionMapSelection> =>
+      iocNav.currentRegionMapSelection(),
+    actionAllowed: (component, action, row): boolean => bindings.actionAllowed(component, action, row),
     adapters: { withReportView },
-    onChange: (next) => { exportState = next; },
+    onChange: (next): void => {
+      exportState = next;
+    },
   });
 
   export function downloadReport(options?: ReportDownloadOptions): Promise<void> {
@@ -169,49 +203,66 @@
   }
 
   const lifecycle: PageLifecycleController = new PageLifecycleController({
-    getDisplaySnapshot: () => displaySnapshot,
-    getValueSets: () => readResolvedValueSets(),
-    getFilterEditingReadOnly: () => filterEditing?.readOnly,
-    getAiSummary: () => untrack(() => aiSummary),
-    getHeaderSharedState: () => untrack(() => headerSharedState),
-    getOnAuthRequired: () => untrack(() => onAuthRequired),
-    getOnEvent: () => untrack(() => onevent),
-    getPresentation: () => presentation,
-    getLocale: () => activeLocale,
+    getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot,
+    getValueSets: (): ReturnType<typeof readResolvedValueSets> => readResolvedValueSets(),
+    getFilterEditingReadOnly: (): boolean | undefined => filterEditing?.readOnly,
+    getAiSummary: (): RuntimeSurfaceProps['aiSummary'] =>
+      untrack((): RuntimeSurfaceProps['aiSummary'] => aiSummary),
+    getHeaderSharedState: (): RuntimeSurfaceProps['headerSharedState'] =>
+      untrack((): RuntimeSurfaceProps['headerSharedState'] => headerSharedState),
+    getOnAuthRequired: (): RuntimeSurfaceProps['onAuthRequired'] =>
+      untrack((): RuntimeSurfaceProps['onAuthRequired'] => onAuthRequired),
+    getOnEvent: (): RuntimeSurfaceProps['onevent'] =>
+      untrack((): RuntimeSurfaceProps['onevent'] => onevent),
+    getPresentation: (): Presentation | null => presentation,
+    getLocale: (): string => activeLocale,
     urlSync,
     iocNav,
-    closeDetail: (restoreFocus) => untrack(() => detailModal.closeDetail(restoreFocus)),
-    resetExports: () => surfaceExport.reset(),
-    scrollToTarget: (page, targetId, sourceId) => {
+    closeDetail: (restoreFocus): void => untrack((): void => detailModal.closeDetail(restoreFocus)),
+    resetExports: (): void => surfaceExport.reset(),
+    scrollToTarget: (page, targetId, sourceId): void => {
       void scrollToMetricTarget(page, targetId, sourceId);
     },
-    cancelBlockedExports: (page) => surfaceExport.cancelBlockedExports(page),
-    clearSummaryCapture: () => summaryCapture.clear(),
-    onChange: (next, patch) => {
-      if ('pageState' in patch) pageState = next.pageState;
-      if ('initializing' in patch) initializing = next.initializing;
-      if ('sourceSnapshot' in patch) sourceSnapshot = next.sourceSnapshot;
-      if (patchTouches(patch, DATA_LIFECYCLE_KEYS)) dataSlice = next;
-      if (patchTouches(patch, FILTER_LIFECYCLE_KEYS)) filterSlice = next;
-      if (patchTouches(patch, NAV_LIFECYCLE_KEYS)) navSlice = next;
+    cancelBlockedExports: (page): void => surfaceExport.cancelBlockedExports(page),
+    clearSummaryCapture: (): void => summaryCapture.clear(),
+    onChange: (next, patch): void => {
+      if ('pageState' in patch) {
+        pageState = next.pageState;
+      }
+      if ('initializing' in patch) {
+        initializing = next.initializing;
+      }
+      if ('sourceSnapshot' in patch) {
+        sourceSnapshot = next.sourceSnapshot;
+      }
+      if (patchTouches(patch, DATA_LIFECYCLE_KEYS)) {
+        dataSlice = next;
+      }
+      if (patchTouches(patch, FILTER_LIFECYCLE_KEYS)) {
+        filterSlice = next;
+      }
+      if (patchTouches(patch, NAV_LIFECYCLE_KEYS)) {
+        navSlice = next;
+      }
     },
   });
 
   const bindings: SurfaceComponentBindings = new SurfaceComponentBindings({
     rowScopeInstanceId,
-    getLifecycleState: () => lifecycleState,
-    getExportState: () => exportState,
-    getDisplaySnapshot: () => displaySnapshot,
-    getPresentation: () => presentation,
-    getStream: () => lifecycle.currentStream,
-    getActiveGateway: () => lifecycle.currentGateway,
-    getTableController: () => lifecycle.currentTableController,
-    getDisplayDictionaries: () => displayDictionaries,
-    getSortOrders: () => sortOrders,
-    getValueSets: () => valueSets,
-    getRegionCandidates: () => readRegionCandidates(),
-    writeFilter: (filterId, value) => lifecycle.currentFilterState?.write(filterId, value),
-    writeManyFilters: (updates) => lifecycle.currentFilterState?.writeMany(updates),
+    getLifecycleState: (): SurfaceLifecycleSnapshot => lifecycleState,
+    getExportState: (): SurfaceExportSnapshot => exportState,
+    getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot,
+    getPresentation: (): Presentation | null => presentation,
+    getStream: (): PageSnapshotStream | null => lifecycle.currentStream,
+    getActiveGateway: (): RuntimeDataGateway => lifecycle.currentGateway,
+    getTableController: (): typeof lifecycle.currentTableController =>
+      lifecycle.currentTableController,
+    getDisplayDictionaries: (): RuntimeSurfaceProps['displayDictionaries'] => displayDictionaries,
+    getSortOrders: (): RuntimeSurfaceProps['sortOrders'] => sortOrders,
+    getValueSets: (): RuntimeSurfaceProps['valueSets'] => valueSets,
+    getRegionCandidates: (): DimensionValuesSnapshot | undefined => readRegionCandidates(),
+    writeFilter: (filterId, value): void => lifecycle.currentFilterState?.write(filterId, value),
+    writeManyFilters: (updates): void => lifecycle.currentFilterState?.writeMany(updates),
     urlSync,
     iocNav,
     detailModal,
@@ -225,12 +276,12 @@
   let filterSlice = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
   let navSlice = $state.raw<SurfaceLifecycleSnapshot>(lifecycle.snapshot);
   const lifecycleState: SurfaceLifecycleSnapshot = createLifecycleView({
-    getPageState: () => pageState,
-    getInitializing: () => initializing,
-    getSourceSnapshot: () => sourceSnapshot,
-    getDataSlice: () => dataSlice,
-    getFilterSlice: () => filterSlice,
-    getNavSlice: () => navSlice,
+    getPageState: (): PageState => pageState,
+    getInitializing: (): boolean => initializing,
+    getSourceSnapshot: (): DisplaySnapshot | undefined => sourceSnapshot,
+    getDataSlice: (): SurfaceLifecycleSnapshot => dataSlice,
+    getFilterSlice: (): SurfaceLifecycleSnapshot => filterSlice,
+    getNavSlice: (): SurfaceLifecycleSnapshot => navSlice,
   });
   let navState = $state.raw<UrlSyncSnapshot>(urlSync.snapshot);
   let iocState = $state.raw<IocNavigationSnapshot>(iocNav.snapshot);
@@ -238,14 +289,24 @@
   let exportState = $state.raw<SurfaceExportSnapshot>(surfaceExport.snapshot);
 
   const pendingPeriodModes = $derived(
-    visiblePendingPeriodModes(lifecycleState.preparingFilters, lifecycleState.initialPeriodModes, lifecycleState.chosenPendingPeriods),
+    visiblePendingPeriodModes(
+      lifecycleState.preparingFilters,
+      lifecycleState.initialPeriodModes,
+      lifecycleState.chosenPendingPeriods,
+    ),
   );
-  const displaySnapshot = $derived(withExportPermission(lifecycleState.sourceSnapshot, hostCanExport));
-  const localizedReadyPage = $derived.by(() => {
-    if (lifecycleState.pageState.phase !== 'ready') return null;
+  const displaySnapshot = $derived(
+    withExportPermission(lifecycleState.sourceSnapshot, hostCanExport),
+  );
+  const localizedReadyPage = $derived.by((): Page | null => {
+    if (lifecycleState.pageState.phase !== 'ready') {
+      return null;
+    }
     const ready = lifecycleState.pageState.page;
     const sourceLocale = normalizeLocale(ready.i18n?.defaultLocale ?? DEFAULT_LOCALE);
-    if (activeLocale === sourceLocale) return ready;
+    if (activeLocale === sourceLocale) {
+      return ready;
+    }
     const base = lifecycle.currentDeclarationPage ?? ready;
     const { localized, usages } = localizeRuntimeDeclaration(
       base,
@@ -272,7 +333,11 @@
   );
   const presentation = $derived(
     presentationProgram?.evaluate(
-      { filters: lifecycleState.filterValues, filterRevision: lifecycleState.filterRevision, displaySnapshot },
+      {
+        filters: lifecycleState.filterValues,
+        filterRevision: lifecycleState.filterRevision,
+        displaySnapshot,
+      },
       pendingPeriodModes,
     ) ?? null,
   );
@@ -292,82 +357,94 @@
     summaryCapture,
     lifecycle,
     exportController: surfaceExport,
-    getLifecycleState: () => lifecycleState,
-    getExportState: () => exportState,
-    getPresentation: () => presentation,
-    getRegionMap: () => regionMap,
-    getDisplayDictionaries: () => displayDictionaries,
-    getSortOrders: () => readResolvedSortOrders(),
-    getValueSets: () => readResolvedValueSets(),
-    getExportHandler: () => exportHandler,
-    getHostCanExport: () => hostCanExport,
-    getDocument: () => document,
-    getPageRevisionId: () => pageRevisionId,
-    getLocale: () => activeLocale,
+    getLifecycleState: (): SurfaceLifecycleSnapshot => lifecycleState,
+    getExportState: (): SurfaceExportSnapshot => exportState,
+    getPresentation: (): Presentation | null => presentation,
+    getRegionMap: (): RuntimeSurfaceProps['regionMap'] => regionMap,
+    getDisplayDictionaries: (): RuntimeSurfaceProps['displayDictionaries'] => displayDictionaries,
+    getSortOrders: (): ReturnType<typeof readResolvedSortOrders> => readResolvedSortOrders(),
+    getValueSets: (): ReturnType<typeof readResolvedValueSets> => readResolvedValueSets(),
+    getExportHandler: (): RuntimeSurfaceProps['exportHandler'] => exportHandler,
+    getHostCanExport: (): boolean | undefined => hostCanExport,
+    getDocument: (): RuntimeSurfaceProps['document'] => document,
+    getPageRevisionId: (): string | undefined => pageRevisionId,
+    getLocale: (): string => activeLocale,
     currentRegionMapSelection: iocNav.currentRegionMapSelection,
   });
 
-  $effect(() => {
+  $effect((): () => void => {
     const hrefs = JSON.parse(targetInputKey) as string[];
     const provider = navigation?.resolveTargetInputs;
-    return untrack(() => urlSync.loadTargetInputs(hrefs, provider));
+    return untrack((): () => void => urlSync.loadTargetInputs(hrefs, provider));
   });
-  $effect(() => {
+  $effect((): void => {
     void presentation;
     if (lifecycleState.pageState.phase === 'ready') {
       const page = lifecycleState.pageState.page;
-      untrack(() => lifecycle.syncPresentation(page));
+      untrack((): void => lifecycle.syncPresentation(page));
     }
   });
-  $effect(() => {
+  $effect((): () => void => {
     const source = displayInputs;
-    return untrack(() => lifecycle.subscribeDisplayInputs(source));
+    return untrack((): () => void => lifecycle.subscribeDisplayInputs(source));
   });
-  $effect(() => {
+  $effect((): void => {
     void lifecycleState.pageState;
     void lifecycleState.selectedGroup;
     const currentPresentation = presentation;
-    untrack(() => lifecycle.reconcileSelectedGroup(currentPresentation));
+    untrack((): void => lifecycle.reconcileSelectedGroup(currentPresentation));
   });
-  $effect(() => {
-    if (!detailState.detailOrigin || !detailState.openDetail || !presentation) return;
+  $effect((): void => {
+    if (!detailState.detailOrigin || !detailState.openDetail || !presentation) {
+      return;
+    }
     detailModal.reconcileOrigin();
   });
-  $effect(() => {
-    const next = { document, dataGateway, initialSearch, pageRevisionId, execution };
+  $effect((): void => {
+    const next = {
+      document,
+      dataGateway,
+      initialSearch,
+      pageRevisionId,
+      execution,
+    };
     const adapter = navigation;
     const emit = onevent;
-    untrack(() => {
+    untrack((): void => {
       scrollStabilizer.cancel();
       lifecycle.applySessionInput(next, adapter, emit);
     });
   });
 
   let lastNotifiedLocale: string | undefined;
-  $effect(() => {
+  $effect((): void => {
     const currentLocale = activeLocale;
     if (lastNotifiedLocale !== undefined && lastNotifiedLocale !== currentLocale) {
-      untrack(() => lifecycle.notifyLocaleChange());
+      untrack((): void => lifecycle.notifyLocaleChange());
     }
     lastNotifiedLocale = currentLocale;
   });
 
-  onDestroy(() => {
+  onDestroy((): void => {
     scrollStabilizer.cancel();
     surfaceExport.dispose();
     lifecycle.destroy();
     detailModal.closeDetail(false);
   });
 
-  async function locateSection(page: Page, sectionId: string) {
+  async function locateSection(page: Page, sectionId: string): Promise<void> {
     const currentSession = lifecycle.currentSession;
     const targetGroup = sectionGroupFor(page, sectionId);
-    if (targetGroup) lifecycle.selectGroup(targetGroup);
+    if (targetGroup) {
+      lifecycle.selectGroup(targetGroup);
+    }
     await tick();
-    if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
+    if (lifecycle.currentSession !== currentSession || !surfaceRoot) {
+      return;
+    }
     const root = surfaceRoot;
     scrollStabilizer.scrollTo(
-      () =>
+      (): HTMLElement | undefined =>
         lifecycle.currentSession === currentSession
           ? findScrollTargetElement(root, { kind: 'section', sectionId, ambiguous: false })
           : undefined,
@@ -376,9 +453,11 @@
     );
   }
 
-  async function scrollToMetricTarget(page: Page, targetId: string, sourceId: string) {
+  async function scrollToMetricTarget(page: Page, targetId: string, sourceId: string): Promise<void> {
     const resolved = resolveMetricScrollTarget(page, targetId);
-    if (!resolved) return;
+    if (!resolved) {
+      return;
+    }
     if (resolved.ambiguous) {
       warnRuntimeFallback(
         'metricCard.scrollTo',
@@ -391,15 +470,23 @@
     }
     const currentSession = lifecycle.currentSession;
     const targetGroup = sectionGroupFor(page, resolved.sectionId);
-    if (targetGroup) lifecycle.selectGroup(targetGroup);
+    if (targetGroup) {
+      lifecycle.selectGroup(targetGroup);
+    }
     if (resolved.tabTarget) {
-      lifecycle.selectTabFromMetric(sourceId, resolved.tabTarget.componentId, resolved.tabTarget.tabId);
+      lifecycle.selectTabFromMetric(
+        sourceId,
+        resolved.tabTarget.componentId,
+        resolved.tabTarget.tabId,
+      );
     }
     await tick();
-    if (lifecycle.currentSession !== currentSession || !surfaceRoot) return;
+    if (lifecycle.currentSession !== currentSession || !surfaceRoot) {
+      return;
+    }
     const root = surfaceRoot;
     scrollStabilizer.scrollTo(
-      () =>
+      (): HTMLElement | undefined =>
         lifecycle.currentSession === currentSession
           ? findScrollTargetElement(root, resolved)
           : undefined,

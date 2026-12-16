@@ -4,20 +4,33 @@
   import PanguDialogue from '$lib/dialogue/PanguDialogue.svelte';
   import PageAuthoringWorkbench from '$lib/PageAuthoringWorkbench.svelte';
   import { createDialogueFixture } from '$lib/dialogue/fixture-adapter';
-  import { createStableSaveFixture, createAuthoringHistoryFixture, type SyncFixtureMode } from '$lib/workbench/session/authoring-sync-fixture';
+  import {
+    createStableSaveFixture,
+    createAuthoringHistoryFixture,
+    type SyncFixtureMode,
+  } from '$lib/workbench/session/authoring-sync-fixture';
   import { listenForSavedDrafts } from '$lib/dialogue/port';
   let fixture = $state<ReturnType<typeof createDialogueFixture> | null>(null);
   let embedded = $state(false);
   let historyFixture = $state(false);
   const historyPort = createAuthoringHistoryFixture();
   let syncMode = $state<SyncFixtureMode>('delay');
-  const stableSavePort = createStableSaveFixture(() => syncMode);
+  const stableSavePort = createStableSaveFixture((): SyncFixtureMode => syncMode);
   let result = $state('尚无页面');
-  onMount(() => {
-    if (!dev) return;
+  onMount((): (() => void) | undefined => {
+    if (!dev) {
+      return undefined;
+    }
     fixture = createDialogueFixture(window);
-    return listenForSavedDrafts({ target: window, read: fixture.read,
-      onpage: (draft) => { result = draft.ref.revisionId; }, onerror: (message) => { result = message; }
+    return listenForSavedDrafts({
+      target: window,
+      read: fixture.read,
+      onpage: (draft): void => {
+        result = draft.ref.revisionId;
+      },
+      onerror: (message): void => {
+        result = message;
+      },
     });
   });
 </script>

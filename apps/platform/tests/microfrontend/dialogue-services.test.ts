@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPlatformServices } from '../../src/lib/integration/services';
 import { createPlatformSession } from '../../src/lib/integration/session';
 import type { PlatformNavigation } from '../../src/lib/integration/navigation';
@@ -9,29 +9,48 @@ import { connectPortal } from '../../src/microfrontend/portal-config';
 // The service factory only reads base; navigation itself is outside this SDK boundary.
 function navigation(): PlatformNavigation {
   return {
-    base: '/metrics', replaceSearch:()=>{}, resolve: path => `/metrics${path}`,
-    navigate: async () => false, canLeave: () => true,
-    current: () => new URL('https://platform.test/metrics'),
-    checkpoint: () => ({ href: 'https://platform.test/metrics', revision: 0 }),
-    subscribe: () => () => {}, registerGuard: () => () => {}, destroy() {}
+    base: '/metrics',
+    replaceSearch: (): void => {},
+    resolve: (path): string => `/metrics${path}`,
+    navigate: async (): Promise<false> => false,
+    canLeave: (): true => true,
+    current: (): URL => new URL('https://platform.test/metrics'),
+    checkpoint: (): { href: string; revision: number } => ({
+      href: 'https://platform.test/metrics',
+      revision: 0,
+    }),
+    subscribe: (): (() => void) => (): void => {},
+    registerGuard: (): (() => void) => (): void => {},
+    destroy(): void {},
   };
 }
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach((): void => {
+  vi.unstubAllGlobals();
+});
 
-describe('platform dialogue assembly', () => {
-  function services(dialogueAdapter?: DialogueAdapter, readPanguDeployment?: ReadPanguDeployment) {
+describe('platform dialogue assembly', (): void => {
+  function services(
+    dialogueAdapter?: DialogueAdapter,
+    readPanguDeployment?: ReadPanguDeployment,
+  ): ReturnType<typeof createPlatformServices> {
     vi.stubGlobal('location', { origin: 'https://platform.test' });
-    const session = createPlatformSession({ readConfig: () => null });
-    return createPlatformServices(session, navigation(), { embedded: true, dialogueAdapter, readPanguDeployment });
+    const session = createPlatformSession({ readConfig: (): null => null });
+    return createPlatformServices(session, navigation(), {
+      embedded: true,
+      dialogueAdapter,
+      readPanguDeployment,
+    });
   }
 
-  it('mounts the configured SDK when the portal omits an adapter, and releases only its instance', async () => {
-    const destroy = vi.fn(), renderChat = vi.fn();
-    const instance = vi.fn(() => ({ renderChat, destroy }));
+  it('mounts the configured SDK when the portal omits an adapter, and releases only its instance', async (): Promise<void> => {
+    const destroy = vi.fn();
+    const renderChat = vi.fn();
+    const instance = vi.fn((): { renderChat: Mock; destroy: Mock } => ({ renderChat, destroy }));
     vi.stubGlobal('window', {
       __METRICCANVAS_PANGU__: { resourceUrl: '/sdk.js', version: '1' },
-      location: { href: 'https://platform.test/metrics' }, pangu: { instance }
+      location: { href: 'https://platform.test/metrics' },
+      pangu: { instance },
     });
     const script = { src: 'https://platform.test/sdk.js?v=1' };
     vi.stubGlobal('document', { scripts: [script] });
@@ -39,64 +58,132 @@ describe('platform dialogue assembly', () => {
     const platform = services();
     const stop = await platform.dialogueAdapter.mount(host);
     expect(instance).toHaveBeenCalledExactlyOnceWith(host.id);
-    expect(renderChat).toHaveBeenCalledWith(`#${host.id}`, expect.objectContaining({ instanceId: host.id }));
-    stop(); stop();
+    expect(renderChat).toHaveBeenCalledWith(
+      `#${host.id}`,
+      expect.objectContaining({ instanceId: host.id }),
+    );
+    stop();
+    stop();
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(host.id).toBe('portal-container');
     expect(document.scripts[0]).toBe(script);
     platform.session.destroy();
   });
 
-  it('uses an injected adapter without requiring platform SDK configuration', async () => {
+  it('uses an injected adapter without requiring platform SDK configuration', async (): Promise<void> => {
     vi.stubGlobal('window', {});
     const stop = vi.fn();
-    const adapter = { mount: vi.fn(async () => stop) };
-    const read = vi.fn(() => { throw Error('must not read default SDK config'); });
+    const adapter = { mount: vi.fn(async (): Promise<Mock> => stop) };
+    const read = vi.fn((): never => {
+      throw Error('must not read default SDK config');
+    });
     const platform = services(adapter, read);
     const host = {} as HTMLElement;
     const cleanup = await platform.dialogueAdapter.mount(host);
     expect(adapter.mount).toHaveBeenCalledExactlyOnceWith(host);
-    cleanup(); expect(stop).toHaveBeenCalledTimes(1);
+    cleanup();
+    expect(stop).toHaveBeenCalledTimes(1);
     expect(read).not.toHaveBeenCalled();
     platform.session.destroy();
   });
 
-  it('carries an external deployment reader through connectPortal into the default SDK', async () => {
-    const instance = vi.fn(() => ({ renderChat: vi.fn(), destroy: vi.fn() }));
-    vi.stubGlobal('window', { location: { href: 'https://platform.test/metrics' }, pangu: { instance } });
+  it('carries an external deployment reader through connectPortal into the default SDK', async (): Promise<void> => {
+    const instance = vi.fn((): { renderChat: Mock; destroy: Mock } => ({
+      renderChat: vi.fn(),
+      destroy: vi.fn(),
+    }));
+    vi.stubGlobal('window', {
+      location: { href: 'https://platform.test/metrics' },
+      pangu: { instance },
+    });
     vi.stubGlobal('document', { scripts: [{ src: 'https://platform.test/sdk.js?v=1' }] });
     vi.stubGlobal('location', { origin: 'https://platform.test' });
-    const read = vi.fn(() => ({ resourceUrl: '/sdk.js', version: '1' }));
-    const connection = await connectPortal({ appList: [], roleList: [] }, {
-      contractVersion: '1', connect: () => ({ props: {
-        routeBase: '/metrics', readConfig: () => null, configChanges: 'reload', readPanguDeployment: read
-      } })
-    });
+    const read = vi.fn((): { resourceUrl: string; version: string } => ({
+      resourceUrl: '/sdk.js',
+      version: '1',
+    }));
+    const connection = await connectPortal(
+      { appList: [], roleList: [] },
+      {
+        contractVersion: '1',
+        connect: (): {
+          props: {
+            routeBase: string;
+            readConfig: () => null;
+            configChanges: 'reload';
+            readPanguDeployment: Mock<() => { resourceUrl: string; version: string }>;
+          };
+        } => ({
+          props: {
+            routeBase: '/metrics',
+            readConfig: (): null => null,
+            configChanges: 'reload',
+            readPanguDeployment: read,
+          },
+        }),
+      },
+    );
     const session = createPlatformSession(connection.props);
-    const platform = createPlatformServices(session, navigation(), { ...connection.props, embedded: true });
+    const platform = createPlatformServices(session, navigation(), {
+      ...connection.props,
+      embedded: true,
+    });
     expect(read).not.toHaveBeenCalled();
     (await platform.dialogueAdapter.mount({ id: '', isConnected: true } as HTMLElement))();
     expect(read).toHaveBeenCalledTimes(1);
     expect(instance).toHaveBeenCalledTimes(1);
-    session.destroy(); await connection.disconnect();
+    session.destroy();
+    await connection.disconnect();
   });
 
-  it('starts without SDK configuration and reports the missing deployment only when dialogue mounts', async () => {
+  it('starts without SDK configuration and reports the missing deployment only when dialogue mounts', async (): Promise<void> => {
     vi.stubGlobal('window', {});
     const platform = services();
-    await expect(platform.dialogueAdapter.mount({} as HTMLElement)).rejects.toThrow('未配置盘古静态资源地址和版本号');
+    await expect(platform.dialogueAdapter.mount({} as HTMLElement)).rejects.toThrow(
+      '未配置盘古静态资源地址和版本号',
+    );
     platform.session.destroy();
   });
 });
 
-
-it('shares the trusted candidate port with reading and workbench preview gateways',async()=>{
-  vi.stubGlobal('location',{origin:'https://platform.test'});
-  const session=createPlatformSession({readConfig:()=>({operatorId:'actor',workspaceId:'workspace',dqeEndpoint:'https://platform.test/dqe',pageMetadataBaseUrl:'https://platform.test/pages',authToken:'token'})});
-  const fetchFilterCandidates=vi.fn(async()=>({kind:'unconfigured' as const}));
-  const services=createPlatformServices(session,navigation(),{embedded:true,filterCandidates:{fetchFilterCandidates}});
-  const request={filterId:'model',dimension:'model',constraints:{dimensions:{},times:{}}},signal=new AbortController().signal;
-  await services.dataGateway.fetchFilterCandidates!(request,{signal});
-  await services.workbenchGateway.fetchFilterCandidates!(request,{signal});
-  expect(fetchFilterCandidates).toHaveBeenCalledTimes(2);session.destroy();
+it('shares the trusted candidate port with reading and workbench preview gateways', async (): Promise<void> => {
+  vi.stubGlobal('location', { origin: 'https://platform.test' });
+  const session = createPlatformSession({
+    readConfig: (): {
+      operatorId: string;
+      workspaceId: string;
+      dqeEndpoint: string;
+      pageMetadataBaseUrl: string;
+      authToken: string;
+    } => ({
+      operatorId: 'actor',
+      workspaceId: 'workspace',
+      dqeEndpoint: 'https://platform.test/dqe',
+      pageMetadataBaseUrl: 'https://platform.test/pages',
+      authToken: 'token',
+    }),
+  });
+  const fetchFilterCandidates = vi.fn(
+    async (): Promise<{ kind: 'unconfigured' }> => ({ kind: 'unconfigured' as const }),
+  );
+  const services = createPlatformServices(session, navigation(), {
+    embedded: true,
+    filterCandidates: { fetchFilterCandidates },
+  });
+  const request = {
+    filterId: 'model',
+    dimension: 'model',
+    constraints: { dimensions: {}, times: {} },
+  };
+  const signal = new AbortController().signal;
+  if (
+    !services.dataGateway.fetchFilterCandidates ||
+    !services.workbenchGateway.fetchFilterCandidates
+  ) {
+    throw Error('阅读与工作台预览均须提供维度候选查询');
+  }
+  await services.dataGateway.fetchFilterCandidates(request, { signal });
+  await services.workbenchGateway.fetchFilterCandidates(request, { signal });
+  expect(fetchFilterCandidates).toHaveBeenCalledTimes(2);
+  session.destroy();
 });

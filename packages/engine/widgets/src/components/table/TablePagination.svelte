@@ -26,18 +26,22 @@
 
   const totalPages = $derived(Math.max(1, Math.ceil(pagination.totalCount / pagination.pageSize)));
   const numberedPages = $derived(totalPages > 0 ? computePageWindow(pageIndex + 1, totalPages) : []);
-  const showPaginationControls = $derived(shouldShowTablePaginationControls(pagination.totalCount, pagination.pageSize));
+  const showPaginationControls = $derived(
+    shouldShowTablePaginationControls(pagination.totalCount, pagination.pageSize),
+  );
 
-  function closePageSizeMenu(event: MouseEvent) {
+  function closePageSizeMenu(event: MouseEvent): void {
     (event.currentTarget as HTMLElement | null)?.closest('details')?.removeAttribute('open');
   }
 
-  function selectPageSize(event: MouseEvent, pageSize: number) {
+  function selectPageSize(event: MouseEvent, pageSize: number): void {
     closePageSizeMenu(event);
-    if (pageSize !== pagination.pageSize) onpagesize?.(pageSize);
+    if (pageSize !== pagination.pageSize) {
+      onpagesize?.(pageSize);
+    }
   }
 
-  function jumpToPage(input: HTMLInputElement) {
+  function jumpToPage(input: HTMLInputElement): void {
     const requested = Number(input.value.trim());
     if (!input.value.trim() || !Number.isSafeInteger(requested)) {
       input.value = String(pageIndex + 1);
@@ -45,7 +49,9 @@
     }
     const target = Math.max(1, Math.min(totalPages, requested)) - 1;
     input.value = String(target + 1);
-    if (target !== pageIndex) onpage?.(target);
+    if (target !== pageIndex) {
+      onpage?.(target);
+    }
   }
 </script>
 
@@ -62,7 +68,7 @@
           <button
             aria-selected={pageSize === pagination.pageSize}
             class:selected={pageSize === pagination.pageSize}
-            onclick={(event) => selectPageSize(event, pageSize)}
+            onclick={(event): void => selectPageSize(event, pageSize)}
             role="option"
             type="button"
           >{pageSize}</button>
@@ -75,7 +81,7 @@
         class="pager-nav pager-prev"
         aria-label={ui.prevPage}
         disabled={pageIndex === 0}
-        onclick={() => onpage?.(pageIndex - 1)}
+        onclick={(): void => onpage?.(pageIndex - 1)}
       >
         <TableControlIcon name="left" />
       </button>
@@ -90,7 +96,7 @@
               class:last-page={itemIndex === numberedPages.length - 1}
               class:current={item === pageIndex + 1}
               aria-current={item === pageIndex + 1 ? 'page' : undefined}
-              onclick={() => onpage?.(item - 1)}
+              onclick={(): void => onpage?.(item - 1)}
             >{item}</button>
           {/if}
         {/each}
@@ -100,7 +106,7 @@
         class="pager-nav pager-next"
         aria-label={ui.nextPage}
         disabled={pageIndex + 1 >= totalPages}
-        onclick={() => onpage?.(pageIndex + 1)}
+        onclick={(): void => onpage?.(pageIndex + 1)}
       >
         <TableControlIcon name="right" />
       </button>
@@ -110,13 +116,13 @@
           aria-label={ui.goToPageAria}
           inputmode="numeric"
           value={pageIndex + 1}
-          onkeydown={(event) => {
+          onkeydown={(event): void => {
             if (event.key === 'Enter') {
               event.preventDefault();
               jumpToPage(event.currentTarget);
             }
           }}
-          onchange={(event) => jumpToPage(event.currentTarget)}
+          onchange={(event): void => jumpToPage(event.currentTarget)}
         />
         {#if ui.goToPageSuffix}<span class="jump-suffix">{ui.goToPageSuffix}</span>{/if}
       </label>

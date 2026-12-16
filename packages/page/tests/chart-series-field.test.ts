@@ -1,10 +1,11 @@
+import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import { lintCrossNodeRules } from '../src/lint/cross-node-rules';
 import type { TableLintFinding } from '../src/lint/table-linter';
 import { parsePage } from '../src/validate';
 import { versionPolicy } from '../src/version';
 
-function baseLongSource() {
+function baseLongSource(): RawSourceFixture {
   return {
     fields: {
       month: { type: 'string', role: 'dimension', label: '月份' },
@@ -23,7 +24,10 @@ function baseLongSource() {
   };
 }
 
-function makePage(component: Record<string, unknown>, schemaVersion = versionPolicy.current) {
+function makePage(
+  component: Record<string, unknown>,
+  schemaVersion = versionPolicy.current,
+): RawPageFixture {
   return {
     schemaVersion,
     id: 'chart-series-field-test',
@@ -40,8 +44,8 @@ function makePage(component: Record<string, unknown>, schemaVersion = versionPol
   };
 }
 
-describe('chart seriesField 协议校验与版本能力下限', () => {
-  it('6.149 支持 lineChart 与 barChart 声明 seriesField 拆分长表系列', () => {
+describe('chart seriesField 协议校验与版本能力下限', (): void => {
+  it('6.149 支持 lineChart 与 barChart 声明 seriesField 拆分长表系列', (): void => {
     const lineDoc = makePage({
       id: 'multi-line',
       type: 'lineChart',
@@ -73,7 +77,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     expect(parsePage(barDoc).ok).toBe(true);
   });
 
-  it('6.148 及更早版本拒绝 seriesField', () => {
+  it('6.148 及更早版本拒绝 seriesField', (): void => {
     const doc = makePage(
       {
         id: 'old-line',
@@ -91,11 +95,11 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     const result = parsePage(doc);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some((e) => e.path === '/sections/0/components/0/props/seriesField' && e.message.includes('6.148'))).toBe(true);
+      expect(result.errors.some((e): boolean => e.path === '/sections/0/components/0/props/seriesField' && e.message.includes('6.148'))).toBe(true);
     }
   });
 
-  it('拒绝 seriesField 非维度、与横轴同名、多系列、常量系列与双轴组合', () => {
+  it('拒绝 seriesField 非维度、与横轴同名、多系列、常量系列与双轴组合', (): void => {
     const badRole = parsePage(
       makePage({
         id: 'bad-role',
@@ -118,7 +122,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     );
     expect(sameAsAxis.ok).toBe(false);
     if (!sameAsAxis.ok) {
-      expect(sameAsAxis.errors.some((e) => e.message.includes('不得与横轴/类别字段相同'))).toBe(true);
+      expect(sameAsAxis.errors.some((e): boolean => e.message.includes('不得与横轴/类别字段相同'))).toBe(true);
     }
 
     const multiSeries = parsePage(
@@ -137,8 +141,8 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     );
     expect(multiSeries.ok).toBe(false);
     if (!multiSeries.ok) {
-      expect(multiSeries.errors.some((e) => e.path.endsWith('/props/series'))).toBe(true);
-      expect(multiSeries.errors.some((e) => e.path.endsWith('/props/dualAxis'))).toBe(true);
+      expect(multiSeries.errors.some((e): boolean => e.path.endsWith('/props/series'))).toBe(true);
+      expect(multiSeries.errors.some((e): boolean => e.path.endsWith('/props/dualAxis'))).toBe(true);
     }
 
     const barConflicts = parsePage(
@@ -157,12 +161,12 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     );
     expect(barConflicts.ok).toBe(false);
     if (!barConflicts.ok) {
-      expect(barConflicts.errors.some((e) => e.path.endsWith('/props/order'))).toBe(true);
-      expect(barConflicts.errors.some((e) => e.path.endsWith('/props/series'))).toBe(true);
+      expect(barConflicts.errors.some((e): boolean => e.path.endsWith('/props/order'))).toBe(true);
+      expect(barConflicts.errors.some((e): boolean => e.path.endsWith('/props/series'))).toBe(true);
     }
   });
 
-  it('禁止在 lineChart / barChart / pieChart 字段绑定中使用 match', () => {
+  it('禁止在 lineChart / barChart / pieChart 字段绑定中使用 match', (): void => {
     const lineWithMatch = parsePage(
       makePage({
         id: 'line-match',
@@ -181,7 +185,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     if (!lineWithMatch.ok) {
       expect(
         lineWithMatch.errors.some(
-          (e) =>
+          (e): boolean =>
             e.path === '/sections/0/components/0/props/series/0/field/match' &&
             e.message.includes('seriesField'),
         ),
@@ -219,7 +223,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     expect(pieWithMatch.ok).toBe(false);
   });
 
-  it('lint 检测未声明 seriesField 且横轴值重复的长表数据，并在加 seriesField 后消除警告', () => {
+  it('lint 检测未声明 seriesField 且横轴值重复的长表数据，并在加 seriesField 后消除警告', (): void => {
     const ungrouped = makePage({
       id: 'dup-line',
       type: 'lineChart',
@@ -232,7 +236,7 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     });
     const warnings: TableLintFinding[] = [];
     lintCrossNodeRules(ungrouped as unknown as Record<string, unknown>, warnings);
-    expect(warnings.some((w) => w.code === 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD')).toBe(true);
+    expect(warnings.some((w): boolean => w.code === 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD')).toBe(true);
 
     const grouped = makePage({
       id: 'grouped-line',
@@ -247,6 +251,6 @@ describe('chart seriesField 协议校验与版本能力下限', () => {
     });
     const cleanWarnings: TableLintFinding[] = [];
     lintCrossNodeRules(grouped as unknown as Record<string, unknown>, cleanWarnings);
-    expect(cleanWarnings.some((w) => w.code === 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD')).toBe(false);
+    expect(cleanWarnings.some((w): boolean => w.code === 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD')).toBe(false);
   });
 });

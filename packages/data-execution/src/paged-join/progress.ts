@@ -4,10 +4,24 @@ import type { PagedJoinPlan } from './plan';
 import { progressComputation, progressSnapshot, type ScreenProgressSink } from '../screen-progress';
 
 type Key = string | number;
-export interface SelectedRows { rows: Row[]; keys: Key[]; total: number | undefined; pageIndex: number }
+export interface SelectedRows {
+  rows: Row[];
+  keys: Key[];
+  total: number | undefined;
+  pageIndex: number;
+}
 
 /** Own member progress within one read generation; no execution snapshot is published here. */
-export function createJoinProgress(plan: PagedJoinPlan, selected: SelectedRows, notify?: ScreenProgressSink) {
+export function createJoinProgress(
+  plan: PagedJoinPlan,
+  selected: SelectedRows,
+  notify?: ScreenProgressSink,
+): {
+  members: Map<string, Map<Key, Row>>;
+  accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]): void;
+  fail(id: string, cause: unknown): void;
+  finish(): void;
+} {
   const members = new Map<string, Map<Key, Row>>();
   const resolved = new Map<string, Set<Key>>();
   const failures: unknown[] = [];
@@ -16,7 +30,10 @@ export function createJoinProgress(plan: PagedJoinPlan, selected: SelectedRows, 
     const available = new Set<string>();
     for (const [field, projection] of Object.entries(plan.source.source.projection)) {
       const ready = resolved.get(projection.member)?.has(key);
-      const source = plan.source.source.records && projection.member === plan.selection ? input : members.get(projection.member)?.get(key);
+      const source =
+        plan.source.source.records && projection.member === plan.selection
+          ? input
+          : members.get(projection.member)?.get(key);
       if (!ready) {
         row[field] = null;
       } else if (source) {
@@ -24,37 +41,72 @@ export function createJoinProgress(plan: PagedJoinPlan, selected: SelectedRows, 
       } else {
         row[field] = projection.onMissing === 'zero' ? 0 : null;
       }
-      if (ready) { available.add(field); copyFieldFallback(source, projection.field, row, field); }
+      if (ready) {
+        available.add(field);
+        copyFieldFallback(source, projection.field, row, field);
+      }
     }
     row[plan.source.source.rowKey] ??= key;
     available.add(plan.source.source.rowKey);
     const output = progressComputation([row], plan.source.compute ?? [], available)[0];
-    for (const field of Object.keys(plan.source.fields)) if (!available.has(field) && field !== plan.source.source.ordinalField) pending.add(field);
+    for (const field of Object.keys(plan.source.fields)) {
+      if (!available.has(field) && field !== plan.source.source.ordinalField) {
+        pending.add(field);
+      }
+    }
     return output;
   }
-  function publish() {
-    if (!notify) return;
+  function publish(): void {
+    if (!notify) {
+      return;
+    }
     const pending = new Set<string>();
-    const rows = selected.rows.map((input, index) => {
-      const row=project(input, selected.keys[index], pending);
-      if(plan.source.source.records&&!plan.source.source.projection[plan.source.source.rowKey])row[plan.source.source.rowKey]=String(selected.pageIndex*plan.view.pageSize+index).padStart(12,'0');
+    const rows = selected.rows.map((input, index): Row => {
+      const row = project(input, selected.keys[index], pending);
+      if (plan.source.source.records && !plan.source.source.projection[plan.source.source.rowKey]) {
+        row[plan.source.source.rowKey] = String(
+          (selected.pageIndex * plan.view.pageSize) + index,
+        ).padStart(12, '0');
+      }
       return row;
     });
-    const correction = selected.pageIndex === plan.view.pageIndex ? undefined : { ...plan.view, pageIndex: selected.pageIndex };
-    notify(progressSnapshot(ordinalRows(plan, rows, selected.pageIndex * plan.view.pageSize), selected.total, pending, correction));
+    const correction =
+      selected.pageIndex === plan.view.pageIndex
+        ? undefined
+        : { ...plan.view, pageIndex: selected.pageIndex };
+    notify(
+      progressSnapshot(
+        ordinalRows(plan, rows, selected.pageIndex * plan.view.pageSize),
+        selected.total,
+        pending,
+        correction,
+      ),
+    );
   }
   return {
     members,
-    accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]) {
+    accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]): void {
       members.set(id, new Map(rows));
       const known = resolved.get(id) ?? new Set<Key>();
-      for (const key of keys) known.add(key);
-      resolved.set(id, known); publish();
+      for (const key of keys) {
+        known.add(key);
+      }
+      resolved.set(id, known);
+      publish();
     },
-    fail(id: string, cause: unknown) {
-      if (!notify) throw cause;
-      failures.push(cause); members.delete(id); resolved.delete(id); publish();
+    fail(id: string, cause: unknown): void {
+      if (!notify) {
+        throw cause;
+      }
+      failures.push(cause);
+      members.delete(id);
+      resolved.delete(id);
+      publish();
     },
-    finish() { if (failures.length) throw failures[0]; }
+    finish(): void {
+      if (failures.length) {
+        throw failures[0];
+      }
+    },
   };
 }

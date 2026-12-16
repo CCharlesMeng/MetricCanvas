@@ -1,44 +1,95 @@
+import type { ChartHost, ChartAxes } from '../echart-helper';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
+import { type WorkbookReader, requireFixture } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url), 'utf8'));
-const chartId = fixture.sections.find((s: { id: string }) => s.id === 'efficiency').components.find((component: { id: string }) => component.id === 'efficiency-average-chart').id;
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
+const fixture: {
+  id: string;
+  sections: Array<{ id: string; components: Array<{ id: string }> }>;
+} = JSON.parse(
+  readFileSync(
+    new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url),
+    'utf8',
+  ),
+);
+const efficiency = requireFixture(
+  fixture.sections.find((section): boolean => section.id === 'efficiency'),
+  '效率分区',
+);
+const chartId = requireFixture(
+  efficiency.components.find((component): boolean => component.id === 'efficiency-average-chart'),
+  '效率均值图',
+).id;
 const selector = `[data-component="efficiency/${chartId}"]`;
 
 declare global {
-  interface Window { __pairedAveragePaints: Array<{ text: string; x: number; y: number }> }
+  interface Window {
+    __pairedAveragePaints: Array<{ text: string; x: number; y: number }>;
+  }
 }
-async function hoverOffice(page: Page, office: string) {
+async function hoverOffice(page: Page, office: string): Promise<void> {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-  const chart = page.locator(selector), canvas = chart.locator('canvas').first();
+  const chart = page.locator(selector);
+  const canvas = chart.locator('canvas').first();
   await expect(canvas).toBeVisible();
   await canvas.scrollIntoViewIfNeeded();
-  await expect.poll(() => page.evaluate(name => window.__pairedAveragePaints.some(paint => paint.text === name), office)).toBe(true);
+  await expect
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate(
+          (name): boolean =>
+            window.__pairedAveragePaints.some((paint): boolean => paint.text === name),
+          office,
+        ),
+    )
+    .toBe(true);
   let pos = { x: 1, y: 1 };
-  await expect.poll(async () => {
-    const next = await page.evaluate(({ selector, office }) => {
-      const element = document.querySelector(`${selector} [_echarts_instance_]`);
-      const rect = element?.getBoundingClientRect();
-      const instance = element ? (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')] : undefined;
-      if (!instance || !rect || Math.abs(instance.getWidth() - rect.width) > 2) return null;
-      const index = instance.getOption().xAxis[0].data.indexOf(office);
-      const x = Number(instance.convertToPixel({ xAxisIndex: 0 }, index));
-      if (!Number.isFinite(x) || x <= 0 || x >= rect.width) return null;
-      return { x, y: rect.height / 2 };
-    }, { selector, office });
-    if (next) pos = next;
-    return !!next;
-  }).toBe(true);
+  await expect
+    .poll(async (): Promise<boolean> => {
+      const next = await page.evaluate(
+        ({ selector, office }): { x: number; y: number } | null => {
+          const element = document.querySelector(`${selector} [_echarts_instance_]`);
+          const rect = element?.getBoundingClientRect();
+          const instance = element
+            ? (element as unknown as ChartHost<ChartAxes>)[
+                Symbol.for('metriccanvas.echartInstance')
+              ]
+            : undefined;
+          if (!instance || !rect || Math.abs(instance.getWidth() - rect.width) > 2) {
+            return null;
+          }
+          const index = instance.getOption().xAxis[0].data.indexOf(office);
+          const x = Number(instance.convertToPixel({ xAxisIndex: 0 }, index));
+          if (!Number.isFinite(x) || x <= 0 || x >= rect.width) {
+            return null;
+          }
+          return { x, y: rect.height / 2 };
+        },
+        { selector, office },
+      );
+      if (next) {
+        pos = next;
+      }
+      return !!next;
+    })
+    .toBe(true);
   await page.mouse.move(0, 0);
   await canvas.hover({ position: pos });
   await expect(chart.getByText('当前值（次）', { exact: true })).toBeVisible();
 }
-async function expectPair(page: Page, office: string, current: number | null, mean: number) {
+async function expectPair(
+  page: Page,
+  office: string,
+  current: number | null,
+  mean: number,
+): Promise<void> {
   const chart = page.locator(selector);
-  await expect(async () => {
+  await expect(async (): Promise<void> => {
     await hoverOffice(page, office);
     await expect(chart.getByText('当前值（次）', { exact: true })).toBeVisible({ timeout: 1000 });
     await expect(chart.getByText('均值（次）', { exact: true })).toBeVisible({ timeout: 1000 });
@@ -48,24 +99,37 @@ async function expectPair(page: Page, office: string, current: number | null, me
     }
   }).toPass({ timeout: 15_000 });
 }
-async function toggleMeanLegend(page: Page) {
+async function toggleMeanLegend(page: Page): Promise<void> {
   const canvas = page.locator(selector).locator('canvas').first();
-  const point = await page.evaluate(() => window.__pairedAveragePaints.filter(paint => paint.text === '均值（次）').at(-1)!);
+  const point = await page.evaluate((): { text: string; x: number; y: number } => {
+    const paint = window.__pairedAveragePaints
+      .filter((item): boolean => item.text === '均值（次）')
+      .at(-1);
+    if (!paint) {
+      throw Error('缺少均值图例绘制位置');
+    }
+    return paint;
+  });
   await canvas.click({ position: { x: point.x + 12, y: point.y } });
 }
 
-test('every office pairs its current bar with the same frontend mean', async ({ page }, info) => {
+test('every office pairs its current bar with the same frontend mean', async ({
+  page,
+}, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await page.addInitScript(() => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await page.addInitScript((): void => {
     window.__pairedAveragePaints = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+    CanvasRenderingContext2D.prototype.fillText = function (...args): void {
       if (this.canvas.closest('[data-component="efficiency/efficiency-average-chart"]')) {
-        const transform = this.getTransform(), ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
-        window.__pairedAveragePaints.push({ text: args[0],
-          x: (transform.a * args[1] + transform.c * args[2] + transform.e) / ratio,
-          y: (transform.b * args[1] + transform.d * args[2] + transform.f) / ratio });
+        const transform = this.getTransform();
+        const ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
+        window.__pairedAveragePaints.push({
+          text: args[0],
+          x: ((transform.a * args[1]) + (transform.c * args[2]) + transform.e) / ratio,
+          y: ((transform.b * args[1]) + (transform.d * args[2]) + transform.f) / ratio,
+        });
       }
       return fillText.apply(this, args);
     };
@@ -81,7 +145,8 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await expect(page.locator(selector).getByText('均值（次）', { exact: true })).toHaveCount(0);
   await toggleMeanLegend(page);
   await expectPair(page, '合成代表处甲', 120, 90);
-  const chart = page.locator(selector), table = page.locator('[data-component="efficiency/efficiency-table"]');
+  const chart = page.locator(selector);
+  const table = page.locator('[data-component="efficiency/efficiency-table"]');
   await page.mouse.move(0, 0);
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(1);
@@ -95,13 +160,20 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await page.clock.runFor(1500);
   await page.mouse.move(0, 0);
   await chart.screenshot({ path: info.outputPath('chart-paired-average-wide.png') });
-  await page.evaluate(() => { window.__pairedAveragePaints = []; });
+  await page.evaluate((): void => {
+    window.__pairedAveragePaints = [];
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await expectPair(page, '合成代表处乙', 60, 90);
   await page.clock.runFor(1500);
   await page.mouse.move(0, 0);
   await chart.screenshot({ path: info.outputPath('chart-paired-average-narrow.png') });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
   await page.goto(`/pages/${fixture.id}?section=efficiency&state=missing`);
   await expectPair(page, '合成代表处乙', 55, 87.5);
   await page.goto(`/pages/${fixture.id}?section=efficiency&state=truncated`);
@@ -113,7 +185,7 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path())!);
+  await workbook.xlsx.readFile(await (await downloaded).path());
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(4);
   expect(sheet.getCell('B2').value).toBe(120);
@@ -121,21 +193,29 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('global benchmark stays invariant under regional filtering and degrades cleanly on error states', async ({ page }) => {
-  await page.goto('/pages/charts-presentation-and-series?section=bench-comparison#bench-comparison');
+test('global benchmark stays invariant under regional filtering and degrades cleanly on error states', async ({
+  page,
+}): Promise<void> => {
+  await page.goto(
+    '/pages/charts-presentation-and-series?section=bench-comparison#bench-comparison',
+  );
   const section = page.locator('[data-section-id="bench-comparison"]');
   const rows = section.locator('tbody tr');
-  const expectAverage = async (expected: string, count: number) => {
+  const expectAverage = async (expected: string, count: number): Promise<void> => {
     await expect(rows).toHaveCount(count);
-    for (const row of await rows.all()) await expect(row.locator('td').nth(2)).toHaveText(expected);
+    for (const row of await rows.all()) {
+      await expect(row.locator('td').nth(2)).toHaveText(expected);
+    }
   };
-  const select = async (label: string, value: string) => {
+  const select = async (label: string, value: string): Promise<void> => {
     await page.getByRole('button', { name: label, exact: true }).click();
     await page.getByRole('option', { name: value, exact: true }).click();
     await page.keyboard.press('Escape');
   };
   await expectAverage('15%', 3);
-  await expect(page.locator('[data-component="bench-comparison/bench-mixed"] canvas').first()).toBeVisible();
+  await expect(
+    page.locator('[data-component="bench-comparison/bench-mixed"] canvas').first(),
+  ).toBeVisible();
   await select('地区部', '东区');
   await expectAverage('15%', 2);
   await expect(section.locator('tbody')).not.toContainText('丙代表处');
@@ -144,12 +224,19 @@ test('global benchmark stays invariant under regional filtering and degrades cle
   await select('站点', '海外');
   await expectAverage('21%', 2);
   await expect(rows.first().locator('td').nth(1)).toHaveText('26%');
-  for (const [state, expected] of [['zero', '0%'], ['empty', '—']] as const) {
-    await page.goto(`/pages/charts-presentation-and-series?section=bench-comparison&state=${state}#bench-comparison`);
+  for (const [state, expected] of [
+    ['zero', '0%'],
+    ['empty', '—'],
+  ] as const) {
+    await page.goto(
+      `/pages/charts-presentation-and-series?section=bench-comparison&state=${state}#bench-comparison`,
+    );
     await expectAverage(expected, 3);
   }
   for (const state of ['duplicate', 'error']) {
-    await page.goto(`/pages/charts-presentation-and-series?section=bench-comparison&state=${state}#bench-comparison`);
+    await page.goto(
+      `/pages/charts-presentation-and-series?section=bench-comparison&state=${state}#bench-comparison`,
+    );
     await expect(section.locator('tbody')).toContainText('暂无数据');
     await expect(section.locator('tbody')).not.toContainText('15%');
   }

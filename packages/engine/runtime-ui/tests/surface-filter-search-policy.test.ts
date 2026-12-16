@@ -25,8 +25,8 @@ function makePage(overrides: Partial<Page> = {}): Page {
   } as Page;
 }
 
-describe('surface/filter-search-policy', () => {
-  it('decides initialize writeback only when deferred finalization ids are resolved with no pending preparation', () => {
+describe('surface/filter-search-policy', (): void => {
+  it('decides initialize writeback only when deferred finalization ids are resolved with no pending preparation', (): void => {
     expect(
       decideFilterSearch({
         kind: 'initialize',
@@ -69,7 +69,7 @@ describe('surface/filter-search-policy', () => {
     });
   });
 
-  it('decides system-sync to write URL only when changed keys already exist in URL while carrying systemAppliedIds in filter-change', () => {
+  it('decides system-sync to write URL only when changed keys already exist in URL while carrying systemAppliedIds in filter-change', (): void => {
     const emptyUrlDecision = decideFilterSearch({
       kind: 'system-sync',
       changedIds: new Set(['period']),
@@ -113,7 +113,7 @@ describe('surface/filter-search-policy', () => {
     });
   });
 
-  it('decides revision-sync to refresh existing URL keys without adding unpresent filters while preserving systemAppliedIds in events', () => {
+  it('decides revision-sync to refresh existing URL keys without adding unpresent filters while preserving systemAppliedIds in events', (): void => {
     expect(
       decideFilterSearch({
         kind: 'revision-sync',
@@ -141,7 +141,7 @@ describe('surface/filter-search-policy', () => {
     });
   });
 
-  it('decides user-commit to synchronize all declared filters to URL and emit filter-change', () => {
+  it('decides user-commit to synchronize all declared filters to URL and emit filter-change', (): void => {
     expect(decideFilterSearch({ kind: 'user-commit' })).toEqual({
       writeURL: true,
       replaceWhenUnchanged: false,
@@ -159,7 +159,7 @@ describe('surface/filter-search-policy', () => {
     });
   });
 
-  it('detects whether the current URL search contains any declared key for the target filter ids', () => {
+  it('detects whether the current URL search contains any declared key for the target filter ids', (): void => {
     const page = makePage();
     const declarations = page.filters ?? [];
 
@@ -170,4 +170,24 @@ describe('surface/filter-search-policy', () => {
       urlHasDeclaredFilterKeys(page, declarations, 'period.from=2026-01&period.to=2026-02', new Set(['period'])),
     ).toBe(true);
   });
+});
+
+it.each([
+  { search: 'external=1', writeURL: false },
+  { search: 'region=CN', writeURL: true },
+  { search: 'period.from=2026-01', writeURL: true },
+  { search: 'region=CN&period.from=2026-01&period.to=2026-02', writeURL: true },
+])('records current group writeback for simultaneous system changes with $search', ({ search, writeURL }): void => {
+  const page = makePage();
+  const changedIds = new Set(['region', 'period']);
+  const decision = decideFilterSearch({
+    kind: 'system-sync',
+    changedIds,
+    systemAppliedIds: changedIds,
+    urlHasChangedKeys: urlHasDeclaredFilterKeys(page, page.filters ?? [], search, changedIds),
+  });
+  expect(decision.writeURL).toBe(writeURL);
+  expect(decision.urlFilterIds).toEqual(changedIds);
+  expect(decision.eventFilterIds).toEqual(changedIds);
+  expect(decision.emitEvent).toBe(true);
 });

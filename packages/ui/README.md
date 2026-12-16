@@ -16,4 +16,6 @@ DatePicker 单点精度新增 year（YYYY）与 quarter（YYYY-Qn），输入分
 
 键盘：打开默认聚焦搜索；无搜索时聚焦首个可操作项；上下/Home/End移动候选，树左右键展开/收起/返回父级，Enter选择，Escape关闭并回焦。鼠标滚轮在标签溢出时用于横向滚动；删除按钮可直接获得键盘焦点。演示及自动验收见 [IOC选择控件](../../pages/README.md#ioc-页头选择控件)。
 
+`Dialog` 关闭或随条件分支卸载时，若焦点丢失且原触发控件仍在文档中，组件会把焦点还给该控件。嵌套弹窗逐层恢复焦点。调用方已将焦点移至其他控件时，保留当前焦点。普通 DOM 和 Shadow DOM 使用同一规则。
+
 通用基础原语导出清单另包含 `Alert`、`Checkbox`、`Collapse`（含 `CollapseItem` 及 `CollapseItemName` / `CollapseValue` 类型）、`Drawer` 与 `Switch`，全部采用 `<svelte:options css="injected" />`、零领域依赖并支持普通 DOM 与 Shadow DOM 挂载根。

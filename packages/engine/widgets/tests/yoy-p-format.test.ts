@@ -26,19 +26,31 @@ it.each([
   [null, '—', 'neutral', undefined],
   [undefined, '—', 'neutral', undefined],
   [NaN, '—', 'neutral', undefined],
-  [Infinity, '—', 'neutral', undefined]
-] as const)('同比先保留2位再乘100：%s → %s，符号和颜色一致', (value, text, polarity, color) => {
+  [Infinity, '—', 'neutral', undefined],
+] as const)('同比先保留2位再乘100：%s → %s，符号和颜色一致', (value, text, polarity, color): void => {
   const colorRule = { mode: 'sign', positive: 'red', negative: 'green' } as const;
   expect(formatValue(value, 'yoy-p-signed')).toBe(text);
   expect(valuePolarity(value, 'yoy-p-signed')).toBe(polarity);
   expect(tableValueColor(value, { field: 'yoy', colorRule }, 'yoy-p-signed')).toBe(color);
-  expect(changeValueColor(value, { label: '同比', field: 'yoy', colorRule }, 'yoy-p-signed')).toBe(color);
+  expect(changeValueColor(value, { label: '同比', field: 'yoy', colorRule }, 'yoy-p-signed')).toBe(
+    color,
+  );
 });
 
-it('keeps legacy colors, fixed colors and missing text consistent', () => {
-  expect(tableValueColor(-0.004, { field: 'yoy', visual: 'signed' }, 'yoy-p-signed')).toBeUndefined();
-  expect(changeValueColor(0.004, { label: '同比', field: 'yoy', tone: 'positive' }, 'yoy-p-signed')).toBeUndefined();
-  expect(tableValueColor(0.004, { field: 'yoy', colorRule: { mode: 'fixed', color: 'green' } }, 'yoy-p-signed')).toBe('green');
+it('keeps legacy colors, fixed colors and missing text consistent', (): void => {
+  expect(
+    tableValueColor(-0.004, { field: 'yoy', visual: 'signed' }, 'yoy-p-signed'),
+  ).toBeUndefined();
+  expect(
+    changeValueColor(0.004, { label: '同比', field: 'yoy', tone: 'positive' }, 'yoy-p-signed'),
+  ).toBeUndefined();
+  expect(
+    tableValueColor(
+      0.004,
+      { field: 'yoy', colorRule: { mode: 'fixed', color: 'green' } },
+      'yoy-p-signed',
+    ),
+  ).toBe('green');
   expect(formatValue(null, 'yoy-p-signed', '暂无')).toBe('暂无');
   expect(formatValue(0.123456, 'number-2-signed')).toBe('+0.12');
   expect(formatValue(0.123456, 'percent-2-signed')).toBe('+0.12%');

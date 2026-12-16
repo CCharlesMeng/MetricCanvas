@@ -1,14 +1,21 @@
 import { transform as esbuildTransform } from 'esbuild';
-import { compileModule } from 'svelte/compiler';
+import { compile, compileModule, type CompileResult } from 'svelte/compiler';
 import { defineConfig, type Plugin } from 'vitest/config';
 
 function svelteModulePlugin(): Plugin {
   return {
     name: 'vitest-svelte-module',
     enforce: 'pre',
-    async transform(code, id) {
+    async transform(code, id): Promise<CompileResult['js'] | null> {
       const filename = id.split('?', 1)[0];
-      if (!filename.endsWith('.svelte.ts')) return null;
+      // Resolve real component registries in Node without mounting a browser.
+      if (filename.endsWith('.svelte')) {
+        const compiled = compile(code, { filename, generate: 'server', dev: false });
+        return { code: compiled.js.code, map: compiled.js.map };
+      }
+      if (!filename.endsWith('.svelte.ts')) {
+        return null;
+      }
       const stripped = await esbuildTransform(code, {
         loader: 'ts',
         sourcefile: filename,

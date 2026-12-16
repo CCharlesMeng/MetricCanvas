@@ -1,17 +1,24 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { attachHeaderFrame,watchHeaderVisibility } from './sticky-frame';
-  let {sticky=false,children}:{sticky?:boolean;children:Snippet}=$props();
+  import { attachHeaderFrame, watchHeaderVisibility } from './sticky-frame';
+  let { sticky = false, children }: { sticky?: boolean; children: Snippet } = $props();
   // Memoize getter-backed props from ComponentRenderer's plan before reading inside $effect.
-  const stickyEnabled=$derived(sticky);
+  const stickyEnabled = $derived(sticky);
   let anchor: HTMLDivElement;
   let content: HTMLDivElement;
-  let visible=$state(true);
-  $effect(()=>{if(anchor)return watchHeaderVisibility(anchor,value=>{visible=value;});});
-  $effect(()=>{
-    if(!stickyEnabled||!anchor||!content)return;
-    return attachHeaderFrame(anchor,content);
+  let visible = $state(true);
+  $effect((): (() => void) | undefined => {
+    if (anchor) {
+      return watchHeaderVisibility(anchor, (value): void => {
+        visible = value;
+      });
+    }
+  });
+  $effect((): (() => void) | undefined => {
+    if (stickyEnabled && anchor && content) {
+      return attachHeaderFrame(anchor, content);
+    }
   });
 </script>
 <div data-ioc-header-anchor bind:this={anchor}><div data-ioc-header-frame bind:this={content}>{#if visible}{@render children()}{/if}</div></div>

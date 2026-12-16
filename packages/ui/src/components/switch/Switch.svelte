@@ -7,7 +7,7 @@
     disabled = false,
     mini = false,
     label,
-    id
+    id,
   }: {
     value?: boolean;
     onchange?: (value: boolean) => void;
@@ -28,7 +28,7 @@
   class="mc-switch"
   class:mini
   class:checked={value}
-  onclick={() => onchange?.(!value)}
+  onclick={(): void => onchange?.(!value)}
 >
   <span aria-hidden="true"></span>
 </button>

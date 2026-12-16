@@ -28,7 +28,7 @@ flowchart TB
 | **协议与规范化层** | `packages/page/src/` | Zod/JSON Schema 校验、语义不变式检查、`version-bounds.ts` 唯一版本真源、`normalize/compatibility.ts` 反腐败归一化 | 网络请求、Svelte/DOM、状态管理 |
 | **共享取数内核** | `packages/data-execution/src/` | 跨浏览器与 Node 共享的 `SourceProgram`、条件/定稿/候选异步准备、`pagedJoin`/`pagedUnion`、远程表格求值、`compute` 算子与 DQE 协议编解码 | Svelte/DOM、组件呈现、路由跳转 |
 | **运行时状态层** | `packages/engine/runtime/src/` | 筛选状态总线（`filter-state/`）、页面编排器（`orchestrator/`）、表格查询会话与子表编排（`table/`）、条件显隐投影（`presentation.ts`）、导航意图解析（`navigate.ts`） | DOM 渲染、HTTP 传输实现、页面资产保存 |
-| **浏览器数据网关** | `packages/engine/data-gateway/src/` | 浏览器侧 DQE 执行适配器、微任务合批、超时与 `AbortSignal` 取消、脱值查询诊断（`DqeDiagnosticRecord`） | 组件状态、页面导航、资产管理 |
+| **浏览器数据网关** | `packages/data-execution/src/dqe/`（`engine/data-gateway` 保留兼容导出） | 浏览器侧 DQE 执行适配器、微任务合批、超时与 `AbortSignal` 取消、脱值查询诊断（`DqeDiagnosticRecord`） | 组件状态、页面导航、资产管理 |
 | **运行时交互挂载面** | `packages/engine/runtime-ui/src/` | `RuntimeView` / `RuntimeSurface` 挂载装配、12 列分区与吸顶页头、三层编译期穷尽派发、`WidgetHost` 状态封装、详情浮层、Excel/PDF/PNG 导出、AI 总结 | 资产持久化、发布治理、NL2DQE |
 | **纯渲染组件层** | `packages/engine/widgets/src/` | 20 类纯渲染组件、数值/货币/时间格式化、ECharts 封装与受控语义 HTML 渲染 | 发起查询、直读筛选总线、路由跳转 |
 | **浏览器嵌入封装** | `packages/embed/src/` | Shadow DOM 隔离、ES/global 双入口、`mount/update/destroy` 生命周期与分包产物（单 JS ≤ 1,000,000 字节） | 集成应用路由栈、鉴权实现、资产存储 |
@@ -47,21 +47,25 @@ flowchart TB
 |---|---|---|
 | `filter-state.ts` + `filter-state/` | [filter-state/README.md](../packages/engine/runtime/src/filter-state/README.md) | 唯一筛选状态总线：`commit.ts` 原子事务、`gates.ts` 级联清理与候选阻塞门控、`normalize.ts` 声明归一化、`url.ts` 双向 URL 编解码 |
 | `orchestrator.ts` + `orchestrator/` | [orchestrator/README.md](../packages/engine/runtime/src/orchestrator/README.md) | 页面级取数编排：`session.ts` 会话生命周期、`execution-cycle.ts` 需求作用域重算与重查、`snapshots.ts` 初始行回填与 `compute` 阶段求值、`helpers.ts` 门控与缓存键 |
-| `table/` | [runtime/table/README.md](../packages/engine/runtime/src/table/README.md) | 表格会话与子表编排：`session.ts` 唯一视图写入者、`reconcile-view.ts` 列显隐视图调和、`column-candidates.ts` 与 `candidate-preload.ts`、`expansion.ts` / `folded-cache.ts` 行内子表、`hierarchy-selection.ts` 层级定位 |
+| `table/` | [runtime/table/README.md](../packages/engine/runtime/src/table/README.md) | 表格会话与子表编排：`session.ts` 唯一视图写入者、`reconcile-view.ts` 列显隐视图调和、`column-candidates/session.ts` 与 `column-candidates/preload.ts`、`expansion.ts` / `folded-cache.ts` 行内子表、`hierarchy-selection.ts` 层级定位 |
 | `presentation.ts`、`detail-view.ts`、`navigate.ts`、`page-params.ts`、`display-inputs.ts`、`export-snapshots.ts` | — | 页面条件显隐投影、详情视图绑定、跨页下钻意图解析、不可变页面参数解析、外部展示上下文订阅与导出完整快照准备 |
 
 ### 2.2 `packages/engine/runtime-ui/src/`（交互装配、派发与垂直模块）
 
+[运行时装配入口](../packages/engine/runtime-ui/src/README.md)说明挂载、分区、派发与导出分别由谁负责。
+
 | 目录 / 入口 | 贴身文档 | 核心职责 |
 |---|---|---|
-| `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 文档校验与初始化、`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `export-controller.ts` / `ioc-navigation-controller.ts` |
-| `ComponentRenderer.svelte`、`component-dispatch.ts`、`component-render-state.ts`、`widget-host-state.ts`、`WidgetHost.svelte`、`retained-screen-data.ts` | — | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
+| `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 校验文档，`initial-state/` 读取初始页签、准备筛选与补齐日期，`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `page-export.ts`（任务互斥与取消见 `export/task-lifecycle.ts`） / `ioc-navigation-controller.ts` |
+| `section-layout/` | — | 计算分区列宽、同行对齐和指标连接线布局，`RuntimeSection.svelte` 消费布局结果 |
+| `export/` | — | 管理导出任务及其渲染快照，`report-export/` 执行报告导出 |
+| `component-dispatch/` | [组件派发与渲染状态](../packages/engine/runtime-ui/src/component-dispatch/README.md) | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
 | `table/`（含 `views/` 与 `export/`） | [runtime-ui/table/README.md](../packages/engine/runtime-ui/src/table/README.md) | 表格视图控制器（`controller.ts` / `controller-candidates.ts` / `controller-interactions.ts`）、行内子表挂载（`ExpandableTable.svelte`）及与屏幕口径一致的 `.xlsx` 导出（`export/workbook-*.ts`） |
 | `report-export/` | [report-export/README.md](../packages/engine/runtime-ui/src/report-export/README.md) | 离线隔离 `iframe` + Dedicated Worker 的报告整页 PDF 分页与流式长图 PNG 编码下载 |
 | `ai-summary/` | [ai-summary/README.md](../packages/engine/runtime-ui/src/ai-summary/README.md) | Report 专用摘要垂直模块：`runtime/input.ts` / `session.ts` 后台任务生命周期、`view/AiSummaryView.svelte` 与受控 HTML 降级、`adapters/yunbao-assistant.ts` 独立适配点 |
 | `ioc-header/` | — | `IocHeader.svelte` / `IocHeaderFrame.svelte` 吸顶容器、单行折叠与多行筛选布局、跨页返回与办事处跳转 |
 | `region-map/` | — | `RegionMapViewport.svelte`、`region-map.ts`、`map-hierarchy.ts`、`map-screen-progress.ts`：区域层级下钻底图切换与动态视口解析 |
-| `filters/`、`dashboard/`、`metric-definition/` | — | 维度/时间/期间/层级/数值范围/搜索等筛选控件、`FilterGroup.svelte` 局部按钮组与指标口径定义气泡 |
+| `filters/`、`dashboard/`、`metric-definition/` | — | 首次筛选输入、筛选文案、候选值集和维度/时间/期间/层级/数值范围/搜索等筛选控件、`FilterGroup.svelte` 局部按钮组与指标口径定义气泡 |
 
 ### 2.3 `packages/engine/widgets/src/`（20 类纯渲染组件与共享子域）
 
@@ -79,10 +83,10 @@ flowchart TB
 unknown 页面文档 + 初始 URL + 可选 bootstrap
   → parseAndValidateDocument（packages/page 校验 + compatibility.ts 一次性规范化）
   ├─ 失败 → SurfaceStatusView（页面校验/配置错误）
-  └─ 通过 → prepareSessionFilters（session-runtime-binding.ts）
+  └─ 通过 → prepareSessionFilters（surface/initial-state/prepare-filters.ts）
              ├─ 校验与清洗宽容模式本地 filterGroup URL 输入
              ├─ createFinalizationPreparation（解析定稿日期与初始筛选）
-             └─ activateSessionFilterState（创建唯一 FilterState 并同步 URL）
+             └─ activateSessionFilterState（session-runtime-binding.ts 创建唯一 FilterState 并同步 URL）
                   → orchestrate（启动 SourceProgram 与 TableSession）
                   → 分发 PageSnapshots → ComponentRenderer → WidgetHost → Widgets
 ```
@@ -104,11 +108,11 @@ unknown 页面文档 + 初始 URL + 可选 bootstrap
 
 ### 4.1 三层编译期穷尽派发与 `WidgetHost` 策略
 
-`ComponentRenderer.svelte` 彻底消除手写 `component.type === ...` 分支链，改由三层 `Record<Component['type'], ...>` 编译期穷尽表驱动（漏接任意组件即在 `pnpm check` 报错）：
+`component-dispatch/ComponentRenderer.svelte` 彻底消除手写 `component.type === ...` 分支链，改由三层 `Record<Component['type'], ...>` 编译期穷尽表驱动（漏接任意组件即在 `pnpm check` 报错）：
 
-1. **`widget-host-state.ts`（`COMPONENT_HOST_POLICIES`）**：声明每类组件的挂载模式（`direct` vs `widgetHost`）及屏幕保留策略。其中 `metricCard` 显式声明 `preservesLoadingSlotData: true`，刷新期绕过 `retainedScreenData` 缓存，使主值与比较值数据槽可独立加载并用扫光骨架呈现；其余需要保留旧画面的数据组件（如表格、图表）在同实例页面返回或重查加载期间，由 `retained-screen-data.ts` 在受控行数预算内保留旧画面并标记 `data-retained="true"` 与 `inert`。
-2. **`component-render-state.ts`**：汇总数据槽、渐进列进度（`progressiveSlotData`）与屏幕保留结果，产出稳定渲染输入。
-3. **`component-dispatch.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
+1. **`component-dispatch/widget-host-state.ts`（`COMPONENT_HOST_POLICIES`）**：声明每类组件的挂载模式（`direct` vs `widgetHost`）及屏幕保留策略。其中 `metricCard` 显式声明 `preservesLoadingSlotData: true`，刷新期绕过 `retainedScreenData` 缓存，使主值与比较值数据槽可独立加载并用扫光骨架呈现；其余需要保留旧画面的数据组件（如表格、图表）在同实例页面返回或重查加载期间，由 `component-dispatch/retained-screen-data.ts` 在受控行数预算内保留旧画面并标记 `data-retained="true"` 与 `inert`。
+2. **`component-dispatch/component-render-state.ts`**：汇总数据槽、渐进列进度（`progressiveSlotData`）与屏幕保留结果，产出稳定渲染输入。
+3. **`component-dispatch/plan.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `component-dispatch/ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
 
 ### 4.2 表格视图、查询分页与行内子表
 

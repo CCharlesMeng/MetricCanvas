@@ -14,7 +14,9 @@ export function parseWorktreeRoots(porcelainOutput) {
   for (const line of porcelainOutput.split(/\r?\n/)) {
     if (line.startsWith('worktree ')) {
       const worktreePath = line.slice('worktree '.length).trim();
-      if (worktreePath) roots.push(worktreePath);
+      if (worktreePath) {
+        roots.push(worktreePath);
+      }
     }
   }
   return roots;
@@ -36,7 +38,9 @@ function listGitWorktreeRoots(cwd) {
 export function resolveMetricCanvasPython(repositoryRoot = defaultRepoRoot, options = {}) {
   const env = options.env ?? process.env;
   const configured = env.METRICCANVAS_PYTHON?.trim();
-  if (configured) return configured;
+  if (configured) {
+    return configured;
+  }
 
   const checkExists = options.existsSync ?? existsSync;
   const getWorktrees = options.listWorktrees ?? listGitWorktreeRoots;
@@ -45,7 +49,9 @@ export function resolveMetricCanvasPython(repositoryRoot = defaultRepoRoot, opti
   for (const rootDir of candidateRoots) {
     for (const relPath of VENV_RELATIVE_PATHS) {
       const candidate = resolve(rootDir, relPath);
-      if (checkExists(candidate)) return candidate;
+      if (checkExists(candidate)) {
+        return candidate;
+      }
     }
   }
   return 'python3';

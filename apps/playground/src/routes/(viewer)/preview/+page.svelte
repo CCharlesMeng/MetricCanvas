@@ -6,21 +6,16 @@
   import IocHeaderComponentExample from '$lib/prototypes/IocHeaderComponentExample.svelte';
   import ReportDateExample from '$lib/ReportDateExample.svelte';
   import { validate } from '@metriccanvas/page';
-  import {
-    DEFAULT_PREVIEW_JSON,
-    parsePreviewDocument
-  } from '$lib/preview-document';
+  import { DEFAULT_PREVIEW_JSON, parsePreviewDocument } from '$lib/preview-document';
   import { aiSummary, dataGateway, pageRepository } from '$lib/services';
   import { RuntimeView } from '@metriccanvas/engine/ui';
 
   let source = $state(DEFAULT_PREVIEW_JSON);
   const navigation = createPlaygroundNavigation(pageRepository, {
-    baseURL: () => location.href,
-    visit: (href, replace) => void goto(href, { replaceState: replace })
+    baseURL: (): string => location.href,
+    visit: (href, replace): undefined => void goto(href, { replaceState: replace }),
   });
-  let result = $derived(
-    parsePreviewDocument(source, validate)
-  );
+  let result = $derived(parsePreviewDocument(source, validate));
 </script>
 
 <svelte:head>
@@ -38,7 +33,7 @@
       <h1>Page JSON 即时预览</h1>
       <p>上方编辑新版 Page 协议，下方复用正式页面的校验、数据编排与组件渲染。</p>
     </div>
-    <button type="button" onclick={() => (source = DEFAULT_PREVIEW_JSON)}>恢复示例</button>
+    <button type="button" onclick={(): string => (source = DEFAULT_PREVIEW_JSON)}>恢复示例</button>
   </div>
 
   <div class="workspace">

@@ -1,27 +1,77 @@
 <script lang="ts">
   // PROTOTYPE: one time control in the Dashboard's common top filter area.
   import PeriodPickerPrototype from './PeriodPickerPrototype.svelte';
-  const modes = [{id:'year',label:'年'},{id:'quarter',label:'季'},{id:'month',label:'月'},{id:'rolling',label:'近一年'}];
+  interface DisplayedPeriod {
+    from: string;
+    to: string;
+    title: string;
+    unit: string;
+  }
+  const modes = [
+    { id: 'year', label: '年' },
+    { id: 'quarter', label: '季' },
+    { id: 'month', label: '月' },
+    { id: 'rolling', label: '近一年' },
+  ];
   const currentDate = new Date();
-  const pad = (n: number) => String(n).padStart(2,'0');
-  const formatDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const formatDate = (date: Date): string =>
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   const today = formatDate(currentDate);
-  const rollingStart = new Date(currentDate.getFullYear(),currentDate.getMonth()-12,1);
-  const rollingEnd = new Date(currentDate.getFullYear(),currentDate.getMonth(),0);
-  const rollingLabel = `${String(rollingStart.getFullYear()).slice(2)}年${rollingStart.getMonth()+1}月~${String(rollingEnd.getFullYear()).slice(2)}年${rollingEnd.getMonth()+1}月`;
+  const rollingStart = new Date(currentDate.getFullYear(), currentDate.getMonth() - 12, 1);
+  const rollingEnd = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0);
+  const rollingLabel = `${String(rollingStart.getFullYear()).slice(2)}年${rollingStart.getMonth() + 1}月~${
+    String(rollingEnd.getFullYear()).slice(2)
+  }年${rollingEnd.getMonth() + 1}月`;
   let mode = $state('rolling');
   let anchor = $state(today);
   let showSpec = $state(false);
-  const year = $derived(Number(anchor.slice(0,4)));
-  const month = $derived(Number(anchor.slice(5,7)));
-  const quarter = $derived(Math.ceil(month/3));
-  const period = $derived.by(() => {
-    if(mode === 'year') return {from:`${year}-01-01`,to:`${year}-12-31`,title:`${year} 年`,unit:'月'};
-    if(mode === 'quarter') {const end = quarter*3; return {from:`${year}-${pad(end-2)}-01`,to:`${year}-${pad(end)}-${new Date(year,end,0).getDate()}`,title:`${year} 年 Q${quarter}`,unit:'月'};}
-    if(mode === 'month') return {from:`${year}-${pad(month)}-01`,to:`${year}-${pad(month)}-${new Date(year,month,0).getDate()}`,title:`${year} 年 ${month} 月`,unit:'日'};
-    return {from:formatDate(rollingStart),to:formatDate(rollingEnd),title:`近一年 · ${rollingLabel}`,unit:'月'};
+  const year = $derived(Number(anchor.slice(0, 4)));
+  const month = $derived(Number(anchor.slice(5, 7)));
+  const quarter = $derived(Math.ceil(month / 3));
+  const period = $derived.by((): DisplayedPeriod => {
+    if (mode === 'year') {
+      return { from: `${year}-01-01`, to: `${year}-12-31`, title: `${year} 年`, unit: '月' };
+    }
+    if (mode === 'quarter') {
+      const end = quarter * 3;
+      return {
+        from: `${year}-${pad(end - 2)}-01`,
+        to: `${year}-${pad(end)}-${new Date(year, end, 0).getDate()}`,
+        title: `${year} 年 Q${quarter}`,
+        unit: '月',
+      };
+    }
+    if (mode === 'month') {
+      return {
+        from: `${year}-${pad(month)}-01`,
+        to: `${year}-${pad(month)}-${new Date(year, month, 0).getDate()}`,
+        title: `${year} 年 ${month} 月`,
+        unit: '日',
+      };
+    }
+    return {
+      from: formatDate(rollingStart),
+      to: formatDate(rollingEnd),
+      title: `近一年 · ${rollingLabel}`,
+      unit: '月',
+    };
   });
-  const chartLabels = $derived(mode === 'month' ? ['01 日','05 日','10 日','15 日','20 日','25 日','月底'] : mode === 'quarter' ? [`${quarter*3-2} 月`,`${quarter*3-1} 月`,`${quarter*3} 月`] : mode === 'rolling' ? [0,2,4,6,8,11].map(offset => {const d=new Date(rollingStart.getFullYear(),rollingStart.getMonth()+offset,1);return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth()+1} 月`;}) : ['1 月','3 月','5 月','7 月','9 月','12 月']);
+  const chartLabels = $derived.by((): string[] => {
+    if (mode === 'month') {
+      return ['01 日', '05 日', '10 日', '15 日', '20 日', '25 日', '月底'];
+    }
+    if (mode === 'quarter') {
+      return [`${(quarter * 3) - 2} 月`, `${(quarter * 3) - 1} 月`, `${quarter * 3} 月`];
+    }
+    if (mode === 'rolling') {
+      return [0, 2, 4, 6, 8, 11].map((offset): string => {
+        const d = new Date(rollingStart.getFullYear(), rollingStart.getMonth() + offset, 1);
+        return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth() + 1} 月`;
+      });
+    }
+    return ['1 月', '3 月', '5 月', '7 月', '9 月', '12 月'];
+  });
 </script>
 
 <svelte:head><title>Dashboard 时间选择 · OpenTiny 风格交互原型</title></svelte:head>
@@ -29,35 +79,184 @@
 {#snippet timeControl()}
   <div class="time-control">
     <div class="segments" role="group" aria-label="时间粒度">
-      {#each modes as item}<button class:active={mode===item.id} aria-pressed={mode===item.id} onclick={() => mode=item.id}>{item.label}</button>{/each}
+      {#each modes as item}<button
+          class:active={mode === item.id}
+          aria-pressed={mode === item.id}
+          onclick={(): string => (mode = item.id)}>{item.label}</button
+        >{/each}
     </div>
     {#if mode === 'rolling'}
       <span class="rolling-range" aria-label="近一年数据范围">{rollingLabel}</span>
     {:else}
-      <PeriodPickerPrototype {mode} {anchor} onchange={date => anchor=date} />
+      <PeriodPickerPrototype {mode} {anchor} onchange={(date): string => (anchor = date)} />
     {/if}
   </div>
 {/snippet}
 
-<div class="prototype-banner"><span><i></i> 交互设计稿 <b>/</b> Dashboard 时间选择</span><button onclick={() => showSpec=!showSpec}>{showSpec?'收起联动说明':'查看联动说明'} <span aria-hidden="true">↗</span></button></div>
+<div class="prototype-banner"
+  ><span><i></i> 交互设计稿 <b>/</b> Dashboard 时间选择</span><button onclick={(): boolean => (showSpec = !showSpec)}
+    >{showSpec ? '收起联动说明' : '查看联动说明'} <span aria-hidden="true">↗</span></button
+  ></div
+>
 <div class="shell">
-  <aside class="sidebar"><div class="brand"><span class="brand-mark">M</span> MetricCanvas</div><div class="workspace">数据工作空间 <span>⌄</span></div><div class="nav-title">数据应用</div><div class="nav-item selected"><span>▦</span> 经营概览</div><div class="nav-item"><span>▤</span> 专题分析</div><div class="nav-item"><span>▧</span> 数据报表</div><div class="sidebar-bottom"><span class="avatar">林</span><div>林晓 <small>数据分析师</small></div></div></aside>
+  <aside class="sidebar"
+    ><div class="brand"><span class="brand-mark">M</span> MetricCanvas</div><div class="workspace"
+      >数据工作空间 <span>⌄</span></div
+    ><div class="nav-title">数据应用</div><div class="nav-item selected"><span>▦</span> 经营概览</div><div
+      class="nav-item"><span>▤</span> 专题分析</div
+    ><div class="nav-item"><span>▧</span> 数据报表</div><div class="sidebar-bottom"
+      ><span class="avatar">林</span><div>林晓 <small>数据分析师</small></div></div
+    ></aside
+  >
   <main>
     <div class="breadcrumb">数据应用 <span>/</span> 经营概览</div>
-    <section class="page-heading"><div><div class="eyebrow">BUSINESS OVERVIEW · 示例数据</div><h1>经营概览</h1><p>关注核心经营表现，洞察业务增长趋势</p></div></section>
-    <section class="filter-row" aria-label="Dashboard 顶部筛选栏"><span class="filter-label">统计时间</span>{@render timeControl()}</section>
-    <div class="period-note"><span class="blue-dot"></span><strong>{period.title}</strong><span class="divider"></span><span>{period.from} 至 {period.to}</span><small>示例数据</small></div>
+    <section class="page-heading"
+      ><div
+        ><div class="eyebrow">BUSINESS OVERVIEW · 示例数据</div><h1>经营概览</h1><p
+          >关注核心经营表现，洞察业务增长趋势</p
+        ></div
+      ></section
+    >
+    <section class="filter-row" aria-label="Dashboard 顶部筛选栏"
+      ><span class="filter-label">统计时间</span>{@render timeControl()}</section
+    >
+    <div class="period-note"
+      ><span class="blue-dot"></span><strong>{period.title}</strong><span class="divider"></span><span
+        >{period.from} 至 {period.to}</span
+      ><small>示例数据</small></div
+    >
     <div class="metrics">
-      {#each [{label:'营业收入',value:'2,846.52',unit:'万元',change:'+12.8%',line:'M0 30 L15 26 L30 31 L45 21 L60 24 L75 15 L90 18 L110 5'}, {label:'成交订单',value:'18,392',unit:'笔',change:'+8.6%',line:'M0 30 L15 32 L30 25 L45 28 L60 18 L75 20 L90 9 L110 6'}, {label:'活跃客户',value:'6,248',unit:'位',change:'+6.2%',line:'M0 32 L15 22 L30 25 L45 15 L60 20 L75 11 L90 13 L110 7'}, {label:'订单转化率',value:'24.68',unit:'%',change:'+2.4%',line:'M0 25 L15 29 L30 24 L45 17 L60 20 L75 12 L90 15 L110 4'}] as card}
-        <section class="metric"><div class="metric-label">{card.label}<span>ⓘ</span></div><div class="metric-number">{card.value}<small>{card.unit}</small></div><div class="metric-bottom"><span>同比 <b>{card.change}</b></span><svg viewBox="0 0 110 40" aria-hidden="true"><path d={card.line}/></svg></div></section>
+      {#each [
+        {
+          label: '营业收入',
+          value: '2,846.52',
+          unit: '万元',
+          change: '+12.8%',
+          line: 'M0 30 L15 26 L30 31 L45 21 L60 24 L75 15 L90 18 L110 5',
+        },
+        {
+          label: '成交订单',
+          value: '18,392',
+          unit: '笔',
+          change: '+8.6%',
+          line: 'M0 30 L15 32 L30 25 L45 28 L60 18 L75 20 L90 9 L110 6',
+        },
+        {
+          label: '活跃客户',
+          value: '6,248',
+          unit: '位',
+          change: '+6.2%',
+          line: 'M0 32 L15 22 L30 25 L45 15 L60 20 L75 11 L90 13 L110 7',
+        },
+        {
+          label: '订单转化率',
+          value: '24.68',
+          unit: '%',
+          change: '+2.4%',
+          line: 'M0 25 L15 29 L30 24 L45 17 L60 20 L75 12 L90 15 L110 4',
+        },
+      ] as card}
+        <section class="metric"
+          ><div class="metric-label">{card.label}<span>ⓘ</span></div><div class="metric-number"
+            >{card.value}<small>{card.unit}</small></div
+          ><div class="metric-bottom"
+            ><span>同比 <b>{card.change}</b></span><svg viewBox="0 0 110 40" aria-hidden="true"
+              ><path d={card.line} /></svg
+            ></div
+          ></section
+        >
       {/each}
     </div>
     <section class="chart-card">
-      <div class="chart-heading"><div><h2>收入趋势</h2><p>{period.title} · 按{period.unit}查看经营走势</p></div><div class="legend"><span></span>营业收入 <i></i>上年同期</div></div>
-      <div class="chart"><div class="axis"><span>800</span><span>600</span><span>400</span><span>200</span><span>0</span></div><div class="plot"><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="示例收入趋势图"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1476ff" stop-opacity=".14"/><stop offset="100%" stop-color="#1476ff" stop-opacity="0"/></linearGradient></defs><path d="M0 175 C45 175 55 120 100 127 S155 170 200 135 S250 100 300 110 S345 140 400 97 S450 55 500 73 S550 120 600 78 S650 100 700 57 S755 65 800 47 S860 70 900 35 S960 48 1000 12 L1000 220 L0 220Z" fill="url(#fill)"/><path d="M0 185 C70 170 90 185 150 160 S235 172 300 145 S380 160 450 130 S530 148 600 118 S680 138 750 95 S840 123 900 85 S970 100 1000 70" fill="none" stroke="#b8c9e0" stroke-width="2" stroke-dasharray="6 5"/><path d="M0 175 C45 175 55 120 100 127 S155 170 200 135 S250 100 300 110 S345 140 400 97 S450 55 500 73 S550 120 600 78 S650 100 700 57 S755 65 800 47 S860 70 900 35 S960 48 1000 12" fill="none" stroke="#1476ff" stroke-width="2.5"/></svg><div class="x-axis">{#each chartLabels as label}<span>{label}</span>{/each}</div></div></div>
+      <div class="chart-heading"
+        ><div><h2>收入趋势</h2><p>{period.title} · 按{period.unit}查看经营走势</p></div><div class="legend"
+          ><span></span>营业收入 <i></i>上年同期</div
+        ></div
+      >
+      <div class="chart"
+        ><div class="axis"><span>800</span><span>600</span><span>400</span><span>200</span><span>0</span></div><div
+          class="plot"
+          ><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div><svg
+            viewBox="0 0 1000 220"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="示例收入趋势图"
+            ><defs
+              ><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"
+                ><stop offset="0%" stop-color="#1476ff" stop-opacity=".14" /><stop
+                  offset="100%"
+                  stop-color="#1476ff"
+                  stop-opacity="0"
+                /></linearGradient
+              ></defs
+            ><path
+              d="M0 175 C45 175 55 120 100 127 S155 170 200 135 S250 100 300 110 S345 140 400 97 S450 55 500 73
+                S550 120 600 78 S650 100 700 57 S755 65 800 47 S860 70 900 35 S960 48 1000 12 L1000 220 L0 220Z"
+              fill="url(#fill)"
+            /><path
+              d="M0 185 C70 170 90 185 150 160 S235 172 300 145 S380 160 450 130 S530 148 600 118 S680 138 750 95 S840 123 900 85 S970 100 1000 70"
+              fill="none"
+              stroke="#b8c9e0"
+              stroke-width="2"
+              stroke-dasharray="6 5"
+            /><path
+              d="M0 175 C45 175 55 120 100 127 S155 170 200 135 S250 100 300 110 S345 140 400 97 S450 55 500 73
+                S550 120 600 78 S650 100 700 57 S755 65 800 47 S860 70 900 35 S960 48 1000 12"
+              fill="none"
+              stroke="#1476ff"
+              stroke-width="2.5"
+            /></svg
+          ><div class="x-axis"
+            >{#each chartLabels as label}<span>{label}</span>{/each}</div
+          ></div
+        ></div
+      >
     </section>
-    <section class="design-note"><span class="note-icon">↔</span><div><strong>{mode==='rolling'?'近一年 · 自动计算数据范围':'时间粒度与日期选择联动'}</strong><p>{mode==='year'?'选择完整自然年，右侧展开年份面板。切换年／季／月时，沿用已选日期所在的期间。':mode==='quarter'?'选择自然季度，右侧展开季度面板，可切换年份。切换年／季／月时，沿用已选日期所在的期间。':mode==='month'?'选择完整自然月，右侧复用现有 OpenTiny 风格月份选择器。切换年／季／月时，沿用已选日期所在的期间。':'右侧仅展示数据范围，不提供日期选择。从当前月份向前取 12 个完整月份，不含当前月，不受年／季／月的已选日期影响。'}</p></div>{#if mode!=='rolling'}<button onclick={() => {anchor=today;}}>回到当前期间</button>{/if}</section>
-    {#if showSpec}<section class="spec"><h2>联动说明</h2><table><thead><tr><th>左侧选项</th><th>右侧日期框</th><th>实际时间范围</th></tr></thead><tbody><tr><td>年</td><td>2026 年 → 年份面板</td><td>2026-01-01 至 2026-12-31</td></tr><tr><td>季</td><td>2026 年 Q4 → 季度面板</td><td>2026-10-01 至 2026-12-31</td></tr><tr><td>月</td><td>2026-10 → 月份面板</td><td>2026-10-01 至 2026-10-31</td></tr><tr><td>近一年</td><td>只读文本：25年10月~26年9月</td><td>当前为 2026 年 10 月时：2025-10-01 至 2026-09-30</td></tr></tbody></table><p>近一年按页面打开时的当前月份计算，不含当前月，不受日期锚点影响；范围含首尾。年／季为扩展草案，月复用现有月份组件。组件统一放置于 Dashboard 顶部筛选栏。图表与指标为静态示例。</p><pre aria-label="当前联动状态">{JSON.stringify({mode,...(mode==='rolling'?{currentMonth:today.slice(0,7)}:{anchor}),from:period.from,to:period.to},null,2)}</pre></section>{/if}
+    <section class="design-note"
+      ><span class="note-icon">↔</span><div
+        ><strong>{mode === 'rolling' ? '近一年 · 自动计算数据范围' : '时间粒度与日期选择联动'}</strong><p
+          >{#if mode === 'year'}
+            选择完整自然年，右侧展开年份面板。切换年／季／月时，沿用已选日期所在的期间。
+          {:else if mode === 'quarter'}
+            选择自然季度，右侧展开季度面板，可切换年份。切换年／季／月时，沿用已选日期所在的期间。
+          {:else if mode === 'month'}
+            选择完整自然月，右侧复用现有 OpenTiny 风格月份选择器。切换年／季／月时，沿用已选日期所在的期间。
+          {:else}
+            右侧仅展示数据范围，不提供日期选择。从当前月份向前取 12 个完整月份，不含当前月，不受年／季／月的已选日期影响。
+          {/if}</p
+        ></div
+      >{#if mode !== 'rolling'}<button
+          onclick={(): void => {
+            anchor = today;
+          }}>回到当前期间</button
+        >{/if}</section
+    >
+    {#if showSpec}<section class="spec"
+        ><h2>联动说明</h2><table
+          ><thead><tr><th>左侧选项</th><th>右侧日期框</th><th>实际时间范围</th></tr></thead><tbody
+            ><tr><td>年</td><td>2026 年 → 年份面板</td><td>2026-01-01 至 2026-12-31</td></tr><tr
+              ><td>季</td><td>2026 年 Q4 → 季度面板</td><td>2026-10-01 至 2026-12-31</td></tr
+            ><tr><td>月</td><td>2026-10 → 月份面板</td><td>2026-10-01 至 2026-10-31</td></tr><tr
+              ><td>近一年</td><td>只读文本：25年10月~26年9月</td><td
+                >当前为 2026 年 10 月时：2025-10-01 至 2026-09-30</td
+              ></tr
+            ></tbody
+          ></table
+        ><p
+          >近一年按页面打开时的当前月份计算，不含当前月，不受日期锚点影响；范围含首尾。年／季为扩展草案，月复用现有月份组件。组件统一放置于 Dashboard 顶部筛选栏。图表与指标为静态示例。</p
+        ><pre aria-label="当前联动状态"
+          >{JSON.stringify(
+            {
+              mode,
+              ...(mode === 'rolling' ? { currentMonth: today.slice(0, 7) } : { anchor }),
+              from: period.from,
+              to: period.to,
+            },
+            null,
+            2,
+          )}</pre
+        ></section
+      >{/if}
     <footer>METRICCANVAS <span>Dashboard 时间筛选组件 · OpenTiny OS 风格</span></footer>
   </main>
 </div>

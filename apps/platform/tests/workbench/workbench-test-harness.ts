@@ -79,7 +79,7 @@ export async function injectRuntimeConfig(
     workspaceId: config.workspaceId,
     ...(config.cftk ? { cftk: config.cftk } : {}),
   };
-  await target.addInitScript((value) => {
+  await target.addInitScript((value): void => {
     (window as unknown as { __METRICCANVAS__: TestRuntimeIdentity }).__METRICCANVAS__ = value;
   }, payload);
   if (extraScript) {
@@ -90,11 +90,17 @@ export async function injectRuntimeConfig(
 export function computeSupportedFields(doc: Record<string, unknown>): string {
   const metrics = new Set<string>();
   const dimensions = new Set<string>();
-  const dataSources = (doc.dataSources ?? {}) as Record<string, { fields?: Record<string, { role?: string; label?: string }> }>;
+  const dataSources = (doc.dataSources ?? {}) as Record<
+    string,
+    { fields?: Record<string, { role?: string; label?: string }> }
+  >;
   for (const source of Object.values(dataSources)) {
     for (const [id, field] of Object.entries(source.fields ?? {})) {
-      if (field.role === 'measure') metrics.add(field.label ?? id);
-      else if (field.role === 'dimension') dimensions.add(field.label ?? id);
+      if (field.role === 'measure') {
+        metrics.add(field.label ?? id);
+      } else if (field.role === 'dimension') {
+        dimensions.add(field.label ?? id);
+      }
     }
   }
   return JSON.stringify({ metrics: [...metrics], dimensions: [...dimensions] });
@@ -138,8 +144,12 @@ export async function loadPlaygroundPageRecord(
     resolve(repoRoot, 'tools/authoring-governance/dashboard/examples', `${pageId}.json`),
     resolve(repoRoot, 'tools/authoring-governance/report/examples', `${pageId}.json`),
   ];
-  const filePath = candidates.find((candidate) => candidate && existsSync(candidate));
-  if (!filePath) throw new Error(`Missing playground page: ${pageId}`);
+  const filePath = candidates.find(
+    (candidate): boolean | '' | undefined => candidate && existsSync(candidate),
+  );
+  if (!filePath) {
+    throw new Error(`Missing playground page: ${pageId}`);
+  }
   const doc = JSON.parse(await readFile(filePath, 'utf8')) as Record<string, unknown>;
   return buildAssetRecord(doc, options);
 }
@@ -196,7 +206,7 @@ async function handleAssetMutation(
   const method = route.request().method();
   if (method === 'DELETE') {
     const resource = url.pathname.split('/').at(-1) ?? '';
-    const index = records.findIndex((item) => item.page_metadata_id === resource);
+    const index = records.findIndex((item): boolean => item.page_metadata_id === resource);
     if (index >= 0) {
       options.onWrite?.({ method: 'DELETE', path: url.pathname });
       records.splice(index, 1);
@@ -206,13 +216,13 @@ async function handleAssetMutation(
   }
   if (method === 'PUT') {
     const resource = url.pathname.split('/').at(-1) ?? '';
-    const index = records.findIndex((item) => item.page_metadata_id === resource);
+    const index = records.findIndex((item): boolean => item.page_metadata_id === resource);
     await handleAssetPut(route, records, index, options);
     return true;
   }
   if (method === 'POST' && url.pathname.endsWith('/rollback')) {
     const resource = url.pathname.split('/').at(-2) ?? '';
-    const index = records.findIndex((item) => item.page_metadata_id === resource);
+    const index = records.findIndex((item): boolean => item.page_metadata_id === resource);
     if (options.failRollback?.() || index < 0) {
       await route.fulfill({ status: 500, json: { retCode: 'CBC.500' } });
       return true;
@@ -231,12 +241,36 @@ async function handleAssetMutation(
   return false;
 }
 
+export function collectDqeErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message): void => {
+    if (message.type() === 'error' && message.text().includes('[MetricCanvas][DQE_')) {
+      errors.push(message.text());
+    }
+  });
+  return errors;
+}
+
+export async function installEmptyDqe(page: Page): Promise<void> {
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    const payload: { dsl_list: unknown[] } = route.request().postDataJSON();
+    const results = payload.dsl_list.map(
+      (): { code: string; data: never[]; total_count: number } => ({
+        code: 'SUCCESS',
+        data: [],
+        total_count: 0,
+      }),
+    );
+    await route.fulfill({ json: { retCode: 'CBC.0000', retDesc: null, results } });
+  });
+}
+
 export async function installAssetRoutes(
   target: Page | BrowserContext,
   options: MockAssetOptions,
   urlPattern = '**/fixture-assets/user-page-metadata**',
 ): Promise<void> {
-  await target.route(urlPattern, async (route) => {
+  await target.route(urlPattern, async (route): Promise<void> => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/history')) {
       const resource = url.pathname.split('/').at(-2) ?? '';
@@ -245,9 +279,11 @@ export async function installAssetRoutes(
       });
       return;
     }
-    if (await handleAssetMutation(route, url, options)) return;
+    if (await handleAssetMutation(route, url, options)) {
+      return;
+    }
     const resource = url.pathname.split('/').at(-1) ?? '';
-    const found = options.records.find((item) => item.page_metadata_id === resource);
+    const found = options.records.find((item): boolean => item.page_metadata_id === resource);
     if (found) {
       await route.fulfill({ json: { retCode: 'CBC.0000', ...found } });
       return;
@@ -255,7 +291,7 @@ export async function installAssetRoutes(
     const state = url.searchParams.get('isDraft');
     options.onList?.(state);
     const visible = options.records.filter(
-      (item) => state === null || item.is_draft === (state === 'true'),
+      (item): boolean => state === null || item.is_draft === (state === 'true'),
     );
     await route.fulfill({
       json: { retCode: 'CBC.0000', total: visible.length, page_metadata_list: visible },
@@ -286,9 +322,7 @@ export function buildSaveReceipt(
 ): StableSaveReceipt {
   const pageId = String(command.pageId ?? command.document.id ?? 'fixture-page');
   const resourceId = command.base?.resourceId ?? resourceIdFallback;
-  const contentHash = createHash('sha256')
-    .update(JSON.stringify(command.document))
-    .digest('hex');
+  const contentHash = createHash('sha256').update(JSON.stringify(command.document)).digest('hex');
   return {
     status: 'saved',
     operationId: command.context.operationId,

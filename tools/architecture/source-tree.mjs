@@ -11,16 +11,19 @@ const directories = new Map([
   ['apps/platform/src/', 'platform'],
   ['apps/playground/src/', 'playground'],
   ...['runtime', 'runtime-ui', 'widgets', 'data-gateway'].map((layer) => [
-    'packages/engine/' + layer + '/src/',
+    `packages/engine/${layer}/src/`,
     layer,
   ]),
 ]);
 
 export function layerRelativePath(file) {
-  if (file === 'packages/page/src/validate-cli.ts' || /\/(?:prototype|prototypes)\//.test(file))
+  if (file === 'packages/page/src/validate-cli.ts' || /\/(?:prototype|prototypes)\//.test(file)) {
     return;
+  }
   for (const [prefix, layer] of directories) {
-    if (file.startsWith(prefix)) return { layer, relative: file.slice(prefix.length) };
+    if (file.startsWith(prefix)) {
+      return { layer, relative: file.slice(prefix.length) };
+    }
   }
 }
 

@@ -4,7 +4,10 @@
  * 在保留有效查询绑定与排序/分页声明的同时，对失效引用产出精准的 `BIND_ALIGNMENT_REQUIRED` 诊断。
  */
 import type { TypedError } from '../../../packages/page/src/errors';
-import { lintPageTables, type TableLintFinding } from '../../../packages/page/src/lint/table-linter';
+import {
+  lintPageTables,
+  type TableLintFinding,
+} from '../../../packages/page/src/lint/table-linter';
 import { pageSchema } from '../../../packages/page/src/schema';
 import { parsePage } from '../../../packages/page/src/validate';
 import {
@@ -61,7 +64,7 @@ function encodePointerSegment(part: string | number): string {
 }
 
 function isGroupedFields(fields: Record<string, unknown>): boolean {
-  return GROUPED_FIELD_BUCKETS.some((bucket) => isRecord(fields[bucket]));
+  return GROUPED_FIELD_BUCKETS.some((bucket): boolean => isRecord(fields[bucket]));
 }
 
 function collectFlatEntries(
@@ -120,16 +123,24 @@ function makeAlignmentDiagnostic(
 
 function extractFilterBindingQueryFields(binding: Record<string, unknown>): string[] {
   const refs: string[] = [];
-  if (typeof binding.queryField === 'string') refs.push(binding.queryField);
+  if (typeof binding.queryField === 'string') {
+    refs.push(binding.queryField);
+  }
   if (isRecord(binding.levelQueryFields)) {
     for (const value of Object.values(binding.levelQueryFields)) {
-      if (typeof value === 'string') refs.push(value);
+      if (typeof value === 'string') {
+        refs.push(value);
+      }
     }
   }
-  if (typeof binding.metric === 'string') refs.push(binding.metric);
+  if (typeof binding.metric === 'string') {
+    refs.push(binding.metric);
+  }
   if (isRecord(binding.metricByFilter) && isRecord(binding.metricByFilter.cases)) {
     for (const value of Object.values(binding.metricByFilter.cases)) {
-      if (typeof value === 'string') refs.push(value);
+      if (typeof value === 'string') {
+        refs.push(value);
+      }
     }
   }
   return refs;
@@ -142,13 +153,17 @@ function preserveFilterBindings(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
-  if (!isRecord(oldQuery.filterBindings)) return;
+  if (!isRecord(oldQuery.filterBindings)) {
+    return;
+  }
   const encId = encodePointerSegment(ctx.templateId);
   const kept: Record<string, unknown> = {};
   for (const [filterId, rawBinding] of Object.entries(oldQuery.filterBindings)) {
-    if (!isRecord(rawBinding)) continue;
+    if (!isRecord(rawBinding)) {
+      continue;
+    }
     const missing = extractFilterBindingQueryFields(rawBinding).filter(
-      (qf) => !ctx.fieldSets.queryFields.has(qf),
+      (qf): boolean => !ctx.fieldSets.queryFields.has(qf),
     );
     if (missing.length === 0) {
       kept[filterId] = structuredClone(rawBinding);
@@ -184,11 +199,15 @@ function preserveParamBindings(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
-  if (!isRecord(oldQuery.paramBindings)) return;
+  if (!isRecord(oldQuery.paramBindings)) {
+    return;
+  }
   const encId = encodePointerSegment(ctx.templateId);
   const kept: Record<string, unknown> = {};
   for (const [paramId, rawBinding] of Object.entries(oldQuery.paramBindings)) {
-    if (!isRecord(rawBinding)) continue;
+    if (!isRecord(rawBinding)) {
+      continue;
+    }
     const qf = typeof rawBinding.queryField === 'string' ? rawBinding.queryField : null;
     if (qf === null || ctx.fieldSets.queryFields.has(qf)) {
       kept[paramId] = structuredClone(rawBinding);
@@ -221,9 +240,13 @@ function checkUpstreamResultField(
   const upstreamId = typeof binding.source === 'string' ? binding.source : '';
   const field = typeof binding.field === 'string' ? binding.field : '';
   const upstream = docDataSources[upstreamId];
-  if (!isRecord(upstream) || !field) return { valid: true };
+  if (!isRecord(upstream) || !field) {
+    return { valid: true };
+  }
   const upstreamSets = collectFieldSets(upstream.fields);
-  if (upstreamSets.fieldKeys.has(field)) return { valid: true };
+  if (upstreamSets.fieldKeys.has(field)) {
+    return { valid: true };
+  }
   return { valid: false, missing: field, candidates: upstreamSets.fieldCandidates };
 }
 
@@ -235,12 +258,16 @@ function preserveResultBindings(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
-  if (!Array.isArray(oldQuery.resultBindings)) return;
+  if (!Array.isArray(oldQuery.resultBindings)) {
+    return;
+  }
   const encId = encodePointerSegment(ctx.templateId);
   const kept: unknown[] = [];
   for (let index = 0; index < oldQuery.resultBindings.length; index++) {
     const rawBinding = oldQuery.resultBindings[index];
-    if (!isRecord(rawBinding)) continue;
+    if (!isRecord(rawBinding)) {
+      continue;
+    }
     const bindingPath = `/dataSources/${encId}/source/query/resultBindings/${index}`;
     const qf = typeof rawBinding.queryField === 'string' ? rawBinding.queryField : '';
     const qfMissing = qf.length > 0 && !ctx.fieldSets.queryFields.has(qf);
@@ -291,7 +318,9 @@ function collectOrderingMismatches(
   if (Array.isArray(ordering.default)) {
     for (let i = 0; i < ordering.default.length; i++) {
       const item = ordering.default[i];
-      if (!isRecord(item) || typeof item.field !== 'string') continue;
+      if (!isRecord(item) || typeof item.field !== 'string') {
+        continue;
+      }
       if (!ctx.fieldSets.fieldKeys.has(item.field)) {
         issues.push(
           makeAlignmentDiagnostic(
@@ -308,7 +337,9 @@ function collectOrderingMismatches(
   if (Array.isArray(ordering.sortableFields)) {
     for (let i = 0; i < ordering.sortableFields.length; i++) {
       const field = ordering.sortableFields[i];
-      if (typeof field !== 'string' || ctx.fieldSets.fieldKeys.has(field)) continue;
+      if (typeof field !== 'string' || ctx.fieldSets.fieldKeys.has(field)) {
+        continue;
+      }
       issues.push(
         makeAlignmentDiagnostic(
           `/dataSources/${encId}/source/ordering/sortableFields/${i}`,
@@ -328,7 +359,9 @@ function preserveOrdering(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
-  if (!isRecord(ctx.oldSource.ordering)) return;
+  if (!isRecord(ctx.oldSource.ordering)) {
+    return;
+  }
   const encId = encodePointerSegment(ctx.templateId);
   const issues = collectOrderingMismatches(ctx.oldSource.ordering, encId, ctx);
   if (issues.length > 0) {
@@ -348,15 +381,19 @@ function preservePagination(
   adjustments: PageAdjustment[],
   diagnostics: Array<Record<string, unknown>>,
 ): void {
-  if (!isRecord(ctx.oldSource.pagination)) return;
+  if (!isRecord(ctx.oldSource.pagination)) {
+    return;
+  }
   const encId = encodePointerSegment(ctx.templateId);
   const pagination = ctx.oldSource.pagination;
-  const fieldRef =
-    typeof pagination.field === 'string'
-      ? pagination.field
-      : typeof pagination.cursorField === 'string'
-        ? pagination.cursorField
-        : null;
+  let fieldRef;
+  if (typeof pagination.field === 'string') {
+    fieldRef = pagination.field;
+  } else if (typeof pagination.cursorField === 'string') {
+    fieldRef = pagination.cursorField;
+  } else {
+    fieldRef = null;
+  }
   if (fieldRef !== null && !ctx.fieldSets.fieldKeys.has(fieldRef)) {
     diagnostics.push(
       makeAlignmentDiagnostic(
@@ -421,13 +458,19 @@ function scanBoundComponentFields(
   fieldSetsBySource: ReadonlyMap<string, FieldSets>,
   diagnostics: Array<Record<string, unknown>>,
 ): void {
-  if (fieldSetsBySource.size === 0) return;
+  if (fieldSetsBySource.size === 0) {
+    return;
+  }
   const scan = scanPageData(doc, pageSchema as Record<string, unknown>);
   for (const item of scan.diagnostics) {
-    if (item.type !== 'UNKNOWN_FIELD') continue;
+    if (item.type !== 'UNKNOWN_FIELD') {
+      continue;
+    }
     const sourceId = typeof item.source === 'string' ? item.source : '';
     const fieldSets = fieldSetsBySource.get(sourceId);
-    if (!fieldSets) continue;
+    if (!fieldSets) {
+      continue;
+    }
     const missingField = String(item.field ?? '');
     diagnostics.push(
       makeAlignmentDiagnostic(
@@ -457,13 +500,16 @@ function buildReplacementSource(
       adjustments.push({
         code: 'DASHBOARD_INITIAL_OMITTED',
         path: `/dataSources/${encodePointerSegment(templateId)}/source/initial`,
-        detail: 'Dashboard 创作态已裁剪 source.initial，已自动省略初始静态数据，由运行时发起实时查询',
+        detail:
+          'Dashboard 创作态已裁剪 source.initial，已自动省略初始静态数据，由运行时发起实时查询',
       });
     } else {
       nextSource.initial = cloned.initial;
     }
   }
-  if (cloned.resultScope !== undefined) nextSource.resultScope = cloned.resultScope;
+  if (cloned.resultScope !== undefined) {
+    nextSource.resultScope = cloned.resultScope;
+  }
   return nextSource;
 }
 
@@ -485,9 +531,11 @@ function bindMatchedSources(
   const availableSourceKeys = Object.keys(sources).sort();
 
   for (const [templateId, oldEntry] of Object.entries(docDataSources)) {
-    if (!isRecord(oldEntry)) continue;
+    if (!isRecord(oldEntry)) {
+      continue;
+    }
     const hasExplicitMap = Object.hasOwn(sourceMap, templateId);
-    const mappedKey = hasExplicitMap ? sourceMap[templateId]! : templateId;
+    const mappedKey = hasExplicitMap ? sourceMap[templateId] : templateId;
     const incoming = sources[mappedKey];
     if (!isRecord(incoming)) {
       if (hasExplicitMap) {
@@ -546,7 +594,9 @@ function checkUnmatchedSourceMapEntries(
 ): void {
   const templateIds = Object.keys(docDataSources).sort();
   for (const [templateId, mappedKey] of Object.entries(sourceMap)) {
-    if (templateId in docDataSources) continue;
+    if (templateId in docDataSources) {
+      continue;
+    }
     diagnostics.push(
       makeAlignmentDiagnostic(
         `/sourceMap/${encodePointerSegment(templateId)}`,
@@ -597,12 +647,14 @@ export function bindPageSources(input: PageBindInput): PageBindReceipt {
     ...(errors.length === 0 ? formatLintDiagnostics(lint.warnings) : []),
   ];
 
-  const status =
-    errors.length > 0
-      ? 'error'
-      : alignmentDiagnostics.length > 0 || !lint.ok
-        ? 'partial'
-        : 'ok';
+  let status: PageBindReceipt['status'];
+  if (errors.length > 0) {
+    status = 'error';
+  } else if (alignmentDiagnostics.length > 0 || !lint.ok) {
+    status = 'partial';
+  } else {
+    status = 'ok';
+  }
 
   return {
     status,

@@ -6,7 +6,7 @@
   import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
   import type { CanvasAuthoringDraft } from './editing/document-edit';
   import type { WorkbenchPageViewModel } from './transient-page';
-  import { readMetaTitle } from './workbench-session';
+  import { readMetaTitle } from './session/mount-workbench';
 
   let {
     previewOpen,
@@ -124,8 +124,8 @@
       {/if}
       {#if pageModel && !previewOpen}
         <span data-testid="workbench-save-status">
-          <Tag type={pageModel.transient ? 'warning' : authoring.dirty ? 'warning' : 'info'}>
-            {pageModel.transient ? '临时预览' : authoring.dirty ? '未保存' : '已保存'}
+          <Tag type={pageModel.transient || authoring.dirty ? 'warning' : 'info'}>
+            {#if pageModel.transient}临时预览{:else if authoring.dirty}未保存{:else}已保存{/if}
           </Tag>
         </span>
         {#if pageModel.adHocFormulas.length > 0}
@@ -197,7 +197,7 @@
           disabled={saveBlocked || !authoring.dirty || authoring.sync?.phase === 'saving'}
           onclick={onSaveRevision}
         >
-          {(authoring.sync ? authoring.sync.phase === 'saving' : savePending) ? '保存中…' : '保存草稿'}
+          {#if (authoring.sync ? authoring.sync.phase === 'saving' : savePending)}保存中…{:else}保存草稿{/if}
         </PrimaryAction>
         {#if onPublish}
           <ToolAction

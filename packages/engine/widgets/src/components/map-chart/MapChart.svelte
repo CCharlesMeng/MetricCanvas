@@ -13,12 +13,11 @@
   import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
   import { formatChartNumber } from '../../shared/charts/chart-option';
   import {
-
     mapOption,
     projectionRect,
     withMapViewport,
     type MapViewport,
-    type MapSafeArea
+    type MapSafeArea,
   } from './options';
   import { mapRows, type GeographyInput } from './geography';
   import { mapLegendFrameStyle, mapLegendLevels } from './legend';
@@ -51,7 +50,7 @@
   const locale = $derived(readLocale());
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  const staticExport=getContext<boolean>(STATIC_EXPORT_CONTEXT)??false;
+  const staticExport = getContext<boolean>(STATIC_EXPORT_CONTEXT) ?? false;
   const basemapId = $derived(map ?? props.map);
 
   /**
@@ -66,13 +65,15 @@
   const chartProps = $derived({ ...props, map: basemap?.id ?? props.map });
   const loading = $derived(data.main.sourceStatus === 'loading' && !data.main.progress);
 
-  $effect(() => {
+  $effect((): () => void => {
     let alive = true;
     const requested = basemapId;
-    void ensureBasemap(requested).then((meta) => {
-      if (alive) basemap = { id: requested, meta };
+    void ensureBasemap(requested).then((meta): void => {
+      if (alive) {
+        basemap = { id: requested, meta };
+      }
     });
-    return () => {
+    return (): void => {
       alive = false;
     };
   });
@@ -82,17 +83,22 @@
    * 上抛的 name 是底图区域名,而散点系列上抛的是原始维度值(见 options.ts 的
    * 「双名」注释)。只收一种的话,另一种点击会静默找不到行。
    */
-  const locations = $derived(mapRows(slotRows(data.main), resolveField(props.nameField, data).field, chartProps, geography));
+  const locations = $derived(
+    mapRows(slotRows(data.main), resolveField(props.nameField, data).field, chartProps, geography),
+  );
 
-  const focus = $derived(viewport ?? (
-    basemap && selection && chartProps.variant === 'regionalOverview'
-      ? automaticMapFocus(chartProps, selection, geography ?? {}, locations, basemap.meta)
-      : undefined
-  ));
+  const focus = $derived(
+    viewport ??
+      (basemap && selection && chartProps.variant === 'regionalOverview'
+        ? automaticMapFocus(chartProps, selection, geography ?? {}, locations, basemap.meta)
+        : undefined),
+  );
 
-  function handleClick(_dataIndex: number, name?: string, seriesIndex?: number) {
+  function handleClick(_dataIndex: number, name?: string, seriesIndex?: number): void {
     const row = name && (seriesIndex === 1 ? locations.points : locations.areas).get(name);
-    if (row) onregionclick?.({ row });
+    if (row) {
+      onregionclick?.({ row });
+    }
   }
 
   /**
@@ -108,36 +114,48 @@
   const projection = $derived(projectionRect(safeArea));
 
   /* 形态分档色与安全区共用这一个读样式锚点(见 shared/chart-palette.ts):
-     两者都是经继承可见的自定义属性,只是分档色不随几何变化,读一次即定。 */
+       两者都是经继承可见的自定义属性,只是分档色不随几何变化,读一次即定。 */
   const mapScale = $derived(readColorList(host, MAP_SCALE_PROPERTY));
 
   /* 图例只在拿到分档色板时画:档位色取自分档色板,报表形态不定义它,
-     那里的地图仍是连续渐变加图表库自带的视觉映射条(见 options.ts)。 */
+       那里的地图仍是连续渐变加图表库自带的视觉映射条(见 options.ts)。 */
   const legendLevels = $derived(
-    props.legend && mapScale ? mapLegendLevels(props.legend.bands, mapScale) : undefined
+    props.legend && mapScale ? mapLegendLevels(props.legend.bands, mapScale) : undefined,
   );
 
-  const pinnedSummary = $derived.by(() => {
+  type SummaryField = { label: string; value: string };
+  const pinnedSummary = $derived.by((): { title: string; fields: SummaryField[] } | undefined => {
     const declaration = props.pinnedSummary;
-    if (!declaration) return undefined;
+    if (!declaration) {
+      return undefined;
+    }
     const match = resolveField(declaration.matchField, data);
     const row = slotRows(data.main).find(
-      (candidate) => candidate[match.field] === declaration.matchValue
+      (candidate): boolean => candidate[match.field] === declaration.matchValue,
     );
-    if (!row) return undefined;
+    if (!row) {
+      return undefined;
+    }
     const title = resolveField(declaration.titleField, data);
     return {
       title: formatRowFieldValue(row, title, {
         displayDictionaries: data.main.displayDictionaries,
         locale,
       }),
-      fields: declaration.fields.map((entry) => {
+      fields: declaration.fields.map((entry): SummaryField => {
         const field = resolveComponentValue(entry, data, props.emptyBehavior);
         return {
           label: entry.label,
-          value: formatChartNumber(field.read(row), field.format ?? 'number', field.missingText, field.unit, undefined, locale)
+          value: formatChartNumber(
+            field.read(row),
+            field.format ?? 'number',
+            field.missingText,
+            field.unit,
+            undefined,
+            locale,
+          ),
         };
-      })
+      }),
     };
   });
 
@@ -145,15 +163,15 @@
    * regionalOverview 只固定一个“地域注释帧”，其几何由运行时安全区派生，
    * 页面文档仍不能写坐标。安全区未就绪的首帧用同等右下回退。
    */
-  const regionalFrameStyle = $derived(
-    regionalOverviewFrameStyle(safeArea)
-  );
+  const regionalFrameStyle = $derived(regionalOverviewFrameStyle(safeArea));
 
   function readSafeArea(element: HTMLElement): MapSafeArea | undefined {
     const style = getComputedStyle(element);
     const px = (property: string): number | undefined => {
       const raw = style.getPropertyValue(property).trim();
-      if (!raw) return undefined;
+      if (!raw) {
+        return undefined;
+      }
       const parsed = Number.parseFloat(raw);
       return Number.isFinite(parsed) ? parsed : undefined;
     };
@@ -167,16 +185,22 @@
     return { x, y, width, height };
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     const element = host;
-    if (!element) return;
+    if (!element) {
+      return undefined;
+    }
 
     let active = true;
     let frame: number | undefined;
-    const schedule = () => {
-      if (!active) return;
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
+    const schedule = (): void => {
+      if (!active) {
+        return;
+      }
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
+      frame = requestAnimationFrame((): void => {
         frame = undefined;
         const next = readSafeArea(element);
         const changed =
@@ -184,7 +208,9 @@
           next?.y !== safeArea?.y ||
           next?.width !== safeArea?.width ||
           next?.height !== safeArea?.height;
-        if (changed) safeArea = next;
+        if (changed) {
+          safeArea = next;
+        }
       });
     };
 
@@ -192,23 +218,25 @@
     const resizeObserver = new ResizeObserver(schedule);
     resizeObserver.observe(element);
     /* RuntimeSection 把安全区写在 backdrop 单元格的 style 上。窗口 resize 时生产方
-       和消费方的回调没有先后保证：只听 window 可能先读到上一视口的四个值，且
-       display:contents 的 probe 本身不一定产生 ResizeObserver 事件。直接观察 IFC
-       生产节点的 style 变化，让 projection 与安全区落在同一轮更新。 */
+         和消费方的回调没有先后保证：只听 window 可能先读到上一视口的四个值，且
+         display:contents 的 probe 本身不一定产生 ResizeObserver 事件。直接观察 IFC
+         生产节点的 style 变化，让 projection 与安全区落在同一轮更新。 */
     const safeAreaSource = element.closest<HTMLElement>('[data-component]');
-    const mutationObserver = safeAreaSource
-      ? new MutationObserver(schedule)
-      : undefined;
-    mutationObserver?.observe(safeAreaSource!, {
-      attributes: true,
-      attributeFilter: ['style']
-    });
-    const onResize = () => schedule();
+    const mutationObserver = safeAreaSource ? new MutationObserver(schedule) : undefined;
+    if (safeAreaSource) {
+      mutationObserver?.observe(safeAreaSource, {
+        attributes: true,
+        attributeFilter: ['style'],
+      });
+    }
+    const onResize = (): void => schedule();
     window.addEventListener('resize', onResize);
 
-    return () => {
+    return (): void => {
       active = false;
-      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
       resizeObserver.disconnect();
       mutationObserver?.disconnect();
       window.removeEventListener('resize', onResize);
@@ -237,7 +265,9 @@
           projection,
           false,
           mapScale,
-          regionalPinUrl, locations, locale
+          regionalPinUrl,
+          locations,
+          locale,
         ), basemap.id === basemapId ? focus : undefined)}
         onitemclick={onregionclick ? handleClick : undefined}
       />

@@ -6,7 +6,9 @@ import type { MapSafeArea } from './options';
  * 共用同一条底边，短表由 Tab 的固定高度自然留下底部空间。
  */
 export function regionalOverviewFrameStyle(safeArea?: MapSafeArea): string {
-  if (!safeArea) return 'right:33px;bottom:0;width:980px;height:502px;';
+  if (!safeArea) {
+    return 'right:33px;bottom:0;width:980px;height:502px;';
+  }
   return (
     `left:${safeArea.x + 40}px;` +
     `top:${safeArea.y + 22}px;` +

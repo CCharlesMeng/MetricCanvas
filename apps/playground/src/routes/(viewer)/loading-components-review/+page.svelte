@@ -10,7 +10,7 @@
 <svelte:head><title>全部组件加载总览 · MetricCanvas</title></svelte:head>
 <div class="review-tools">
   <h1>全部组件加载总览</h1>
-  <Button onclick={() => replay += 1}>重新播放全部加载</Button>
+  <Button onclick={(): number => replay += 1}>重新播放全部加载</Button>
 </div>
 {#key replay}
   <section aria-label="Dashboard 组件" data-review-surface="dashboard">

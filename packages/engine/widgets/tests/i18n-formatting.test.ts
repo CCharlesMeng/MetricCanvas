@@ -5,8 +5,8 @@ import { fieldUnitText } from '../src/shared/formatting/field-presentation';
 import { numericScale } from '../src/shared/formatting/numeric-scale';
 import { formatValue } from '../src/shared/formatting/value-format';
 
-describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
-  it('converts non-money scales to K / 10K / M / 100M / B and hides Chinese quantifiers in English', () => {
+describe('engine i18n numeric and unit formatting (ADR-0133)', (): void => {
+  it('converts non-money scales to K / 10K / M / 100M / B and hides Chinese quantifiers in English', (): void => {
     // 2.5万家 -> 25K (hides 家)
     expect(formatValue(25_000, 'count-adaptive', '—', { unit: '家', locale: 'zh-CN' })).toBe('2.5万家');
     expect(formatValue(25_000, 'count-adaptive', '—', { unit: '家', locale: 'en-US' })).toBe('25K');
@@ -23,7 +23,7 @@ describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
     expect(formatValue(12_350_000, 'compact-million-2', '—', { locale: 'en-US' })).toBe('12.35M');
   });
 
-  it('localizes money formats without exchange-rate conversion and fixes USD small amounts', () => {
+  it('localizes money formats without exchange-rate conversion and fixes USD small amounts', (): void => {
     expect(formatValue(9_500, 'usd-adaptive', '—', { locale: 'zh-CN' })).toBe('9,500美元');
     expect(formatValue(9_500, 'usd-adaptive', '—', { locale: 'en-US' })).toBe('$9.5K');
     expect(formatValue(850, 'usd-adaptive', '—', { locale: 'en-US' })).toBe('$850');
@@ -34,7 +34,7 @@ describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
     expect(formatValue(500, 'cny-adaptive-trimmed-no-yuan', '—', { locale: 'en-US' })).toBe('500');
   });
 
-  it('localizes percentage points to lowercase p and translates real measurement units', () => {
+  it('localizes percentage points to lowercase p and translates real measurement units', (): void => {
     expect(formatValue(1.2, 'points-1-signed', '—', { locale: 'zh-CN' })).toBe('+1.2P');
     expect(formatValue(1.2, 'points-1-signed', '—', { locale: 'en-US' })).toBe('+1.2p');
     expect(formatValue(0.05, 'yoy-p-signed', '—', { locale: 'en-US' })).toBe('+5p');
@@ -55,12 +55,12 @@ describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
     expect(seriesDisplayName('Customers', '家', 'en-US')).toBe('Customers');
   });
 
-  it('selects consistent axis numericScale for en-US and zh-CN', () => {
+  it('selects consistent axis numericScale for en-US and zh-CN', (): void => {
     expect(numericScale('compact-wan-0', 50_000, '', false, 'zh-CN')?.unit).toBe('万');
     expect(numericScale('compact-wan-0', 50_000, '', false, 'en-US')).toMatchObject({ divisor: 1e3, unit: 'K' });
   });
 
-  it('localizes chart value-axis headings and tick numbers in English', () => {
+  it('localizes chart value-axis headings and tick numbers in English', (): void => {
     const countAxis = numericAxisPresentation(
       [{ format: 'count-adaptive', unit: '家', displayUnit: '家', magnitude: 180_000 }],
       'en-US',
@@ -94,7 +94,7 @@ describe('engine i18n numeric and unit formatting (ADR-0133)', () => {
     expect(usdAxis.name).toBe('$M');
   });
 
-  it('handles compositional units (位, 万位, 万天, 万元) cleanly in English', () => {
+  it('handles compositional units (位, 万位, 万天, 万元) cleanly in English', (): void => {
     expect(fieldUnitText('位', 'number-0', '12', 'en-US')).toBeUndefined();
     expect(fieldUnitText('万位', 'number-1', '1.2', 'en-US')).toBe('10K');
     expect(fieldUnitText('万天', 'number-1', '1.2', 'en-US')).toBe('10K d');

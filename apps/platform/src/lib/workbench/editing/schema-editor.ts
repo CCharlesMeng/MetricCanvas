@@ -41,12 +41,15 @@ export interface SchemaInspectionResult {
 type JsonSchemaNode = Record<string, unknown>;
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 
-function resolveSchemaRef(node: JsonSchemaNode | null, defs: Record<string, JsonSchemaNode>): JsonSchemaNode | null {
-  if (!node) return null;
+function resolveSchemaRef(
+  node: JsonSchemaNode | null,
+  defs: Record<string, JsonSchemaNode>,
+): JsonSchemaNode | null {
+  if (!node) {
+    return null;
+  }
   if (typeof node.$ref === 'string' && node.$ref.startsWith('#/definitions/')) {
     return asObject(defs[node.$ref.slice('#/definitions/'.length)]);
   }
@@ -58,24 +61,33 @@ function collectPropsProperties(
   defs: Record<string, JsonSchemaNode>,
 ): Record<string, JsonSchemaNode> {
   const resolved = resolveSchemaRef(propsSchema, defs);
-  if (!resolved) return {};
+  if (!resolved) {
+    return {};
+  }
   const result: Record<string, JsonSchemaNode> = {};
   const direct = asObject(resolved.properties);
   if (direct) {
     for (const [k, v] of Object.entries(direct)) {
       const obj = asObject(v);
-      if (obj) result[k] = obj;
+      if (obj) {
+        result[k] = obj;
+      }
     }
   }
-  const branches = Array.isArray(resolved.anyOf)
-    ? resolved.anyOf
-    : Array.isArray(resolved.oneOf)
-      ? resolved.oneOf
-      : [];
+  let branches: unknown[];
+  if (Array.isArray(resolved.anyOf)) {
+    branches = resolved.anyOf;
+  } else if (Array.isArray(resolved.oneOf)) {
+    branches = resolved.oneOf;
+  } else {
+    branches = [];
+  }
   for (const branch of branches) {
     const nested = collectPropsProperties(asObject(branch), defs);
     for (const [k, v] of Object.entries(nested)) {
-      if (!result[k]) result[k] = v;
+      if (!result[k]) {
+        result[k] = v;
+      }
     }
   }
   return result;
@@ -92,9 +104,11 @@ export function componentSchemaProps(
 }
 
 function isTextValueRef(node: JsonSchemaNode): boolean {
-  if (node.$ref === '#/definitions/textValue' || node.$ref === '#/definitions/nonEmptyTextValue') return true;
+  if (node.$ref === '#/definitions/textValue' || node.$ref === '#/definitions/nonEmptyTextValue') {
+    return true;
+  }
   if (Array.isArray(node.allOf)) {
-    return node.allOf.some((item) => {
+    return node.allOf.some((item: unknown): boolean => {
       const ref = asObject(item)?.$ref;
       return ref === '#/definitions/textValue' || ref === '#/definitions/nonEmptyTextValue';
     });
@@ -109,14 +123,19 @@ function classifyScalarSchema(
   currentValue: unknown,
 ): SchemaScalarField | null {
   const node = resolveSchemaRef(raw, defs);
-  if (!node) return null;
-  if (Array.isArray(node.enum) && node.enum.every((v) => typeof v === 'string')) {
+  if (!node) {
+    return null;
+  }
+  if (Array.isArray(node.enum) && node.enum.every((v: unknown): v is string => typeof v === 'string')) {
     return {
       key,
       label: businessPropLabel(key),
       kind: 'choice',
       value: currentValue,
-      choices: (node.enum as string[]).map((v) => ({ value: v, label: businessEnumLabel(v) })),
+      choices: (node.enum as string[]).map((v): { value: string; label: string } => ({
+        value: v,
+        label: businessEnumLabel(v),
+      })),
     };
   }
   if (typeof node.const === 'string') {
@@ -165,7 +184,9 @@ export function inspectComponentSchema(
   const tier3SchemaKeys: string[] = [];
 
   for (const [key, fieldSchema] of Object.entries(propSchemas)) {
-    if (TIER2_COMPOSITE_KEYS.has(key) || HIDDEN_INTERNAL_KEYS.has(key)) continue;
+    if (TIER2_COMPOSITE_KEYS.has(key) || HIDDEN_INTERNAL_KEYS.has(key)) {
+      continue;
+    }
     const currentValue = props?.[key];
     const scalar = classifyScalarSchema(key, fieldSchema, defs, currentValue);
     if (scalar) {
@@ -182,11 +203,14 @@ export function inspectComponentSchema(
   return { type, scalars, complexFallbacks, tier3SchemaKeys };
 }
 
-function locateComponent(document: Record<string, unknown>, locator: ComponentLocator): Record<string, unknown> | null {
+function locateComponent(
+  document: Record<string, unknown>,
+  locator: ComponentLocator,
+): Record<string, unknown> | null {
   const sections = Array.isArray(document.sections) ? document.sections : [];
-  const section = sections.map(asObject).find((s) => s?.id === locator.sectionId);
+  const section = sections.map(asObject).find((s): boolean => s?.id === locator.sectionId);
   const components = Array.isArray(section?.components) ? section.components : [];
-  return components.map(asObject).find((c) => c?.id === locator.componentId) ?? null;
+  return components.map(asObject).find((c): boolean => c?.id === locator.componentId) ?? null;
 }
 
 /** Atomically writes a single Tier 1 scalar prop without disturbing sibling or Tier 3 complex fields. */
@@ -199,13 +223,18 @@ export function applySchemaScalarEdit(
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
   const component = locateComponent(next, locator);
   const props = asObject(component?.props);
-  if (!component || !props) return { ok: false, message: '未找到目标组件，未修改页面。' };
+  if (!component || !props) {
+    return { ok: false, message: '未找到目标组件，未修改页面。' };
+  }
   const inspection = inspectComponentSchema(String(component.type), props);
-  if (!inspection.scalars.some((item) => item.key === key)) {
+  if (!inspection.scalars.some((item): boolean => item.key === key)) {
     return { ok: false, message: '该属性不支持直接修改，未修改页面。' };
   }
-  if (value === undefined || value === '') delete props[key];
-  else props[key] = structuredClone(value);
+  if (value === undefined || value === '') {
+    delete props[key];
+  } else {
+    props[key] = structuredClone(value);
+  }
   return projectCanvasDraft(next);
 }
 
@@ -223,7 +252,13 @@ export function moveTableColumn(
     return { ok: false, message: '目标不是有效表格，未调整列顺序。' };
   }
   const cols = props.columns;
-  if (fromIndex < 0 || toIndex < 0 || fromIndex >= cols.length || toIndex >= cols.length || fromIndex === toIndex) {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= cols.length ||
+    toIndex >= cols.length ||
+    fromIndex === toIndex
+  ) {
     return { ok: true, draft };
   }
   const [moved] = cols.splice(fromIndex, 1);
@@ -246,16 +281,22 @@ function resolveLeafColumn(columns: unknown, indices: number[]): Record<string, 
   let cursor = columns;
   let target: Record<string, unknown> | null = null;
   for (const [offset, idx] of indices.entries()) {
-    if (!Array.isArray(cursor) || idx < 0 || idx >= cursor.length) return null;
+    if (!Array.isArray(cursor) || idx < 0 || idx >= cursor.length) {
+      return null;
+    }
     target = asObject(cursor[idx]);
-    if (offset < indices.length - 1 && target?.kind !== 'group') return null;
+    if (offset < indices.length - 1 && target?.kind !== 'group') {
+      return null;
+    }
     cursor = target?.children;
   }
   return target && target.kind !== 'group' ? target : null;
 }
 
 function applyColumnClickMode(column: Record<string, unknown>, patch: TableColumnInteractionPatch): void {
-  if (!patch.clickMode) return;
+  if (!patch.clickMode) {
+    return;
+  }
   if (patch.clickMode === 'none') {
     delete column.selection;
     delete column.navigate;
@@ -265,9 +306,8 @@ function applyColumnClickMode(column: Record<string, unknown>, patch: TableColum
   if (patch.clickMode === 'filter' && patch.filterId) {
     delete column.navigate;
     delete column.link;
-    const fieldName = typeof column.field === 'string'
-      ? column.field
-      : String(asObject(column.field)?.field ?? '');
+    const fieldName =
+      typeof column.field === 'string' ? column.field : String(asObject(column.field)?.field ?? '');
     if (fieldName) {
       column.selection = { writes: { [patch.filterId]: { field: fieldName } } };
     }
@@ -295,12 +335,17 @@ export function editTableColumn(
     return { ok: false, message: '目标不是有效表格，未修改列设置。' };
   }
   const col = resolveLeafColumn(props.columns, indices);
-  if (!col) return { ok: false, message: '未找到指定表格列。' };
+  if (!col) {
+    return { ok: false, message: '未找到指定表格列。' };
+  }
   for (const key of ['title', 'width', 'align', 'fixed', 'sortable'] as const) {
     if (key in patch) {
       const val = patch[key];
-      if (val === undefined || val === '') delete col[key];
-      else col[key] = val;
+      if (val === undefined || val === '') {
+        delete col[key];
+      } else {
+        col[key] = val;
+      }
     }
   }
   applyColumnClickMode(col, patch);
@@ -327,12 +372,14 @@ export function editIocHeader(
   }
   if (patch.filterIds !== undefined) {
     const existing = Array.isArray(props.components) ? props.components.map(asObject).filter(Boolean) : [];
-    const nonFilterControls = existing.filter((item) => item?.type !== 'filterControl');
-    const filterControls = patch.filterIds.map((filterId) => ({
-      id: `header-filter-${filterId}`,
-      type: 'filterControl',
-      props: { filterId },
-    }));
+    const nonFilterControls = existing.filter((item): boolean => item?.type !== 'filterControl');
+    const filterControls = patch.filterIds.map(
+      (filterId): { id: string; type: string; props: { filterId: string } } => ({
+        id: `header-filter-${filterId}`,
+        type: 'filterControl',
+        props: { filterId },
+      }),
+    );
     props.components = [...filterControls, ...nonFilterControls];
   }
   next.schemaVersion = versionPolicy.current;

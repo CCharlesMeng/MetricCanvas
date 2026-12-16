@@ -36,12 +36,7 @@ import {
   replaceRuntimeSearch,
   sameURLSearch,
 } from '../url-search';
-import {
-  decideFilterSearch,
-  type FilterSearchDecision,
-  type FilterSearchTrigger,
-  urlHasDeclaredFilterKeys,
-} from './filter-search-policy';
+import { decideFilterSearch, type FilterSearchDecision } from './filter-search-policy';
 import type { PageState, UrlSyncSnapshot } from './types';
 
 export interface InitialFilterURLResult {
@@ -67,9 +62,13 @@ export function readInitialFilterURL(
   const rollingInputs = new Set<string>();
   const query = new URLSearchParams(search);
   const pendingRegion = bootstrap ? undefined : pendingIocRegionURL(page, search);
-  const filters = (page.filters ?? []).filter((filter) => {
-    if (pendingRegion && isIocRegionFilterId(filter.id)) return false;
-    if (bootstrap || !requestsRollingFinalization(filter, query)) return true;
+  const filters = (page.filters ?? []).filter((filter): boolean => {
+    if (pendingRegion && isIocRegionFilterId(filter.id)) {
+      return false;
+    }
+    if (bootstrap || !requestsRollingFinalization(filter, query)) {
+      return true;
+    }
     rollingInputs.add(filter.id);
     return false;
   });
@@ -89,12 +88,14 @@ export function mergedSearch(
   const iocRegion = usesIocRegion(page);
   const activeKeys = onlyFilterIds ? new Set<string>() : undefined;
   for (const declaration of declarations) {
-    if (preparingFilters.includes(declaration.id)) continue;
+    if (preparingFilters.includes(declaration.id)) {
+      continue;
+    }
     const keys = filterURLKeys(declaration, iocRegion);
     if (
       onlyFilterIds &&
       !onlyFilterIds.has(declaration.id) &&
-      !Object.values(keys).some((key) => params.has(key))
+      !Object.values(keys).some((key): boolean => params.has(key))
     ) {
       continue;
     }
@@ -104,7 +105,9 @@ export function mergedSearch(
     }
   }
   for (const [key, value] of new URLSearchParams(state.toURL(declarations))) {
-    if (!activeKeys || activeKeys.has(key)) params.append(key, value);
+    if (!activeKeys || activeKeys.has(key)) {
+      params.append(key, value);
+    }
   }
   return params.toString();
 }
@@ -124,7 +127,9 @@ export function initialSearchWithFinalization(
     deferredIds: new Set(preparation.deferred.keys()),
     hasPendingPreparation: preparation.pending.size > 0,
   });
-  if (!decision.writeURL) return initial;
+  if (!decision.writeURL) {
+    return initial;
+  }
   const next = mergedSearch(
     page,
     declarations,
@@ -140,12 +145,14 @@ export function initialSearchWithFinalization(
 }
 
 export function targetInputKeyForPage(pageState: PageState): string {
-  if (pageState.phase !== 'ready') return '[]';
+  if (pageState.phase !== 'ready') {
+    return '[]';
+  }
   const hrefs = [
     ...new Set(
       declaredNavigationTargets(pageState.page)
-        .filter((target) => target.validateTargetInputs)
-        .map((target) => target.href),
+        .filter((target): true | undefined => target.validateTargetInputs)
+        .map((target): string => target.href),
     ),
   ].sort();
   return JSON.stringify(hrefs);
@@ -213,7 +220,7 @@ export class UrlParamSyncController {
   private sessionPage: Page | undefined;
   private sessionNavigation: RuntimeNavigation | undefined;
   private sessionEmit: ((event: RuntimeViewEvent) => void) | undefined;
-  private tabSelectionsRef: () => Record<string, string> = () => ({});
+  private tabSelectionsRef: () => Record<string, string> = (): {} => ({});
 
   constructor(private readonly deps: UrlParamSyncDeps) {}
 
@@ -227,7 +234,9 @@ export class UrlParamSyncController {
   }
 
   setNavigationMessage(message: string): void {
-    if (this.state.navigationMessage === message) return;
+    if (this.state.navigationMessage === message) {
+      return;
+    }
     this.publish({ navigationMessage: message });
   }
 
@@ -264,7 +273,7 @@ export class UrlParamSyncController {
     this.sessionSearchBound = false;
     this.sessionNavigation = undefined;
     this.sessionEmit = undefined;
-    this.tabSelectionsRef = () => ({});
+    this.tabSelectionsRef = (): {} => ({});
   }
 
   setSessionSearch(search: string): void {
@@ -281,28 +290,33 @@ export class UrlParamSyncController {
   }
 
   syncPreservedHostSearch(page: Page, incomingSearch: string): void {
-    if (!this.sessionSearchBound) return;
+    if (!this.sessionSearchBound) {
+      return;
+    }
     this.sessionSearch = mergePreservedHostSearch(page, this.sessionSearch, incomingSearch);
   }
 
   syncedTabSearch(value: string): string {
-    if (!this.sessionPage) return value;
+    if (!this.sessionPage) {
+      return value;
+    }
     return tabSearch(value, this.tabSelectionsRef(), this.sessionPage);
   }
 
   syncTabSearch(selections: Record<string, string>): void {
-    if (!this.sessionPage) return;
+    if (!this.sessionPage) {
+      return;
+    }
     const nextSearch = tabSearch(this.sessionSearch, selections, this.sessionPage);
-    if (sameURLSearch(nextSearch, this.sessionSearch)) return;
+    if (sameURLSearch(nextSearch, this.sessionSearch)) {
+      return;
+    }
     this.sessionSearch = nextSearch;
     replaceRuntimeSearch(this.sessionNavigation, nextSearch, this.sessionPage);
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
-  applyFilterSearch(
-    decision: FilterSearchDecision,
-    context: FilterSearchExecutionContext,
-  ): string {
+  applyFilterSearch(decision: FilterSearchDecision, context: FilterSearchExecutionContext): string {
     const { page, declarations, preparingFilters, state, navigationAdapter, emit } = context;
     const merged = mergedSearch(
       page,
@@ -340,57 +354,6 @@ export class UrlParamSyncController {
     return eventSearch;
   }
 
-  syncFilterSearch(
-    page: Page,
-    declarations: readonly FilterDeclaration[],
-    preparingFilters: readonly string[],
-    state: FilterState,
-    navigationAdapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
-    replaceWhenUnchanged = false,
-    onlyFilterIds?: ReadonlySet<string>,
-    syncURLOnlyIfPresent = false,
-    eventFilterIds?: ReadonlySet<string>,
-  ): string {
-    const emptyIds: ReadonlySet<string> = new Set();
-    let trigger: FilterSearchTrigger;
-    if (syncURLOnlyIfPresent) {
-      const changedIds = onlyFilterIds ?? emptyIds;
-      trigger = {
-        kind: 'system-sync',
-        changedIds,
-        systemAppliedIds: eventFilterIds ?? emptyIds,
-        urlHasChangedKeys: urlHasDeclaredFilterKeys(page, declarations, this.sessionSearch, changedIds),
-      };
-    } else if (onlyFilterIds) {
-      trigger = {
-        kind: 'revision-sync',
-        systemAppliedIds: eventFilterIds ?? emptyIds,
-      };
-    } else {
-      trigger = { kind: 'user-commit', replaceWhenUnchanged };
-    }
-    const decision = decideFilterSearch(trigger);
-    const effectiveDecision: FilterSearchDecision =
-      !syncURLOnlyIfPresent && onlyFilterIds?.size
-        ? {
-            ...decision,
-            urlFilterIds: onlyFilterIds,
-            eventFilterIds: eventFilterIds?.size
-              ? new Set([...onlyFilterIds, ...eventFilterIds])
-              : undefined,
-          }
-        : decision;
-    return this.applyFilterSearch(effectiveDecision, {
-      page,
-      declarations,
-      preparingFilters,
-      state,
-      navigationAdapter,
-      emit,
-    });
-  }
-
   loadTargetInputs(
     hrefs: readonly string[],
     provider: RuntimeNavigation['resolveTargetInputs'],
@@ -400,19 +363,18 @@ export class UrlParamSyncController {
     if (provider) {
       for (const href of hrefs) {
         void Promise.resolve()
-          .then(() => provider(href, { signal: controller.signal }))
-          .then((contract) => {
+          .then(
+            (): ReturnType<typeof provider> => provider(href, { signal: controller.signal }),
+          )
+          .then((contract): void => {
             if (!controller.signal.aborted && contract) {
               const next = new Map(this.state.targetInputs);
               next.set(href, structuredClone(contract));
               this.publish({ targetInputs: next });
             }
           })
-          .catch((cause) => {
-            if (
-              !controller.signal.aborted &&
-              preservedQueryError(cause).code !== 'DQE_CANCELLED'
-            ) {
+          .catch((cause: unknown): void => {
+            if (!controller.signal.aborted && preservedQueryError(cause).code !== 'DQE_CANCELLED') {
               warnRuntimeFallback('NAVIGATION_TARGET_INPUTS', '读取目标页面输入契约失败', {
                 href,
                 cause,
@@ -421,7 +383,7 @@ export class UrlParamSyncController {
           });
       }
     }
-    return () => controller.abort();
+    return (): void => controller.abort();
   }
 
   targetResult(
@@ -434,7 +396,7 @@ export class UrlParamSyncController {
     const hasBlockedSource =
       target.validateTargetInputs &&
       Object.values(target.query ?? {}).some(
-        (binding) =>
+        (binding): boolean =>
           binding.source === 'filter' &&
           blockedFilters.includes(binding.id) &&
           !(verifiedRegion && isIocRegionFilterId(binding.id)),
@@ -455,7 +417,9 @@ export class UrlParamSyncController {
       targetInputs.get(target.href),
       this.deps.getCandidateClock(),
     );
-    if (!result.ok) return result;
+    if (!result.ok) {
+      return result;
+    }
     const navigation = this.deps.getNavigation();
     try {
       return { ok: true, href: navigation?.resolveHref?.(result.href) ?? result.href };
@@ -500,7 +464,9 @@ export class UrlParamSyncController {
     entry?: Pick<RuntimeNavigationTarget, 'replace' | 'sourcePageId'>,
     office?: OfficeNavigationInput,
   ): void {
-    if (event && isModifiedClickEvent(event)) return;
+    if (event && isModifiedClickEvent(event)) {
+      return;
+    }
     const pageState = this.deps.getPageState();
     const sourcePageId = pageState.phase === 'ready' ? pageState.page.id : undefined;
     this.deps.setPendingOffice(office);
@@ -528,11 +494,15 @@ export class UrlParamSyncController {
     }
   }
 
-  textLink(link: TextLink) {
+  textLink(link: TextLink): {
+    label: string;
+    href: string | undefined;
+    onclick: (event: MouseEvent) => void;
+  } {
     return {
       label: link.label,
       href: this.targetHref(link),
-      onclick: (event: MouseEvent) => this.navigateTarget(link, {}, event),
+      onclick: (event: MouseEvent): void => this.navigateTarget(link, {}, event),
     };
   }
 }

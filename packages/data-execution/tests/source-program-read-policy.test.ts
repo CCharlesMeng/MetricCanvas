@@ -1,18 +1,23 @@
+import { setImmediate } from 'node:timers/promises';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, Page, Row } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
+import distinctFixture from '../../page/fixtures/contract-valid/data-source-distinct.json';
 import pagedJoinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import pagedUnionFixture from '../../page/fixtures/contract-valid/paged-union-page.json';
-import type { DataGateway } from '../src/ports';
+import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { initialFilterValues } from '../src/query/filter-values';
 import { SourceRangeError } from '../src/source-program/range-policy';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
+import { deferred } from './fixtures/required';
 import { officeGateway } from './fixtures/office-gateway';
 
 function parseFixture(raw: unknown): Page {
   const parsed = parsePage(raw);
-  if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw new Error(JSON.stringify(parsed.errors));
+  }
   return parsed.page;
 }
 
@@ -117,8 +122,19 @@ async function collectSnapshots(
   return outputs;
 }
 
-describe('source-program read policy: cancellation & failure propagation', () => {
-  it('rejects pre-aborted ordinary and combined reads before calling gateway', async () => {
+function pauseFirstQuery(gateway: DataGateway): Mock<DataGateway['fetchData']> {
+  const fetchData = vi.fn(gateway.fetchData);
+  fetchData.mockImplementationOnce(
+    (_query, _diagnostics, signal): Promise<DataGatewayResult> =>
+      new Promise((_resolve, reject): void => {
+        signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
+      }),
+  );
+  return fetchData;
+}
+
+describe('source-program read policy: cancellation & failure propagation', (): void => {
+  it('rejects pre-aborted ordinary and combined reads before calling gateway', async (): Promise<void> => {
     const fetchData = vi.fn<DataGateway['fetchData']>();
     const gateway: DataGateway = { fetchData };
     const controller = new AbortController();
@@ -175,15 +191,15 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     expect(fetchData).not.toHaveBeenCalled();
   });
 
-  it('aborts in-flight ordinary read and propagates cancellation without yielding stale data', async () => {
+  it('aborts in-flight ordinary read and propagates cancellation without yielding stale data', async (): Promise<void> => {
     const page = ordinaryPage();
     const controller = new AbortController();
     let seenSignal: AbortSignal | undefined;
     const gateway: DataGateway = {
-      fetchData(_query, _diagnostics, signal) {
+      fetchData(_query, _diagnostics, signal): Promise<DataGatewayResult> {
         seenSignal = signal;
-        return new Promise((_resolve, reject) => {
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+        return new Promise((_resolve, reject): void => {
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
           controller.abort(new DOMException('user cancelled', 'AbortError'));
         });
       },
@@ -192,7 +208,7 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     const yielded: string[] = [];
     try {
       await expect(
-        (async () => {
+        (async (): Promise<void> => {
           for await (const update of program.read({
             roots: ['sales'],
             conditions: initialFilterValues(page.filters ?? []),
@@ -209,15 +225,60 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('aborts in-flight pagedUnion and pagedJoin reads and propagates cancellation', async () => {
+  it.each(['华东', '华南'])(
+    'resumes background reads for %s while a cancelled gateway reply is outstanding',
+    async (region): Promise<void> => {
+      const page = ordinaryPage();
+      const gate = deferred<DataGatewayResult>();
+      const started = deferred<void>();
+      const fetchData = vi
+        .fn<DataGateway['fetchData']>()
+        .mockImplementationOnce((): Promise<DataGatewayResult> => {
+          started.resolve();
+          return gate.promise;
+        })
+        .mockResolvedValue({ rows: [{ region, amount: 200 }], totalCount: 1 });
+      const program = createSourceProgram(page, { gateway: { fetchData } });
+      const controller = new AbortController();
+      const reason = new DOMException('cancelled', 'AbortError');
+      const conditions = initialFilterValues(page.filters ?? []);
+      try {
+        const first = collectSnapshots(
+          program.read({ roots: ['sales'], conditions, signal: controller.signal }),
+        );
+        await started.promise;
+        controller.abort(reason);
+        await expect(first).rejects.toBe(reason);
+        expect(fetchData.mock.calls[0][2]?.aborted).toBe(true);
+        conditions.set('region', { type: 'dimension', dimension: 'region', values: [region] });
+        const retry = collectSnapshots(
+          program.read({ roots: ['sales'], conditions, background: true }),
+        );
+        await setImmediate();
+        const dispatched = fetchData.mock.calls.length;
+        gate.resolve({ rows: [{ region: '华东', amount: 1 }], totalCount: 1 });
+        const snapshots = await retry;
+        expect(dispatched).toBe(2);
+        expect(fetchData).toHaveBeenCalledTimes(2);
+        expect(snapshots.get('sales')).toMatchObject({
+          status: 'ready',
+          rows: [{ region, amount: 200 }],
+        });
+      } finally {
+        program.dispose();
+      }
+    },
+  );
+
+  it('aborts in-flight pagedUnion and pagedJoin reads and propagates cancellation', async (): Promise<void> => {
     const unionPage = parseFixture(pagedUnionFixture);
     const unionController = new AbortController();
     let unionSignal: AbortSignal | undefined;
     const unionGateway: DataGateway = {
-      fetchData(_query, _diagnostics, signal) {
+      fetchData(_query, _diagnostics, signal): Promise<DataGatewayResult> {
         unionSignal = signal;
-        return new Promise((_resolve, reject) => {
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+        return new Promise((_resolve, reject): void => {
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
           unionController.abort(new DOMException('cancel union', 'AbortError'));
         });
       },
@@ -242,10 +303,10 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     const joinController = new AbortController();
     let joinSignal: AbortSignal | undefined;
     const joinGateway: DataGateway = {
-      fetchData(_query, _diagnostics, signal) {
+      fetchData(_query, _diagnostics, signal): Promise<DataGatewayResult> {
         joinSignal = signal;
-        return new Promise((_resolve, reject) => {
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+        return new Promise((_resolve, reject): void => {
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
           joinController.abort(new DOMException('cancel join', 'AbortError'));
         });
       },
@@ -267,10 +328,93 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('propagates SourceRangeError on ordinary complete reads even when allowPartial is true', async () => {
+  it.each([true, false])(
+    'preserves the original abort reason while selecting a join page (progress enabled: %s)',
+    async (progressEnabled): Promise<void> => {
+      const page = parseFixture(pagedJoinFixture);
+      const fetchData = pauseFirstQuery(officeGateway());
+      const program = createSourceProgram(page, { gateway: { fetchData } });
+      const controller = new AbortController();
+      const reason = new DOMException('selection superseded', 'AbortError');
+      const onProgress = vi.fn();
+      const root = 'office-overview';
+      const request = {
+        roots: [root],
+        conditions: initialFilterValues(page.filters ?? []),
+        views: new Map([
+          [
+            root,
+            {
+              ...defaultSourceView(page, root),
+              sort: [{ field: 'bidding-amount', direction: 'desc' as const }],
+            },
+          ],
+        ]),
+      };
+      try {
+        const stream = program.read({
+          ...request,
+          signal: controller.signal,
+          onProgress: progressEnabled ? onProgress : undefined,
+        });
+        const pending = stream.next();
+        expect(fetchData).toHaveBeenCalledTimes(1);
+        expect(fetchData.mock.calls[0][0].pagination).toEqual({ offset: 0, limit: 3 });
+        controller.abort(reason);
+        await expect(pending).rejects.toBe(reason);
+        expect((await stream.next()).done).toBe(true);
+        expect(fetchData.mock.calls[0][2]?.aborted).toBe(true);
+        expect(onProgress).not.toHaveBeenCalled();
+        expect(fetchData).toHaveBeenCalledTimes(1);
+
+        const recovered = await collectSnapshots(program.read(request));
+        expect(recovered.get(root)).toMatchObject({ status: 'ready' });
+        expect(fetchData.mock.calls[1][0]).toEqual(fetchData.mock.calls[0][0]);
+      } finally {
+        program.dispose();
+      }
+    },
+  );
+
+  it('releases an outstanding query when the consumer closes the stream after an inline result', async (): Promise<void> => {
+    const page = ordinaryPage();
+    const fetchData = pauseFirstQuery({
+      async fetchData(): Promise<DataGatewayResult> {
+        return { rows: [{ region: '华东', amount: 42 }], totalCount: 1 };
+      },
+    });
+    const program = createSourceProgram(page, { gateway: { fetchData } });
+    const conditions = initialFilterValues(page.filters ?? []);
+    try {
+      const stream = program.read({ roots: ['static-rows', 'sales'], conditions });
+      expect(await stream.next()).toMatchObject({
+        done: false,
+        value: { sourceId: 'static-rows' },
+      });
+      expect(fetchData).toHaveBeenCalledTimes(1);
+      const signal = fetchData.mock.calls[0][2];
+      expect(signal?.aborted).toBe(false);
+      expect((await stream.return(undefined)).done).toBe(true);
+      expect(signal?.aborted).toBe(true);
+
+      const recovered = await collectSnapshots(program.read({ roots: ['sales'], conditions }));
+      expect(fetchData).toHaveBeenCalledTimes(2);
+      expect(recovered.get('sales')).toMatchObject({
+        status: 'ready',
+        rows: [{ region: '华东', amount: 42 }],
+      });
+    } finally {
+      program.dispose();
+    }
+  });
+
+  it('propagates SourceRangeError on ordinary complete reads even when allowPartial is true', async (): Promise<void> => {
     const page = ordinaryPage();
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{
+        rows: Array<{ region: string; amount: number }>;
+        totalCount: number;
+      }> {
         return {
           rows: [
             { region: '华东', amount: 1 },
@@ -311,11 +455,11 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('distinguishes screen, complete, allowPartial, and SourceRangeError propagation for pagedUnion', async () => {
+  it('distinguishes screen, complete, allowPartial, and SourceRangeError propagation for pagedUnion', async (): Promise<void> => {
     const page = parseFixture(pagedUnionFixture);
-    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
     const failingGateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Object.assign(new Error('union upstream down'), { code: 'DQE_UPSTREAM_ERROR' });
       },
     };
@@ -380,12 +524,12 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('distinguishes screen, complete, allowPartial, and SourceRangeError propagation for pagedJoin', async () => {
+  it('distinguishes screen, complete, allowPartial, and SourceRangeError propagation for pagedJoin', async (): Promise<void> => {
     const page = parseFixture(pagedJoinFixture);
-    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
     const conditions = initialFilterValues(page.filters ?? []);
     const failingGateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Object.assign(new Error('join upstream down'), { code: 'DQE_UPSTREAM_ERROR' });
       },
     };
@@ -458,10 +602,53 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('captures initialSnapshots and effective queries consistently for inline and query sources', () => {
+  it('reports conflicting distinct rows without exposing key values in errors or logs', async (): Promise<void> => {
+    const page = parseFixture(distinctFixture);
+    const key = 'synthetic-private-key';
+    const row = { 'region-dept': key, 'has-sales-mgmt-rule': 'yes' };
+    const conflict = { ...row, 'has-sales-mgmt-rule': 'no' };
+    const fetchData = vi
+      .fn<DataGateway['fetchData']>()
+      .mockResolvedValueOnce({ rows: [row, conflict], totalCount: 2 })
+      .mockResolvedValueOnce({ rows: [row, row], totalCount: 2 });
+    const program = createSourceProgram(page, { gateway: { fetchData } });
+    const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const sourceId = 'region-dept-rules';
+    const request = { roots: [sourceId], conditions: new Map(), freshness: 'refresh' as const };
+    try {
+      const snapshots: DataSnapshot[] = [];
+      for await (const update of program.read(request)) {
+        snapshots.push(update.snapshot);
+      }
+      expect(snapshots).toHaveLength(2);
+      for (const snapshot of snapshots) {
+        expect(snapshot).toMatchObject({
+          status: 'error',
+          error: { code: 'UNKNOWN', message: expect.stringContaining('字段值不一致') },
+        });
+        expect(JSON.stringify(snapshot)).not.toContain(key);
+      }
+      expect(errorLog).toHaveBeenCalledTimes(1);
+      expect(errorLog.mock.calls[0][1]).toMatchObject({ dataSourceId: sourceId });
+      expect(JSON.stringify(errorLog.mock.calls)).not.toContain(key);
+
+      const recovered = await collectSnapshots(program.read(request));
+      expect(recovered.get(sourceId)).toMatchObject({
+        status: 'ready',
+        rows: [row],
+        totalCount: 1,
+      });
+      expect(errorLog).toHaveBeenCalledTimes(1);
+    } finally {
+      errorLog.mockRestore();
+      program.dispose();
+    }
+  });
+
+  it('captures initialSnapshots and effective queries consistently for inline and query sources', (): void => {
     const page = ordinaryPage(true);
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
         return { rows: [], totalCount: 0 };
       },
     };
@@ -513,4 +700,99 @@ describe('source-program read policy: cancellation & failure propagation', () =>
       program.dispose();
     }
   });
+});
+
+describe('computed source publication after a suspended read', (): void => {
+  function computedPage(roots: string[]): Page {
+    const source = {
+      source: { type: 'inline', rows: [{ region: 'east' }, { region: 'east' }] },
+      fields: { region: { type: 'string', role: 'dimension', label: '区域' } },
+      compute: [{ op: 'distinct', keys: ['region'] }],
+    };
+    return parseFixture({
+      schemaVersion: '6.152',
+      id: 'publication',
+      meta: { title: '快照发布' },
+      layout: 'dashboard',
+      dataSources: Object.fromEntries(roots.map((id): [string, typeof source] => [id, source])),
+      sections: [
+        {
+          id: 'main',
+          components: roots.map(
+            (
+              id,
+            ): {
+              type: string;
+              id: string;
+              layout: { span: number };
+              data: { main: string };
+              props: { columns: Array<{ field: string; title: string }> };
+            } => ({
+              type: 'table',
+              id: `table-${id}`,
+              layout: { span: 12 },
+              data: { main: id },
+              props: { columns: [{ field: 'region', title: '区域' }] },
+            }),
+          ),
+        },
+      ],
+    });
+  }
+
+  it('reads the clock only once per stream and respects an explicit request time', async (): Promise<void> => {
+    const roots = ['first', 'second'];
+    const clock = vi.fn((): Date => new Date('2026-12-15T00:00:00Z'));
+    const program = createSourceProgram(computedPage(roots), {
+      gateway: { fetchData: vi.fn<DataGateway['fetchData']>() },
+      clock,
+    });
+    try {
+      clock.mockClear();
+      const request = { roots, conditions: new Map() };
+      const updates = await collectSnapshots(program.read(request));
+      expect([...updates.keys()]).toEqual(roots);
+      expect(clock).toHaveBeenCalledTimes(1);
+      const explicit = new Date('2026-12-16T00:00:00Z');
+      expect(await collectSnapshots(program.read({ ...request, now: explicit }))).toEqual(updates);
+      expect(clock).toHaveBeenCalledTimes(1);
+    } finally {
+      program.dispose();
+    }
+  });
+
+  it.each([
+    { roots: ['first'], received: ['first'] },
+    { roots: ['first', 'second'], received: ['first', 'second', 'first'] },
+  ])(
+    'stops on abort after $received and releases the read for reuse',
+    async ({ roots, received }): Promise<void> => {
+      const fetchData = vi.fn<DataGateway['fetchData']>();
+      const program = createSourceProgram(computedPage(roots), { gateway: { fetchData } });
+      const controller = new AbortController();
+      const request = { roots, conditions: new Map() };
+      const stream = program.read({ ...request, signal: controller.signal });
+      try {
+        for (const sourceId of received) {
+          expect(await stream.next()).toMatchObject({
+            done: false,
+            value: { sourceId, snapshot: { status: 'ready', rows: [{ region: 'east' }] } },
+          });
+        }
+        const reason = new DOMException('cancel after yield', 'AbortError');
+        controller.abort(reason);
+        await expect(stream.next()).rejects.toBe(reason);
+        expect((await stream.next()).done).toBe(true);
+        const updates = [];
+        for await (const { sourceId, snapshot } of program.read(request)) {
+          updates.push(sourceId);
+          expect(snapshot).toMatchObject({ status: 'ready', rows: [{ region: 'east' }] });
+        }
+        expect(updates).toEqual([...roots, ...roots]);
+        expect(fetchData).not.toHaveBeenCalled();
+      } finally {
+        program.dispose();
+      }
+    },
+  );
 });

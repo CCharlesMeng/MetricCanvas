@@ -1,3 +1,4 @@
+import { ownEntry } from '../own-entry';
 import { valueSourceBinding, type ComponentValueSource } from '../components/component-value';
 import { resolveDataSourceFields } from '../query/data-source';
 import type { TypedError } from '../errors';
@@ -8,14 +9,14 @@ import {
   moneyFormatMatchesCurrency,
   staticFieldBinding,
   type FieldBinding,
-  type FieldDefinition
+  type FieldDefinition,
 } from '../fields/field';
 import {
   deriveComponentCapabilities,
   type Component,
   type ComponentAction,
   type ComponentData,
-  type Page
+  type Page,
 } from '../page';
 import { filterHasObservableConsumer } from '../edit/presentation-policy';
 import { matchesFieldValue } from '../query/result-field-contract';
@@ -25,7 +26,7 @@ export type BindingCheck = (
   binding: FieldBinding,
   path: string,
   expectedRole?: FieldDefinition['role'],
-  allowedDetailType?: FieldDefinition['type']
+  allowedDetailType?: FieldDefinition['type'],
 ) => void;
 
 export interface ComponentValidationContext {
@@ -39,33 +40,33 @@ export interface ComponentValidationContext {
 export function resolveBinding(
   page: Page,
   component: Component,
-  binding: FieldBinding
+  binding: FieldBinding,
 ): { field: FieldDefinition; fieldName: string } | { error: string } {
-  binding = staticFieldBinding(binding);
-  const slot = fieldSlot(binding);
-  const fieldName = fieldNameOf(binding);
-  const sourceId = (component.data as ComponentData | undefined)?.[slot];
+  const resolvedBinding = staticFieldBinding(binding);
+  const slot = fieldSlot(resolvedBinding);
+  const fieldName = fieldNameOf(resolvedBinding);
+  const sourceId = ownEntry(component.data as ComponentData | undefined, slot);
   if (sourceId === undefined) {
     return { error: `字段绑定引用了组件未声明的数据槽:${slot}` };
   }
-  const source = page.dataSources[sourceId];
+  const source = ownEntry(page.dataSources, sourceId);
   if (source === undefined) {
     return { error: `字段绑定的数据槽 ${slot} 指向未知数据源:${sourceId}` };
   }
-  const field = resolveDataSourceFields(source)[fieldName];
+  const field = ownEntry(resolveDataSourceFields(source), fieldName);
   if (field === undefined) {
     return { error: `字段 ${fieldName} 不在数据槽 ${slot} 的数据源 ${sourceId} 中` };
   }
   if (
     field.type === 'money' &&
-    typeof binding !== 'string' &&
-    !moneyFormatMatchesCurrency(binding.format, field.currency)
+    typeof resolvedBinding !== 'string' &&
+    !moneyFormatMatchesCurrency(resolvedBinding.format, field.currency)
   ) {
     return { error: '金额格式与静态货币不匹配' };
   }
   if (
-    typeof binding !== 'string' &&
-    isDictionaryValueFormat(binding.format) &&
+    typeof resolvedBinding !== 'string' &&
+    isDictionaryValueFormat(resolvedBinding.format) &&
     field.type !== 'string' &&
     field.type !== 'number'
   ) {
@@ -75,19 +76,23 @@ export function resolveBinding(
 }
 
 export function bindingKey(binding: FieldBinding): string {
-  binding = staticFieldBinding(binding);
-  return typeof binding === 'string' ? `main:${binding}` : `${binding.data}:${binding.field}`;
+  const resolvedBinding = staticFieldBinding(binding);
+  return typeof resolvedBinding === 'string'
+    ? `main:${resolvedBinding}`
+    : `${resolvedBinding.data}:${resolvedBinding.field}`;
 }
 
 export function checkColorRule(
   ctx: ComponentValidationContext,
   binding: FieldBinding,
   path: string,
-  legacy: boolean
+  legacy: boolean,
 ): void {
-  if (legacy) ctx.errors.push(schemaError(`${path}/colorRule`, 'colorRule 不得与旧染色声明同时使用'));
-  binding = staticFieldBinding(binding);
-  const resolved = resolveBinding(ctx.page, ctx.component, binding);
+  if (legacy) {
+    ctx.errors.push(schemaError(`${path}/colorRule`, 'colorRule 不得与旧染色声明同时使用'));
+  }
+  const resolvedBinding = staticFieldBinding(binding);
+  const resolved = resolveBinding(ctx.page, ctx.component, resolvedBinding);
   if (!('error' in resolved) && !['number', 'money'].includes(resolved.field.type)) {
     ctx.errors.push(schemaError(`${path}/colorRule`, 'colorRule 只支持 number 或 money 字段'));
   }
@@ -98,17 +103,17 @@ export function checkBinding(
   binding: FieldBinding,
   path: string,
   expectedRole?: FieldDefinition['role'],
-  allowedDetailType?: FieldDefinition['type']
+  allowedDetailType?: FieldDefinition['type'],
 ): void {
-  binding = staticFieldBinding(binding);
-  const resolved = resolveBinding(ctx.page, ctx.component, binding);
+  const resolvedBinding = staticFieldBinding(binding);
+  const resolved = resolveBinding(ctx.page, ctx.component, resolvedBinding);
   if ('error' in resolved) {
     ctx.errors.push(schemaError(path, resolved.error));
     return;
   }
   checkBindingRole(ctx.errors, resolved, path, expectedRole, allowedDetailType);
-  if (typeof binding !== 'string' && binding.match !== undefined) {
-    checkBindingMatch(ctx, binding.data, binding.match, `${path}/match`);
+  if (typeof resolvedBinding !== 'string' && resolvedBinding.match !== undefined) {
+    checkBindingMatch(ctx, resolvedBinding.data, resolvedBinding.match, `${path}/match`);
   }
 }
 
@@ -117,14 +122,14 @@ function checkBindingRole(
   resolved: { field: FieldDefinition; fieldName: string },
   path: string,
   expectedRole?: FieldDefinition['role'],
-  allowedDetailType?: FieldDefinition['type']
+  allowedDetailType?: FieldDefinition['type'],
 ): void {
   if (expectedRole !== undefined && resolved.field.role !== expectedRole) {
     errors.push(
       schemaError(
         path,
-        `字段 ${resolved.fieldName} 的 role 为 ${resolved.field.role}，此处要求 ${expectedRole}`
-      )
+        `字段 ${resolved.fieldName} 的 role 为 ${resolved.field.role}，此处要求 ${expectedRole}`,
+      ),
     );
   } else if (
     expectedRole === undefined &&
@@ -136,8 +141,8 @@ function checkBindingRole(
         path,
         allowedDetailType === undefined
           ? `嵌套明细字段 ${resolved.fieldName} 只能由显式支持 detail 的组件属性消费`
-          : `此组件属性只支持 ${allowedDetailType} 类型的 detail 字段:${resolved.fieldName}`
-      )
+          : `此组件属性只支持 ${allowedDetailType} 类型的 detail 字段:${resolved.fieldName}`,
+      ),
     );
   }
 }
@@ -146,7 +151,7 @@ function checkBindingMatch(
   ctx: ComponentValidationContext,
   data: string | undefined,
   match: { field: string; equals: unknown },
-  matchPath: string
+  matchPath: string,
 ): void {
   const matched = resolveBinding(ctx.page, ctx.component, { data, field: match.field });
   if ('error' in matched) {
@@ -155,15 +160,15 @@ function checkBindingMatch(
   }
   if (matched.field.role !== 'dimension') {
     ctx.errors.push(
-      schemaError(`${matchPath}/field`, `行匹配字段 ${matched.fieldName} 的 role 必须为 dimension`)
+      schemaError(`${matchPath}/field`, `行匹配字段 ${matched.fieldName} 的 role 必须为 dimension`),
     );
   }
   if (!matchesFieldValue(match.equals, matched.field)) {
     ctx.errors.push(
       schemaError(
         `${matchPath}/equals`,
-        `匹配值不符合字段 ${matched.fieldName} 的类型 ${matched.field.type}`
-      )
+        `匹配值不符合字段 ${matched.fieldName} 的类型 ${matched.field.type}`,
+      ),
     );
   }
 }
@@ -173,30 +178,36 @@ export function checkValueSource(
   source: ComponentValueSource,
   path: string,
   key: string,
-  role?: FieldDefinition['role']
+  role?: FieldDefinition['role'],
 ): void {
   const binding = valueSourceBinding(source);
-  if (binding !== undefined) checkBinding(ctx, binding, `${path}/${key}`, role);
+  if (binding !== undefined) {
+    checkBinding(ctx, binding, `${path}/${key}`, role);
+  }
 }
 
 export function bindingChecker(ctx: ComponentValidationContext): BindingCheck {
-  return (binding, path, expectedRole, allowedDetailType) =>
+  return (binding, path, expectedRole, allowedDetailType): void =>
     checkBinding(ctx, binding, path, expectedRole, allowedDetailType);
 }
 
 export function detailTitleErrors(
   detail: Extract<ComponentAction, { openDetail: unknown }>['openDetail'],
   path: string,
-  check: BindingCheck
+  check: BindingCheck,
 ): TypedError[] {
-  if (detail.title === undefined) return [];
+  if (detail.title === undefined) {
+    return [];
+  }
   const errors =
     detail.titleField === undefined
       ? []
       : [schemaError(`${path}/title`, 'title 与 titleField 不得同时声明')];
   if (typeof detail.title !== 'string') {
-    detail.title.parts.forEach((part, index) => {
-      if (typeof part !== 'string') check(part.field, `${path}/title/parts/${index}/field`);
+    detail.title.parts.forEach((part, index): void => {
+      if (typeof part !== 'string') {
+        check(part.field, `${path}/title/parts/${index}/field`);
+      }
     });
   }
   return errors;
@@ -208,26 +219,31 @@ export function actionErrors(
   page: Page,
   component: Component,
   _filterIds: ReadonlySet<string>,
-  check: BindingCheck
+  check: BindingCheck,
 ): TypedError[] {
-  if (!actions) return [];
+  if (!actions) {
+    return [];
+  }
   const errors: TypedError[] = [];
   if (!deriveComponentCapabilities(page, component).live) {
     const hasWriteFilter = actions.some(
-      (action) =>
+      (action): boolean =>
         'writeFilter' in action &&
-        !(Number(page.schemaVersion.split('.')[1]) >= 34 && filterHasObservableConsumer(page, action.writeFilter))
+        !(
+          Number(page.schemaVersion.split('.')[1]) >= 34 &&
+          filterHasObservableConsumer(page, action.writeFilter)
+        ),
     );
     if (hasWriteFilter) {
       errors.push(
         schemaError(
           `${componentPath}/props/actions`,
-          'writeFilter 只允许绑定 query 数据源的组件；navigate 与 openDetail 可以挂在 inline 组件上'
-        )
+          'writeFilter 只允许绑定 query 数据源的组件；navigate 与 openDetail 可以挂在 inline 组件上',
+        ),
       );
     }
   }
-  actions.forEach((action, index) => {
+  actions.forEach((action, index): void => {
     const path = `${componentPath}/props/actions/${index}`;
     if ('writeFilter' in action) {
       checkWriteFilterAction(action, path, page, check, errors);
@@ -245,17 +261,19 @@ function checkWriteFilterAction(
   path: string,
   page: Page,
   check: BindingCheck,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
-  const target = (page.filters ?? []).find((filter) => filter.id === action.writeFilter);
+  const target = (page.filters ?? []).find((filter): boolean => filter.id === action.writeFilter);
   if (!target) {
     errors.push(schemaError(`${path}/writeFilter`, `回写了未声明的筛选器:${action.writeFilter}`));
   } else if (target.type !== 'dimension') {
     errors.push(
-      schemaError(`${path}/writeFilter`, `回写目标必须是 dimension 筛选器:${action.writeFilter}`)
+      schemaError(`${path}/writeFilter`, `回写目标必须是 dimension 筛选器:${action.writeFilter}`),
     );
   }
-  if ('field' in action) check(action.field, `${path}/field`, 'dimension');
+  if ('field' in action) {
+    check(action.field, `${path}/field`, 'dimension');
+  }
 }
 
 function checkOpenDetailAction(
@@ -263,7 +281,7 @@ function checkOpenDetailAction(
   path: string,
   page: Page,
   check: BindingCheck,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
   // 详情浮层读被点那一行,因此每个字段都要能在组件自己的数据槽里解析。
   errors.push(...detailTitleErrors(detail, `${path}/openDetail`, check));
@@ -271,7 +289,7 @@ function checkOpenDetailAction(
     check(detail.titleField, `${path}/openDetail/titleField`);
   }
   if ('fields' in detail) {
-    detail.fields.forEach((item, fieldIndex) => {
+    detail.fields.forEach((item, fieldIndex): void => {
       check(item.field, `${path}/openDetail/fields/${fieldIndex}/field`);
     });
     return;
@@ -280,28 +298,37 @@ function checkOpenDetailAction(
 }
 
 function checkDetailViewBindings(
-  detail: Extract<Extract<ComponentAction, { openDetail: unknown }>['openDetail'], { view: string }>,
+  detail: Extract<
+    Extract<ComponentAction, { openDetail: unknown }>['openDetail'],
+    { view: string }
+  >,
   path: string,
   page: Page,
   check: BindingCheck,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
-  const view = page.detailViews?.find((candidate) => candidate.id === detail.view);
-  if (!view) errors.push(schemaError(`${path}/openDetail/view`, '详情视图不存在'));
+  const view = page.detailViews?.find((candidate): boolean => candidate.id === detail.view);
+  if (!view) {
+    errors.push(schemaError(`${path}/openDetail/view`, '详情视图不存在'));
+  }
   const required = view?.filters ?? [];
   if (
-    required.some((id) => !detail.bindings?.[id]) ||
-    Object.keys(detail.bindings ?? {}).some((id) => !required.includes(id))
+    required.some((id): boolean => !detail.bindings?.[id]) ||
+    Object.keys(detail.bindings ?? {}).some((id): boolean => !required.includes(id))
   ) {
     errors.push(schemaError(`${path}/openDetail/bindings`, '必须且只能绑定详情视图声明的全部参数'));
   }
   for (const binding of Object.values(detail.bindings ?? {})) {
-    if (binding.source === 'row') check(binding.field, `${path}/openDetail/bindings`);
-    else if (binding.source === 'param' && !page.params?.some((param) => param.id === binding.id)) {
+    if (binding.source === 'row') {
+      check(binding.field, `${path}/openDetail/bindings`);
+    } else if (
+      binding.source === 'param' &&
+      !page.params?.some((param): boolean => param.id === binding.id)
+    ) {
       errors.push(schemaError(path, '详情绑定页面参数不存在'));
     } else if (
       binding.source === 'filter' &&
-      !page.filters?.some((filter) => filter.id === binding.id)
+      !page.filters?.some((filter): boolean => filter.id === binding.id)
     ) {
       errors.push(schemaError(path, '详情绑定页面筛选不存在'));
     }

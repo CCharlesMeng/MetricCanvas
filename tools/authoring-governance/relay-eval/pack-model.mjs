@@ -11,8 +11,16 @@ export async function runPackModel(pack, task, transport, limit = 6) {
     reads.push({ name, sha256: digest(text) });
     return text;
   });
-  const result = { releaseId, sha256, root, reads, caseId: task.id };
-  if (!transport) return { ...result, status: 'blocked', reason: 'MODEL_TRANSPORT_UNAVAILABLE' };
+  const result = {
+    releaseId,
+    sha256,
+    root,
+    reads,
+    caseId: task.id,
+  };
+  if (!transport) {
+    return { ...result, status: 'blocked', reason: 'MODEL_TRANSPORT_UNAVAILABLE' };
+  }
   const messages = [
     {
       role: 'system',
@@ -38,7 +46,9 @@ export async function runPackModel(pack, task, transport, limit = 6) {
       max_tokens: 4096,
       messages: structuredClone(messages),
     });
-    if (!reply.usage?.total_tokens) throw new Error('MISSING_USAGE');
+    if (!reply.usage?.total_tokens) {
+      throw new Error('MISSING_USAGE');
+    }
     tokens += reply.usage.total_tokens;
     const content = reply.choices[0].message.content;
     const action = JSON.parse(content);
@@ -63,8 +73,9 @@ export async function runPackModel(pack, task, transport, limit = 6) {
         'dataSource.build',
         'table.scaffold',
       ].includes(action.operation)
-    )
+    ) {
       throw new Error('UNSUPPORTED_OPERATION');
+    }
     const response = pack.invoke(action.operation, action.input);
     const payload = JSON.stringify(response);
     reads.push({

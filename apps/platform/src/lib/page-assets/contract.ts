@@ -38,37 +38,59 @@ export class PageAssetsError extends Error {
     readonly code: string,
     message: string,
     readonly status: number,
-    readonly validationErrors: unknown[] = []
+    readonly validationErrors: unknown[] = [],
   ) {
     super(message);
     this.name = 'PageAssetsError';
   }
 }
 
-
-export interface AssetRef { resourceId: string; pageId: string }
+export interface AssetRef {
+  resourceId: string;
+  pageId: string;
+}
 export type AssetState = 'draft' | 'published' | 'unknown';
 export interface AssetSummary extends AssetRef {
-  revisionId: string; revisionNumber: number; state: AssetState;
-  description: string; updatedAt: string;
-  createdAt?: string; supportedFields?: {metrics:string[];dimensions:string[]}|null;
+  revisionId: string;
+  revisionNumber: number;
+  state: AssetState;
+  description: string;
+  updatedAt: string;
+  createdAt?: string;
+  supportedFields?: { metrics: string[]; dimensions: string[] } | null;
 }
 export interface DraftHistoryEntry {
-  historyId: string; draftVersion: number; createdBy: string; createdAt: string; comment: string; description: string;
+  historyId: string;
+  draftVersion: number;
+  createdBy: string;
+  createdAt: string;
+  comment: string;
+  description: string;
 }
-export type MutationOutcome<T> = { status: 'confirmed'; value: T }
+export type MutationOutcome<T> =
+  | { status: 'confirmed'; value: T }
   | { status: 'rejected'; code: string; message: string }
   | { status: 'unknown'; message: string };
 export type SaveAsset = {
-  target: { kind: 'new'; pageId: string } | { kind: 'existing'; asset: AssetRef; revisionId: string };
-  document: PageDocument; intent: 'saveDraft' | 'publish'; comment?: string;
+  target:
+    | { kind: 'new'; pageId: string }
+    | { kind: 'existing'; asset: AssetRef; revisionId: string };
+  document: PageDocument;
+  intent: 'saveDraft' | 'publish';
+  comment?: string;
 };
 export interface PageAssets {
-  list(input: { state?: 'draft' | 'published'; page: number; pageSize: number }, signal?: AbortSignal): Promise<{ items: AssetSummary[]; total: number }>;
+  list(
+    input: { state?: 'draft' | 'published'; page: number; pageSize: number },
+    signal?: AbortSignal,
+  ): Promise<{ items: AssetSummary[]; total: number }>;
   read(asset: AssetRef, signal?: AbortSignal): Promise<PageRevision>;
   resolve(pageId: string, signal?: AbortSignal): Promise<AssetRef>;
   save(command: SaveAsset): Promise<MutationOutcome<PageRevision>>;
   history(asset: AssetRef, signal?: AbortSignal): Promise<DraftHistoryEntry[]>;
-  restore(command: { asset: AssetRef; draftVersion: number }): Promise<MutationOutcome<PageRevision>>;
+  restore(command: {
+    asset: AssetRef;
+    draftVersion: number;
+  }): Promise<MutationOutcome<PageRevision>>;
   remove(asset: AssetRef): Promise<MutationOutcome<void>>;
 }

@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 import {
-  buildAssetRecord,
+  collectDqeErrors,
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
   type AssetWriteEvent,
 } from './workbench-test-harness';
 
-test('management list filters draft/published assets, edits page info, reads and navigates between views', async ({ page }) => {
+test('management list filters draft/published assets, edits page info, reads and navigates between views', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('mgmt');
+  const gatewayErrors = collectDqeErrors(page);
   const draftRecord = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     isDraft: true,
     resourceId: 'res-draft-1',
@@ -24,7 +26,8 @@ test('management list filters draft/published assets, edits page info, reads and
   const writes: AssetWriteEvent[] = [];
 
   await injectRuntimeConfig(page, identity);
-  await installAssetRoutes(page, { records, onWrite: (event) => writes.push(event) });
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records, onWrite: (event): number => writes.push(event) });
 
   await page.goto('/manage');
   await expect(page.getByRole('heading', { name: '页面管理', exact: true })).toBeVisible();
@@ -53,7 +56,7 @@ test('management list filters draft/published assets, edits page info, reads and
   await expect(page.getByText('已更新页面标题')).toBeVisible();
   expect(
     writes.some(
-      (entry) =>
+      (entry): boolean =>
         entry.method === 'PUT' &&
         (entry.definition?.meta as { title?: string } | undefined)?.title === '已更新页面标题',
     ),
@@ -61,6 +64,8 @@ test('management list filters draft/published assets, edits page info, reads and
 
   await page.goto(`/manage/pages/${draftRecord.page_id}?resource=${draftRecord.page_metadata_id}`);
   await expect(page.getByTestId('reading-header')).toContainText('已保存内容');
+  await expect(page.getByText('暂无数据', { exact: true })).toBeVisible();
+  expect(gatewayErrors).toEqual([]);
   await expect(page.getByRole('link', { name: '进入编辑' })).toBeVisible();
   await page.getByRole('button', { name: '返回页面管理', exact: true }).click();
   await expect(page.getByRole('heading', { name: '页面管理', exact: true })).toBeVisible();
@@ -72,10 +77,10 @@ test('management list filters draft/published assets, edits page info, reads and
   await page.getByRole('button', { name: '更多', exact: true }).click();
   await page.getByRole('button', { name: '删除当前记录', exact: true }).click();
   await page.getByRole('button', { name: '确认', exact: true }).click();
-  await expect.poll(() => writes.some((entry) => entry.method === 'DELETE')).toBe(true);
+  await expect.poll((): boolean => writes.some((entry): boolean => entry.method === 'DELETE')).toBe(true);
 });
 
-test('management empty state and unknown routes render explicit fallbacks', async ({ page }) => {
+test('management empty state and unknown routes render explicit fallbacks', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('empty-mgmt');
   await injectRuntimeConfig(page, identity);
   await installAssetRoutes(page, { records: [] });
@@ -87,7 +92,7 @@ test('management empty state and unknown routes render explicit fallbacks', asyn
   await expect(page.getByRole('alert')).toContainText('页面不存在');
 });
 
-test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 errors', async ({ page }) => {
+test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 errors', async ({ page }): Promise<void> => {
   const identity = {
     ...createTestIdentity('java'),
     pageMetadataBaseUrl: '/rest/cdi/cdinl2databuilderservice/v1',
@@ -101,7 +106,7 @@ test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 e
   let forceUnauthorized = false;
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata**', async (route) => {
+  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata**', async (route): Promise<void> => {
     const req = route.request();
     capturedHeaders.push({
       method: req.method(),
@@ -132,42 +137,34 @@ test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 e
 
   await page.goto('/manage');
   await expect(page.getByText('单源明细宽表')).toBeVisible();
-  expect(capturedHeaders.some((h) => h.method === 'GET' && h.auth === 'fixture' && h.op === identity.operatorId && h.cftk === 'cftk-token-value')).toBe(true);
+  expect(
+    capturedHeaders.some(
+      (h): boolean =>
+        h.method === 'GET' &&
+        h.auth === 'fixture' &&
+        h.op === identity.operatorId &&
+        h.cftk === 'cftk-token-value',
+    ),
+  ).toBe(true);
 
   await page.getByRole('link', { name: '基本信息', exact: true }).click();
   await page.getByLabel('页面标题').fill('CDI 修订标题');
   await page.getByRole('button', { name: '保存信息', exact: true }).click();
   await expect(page.getByText('CDI 修订标题')).toBeVisible();
-  expect(capturedHeaders.some((h) => h.method === 'PUT' && h.cftk === 'cftk-token-value')).toBe(true);
+  expect(capturedHeaders.some((h): boolean => h.method === 'PUT' && h.cftk === 'cftk-token-value')).toBe(true);
 
   forceUnauthorized = true;
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('需要登录后才能访问页面资产(401)');
 });
 
-test('IOC page reading supports cross-page navigation and auto-back button', async ({ page }) => {
+test('IOC page reading supports cross-page navigation and auto-back button', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('ioc-back');
   const sourceRecord = await loadPlaygroundPageRecord('navigation-source-capabilities', { resourceId: 'res-src' });
   const targetRecord = await loadPlaygroundPageRecord('navigation-target-capabilities', { resourceId: 'res-tgt' });
-  const emptyFallback = buildAssetRecord({
-    schemaVersion: '6.18',
-    id: 'ioc-back-fallback',
-    title: '回退兜底页',
-    layout: 'dashboard',
-    sections: [],
-  });
-  void emptyFallback;
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => {
-    await route.fulfill({
-      json: {
-        retCode: 'CBC.0000',
-        retDesc: null,
-        results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
-      },
-    });
-  });
+  await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [sourceRecord, targetRecord] });
 
   await page.goto('/manage/pages/navigation-source-capabilities?resource=res-src');

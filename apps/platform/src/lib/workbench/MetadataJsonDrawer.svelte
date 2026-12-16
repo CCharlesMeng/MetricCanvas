@@ -7,7 +7,7 @@
     document,
     pageId,
     transient,
-    onclose
+    onclose,
   }: {
     document: Record<string, unknown>;
     pageId: string;
@@ -22,41 +22,59 @@
 
   const sources = $derived(metadataInitialSources(document));
   const formatted = $derived(formatMetadataJson(document, new Set(includedInitialSourceIds)));
-  const copyLabel = $derived(
-    copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制 JSON'
-  );
+  const copyLabel = $derived.by((): string => {
+    if (copyState === 'copied') {
+      return '已复制';
+    }
+    if (copyState === 'error') {
+      return '复制失败';
+    }
+    return '复制 JSON';
+  });
 
-  onMount(() => () => {
+  onMount((): (() => void) => (): void => {
     active = false;
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
   });
 
-  $effect(() => {
-    const available = new Set(sources.map((source) => source.id));
-    const next = includedInitialSourceIds.filter((id) => available.has(id));
-    if (next.length !== includedInitialSourceIds.length) includedInitialSourceIds = next;
+  $effect((): void => {
+    const available = new Set(sources.map((source): string => source.id));
+    const next = includedInitialSourceIds.filter((id): boolean => available.has(id));
+    if (next.length !== includedInitialSourceIds.length) {
+      includedInitialSourceIds = next;
+    }
   });
 
-  function toggleSource(id: string, checked: boolean) {
+  function toggleSource(id: string, checked: boolean): void {
     includedInitialSourceIds = checked
       ? [...includedInitialSourceIds, id]
-      : includedInitialSourceIds.filter((item) => item !== id);
+      : includedInitialSourceIds.filter((item): boolean => item !== id);
   }
 
-  async function copy() {
+  async function copy(): Promise<void> {
     try {
       await copyMetadataJson(formatted);
-      if (active) copyState = 'copied';
+      if (active) {
+        copyState = 'copied';
+      }
     } catch {
-      if (active) copyState = 'error';
+      if (active) {
+        copyState = 'error';
+      }
     }
-    if (!active) return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => (copyState = 'idle'), 1800);
+    if (!active) {
+      return;
+    }
+    if (timer) {
+      clearTimeout(timer);
+    }
+    timer = setTimeout((): string => (copyState = 'idle'), 1800);
   }
 </script>
 
-<Drawer open title="metadata.json" width="600px" onclose={() => onclose()}>
+<Drawer open title="metadata.json" width="600px" onclose={(): void => onclose()}>
   <div data-testid="metadata-json-drawer">
     <p class="subtitle" data-testid="metadata-json-subtitle">
       页面 ID：{pageId} · {transient ? '临时页面' : '当前工作副本'}
@@ -70,7 +88,7 @@
             <Checkbox
               value={includedInitialSourceIds.includes(source.id)}
               data-metadata-initial-source={source.id}
-              onchange={(checked) => toggleSource(source.id, checked)}
+              onchange={(checked): void => toggleSource(source.id, checked)}
             >
               <code>{source.id}</code>
             </Checkbox>

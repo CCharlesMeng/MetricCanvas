@@ -16,7 +16,13 @@
   } = $props();
 
   const session = createPlatformSession({
-    readConfig: () => ({
+    readConfig: (): {
+      dqeEndpoint: string;
+      pageMetadataBaseUrl: string;
+      authToken: string;
+      operatorId: string;
+      workspaceId: string;
+    } => ({
       dqeEndpoint: '/fixture-dqe',
       pageMetadataBaseUrl: '/fixture-assets',
       authToken: 'fixture',
@@ -31,11 +37,11 @@
   let revisionId = $state('r1');
   let shown = $state(true);
 
-  export function change(next: string) {
+  export function change(next: string): void {
     revisionId = next;
   }
 
-  export function remove() {
+  export function remove(): void {
     shown = false;
   }
 </script>

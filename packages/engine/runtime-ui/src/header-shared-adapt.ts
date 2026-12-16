@@ -46,7 +46,9 @@ export interface AdaptedHeaderFilters {
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 function monthLastDay(year: number, month: number): number {
-  if (month !== 2) return [4, 6, 9, 11].includes(month) ? 30 : 31;
+  if (month !== 2) {
+    return [4, 6, 9, 11].includes(month) ? 30 : 31;
+  }
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
 }
 
@@ -59,18 +61,28 @@ function localTodayMonth(clock: Date): string {
 }
 
 function expandToDateStart(raw: string): string | undefined {
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
-  if (/^\d{4}-\d{2}$/.test(raw)) return `${raw}-01`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+    return raw.slice(0, 10);
+  }
+  if (/^\d{4}-\d{2}$/.test(raw)) {
+    return `${raw}-01`;
+  }
   return undefined;
 }
 
 function expandToDateEnd(raw: string): string | undefined {
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+    return raw.slice(0, 10);
+  }
   const match = /^(\d{4})-(\d{2})$/.exec(raw);
-  if (!match) return undefined;
+  if (!match) {
+    return undefined;
+  }
   const year = Number(match[1]);
   const month = Number(match[2]);
-  if (month < 1 || month > 12) return undefined;
+  if (month < 1 || month > 12) {
+    return undefined;
+  }
   return `${match[1]}-${match[2]}-${pad2(monthLastDay(year, month))}`;
 }
 
@@ -83,12 +95,16 @@ function resolveFinalizationCap(
   finalizationDates: ReadonlyMap<string, string> | undefined,
 ): string | undefined {
   const def = declaration.default;
-  if (!def || typeof def !== 'object' || !('finalizationName' in def)) return undefined;
+  if (!def || typeof def !== 'object' || !('finalizationName' in def)) {
+    return undefined;
+  }
   const name = def.finalizationName;
-  if (typeof name === 'string') return finalizationDates?.get(name);
+  if (typeof name === 'string') {
+    return finalizationDates?.get(name);
+  }
   if (Array.isArray(name)) {
     const dates = name
-      .map((item) => finalizationDates?.get(item))
+      .map((item): string | undefined => finalizationDates?.get(item))
       .filter((item): item is string => typeof item === 'string');
     return dates.sort().at(-1);
   }
@@ -96,12 +112,16 @@ function resolveFinalizationCap(
 }
 
 function clampDateUpper(value: string, upper: string | undefined): string {
-  if (!upper) return value;
+  if (!upper) {
+    return value;
+  }
   return value > upper ? upper : value;
 }
 
 function allowedPeriodModes(declaration: TimeRangeFilterDeclaration): readonly PeriodMode[] {
-  if (declaration.periodModes?.length) return declaration.periodModes;
+  if (declaration.periodModes?.length) {
+    return declaration.periodModes;
+  }
   return ['year', 'quarter', 'month', 'last12Months'];
 }
 
@@ -109,17 +129,27 @@ function derivePeriodSelection(
   slot: Extract<HeaderSharedSlotValue, { kind: 'time' }>,
   allowed: readonly PeriodMode[],
 ): AppliedPeriodSelection | undefined {
-  if (slot.selection && allowed.includes(slot.selection.mode)) return slot.selection;
+  if (slot.selection && allowed.includes(slot.selection.mode)) {
+    return slot.selection;
+  }
   const month = extractMonth(slot.to) ?? extractMonth(slot.from);
-  if (!month) return undefined;
+  if (!month) {
+    return undefined;
+  }
   const year = month.slice(0, 4);
   const monthNumber = Number(month.slice(5, 7));
-  if (allowed.includes('month')) return { mode: 'month', value: month };
+  if (allowed.includes('month')) {
+    return { mode: 'month', value: month };
+  }
   if (allowed.includes('quarter')) {
     return { mode: 'quarter', value: `${year}-Q${Math.ceil(monthNumber / 3)}` };
   }
-  if (allowed.includes('year')) return { mode: 'year', value: year };
-  if (allowed.includes('last12Months')) return { mode: 'last12Months', anchor: month };
+  if (allowed.includes('year')) {
+    return { mode: 'year', value: year };
+  }
+  if (allowed.includes('last12Months')) {
+    return { mode: 'last12Months', anchor: month };
+  }
   return undefined;
 }
 
@@ -130,12 +160,20 @@ function isWithinTimeRangeBounds(
   precision: 'month' | 'date' | 'datetime',
   clock: Date,
 ): boolean {
-  if (validateCalendarTimeRange({ from, to }, precision).length > 0) return false;
-  if (declaration.min && from < declaration.min) return false;
-  if (declaration.max && to > declaration.max) return false;
+  if (validateCalendarTimeRange({ from, to }, precision).length > 0) {
+    return false;
+  }
+  if (declaration.min && from < declaration.min) {
+    return false;
+  }
+  if (declaration.max && to > declaration.max) {
+    return false;
+  }
   if (declaration.disableFuture) {
     const cap = precision === 'month' ? localTodayMonth(clock) : localTodayDate(clock);
-    if (to.slice(0, cap.length) > cap) return false;
+    if (to.slice(0, cap.length) > cap) {
+      return false;
+    }
   }
   return true;
 }
@@ -146,14 +184,23 @@ function adaptPeriodTimeRange(
   options: AdaptHeaderOptions,
 ): FilterValue | undefined {
   const selection = derivePeriodSelection(slot, allowedPeriodModes(declaration));
-  if (!selection) return undefined;
+  if (!selection) {
+    return undefined;
+  }
   const precision = declaration.precision === 'month' ? 'month' : 'date';
   try {
     const resolved = resolvePeriodSelection(selection, options.clock, precision);
-    if (!isWithinTimeRangeBounds(resolved.from, resolved.to, declaration, precision, options.clock)) {
+    if (
+      !isWithinTimeRangeBounds(resolved.from, resolved.to, declaration, precision, options.clock)
+    ) {
       return undefined;
     }
-    return { type: 'timeRange', from: resolved.from, to: resolved.to, selection: resolved.selection };
+    return {
+      type: 'timeRange',
+      from: resolved.from,
+      to: resolved.to,
+      selection: resolved.selection,
+    };
   } catch {
     return undefined;
   }
@@ -165,7 +212,9 @@ function adaptCalendarTimeRange(
   options: AdaptHeaderOptions,
 ): FilterValue | undefined {
   const precision = declaration.precision ?? 'date';
-  if (precision === 'datetime') return undefined;
+  if (precision === 'datetime') {
+    return undefined;
+  }
   let from: string | undefined;
   let to: string | undefined;
   if (precision === 'month') {
@@ -175,13 +224,24 @@ function adaptCalendarTimeRange(
     from = expandToDateStart(slot.from);
     to = expandToDateEnd(slot.to);
     const finCap = resolveFinalizationCap(declaration, options.finalizationDates);
-    const upperCap = finCap ?? (declaration.disableFuture ? localTodayDate(options.clock) : undefined);
-    if (to) to = clampDateUpper(to, upperCap);
-    if (to && declaration.max) to = clampDateUpper(to, declaration.max);
-    if (from && to && from > to) from = to;
+    const upperCap =
+      finCap ?? (declaration.disableFuture ? localTodayDate(options.clock) : undefined);
+    if (to) {
+      to = clampDateUpper(to, upperCap);
+    }
+    if (to && declaration.max) {
+      to = clampDateUpper(to, declaration.max);
+    }
+    if (from && to && from > to) {
+      from = to;
+    }
   }
-  if (!from || !to) return undefined;
-  if (!isWithinTimeRangeBounds(from, to, declaration, precision, options.clock)) return undefined;
+  if (!from || !to) {
+    return undefined;
+  }
+  if (!isWithinTimeRangeBounds(from, to, declaration, precision, options.clock)) {
+    return undefined;
+  }
   return { type: 'timeRange', from, to };
 }
 
@@ -191,10 +251,14 @@ function resolveClampedDatePoint(
   options: AdaptHeaderOptions,
 ): string | undefined {
   let value = expandToDateEnd(slot.to) ?? expandToDateEnd(slot.from);
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const finCap = resolveFinalizationCap(declaration, options.finalizationDates);
   value = clampDateUpper(value, finCap);
-  if (declaration.disableFuture !== false) value = clampDateUpper(value, localTodayDate(options.clock));
+  if (declaration.disableFuture !== false) {
+    value = clampDateUpper(value, localTodayDate(options.clock));
+  }
   return clampDateUpper(value, declaration.max);
 }
 
@@ -206,11 +270,16 @@ function isWithinTimePointBounds(
   if (validateCalendarTimeRange({ from: value, to: value }, declaration.granularity).length > 0) {
     return false;
   }
-  if (declaration.min && value < declaration.min) return false;
-  if (declaration.max && value > declaration.max) return false;
-  if (declaration.disableFuture === false) return true;
-  const cap =
-    declaration.granularity === 'month' ? localTodayMonth(clock) : localTodayDate(clock);
+  if (declaration.min && value < declaration.min) {
+    return false;
+  }
+  if (declaration.max && value > declaration.max) {
+    return false;
+  }
+  if (declaration.disableFuture === false) {
+    return true;
+  }
+  const cap = declaration.granularity === 'month' ? localTodayMonth(clock) : localTodayDate(clock);
   return value <= cap;
 }
 
@@ -223,7 +292,9 @@ function adaptTimePoint(
     declaration.granularity === 'month'
       ? (extractMonth(slot.to) ?? extractMonth(slot.from))
       : resolveClampedDatePoint(slot, declaration, options);
-  if (!value || !isWithinTimePointBounds(value, declaration, options.clock)) return undefined;
+  if (!value || !isWithinTimePointBounds(value, declaration, options.clock)) {
+    return undefined;
+  }
   return { type: 'timePoint', granularity: declaration.granularity, value };
 }
 
@@ -233,11 +304,13 @@ function adaptRegionSlot(
   avoidsOfficeRedirect: boolean,
 ): FilterValue | undefined {
   const hierarchy = declaration.hierarchy;
-  if (!hierarchy?.length) return undefined;
+  if (!hierarchy?.length) {
+    return undefined;
+  }
   const preferDept = avoidsOfficeRedirect && slot.level === 'office';
   let direct: (typeof hierarchy)[number] | undefined;
   if (!preferDept) {
-    direct = slot.level ? hierarchy.find((item) => item.id === slot.level) : hierarchy[0];
+    direct = slot.level ? hierarchy.find((item): boolean => item.id === slot.level) : hierarchy[0];
   }
   if (direct) {
     return {
@@ -248,7 +321,7 @@ function adaptRegionSlot(
     };
   }
   if (slot.level === 'office' && slot.parentDept) {
-    const dept = hierarchy.find((item) => item.id === 'region-dept' || item.id === 'department');
+    const dept = hierarchy.find((item): boolean => item.id === 'region-dept' || item.id === 'department');
     if (dept) {
       return {
         type: 'dimension',
@@ -267,30 +340,33 @@ function adaptDimensionSlot(
   localOptions: ReadonlyMap<string, readonly string[]> | undefined,
 ): FilterValue | undefined {
   const staticAllowed =
-    localOptions?.get(declaration.id) ??
-    declaration.options?.map((option) => option.value);
+    localOptions?.get(declaration.id) ?? declaration.options?.map((option): string => option.value);
   const filtered = staticAllowed
-    ? slot.values.filter((value) => staticAllowed.includes(value))
+    ? slot.values.filter((value): boolean => staticAllowed.includes(value))
     : [...slot.values];
-  if (filtered.length === 0) return undefined;
+  if (filtered.length === 0) {
+    return undefined;
+  }
   const mode = declaration.selection?.mode ?? 'multiple';
-  if (mode === 'single' && filtered.length > 1) return undefined;
+  if (mode === 'single' && filtered.length > 1) {
+    return undefined;
+  }
   if (declaration.hierarchy?.length) {
     const level =
-      (slot.level ? declaration.hierarchy.find((item) => item.id === slot.level) : undefined) ??
-      declaration.hierarchy.find((item) => item.id === declaration.defaultLevel) ??
-      declaration.hierarchy[0]!;
+      (slot.level ? declaration.hierarchy.find((item): boolean => item.id === slot.level) : undefined) ??
+      declaration.hierarchy.find((item): boolean => item.id === declaration.defaultLevel) ??
+      declaration.hierarchy[0];
     return {
       type: 'dimension',
       dimension: level.dimension,
       level: level.id,
-      values: mode === 'single' ? [filtered[0]!] : filtered,
+      values: mode === 'single' ? [filtered[0]] : filtered,
     };
   }
   return {
     type: 'dimension',
     dimension: declaration.dimension,
-    values: mode === 'single' ? [filtered[0]!] : filtered,
+    values: mode === 'single' ? [filtered[0]] : filtered,
   };
 }
 
@@ -299,9 +375,15 @@ function numberWithinConstraints(
   min: number | undefined,
   max: number | undefined,
 ): boolean {
-  if (value === undefined) return true;
-  if (min !== undefined && value < min) return false;
-  if (max !== undefined && value > max) return false;
+  if (value === undefined) {
+    return true;
+  }
+  if (min !== undefined && value < min) {
+    return false;
+  }
+  if (max !== undefined && value > max) {
+    return false;
+  }
   return true;
 }
 
@@ -310,8 +392,12 @@ function adaptNumberRangeSlot(
   declaration: NumberRangeFilterDeclaration,
 ): FilterValue | undefined {
   const { from, to } = slot;
-  if (from === undefined && to === undefined) return undefined;
-  if (from !== undefined && to !== undefined && from > to) return undefined;
+  if (from === undefined && to === undefined) {
+    return undefined;
+  }
+  if (from !== undefined && to !== undefined && from > to) {
+    return undefined;
+  }
   const min = declaration.constraints?.min;
   const max = declaration.constraints?.max;
   if (!numberWithinConstraints(from, min, max) || !numberWithinConstraints(to, min, max)) {
@@ -329,7 +415,9 @@ function adaptTimeRangeDeclaration(
   declaration: TimeRangeFilterDeclaration,
   options: AdaptHeaderOptions,
 ): FilterValue | undefined {
-  if (slot.kind !== 'time' || declaration.display === 'modes') return undefined;
+  if (slot.kind !== 'time' || declaration.display === 'modes') {
+    return undefined;
+  }
   return declaration.display === 'period'
     ? adaptPeriodTimeRange(slot, declaration, options)
     : adaptCalendarTimeRange(slot, declaration, options);
@@ -341,8 +429,12 @@ function adaptDimensionDeclaration(
   options: AdaptHeaderOptions,
   avoidsOfficeRedirect: boolean,
 ): FilterValue | undefined {
-  if (slot.kind === 'region') return adaptRegionSlot(slot, declaration, avoidsOfficeRedirect);
-  if (slot.kind === 'dimension') return adaptDimensionSlot(slot, declaration, options.localOptions);
+  if (slot.kind === 'region') {
+    return adaptRegionSlot(slot, declaration, avoidsOfficeRedirect);
+  }
+  if (slot.kind === 'dimension') {
+    return adaptDimensionSlot(slot, declaration, options.localOptions);
+  }
   return undefined;
 }
 
@@ -382,17 +474,27 @@ export function adaptSharedHeaderFilters(
 ): AdaptedHeaderFilters {
   const values = new Map<string, FilterValue>();
   const seededIds = new Set<string>();
-  if (store.disposed || store.size === 0) return { values, seededIds };
+  if (store.disposed || store.size === 0) {
+    return { values, seededIds };
+  }
   const headerIds = headerFilterIdSet(page);
-  if (headerIds.size === 0) return { values, seededIds };
+  if (headerIds.size === 0) {
+    return { values, seededIds };
+  }
   const duplicates = duplicateHeaderDimensions(page, declarations);
   const avoidsOfficeRedirect = Boolean(iocOfficeNavigation(iocHeaderDeclaration(page)));
   for (const declaration of declarations) {
-    if (!headerIds.has(declaration.id) || excludedIds.has(declaration.id)) continue;
+    if (!headerIds.has(declaration.id) || excludedIds.has(declaration.id)) {
+      continue;
+    }
     const slot = store.get(headerSlotKey(declaration, duplicates));
-    if (!slot) continue;
+    if (!slot) {
+      continue;
+    }
     const adapted = adaptSharedSlotToFilter(slot, declaration, options, avoidsOfficeRedirect);
-    if (!adapted) continue;
+    if (!adapted) {
+      continue;
+    }
     values.set(declaration.id, adapted);
     seededIds.add(declaration.id);
   }
@@ -404,9 +506,13 @@ export function resolveRegionOfficeParentDept(
   snapshots: DimensionValuesSnapshots,
   officeValue: string,
 ): string | undefined {
-  if (!officeValue) return undefined;
+  if (!officeValue) {
+    return undefined;
+  }
   for (const snapshot of snapshots.values()) {
-    if (snapshot.status !== 'ready') continue;
+    if (snapshot.status !== 'ready') {
+      continue;
+    }
     for (const candidate of snapshot.candidates) {
       if (
         !candidate.disabled &&
@@ -427,9 +533,13 @@ export function enrichSharedRegionParentDept(
   currentValues: FilterValues,
   snapshots: DimensionValuesSnapshots,
 ): void {
-  if (!store || store.disposed) return;
+  if (!store || store.disposed) {
+    return;
+  }
   const slot = store.get('ioc:region');
-  if (slot?.kind !== 'region' || slot.level !== 'office' || slot.parentDept) return;
+  if (slot?.kind !== 'region' || slot.level !== 'office' || slot.parentDept) {
+    return;
+  }
   const current = currentValues.get(IOC_REGION_FILTER_ID);
   if (
     current?.type !== 'dimension' ||
@@ -439,7 +549,9 @@ export function enrichSharedRegionParentDept(
     return;
   }
   const parentDept = resolveRegionOfficeParentDept(snapshots, slot.value);
-  if (parentDept) store.set('ioc:region', { ...slot, parentDept });
+  if (parentDept) {
+    store.set('ioc:region', { ...slot, parentDept });
+  }
 }
 
 export interface ReconcileSharedCandidatesInput {
@@ -478,17 +590,21 @@ function resolveRegionCandidateFallback(
   snapshot: DimensionValuesSnapshot,
   sharedState: HeaderSharedState | undefined,
 ): FilterValue | undefined {
-  if (snapshot.status !== 'ready' || !declaration.hierarchy?.length) return undefined;
-  const available = snapshot.candidates.filter((candidate) => !candidate.disabled);
-  if (available.length === 0) return undefined;
+  if (snapshot.status !== 'ready' || !declaration.hierarchy?.length) {
+    return undefined;
+  }
+  const available = snapshot.candidates.filter((candidate): boolean => !candidate.disabled);
+  if (available.length === 0) {
+    return undefined;
+  }
   const slot = sharedState?.get('ioc:region');
   if (slot?.kind === 'region' && slot.parentDept) {
     const deptNode = available.find(
-      (candidate) =>
+      (candidate): boolean =>
         (candidate.level === 'region-dept' || candidate.level === 'department') &&
         candidate.value === slot.parentDept,
     );
-    const deptLevel = declaration.hierarchy.find((level) => level.id === deptNode?.level);
+    const deptLevel = declaration.hierarchy.find((level): boolean => level.id === deptNode?.level);
     if (deptNode && deptLevel) {
       return {
         type: 'dimension',
@@ -499,9 +615,11 @@ function resolveRegionCandidateFallback(
     }
   }
   const node =
-    available.find((candidate) => isIocGlobalRegionValue(candidate.value)) ?? available[0];
-  const level = declaration.hierarchy.find((item) => item.id === node?.level);
-  if (!node || !level) return undefined;
+    available.find((candidate): boolean => isIocGlobalRegionValue(candidate.value)) ?? available[0];
+  const level = declaration.hierarchy.find((item): boolean => item.id === node?.level);
+  if (!node || !level) {
+    return undefined;
+  }
   return {
     type: 'dimension',
     dimension: level.dimension,
@@ -523,12 +641,12 @@ function resolveDimensionCandidateFallback(
     const allowed = new Set(
       snapshot.candidates
         .filter(
-          (candidate) =>
+          (candidate): boolean =>
             !candidate.disabled && (!declaration.hierarchy || candidate.level === selected.level),
         )
-        .map((candidate) => candidate.value),
+        .map((candidate): string => candidate.value),
     );
-    const kept = selected.values.filter((value) => allowed.has(value));
+    const kept = selected.values.filter((value): boolean => allowed.has(value));
     const single = (declaration.selection?.mode ?? 'multiple') === 'single';
     if (kept.length > 0 && (!single || kept.length === 1)) {
       return { ...selected, values: kept };
@@ -548,14 +666,16 @@ function resolveDimensionCandidateFallback(
  */
 export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidatesInput): void {
   const { declarations, seededIds, currentValues, localOptions, state } = input;
-  if (seededIds.size === 0) return;
+  if (seededIds.size === 0) {
+    return;
+  }
   const confirmation = state.confirmation();
   const blocked = state.blocked();
   const nextValues = new Map(currentValues);
   let changed = false;
 
   for (const id of [...seededIds]) {
-    const declaration = declarations.find((item) => item.id === id);
+    const declaration = declarations.find((item): boolean => item.id === id);
     if (!declaration) {
       seededIds.delete(id);
       continue;
@@ -563,7 +683,9 @@ export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidates
     const isRemoteDimension =
       declaration.type === 'dimension' && !declaration.options && !localOptions?.has(id);
     if (!isRemoteDimension) {
-      if (!confirmation.has(id)) continue;
+      if (!confirmation.has(id)) {
+        continue;
+      }
       seededIds.delete(id);
       const fallback = defaultFallbackForDeclaration(
         declaration,
@@ -571,25 +693,37 @@ export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidates
         input.displaySnapshot,
         input.finalizationDates,
       );
-      if (fallback) nextValues.set(id, fallback);
-      else nextValues.delete(id);
+      if (fallback) {
+        nextValues.set(id, fallback);
+      } else {
+        nextValues.delete(id);
+      }
       changed = true;
       continue;
     }
     const snapshot = input.resolveCandidates(declaration);
-    if (snapshot.status !== 'ready' && snapshot.status !== 'empty') continue;
+    if (snapshot.status !== 'ready' && snapshot.status !== 'empty') {
+      continue;
+    }
     seededIds.delete(id);
-    if (!confirmation.has(id) && !blocked.has(id)) continue;
+    if (!confirmation.has(id) && !blocked.has(id)) {
+      continue;
+    }
     const fallback = resolveDimensionCandidateFallback(
       declaration,
       currentValues.get(id),
       snapshot,
       input,
     );
-    if (fallback) nextValues.set(id, fallback);
-    else nextValues.delete(id);
+    if (fallback) {
+      nextValues.set(id, fallback);
+    } else {
+      nextValues.delete(id);
+    }
     changed = true;
   }
 
-  if (changed) state.commit({ type: 'initialize', values: nextValues });
+  if (changed) {
+    state.commit({ type: 'initialize', values: nextValues });
+  }
 }

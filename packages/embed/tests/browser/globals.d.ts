@@ -1,10 +1,18 @@
-import type {
-  RuntimeEvent,
-  RuntimeHandle
-} from '../../src/types';
+import type { RuntimeEvent, RuntimeHandle } from '../../src/types';
 import type { RuntimeDataGateway } from '../../src';
 
 type GlobalRuntime = typeof import('../../src') & { readonly ready: Promise<GlobalRuntime> };
+
+interface InlineFixture {
+  id: string;
+  layout?: string;
+  meta?: { title?: string };
+  sections: Array<{ components: Array<{ props: { title?: string } }> }>;
+}
+interface QueryFixture {
+  schemaVersion: string;
+  dataSources: { sales: { source: { initial?: unknown } } };
+}
 
 declare global {
   const MetricCanvas: GlobalRuntime;
@@ -15,9 +23,9 @@ declare global {
   interface Window {
     metric_canvas: GlobalRuntime;
     rebundledMetricCanvas: typeof import('../../src');
-    pageDocument: any;
+    pageDocument: InlineFixture;
     runtime: RuntimeHandle;
-    queryPageDocument: any;
+    queryPageDocument: QueryFixture;
     queryEvents: RuntimeEvent[];
     queryCalls: Array<{ pagination?: { offset: number; limit: number } }>;
     queryRuntime: RuntimeHandle;

@@ -62,8 +62,11 @@ export function blockComponent(
   );
 }
 
-function validationDiagnostics(issues: readonly PageContractIssue[], blockId?: string): JsonRecord[] {
-  return issues.map((issue) => ({
+function validationDiagnostics(
+  issues: readonly PageContractIssue[],
+  blockId?: string,
+): JsonRecord[] {
+  return issues.map((issue): { blockId?: string | undefined; code: string; path: string; message: string; pathScope: string } => ({
     code: issue.type,
     path: issue.path,
     message: issue.message,
@@ -109,18 +112,18 @@ function failedCompose(
 }
 
 function structureIdsValid(sections: JsonRecord[]): boolean {
-  const ids = sections.flatMap((sec) => (sec.blocks as JsonRecord[]).map((b) => b.id as string));
-  const sectionIds = sections.map((sec) => sec.id as string);
+  const ids = sections.flatMap((sec): string[] => (sec.blocks as JsonRecord[]).map((b): string => b.id as string));
+  const sectionIds = sections.map((sec): string => sec.id as string);
   const generated = new Set<string>([
     'page-header',
-    ...sectionIds.map((id) => `structure-scope-${id}`),
-    ...ids.map((id) => `structure-missing-${id}`),
+    ...sectionIds.map((id): string => `structure-scope-${id}`),
+    ...ids.map((id): string => `structure-missing-${id}`),
   ]);
   return (
     ids.length === new Set(ids).size &&
     sectionIds.length === new Set(sectionIds).size &&
     !sectionIds.includes('header') &&
-    !ids.some((id) => generated.has(id)) &&
+    !ids.some((id): boolean => generated.has(id)) &&
     ids.length <= 50
   );
 }
@@ -145,7 +148,10 @@ function trialComponent(
       Object.assign(trial.dataSources, referencedDefinitions(sources, root));
     }
   }
-  trial.sections.push({ ...clone(target), components: [...clone(target.components), clone(component)] });
+  trial.sections.push({
+    ...clone(target),
+    components: [...clone(target.components), clone(component)],
+  });
   const issues = validatePageDocument(trial, evaluation);
   if (issues.length > 0) {
     throw new ComponentValidationError(issues);
@@ -166,7 +172,8 @@ function composeBlock(
   multislot: boolean,
   composeAdjustments: JsonRecord[],
 ): JsonRecord {
-  const schema = multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
+  const schema =
+    multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
   if (!isSchemaValid(schema, block)) {
     throw new StructureError('STRUCTURE_BLOCK_INVALID');
   }
@@ -181,8 +188,12 @@ function composeBlock(
   });
   trialComponent(document, target, component, sources, combinations, evaluation);
   target.components.push(component);
-  if ((component.type === 'pieChart' || block.match) && record && incompleteInitial(sources[block.source]!, record)) {
-    delete sources[block.source]!.source.initial;
+  if (
+    (component.type === 'pieChart' || block.match) &&
+    record &&
+    incompleteInitial(sources[block.source], record)
+  ) {
+    delete sources[block.source].source.initial;
   }
   const adjustments = [
     ...blockAdjustments,
@@ -212,14 +223,16 @@ function composeSection(
   composeAdjustments: JsonRecord[],
 ): JsonRecord[] {
   const target: JsonRecord = { id: clone(section.id) };
-  if ('title' in section) target.title = clone(section.title);
+  if ('title' in section) {
+    target.title = clone(section.title);
+  }
   target.container = section.container ?? 'panel';
   target.components = [];
 
   const outcomes: JsonRecord[] = [];
   const used: string[] = [];
   for (let bi = 0; bi < section.blocks.length; bi++) {
-    const block = section.blocks[bi]!;
+    const block = section.blocks[bi];
     try {
       outcomes.push(
         composeBlock(
@@ -237,7 +250,7 @@ function composeSection(
           composeAdjustments,
         ),
       );
-      const last = target.components[target.components.length - 1]!;
+      const last = target.components[target.components.length - 1];
       used.push(...(Object.values(last.data ?? {}) as string[]));
     } catch (error) {
       if (error instanceof StructureError) {
@@ -329,7 +342,14 @@ export function composeCandidate(
       {
         id: 'header',
         container: 'plain',
-        components: [{ id: 'page-header', type: 'reportHeader', layout: { span: 12 }, props: { title: request.title } }],
+        components: [
+          {
+            id: 'page-header',
+            type: 'reportHeader',
+            layout: { span: 12 },
+            props: { title: request.title },
+          },
+        ],
       },
     ],
   };
@@ -338,7 +358,7 @@ export function composeCandidate(
     outcomes.push(
       ...composeSection(
         document,
-        request.sections[si]!,
+        request.sections[si],
         si,
         sources,
         combinations,
@@ -355,7 +375,7 @@ export function composeCandidate(
   }
   document = filtered;
   addQueryTablePagination(document);
-  if (!outcomes.some((item) => item.status === 'applied')) {
+  if (!outcomes.some((item): boolean => item.status === 'applied')) {
     return failedCompose('COMPOSE_RESULT_INVALID', '', outcomes);
   }
   const finalIssues = validatePageDocument(document, options.evaluation);
@@ -363,7 +383,7 @@ export function composeCandidate(
     return failedCompose('COMPOSE_RESULT_INVALID', '', outcomes, finalIssues);
   }
   return {
-    status: outcomes.some((item) => item.status === 'failed') ? 'partial' : 'changed',
+    status: outcomes.some((item): boolean => item.status === 'failed') ? 'partial' : 'changed',
     document,
     operations: outcomes,
     issues: [],

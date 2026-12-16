@@ -1,4 +1,188 @@
 {
+  "pageLintControls": {
+    "driver": "offline",
+    "operation": "page.lint",
+    "pathCases": {
+      "map-missing": {
+        "ok": false,
+        "warnings": [["MAP_HIERARCHY_FILTER_MISMATCH", "/sections/0/components/0/props/hierarchyFilter"]],
+        "runtimePreconditions": []
+      },
+      "map-projected": {
+        "ok": false,
+        "warnings": [["MAP_HIERARCHY_FILTER_MISMATCH", "/sections/0/components/2/props/hierarchyFilter"]],
+        "runtimePreconditions": []
+      },
+      "named-set": {
+        "ok": false,
+        "warnings": [
+          [
+            "DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET",
+            "/dataSources/sales/rowFilter/0/in"
+          ],
+          [
+            "DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET",
+            "/dataSources/sales/rowFilter/1/in"
+          ],
+          [
+            "DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET",
+            "/dataSources/sales/rowFilter/2/in"
+          ],
+          [
+            "DATASOURCE_ROW_FILTER_TYPO_SET_ID",
+            "/dataSources/sales/rowFilter/3/in"
+          ],
+          [
+            "TABLE_DEFAULT_SORT_TYPO_SET_ID",
+            "/sections/0/components/0/props/defaultSort/1/order"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "provided": {
+        "ok": false,
+        "warnings": [
+          [
+            "AI_SUMMARY_RELATED_SOURCE_MISSING",
+            "/sections/0/components/0/props/relatedDataSources/0"
+          ],
+          [
+            "AI_SUMMARY_RELATED_SECTION_MISSING",
+            "/sections/0/components/0/props/relatedSections/0"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "blank": {
+        "ok": false,
+        "warnings": [
+          [
+            "AI_SUMMARY_RELATED_SOURCE_MISSING",
+            "/sections/0/components/0/props/relatedDataSources/0"
+          ],
+          [
+            "AI_SUMMARY_RELATED_SECTION_MISSING",
+            "/sections/0/components/0/props/relatedSections/0"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "group-sort": {
+        "ok": false,
+        "warnings": [
+          [
+            "TABLE_SORTABLE_NOT_IN_ORDERING",
+            "/sections/0/components/0/props/columns/0/children/0/sortable"
+          ],
+          [
+            "TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER",
+            "/sections/0/components/0/props/columns/0/children/0/sortable"
+          ]
+        ],
+        "runtimePreconditions": [
+          [
+            "DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED",
+            "/sections/0/components/0/props/pagination"
+          ]
+        ]
+      },
+      "group-conditional": {
+        "ok": false,
+        "warnings": [
+          [
+            "TABLE_COLUMN_CONDITIONAL_MISSING_FILTER",
+            "/sections/0/components/0/props/columns/0/children/0/visibleWhen/all/1/any/0/not/filter"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "component-conditional": {
+        "ok": false,
+        "warnings": [
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/0/visibleWhen/all/1/any/0/not/filter"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "child-conditional": {
+        "ok": false,
+        "warnings": [
+          [
+            "TABLE_COLUMN_CONDITIONAL_MISSING_FILTER",
+            "/sections/0/components/0/props/rowExpansion/table/columns/0/children/0/visibleWhen/filter"
+          ]
+        ],
+        "runtimePreconditions": [
+          [
+            "DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED",
+            "/sections/0/components/0/props/pagination"
+          ]
+        ]
+      },
+      "group-control": {
+        "ok": true,
+        "warnings": [],
+        "runtimePreconditions": [
+          [
+            "DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED",
+            "/sections/0/components/0/props/pagination"
+          ]
+        ]
+      },
+      "ioc-projected": {
+        "ok": false,
+        "warnings": [
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/1/visibleWhen/any/3/filter"
+          ]
+        ],
+        "runtimePreconditions": []
+      },
+      "ioc-missing": {
+        "ok": false,
+        "warnings": [
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/0/visibleWhen/any/0/filter"
+          ],
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/0/visibleWhen/any/1/filter"
+          ],
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/0/visibleWhen/any/2/filter"
+          ],
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/0/visibleWhen/any/3/filter"
+          ],
+          [
+            "CONDITION_MISSING_FILTER_REF",
+            "/sections/0/components/1/visibleWhen/filter"
+          ]
+        ],
+        "runtimePreconditions": []
+      }
+    },
+    "cases": [
+      ["expandedExport", "explicit all-row export", "allow child rows"],
+      ["missingExportScope", "parent export without child scope", "warn about the conflict"],
+      ["whenFilter", "condition-only query consumer", "allow filterGroup"],
+      ["unusedFilter", "no query consumer", "reject unbound filterGroup"],
+      ["cyclicJoin", "search field follows a circular join", "terminate and diagnose the following tab"],
+      ["incompleteRecord", "recordList without item fields", "continue to the following tab"],
+      ["invalidAxis", "non-scalar chart axis", "continue to the following tab"],
+      ["inheritedSource", "inherited name as an AI summary source", "report the missing source and following tab"],
+      ["groupedLegend", "pie legend with a declared grouped field", "only the following tab is invalid"],
+      ["dispatch", "unknown type and inherited names before a valid component", "continue with ordered diagnostics"],
+      ["pagination", "pagedJoin defaultSort at top level, in either tab form, composite card and detail", "one sorting warning and one gateway prerequisite per table"],
+      ["visibility", "independent main and detail chart companions", "a detail cannot mask a missing main companion"]
+    ]
+  },
   "dashboardControls": {
     "suite": "ioc-real-v2",
     "driver": "relay-eval/offline",

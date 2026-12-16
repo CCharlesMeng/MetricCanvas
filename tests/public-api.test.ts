@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { artifacts, productReleaseGroup, renderSnapshot } from '../tools/package-build/surface';
+import { artifacts, exportedNames, productReleaseGroup, renderSnapshot } from '../tools/package-build/surface';
 
 /**
  * 六个交付物的公开面快照门禁(ADR-0071)。
@@ -22,23 +23,58 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const snapshotDir = resolve(root, 'tests/public-api');
 const update = process.env.UPDATE_PUBLIC_API === '1';
 
-describe('六个交付物的公开面', () => {
-  it('发布交付物解除 private 并与页面协议包锁步同版', () => {
-    const page = JSON.parse(
-      readFileSync(resolve(root, artifacts['@metriccanvas/page']!.manifest), 'utf8'),
+describe('公开入口的递归展开', (): void => {
+  it('按声明顺序保留别名和命名空间，只访问一次循环依赖，按需排除类型', (): void => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'mc-public-entry-'));
+    try {
+      const entry = resolve(dir, 'index.ts');
+      writeFileSync(entry, [
+        "export * from './child';",
+        "export { type Shape, first as renamed } from './child';",
+        "export type * from './types';",
+        "export * as child from './child';",
+        'export default class View {}',
+      ].join('\n'));
+      writeFileSync(resolve(dir, 'child.ts'), [
+        "export * from './index';",
+        'export interface Shape {}',
+        'export const first = 1, second = 2;',
+      ].join('\n'));
+      writeFileSync(resolve(dir, 'types.ts'), 'export type Code = string;');
+      expect(exportedNames(entry)).toEqual([
+        'Shape', 'first', 'second', 'Shape', 'renamed', 'Code', 'child', 'default',
+      ]);
+      expect(exportedNames(entry, new Set(), true)).toEqual([
+        'first', 'second', 'renamed', 'child', 'default',
+      ]);
+      rmSync(resolve(dir, 'child.ts'));
+      expect((): string[] => exportedNames(entry)).toThrow('export * 无法解析：./child');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('六个交付物的公开面', (): void => {
+  it('发布交付物解除 private 并与页面协议包锁步同版', (): void => {
+    const page: typeof import('../packages/page/package.json') = JSON.parse(
+      readFileSync(resolve(root, artifacts['@metriccanvas/page'].manifest), 'utf8'),
     );
     expect(page.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
     for (const [name, artifact] of Object.entries(artifacts)) {
-      const manifest = JSON.parse(readFileSync(resolve(root, artifact.manifest), 'utf8'));
+      const manifest: { private?: boolean; version: string } = JSON.parse(
+        readFileSync(resolve(root, artifact.manifest), 'utf8'),
+      );
       expect(manifest.private, `${name} 必须允许发布`).not.toBe(true);
       expect(manifest.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
-      if (productReleaseGroup.includes(name))
+      if (productReleaseGroup.includes(name)) {
         expect(manifest.version, `${name} 必须与 @metriccanvas/page 同版`).toBe(page.version);
+      }
     }
   });
 
   for (const [name, artifact] of Object.entries(artifacts)) {
-    it(`${name} 的导出名与快照一致`, () => {
+    it(`${name} 的导出名与快照一致`, (): void => {
       const file = resolve(snapshotDir, `${name.replace('@metriccanvas/', '')}.txt`);
       const actual = renderSnapshot(name, artifact.entries);
       if (update) {
@@ -51,7 +87,7 @@ describe('六个交付物的公开面', () => {
     });
   }
 
-  it('每个交付物声明的子路径都被快照覆盖，新增子路径不能绕过门禁', () => {
+  it('每个交付物声明的子路径都被快照覆盖，新增子路径不能绕过门禁', (): void => {
     for (const [name, artifact] of Object.entries(artifacts)) {
       const manifest = JSON.parse(readFileSync(resolve(root, artifact.manifest), 'utf8')) as {
         exports?: Record<string, unknown>;
@@ -63,10 +99,10 @@ describe('六个交付物的公开面', () => {
     }
   });
 
-  it('engine 与 embed 的公开入口禁止导入或重导出 @metriccanvas/page/internal', () => {
+  it('engine 与 embed 的公开入口禁止导入或重导出 @metriccanvas/page/internal', (): void => {
     const publicEntries = [
-      ...Object.values(artifacts['@metriccanvas/engine']!.entries),
-      ...Object.values(artifacts['@metriccanvas/embed']!.entries),
+      ...Object.values(artifacts['@metriccanvas/engine'].entries),
+      ...Object.values(artifacts['@metriccanvas/embed'].entries),
       'packages/embed/src/types.ts',
     ];
     for (const entry of publicEntries) {
@@ -78,7 +114,7 @@ describe('六个交付物的公开面', () => {
         true,
       );
       const specifiers: string[] = [];
-      const visit = (node: ts.Node) => {
+      const visit = (node: ts.Node): void => {
         if (
           (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
           node.moduleSpecifier &&

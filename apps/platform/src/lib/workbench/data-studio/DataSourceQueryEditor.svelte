@@ -47,30 +47,47 @@
   let showFormulaHint = $state(false);
 
   const availableMetrics = $derived(
-    catalog.metrics.filter((m) => !summary.metrics.includes(m.queryField)),
+    catalog.metrics.filter((m): boolean => !summary.metrics.includes(m.queryField)),
   );
   const availableDims = $derived(
-    catalog.dimensions.filter((d) => !summary.dimensions.includes(d.queryField)),
+    catalog.dimensions.filter((d): boolean => !summary.dimensions.includes(d.queryField)),
   );
   const availableObjectFields = $derived(
-    catalog.objectFields.filter((f) => !summary.objectFields.includes(f.queryField)),
+    catalog.objectFields.filter((f): boolean => !summary.objectFields.includes(f.queryField)),
   );
   const filterFieldCandidates = $derived(
     summary.kind === 'object'
-      ? [...new Set([...summary.objectFields, ...catalog.objectFields.map((f) => f.queryField)])]
-      : [...new Set([...summary.dimensions, ...catalog.dimensions.map((d) => d.queryField)])],
+      ? [
+          ...new Set([
+            ...summary.objectFields,
+            ...catalog.objectFields.map((f): string => f.queryField),
+          ]),
+        ]
+      : [...new Set([...summary.dimensions, ...catalog.dimensions.map((d): string => d.queryField)])],
   );
   const sortableFields = $derived(
     summary.kind === 'object' ? summary.objectFields : [...summary.metrics, ...summary.dimensions],
   );
   const nonFormulaSteps = $derived(
     summary.computeSteps.filter(
-      (step) => step.op !== 'delta' && step.op !== 'ratio' && step.op !== 'sumFields',
+      (step): boolean => step.op !== 'delta' && step.op !== 'ratio' && step.op !== 'sumFields',
     ),
   );
 
+  let verificationSignal: AbortSignal | undefined;
+  $effect((): (() => void) => {
+    // 候选携带整份工作副本，编辑上下文变化后不能再写回。
+    void draft;
+    void summary.id;
+    void dataGateway;
+    const controller = new AbortController();
+    verificationSignal = controller.signal;
+    verifying = false;
+    return (): void => controller.abort();
+  });
+
   let lastSourceId = '';
-  $effect(() => {
+  $effect((): void => {
     const currentId = summary.id;
     if (currentId !== lastSourceId) {
       lastSourceId = currentId;
@@ -98,19 +115,27 @@
     kind: 'metric' | 'dimension' | 'objectField',
     candidate: DataContextFieldCandidate,
   ): DocumentEditResult {
-    if (kind === 'metric') return addMetricToDataSource(draft, summary.id, candidate);
-    if (kind === 'dimension') return addDimensionToDataSource(draft, summary.id, candidate);
+    if (kind === 'metric') {
+      return addMetricToDataSource(draft, summary.id, candidate);
+    }
+    if (kind === 'dimension') {
+      return addDimensionToDataSource(draft, summary.id, candidate);
+    }
     return addObjectFieldToDataSource(draft, summary.id, candidate);
   }
 
-  function addCatalogItem(kind: 'metric' | 'dimension' | 'objectField', queryField: string) {
-    if (!queryField) return;
-    const list =
-      kind === 'metric'
-        ? catalog.metrics
-        : kind === 'dimension'
-          ? catalog.dimensions
-          : catalog.objectFields;
+  function addCatalogItem(kind: 'metric' | 'dimension' | 'objectField', queryField: string): void {
+    if (!queryField) {
+      return;
+    }
+    let list;
+    if (kind === 'metric') {
+      list = catalog.metrics;
+    } else if (kind === 'dimension') {
+      list = catalog.dimensions;
+    } else {
+      list = catalog.objectFields;
+    }
     const candidate = findCatalogCandidate(list, queryField) ?? { queryField };
     applyResult(buildAddEdit(kind, candidate), `已添加「${candidate.label ?? queryField}」`);
   }
@@ -120,13 +145,17 @@
     rawInput: string,
     catalogList: readonly DataContextFieldCandidate[],
     clearInput: () => void,
-  ) {
+  ): Promise<void> {
     const queryField = rawInput.trim();
-    if (!queryField || verifying || busy) return;
+    if (!queryField || verifying || busy) {
+      return;
+    }
 
     const fromCatalog = findCatalogCandidate(catalogList, queryField);
     if (fromCatalog) {
-      if (applyResult(buildAddEdit(kind, fromCatalog), `已添加「${fromCatalog.label ?? queryField}」`)) {
+      if (
+        applyResult(buildAddEdit(kind, fromCatalog), `已添加「${fromCatalog.label ?? queryField}」`)
+      ) {
         clearInput();
       }
       return;
@@ -140,19 +169,25 @@
       return;
     }
 
+    const signal = verificationSignal;
+    if (!signal || signal.aborted) {
+      return;
+    }
     verifying = true;
     feedbackError = '';
     feedbackSuccess = '';
     showFormulaHint = false;
     try {
-      const controller = new AbortController();
       const verified = await verifyCandidateDraftWithGateway(
         candidateResult.draft,
         summary.id,
         queryField,
         dataGateway,
-        controller.signal,
+        signal,
       );
+      if (signal.aborted) {
+        return;
+      }
       if (!verified.ok) {
         feedbackError = verified.message;
         showFormulaHint = kind === 'metric' && verified.suggestFormula !== false;
@@ -162,12 +197,14 @@
       clearInput();
       feedbackSuccess = `已试跑验真并添加「${queryField}」`;
     } finally {
-      verifying = false;
+      if (!signal.aborted) {
+        verifying = false;
+      }
     }
   }
 
   function fieldDisplayLabel(queryField: string): string {
-    return summary.fields.find((f) => f.queryField === queryField)?.label ?? queryField;
+    return summary.fields.find((f): boolean => f.queryField === queryField)?.label ?? queryField;
   }
 </script>
 
@@ -207,9 +244,9 @@
       disabled={busy}
       {verifying}
       displayLabel={fieldDisplayLabel}
-      onAddCatalog={(val) => addCatalogItem('dimension', val)}
-      onRemove={(dim) => applyResult(removeDimensionFromDataSource(draft, summary.id, dim))}
-      onSubmitManual={() => submitManualField('dimension', manualDim, catalog.dimensions, () => (manualDim = ''))}
+      onAddCatalog={(val): void => addCatalogItem('dimension', val)}
+      onRemove={(dim): boolean => applyResult(removeDimensionFromDataSource(draft, summary.id, dim))}
+      onSubmitManual={(): Promise<void> => submitManualField('dimension', manualDim, catalog.dimensions, (): string => (manualDim = ''))}
     />
     <DataSourceFieldGroupCard
       title="统计指标"
@@ -227,9 +264,9 @@
       disabled={busy}
       {verifying}
       displayLabel={fieldDisplayLabel}
-      onAddCatalog={(val) => addCatalogItem('metric', val)}
-      onRemove={(metric) => applyResult(removeMetricFromDataSource(draft, summary.id, metric))}
-      onSubmitManual={() => submitManualField('metric', manualMetric, catalog.metrics, () => (manualMetric = ''))}
+      onAddCatalog={(val): void => addCatalogItem('metric', val)}
+      onRemove={(metric): boolean => applyResult(removeMetricFromDataSource(draft, summary.id, metric))}
+      onSubmitManual={(): Promise<void> => submitManualField('metric', manualMetric, catalog.metrics, (): string => (manualMetric = ''))}
     />
   {:else}
     <DataSourceFieldGroupCard
@@ -247,9 +284,9 @@
       disabled={busy}
       {verifying}
       displayLabel={fieldDisplayLabel}
-      onAddCatalog={(val) => addCatalogItem('objectField', val)}
-      onRemove={(field) => applyResult(removeObjectFieldFromDataSource(draft, summary.id, field))}
-      onSubmitManual={() => submitManualField('objectField', manualObjectField, catalog.objectFields, () => (manualObjectField = ''))}
+      onAddCatalog={(val): void => addCatalogItem('objectField', val)}
+      onRemove={(field): boolean => applyResult(removeObjectFieldFromDataSource(draft, summary.id, field))}
+      onSubmitManual={(): Promise<void> => submitManualField('objectField', manualObjectField, catalog.objectFields, (): string => (manualObjectField = ''))}
     />
   {/if}
 
@@ -274,10 +311,11 @@
             <span class="step-tag">{idx + 1}. {step.label}</span>
             <span class="step-detail">{step.detail}</span>
             {#if onInspectSource && step.sourceId}
+              {@const sourceId = step.sourceId}
               <button
                 type="button"
                 class="step-link"
-                onclick={() => onInspectSource?.(step.sourceId!)}
+                onclick={(): void => onInspectSource?.(sourceId)}
               >编辑来源 ›</button>
             {/if}
           </li>

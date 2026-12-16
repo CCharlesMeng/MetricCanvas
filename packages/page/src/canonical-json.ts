@@ -3,10 +3,16 @@
  * 页面文档与元数据语义哈希必须使用同一规则。
  */
 export function canonicalizeJson(value: unknown): string {
-  if (value === null) return 'null';
-  if (typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (value === null) {
+    return 'null';
+  }
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return JSON.stringify(value);
+  }
   if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new TypeError('JSON 包含非有限数值');
+    if (!Number.isFinite(value)) {
+      throw new TypeError('JSON 包含非有限数值');
+    }
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
@@ -14,11 +20,11 @@ export function canonicalizeJson(value: unknown): string {
   }
   if (typeof value === 'object') {
     return `{${Object.keys(value)
-      .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
+      .filter((key): boolean => (value as Record<string, unknown>)[key] !== undefined)
       .sort()
       .map(
-        (key) =>
-          `${JSON.stringify(key)}:${canonicalizeJson((value as Record<string, unknown>)[key])}`
+        (key): string =>
+          `${JSON.stringify(key)}:${canonicalizeJson((value as Record<string, unknown>)[key])}`,
       )
       .join(',')}}`;
   }

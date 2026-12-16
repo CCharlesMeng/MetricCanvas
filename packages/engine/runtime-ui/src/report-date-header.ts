@@ -13,7 +13,7 @@ export function headerDateDeclarations(
   props: ReportHeaderProps,
   declarations: readonly FilterDeclaration[],
 ): FilterDeclaration[] {
-  return (props.filterIds ?? []).flatMap((id) => declarations.find((f) => f.id === id) ?? []);
+  return (props.filterIds ?? []).flatMap((id): FilterDeclaration | never[] => declarations.find((f): boolean => f.id === id) ?? []);
 }
 
 /** 6.13/6.14 的只读兼容；6.15 文本只由显式引用决定。 */
@@ -28,13 +28,17 @@ export function headerPeriod(
     typeof legacyReportHeaderPeriod === 'boolean'
       ? legacyReportHeaderPeriod
       : usesLegacyReportHeaderPeriod(legacyReportHeaderPeriod);
-  if (!enabled) return undefined;
-  if (!props.filterIds?.length) return undefined;
+  if (!enabled) {
+    return undefined;
+  }
+  if (!props.filterIds?.length) {
+    return undefined;
+  }
   const ui = engineUiMessages(locale);
   const sep = isEnglishLocale(locale) ? '; ' : '；';
   const dates = headerDateDeclarations(props, declarations);
   return dates
-    .map((filter) => {
+    .map((filter): string => {
       const value = values.get(filter.id);
       let period = ui.allPeriods;
       if (value?.type === 'timePoint') {
@@ -52,14 +56,14 @@ export function contentFilterDeclarations(
   declarations: FilterDeclaration[],
 ): FilterDeclaration[] {
   const headerIds = new Set(
-    page.sections.flatMap((s) =>
-      s.components.flatMap((c) => (c.type === 'reportHeader' ? (c.props.filterIds ?? []) : [])),
+    page.sections.flatMap((s): string[] =>
+      s.components.flatMap((c): string[] => (c.type === 'reportHeader' ? (c.props.filterIds ?? []) : [])),
     ),
   );
   const chartIds = new Set(
-    flattenPageComponents(page).flatMap((component) =>
+    flattenPageComponents(page).flatMap((component): string[] =>
       component.type === 'filterGroup' ? [component.props.filterId] : [],
     ),
   );
-  return declarations.filter((f) => !headerIds.has(f.id) && !chartIds.has(f.id));
+  return declarations.filter((f): boolean => !headerIds.has(f.id) && !chartIds.has(f.id));
 }

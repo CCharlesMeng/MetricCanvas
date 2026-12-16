@@ -5,16 +5,25 @@
   import { installRuntimeConfig, readRuntimeConfig } from '$lib/runtime-config';
   import { createApplyPageFixture } from '$lib/workbench/ai-bridge/apply-page-fixture';
   let fixture = $state<ReturnType<typeof createApplyPageFixture> | null>(null);
-  onMount(() => {
-    if (!dev) return;
+  onMount((): (() => void) | undefined => {
+    if (!dev) {
+      return undefined;
+    }
     const previous = readRuntimeConfig();
     if (!previous) {
-      installRuntimeConfig({ operatorId: 'apply-page-mock', workspaceId: crypto.randomUUID(),
-        authToken: 'mock', pageMetadataBaseUrl: '/__unused-mock-assets', dqeEndpoint: '/__unused-mock-dqe' });
+      installRuntimeConfig({
+        operatorId: 'apply-page-mock',
+        workspaceId: crypto.randomUUID(),
+        authToken: 'mock',
+        pageMetadataBaseUrl: '/__unused-mock-assets',
+        dqeEndpoint: '/__unused-mock-dqe',
+      });
     }
     fixture = createApplyPageFixture(window);
-    return () => {
-      if (!previous) installRuntimeConfig(null);
+    return (): void => {
+      if (!previous) {
+        installRuntimeConfig(null);
+      }
     };
   });
 </script>

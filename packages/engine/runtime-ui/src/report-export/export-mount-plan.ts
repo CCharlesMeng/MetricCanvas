@@ -50,8 +50,12 @@ export function sliceSectionsForMount<S extends MountableSection>(
   plan: readonly ExportMountStep[],
   completedSteps: number,
 ): readonly S[] {
-  if (completedSteps <= 0) return [];
-  if (completedSteps >= plan.length) return sections;
+  if (completedSteps <= 0) {
+    return [];
+  }
+  if (completedSteps >= plan.length) {
+    return sections;
+  }
   const step = plan[completedSteps - 1];
   const current = sections[step.sectionIndex];
   if (step.componentCount >= current.components.length) {

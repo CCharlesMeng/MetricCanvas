@@ -1,4 +1,8 @@
-import { evaluateTableView, type SortOrders, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
+import {
+  evaluateTableView,
+  type SortOrders,
+  tableColumnPresentation,
+} from '@metriccanvas/data-execution/runtime';
 import {
   columnBindingKey,
   conditionSourceIds,
@@ -24,7 +28,7 @@ import {
   type TableHeaderFilterValue,
   type TableViewState,
 } from '../../../widgets/src/internal';
-import type { TableRenderBinding } from '../component-render';
+import type { TableRenderBinding } from '../component-dispatch/component-render';
 import {
   resetHierarchyDefault,
   syncAllCandidates,
@@ -62,7 +66,10 @@ export type TableRenderPresentation = Omit<
   | 'onheaderfilter'
 >;
 
-export function readTableHeaders(ctx: TableControllerContext, table: TableComponent) {
+export function readTableHeaders(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): ReturnType<typeof tableHeaders> {
   return tableHeaders(currentTableView(ctx, table).predicates);
 }
 
@@ -83,9 +90,11 @@ export function isColumnEligible(
   column: TableColumn,
 ): boolean {
   const model = tableColumns(ctx, table);
-  if (!model.enabled) return true;
+  if (!model.enabled) {
+    return true;
+  }
   return tableColumnLeaves(model.component.props.columns).some(
-    (item) => columnBindingKey(item.field) === columnBindingKey(column.field),
+    (item): boolean => columnBindingKey(item.field) === columnBindingKey(column.field),
   );
 }
 
@@ -97,18 +106,22 @@ export function projectTableComponent(
 }
 
 function syncLocalPinnedView(ctx: TableControllerContext, table: TableComponent): void {
-  if (!tablePinnedFollowsFilters(table.props)) return;
+  if (!tablePinnedFollowsFilters(table.props)) {
+    return;
+  }
   ctx.stream()?.syncLocalTableView?.(table.data.main, localTableSession(ctx, table).snapshot());
 }
 
 export function syncTableColumns(ctx: TableControllerContext, table: TableComponent): void {
   const original = ctx.declarations.get(table.id) ?? table;
-  if (!hasColumnConditions(original.props.columns)) return;
+  if (!hasColumnConditions(original.props.columns)) {
+    return;
+  }
   const model = tableColumns(ctx, table);
   ctx.headers.set(
     table.id,
     Object.fromEntries(
-      Object.entries(ctx.headers.get(table.id) ?? {}).filter(([field]) => model.fields.has(field)),
+      Object.entries(ctx.headers.get(table.id) ?? {}).filter(([field]): boolean => model.fields.has(field)),
     ),
   );
   ctx.candidates.get(table.id)?.retain(model.fields);
@@ -118,7 +131,7 @@ export function syncTableColumns(ctx: TableControllerContext, table: TableCompon
     search &&
     'options' in search &&
     option !== undefined &&
-    !search.options.some((item) => item.value === option);
+    !search.options.some((item): boolean => item.value === option);
   if (!search || optionMissing) {
     ctx.searches.delete(table.id);
     ctx.searchOptions.set(table.id, search && 'options' in search ? search.options[0].value : '');
@@ -135,7 +148,7 @@ export function presentTableRows(
   rows: readonly Row[],
   complete = false,
   sortOrders?: SortOrders,
-) {
+): ReturnType<typeof evaluateTableView> {
   const current = currentTableView(ctx, table);
   const model = tableColumns(ctx, table);
   const baselineSort = tableBaselineSort(table, model.enabled ? model.fields : undefined);
@@ -177,21 +190,37 @@ export function renderTableViewState(
   };
 }
 
-export function captureTablesState(ctx: TableControllerContext, sections: Page['sections']) {
+export function captureTablesState(
+  ctx: TableControllerContext,
+  sections: Page['sections'],
+): {
+  views: Record<string, TableViewState>;
+  headers: Record<string, ReturnType<typeof readTableHeaders>>;
+  pageSizes: Record<string, number>;
+} {
   const tables = flattenPageComponents({ sections }).filter(
     (node): node is TableComponent => node.type === 'table',
   );
   for (const table of tables) {
     syncTableColumns(ctx, table);
-    if (!isRemoteTable(ctx, table)) syncLocalPinnedView(ctx, table);
+    if (!isRemoteTable(ctx, table)) {
+      syncLocalPinnedView(ctx, table);
+    }
     syncTableHierarchy(ctx, table);
   }
   syncAllCandidates(ctx);
   return {
-    views: Object.fromEntries(tables.map((table) => [table.id, renderTableViewState(ctx, table)])),
-    headers: Object.fromEntries(tables.map((table) => [table.id, readTableHeaders(ctx, table)])),
+    views: Object.fromEntries(
+      tables.map((table): [string, TableViewState] => [table.id, renderTableViewState(ctx, table)]),
+    ),
+    headers: Object.fromEntries(
+      tables.map((table): [string, ReturnType<typeof readTableHeaders>] => [
+        table.id,
+        readTableHeaders(ctx, table),
+      ]),
+    ),
     pageSizes: Object.fromEntries(
-      tables.map((table) => [table.id, currentTableView(ctx, table).pageSize]),
+      tables.map((table): [string, number] => [table.id, currentTableView(ctx, table).pageSize]),
     ),
   };
 }
@@ -205,7 +234,7 @@ export function selectTableSearchOption(
   if (
     !search ||
     !('options' in search) ||
-    !search.options.some((option) => option.value === value) ||
+    !search.options.some((option): boolean => option.value === value) ||
     readSearchOption(ctx, table) === value
   ) {
     return;
@@ -220,7 +249,9 @@ export function setTableSearchDraft(
   query: string,
 ): void {
   const option = readSearchOption(ctx, table);
-  if (option !== undefined) ctx.searchOptions.set(table.id, option);
+  if (option !== undefined) {
+    ctx.searchOptions.set(table.id, option);
+  }
   ctx.searches.set(table.id, query);
   ctx.changed();
 }
@@ -232,11 +263,15 @@ export function applyTableSearch(
 ): void {
   const option = readSearchOption(ctx, table);
   const search = tableSearchValue(tableColumns(ctx, table).search, query.trim(), option);
-  if (!search) return;
-  if (option !== undefined) ctx.searchOptions.set(table.id, option);
+  if (!search) {
+    return;
+  }
+  if (option !== undefined) {
+    ctx.searchOptions.set(table.id, option);
+  }
   ctx.searches.set(table.id, query);
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, () => ctx.stream()?.setQuerySearch(table.data.main, search));
+    operateRemoteTable(ctx, table, (): void => ctx.stream()?.setQuerySearch(table.data.main, search));
   } else {
     localTableSession(ctx, table).setSearch(search);
     syncLocalPinnedView(ctx, table);
@@ -249,7 +284,9 @@ export function setTablePage(
   table: TableComponent,
   pageIndex: number,
 ): void {
-  if (!tableColumns(ctx, table).component.props.columns.length) return;
+  if (!tableColumns(ctx, table).component.props.columns.length) {
+    return;
+  }
   if (isRemoteTable(ctx, table)) {
     ctx.stream()?.setQueryPage(table.data.main, pageIndex);
   } else {
@@ -263,7 +300,9 @@ export function setTablePageSize(
   table: TableComponent,
   pageSize: number,
 ): void {
-  if (!tableColumns(ctx, table).component.props.columns.length) return;
+  if (!tableColumns(ctx, table).component.props.columns.length) {
+    return;
+  }
   if (isRemoteTable(ctx, table)) {
     ctx.stream()?.setQueryPageSize(table.data.main, pageSize);
   } else {
@@ -278,9 +317,11 @@ export function applyTableSort(
   sort: TableQueryView['sort'],
 ): void {
   const model = tableColumns(ctx, table);
-  if (model.enabled && sort.some((rule) => !model.fields.has(rule.field))) return;
+  if (model.enabled && sort.some((rule): boolean => !model.fields.has(rule.field))) {
+    return;
+  }
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, () => {
+    operateRemoteTable(ctx, table, (): void => {
       ctx.stream()?.setQuerySort(table.data.main, sort);
       ctx.sortTouched.add(table.id);
     });
@@ -294,7 +335,9 @@ export function applyTableSort(
 function resolveAppliedHeaderFilter(
   value: TableHeaderFilterValue | null,
 ): ReturnType<typeof normalizeHeaderDraft> {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const normalized = normalizeHeaderDraft(value);
   if (
     !normalized ||
@@ -314,25 +357,37 @@ export function applyTableHeaderFilter(
   value: TableHeaderFilterValue | null,
 ): void {
   const model = tableColumns(ctx, table);
-  if (model.enabled && !model.fields.has(field)) return;
+  if (model.enabled && !model.fields.has(field)) {
+    return;
+  }
   const draft = { ...ctx.headers.get(table.id) };
-  if (value === null) delete draft[field];
-  else draft[field] = value;
+  if (value === null) {
+    delete draft[field];
+  } else {
+    draft[field] = value;
+  }
   ctx.headers.set(table.id, draft);
   ctx.changed();
-  if (!shouldApplyTableHeaderFilter(value)) return;
+  if (!shouldApplyTableHeaderFilter(value)) {
+    return;
+  }
   const applied = { ...readTableHeaders(ctx, table) };
   const normalized = resolveAppliedHeaderFilter(value);
-  if (!normalized) delete applied[field];
-  else applied[field] = normalized;
+  if (!normalized) {
+    delete applied[field];
+  } else {
+    applied[field] = normalized;
+  }
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, () =>
+    operateRemoteTable(ctx, table, (): void =>
       ctx.stream()?.setQueryHeaderFilters(table.data.main, applied, field),
     );
   } else {
     localTableSession(ctx, table).setHeaders(applied);
     syncLocalPinnedView(ctx, table);
-    if (value?.mode === 'select' && !isAllSelection(value)) delete draft[field];
+    if (value?.mode === 'select' && !isAllSelection(value)) {
+      delete draft[field];
+    }
   }
   ctx.changed();
 }
@@ -340,7 +395,7 @@ export function applyTableHeaderFilter(
 function diffFilterIds(previous: FilterValues, next: FilterValues): Set<string> {
   return new Set(
     [...new Set([...previous.keys(), ...next.keys()])].filter(
-      (id) => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
+      (id): boolean => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
     ),
   );
 }
@@ -356,11 +411,11 @@ function isLocalTableFilterAffected(
   table: TableComponent,
   changedIds: ReadonlySet<string>,
 ): boolean {
-  const sourceAffected = [...conditionSourceIds(ctx.page, table.data.main)].some((id) => {
+  const sourceAffected = [...conditionSourceIds(ctx.page, table.data.main)].some((id): boolean => {
     const source = ctx.page.dataSources[id];
-    const direct = sourceFilterIds(source).some((filterId) => changedIds.has(filterId));
+    const direct = sourceFilterIds(source).some((filterId): boolean => changedIds.has(filterId));
     const computed = source?.compute?.some(
-      (op) =>
+      (op): boolean =>
         (op.op === 'selectField' && changedIds.has(op.filter)) ||
         (op.op === 'timeFill' && 'filter' in op.range && changedIds.has(op.range.filter)),
     );
@@ -368,7 +423,9 @@ function isLocalTableFilterAffected(
   });
   return (
     sourceAffected ||
-    Boolean(ctx.page.filters?.some((filter) => filter.type === 'search' && changedIds.has(filter.id)))
+    Boolean(
+      ctx.page.filters?.some((filter): boolean => filter.type === 'search' && changedIds.has(filter.id)),
+    )
   );
 }
 
@@ -387,7 +444,7 @@ export function resetTableOnFilterChange(
     ctx.changed();
     return;
   }
-  if (fieldSelectionIds(table.props).some((id) => changedIds.has(id))) {
+  if (fieldSelectionIds(table.props).some((id): boolean => changedIds.has(id))) {
     ctx.sortTouched.delete(table.id);
     clearTableDrafts(ctx, table.id);
     if (!isRemoteTable(ctx, table)) {
@@ -397,7 +454,9 @@ export function resetTableOnFilterChange(
     ctx.changed();
     return;
   }
-  if (isRemoteTable(ctx, table)) return;
+  if (isRemoteTable(ctx, table)) {
+    return;
+  }
   if (isLocalTableFilterAffected(ctx, table, changedIds)) {
     localTableSession(ctx, table).resetPage();
   }
@@ -423,28 +482,40 @@ export function buildTableRenderBinding(
     view: renderTableViewState(ctx, table),
     searchDraft: readSearchDraft(ctx, table),
     searchOption: readSearchOption(ctx, table),
-    onsearchoption: (value) => {
-      if (searchAllowed) selectTableSearchOption(ctx, table, value);
+    onsearchoption: (value): void => {
+      if (searchAllowed) {
+        selectTableSearchOption(ctx, table, value);
+      }
     },
-    onsearchdraft: (query) => {
-      if (searchAllowed) setTableSearchDraft(ctx, table, query);
+    onsearchdraft: (query): void => {
+      if (searchAllowed) {
+        setTableSearchDraft(ctx, table, query);
+      }
     },
-    onsearch: (query) => {
-      if (searchAllowed) applyTableSearch(ctx, table, query);
+    onsearch: (query): void => {
+      if (searchAllowed) {
+        applyTableSearch(ctx, table, query);
+      }
     },
-    onpage: (index) => setTablePage(ctx, table, index),
-    onpagesize: (size) => setTablePageSize(ctx, table, size),
-    onsort: (sort) => applyTableSort(ctx, table, sort),
-    onheaderfilter: (field, value) => applyTableHeaderFilter(ctx, table, field, value),
+    onpage: (index): void => setTablePage(ctx, table, index),
+    onpagesize: (size): void => setTablePageSize(ctx, table, size),
+    onsort: (sort): void => applyTableSort(ctx, table, sort),
+    onheaderfilter: (field, value): void => applyTableHeaderFilter(ctx, table, field, value),
   };
 }
 
 export function disposeTableController(ctx: TableControllerContext): void {
-  for (const session of ctx.hierarchies.values()) session.dispose();
+  for (const session of ctx.hierarchies.values()) {
+    session.dispose();
+  }
   ctx.hierarchies.clear();
-  for (const session of ctx.candidates.values()) session.dispose();
+  for (const session of ctx.candidates.values()) {
+    session.dispose();
+  }
   ctx.candidates.clear();
-  for (const session of ctx.sessions.values()) session.dispose();
+  for (const session of ctx.sessions.values()) {
+    session.dispose();
+  }
   ctx.sessions.clear();
   ctx.sortTouched.clear();
   ctx.headers.clear();

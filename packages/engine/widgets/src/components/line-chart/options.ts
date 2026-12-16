@@ -6,7 +6,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { LineChartProps } from '@metriccanvas/page/internal';
 import type { EChartsOption } from 'echarts';
-import { chartAxisField } from '../../shared/charts/chart-axis-presentation';
+import { type AxisField, chartAxisField } from '../../shared/charts/chart-axis-presentation';
 import {
   CHART_PALETTE,
   categoryWindow,
@@ -32,6 +32,34 @@ import { formatRowFieldValue } from '../../shared/formatting/field-presentation'
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import { finiteNumber } from '../../shared/formatting/value-format';
 
+interface GradientArea {
+  color: {
+    type: 'linear';
+    x: number;
+    y: number;
+    x2: number;
+    y2: number;
+    colorStops: Array<{ offset: number; color: string }>;
+  };
+}
+
+type PointLabel = ReturnType<typeof pointValueLabel>;
+
+interface RenderedLineSeries {
+  name: string;
+  type: 'line';
+  smooth: boolean;
+  label?: PointLabel | (Omit<PointLabel, 'distance'> & { show: true });
+  labelLayout?: ReturnType<typeof valueLabelLayout>;
+  showAllSymbol?: true;
+  stack?: string;
+  yAxisIndex: number;
+  itemStyle: { color: string | undefined };
+  areaStyle?: GradientArea;
+  tooltip: { valueFormatter: (value: unknown) => string };
+  data: Array<number | null | undefined>;
+}
+
 interface LineSeriesEntry {
   series: LineChartProps['series'][number];
   field: ResolvedComponentValue;
@@ -46,25 +74,27 @@ function buildLineEntries(
 ): { categories: string[]; entries: LineSeriesEntry[]; showLegend: boolean } {
   if (grouped) {
     const template = props.series[0];
-    if (!template) return { categories: grouped.categories, entries: [], showLegend: false };
+    if (!template) {
+      return { categories: grouped.categories, entries: [], showLegend: false };
+    }
     const field = resolveComponentValue(template, data, props.emptyBehavior);
-    const entries = grouped.series.map((item) => ({
+    const entries = grouped.series.map((item): LineSeriesEntry & { series: { label: string } } => ({
       series: { ...template, label: item.name },
       field,
-      values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
+      values: item.rows.map((row): number | undefined => (row ? finiteNumber(field.read(row)) : undefined)),
     }));
     return { categories: grouped.categories, entries, showLegend: entries.length > 0 };
   }
   const x = resolveField(props.xField, data);
-  const categories = rows.map((row) =>
+  const categories = rows.map((row): string =>
     formatRowFieldValue(row, x, { displayDictionaries: data.main.displayDictionaries }),
   );
-  const entries = props.series.map((series) => {
+  const entries = props.series.map((series): LineSeriesEntry => {
     const field = resolveComponentValue(series, data, props.emptyBehavior);
     return {
       series,
       field,
-      values: rows.map((row) => finiteNumber(field.read(row))),
+      values: rows.map((row): number | undefined => finiteNumber(field.read(row))),
     };
   });
   return { categories, entries, showLegend: chartLegendVisible(chartDeclaration(props).series) };
@@ -88,7 +118,7 @@ export function lineOption(
       ? (preGrouped ?? groupChartRows(rows, data, props.xField, props.seriesField))
       : undefined;
   const { categories, entries, showLegend } = buildLineEntries(data, props, rows, grouped);
-  const axisEntries = grouped && entries.length > 0 ? [entries[0]!] : entries;
+  const axisEntries = grouped && entries.length > 0 ? [entries[0]] : entries;
 
   return {
     ...(palette ? { color: [...palette] } : {}),
@@ -112,10 +142,10 @@ export function lineOption(
       props.hideYAxis,
       chartAxisFormats(
         props,
-        axisEntries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
+        axisEntries.map(({ field, series }): AxisField => chartAxisField(field, rows, series.unit)),
       ),
     ),
-    series: entries.map((entry, i) => {
+    series: entries.map((entry, i): RenderedLineSeries => {
       const { series, field, values } = entry;
       const activeLocale = currentWidgetLocale();
       return {
@@ -133,7 +163,7 @@ export function lineOption(
         yAxisIndex: grouped ? 0 : chartSeriesAxis(props, i),
         itemStyle: { color: grouped ? undefined : chartSeriesColor(props, i, palette) },
         ...(props.areaGradient
-          ? { areaStyle: gradientArea(grouped ? i : chartSeriesIndex(props, i), palette) }
+          ? { areaStyle: gradientArea(props, i, grouped, palette) }
           : {}),
         ...(props.showPointLabels
           ? {
@@ -142,7 +172,7 @@ export function lineOption(
                 position: 'top' as const,
                 color: '#191919',
                 fontSize: 12,
-                formatter: (params: unknown) =>
+                formatter: (params: unknown): string =>
                   formatChartNumber(
                     formatterValue(params),
                     field.format,
@@ -155,9 +185,9 @@ export function lineOption(
             }
           : {}),
         tooltip: {
-          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
+          valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
         },
-        data: values.map((value) => (props.showValueLabels || grouped ? (value ?? null) : value)),
+        data: values.map((value): number | null | undefined => (props.showValueLabels || grouped ? (value ?? null) : value)),
       };
     }),
   };
@@ -167,9 +197,15 @@ export function lineOption(
  * 面积渐变:按系列色从 35% 不透明度渐隐到底部。
  * 系列色跟着形态色板走,缺席时取包内 `CHART_PALETTE`(真源在 shared/chart-option.ts)。
  */
-function gradientArea(seriesIndex: number, palette?: ColorList) {
+function gradientArea(
+  props: LineChartProps,
+  index: number,
+  grouped?: GroupedChartRows,
+  palette?: ColorList,
+): GradientArea {
+  const seriesIndex = grouped ? index : chartSeriesIndex(props, index);
   const color =
-    serialColor(palette, seriesIndex) ?? CHART_PALETTE[seriesIndex % CHART_PALETTE.length]!;
+    serialColor(palette, seriesIndex) ?? CHART_PALETTE[seriesIndex % CHART_PALETTE.length];
   return {
     color: {
       type: 'linear' as const,
@@ -187,7 +223,9 @@ function gradientArea(seriesIndex: number, palette?: ColorList) {
 
 /** 只认 `#rrggbb`;形态色板给出别的写法时原样返回,不算出 NaN 通道。 */
 function withAlpha(hex: string, alpha: number): string {
-  if (!/^#[0-9a-f]{6}$/iu.test(hex)) return hex;
+  if (!/^#[0-9a-f]{6}$/iu.test(hex)) {
+    return hex;
+  }
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);

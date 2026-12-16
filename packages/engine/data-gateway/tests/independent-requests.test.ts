@@ -1,6 +1,34 @@
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
 import { createDqeGateway } from '../src/index';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
+
+interface QueryItem {
+  output_dims: string[];
+}
+
+function hasOutputDimensions(value: unknown): value is QueryItem {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'output_dims' in value &&
+    Array.isArray(value.output_dims) &&
+    value.output_dims.length > 0 &&
+    value.output_dims.every((field: unknown): boolean => typeof field === 'string')
+  );
+}
+
+function queryBody(init?: RequestInit): { dsl_list: QueryItem[] } {
+  const value: unknown = JSON.parse(String(init?.body));
+  if (!value || typeof value !== 'object' || !('dsl_list' in value)) {
+    throw new Error('Missing DQE query list');
+  }
+  const items = value.dsl_list;
+  if (!Array.isArray(items) || !items.every(hasOutputDimensions)) {
+    throw new Error('Invalid output dimensions in query list');
+  }
+  return { dsl_list: items };
+}
 
 const query = (id: string): EffectiveQuery => ({
   language: 'dqe',
@@ -8,27 +36,27 @@ const query = (id: string): EffectiveQuery => ({
   fieldMappings: { value: { queryField: id, type: 'string', role: 'dimension' } },
   filterValues: [],
 });
-const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+const turn = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
-it('submits fifteen single-query HTTP requests before any response completes by default', async () => {
-  const pending: { field: string; resolve(response: Response): void }[] = [];
+it('submits fifteen single-query HTTP requests before any response completes by default', async (): Promise<void> => {
+  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
   const controller = new AbortController();
   const gateway = createDqeGateway({
-    fetchImpl: async (_url, init) => {
-      const body = JSON.parse(String(init?.body));
+    fetchImpl: async (_url, init): Promise<Response> => {
+      const body = queryBody(init);
       expect(body.dsl_list).toHaveLength(1);
-      return new Promise<Response>((resolve) =>
+      return new Promise<Response>((resolve): number =>
         pending.push({ field: body.dsl_list[0].output_dims[0], resolve }),
       );
     },
   });
-  const work = Array.from({ length: 15 }, (_, id) =>
+  const work = Array.from({ length: 15 }, (_, id): Promise<DataGatewayResult> =>
     gateway.fetchData(query(`query-${id}`), undefined, controller.signal),
   );
   try {
     await turn();
     expect(pending).toHaveLength(15);
-    const settle = (call: (typeof pending)[number]) =>
+    const settle = (call: (typeof pending)[number]): void =>
       call.resolve(
         Response.json({
           retCode: 'CBC.0000',
@@ -41,19 +69,19 @@ it('submits fifteen single-query HTTP requests before any response completes by 
     await Promise.all(work);
   } finally {
     controller.abort();
-    pending.forEach((call) => call.resolve(Response.json({})));
+    pending.forEach((call): void => call.resolve(Response.json({})));
     await Promise.allSettled(work);
   }
 });
 
-it('releases a fast query while an independent slow query is still pending', async () => {
-  const pending: { fields: string[]; resolve(response: Response): void }[] = [];
+it('releases a fast query while an independent slow query is still pending', async (): Promise<void> => {
+  const pending: Array<{ fields: string[]; resolve(response: Response): void }> = [];
   const gateway = createDqeGateway({
-    fetchImpl: async (_url, init) => {
-      const body = JSON.parse(String(init?.body));
-      return new Promise<Response>((resolve) =>
+    fetchImpl: async (_url, init): Promise<Response> => {
+      const body = queryBody(init);
+      return new Promise<Response>((resolve): number =>
         pending.push({
-          fields: body.dsl_list.map((item: { output_dims: string[] }) => item.output_dims[0]),
+          fields: body.dsl_list.map((item): string => item.output_dims[0]),
           resolve,
         }),
       );
@@ -61,12 +89,12 @@ it('releases a fast query while an independent slow query is still pending', asy
   });
   let completed = false;
   const slow = gateway.fetchData(query('slow'));
-  const fast = gateway.fetchData(query('fast')).then((result) => {
+  const fast = gateway.fetchData(query('fast')).then((result): DataGatewayResult => {
     completed = true;
     return result;
   });
   await turn();
-  expect(pending.map((call) => call.fields)).toEqual([['slow'], ['fast']]);
+  expect(pending.map((call): string[] => call.fields)).toEqual([['slow'], ['fast']]);
   pending[1].resolve(
     Response.json({
       retCode: 'CBC.0000',
@@ -84,14 +112,14 @@ it('releases a fast query while an independent slow query is still pending', asy
   await slow;
 });
 
-it('limits independent HTTP requests and skips a cancelled queued request', async () => {
-  const pending: { field: string; resolve(response: Response): void }[] = [];
+it('limits independent HTTP requests and skips a cancelled queued request', async (): Promise<void> => {
+  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
   const gateway = createDqeGateway({
     maxConcurrentBatches: 2,
-    fetchImpl: async (_url, init) => {
-      const body = JSON.parse(String(init?.body));
+    fetchImpl: async (_url, init): Promise<Response> => {
+      const body = queryBody(init);
       expect(body.dsl_list).toHaveLength(1);
-      return new Promise<Response>((resolve) =>
+      return new Promise<Response>((resolve): number =>
         pending.push({ field: body.dsl_list[0].output_dims[0], resolve }),
       );
     },
@@ -101,12 +129,17 @@ it('limits independent HTTP requests and skips a cancelled queued request', asyn
   const second = gateway.fetchData(query('b'));
   const third = gateway
     .fetchData(query('c'), undefined, cancelled.signal)
-    .catch((cause) => cause.code);
+    .catch((cause: unknown): string => {
+      if (typeof cause !== 'object' || !cause || !('code' in cause) || typeof cause.code !== 'string') {
+        throw cause;
+      }
+      return cause.code;
+    });
   const fourth = gateway.fetchData(query('d'));
   await turn();
-  expect(pending.map((call) => call.field)).toEqual(['a', 'b']);
+  expect(pending.map((call): string => call.field)).toEqual(['a', 'b']);
   cancelled.abort();
-  const settle = (index: number) =>
+  const settle = (index: number): void =>
     pending[index].resolve(
       Response.json({
         retCode: 'CBC.0000',
@@ -116,7 +149,7 @@ it('limits independent HTTP requests and skips a cancelled queued request', asyn
   settle(0);
   await first;
   await turn();
-  expect(pending.map((call) => call.field)).toEqual(['a', 'b', 'd']);
+  expect(pending.map((call): string => call.field)).toEqual(['a', 'b', 'd']);
   settle(1);
   settle(2);
   await Promise.all([second, fourth]);

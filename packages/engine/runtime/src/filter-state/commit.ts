@@ -27,13 +27,19 @@ export function expandIntentChanges(
   ctx: FilterStoreContext,
   intent: FilterIntent,
 ): ReadonlyArray<readonly [string, FilterValue | null]> {
-  if (intent.type === 'set') return [[intent.filterId, intent.value]];
-  if (intent.type === 'clear') return [[intent.filterId, null]];
-  if (intent.type === 'applyDraft') return intent.changes;
+  if (intent.type === 'set') {
+    return [[intent.filterId, intent.value]];
+  }
+  if (intent.type === 'clear') {
+    return [[intent.filterId, null]];
+  }
+  if (intent.type === 'applyDraft') {
+    return intent.changes;
+  }
   const source = intent.type === 'reset' ? ctx.baseline : intent.values;
   const knownIds = intent.type === 'initialize' ? [] : ctx.byId.keys();
   const ids = [...new Set([...knownIds, ...ctx.current.keys(), ...source.keys()])];
-  return ids.map((id) => [id, source.get(id) ?? null] as const);
+  return ids.map((id): readonly [string, FilterValue | null] => [id, source.get(id) ?? null] as const);
 }
 
 export function applyCommitTransition(
@@ -48,17 +54,21 @@ export function applyCommitTransition(
   const normalized = new Map<string, FilterValue | null>();
 
   normalizeIntentChanges(ctx, intent, changes, now, facts, trusted, normalized, issues);
-  if (isEditIntent(intent)) applyLinkedDefaults(ctx.declarations, ctx.current, normalized);
+  if (isEditIntent(intent)) {
+    applyLinkedDefaults(ctx.declarations, ctx.current, normalized);
+  }
   validateRangeContext(ctx, normalized, issues);
-  if (issues.length) return { ok: false, issues };
+  if (issues.length) {
+    return { ok: false, issues };
+  }
 
   const map = new Map(ctx.current);
   const changed = [...normalized]
-    .filter(([id, value]) => !sameFilterValue(ctx.current.get(id), value))
-    .map(([id]) => id);
+    .filter(([id, value]): boolean => !sameFilterValue(ctx.current.get(id), value))
+    .map(([id]): string => id);
   const gatesChanged = reconcileCommitGates(ctx, changes, changed, normalized, trusted, map);
   const changedIds = [...new Set([...ctx.current.keys(), ...map.keys()])].filter(
-    (id) => !sameFilterValue(ctx.current.get(id), map.get(id) ?? null),
+    (id): boolean => !sameFilterValue(ctx.current.get(id), map.get(id) ?? null),
   );
 
   if (changedIds.length || gatesChanged) {
@@ -155,14 +165,20 @@ function reconcileCommitGates(
   let gatesChanged = false;
   clearChangedDimensionReceipts(ctx, changed, normalized);
   for (const [id] of changes) {
-    if (!trusted && ctx.preparation.delete(id)) gatesChanged = true;
+    if (!trusted && ctx.preparation.delete(id)) {
+      gatesChanged = true;
+    }
   }
   for (const [id] of changes) {
-    if (ctx.intersections.delete(id)) gatesChanged = true;
+    if (ctx.intersections.delete(id)) {
+      gatesChanged = true;
+    }
   }
   invalidateDependents(ctx, changed, normalized, trusted);
   for (const [id] of changes) {
-    if (ctx.confirmation.delete(id)) gatesChanged = true;
+    if (ctx.confirmation.delete(id)) {
+      gatesChanged = true;
+    }
   }
   applyNormalizedEntries(map, normalized);
   return gatesChanged;
@@ -191,7 +207,10 @@ function applyNormalizedEntries(
   normalized: ReadonlyMap<string, FilterValue | null>,
 ): void {
   for (const [id, value] of normalized) {
-    if (value) target.set(id, value);
-    else target.delete(id);
+    if (value) {
+      target.set(id, value);
+    } else {
+      target.delete(id);
+    }
   }
 }

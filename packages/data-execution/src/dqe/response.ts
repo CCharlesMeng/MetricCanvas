@@ -6,6 +6,7 @@ import {
 } from '@metriccanvas/page/internal';
 import { validateCandidatePage } from '../candidates/column-candidates';
 import type {
+  ColumnCandidate,
   ColumnCandidatesPage,
   DataGatewayResult,
   DimensionValueCandidate,
@@ -79,7 +80,9 @@ export function unpackDimensionValuesResult(
   }
   // 非成功码附带数据时仍消费候选值；无数据的拒答才表示能力不可用。
   // retDesc 属上游错误正文,不进入任何对象。
-  if (!canConsumeResult(rawResult)) return { kind: 'unavailable' };
+  if (!canConsumeResult(rawResult)) {
+    return { kind: 'unavailable' };
+  }
   return {
     kind: 'values',
     candidates: dedupedDimensionValues(rawResult.data, dimension),
@@ -95,7 +98,7 @@ export function decodeEncodedColumnCandidates(
   if (result.totalCount === undefined) {
     throw new DqeGatewayError('DQE_ROW_CONTRACT_ERROR', '候选值查询缺少去重总数');
   }
-  const candidates = result.rows.map((row) => {
+  const candidates = result.rows.map((row): ColumnCandidate => {
     const value = row[encoded.valueField];
     const label = encoded.labelField ? row[encoded.labelField] : String(value);
     if ((typeof value !== 'string' && typeof value !== 'number') || typeof label !== 'string') {
@@ -125,7 +128,7 @@ export function dedupedDimensionValues(
     });
   }
   const values = new Map<string, DimensionValueCandidate>();
-  data.forEach((row, rowIndex) => {
+  data.forEach((row: unknown, rowIndex): void => {
     const candidate = parseDimensionValueRow(row, rowIndex, dimension);
     if (candidate && !values.has(candidate.value)) {
       values.set(candidate.value, candidate);
@@ -146,7 +149,9 @@ function parseDimensionValueRow(
   }
   const value = row[dimension];
   // null/缺失不是候选项;维度值以字符串呈现给筛选状态。
-  if (value === null || value === undefined) return undefined;
+  if (value === null || value === undefined) {
+    return undefined;
+  }
   if (typeof value !== 'string' && typeof value !== 'number') {
     throw new DqeGatewayError(
       'DQE_ITEM_ERROR',
@@ -167,8 +172,12 @@ function parseDimensionValueRow(
 }
 
 function resultTotal(value: unknown, policy?: 'display'): number | undefined {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value;
-  if (policy === 'display') return undefined;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return value;
+  }
+  if (policy === 'display') {
+    return undefined;
+  }
   throw new DqeGatewayError('DQE_ITEM_ERROR', 'DQE 成功查询项的 total_count 必须是非负整数', {
     totalCountType: describeType(value),
   });
@@ -186,5 +195,5 @@ function normalizeRows(value: unknown, query: EffectiveQuery): DataGatewayResult
       ...(normalized.warnings ? { warnings: normalized.warnings } : {}),
     };
   }
-  throw gatewayNormalizationError(normalized.issues[0]!);
+  throw gatewayNormalizationError(normalized.issues[0]);
 }

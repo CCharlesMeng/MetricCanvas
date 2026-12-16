@@ -16,6 +16,11 @@ import {
   validateRecoverySummary,
 } from './language-recovery-protocol';
 
+type AuthoringLanguageRecovery = Pick<
+  AuthoringLanguageRecoveryController,
+  'snapshot' | 'subscribe' | 'check' | 'recover' | 'cancel' | 'retryOriginal' | 'openSaved' | 'dispose'
+>;
+
 export {
   type AuthoringLanguageRecoveryOptions,
   type LanguageRecoverySnapshot,
@@ -26,7 +31,13 @@ export {
 class AuthoringLanguageRecoveryController {
   private readonly options: AuthoringLanguageRecoveryOptions;
   private readonly listeners = new Set<(snapshot: LanguageRecoverySnapshot) => void>();
-  private state: LanguageRecoverySnapshot = { phase: 'idle', message: '', summary: null, locked: false, busy: false };
+  private state: LanguageRecoverySnapshot = {
+    phase: 'idle',
+    message: '',
+    summary: null,
+    locked: false,
+    busy: false,
+  };
   private lease: ReturnType<RecoveryCoordinator['beginLanguage']> | null = null;
   private expected: (RecoveryIdentity & { pageId: string | null }) | null = null;
   private requestedPageId: string | null = null;
@@ -40,11 +51,15 @@ class AuthoringLanguageRecoveryController {
 
   private emit(value: Partial<LanguageRecoverySnapshot>): void {
     this.state = { ...this.state, ...value, locked: !!this.lease };
-    for (const listener of this.listeners) listener(this.snapshot());
+    for (const listener of this.listeners) {
+      listener(this.snapshot());
+    }
   }
 
   private identityMatches(): boolean {
-    if (!this.expected) return false;
+    if (!this.expected) {
+      return false;
+    }
     const identity = this.options.identity();
     return identity.actorId === this.expected.actorId && identity.workspaceId === this.expected.workspaceId;
   }
@@ -61,24 +76,30 @@ class AuthoringLanguageRecoveryController {
   }
 
   private lock(pageId: string | null): void {
-    if (!this.lease) this.lease = this.options.coordinator.beginLanguage(pageId ?? undefined);
+    if (!this.lease) {
+      this.lease = this.options.coordinator.beginLanguage(pageId ?? undefined);
+    }
   }
 
   private async consume(summary: RecoverySummary, signal: AbortSignal, version: number): Promise<void> {
     validateRecoverySummary(summary, this.expected, this.state.summary);
-    this.expected!.pageId = summary.pageId;
+    this.expected.pageId = summary.pageId;
     this.emit({
       summary: structuredClone(summary),
       phase: 'pending',
       message: recoverySummaryMessage(summary),
     });
-    if (!this.isCurrent(signal, version)) return;
+    if (!this.isCurrent(signal, version)) {
+      return;
+    }
     if (isTerminalRecovery(summary)) {
       this.lease?.release();
       this.lease = null;
       this.emit({ phase: 'ready', message: '服务已确认原操作结束，正在打开页面。' });
       await this.options.resume(summary.pageId);
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       this.emit({ message: '原操作已结束，可以继续编辑。' });
     }
   }
@@ -87,7 +108,9 @@ class AuthoringLanguageRecoveryController {
     task: (signal: AbortSignal, version: number) => Promise<void>,
     phase: 'checking' | 'busy',
   ): Promise<void> {
-    if (this.disposed || this.state.busy) return;
+    if (this.disposed || this.state.busy) {
+      return;
+    }
     const active = new AbortController();
     const version = ++this.generation;
     this.controller = active;
@@ -107,55 +130,76 @@ class AuthoringLanguageRecoveryController {
   }
 
   private waitForProtection(signal: AbortSignal): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      let unsubscribe = () => {};
-      const done = (error?: Error) => {
+    return new Promise<void>((resolve, reject): void => {
+      let unsubscribe = (): void => {};
+      const done = (error?: Error): void => {
         unsubscribe();
         signal.removeEventListener('abort', check);
-        if (error) reject(error);
-        else resolve();
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
       };
-      const check = () => {
+      const check = (): void => {
         const value = this.options.coordinator.snapshot();
-        if (signal.aborted || this.disposed) return done(Error('恢复读取已取消。'));
+        if (signal.aborted || this.disposed) {
+          return done(Error('恢复读取已取消。'));
+        }
         const failure = protectionFailureMessage(value);
-        if (failure) return done(Error(failure));
-        if (isProtectionSettled(value)) done();
+        if (failure) {
+          return done(Error(failure));
+        }
+        if (isProtectionSettled(value)) {
+          done();
+        }
       };
-      unsubscribe = this.options.coordinator.subscribe(() => queueMicrotask(check));
+      unsubscribe = this.options.coordinator.subscribe((): void => queueMicrotask(check));
       signal.addEventListener('abort', check, { once: true });
     });
   }
 
   private async runOperation(kind: 'recover' | 'cancel' | 'retryOriginal'): Promise<void> {
     const summary = this.state.summary;
-    if (!summary || !this.expected || this.disposed || this.state.busy) return;
+    if (!summary || !this.expected || this.disposed || this.state.busy) {
+      return;
+    }
     try {
       this.lock(this.expected.pageId);
     } catch (error) {
       this.emit({ phase: 'error', message: formatRecoveryError(error) });
       return;
     }
-    await this.runRequest(async (signal, version) => {
-      if (!this.isCurrent(signal, version)) return;
+    await this.runRequest(async (signal, version): Promise<void> => {
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       const result =
         kind === 'cancel'
           ? await this.options.port.cancel(summary.recoveryRef, signal)
           : await this.options.port[kind](
               summary.recoveryRef,
-              (this.options.id ?? (() => crypto.randomUUID()))(),
+              (this.options.id ?? ((): ReturnType<Crypto['randomUUID']> => crypto.randomUUID()))(),
               signal,
             );
-      if (this.isCurrent(signal, version)) await this.consume(result, signal, version);
+      if (this.isCurrent(signal, version)) {
+        await this.consume(result, signal, version);
+      }
     }, 'busy');
   }
 
   snapshot(): LanguageRecoverySnapshot {
     if (
       this.expected &&
-      (!this.identityMatches() || (this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId))
+      (!this.identityMatches() ||
+        (this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId))
     ) {
-      return { ...this.state, summary: null, phase: 'error', message: '身份或页面已变化，请重新打开页面。' };
+      return {
+        ...this.state,
+        summary: null,
+        phase: 'error',
+        message: '身份或页面已变化，请重新打开页面。',
+      };
     }
     return structuredClone(this.state);
   }
@@ -163,32 +207,42 @@ class AuthoringLanguageRecoveryController {
   subscribe(listener: (snapshot: LanguageRecoverySnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
 
   async check(pageId: string | null): Promise<void> {
-    if (this.disposed || this.state.busy) return;
+    if (this.disposed || this.state.busy) {
+      return;
+    }
     if (this.lease && this.expected && this.requestedPageId !== pageId) {
       this.emit({ phase: 'error', message: '原操作尚未核实，不能切换页面。' });
       return;
     }
-    if (this.lease && this.state.summary) return;
+    if (this.lease && this.state.summary) {
+      return;
+    }
     this.requestedPageId = pageId;
-    this.expected = { ...this.options.identity(), pageId };
+    const expected = { ...this.options.identity(), pageId };
+    this.expected = expected;
     try {
       this.lock(pageId);
     } catch (error) {
       this.emit({ phase: 'error', message: formatRecoveryError(error) });
       return;
     }
-    await this.runRequest(async (signal, version) => {
-      if (![this.expected!.actorId, this.expected!.workspaceId].every(isRecoveryText) || (pageId !== null && !isRecoveryText(pageId))) {
+    await this.runRequest(async (signal, version): Promise<void> => {
+      if (
+        ![expected.actorId, expected.workspaceId].every(isRecoveryText) ||
+        (pageId !== null && !isRecoveryText(pageId))
+      ) {
         throw Error('请先打开需要恢复的页面。');
       }
-      const result = await this.options.port.loadPending({ ...this.expected! }, signal);
-      if (!this.isCurrent(signal, version)) return;
+      const result = await this.options.port.loadPending({ ...expected }, signal);
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       if (result === null) {
         this.lease?.release();
         this.lease = null;
@@ -214,16 +268,31 @@ class AuthoringLanguageRecoveryController {
 
   async openSaved(): Promise<void> {
     const summary = this.state.summary;
-    if (!summary || summary.status !== 'saved' || !summary.ref || !this.lease) return;
-    await this.runRequest(async (signal, version) => {
-      if (!this.isCurrent(signal, version)) return;
-      const draft = await this.options.port.readVerified(summary.recoveryRef, structuredClone(summary.ref!), signal);
-      if (!this.isCurrent(signal, version)) return;
+    const lease = this.lease;
+    const ref = summary?.ref;
+    if (!summary || summary.status !== 'saved' || !ref || !lease) {
+      return;
+    }
+    await this.runRequest(async (signal, version): Promise<void> => {
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
+      const draft = await this.options.port.readVerified(summary.recoveryRef, structuredClone(ref), signal);
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       assertVerifiedSavedDraft(draft, summary);
       this.options.protectSaved?.();
-      if (!this.lease!.accept(draft)) throw Error('当前工作副本存在冲突，保留本地内容与恢复锁。');
+      if (signal.aborted || this.lease !== lease) {
+        return;
+      }
+      if (!lease.accept(draft)) {
+        throw Error('当前工作副本存在冲突，保留本地内容与恢复锁。');
+      }
       await this.waitForProtection(signal);
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       if (!sameCanonicalJson(this.options.coordinator.snapshot().ref, summary.ref)) {
         throw Error('本地队列与已保存修订不同，保留本地内容与恢复锁。');
       }
@@ -243,16 +312,19 @@ class AuthoringLanguageRecoveryController {
   }
 }
 
-export function createAuthoringLanguageRecovery(options: AuthoringLanguageRecoveryOptions) {
+export function createAuthoringLanguageRecovery(
+  options: AuthoringLanguageRecoveryOptions,
+): AuthoringLanguageRecovery {
   const controller = new AuthoringLanguageRecoveryController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void) => controller.subscribe(listener),
-    check: (pageId: string | null) => controller.check(pageId),
-    recover: () => controller.recover(),
-    cancel: () => controller.cancel(),
-    retryOriginal: () => controller.retryOriginal(),
-    openSaved: () => controller.openSaved(),
-    dispose: () => controller.dispose(),
+    snapshot: (): LanguageRecoverySnapshot => controller.snapshot(),
+    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void): (() => void) =>
+      controller.subscribe(listener),
+    check: (pageId: string | null): Promise<void> => controller.check(pageId),
+    recover: (): Promise<void> => controller.recover(),
+    cancel: (): Promise<void> => controller.cancel(),
+    retryOriginal: (): Promise<void> => controller.retryOriginal(),
+    openSaved: (): Promise<void> => controller.openSaved(),
+    dispose: (): void => controller.dispose(),
   };
 }

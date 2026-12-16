@@ -15,8 +15,15 @@
   let { label, value, onchange }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  const search = createSearchInput(query => { if (query !== value) onchange(query); });
-  $effect(() => { value; search.cancel(); });
+  const search = createSearchInput((query): void => {
+    if (query !== value) {
+      onchange(query);
+    }
+  });
+  $effect((): void => {
+    value;
+    search.cancel();
+  });
 </script>
 
 <div class="filter">

@@ -6,10 +6,14 @@
   import Skeleton from '../../shared/Skeleton.svelte';
   import type { CategoryBreakdownProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
-  import { CATEGORICAL_PALETTE_PROPERTY, readColorList, type ColorList } from '../../shared/charts/chart-palette';
+  import {
+    CATEGORICAL_PALETTE_PROPERTY,
+    readColorList,
+    type ColorList,
+  } from '../../shared/charts/chart-palette';
   import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { valueColorStyle } from '../../shared/formatting/value-color';
-  import { categoryBreakdownView, type CategoryColumnPresentation } from './rows';
+  import { categoryBreakdownView, type CategoryColumnPresentation, type CategoryBreakdownView } from './rows';
 
   /**
    * 分类明细(纯渲染):按类别逐行、按度量逐列的紧凑明细,带列头。
@@ -32,11 +36,11 @@
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
 
   /* 类别配色从自身容器的计算样式读(与饼图同一个装置,见 shared/chart-palette.ts)。
-     报表形态不定义这个属性,读到空串即色板缺席,色点因此不着色。 */
+       报表形态不定义这个属性,读到空串即色板缺席,色点因此不着色。 */
   let host = $state<HTMLElement | null>(null);
   const readLocale = useRuntimeLocale();
   const palette = $derived(paletteOverride ?? readColorList(host, CATEGORICAL_PALETTE_PROPERTY));
-  const view = $derived.by(() => {
+  const view = $derived.by((): CategoryBreakdownView => {
     void readLocale();
     return categoryBreakdownView(data, props, palette, swatchDomain, columnPresentation);
   });
@@ -67,7 +71,12 @@
     <tbody>
       {#if loading}
         {#each Array(3) as _}
-          <tr aria-hidden="true"><th class="category"><Skeleton width="68%" /></th>{#each view.columns as _}<td class="measure"><Skeleton width="48px" /></td>{/each}</tr>
+          <tr aria-hidden="true">
+            <th class="category"><Skeleton width="68%" /></th>
+            {#each view.columns as _}
+              <td class="measure"><Skeleton width="48px" /></td>
+            {/each}
+          </tr>
         {/each}
       {:else}
       {#each view.rows as row, index (`${row.category}:${index}`)}

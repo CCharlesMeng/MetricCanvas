@@ -3,7 +3,7 @@ import {
   tableColumnLeaves,
   type FieldDefinition,
   type TableColumn,
-  type TableColumnNode
+  type TableColumnNode,
 } from '@metriccanvas/page/internal';
 
 export type TableHeaderCell =
@@ -33,7 +33,7 @@ export interface TableColumnLayout {
  */
 export function shouldWrapTableHeaders(
   fit: 'content' | 'container' | undefined,
-  columnCount: number
+  columnCount: number,
 ): boolean {
   return fit === 'container' && columnCount > 0;
 }
@@ -44,55 +44,59 @@ export function shouldWrapTableHeaders(
  */
 export function buildTableColumnLayout(
   columns: TableColumnNode[],
-  fields: Record<string, FieldDefinition> = {}
+  fields: Record<string, FieldDefinition> = {},
 ): TableColumnLayout {
   const leaves = tableColumnLeaves(columns);
 
-  const depth = columns.reduce((max, column) => Math.max(max, renderDepth(column)), 0);
-  if (depth === 0) return { leaves, headerRows: [] };
+  const depth = columns.reduce((max, column): number => Math.max(max, renderDepth(column)), 0);
+  if (depth === 0) {
+    return { leaves, headerRows: [] };
+  }
 
-  const headerRows: TableHeaderCell[][] = Array.from({ length: depth }, () => []);
-  columns.forEach((column, index) =>
-    appendHeaderCell(column, 0, depth, `${index}`, headerRows, fields)
+  const headerRows: TableHeaderCell[][] = Array.from({ length: depth }, (): never[] => []);
+  columns.forEach((column, index): void =>
+    appendHeaderCell(column, 0, `${index}`, headerRows, fields),
   );
 
   return { leaves, headerRows };
 }
 
 function renderDepth(node: TableColumnNode): number {
-  if (node.kind !== 'group') return 1;
-  const childDepth = node.children.reduce(
-    (max, child) => Math.max(max, renderDepth(child)),
-    0
-  );
+  if (node.kind !== 'group') {
+    return 1;
+  }
+  const childDepth = node.children.reduce((max, child): number => Math.max(max, renderDepth(child)), 0);
   return childDepth === 0 ? 0 : childDepth + 1;
 }
 
 function leafCount(node: TableColumnNode): number {
-  if (node.kind !== 'group') return 1;
-  return node.children.reduce((count, child) => count + leafCount(child), 0);
+  if (node.kind !== 'group') {
+    return 1;
+  }
+  return node.children.reduce((count, child): number => count + leafCount(child), 0);
 }
 
 function appendHeaderCell(
   node: TableColumnNode,
   rowIndex: number,
-  totalDepth: number,
   path: string,
   rows: TableHeaderCell[][],
-  fields: Record<string, FieldDefinition>
+  fields: Record<string, FieldDefinition>,
 ): void {
   if (node.kind === 'group') {
     const colspan = leafCount(node);
-    if (colspan === 0) return;
+    if (colspan === 0) {
+      return;
+    }
     rows[rowIndex].push({
       kind: 'group',
       key: `group:${path}:${node.id}`,
       title: node.title,
       colspan,
-      rowspan: 1
+      rowspan: 1,
     });
-    node.children.forEach((child, index) =>
-      appendHeaderCell(child, rowIndex + 1, totalDepth, `${path}.${index}`, rows, fields)
+    node.children.forEach((child, index): void =>
+      appendHeaderCell(child, rowIndex + 1, `${path}.${index}`, rows, fields),
     );
     return;
   }
@@ -102,7 +106,7 @@ function appendHeaderCell(
     key: `field:${path}:${fieldName(node.field)}`,
     title: node.title ?? fields[fieldName(node.field)]?.label ?? fieldName(node.field),
     colspan: 1,
-    rowspan: totalDepth - rowIndex,
-    column: node
+    rowspan: rows.length - rowIndex,
+    column: node,
   });
 }

@@ -30,10 +30,9 @@ function checkManifestExports(
   }
 }
 
-export function checkOrUpdatePublicApi(options: {
-  root?: string;
-  update?: boolean;
-} = {}): PublicApiCheckResult {
+export function checkOrUpdatePublicApi(
+  options: { root?: string; update?: boolean } = {},
+): PublicApiCheckResult {
   const root = options.root ?? defaultRoot;
   const update = Boolean(options.update);
   const snapshotDir = resolve(root, 'tests/public-api');
@@ -85,7 +84,9 @@ function main(argv = process.argv.slice(2)): void {
   }
 
   if (!result.ok) {
-    for (const issue of result.issues) console.error(`  - ${issue}`);
+    for (const issue of result.issues) {
+      console.error(`  - ${issue}`);
+    }
     process.exitCode = 1;
   }
 }

@@ -15,7 +15,7 @@ export interface PageBuildSpecIssue {
 const specValidator = compileSchema(pageBuildSpecSchema as unknown as Record<string, unknown>);
 const SORTED_INTENTS = [...analysisIntentsJson.intents].sort();
 const INTENT_SET = new Set<string>(SORTED_INTENTS);
-const SORTED_COMPONENT_TYPES = [...new Set(componentCatalog.map((entry) => entry.type))].sort();
+const SORTED_COMPONENT_TYPES = [...new Set(componentCatalog.map((entry): typeof entry.type => entry.type))].sort();
 const COMPONENT_TYPE_SET = new Set<string>(SORTED_COMPONENT_TYPES);
 
 function hasFullTimeObject(time: unknown): time is Record<string, unknown> {
@@ -23,12 +23,16 @@ function hasFullTimeObject(time: unknown): time is Record<string, unknown> {
 }
 
 function collectTimeErrors(value: unknown): PageBuildSpecIssue[] {
-  if (!isRecord(value) || !Array.isArray(value.units)) return [];
+  if (!isRecord(value) || !Array.isArray(value.units)) {
+    return [];
+  }
   const issues: PageBuildSpecIssue[] = [];
   for (let index = 0; index < value.units.length; index++) {
     const unit = value.units[index];
     const time = isRecord(unit) ? unit.time : null;
-    if (!hasFullTimeObject(time)) continue;
+    if (!hasFullTimeObject(time)) {
+      continue;
+    }
     const found = timeIssue(time, `/units/${index}/time`);
     if (found) {
       issues.push({
@@ -43,11 +47,13 @@ function collectTimeErrors(value: unknown): PageBuildSpecIssue[] {
 }
 
 function collectSchemaErrors(value: unknown): PageBuildSpecIssue[] {
-  if (specValidator(value)) return [];
-  const errors = [...topLevelErrors(specValidator.errors)].sort((a, b) =>
+  if (specValidator(value)) {
+    return [];
+  }
+  const errors = [...topLevelErrors(specValidator.errors)].sort((a, b): number =>
     comparePointers(a.instancePath, b.instancePath),
   );
-  return errors.map((error) => ({
+  return errors.map((error): { code: string; path: string; message: string; candidates: never[] } => ({
     code: 'PAGE_BUILD_SPEC_SCHEMA_ERROR',
     path: error.instancePath,
     message: error.message ?? 'invalid page build spec',
@@ -95,7 +101,9 @@ function validateUnitClosedSets(
 
 export function validatePageBuildSpec(value: unknown): PageBuildSpecIssue[] {
   const timeErrors = collectTimeErrors(value);
-  if (timeErrors.length > 0) return timeErrors;
+  if (timeErrors.length > 0) {
+    return timeErrors;
+  }
   const schemaIssues = collectSchemaErrors(value);
   if (schemaIssues.length > 0 || !isRecord(value) || !Array.isArray(value.units)) {
     return schemaIssues;

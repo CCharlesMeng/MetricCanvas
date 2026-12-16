@@ -12,22 +12,42 @@ import type {
   HumanConfirmationPort,
   PublicationPort,
 } from '../../src/lib/workbench/publishing/authoring-publication';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
-const clone = <T>(v: T): T => structuredClone(v),
-  hash = (v: unknown) => canonicalizeJson(v);
+type FixtureSources = Record<
+  string,
+  { source: { type: string; query: { paramBindings: Record<string, unknown> } } }
+>;
+
+interface PublicationFixture {
+  port: PublicationPort;
+  human: HumanConfirmationPort;
+  identity: { actorId: string; workspaceId: string };
+  ref: Candidate['ref']['source'];
+  document: PageDocument;
+  setMode(value: string): void;
+  counts(): Record<'prepare' | 'revise' | 'publish' | 'human' | 'lookup' | 'release', number>;
+  advanceHead(): void;
+}
+
+const clone = <T>(v: T): T => structuredClone(v);
+const hash = (v: unknown): string => canonicalizeJson(v);
 
 function applyParameterSelection(
   candidate: Candidate,
   selection: { parameterId: string; selected: boolean },
 ): void {
-  const summary = candidate.parameterSummary.find((p) => p.parameterId === selection.parameterId)!;
-  const dataSources = candidate.document.dataSources as Record<string, any>;
+  const summary = requireFixtureValue(
+    candidate.parameterSummary.find((p): boolean => p.parameterId === selection.parameterId),
+    '参数摘要',
+  );
+  const dataSources = candidate.document.dataSources as FixtureSources;
   if (!selection.selected) {
     summary.selected = false;
     summary.valueState = 'not-selected';
     delete summary.defaultValue;
-    candidate.document.params = (candidate.document.params as { id: string }[]).filter(
-      (p) => p.id !== selection.parameterId,
+    candidate.document.params = (candidate.document.params as Array<{ id: string }>).filter(
+      (p): boolean => p.id !== selection.parameterId,
     );
     for (const ds of Object.values(dataSources)) {
       if (ds.source.query?.paramBindings) {
@@ -36,53 +56,83 @@ function applyParameterSelection(
     }
     return;
   }
-  if (summary.selected) return;
+  if (summary.selected) {
+    return;
+  }
   const originalCandidate = publicationExample();
   Object.assign(
     summary,
-    clone(originalCandidate.parameterSummary.find((p) => p.parameterId === selection.parameterId)!),
+    clone(
+      requireFixtureValue(
+        originalCandidate.parameterSummary.find(
+          (p): boolean => p.parameterId === selection.parameterId,
+        ),
+        '原始参数摘要',
+      ),
+    ),
   );
   (candidate.document.params as unknown[]).push(
     clone(
-      (originalCandidate.document.params as { id: string }[]).find(
-        (p) => p.id === selection.parameterId,
-      )!,
+      requireFixtureValue(
+        (originalCandidate.document.params as Array<{ id: string }>).find(
+          (p): boolean => p.id === selection.parameterId,
+        ),
+        '原始参数声明',
+      ),
     ),
   );
-  const originalSources = originalCandidate.document.dataSources as Record<string, any>;
+  const originalSources = originalCandidate.document.dataSources as FixtureSources;
   for (const [id, ds] of Object.entries(dataSources)) {
     const binding = originalSources[id].source.query?.paramBindings?.[selection.parameterId];
-    if (binding) ds.source.query.paramBindings[selection.parameterId] = clone(binding);
+    if (binding) {
+      ds.source.query.paramBindings[selection.parameterId] = clone(binding);
+    }
   }
 }
 
 function clearRetainedDimensionDefaults(candidate: Candidate): void {
-  if (candidate.retainDimensionValues) return;
-  for (const p of candidate.parameterSummary.filter((item) => item.selected)) {
+  if (candidate.retainDimensionValues) {
+    return;
+  }
+  for (const p of candidate.parameterSummary.filter((item): boolean => item.selected)) {
     p.valueState = 'missing';
     delete p.defaultValue;
-    const declaration = (candidate.document.params as { id: string; default?: unknown }[]).find(
-      (d) => d.id === p.parameterId,
-    );
-    if (declaration) delete declaration.default;
+    const declaration = (
+      candidate.document.params as Array<{ id: string; default?: unknown }>
+    ).find((d): boolean => d.id === p.parameterId);
+    if (declaration) {
+      delete declaration.default;
+    }
   }
 }
 
 export function publicationExample(id = 'candidate-dimension-bindings'): Candidate {
-  return clone(vectors.cases.find((v) => v.id === id)!.input) as Candidate;
+  return clone(
+    requireFixtureValue(
+      vectors.cases.find((v): boolean => v.id === id),
+      '发布用例',
+    ).input,
+  ) as Candidate;
 }
-export function createPublicationFixture() {
-  let candidate = publicationExample(),
-    version = 0,
-    token = 0,
-    mode = 'success';
+export function createPublicationFixture(): PublicationFixture {
+  let candidate = publicationExample();
+  let version = 0;
+  let token = 0;
+  let mode = 'success';
   let latest = clone(candidate.ref.source);
   const original = clone(candidate.document);
   const identity = { actorId: 'developer-1', workspaceId: 'local' };
-  const proofs = new Map<string, Confirmation>(),
-    results = new Map<string, { request: MutationRequest; result: LookupOutcome }>();
-  const counts = { prepare: 0, revise: 0, publish: 0, human: 0, lookup: 0, release: 0 };
-  function seal(c: Candidate) {
+  const proofs = new Map<string, Confirmation>();
+  const results = new Map<string, { request: MutationRequest; result: LookupOutcome }>();
+  const counts = {
+    prepare: 0,
+    revise: 0,
+    publish: 0,
+    human: 0,
+    lookup: 0,
+    release: 0,
+  };
+  function seal(c: Candidate): Candidate {
     c.contentHash = hash(c.document);
     c.canonicalization = 'fixture-json/1';
     c.reviewCanonicalization = 'fixture-json/1';
@@ -92,11 +142,13 @@ export function createPublicationFixture() {
   seal(candidate);
   const port: PublicationPort = {
     available: true,
-    async readSource(ref) {
-      if (hash(ref) !== hash(latest)) throw Error('REVISION_CONFLICT');
+    async readSource(ref): ReturnType<PublicationPort['readSource']> {
+      if (hash(ref) !== hash(latest)) {
+        throw Error('REVISION_CONFLICT');
+      }
       return { ref: clone(ref), document: clone(original) };
     },
-    async verifyCandidate(c) {
+    async verifyCandidate(c): Promise<boolean> {
       return (
         !['expired', 'forbidden', 'lease'].includes(mode) &&
         hash(c.ref) === hash(candidate.ref) &&
@@ -104,7 +156,7 @@ export function createPublicationFixture() {
         c.reviewHash === hash(candidateReviewPayload(c))
       );
     },
-    async verifyResult(req, result) {
+    async verifyResult(req, result): Promise<boolean> {
       const saved = results.get(req.context.operationId);
       return (
         mode !== 'bad-result' &&
@@ -113,12 +165,14 @@ export function createPublicationFixture() {
         hash(saved.result) === hash(result)
       );
     },
-    async mutate(request) {
+    async mutate(request): Promise<LookupOutcome> {
       const old = results.get(request.context.operationId);
-      if (old) return clone(old.result);
+      if (old) {
+        return clone(old.result);
+      }
       counts[request.kind]++;
       let result: LookupOutcome;
-      if (mode === 'conflict')
+      if (mode === 'conflict') {
         result = {
           status: 'rejected',
           operationKind: request.kind,
@@ -126,7 +180,7 @@ export function createPublicationFixture() {
           code: 'REVISION_CONFLICT',
           retryable: false,
         };
-      else if (request.kind === 'publish') {
+      } else if (request.kind === 'publish') {
         const proof = proofs.get(request.confirmationToken);
         result =
           !proof ||
@@ -156,8 +210,9 @@ export function createPublicationFixture() {
           );
           candidate.retainDimensionValues = request.retainDimensionValues;
         } else {
-          if (request.corrections.retainDimensionValues !== undefined)
+          if (request.corrections.retainDimensionValues !== undefined) {
             candidate.retainDimensionValues = request.corrections.retainDimensionValues;
+          }
           // Canned provider corrections for tests; production never imports this logic.
           for (const selection of request.corrections.parameterSelections ?? []) {
             applyParameterSelection(candidate, selection);
@@ -174,10 +229,12 @@ export function createPublicationFixture() {
         };
       }
       results.set(request.context.operationId, { request: clone(request), result: clone(result) });
-      if (mode === 'lost-ack') throw Error('回执丢失');
+      if (mode === 'lost-ack') {
+        throw Error('回执丢失');
+      }
       return clone(result);
     },
-    async lookup(req) {
+    async lookup(req): Promise<LookupOutcome> {
       counts.lookup++;
       return clone(
         results.get(req.context.operationId)?.result ?? {
@@ -188,32 +245,38 @@ export function createPublicationFixture() {
         },
       );
     },
-    async release() {
+    async release(): Promise<void> {
       counts.release++;
     },
     execution: {
-      async execute(req) {
-        const declarations = candidate.document.params as {
+      async execute(req): ReturnType<PublicationPort['execution']['execute']> {
+        const declarations = candidate.document.params as Array<{
           id: string;
           required: boolean;
           default?: unknown;
-        }[];
+        }>;
         if (
           declarations.some(
-            (p) => p.required && req.explicitInputs[p.id] === undefined && p.default === undefined,
+            (p): boolean =>
+              p.required && req.explicitInputs[p.id] === undefined && p.default === undefined,
           )
-        )
+        ) {
           return { status: 'rejected', code: 'EXECUTION_REJECTED' };
+        }
         const appliedInputs = Object.fromEntries(
           declarations
-            .filter((p) => req.explicitInputs[p.id] !== undefined || p.default !== undefined)
-            .map((p) => [p.id, req.explicitInputs[p.id] ?? p.default]),
+            .filter(
+              (p): boolean => req.explicitInputs[p.id] !== undefined || p.default !== undefined,
+            )
+            .map((p): [string, unknown] => [p.id, req.explicitInputs[p.id] ?? p.default]),
         );
         const resolved = resolvePageParams(candidate.document, appliedInputs);
-        if (!resolved.ok) return { status: 'rejected', code: 'EXECUTION_REJECTED' };
-        const sources = Object.entries(
-          candidate.document.dataSources as Record<string, any>,
-        ).filter(([, ds]) => ds.source.type === 'query');
+        if (!resolved.ok) {
+          return { status: 'rejected', code: 'EXECUTION_REJECTED' };
+        }
+        const sources = Object.entries(candidate.document.dataSources as FixtureSources).filter(
+          ([, ds]): boolean => ds.source.type === 'query',
+        );
         return {
           status: 'success',
           target: clone(req.target),
@@ -230,17 +293,22 @@ export function createPublicationFixture() {
             },
           },
           dataSources: Object.fromEntries(
-            sources.map(([id]) => [
-              id,
-              { status: 'success', rows: [], totalCount: 0, conditionKey: 'fixture-condition' },
-            ]),
+            sources.map(
+              ([id]): [
+                string,
+                { status: string; rows: never[]; totalCount: number; conditionKey: string },
+              ] => [
+                id,
+                { status: 'success', rows: [], totalCount: 0, conditionKey: 'fixture-condition' },
+              ],
+            ),
           ),
         };
       },
     },
   };
   const human: HumanConfirmationPort = {
-    async confirm(c, who) {
+    async confirm(c, who): ReturnType<HumanConfirmationPort['confirm']> {
       counts.human++;
       const proof: Confirmation = {
         ...who,
@@ -258,7 +326,7 @@ export function createPublicationFixture() {
       proofs.set(proof.proof, proof);
       return { token: proof.proof, confirmation: clone(proof) };
     },
-    async verify(proof, c, who) {
+    async verify(proof, c, who): Promise<boolean> {
       return (
         mode !== 'bad-proof' &&
         hash(proofs.get(proof.proof)) === hash(proof) &&
@@ -273,11 +341,11 @@ export function createPublicationFixture() {
     identity,
     ref: clone(latest),
     document: clone(original) as unknown as PageDocument,
-    setMode: (v: string) => {
+    setMode: (v: string): void => {
       mode = v;
     },
-    counts: () => clone(counts),
-    advanceHead: () => {
+    counts: (): typeof counts => clone(counts),
+    advanceHead: (): void => {
       latest = { ...latest, revisionId: 'other-window' };
     },
   };

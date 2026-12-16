@@ -1,7 +1,7 @@
 import type { ValueFormatPreset } from '../fields/field';
 import type { TimeParamGranularity } from '../period/time-param';
 
-/**
+/*
  * Pure leaf type definitions for page parameters and text values.
  * Re-exported by `page-param.ts`.
  */
@@ -101,8 +101,12 @@ const QUERY_PARAM_PATH_PREFIX = '/params/query/';
 export function pageParamDeclarations(
   params: readonly PageParamDeclaration[] | GroupedPageParams | undefined,
 ): PageParamDeclaration[] {
-  if (!params) return [];
-  if (Array.isArray(params)) return [...params];
+  if (!params) {
+    return [];
+  }
+  if (Array.isArray(params)) {
+    return [...params];
+  }
   const groups = params as GroupedPageParams;
   return [
     ...(groups.query?.dimensions ?? []).map(

@@ -19,7 +19,7 @@
     runtime?: PlatformServices['runtime'];
   } = $props();
 
-  let view = $state(untrack(() => publication.snapshot()));
+  let view = $state(untrack((): ReturnType<typeof publication.snapshot> => publication.snapshot()));
   let confirmed = $state(false);
   let inputs = $state('{}');
   let inputError = $state('');
@@ -28,8 +28,8 @@
   let replacements = $state('{}');
   let replacementError = $state('');
 
-  onMount(() =>
-    publication.subscribe((s) => {
+  onMount((): (() => void) =>
+    publication.subscribe((s): void => {
       view = s;
       confirmed = false;
     }),
@@ -38,28 +38,44 @@
   const busy = $derived(['busy', 'queued', 'unknown', 'published'].includes(view.phase));
 
   function formatParamType(type: string): string {
-    if (type === 'time') return '时间区间';
-    if (type === 'dimension') return '维度取值';
-    if (type === 'number') return '数值';
-    if (type === 'boolean') return '布尔';
-    if (type === 'string') return '文本';
+    if (type === 'time') {
+      return '时间区间';
+    }
+    if (type === 'dimension') {
+      return '维度取值';
+    }
+    if (type === 'number') {
+      return '数值';
+    }
+    if (type === 'boolean') {
+      return '布尔';
+    }
+    if (type === 'string') {
+      return '文本';
+    }
     return type;
   }
 
   function formatOriginal(value: unknown): string {
-    if (Array.isArray(value)) return value.map(String).join('、');
+    if (Array.isArray(value)) {
+      return value.map(String).join('、');
+    }
     if (value && typeof value === 'object') {
       const obj = value as Record<string, unknown>;
-      if (typeof obj.start === 'string' && typeof obj.end === 'string') return `${obj.start} 至 ${obj.end}`;
+      if (typeof obj.start === 'string' && typeof obj.end === 'string') {
+        return `${obj.start} 至 ${obj.end}`;
+      }
       return JSON.stringify(value);
     }
     return value === undefined || value === null ? '—' : String(value);
   }
 
-  function syncStructuredInputs() {
+  function syncStructuredInputs(): void {
     const next: Record<string, unknown> = {};
     for (const c of view.extraction?.candidates ?? []) {
-      if (!view.selected.includes(c.id)) continue;
+      if (!view.selected.includes(c.id)) {
+        continue;
+      }
       if (c.declaration.type === 'time') {
         const range = rangeInputs[c.id];
         if (range?.from && range?.to) {
@@ -68,9 +84,14 @@
         continue;
       }
       const raw = (fieldInputs[c.id] ?? '').trim();
-      if (!raw) continue;
+      if (!raw) {
+        continue;
+      }
       if (c.declaration.type === 'dimension') {
-        next[c.id] = raw.split(/[,，、]/).map((v) => v.trim()).filter(Boolean);
+        next[c.id] = raw
+          .split(/[,，、]/)
+          .map((v): string => v.trim())
+          .filter(Boolean);
       } else if (c.declaration.type === 'number' && !Number.isNaN(Number(raw))) {
         next[c.id] = Number(raw);
       } else {
@@ -82,7 +103,7 @@
     publication.setInputs(next);
   }
 
-  function setInputs(text: string) {
+  function setInputs(text: string): void {
     inputs = text;
     try {
       publication.setInputs(JSON.parse(text));
@@ -93,7 +114,7 @@
     }
   }
 
-  function setReplacements(text: string) {
+  function setReplacements(text: string): void {
     replacements = text;
     try {
       publication.setTextReplacements(JSON.parse(text));
@@ -103,6 +124,13 @@
       replacementError = '请输入以提示的文本路径为键、文本或参数引用为值的 JSON 对象。';
     }
   }
+
+  const messageType = $derived.by((): 'success' | 'warning' | 'info' => {
+    if (view.phase === 'published') {
+      return 'success';
+    }
+    return view.phase === 'unknown' ? 'warning' : 'info';
+  });
 </script>
 
 <section aria-label="页面参数模板评审" class="inline-review">
@@ -111,12 +139,12 @@
       <h2>页面参数模板</h2>
       <p class="subtitle">提取页面中可复用的动态参数，预览核对后保存为无默认值的参数模板。</p>
     </div>
-    <Button disabled={view.submissionStarted} onclick={() => publication.cancel()}>取消模板评审</Button>
+    <Button disabled={view.submissionStarted} onclick={(): void => publication.cancel()}>取消模板评审</Button>
   </header>
 
   {#if view.message}
     <Alert
-      type={view.phase === 'published' ? 'success' : view.phase === 'unknown' ? 'warning' : 'info'}
+      type={messageType}
       compact
       role="status"
     >
@@ -128,7 +156,7 @@
     <div class="step-card">
       <p class="muted">系统将自动扫描当前页面查询中可抽取为模板参数的条件。</p>
       <div>
-        <PrimaryAction disabled={busy} onclick={() => publication.prepare()}>提取参数候选</PrimaryAction>
+        <PrimaryAction disabled={busy} onclick={(): Promise<void> => publication.prepare()}>提取参数候选</PrimaryAction>
       </div>
     </div>
   {:else}
@@ -143,9 +171,9 @@
                 value={checked}
                 label={`${c.declaration.label ?? c.id}（${c.id}，${c.declaration.type}）`}
                 disabled={busy}
-                onchange={(nextChecked) => {
+                onchange={(nextChecked): void => {
                   publication.select(
-                    nextChecked ? [...view.selected, c.id] : view.selected.filter((id) => id !== c.id),
+                    nextChecked ? [...view.selected, c.id] : view.selected.filter((id): boolean => id !== c.id),
                   );
                 }}
               />
@@ -163,7 +191,7 @@
                     range
                     value={rangeInputs[c.id] ?? null}
                     disabled={busy}
-                    onchange={(val) => {
+                    onchange={(val): void => {
                       rangeInputs = { ...rangeInputs, [c.id]: val };
                       syncStructuredInputs();
                     }}
@@ -174,7 +202,7 @@
                     value={fieldInputs[c.id] ?? ''}
                     placeholder="留空使用原值；多个值用顿号或逗号分隔"
                     disabled={busy}
-                    oninput={(val) => {
+                    oninput={(val): void => {
                       fieldInputs = { ...fieldInputs, [c.id]: val };
                       syncStructuredInputs();
                     }}
@@ -213,7 +241,11 @@
       {#if replacementError}<Alert type="error" compact role="alert">{replacementError}</Alert>{/if}
 
       <div class="action-row">
-        <Button variant="primary" disabled={busy || !!inputError || !!replacementError} onclick={() => publication.preview()}>
+        <Button
+          variant="primary"
+          disabled={busy || !!inputError || !!replacementError}
+          onclick={(): Promise<void> => publication.preview()}
+        >
           预览参数模板
         </Button>
       </div>
@@ -243,12 +275,12 @@
         value={confirmed}
         label="已核对本次参数、覆盖范围和预览，保存无值模板"
         disabled={busy || !view.previewDocument}
-        onchange={(checked) => (confirmed = checked)}
+        onchange={(checked): boolean => (confirmed = checked)}
       />
       <div>
         <PrimaryAction
           disabled={busy || !!inputError || !!replacementError || !confirmed || !view.previewDocument}
-          onclick={() => publication.confirmAndPublish()}
+          onclick={(): Promise<void> => publication.confirmAndPublish()}
         >
           确认保存模板
         </PrimaryAction>
@@ -258,19 +290,51 @@
 </section>
 
 <style>
-  .inline-review { display: flex; flex-direction: column; gap: 16px; padding: 24px; max-width: 1080px; margin: 0 auto; color: var(--tv-color-text, #191919); font-size: 14px; }
+  .inline-review {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    max-width: 1080px;
+    margin: 0 auto;
+    color: var(--tv-color-text, #191919);
+    font-size: 14px;
+  }
   .review-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
   h2 { margin: 0; font-size: 18px; font-weight: 600; }
   h3 { margin: 0; font-size: 14px; font-weight: 600; }
   .subtitle, .muted { margin: 4px 0 0; font-size: 12px; color: var(--tv-color-text-weaken, #808080); }
-  .step-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--tv-color-bg-3, #ffffff); border: 1px solid var(--tv-color-border-divider, #f0f0f0); border-radius: var(--tv-border-radius-lg, 8px); }
+  .step-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: var(--tv-color-bg-3, #ffffff);
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: var(--tv-border-radius-lg, 8px);
+  }
   .candidate-list { display: flex; flex-direction: column; gap: 10px; }
-  .candidate-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--tv-color-border-divider, #f0f0f0); border-radius: 6px; background: var(--tv-color-bg, #fafafa); }
+  .candidate-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: 6px;
+    background: var(--tv-color-bg, #fafafa);
+  }
   .candidate-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .candidate-preview-input { margin-top: 4px; max-width: 360px; }
   .field-block { display: flex; flex-direction: column; gap: 6px; }
   .field-label { font-size: 12px; color: var(--tv-color-text-secondary, #595959); }
-  .sub-details { padding: 8px 10px; border: 1px solid var(--tv-color-border-divider, #f0f0f0); border-radius: 6px; background: var(--tv-color-bg, #fafafa); font-size: 12px; color: var(--tv-color-text-secondary, #595959); }
+  .sub-details {
+    padding: 8px 10px;
+    border: 1px solid var(--tv-color-border-divider, #f0f0f0);
+    border-radius: 6px;
+    background: var(--tv-color-bg, #fafafa);
+    font-size: 12px;
+    color: var(--tv-color-text-secondary, #595959);
+  }
   .sub-details summary { cursor: pointer; user-select: none; }
   .skipped-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
   .action-row { display: flex; gap: 12px; }

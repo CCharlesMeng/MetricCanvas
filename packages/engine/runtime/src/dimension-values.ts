@@ -8,6 +8,7 @@ import type { Subscribable } from './orchestrator';
 import type {
   DimensionValueCandidate,
   DimensionValuesGateway,
+  DimensionValuesResult,
   FilterCandidate,
   FilterCandidatesRequest,
   FilterCandidatesResult,
@@ -75,26 +76,58 @@ function withCandidateLocale(
   filterRequest: FilterCandidatesRequest | undefined,
   locale: string | undefined,
 ): FilterCandidatesRequest | undefined {
-  if (!filterRequest || !locale || filterRequest.locale) return filterRequest;
+  if (!filterRequest || !locale || filterRequest.locale) {
+    return filterRequest;
+  }
   return { ...filterRequest, locale };
 }
 
-function invokeCandidateGateway(
+type CandidateRead = (
+  signal: AbortSignal,
+) => Promise<
+  FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
+>;
+
+function candidateReader(
   gateway: RuntimeDataGateway,
   dimension: string,
   constraints: Readonly<Record<string, readonly string[]>> | undefined,
-  signal: AbortSignal,
   locale: string | undefined,
-  effectiveRequest: FilterCandidatesRequest | undefined,
-): Promise<FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>> {
-  if (effectiveRequest) {
-    return gateway.fetchFilterCandidates!(effectiveRequest, { signal });
+  request: FilterCandidatesRequest | undefined,
+): CandidateRead | undefined {
+  if (request) {
+    const read = gateway.fetchFilterCandidates;
+    return read && ((signal): Promise<FilterCandidatesResult> => read.call(gateway, request, { signal }));
   }
-  return capability(gateway)!(dimension, {
-    signal,
-    constraints,
-    ...(locale ? { locale } : {}),
-  });
+  const read = capability(gateway);
+  if (!read) {
+    return;
+  }
+  return (signal): Promise<DimensionValuesResult> =>
+    read(dimension, {
+      signal,
+      constraints,
+      ...(locale ? { locale } : {}),
+    });
+}
+
+// Ordinary dictionaries allow empty strings and duplicate codes, unlike filter trees.
+function validDimensionValues(candidates: readonly DimensionValueCandidate[]): boolean {
+  if (!Array.isArray(candidates)) {
+    return false;
+  }
+  const entries: readonly DimensionValueCandidate[] = candidates;
+  for (const candidate of entries) {
+    if (
+      !candidate ||
+      typeof candidate.value !== 'string' ||
+      typeof candidate.label !== 'string' ||
+      (candidate.parentValue !== undefined && typeof candidate.parentValue !== 'string')
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function candidateLoadIdentity(
@@ -103,7 +136,12 @@ function candidateLoadIdentity(
   inputScope: { filterId: string; level?: string; context?: string } | string | undefined,
   request: FilterCandidatesRequest | undefined,
   locale?: string,
-) {
+): {
+  slot: string;
+  contextSlot: string | undefined;
+  normalized: Record<string, string[]> | undefined;
+  key: string;
+} {
   const scope = typeof inputScope === 'object' ? inputScope : undefined;
   let slot = dimension;
   if (typeof inputScope === 'string') {
@@ -120,7 +158,7 @@ function candidateLoadIdentity(
     Object.fromEntries(
       Object.keys(constraints)
         .sort()
-        .map((key) => [key, [...new Set(constraints[key])].sort()]),
+        .map((key): [string, string[]] => [key, [...new Set(constraints[key])].sort()]),
     );
   const key = JSON.stringify([
     slot,
@@ -148,12 +186,13 @@ export function createDimensionValuesLoader(
   const snapshots = new Map<string, DimensionValuesSnapshot>();
   const subscribers = new Set<(value: DimensionValuesSnapshots) => void>();
   const requests = new Map<string, AbortController>();
-  const activeKeys = new Map<string, string>();
+  const activeLoads = new Map<string, { key?: string }>();
   const contextKeys = new Map<string, string>();
-  const cache = createCandidateCache<DimensionValuesSnapshot>((snapshot) =>
+  const cache = createCandidateCache<DimensionValuesSnapshot>((snapshot): number =>
     snapshot.status === 'ready' ? snapshot.candidates.length : 0,
   );
   let disposed = false;
+  let publication = 0;
 
   function publish(slot: string, snapshot: DimensionValuesSnapshot, contextSlot?: string): void {
     const previous = contextKeys.get(slot);
@@ -167,13 +206,28 @@ export function createDimensionValuesLoader(
       snapshots.set(contextSlot, snapshot);
     }
     const current: DimensionValuesSnapshots = new Map(snapshots);
-    for (const subscriber of subscribers) notify(subscriber, current);
+    const revision = ++publication;
+    for (const subscriber of subscribers) {
+      // Nested publication already delivered the newer full snapshot.
+      if (revision !== publication) {
+        return;
+      }
+      notify(subscriber, current);
+    }
   }
 
-  function cancel(slot: string) {
+  function cancel(slot: string): void {
     const controller = requests.get(slot);
     requests.delete(slot);
     controller?.abort();
+  }
+
+  function claimSlot(slot: string, key?: string): boolean {
+    // Aborting the previous request may synchronously reload even the same key.
+    const claim = { key };
+    activeLoads.set(slot, claim);
+    cancel(slot);
+    return activeLoads.get(slot) === claim;
   }
 
   function start(
@@ -181,10 +235,12 @@ export function createDimensionValuesLoader(
     constraints: Readonly<Record<string, readonly string[]>> | undefined,
     force: boolean,
     inputScope?: { filterId: string; level?: string; context?: string } | string,
-    filterRequest?: FilterCandidatesRequest,
-    levels?: readonly string[],
+    filter?: { request: FilterCandidatesRequest; levels?: readonly string[] },
   ): void {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
+    const filterRequest = filter?.request;
     const locale = filterRequest?.locale ?? getLocale?.();
     const effectiveRequest = withCandidateLocale(filterRequest, locale);
     const { slot, contextSlot, normalized, key } = candidateLoadIdentity(
@@ -194,10 +250,15 @@ export function createDimensionValuesLoader(
       effectiveRequest,
       locale,
     );
-    if (!force && activeKeys.get(slot) === key) return;
-    activeKeys.set(slot, key);
-    cancel(slot);
-    if (force) cache.delete(key);
+    if (!force && activeLoads.get(slot)?.key === key) {
+      return;
+    }
+    if (force) {
+      cache.delete(key);
+    }
+    if (!claimSlot(slot, key)) {
+      return;
+    }
     const cached = cache.get(key);
     if (cached) {
       publish(slot, cached, contextSlot);
@@ -205,12 +266,12 @@ export function createDimensionValuesLoader(
     }
     if (
       filterRequest &&
-      Object.values(filterRequest.constraints.dimensions).some((values) => values.length === 0)
+      Object.values(filterRequest.constraints.dimensions).some((values): boolean => values.length === 0)
     ) {
       publish(slot, { status: 'empty' }, contextSlot);
       return;
     }
-    const fetch = filterRequest ? gateway.fetchFilterCandidates : capability(gateway);
+    const fetch = candidateReader(gateway, dimension, normalized, locale, effectiveRequest);
     if (!fetch) {
       publish(slot, { status: 'unavailable' }, contextSlot);
       return;
@@ -218,42 +279,45 @@ export function createDimensionValuesLoader(
     const controller = new AbortController();
     requests.set(slot, controller);
     publish(slot, { status: 'loading' }, contextSlot);
-    function settle(snapshot: DimensionValuesSnapshot) {
-      if (requests.get(slot) !== controller) return;
+    if (requests.get(slot) !== controller) {
+      return;
+    }
+    function settle(snapshot: DimensionValuesSnapshot): void {
+      if (requests.get(slot) !== controller) {
+        return;
+      }
       requests.delete(slot);
       cache.set(key, snapshot);
       publish(slot, snapshot, contextSlot);
     }
-    function fail(cause: unknown) {
+    function fail(cause: unknown): void {
       const error = preservedQueryError(cause);
       if (error.code === 'DQE_CANCELLED') {
         if (requests.get(slot) === controller) {
           requests.delete(slot);
-          activeKeys.delete(slot);
+          activeLoads.delete(slot);
         }
         return;
       }
       settle({ status: 'error', error });
     }
-    let pending: Promise<
-      FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
-    >;
+    let pending: ReturnType<CandidateRead>;
     try {
-      pending = invokeCandidateGateway(
-        gateway,
-        dimension,
-        normalized,
-        controller.signal,
-        locale,
-        effectiveRequest,
-      );
+      pending = fetch(controller.signal);
     } catch (cause) {
       fail(cause);
       return;
     }
     pending.then(
-      (result) => {
-        if (!result || !['values', 'unavailable', 'denied', 'unconfigured'].includes(result.kind)) {
+      (result): void => {
+        if (requests.get(slot) !== controller) {
+          return;
+        }
+        if (
+          !result ||
+          !['values', 'unavailable', 'denied', 'unconfigured'].includes(result.kind) ||
+          (result.kind === 'values' && !filterRequest && !validDimensionValues(result.candidates))
+        ) {
           settle({
             status: 'error',
             error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '候选回执形状无效' },
@@ -266,7 +330,8 @@ export function createDimensionValuesLoader(
         }
         if (
           filterRequest &&
-          (!Array.isArray(result.candidates) || !validFilterCandidates(result.candidates, levels))
+          (!Array.isArray(result.candidates) ||
+            !validFilterCandidates(result.candidates, filter?.levels))
         ) {
           settle({
             status: 'error',
@@ -278,49 +343,58 @@ export function createDimensionValuesLoader(
           ? result.candidates
           : [
               ...new Map(
-                result.candidates.map((candidate) => [candidate.value, candidate]),
+                result.candidates.map(
+                  (candidate): [string, DimensionValueCandidate | FilterCandidate] => [
+                    candidate.value,
+                    candidate,
+                  ],
+                ),
               ).values(),
             ];
         settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
       },
-      (cause) => fail(cause),
+      (cause: unknown): void => fail(cause),
     );
   }
 
   return {
-    subscribe(run) {
+    subscribe(run): () => boolean {
       subscribers.add(run);
       notify(run, new Map(snapshots));
-      return () => subscribers.delete(run);
+      return (): boolean => subscribers.delete(run);
     },
-    load(dimension, constraints, scope) {
+    load(dimension, constraints, scope): void {
       start(dimension, constraints, false, scope);
     },
-    reload(dimension, constraints, scope) {
+    reload(dimension, constraints, scope): void {
       start(dimension, constraints, true, scope);
     },
-    loadFilter(request, context, levels, force = false) {
+    loadFilter(request, context, levels, force = false): void {
+      const { booleans } = request.constraints;
       const normalized = {
         ...request,
         constraints: {
-          ...(request.constraints.booleans
+          ...(booleans
             ? {
                 booleans: Object.fromEntries(
-                  Object.keys(request.constraints.booleans)
+                  Object.keys(booleans)
                     .sort()
-                    .map((id) => [id, request.constraints.booleans![id]!]),
+                    .map((id): [string, boolean] => [id, booleans[id]]),
                 ),
               }
             : {}),
           dimensions: Object.fromEntries(
             Object.keys(request.constraints.dimensions)
               .sort()
-              .map((id) => [id, [...new Set(request.constraints.dimensions[id])].sort()]),
+              .map((id): [string, string[]] => [id, [...new Set(request.constraints.dimensions[id])].sort()]),
           ),
           times: Object.fromEntries(
             Object.keys(request.constraints.times)
               .sort()
-              .map((id) => [id, request.constraints.times[id]]),
+              .map((id): [string, FilterCandidatesRequest['constraints']['times'][string]] => [
+                id,
+                request.constraints.times[id],
+              ]),
           ),
         },
       };
@@ -329,16 +403,23 @@ export function createDimensionValuesLoader(
         normalized.constraints.dimensions,
         force,
         { filterId: request.filterId, level: request.level, context },
-        normalized,
-        levels,
+        { request: normalized, levels },
       );
     },
-    unavailable(dimension, scope) {
-      if (disposed) return;
+    unavailable(dimension, scope): void {
+      if (disposed) {
+        return;
+      }
       const slot = candidateScopeKey(scope.filterId, dimension, scope.level);
-      cancel(slot);
-      activeKeys.delete(slot);
-      for (const key of cache.keys()) if (JSON.parse(key)[0] === slot) cache.delete(key);
+      for (const key of cache.keys()) {
+        if (JSON.parse(key)[0] === slot) {
+          cache.delete(key);
+        }
+      }
+      if (!claimSlot(slot)) {
+        return;
+      }
+      activeLoads.delete(slot);
       publish(
         slot,
         { status: 'unavailable' },
@@ -347,12 +428,16 @@ export function createDimensionValuesLoader(
           : candidateScopeKey(scope.filterId, dimension, scope.level, scope.context),
       );
     },
-    dispose() {
-      if (disposed) return;
+    dispose(): void {
+      if (disposed) {
+        return;
+      }
       disposed = true;
-      for (const slot of requests.keys()) cancel(slot);
+      for (const slot of requests.keys()) {
+        cancel(slot);
+      }
       cache.clear();
-      activeKeys.clear();
+      activeLoads.clear();
       contextKeys.clear();
       snapshots.clear();
       subscribers.clear();

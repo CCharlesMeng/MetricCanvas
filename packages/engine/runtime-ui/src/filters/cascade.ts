@@ -19,17 +19,24 @@ export function cascadeConstraints(
   values: FilterValues,
   page?: import('@metriccanvas/page/internal').Page,
 ): Readonly<Record<string, readonly string[]>> | undefined {
-  if (!declaration.dependsOn) return undefined;
-  if (overriddenFilterIds(declarations, values).has(declaration.dependsOn)) return undefined;
-  const upstream = declarations.find((item) => item.id === declaration.dependsOn);
-  if (upstream?.type !== 'dimension') return undefined;
+  if (!declaration.dependsOn) {
+    return undefined;
+  }
+  if (overriddenFilterIds(declarations, values).has(declaration.dependsOn)) {
+    return undefined;
+  }
+  const upstream = declarations.find((item): boolean => item.id === declaration.dependsOn);
+  if (upstream?.type !== 'dimension') {
+    return undefined;
+  }
   const current = values.get(upstream.id);
   if (
     current?.type !== 'dimension' ||
     current.values.length === 0 ||
     isUnrestrictedIocRegion(page, upstream.id, current)
-  )
+  ) {
     return undefined;
+  }
   return { [dimensionOfLevel(upstream, current.level)]: current.values };
 }
 
@@ -39,18 +46,28 @@ export function dependentFilterIds(
   parentId: string,
 ): string[] {
   const result = new Set<string>();
-  const queue = [parentId];
-  for (const parent of queue)
-    for (const declaration of declarations) {
-      if (
-        !filterDependencies(declaration).includes(parent) ||
-        declaration.id === parentId ||
-        result.has(declaration.id)
-      )
-        continue;
-      result.add(declaration.id);
-      queue.push(declaration.id);
+  const children = new Map<string, string[]>();
+  for (const declaration of declarations) {
+    for (const parent of filterDependencies(declaration)) {
+      const siblings = children.get(parent) ?? [];
+      siblings.push(declaration.id);
+      children.set(parent, siblings);
     }
+  }
+  let level = [parentId];
+  while (level.length > 0) {
+    const next: string[] = [];
+    for (const parent of level) {
+      for (const id of children.get(parent) ?? []) {
+        if (id === parentId || result.has(id)) {
+          continue;
+        }
+        result.add(id);
+        next.push(id);
+      }
+    }
+    level = next;
+  }
   return [...result];
 }
 
@@ -58,7 +75,7 @@ export function clearDependentUpdates(
   declarations: readonly FilterDeclaration[],
   parentId: string,
 ): Array<readonly [string, null]> {
-  return dependentFilterIds(declarations, parentId).map((id) => [id, null] as const);
+  return dependentFilterIds(declarations, parentId).map((id): readonly [string, null] => [id, null] as const);
 }
 
 export function dimensionValueOf(
@@ -66,7 +83,9 @@ export function dimensionValueOf(
   filterId: string,
 ): { values: string[]; level?: string } {
   const value = values.get(filterId);
-  if (value?.type !== 'dimension') return { values: [] };
+  if (value?.type !== 'dimension') {
+    return { values: [] };
+  }
   return { values: value.values, level: value.level };
 }
 

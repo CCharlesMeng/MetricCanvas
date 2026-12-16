@@ -3,72 +3,197 @@
   import { TextSkeleton } from '../../../widgets/src/internal-skeleton';
   import { useUiMessages } from '../../../widgets/src/internal';
   import { Selection, type UiTreeOption, type TreeSelection } from '@metriccanvas/ui';
-  import {structuralTree} from './structural-tree';
+  import { structuralTree } from './structural-tree';
   import { formatUiMessage, type DimensionSelectionExtension } from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { buildFilterTree, type FilterTreeNode } from './tree';
   import { candidatePaging, type CandidatePageReader, type CandidatePages } from './candidate-paging';
-  let {label, emptyLabel, allSelectedLabel, candidates, value, display = 'select', selection, searchable = true, treeSelection = 'descendants', explicitParents = false, structural = false, treeLevel = '', disabled = false, showExclusions = false, onretry, onchange, pagination}:
-    {label?: string; emptyLabel?: string; allSelectedLabel?: string; candidates: DimensionValuesSnapshot; value: string[];
-     display?: 'select'|'tabs'|'tree'|'search'; selection?: DimensionSelectionExtension['selection']; searchable?: boolean;
-     treeSelection?: TreeSelection; explicitParents?:boolean; structural?:boolean; treeLevel?:string; onretry?:()=>void; disabled?: boolean; onchange: (values:string[]) => void;
-     pagination?:CandidatePageReader; showExclusions?:boolean} = $props();
+  let {
+    label,
+    emptyLabel,
+    allSelectedLabel,
+    candidates,
+    value,
+    display = 'select',
+    selection,
+    searchable = true,
+    treeSelection = 'descendants',
+    explicitParents = false,
+    structural = false,
+    treeLevel = '',
+    disabled = false,
+    showExclusions = false,
+    onretry,
+    onchange,
+    pagination,
+  }: {
+    label?: string;
+    emptyLabel?: string;
+    allSelectedLabel?: string;
+    candidates: DimensionValuesSnapshot;
+    value: string[];
+    display?: 'select' | 'tabs' | 'tree' | 'search';
+    selection?: DimensionSelectionExtension['selection'];
+    searchable?: boolean;
+    treeSelection?: TreeSelection;
+    explicitParents?: boolean;
+    structural?: boolean;
+    treeLevel?: string;
+    onretry?: () => void;
+    disabled?: boolean;
+    onchange: (values: string[]) => void;
+    pagination?: CandidatePageReader;
+    showExclusions?: boolean;
+  } = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   const effectiveEmptyLabel = $derived(emptyLabel ?? ui.all);
   const loading = $derived(candidates.status === 'idle' || candidates.status === 'loading');
-  let pages = $state<CandidatePages>({candidates:[], loading:false, error:false});
-  const browser = candidatePaging(next => { pages = next; });
-  $effect(() => { browser.configure(pagination && disabled ? {...pagination, preload:false} : pagination); });
-  $effect(() => () => browser.dispose());
+  let pages = $state<CandidatePages>({ candidates: [], loading: false, error: false });
+  const browser = candidatePaging((next): void => {
+    pages = next;
+  });
+  $effect((): void => {
+    browser.configure(pagination && disabled ? { ...pagination, preload: false } : pagination);
+  });
+  $effect((): () => void => (): void => browser.dispose());
   const hasRows = $derived(pages.candidates.length > 0);
   const complete = $derived(pages.total === pages.candidates.length);
-  const paging = $derived(pagination ? {
-    onopen:browser.setOpen, onsearch:browser.search, complete, waiting:pagination.waiting,
-    onmore:(pages.total !== undefined && !pages.loading && !pages.error && !complete) ? browser.more : undefined,
-    loadingMore:hasRows && pages.loading, failed:hasRows && pages.error
-  } : undefined);
-  const options = $derived.by(() => {
-    if (pagination) return pages.candidates;
+  function loadMoreHandler(): (() => void) | undefined {
+    if (pages.total === undefined || pages.loading || pages.error || complete) {
+      return undefined;
+    }
+    return browser.more;
+  }
+  const paging = $derived(
+    pagination
+      ? {
+          onopen: browser.setOpen,
+          onsearch: browser.search,
+          complete,
+          waiting: pagination.waiting,
+          onmore: loadMoreHandler(),
+          loadingMore: hasRows && pages.loading,
+          failed: hasRows && pages.error,
+        }
+      : undefined,
+  );
+  const options = $derived.by((): CandidatePages['candidates'] => {
+    if (pagination) {
+      return pages.candidates;
+    }
     return candidates.status === 'ready' ? candidates.candidates : [];
   });
   function toUi(node: FilterTreeNode): UiTreeOption {
-    return {value: node.value ?? `structure:${node.path}`, label: node.label, disabled:node.disabled, selectable: node.value !== null, children: node.children.length ? node.children.map(toUi) : undefined};
+    return {
+      value: node.value ?? `structure:${node.path}`,
+      label: node.label,
+      disabled: node.disabled,
+      selectable: node.value !== null,
+      children: node.children.length ? node.children.map(toUi) : undefined,
+    };
   }
-  function toStructuralUi(node:import('@metriccanvas/ui').UiTreeNode):UiTreeOption {return {value:node.value??`structure:${node.key}`,label:node.label,disabled:node.disabled,selectable:node.value!==undefined,children:node.children?.map(toStructuralUi)};}
-  function commit(next:string[]) {if(selection?.required&&next.length===0)return;onchange(next);}
-  const treeResult = $derived.by(() => {
-    if (display !== 'tree') return {options, error:false};
-    try {return {options:structural ? structuralTree(options,treeLevel).map(toStructuralUi) : buildFilterTree(options,explicitParents).map(toUi), error:false};}
-    catch {return {options:[], error:true};}
-  });
-  const statusText = $derived.by(() => {
-    if (treeResult.error) return ui.candidatesInvalidHierarchy;
-    switch (candidates.status) {
-      case 'empty': return ui.candidatesEmpty;
-      case 'unavailable': return ui.candidatesUnavailable;
-      case 'denied': return ui.candidatesDenied;
-      case 'unconfigured': return ui.candidatesUnconfigured;
-      case 'error': return formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code);
-      default: return undefined;
+  function toStructuralUi(node: import('@metriccanvas/ui').UiTreeNode): UiTreeOption {
+    return {
+      value: node.value ?? `structure:${node.key}`,
+      label: node.label,
+      disabled: node.disabled,
+      selectable: node.value !== undefined,
+      children: node.children?.map(toStructuralUi),
+    };
+  }
+  function commit(next: string[]): void {
+    if (selection?.required && next.length === 0) {
+      return;
+    }
+    onchange(next);
+  }
+  const treeResult = $derived.by(():
+    | { options: typeof options; error: boolean }
+    | { options: UiTreeOption[]; error: boolean } => {
+    if (display !== 'tree') {
+      return { options, error: false };
+    }
+    try {
+      return {
+        options: structural
+          ? structuralTree(options, treeLevel).map(toStructuralUi)
+          : buildFilterTree(options, explicitParents).map(toUi),
+        error: false,
+      };
+    } catch {
+      return { options: [], error: true };
     }
   });
+  const statusText = $derived.by((): string | undefined => {
+    if (treeResult.error) {
+      return ui.candidatesInvalidHierarchy;
+    }
+    switch (candidates.status) {
+      case 'empty':
+        return ui.candidatesEmpty;
+      case 'unavailable':
+        return ui.candidatesUnavailable;
+      case 'denied':
+        return ui.candidatesDenied;
+      case 'unconfigured':
+        return ui.candidatesUnconfigured;
+      case 'error':
+        return formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code);
+      default:
+        return undefined;
+    }
+  });
+
+  const pageStatus = $derived(pages.error && !hasRows ? ui.candidatesLoadFailed : undefined);
 </script>
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}
   {#if display === 'tabs'}
     <div class="tabs" role="tablist" aria-label={label ?? ui.dimensionFilterLabel}>
-      {#if !selection?.required}<button type="button" role="tab" class="tab" class:active={!value.length} aria-selected={!value.length} {disabled} onclick={() => commit([])}>{effectiveEmptyLabel}</button>{/if}
-      {#each options as option (option.value)}<button type="button" role="tab" class="tab" class:active={value.includes(option.value)} aria-selected={value.includes(option.value)} disabled={disabled||option.disabled} onclick={() => commit([option.value])}>{option.label}</button>{/each}
+      {#if !selection?.required}<button
+        type="button"
+        role="tab"
+        class="tab"
+        class:active={!value.length}
+        aria-selected={!value.length}
+        {disabled}
+        onclick={(): void => commit([])}
+      >{effectiveEmptyLabel}</button>{/if}
+      {#each options as option (option.value)}<button
+        type="button"
+        role="tab"
+        class="tab"
+        class:active={value.includes(option.value)}
+        aria-selected={value.includes(option.value)}
+        disabled={disabled || option.disabled}
+        onclick={(): void => commit([option.value])}
+      >{option.label}</button>{/each}
     </div>
     {#if loading}<TextSkeleton lines={1} />{:else if statusText}<span role={candidates.status === 'error' ? 'alert' : 'status'} data-candidates-status={candidates.status}>{statusText}</span>{/if}
   {:else}
     <div class="dropdown" data-candidates-status={candidates.status}>
-      <Selection loading={pagination ? pages.loading && !hasRows : loading} label={label ?? ui.dimensionFilterLabel} options={treeResult.options} {value}
-        onretry={pagination ? browser.more : onretry} {paging} {showExclusions} tree={display === 'tree'} multiple={selection?.mode !== 'single'} {searchable}
-        treeSelection={structural?'independent':treeSelection} {disabled} required={selection?.required} clearable={!selection?.required} placeholder={effectiveEmptyLabel} {allSelectedLabel}
-        statusText={pagination ? pages.error && !hasRows ? ui.candidatesLoadFailed : undefined : statusText}
-        statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'} onchange={commit}/>
+      <Selection
+        loading={pagination ? pages.loading && !hasRows : loading}
+        label={label ?? ui.dimensionFilterLabel}
+        options={treeResult.options}
+        {value}
+        onretry={pagination ? browser.more : onretry}
+        {paging}
+        {showExclusions}
+        tree={display === 'tree'}
+        multiple={selection?.mode !== 'single'}
+        {searchable}
+        treeSelection={structural ? 'independent' : treeSelection}
+        {disabled}
+        required={selection?.required}
+        clearable={!selection?.required}
+        placeholder={effectiveEmptyLabel}
+        {allSelectedLabel}
+        statusText={pagination ? pageStatus : statusText}
+        statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'}
+        onchange={commit}
+      />
     </div>
   {/if}
 </div>

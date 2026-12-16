@@ -13,7 +13,11 @@
     toggleDataSourceFilterBinding,
   } from './data-source-studio';
   import { executeDataSourcePreview, formatDataPreviewError } from './data-source-verify';
-  import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from '../editing/document-edit';
+  import type {
+    CanvasAuthoringDraft,
+    ComponentLocator,
+    DocumentEditResult,
+  } from '../editing/document-edit';
 
   let {
     open,
@@ -57,32 +61,46 @@
   });
 
   const activeSourceId = $derived(drilledSourceId ?? dataSourceId);
-  const rootSummary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId));
-  const summary = $derived(inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId));
+  const rootSummary = $derived(
+    inspectDataSource(draft.pageDocument as Record<string, unknown>, dataSourceId),
+  );
+  const summary = $derived(
+    inspectDataSource(draft.pageDocument as Record<string, unknown>, activeSourceId),
+  );
   const otherConsumers = $derived(
-    (rootSummary?.consumers ?? []).filter((c) => c.componentId !== locator.componentId),
+    (rootSummary?.consumers ?? []).filter((c): boolean => c.componentId !== locator.componentId),
   );
 
-  $effect(() => {
+  $effect((): void => {
     void dataSourceId;
     drilledSourceId = null;
   });
 
-  $effect(() => {
+  let previewSignal: AbortSignal | undefined;
+  $effect((): (() => void) => {
+    void open;
     void activeSourceId;
+    void draft;
+    void dataGateway;
+    const controller = new AbortController();
+    previewSignal = controller.signal;
+    previewLoading = false;
     previewRows = [];
     previewError = '';
     previewRan = false;
+    return (): void => controller.abort();
   });
 
-  $effect(() => {
+  $effect((): void => {
     if (summary?.kind === 'composite' && activeTab === 'formula') {
       activeTab = 'query';
     }
   });
 
-  $effect(() => {
-    if (!open || !summary) return;
+  $effect((): (() => void) | undefined => {
+    if (!open || !summary) {
+      return undefined;
+    }
     const controller = new AbortController();
     void resolveDataContextCatalog({
       document: draft.pageDocument as Record<string, unknown>,
@@ -90,53 +108,68 @@
       objectType: summary.objectType,
       dataContextPort,
       signal: controller.signal,
-    }).then((resolved) => {
-      if (!controller.signal.aborted) catalog = resolved;
+    }).then((resolved): void => {
+      if (!controller.signal.aborted) {
+        catalog = resolved;
+      }
     });
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 
-  function detachForCurrent() {
+  function detachForCurrent(): void {
     const { result, newDataSourceId } = detachDataSourceForComponent(draft, locator, slot);
     onApplyDraft(result);
-    if (result.ok && newDataSourceId) onRebound?.(newDataSourceId);
+    if (result.ok && newDataSourceId) {
+      onRebound?.(newDataSourceId);
+    }
   }
 
-  async function runPreview() {
-    if (!summary || previewLoading) return;
+  async function runPreview(): Promise<void> {
+    const signal = previewSignal;
+    if (!open || !summary || previewLoading || !signal || signal.aborted) {
+      return;
+    }
     previewLoading = true;
     previewError = '';
     try {
-      const controller = new AbortController();
       const result = await executeDataSourcePreview(
         draft.pageDocument as unknown as PageDocument,
         activeSourceId,
         dataGateway,
-        controller.signal,
+        signal,
       );
+      if (signal.aborted) {
+        return;
+      }
       previewRows = result.rows;
       previewRan = true;
     } catch (cause) {
-      previewError = formatDataPreviewError(cause);
+      if (!signal.aborted) {
+        previewError = formatDataPreviewError(cause);
+      }
     } finally {
-      previewLoading = false;
+      if (!signal.aborted) {
+        previewLoading = false;
+      }
     }
   }
 
   function fieldRoleLabel(role: string, isComputed: boolean): string {
-    if (isComputed) return '公式列';
+    if (isComputed) {
+      return '公式列';
+    }
     return role === 'measure' ? '指标' : '维度';
   }
 </script>
 
-<Drawer {open} title={`${componentTitle} · 数据配置`} width="760px" onclose={() => onClose()}>
+<Drawer {open} title={`${componentTitle} · 数据配置`} width="760px" onclose={(): void => onClose()}>
   {#if !summary}
     <Alert type="error">未找到对应的数据配置。</Alert>
   {:else}
     <div class="studio" data-testid="data-source-studio">
       {#if drilledSourceId && rootSummary}
         <div class="drill-bar">
-          <button type="button" class="drill-back" onclick={() => (drilledSourceId = null)}>
+          <button type="button" class="drill-back" onclick={(): null => (drilledSourceId = null)}>
             ‹ 返回{rootSummary.kindLabel}
           </button>
           <span class="muted">正在编辑子来源</span>
@@ -157,7 +190,7 @@
         <div class="shared-bar">
           <Alert type="warning" compact>
             <div class="shared-content">
-              <span>当前数据与「{otherConsumers.map((c) => c.title).join('、')}」共用</span>
+              <span>当前数据与「{otherConsumers.map((c): string => c.title).join('、')}」共用</span>
               <Button disabled={busy} onclick={detachForCurrent}>复制为当前模块独享</Button>
             </div>
           </Alert>
@@ -165,12 +198,36 @@
       {/if}
 
       <div class="studio-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={activeTab === 'query'} class:active={activeTab === 'query'} onclick={() => (activeTab = 'query')}>数据内容</button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'query'}
+          class:active={activeTab === 'query'}
+          onclick={(): string => (activeTab = 'query')}
+        >数据内容</button>
         {#if summary.kind !== 'composite'}
-          <button type="button" role="tab" aria-selected={activeTab === 'formula'} class:active={activeTab === 'formula'} onclick={() => (activeTab = 'formula')}>公式列（{summary.formulaItems.length}）</button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'formula'}
+            class:active={activeTab === 'formula'}
+            onclick={(): string => (activeTab = 'formula')}
+          >公式列（{summary.formulaItems.length}）</button>
         {/if}
-        <button type="button" role="tab" aria-selected={activeTab === 'filters'} class:active={activeTab === 'filters'} onclick={() => (activeTab = 'filters')}>联动筛选（{summary.filterLinks.filter((f) => f.enabled).length}）</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'fields'} class:active={activeTab === 'fields'} onclick={() => (activeTab = 'fields')}>全部列与预览（{summary.fields.length}）</button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'filters'}
+          class:active={activeTab === 'filters'}
+          onclick={(): string => (activeTab = 'filters')}
+        >联动筛选（{summary.filterLinks.filter((f): boolean => f.enabled).length}）</button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'fields'}
+          class:active={activeTab === 'fields'}
+          onclick={(): string => (activeTab = 'fields')}
+        >全部列与预览（{summary.fields.length}）</button>
       </div>
 
       {#if activeTab === 'query'}
@@ -181,8 +238,8 @@
           {dataGateway}
           {busy}
           {onApplyDraft}
-          onSwitchToFormula={() => (activeTab = 'formula')}
-          onInspectSource={(nextId) => {
+          onSwitchToFormula={(): string => (activeTab = 'formula')}
+          onInspectSource={(nextId): void => {
             drilledSourceId = nextId;
             activeTab = 'query';
           }}
@@ -215,7 +272,7 @@
                     label={`联动 ${link.filterLabel}`}
                     value={link.enabled}
                     disabled={busy || summary.kind === 'inline'}
-                    onchange={(checked) =>
+                    onchange={(checked): void =>
                       onApplyDraft(toggleDataSourceFilterBinding(draft, summary.id, link.filterId, checked))}
                   />
                 {/if}
@@ -243,7 +300,7 @@
                       label={`${field.fieldId} 展示名称`}
                       value={field.label}
                       disabled={busy}
-                      oncommit={(val) => onApplyDraft(renameDataSourceFieldLabel(draft, summary.id, field.fieldId, val))}
+                      oncommit={(val): void => onApplyDraft(renameDataSourceFieldLabel(draft, summary.id, field.fieldId, val))}
                     />
                   </td>
                   <td>{fieldRoleLabel(field.role, field.isComputed)}</td>
@@ -264,7 +321,7 @@
                     <thead>
                       <tr>
                         {#each Object.keys(previewRows[0] ?? {}) as col}
-                          <th>{summary.fields.find((f) => f.fieldId === col)?.label ?? col}</th>
+                          <th>{summary.fields.find((f): boolean => f.fieldId === col)?.label ?? col}</th>
                         {/each}
                       </tr>
                     </thead>

@@ -56,7 +56,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function unwrapSingleDsl(
   rawDsl: Record<string, unknown>,
   adjustments: PageAdjustment[],
-): { dsl?: Record<string, unknown>; error?: Record<string, unknown> } {
+): { dsl: Record<string, unknown> } | { error: Record<string, unknown> } {
   if (!Array.isArray(rawDsl.dsl_list)) {
     return { dsl: structuredClone(rawDsl) };
   }
@@ -83,16 +83,22 @@ function collectDeclaredFields(
 ): DeclaredQueryField[] {
   const result: DeclaredQueryField[] = [];
   const seen = new Set<string>();
-  const push = (name: unknown, role: 'dimension' | 'measure') => {
-    if (typeof name !== 'string' || !name.trim() || seen.has(name)) return;
+  const push = (name: unknown, role: 'dimension' | 'measure'): void => {
+    if (typeof name !== 'string' || !name.trim() || seen.has(name)) {
+      return;
+    }
     seen.add(name);
     result.push({ queryField: name, inferredRole: role });
   };
   if (Array.isArray(dsl.output_dims)) {
-    for (const dim of dsl.output_dims) push(dim, 'dimension');
+    for (const dim of dsl.output_dims) {
+      push(dim, 'dimension');
+    }
   }
   if (Array.isArray(dsl.output_metrics)) {
-    for (const metric of dsl.output_metrics) push(metric, 'measure');
+    for (const metric of dsl.output_metrics) {
+      push(metric, 'measure');
+    }
   }
   if (Array.isArray(dsl.output_fields)) {
     for (const field of dsl.output_fields) {
@@ -101,7 +107,7 @@ function collectDeclaredFields(
     }
   }
   if (result.length === 0 && sampleRows.length > 0) {
-    for (const key of Object.keys(sampleRows[0]!)) {
+    for (const key of Object.keys(sampleRows[0])) {
       const inferredType = inferSampleValueType(key, sampleRows);
       push(key, inferredType === 'number' ? 'measure' : 'dimension');
     }
@@ -113,13 +119,23 @@ function inferSampleValueType(
   queryField: unknown,
   sampleRows: readonly Record<string, unknown>[],
 ): 'string' | 'number' | 'boolean' | 'date' | undefined {
-  if (typeof queryField !== 'string') return undefined;
+  if (typeof queryField !== 'string') {
+    return undefined;
+  }
   for (const row of sampleRows) {
     const val = row[queryField];
-    if (val === null || val === undefined) continue;
-    if (typeof val === 'number' && Number.isFinite(val)) return 'number';
-    if (typeof val === 'boolean') return 'boolean';
-    if (typeof val === 'string') return ISO_DATE_RE.test(val) ? 'date' : 'string';
+    if (val === null || val === undefined) {
+      continue;
+    }
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return 'number';
+    }
+    if (typeof val === 'boolean') {
+      return 'boolean';
+    }
+    if (typeof val === 'string') {
+      return ISO_DATE_RE.test(val) ? 'date' : 'string';
+    }
   }
   return undefined;
 }
@@ -128,7 +144,7 @@ function hasNullInSample(
   queryField: string,
   sampleRows: readonly Record<string, unknown>[],
 ): boolean {
-  return sampleRows.some((row) => queryField in row && row[queryField] === null);
+  return sampleRows.some((row): boolean => queryField in row && row[queryField] === null);
 }
 
 function slugifyFieldId(
@@ -138,21 +154,29 @@ function slugifyFieldId(
   counters: { dim: number; metric: number; detail: number },
   hintId?: string,
 ): string {
-  const raw =
-    typeof hintId === 'string' && VALID_ID_RE.test(hintId)
-      ? hintId
-      : /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)
-        ? queryField
-            .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-            .replaceAll('_', '-')
-            .toLowerCase()
-        : undefined;
+  let raw;
+  if (typeof hintId === 'string' && VALID_ID_RE.test(hintId)) {
+    raw = hintId;
+  } else if (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)) {
+    raw = queryField
+      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .replaceAll('_', '-')
+      .toLowerCase();
+  } else {
+    raw = undefined;
+  }
   let candidate = raw;
   if (!candidate || !VALID_ID_RE.test(candidate)) {
-    const prefix = role === 'measure' ? 'metric' : role === 'detail' ? 'detail' : 'dim';
-    const counterKey = role === 'measure' ? 'metric' : role === 'detail' ? 'detail' : 'dim';
+    let counterKey: keyof typeof counters;
+    if (role === 'measure') {
+      counterKey = 'metric';
+    } else if (role === 'detail') {
+      counterKey = 'detail';
+    } else {
+      counterKey = 'dim';
+    }
     counters[counterKey] += 1;
-    candidate = `${prefix}-${counters[counterKey]}`;
+    candidate = `${counterKey}-${counters[counterKey]}`;
   }
   let unique = candidate;
   let suffix = 2;
@@ -170,10 +194,18 @@ function resolveDefaultFormat(
   type: string,
   hintFormat: string | undefined,
 ): string | undefined {
-  if (hintFormat) return hintFormat;
-  if (role !== 'measure' || type !== 'number') return undefined;
-  if (SIGNED_RATE_RE.test(queryField)) return 'percent-adaptive-signed';
-  if (PERCENT_RATE_RE.test(queryField)) return 'percent-1';
+  if (hintFormat) {
+    return hintFormat;
+  }
+  if (role !== 'measure' || type !== 'number') {
+    return undefined;
+  }
+  if (SIGNED_RATE_RE.test(queryField)) {
+    return 'percent-adaptive-signed';
+  }
+  if (PERCENT_RATE_RE.test(queryField)) {
+    return 'percent-1';
+  }
   return undefined;
 }
 
@@ -184,26 +216,35 @@ function buildFieldContract(
 ): Record<string, unknown> {
   const role = hint?.role ?? item.inferredRole;
   const sampleType = inferSampleValueType(item.queryField, sampleRows);
-  const type =
-    hint?.type ??
-    (hint?.currency ? 'money' : sampleType ?? (role === 'measure' ? 'number' : 'string'));
+  const defaultType = role === 'measure' ? 'number' : 'string';
+  const type = hint?.type ?? (hint?.currency ? 'money' : (sampleType ?? defaultType));
   const contract: Record<string, unknown> = {
     type,
     role,
     label: hint?.label ?? item.queryField,
     queryField: item.queryField,
   };
-  if (type === 'money') contract.currency = hint?.currency ?? 'CNY';
-  if (hint?.unit) contract.unit = hint.unit;
+  if (type === 'money') {
+    contract.currency = hint?.currency ?? 'CNY';
+  }
+  if (hint?.unit) {
+    contract.unit = hint.unit;
+  }
   const defaultFormat = resolveDefaultFormat(item.queryField, role, type, hint?.format);
-  if (defaultFormat) contract.defaultFormat = defaultFormat;
-  const nullable =
-    hint?.nullable !== undefined
-      ? hint.nullable
-      : sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)
-        ? true
-        : undefined;
-  if (nullable !== undefined) contract.nullable = nullable;
+  if (defaultFormat) {
+    contract.defaultFormat = defaultFormat;
+  }
+  let nullable;
+  if (hint?.nullable !== undefined) {
+    nullable = hint.nullable;
+  } else if (sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)) {
+    nullable = true;
+  } else {
+    nullable = undefined;
+  }
+  if (nullable !== undefined) {
+    contract.nullable = nullable;
+  }
   return contract;
 }
 
@@ -244,7 +285,9 @@ function applyPaginationToDsl(
   requestedScope: 'complete' | undefined,
   adjustments: PageAdjustment[],
 ): { resultScope?: 'complete'; tableHints: Record<string, unknown> | null } {
-  if (paginationMode === 'query') return alignQueryPagination(dsl, pageSize, adjustments);
+  if (paginationMode === 'query') {
+    return alignQueryPagination(dsl, pageSize, adjustments);
+  }
   if (paginationMode === 'local') {
     if (isRecord(dsl.order) && ('offset' in dsl.order || 'limit' in dsl.order)) {
       const cleanedOrder = { ...dsl.order };
@@ -277,8 +320,10 @@ function validateConstructedSource(
   paramBindings: Record<string, unknown> | undefined,
 ): TypedError[] {
   const firstField = Object.keys(fields)[0];
-  if (!firstField) return [];
-  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]) => {
+  if (!firstField) {
+    return [];
+  }
+  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]): Record<string, unknown> => {
     const target = isRecord(binding) ? binding.target : undefined;
     if (target === 'time') {
       return {
@@ -291,27 +336,33 @@ function validateConstructedSource(
         default: { mode: 'month' },
       };
     }
-    if (target === 'boolean') return { id, type: 'boolean', label: id, default: false };
-    if (target === 'numberRange') return { id, type: 'numberRange', label: id };
+    if (target === 'boolean') {
+      return { id, type: 'boolean', label: id, default: false };
+    }
+    if (target === 'numberRange') {
+      return { id, type: 'numberRange', label: id };
+    }
     return { id, type: 'dimension', dimension: id, label: id };
   });
   const syntheticParams =
     paramBindings && Object.keys(paramBindings).length > 0
       ? {
           query: {
-            dimensions: Object.keys(paramBindings).map((id) => ({
+            dimensions: Object.keys(paramBindings).map((id): { id: string; dim_name: string } => ({
               id,
               dim_name: id,
             })),
           },
         }
       : undefined;
-  const pagination =
-    paginationMode === 'query'
-      ? { mode: 'query' }
-      : paginationMode === 'local'
-        ? { mode: 'local', pageSize: 20 }
-        : undefined;
+  let pagination;
+  if (paginationMode === 'query') {
+    pagination = { mode: 'query' };
+  } else if (paginationMode === 'local') {
+    pagination = { mode: 'local', pageSize: 20 };
+  } else {
+    pagination = undefined;
+  }
   const syntheticPage: Record<string, unknown> = {
     schemaVersion: versionPolicy.current,
     id: 'synthetic-source-check',
@@ -340,7 +391,7 @@ function validateConstructedSource(
   const parsed = parsePage(syntheticPage);
   return parsed.ok
     ? []
-    : parsed.errors.filter((error) => error.path.startsWith(`/dataSources/${dataSourceId}`));
+    : parsed.errors.filter((error): boolean => error.path.startsWith(`/dataSources/${dataSourceId}`));
 }
 
 function buildFieldsAndMap(
@@ -406,8 +457,8 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
   }
   const adjustments: PageAdjustment[] = [];
   const unwrapped = unwrapSingleDsl(input.dsl, adjustments);
-  if (unwrapped.error || !unwrapped.dsl) {
-    return { status: 'error', data: {}, diagnostics: [unwrapped.error!] };
+  if ('error' in unwrapped) {
+    return { status: 'error', data: {}, diagnostics: [unwrapped.error] };
   }
   const dsl = unwrapped.dsl;
   const dqeFilterErrors = collectDqeDslFilterErrors(dsl, '/dsl');
@@ -415,7 +466,7 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     return {
       status: 'error',
       data: { ok: false, dataSourceId: input.dataSourceId, errors: dqeFilterErrors },
-      diagnostics: dqeFilterErrors.map((e) => ({ ...e })),
+      diagnostics: dqeFilterErrors.map((e): typeof e => ({ ...e })),
     };
   }
   const sampleRows = Array.isArray(input.sampleRows) ? input.sampleRows.filter(isRecord) : [];

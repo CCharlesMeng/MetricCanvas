@@ -23,7 +23,7 @@
   const definition = $derived(state.phase === 'loaded' ? state.definition : undefined);
   const href = $derived(metricDefinitionHref(definition?.url ?? null));
 
-  function place(trigger: HTMLElement, element: HTMLElement) {
+  function place(trigger: HTMLElement, element: HTMLElement): void {
     if (!trigger.isConnected || !trigger.getClientRects().length || trigger.closest('[inert]')) {
       onclose();
       return;
@@ -37,22 +37,34 @@
     element.style.top = `${rect.top}px`;
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     const element = panel;
     const trigger = anchor;
-    if (!element) return;
+    if (!element) {
+      return undefined;
+    }
     const doc = trigger.ownerDocument;
     const root = trigger.getRootNode();
-    const reposition = (event?: Event) => {
-      if (event?.type === 'scroll' && event.target instanceof Node && element.contains(event.target)) return;
+    const reposition = (event?: Event): void => {
+      if (
+        event?.type === 'scroll' &&
+        event.target instanceof Node &&
+        element.contains(event.target)
+      ) {
+        return;
+      }
       place(trigger, element);
     };
-    function outside(event: PointerEvent) {
+    const outside = (event: PointerEvent): void => {
       const path = event.composedPath();
-      if (!path.includes(trigger) && !path.includes(element!)) onclose();
-    }
-    function escape(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (!path.includes(trigger) && !path.includes(element)) {
+        onclose();
+      }
+    };
+    function escape(event: KeyboardEvent): void {
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
       event.preventDefault();
       onclose();
       trigger.focus({ preventScroll: true });
@@ -63,7 +75,7 @@
     root.addEventListener('scroll', reposition, true);
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('keydown', escape);
-    return () => {
+    return (): void => {
       stop();
       root.removeEventListener('scroll', reposition, true);
       doc.removeEventListener('pointerdown', outside, true);
@@ -72,19 +84,25 @@
     };
   });
 
-  $effect(() => {
-    if (!panel?.matches(':popover-open')) return;
-    if (state.phase !== 'loading') panel.style.removeProperty('min-height');
+  $effect((): void => {
+    if (!panel?.matches(':popover-open')) {
+      return;
+    }
+    if (state.phase !== 'loading') {
+      panel.style.removeProperty('min-height');
+    }
     // Recompute even when the box is already viewport-constrained.
     place(anchor, panel);
   });
 
-  $effect(() => {
+  $effect((): void => {
     anchor;
-    if (keyboard) panel?.focus({ preventScroll: true });
+    if (keyboard) {
+      panel?.focus({ preventScroll: true });
+    }
   });
 
-  function retry() {
+  function retry(): void {
     if (panel) {
       panel.style.minHeight = `${panel.getBoundingClientRect().height}px`;
       panel.focus({ preventScroll: true });
@@ -94,9 +112,9 @@
 </script>
 
 <div bind:this={panel} id={panelId} class="metric-definition-panel" data-metric-definition-panel
-  popover="manual" role="dialog" aria-labelledby={panelId + '-title'} tabindex="-1"
+  popover="manual" role="dialog" aria-labelledby={`${panelId}-title`} tabindex="-1"
   onpointerenter={onenter} onpointerleave={onleave} onfocusout={onleave}>
-  <h2 id={panelId + '-title'}>{state.title}</h2>
+  <h2 id={`${panelId}-title`}>{state.title}</h2>
   {#if state.phase === 'loading'}
     <p class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{messages.loading}</p>
   {:else if state.phase === 'error'}

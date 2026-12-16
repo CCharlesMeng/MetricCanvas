@@ -1,4 +1,10 @@
-export type PlatformJsonValue = string | number | boolean | null | PlatformJsonValue[] | {[key:string]:PlatformJsonValue};
+export type PlatformJsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | PlatformJsonValue[]
+  | { [key: string]: PlatformJsonValue };
 
 /** Portable portal contract. No package, framework or build-plugin dependencies. */
 export interface PlatformRuntimeConfig {
@@ -11,7 +17,12 @@ export interface PlatformRuntimeConfig {
   /** 列候选原始结果扫描上限；默认1000，批次默认200。 */
   columnCandidatesMaxRows?: number;
   /** Fixed query definition consumed by the engine for per-page default dates. */
-  finalizationSource?: {body:{dsl_list:[{[key:string]:PlatformJsonValue}]};nameField:string;dateField:string;timeoutMs?:number};
+  finalizationSource?: {
+    body: { dsl_list: [{ [key: string]: PlatformJsonValue }] };
+    nameField: string;
+    dateField: string;
+    timeoutMs?: number;
+  };
 }
 export interface PlatformEvent {
   code: 'ready' | 'login-required' | 'session-invalidated';
@@ -19,7 +30,10 @@ export interface PlatformEvent {
 }
 
 /** Public SDK resource configuration; identity and credentials stay deployment-owned. */
-export interface PanguDeployment { resourceUrl: string; version: string }
+export interface PanguDeployment {
+  resourceUrl: string;
+  version: string;
+}
 /** Synchronous, read at dialogue mount. An explicit empty result never falls back to globals. */
 export type ReadPanguDeployment = () => PanguDeployment | null | undefined;
 
@@ -28,38 +42,58 @@ export interface DialoguePageInput {
   pageId: string | null;
   documentJson: string | null;
   documentSha256: string | null;
-  persistedRef: {pageId:string;resourceId:string;revisionId:string} | null;
+  persistedRef: { pageId: string; resourceId: string; revisionId: string } | null;
 }
 export interface DialoguePageRequest {
-  requestId:string; sessionId:string;
-  intent:'create'|'adjust'|'publish'|'confirm-save'; question:string;
-  input:DialoguePageInput;
+  requestId: string;
+  sessionId: string;
+  intent: 'create' | 'adjust' | 'publish' | 'confirm-save';
+  question: string;
+  input: DialoguePageInput;
 }
 export interface DialogueAgentPort {
   /** Missing ID creates a real session; supplied ID restores that exact session. */
-  openSession(input:{sessionId?:string},signal:AbortSignal):Promise<{sessionId:string}>;
+  openSession(input: { sessionId?: string }, signal: AbortSignal): Promise<{ sessionId: string }>;
   /** Resolves after the turn and existing component updates have finished, not on enqueue. */
-  send(request:DialoguePageRequest,signal:AbortSignal):Promise<{requestId:string;status:'completed'|'failed'|'unknown';message?:string}>;
+  send(
+    request: DialoguePageRequest,
+    signal: AbortSignal,
+  ): Promise<{ requestId: string; status: 'completed' | 'failed' | 'unknown'; message?: string }>;
 }
 export interface DialogueMountContext {
-  sessionId:string;
+  sessionId: string;
   /** SDK input must use this entry before sending, including user-typed questions. */
-  submit(question:string):Promise<void>;
+  submit(question: string): Promise<void>;
 }
 export interface PlatformDialogueAdapter {
-  mount(element:HTMLElement,context?:DialogueMountContext):Promise<()=>void>;
-  agent?:DialogueAgentPort;
+  agent?: DialogueAgentPort;
+  mount(element: HTMLElement, context?: DialogueMountContext): Promise<() => void>;
 }
-export interface PageInfoTarget {pageId:string;resourceId:string}
+export interface PageInfoTarget {
+  pageId: string;
+  resourceId: string;
+}
 export interface PageInfoRecord extends PageInfoTarget {
-  revisionId:string;title:string;description:string;accessPath?:string;titleIsBound?:boolean;
+  revisionId: string;
+  title: string;
+  description: string;
+  accessPath?: string;
+  titleIsBound?: boolean;
   /** Optional confirmed provider document; never copied from conversational text. */
-  documentJson?:string;
+  documentJson?: string;
 }
-export interface PageInfoChanges {title?:string;description?:string;accessPath?:string;replaceBoundTitle?:boolean}
+export interface PageInfoChanges {
+  title?: string;
+  description?: string;
+  accessPath?: string;
+  replaceBoundTitle?: boolean;
+}
 export interface PageInfoPort {
-  read(target:PageInfoTarget,signal?:AbortSignal):Promise<PageInfoRecord>;
-  update(target:PageInfoTarget&{revisionId:string},changes:PageInfoChanges):Promise<PageInfoRecord>;
+  read(target: PageInfoTarget, signal?: AbortSignal): Promise<PageInfoRecord>;
+  update(
+    target: PageInfoTarget & { revisionId: string },
+    changes: PageInfoChanges,
+  ): Promise<PageInfoRecord>;
 }
 export interface DataContextFieldCandidate {
   queryField: string;
@@ -93,7 +127,12 @@ export interface PlatformRuntimeBindings {
   /** Host-owned DisplayInputs (`{ getSnapshot, subscribe }`). */
   displayInputs?: unknown;
   /** Host-supplied named display dictionaries for `{ type: "dictionary", id }` formats. */
-  displayDictionaries?: Readonly<Record<string, Readonly<Record<string, string>> | ((value: string | number) => string | undefined)>>;
+  displayDictionaries?: Readonly<
+    Record<
+      string,
+      Readonly<Record<string, string>> | ((value: string | number) => string | undefined)
+    >
+  >;
   /** Host-owned RegionMapAdapter (`{ geography?, resolveViewport?, displayNames? }`). */
   regionMap?: unknown;
   /** Host-owned Excel export permission; only literal `true` grants export when `permissions` is provided. */
@@ -122,7 +161,7 @@ export interface PlatformPortalProps<TrustedAuthoring = never> {
   dialogueAdapter?: PlatformDialogueAdapter;
   /** Default instance SDK only; an explicit dialogueAdapter takes precedence. */
   readPanguDeployment?: ReadPanguDeployment;
-  pageInfo?:PageInfoPort;
+  pageInfo?: PageInfoPort;
   /** Optional trusted program adapter; use the repository's AuthoringIntegration type. */
   authoring?: TrustedAuthoring;
   /** Optional engine DisplayInputs; validated at platform composition, no credentials. */

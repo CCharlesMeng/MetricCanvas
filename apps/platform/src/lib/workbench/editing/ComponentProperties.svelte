@@ -33,18 +33,22 @@
     USD: '美元（USD）',
   };
 
-  const valueText = (value: unknown) =>
+  const valueText = (value: unknown): string =>
     typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
-  const isSimpleNumericConstant = (control: PropertyControl) =>
+  const isSimpleNumericConstant = (control: PropertyControl): boolean =>
     control.kind === 'json' &&
     control.target.kind === 'chart-value' &&
     control.target.key === 'value' &&
     (control.value === undefined || control.value === null || typeof control.value === 'number');
 
   function jsonSummary(control: PropertyControl): string {
-    if (control.value === undefined || control.value === null) return '未配置';
-    if (control.target.kind === 'table-pinned') return '已配置置顶汇总行绑定';
+    if (control.value === undefined || control.value === null) {
+      return '未配置';
+    }
+    if (control.target.kind === 'table-pinned') {
+      return '已配置置顶汇总行绑定';
+    }
     if (control.target.kind === 'chart-value' && control.target.key === 'binding') {
       const obj = control.value as Record<string, unknown>;
       return typeof obj.field === 'string' ? `已绑定字段「${obj.field}」` : '已配置高级字段绑定';
@@ -54,15 +58,17 @@
 
   const fields = $derived(
     controls.filter(
-      (control) =>
+      (control): boolean =>
         control.target.kind !== 'presentation' &&
         (!hideTableColumns || control.target.kind !== 'table-column'),
     ),
   );
-  const conditions = $derived(controls.filter((control) => control.target.kind === 'presentation'));
+  const conditions = $derived(
+    controls.filter((control): boolean => control.target.kind === 'presentation'),
+  );
   let conditionError = $state('');
 
-  function submit(control: PropertyControl, raw: string) {
+  function submit(control: PropertyControl, raw: string): void {
     let value: unknown = raw;
     if (control.kind === 'json') {
       try {
@@ -79,7 +85,7 @@
     } else if (control.kind === 'tags') {
       value = raw
         .split('\n')
-        .map((item) => item.trim())
+        .map((item): string => item.trim())
         .filter(Boolean);
     }
     onEdit({ ...control.target, value });
@@ -96,7 +102,7 @@
             label={control.label}
             value={control.value === true}
             disabled={busy}
-            onchange={(checked) => onEdit({ ...control.target, value: checked })}
+            onchange={(checked): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: checked })}
           />
         </div>
       {:else}
@@ -109,12 +115,12 @@
               value={control.value === undefined ? '' : String(control.value)}
               options={[
                 { value: '', label: '默认' },
-                ...(control.choices ?? []).map((choice) => ({
+                ...(control.choices ?? []).map((choice): { value: string; label: string } => ({
                   value: choice,
                   label: CHOICE_LABELS[choice] ?? choice,
                 })),
               ]}
-              onchange={(value) => submit(control, value)}
+              onchange={(value): void => submit(control, value)}
             />
           {:else if isSimpleNumericConstant(control)}
             <Input
@@ -122,7 +128,7 @@
               type="number"
               disabled={busy}
               value={valueText(control.value)}
-              oncommit={(value) => onEdit({ ...control.target, value: value.trim() === '' ? undefined : Number(value) })}
+              oncommit={(value): ReturnType<typeof onEdit> => onEdit({ ...control.target, value: value.trim() === '' ? undefined : Number(value) })}
             />
           {:else if control.kind === 'json'}
             <details class="advanced-json">
@@ -132,7 +138,7 @@
                   label={control.label}
                   disabled={busy}
                   value={control.value === undefined ? '' : JSON.stringify(control.value, null, 2)}
-                  oncommit={(value) => submit(control, value)}
+                  oncommit={(value): void => submit(control, value)}
                 />
               </div>
             </details>
@@ -141,7 +147,7 @@
               label={control.label}
               disabled={busy}
               value={Array.isArray(control.value) ? control.value.map(valueText).join('\n') : ''}
-              oncommit={(value) => submit(control, value)}
+              oncommit={(value): void => submit(control, value)}
             />
           {:else}
             <Input
@@ -149,10 +155,14 @@
               type={control.kind === 'number' ? 'number' : 'text'}
               disabled={busy}
               value={valueText(control.value)}
-              oncommit={(value) => submit(control, value)}
+              oncommit={(value): void => submit(control, value)}
             />
           {/if}
-          {#if control.kind !== 'json' && control.value && typeof control.value === 'object' && (!Array.isArray(control.value) || control.value.some((item) => item && typeof item === 'object'))}
+          {#if control.kind !== 'json' &&
+            control.value &&
+            typeof control.value === 'object' &&
+            (!Array.isArray(control.value) ||
+              control.value.some((item: unknown): unknown => item && typeof item === 'object'))}
             <small>包含动态引用，编辑后将转为固定文字。</small>
           {/if}
         </div>

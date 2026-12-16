@@ -40,7 +40,9 @@ function buildQueryCacheKey(
 function evictOverflow(cache: Map<string, CacheEntry>, maxEntries: number): void {
   while (cache.size > maxEntries) {
     const oldest = cache.keys().next().value;
-    if (oldest === undefined) break;
+    if (oldest === undefined) {
+      break;
+    }
     cache.delete(oldest);
   }
 }
@@ -62,7 +64,9 @@ export function withWorkbenchQueryCache<T extends DataGateway>(
 
   function readCached(key: string): DataGatewayResult | undefined {
     const entry = cache.get(key);
-    if (!entry) return undefined;
+    if (!entry) {
+      return undefined;
+    }
     if (now() >= entry.expiresAt) {
       cache.delete(key);
       return undefined;
@@ -73,7 +77,9 @@ export function withWorkbenchQueryCache<T extends DataGateway>(
   }
 
   function writeCached(key: string, result: DataGatewayResult): void {
-    if (ttlMs <= 0 || maxEntries <= 0) return;
+    if (ttlMs <= 0 || maxEntries <= 0) {
+      return;
+    }
     cache.delete(key);
     cache.set(key, {
       result: structuredClone(result),
@@ -94,7 +100,9 @@ export function withWorkbenchQueryCache<T extends DataGateway>(
       }
       const key = buildQueryCacheKey(query, diagnosticContext, options.scopeKey);
       const cached = readCached(key);
-      if (cached) return cached;
+      if (cached) {
+        return cached;
+      }
 
       const requestGeneration = generation;
       const result = await gateway.fetchData(query, diagnosticContext, signal);

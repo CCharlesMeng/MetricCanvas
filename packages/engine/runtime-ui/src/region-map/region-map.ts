@@ -14,7 +14,7 @@ import {
 export type { MapGeography } from '@metriccanvas/page/internal';
 export type { RegionMapDisplayNames } from '../../../widgets/src/internal';
 
-import type { DimensionValuesSnapshot, FilterValue } from '../../../runtime/src';
+import type { DimensionValuesSnapshot, FilterCandidate, FilterValue } from '../../../runtime/src';
 
 export interface RegionMapViewportRequest {
   level: IocOrganizationLevel;
@@ -50,8 +50,12 @@ export interface RegionMapContext {
   selection(): Pick<RegionMapViewportRequest, 'level' | 'value'> | undefined;
 }
 
-export function regionMapSelection(value: FilterValue | undefined) {
-  if (value?.type !== 'dimension' || value.values.length !== 1) return;
+export function regionMapSelection(
+  value: FilterValue | undefined,
+): Readonly<Pick<RegionMapViewportRequest, 'level' | 'value'>> | undefined {
+  if (value?.type !== 'dimension' || value.values.length !== 1) {
+    return undefined;
+  }
   const { level } = value;
   const [selected] = value.values;
   if (isIocOrganizationLevel(level) && selected && !isIocGlobalRegionValue(selected)) {
@@ -64,16 +68,19 @@ export function regionMapCandidate(
   level: IocOrganizationLevel,
   value: unknown,
   parent?: { value: unknown },
-) {
-  if (snapshot.status !== 'ready' || typeof value !== 'string') return;
+): FilterCandidate | undefined {
+  if (snapshot.status !== 'ready' || typeof value !== 'string') {
+    return undefined;
+  }
   const node = snapshot.candidates.find(
-    (candidate) => candidate.level === level && candidate.value === value && !candidate.disabled,
+    (candidate): boolean => candidate.level === level && candidate.value === value && !candidate.disabled,
   );
   if (
     !node ||
     (parent && (typeof parent.value !== 'string' || node.parent?.value !== parent.value))
-  )
-    return;
+  ) {
+    return undefined;
+  }
   return node;
 }
 
@@ -83,7 +90,9 @@ export async function resolveRegionMapViewport(
   signal: AbortSignal,
 ): Promise<MapViewport | undefined> {
   const viewport = await adapter.resolveViewport?.(request, { signal });
-  if (!viewport || !Array.isArray(viewport.center) || viewport.center.length !== 2) return;
+  if (!viewport || !Array.isArray(viewport.center) || viewport.center.length !== 2) {
+    return undefined;
+  }
   const [longitude, latitude] = viewport.center;
   if (
     !Number.isFinite(longitude) ||
@@ -92,8 +101,9 @@ export async function resolveRegionMapViewport(
     Math.abs(latitude) > 90 ||
     !Number.isFinite(viewport.zoom) ||
     viewport.zoom <= 0
-  )
-    return;
+  ) {
+    return undefined;
+  }
   return { center: [longitude, latitude], zoom: viewport.zoom };
 }
 
@@ -104,9 +114,11 @@ export function selectedViewport(
 ): MapViewport | undefined {
   const { host, page } = organizationEntries(input, request.basemap, request.level, request.value);
   const merged = { ...dynamic, ...host?.viewport, ...page?.viewport };
-  if (merged.center && merged.zoom) return { center: merged.center, zoom: merged.zoom };
+  if (merged.center && merged.zoom) {
+    return { center: merged.center, zoom: merged.zoom };
+  }
 }
 
-export function viewportKey(basemap: string, level?: string, value?: string) {
+export function viewportKey(basemap: string, level?: string, value?: string): string {
   return JSON.stringify([basemap, level, value]);
 }

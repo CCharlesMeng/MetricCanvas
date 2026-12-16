@@ -4,13 +4,33 @@ import {
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
 } from './workbench-test-harness';
 
-async function installAuthoringFixtureRoutes(page: Page) {
+async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
   let rev = 1;
   const savedByOp = new Map<string, Record<string, unknown>>();
-  const docFor = (revisionId: string, body: string) => ({
+  const docFor = (
+    revisionId: string,
+    body: string,
+  ): {
+    schemaVersion: string;
+    layout: string;
+    id: string;
+    dataSources: Record<string, never>;
+    sections: Array<{
+      id: string;
+      title: string;
+      container: string;
+      components: Array<{
+        id: string;
+        type: string;
+        layout: { span: number };
+        props: { title: string; body: string };
+      }>;
+    }>;
+  } => ({
     schemaVersion: '6.5',
     layout: 'report',
     id: 'fixture-page',
@@ -20,12 +40,14 @@ async function installAuthoringFixtureRoutes(page: Page) {
         id: 'main',
         title: '测试',
         container: 'panel',
-        components: [{ id: 'summary', type: 'text', layout: { span: 12 }, props: { title: revisionId, body } }],
+        components: [
+          { id: 'summary', type: 'text', layout: { span: 12 }, props: { title: revisionId, body } },
+        ],
       },
     ],
   });
 
-  await page.route('**/__fixtures/authoring/**', async (route) => {
+  await page.route('**/__fixtures/authoring/**', async (route): Promise<void> => {
     const endpoint = new URL(route.request().url()).pathname.split('/').at(-1);
     const body = route.request().postDataJSON() as Record<string, unknown>;
     if (endpoint === 'save') {
@@ -71,24 +93,47 @@ async function installAuthoringFixtureRoutes(page: Page) {
     }
     if (endpoint === 'list-revisions') {
       const cursor = (body.cursor as string | null) ?? null;
-      const snapshot = { pageId: 'fixture-page', resourceId: 'fixture-resource', revisionId: 'draft-a' };
+      const snapshot = {
+        pageId: 'fixture-page',
+        resourceId: 'fixture-resource',
+        revisionId: 'draft-a',
+      };
       await route.fulfill({
-        json: cursor === null
-          ? {
-              snapshot,
-              revisions: [
-                { ref: snapshot, revisionNumber: 3, description: '最近草稿', origin: 'relay' },
-                { ref: { pageId: 'fixture-page', resourceId: 'fixture-resource', revisionId: 'old-1' }, revisionNumber: 2, description: '上一修订', origin: 'manual' },
-              ],
-              nextCursor: 'page-2',
-            }
-          : {
-              snapshot,
-              revisions: [
-                { ref: { pageId: 'fixture-page', resourceId: 'fixture-resource', revisionId: 'old-2' }, revisionNumber: 1, description: '更早修订', origin: 'manual' },
-              ],
-              nextCursor: null,
-            },
+        json:
+          cursor === null
+            ? {
+                snapshot,
+                revisions: [
+                  { ref: snapshot, revisionNumber: 3, description: '最近草稿', origin: 'relay' },
+                  {
+                    ref: {
+                      pageId: 'fixture-page',
+                      resourceId: 'fixture-resource',
+                      revisionId: 'old-1',
+                    },
+                    revisionNumber: 2,
+                    description: '上一修订',
+                    origin: 'manual',
+                  },
+                ],
+                nextCursor: 'page-2',
+              }
+            : {
+                snapshot,
+                revisions: [
+                  {
+                    ref: {
+                      pageId: 'fixture-page',
+                      resourceId: 'fixture-resource',
+                      revisionId: 'old-2',
+                    },
+                    revisionNumber: 1,
+                    description: '更早修订',
+                    origin: 'manual',
+                  },
+                ],
+                nextCursor: null,
+              },
       });
       return;
     }
@@ -110,7 +155,10 @@ async function installAuthoringFixtureRoutes(page: Page) {
   });
 }
 
-test('manual edits persist in IndexedDB across reload, recover from lost-ack via retry and stay isolated per operator', async ({ page, context }) => {
+test('manual edits persist in IndexedDB across reload, recover from lost-ack via retry and stay isolated per operator', async ({
+  page,
+  context,
+}): Promise<void> => {
   const identityA = createTestIdentity('storage-a');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-storage-1',
@@ -119,7 +167,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   });
 
   await injectRuntimeConfig(page, identityA);
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record] });
   await installAuthoringFixtureRoutes(page);
 
@@ -136,7 +184,9 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeEnabled();
 
-  await page.evaluate(() => history.replaceState(null, '', '/dialogue?page=fixture-page&resource=fixture-resource'));
+  await page.evaluate((): void =>
+    history.replaceState(null, '', '/dialogue?page=fixture-page&resource=fixture-resource'),
+  );
   await page.reload();
   await page.getByLabel('嵌入工作台', { exact: true }).check();
   await page.locator('[data-order-component]').first().click();
@@ -154,7 +204,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   const peer = await context.newPage();
   const identityB = createTestIdentity('storage-b');
   await injectRuntimeConfig(peer, identityB);
-  await peer.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(peer);
   await installAssetRoutes(peer, { records: [record] });
   await installAuthoringFixtureRoutes(peer);
   await peer.goto('/dialogue');
@@ -165,10 +215,12 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   await peer.close();
 });
 
-test('corrupt or incompatible IndexedDB record alerts user and preserves the original entry', async ({ page }) => {
+test('corrupt or incompatible IndexedDB record alerts user and preserves the original entry', async ({
+  page,
+}): Promise<void> => {
   const identity = createTestIdentity('recovery');
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(page);
   await installAuthoringFixtureRoutes(page);
 
   await page.goto('/dialogue');
@@ -182,51 +234,57 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
 
   const poisonedKey = JSON.stringify([identity.operatorId, identity.workspaceId, 'dialogue-draft']);
-  await page.evaluate(async ({ key, opId, wsId }) => {
-    const req = indexedDB.open('metriccanvas-authoring', 1);
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      req.onupgradeneeded = () => req.result.createObjectStore('work');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
-      const tx = db.transaction('work', 'readonly');
-      const getAllKeys = tx.objectStore('work').getAllKeys();
-      getAllKeys.onsuccess = () => resolve(getAllKeys.result);
-      getAllKeys.onerror = () => reject(getAllKeys.error);
-    });
-    const targetKey = keys[0] ?? key;
-    const tx = db.transaction('work', 'readwrite');
-    tx.objectStore('work').put({
-      version: 1,
-      value: {
-        format: 1,
-        scope: { actorId: opId, workspaceId: wsId, pageId: 'corrupted' },
-        base: null,
-        draft: null,
-        queue: [],
-      },
-    }, targetKey);
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  }, { key: poisonedKey, opId: identity.operatorId, wsId: identity.workspaceId });
+  await page.evaluate(
+    async ({ key, opId, wsId }): Promise<void> => {
+      const req = indexedDB.open('metriccanvas-authoring', 1);
+      const db = await new Promise<IDBDatabase>((resolve, reject): void => {
+        req.onupgradeneeded = (): IDBObjectStore => req.result.createObjectStore('work');
+        req.onsuccess = (): void => resolve(req.result);
+        req.onerror = (): void => reject(req.error);
+      });
+      const keys = await new Promise<IDBValidKey[]>((resolve, reject): void => {
+        const tx = db.transaction('work', 'readonly');
+        const getAllKeys = tx.objectStore('work').getAllKeys();
+        getAllKeys.onsuccess = (): void => resolve(getAllKeys.result);
+        getAllKeys.onerror = (): void => reject(getAllKeys.error);
+      });
+      const targetKey = keys[0] ?? key;
+      const tx = db.transaction('work', 'readwrite');
+      tx.objectStore('work').put(
+        {
+          version: 1,
+          value: {
+            format: 1,
+            scope: { actorId: opId, workspaceId: wsId, pageId: 'corrupted' },
+            base: null,
+            draft: null,
+            queue: [],
+          },
+        },
+        targetKey,
+      );
+      await new Promise<void>((resolve, reject): void => {
+        tx.oncomplete = (): void => resolve();
+        tx.onerror = (): void => reject(tx.error);
+      });
+      db.close();
+    },
+    { key: poisonedKey, opId: identity.operatorId, wsId: identity.workspaceId },
+  );
 
   await page.reload();
   await page.getByLabel('嵌入工作台', { exact: true }).check();
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
   await expect(page.getByRole('alert').first()).toContainText('校验失败');
 
-  const preserved = await page.evaluate(async () => {
+  const preserved = await page.evaluate(async (): Promise<string> => {
     const req = indexedDB.open('metriccanvas-authoring', 1);
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      req.onsuccess = () => resolve(req.result);
+    const db = await new Promise<IDBDatabase>((resolve): void => {
+      req.onsuccess = (): void => resolve(req.result);
     });
-    const keys = await new Promise<IDBValidKey[]>((resolve) => {
+    const keys = await new Promise<IDBValidKey[]>((resolve): void => {
       const getAll = db.transaction('work', 'readonly').objectStore('work').getAll();
-      getAll.onsuccess = () => resolve(getAll.result as IDBValidKey[]);
+      getAll.onsuccess = (): void => resolve(getAll.result as IDBValidKey[]);
     });
     db.close();
     return JSON.stringify(keys);
@@ -234,10 +292,12 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
   expect(preserved).toContain('corrupted');
 });
 
-test('dialogue history lists saved revisions and restores an earlier revision as a new draft', async ({ page }) => {
+test('dialogue history lists saved revisions and restores an earlier revision as a new draft', async ({
+  page,
+}): Promise<void> => {
   const identity = createTestIdentity('history');
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(page);
   await installAuthoringFixtureRoutes(page);
 
   await page.goto('/dialogue');
@@ -252,7 +312,9 @@ test('dialogue history lists saved revisions and restores an earlier revision as
   const historyRegion = page.getByRole('region', { name: '页面修订历史', exact: true });
   await expect(historyRegion).toBeVisible();
   await historyRegion.getByRole('button', { name: '加载更多历史', exact: true }).click();
-  await expect(historyRegion.getByRole('button', { name: '恢复 old-2', exact: true })).toBeVisible();
+  await expect(
+    historyRegion.getByRole('button', { name: '恢复 old-2', exact: true }),
+  ).toBeVisible();
   await historyRegion.getByRole('button', { name: '恢复 old-1', exact: true }).click();
   await expect(historyRegion).toContainText('已将历史内容作为新操作加入同步队列');
 });

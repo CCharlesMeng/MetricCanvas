@@ -51,22 +51,18 @@ export interface WorkbenchPageViewModel {
  * 由页面文档派生工作台视图模型。文档已通过页面校验(validate_page /
  * 装配出口),这里的窄化只为类型安全,不做第二次校验。
  */
-export function workbenchPageViewModel(
-  document: Record<string, unknown>
-): WorkbenchPageViewModel {
+export function workbenchPageViewModel(document: Record<string, unknown>): WorkbenchPageViewModel {
   const pageId = typeof document.id === 'string' ? document.id : '';
   const meta = isRecord(document.meta) ? document.meta : {};
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const sections = Array.isArray(document.sections) ? document.sections : [];
 
-  const components: PageComponentView[] = sections.flatMap((section) => {
-    if (!isRecord(section) || !Array.isArray(section.components)) return [];
-    return section.components.flatMap((component) => {
-      if (
-        !isRecord(component) ||
-        typeof component.id !== 'string' ||
-        typeof component.type !== 'string'
-      ) {
+  const components: PageComponentView[] = sections.flatMap((section: unknown): PageComponentView[] => {
+    if (!isRecord(section) || !Array.isArray(section.components)) {
+      return [];
+    }
+    return section.components.flatMap((component: unknown): PageComponentView[] => {
+      if (!isRecord(component) || typeof component.id !== 'string' || typeof component.type !== 'string') {
         return [];
       }
       const data = isRecord(component.data) ? component.data : {};
@@ -77,8 +73,8 @@ export function workbenchPageViewModel(
           componentType: component.type,
           componentLabel: catalogLabel(component.type),
           dataSourceId: typeof data.main === 'string' ? data.main : null,
-          title: typeof props.title === 'string' ? props.title : null
-        }
+          title: typeof props.title === 'string' ? props.title : null,
+        },
       ];
     });
   });
@@ -86,11 +82,10 @@ export function workbenchPageViewModel(
   return {
     pageId,
     transient: isTransientPageId(pageId),
-    description:
-      typeof meta.description === 'string' ? meta.description : null,
+    description: typeof meta.description === 'string' ? meta.description : null,
     dataSourceCount: Object.keys(dataSources).length,
     components,
-    adHocFormulas: adHocFormulasOf(dataSources)
+    adHocFormulas: adHocFormulasOf(dataSources),
   };
 }
 
@@ -98,14 +93,22 @@ export function workbenchPageViewModel(
 function adHocFormulasOf(dataSources: Record<string, unknown>): string[] {
   const formulas: string[] = [];
   for (const dataSource of Object.values(dataSources)) {
-    if (!isRecord(dataSource) || !isRecord(dataSource.source)) continue;
+    if (!isRecord(dataSource) || !isRecord(dataSource.source)) {
+      continue;
+    }
     const query = dataSource.source.query;
-    if (!isRecord(query) || !isRecord(query.body)) continue;
+    if (!isRecord(query) || !isRecord(query.body)) {
+      continue;
+    }
     const dslList = query.body.dsl_list;
-    if (!Array.isArray(dslList)) continue;
-    for (const item of dslList) {
-      if (!isRecord(item) || !Array.isArray(item.output_metrics)) continue;
-      for (const metric of item.output_metrics) {
+    if (!Array.isArray(dslList)) {
+      continue;
+    }
+    for (const item of dslList as readonly unknown[]) {
+      if (!isRecord(item) || !Array.isArray(item.output_metrics)) {
+        continue;
+      }
+      for (const metric of item.output_metrics as readonly unknown[]) {
         if (isRecord(metric) && typeof metric.formula === 'string') {
           formulas.push(metric.formula);
         }
@@ -116,10 +119,7 @@ function adHocFormulasOf(dataSources: Record<string, unknown>): string[] {
 }
 
 function catalogLabel(componentType: string): string {
-  return (
-    componentCatalog.find((entry) => entry.type === componentType)?.label ??
-    componentType
-  );
+  return componentCatalog.find((entry): boolean => entry.type === componentType)?.label ?? componentType;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,44 +1,85 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../../pages/capabilities/report/report-filters-and-queries.json';
 import { parsePage } from '@metriccanvas/page';
-import { collectFilterTextValueReferences, resolveParamTextValues } from '@metriccanvas/page/internal';
-import { createFilterState, initialFilterValues, initializePageParams, resolvePageParams } from '../../runtime/src';
-import { filterTextPage } from '../src/filter-text';
-import { localizeRuntimeDeclaration, parseAndValidateDocument } from '../src/surface/page-document-init';
+import {
+  collectFilterTextValueReferences,
+  type ReportHeaderProps,
+  resolveParamTextValues,
+} from '@metriccanvas/page/internal';
+import {
+  createFilterState,
+  initialFilterValues,
+  initializePageParams,
+  resolvePageParams,
+} from '../../runtime/src';
+import { filterTextPage } from '../src/filters/filter-text';
+import {
+  localizeRuntimeDeclaration,
+  parseAndValidateDocument,
+} from '../src/surface/page-document-init';
 
-describe('composed report title state and export', () => {
-  it('updates multiple references in whole text slots, preserves parameter text and freezes an export capture', () => {
-    const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+describe('composed report title state and export', (): void => {
+  it('updates multiple references in whole text slots, preserves parameter text and freezes an export capture', (): void => {
+    const parsed = parsePage(fixture);
+    if (!parsed.ok) {
+      throw Error(JSON.stringify(parsed.errors));
+    }
     const params = resolvePageParams('', parsed.page.params ?? []);
     const loaded = initializePageParams(parsed.page, params.values);
-    const bindings = collectFilterTextValueReferences(resolveParamTextValues(fixture, { values: params.values }));
+    const bindings = collectFilterTextValueReferences(
+      resolveParamTextValues(fixture, { values: params.values }),
+    );
     const state = createFilterState(initialFilterValues(loaded.filters ?? []));
     let shown = loaded;
-    const stop = state.subscribe(values => { shown = filterTextPage(loaded, bindings, values); });
-    const titleSection = (page: typeof shown) => page.sections.find(s => s.id === 'title-composition')!;
-    const instructionsSection = (page: typeof shown) => page.sections.find(s => s.id === 'instructions')!;
-    const title = () => (titleSection(shown).components[0].props as any).title;
+    const stop = state.subscribe((values): void => {
+      shown = filterTextPage(loaded, bindings, values);
+    });
+    function titleProps(page: typeof shown): ReportHeaderProps {
+      const section = page.sections.find((s): boolean => s.id === 'title-composition');
+      const header = section?.components[0];
+      if (header?.type !== 'reportHeader') {
+        throw new Error('组合标题缺少报告页头');
+      }
+      return header.props;
+    }
+    const title = (): string => titleProps(shown).title;
     expect(title()).toBe('2026-09 经营分析报告');
     state.write('rdf-report-month', { type: 'timePoint', granularity: 'month', value: '2026-10' });
     state.write('report-range', { type: 'timeRange', from: '2026-02', to: '2026-04' });
     expect(title()).toBe('2026-10 经营分析报告');
-    expect((instructionsSection(shown).components[1].props as any).body).toBe('当前：2026-10；对照：2026-02 至 2026-04');
+    const instructions = shown.sections.find((s): boolean => s.id === 'instructions')?.components[1];
+    if (instructions?.type !== 'text') {
+      throw new Error('缺少说明正文');
+    }
+    expect(instructions.props.body).toBe(
+      '当前：2026-10；对照：2026-02 至 2026-04',
+    );
     const capture = structuredClone(shown);
     state.write('report-range', { type: 'timeRange', from: '2026-03', to: '2026-03' });
-    expect((titleSection(shown).components[0].props as any).asOf.value).toBe('2026-03 对照分析');
+    expect(titleProps(shown).asOf?.value).toBe('2026-03 对照分析');
     state.write('rdf-report-month', { type: 'timePoint', granularity: 'month', value: 'invalid' });
     expect(title()).toBe('2026-10 经营分析报告');
     state.write('rdf-report-month', null);
     expect(title()).toBe('全部期间 经营分析报告');
-    expect((titleSection(capture).components[0].props as any).title).toBe('2026-10 经营分析报告');
-    expect((titleSection(shown).components[0].props as any).subtitle).toBe('打开时名称：经营分析报告；已应用月份：全部期间');
+    expect(titleProps(capture).title).toBe('2026-10 经营分析报告');
+    expect(titleProps(shown).subtitle).toBe(
+      '打开时名称：经营分析报告；已应用月份：全部期间',
+    );
     expect(shown.dataSources).toBe(loaded.dataSources);
     expect(params.values.get('report-name')).toBe('经营分析报告');
-    expect((titleSection(fixture as any).components[0].props as any).title.parts).toHaveLength(3);
+    const original = fixture.sections.find((s): boolean => s.id === 'title-composition')?.components[0];
+    if (!original || !('title' in original.props)) {
+      throw new Error('原始页头缺少标题');
+    }
+    const originalTitle = original.props.title;
+    if (!originalTitle || typeof originalTitle !== 'object' || !('parts' in originalTitle)) {
+      throw new Error('原始标题不再是组合文本');
+    }
+    expect(originalTitle.parts).toHaveLength(3);
     stop();
   });
 
-  it('localizes param-only, mixed param+filter, and filter-only parts compositions before param flattening', () => {
+  it('localizes param-only, mixed param+filter, and filter-only parts compositions before param flattening', (): void => {
     const raw = {
       schemaVersion: '6.150',
       id: 'i18n-parts-runtime',
@@ -51,7 +92,13 @@ describe('composed report title state and export', () => {
         display: [{ id: 'rep-office', type: 'string', value: 'Germany' }],
       },
       filters: [
-        { id: 'mtime', type: 'timePoint', label: '月份', granularity: 'month', default: '2026-10' },
+        {
+          id: 'mtime',
+          type: 'timePoint',
+          label: '月份',
+          granularity: 'month',
+          default: '2026-10',
+        },
       ],
       dataSources: {},
       sections: [
@@ -102,25 +149,31 @@ describe('composed report title state and export', () => {
     };
 
     const parsed = parseAndValidateDocument(raw, '', undefined, undefined);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed));
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed));
+    }
 
     const { localized, usages } = localizeRuntimeDeclaration(
       parsed.loaded,
       raw,
       parsed.params,
-      collectFilterTextValueReferences(resolveParamTextValues(raw, { values: parsed.params.values })),
+      collectFilterTextValueReferences(
+        resolveParamTextValues(raw, { values: parsed.params.values }),
+      ),
       'en-US',
     );
     const values = initialFilterValues(localized.filters ?? []);
     const shown = filterTextPage(localized, usages, values, new Set(), 'en-US');
 
-    const hdr = shown.sections[0]!.components[0]!;
+    const hdr = shown.sections[0].components[0];
     expect(hdr.type).toBe('reportHeader');
-    if (hdr.type !== 'reportHeader') return;
+    if (hdr.type !== 'reportHeader') {
+      return;
+    }
     expect(hdr.props.title).toBe('Rep Office: Germany');
     expect(hdr.props.subtitle).toBe('2026-10 Contracts for Germany');
     expect(hdr.props.asOf?.value).toBe('2026-01 to 2026-06');
     expect(hdr.props.badge).toBe('APAC, EU');
-    expect(shown.sections[0]!.title).toBe('Active Contracts (2026-10)');
+    expect(shown.sections[0].title).toBe('Active Contracts (2026-10)');
   });
 });

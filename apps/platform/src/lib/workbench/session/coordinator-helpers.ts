@@ -1,6 +1,12 @@
 import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { ReadSavedDraft, SavedDraft } from '../../dialogue/port';
-import { PageAssetsError, type PageAssets, type PageRevision, type SavePageRevision } from '../../page-assets/contract';
+import {
+  PageAssetsError,
+  type PageAssets,
+  type PageRevision,
+  type SavePageRevision,
+} from '../../page-assets/contract';
+import { requireRevisionIdentity } from '../../page-assets/revision-identity';
 import { serializePlatformError } from '../../page-assets/error-guidance';
 import { pageParamDeclarations } from '../../page-bridge';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
@@ -23,7 +29,13 @@ export interface OperationContext {
 }
 
 export type SaveOutcome =
-  | { status: 'saved'; context: OperationContext; ref: DraftRef; revision: PageRevision; assurance: 'provider-response' }
+  | {
+      status: 'saved';
+      context: OperationContext;
+      ref: DraftRef;
+      revision: PageRevision;
+      assurance: 'provider-response';
+    }
   | { status: 'pending' | 'unknown'; context: OperationContext; message: string }
   | { status: 'rejected'; context: OperationContext; code: string; message: string };
 
@@ -42,11 +54,16 @@ export interface AuthoringCapabilities {
 export interface AuthoringPort {
   capabilities: AuthoringCapabilities;
   assets?: PageAssets;
-  getLatest(pageId: string, signal?: AbortSignal, resourceId?: string): Promise<PageRevision>;
-  getRevision(pageId: string, revisionId: string, signal?: AbortSignal, resourceId?: string): Promise<PageRevision>;
-  saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision>;
   readSavedDraft?: ReadSavedDraft;
   listRevisions?: ListRevisions;
+  getLatest(pageId: string, signal?: AbortSignal, resourceId?: string): Promise<PageRevision>;
+  getRevision(
+    pageId: string,
+    revisionId: string,
+    signal?: AbortSignal,
+    resourceId?: string,
+  ): Promise<PageRevision>;
+  saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision>;
 }
 
 export const confirmedPageAssetCapabilities: AuthoringCapabilities = {
@@ -73,20 +90,22 @@ export interface AuthoringSnapshot {
 
 export interface AuthoringCoordinatorOptions {
   port: AuthoringPort;
-  identity(): { actorId: string; workspaceId: string };
   operationId?: () => string;
   manualSave?: boolean;
   storageTarget?: () => string;
   localTaskId?: string;
+  identity(): { actorId: string; workspaceId: string };
 }
 
 export type LocalWorkRecord = StoredRecord<DurableAuthoringState>;
 
 export function refOf(revision: PageRevision): DraftRef {
-  if (!revision.pageId || !revision.revisionId || !revision.resourceId) {
-    throw new Error('RESPONSE_MISMATCH：页面、修订或资源 ID 缺失。');
-  }
-  return { pageId: revision.pageId, revisionId: revision.revisionId, resourceId: revision.resourceId };
+  requireRevisionIdentity(revision);
+  return {
+    pageId: revision.pageId,
+    revisionId: revision.revisionId,
+    resourceId: revision.resourceId,
+  };
 }
 
 export function coordinatorErrorMessage(error: unknown): string {
@@ -94,11 +113,13 @@ export function coordinatorErrorMessage(error: unknown): string {
 }
 
 export function stableSerialize(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map(stableSerialize).join(',')}]`;
+  }
   if (value && typeof value === 'object') {
     const entries = Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stableSerialize(item)}`);
+      .sort(([a], [b]): number => a.localeCompare(b))
+      .map(([key, item]): string => `${JSON.stringify(key)}:${stableSerialize(item)}`);
     return `{${entries.join(',')}}`;
   }
   return JSON.stringify(value);
@@ -122,7 +143,9 @@ export function resolveDurableFormat(
   manualSave: boolean | undefined,
   delivery: StableSavePort['delivery'],
 ): 1 | 2 | 3 {
-  if (manualSave) return 3;
+  if (manualSave) {
+    return 3;
+  }
   return delivery === 'single' ? 2 : 1;
 }
 
@@ -199,11 +222,14 @@ export function createIncomingSyncState(params: {
   receipt?: PageRevision;
   undoDraft?: CanvasAuthoringDraft;
 }): DurableAuthoringState {
-  const confirmed = params.receipt
-    ? { confirmed: params.receipt }
-    : params.stored.value.confirmed?.revisionId === params.ref?.revisionId
-      ? { confirmed: params.stored.value.confirmed }
-      : {};
+  let confirmed: { confirmed?: PageRevision };
+  if (params.receipt) {
+    confirmed = { confirmed: params.receipt };
+  } else if (params.stored.value.confirmed?.revisionId === params.ref?.revisionId) {
+    confirmed = { confirmed: params.stored.value.confirmed };
+  } else {
+    confirmed = {};
+  }
   return {
     format: params.format,
     ...(params.manualSave ? { localDirty: false } : {}),
@@ -221,9 +247,15 @@ export function samePagePreviousDraft(
   nextDraft: CanvasAuthoringDraft,
   newPage: boolean,
 ): CanvasAuthoringDraft | undefined {
-  if (newPage || !currentDraft) return undefined;
-  if (currentDraft.pageDocument.id !== nextDraft.pageDocument.id) return undefined;
-  if (stableSerialize(currentDraft.pageDocument) === stableSerialize(nextDraft.pageDocument)) return undefined;
+  if (newPage || !currentDraft) {
+    return undefined;
+  }
+  if (currentDraft.pageDocument.id !== nextDraft.pageDocument.id) {
+    return undefined;
+  }
+  if (stableSerialize(currentDraft.pageDocument) === stableSerialize(nextDraft.pageDocument)) {
+    return undefined;
+  }
   return structuredClone(currentDraft);
 }
 
@@ -237,9 +269,16 @@ export function assertLegacyWorkResolved(legacy: LocalWorkRecord | null): void {
   }
 }
 
-export function preferConfirmedRevision(stored: LocalWorkRecord | null, revision: PageRevision): PageRevision {
+export function preferConfirmedRevision(
+  stored: LocalWorkRecord | null,
+  revision: PageRevision,
+): PageRevision {
   const confirmed = stored?.value.confirmed;
-  if (confirmed && confirmed.resourceId === revision.resourceId && confirmed.revisionNumber > revision.revisionNumber) {
+  if (
+    confirmed &&
+    confirmed.resourceId === revision.resourceId &&
+    confirmed.revisionNumber > revision.revisionNumber
+  ) {
     return confirmed;
   }
   return revision;
@@ -251,9 +290,15 @@ export function isIncompatibleSavedDraft(
   currentRef: DraftRef | null,
   currentDraft: CanvasAuthoringDraft | null,
 ): boolean {
-  if (draft.document.id !== draft.ref.pageId) return true;
-  if (newPage) return false;
-  if (currentRef?.resourceId && currentRef.resourceId !== draft.ref.resourceId) return true;
+  if (draft.document.id !== draft.ref.pageId) {
+    return true;
+  }
+  if (newPage) {
+    return false;
+  }
+  if (currentRef?.resourceId && currentRef.resourceId !== draft.ref.resourceId) {
+    return true;
+  }
   return !!currentDraft && currentDraft.pageDocument.id !== draft.ref.pageId;
 }
 
@@ -267,10 +312,21 @@ export function validateAcceptedSaveRevision(
   const ref = refOf(revision);
   const parsed = normalizePageDocument(revision.document);
   const resourceMismatch = !!base && ref.resourceId !== base.resourceId;
-  if (ref.pageId !== pageId || resourceMismatch || !parsed.ok || stableSerialize(parsed.document) !== stableSerialize(document)) {
+  if (
+    ref.pageId !== pageId ||
+    resourceMismatch ||
+    !parsed.ok ||
+    stableSerialize(parsed.document) !== stableSerialize(document)
+  ) {
     throw new Error('RESPONSE_MISMATCH：保存回执与提交内容不匹配，结果未确定。');
   }
-  return { status: 'saved', context, ref, revision, assurance: 'provider-response' };
+  return {
+    status: 'saved',
+    context,
+    ref,
+    revision,
+    assurance: 'provider-response',
+  };
 }
 
 export function classifyFailedSaveOutcome(cause: unknown, context: OperationContext): SaveOutcome {
@@ -279,7 +335,12 @@ export function classifyFailedSaveOutcome(cause: unknown, context: OperationCont
     cause instanceof PageAssetsError && cause.code !== 'PAGE_ASSETS_RESPONSE_ERROR' && cause.status < 500;
   const isDqeReject = error.code === 'DQE_CONFIG_ERROR' || error.code === 'DQE_AUTH_REQUIRED';
   if (isAssetReject || isDqeReject) {
-    return { status: 'rejected', context, code: error.code ?? 'REJECTED', message: error.message ?? String(cause) };
+    return {
+      status: 'rejected',
+      context,
+      code: error.code ?? 'REJECTED',
+      message: error.message ?? String(cause),
+    };
   }
   return { status: 'unknown', context, message: serializePlatformError(cause) };
 }
@@ -290,19 +351,30 @@ export function parsePreviewDraftInput(previewJson: unknown): CanvasAuthoringDra
     throw new Error('previewJson 必须是有效的页面文档。');
   }
   const parsed = createCanvasAuthoringDraft(document as Record<string, unknown>);
-  if (!parsed.ok) throw new Error(parsed.message);
+  if (!parsed.ok) {
+    throw new Error(parsed.message);
+  }
   return parsed.draft;
 }
 
-export function assertValidTemplatePublication(document: PageDocument, selectedIds: readonly string[]): void {
+export function assertValidTemplatePublication(
+  document: PageDocument,
+  selectedIds: readonly string[],
+): void {
   const declarations = pageParamDeclarations(document.params);
-  const hasUnknownParam = selectedIds.some((id) => !declarations.some((param) => param.id === id));
+  const hasUnknownParam = selectedIds.some(
+    (id): boolean => !declarations.some((param): boolean => param.id === id),
+  );
   const hasConcreteParam = declarations.some(
-    (param) => selectedIds.includes(param.id) && (param.value !== undefined || param.default !== undefined),
+    (param): boolean =>
+      selectedIds.includes(param.id) && (param.value !== undefined || param.default !== undefined),
   );
   const hasInitialRows =
     selectedIds.length > 0 &&
-    Object.values(document.dataSources).some((ds) => ds.source.type === 'query' && ds.source.initial);
+    Object.values(document.dataSources).some(
+      (ds): false | Extract<PageDocument['dataSources'][string]['source'], { type: 'query' }>['initial'] =>
+        ds.source.type === 'query' && ds.source.initial,
+    );
   if (hasUnknownParam || hasConcreteParam || hasInitialRows) {
     throw Error('模板不得保存所选参数实际值或旧初始行');
   }

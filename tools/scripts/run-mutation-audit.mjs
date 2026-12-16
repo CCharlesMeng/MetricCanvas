@@ -24,7 +24,12 @@ export function normalizeMutationTarget(filePath) {
 /** 判断文件是否属于 L1 纯逻辑核可变异源码。 */
 export function isPureLogicMutationTarget(filePath) {
   const normalized = normalizeMutationTarget(filePath);
-  if (!normalized.endsWith('.ts') || normalized.endsWith('.d.ts') || normalized.endsWith('.test.ts') || normalized.endsWith('/index.ts')) {
+  if (
+    !normalized.endsWith('.ts') ||
+    normalized.endsWith('.d.ts') ||
+    normalized.endsWith('.test.ts') ||
+    normalized.endsWith('/index.ts')
+  ) {
     return false;
   }
   return PURE_LOGIC_SRC_PREFIXES.some((prefix) => normalized.startsWith(prefix));
@@ -37,29 +42,42 @@ function splitFlagToken(argv, index) {
   const token = argv[index];
   const eqIndex = token.indexOf('=');
   const flag = eqIndex === -1 ? token : token.slice(0, eqIndex);
-  if (!VALUE_FLAGS.has(flag)) throw new Error(`Unknown option: ${flag}`);
+  if (!VALUE_FLAGS.has(flag)) {
+    throw new Error(`Unknown option: ${flag}`);
+  }
   if (eqIndex !== -1) {
     return { flag, value: token.slice(eqIndex + 1), nextIndex: index };
   }
   const value = argv[index + 1];
-  if (value === undefined) throw new Error(`Missing value for ${flag}`);
+  if (value === undefined) {
+    throw new Error(`Missing value for ${flag}`);
+  }
   return { flag, value, nextIndex: index + 1 };
 }
 
 function applyValueOption(options, flag, value) {
   if (flag === '--files') {
-    for (const item of value.split(',').map((s) => s.trim()).filter(Boolean)) options.files.push(item);
+    for (const item of value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)) {
+      options.files.push(item);
+    }
     return;
   }
   if (flag === '--base') {
-    if (!value.trim()) throw new Error('Invalid empty --base');
+    if (!value.trim()) {
+      throw new Error('Invalid empty --base');
+    }
     options.base = value.trim();
     return;
   }
   if (flag === '--min-score') {
     const trimmed = value.trim();
     const parsed = trimmed ? Number(trimmed) : Number.NaN;
-    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) throw new Error(`Invalid --min-score: ${value}`);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+      throw new Error(`Invalid --min-score: ${value}`);
+    }
     options.minScore = parsed;
     return;
   }
@@ -68,10 +86,19 @@ function applyValueOption(options, flag, value) {
 
 /** 解析命令行参数，支持 --files / --base / --core / --min-score / --dry-run / --json。 */
 export function parseMutationAuditArgs(argv) {
-  const options = { files: [], base: null, core: false, minScore: null, dryRun: false, json: false };
+  const options = {
+    files: [],
+    base: null,
+    core: false,
+    minScore: null,
+    dryRun: false,
+    json: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--') continue;
+    if (arg === '--') {
+      continue;
+    }
     const booleanKey = BOOLEAN_FLAGS[arg];
     if (booleanKey) {
       options[booleanKey] = true;
@@ -91,7 +118,9 @@ export function listChangedPureLogicFiles({ repoRoot, baseRef, gitDiff = default
   const seen = new Set();
   for (const line of raw.split(/\r?\n/)) {
     const normalized = normalizeMutationTarget(line);
-    if (!normalized || !isPureLogicMutationTarget(normalized) || seen.has(normalized)) continue;
+    if (!normalized || !isPureLogicMutationTarget(normalized) || seen.has(normalized)) {
+      continue;
+    }
     seen.add(normalized);
     selected.push(normalized);
   }
@@ -102,10 +131,14 @@ function defaultGitDiff(repoRoot, baseRef) {
   let lastError;
   for (const rangeArgs of [[`${baseRef}...HEAD`], [baseRef, 'HEAD']]) {
     try {
-      return execFileSync('git', ['-c', 'core.quotepath=false', 'diff', '--name-only', '--diff-filter=ACMR', ...rangeArgs], {
-        cwd: repoRoot,
-        encoding: 'utf8',
-      });
+      return execFileSync(
+        'git',
+        ['-c', 'core.quotepath=false', 'diff', '--name-only', '--diff-filter=ACMR', ...rangeArgs],
+        {
+          cwd: repoRoot,
+          encoding: 'utf8',
+        },
+      );
     } catch (error) {
       lastError = error;
     }
@@ -123,33 +156,56 @@ export function summarizeMutationReport(report) {
   let compileOrRuntimeError = 0;
   for (const fileResult of Object.values(report?.files ?? {})) {
     for (const mutant of fileResult?.mutants ?? []) {
-      if (mutant.status === 'Killed') killed += 1;
-      else if (mutant.status === 'Survived') survived += 1;
-      else if (mutant.status === 'Timeout') timeout += 1;
-      else if (mutant.status === 'NoCoverage') noCoverage += 1;
-      else if (mutant.status === 'Ignored') ignored += 1;
-      else compileOrRuntimeError += 1;
+      if (mutant.status === 'Killed') {
+        killed += 1;
+      } else if (mutant.status === 'Survived') {
+        survived += 1;
+      } else if (mutant.status === 'Timeout') {
+        timeout += 1;
+      } else if (mutant.status === 'NoCoverage') {
+        noCoverage += 1;
+      } else if (mutant.status === 'Ignored') {
+        ignored += 1;
+      } else {
+        compileOrRuntimeError += 1;
+      }
     }
   }
   const detected = killed + timeout;
   const undetected = survived + noCoverage;
   const totalValid = detected + undetected;
   const score = totalValid === 0 ? null : Number(((detected / totalValid) * 100).toFixed(2));
-  return { killed, survived, timeout, noCoverage, ignored, compileOrRuntimeError, detected, totalValid, score };
+  return {
+    killed,
+    survived,
+    timeout,
+    noCoverage,
+    ignored,
+    compileOrRuntimeError,
+    detected,
+    totalValid,
+    score,
+  };
 }
 
 function resolveTargetFiles(options, repoRoot, env) {
   if (options.files.length > 0) {
-    return [...new Set(options.files.map(normalizeMutationTarget).filter(isPureLogicMutationTarget))];
+    return [
+      ...new Set(options.files.map(normalizeMutationTarget).filter(isPureLogicMutationTarget)),
+    ];
   }
-  if (options.core) return [...PURE_LOGIC_MUTATION_CORES];
+  if (options.core) {
+    return [...PURE_LOGIC_MUTATION_CORES];
+  }
   const baseRef = options.base ?? env.METRICCANVAS_MUTATION_BASE ?? 'origin/main';
   return listChangedPureLogicFiles({ repoRoot, baseRef });
 }
 
 function ensurePlaygroundSvelteKit(repoRoot) {
   const tsconfigPath = resolve(repoRoot, 'apps/playground/.svelte-kit/tsconfig.json');
-  if (existsSync(tsconfigPath)) return;
+  if (existsSync(tsconfigPath)) {
+    return;
+  }
   execFileSync('pnpm', ['--filter', 'playground', 'exec', 'svelte-kit', 'sync'], {
     cwd: repoRoot,
     stdio: 'inherit',
@@ -157,9 +213,13 @@ function ensurePlaygroundSvelteKit(repoRoot) {
 }
 
 function assertMinScore(minScore, summary) {
-  if (minScore === null) return;
+  if (minScore === null) {
+    return;
+  }
   if (summary.score === null) {
-    throw new Error(`No valid mutants measured (compileOrRuntimeError=${summary.compileOrRuntimeError}); cannot satisfy --min-score ${minScore}%`);
+    throw new Error(
+      `No valid mutants measured (compileOrRuntimeError=${summary.compileOrRuntimeError}); cannot satisfy --min-score ${minScore}%`,
+    );
   }
   if (summary.score < minScore) {
     throw new Error(`Mutation score ${summary.score}% is below threshold ${minScore}%`);
@@ -167,8 +227,13 @@ function assertMinScore(minScore, summary) {
 }
 
 /** 执行增量 Stryker 审计并返回结构化摘要；支持 --dry-run 以便单测。 */
-export function runMutationAudit(argvOrOptions, { repoRoot = process.cwd(), env = process.env } = {}) {
-  const options = Array.isArray(argvOrOptions) ? parseMutationAuditArgs(argvOrOptions) : argvOrOptions;
+export function runMutationAudit(
+  argvOrOptions,
+  { repoRoot = process.cwd(), env = process.env } = {},
+) {
+  const options = Array.isArray(argvOrOptions)
+    ? parseMutationAuditArgs(argvOrOptions)
+    : argvOrOptions;
   const targets = resolveTargetFiles(options, repoRoot, env);
   const configPath = 'tools/scripts/stryker.config.mjs';
   const reportPath = resolve(repoRoot, '.scratch/stryker/mutation-report.json');
@@ -194,16 +259,31 @@ export function runMutationAudit(argvOrOptions, { repoRoot = process.cwd(), env 
     ? summarizeMutationReport(JSON.parse(readFileSync(reportPath, 'utf8')))
     : summarizeMutationReport({});
   assertMinScore(options.minScore, summary);
-  return { status: 'passed', targets, configPath, strykerArgs, summary };
+  return {
+    status: 'passed',
+    targets,
+    configPath,
+    strykerArgs,
+    summary,
+  };
 }
 
 function main() {
   const options = parseMutationAuditArgs(process.argv.slice(2));
   const result = runMutationAudit(options);
-  if (options.json) console.log(JSON.stringify(result, null, 2));
-  else if (result.status === 'skipped-empty-diff') console.log('[mutation:audit] no changed pure-logic files; skipped.');
-  else if (result.status === 'dry-run') console.log(`[mutation:audit] dry-run targets (${result.targets.length}): ${result.targets.join(', ')}`);
-  else console.log(`[mutation:audit] targets=${result.targets.length} score=${result.summary.score ?? 'n/a'}% killed=${result.summary.killed} timeout=${result.summary.timeout} survived=${result.summary.survived} noCoverage=${result.summary.noCoverage}`);
+  if (options.json) {
+    console.log(JSON.stringify(result, null, 2));
+  } else if (result.status === 'skipped-empty-diff') {
+    console.log('[mutation:audit] no changed pure-logic files; skipped.');
+  } else if (result.status === 'dry-run') {
+    console.log(
+      `[mutation:audit] dry-run targets (${result.targets.length}): ${result.targets.join(', ')}`,
+    );
+  } else {
+    console.log(
+      `[mutation:audit] targets=${result.targets.length} score=${result.summary.score ?? 'n/a'}% killed=${result.summary.killed} timeout=${result.summary.timeout} survived=${result.summary.survived} noCoverage=${result.summary.noCoverage}`,
+    );
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

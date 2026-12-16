@@ -33,14 +33,20 @@ export function isLevelDimensionBinding(
  * 调用方据此整条跳过下推——宁可不筛,也不换个字段冒充。
  */
 export function bindingQueryField(binding: DqeFilterBinding, levelId?: string): string | undefined {
-  if (binding.target !== 'dimension') return undefined;
-  if (!isLevelDimensionBinding(binding)) return binding.queryField;
+  if (binding.target !== 'dimension') {
+    return undefined;
+  }
+  if (!isLevelDimensionBinding(binding)) {
+    return binding.queryField;
+  }
   return levelId === undefined ? undefined : binding.levelQueryFields[levelId];
 }
 
 /** 绑定可能下推的全部谓词字段(层级绑定即各级字段),用于与其它绑定查重。 */
 export function bindingQueryFields(binding: DqeFilterBinding): string[] {
-  if (binding.target !== 'dimension') return [];
+  if (binding.target !== 'dimension') {
+    return [];
+  }
   return isLevelDimensionBinding(binding)
     ? Object.values(binding.levelQueryFields)
     : [binding.queryField];

@@ -7,5 +7,5 @@ export {
   readPageAssetsRuntimeConfig,
   readPageMetadataBaseUrl,
   MISSING_RUNTIME_CONFIG_MESSAGE,
-  type InjectedRuntimeConfig
+  type InjectedRuntimeConfig,
 } from '@metriccanvas/application-runtime';

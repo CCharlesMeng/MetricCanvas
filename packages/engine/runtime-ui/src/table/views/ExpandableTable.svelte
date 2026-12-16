@@ -1,43 +1,111 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { resolveDataSourceFields, type DataSnapshot, type Row, type TableComponent } from '@metriccanvas/page/internal';
+  import {
+    resolveDataSourceFields,
+    type DataSnapshot,
+    type Row,
+    type TableComponent,
+  } from '@metriccanvas/page/internal';
   import { Table, type NamedDataSlots } from '../../../../widgets/src';
-  import type { TableRenderBinding } from '../../component-render';
+  import type { TableRenderBinding } from '../../component-dispatch/component-render';
   import { createRowExpansionController } from '../../../../runtime/src/internal';
   import TableDataDiagnostic from './TableDataDiagnostic.svelte';
   import ScopedTableContent from './ScopedTableContent.svelte';
 
-  let { component, data, binding, snapshot }: { snapshot: DataSnapshot; component: TableComponent; data: NamedDataSlots & { main: NonNullable<NamedDataSlots['main']> }; binding: TableRenderBinding } = $props();
+  let {
+    component,
+    data,
+    binding,
+    snapshot,
+  }: {
+    snapshot: DataSnapshot;
+    component: TableComponent;
+    data: NamedDataSlots & { main: NonNullable<NamedDataSlots['main']> };
+    binding: TableRenderBinding;
+  } = $props();
   let revision = $state(0);
-  const readRevision = () => revision;
+  const readRevision = (): number => revision;
   let controller = $state.raw<ReturnType<typeof createRowExpansionController>>();
-  const contextPage = $derived(binding.expansion!.page);
-  const contextGateway = $derived(binding.expansion!.gateway);
-  const scopeKey = $derived(JSON.stringify(component.props.rowExpansion?.selection ? [component.id,component.data,component.props.rowKey,component.props.rowExpansion,binding.expansion!.selection?.identity,[...binding.expansion!.params]] : [component,[...binding.expansion!.filters],[...binding.expansion!.params]]));
-  const parentViewKey = $derived(JSON.stringify([binding.view.pageIndex, binding.view.searchQuery, binding.view.headerFilters, binding.pagination?.pageSize]));
-  const safeData = $derived(data.main ? data : { main: { fields: resolveDataSourceFields(contextPage.dataSources[component.data.main]!), snapshot: { status: 'ready' as const, rows: [] } } });
+  const expansionContext = $derived.by((): NonNullable<TableRenderBinding['expansion']> => {
+    if (!binding.expansion) {
+      throw new Error('ExpandableTable requires an expansion binding');
+    }
+    return binding.expansion;
+  });
+  const contextPage = $derived(expansionContext.page);
+  const contextGateway = $derived(expansionContext.gateway);
+  const scopeKey = $derived(
+    JSON.stringify(
+      component.props.rowExpansion?.selection
+        ? [
+            component.id,
+            component.data,
+            component.props.rowKey,
+            component.props.rowExpansion,
+            expansionContext.selection?.identity,
+            [...expansionContext.params],
+          ]
+        : [component, [...expansionContext.filters], [...expansionContext.params]],
+    ),
+  );
+  const parentViewKey = $derived(
+    JSON.stringify([
+      binding.view.pageIndex,
+      binding.view.searchQuery,
+      binding.view.headerFilters,
+      binding.pagination?.pageSize,
+    ]),
+  );
+  const safeData = $derived(
+    data.main
+      ? data
+      : {
+          main: {
+            fields: resolveDataSourceFields(contextPage.dataSources[component.data.main]),
+            snapshot: { status: 'ready' as const, rows: [] },
+          },
+        },
+  );
   let previousView: string | undefined;
   let previousDefault: NonNullable<TableRenderBinding['expansion']>['defaultExpansion'];
-  $effect(() => {
+  $effect((): () => void => {
     void scopeKey;
-    const next = untrack(() => createRowExpansionController(contextPage, component, contextGateway, binding.expansion!.filters, binding.expansion!.params, () => revision++,binding.expansion!.displaySnapshot,binding.expansion!.filterRevision));
-    controller = next; previousView = undefined; previousDefault = undefined;
-    return () => next.dispose();
+    const next = untrack((): ReturnType<typeof createRowExpansionController> =>
+      createRowExpansionController(
+        contextPage,
+        component,
+        contextGateway,
+        expansionContext.filters,
+        expansionContext.params,
+        (): number => revision++,
+        expansionContext.displaySnapshot,
+        expansionContext.filterRevision,
+      ),
+    );
+    controller = next;
+    previousView = undefined;
+    previousDefault = undefined;
+    return (): void => next.dispose();
   });
-  $effect(() => {
+  $effect((): void => {
     const current = controller;
     const key = parentViewKey;
     const rows = safeData.main.snapshot.rows;
     const loading = snapshot.status === 'loading';
-    const context = binding.expansion!;
+    const context = expansionContext;
     const defaultExpansion = context.defaultExpansion;
-    untrack(() => {
-      if (!current) return;
+    untrack((): void => {
+      if (!current) {
+        return;
+      }
       const viewChanged = previousView !== undefined && previousView !== key;
       if (viewChanged) {
-        if (component.props.rowExpansion?.selection) current.invalidateCache();
-        else current.clear();
+        if (component.props.rowExpansion?.selection) {
+          current.invalidateCache();
+        } else {
+          current.clear();
+        }
       }
       previousView = key;
       if (loading) {
@@ -45,25 +113,36 @@
         current.invalidateCache();
         return;
       }
-      const newDefault = defaultExpansion && (viewChanged || previousDefault?.snapshot !== defaultExpansion.snapshot ||
-        previousDefault.row !== defaultExpansion.row);
+      const newDefault =
+        defaultExpansion &&
+        (viewChanged ||
+          previousDefault?.snapshot !== defaultExpansion.snapshot ||
+          previousDefault.row !== defaultExpansion.row);
       previousDefault = defaultExpansion;
       current.sync(rows, context, context.selection, newDefault ? defaultExpansion.row : undefined);
     });
   });
-  $effect(() => {
-    const snapshot = binding.expansion!.displaySnapshot;
-    const revision = binding.expansion!.filterRevision;
+  $effect((): void => {
+    const snapshot = expansionContext.displaySnapshot;
+    const revision = expansionContext.filterRevision;
     const current = controller;
-    untrack(() => current?.updatePresentation(snapshot, revision));
+    untrack((): void => current?.updatePresentation(snapshot, revision));
   });
-  onDestroy(() => controller?.dispose());
-  const expansion = $derived.by(() => { void revision; return {
-    id: `${binding.expansion!.instanceId}-${component.id}-row`,
-    key: (row: Row) => controller?.keyOf(row),
-    expanded: (row: Row) => Boolean(controller?.get(row)),
-    toggle: (row: Row) => controller?.toggle(row)
-  }; });
+  onDestroy((): void => controller?.dispose());
+  const expansion = $derived.by((): {
+    id: string;
+    key: (row: Row) => string | undefined;
+    expanded: (row: Row) => boolean;
+    toggle: (row: Row) => void;
+  } => {
+    void revision;
+    return {
+      id: `${expansionContext.instanceId}-${component.id}-row`,
+      key: (row: Row): string | undefined => controller?.keyOf(row),
+      expanded: (row: Row): boolean => Boolean(controller?.get(row)),
+      toggle: (row: Row): void => controller?.toggle(row),
+    };
+  });
 </script>
 
 <TableDataDiagnostic pageId={contextPage.id} table={component} {snapshot} />
@@ -79,7 +158,7 @@
   oncellselect={binding.oncellselect} onlink={binding.onlink} linkHref={binding.linkHref} {expansion}>
   {#snippet expandedRow(row)}
     {@const instance = controller?.get(row)}
-    {#if instance}<ScopedTableContent {instance} {readRevision} onretry={() => controller?.retry(row)} />{/if}
+    {#if instance}<ScopedTableContent {instance} {readRevision} onretry={(): void => controller?.retry(row)} />{/if}
   {/snippet}
 </Table>
 </div>

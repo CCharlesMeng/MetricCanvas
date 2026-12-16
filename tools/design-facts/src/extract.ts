@@ -15,7 +15,7 @@ import {
   parseClassToken,
   splitClassAttribute,
   type LiteralDeclaration,
-  type ParsedToken
+  type ParsedToken,
 } from './class-tokens';
 import { TAILWIND_BASIS, resolveUtility } from './tailwind-theme';
 
@@ -23,7 +23,7 @@ import { TAILWIND_BASIS, resolveUtility } from './tailwind-theme';
  * 产物结构版本。改了抽取语义就要 +1,并重跑生成。
  * 校验会比对它与已入库 JSON 的一致性,所以即使拿不到设计稿也能发现"抽取器变了、产物没重生成"。
  */
-export const ARTIFACT_VERSION = '1.1.0';
+export const ARTIFACT_VERSION = '1.1.2';
 
 export type DesignFactNode = {
   /** 文件内唯一引用键:有 `data-node-id` 时用它,否则用文档序 `@n`(此类节点不可作 `design_fact_source`) */
@@ -149,7 +149,7 @@ const READING_NOTES: Record<string, string> = {
   staleness:
     '过期检测比对 source.sha256(设计稿原始字节的 sha256)与 artifactVersion(抽取语义版本)。设计稿变了、或抽取器语义变了而产物没重生成,pnpm design:facts:check 与 tools/design-facts 的测试都会失败;设计稿不在本机时哈希那条跳过,版本那条仍然生效。',
   'children reconstruction':
-    '产物只存向上的 parentRef / path,不存 children。子节点按 parentRef 反查即得,nodes 保持文档序,同父节点的 siblingIndex 即为原始顺序。'
+    '产物只存向上的 parentRef / path,不存 children。子节点按 parentRef 反查即得,nodes 保持文档序,同父节点的 siblingIndex 即为原始顺序。',
 };
 
 function sha256(bytes: Buffer | string): string {
@@ -176,37 +176,172 @@ export type ExtractInput = {
   packageName: string;
 };
 
+interface FactPosition {
+  ref: string;
+  nodeName: string | null;
+  parent: FactPosition | null;
+  siblingIndex: number;
+}
+
+/** Scanner order puts parents before children. Wrappers without facts pass their parent on. */
+function retainedPositions(elements: ScannedElement[]): Map<ScannedElement, FactPosition> {
+  const nearest: Array<FactPosition | null> = [];
+  const counts = new Map<FactPosition | null, number>();
+  const retained = new Map<ScannedElement, FactPosition>();
+  for (const element of elements) {
+    const parent = element.parentIndex === null ? null : nearest[element.parentIndex];
+    if (!isFactBearing(element)) {
+      nearest.push(parent);
+      continue;
+    }
+    const siblingIndex = counts.get(parent) ?? 0;
+    counts.set(parent, siblingIndex + 1);
+    const position = {
+      ref: element.attributes['data-node-id'] ?? `@${retained.size}`,
+      nodeName: element.attributes['data-node-name'] ?? null,
+      parent,
+      siblingIndex,
+    };
+    retained.set(element, position);
+    nearest.push(position);
+  }
+  return retained;
+}
+
+type FactStats = DesignFactArtifact['stats'];
+
+function recordLiteral(
+  declaration: LiteralDeclaration,
+  textLeaf: boolean,
+  stats: FactStats,
+  assetRefs: string[],
+): void {
+  if (textLeaf && (declaration.property === 'w' || declaration.property === 'h')) {
+    declaration.fontMeasured = true;
+    stats.fontMeasured += 1;
+  }
+  stats.literals += 1;
+  bump(stats.literalsByForm, declaration.form);
+  bump(stats.literalsByCategory, declaration.category);
+  bump(stats.literalsByProperty, declaration.property);
+  const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
+  if (url !== null) {
+    assetRefs.push(url[2]);
+  }
+}
+
+function extractNode(
+  element: ScannedElement,
+  { ref, nodeName, parent, siblingIndex }: FactPosition,
+  stats: FactStats,
+  parseWarnings: ParseWarning[],
+): DesignFactNode {
+  const path: string[] = [];
+  const namePath: Array<string | null> = [];
+  for (let cursor = parent; cursor !== null; cursor = cursor.parent) {
+    path.unshift(cursor.ref);
+    namePath.unshift(cursor.nodeName);
+  }
+
+  const decodedText = decodeEntities(element.rawText).trim();
+  // 判"无元素子节点"用扫描器原始的子节点表,不用保留树:span 里夹一个 <br>
+  // 也说明文本不是该节点的全部内容,不该算文本叶
+  const textLeaf =
+    element.tag === 'span' && element.childIndexes.length === 0 && decodedText.length > 0;
+
+  const classRaw = element.attributes['class'] ?? '';
+  const tokens = splitClassAttribute(classRaw);
+  const literals: LiteralDeclaration[] = [];
+  const computed: string[] = [];
+  const assetRefs: string[] = [];
+
+  for (const token of tokens) {
+    stats.classTokens += 1;
+    const parsed: ParsedToken = parseClassToken(token);
+    if (parsed.layer === 'literal') {
+      recordLiteral(parsed.declaration, textLeaf, stats, assetRefs);
+      literals.push(parsed.declaration);
+      continue;
+    }
+    if (parsed.layer === 'computed') {
+      computed.push(parsed.raw);
+      stats.computed += 1;
+      bump(stats.computedByToken, parsed.raw);
+      continue;
+    }
+    stats.malformed += 1;
+    parseWarnings.push({
+      code: parsed.reason,
+      token: parsed.raw,
+      nodeRef: ref,
+      tagSource: element.openTagSource,
+    });
+  }
+
+  const src = element.attributes['src'];
+  if (src !== undefined && !/^[a-z]+:/i.test(src)) {
+    assetRefs.push(src);
+  }
+  return {
+    ref,
+    nodeName,
+    nodeId: element.attributes['data-node-id'] ?? null,
+    tag: element.tag,
+    path,
+    namePath,
+    parentRef: parent?.ref ?? null,
+    siblingIndex,
+    depth: path.length,
+    classRaw,
+    literals,
+    computed,
+    ...(textLeaf ? { text: decodedText, textLeaf: true } : {}),
+    ...(assetRefs.length > 0 ? { assetRefs } : {}),
+  };
+}
+
+function resolveTheme(stats: FactStats): ThemeResolution {
+  // 计算层 token 逐个查对照表。表是按 utility 聚合的,不下发到节点上——
+  // 值不是节点的属性,是 utility + 主题的属性,分开放才不会被读成稿里的字面量。
+  const themeResolution: ThemeResolution = {
+    basis: TAILWIND_BASIS,
+    resolved: {},
+    unresolved: Object.create(null),
+    byProperty: {},
+  };
+  for (const [token, occurrences] of Object.entries(stats.computedByToken)) {
+    const resolution = resolveUtility(token);
+    if (resolution.resolved) {
+      themeResolution.resolved[token] = {
+        occurrences,
+        declarations: resolution.declarations,
+        origin: resolution.origin,
+      };
+      stats.themeResolved += occurrences;
+      for (const [property, value] of Object.entries(resolution.declarations)) {
+        themeResolution.byProperty[property] ??= {};
+        const values = themeResolution.byProperty[property];
+        values[value] = (values[value] ?? 0) + occurrences;
+      }
+      continue;
+    }
+    themeResolution.unresolved[token] = {
+      occurrences,
+      family: resolution.family,
+      reason: resolution.reason,
+    };
+    stats.themeUnresolved += occurrences;
+    if (resolution.family === 'unlisted') {
+      stats.unlistedUtilities += occurrences;
+    }
+  }
+
+  return themeResolution;
+}
+
 export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
   const elements = scanElements(input.html);
-  const retained = elements.filter(isFactBearing);
-  const retainedSet = new Set(retained.map((element) => element.index));
-
-  const refByIndex = new Map<number, string>();
-  const nameByIndex = new Map<number, string | null>();
-  for (const [order, element] of retained.entries()) {
-    const nodeId = element.attributes['data-node-id'] ?? null;
-    refByIndex.set(element.index, nodeId ?? `@${order}`);
-    nameByIndex.set(element.index, element.attributes['data-node-name'] ?? null);
-  }
-
-  /** 最近的一个被保留的祖先。被丢掉的元素(html/head/preload link)不该在层级里留空洞 */
-  const nearestRetainedAncestor = (element: ScannedElement): number | null => {
-    let cursor = element.parentIndex;
-    while (cursor !== null && !retainedSet.has(cursor)) cursor = elements[cursor]!.parentIndex;
-    return cursor;
-  };
-
-  /** 保留树上的父 → 子表。siblingIndex 要按这张表数,否则跨过被丢掉的中间层就数不到 */
-  const parentByIndex = new Map<number, number | null>();
-  const retainedChildren = new Map<number | null, number[]>();
-  for (const element of retained) {
-    const parentIndex = nearestRetainedAncestor(element);
-    parentByIndex.set(element.index, parentIndex);
-    const siblings = retainedChildren.get(parentIndex);
-    if (siblings === undefined) retainedChildren.set(parentIndex, [element.index]);
-    else siblings.push(element.index);
-  }
-
+  const retained = retainedPositions(elements);
   const stats: DesignFactArtifact['stats'] = {
     nodes: 0,
     namedNodes: 0,
@@ -222,139 +357,45 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     unlistedUtilities: 0,
     literalsByForm: {},
     literalsByCategory: {},
-    literalsByProperty: {},
-    computedByToken: {}
+    literalsByProperty: Object.create(null),
+    computedByToken: Object.create(null),
   };
   const parseWarnings: ParseWarning[] = [];
-  const nodeNameIndex: Record<string, string[]> = {};
+  const nodeNameIndex = new Map<string, string[]>();
   const assetRefTotals: string[] = [];
   const nodes: DesignFactNode[] = [];
 
-  for (const element of retained) {
-    const ref = refByIndex.get(element.index)!;
-    const parentIndex = parentByIndex.get(element.index)!;
-
-    const path: string[] = [];
-    const namePath: (string | null)[] = [];
-    for (let cursor = parentIndex; cursor !== null; cursor = parentByIndex.get(cursor)!) {
-      path.unshift(refByIndex.get(cursor)!);
-      namePath.unshift(nameByIndex.get(cursor)!);
-    }
-
-    const decodedText = decodeEntities(element.rawText).trim();
-    // 判"无元素子节点"用扫描器原始的子节点表,不用保留树:span 里夹一个 <br>
-    // 也说明文本不是该节点的全部内容,不该算文本叶
-    const textLeaf =
-      element.tag === 'span' && element.childIndexes.length === 0 && decodedText.length > 0;
-
-    const classRaw = element.attributes['class'] ?? '';
-    const tokens = splitClassAttribute(classRaw);
-    const literals: LiteralDeclaration[] = [];
-    const computed: string[] = [];
-    const assetRefs: string[] = [];
-
-    for (const token of tokens) {
-      stats.classTokens += 1;
-      const parsed: ParsedToken = parseClassToken(token);
-      if (parsed.layer === 'literal') {
-        const declaration = parsed.declaration;
-        if (textLeaf && (declaration.property === 'w' || declaration.property === 'h')) {
-          declaration.fontMeasured = true;
-          stats.fontMeasured += 1;
-        }
-        literals.push(declaration);
-        stats.literals += 1;
-        bump(stats.literalsByForm, declaration.form);
-        bump(stats.literalsByCategory, declaration.category);
-        bump(stats.literalsByProperty, declaration.property);
-        const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
-        if (url !== null) assetRefs.push(url[2]!);
-        continue;
-      }
-      if (parsed.layer === 'computed') {
-        computed.push(parsed.raw);
-        stats.computed += 1;
-        bump(stats.computedByToken, parsed.raw);
-        continue;
-      }
-      stats.malformed += 1;
-      parseWarnings.push({
-        code: parsed.reason,
-        token: parsed.raw,
-        nodeRef: ref,
-        tagSource: element.openTagSource
-      });
-    }
-
-    const src = element.attributes['src'];
-    if (src !== undefined && !/^[a-z]+:/i.test(src)) assetRefs.push(src);
-
-    const nodeName = nameByIndex.get(element.index)!;
+  for (const [element, position] of retained) {
+    const node = extractNode(element, position, stats, parseWarnings);
+    const { ref, nodeName } = node;
     if (nodeName !== null) {
       stats.namedNodes += 1;
-      (nodeNameIndex[nodeName] ??= []).push(ref);
+      const refs = nodeNameIndex.get(nodeName) ?? [];
+      refs.push(ref);
+      nodeNameIndex.set(nodeName, refs);
     }
-    if (textLeaf) stats.textLeaves += 1;
-    assetRefTotals.push(...assetRefs);
+    if (node.textLeaf) {
+      stats.textLeaves += 1;
+    }
+    assetRefTotals.push(...(node.assetRefs ?? []));
     stats.nodes += 1;
 
-    nodes.push({
-      ref,
-      nodeName,
-      nodeId: element.attributes['data-node-id'] ?? null,
-      tag: element.tag,
-      path,
-      namePath,
-      parentRef: parentIndex === null ? null : refByIndex.get(parentIndex)!,
-      siblingIndex: (retainedChildren.get(parentIndex) ?? []).indexOf(element.index),
-      depth: path.length,
-      classRaw,
-      literals,
-      computed,
-      ...(textLeaf ? { text: decodedText, textLeaf: true as const } : {}),
-      ...(assetRefs.length > 0 ? { assetRefs } : {})
-    });
+    nodes.push(node);
   }
 
-  stats.distinctNodeNames = Object.keys(nodeNameIndex).length;
+  stats.distinctNodeNames = nodeNameIndex.size;
 
-  // 计算层 token 逐个查对照表。表是按 utility 聚合的,不下发到节点上——
-  // 值不是节点的属性,是 utility + 主题的属性,分开放才不会被读成稿里的字面量。
-  const themeResolution: ThemeResolution = {
-    basis: TAILWIND_BASIS,
-    resolved: {},
-    unresolved: {},
-    byProperty: {}
-  };
-  for (const [token, occurrences] of Object.entries(stats.computedByToken)) {
-    const resolution = resolveUtility(token);
-    if (resolution.resolved) {
-      themeResolution.resolved[token] = {
-        occurrences,
-        declarations: resolution.declarations,
-        origin: resolution.origin
-      };
-      stats.themeResolved += occurrences;
-      for (const [property, value] of Object.entries(resolution.declarations)) {
-        const values = (themeResolution.byProperty[property] ??= {});
-        values[value] = (values[value] ?? 0) + occurrences;
-      }
-      continue;
-    }
-    themeResolution.unresolved[token] = {
-      occurrences,
-      family: resolution.family,
-      reason: resolution.reason
-    };
-    stats.themeUnresolved += occurrences;
-    if (resolution.family === 'unlisted') stats.unlistedUtilities += occurrences;
-  }
+  const themeResolution = resolveTheme(stats);
 
   // preload link 的 href 也是资源引用,虽然那些 link 不承载字面量
   for (const element of elements) {
-    if (element.tag !== 'link') continue;
+    if (element.tag !== 'link') {
+      continue;
+    }
     const href = element.attributes['href'];
-    if (href !== undefined && !/^[a-z]+:/i.test(href)) assetRefTotals.push(href);
+    if (href !== undefined && !/^[a-z]+:/i.test(href)) {
+      assetRefTotals.push(href);
+    }
   }
 
   return {
@@ -363,24 +404,28 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     generator: {
       package: input.packageName,
       command: input.command,
-      generatedAt: input.generatedAt
+      generatedAt: input.generatedAt,
     },
     source: {
       path: input.sourcePath,
       bytes: (input.bytes ?? Buffer.from(input.html, 'utf8')).length,
-      sha256: sha256(input.bytes ?? Buffer.from(input.html, 'utf8'))
+      sha256: sha256(input.bytes ?? Buffer.from(input.html, 'utf8')),
     },
     reading: READING_NOTES,
-    stats,
-    themeResolution,
+    stats: {
+      ...stats,
+      computedByToken: { ...stats.computedByToken },
+      literalsByProperty: { ...stats.literalsByProperty },
+    },
+    themeResolution: { ...themeResolution, unresolved: { ...themeResolution.unresolved } },
     assetReferences: {
       total: assetRefTotals.length,
       distinct: new Set(assetRefTotals).size,
-      paths: [...new Set(assetRefTotals)].sort()
+      paths: [...new Set(assetRefTotals)].sort(),
     },
     parseWarnings,
-    nodeNameIndex,
-    nodes
+    nodeNameIndex: Object.fromEntries(nodeNameIndex),
+    nodes,
   };
 }
 

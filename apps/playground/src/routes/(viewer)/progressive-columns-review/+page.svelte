@@ -1,14 +1,20 @@
 <script lang="ts">
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import type { RuntimeDataGateway } from '@metriccanvas/engine';
+  import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
   import fullDocument from '../../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
-  import type { EffectiveQuery, PageSection } from '@metriccanvas/page/internal';
-  const baseSection = structuredClone(
-    fullDocument.sections.find(section => section.id === 'paged-join-progressive')!
-  ) as unknown as PageSection;
-  const tableComponent = baseSection.components.find(component => component.id === 'pjp-projects-table');
+  import type { EffectiveQuery, PageSection, TableColumnNode } from '@metriccanvas/page/internal';
+  const sourceSection = fullDocument.sections.find(
+    (section): boolean => section.id === 'paged-join-progressive',
+  );
+  if (!sourceSection) {
+    throw new Error('列筛选演示缺少分页关联分区');
+  }
+  const baseSection = structuredClone(sourceSection) as unknown as PageSection;
+  const tableComponent = baseSection.components.find(
+    (component): boolean => component.id === 'pjp-projects-table',
+  );
   if (tableComponent?.type === 'table') {
-    tableComponent.props.columns = tableComponent.props.columns.map(column =>
+    tableComponent.props.columns = tableComponent.props.columns.map((column): TableColumnNode =>
       column.kind !== 'group' && column.field === 'project-name'
         ? {
             ...column,
@@ -18,7 +24,7 @@
               query: { 'project-id': { source: 'row', field: 'project-id' } },
             },
           }
-        : column
+        : column,
     );
   }
   const document = {
@@ -41,26 +47,42 @@
   let lastNavigation = $state('');
   const preview = createPagedJoinPreview();
   const gateway: RuntimeDataGateway = {
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       const kind = queryKind(query);
-      if (kind === 'supplement' || holdSelection) await hold(kind, signal);
+      if (kind === 'supplement' || holdSelection) {
+        await hold(kind, signal);
+      }
       return preview.dataGateway.fetchData(query, context, signal);
-    }
+    },
   };
-  function queryKind(query: EffectiveQuery): Pending['kind'] { return 'project-status' in query.fieldMappings ? 'supplement' : 'selection'; }
+  function queryKind(query: EffectiveQuery): Pending['kind'] {
+    return 'project-status' in query.fieldMappings ? 'supplement' : 'selection';
+  }
   function hold(kind: Pending['kind'], signal?: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve, reject): void => {
       const entry: Pending = { kind, resolve, reject };
       waiting = [...waiting, entry];
-      signal?.addEventListener('abort', () => { waiting = waiting.filter(item => item !== entry); reject(new Error('合成查询已取消')); }, {once:true});
+      signal?.addEventListener(
+        'abort',
+        (): void => {
+          waiting = waiting.filter((item): boolean => item !== entry);
+          reject(new Error('合成查询已取消'));
+        },
+        { once: true },
+      );
     });
   }
-  function release(kind: Pending['kind'], fail = false) {
-    const entry = waiting.find(item => item.kind === kind);
-    if (!entry) return;
-    waiting = waiting.filter(item => item !== entry);
-    if (fail) entry.reject(Object.assign(new Error('合成补充查询失败'), {code:'DQE_FORBIDDEN'}));
-    else entry.resolve();
+  function release(kind: Pending['kind'], fail = false): void {
+    const entry = waiting.find((item): boolean => item.kind === kind);
+    if (!entry) {
+      return;
+    }
+    waiting = waiting.filter((item): boolean => item !== entry);
+    if (fail) {
+      entry.reject(Object.assign(new Error('合成补充查询失败'), { code: 'DQE_FORBIDDEN' }));
+    } else {
+      entry.resolve();
+    }
   }
 </script>
 
@@ -68,16 +90,16 @@
 <aside aria-label="合成查询控制">
   <p>主查询确定当前页后先显示已就绪列；补充列返回后原位补齐。此演示不连接真实 DQE。</p>
   <label><input type="checkbox" bind:checked={holdSelection} />暂停选页请求</label>
-  <button disabled={!waiting.some(item => item.kind === 'selection')} onclick={() => release('selection')}>返回选页结果</button>
-  <button disabled={!waiting.some(item => item.kind === 'supplement')} onclick={() => release('supplement')}>返回下一批补列</button>
-  <button disabled={!waiting.some(item => item.kind === 'supplement')} onclick={() => release('supplement', true)}>补列失败</button>
+  <button disabled={!waiting.some((item): boolean => item.kind === 'selection')} onclick={(): void => release('selection')}>返回选页结果</button>
+  <button disabled={!waiting.some((item): boolean => item.kind === 'supplement')} onclick={(): void => release('supplement')}>返回下一批补列</button>
+  <button disabled={!waiting.some((item): boolean => item.kind === 'supplement')} onclick={(): void => release('supplement', true)}>补列失败</button>
   <output data-last-navigation>{lastNavigation}</output>
 </aside>
 <RuntimeView
   {document}
   dataGateway={gateway}
   navigation={{
-    navigate(target) {
+    navigate(target): boolean {
       lastNavigation = target.href;
       return true;
     },

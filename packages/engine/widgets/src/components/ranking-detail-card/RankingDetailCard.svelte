@@ -5,13 +5,14 @@
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import Skeleton from '../../shared/Skeleton.svelte';
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
-  import { formatUiMessage, isEnglishLocale, type RankingDetailCardProps } from '@metriccanvas/page/internal';
+  import {
+    formatUiMessage,
+    isEnglishLocale,
+    type RankingDetailCardProps,
+  } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
-  import {
-    publishRowAlignment,
-    type RowAlignmentHandle
-  } from '../../shared/contexts/row-alignment';
+  import { publishRowAlignment, type RowAlignmentHandle } from '../../shared/contexts/row-alignment';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { buildRankingDetailRows } from './rows';
   const readLocale = useRuntimeLocale();
@@ -35,30 +36,34 @@
   let alignment: RowAlignmentHandle | undefined;
 
   function alignedRows(): HTMLElement[] {
-    return rowElements.filter((element) => element?.isConnected);
+    return rowElements.filter((element): boolean => element?.isConnected);
   }
 
-  $effect(() => {
-    if (!root) return;
+  $effect((): (() => void) | undefined => {
+    if (!root) {
+      return undefined;
+    }
     alignment = publishRowAlignment({
       anchor: root,
-      measure: () =>
-        alignedRows().map((element) => element.getBoundingClientRect().height),
-      apply: (minHeights) => {
-        alignedRows().forEach((element, index) => {
+      measure: (): number[] => alignedRows().map((element): number => element.getBoundingClientRect().height),
+      apply: (minHeights): void => {
+        alignedRows().forEach((element, index): void => {
           const height = minHeights[index];
-          if (height == null) element.style.removeProperty('min-height');
-          else element.style.minHeight = `${height}px`;
+          if (height == null) {
+            element.style.removeProperty('min-height');
+          } else {
+            element.style.minHeight = `${height}px`;
+          }
         });
-      }
+      },
     });
-    return () => {
+    return (): void => {
       alignment?.release();
       alignment = undefined;
     };
   });
 
-  $effect(() => {
+  $effect((): void => {
     void rows;
     alignment?.changed();
   });
@@ -93,7 +98,9 @@
     <ol>
       {#if loading}
         {#each Array(3) as _}
-          <li class="ranking-detail-row" aria-hidden="true"><span class="rank"><Skeleton width="18px" /></span><div class="detail"><TextSkeleton lines={2} /></div></li>
+          <li class="ranking-detail-row" aria-hidden="true">
+            <span class="rank"><Skeleton width="18px" /></span><div class="detail"><TextSkeleton lines={2} /></div>
+          </li>
         {/each}
       {:else}
       {#each rows as row, rowIndex (row.rank)}
@@ -129,7 +136,7 @@
             <details
               class="nested-details"
               open={row.details.defaultExpanded}
-              ontoggle={() => alignment?.changed()}
+              ontoggle={(): void => alignment?.changed()}
             >
               <summary>{formatUiMessage(ui.attributionDetails, row.details.items.length)}</summary>
               <ul>

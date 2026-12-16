@@ -29,41 +29,54 @@ function pointer(value: string): string {
 
 type QueryParamErrorFn = (path: string, message: string) => void;
 
+interface QueryReferenceValidation {
+  declarations: ReadonlyMap<string, PageParamDeclaration>;
+  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean;
+  allowed: Set<string>;
+  error: QueryParamErrorFn;
+}
+
 function checkDimParamRefs(
   query: PageQuery,
   filter: Record<string, unknown> | undefined,
   filterPath: string,
-  declarations: ReadonlyMap<string, PageParamDeclaration>,
-  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean,
-  allowed: Set<string>,
-  error: QueryParamErrorFn,
+  { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
 ): void {
   const dims = Array.isArray(filter?.dims) ? filter.dims : [];
-  dims.forEach((raw, index) => {
+  dims.forEach((raw: unknown, index): void => {
     const dim = record(raw);
     const ref = record(dim?.dim_value_list);
-    if (!ref || !('param' in ref)) return;
+    if (!ref || !('param' in ref)) {
+      return;
+    }
     const path = `${filterPath}/dims/${index}/dim_value_list`;
     allowed.add(path);
     const p = declarations.get(String(ref.param));
     if (Object.keys(ref).length !== 1 || typeof ref.param !== 'string') {
       error(path, '维度引用只能声明 param');
     }
-    if (outsideQueryLayer(p)) error(path, `引用的参数不在 params.query 下:${ref.param}`);
-    else if (p?.type !== 'dimension' || !p.required || !p.dimName) {
+    if (outsideQueryLayer(p)) {
+      error(path, `引用的参数不在 params.query 下:${ref.param}`);
+    } else if (p?.type !== 'dimension' || !p.required || !p.dimName) {
       error(path, '原位维度引用必须使用必需的分组维度参数');
     }
-    if (p?.dimName !== dim?.dim_name) error(path, '维度参数 dim_name 必须与查询目标一致');
-    const hasFilterBinding = Object.values(query.filterBindings ?? {}).some((b) =>
+    if (p?.dimName !== dim?.dim_name) {
+      error(path, '维度参数 dim_name 必须与查询目标一致');
+    }
+    const hasFilterBinding = Object.values(query.filterBindings ?? {}).some((b): boolean =>
       bindingQueryFields(b).includes(String(dim?.dim_name)),
     );
     const hasParamBinding = Object.values(query.paramBindings ?? {}).some(
-      (b) => b.target === 'dimension' && b.queryField === dim?.dim_name,
+      (b): boolean => b.target === 'dimension' && b.queryField === dim?.dim_name,
     );
     if (hasFilterBinding || hasParamBinding) {
       error(path, '同一维度不能同时由原位引用和筛选/旧参数绑定控制');
     }
-    if (dims.some((other, i) => i !== index && record(other)?.dim_name === dim?.dim_name)) {
+    if (
+      dims.some(
+        (other: unknown, i): boolean => i !== index && record(other)?.dim_name === dim?.dim_name,
+      )
+    ) {
       error(path, '原位参数目标不能另有同维度条件');
     }
   });
@@ -73,23 +86,27 @@ function checkTimeParamRef(
   query: PageQuery,
   filter: Record<string, unknown> | undefined,
   filterPath: string,
-  declarations: ReadonlyMap<string, PageParamDeclaration>,
-  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean,
-  allowed: Set<string>,
-  error: QueryParamErrorFn,
+  { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
 ): void {
   const time = record(filter?.time);
-  if (typeof time?.param !== 'string') return;
+  if (typeof time?.param !== 'string') {
+    return;
+  }
   // 时间引用:参数值原样用;声明 window 时以参数值为基准点派生区间,
   // 派生规则因此留在文档里,不必在创作层把日历算术再算一遍。
   const path = `${filterPath}/time`;
   allowed.add(path);
   const p = declarations.get(time.param);
-  if (Object.keys(time).some((key) => !['period', 'is_aggregate', 'param', 'window'].includes(key))) {
+  if (
+    Object.keys(time).some(
+      (key): boolean => !['period', 'is_aggregate', 'param', 'window'].includes(key),
+    )
+  ) {
     error(path, '时间引用不得与查询体起止并存');
   }
-  if (outsideQueryLayer(p)) error(path, `引用的参数不在 params.query 下:${time.param}`);
-  else if (p?.type !== 'timeRange' || !p.required) {
+  if (outsideQueryLayer(p)) {
+    error(path, `引用的参数不在 params.query 下:${time.param}`);
+  } else if (p?.type !== 'timeRange' || !p.required) {
     error(path, '时间引用必须指向必需的 times 参数');
   }
   if (time.period !== (p?.granularity === 'month' ? 'month' : 'day')) {
@@ -97,8 +114,8 @@ function checkTimeParamRef(
   }
   timeReferenceWindowErrors(time, p, path, error);
   if (
-    Object.values(query.filterBindings ?? {}).some((b) => b.target === 'time') ||
-    Object.values(query.paramBindings ?? {}).some((b) => b.target === 'time')
+    Object.values(query.filterBindings ?? {}).some((b): boolean => b.target === 'time') ||
+    Object.values(query.paramBindings ?? {}).some((b): boolean => b.target === 'time')
   ) {
     error(path, '时间原位引用不能与筛选/旧参数绑定共同控制');
   }
@@ -111,12 +128,18 @@ function visitUnexpectedParamRefs(
   error: QueryParamErrorFn,
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((v, i) => visitUnexpectedParamRefs(v, `${path}/${i}`, allowed, error));
+    value.forEach((v: unknown, i): void =>
+      visitUnexpectedParamRefs(v, `${path}/${i}`, allowed, error),
+    );
     return;
   }
   const node = record(value);
-  if (!node) return;
-  if ('param' in node && !allowed.has(path)) error(path, '此查询位置不允许页面参数引用');
+  if (!node) {
+    return;
+  }
+  if ('param' in node && !allowed.has(path)) {
+    error(path, '此查询位置不允许页面参数引用');
+  }
   for (const [key, child] of Object.entries(node)) {
     visitUnexpectedParamRefs(child, `${path}/${pointer(key)}`, allowed, error);
   }
@@ -128,28 +151,35 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
     params?: GroupedPageParams | PageParamDeclaration[];
     dataSources: Record<string, { source: { type: string; query?: PageQuery } }>;
   };
-  const declarations = new Map(pageParamDeclarations(page.params).map((p) => [p.id, p]));
+  const declarations = new Map(
+    pageParamDeclarations(page.params).map((p): [string, PageParamDeclaration] => [p.id, p]),
+  );
   const layered = !!page.params && !Array.isArray(page.params);
   /** 分层声明下,「能不能进查询」按声明位置判——类型对但放在 display 下的参数也不行。 */
-  const outsideQueryLayer = (p: PageParamDeclaration | undefined) =>
+  const outsideQueryLayer = (p: PageParamDeclaration | undefined): boolean =>
     layered && !!p && !isQueryInputDeclaration(p);
   const errors: TypedError[] = [];
-  const error: QueryParamErrorFn = (path: string, message: string) =>
+  const error: QueryParamErrorFn = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [sourceId, source] of Object.entries(page.dataSources)) {
     const definition = source.source.query;
-    if (source.source.type !== 'query' || !definition) continue;
+    if (source.source.type !== 'query' || !definition) {
+      continue;
+    }
     for (const query of queryLeaves(definition)) {
       const root = `/dataSources/${pointer(sourceId)}/source/query/body`;
       if (isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0])) {
-        errors.push(...objectParamReferenceErrors(query, declarations, root, outsideQueryLayer, layered));
+        errors.push(
+          ...objectParamReferenceErrors(query, declarations, root, outsideQueryLayer, layered),
+        );
         continue;
       }
       const allowed = new Set<string>();
       const filter = record(ordinaryQuery(query).body.dsl_list[0].filter);
       const filterPath = `${root}/dsl_list/0/filter`;
-      checkDimParamRefs(query, filter, filterPath, declarations, outsideQueryLayer, allowed, error);
-      checkTimeParamRef(query, filter, filterPath, declarations, outsideQueryLayer, allowed, error);
+      const validation = { declarations, outsideQueryLayer, allowed, error };
+      checkDimParamRefs(query, filter, filterPath, validation);
+      checkTimeParamRef(query, filter, filterPath, validation);
       visitUnexpectedParamRefs(query.body, root, allowed, error);
       if (allowed.size && Object.keys(query.paramBindings ?? {}).length) {
         error(root, '同一查询不得混用原位引用和paramBindings');
@@ -163,17 +193,20 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
 }
 
 export function hasQueryParamReferences(query: PageQuery): boolean {
-  if (querySelection(query)) return queryLeaves(query).some(hasQueryParamReferences);
+  if (querySelection(query)) {
+    return queryLeaves(query).some(hasQueryParamReferences);
+  }
   const item = ordinaryQuery(query).body.dsl_list[0];
-  if (isObjectDqeItem(item))
+  if (isObjectDqeItem(item)) {
     return objectConditions(item).some(
-      (field) => typeof record(field.value_list)?.param === 'string',
+      (field): boolean => typeof record(field.value_list)?.param === 'string',
     );
+  }
   const filter = record(item.filter);
   return (
     typeof record(filter?.time)?.param === 'string' ||
     (Array.isArray(filter?.dims) &&
-      filter.dims.some((d) => !!record(record(d)?.dim_value_list)?.param))
+      filter.dims.some((d: unknown): boolean => !!record(record(d)?.dim_value_list)?.param))
   );
 }
 
@@ -188,7 +221,9 @@ export function resolveQueryParamReferences(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   if (querySelection(query)) {
-    for (const leaf of queryLeaves(query)) resolveQueryParamReferences(leaf, values);
+    for (const leaf of queryLeaves(query)) {
+      resolveQueryParamReferences(leaf, values);
+    }
     return;
   }
   if (isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0])) {
@@ -196,16 +231,23 @@ export function resolveQueryParamReferences(
     return;
   }
   const filter = record(ordinaryQuery(query).body.dsl_list[0].filter);
-  if (!filter) return;
-  if (Array.isArray(filter.dims))
-    for (const raw of filter.dims) {
+  if (!filter) {
+    return;
+  }
+  if (Array.isArray(filter.dims)) {
+    for (const raw of filter.dims as readonly unknown[]) {
       const dim = record(raw);
       const ref = record(dim?.dim_value_list);
-      if (!dim || !ref || typeof ref.param !== 'string') continue;
+      if (!dim || !ref || typeof ref.param !== 'string') {
+        continue;
+      }
       const value = values.get(ref.param);
-      if (!Array.isArray(value)) throw new Error(`维度参数缺失或类型错误:${ref.param}`);
+      if (!Array.isArray(value)) {
+        throw new Error(`维度参数缺失或类型错误:${ref.param}`);
+      }
       dim.dim_value_list = [...value];
     }
+  }
   resolveTimeReference(filter, values);
 }
 function resolveTimeReference(
@@ -213,13 +255,17 @@ function resolveTimeReference(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   const time = record(filter.time);
-  if (typeof time?.param !== 'string') return;
+  if (typeof time?.param !== 'string') {
+    return;
+  }
   const value = record(values.get(time.param));
-  if (typeof value?.start !== 'string' || typeof value?.end !== 'string')
+  if (typeof value?.start !== 'string' || typeof value?.end !== 'string') {
     throw new Error(`时间参数缺失或类型错误:${time.param}`);
+  }
   const window = time.window as TimeWindow | undefined;
-  if (window && value.start !== value.end)
+  if (window && value.start !== value.end) {
     throw new Error(`窗口派生要求基准时间参数为单点:${time.param}`);
+  }
   const range = window
     ? resolveTimeWindow(value.end, window)
     : { start: value.start, end: value.end };
@@ -235,11 +281,15 @@ function timeReferenceWindowErrors(
   path: string,
   error: (path: string, message: string) => void,
 ): void {
-  if (time.window === undefined) return;
+  if (time.window === undefined) {
+    return;
+  }
   const window = timeWindowZ.safeParse(time.window);
-  if (!window.success) error(`${path}/window`, '时间窗口不是合法的具名窗口');
-  else if (p?.granularity && !timeWindowCompatible(p.granularity, window.data))
+  if (!window.success) {
+    error(`${path}/window`, '时间窗口不是合法的具名窗口');
+  } else if (p?.granularity && !timeWindowCompatible(p.granularity, window.data)) {
     error(`${path}/window`, '时间窗口单位与参数精度不相容');
-  else if (isRange(p?.value) && p.value.start !== p.value.end)
+  } else if (isRange(p?.value) && p.value.start !== p.value.end) {
     error(`${path}/window`, '窗口派生要求基准时间参数为单点');
+  }
 }

@@ -1,4 +1,10 @@
-import { engineUiMessages, type FieldBinding, type TableColumn, type TableComponent, type ValueFormat } from '@metriccanvas/page/internal';
+import {
+  engineUiMessages,
+  type FieldBinding,
+  type TableColumn,
+  type TableComponent,
+  type ValueFormat,
+} from '@metriccanvas/page/internal';
 import {
   alignedCellArrow,
   alignedCellText,
@@ -13,7 +19,7 @@ import {
   tableRowColumn,
   type AlignedTableRow,
   type NamedDataSlots,
-  type SemanticHtmlNode
+  type SemanticHtmlNode,
 } from '../../../../widgets/src/internal';
 import { abortable } from './prepare';
 import { downloadTableWorkbook, tableExportFilename } from './workbook';
@@ -43,28 +49,56 @@ export type TableExportHandler = (request: McExportRequest) => Promise<McExportR
 export const TABLE_EXPORT_HANDLER = Symbol('metriccanvas.tableExportHandler');
 
 function inlineText(nodes: SemanticHtmlNode[], format?: ValueFormat): string {
-  return nodes.map((node, index) => {
-    if (node.type === 'text') return node.value;
-    if (node.type === 'data') return semanticDataPresentation(node, format).text;
-    if (node.tag === 'br') return '\n';
-    const previous = nodes[index - 1];
-    const paragraphGap = node.tag === 'p' && previous?.type === 'element' && previous.tag === 'p';
-    return (paragraphGap ? ' ' : '') + inlineText(node.children, format);
-  }).join('');
+  return nodes
+    .map((node, index): string => {
+      if (node.type === 'text') {
+        return node.value;
+      }
+      if (node.type === 'data') {
+        return semanticDataPresentation(node, format).text;
+      }
+      if (node.tag === 'br') {
+        return '\n';
+      }
+      const previous = nodes[index - 1];
+      const paragraphGap = node.tag === 'p' && previous?.type === 'element' && previous.tag === 'p';
+      return (paragraphGap ? ' ' : '') + inlineText(node.children, format);
+    })
+    .join('');
 }
 
-function displayCell(bodyColumn: TableColumn, row: AlignedTableRow, data: NamedDataSlots, locale?: string): string {
+function displayCell(
+  bodyColumn: TableColumn,
+  row: AlignedTableRow,
+  data: NamedDataSlots,
+  locale?: string,
+): string {
   const column = tableRowColumn(bodyColumn, row, data);
   const field = column.field;
-  const semantic = semanticHtmlFieldPresentation(resolveField(field, data), alignedFieldValue(field, data, row));
+  const semantic = semanticHtmlFieldPresentation(
+    resolveField(field, data),
+    alignedFieldValue(field, data, row),
+  );
   if (semantic) {
     const parsed = parseSemanticHtml(semantic.source);
-    return parsed.ok ? inlineText(parsed.document.nodes, semantic.format) : engineUiMessages(locale).unsupportedContentFormat;
+    return parsed.ok
+      ? inlineText(parsed.document.nodes, semantic.format)
+      : engineUiMessages(locale).unsupportedContentFormat;
   }
-  const text = alignedCellText(field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit, locale);
+  const text = alignedCellText(
+    field,
+    data,
+    row,
+    column.enumValues,
+    column.unit,
+    column.absoluteDisplayLimit,
+    locale,
+  );
   const arrow = alignedCellArrow(column, data, row);
-  if (!arrow) return text;
-  return column.arrowRule?.position === 'after' ? text + ' ' + arrow : arrow + ' ' + text;
+  if (!arrow) {
+    return text;
+  }
+  return column.arrowRule?.position === 'after' ? `${text} ${arrow}` : `${arrow} ${text}`;
 }
 
 // Screen labels use the declared title; units and scaling already appear in the display text.
@@ -79,18 +113,31 @@ function singleDisplaySheet(
   signal: AbortSignal,
   locale?: string,
 ): McExportSheet | undefined {
-  if (tableDataWarnings(data).length) return;
-  const layout = buildTableColumnLayout(exportColumns(component.props.columns, data, displayTitle, locale));
+  if (tableDataWarnings(data).length) {
+    return undefined;
+  }
+  const layout = buildTableColumnLayout(
+    exportColumns(component.props.columns, data, displayTitle, locale),
+  );
   const capacity = EXCEL_SHEET_ROWS - layout.headerRows.length;
-  if ((data.main?.snapshot.rows.length ?? 0) > capacity) return;
+  if ((data.main?.snapshot.rows.length ?? 0) > capacity) {
+    return undefined;
+  }
   const projected = projectTableRows(data, component.props);
-  if (projected.length > capacity) return; // Includes a possible pinned summary.
-  const header = headerRows(layout, component, locale).map(row => row.map(cell =>
-    cell ? String(cell.value) : ''));
-  const rows = projected.map((row, index) => {
+  if (projected.length > capacity) {
+    return undefined;
+  } // Includes a possible pinned summary.
+  const header = headerRows(layout, component, locale).map((row): string[] =>
+    row.map((cell): string => (cell ? String(cell.value) : '')),
+  );
+  const rows = projected.map((row, index): McExportSheet['rows'][number] => {
     signal.throwIfAborted();
-    const cells: McExportSheet['rows'][number] = layout.leaves.map(column => displayCell(column, row, data, locale));
-    if (component.props.rowNumber) cells.unshift(row.kind === 'pinnedTop' ? null : (row.bodyIndex ?? index) + 1);
+    const cells: McExportSheet['rows'][number] = layout.leaves.map((column): string =>
+      displayCell(column, row, data, locale),
+    );
+    if (component.props.rowNumber) {
+      cells.unshift(row.kind === 'pinnedTop' ? null : (row.bodyIndex ?? index) + 1);
+    }
     return cells;
   });
   return { name: engineUiMessages(locale).defaultTableFilename, header, rows };
@@ -106,11 +153,15 @@ export async function deliverTableExport(
 ): Promise<void> {
   signal.throwIfAborted();
   const sheet = handler && singleDisplaySheet(component, data, signal, locale);
-  if (!handler || !sheet) return downloadTableWorkbook(component, data, signal, locale);
+  if (!handler || !sheet) {
+    return downloadTableWorkbook(component, data, signal, locale);
+  }
   const request: McExportRequest = {
     fileName: tableExportFilename(component, locale).slice(0, -5),
-    format: 'xlsx', sheets: [sheet],
-    meta: { pageId, componentId: component.id, rowCount: sheet.rows.length }, signal
+    format: 'xlsx',
+    sheets: [sheet],
+    meta: { pageId, componentId: component.id, rowCount: sheet.rows.length },
+    signal,
   };
   await abortable(handler(request), signal);
 }

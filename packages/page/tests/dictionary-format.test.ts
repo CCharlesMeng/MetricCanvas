@@ -1,16 +1,28 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 
-function makeDoc(schemaVersion: string, options?: {
-  defaultFormat?: unknown;
-  bindingFormat?: unknown;
-  fieldType?: 'string' | 'number' | 'boolean' | 'date';
-}) {
+function makeDoc(
+  schemaVersion: string,
+  options?: {
+    defaultFormat?: unknown;
+    bindingFormat?: unknown;
+    fieldType?: 'string' | 'number' | 'boolean' | 'date';
+  },
+): RawPageFixture {
   const fieldType = options?.fieldType ?? 'string';
-  const sampleValue =
-    fieldType === 'number' ? 1 : fieldType === 'boolean' ? true : fieldType === 'date' ? '2026-10-01' : '德国代表处';
+  let sampleValue: string | boolean | number;
+  if (fieldType === 'number') {
+    sampleValue = 1;
+  } else if (fieldType === 'boolean') {
+    sampleValue = true;
+  } else if (fieldType === 'date') {
+    sampleValue = '2026-10-01';
+  } else {
+    sampleValue = '德国代表处';
+  }
   return {
     schemaVersion,
     id: 'dict-format-test',
@@ -60,8 +72,8 @@ function makeDoc(schemaVersion: string, options?: {
   };
 }
 
-describe('6.145 展示字典格式（dictionary）', () => {
-  it('6.145 允许在 string/number 字段 defaultFormat 与组件 binding format 声明 dictionary', () => {
+describe('6.145 展示字典格式（dictionary）', (): void => {
+  it('6.145 允许在 string/number 字段 defaultFormat 与组件 binding format 声明 dictionary', (): void => {
     const viaDefault = parsePage(
       makeDoc('6.145', { defaultFormat: { type: 'dictionary', id: 'rep-office-short' } }),
     );
@@ -76,7 +88,7 @@ describe('6.145 展示字典格式（dictionary）', () => {
     expect(viaBinding.ok).toBe(true);
   });
 
-  it('6.144 及更早版本声明 dictionary 格式触发能力下限错误', () => {
+  it('6.144 及更早版本声明 dictionary 格式触发能力下限错误', (): void => {
     const defaultResult = parsePage(
       makeDoc('6.144', { defaultFormat: { type: 'dictionary', id: 'rep-office-short' } }),
     );
@@ -84,7 +96,7 @@ describe('6.145 展示字典格式（dictionary）', () => {
     if (!defaultResult.ok) {
       expect(
         defaultResult.errors.some(
-          (err) => err.path === '/dataSources/offices/fields/org/defaultFormat' && err.message.includes('6.145'),
+          (err): boolean => err.path === '/dataSources/offices/fields/org/defaultFormat' && err.message.includes('6.145'),
         ),
       ).toBe(true);
     }
@@ -96,13 +108,13 @@ describe('6.145 展示字典格式（dictionary）', () => {
     if (!bindingResult.ok) {
       expect(
         bindingResult.errors.some(
-          (err) => err.path.endsWith('/format') && err.message.includes('6.145'),
+          (err): boolean => err.path.endsWith('/format') && err.message.includes('6.145'),
         ),
       ).toBe(true);
     }
   });
 
-  it('拒绝非法字典 id、多余属性以及非 string/number 字段声明', () => {
+  it('拒绝非法字典 id、多余属性以及非 string/number 字段声明', (): void => {
     const badId = parsePage(
       makeDoc('6.145', { bindingFormat: { type: 'dictionary', id: 'Bad_ID' } }),
     );
@@ -123,7 +135,7 @@ describe('6.145 展示字典格式（dictionary）', () => {
     if (!onBoolean.ok) {
       expect(
         onBoolean.errors.some(
-          (err) => err.path === '/dataSources/offices/fields/org/defaultFormat',
+          (err): boolean => err.path === '/dataSources/offices/fields/org/defaultFormat',
         ),
       ).toBe(true);
     }
@@ -137,7 +149,7 @@ describe('6.145 展示字典格式（dictionary）', () => {
     expect(onDateBinding.ok).toBe(false);
   });
 
-  it('合同商务总览 6.145 展示字典声明通过完整页面校验', () => {
+  it('合同商务总览 6.145 展示字典声明通过完整页面校验', (): void => {
     const raw = readFileSync(
       resolve(process.cwd(), 'pages/business/dashboard/ioc/commercial/contract-business-overview.json'),
       'utf8',

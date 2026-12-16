@@ -7,6 +7,7 @@ import {
   type DataOperationReceipt,
   type DqeExecutionResult,
   ERROR_CODES,
+  type ExecutableUnit,
   isRecord,
   issueDetails,
   type QueryDataResult,
@@ -164,7 +165,9 @@ export const DATA_OPERATIONS = {
 };
 
 function extractAllowedFields(parentSchema: unknown): string[] | undefined {
-  if (!isRecord(parentSchema) || !isRecord(parentSchema.properties)) return undefined;
+  if (!isRecord(parentSchema) || !isRecord(parentSchema.properties)) {
+    return undefined;
+  }
   return Object.keys(parentSchema.properties).sort();
 }
 
@@ -203,7 +206,7 @@ function formatEnumDetail(error: ErrorObject): Record<string, unknown> {
   const params = error.params as { allowedValues?: unknown };
   const allowedValues = Array.isArray(params.allowedValues) ? [...params.allowedValues] : [];
   if (allowedValues.length > 0) {
-    const joined = allowedValues.map((item) => String(item)).join(', ');
+    const joined = allowedValues.map((item): string => String(item)).join(', ');
     return {
       message: `取值不在枚举范围内；允许值：${joined}`,
       expected: `one of [${joined}]`,
@@ -289,32 +292,32 @@ function isNullableObjectOneOf(error: ErrorObject): boolean {
   if (error.keyword !== 'oneOf' || !isRecord(error.data) || !Array.isArray(error.schema)) {
     return false;
   }
-  return error.schema.some((branch) => isRecord(branch) && branch.type === 'null');
+  return error.schema.some((branch): boolean => isRecord(branch) && branch.type === 'null');
 }
 
-function unwrapNullableOneOf(
-  error: ErrorObject,
-  rawErrors: readonly ErrorObject[],
-): ErrorObject[] {
+function unwrapNullableOneOf(error: ErrorObject, rawErrors: readonly ErrorObject[]): ErrorObject[] {
   const prefix = error.instancePath ? `${error.instancePath}/` : '/';
-  const inner = rawErrors.filter((candidate) => {
-    if (candidate === error || candidate.keyword === 'if') return false;
+  const inner = rawErrors.filter((candidate): boolean => {
+    if (candidate === error || candidate.keyword === 'if') {
+      return false;
+    }
     if (candidate.instancePath === error.instancePath) {
       const params = candidate.params as { type?: unknown };
-      return !(candidate.keyword === 'type' && params.type === 'null') && candidate.keyword !== 'oneOf';
+      return (
+        !(candidate.keyword === 'type' && params.type === 'null') && candidate.keyword !== 'oneOf'
+      );
     }
     return candidate.instancePath.startsWith(prefix);
   });
   return inner.length > 0 ? inner : [error];
 }
 
-function inputIssues(
-  validator: ValidateFunction,
-  value: unknown,
-): Array<Record<string, unknown>> {
-  if (validator(value)) return [];
+function inputIssues(validator: ValidateFunction, value: unknown): Array<Record<string, unknown>> {
+  if (validator(value)) {
+    return [];
+  }
   const rawErrors = validator.errors ?? [];
-  const expanded = topLevelErrors(rawErrors).flatMap((error) =>
+  const expanded = topLevelErrors(rawErrors).flatMap((error): ErrorObject[] =>
     isNullableObjectOneOf(error) ? unwrapNullableOneOf(error, rawErrors) : [error],
   );
   return expanded.map(formatAjvError);
@@ -341,9 +344,15 @@ function buildCoverage(execution: DqeExecutionResult): Record<string, unknown> {
   };
 }
 
+interface QueryUnitSummary {
+  dataSourceId: string;
+  query: ReturnType<typeof effectiveQuery>;
+  fields: ExecutableUnit['fields'];
+}
+
 function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataOperationReceipt {
   const diagnostics: Array<Record<string, unknown>> = [
-    ...queried.issues.map((issue) => ({ ...issue })),
+    ...queried.issues.map((issue): Record<string, unknown> => ({ ...issue })),
     ...structuredClone(queried.warnings),
   ];
   if (!queried.ok) {
@@ -352,7 +361,7 @@ function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataO
   const data: Record<string, unknown> = {
     execution: 'not-run',
     dataContextVersion: queried.dataContextVersion,
-    units: queried.units.map((unit) => ({
+    units: queried.units.map((unit): QueryUnitSummary => ({
       dataSourceId: unit.dataSourceId,
       query: effectiveQuery(unit),
       fields: structuredClone(unit.fields),
@@ -361,8 +370,8 @@ function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataO
   if (normalized) {
     const sources: Record<string, unknown> = {};
     for (let index = 0; index < queried.units.length; index++) {
-      const unit = queried.units[index]!;
-      sources[unit.dataSourceId] = buildQuerySource(unit, queried.executions[index]!);
+      const unit = queried.units[index];
+      sources[unit.dataSourceId] = buildQuerySource(unit, queried.executions[index]);
     }
     data.sources = sources;
     data.coverage = queried.executions.map(buildCoverage);
@@ -378,9 +387,7 @@ type ParsedExecutionsResult =
 function normalizeExecutionItem(
   item: Record<string, unknown>,
   index: number,
-):
-  | { ok: true; value: DqeExecutionResult }
-  | { ok: false; diagnostic: Record<string, unknown> } {
+): { ok: true; value: DqeExecutionResult } | { ok: false; diagnostic: Record<string, unknown> } {
   if (Object.hasOwn(item, 'data')) {
     if (typeof item.code === 'string' && item.code !== 'SUCCESS') {
       const retDesc =
@@ -422,7 +429,7 @@ function parseExecutions(rawExecutions: unknown): ParsedExecutionsResult {
   const executions: DqeExecutionResult[] = [];
   const diagnostics: Array<Record<string, unknown>> = [];
   for (let index = 0; index < items.length; index++) {
-    const normalized = normalizeExecutionItem(items[index]!, index);
+    const normalized = normalizeExecutionItem(items[index], index);
     if (normalized.ok) {
       executions.push(normalized.value);
     } else {
@@ -443,8 +450,7 @@ export function runDataOperation(operation: string, value: unknown): DataOperati
       diagnostics: [{ code: 'OPERATION_UNSUPPORTED', path: '' }],
     };
   }
-  const validator =
-    operation === 'query.prepare' ? queryInputValidator : normalizeInputValidator;
+  const validator = operation === 'query.prepare' ? queryInputValidator : normalizeInputValidator;
   const issues = inputIssues(validator, value);
   if (issues.length > 0) {
     return { status: 'error', data: {}, diagnostics: issues };

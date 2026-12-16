@@ -46,18 +46,28 @@ function isOfficeNavigationProjection(input: unknown): input is Page {
 }
 
 function findHeaderControl(header: RecordValue, type: string): RecordValue | undefined {
-  if (!Array.isArray(header.components)) return undefined;
-  for (const item of header.components) {
+  if (!Array.isArray(header.components)) {
+    return undefined;
+  }
+  for (const item of header.components as readonly unknown[]) {
     const control = record(item);
-    if (control?.type === type) return control;
+    if (control?.type === type) {
+      return control;
+    }
   }
   return undefined;
 }
 
 function standardControlFilterId(control: RecordValue): unknown {
-  if (control.type === 'regionFilter') return 'region';
-  if (control.type === 'periodFilter') return IOC_PERIOD_FILTER_ID;
-  if (control.type === 'keyOfficeFilter') return IOC_KEY_OFFICE_CANONICAL_ID;
+  if (control.type === 'regionFilter') {
+    return 'region';
+  }
+  if (control.type === 'periodFilter') {
+    return IOC_PERIOD_FILTER_ID;
+  }
+  if (control.type === 'keyOfficeFilter') {
+    return IOC_KEY_OFFICE_CANONICAL_ID;
+  }
   return record(control.props)?.filterId;
 }
 
@@ -65,10 +75,14 @@ function standardControlFilterId(control: RecordValue): unknown {
 export function expandIocHeaderRegion(document: unknown): unknown {
   const page = record(document);
   const header = documentIocHeader(document);
-  if (!page || !header || !Array.isArray(header.components)) return document;
-  if (page.filters !== undefined && !Array.isArray(page.filters)) return document;
+  if (!page || !header || !Array.isArray(header.components)) {
+    return document;
+  }
+  if (page.filters !== undefined && !Array.isArray(page.filters)) {
+    return document;
+  }
   const existing = (page.filters ?? []) as unknown[];
-  const existingIds = new Set(existing.map((filter) => record(filter)?.id));
+  const existingIds = new Set(existing.map((filter): unknown => record(filter)?.id));
   const injected: unknown[] = [];
   if (findHeaderControl(header, 'regionFilter') && !existingIds.has('region')) {
     injected.push(standardIocRegionFilter());
@@ -92,7 +106,9 @@ export function expandIocHeaderRegion(document: unknown): unknown {
       ),
     );
   }
-  if (injected.length === 0) return document;
+  if (injected.length === 0) {
+    return document;
+  }
   return { ...page, filters: [...existing, ...injected] };
 }
 
@@ -101,8 +117,10 @@ export function canonicalIocHeaderControls(page: Page): Page {
   if (iocOfficeNavigation(iocHeaderDeclaration(page))) {
     return markOfficeNavigationProjection(page);
   }
-  return mapIocHeader(page, (header) => {
-    if (!header.components) return header;
+  return mapIocHeader(page, (header): typeof header => {
+    if (!header.components) {
+      return header;
+    }
     const { components, ...rest } = header;
     return { ...rest, filterIds: iocHeaderFilterIds(header) };
   });
@@ -110,36 +128,44 @@ export function canonicalIocHeaderControls(page: Page): Page {
 
 /** A parsed Page can be parsed again without treating its expanded standard header controls as authored. */
 export function sourceIocRegionDocument(input: unknown): unknown {
-  if (!isOfficeNavigationProjection(input)) return input;
+  if (!isOfficeNavigationProjection(input)) {
+    return input;
+  }
   const header = iocHeaderDeclaration(input);
   const injectedIds = new Set<string>(['region']);
-  if (header?.components?.some((control) => control.type === 'periodFilter')) {
+  if (header?.components?.some((control): boolean => control.type === 'periodFilter')) {
     injectedIds.add(IOC_PERIOD_FILTER_ID);
   }
-  if (header?.components?.some((control) => control.type === 'keyOfficeFilter')) {
+  if (header?.components?.some((control): boolean => control.type === 'keyOfficeFilter')) {
     injectedIds.add(IOC_KEY_OFFICE_CANONICAL_ID);
   }
-  return { ...input, filters: input.filters?.filter((filter) => !injectedIds.has(filter.id)) };
+  return { ...input, filters: input.filters?.filter((filter): boolean => !injectedIds.has(filter.id)) };
 }
 
 function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unknown>): TypedError[] {
   const errors: TypedError[] = [];
   const filters = new Set<unknown>();
-  controls.forEach((value, index) => {
+  controls.forEach((value, index): void => {
     const control = record(value);
-    if (!control) return;
+    if (!control) {
+      return;
+    }
     const path = `${base}/components/${index}`;
-    if (ids.has(control.id))
+    if (ids.has(control.id)) {
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/id',
+        path: `${path}/id`,
         message: '页头子组件 id 不能与其他组件重复',
       });
+    }
     ids.add(control.id);
     const filterId = standardControlFilterId(control);
-    if (filterId === undefined) return;
-    if (filters.has(filterId))
+    if (filterId === undefined) {
+      return;
+    }
+    if (filters.has(filterId)) {
       errors.push({ type: 'SCHEMA_ERROR', path, message: '页头筛选不能重复认领' });
+    }
     filters.add(filterId);
   });
   return errors;
@@ -155,29 +181,35 @@ const STANDARD_CONTROL_CONFLICTS = [
 export function iocHeaderControlErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
   const ids = new Set<unknown>();
-  walkDocumentComponents(document, (component) => ids.add(component.id));
+  walkDocumentComponents(document, (component): Set<unknown> => ids.add(component.id));
   const filters = record(document)?.filters;
   for (const { props, path } of headerDeclarations(document)) {
-    if (props.components === undefined) continue;
-    if (path === '/iocHeader')
+    if (props.components === undefined) {
+      continue;
+    }
+    if (path === '/iocHeader') {
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/components',
+        path: `${path}/components`,
         message: '页头子组件必须声明在首 section 的 iocHeader 组件中',
       });
-    if (props.filterIds !== undefined)
+    }
+    if (props.filterIds !== undefined) {
       errors.push({
         type: 'SCHEMA_ERROR',
-        path: path + '/components',
+        path: `${path}/components`,
         message: 'components 与 filterIds 不能同时声明',
       });
-    if (!Array.isArray(props.components)) continue;
+    }
+    if (!Array.isArray(props.components)) {
+      continue;
+    }
     errors.push(...controlIdentityErrors(props.components, path, ids));
     if (Array.isArray(filters)) {
       for (const spec of STANDARD_CONTROL_CONFLICTS) {
         if (
           findHeaderControl(props, spec.type) &&
-          filters.some((filter) => record(filter)?.id === spec.filterId)
+          filters.some((filter: unknown): boolean => record(filter)?.id === spec.filterId)
         ) {
           errors.push({
             type: 'SCHEMA_ERROR',

@@ -1,32 +1,32 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext, onDestroy, setContext, untrack } from 'svelte';
-  import { STATIC_EXPORT_CONTEXT, TABLE_EXPAND_CONTEXT, type TableExpandControl } from '../../widgets/src/internal';
-  const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import {
-    isChartComponent,
-    sectionBackdrop,
-    type Component
-  } from '@metriccanvas/page/internal';
+    STATIC_EXPORT_CONTEXT,
+    TABLE_EXPAND_CONTEXT,
+    type TableExpandControl,
+  } from '../../widgets/src/internal';
+  const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
+  import { isChartComponent, sectionBackdrop, type Component } from '@metriccanvas/page/internal';
   import { sectionTitleLeftUrl, sectionTitleRightUrl } from '../../widgets/src';
-  import { installRowAlignment } from './row-alignment';
+  import { installRowAlignment } from './section-layout/row-alignment';
   import {
     backdropSafeArea,
     safeAreaCustomProperties,
-    type SafeAreaRect
-  } from './backdrop-safe-area';
+    type SafeAreaRect,
+  } from './section-layout/backdrop-safe-area';
   import type { RuntimeSectionProps } from './composition-types';
-  import { sectionGridColumnCount, sectionGridTemplate } from './section-grid';
+  import { sectionGridColumnCount, sectionGridTemplate } from './section-layout/section-grid';
   import {
     expandTableRow,
     resolveExpandedTableCell,
     restoreTableRow,
     tableExpandCell,
-    type ExpandedTableRow
-  } from './table-expand-layout';
-  import MetricConnectionRow from './MetricConnectionRow.svelte';
-  import { metricConnectionItems } from './metric-connections';
-  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from './pending-slots-context';
+    type ExpandedTableRow,
+  } from './section-layout/table-expand-layout';
+  import MetricConnectionRow from './section-layout/MetricConnectionRow.svelte';
+  import { metricConnectionItems } from './section-layout/metric-connections';
+  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from './surface/context-keys';
 
   /**
    * 内容分区 Module:Page Metadata 仍是 Section → Component 直接包含；这里为每个
@@ -36,63 +36,89 @@
    * 推断父级布局(ADR-0021)。
    */
   /* IOC 参考视口的 [29,29,22] 三轨在通用 gap 下产出 580px / 580px / 440px；
-     数字是验收事实，运行时仍只消费页面声明的权重。 */
-  let { section, contentOnly = false, hidden = false, componentContent, cellAttachment, cellOverlay, emptyContent, onbeforeselect }: RuntimeSectionProps = $props();
+       数字是验收事实，运行时仍只消费页面声明的权重。 */
+  let {
+    section,
+    contentOnly = false,
+    hidden = false,
+    componentContent,
+    cellAttachment,
+    cellOverlay,
+    emptyContent,
+    onbeforeselect,
+  }: RuntimeSectionProps = $props();
   const readPendingSlots = getContext<PendingSectionSlotsReader | undefined>(PENDING_SECTION_SLOTS);
   let sectionGrid = $state<HTMLElement | null>(null);
   let expandedTable = $state.raw<ExpandedTableRow>();
   const container = $derived(contentOnly ? 'plain' : section.container);
   const layoutItems = $derived(metricConnectionItems(section.components));
   const pendingSlots = $derived(
-    contentOnly || staticExport || cellAttachment ? undefined : readPendingSlots?.(section.id)
+    contentOnly || staticExport || cellAttachment ? undefined : readPendingSlots?.(section.id),
   );
-  const pendingByBeforeId = $derived.by(() => {
+  const pendingByBeforeId = $derived.by((): Map<string, NonNullable<typeof pendingSlots>[number][]> => {
     const grouped = new Map<string, NonNullable<typeof pendingSlots>[number][]>();
     for (const slot of pendingSlots ?? []) {
       const key = slot.beforeComponentId ?? '';
       const bucket = grouped.get(key);
-      if (bucket) bucket.push(slot);
-      else grouped.set(key, [slot]);
+      if (bucket) {
+        bucket.push(slot);
+      } else {
+        grouped.set(key, [slot]);
+      }
     }
     return grouped;
   });
-  const expandableTableCells = $derived.by(() => {
+  const expandableTableCells = $derived.by((): Set<string> => {
     const columns = sectionGridColumnCount(section.columnTracks);
-    return new Set(section.components.filter(component =>
-      component.type === 'table' && component.props.expand && component.layout.span < columns
-    ).map(component => `${section.id}/${component.id}`));
+    return new Set(
+      section.components
+        .filter(
+          (component): boolean | undefined =>
+            component.type === 'table' && component.props.expand && component.layout.span < columns,
+        )
+        .map((component): string => `${section.id}/${component.id}`),
+    );
   });
   const backdropId = $derived(sectionBackdrop(section)?.id);
   const backdropOnly = $derived(
-    backdropId !== undefined && section.components.every((component) => component.id === backdropId)
+    backdropId !== undefined && section.components.every((component): boolean => component.id === backdropId),
   );
 
   function restoreExpandedTable(): void {
-    if (expandedTable) restoreTableRow(expandedTable);
+    if (expandedTable) {
+      restoreTableRow(expandedTable);
+    }
     expandedTable = undefined;
   }
 
   function toggleExpandedTable(anchor: HTMLElement): void {
     const cell = tableExpandCell(sectionGrid, anchor);
-    if (!cell) return;
+    if (!cell) {
+      return;
+    }
     const restoring = cell === expandedTable?.cell;
     restoreExpandedTable();
-    if (!restoring) expandedTable = expandTableRow(cell);
+    if (!restoring) {
+      expandedTable = expandTableRow(cell);
+    }
   }
 
   setContext<TableExpandControl>(TABLE_EXPAND_CONTEXT, {
-    available(anchor) {
-      if (staticExport || contentOnly || hidden) return false;
+    available(anchor): boolean {
+      if (staticExport || contentOnly || hidden) {
+        return false;
+      }
       const cell = tableExpandCell(sectionGrid, anchor);
       return expandableTableCells.has(cell?.dataset.component ?? '');
     },
-    expanded: anchor => expandedTable !== undefined && expandedTable.cell === tableExpandCell(sectionGrid, anchor),
-    toggle: toggleExpandedTable
+    expanded: (anchor): boolean =>
+      expandedTable !== undefined && expandedTable.cell === tableExpandCell(sectionGrid, anchor),
+    toggle: toggleExpandedTable,
   });
 
   let previousExpandableKeys: ReadonlySet<string> = new Set();
 
-  $effect(() => {
+  $effect((): void => {
     const grid = sectionGrid;
     const currentExpandable = expandableTableCells;
     // 依赖可见组件列表顺序与待定占位槽，确保同行对端组件（如地图随区域/期间切换或就绪）替换时重算隐藏集合。
@@ -101,13 +127,20 @@
     const prevExpandable = previousExpandableKeys;
     previousExpandableKeys = currentExpandable;
 
-    const current = untrack(() => expandedTable);
-    if (!current) return;
+    const current = untrack((): ExpandedTableRow | undefined => expandedTable);
+    if (!current) {
+      return;
+    }
     if (hidden || contentOnly || !grid) {
       restoreExpandedTable();
       return;
     }
-    const targetCell = resolveExpandedTableCell(grid, current.cell, currentExpandable, prevExpandable);
+    const targetCell = resolveExpandedTableCell(
+      grid,
+      current.cell,
+      currentExpandable,
+      prevExpandable,
+    );
     if (!targetCell) {
       restoreExpandedTable();
       return;
@@ -117,8 +150,10 @@
   });
   onDestroy(restoreExpandedTable);
 
-  $effect(() => {
-    if (!sectionGrid) return;
+  $effect((): (() => void) | undefined => {
+    if (!sectionGrid) {
+      return undefined;
+    }
     return installRowAlignment(sectionGrid);
   });
 
@@ -134,18 +169,18 @@
   let safeArea = $state<SafeAreaRect | null>(null);
 
   const gridStyle = $derived(
-    `--mc-section-grid-columns:${sectionGridTemplate(section.columnTracks)};`
+    `--mc-section-grid-columns:${sectionGridTemplate(section.columnTracks)};`,
   );
 
   const safeAreaStyle = $derived(
     safeArea
       ? Object.entries(safeAreaCustomProperties(safeArea))
-          .map(([name, value]) => `${name}:${value};`)
+          .map(([name, value]): string => `${name}:${value};`)
           .join('')
-      : ''
+      : '',
   );
   const safeAreaAnchor = $derived(
-    safeArea ? `${safeArea.x},${safeArea.y},${safeArea.width},${safeArea.height}` : undefined
+    safeArea ? `${safeArea.x},${safeArea.y},${safeArea.width},${safeArea.height}` : undefined,
   );
 
   function measureSafeArea(grid: HTMLElement): void {
@@ -156,24 +191,21 @@
     }
     const frame = backdrop.getBoundingClientRect();
     const overlays = Array.from(
-      grid.querySelectorAll<HTMLElement>(':scope > .cell:not(.backdrop-cell)')
-    ).map((cell) => {
+      grid.querySelectorAll<HTMLElement>(':scope > .cell:not(.backdrop-cell)'),
+    ).map((cell): SafeAreaRect => {
       const rect = cell.getBoundingClientRect();
       // 归一到 backdrop 单元格自身盒的坐标系(IFC 语义)
       return {
         x: rect.left - frame.left,
         y: rect.top - frame.top,
         width: rect.width,
-        height: rect.height
+        height: rect.height,
       };
     });
-    safeArea = backdropSafeArea(
-      { x: 0, y: 0, width: frame.width, height: frame.height },
-      overlays
-    );
+    safeArea = backdropSafeArea({ x: 0, y: 0, width: frame.width, height: frame.height }, overlays);
   }
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     const grid = sectionGrid;
     // section 进入依赖:组件数量或跨列数变化时重新量测(它们会改浮层的落位)
     void section.components.length;
@@ -181,15 +213,19 @@
     void backdropId;
     if (!grid || backdropId === undefined) {
       safeArea = null;
-      return;
+      return undefined;
     }
 
     let active = true;
     let frame: number | undefined;
-    const schedule = () => {
-      if (!active) return;
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
+    const schedule = (): void => {
+      if (!active) {
+        return;
+      }
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
+      frame = requestAnimationFrame((): void => {
         frame = undefined;
         measureSafeArea(grid);
       });
@@ -206,13 +242,15 @@
     for (const cell of grid.querySelectorAll<HTMLElement>(':scope > .cell')) {
       resizeObserver.observe(cell);
     }
-    const onResize = () => schedule();
+    const onResize = (): void => schedule();
     window.addEventListener('resize', onResize);
     void document.fonts?.ready.then(schedule);
 
-    return () => {
+    return (): void => {
       active = false;
-      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
       resizeObserver.disconnect();
       window.removeEventListener('resize', onResize);
     };
@@ -222,7 +260,6 @@
     const { variant } = component.props as { variant?: string };
     return variant;
   }
-
 </script>
 
 {#snippet cell(component: Component, componentIndex: number, gridColumn?: string)}

@@ -19,10 +19,16 @@ import {
 } from '../../../runtime/src';
 import { detailViewInput, resolvePresentationRow } from '../../../runtime/src/internal';
 import { formatValue } from '../../../widgets/src/internal';
-import { detailTitle } from '../detail-title';
-import { preparationBlocksPage } from '../preparation-blocked';
+import { detailTitle } from './detail-title';
+import { preparationBlocksPage } from './preparation-blocked';
 import { warnRuntimeFallback } from '../runtime-errors';
-import type { DetailModalSnapshot, OpenDetailState, PageState, PresentationResult } from './types';
+import type {
+  DetailModalSnapshot,
+  DetailOrigin,
+  OpenDetailState,
+  PageState,
+  PresentationResult,
+} from './types';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), a[href], [tabindex="0"], input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
@@ -63,7 +69,7 @@ function isOutsideDialogBounds(dialog: HTMLDialogElement, event: MouseEvent): bo
 }
 
 export function detailHasTable(openDetail: OpenDetailState | undefined): boolean {
-  return openDetail?.view?.components.some((component) => component.type === 'table') ?? false;
+  return openDetail?.view?.components.some((component): component is TableComponent => component.type === 'table') ?? false;
 }
 
 export class DetailModalController {
@@ -89,14 +95,16 @@ export class DetailModalController {
     this.deps.onChange(this.state);
   }
 
-  mountDetailDialog = (dialog: HTMLDialogElement) => {
+  mountDetailDialog = (dialog: HTMLDialogElement): { destroy: () => void } => {
     this.detailDialog = dialog;
     dialog.showModal();
     dialog.querySelector<HTMLElement>('[data-detail-close]')?.focus();
     return {
-      destroy: () => {
+      destroy: (): void => {
         dialog.close();
-        if (this.detailDialog === dialog) this.detailDialog = undefined;
+        if (this.detailDialog === dialog) {
+          this.detailDialog = undefined;
+        }
       },
     };
   };
@@ -107,17 +115,21 @@ export class DetailModalController {
   };
 
   dismissDetailBackdrop = (event: MouseEvent): void => {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget) {
+      return;
+    }
     if (isOutsideDialogBounds(event.currentTarget as HTMLDialogElement, event)) {
       this.closeDetail();
     }
   };
 
   trapDetailFocus = (event: KeyboardEvent): void => {
-    if (event.key !== 'Tab') return;
+    if (event.key !== 'Tab') {
+      return;
+    }
     const panel = event.currentTarget as HTMLDialogElement;
     const controls = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-      (element) => element.getClientRects().length > 0,
+      (element): boolean => element.getClientRects().length > 0,
     );
     const first = controls[0];
     const last = controls.at(-1);
@@ -132,13 +144,21 @@ export class DetailModalController {
 
   resolveDetailTrigger(component: Component, trigger?: HTMLElement): HTMLElement | undefined {
     const surfaceRoot = this.deps.getSurfaceRoot();
-    if (!surfaceRoot) return trigger;
+    if (!surfaceRoot) {
+      return trigger;
+    }
     const root = surfaceRoot.getRootNode() as Document | ShadowRoot;
-    const sourceCell = Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-component]')).find(
-      (element) => element.dataset.component?.split('/').at(-1) === component.id,
+    const sourceCell = Array.from(
+      surfaceRoot.querySelectorAll<HTMLElement>('[data-component]'),
+    ).find((element): boolean => element.dataset.component?.split('/').at(-1) === component.id);
+    if (sourceCell && !sourceCell.hasAttribute('tabindex')) {
+      sourceCell.tabIndex = -1;
+    }
+    return (
+      trigger ??
+      sourceCell ??
+      (root.activeElement instanceof HTMLElement ? root.activeElement : undefined)
     );
-    if (sourceCell && !sourceCell.hasAttribute('tabindex')) sourceCell.tabIndex = -1;
-    return trigger ?? sourceCell ?? (root.activeElement instanceof HTMLElement ? root.activeElement : undefined);
   }
 
   closeDetail = (restoreFocus = true): void => {
@@ -146,7 +166,8 @@ export class DetailModalController {
     const nextGeneration = this.state.detailGeneration + 1;
     this.detailDispose?.();
     this.detailDispose = undefined;
-    const triggerToFocus = restoreFocus && this.detailTrigger?.isConnected ? this.detailTrigger : undefined;
+    const triggerToFocus =
+      restoreFocus && this.detailTrigger?.isConnected ? this.detailTrigger : undefined;
     this.detailTrigger = undefined;
     this.publish({
       detailGeneration: nextGeneration,
@@ -160,7 +181,9 @@ export class DetailModalController {
   reconcileOrigin(): void {
     const { detailOrigin: origin, openDetail } = this.state;
     const presentation = this.deps.getPresentation();
-    if (!origin || !openDetail || !presentation) return;
+    if (!origin || !openDetail || !presentation) {
+      return;
+    }
     const allowed =
       this.deps.actionAllowed(origin.component, origin.action, origin.row) &&
       this.deps.actionAllowed(origin.component, origin.action.openDetail, origin.row);
@@ -176,11 +199,18 @@ export class DetailModalController {
     }
   }
 
-  openDetailFor(component: Component, action: OpenDetailAction, row: Row, trigger?: HTMLElement): void {
+  openDetailFor(
+    component: Component,
+    action: OpenDetailAction,
+    row: Row,
+    trigger?: HTMLElement,
+  ): void {
     const allowed =
       this.deps.actionAllowed(component, action, row) &&
       this.deps.actionAllowed(component, action.openDetail, row);
-    if (!allowed) return;
+    if (!allowed) {
+      return;
+    }
     this.closeDetail(false);
     this.detailTrigger = this.resolveDetailTrigger(component, trigger);
     const detail = action.openDetail;
@@ -189,29 +219,32 @@ export class DetailModalController {
       title: detailTitle(detail, row, componentTitle(component), this.deps.getLocale?.()),
       items:
         'fields' in detail
-          ? detail.fields.map((item) => ({ label: item.label, value: detailValue(row, item.field) }))
+          ? detail.fields.map((item): { label: string; value: string } => ({
+              label: item.label,
+              value: detailValue(row, item.field),
+            }))
           : undefined,
     };
+    const detailOrigin = { component, row, action };
     this.publish({
-      detailOrigin: { component, row, action },
+      detailOrigin,
       openDetail: baseDetail,
     });
     const pageState = this.deps.getPageState();
     if ('view' in detail && pageState.phase === 'ready') {
-      this.openDetailView(component, action, detail.view, row, baseDetail, pageState.page);
+      this.openDetailView(detailOrigin, detail.view, baseDetail, pageState.page);
     }
   }
 
   private openDetailView(
-    component: Component,
-    action: OpenDetailAction,
+    origin: DetailOrigin,
     viewId: string,
-    row: Row,
     baseDetail: OpenDetailState,
     readyPage: Page,
   ): void {
+    const { component, action, row } = origin;
     const page = this.deps.getDeclarationPage() ?? readyPage;
-    const view = page.detailViews?.find((candidate) => candidate.id === viewId);
+    const view = page.detailViews?.find((candidate): boolean => candidate.id === viewId);
     const withView: OpenDetailState = { ...baseDetail, view };
     this.publish({ openDetail: withView });
     try {
@@ -227,7 +260,7 @@ export class DetailModalController {
       }
       const nextDetail: OpenDetailState = {
         ...withView,
-        view: view ? { ...view, components: input.page.sections[0]!.components } : undefined,
+        view: view ? { ...view, components: input.page.sections[0].components } : undefined,
         page: input.page,
       };
       this.publish({ openDetail: nextDetail, detailFilters: input.filters });
@@ -249,12 +282,14 @@ export class DetailModalController {
     const filterState = createFilterState(detailFilters, detailPage.filters ?? [], new Map(), {
       unrestrictedFilterClear: resolvePageCompatibility(detailPage).unrestrictedFilterClear,
     });
-    this.detailDispose = orchestrate(detailPage, this.deps.getActiveGateway(), filterState).subscribe(
-      (value) => {
-        if (generation === this.state.detailGeneration && this.state.openDetail) {
-          this.publish({ detailSnapshots: value });
-        }
-      },
-    );
+    this.detailDispose = orchestrate(
+      detailPage,
+      this.deps.getActiveGateway(),
+      filterState,
+    ).subscribe((value): void => {
+      if (generation === this.state.detailGeneration && this.state.openDetail) {
+        this.publish({ detailSnapshots: value });
+      }
+    });
   }
 }

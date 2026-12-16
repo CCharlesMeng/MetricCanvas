@@ -1,6 +1,7 @@
 import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import type { CanvasAuthoringDraft } from '../editing/document-edit';
+import { refOf } from './coordinator-helpers';
 import type { AuthoringStorage, StorageScope } from './authoring-storage';
 import { createMultiStepHistoryController, type HistoryController } from './history-controller';
 import {
@@ -24,6 +25,22 @@ import {
   unavailableStableSave,
 } from './sync-protocol';
 
+type AuthoringSync = Pick<
+  AuthoringSyncController,
+  | 'snapshot'
+  | 'start'
+  | 'setOnline'
+  | 'subscribe'
+  | 'enqueue'
+  | 'commit'
+  | 'protect'
+  | 'rebase'
+  | 'undo'
+  | 'redo'
+  | 'retry'
+  | 'dispose'
+>;
+
 export {
   unavailableStableSave,
   type DurableAuthoringState,
@@ -40,12 +57,12 @@ export interface AuthoringSyncOptions {
   manualSave?: boolean;
   storage: AuthoringStorage<DurableAuthoringState>;
   port: StableSavePort;
-  identity(): Pick<StorageScope, 'actorId' | 'workspaceId'>;
   operationId?: () => string;
   restoredVersion?: number;
   online?: boolean;
   retryDelays?: readonly number[];
   history?: HistoryController;
+  identity(): Pick<StorageScope, 'actorId' | 'workspaceId'>;
 }
 
 class AuthoringSyncController {
@@ -108,8 +125,12 @@ class AuthoringSyncController {
   }
 
   private emit(): void {
-    if (this.disposed) return;
-    for (const listener of this.listeners) listener(this.snapshot());
+    if (this.disposed) {
+      return;
+    }
+    for (const listener of this.listeners) {
+      listener(this.snapshot());
+    }
   }
 
   private pause(phase: SyncSnapshot['phase'], message: string): void {
@@ -122,7 +143,9 @@ class AuthoringSyncController {
   }
 
   private async runStorageTransaction(change: () => void): Promise<boolean> {
-    if (this.disposed) return false;
+    if (this.disposed) {
+      return false;
+    }
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，原队列已停写停发，请重新打开页面。');
       return false;
@@ -137,7 +160,9 @@ class AuthoringSyncController {
         this.storageVersion,
         structuredClone(this.state),
       );
-      if (this.disposed) return false;
+      if (this.disposed) {
+        return false;
+      }
       if (!this.identityMatches()) {
         this.pause('identity-changed', '身份已变化，原记录已保留，请重新打开页面。');
         return false;
@@ -147,15 +172,20 @@ class AuthoringSyncController {
       this.emit();
       return true;
     } catch (error) {
-      this.status = { ...this.status, phase: 'storage-failed', protection: 'failed', message: syncErrorMessage(error) };
+      this.status = {
+        ...this.status,
+        phase: 'storage-failed',
+        protection: 'failed',
+        message: syncErrorMessage(error),
+      };
       this.emit();
       return false;
     }
   }
 
   private transaction(change: () => void): Promise<boolean> {
-    const result = this.serial.then(() => this.runStorageTransaction(change));
-    this.serial = result.catch(() => {});
+    const result = this.serial.then((): Promise<boolean> => this.runStorageTransaction(change));
+    this.serial = result.catch((): void => {});
     return result;
   }
 
@@ -168,7 +198,9 @@ class AuthoringSyncController {
   }
 
   private canContinue(): boolean {
-    return !this.disposed && this.durable && this.online && this.state.queue.length > 0 && this.identityMatches();
+    return (
+      !this.disposed && this.durable && this.online && this.state.queue.length > 0 && this.identityMatches()
+    );
   }
 
   private shouldPumpAgain(): boolean {
@@ -188,15 +220,27 @@ class AuthoringSyncController {
   }
 
   private canScheduleAutomaticRetry(): boolean {
-    if (this.options.manualSave || this.options.port.delivery === 'single') return false;
-    if (this.timer || this.disposed || this.running || !this.online || !this.durable || this.retryBlocked) return false;
-    if (!this.options.port.stableSave || !this.state.queue.length) return false;
-    return this.state.queue[0].outcome?.status !== 'rejected' && this.identityMatches() && this.attempts < this.delays.length;
+    if (this.options.manualSave || this.options.port.delivery === 'single') {
+      return false;
+    }
+    if (this.timer || this.disposed || this.running || !this.online || !this.durable || this.retryBlocked) {
+      return false;
+    }
+    if (!this.options.port.stableSave || !this.state.queue.length) {
+      return false;
+    }
+    return (
+      this.state.queue[0].outcome?.status !== 'rejected' &&
+      this.identityMatches() &&
+      this.attempts < this.delays.length
+    );
   }
 
   private scheduleRetry(): void {
-    if (!this.canScheduleAutomaticRetry()) return;
-    this.timer = setTimeout(() => {
+    if (!this.canScheduleAutomaticRetry()) {
+      return;
+    }
+    this.timer = setTimeout((): void => {
       this.timer = undefined;
       this.attempts++;
       void this.retry(false);
@@ -204,7 +248,9 @@ class AuthoringSyncController {
   }
 
   private resetRetry(manual: boolean): void {
-    if (!manual) return;
+    if (!manual) {
+      return;
+    }
     this.attempts = 0;
     if (this.timer) {
       clearTimeout(this.timer);
@@ -213,7 +259,9 @@ class AuthoringSyncController {
   }
 
   private singleDeliveryLocked(head: QueuedOperation): boolean {
-    if (this.options.port.delivery !== 'single' || (!head.command && !head.outcome)) return false;
+    if (this.options.port.delivery !== 'single' || (!head.command && !head.outcome)) {
+      return false;
+    }
     if (head.outcome?.status === 'rejected') {
       this.pause('rejected', head.outcome.message);
     } else {
@@ -222,12 +270,21 @@ class AuthoringSyncController {
     return true;
   }
 
-  private async verifySaveOutcome(command: DurableSaveCommand, rawOutcome: StrongSaveOutcome): Promise<StrongSaveOutcome> {
+  private async verifySaveOutcome(
+    command: DurableSaveCommand,
+    rawOutcome: StrongSaveOutcome,
+  ): Promise<StrongSaveOutcome> {
     if (!isValidOutcomeEnvelope(command, rawOutcome)) {
       this.retryBlocked = true;
-      return { status: 'unknown', operationId: command.context.operationId, message: 'RESPONSE_MISMATCH：操作回执不匹配。' };
+      return {
+        status: 'unknown',
+        operationId: command.context.operationId,
+        message: 'RESPONSE_MISMATCH：操作回执不匹配。',
+      };
     }
-    if (rawOutcome.status !== 'saved') return rawOutcome;
+    if (rawOutcome.status !== 'saved') {
+      return rawOutcome;
+    }
     const matching = savedReceiptMatches(command, rawOutcome, this.options.port.delivery);
     let verified = false;
     try {
@@ -235,9 +292,15 @@ class AuthoringSyncController {
     } catch {
       /* uncertain verification never acknowledges a save */
     }
-    if (verified) return rawOutcome;
+    if (verified) {
+      return rawOutcome;
+    }
     this.retryBlocked = true;
-    return { status: 'unknown', operationId: command.context.operationId, message: 'RESPONSE_MISMATCH：保存引用或完整性验证失败。' };
+    return {
+      status: 'unknown',
+      operationId: command.context.operationId,
+      message: 'RESPONSE_MISMATCH：保存引用或完整性验证失败。',
+    };
   }
 
   private async accept(command: DurableSaveCommand, rawOutcome: StrongSaveOutcome): Promise<boolean> {
@@ -251,49 +314,69 @@ class AuthoringSyncController {
       return false;
     }
     const result = projectDeclaredReceipt(command, verifiedOutcome);
-    const protectedResult = await this.transaction(() => {
+    const protectedResult = await this.transaction((): void => {
       const head = this.state.queue[0];
-      if (!head || head.operationId !== command.context.operationId) return;
+      if (!head || head.operationId !== command.context.operationId) {
+        return;
+      }
       if (result.status === 'saved') {
         this.state.base = result.ref;
-        if (result.revision) this.state.confirmed = result.revision;
+        if (result.revision) {
+          this.state.confirmed = result.revision;
+        }
         this.state.queue.shift();
         this.status.lastSaved = result;
       } else {
         head.outcome = result;
       }
     });
-    if (!protectedResult) return false;
+    if (!protectedResult) {
+      return false;
+    }
     if (result.status === 'saved') {
       this.pause('idle', '');
       return true;
     }
-    this.pause(result.status === 'rejected' ? 'rejected' : 'unknown', result.message ?? '保存结果未确定，已暂停同步。');
+    this.pause(
+      result.status === 'rejected' ? 'rejected' : 'unknown',
+      result.message ?? '保存结果未确定，已暂停同步。',
+    );
     return false;
   }
 
-  private async ensureCommandFrozen(operation: QueuedOperation): Promise<boolean> {
-    if (operation.command) return true;
-    const protectedCommand = await this.transaction(() => {
+  private async freezeCommand(operation: QueuedOperation): Promise<DurableSaveCommand | null> {
+    if (operation.command) {
+      return operation.command;
+    }
+    const protectedCommand = await this.transaction((): void => {
       operation.command = buildSaveCommand(this.state, operation);
     });
-    return protectedCommand && !this.disposed && this.identityMatches();
+    if (!protectedCommand || this.disposed || !this.identityMatches()) {
+      return null;
+    }
+    return operation.command ?? null;
   }
 
-  private async sendOperation(operation: QueuedOperation): Promise<boolean> {
-    const command = structuredClone(operation.command!);
+  private async sendOperation(operationId: string, frozen: DurableSaveCommand): Promise<boolean> {
+    const command = structuredClone(frozen);
     this.pause('saving', '正在同步…');
     let outcome: StrongSaveOutcome;
     try {
       outcome = await this.options.port.save(command);
     } catch (error) {
-      outcome = { status: 'unknown', operationId: operation.operationId, message: syncErrorMessage(error) };
+      outcome = {
+        status: 'unknown',
+        operationId,
+        message: syncErrorMessage(error),
+      };
     }
     return this.accept(command, outcome);
   }
 
   private async pump(): Promise<void> {
-    if (!this.canPump()) return;
+    if (!this.canPump()) {
+      return;
+    }
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，已暂停同步。');
       return;
@@ -302,26 +385,37 @@ class AuthoringSyncController {
       this.pause('unavailable', '服务尚未确认稳定幂等保存，工作已在浏览器保护。');
       return;
     }
-    if (this.state.queue[0].outcome || this.status.phase === 'identity-changed') return;
+    if (this.state.queue[0].outcome || this.status.phase === 'identity-changed') {
+      return;
+    }
     this.running = true;
     try {
       while (this.canContinue()) {
         const operation = this.state.queue[0];
-        if (operation.outcome) break;
-        if (!(await this.ensureCommandFrozen(operation))) break;
-        if (!(await this.sendOperation(operation))) break;
+        if (operation.outcome) {
+          break;
+        }
+        const command = await this.freezeCommand(operation);
+        if (!command || !(await this.sendOperation(operation.operationId, command))) {
+          break;
+        }
       }
     } finally {
       this.running = false;
-      if (this.shouldPumpAgain()) queueMicrotask(() => void this.pump());
-      else this.scheduleRetry();
+      if (this.shouldPumpAgain()) {
+        queueMicrotask((): undefined => void this.pump());
+      } else {
+        this.scheduleRetry();
+      }
     }
   }
 
   start(): void {
     if (!this.durable) {
-      void this.transaction(() => {}).then((protectedWork) => {
-        if (protectedWork) void this.pump();
+      void this.transaction((): void => {}).then((protectedWork): void => {
+        if (protectedWork) {
+          void this.pump();
+        }
       });
       return;
     }
@@ -329,8 +423,11 @@ class AuthoringSyncController {
       this.pause('unknown', '恢复的原保存需要核实，不会自动重发。');
       return;
     }
-    if (this.state.queue[0]?.outcome) void this.retry(false);
-    else void this.pump();
+    if (this.state.queue[0]?.outcome) {
+      void this.retry(false);
+    } else {
+      void this.pump();
+    }
   }
 
   setOnline(value: boolean): void {
@@ -342,14 +439,16 @@ class AuthoringSyncController {
     }
     if (reconnect) {
       this.attempts = 0;
-      if (!this.retryBlocked) void this.retry(false);
+      if (!this.retryBlocked) {
+        void this.retry(false);
+      }
     }
   }
 
   subscribe(listener: (value: SyncSnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -372,13 +471,16 @@ class AuthoringSyncController {
       throw new Error('无效页面操作，未加入保存队列。');
     }
     const operationId = this.nextOperationId();
-    const persisted = await this.transaction(() => {
+    const persisted = await this.transaction((): void => {
       if (!forceOperation && sameSyncValue(this.state.draft.pageDocument, parsed.document)) {
         this.state.draft = structuredClone(draft);
         return;
       }
-      if (clearHistory) this.history.clear(this.state);
-      else this.history.record(this.state, this.state.draft);
+      if (clearHistory) {
+        this.history.clear(this.state);
+      } else {
+        this.history.record(this.state, this.state.draft);
+      }
       this.state.draft = structuredClone(draft);
       if (this.options.manualSave && !intent) {
         this.state.localDirty = true;
@@ -392,21 +494,29 @@ class AuthoringSyncController {
         });
       }
     });
-    if (persisted) void this.pump();
+    if (persisted) {
+      void this.pump();
+    }
   }
 
   /** Freeze exactly the protected manual draft only after an explicit Save. */
   async commit(retainDimensionValues = true): Promise<void> {
     await this.serial;
-    if (this.disposed || !this.identityMatches()) throw Error('工作范围已变化。');
+    if (this.disposed || !this.identityMatches()) {
+      throw Error('工作范围已变化。');
+    }
     if (!this.options.manualSave || this.state.queue.length) {
       await this.retry();
       return;
     }
-    if (!this.state.localDirty) return;
+    if (!this.state.localDirty) {
+      return;
+    }
     const parsed = normalizePageDocument(this.state.draft.pageDocument);
-    if (!parsed.ok) throw Error('页面校验未通过，不能保存。');
-    const persisted = await this.transaction(() => {
+    if (!parsed.ok) {
+      throw Error('页面校验未通过，不能保存。');
+    }
+    const persisted = await this.transaction((): void => {
       this.state.queue.push({
         operationId: this.nextOperationId(),
         document: structuredClone(parsed.document),
@@ -416,12 +526,14 @@ class AuthoringSyncController {
       });
       this.state.localDirty = false;
     });
-    if (persisted) await this.pump();
+    if (persisted) {
+      await this.pump();
+    }
   }
 
   async protect(): Promise<boolean> {
     await this.serial;
-    return this.durable || (await this.transaction(() => {}));
+    return this.durable || (await this.transaction((): void => {}));
   }
 
   /** A direct metadata edit advances the remote base without sending local content. */
@@ -433,27 +545,36 @@ class AuthoringSyncController {
     if (revision.pageId !== this.state.scope.pageId || draft.pageDocument.id !== revision.pageId) {
       throw Error('页面修订身份不匹配。');
     }
-    const protectedRebase = await this.transaction(() => {
+    const base = refOf(revision);
+    const protectedRebase = await this.transaction((): void => {
       this.history.clear(this.state);
-      this.state.base = { pageId: revision.pageId, resourceId: revision.resourceId!, revisionId: revision.revisionId };
+      this.state.base = base;
       this.state.confirmed = structuredClone(revision);
       this.state.draft = structuredClone(draft);
       this.state.localDirty = !sameSyncValue(draft.pageDocument, revision.document);
     });
-    if (!protectedRebase) throw Error('新页面基线未能在本地保护。');
+    if (!protectedRebase) {
+      throw Error('新页面基线未能在本地保护。');
+    }
   }
 
   private async settleIssuedOperationsForHistory(label: string): Promise<void> {
-    if (!this.running && !this.state.queue.some((item) => item.command)) return;
+    if (!this.running && !this.state.queue.some((item): DurableSaveCommand | undefined => item.command)) {
+      return;
+    }
     await this.retry();
-    if (this.running || this.state.queue.some((item) => item.command)) {
+    if (this.running || this.state.queue.some((item): DurableSaveCommand | undefined => item.command)) {
       throw Error(`原操作结果尚未确定或存在冲突，请先核实后${label}。`);
     }
   }
 
   private assertHistoryReady(label: string): void {
-    if (this.disposed || !this.identityMatches()) throw Error('身份已变化或工作台已关闭。');
-    if (!this.durable) throw Error(`本地工作尚未保护，不能${label}。`);
+    if (this.disposed || !this.identityMatches()) {
+      throw Error('身份已变化或工作台已关闭。');
+    }
+    if (!this.durable) {
+      throw Error(`本地工作尚未保护，不能${label}。`);
+    }
   }
 
   private async commitHistoryStep(
@@ -464,10 +585,15 @@ class AuthoringSyncController {
     retainDimensionValues: boolean,
     label: string,
   ): Promise<void> {
-    await this.transaction(() => {
-      if (!sameSyncValue(this.state.draft, requested)) throw Error(`${label}期间工作副本已变化。`);
-      if (direction === 'undo') this.history.applyUndo(this.state, targetDraft);
-      else this.history.applyRedo(this.state, targetDraft);
+    await this.transaction((): void => {
+      if (!sameSyncValue(this.state.draft, requested)) {
+        throw Error(`${label}期间工作副本已变化。`);
+      }
+      if (direction === 'undo') {
+        this.history.applyUndo(this.state, targetDraft);
+      } else {
+        this.history.applyRedo(this.state, targetDraft);
+      }
       if (this.options.manualSave) {
         this.state.localDirty = true;
       } else {
@@ -485,7 +611,9 @@ class AuthoringSyncController {
     direction: 'undo' | 'redo',
     retainDimensionValues: boolean,
   ): Promise<CanvasAuthoringDraft | null> {
-    if (this.historyBusy) return null;
+    if (this.historyBusy) {
+      return null;
+    }
     this.historyBusy = true;
     const label = direction === 'undo' ? '撤销' : '重做';
     try {
@@ -493,13 +621,29 @@ class AuthoringSyncController {
       this.assertHistoryReady(label);
       const requested = structuredClone(this.state.draft);
       await this.settleIssuedOperationsForHistory(label);
-      if (!sameSyncValue(this.state.draft, requested)) throw Error(`${label}期间工作副本已变化，请重新选择操作。`);
-      const draft = direction === 'undo' ? this.history.peekUndo(this.state) : this.history.peekRedo(this.state);
-      if (!draft) return null;
+      if (!sameSyncValue(this.state.draft, requested)) {
+        throw Error(`${label}期间工作副本已变化，请重新选择操作。`);
+      }
+      const draft =
+        direction === 'undo' ? this.history.peekUndo(this.state) : this.history.peekRedo(this.state);
+      if (!draft) {
+        return null;
+      }
       const parsed = normalizePageDocument(draft.pageDocument);
-      if (!parsed.ok) throw Error(`${label}目标未通过页面校验。`);
-      await this.commitHistoryStep(direction, requested, draft, parsed.document, retainDimensionValues, label);
-      if (this.disposed || !this.identityMatches()) throw Error('工作范围已变化，原操作已保留。');
+      if (!parsed.ok) {
+        throw Error(`${label}目标未通过页面校验。`);
+      }
+      await this.commitHistoryStep(
+        direction,
+        requested,
+        draft,
+        parsed.document,
+        retainDimensionValues,
+        label,
+      );
+      if (this.disposed || !this.identityMatches()) {
+        throw Error('工作范围已变化，原操作已保留。');
+      }
       void this.pump();
       return structuredClone(this.state.draft);
     } finally {
@@ -515,8 +659,7 @@ class AuthoringSyncController {
     return this.applyHistoryStep('redo', retainDimensionValues);
   }
 
-  private async lookupAndResolveHead(head: QueuedOperation): Promise<boolean> {
-    const command = head.command!;
+  private async lookupAndResolveHead(head: QueuedOperation, command: DurableSaveCommand): Promise<boolean> {
     const result = await this.options.port.lookup(command.context);
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，已暂停同步。');
@@ -533,7 +676,7 @@ class AuthoringSyncController {
         this.pause('unknown', '服务无法保证幂等重试窗口，请保留工作并人工核实。');
         return false;
       }
-      await this.transaction(() => {
+      await this.transaction((): void => {
         delete head.outcome;
       });
       return true;
@@ -546,43 +689,55 @@ class AuthoringSyncController {
   async retry(manual = true): Promise<void> {
     this.resetRetry(manual);
     await this.serial;
-    if (!this.retryAvailable()) return;
-    if (!this.durable && !(await this.transaction(() => {}))) return;
+    if (!this.retryAvailable()) {
+      return;
+    }
+    if (!this.durable && !(await this.transaction((): void => {}))) {
+      return;
+    }
     const head = this.state.queue[0];
-    if (!head || this.singleDeliveryLocked(head)) return;
+    if (!head || this.singleDeliveryLocked(head)) {
+      return;
+    }
     if (!this.supportsStableDelivery() || !head.command || !head.outcome) {
       void this.pump();
       return;
     }
-    if (head.outcome.status === 'rejected') return;
+    if (head.outcome.status === 'rejected') {
+      return;
+    }
     this.running = true;
     let shouldPump = true;
     try {
-      shouldPump = await this.lookupAndResolveHead(head);
+      shouldPump = await this.lookupAndResolveHead(head, head.command);
     } catch (error) {
       this.pause('unknown', syncErrorMessage(error));
     } finally {
       this.running = false;
       this.scheduleRetry();
     }
-    if (shouldPump) void this.pump();
+    if (shouldPump) {
+      void this.pump();
+    }
   }
 
   dispose(): void {
     this.disposed = true;
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) {
+      clearTimeout(this.timer);
+    }
     this.history.clear(this.state);
     this.listeners.clear();
   }
 }
 
-export function createAuthoringSync(options: AuthoringSyncOptions) {
+export function createAuthoringSync(options: AuthoringSyncOptions): AuthoringSync {
   const controller = new AuthoringSyncController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    start: () => controller.start(),
-    setOnline: (value: boolean) => controller.setOnline(value),
-    subscribe: (listener: (value: SyncSnapshot) => void) => controller.subscribe(listener),
+    snapshot: (): SyncSnapshot => controller.snapshot(),
+    start: (): void => controller.start(),
+    setOnline: (value: boolean): void => controller.setOnline(value),
+    subscribe: (listener: (value: SyncSnapshot) => void): (() => void) => controller.subscribe(listener),
     enqueue: (
       draft: CanvasAuthoringDraft,
       description: string,
@@ -590,13 +745,17 @@ export function createAuthoringSync(options: AuthoringSyncOptions) {
       forceOperation = false,
       intent?: 'saveDraft' | 'publish',
       clearHistory = false,
-    ) => controller.enqueue(draft, description, retainDimensionValues, forceOperation, intent, clearHistory),
-    commit: (retainDimensionValues = true) => controller.commit(retainDimensionValues),
-    protect: () => controller.protect(),
-    rebase: (revision: PageRevision, draft: CanvasAuthoringDraft) => controller.rebase(revision, draft),
-    undo: (retainDimensionValues = true) => controller.undo(retainDimensionValues),
-    redo: (retainDimensionValues = true) => controller.redo(retainDimensionValues),
-    retry: (manual = true) => controller.retry(manual),
-    dispose: () => controller.dispose(),
+    ): Promise<void> =>
+      controller.enqueue(draft, description, retainDimensionValues, forceOperation, intent, clearHistory),
+    commit: (retainDimensionValues = true): Promise<void> => controller.commit(retainDimensionValues),
+    protect: (): Promise<boolean> => controller.protect(),
+    rebase: (revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> =>
+      controller.rebase(revision, draft),
+    undo: (retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> =>
+      controller.undo(retainDimensionValues),
+    redo: (retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> =>
+      controller.redo(retainDimensionValues),
+    retry: (manual = true): Promise<void> => controller.retry(manual),
+    dispose: (): void => controller.dispose(),
   };
 }

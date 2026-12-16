@@ -7,7 +7,7 @@
   const code = $derived(snapshot?.status === 'error' ? snapshot.error.code : undefined);
   const message = $derived(snapshot?.status === 'error' ? snapshot.error.message : undefined);
 
-  $effect(() => {
+  $effect((): void => {
     if (code && code !== 'DQE_CANCELLED') {
       console.error(`[MetricCanvas][${code}] ${message}`, { pageId, componentId, dataSourceId: sourceId });
     }

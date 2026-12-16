@@ -23,7 +23,7 @@ import { inlineRowErrors, queryContractErrors } from './data-sources';
 import {
   filterDeclarationErrors,
   filterDependsOnErrors,
-  hiddenHierarchyPickerErrors
+  hiddenHierarchyPickerErrors,
 } from './filters';
 import { escapePointer, schemaError } from './helpers';
 import {
@@ -31,7 +31,7 @@ import {
   queryPaginationErrors,
   sectionColumnTrackErrors,
   sectionLayerErrors,
-  sectionNavigationErrors
+  sectionNavigationErrors,
 } from './sections';
 
 export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): TypedError[] {
@@ -53,7 +53,7 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
     ...queryResultBindingErrors(page),
     ...pagedJoinErrors(page),
     ...pagedUnionErrors(page),
-    ...rowFilterErrors(page)
+    ...rowFilterErrors(page),
   );
 
   checkDataSources(page, filtersById, errors);
@@ -66,18 +66,20 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
   errors.push(...sectionNavigationErrors(page, sectionIds));
   errors.push(...hiddenHierarchyPickerErrors(page));
   errors.push(...queryPaginationErrors(page));
-  errors.push(...rowExpansionErrors(page, (nested) => invariantErrors(nested, evaluation)));
+  errors.push(
+    ...rowExpansionErrors(page, (nested): TypedError[] => invariantErrors(nested, evaluation)),
+  );
   return errors;
 }
 
 function collectFilterIndex(
   filters: FilterDeclaration[],
   evaluation: TemporalEvaluation | undefined,
-  errors: TypedError[]
+  errors: TypedError[],
 ): { filterIds: Set<string>; filtersById: Map<string, FilterDeclaration> } {
   const filterIds = new Set<string>();
   const filtersById = new Map<string, FilterDeclaration>();
-  filters.forEach((filter, index) => {
+  filters.forEach((filter, index): void => {
     if (filterIds.has(filter.id)) {
       errors.push(schemaError(`/filters/${index}/id`, `筛选器 id 重复:${filter.id}`));
     }
@@ -91,7 +93,7 @@ function collectFilterIndex(
 function checkDataSources(
   page: Page,
   filtersById: ReadonlyMap<string, FilterDeclaration>,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
   for (const [sourceId, dataSource] of Object.entries(page.dataSources)) {
     const path = `/dataSources/${escapePointer(sourceId)}`;
@@ -109,9 +111,9 @@ function checkPageSections(
   filterIds: ReadonlySet<string>,
   sectionIds: Set<string>,
   componentIds: Set<string>,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
-  page.sections.forEach((section, sectionIndex) => {
+  page.sections.forEach((section, sectionIndex): void => {
     if (sectionIds.has(section.id)) {
       errors.push(schemaError(`/sections/${sectionIndex}/id`, `section id 重复:${section.id}`));
     }
@@ -119,12 +121,16 @@ function checkPageSections(
     errors.push(...sectionLayerErrors(section, sectionIndex));
     errors.push(...sectionColumnTrackErrors(section, sectionIndex));
 
-    walkComponents(section.components, `/sections/${sectionIndex}/components`, (component, path) => {
-      if (componentIds.has(component.id)) {
-        errors.push(schemaError(`${path}/id`, `component id 重复:${component.id}`));
-      }
-      componentIds.add(component.id);
-      errors.push(...componentErrors(page, component, path, filterIds));
-    });
+    walkComponents(
+      section.components,
+      `/sections/${sectionIndex}/components`,
+      (component, path): void => {
+        if (componentIds.has(component.id)) {
+          errors.push(schemaError(`${path}/id`, `component id 重复:${component.id}`));
+        }
+        componentIds.add(component.id);
+        errors.push(...componentErrors(page, component, path, filterIds));
+      },
+    );
   });
 }

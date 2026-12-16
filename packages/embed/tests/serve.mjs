@@ -1,10 +1,10 @@
-import {iocKeyOfficeCandidates} from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
-import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
-import {iocRegionCandidates} from '../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
+import { iocKeyOfficeCandidates } from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
+import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
+import { iocRegionCandidates } from '../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
 import { DQE_EXECUTE_PATH, executeFixtureItem } from './dqe-fixture-endpoint.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -14,28 +14,44 @@ const contractValidRoot = resolve(root, '../page/fixtures/contract-valid');
 const pages = pageFilesById(pagesRoot);
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
-  ['.js', 'text/javascript; charset=utf-8'],['.mjs','text/javascript; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.mjs', 'text/javascript; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],
-  ['.svg', 'image/svg+xml']
+  ['.svg', 'image/svg+xml'],
 ]);
 
 function contentFile(pathname) {
   const servingPages = pathname.startsWith('/pages/');
   const publicRoot = servingPages ? pagesRoot : root;
   const publicPath = servingPages ? pathname.slice('/pages'.length) : pathname;
-  const pageId = servingPages && /^\/[^/]+\.json$/.test(publicPath) ? publicPath.slice(1, -5) : undefined;
-  const file = pageId ? pages.get(pageId) ?? resolve(publicRoot, `.${publicPath}`) : resolve(publicRoot, `.${publicPath}`);
+  const pageId =
+    servingPages && /^\/[^/]+\.json$/.test(publicPath) ? publicPath.slice(1, -5) : undefined;
+  const file = pageId
+    ? (pages.get(pageId) ?? resolve(publicRoot, `.${publicPath}`))
+    : resolve(publicRoot, `.${publicPath}`);
   return { publicRoot, file };
 }
 
 async function findFixtureFile(pathname) {
-  if (!pathname.startsWith('/fixtures/') || !pathname.endsWith('.json')) return null;
+  if (!pathname.startsWith('/fixtures/') || !pathname.endsWith('.json')) {
+    return null;
+  }
   const name = pathname.slice('/fixtures/'.length);
-  if (name.includes('/') || name.includes('..')) return null;
+  if (name.includes('/') || name.includes('..')) {
+    return null;
+  }
   const embedCandidate = resolve(embedFixturesRoot, name);
   const validCandidate = resolve(contractValidRoot, name);
-  return await stat(embedCandidate).then(s => s.isFile() ? embedCandidate : null, () => null)
-    ?? await stat(validCandidate).then(s => s.isFile() ? validCandidate : null, () => null);
+  return (
+    (await stat(embedCandidate).then(
+      (s) => (s.isFile() ? embedCandidate : null),
+      () => null,
+    )) ??
+    (await stat(validCandidate).then(
+      (s) => (s.isFile() ? validCandidate : null),
+      () => null,
+    ))
+  );
 }
 
 async function serveStaticFile(pathname, response) {
@@ -45,31 +61,40 @@ async function serveStaticFile(pathname, response) {
     return;
   }
   const info = await stat(file);
-  if (!info.isFile()) throw new Error('Not a file');
+  if (!info.isFile()) {
+    throw new Error('Not a file');
+  }
   response.writeHead(200, {
-    'content-type': contentTypes.get(extname(file)) ?? 'application/octet-stream'
+    'content-type': contentTypes.get(extname(file)) ?? 'application/octet-stream',
   });
   createReadStream(file).pipe(response);
 }
 
 async function handleRequest(request, response) {
-  const pathname = decodeURIComponent(
-    new URL(request.url ?? '/', 'http://127.0.0.1').pathname
-  );
+  const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://127.0.0.1').pathname);
   if (pathname === '/__fixtures/key-office-filter.js') {
     response.writeHead(200, { 'content-type': 'text/javascript' });
     createReadStream(resolve(root, 'tests/fixtures/key-office-filter.mjs')).pipe(response);
     return;
   }
-  if (pathname === '/favicon.ico') { response.writeHead(204).end(); return; }
+  if (pathname === '/favicon.ico') {
+    response.writeHead(204).end();
+    return;
+  }
   const fixtureTarget = await findFixtureFile(pathname);
   if (fixtureTarget) {
     response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
     createReadStream(fixtureTarget).pipe(response);
     return;
   }
-  if (pathname === '/__fixtures/filter-candidates' && request.method === 'POST') { await respondCandidates(request, response); return; }
-  if (pathname === DQE_EXECUTE_PATH) { await respondDqe(request, response); return; }
+  if (pathname === '/__fixtures/filter-candidates' && request.method === 'POST') {
+    await respondCandidates(request, response);
+    return;
+  }
+  if (pathname === DQE_EXECUTE_PATH) {
+    await respondDqe(request, response);
+    return;
+  }
   if (/^\/pages\/[^/.]+$/.test(pathname)) {
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     createReadStream(resolve(root, 'examples/navigation.html')).pipe(response);
@@ -88,7 +113,9 @@ createServer(async (request, response) => {
   const origin = `http://127.0.0.1:${process.env.MC_EMBED_EXAMPLE_PORT ?? 4175}`;
   console.log(`嵌入示例内容服务已启动：${origin}（Ctrl+C 停止）`);
   console.log(`  DQE 端点：${origin}${DQE_EXECUTE_PATH}`);
-  for (const id of pageIds()) console.log(`  页面：${origin}/pages/${id}`);
+  for (const id of pageIds()) {
+    console.log(`  页面：${origin}/pages/${id}`);
+  }
 });
 
 /** 启动时列出可直接打开的页面，省得对着一个没有回显的进程猜它起没起。 */
@@ -102,9 +129,19 @@ function pageIds() {
 
 async function respondCandidates(request, response) {
   const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
   const value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  json(response, 200, iocKeyOfficeCandidates(value) ?? iocRegionCandidates(value,{names:request.headers['x-ioc-region-values']==='names',includeGeo:request.headers['x-ioc-region-geo']!=='no'}));
+  json(
+    response,
+    200,
+    iocKeyOfficeCandidates(value) ??
+      iocRegionCandidates(value, {
+        names: request.headers['x-ioc-region-values'] === 'names',
+        includeGeo: request.headers['x-ioc-region-geo'] !== 'no',
+      }),
+  );
 }
 
 async function respondDqe(request, response) {
@@ -113,7 +150,9 @@ async function respondDqe(request, response) {
     return;
   }
   const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
   let body;
   try {
     body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -128,7 +167,7 @@ async function respondDqe(request, response) {
   json(response, 200, {
     retCode: 'CBC.0000',
     retDesc: null,
-    results: body.dsl_list.map(executeFixtureItem)
+    results: body.dsl_list.map(executeFixtureItem),
   });
 }
 

@@ -45,7 +45,9 @@
   } = $props();
 
   let manualOpen = $state(false);
-  const showManualRow = $derived(manualOpen || available.length === 0 || manualValue.trim().length > 0);
+  const showManualRow = $derived(
+    manualOpen || available.length === 0 || manualValue.trim().length > 0,
+  );
 </script>
 
 <div class="group-card">
@@ -59,7 +61,7 @@
           disabled={disabled || verifying}
           options={[
             { value: '', label: selectPlaceholder },
-            ...available.map((item) => ({ value: item.queryField, label: item.label ?? item.queryField })),
+            ...available.map((item): { value: string; label: string } => ({ value: item.queryField, label: item.label ?? item.queryField })),
           ]}
           onchange={onAddCatalog}
         />
@@ -77,7 +79,7 @@
               class="chip-remove"
               aria-label={`${removeLabelPrefix} ${item}`}
               disabled={disabled || verifying}
-              onclick={() => onRemove(item)}
+              onclick={(): void => onRemove(item)}
             >×</button>
           {/if}
         </span>
@@ -93,8 +95,8 @@
         value={manualValue}
         placeholder={manualPlaceholder}
         disabled={disabled || verifying}
-        oninput={(v) => (manualValue = v)}
-        oncommit={(v) => (manualValue = v)}
+        oninput={(v): string => (manualValue = v)}
+        oncommit={(v): string => (manualValue = v)}
       />
       <Button
         variant={primaryButton && available.length === 0 ? 'primary' : undefined}
@@ -104,7 +106,7 @@
     </div>
   {:else}
     <div class="manual-toggle-row">
-      <button type="button" class="manual-toggle" {disabled} onclick={() => (manualOpen = true)}>
+      <button type="button" class="manual-toggle" {disabled} onclick={(): boolean => (manualOpen = true)}>
         + 手动添加目录外字段
       </button>
     </div>

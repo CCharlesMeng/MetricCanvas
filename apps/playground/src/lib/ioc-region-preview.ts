@@ -1,4 +1,4 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { FilterCandidatesResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import type { DisplayInputsSnapshot, DisplayInputsSource } from '@metriccanvas/engine/ui';
 import { iocRegionCandidates } from '../../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
 
@@ -9,7 +9,7 @@ export function withIocRegionCandidates(
 ): RuntimeDataGateway {
   return {
     ...base,
-    async fetchFilterCandidates(request, options) {
+    async fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
       options.signal.throwIfAborted();
       return (
         iocRegionCandidates(request, { names: true, includeGeo }) ??
@@ -32,26 +32,34 @@ export function createDeferredRegionDisplayInputs(base: DisplayInputsSource): {
       ? snap
       : { ...snap, values: { ...snap.values, regionDepartment: { status: 'pending' } } };
   };
-  const unsubscribe = base.subscribe(() => {
+  const unsubscribe = base.subscribe((): void => {
     const next = read();
-    for (const run of listeners) run(next);
+    for (const run of listeners) {
+      run(next);
+    }
   });
   return {
     source: {
       getSnapshot: read,
-      subscribe(run) {
+      subscribe(run): () => void {
         listeners.add(run);
-        return () => {
+        return (): void => {
           listeners.delete(run);
-          if (listeners.size === 0) unsubscribe();
+          if (listeners.size === 0) {
+            unsubscribe();
+          }
         };
       },
     },
-    release() {
-      if (released) return;
+    release(): void {
+      if (released) {
+        return;
+      }
       released = true;
       const next = read();
-      for (const run of listeners) run(next);
+      for (const run of listeners) {
+        run(next);
+      }
     },
   };
 }

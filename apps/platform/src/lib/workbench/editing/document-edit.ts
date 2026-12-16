@@ -1,18 +1,3 @@
-import {
-  constructComponent,
-  resultShapeOfUnit,
-  type ComponentInput
-} from './component-building';
-import { retainChartConstants } from './chart-value-conversion';
-import { recommendComponents, type ComponentCandidate } from './component-selection';
-import { validate, normalizePageDocument } from '@metriccanvas/page';
-import { isChartOptionError, type QueryFieldDefinition } from '../../page-bridge';
-import {
-  normalizeAuthoringDropTarget,
-  type AuthoringDraftSection,
-  type AuthoringDropTarget
-} from '@metriccanvas/metric-canvas/types';
-
 /**
  * 画布与配置面板的本地文档改写(#65 检查器):全部为纯函数,输入输出都是
  * 创作态使用原子双投影：canvasDocument 允许内容分区暂时为空，
@@ -20,6 +5,16 @@ import {
  * 沉淀与 metadata 的唯一输入。组件类型替换由工作台局部构造器推导 props，
  * 不运行整页装配器；共同规则由浏览器/Python 共享用例验证。
  */
+import { constructComponent, resultShapeOfUnit, type ComponentInput } from './component-building';
+import { retainChartConstants } from './chart-value-conversion';
+import { recommendComponents, type ComponentCandidate } from './component-selection';
+import { validate, normalizePageDocument } from '@metriccanvas/page';
+import { isChartOptionError, type QueryFieldDefinition } from '../../page-bridge';
+import {
+  normalizeAuthoringDropTarget,
+  type AuthoringDraftSection,
+  type AuthoringDropTarget,
+} from '@metriccanvas/metric-canvas/types';
 
 export interface ComponentLocator {
   sectionId: string;
@@ -42,11 +37,11 @@ export type DocumentEditResult =
   | { ok: false; message: string };
 
 /** 只从正式有效 PageDocument 建立创作草稿；外部无效文档不得借草稿层进入。 */
-export function createCanvasAuthoringDraft(
-  document: Record<string, unknown>
-): DocumentEditResult {
+export function createCanvasAuthoringDraft(document: unknown): DocumentEditResult {
   const normalized = normalizePageDocument(document);
-  if (!normalized.ok) return invalidResult(normalized.errors);
+  if (!normalized.ok) {
+    return invalidResult(normalized.errors);
+  }
   return projectCanvasDraft({ ...normalized.document });
 }
 
@@ -54,68 +49,83 @@ export function createCanvasAuthoringDraft(
 export function restoreCanvasAuthoringDraft(value: unknown): DocumentEditResult {
   const stored = recordOf(value);
   const canvas = recordOf(stored?.canvasDocument);
-  if (!stored || !canvas) return { ok: false, message: '本地创作草稿结构无效' };
+  if (!stored || !canvas) {
+    return { ok: false, message: '本地创作草稿结构无效' };
+  }
   const projected = projectCanvasDraft(jsonClone(canvas));
-  if (!projected.ok) return projected;
+  if (!projected.ok) {
+    return projected;
+  }
   const stable = (input: unknown): string => {
-    if (Array.isArray(input)) return `[${input.map(stable).join(',')}]`;
-    if (input && typeof input === 'object') return `{${Object.entries(input).sort(([a], [b]) => a.localeCompare(b)).map(([key, child]) => `${JSON.stringify(key)}:${stable(child)}`).join(',')}}`;
+    if (Array.isArray(input)) {
+      return `[${input.map(stable).join(',')}]`;
+    }
+    if (input && typeof input === 'object') {
+      return `{${Object.entries(input)
+        .sort(([a], [b]): number => a.localeCompare(b))
+        .map(([key, child]): string => `${JSON.stringify(key)}:${stable(child)}`)
+        .join(',')}}`;
+    }
     return JSON.stringify(input);
   };
-  if (stable(projected.draft.pageDocument) !== stable(stored.pageDocument) || stable(projected.draft.authoringSections) !== stable(stored.authoringSections)) {
+  if (
+    stable(projected.draft.pageDocument) !== stable(stored.pageDocument) ||
+    stable(projected.draft.authoringSections) !== stable(stored.authoringSections)
+  ) {
     return { ok: false, message: '本地创作草稿双投影不一致，原记录已保留' };
   }
   return projected;
+}
+
+function initialRows(initial: ReturnType<typeof recordOf>): Pick<ComponentInput, 'initial'> {
+  if (!initial || typeof initial.capturedAt !== 'string' || !Array.isArray(initial.rows)) {
+    return {};
+  }
+  return {
+    initial: {
+      capturedAt: initial.capturedAt,
+      rows: initial.rows as NonNullable<ComponentInput['initial']>['rows'],
+      ...(typeof initial.totalCount === 'number' ? { totalCount: initial.totalCount } : {}),
+    },
+  };
 }
 
 /** 由文档数据源反推取数单元(装配输入):字段契约、查询定义与内嵌初始行。 */
 export function unitOfDataSource(
   document: Record<string, unknown>,
   dataSourceId: string,
-  overrides?: Partial<Pick<ComponentInput, 'title' | 'pinnedComponent'>>
+  overrides?: Partial<Pick<ComponentInput, 'title' | 'pinnedComponent'>>,
 ): ComponentInput | null {
   const dataSources = recordOf(document.dataSources);
   const dataSource = recordOf(dataSources?.[dataSourceId]);
   const source = recordOf(dataSource?.source);
   const fields = recordOf(dataSource?.fields);
   const query = recordOf(source?.query);
-  if (!source || !fields || !query || source.type !== 'query') return null;
+  if (!source || !fields || !query || source.type !== 'query') {
+    return null;
+  }
   const initial = recordOf(source.initial);
   return {
     dataSourceId,
     fields: fields as Record<string, QueryFieldDefinition>,
     query: query as unknown as ComponentInput['query'],
-    ...(initial &&
-    typeof initial.capturedAt === 'string' &&
-    Array.isArray(initial.rows)
-      ? {
-          initial: {
-            capturedAt: initial.capturedAt,
-            rows: initial.rows as ComponentInput['initial'] extends
-              | { rows: infer R }
-              | undefined
-              ? R
-              : never,
-            ...(typeof initial.totalCount === 'number'
-              ? { totalCount: initial.totalCount }
-              : {})
-          }
-        }
-      : {}),
+    ...initialRows(initial),
     ...(overrides?.title === undefined ? {} : { title: overrides.title }),
     ...(overrides?.pinnedComponent === undefined
       ? {}
-      : { pinnedComponent: overrides.pinnedComponent })
+      : { pinnedComponent: overrides.pinnedComponent }),
   };
 }
 
 /** 选中组件可切换的组件候选:硬闸与排序由推荐唯一实现给出。 */
 export function componentCandidatesFor(
   document: Record<string, unknown>,
-  dataSourceId: string
+  dataSourceId: string,
 ): ComponentCandidate[] {
   const unit = unitOfDataSource(document, dataSourceId);
-  if (!unit) return [];
+  if (!unit) {
+    return [];
+  }
   return recommendComponents(resultShapeOfUnit(unit));
 }
 
@@ -127,30 +137,50 @@ export function componentCandidatesFor(
 export function changeComponentType(
   draft: CanvasAuthoringDraft,
   locator: ComponentLocator,
-  newType: ComponentCandidate['type']
+  newType: ComponentCandidate['type'],
 ): DocumentEditResult {
   const next = jsonClone(draft.canvasDocument);
   const component = findComponent(next, locator);
-  if (!component) return { ok: false, message: '选中的组件不在当前文档里' };
-  if (component.type === newType) return projectCanvasDraft(next);
-  const dataSourceId =
-    typeof recordOf(component.data)?.main === 'string'
-      ? (recordOf(component.data)!.main as string)
-      : null;
-  if (!dataSourceId) return { ok: false, message: '该组件不消费页面数据源,无法切换形态' };
+  if (!component) {
+    return { ok: false, message: '选中的组件不在当前文档里' };
+  }
+  if (component.type === newType) {
+    return projectCanvasDraft(next);
+  }
+  const dataSourceId = recordOf(component.data)?.main;
+  if (typeof dataSourceId !== 'string' || !dataSourceId) {
+    return { ok: false, message: '该组件不消费页面数据源,无法切换形态' };
+  }
 
   const currentTitle = recordOf(component.props)?.title;
   const unit = unitOfDataSource(next, dataSourceId, {
     ...(typeof currentTitle === 'string' ? { title: currentTitle } : {}),
-    pinnedComponent: newType
+    pinnedComponent: newType,
   });
-  if (!unit) return { ok: false, message: '无法从文档反推取数单元' };
+  if (!unit) {
+    return { ok: false, message: '无法从文档反推取数单元' };
+  }
 
   const built = constructComponent(unit, newType);
-  if (!built.ok) return built;
-  const retained = retainChartConstants(recordOf(component.props) ?? {}, newType, built.component.props);
-  if (!retained.ok) return retained;
-  if (recordOf(component.props)?.echartsOption !== undefined) console.warn('[MetricCanvas][CHART_OPTION_DROPPED]', { componentId: component.id, from: component.type, to: newType, path: 'props.echartsOption' });
+  if (!built.ok) {
+    return built;
+  }
+  const retained = retainChartConstants(
+    recordOf(component.props) ?? {},
+    newType,
+    built.component.props,
+  );
+  if (!retained.ok) {
+    return retained;
+  }
+  if (recordOf(component.props)?.echartsOption !== undefined) {
+    console.warn('[MetricCanvas][CHART_OPTION_DROPPED]', {
+      componentId: component.id,
+      from: component.type,
+      to: newType,
+      path: 'props.echartsOption',
+    });
+  }
   component.type = built.component.type;
   component.props = retained.props;
   return projectCanvasDraft(next);
@@ -163,19 +193,23 @@ export function changeComponentType(
 export function moveComponent(
   draft: CanvasAuthoringDraft,
   source: ComponentLocator,
-  destination: ComponentDropTarget
+  destination: ComponentDropTarget,
 ): DocumentEditResult {
   const next = jsonClone(draft.canvasDocument);
   const fromSection = findSection(next, source.sectionId);
   const toSection = findSection(next, destination.sectionId);
-  if (!fromSection || !toSection) return { ok: false, message: '分区不存在' };
+  if (!fromSection || !toSection) {
+    return { ok: false, message: '分区不存在' };
+  }
   const fromIndex = componentIndex(fromSection, source.componentId);
-  if (fromIndex < 0) return { ok: false, message: '被移动的组件不在当前文档里' };
+  if (fromIndex < 0) {
+    return { ok: false, message: '被移动的组件不在当前文档里' };
+  }
   const destinationComponents = toSection.components as unknown[];
   const normalized = normalizeAuthoringDropTarget(
     { sectionId: source.sectionId, index: fromIndex },
     destination,
-    destinationComponents.length
+    destinationComponents.length,
   );
   if (normalized.kind === 'invalid') {
     return { ok: false, message: '目标插槽不在当前文档里' };
@@ -193,14 +227,20 @@ export function moveComponent(
 /** 删除顶层组件，保留共享数据源；双投影统一校验，引用失效时原子拒绝。 */
 export function deleteComponent(
   draft: CanvasAuthoringDraft,
-  locator: ComponentLocator
+  locator: ComponentLocator,
 ): DocumentEditResult {
   const next = jsonClone(draft.canvasDocument);
   const section = findSection(next, locator.sectionId);
-  if (!section) return { ok: false, message: '分区不存在' };
+  if (!section) {
+    return { ok: false, message: '分区不存在' };
+  }
   const index = componentIndex(section, locator.componentId);
-  if (index < 0) return { ok: false, message: '选中的组件不在当前文档里' };
-  if (draft.authoringSections.reduce((count, section) => count + section.componentIds.length, 0) <= 1) {
+  if (index < 0) {
+    return { ok: false, message: '选中的组件不在当前文档里' };
+  }
+  if (
+    draft.authoringSections.reduce((count, section): number => count + section.componentIds.length, 0) <= 1
+  ) {
     return { ok: false, message: '页面至少需要一个组件，无法删除最后一个组件' };
   }
   (section.components as unknown[]).splice(index, 1);
@@ -211,35 +251,53 @@ export function deleteComponent(
 
 /** 组件标题与宽度编辑；宽度按所属分区的实际列轨数夹取。 */
 /** Explicitly edit only the page-level title declaration, retaining all component titles and bindings. */
-export function editPageTitle(draft:CanvasAuthoringDraft,title:string):DocumentEditResult {
-  const document=jsonClone(draft.canvasDocument);const meta=recordOf(document.meta)??{};
-  if(title.trim()==='')delete meta.title;else meta.title=title;
-  document.meta=meta;return projectCanvasDraft(document);
+export function editPageTitle(draft: CanvasAuthoringDraft, title: string): DocumentEditResult {
+  const document = jsonClone(draft.canvasDocument);
+  const meta = recordOf(document.meta) ?? {};
+  if (title.trim() === '') {
+    delete meta.title;
+  } else {
+    meta.title = title;
+  }
+  document.meta = meta;
+  return projectCanvasDraft(document);
 }
 
 export function editComponent(
   draft: CanvasAuthoringDraft,
   locator: ComponentLocator,
-  edit: { title?: string; span?: number }
+  edit: { title?: string; span?: number },
 ): DocumentEditResult {
   const next = jsonClone(draft.canvasDocument);
   const component = findComponent(next, locator);
-  if (!component) return { ok: false, message: '选中的组件不在当前文档里' };
+  if (!component) {
+    return { ok: false, message: '选中的组件不在当前文档里' };
+  }
   if (edit.title !== undefined) {
     const props = recordOf(component.props) ?? {};
-    const target=component.type==='iocHeader'?recordOf(props.identity)??{}:props;
-    if (edit.title.trim() === '') delete target.title;
-    else target.title = edit.title;
-    if(component.type==='iocHeader')props.identity=target;
+    const target = component.type === 'iocHeader' ? (recordOf(props.identity) ?? {}) : props;
+    if (edit.title.trim() === '') {
+      delete target.title;
+    } else {
+      target.title = edit.title;
+    }
+    if (component.type === 'iocHeader') {
+      props.identity = target;
+    }
     component.props = props;
   }
   if (edit.span !== undefined) {
-    if(component.type==='iocHeader'&&edit.span!==12)return {ok:false,message:'IOC 页头必须占满分区，span 为12'};
+    if (component.type === 'iocHeader' && edit.span !== 12) {
+      return { ok: false, message: 'IOC 页头必须占满分区，span 为12' };
+    }
     const layout = recordOf(component.layout) ?? {};
     const section = findSection(next, locator.sectionId);
     const tracks = section?.columnTracks;
     const columnCount = Array.isArray(tracks) ? tracks.length : 12;
-    layout.span = component.type==='iocHeader'?12:Math.min(columnCount, Math.max(1, Math.round(edit.span)));
+    layout.span =
+      component.type === 'iocHeader'
+        ? 12
+        : Math.min(columnCount, Math.max(1, Math.round(edit.span)));
     component.layout = layout;
   }
   return projectCanvasDraft(next);
@@ -248,12 +306,14 @@ export function editComponent(
 /** 由组件 id 反查其完整定位(检查器清单点击联动画布选中用)。 */
 export function locatorOfComponent(
   document: Record<string, unknown>,
-  componentId: string
+  componentId: string,
 ): ComponentLocator | null {
-  const sections = Array.isArray(document.sections) ? document.sections : [];
+  const sections: readonly unknown[] = Array.isArray(document.sections) ? document.sections : [];
   for (const section of sections) {
     const record = recordOf(section);
-    if (!record || typeof record.id !== 'string') continue;
+    if (!record || typeof record.id !== 'string') {
+      continue;
+    }
     if (componentIndex(record, componentId) >= 0) {
       return { sectionId: record.id, componentId };
     }
@@ -262,9 +322,7 @@ export function locatorOfComponent(
 }
 
 /** Internal validated projection shared by closed authoring operations. */
-export function projectCanvasDraft(
-  canvasDocument: Record<string, unknown>
-): DocumentEditResult {
+export function projectCanvasDraft(canvasDocument: Record<string, unknown>): DocumentEditResult {
   const authoringSections = authoringSectionsOf(canvasDocument);
   if (authoringSections === null) {
     return { ok: false, message: '创作草稿的内容分区结构无效' };
@@ -272,7 +330,7 @@ export function projectCanvasDraft(
 
   const pageDocument = jsonClone(canvasDocument);
   if (Array.isArray(pageDocument.sections)) {
-    pageDocument.sections = pageDocument.sections.filter((value) => {
+    pageDocument.sections = pageDocument.sections.filter((value: unknown): boolean => {
       const section = recordOf(value);
       return !section || !Array.isArray(section.components) || section.components.length > 0;
     });
@@ -283,7 +341,7 @@ export function projectCanvasDraft(
   }
   return {
     ok: true,
-    draft: { canvasDocument, pageDocument, authoringSections }
+    draft: { canvasDocument, pageDocument, authoringSections },
   };
 }
 
@@ -294,7 +352,9 @@ function parseAuthoringSection(value: unknown): AuthoringDraftSection | null {
   if (!section || typeof section.id !== 'string' || !Array.isArray(section.components)) {
     return null;
   }
-  if (section.title !== undefined && typeof section.title !== 'string') return null;
+  if (section.title !== undefined && typeof section.title !== 'string') {
+    return null;
+  }
   if (
     section.container !== undefined &&
     (typeof section.container !== 'string' || !VALID_SECTION_CONTAINERS.has(section.container))
@@ -302,9 +362,11 @@ function parseAuthoringSection(value: unknown): AuthoringDraftSection | null {
     return null;
   }
   const componentIds: string[] = [];
-  for (const componentValue of section.components) {
+  for (const componentValue of section.components as readonly unknown[]) {
     const component = recordOf(componentValue);
-    if (!component || typeof component.id !== 'string') return null;
+    if (!component || typeof component.id !== 'string') {
+      return null;
+    }
     componentIds.push(component.id);
   }
   return {
@@ -313,28 +375,40 @@ function parseAuthoringSection(value: unknown): AuthoringDraftSection | null {
     ...(section.container === undefined
       ? {}
       : { container: section.container as AuthoringDraftSection['container'] }),
-    componentIds
+    componentIds,
   };
 }
 
-function authoringSectionsOf(
-  document: Record<string, unknown>
-): AuthoringDraftSection[] | null {
-  if (!Array.isArray(document.sections)) return null;
+function authoringSectionsOf(document: Record<string, unknown>): AuthoringDraftSection[] | null {
+  if (!Array.isArray(document.sections)) {
+    return null;
+  }
   const result: AuthoringDraftSection[] = [];
-  for (const value of document.sections) {
+  for (const value of document.sections as readonly unknown[]) {
     const parsed = parseAuthoringSection(value);
-    if (!parsed) return null;
+    if (!parsed) {
+      return null;
+    }
     result.push(parsed);
   }
   return result;
 }
 
 function invalidResult(
-  errors: ReturnType<typeof validate>
+  errors: ReturnType<typeof validate>,
 ): Extract<DocumentEditResult, { ok: false }> {
-  for (const error of errors) if (isChartOptionError(error)) console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
-  return { ok: false, message: errors.filter(error => !isChartOptionError(error)).map((error) => error.message).join('、') };
+  for (const error of errors) {
+    if (isChartOptionError(error)) {
+      console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
+    }
+  }
+  return {
+    ok: false,
+    message: errors
+      .filter((error): boolean => !isChartOptionError(error))
+      .map((error): string => error.message)
+      .join('、'),
+  };
 }
 
 interface MutableComponent extends Record<string, unknown> {
@@ -344,9 +418,9 @@ interface MutableComponent extends Record<string, unknown> {
 
 function findSection(
   document: Record<string, unknown>,
-  sectionId: string
+  sectionId: string,
 ): Record<string, unknown> | null {
-  const sections = Array.isArray(document.sections) ? document.sections : [];
+  const sections: readonly unknown[] = Array.isArray(document.sections) ? document.sections : [];
   for (const section of sections) {
     const record = recordOf(section);
     if (record && record.id === sectionId && Array.isArray(record.components)) {
@@ -359,18 +433,22 @@ function findSection(
 function componentIndex(section: Record<string, unknown>, componentId: string): number {
   const components = Array.isArray(section.components) ? section.components : [];
   return components.findIndex(
-    (component) => recordOf(component)?.id === componentId
+    (component: unknown): boolean => recordOf(component)?.id === componentId,
   );
 }
 
 function findComponent(
   document: Record<string, unknown>,
-  locator: ComponentLocator
+  locator: ComponentLocator,
 ): MutableComponent | null {
   const section = findSection(document, locator.sectionId);
-  if (!section) return null;
+  if (!section) {
+    return null;
+  }
   const index = componentIndex(section, locator.componentId);
-  if (index < 0) return null;
+  if (index < 0) {
+    return null;
+  }
   return (section.components as unknown[])[index] as MutableComponent;
 }
 
@@ -390,25 +468,37 @@ function jsonClone<T>(value: T): T {
 }
 
 /** 相邻关系变更时清除旧连接；编辑意图与断边清理共用一次历史投影。 */
-function clearBrokenMetricConnections(previous: Record<string, unknown>, next: Record<string, unknown>): void {
-  const neighbors = (document: Record<string, unknown>) => {
+function clearBrokenMetricConnections(
+  previous: Record<string, unknown>,
+  next: Record<string, unknown>,
+): void {
+  const neighbors = (document: Record<string, unknown>): Map<string, string> => {
     const result = new Map<string, string>();
-    for (const value of Array.isArray(document.sections) ? document.sections : []) {
+    for (const value of Array.isArray(document.sections) ? document.sections as readonly unknown[] : []) {
       const section = recordOf(value);
       const components = Array.isArray(section?.components) ? section.components.map(recordOf) : [];
-      components.forEach((component, index) => {
-        if (typeof component?.id === 'string') result.set(component.id, JSON.stringify([section?.id, components[index - 1]?.id]));
+      components.forEach((component, index): void => {
+        if (typeof component?.id === 'string') {
+          result.set(component.id, JSON.stringify([section?.id, components[index - 1]?.id]));
+        }
       });
     }
     return result;
   };
-  const oldNeighbors = neighbors(previous), newNeighbors = neighbors(next);
-  for (const value of Array.isArray(next.sections) ? next.sections : []) {
+  const oldNeighbors = neighbors(previous);
+  const newNeighbors = neighbors(next);
+  for (const value of Array.isArray(next.sections) ? (next.sections as readonly unknown[]) : []) {
     const section = recordOf(value);
-    for (const value of Array.isArray(section?.components) ? section.components : []) {
-      const component = recordOf(value), layout = recordOf(component?.layout);
-      if (component?.type === 'metricCard' && layout?.before !== undefined &&
-          oldNeighbors.get(String(component.id)) !== newNeighbors.get(String(component.id))) delete layout.before;
+    for (const value of Array.isArray(section?.components) ? section.components as readonly unknown[] : []) {
+      const component = recordOf(value);
+      const layout = recordOf(component?.layout);
+      if (
+        component?.type === 'metricCard' &&
+        layout?.before !== undefined &&
+        oldNeighbors.get(String(component.id)) !== newNeighbors.get(String(component.id))
+      ) {
+        delete layout.before;
+      }
     }
   }
 }

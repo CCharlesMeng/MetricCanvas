@@ -33,15 +33,17 @@ export function parseColorList(raw: string): string[] {
   let start = 0;
   for (let index = 0; index < raw.length; index += 1) {
     const character = raw[index];
-    if (character === '(') depth += 1;
-    else if (character === ')') depth = Math.max(0, depth - 1);
-    else if (character === ',' && depth === 0) {
+    if (character === '(') {
+      depth += 1;
+    } else if (character === ')') {
+      depth = Math.max(0, depth - 1);
+    } else if (character === ',' && depth === 0) {
       colors.push(raw.slice(start, index));
       start = index + 1;
     }
   }
   colors.push(raw.slice(start));
-  return colors.map((color) => color.trim()).filter((color) => color !== '');
+  return colors.map((color): string => color.trim()).filter((color): boolean => color !== '');
 }
 
 /** 空色列与缺席等价:两者都表示「沿用图表库内置色」。 */
@@ -55,7 +57,7 @@ export function colorListOrUndefined(colors: ColorList): ColorList | undefined {
  */
 export function readColorList(
   element: Element | null | undefined,
-  property: string
+  property: string,
 ): ColorList | undefined {
   return colorListOrUndefined(parseColorList(readCustomProperty(element, property)));
 }
@@ -72,7 +74,9 @@ export function categoryDomain(values: Iterable<unknown>): string[] {
   const seen = new Set<string>();
   for (const value of values) {
     const category = String(value ?? '');
-    if (seen.has(category)) continue;
+    if (seen.has(category)) {
+      continue;
+    }
     seen.add(category);
     domain.push(category);
   }
@@ -86,18 +90,19 @@ export function categoryDomain(values: Iterable<unknown>): string[] {
 export function categoricalColor(
   palette: ColorList | undefined,
   category: unknown,
-  domain: readonly string[]
+  domain: readonly string[],
 ): string | undefined {
-  if (!palette || palette.length === 0) return undefined;
+  if (!palette || palette.length === 0) {
+    return undefined;
+  }
   const position = domain.indexOf(String(category ?? ''));
   return position < 0 ? undefined : palette[position % palette.length];
 }
 
 /** 按档位序号取色:柱状图 role 档位、折线系列序号一类没有类别域的场景。 */
-export function serialColor(
-  palette: ColorList | undefined,
-  index: number
-): string | undefined {
-  if (!palette || palette.length === 0 || index < 0) return undefined;
+export function serialColor(palette: ColorList | undefined, index: number): string | undefined {
+  if (!palette || palette.length === 0 || index < 0) {
+    return undefined;
+  }
   return palette[index % palette.length];
 }

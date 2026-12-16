@@ -6,7 +6,7 @@ import type {
 } from './filters/filter-types';
 import type { ConditionScalar } from './schema/condition';
 
-/**
+/*
  * Pure leaf type definitions shared by `condition.ts` and `period-facts.ts`.
  */
 

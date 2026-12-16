@@ -1,7 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { TableColumn } from '@metriccanvas/page/internal';
-  import { currentTimeValue, isEnglishLocale, localizeDisplayUnit, localizeEngineErrorMessage } from '@metriccanvas/page/internal';
+  import {
+    currentTimeValue,
+    isEnglishLocale,
+    localizeDisplayUnit,
+    localizeEngineErrorMessage,
+  } from '@metriccanvas/page/internal';
   import { detailsPopover as tableFilterPopover } from '@metriccanvas/ui';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField } from '../../../shared/component-data';
@@ -36,7 +41,7 @@
     oncandidatesearch,
     oncandidatemore,
     oncandidateretry,
-    onheaderfilter
+    onheaderfilter,
   }: Props = $props();
 
   const readLocale = useRuntimeLocale();
@@ -49,32 +54,36 @@
   let dateError = $state('');
 
   const filterMode = $derived(column.filterable?.mode);
-  const showSelectAll = $derived(column.filterable?.mode === 'select' && Boolean(column.filterable.showSelectAll));
+  const showSelectAll = $derived(
+    column.filterable?.mode === 'select' && Boolean(column.filterable.showSelectAll),
+  );
   const showSearch = $derived(
     column.filterable?.mode === 'select' &&
-      (column.filterable.showSearch ?? (!column.enumValues && view.legacyCandidateSearch === true))
+      (column.filterable.showSearch ?? (!column.enumValues && view.legacyCandidateSearch === true)),
   );
-  const selected = $derived.by((): (string | number)[] => {
+  const selected = $derived.by((): Array<string | number> => {
     const value = view.headerFilters[field];
     return value?.mode === 'select' ? value.values : [];
   });
-  const allSelected = $derived.by(() => {
+  const allSelected = $derived.by((): boolean => {
     const value = view.headerFilters[field];
     return value?.mode === 'select' && value.all === true;
   });
   const active = $derived(view.headerFilters[field] !== undefined);
   const status = $derived(filterOptionsStatus[field]);
 
-  function filteredEnumOptions() {
+  function filteredEnumOptions(): NonNullable<TableColumn['enumValues']> {
     const term = showSearch ? enumSearch.trim().toLowerCase() : '';
     return placeholderOptionsLast(
-      (column.enumValues ?? []).filter((option) => option.label.toLowerCase().includes(term)),
-      (option) => option.label
+      (column.enumValues ?? []).filter((option): boolean => option.label.toLowerCase().includes(term)),
+      (option): string => option.label,
     );
   }
 
-  function completeFilterValues(): readonly (string | number)[] | undefined {
-    if (column.enumValues) return column.enumValues.map((option) => option.value);
+  function completeFilterValues(): ReadonlyArray<string | number> | undefined {
+    if (column.enumValues) {
+      return column.enumValues.map((option): string | number => option.value);
+    }
     if (!columnCandidates) {
       return !status || status === 'ready' ? (filterOptions[field] ?? []) : undefined;
     }
@@ -87,16 +96,18 @@
     ) {
       return undefined;
     }
-    return snapshot.candidates.map((candidate) => candidate.value);
+    return snapshot.candidates.map((candidate): string | number => candidate.value);
   }
 
-  function isCompleteSelection(values: readonly (string | number)[]): boolean {
-    if (column.filterable?.mode !== 'select' || !column.filterable.showSelectAll || !values.length) return false;
+  function isCompleteSelection(values: ReadonlyArray<string | number>): boolean {
+    if (column.filterable?.mode !== 'select' || !column.filterable.showSelectAll || !values.length) {
+      return false;
+    }
     const options = completeFilterValues();
-    return Boolean(options?.length && options.every((value) => values.includes(value)));
+    return Boolean(options?.length && options.every((value): boolean => values.includes(value)));
   }
 
-  function setFilterValues(values: (string | number)[], all = false) {
+  function setFilterValues(values: Array<string | number>, all = false): void {
     if (all) {
       onheaderfilter?.(field, { mode: 'select', values, all: true });
       return;
@@ -104,10 +115,14 @@
     onheaderfilter?.(field, values.length > 0 ? { mode: 'select', values } : null);
   }
 
-  function toggleFilterValue(option: string | number) {
+  function toggleFilterValue(option: string | number): void {
     const current = allSelected ? completeFilterValues() : selected;
-    if (!current) return;
-    const next = current.includes(option) ? current.filter((value) => value !== option) : [...current, option];
+    if (!current) {
+      return;
+    }
+    const next = current.includes(option)
+      ? current.filter((value): boolean => value !== option)
+      : [...current, option];
     setFilterValues(next, isCompleteSelection(next));
   }
 
@@ -117,13 +132,15 @@
   }
 
   /** 每次端点变更都上抛草稿,由壳回显并决定何时重查;两端清空即清除。 */
-  function emitDateRange(from: string, to: string) {
+  function emitDateRange(from: string, to: string): void {
     dateMaximum = currentTimeValue('date');
     dateError =
       from > dateMaximum || to > dateMaximum
         ? localizeEngineErrorMessage(`日期不得晚于 ${dateMaximum}`, locale)
         : '';
-    if (dateError) return;
+    if (dateError) {
+      return;
+    }
     onheaderfilter?.(field, from || to ? { mode: 'dateRange', from, to } : null);
   }
 
@@ -131,12 +148,18 @@
     const definition = resolveField(column.field, data).definition;
     if (definition?.type === 'money') {
       const currency = definition.currency === 'USD' ? 'USD' : 'CNY';
-      if (isEnglishLocale(locale)) return currency;
+      if (isEnglishLocale(locale)) {
+        return currency;
+      }
       return currency === 'USD' ? '美元' : '元';
     }
-    if (definition?.role === 'detail') return ui.numericFallbackUnit;
+    if (definition?.role === 'detail') {
+      return ui.numericFallbackUnit;
+    }
     const rawUnit = definition?.unit;
-    if (!rawUnit) return ui.numericFallbackUnit;
+    if (!rawUnit) {
+      return ui.numericFallbackUnit;
+    }
     return localizeDisplayUnit(rawUnit, locale) || ui.numericFallbackUnit;
   }
 
@@ -145,7 +168,7 @@
     return value?.mode === 'numberRange' ? value : { from: '', to: '' };
   }
 
-  function emitNumberRange(from: string, to: string) {
+  function emitNumberRange(from: string, to: string): void {
     onheaderfilter?.(field, from || to ? { mode: 'numberRange', from, to } : null);
   }
 
@@ -165,8 +188,10 @@
   data-mc-view-control
   data-os-theme={osTheme ? '' : undefined}
   use:tableFilterPopover
-  ontoggle={(event) => {
-    if (filterMode === 'select' && !column.enumValues) oncandidateopen?.(field, event.currentTarget.open);
+  ontoggle={(event): void => {
+    if (filterMode === 'select' && !column.enumValues) {
+      oncandidateopen?.(field, event.currentTarget.open);
+    }
   }}
 >
   <summary class:active title={ui.tableHeaderFilterTitle}>
@@ -176,20 +201,26 @@
     {#if filterMode === 'select'}
       {#if column.enumValues}
         {#if showSearch}
-          <input class="enum-search" type="search" aria-label={ui.searchFilterCandidatesAria} placeholder={ui.searchOptionsPlaceholder} bind:value={enumSearch} />
+          <input
+            class="enum-search"
+            type="search"
+            aria-label={ui.searchFilterCandidatesAria}
+            placeholder={ui.searchOptionsPlaceholder}
+            bind:value={enumSearch}
+          />
         {/if}
         {#if showSelectAll && !(showSearch && enumSearch.trim())}
           <SelectAllOptions
-            values={column.enumValues.map((option) => option.value)}
+            values={column.enumValues.map((option): string | number => option.value)}
             {selected}
             all={allSelected}
-            onchange={(values, all) => setFilterValues(values, all)}
+            onchange={(values, all): void => setFilterValues(values, all)}
           />
         {/if}
         <div class="option-list">
           {#each filteredEnumOptions() as option (JSON.stringify([typeof option.value, option.value]))}
             <label class="option">
-              <input type="checkbox" checked={selected.includes(option.value)} onchange={() => toggleFilterValue(option.value)} />
+              <input type="checkbox" checked={selected.includes(option.value)} onchange={(): void => toggleFilterValue(option.value)} />
               <span>{option.label}</span>
             </label>
           {:else}
@@ -204,8 +235,8 @@
           {showSearch}
           all={allSelected}
           {selected}
-          onchange={(value) => toggleFilterValue(value)}
-          onselectall={(values, all) => setFilterValues(values, all)}
+          onchange={(value): void => toggleFilterValue(value)}
+          onselectall={(values, all): void => setFilterValues(values, all)}
           onsearch={oncandidatesearch}
           onmore={oncandidatemore}
           onretry={oncandidateretry}
@@ -216,8 +247,8 @@
             values={filterOptions[field] ?? []}
             {selected}
             all={allSelected}
-            disabled={!allSelected && Boolean(status) && !['ready', 'empty'].includes(status!)}
-            onchange={(values, all) => setFilterValues(values, all)}
+            disabled={!allSelected && Boolean(status) && !['ready', 'empty'].includes(status)}
+            onchange={(values, all): void => setFilterValues(values, all)}
           />
         {/if}
         <div class="option-list">
@@ -227,7 +258,7 @@
                 type="checkbox"
                 checked={allSelected || selected.includes(option)}
                 disabled={allSelected && !completeFilterValues()}
-                onchange={() => toggleFilterValue(option)}
+                onchange={(): void => toggleFilterValue(option)}
               />
               <span>{option}</span>
             </label>
@@ -246,23 +277,23 @@
         <input
           type="date"
           max={dateMaximum}
-          onfocus={() => {
+          onfocus={(): void => {
             dateMaximum = currentTimeValue('date');
             dateError = '';
           }}
           value={range.from}
-          onchange={(event) => emitDateRange(event.currentTarget.value, range.to)}
+          onchange={(event): void => emitDateRange(event.currentTarget.value, range.to)}
         />
         <span class="sep">{ui.rangeToShort}</span>
         <input
           type="date"
           max={dateMaximum}
-          onfocus={() => {
+          onfocus={(): void => {
             dateMaximum = currentTimeValue('date');
             dateError = '';
           }}
           value={range.to}
-          onchange={(event) => emitDateRange(range.from, event.currentTarget.value)}
+          onchange={(event): void => emitDateRange(range.from, event.currentTarget.value)}
         />
       </div>
       {#if dateError}<span class="hint" role="status">{dateError}</span>{/if}
@@ -275,7 +306,7 @@
           aria-label={ui.minValueAria}
           placeholder={ui.minPlaceholder}
           value={range.from}
-          onchange={(event) => emitNumberRange(event.currentTarget.value, range.to)}
+          onchange={(event): void => emitNumberRange(event.currentTarget.value, range.to)}
         />
         <span class="sep">{ui.rangeToShort}</span>
         <input
@@ -284,7 +315,7 @@
           aria-label={ui.maxValueAria}
           placeholder={ui.maxPlaceholder}
           value={range.to}
-          onchange={(event) => emitNumberRange(range.from, event.currentTarget.value)}
+          onchange={(event): void => emitNumberRange(range.from, event.currentTarget.value)}
         />
       </div>
       <span class="hint">{ui.originalUnitPrefix}{rangeUnit()}</span>

@@ -103,12 +103,18 @@ function isObj(v: unknown): v is JsonObj {
 }
 
 export function parseTraceFile(tracePath: string): TraceEvent[] {
-  if (!existsSync(tracePath)) return [];
+  if (!existsSync(tracePath)) {
+    return [];
+  }
   const raw = readFileSync(tracePath, 'utf8').trim();
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
   const out: TraceEvent[] = [];
   for (const line of raw.split('\n')) {
-    if (!line.trim()) continue;
+    if (!line.trim()) {
+      continue;
+    }
     try {
       out.push(JSON.parse(line) as TraceEvent);
     } catch {
@@ -136,15 +142,23 @@ function accumulateTraceEvent(acc: TraceAcc, ev: TraceEvent): void {
   acc.cliDurationMs += ev.durationMs || 0;
   if (ev.op === 'content.read') {
     acc.contentReadCalls += 1;
-    if (ev.topic && ev.key) acc.readKeys.push(`${ev.topic}/${ev.key}`);
-    if (ev.status !== 'ok') acc.contentReadErrors += 1;
+    if (ev.topic && ev.key) {
+      acc.readKeys.push(`${ev.topic}/${ev.key}`);
+    }
+    if (ev.status !== 'ok') {
+      acc.contentReadErrors += 1;
+    }
     return;
   }
   if (ev.op === 'page.validate') {
     acc.validateCalls += 1;
     const failed = ev.status !== 'ok' || (ev.errorCount ?? 0) > 0;
-    if (failed) acc.validateFailures += 1;
-    if (acc.firstValidatePassed === null) acc.firstValidatePassed = !failed;
+    if (failed) {
+      acc.validateFailures += 1;
+    }
+    if (acc.firstValidatePassed === null) {
+      acc.firstValidatePassed = !failed;
+    }
   }
 }
 
@@ -164,7 +178,9 @@ export function computeEfficiencyMetrics(
     totalToolPayloadBytes: 0,
     cliDurationMs: 0,
   };
-  for (const ev of events) accumulateTraceEvent(acc, ev);
+  for (const ev of events) {
+    accumulateTraceEvent(acc, ev);
+  }
 
   return {
     wallClockSec: Math.round(wallClockSec * 10) / 10,
@@ -188,19 +204,29 @@ const COMPONENT_CHILD_KEYS = ['component', 'components', 'sections', 'tabs'] as 
 const PROPS_CHILD_KEYS = ['components', 'tabs', 'body'] as const;
 
 function walkComponents(node: unknown, out: JsonObj[]): void {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (Array.isArray(node)) {
-    for (const item of node) walkComponents(item, out);
+    for (const item of node) {
+      walkComponents(item, out);
+    }
     return;
   }
   const obj = node as JsonObj;
-  if (typeof obj.type === 'string' && typeof obj.id === 'string') out.push(obj);
+  if (typeof obj.type === 'string' && typeof obj.id === 'string') {
+    out.push(obj);
+  }
   for (const key of COMPONENT_CHILD_KEYS) {
-    if (obj[key] && typeof obj[key] === 'object') walkComponents(obj[key], out);
+    if (obj[key] && typeof obj[key] === 'object') {
+      walkComponents(obj[key], out);
+    }
   }
   if (isObj(obj.props)) {
     for (const key of PROPS_CHILD_KEYS) {
-      if (obj.props[key] && typeof obj.props[key] === 'object') walkComponents(obj.props[key], out);
+      if (obj.props[key] && typeof obj.props[key] === 'object') {
+        walkComponents(obj.props[key], out);
+      }
     }
   }
 }
@@ -212,16 +238,26 @@ function collectHeaderFilterInfo(components: readonly JsonObj[]): {
   const seen = new Set<string>();
   let hasFilterRows = false;
   for (const comp of components) {
-    if (comp.type !== 'iocHeader' || !isObj(comp.props)) continue;
+    if (comp.type !== 'iocHeader' || !isObj(comp.props)) {
+      continue;
+    }
     const props = comp.props;
     if (Array.isArray(props.filterIds)) {
-      for (const id of props.filterIds) if (typeof id === 'string') seen.add(id);
+      for (const id of props.filterIds) {
+        if (typeof id === 'string') {
+          seen.add(id);
+        }
+      }
     }
     if (Array.isArray(props.filterRows) && props.filterRows.length > 0) {
       hasFilterRows = true;
       for (const row of props.filterRows) {
         if (isObj(row) && Array.isArray(row.filterIds)) {
-          for (const id of row.filterIds) if (typeof id === 'string') seen.add(id);
+          for (const id of row.filterIds) {
+            if (typeof id === 'string') {
+              seen.add(id);
+            }
+          }
         }
       }
     }
@@ -251,10 +287,16 @@ function firstDslEntry(query: JsonObj | undefined): JsonObj | undefined {
 }
 
 function isQueryPagedSource(source: JsonObj, query?: JsonObj): boolean {
-  if (source.type === 'pagedUnion' || source.type === 'pagedJoin') return true;
-  if (hasQueryPagination(source) || hasQueryPagination(query)) return true;
+  if (source.type === 'pagedUnion' || source.type === 'pagedJoin') {
+    return true;
+  }
+  if (hasQueryPagination(source) || hasQueryPagination(query)) {
+    return true;
+  }
   const firstDsl = firstDslEntry(query);
-  if (!firstDsl) return false;
+  if (!firstDsl) {
+    return false;
+  }
   return (
     (isObj(firstDsl.order) && typeof firstDsl.order.limit === 'number') || isObj(firstDsl.page_info)
   );
@@ -279,14 +321,26 @@ function inspectDataSources(doc: JsonObj): {
   const consumedInBindings = new Set<string>();
 
   for (const [id, ds] of Object.entries(dsMap)) {
-    if (!isObj(ds) || !isObj(ds.source)) continue;
-    if (ds.source.type === 'inline') noInline = false;
-    if (ds.source.initial !== undefined) noInitial = false;
+    if (!isObj(ds) || !isObj(ds.source)) {
+      continue;
+    }
+    if (ds.source.type === 'inline') {
+      noInline = false;
+    }
+    if (ds.source.initial !== undefined) {
+      noInitial = false;
+    }
     const query = isObj(ds.source.query) ? ds.source.query : undefined;
-    if (isQueryPagedSource(ds.source, query)) hasServerQueryPagination = true;
-    if (!query) continue;
+    if (isQueryPagedSource(ds.source, query)) {
+      hasServerQueryPagination = true;
+    }
+    if (!query) {
+      continue;
+    }
     const bindings = isObj(query.filterBindings) ? Object.keys(query.filterBindings) : [];
-    for (const fid of bindings) consumedInBindings.add(fid);
+    for (const fid of bindings) {
+      consumedInBindings.add(fid);
+    }
     if (!candidateDsIds.has(id)) {
       bizQueryCount += 1;
       bizBindingTotal += bindings.length;
@@ -306,10 +360,16 @@ function inspectDataSources(doc: JsonObj): {
 }
 
 function hasObjectKeyDeep(node: unknown, targetKey: string): boolean {
-  if (!node || typeof node !== 'object') return false;
-  if (Array.isArray(node)) return node.some((item) => hasObjectKeyDeep(item, targetKey));
+  if (!node || typeof node !== 'object') {
+    return false;
+  }
+  if (Array.isArray(node)) {
+    return node.some((item) => hasObjectKeyDeep(item, targetKey));
+  }
   const obj = node as JsonObj;
-  if (targetKey in obj && obj[targetKey] !== undefined) return true;
+  if (targetKey in obj && obj[targetKey] !== undefined) {
+    return true;
+  }
   return Object.values(obj).some((val) => hasObjectKeyDeep(val, targetKey));
 }
 
@@ -325,11 +385,21 @@ function collectFilterFeatures(doc: JsonObj): {
   let multiSelectCount = 0;
   const unitFilterIds = new Set<string>();
   for (const f of filters) {
-    if (!isObj(f)) continue;
-    if (isObj(f.candidates) && typeof f.candidates.dataSource === 'string') dynamicCount += 1;
-    if (f.searchable === true) searchableCount += 1;
-    if (isObj(f.selection) && f.selection.mode === 'multiple') multiSelectCount += 1;
-    if (f.type === 'unit' && typeof f.id === 'string') unitFilterIds.add(f.id);
+    if (!isObj(f)) {
+      continue;
+    }
+    if (isObj(f.candidates) && typeof f.candidates.dataSource === 'string') {
+      dynamicCount += 1;
+    }
+    if (f.searchable === true) {
+      searchableCount += 1;
+    }
+    if (isObj(f.selection) && f.selection.mode === 'multiple') {
+      multiSelectCount += 1;
+    }
+    if (f.type === 'unit' && typeof f.id === 'string') {
+      unitFilterIds.add(f.id);
+    }
   }
   return { dynamicCount, searchableCount, multiSelectCount, unitFilterIds };
 }
@@ -351,7 +421,9 @@ function evaluateStructureCaseChecks(
     );
     checks.queryPagination = tableQueryPaged && dsInfo.hasServerQueryPagination;
   }
-  if (req.requireNavigate) checks.navigate = hasObjectKeyDeep(doc.sections, 'navigate');
+  if (req.requireNavigate) {
+    checks.navigate = hasObjectKeyDeep(doc.sections, 'navigate');
+  }
   if (req.minMetricCards) {
     checks.minMetricCards =
       components.filter((c) => c.type === 'metricCard').length >= req.minMetricCards;
@@ -381,16 +453,26 @@ function evaluateStructureCaseChecks(
 function collectQueryFieldsFromSource(ds: JsonObj, out: Set<string>): void {
   if (isObj(ds.fields)) {
     for (const fieldDef of Object.values(ds.fields)) {
-      if (isObj(fieldDef) && typeof fieldDef.queryField === 'string') out.add(fieldDef.queryField);
+      if (isObj(fieldDef) && typeof fieldDef.queryField === 'string') {
+        out.add(fieldDef.queryField);
+      }
     }
   }
   const body = isObj(ds.source) && isObj(ds.source.query) ? ds.source.query.body : undefined;
   const dslList = isObj(body) && Array.isArray(body.dsl_list) ? body.dsl_list : [];
   for (const item of dslList) {
-    if (!isObj(item)) continue;
+    if (!isObj(item)) {
+      continue;
+    }
     for (const key of ['output_metrics', 'output_dims'] as const) {
-      if (!Array.isArray(item[key])) continue;
-      for (const name of item[key]) if (typeof name === 'string') out.add(name);
+      if (!Array.isArray(item[key])) {
+        continue;
+      }
+      for (const name of item[key]) {
+        if (typeof name === 'string') {
+          out.add(name);
+        }
+      }
     }
   }
 }
@@ -399,7 +481,9 @@ function collectDocumentQueryFields(doc: JsonObj): Set<string> {
   const out = new Set<string>();
   const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
   for (const ds of Object.values(dsMap)) {
-    if (isObj(ds)) collectQueryFieldsFromSource(ds, out);
+    if (isObj(ds)) {
+      collectQueryFieldsFromSource(ds, out);
+    }
   }
   return out;
 }
@@ -407,9 +491,13 @@ function collectDocumentQueryFields(doc: JsonObj): Set<string> {
 function collectTextNoticeContent(components: readonly JsonObj[]): string {
   const parts: string[] = [];
   for (const c of components) {
-    if (c.type !== 'text' || !isObj(c.props)) continue;
+    if (c.type !== 'text' || !isObj(c.props)) {
+      continue;
+    }
     for (const key of ['body', 'content', 'text'] as const) {
-      if (typeof c.props[key] === 'string') parts.push(c.props[key]);
+      if (typeof c.props[key] === 'string') {
+        parts.push(c.props[key]);
+      }
     }
   }
   return parts.join('\n');
@@ -433,9 +521,15 @@ function evaluateMetricFidelityChecks(
   components: readonly JsonObj[],
   checks: Record<string, boolean>,
 ): void {
-  if (req.requirePagedUnion) checks.pagedUnion = hasDataSourceType(doc, 'pagedUnion');
-  if (req.requireNumberRange) checks.numberRange = hasFilterType(doc, 'numberRange');
-  if (req.requireTimePoint) checks.timePoint = hasFilterType(doc, 'timePoint');
+  if (req.requirePagedUnion) {
+    checks.pagedUnion = hasDataSourceType(doc, 'pagedUnion');
+  }
+  if (req.requireNumberRange) {
+    checks.numberRange = hasFilterType(doc, 'numberRange');
+  }
+  if (req.requireTimePoint) {
+    checks.timePoint = hasFilterType(doc, 'timePoint');
+  }
   if (req.requiredNoticeKeywords && req.requiredNoticeKeywords.length > 0) {
     const noticeText = collectTextNoticeContent(components);
     checks.noticeKeywords = req.requiredNoticeKeywords.every((kw) => noticeText.includes(kw));
@@ -463,8 +557,14 @@ function collectPrimaryHeaderIds(props: JsonObj): string[] {
   const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
   const moved = new Set<string>();
   for (const r of rows) {
-    if (!isObj(r) || !Array.isArray(r.filterIds)) continue;
-    for (const id of r.filterIds) if (typeof id === 'string') moved.add(id);
+    if (!isObj(r) || !Array.isArray(r.filterIds)) {
+      continue;
+    }
+    for (const id of r.filterIds) {
+      if (typeof id === 'string') {
+        moved.add(id);
+      }
+    }
   }
   return filterIds.filter((id) => !moved.has(id));
 }
@@ -480,7 +580,9 @@ function headerSlotRank(id: string, def: JsonObj, consumedInBindings: ReadonlySe
   ) {
     return 0;
   }
-  if (t === 'timeRange' || t === 'timePoint') return 1;
+  if (t === 'timeRange' || t === 'timePoint') {
+    return 1;
+  }
   return 2;
 }
 
@@ -490,19 +592,29 @@ function checkStrictHeaderOrder(
   consumedInBindings: ReadonlySet<string>,
 ): boolean {
   const hdr = components.find((c) => c.type === 'iocHeader');
-  if (!hdr || !isObj(hdr.props)) return false;
+  if (!hdr || !isObj(hdr.props)) {
+    return false;
+  }
   const primary = collectPrimaryHeaderIds(hdr.props);
-  if (primary.length === 0) return false;
+  if (primary.length === 0) {
+    return false;
+  }
   const fMap = new Map<string, JsonObj>();
   for (const f of Array.isArray(doc.filters) ? doc.filters : []) {
-    if (isObj(f) && typeof f.id === 'string') fMap.set(f.id, f);
+    if (isObj(f) && typeof f.id === 'string') {
+      fMap.set(f.id, f);
+    }
   }
   let maxRank = -1;
   for (const id of primary) {
     const def = fMap.get(id);
-    if (!def) continue;
+    if (!def) {
+      continue;
+    }
     const rank = headerSlotRank(id, def, consumedInBindings);
-    if (rank < maxRank) return false;
+    if (rank < maxRank) {
+      return false;
+    }
     maxRank = rank;
   }
   return true;
@@ -523,11 +635,21 @@ function evaluateCaseChecks(
   if (req.requireInlineHeaderDimTime || req.requireStrictHeaderOrder) {
     checks.strictHeaderOrder = checkStrictHeaderOrder(doc, components, dsInfo.consumedInBindings);
   }
-  if (req.requireSearchable) checks.searchable = filterFeat.searchableCount >= 1;
-  if (req.requireMultiSelect) checks.multiSelect = filterFeat.multiSelectCount >= 1;
-  if (req.requireFilterGroup) checks.filterGroup = components.some((c) => c.type === 'filterGroup');
-  if (req.requireVisibleWhen) checks.visibleWhen = hasObjectKeyDeep(doc.sections, 'visibleWhen');
-  if (req.requirePagePatch) checks.usedPagePatch = efficiency.usedPagePatch;
+  if (req.requireSearchable) {
+    checks.searchable = filterFeat.searchableCount >= 1;
+  }
+  if (req.requireMultiSelect) {
+    checks.multiSelect = filterFeat.multiSelectCount >= 1;
+  }
+  if (req.requireFilterGroup) {
+    checks.filterGroup = components.some((c) => c.type === 'filterGroup');
+  }
+  if (req.requireVisibleWhen) {
+    checks.visibleWhen = hasObjectKeyDeep(doc.sections, 'visibleWhen');
+  }
+  if (req.requirePagePatch) {
+    checks.usedPagePatch = efficiency.usedPagePatch;
+  }
   if (req.requiredComponents && req.requiredComponents.length > 0) {
     const present = new Set(components.map((c) => String(c.type)));
     checks.requiredComponents = req.requiredComponents.every((t) => present.has(t));
@@ -547,9 +669,15 @@ function computeQualityScore(
   caseChecks: Record<string, boolean>,
 ): number {
   let score = 0;
-  if (validation.valid && validation.errorCount === 0) score += 25;
-  if (noInitial) score += 10;
-  if (noInline) score += 5;
+  if (validation.valid && validation.errorCount === 0) {
+    score += 25;
+  }
+  if (noInitial) {
+    score += 10;
+  }
+  if (noInline) {
+    score += 5;
+  }
   score += Math.round(headerLinkageRate * 25);
   const dynRatio = minDynamic > 0 ? Math.min(1, dynamicCount / minDynamic) : 1;
   score += Math.round(dynRatio * 20);
@@ -686,7 +814,7 @@ export function summarizePackResults(
     },
     cases.map((c) => {
       const run = relayRun(c, c.trial ?? 1);
-      if (plan && plan.repeats > 1 && !c.conversationId)
+      if (plan && plan.repeats > 1 && !c.conversationId) {
         run.checks.push({
           checkId: 'independent-session',
           dimension: 'stability',
@@ -694,6 +822,7 @@ export function summarizePackResults(
           evidence: '',
           required: true,
         });
+      }
       return run;
     }),
   );
@@ -780,12 +909,14 @@ export function renderComparisonReport(params: {
       const failedChecks = Object.entries(c.quality.caseChecks)
         .filter(([, ok]) => !ok)
         .map(([k]) => k);
-      const detail =
-        failedChecks.length > 0
-          ? `未满足项: \`${failedChecks.join(', ')}\``
-          : c.quality.outputPresent
-            ? '静态检查无已知失败'
-            : '缺少产物';
+      let detail: string;
+      if (failedChecks.length > 0) {
+        detail = `未满足项: \`${failedChecks.join(', ')}\``;
+      } else if (c.quality.outputPresent) {
+        detail = '静态检查无已知失败';
+      } else {
+        detail = '缺少产物';
+      }
       lines.push(`- ${link} — 质量分 **${c.quality.qualityScore}**，${detail}`);
     }
   }
@@ -816,7 +947,8 @@ function appendTaskResults(lines: string[], packs: PackEvalSummary[]) {
         ' · 待补 ' +
         (result.gaps.join(', ') || '无'),
     );
-    for (const r of result.runs)
+    for (const r of result.runs) {
       lines.push('- ' + r.caseId + ' ' + r.status + ' ' + [...r.failed, ...r.gaps].join(', '));
+    }
   }
 }

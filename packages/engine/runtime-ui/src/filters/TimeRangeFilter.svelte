@@ -2,7 +2,16 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { DatePicker } from '@metriccanvas/ui';
-  import { calendarEndpoint,currentTimeValue, formatUiMessage, localizeEngineErrorMessage, timeFilterBoundaryError, validateCalendarTimeRange, type TimeRangePrecision, type TimeRangeValue } from '@metriccanvas/page/internal';
+  import {
+    calendarEndpoint,
+    currentTimeValue,
+    formatUiMessage,
+    localizeEngineErrorMessage,
+    timeFilterBoundaryError,
+    validateCalendarTimeRange,
+    type TimeRangePrecision,
+    type TimeRangeValue,
+  } from '@metriccanvas/page/internal';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
@@ -11,38 +20,105 @@
     label?: string;
     precision?: TimeRangePrecision;
     required?: boolean;
-    max?:string;min?:string;blockedRanges?:readonly {from:string;to:string}[];disableFuture?:boolean;
+    max?: string;
+    min?: string;
+    blockedRanges?: ReadonlyArray<{ from: string; to: string }>;
+    disableFuture?: boolean;
     readOnly?: boolean;
     value: TimeRangeValue | null;
     onchange: (range: TimeRangeValue | null) => void;
   }
-  let { label, min,max,blockedRanges,disableFuture=true, precision = 'date', required = false, readOnly = false, value, onchange }: Props = $props();
-  let from = $state(untrack(() => value?.from ?? ''));
-  let to = $state(untrack(() => value?.to ?? ''));
+  let {
+    label,
+    min,
+    max,
+    blockedRanges,
+    disableFuture = true,
+    precision = 'date',
+    required = false,
+    readOnly = false,
+    value,
+    onchange,
+  }: Props = $props();
+  let from = $state(untrack((): string => value?.from ?? ''));
+  let to = $state(untrack((): string => value?.to ?? ''));
   let error = $state('');
   let clock = $state(new Date());
-  const datetimeMax=$derived(max&&!max.includes('T')?calendarEndpoint(max,true)+'T23:59':max);
-  const maximum = $derived.by(() => {
+  const datetimeMax = $derived(
+    max && !max.includes('T') ? `${calendarEndpoint(max, true)}T23:59` : max,
+  );
+  const maximum = $derived.by((): string | undefined => {
     const nowValue = currentTimeValue('datetime', clock);
-    if (datetimeMax && (!disableFuture || datetimeMax < nowValue)) return datetimeMax;
+    if (datetimeMax && (!disableFuture || datetimeMax < nowValue)) {
+      return datetimeMax;
+    }
     return disableFuture ? nowValue : undefined;
   });
   const inputType = $derived(precision === 'datetime' ? 'datetime-local' : precision);
-  $effect(() => { from = value?.from ?? ''; to = value?.to ?? ''; error = ''; });
-  function emit() {
-    if (!from && !to && !required) { error = ''; onchange(null); return; }
-    if (!from || !to) { error = ui.completeTimeRangeError; return; }
+  $effect((): void => {
+    from = value?.from ?? '';
+    to = value?.to ?? '';
+    error = '';
+  });
+  function emit(): void {
+    if (!from && !to && !required) {
+      error = '';
+      onchange(null);
+      return;
+    }
+    if (!from || !to) {
+      error = ui.completeTimeRangeError;
+      return;
+    }
     clock = new Date();
     const issues = validateCalendarTimeRange({ from, to }, precision);
-    const rawError = issues[0]?.message ?? timeFilterBoundaryError({id:'range',type:'timeRange',precision,min,max,blockedRanges:blockedRanges?[...blockedRanges]:undefined,disableFuture}, {type:'timeRange',from,to}, clock) ?? '';
+    const rawError =
+      issues[0]?.message ??
+      timeFilterBoundaryError(
+        {
+          id: 'range',
+          type: 'timeRange',
+          precision,
+          min,
+          max,
+          blockedRanges: blockedRanges ? [...blockedRanges] : undefined,
+          disableFuture,
+        },
+        { type: 'timeRange', from, to },
+        clock,
+      ) ??
+      '';
     error = localizeEngineErrorMessage(rawError, readLocale());
-    if (!error) onchange({ from, to });
+    if (!error) {
+      onchange({ from, to });
+    }
   }
-  function clear() { from = ''; to = ''; error = ''; onchange(null); }
+  function clear(): void {
+    from = '';
+    to = '';
+    error = '';
+    onchange(null);
+  }
 </script>
 
 {#if precision !== 'datetime'}
-  <DatePicker {label} {required} {precision} {min} {max} {blockedRanges} {disableFuture} range disabled={readOnly} {value} onchange={next => { if (!next || !validateCalendarTimeRange(next, precision).length) onchange(next); }} />
+  <DatePicker
+    {label}
+    {required}
+    {precision}
+    {min}
+    {max}
+    {blockedRanges}
+    {disableFuture}
+    range
+    disabled={readOnly}
+    {value}
+    onchange={(next): void => {
+      if (!next || !validateCalendarTimeRange(next, precision).length) {
+        onchange(next);
+      }
+    }}
+  />
 {:else}
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}
@@ -51,11 +127,11 @@
     disabled={readOnly}
     {min}
     max={maximum}
-    onfocus={() => { clock = new Date(); }}
+    onfocus={(): void => { clock = new Date(); }}
     aria-label={formatUiMessage(ui.periodStartSuffix, label ?? ui.periodLabel)}
     aria-invalid={!!error}
     value={from}
-    onchange={(e) => { from = e.currentTarget.value; emit(); }}
+    onchange={(e): void => { from = e.currentTarget.value; emit(); }}
   />
   <span class="sep">{ui.rangeToShort}</span>
   <input
@@ -63,11 +139,11 @@
     disabled={readOnly}
     {min}
     max={maximum}
-    onfocus={() => { clock = new Date(); }}
+    onfocus={(): void => { clock = new Date(); }}
     aria-label={formatUiMessage(ui.periodEndSuffix, label ?? ui.periodLabel)}
     aria-invalid={!!error}
     value={to}
-    onchange={(e) => { to = e.currentTarget.value; emit(); }}
+    onchange={(e): void => { to = e.currentTarget.value; emit(); }}
   />
   {#if value && !required && !readOnly}
     <button type="button" class="clear" title={ui.clearTimeRange} onclick={clear}>✕</button>

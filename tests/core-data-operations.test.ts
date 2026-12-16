@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { buildSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
+import { buildSync } from 'esbuild';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 import sourceFormatConformance from '../metriccanvas-authoring/contracts/authored/source-format.conformance.json';
 import {
@@ -44,45 +45,78 @@ function assertPythonDependencies(): void {
   }
 }
 
-function baseQueryInput(): {
-  spec: Record<string, any>;
-  dataContext: Record<string, any>;
-} {
-  return structuredClone(DATA_SELF_TESTS[0]!.input) as {
-    spec: Record<string, any>;
-    dataContext: Record<string, any>;
+interface QueryFixture extends Record<string, unknown> {
+  spec: {
+    question: string;
+    units: Array<{
+      intent: string;
+      pinnedComponent?: string;
+      metrics: Array<
+        | { kind: 'metric'; name: string }
+        | { kind: 'formula'; label: string; expression: string; unit?: string }
+      >;
+      groupBy: string[];
+      filters: Array<{ dimension: string; values: string[] }>;
+      time: { granularity: string; start: string; end: string; providedBy: string };
+    }>;
+  };
+  dataContext: {
+    executionEnvironments: Array<{
+      schemas: Array<{
+        id: string;
+        metrics: Array<{
+          name: string;
+          aliases: string[];
+          additivity?: string;
+          unit?: string;
+          isRatio?: boolean;
+        }>;
+        objects: Array<{ fields: Array<Record<string, unknown>> }>;
+      }>;
+    }>;
+  };
+}
+interface NormalizeFixture extends QueryFixture {
+  executions: Array<{ rows: Array<Record<string, unknown>>; totalCount: number | null }>;
+}
+interface PreparedUnit {
+  fields: Record<string, FieldContract>;
+  query: {
+    body: {
+      dsl_list: Array<{
+        output_dims: string[];
+        output_metrics: unknown[];
+        filter: { dims: unknown[]; time: unknown };
+      }>;
+    };
   };
 }
 
-function baseNormalizeInput(): {
-  spec: Record<string, any>;
-  dataContext: Record<string, any>;
-  executions: Array<Record<string, any>>;
-} {
-  return structuredClone(DATA_SELF_TESTS[2]!.input) as {
-    spec: Record<string, any>;
-    dataContext: Record<string, any>;
-    executions: Array<Record<string, any>>;
-  };
+function baseQueryInput(): QueryFixture {
+  return structuredClone(DATA_SELF_TESTS[0].input) as QueryFixture;
+}
+
+function baseNormalizeInput(): NormalizeFixture {
+  return structuredClone(DATA_SELF_TESTS[2].input) as NormalizeFixture;
 }
 
 function makeSourceDescriptor(
-  effective: Record<string, any>,
+  effective: ReturnType<typeof effectiveQuery>,
   dataContextVersion: string,
   options: {
     logicalIds?: Record<string, string>;
     aliases?: Record<string, string>;
     overrides?: Record<string, Record<string, unknown>>;
   } = {},
-): Record<string, any> {
+): Record<string, unknown> & { fields: Array<Record<string, unknown>> } {
   const logicalIds = options.logicalIds ?? {
     区域: 'test-dimension-001',
     Tokens请求量: 'test-metric-002',
   };
   const aliases = options.aliases ?? {};
   const overrides = options.overrides ?? {};
-  const mappings = Object.values(effective.fieldMappings as Record<string, Record<string, any>>);
-  const fields = mappings.map((original) => {
+  const mappings = Object.values(effective.fieldMappings as Record<string, FieldContract>);
+  const fields = mappings.map((original): { [x: string]: unknown } => {
     const semantic = String(original.queryField);
     const entry: Record<string, unknown> = {
       semanticName: semantic,
@@ -143,8 +177,8 @@ function runPythonBatch(
   return JSON.parse(raw) as Array<{ name: string; result: unknown }>;
 }
 
-describe('core data operations: descriptors & self-tests', () => {
-  it('exposes compact descriptors and passes all DATA_SELF_TESTS without mutating inputs', () => {
+describe('core data operations: descriptors & self-tests', (): void => {
+  it('exposes compact descriptors and passes all DATA_SELF_TESTS without mutating inputs', (): void => {
     expect(Object.keys(DATA_OPERATIONS)).toEqual(['query.prepare', 'results.normalize.v2']);
     expect(DATA_OPERATIONS['query.prepare'].sideEffects).toBe('none');
     expect(DATA_OPERATIONS['results.normalize.v2'].sideEffects).toBe('none');
@@ -156,14 +190,14 @@ describe('core data operations: descriptors & self-tests', () => {
       const receipt = runDataOperation(vector.operation, vector.input);
       expect(receipt.status).toBe(vector.expectedStatus);
       if (vector.expectedDiagnostic) {
-        const codes = receipt.diagnostics.map((item) => item.code);
+        const codes = receipt.diagnostics.map((item): unknown => item.code);
         expect(codes).toContain(vector.expectedDiagnostic);
       }
       expect(vector).toEqual(snapshotBefore);
     }
   });
 
-  it('rejects unknown operations and malformed outer payloads cleanly', () => {
+  it('rejects unknown operations and malformed outer payloads cleanly', (): void => {
     const unknown = runDataOperation('query.unknown', {});
     expect(unknown).toEqual({
       status: 'error',
@@ -179,8 +213,8 @@ describe('core data operations: descriptors & self-tests', () => {
   });
 });
 
-describe('core data operations: semantic resolution, formulas, aliases & filters', () => {
-  it('resolves metric/dimension aliases, formula expressions, and compact time spellings', () => {
+describe('core data operations: semantic resolution, formulas, aliases & filters', (): void => {
+  it('resolves metric/dimension aliases, formula expressions, and compact time spellings', (): void => {
     const input = baseQueryInput();
     input.spec.units[0].metrics = [
       { kind: 'metric', name: '调用次数' },
@@ -197,7 +231,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
 
     const res = runDataOperation('query.prepare', input);
     expect(res.status).toBe('ok');
-    const unit = (res.data.units as Array<Record<string, any>>)[0]!;
+    const unit = (res.data.units as PreparedUnit[])[0];
     const dsl = unit.query.body.dsl_list[0];
     expect(dsl.output_dims).toEqual(['区域', '统计周期']);
     expect(dsl.output_metrics).toEqual([
@@ -223,7 +257,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
     });
   });
 
-  it('rejects formula units with whitespace-only question and ambiguous aliases', () => {
+  it('rejects formula units with whitespace-only question and ambiguous aliases', (): void => {
     const formulaInput = baseQueryInput();
     formulaInput.spec.question = '   ';
     formulaInput.spec.units[0].metrics = [
@@ -244,7 +278,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
     expect(ambigRes.diagnostics[0]?.candidates).toEqual(['Tokens请求量', 'Tokens输出量']);
   });
 
-  it('distinguishes relaxed delegation warnings from strict semantic errors on filters & measures', () => {
+  it('distinguishes relaxed delegation warnings from strict semantic errors on filters & measures', (): void => {
     const input = baseQueryInput();
     const schema = input.dataContext.executionEnvironments[0].schemas[0];
     delete schema.metrics[0].additivity;
@@ -261,7 +295,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
 
     const relaxed = runDataOperation('query.prepare', { ...input, strict: false });
     expect(relaxed.status).toBe('ok');
-    const warningCodes = relaxed.diagnostics.map((d) => d.code);
+    const warningCodes = relaxed.diagnostics.map((d): unknown => d.code);
     expect(warningCodes).toContain('METRIC_CATALOG_ENTRY_MISSING');
     expect(warningCodes).toContain('METRIC_DIMENSION_COMPATIBILITY_UNKNOWN');
     expect(warningCodes).toContain('DIMENSION_VALUE_NOT_IN_DATA_CONTEXT');
@@ -271,7 +305,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
     expect(strict.diagnostics[0]?.code).toBe('METRIC_NOT_IN_DATA_CONTEXT');
   });
 
-  it('rejects time dimensions used in dimension filters and duplicate business domains', () => {
+  it('rejects time dimensions used in dimension filters and duplicate business domains', (): void => {
     const timeFilterInput = baseQueryInput();
     timeFilterInput.spec.units[0].filters = [{ dimension: '统计周期', values: ['2026-08'] }];
     const timeFilterRes = runDataOperation('query.prepare', timeFilterInput);
@@ -290,8 +324,8 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
   });
 });
 
-describe('core data operations: time range & spec closed-set validation', () => {
-  it('validates leap years, calendar bounds, reversed ranges, and closed sets', () => {
+describe('core data operations: time range & spec closed-set validation', (): void => {
+  it('validates leap years, calendar bounds, reversed ranges, and closed sets', (): void => {
     expect(normalizeTime({ granularity: 'day', start: '20240229', end: '2024-03-01' })).toEqual({
       granularity: 'day',
       start: '2024-02-29',
@@ -323,15 +357,15 @@ describe('core data operations: time range & spec closed-set validation', () => 
     badClosedSet.units[0].intent = 'invented';
     badClosedSet.units[0].pinnedComponent = 'inventedChart';
     const specIssues = validatePageBuildSpec(badClosedSet);
-    expect(specIssues.map((i) => [i.code, i.path])).toEqual([
+    expect(specIssues.map((i): string[] => [i.code, i.path])).toEqual([
       ['PAGE_BUILD_SPEC_CLOSED_SET_ERROR', '/units/0/intent'],
       ['PAGE_BUILD_SPEC_CLOSED_SET_ERROR', '/units/0/pinnedComponent'],
     ]);
   });
 });
 
-describe('core data operations: stableFieldIds & sourceDescriptions', () => {
-  it('allocates order-independent stableFieldIds and maps sourceDescriptions with conformance rules', () => {
+describe('core data operations: stableFieldIds & sourceDescriptions', (): void => {
+  it('allocates order-independent stableFieldIds and maps sourceDescriptions with conformance rules', (): void => {
     const inputA = baseQueryInput();
     inputA.spec.units[0].metrics.push({
       kind: 'formula',
@@ -345,10 +379,10 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
     const resB = runDataOperation('query.prepare', { ...inputB, stableFieldIds: true });
     expect(resA.status).toBe('ok');
     expect(resB.status).toBe('ok');
-    const keysA = Object.keys((resA.data.units as Array<Record<string, any>>)[0]!.fields).sort();
-    const keysB = Object.keys((resB.data.units as Array<Record<string, any>>)[0]!.fields).sort();
+    const keysA = Object.keys((resA.data.units as PreparedUnit[])[0].fields).sort();
+    const keysB = Object.keys((resB.data.units as PreparedUnit[])[0].fields).sort();
     expect(keysA).toEqual(keysB);
-    expect(keysA.every((k) => k.startsWith('result-field-identity-'))).toBe(true);
+    expect(keysA.every((k): boolean => k.startsWith('result-field-identity-'))).toBe(true);
 
     const missingDesc = runDataOperation('query.prepare', {
       ...baseQueryInput(),
@@ -357,9 +391,9 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
     expect(missingDesc.status).toBe('error');
     expect(missingDesc.diagnostics[0]?.code).toBe('SOURCE_DESCRIPTION_UNAVAILABLE');
 
-    const { context } = parseDataContext(baseQueryInput().dataContext);
-    const unit = deriveExecutableUnits(baseQueryInput().spec, context!)[0]!;
-    const baseDesc = makeSourceDescriptor(effectiveQuery(unit), context!.version);
+    const context = requiredFixture(parseDataContext(baseQueryInput().dataContext).context, 'data context');
+    const unit = deriveExecutableUnits(baseQueryInput().spec, context)[0];
+    const baseDesc = makeSourceDescriptor(effectiveQuery(unit), context.version);
 
     for (const item of sourceFormatConformance.cases) {
       const candidate = structuredClone(baseDesc);
@@ -369,19 +403,19 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
         defaultFormat: item.format,
       };
       if (item.accepted) {
-        const mapped = mapSourceDescription(unit, candidate, context!.version);
+        const mapped = mapSourceDescription(unit, candidate, context.version);
         expect(Object.values(mapped.fields)[1]?.defaultFormat).toBe(item.format);
       } else {
-        expect(() => mapSourceDescription(unit, candidate, context!.version)).toThrow();
+        expect((): ReturnType<typeof mapSourceDescription> => mapSourceDescription(unit, candidate, context.version)).toThrow();
       }
     }
   });
 
-  it('disambiguates colliding normalized ASCII names and promotes CNY money fields', () => {
+  it('disambiguates colliding normalized ASCII names and promotes CNY money fields', (): void => {
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
-    const unit = prepared.units[0]!;
-    const descriptor = makeSourceDescriptor(effectiveQuery(unit), prepared.dataContextVersion!, {
+    const unit = prepared.units[0];
+    const descriptor = makeSourceDescriptor(effectiveQuery(unit), requiredFixture(prepared.dataContextVersion, 'dataContextVersion'), {
       aliases: { 区域: 'total_amount', Tokens请求量: 'total-amount' },
       overrides: {
         Tokens请求量: { type: 'money', currency: 'CNY', scale: 'currency-base' },
@@ -394,7 +428,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
       requireSourceDescription: true,
     });
     expect(res.status).toBe('ok');
-    const fields = (res.data.units as Array<Record<string, any>>)[0]!.fields;
+    const fields = (res.data.units as PreparedUnit[])[0].fields;
     expect(Object.keys(fields).sort()).toEqual([
       'result-field-total-amount-test-dimension-001',
       'result-field-total-amount-test-metric-002',
@@ -403,11 +437,11 @@ describe('core data operations: stableFieldIds & sourceDescriptions', () => {
   });
 });
 
-describe('core data operations: results.normalize.v2 presentation & row contracts', () => {
-  it('matches all shared authoring presentation conformance vectors and precision/conflict warnings', () => {
+describe('core data operations: results.normalize.v2 presentation & row contracts', (): void => {
+  it('matches all shared authoring presentation conformance vectors and precision/conflict warnings', (): void => {
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
-    const templateUnit = prepared.units[0]!;
+    const templateUnit = prepared.units[0];
 
     for (const vector of presentationConformance) {
       const field: FieldContract = {
@@ -421,7 +455,7 @@ describe('core data operations: results.normalize.v2 presentation & row contract
       }
       const unit = { ...templateUnit, fields: { amount: field } };
       const execution = {
-        rows: vector.rows.map((v) => ({ amount: v })),
+        rows: vector.rows.map((v): { amount: number } => ({ amount: v })),
         totalCount: vector.totalCount,
         capturedAt: null,
       };
@@ -470,7 +504,7 @@ describe('core data operations: results.normalize.v2 presentation & row contract
     expect(conflictWarnings[0]?.code).toBe('PRESENTATION_FORMAT_ADJUSTED');
   });
 
-  it('enforces strict row mapping, nullability, finite numbers, and date vs datetime contracts', () => {
+  it('enforces strict row mapping, nullability, finite numbers, and date vs datetime contracts', (): void => {
     const missingExec = runDataOperation('results.normalize.v2', {
       ...baseQueryInput(),
       executions: [],
@@ -479,26 +513,26 @@ describe('core data operations: results.normalize.v2 presentation & row contract
     expect(missingExec.diagnostics[0]?.code).toBe('RESULT_EVIDENCE_MISSING');
 
     const badCol = baseNormalizeInput();
-    badCol.executions[0]!.rows = [{ wrong: 1 }];
+    badCol.executions[0].rows = [{ wrong: 1 }];
     const badColRes = runDataOperation('results.normalize.v2', badCol);
     expect(badColRes.status).toBe('error');
     expect(badColRes.diagnostics[0]?.code).toBe('SOURCE_ROW_MAPPING_MISSING');
     expect(badColRes.diagnostics[0]?.stage).toBe('presentation');
 
     const badNull = baseNormalizeInput();
-    badNull.executions[0]!.rows = [{ 区域: '华东', Tokens请求量: null }];
+    badNull.executions[0].rows = [{ 区域: '华东', Tokens请求量: null }];
     expect(runDataOperation('results.normalize.v2', badNull).diagnostics[0]?.code).toBe(
       'SOURCE_ROW_TYPE_MISMATCH',
     );
 
-    expect(() =>
+    expect((): void =>
       validateMappedRows(
         { d: { queryField: 'd', type: 'date', role: 'dimension', nullable: false } },
         [{ d: '2026-09-03T08:00:00Z' }],
       ),
     ).toThrow('SOURCE_ROW_TYPE_MISMATCH');
 
-    expect(() =>
+    expect((): void =>
       validateMappedRows(
         { dt: { queryField: 'dt', type: 'datetime', role: 'dimension', nullable: false } },
         [{ dt: '2026-09-03' }],
@@ -518,7 +552,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   const cases: Array<{ name: string; operation: string; input: unknown }> = DATA_SELF_TESTS.slice(
     0,
     3,
-  ).map((vec, idx) => ({
+  ).map((vec, idx): { name: string; operation: typeof vec.operation; input: typeof vec.input } => ({
     name: `self-test-${idx}-${vec.operation}`,
     operation: vec.operation,
     input: structuredClone(vec.input),
@@ -526,7 +560,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
 
   const tokensNormalize = baseNormalizeInput();
   tokensNormalize.dataContext.executionEnvironments[0].schemas[0].metrics[0].unit = 'Tokens';
-  tokensNormalize.executions[0]!.rows = [
+  tokensNormalize.executions[0].rows = [
     { 区域: '华东', Tokens请求量: 2_500_000 },
     { 区域: '华南', Tokens请求量: 8_100_000 },
   ];
@@ -537,7 +571,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   });
 
   const truncatedNormalize = structuredClone(tokensNormalize);
-  truncatedNormalize.executions[0]!.totalCount = 10;
+  truncatedNormalize.executions[0].totalCount = 10;
   cases.push({
     name: 'normalize-v2-truncated-coverage',
     operation: 'results.normalize.v2',
@@ -572,8 +606,8 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   const base = baseQueryInput();
   const prepared = prepareQueryData(base.spec, base.dataContext);
   const desc = makeSourceDescriptor(
-    effectiveQuery(prepared.units[0]!),
-    prepared.dataContextVersion!,
+    effectiveQuery(prepared.units[0]),
+    requiredFixture(prepared.dataContextVersion, 'dataContextVersion'),
     {
       aliases: { 区域: 'region_code', Tokens请求量: 'token_calls' },
       overrides: { Tokens请求量: { unit: '%', scale: 'percent', defaultFormat: 'number-2' } },
@@ -601,21 +635,21 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   cases.push({ name: 'error-calendar-invalid', operation: 'query.prepare', input: badCalendar });
 
   const badRow = baseNormalizeInput();
-  badRow.executions[0]!.rows = [{ 区域: '华东', Tokens请求量: true }];
+  badRow.executions[0].rows = [{ 区域: '华东', Tokens请求量: true }];
   cases.push({ name: 'error-row-type-mismatch', operation: 'results.normalize.v2', input: badRow });
 
   return cases;
 }
 
-describe('core data operations: exact JSON parity with Python & esbuild standalone closure', () => {
-  it('produces byte-identical JSON receipts to the Python reference implementation', () => {
+describe('core data operations: exact JSON parity with Python & esbuild standalone closure', (): void => {
+  it('produces byte-identical JSON receipts to the Python reference implementation', (): void => {
     const cases = buildParityCases();
     const pythonResults = runPythonBatch(cases);
     expect(pythonResults.length).toBe(cases.length);
 
     for (let i = 0; i < cases.length; i++) {
-      const testCase = cases[i]!;
-      const pyReceipt = pythonResults[i]!.result;
+      const testCase = cases[i];
+      const pyReceipt = pythonResults[i].result;
       const tsReceipt = runDataOperation(testCase.operation, structuredClone(testCase.input));
       expect(tsReceipt, `parity mismatch on ${testCase.name}`).toEqual(pyReceipt);
     }
@@ -630,7 +664,7 @@ describe('core data operations: exact JSON parity with Python & esbuild standalo
     expect(String(tsBadTime.diagnostics[0]?.hint ?? '')).toContain('schemas');
   });
 
-  it('bundles cleanly with esbuild for Node 22+ with zero runtime fs reads', () => {
+  it('bundles cleanly with esbuild for Node 22+ with zero runtime fs reads', (): void => {
     const built = buildSync({
       entryPoints: [resolve(worktreeRoot, 'metriccanvas-authoring/core/data/operations.ts')],
       bundle: true,
@@ -640,7 +674,7 @@ describe('core data operations: exact JSON parity with Python & esbuild standalo
       write: false,
     });
     expect(built.outputFiles.length).toBe(1);
-    const bundledCode = built.outputFiles[0]!.text;
+    const bundledCode = built.outputFiles[0].text;
     expect(bundledCode.includes('readFileSync')).toBe(false);
     expect(bundledCode.includes('node:fs')).toBe(false);
   });

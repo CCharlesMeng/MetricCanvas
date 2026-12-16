@@ -24,11 +24,16 @@ const VOID_TAGS = new Set([
   'param',
   'source',
   'track',
-  'wbr'
+  'wbr',
 ]);
 
 /** 内容按纯文本处理、不参与父子栈的元素 */
-const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+const RAW_TEXT_TAGS = new Map([
+  ['script', /<\/script\s*>/i],
+  ['style', /<\/style\s*>/i],
+  ['textarea', /<\/textarea\s*>/i],
+  ['title', /<\/title\s*>/i],
+]);
 
 export type ScannedElement = {
   /** 文档序,同时是本数组的下标 */
@@ -47,16 +52,20 @@ export type ScannedElement = {
 function findTagEnd(html: string, from: number): number {
   let quote: string | null = null;
   for (let i = from; i < html.length; i += 1) {
-    const char = html[i]!;
+    const char = html[i];
     if (quote !== null) {
-      if (char === quote) quote = null;
+      if (char === quote) {
+        quote = null;
+      }
       continue;
     }
     if (char === '"' || char === "'") {
       quote = char;
       continue;
     }
-    if (char === '>') return i;
+    if (char === '>') {
+      return i;
+    }
   }
   return -1;
 }
@@ -65,13 +74,50 @@ const ATTRIBUTE_PATTERN = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'
 
 function parseAttributes(openTagSource: string, skip: number): Record<string, string> {
   const body = openTagSource.slice(skip, openTagSource.endsWith('/>') ? -2 : -1);
-  const attributes: Record<string, string> = {};
+  const attributes = new Map<string, string>();
   for (const match of body.matchAll(ATTRIBUTE_PATTERN)) {
-    const name = match[1]!.toLowerCase();
-    if (name in attributes) continue;
-    attributes[name] = match[2] ?? match[3] ?? match[4] ?? '';
+    const name = match[1].toLowerCase();
+    if (attributes.has(name)) {
+      continue;
+    }
+    attributes.set(name, match[2] ?? match[3] ?? match[4] ?? '');
   }
-  return attributes;
+  return Object.fromEntries(attributes);
+}
+
+/** Consume comments, declarations and closing tags. Leave opening tags to the scanner. */
+function skipMarkup(
+  html: string,
+  lt: number,
+  elements: ScannedElement[],
+  openStack: number[],
+): number | undefined {
+  if (html.startsWith('<!--', lt)) {
+    const end = html.indexOf('-->', lt);
+    return end === -1 ? html.length : end + 3;
+  }
+  if (html.startsWith('<!', lt) || html.startsWith('<?', lt)) {
+    const end = findTagEnd(html, lt);
+    return end === -1 ? html.length : end + 1;
+  }
+  if (html.startsWith('</', lt)) {
+    const end = findTagEnd(html, lt);
+    if (end === -1) {
+      return html.length;
+    }
+    const tag = html
+      .slice(lt + 2, end)
+      .trim()
+      .toLowerCase();
+    for (let i = openStack.length - 1; i >= 0; i -= 1) {
+      if (elements[openStack[i]].tag === tag) {
+        openStack.length = i;
+        break;
+      }
+    }
+    return end + 1;
+  }
+  return undefined;
 }
 
 export function scanElements(html: string): ScannedElement[] {
@@ -81,7 +127,9 @@ export function scanElements(html: string): ScannedElement[] {
 
   const appendText = (raw: string): void => {
     const top = openStack.at(-1);
-    if (top !== undefined) elements[top]!.rawText += raw;
+    if (top !== undefined) {
+      elements[top].rawText += raw;
+    }
   };
 
   while (cursor < html.length) {
@@ -90,29 +138,13 @@ export function scanElements(html: string): ScannedElement[] {
       appendText(html.slice(cursor));
       break;
     }
-    if (lt > cursor) appendText(html.slice(cursor, lt));
+    if (lt > cursor) {
+      appendText(html.slice(cursor, lt));
+    }
 
-    if (html.startsWith('<!--', lt)) {
-      const end = html.indexOf('-->', lt);
-      cursor = end === -1 ? html.length : end + 3;
-      continue;
-    }
-    if (html.startsWith('<!', lt) || html.startsWith('<?', lt)) {
-      const end = findTagEnd(html, lt);
-      cursor = end === -1 ? html.length : end + 1;
-      continue;
-    }
-    if (html.startsWith('</', lt)) {
-      const end = findTagEnd(html, lt);
-      if (end === -1) break;
-      const tag = html.slice(lt + 2, end).trim().toLowerCase();
-      for (let i = openStack.length - 1; i >= 0; i -= 1) {
-        if (elements[openStack[i]!]!.tag === tag) {
-          openStack.length = i;
-          break;
-        }
-      }
-      cursor = end + 1;
+    const next = skipMarkup(html, lt, elements, openStack);
+    if (next !== undefined) {
+      cursor = next;
       continue;
     }
 
@@ -123,10 +155,12 @@ export function scanElements(html: string): ScannedElement[] {
       continue;
     }
     const end = findTagEnd(html, lt);
-    if (end === -1) break;
+    if (end === -1) {
+      break;
+    }
 
     const openTagSource = html.slice(lt, end + 1);
-    const tag = nameMatch[1]!.toLowerCase();
+    const tag = nameMatch[1].toLowerCase();
     const parentIndex = openStack.at(-1) ?? null;
     const element: ScannedElement = {
       index: elements.length,
@@ -135,19 +169,25 @@ export function scanElements(html: string): ScannedElement[] {
       openTagSource,
       parentIndex,
       childIndexes: [],
-      rawText: ''
+      rawText: '',
     };
     elements.push(element);
-    if (parentIndex !== null) elements[parentIndex]!.childIndexes.push(element.index);
+    if (parentIndex !== null) {
+      elements[parentIndex].childIndexes.push(element.index);
+    }
     cursor = end + 1;
 
-    if (RAW_TEXT_TAGS.has(tag)) {
-      const close = new RegExp(`</${tag}\\s*>`, 'i').exec(html.slice(cursor));
-      element.rawText = close === null ? html.slice(cursor) : html.slice(cursor, cursor + close.index);
+    const rawEnd = RAW_TEXT_TAGS.get(tag);
+    if (rawEnd) {
+      const close = rawEnd.exec(html.slice(cursor));
+      element.rawText =
+        close === null ? html.slice(cursor) : html.slice(cursor, cursor + close.index);
       cursor += close === null ? html.length - cursor : close.index;
       continue;
     }
-    if (!openTagSource.endsWith('/>') && !VOID_TAGS.has(tag)) openStack.push(element.index);
+    if (!openTagSource.endsWith('/>') && !VOID_TAGS.has(tag)) {
+      openStack.push(element.index);
+    }
   }
 
   return elements;
@@ -159,15 +199,24 @@ const NAMED_ENTITIES: Record<string, string> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: '\u00a0'
+  nbsp: '\u00a0',
 };
 
+const ENTITY_PATTERN = /&(?:#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/g;
+
 export function decodeEntities(raw: string): string {
-  return raw.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string) => {
-    if (body.startsWith('#x') || body.startsWith('#X')) {
-      return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
+  return raw.replace(ENTITY_PATTERN, (whole: string): string => {
+    const body = whole.slice(1, -1);
+    if (body.startsWith('#')) {
+      const hex = body[1] === 'x' || body[1] === 'X';
+      const point = hex ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
+      // Preserve malformed references verbatim, just like unknown named entities.
+      if (point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) {
+        return whole;
+      }
+      return String.fromCodePoint(point);
     }
-    if (body.startsWith('#')) return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
-    return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
+    const name = body.toLowerCase();
+    return Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole;
   });
 }

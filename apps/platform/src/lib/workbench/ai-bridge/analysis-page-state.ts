@@ -1,7 +1,23 @@
 import { validate, type PageDocument } from '@metriccanvas/page';
 
+type AnalysisPageState = {
+  snapshot(): AnalysisPageSnapshot;
+  begin(): symbol;
+  waitForConfirmation(handle: symbol): boolean;
+  finishWithoutPage(handle: symbol, outcome: 'text' | 'failed'): boolean;
+  cancel(handle: symbol): boolean;
+  acceptVerifiedPage(handle: symbol, document: PageDocument): 'accepted' | 'stale' | 'invalid';
+  reset(): void;
+};
+
 export type AnalysisPagePhase =
-  | 'idle' | 'processing' | 'waiting' | 'page' | 'text' | 'failed' | 'cancelled';
+  | 'idle'
+  | 'processing'
+  | 'waiting'
+  | 'page'
+  | 'text'
+  | 'failed'
+  | 'cancelled';
 
 export interface AnalysisPageSnapshot {
   document: PageDocument | null;
@@ -15,12 +31,14 @@ export interface AnalysisPageSnapshot {
  * 身份、产物来源、hash/version，再调用 acceptVerifiedPage；这里复验页面协议。
  * 不映射 SDK 事件，也不把消息流 finish 自动解释为“只有文本”。
  */
-export function createAnalysisPageState() {
+export function createAnalysisPageState(): AnalysisPageState {
   let active: symbol | null = null;
   let state: AnalysisPageSnapshot = { document: null, phase: 'idle', previousPage: false };
 
   function finish(handle: symbol, phase: 'waiting' | 'text' | 'failed' | 'cancelled'): boolean {
-    if (active !== handle) return false;
+    if (active !== handle) {
+      return false;
+    }
     active = null;
     state = { ...state, phase };
     return true;
@@ -53,8 +71,12 @@ export function createAnalysisPageState() {
     },
 
     acceptVerifiedPage(handle: symbol, document: PageDocument): 'accepted' | 'stale' | 'invalid' {
-      if (active !== handle) return 'stale';
-      if (validate(document).length > 0) return 'invalid';
+      if (active !== handle) {
+        return 'stale';
+      }
+      if (validate(document).length > 0) {
+        return 'invalid';
+      }
       state = { document: structuredClone(document), phase: 'page', previousPage: false };
       active = null;
       return 'accepted';
@@ -64,6 +86,6 @@ export function createAnalysisPageState() {
     reset(): void {
       active = null;
       state = { document: null, phase: 'idle', previousPage: false };
-    }
+    },
   };
 }

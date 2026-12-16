@@ -1,6 +1,6 @@
-import { Ajv } from 'ajv';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
+import { Ajv } from 'ajv';
 
 export const PROFILE_CONTENT_ERROR_CODES = [
   'CONTENT_KEY_NOT_FOUND',
@@ -158,7 +158,7 @@ function readTopicEntry(
 
 export function runContentReadOperation(contentRoot: string, input: unknown): ContentOperationResult {
   if (!validateInput(input)) {
-    const diagnostics = (validateInput.errors ?? []).map((err) => ({
+    const diagnostics = (validateInput.errors ?? []).map((err): { code: string; path: string; message: string } => ({
       code: 'QUERY_ARGUMENTS_INVALID',
       path: err.instancePath || '/',
       message: err.message ?? 'Invalid content.read arguments',

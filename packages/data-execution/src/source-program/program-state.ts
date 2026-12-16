@@ -55,15 +55,17 @@ function requiresFreshTime(
 }
 
 function dynamicPeriodDefault(filter: NonNullable<Page['filters']>[number] | undefined): boolean {
-  if (filter && finalizationName(filter)) return true;
-  if (filter?.type !== 'timeRange' || filter.display !== 'period') return false;
+  if (filter && finalizationName(filter)) {
+    return true;
+  }
+  if (filter?.type !== 'timeRange' || filter.display !== 'period') {
+    return false;
+  }
   if (!filter.default || typeof filter.default !== 'object' || !('mode' in filter.default)) {
     return false;
   }
   return (
-    filter.default.mode === 'last12Months' ||
-    !('value' in filter.default) ||
-    !filter.default.value
+    filter.default.mode === 'last12Months' || !('value' in filter.default) || !filter.default.value
   );
 }
 
@@ -98,20 +100,24 @@ function buildDefaultFilterValues(
 }
 
 function isOverridesSource(state: ProgramState, id: string, values: FilterValues): boolean {
-  if (state.native.active(id, values)) return true;
+  if (state.native.active(id, values)) {
+    return true;
+  }
   const overridden = overriddenFilterIds(state.page.filters ?? [], values);
   // Authorized membership may change independently of the page's declared defaults.
   for (const key of IOC_KEY_OFFICE_FILTER_IDS) {
     const value = values.get(key);
-    if (value?.type === 'boolean' && value.value === true) overridden.add(key);
+    if (value?.type === 'boolean' && value.value === true) {
+      overridden.add(key);
+    }
   }
   if (isUnrestrictedIocRegion(state.page, IOC_REGION_FILTER_ID, values.get(IOC_REGION_FILTER_ID))) {
     overridden.add(IOC_REGION_FILTER_ID);
   }
   return [...conditionSourceIds(state.page, id)].some(
-    (key) =>
+    (key): boolean =>
       state.defaultPeriodSources.has(key) ||
-      sourceFilterIds(state.page.dataSources[key]).some((filterId) => overridden.has(filterId)),
+      sourceFilterIds(state.page.dataSources[key]).some((filterId): boolean => overridden.has(filterId)),
   );
 }
 
@@ -121,11 +127,13 @@ function hasDefaultConditions(
   values: FilterValues,
   reuse = true,
 ): boolean {
-  if (reuse && (state.unsafeInitials.has(id) || state.overridesSource(id, values))) return false;
+  if (reuse && (state.unsafeInitials.has(id) || state.overridesSource(id, values))) {
+    return false;
+  }
   const dependencyIds = [...conditionSourceIds(state.page, id)];
   if (
     reuse &&
-    dependencyIds.some((key) => {
+    dependencyIds.some((key): boolean => {
       const source = state.page.dataSources[key];
       return (
         source?.source.type === 'query' &&
@@ -136,11 +144,13 @@ function hasDefaultConditions(
     return false;
   }
   const filters = new Set(
-    dependencyIds.flatMap((key) => sourceFilterIds(state.page.dataSources[key])),
+    dependencyIds.flatMap((key): string[] => sourceFilterIds(state.page.dataSources[key])),
   );
-  return [...filters].every((filterId) => {
-    const filter = state.page.filters?.find((item) => item.id === filterId);
-    if (requiresFreshTime(filter, reuse) || dynamicPeriodDefault(filter)) return false;
+  return [...filters].every((filterId): boolean => {
+    const filter = state.page.filters?.find((item): boolean => item.id === filterId);
+    if (requiresFreshTime(filter, reuse) || dynamicPeriodDefault(filter)) {
+      return false;
+    }
     return (
       canonicalizeJson(values.get(filterId) ?? null) ===
       canonicalizeJson(state.defaults.get(filterId) ?? null)
@@ -184,7 +194,9 @@ export function initializeProgramState(config: CoreSourceProgramConfig): Program
         source as QueryDataSource,
         reusableInitialSnapshot(source),
       );
-      if (size) compiled.limits.set(id, size);
+      if (size) {
+        compiled.limits.set(id, size);
+      }
     }
   }
   const runner = createQueryRunner(effectiveConfig);
@@ -198,11 +210,11 @@ export function initializeProgramState(config: CoreSourceProgramConfig): Program
   const defaultPeriodSources = new Set(
     [...compiled.sources]
       .filter(
-        ([, source]) =>
+        ([, source]): boolean =>
           source.source.type === 'query' &&
           hasPeriodQueryDefault(source.source.query, effectivePage),
       )
-      .map(([id]) => id),
+      .map(([id]): string => id),
   );
   const headerTables = flattenPageComponents(effectivePage).filter(
     (node): node is TableComponent => node.type === 'table',
@@ -210,12 +222,12 @@ export function initializeProgramState(config: CoreSourceProgramConfig): Program
   const unsafeInitials = new Set(
     headerTables
       .filter(
-        (table) =>
+        (table): boolean =>
           hasHeaderDefaults(table.props.columns) &&
           tableDefaultsRemote(effectivePage, table) &&
           effectivePage.dataSources[table.data.main]?.source.type === 'query',
       )
-      .map((table) => table.data.main),
+      .map((table): string => table.data.main),
   );
   const state: ProgramState = {
     page: effectivePage,
@@ -234,9 +246,9 @@ export function initializeProgramState(config: CoreSourceProgramConfig): Program
     defaults: buildDefaultFilterValues(effectivePage, effectiveConfig),
     batch: 0,
     contextScope: 'session',
-    defaultConditions: (id, values, reuse = true) => hasDefaultConditions(state, id, values, reuse),
-    overridesSource: (id, values) => isOverridesSource(state, id, values),
-    sourceReadScope: (freshness, inputs) => resolveSourceReadScope(state, freshness, inputs),
+    defaultConditions: (id, values, reuse = true): boolean => hasDefaultConditions(state, id, values, reuse),
+    overridesSource: (id, values): boolean => isOverridesSource(state, id, values),
+    sourceReadScope: (freshness, inputs): string => resolveSourceReadScope(state, freshness, inputs),
   };
   return state;
 }
@@ -255,11 +267,13 @@ export function prepareProgramView(
 ): TableQueryView {
   const { id, conditions, view, field, previous } = request;
   const source = state.page.dataSources[id];
-  const table = state.headerTables.find((item) => item.data.main === id);
+  const table = state.headerTables.find((item): boolean => item.data.main === id);
   const normalized = table
     ? normalizeTableSelectView(state.page, id, table.props.columns, view)
     : view;
-  if (source?.source.type !== 'pagedJoin' || !isPagedJoinQuery(source.source)) return normalized;
+  if (source?.source.type !== 'pagedJoin' || !isPagedJoinQuery(source.source)) {
+    return normalized;
+  }
   return compilePagedJoin(
     state.page,
     id,

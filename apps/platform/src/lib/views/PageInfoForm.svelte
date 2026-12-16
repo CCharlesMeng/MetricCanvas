@@ -6,7 +6,7 @@
     value,
     disabled = false,
     onchange,
-    onreplace
+    onreplace,
   }: {
     value: PageInfoRecord;
     disabled?: boolean;
@@ -15,7 +15,7 @@
   } = $props();
 
   let replace = $state(false);
-  function field(key: 'title' | 'description' | 'accessPath', text: string) {
+  function field(key: 'title' | 'description' | 'accessPath', text: string): void {
     onchange({ ...value, [key]: text });
   }
 </script>
@@ -27,7 +27,7 @@
       label="页面标题"
       value={value.title}
       disabled={disabled || (value.titleIsBound && !replace)}
-      oninput={(text) => field('title', text)}
+      oninput={(text): void => field('title', text)}
     />
     {#if value.titleIsBound}
       <div class="field-option">
@@ -35,7 +35,7 @@
           value={replace}
           {disabled}
           label="改为固定标题"
-          onchange={(checked) => {
+          onchange={(checked): void => {
             replace = checked;
             onreplace?.(replace);
           }}
@@ -49,7 +49,7 @@
       label="页面描述"
       value={value.description}
       {disabled}
-      oninput={(text) => field('description', text)}
+      oninput={(text): void => field('description', text)}
       rows={3}
     />
   </div>
@@ -60,7 +60,7 @@
         label="可访问路径"
         value={value.accessPath}
         {disabled}
-        oninput={(text) => field('accessPath', text)}
+        oninput={(text): void => field('accessPath', text)}
       />
     </div>
   {/if}

@@ -43,11 +43,15 @@ const DASHBOARD_NO_INITIAL_SOURCE_DEFS = new Set([
 ]);
 
 function stripDashboardSourceInitial(schema: JsonSchemaObject): JsonSchemaObject {
-  if (!isRecord(schema.definitions)) return schema;
+  if (!isRecord(schema.definitions)) {
+    return schema;
+  }
   const nextDefs: JsonSchemaObject = { ...schema.definitions };
   for (const defName of DASHBOARD_NO_INITIAL_SOURCE_DEFS) {
     const def = nextDefs[defName];
-    if (!isRecord(def) || !isRecord(def.properties) || !('initial' in def.properties)) continue;
+    if (!isRecord(def) || !isRecord(def.properties) || !('initial' in def.properties)) {
+      continue;
+    }
     const nextProps = { ...def.properties };
     delete nextProps.initial;
     nextDefs[defName] = { ...def, properties: nextProps };
@@ -60,8 +64,12 @@ function isRecord(value: unknown): value is JsonSchemaObject {
 }
 
 function refTarget(node: unknown): string | undefined {
-  if (!isRecord(node) || typeof node.$ref !== 'string') return undefined;
-  if (!node.$ref.startsWith(DEFINITIONS_REF_PREFIX)) return undefined;
+  if (!isRecord(node) || typeof node.$ref !== 'string') {
+    return undefined;
+  }
+  if (!node.$ref.startsWith(DEFINITIONS_REF_PREFIX)) {
+    return undefined;
+  }
   const raw = node.$ref.slice(DEFINITIONS_REF_PREFIX.length);
   return raw.includes('/') ? undefined : raw;
 }
@@ -69,13 +77,15 @@ function refTarget(node: unknown): string | undefined {
 function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): unknown {
   if (Array.isArray(node)) {
     return node
-      .filter((item) => {
+      .filter((item: unknown): boolean => {
         const target = refTarget(item);
         return target === undefined || !excludedDefs.has(target);
       })
-      .map((item) => stripExcludedRefs(item, excludedDefs));
+      .map((item: unknown): unknown => stripExcludedRefs(item, excludedDefs));
   }
-  if (!isRecord(node)) return node;
+  if (!isRecord(node)) {
+    return node;
+  }
   const result: JsonSchemaObject = {};
   for (const [key, value] of Object.entries(node)) {
     if (key === 'definitions' && isRecord(value)) {
@@ -95,58 +105,74 @@ function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): un
 
 function collectRefs(node: unknown, refs: Set<string>, skipTopDefinitions = false): void {
   if (Array.isArray(node)) {
-    for (const item of node) collectRefs(item, refs);
+    for (const item of node as readonly unknown[]) {
+      collectRefs(item, refs);
+    }
     return;
   }
-  if (!isRecord(node)) return;
+  if (!isRecord(node)) {
+    return;
+  }
   const target = refTarget(node);
-  if (target !== undefined) refs.add(target);
+  if (target !== undefined) {
+    refs.add(target);
+  }
   for (const [key, value] of Object.entries(node)) {
-    if (skipTopDefinitions && key === 'definitions') continue;
+    if (skipTopDefinitions && key === 'definitions') {
+      continue;
+    }
     collectRefs(value, refs);
   }
 }
 
 function pruneUnreachableDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
-  if (!isRecord(schema.definitions)) return schema;
+  if (!isRecord(schema.definitions)) {
+    return schema;
+  }
   const definitions = schema.definitions;
   const reachable = new Set<string>();
-  const queue: string[] = [];
-  const rootRefs = new Set<string>();
-  collectRefs(schema, rootRefs, true);
-  for (const name of rootRefs) {
-    if (!reachable.has(name)) {
-      reachable.add(name);
-      queue.push(name);
-    }
-  }
-  for (let i = 0; i < queue.length; i++) {
-    const def = definitions[queue[i]!];
-    if (!def) continue;
+  collectRefs(schema, reachable, true);
+  let level = [...reachable];
+  while (level.length > 0) {
     const nested = new Set<string>();
-    collectRefs(def, nested);
+    for (const current of level) {
+      if (definitions[current]) {
+        collectRefs(definitions[current], nested);
+      }
+    }
+    level = [];
     for (const name of nested) {
       if (!reachable.has(name)) {
         reachable.add(name);
-        queue.push(name);
+        level.push(name);
       }
     }
   }
   const pruned: JsonSchemaObject = {};
   for (const [name, value] of Object.entries(definitions)) {
-    if (reachable.has(name)) pruned[name] = value;
+    if (reachable.has(name)) {
+      pruned[name] = value;
+    }
   }
   return { ...schema, definitions: pruned };
 }
 
 function flattenSingleQueryFieldsUnion(schema: JsonSchemaObject): JsonSchemaObject {
-  if (!isRecord(schema.definitions)) return schema;
+  if (!isRecord(schema.definitions)) {
+    return schema;
+  }
   const qds = schema.definitions.queryDataSource;
-  if (!isRecord(qds) || !isRecord(qds.properties) || !isRecord(qds.properties.fields)) return schema;
+  if (!isRecord(qds) || !isRecord(qds.properties) || !isRecord(qds.properties.fields)) {
+    return schema;
+  }
   const fieldsNode = qds.properties.fields;
-  if (!Array.isArray(fieldsNode.anyOf) || fieldsNode.anyOf.length !== 1) return schema;
-  const single = fieldsNode.anyOf[0];
-  if (!isRecord(single)) return schema;
+  if (!Array.isArray(fieldsNode.anyOf) || fieldsNode.anyOf.length !== 1) {
+    return schema;
+  }
+  const single: unknown = fieldsNode.anyOf[0];
+  if (!isRecord(single)) {
+    return schema;
+  }
   const nextDefs: JsonSchemaObject = {
     ...schema.definitions,
     queryDataSource: {
@@ -167,17 +193,19 @@ export function deriveProfileAuthoringSchema(
   const strippedRaw = flattenSingleQueryFieldsUnion(
     stripExcludedRefs(base, excludedDefs) as JsonSchemaObject,
   );
-  const stripped =
-    profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw;
+  const stripped = profile === 'dashboard' ? stripDashboardSourceInitial(strippedRaw) : strippedRaw;
   const properties = isRecord(stripped.properties) ? { ...stripped.properties } : {};
 
   if (profile === 'report') {
-    for (const key of REPORT_EXCLUDED_ROOT_PROPS) delete properties[key];
+    for (const key of REPORT_EXCLUDED_ROOT_PROPS) {
+      delete properties[key];
+    }
   }
   properties.layout = {
     type: 'string',
     const: profile,
-    description: profile === 'report' ? '报告布局形态（固定 report）' : '报表布局形态（固定 dashboard）',
+    description:
+      profile === 'report' ? '报告布局形态（固定 report）' : '报表布局形态（固定 dashboard）',
   };
 
   return pruneUnreachableDefinitions({

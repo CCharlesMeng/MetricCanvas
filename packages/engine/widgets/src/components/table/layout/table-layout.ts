@@ -1,4 +1,9 @@
-import type { FieldValue, Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+import type {
+  FieldValue,
+  Row,
+  TableColumn,
+  TableProps as TableComponentProps,
+} from '@metriccanvas/page/internal';
 import { columnBindingKey } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../shared/component-data';
 import { finiteNumber } from '../../../shared/formatting/value-format';
@@ -9,17 +14,23 @@ export const FALLBACK_FIXED_WIDTH = 120;
 
 export function computeValidExpansionKeys(
   rows: readonly Row[],
-  keyOf?: (row: Row) => string | undefined
+  keyOf?: (row: Row) => string | undefined,
 ): Set<string> {
-  if (!keyOf) return new Set();
+  if (!keyOf) {
+    return new Set();
+  }
   const counts = new Map<string, number>();
   for (const row of rows) {
     const key = keyOf(row);
-    if (key !== undefined) counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key !== undefined) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
   }
   const unique = new Set<string>();
   for (const [key, count] of counts) {
-    if (count === 1) unique.add(key);
+    if (count === 1) {
+      unique.add(key);
+    }
   }
   return unique;
 }
@@ -27,11 +38,11 @@ export function computeValidExpansionKeys(
 export function computeColumnWidthTotal(
   leaves: readonly TableColumn[],
   rowNumberWidth: number,
-  expandable: boolean
+  expandable: boolean,
 ): number {
   return leaves.reduce(
-    (total, column) => total + (column.width ?? FALLBACK_FIXED_WIDTH),
-    rowNumberWidth + (expandable ? 40 : 0)
+    (total, column): number => total + (column.width ?? FALLBACK_FIXED_WIDTH),
+    rowNumberWidth + (expandable ? 40 : 0),
   );
 }
 
@@ -43,11 +54,15 @@ export function computeFitMinWidth(
   leaves: readonly TableColumn[],
   columnWidthTotal: number,
   rowNumberWidth: number,
-  hasRowNumber: boolean
+  hasRowNumber: boolean,
 ): number {
-  if (!leaves.length) return 0;
-  const widths = leaves.map((column) => column.width ?? FALLBACK_FIXED_WIDTH);
-  if (hasRowNumber) widths.push(rowNumberWidth);
+  if (!leaves.length) {
+    return 0;
+  }
+  const widths = leaves.map((column): number => column.width ?? FALLBACK_FIXED_WIDTH);
+  if (hasRowNumber) {
+    widths.push(rowNumberWidth);
+  }
   return (columnWidthTotal * 52) / Math.min(...widths);
 }
 
@@ -59,27 +74,36 @@ export function computeStickyOffsets(
   leaves: readonly TableColumn[],
   expandable: boolean,
   rowNumberFixed: boolean,
-  rowNumberWidth: number
+  rowNumberWidth: number,
 ): Map<string, number> {
   const offsets = new Map<string, number>();
   let left = (expandable ? 40 : 0) + (rowNumberFixed ? rowNumberWidth : 0);
   for (const column of leaves) {
-    if (column.fixed !== 'left') continue;
+    if (column.fixed !== 'left') {
+      continue;
+    }
     offsets.set(columnBindingKey(column.field), left);
     left += column.width ?? FALLBACK_FIXED_WIDTH;
   }
   let right = 0;
   for (let index = leaves.length - 1; index >= 0; index -= 1) {
-    const column = leaves[index]!;
-    if (column.fixed !== 'right') continue;
+    const column = leaves[index];
+    if (column.fixed !== 'right') {
+      continue;
+    }
     offsets.set(columnBindingKey(column.field), right);
     right += column.width ?? FALLBACK_FIXED_WIDTH;
   }
   return offsets;
 }
 
-export function formatStickyCellStyle(column: TableColumn, stickyOffsets: ReadonlyMap<string, number>): string {
-  if (!column.fixed) return '';
+export function formatStickyCellStyle(
+  column: TableColumn,
+  stickyOffsets: ReadonlyMap<string, number>,
+): string {
+  if (!column.fixed) {
+    return '';
+  }
   const offset = stickyOffsets.get(columnBindingKey(column.field)) ?? 0;
   return `position: sticky; ${column.fixed}: ${offset}px;`;
 }
@@ -87,10 +111,11 @@ export function formatStickyCellStyle(column: TableColumn, stickyOffsets: Readon
 export function formatColumnWidthStyle(
   column: TableColumn,
   fit: TableComponentProps['fit'],
-  columnWidthTotal: number
+  columnWidthTotal: number,
 ): string {
   if (fit === 'container') {
-    const percentage = ((column.width ?? FALLBACK_FIXED_WIDTH) / Math.max(columnWidthTotal, 1)) * 100;
+    const percentage =
+      ((column.width ?? FALLBACK_FIXED_WIDTH) / Math.max(columnWidthTotal, 1)) * 100;
     return `width: ${percentage}%;`;
   }
   return column.width ? `width: ${column.width}px; min-width: ${column.width}px;` : '';
@@ -104,9 +129,9 @@ export function computeNextTableSort(
   currentSort: readonly TableSortRule[],
   field: string,
   shiftKey: boolean,
-  hasSortReset: boolean
+  hasSortReset: boolean,
 ): TableSortRule[] {
-  const current = currentSort.find((rule) => rule.field === field);
+  const current = currentSort.find((rule): boolean => rule.field === field);
   let next: TableSortRule | null = null;
   if (!current) {
     next = { field, direction: 'asc' };
@@ -116,15 +141,19 @@ export function computeNextTableSort(
     next = { field, direction: 'asc' };
   }
   if (shiftKey) {
-    const kept = currentSort.filter((rule) => rule.field !== field);
+    const kept = currentSort.filter((rule): boolean => rule.field !== field);
     return next ? [...kept, next] : kept;
   }
   return next ? [next] : [];
 }
 
 export function computePageWindow(current: number, total: number): Array<number | '…'> {
-  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
-  if (current <= 4) return [1, 2, 3, 4, 5, 6, '…', total];
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index): number => index + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, 6, '…', total];
+  }
   if (current >= total - 3) {
     return [1, '…', total - 5, total - 4, total - 3, total - 2, total - 1, total];
   }
@@ -134,15 +163,19 @@ export function computePageWindow(current: number, total: number): Array<number 
 export function computeRateBarMaxima(
   leaves: readonly TableColumn[],
   rows: readonly AlignedTableRow[],
-  data: NamedDataSlots
+  data: NamedDataSlots,
 ): Map<string, number> {
   const maxima = new Map<string, number>();
   for (const column of leaves) {
-    if (column.visual !== 'rateBar') continue;
+    if (column.visual !== 'rateBar') {
+      continue;
+    }
     let maximum = 0;
     for (const row of rows) {
       const numeric = finiteNumber(alignedFieldValue(column.field, data, row));
-      if (numeric !== undefined) maximum = Math.max(maximum, Math.abs(numeric));
+      if (numeric !== undefined) {
+        maximum = Math.max(maximum, Math.abs(numeric));
+      }
     }
     maxima.set(columnBindingKey(column.field), maximum);
   }
@@ -152,10 +185,12 @@ export function computeRateBarMaxima(
 export function computeRateBarWidth(
   column: TableColumn,
   value: FieldValue | undefined,
-  rateBarMaxima: ReadonlyMap<string, number>
+  rateBarMaxima: ReadonlyMap<string, number>,
 ): number {
   const numeric = finiteNumber(value);
   const maximum = rateBarMaxima.get(columnBindingKey(column.field)) ?? 0;
-  if (numeric === undefined || maximum === 0) return 0;
+  if (numeric === undefined || maximum === 0) {
+    return 0;
+  }
   return Math.min(100, (Math.abs(numeric) / maximum) * 100);
 }

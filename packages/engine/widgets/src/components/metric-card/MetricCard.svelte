@@ -38,7 +38,7 @@
     rowDefinitionTip,
     onlink,
     linkHref,
-    onaction
+    onaction,
   }: Props = $props();
 
   const readUi = useUiMessages();
@@ -51,10 +51,10 @@
     props.variant === 'compactSummary' ||
       props.variant === 'dualSummary' ||
       props.variant === 'compactStrip' ||
-      props.variant === 'compactStack'
+      props.variant === 'compactStack',
   );
   const hasSecondaryPanel = $derived(Boolean(props.secondaryRows || props.secondaryTitle));
-  const defaultCardRows = $derived.by(() => {
+  const defaultCardRows = $derived.by((): MetricCardRow[] => {
     if (
       !props.variant &&
       !hasSecondaryPanel &&

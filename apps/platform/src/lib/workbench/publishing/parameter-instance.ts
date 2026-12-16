@@ -1,5 +1,10 @@
 import { type PageDocument, resolvePageParams } from '@metriccanvas/page';
 
+type ParameterInstanceSession = Pick<
+  ParameterInstanceController,
+  'subscribe' | 'open' | 'invalidate' | 'close' | 'dispose'
+>;
+
 export interface ParameterInstanceRecord {
   ref: string;
   kind: 'instance';
@@ -29,8 +34,8 @@ export interface ParameterInstanceState {
 
 export interface ParameterInstanceSessionOptions {
   port: ParameterInstancePort;
-  scope(): ParameterInstanceScope;
   clock?: () => number;
+  scope(): ParameterInstanceScope;
 }
 
 const BINDING_KEYS = ['contextRef', 'actorId', 'workspaceId', 'pageId'] as const;
@@ -50,7 +55,7 @@ function isValidInstanceRecord(
     record.kind === 'instance' &&
     Number.isFinite(record.expiresAt) &&
     record.expiresAt > nowSeconds;
-  const bindingMatched = BINDING_KEYS.every((key) => record.binding[key] === scope[key]);
+  const bindingMatched = BINDING_KEYS.every((key): boolean => record.binding[key] === scope[key]);
   return validMeta && bindingMatched && record.payload.document.id === scope.pageId;
 }
 
@@ -66,12 +71,14 @@ class ParameterInstanceController {
 
   constructor(options: ParameterInstanceSessionOptions) {
     this.options = options;
-    this.clock = options.clock ?? (() => Date.now() / 1000);
+    this.clock = options.clock ?? ((): number => Date.now() / 1000);
   }
 
   private emit(next: ParameterInstanceState): void {
     this.state = next;
-    for (const listener of this.listeners) listener(this.state);
+    for (const listener of this.listeners) {
+      listener(this.state);
+    }
   }
 
   private clear(): void {
@@ -87,7 +94,7 @@ class ParameterInstanceController {
   subscribe(listener: (value: ParameterInstanceState) => void): () => void {
     this.listeners.add(listener);
     listener(this.state);
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -100,31 +107,48 @@ class ParameterInstanceController {
     try {
       const scope = this.options.scope();
       this.key = this.scopeKey();
-      if (!hasCompleteScope(scope)) throw Error('运行上下文不可用');
+      if (!hasCompleteScope(scope)) {
+        throw Error('运行上下文不可用');
+      }
       const record = await this.options.port.read(scope.contextRef, instanceRef, this.controller.signal);
-      if (turn !== this.generation) return;
-      if (this.key !== this.scopeKey() || !isValidInstanceRecord(record, instanceRef, scope, this.clock())) {
+      if (turn !== this.generation) {
+        return;
+      }
+      if (
+        this.key !== this.scopeKey() ||
+        !isValidInstanceRecord(record, instanceRef, scope, this.clock())
+      ) {
         throw Error('运行产物已失效或与当前页面不匹配');
       }
       const result = resolvePageParams(record.payload.document);
-      if (!result.ok) throw Error('运行产物参数不完整或非法');
+      if (!result.ok) {
+        throw Error('运行产物参数不完整或非法');
+      }
       this.emit({ document: result.document, error: '', loading: false });
       const ttlMs = Math.min(2147483647, (record.expiresAt - this.clock()) * 1000);
-      this.timer = setTimeout(() => {
+      this.timer = setTimeout((): void => {
         this.clear();
         this.emit({ document: null, error: '运行产物已过期，请重新赋值运行', loading: false });
       }, ttlMs);
     } catch {
       if (turn === this.generation) {
-        this.emit({ document: null, error: '无法打开运行产物，请核对当前上下文或重新赋值', loading: false });
+        this.emit({
+          document: null,
+          error: '无法打开运行产物，请核对当前上下文或重新赋值',
+          loading: false,
+        });
       }
     }
   }
 
   invalidate(): void {
-    if (!this.key) return;
+    if (!this.key) {
+      return;
+    }
     try {
-      if (this.key === this.scopeKey()) return;
+      if (this.key === this.scopeKey()) {
+        return;
+      }
     } catch {
       /* unavailable scope invalidates */
     }
@@ -145,13 +169,16 @@ class ParameterInstanceController {
 }
 
 /** Temporary presentation only: deliberately has no coordinator/save dependency. */
-export function createParameterInstanceSession(options: ParameterInstanceSessionOptions) {
+export function createParameterInstanceSession(
+  options: ParameterInstanceSessionOptions,
+): ParameterInstanceSession {
   const controller = new ParameterInstanceController(options);
   return {
-    subscribe: (listener: (value: ParameterInstanceState) => void) => controller.subscribe(listener),
-    open: (instanceRef: string) => controller.open(instanceRef),
-    invalidate: () => controller.invalidate(),
-    close: () => controller.close(),
-    dispose: () => controller.dispose(),
+    subscribe: (listener: (value: ParameterInstanceState) => void): (() => void) =>
+      controller.subscribe(listener),
+    open: (instanceRef: string): Promise<void> => controller.open(instanceRef),
+    invalidate: (): void => controller.invalidate(),
+    close: (): void => controller.close(),
+    dispose: (): void => controller.dispose(),
   };
 }

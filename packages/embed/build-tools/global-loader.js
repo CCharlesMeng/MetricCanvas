@@ -6,7 +6,8 @@
   }
   const existing = window.metric_canvas?.ready ? window.metric_canvas : window.MetricCanvas;
   if (existing?.ready) {
-    window.metric_canvas = window.MetricCanvas = existing;
+    window.MetricCanvas = existing;
+    window.metric_canvas = existing;
     return;
   }
   const runtime = {};
@@ -22,6 +23,7 @@
     };
   });
   Object.defineProperty(runtime, 'ready', { value: ready, enumerable: true });
-  window.metric_canvas = window.MetricCanvas = runtime;
+  window.MetricCanvas = runtime;
+  window.metric_canvas = runtime;
   document.head.append(moduleScript);
 })();

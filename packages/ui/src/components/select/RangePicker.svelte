@@ -1,32 +1,114 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { detailsPopover } from "../../shared/details-popover";
+  import { detailsPopover } from '../../shared/details-popover';
   import { formatUiTemplate, useUiMessages } from '../../shared/messages';
-  type Range={from?:number;to?:number};
+  type Range = { from?: number; to?: number };
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {label,value,unit='',context='',presets=[],validate,onchange}:{label:string;value:Range;unit?:string;context?:string;presets?:readonly {id:string;label:string;range:Range}[];validate?:(range:Range)=>string|undefined;onchange:(range:Range)=>void}=$props();
+  let {
+    label,
+    value,
+    unit = '',
+    context = '',
+    presets = [],
+    validate,
+    onchange,
+  }: {
+    label: string;
+    value: Range;
+    unit?: string;
+    context?: string;
+    presets?: ReadonlyArray<{ id: string; label: string; range: Range }>;
+    validate?: (range: Range) => string | undefined;
+    onchange: (range: Range) => void;
+  } = $props();
   let open = $state(false);
   let from = $state('');
   let to = $state('');
   let error = $state('');
-  function draft(range:Range){from=range.from===undefined?'':String(range.from);to=range.to===undefined?'':String(range.to);error='';}
-  $effect(()=>{context;from='';to='';error='';open=false;});
-  const summary=$derived(value.from===undefined&&value.to===undefined?ui.all:`${value.from===undefined?ui.unlimited:value.from}${ui.rangeDash}${value.to===undefined?ui.unlimited:value.to}${unit}`);
-  function apply(){
-    const range={...(from.trim()?{from:Number(from)}:{}),...(to.trim()?{to:Number(to)}:{})};
-    error=[range.from,range.to].some(v=>v!==undefined&&!Number.isFinite(v))?ui.finiteNumberError:validate?.(range)??'';
-    if(error)return;onchange(range);open=false;
+  function draft(range: Range): void {
+    from = range.from === undefined ? '' : String(range.from);
+    to = range.to === undefined ? '' : String(range.to);
+    error = '';
   }
-  function closeWhenInert(node:HTMLDetailsElement){const ancestor=node.closest('[data-ioc-filter]');const observer=new MutationObserver(()=>{if(node.closest('[inert]')){open=false;error='';}});if(ancestor)observer.observe(ancestor,{attributes:true,attributeFilter:['inert']});return {destroy:()=>observer.disconnect()};}
+  $effect((): void => {
+    context;
+    from = '';
+    to = '';
+    error = '';
+    open = false;
+  });
+  const summary = $derived.by((): string => {
+    if (value.from === undefined && value.to === undefined) {
+      return ui.all;
+    }
+    const lower = value.from === undefined ? ui.unlimited : value.from;
+    return `${lower}${ui.rangeDash}${value.to === undefined ? ui.unlimited : value.to}${unit}`;
+  });
+  function apply(): void {
+    const range = {
+      ...(from.trim() ? { from: Number(from) } : {}),
+      ...(to.trim() ? { to: Number(to) } : {}),
+    };
+    error = [range.from, range.to].some((v): boolean => v !== undefined && !Number.isFinite(v))
+      ? ui.finiteNumberError
+      : (validate?.(range) ?? '');
+    if (error) {
+      return;
+    }
+    onchange(range);
+    open = false;
+  }
+  function closeWhenInert(node: HTMLDetailsElement): { destroy: () => void } {
+    const ancestor = node.closest('[data-ioc-filter]');
+    const observer = new MutationObserver((): void => {
+      if (node.closest('[inert]')) {
+        open = false;
+        error = '';
+      }
+    });
+    if (ancestor) {
+      observer.observe(ancestor, { attributes: true, attributeFilter: ['inert'] });
+    }
+    return { destroy: (): void => observer.disconnect() };
+  }
+
+  function toggle(event: MouseEvent): void {
+    event.preventDefault();
+    if (!open) {
+      draft(value);
+    }
+    open = !open;
+  }
+
+  function cancel(): void {
+    open = false;
+    error = '';
+  }
 </script>
 <details use:detailsPopover class="range-picker" bind:open use:closeWhenInert>
- <summary aria-label={label} onclick={event=>{event.preventDefault();if(!open)draft(value);open=!open;}}>{summary}<span aria-hidden="true">▾</span></summary>
+ <summary aria-label={label} onclick={toggle}>{summary}<span aria-hidden="true">▾</span></summary>
  <div popover="auto" class="panel" role="group" aria-label={formatUiTemplate(ui.rangeAriaSuffix, label)}>
-  {#if presets.length}<div class="presets">{#each presets as preset(preset.id)}<button type="button" onclick={()=>draft(preset.range)}>{preset.label}</button>{/each}</div>{/if}
-  <div class="bounds"><label>{ui.minLabel}<input aria-label={formatUiTemplate(ui.minAriaSuffix, label)} inputmode="decimal" bind:value={from}/></label><span>{ui.rangeTo}</span><label>{ui.maxLabel}<input aria-label={formatUiTemplate(ui.maxAriaSuffix, label)} inputmode="decimal" bind:value={to}/></label></div>
+    {#if presets.length}
+      <div class="presets">
+        {#each presets as preset(preset.id)}
+          <button type="button" onclick={(): void => draft(preset.range)}>{preset.label}</button>
+        {/each}
+      </div>
+    {/if}
+    <div class="bounds">
+      <label>{ui.minLabel}<input
+          aria-label={formatUiTemplate(ui.minAriaSuffix, label)}
+          inputmode="decimal"
+          bind:value={from}
+        /></label><span>{ui.rangeTo}</span><label>{ui.maxLabel}<input
+          aria-label={formatUiTemplate(ui.maxAriaSuffix, label)}
+          inputmode="decimal"
+          bind:value={to}
+        /></label>
+    </div>
   {#if unit}<p class="unit">{ui.unitPrefix}{unit}</p>{/if}{#if error}<p role="alert">{error}</p>{/if}
-  <div class="actions"><button type="button" onclick={()=>{open=false;error='';}}>{ui.cancel}</button><button type="button" onclick={apply}>{ui.confirm}</button></div>
+  <div class="actions"><button type="button" onclick={cancel}>{ui.cancel}</button><button type="button" onclick={apply}>{ui.confirm}</button></div>
  </div>
 </details>
 <style>

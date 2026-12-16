@@ -33,12 +33,24 @@ import { executeProfileCli, type OperationResult, type SelfTestVector } from './
 function collectDashboardInitialErrors(
   document: unknown,
 ): Array<{ type: 'SCHEMA_ERROR'; path: string; code: string; message: string; hint: string }> {
-  if (!document || typeof document !== 'object' || Array.isArray(document)) return [];
+  if (!document || typeof document !== 'object' || Array.isArray(document)) {
+    return [];
+  }
   const dataSources = (document as { dataSources?: unknown }).dataSources;
-  if (!dataSources || typeof dataSources !== 'object' || Array.isArray(dataSources)) return [];
-  const errors: Array<{ type: 'SCHEMA_ERROR'; path: string; code: string; message: string; hint: string }> = [];
+  if (!dataSources || typeof dataSources !== 'object' || Array.isArray(dataSources)) {
+    return [];
+  }
+  const errors: Array<{
+    type: 'SCHEMA_ERROR';
+    path: string;
+    code: string;
+    message: string;
+    hint: string;
+  }> = [];
   for (const [id, entry] of Object.entries(dataSources as Record<string, unknown>)) {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      continue;
+    }
     const source = (entry as { source?: unknown }).source;
     if (source && typeof source === 'object' && !Array.isArray(source) && 'initial' in source) {
       const encodedId = id.replaceAll('~', '~0').replaceAll('/', '~1');
@@ -70,7 +82,9 @@ function runDashboardValidate(input: Record<string, unknown>): OperationResult {
     ...collectDocumentDqeFilterErrors(input.document),
     ...collectUntrustedDimensionBlockingErrors(input.document),
   ];
-  if (extraErrors.length === 0) return result;
+  if (extraErrors.length === 0) {
+    return result;
+  }
   const data = result.data as { errors?: unknown[]; schemaVersion?: string };
   const mergedErrors = [...(Array.isArray(data.errors) ? data.errors : []), ...extraErrors];
   return {
@@ -85,7 +99,9 @@ function dispatchDashboard(
   operation: string,
   input: Record<string, unknown>,
 ): OperationResult {
-  if (operation === 'content.read') return runContentReadOperation(contentRoot, input);
+  if (operation === 'content.read') {
+    return runContentReadOperation(contentRoot, input);
+  }
   if (operation === 'query.prepare' || operation === 'results.normalize.v2') {
     return runDataOperation(operation, input);
   }
@@ -98,11 +114,15 @@ function dispatchDashboard(
       needsStrip ? { ...input, stripInitial: true } : input,
     ) as OperationResult;
   }
-  if (operation === 'page.presentation') return runPresentationOperation(input) as OperationResult;
+  if (operation === 'page.presentation') {
+    return runPresentationOperation(input) as OperationResult;
+  }
   if (operation === 'page.analyze' || operation === 'page.rebind') {
     return runAnalysisOperation(operation, input) as OperationResult;
   }
-  if (operation === 'page.validate') return runDashboardValidate(input);
+  if (operation === 'page.validate') {
+    return runDashboardValidate(input);
+  }
   return runAuthoringPageOperation(operation, input) as OperationResult;
 }
 
@@ -149,7 +169,12 @@ function makeGuardTestPage(
             type: 'table',
             layout: { span: 12 },
             data: { main: 'ds1' },
-            props: { columns: [{ field: 'office', title: '代表处' }, { field: 'rate', title: '规范率' }] },
+            props: {
+              columns: [
+                { field: 'office', title: '代表处' },
+                { field: 'rate', title: '规范率' },
+              ],
+            },
           },
         ],
       },

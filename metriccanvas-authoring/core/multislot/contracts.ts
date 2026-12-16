@@ -43,7 +43,7 @@ function buildResultSection(): JsonRecord {
   const resultSection = clone(SECTION_SCHEMA);
   resultSection.required = ['id', 'pattern', 'blocks'];
   for (const blockSchema of resultSection.properties.blocks.items.oneOf) {
-    blockSchema.required = blockSchema.required.filter((key: string) => key !== 'purpose');
+    blockSchema.required = blockSchema.required.filter((key: string): boolean => key !== 'purpose');
   }
   return resultSection;
 }
@@ -51,7 +51,7 @@ function buildResultSection(): JsonRecord {
 export const RESULT_SECTION: JsonRecord = buildResultSection();
 export const EDIT_SCHEMA: JsonRecord = stripSchemaMeta(clone(editSchemaJson) as JsonRecord);
 export const DATE_FILTER_OPERATIONS: JsonRecord[] = EDIT_SCHEMA.properties.operations.items.oneOf.filter(
-  (op: JsonRecord) => op.properties?.type?.const === 'add_date_filter',
+  (op: JsonRecord): boolean => op.properties?.type?.const === 'add_date_filter',
 );
 
 const rawPageSchema = pageSchema as unknown as JsonRecord;
@@ -115,7 +115,7 @@ export const SECTION_OPERATIONS: JsonRecord[] = [
 ];
 
 export const SECTION_TYPES: ReadonlySet<string> = new Set(
-  SECTION_OPERATIONS.map((item) => item.properties.type.const as string),
+  SECTION_OPERATIONS.map((item): string => item.properties.type.const as string),
 );
 
 export const RESULT_OPERATION: JsonRecord = objSchema(

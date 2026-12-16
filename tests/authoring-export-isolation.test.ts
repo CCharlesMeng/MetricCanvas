@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -13,7 +13,17 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
+
+interface ReleaseManifest {
+  alignedWith: { pageSchemaVersion: string };
+  contentSha256: string;
+}
+interface ReleaseReference {
+  fieldNotes: Record<string, string>;
+  enumNotes: Record<string, string>;
+}
 
 const root = process.cwd();
 const resolvedPython = resolveMetricCanvasPython(root);
@@ -27,9 +37,12 @@ const versionedFiles = [
   'metriccanvas-authoring/contract-snapshot/manifest.json',
   'metriccanvas-authoring/contract-lock.json',
 ];
-afterAll(() => {
-  if (previousPythonEnv === undefined) delete process.env.METRICCANVAS_PYTHON;
-  else process.env.METRICCANVAS_PYTHON = previousPythonEnv;
+afterAll((): void => {
+  if (previousPythonEnv === undefined) {
+    delete process.env.METRICCANVAS_PYTHON;
+  } else {
+    process.env.METRICCANVAS_PYTHON = previousPythonEnv;
+  }
   rmSync(isolated, { recursive: true, force: true });
 });
 
@@ -74,9 +87,11 @@ interface IsolatedBaseline {
 let baseline: IsolatedBaseline | undefined;
 
 async function loadIsolatedBaseline(): Promise<IsolatedBaseline> {
-  if (baseline) return baseline;
+  if (baseline) {
+    return baseline;
+  }
   process.env.METRICCANVAS_PYTHON = resolvedPython;
-  const from = (relative: string) => path.join(isolated, relative);
+  const from = (relative: string): string => path.join(isolated, relative);
   const [productMod, authoringMod, locksMod, skillMod, mcMod, localMod, sharedMod] =
     await Promise.all([
       import(from('tools/scripts/authoring-contracts/product-outputs.ts')),
@@ -120,18 +135,16 @@ async function runInProcess(
 ): Promise<ExportOutcome> {
   process.env.METRICCANVAS_PYTHON = resolvedPython;
   const base = await loadIsolatedBaseline();
-  const locks =
-    cwd === isolated
-      ? base.locks
-      : ((await import(
-          path.join(cwd, 'tools/scripts/authoring-contracts/locks-and-drift.ts'),
-        )) as LocksModule);
+  const lockFile = path.join(cwd, 'tools/scripts/authoring-contracts/locks-and-drift.ts');
+  const locks = cwd === isolated ? base.locks : ((await import(lockFile)) as LocksModule);
+  const counts = (): string =>
+    `${base.productOutputs.size} product, ${base.authoringOutputs.size} authoring, ${base.interfaceOutputs.size} interface files`;
   try {
     if (mode === 'write') {
       await locks.writeOutputs(base.productOutputs, base.authoringOutputs, base.interfaceOutputs);
       return {
         status: 0,
-        stdout: `exported authoring contracts (${base.productOutputs.size} product, ${base.authoringOutputs.size} authoring, ${base.interfaceOutputs.size} interface files)\n`,
+        stdout: `exported authoring contracts (${counts()})\n`,
         stderr: '',
       };
     }
@@ -143,7 +156,7 @@ async function runInProcess(
     );
     return {
       status: 0,
-      stdout: `authoring contract export current (${base.productOutputs.size} product, ${base.authoringOutputs.size} authoring, ${base.interfaceOutputs.size} interface files)\n`,
+      stdout: `authoring contract export current (${counts()})\n`,
       stderr: '',
     };
   } catch (error) {
@@ -155,7 +168,7 @@ async function runInProcess(
   }
 }
 
-function runExport(args = ['--check'], cwd = isolated) {
+function runExport(args = ['--check'], cwd = isolated): SpawnSyncReturns<string> {
   return spawnSync(
     process.execPath,
     ['--import', 'tsx', 'tools/scripts/export-authoring-contracts.ts', ...args],
@@ -184,18 +197,19 @@ async function withChangedFile(
   }
 }
 
-it('完整 Bundle 来源锁文件不超过 1 MB', () => {
+it('完整 Bundle 来源锁文件不超过 1 MB', (): void => {
   const lock = readFileSync(path.join(root, 'metriccanvas-authoring/bundle.lock.json'));
   expect(lock.byteLength).toBeLessThanOrEqual(1_000_000);
   const index = JSON.parse(lock.toString()) as { groups: Array<{ file: string }> };
-  for (const group of index.groups)
+  for (const group of index.groups) {
     expect(
       readFileSync(path.join(root, 'metriccanvas-authoring', group.file)).byteLength,
     ).toBeLessThanOrEqual(1_000_000);
+  }
 });
 
-describe.sequential('当前契约检查无需旧服务源码', () => {
-  beforeAll(async () => {
+describe.sequential('当前契约检查无需旧服务源码', (): void => {
+  beforeAll(async (): Promise<void> => {
     for (const relative of [
       'tools/scripts',
       'tools/mc-content',
@@ -213,7 +227,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
       mkdirSync(path.dirname(path.join(isolated, relative)), { recursive: true });
       cpSync(path.join(root, relative), path.join(isolated, relative), {
         recursive: true,
-        filter: (source) =>
+        filter: (source): boolean =>
           !['node_modules', '__pycache__', '.venv', 'venv', 'local-runs'].includes(
             path.basename(source),
           ),
@@ -223,7 +237,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
       readFileSync(path.join(root, 'docs/page-metadata/reference-map.json'), 'utf8'),
     ) as { modules: Record<string, { sources: string[] }> };
     for (const relative of new Set(
-      Object.values(referenceMap.modules).flatMap((module) => module.sources),
+      Object.values(referenceMap.modules).flatMap((module): string[] => module.sources),
     )) {
       mkdirSync(path.dirname(path.join(isolated, relative)), { recursive: true });
       cpSync(path.join(root, relative), path.join(isolated, relative));
@@ -253,7 +267,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '构建来源摘要保留二进制原字节',
-    async () => {
+    async (): Promise<void> => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-binary-source-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
@@ -262,13 +276,16 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         writeFileSync(path.join(folder, relative), bytes);
         const generated = await runInProcess('write', folder);
         expect(generated.status, generated.stderr).toBe(0);
-        const identity = JSON.parse(
+        const identity: { files: Array<{ file: string; sha256: string }> } = JSON.parse(
           readFileSync(
             path.join(folder, 'metriccanvas-authoring/mc-content/runtime/source-identity.json'),
             'utf8',
           ),
         );
-        const entry = identity.files.find((file: { file: string }) => file.file === relative);
+        const entry = requiredFixture(
+          identity.files.find((file: { file: string }): boolean => file.file === relative),
+          'source identity entry',
+        );
         expect(entry.sha256).toBe(createHash('sha256').update(bytes).digest('hex'));
       } finally {
         rmSync(folder, { recursive: true, force: true });
@@ -279,7 +296,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '修改根 package.json 或普通页面不触发契约锁漂移',
-    async () => {
+    async (): Promise<void> => {
       const originalPkg = readFileSync(path.join(isolated, 'package.json'), 'utf8');
       const pkg = JSON.parse(originalPkg) as { scripts?: Record<string, string> };
       const updatedPkg = JSON.stringify(
@@ -287,7 +304,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         null,
         2,
       );
-      await withChangedFile('package.json', `${updatedPkg}\n`, async () => {
+      await withChangedFile('package.json', `${updatedPkg}\n`, async (): Promise<void> => {
         const checked = await runInProcess('check', isolated, false);
         expect(checked.status, checked.stderr).toBe(0);
       });
@@ -297,7 +314,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '无旧链时可运行',
-    () => {
+    (): void => {
       for (const relative of ['packages/server', 'apps', 'metriccanvas-page-assets']) {
         expect(existsSync(path.join(isolated, relative))).toBe(false);
       }
@@ -311,7 +328,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '本地模型评估产物不影响交付锁',
-    async () => {
+    async (): Promise<void> => {
       const localRun = path.join(
         isolated,
         'metriccanvas-authoring/test-harness/model-evals/local-runs/lock-regression',
@@ -330,11 +347,11 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '拒绝冻结历史向量篡改',
-    async () => {
+    async (): Promise<void> => {
       await withChangedFile(
         'tools/fixtures/legacy-contracts/build-page-conformance.json',
         '{}\n',
-        async () => {
+        async (): Promise<void> => {
           const base = await loadIsolatedBaseline();
           await expect(base.authoring.buildAuthoringOutputs()).rejects.toThrow(
             'Frozen legacy vector changed',
@@ -347,20 +364,24 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '拒绝参考手册作者漂移',
-    async () => {
-      await withChangedFile('docs/page-metadata/components/gauge.md', '# changed reference\n', () => {
-        const result = runExport();
-        expect(result.status).not.toBe(0);
-        expect(result.stderr).toContain('page/reference/components/gauge.md');
-      });
+    async (): Promise<void> => {
+      await withChangedFile(
+        'docs/page-metadata/components/gauge.md',
+        '# changed reference\n',
+        (): void => {
+          const result = runExport();
+          expect(result.status).not.toBe(0);
+          expect(result.stderr).toContain('page/reference/components/gauge.md');
+        },
+      );
     },
     scenarioTimeout,
   );
 
   it(
     '拒绝产品页面 Schema 漂移',
-    async () => {
-      await withChangedFile('contracts/metriccanvas/page/schema.json', '{}\n', async () => {
+    async (): Promise<void> => {
+      await withChangedFile('contracts/metriccanvas/page/schema.json', '{}\n', async (): Promise<void> => {
         const result = await runInProcess('check', isolated, true);
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('contracts/metriccanvas/page/schema.json');
@@ -371,8 +392,8 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '拒绝镜像聚合指纹锁漂移',
-    async () => {
-      await withChangedFile('contracts/authoring-mirrors.lock.json', '{}\n', async () => {
+    async (): Promise<void> => {
+      await withChangedFile('contracts/authoring-mirrors.lock.json', '{}\n', async (): Promise<void> => {
         const result = await runInProcess('check', isolated, true);
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('contracts/authoring-mirrors.lock.json');
@@ -383,15 +404,17 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it.each(versionedFiles)(
     '拒绝产品版本漂移：%s',
-    async (file) => {
-      const pageManifest = JSON.parse(
+    async (file): Promise<void> => {
+      const pageManifest: typeof import('../packages/page/package.json') = JSON.parse(
         readFileSync(path.join(isolated, 'packages/page/package.json'), 'utf8'),
       );
-      const manifest = JSON.parse(readFileSync(path.join(isolated, file), 'utf8'));
+      const manifest: { productContractVersion: string } = JSON.parse(
+        readFileSync(path.join(isolated, file), 'utf8'),
+      );
       await withChangedFile(
         file,
         JSON.stringify({ ...manifest, productContractVersion: '9.9.9' }),
-        async () => {
+        async (): Promise<void> => {
           const result = await runInProcess('check', isolated, true);
           expect(result.status).not.toBe(0);
           expect(result.stderr).toContain(
@@ -405,12 +428,12 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it.each(['tools.md', 'layouts/report.md', 'layouts/dashboard.md'])(
     '拒绝共享 Skill 作者漂移：%s',
-    async (file) => {
+    async (file): Promise<void> => {
       const relative = `metriccanvas-authoring/skill/metriccanvas-platform-authoring/references/${file}`;
       await withChangedFile(
         relative,
-        readFileSync(path.join(isolated, relative), 'utf8') + '\nchanged shared reference\n',
-        async () => {
+        `${readFileSync(path.join(isolated, relative), 'utf8')}\nchanged shared reference\n`,
+        async (): Promise<void> => {
           const result = await runInProcess('check', isolated, true);
           expect(result.status).not.toBe(0);
           expect(result.stderr).toContain(
@@ -424,7 +447,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '拒绝缺少独立 Skill 投影',
-    async () => {
+    async (): Promise<void> => {
       const relative =
         'metriccanvas-authoring/skill/metriccanvas-platform-authoring/references/layouts/report.md';
       const file = path.join(isolated, relative);
@@ -453,12 +476,12 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
     'references/governed/mc-content.md',
   ])(
     '拒绝独立本地 Skill 生成内容漂移：%s',
-    async (file) => {
+    async (file): Promise<void> => {
       const relative = `metriccanvas-authoring/skill/metriccanvas-local-authoring/${file}`;
       await withChangedFile(
         relative,
-        readFileSync(path.join(isolated, relative), 'utf8') + '\nchanged generated content\n',
-        async () => {
+        `${readFileSync(path.join(isolated, relative), 'utf8')}\nchanged generated content\n`,
+        async (): Promise<void> => {
           const result = await runInProcess('check', isolated, true);
           expect(result.status).not.toBe(0);
           expect(result.stderr).toContain(`skill/metriccanvas-local-authoring/${file}`);
@@ -470,7 +493,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '生成器保留作者参考且只清理生成子树',
-    async () => {
+    async (): Promise<void> => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-ownership-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
@@ -484,7 +507,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
           'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/local-workflow.md',
         );
         const localOriginal = readFileSync(localAuthored, 'utf8');
-        writeFileSync(localAuthored, localOriginal + '\nLocal authored extension\n');
+        writeFileSync(localAuthored, `${localOriginal}\nLocal authored extension\n`);
         const stale = path.join(
           folder,
           'metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/stale.md',
@@ -499,7 +522,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         expect(result.status, result.stderr).toBe(0);
         expect(readFileSync(authored, 'utf8')).toBe('# Authored extension\n');
         expect(readFileSync(localAuthored, 'utf8')).toBe(
-          localOriginal + '\nLocal authored extension\n',
+          `${localOriginal}\nLocal authored extension\n`,
         );
         expect(existsSync(stale)).toBe(false);
         expect(existsSync(staleTopic)).toBe(false);
@@ -515,11 +538,13 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '拒绝重复 Skill 入口',
-    async () => {
+    async (): Promise<void> => {
       const relative = 'metriccanvas-authoring/bundle.json';
-      const bundle = JSON.parse(readFileSync(path.join(isolated, relative), 'utf8'));
+      const bundle: typeof import('../metriccanvas-authoring/bundle.json') = JSON.parse(
+        readFileSync(path.join(isolated, relative), 'utf8'),
+      );
       bundle.skills.push(bundle.skills[0]);
-      await withChangedFile(relative, JSON.stringify(bundle), async () => {
+      await withChangedFile(relative, JSON.stringify(bundle), async (): Promise<void> => {
         const result = await runInProcess('check', isolated, false);
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('Invalid or duplicate Skill entry');
@@ -530,12 +555,14 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '旧单入口配置仍可导出且不改旧 Skill 主文',
-    async () => {
+    async (): Promise<void> => {
       const legacyRoot = mkdtempSync(path.join(tmpdir(), 'metriccanvas-legacy-skill-'));
       try {
         cpSync(isolated, legacyRoot, { recursive: true, verbatimSymlinks: true });
         const manifest = path.join(legacyRoot, 'metriccanvas-authoring/bundle.json');
-        const bundle = JSON.parse(readFileSync(manifest, 'utf8'));
+        const bundle: Pick<typeof import('../metriccanvas-authoring/bundle.json'), 'skill'> & {
+          skills?: typeof import('../metriccanvas-authoring/bundle.json').skills;
+        } = JSON.parse(readFileSync(manifest, 'utf8'));
         delete bundle.skills;
         writeFileSync(manifest, JSON.stringify(bundle));
         const entrypoint = path.join(legacyRoot, 'metriccanvas-authoring', bundle.skill.entrypoint);
@@ -555,20 +582,19 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     'Schema 升级后整包重新生成，旧页面保留且可另目录迁移',
-    () => {
+    (): void => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-schema-release-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
         const policyFile = path.join(folder, 'packages/page/src/version-bounds.ts');
         const policy = readFileSync(policyFile, 'utf8');
-        const match = /export const CURRENT_MINOR = (\d+);/.exec(policy)!;
+        const match = requiredFixture(/export const CURRENT_MINOR = (\d+);/.exec(policy), 'version match');
         const manifestFile = path.join(
           folder,
           'metriccanvas-authoring/mc-content/mc-content.version.json',
         );
-        const previous = JSON.parse(readFileSync(manifestFile, 'utf8'));
-        const expected =
-          previous.alignedWith.pageSchemaVersion.split('.')[0] + '.' + (Number(match[1]) + 1);
+        const previous: ReleaseManifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+        const expected = `${previous.alignedWith.pageSchemaVersion.split('.')[0]}.${Number(match[1]) + 1}`;
         const oldFile = path.join(
           folder,
           'packages/page/fixtures/compat/mc-layout-business-report.json',
@@ -580,12 +606,12 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         );
         // A real schema release also supplies the new version's product semantics.
         const referenceFile = path.join(folder, 'docs/page-metadata/reference-map.json');
-        const reference = JSON.parse(readFileSync(referenceFile, 'utf8'));
+        const reference: ReleaseReference = JSON.parse(readFileSync(referenceFile, 'utf8'));
         reference.enumNotes[expected] = '仅用于隔离回归的增量版本，不修改主工作树。';
         writeFileSync(referenceFile, JSON.stringify(reference));
         const generated = runExport([], folder);
         expect(generated.status, generated.stderr).toBe(0);
-        const current = JSON.parse(readFileSync(manifestFile, 'utf8'));
+        const current: ReleaseManifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
         expect(current.alignedWith.pageSchemaVersion).toBe(expected);
         expect(current.contentSha256).not.toBe(previous.contentSha256);
         const scripts = path.join(folder, 'metriccanvas-authoring/mc-content/scripts');
@@ -625,7 +651,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     'MC 事实只维护一处，同时生成内容包和兼容参考',
-    async () => {
+    async (): Promise<void> => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-content-source-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
@@ -658,7 +684,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '包版本变更后拒绝旧导出并可重新生成',
-    async () => {
+    async (): Promise<void> => {
       // Two separately bounded exports and a fresh copy need a combined scenario budget.
       // Regeneration rewrites multiple projections. Give this mutating scenario its
       // own copy so ordering/shuffling cannot contaminate other drift assertions.
@@ -667,13 +693,13 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
       );
       try {
         cpSync(isolated, regenerationRoot, { recursive: true, verbatimSymlinks: true });
-        const pageManifest = JSON.parse(
+        const pageManifest: typeof import('../packages/page/package.json') = JSON.parse(
           readFileSync(path.join(regenerationRoot, 'packages/page/package.json'), 'utf8'),
         );
         await withChangedFile(
           'packages/page/package.json',
           JSON.stringify({ ...pageManifest, version: '9.9.9' }),
-          () => {
+          (): void => {
             const stale = runExport(['--check'], regenerationRoot);
             expect(stale.status).not.toBe(0);
             expect(stale.stderr).toContain(
@@ -700,7 +726,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '产品新增字段/枚举但无语义说明时生成失败，写出前不破坏已有 MC',
-    () => {
+    (): void => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-source-gap-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
@@ -732,7 +758,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '结构不变的语义修复使旧 MC 失效，重新生成后同源主题更新',
-    () => {
+    (): void => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-semantic-change-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
@@ -740,7 +766,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         const marker = 'MC semantic-only source mutation.';
         writeFileSync(
           source,
-          readFileSync(source, 'utf8').replace(/(# .+\n)/, '$1\n' + marker + '\n'),
+          readFileSync(source, 'utf8').replace(/(# .+\n)/, `$1\n${marker}\n`),
         );
         expect(runExport(['--check'], folder).status).not.toBe(0);
         expect(runExport([], folder).status).toBe(0);
@@ -759,7 +785,7 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '活动 query 工具参数变动进入完整 inputSchema，内部 Adapter 不改变公共 MC',
-    async () => {
+    async (): Promise<void> => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-registration-change-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
@@ -781,7 +807,9 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
           ),
         );
         expect((await runInProcess('write', folder)).status).toBe(0);
-        const tool = JSON.parse(
+        const tool: {
+          inputSchema: { properties: { mc_probe: { type: string; default: boolean } } };
+        } = JSON.parse(
           readFileSync(
             path.join(folder, 'metriccanvas-authoring/mc-content/tool-contracts/query_data.json'),
             'utf8',
@@ -800,13 +828,13 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
 
   it(
     '隔离新 minor 加入真实字段语义后，旧页检查与迁移均保留原件',
-    () => {
+    (): void => {
       const folder = mkdtempSync(path.join(tmpdir(), 'metriccanvas-semantic-release-'));
       try {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
         const policyFile = path.join(folder, 'packages/page/src/version-bounds.ts');
         const policy = readFileSync(policyFile, 'utf8');
-        const match = /export const CURRENT_MINOR = (\d+);/.exec(policy)!;
+        const match = requiredFixture(/export const CURRENT_MINOR = (\d+);/.exec(policy), 'version match');
         writeFileSync(
           policyFile,
           policy.replace(match[0], `export const CURRENT_MINOR = ${Number(match[1]) + 1};`),
@@ -821,14 +849,17 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
           ),
         );
         const referenceFile = path.join(folder, 'docs/page-metadata/reference-map.json');
-        const reference = JSON.parse(readFileSync(referenceFile, 'utf8'));
+        const reference: ReleaseReference = JSON.parse(readFileSync(referenceFile, 'utf8'));
         reference.fieldNotes.mcReleaseNote = '隔离发布验收：可选迁移说明，不改变旧页显示';
         reference.enumNotes[`6.${Number(match[1]) + 1}`] = '隔离真实语义增量发布';
         writeFileSync(referenceFile, JSON.stringify(reference));
         const generated = runExport([], folder);
         expect(generated.status, generated.stderr).toBe(0);
         const scripts = path.join(folder, 'metriccanvas-authoring/mc-content/scripts');
-        const input = path.join(folder, 'packages/page/fixtures/compat/mc-layout-business-report.json');
+        const input = path.join(
+          folder,
+          'packages/page/fixtures/compat/mc-layout-business-report.json',
+        );
         const before = readFileSync(input);
         const report = spawnSync(
           process.execPath,
@@ -851,8 +882,10 @@ describe.sequential('当前契约检查无需旧服务源码', () => {
         );
         expect(migrated.status, migrated.stdout).toBe(0);
         expect(readFileSync(input)).toEqual(before);
-        const output = JSON.parse(migrated.stdout).output;
-        const document = JSON.parse(readFileSync(output, 'utf8'));
+        const output: string = JSON.parse(migrated.stdout).output;
+        const document: { meta: { title?: string; mcReleaseNote?: string } } = JSON.parse(
+          readFileSync(output, 'utf8'),
+        );
         document.meta = { ...document.meta, mcReleaseNote: '真实新增字段' };
         writeFileSync(output, JSON.stringify(document));
         expect(

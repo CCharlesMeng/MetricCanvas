@@ -47,7 +47,7 @@ export function acceptedDimensionOption(
     (!!value &&
       value.type === 'dimension' &&
       value.values.length === 1 &&
-      options.includes(value.values[0]!))
+      options.includes(value.values[0]))
   );
 }
 
@@ -57,7 +57,9 @@ export function finalizationIssue(
   value: FilterValue | null | undefined,
   now?: Date,
 ): string | undefined {
-  if (!editing.finalizationDates || value?.type !== 'timeRange') return;
+  if (!editing.finalizationDates || value?.type !== 'timeRange') {
+    return;
+  }
   return finalizationMonthIssue(declaration, value.selection, editing.finalizationDates(), now);
 }
 
@@ -77,7 +79,9 @@ export function normalizeFilterValue(
   declaration?: FilterDeclaration,
   now = new Date(),
 ): FilterValue | null | undefined {
-  if (invalidDeclaredValue(value, declaration)) return undefined;
+  if (invalidDeclaredValue(value, declaration)) {
+    return undefined;
+  }
   if (declaration?.type === 'timeRange' && declaration.display === 'modes') {
     return normalizeMode(value, declaration, now);
   }
@@ -85,7 +89,9 @@ export function normalizeFilterValue(
     return normalizePeriod(value, declaration, now);
   }
   const accepted = normalizeDeclaredDate(value, declaration, now);
-  if (accepted === undefined || accepted === null) return accepted;
+  if (accepted === undefined || accepted === null) {
+    return accepted;
+  }
   if (accepted.type === 'dimension' && declaration?.type === 'dimension') {
     return normalizeDimension(accepted, declaration);
   }
@@ -113,7 +119,9 @@ export function initializeFilterValues(
     if (!acceptedDimensionOption(dimensionOptions, id, valid)) {
       throw new Error(`筛选按钮组器 ${id} 初值不在候选项中`);
     }
-    if (valid) current.set(id, valid);
+    if (valid) {
+      current.set(id, valid);
+    }
   }
   validateInitialRanges(declarations, current);
   return current;
@@ -125,10 +133,14 @@ export function applyLinkedDefaults(
   normalized: Map<string, FilterValue | null>,
 ): void {
   for (const declaration of declarations) {
-    if (!isConditionalDimension(declaration) || normalized.has(declaration.id)) continue;
+    if (!isConditionalDimension(declaration) || normalized.has(declaration.id)) {
+      continue;
+    }
     const driver = declaration.defaultWhen.filter;
     const next = normalized.get(driver);
-    if (next === undefined || sameFilterValue(current.get(driver), next)) continue;
+    if (next === undefined || sameFilterValue(current.get(driver), next)) {
+      continue;
+    }
     const defaults = matchingDimensionDefault(
       declaration,
       next?.type === 'dimension' ? next.values : undefined,
@@ -143,29 +155,39 @@ export function applyLinkedDefaults(
 }
 
 export function sameFilterValue(a: FilterValue | undefined, b: FilterValue | null): boolean {
-  if (!a || !b) return !a && !b;
-  if (a.type !== b.type) return false;
+  if (!a || !b) {
+    return !a && !b;
+  }
+  if (a.type !== b.type) {
+    return false;
+  }
   if (a.type === 'dimension' && b.type === 'dimension') {
     return (
       a.dimension === b.dimension &&
       a.level === b.level &&
       a.values.length === b.values.length &&
-      a.values.every((v, i) => v === b.values[i])
+      a.values.every((v, i): boolean => v === b.values[i])
     );
   }
   return sameScalarValue(a, b);
 }
 
 export function matchesDeclaration(value: FilterValue, declaration: FilterDeclaration): boolean {
-  if (value.type !== declaration.type) return false;
+  if (value.type !== declaration.type) {
+    return false;
+  }
   if (value.type === 'dimension' && declaration.type === 'dimension') {
     return dimensionMatchesDeclaration(value, declaration);
   }
   if (value.type === 'timePoint' && declaration.type === 'timePoint') {
     return value.granularity === declaration.granularity;
   }
-  if (value.type === 'boolean') return typeof value.value === 'boolean';
-  if (value.type === 'search') return typeof value.query === 'string';
+  if (value.type === 'boolean') {
+    return typeof value.value === 'boolean';
+  }
+  if (value.type === 'search') {
+    return typeof value.query === 'string';
+  }
   if (value.type === 'numberRange') {
     return (
       (value.from === undefined || typeof value.from === 'number') &&
@@ -195,8 +217,12 @@ function normalizePeriod(
   declaration: Extract<FilterDeclaration, { type: 'timeRange' }>,
   now: Date,
 ): FilterValue | undefined {
-  if (value?.type !== 'timeRange' || !isPeriodSelection(value.selection)) return undefined;
-  if (timeFilterBoundaryError(declaration, value, now)) return undefined;
+  if (value?.type !== 'timeRange' || !isPeriodSelection(value.selection)) {
+    return undefined;
+  }
+  if (timeFilterBoundaryError(declaration, value, now)) {
+    return undefined;
+  }
   try {
     const resolved = resolvePeriodSelection(
       value.selection,
@@ -220,8 +246,12 @@ function normalizeDeclaredDate(
   declaration: FilterDeclaration | undefined,
   now: Date,
 ): FilterValue | null | undefined {
-  if (declaration?.type === 'timePoint') return normalizeBoundedPoint(value, declaration, now);
-  if (declaration?.type === 'timeRange') return normalizeDeclaredRange(value, declaration, now);
+  if (declaration?.type === 'timePoint') {
+    return normalizeBoundedPoint(value, declaration, now);
+  }
+  if (declaration?.type === 'timeRange') {
+    return normalizeDeclaredRange(value, declaration, now);
+  }
   return value;
 }
 
@@ -230,8 +260,12 @@ function normalizeBoundedPoint(
   declaration: Extract<FilterDeclaration, { type: 'timePoint' }>,
   now: Date,
 ): FilterValue | null | undefined {
-  if (!value) return declaration.required ? undefined : null;
-  if (value.type !== 'timePoint' || value.granularity !== declaration.granularity) return undefined;
+  if (!value) {
+    return declaration.required ? undefined : null;
+  }
+  if (value.type !== 'timePoint' || value.granularity !== declaration.granularity) {
+    return undefined;
+  }
   return validateTimePointValue(
     value.value,
     declaration.granularity,
@@ -248,7 +282,9 @@ function normalizeDeclaredRange(
   declaration: Extract<FilterDeclaration, { type: 'timeRange' }>,
   now: Date,
 ): FilterValue | null | undefined {
-  if (!value) return declaration.required ? undefined : null;
+  if (!value) {
+    return declaration.required ? undefined : null;
+  }
   if (
     value.type !== 'timeRange' ||
     validateCalendarTimeRange(value, declaration.precision).length ||
@@ -260,20 +296,30 @@ function normalizeDeclaredRange(
 }
 
 function normalizeValue(value: FilterValue): FilterValue | null | undefined {
-  if (value.type === 'dimension' && value.values.length === 0) return null;
-  if (value.type === 'timeRange' && validateCalendarTimeRange(value).length > 0) return undefined;
+  if (value.type === 'dimension' && value.values.length === 0) {
+    return null;
+  }
+  if (value.type === 'timeRange' && validateCalendarTimeRange(value).length > 0) {
+    return undefined;
+  }
   if (value.type === 'timePoint') {
     return validateTimePointValue(value.value, value.granularity) ? undefined : value;
   }
-  if (value.type === 'search') return value.query.trim() === '' ? null : value;
-  if (value.type === 'numberRange') return normalizeNumberRange(value);
+  if (value.type === 'search') {
+    return value.query.trim() === '' ? null : value;
+  }
+  if (value.type === 'numberRange') {
+    return normalizeNumberRange(value);
+  }
   return value;
 }
 
 function normalizeNumberRange(
   value: Extract<FilterValue, { type: 'numberRange' }>,
 ): FilterValue | null | undefined {
-  if (value.from === undefined && value.to === undefined) return null;
+  if (value.from === undefined && value.to === undefined) {
+    return null;
+  }
   if (
     value.from !== undefined &&
     value.to !== undefined &&
@@ -281,8 +327,12 @@ function normalizeNumberRange(
   ) {
     return undefined;
   }
-  if (value.from !== undefined && !Number.isFinite(value.from)) return undefined;
-  if (value.to !== undefined && !Number.isFinite(value.to)) return undefined;
+  if (value.from !== undefined && !Number.isFinite(value.from)) {
+    return undefined;
+  }
+  if (value.to !== undefined && !Number.isFinite(value.to)) {
+    return undefined;
+  }
   return value;
 }
 
@@ -307,10 +357,14 @@ function normalizeDimension(
 ): FilterValue | null | undefined {
   if (declaration.hierarchy) {
     const level = value.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]?.id;
-    if (!declaration.hierarchy.some((item) => item.id === level)) return undefined;
+    if (!declaration.hierarchy.some((item): boolean => item.id === level)) {
+      return undefined;
+    }
     return { ...value, level, dimension: dimensionOfLevel(declaration, level) };
   }
-  if (value.level !== undefined) return undefined;
+  if (value.level !== undefined) {
+    return undefined;
+  }
   return !value.values.length && declaration.treeSelection !== 'level' && !declaration.defaultWhen
     ? null
     : value;
@@ -320,7 +374,9 @@ function invalidDeclaredValue(
   value: FilterValue | null,
   declaration: FilterDeclaration | undefined,
 ): boolean {
-  if (value && !validShape(value)) return true;
+  if (value && !validShape(value)) {
+    return true;
+  }
   if (
     declaration?.type === 'numberRange' &&
     value?.type === 'numberRange' &&
@@ -364,7 +420,7 @@ function validDimensionShape(value: Extract<FilterValue, { type: 'dimension' }>)
   return (
     typeof value.dimension === 'string' &&
     Array.isArray(value.values) &&
-    value.values.every((item) => typeof item === 'string') &&
+    value.values.every((item): boolean => typeof item === 'string') &&
     (value.level === undefined || typeof value.level === 'string')
   );
 }
@@ -373,23 +429,29 @@ function dimensionMatchesDeclaration(
   value: Extract<FilterValue, { type: 'dimension' }>,
   declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
 ): boolean {
-  if (!Array.isArray(value.values) || !value.values.every((item) => typeof item === 'string')) {
+  if (!Array.isArray(value.values) || !value.values.every((item): boolean => typeof item === 'string')) {
     return false;
   }
   if (declaration.hierarchy) {
-    const level = declaration.hierarchy.find((item) => item.id === value.level);
+    const level = declaration.hierarchy.find((item): boolean => item.id === value.level);
     return !!level && level.dimension === value.dimension;
   }
   return value.dimension === declaration.dimension && value.level === undefined;
 }
 
 function sameScalarValue(a: FilterValue, b: FilterValue): boolean {
-  if (a.type === 'timeRange' && b.type === 'timeRange') return sameTimeRange(a, b);
+  if (a.type === 'timeRange' && b.type === 'timeRange') {
+    return sameTimeRange(a, b);
+  }
   if (a.type === 'timePoint' && b.type === 'timePoint') {
     return a.granularity === b.granularity && a.value === b.value;
   }
-  if (a.type === 'boolean' && b.type === 'boolean') return a.value === b.value;
-  if (a.type === 'search' && b.type === 'search') return a.query === b.query;
+  if (a.type === 'boolean' && b.type === 'boolean') {
+    return a.value === b.value;
+  }
+  if (a.type === 'search' && b.type === 'search') {
+    return a.query === b.query;
+  }
   if (a.type === 'numberRange' && b.type === 'numberRange') {
     return a.from === b.from && a.to === b.to;
   }

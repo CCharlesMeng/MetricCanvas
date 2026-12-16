@@ -3,10 +3,7 @@
   import PrimaryAction from '../../PrimaryAction.svelte';
   import { usePlatformServices } from '../../integration/services';
   const { pageAssets } = usePlatformServices();
-  import {
-    DATA_APP_ROLLING_TIME_LIMITATION,
-    pageIdConfirmationPayload,
-  } from './promote';
+  import { DATA_APP_ROLLING_TIME_LIMITATION, pageIdConfirmationPayload } from './promote';
   import type { FormulaTrace } from './promote';
   import {
     adHocDefinitionsOf,
@@ -25,7 +22,6 @@
    * 试算结果;页面 id 的显式确认与 confirm_page_id 机制同源(载荷同构,
    * 确认翻译为保存命令的 pageIdConfirmed)。保存走既有修订通道。
    */
-
   let {
     document,
     formulaTraces,
@@ -46,8 +42,11 @@
   let saving = $state(false);
   let saveError = $state('');
 
-  function suggestPageId() {
-    const meta = document.meta && typeof document.meta === 'object' ? (document.meta as { title?: unknown }) : null;
+  function suggestPageId(): void {
+    const meta =
+      document.meta && typeof document.meta === 'object'
+        ? (document.meta as { title?: unknown })
+        : null;
     const raw = typeof meta?.title === 'string' ? meta.title : '';
     const ascii = raw
       .toLowerCase()
@@ -61,9 +60,7 @@
   const pageId = $derived(pageIdText.trim());
   const inputError = $derived(pageId === '' ? null : formalPageIdError(pageId));
   const adHocDefinitions = $derived(adHocDefinitionsOf(document, formulaTraces));
-  const needsAcceptance = $derived(
-    direction === 'dataApp' && adHocDefinitions.length > 0
-  );
+  const needsAcceptance = $derived(direction === 'dataApp' && adHocDefinitions.length > 0);
   /** 对当前输入实时试算纯函数改写;产物即最终保存的文档。 */
   const preview = $derived(
     pageId === '' || inputError !== null
@@ -73,33 +70,38 @@
           direction,
           pageId,
           acceptAdHocDefinitions: adHocAccepted,
-          formulaTraces
-        })
+          formulaTraces,
+        }),
   );
   /** 临时指标闸的问题由勾选块呈现,不重复列入问题清单。 */
   const issues = $derived(
     preview !== null && !preview.ok
-      ? preview.issues.filter((issue) => issue.code !== 'AD_HOC_DEFINITIONS_NOT_ACCEPTED')
-      : []
+      ? preview.issues.filter((issue): boolean => issue.code !== 'AD_HOC_DEFINITIONS_NOT_ACCEPTED')
+      : [],
   );
   const ready = $derived(preview?.ok === true);
   const confirmation = $derived(
-    preview?.ok === true ? pageIdConfirmationPayload(preview.document, pageId) : null
+    preview?.ok === true ? pageIdConfirmationPayload(preview.document, pageId) : null,
   );
 
-  async function promote() {
-    if (preview?.ok !== true || saving) return;
+  async function promote(): Promise<void> {
+    if (preview?.ok !== true || saving) {
+      return;
+    }
     saving = true;
     saveError = '';
     try {
-      const revision = await pageAssets.saveRevision(pageId, promotionSaveBody(preview.document, crypto.randomUUID()));
+      const revision = await pageAssets.saveRevision(
+        pageId,
+        promotionSaveBody(preview.document, crypto.randomUUID()),
+      );
       onpromoted({
         direction,
         pageId,
         document: preview.document,
         revisionId: revision.revisionId,
         revisionNumber: revision.revisionNumber,
-        dataContextVersion: revision.dataContextVersion ?? null
+        dataContextVersion: revision.dataContextVersion ?? null,
       });
     } catch (cause) {
       saveError = cause instanceof Error ? cause.message : String(cause);
@@ -148,7 +150,7 @@
             <Checkbox
               value={adHocAccepted}
               label="我已知晓并接受：沉淀为 Data App 后这些临时指标无人负责"
-              onchange={(checked) => (adHocAccepted = checked)}
+              onchange={(checked): boolean => (adHocAccepted = checked)}
             />
           </div>
         </Alert>
@@ -164,7 +166,7 @@
         label="正式页面标识"
         value={pageIdText}
         placeholder="例如 region-gmv-overview"
-        oninput={(value) => (pageIdText = value)}
+        oninput={(value): string => (pageIdText = value)}
       />
     </div>
 
@@ -211,11 +213,7 @@
   {#snippet footer()}
     <Button onclick={onclose}>取消</Button>
     <PrimaryAction disabled={!ready || saving} onclick={promote}>
-      {saving
-        ? '保存中…'
-        : direction === 'dataApp'
-          ? '确认沉淀为 Data App'
-          : '确认沉淀为报告'}
+      {#if saving}保存中…{:else if direction === 'dataApp'}确认沉淀为 Data App{:else}确认沉淀为报告{/if}
     </PrimaryAction>
   {/snippet}
 </Dialog>
@@ -224,7 +222,16 @@
   .promote-body { display: grid; gap: 14px; }
   .directions { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
   legend { margin-bottom: 8px; padding: 0; color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); font-weight: 600; }
-  .direction { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; padding: 12px; border: 1px solid var(--tv-color-border-disabled, #dbdbdb); border-radius: var(--tv-border-radius-md, 6px); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+  .direction {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 8px;
+    padding: 12px;
+    border: 1px solid var(--tv-color-border-disabled, #dbdbdb);
+    border-radius: var(--tv-border-radius-md, 6px);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
   .direction.active { background: var(--tv-color-bg-active-emphasize-light, #f0f7ff); border-color: var(--tv-color-bg-active-control, #1476ff); }
   .direction input { grid-row: span 2; align-self: start; margin-top: 2px; accent-color: var(--tv-color-bg-active-control, #1476ff); }
   .direction-name { font-size: var(--tv-font-size-default, 14px); font-weight: 600; color: var(--tv-color-text, #191919); }
@@ -234,15 +241,35 @@
   .adhoc-block ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
   .muted { color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); }
   .page-id-field { display: grid; gap: 6px; }
-  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--tv-font-size-sm, 12px); font-weight: 600; color: var(--tv-color-text-secondary, #595959); }
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--tv-font-size-sm, 12px);
+    font-weight: 600;
+    color: var(--tv-color-text-secondary, #595959);
+  }
   .issue-detail { display: block; font-size: var(--tv-font-size-sm, 12px); }
-  .confirm { padding: 10px 12px; background: var(--tv-color-bg-active-emphasize-light, #f0f7ff); border: 1px solid var(--tv-color-info-bg-light, #deecff); border-radius: var(--tv-border-radius-md, 6px); }
+  .confirm {
+    padding: 10px 12px;
+    background: var(--tv-color-bg-active-emphasize-light, #f0f7ff);
+    border: 1px solid var(--tv-color-info-bg-light, #deecff);
+    border-radius: var(--tv-border-radius-md, 6px);
+  }
   .confirm-title { margin: 0 0 6px; color: var(--tv-color-text, #191919); font-size: var(--tv-font-size-sm, 12px); font-weight: 600; }
   .confirm dl { display: grid; gap: 4px; margin: 0; }
   .confirm dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
   .confirm dt { color: var(--tv-color-text-secondary, #595959); font-size: var(--tv-font-size-sm, 12px); }
   .confirm dd { margin: 0; font-size: var(--tv-font-size-sm, 12px); color: var(--tv-color-text, #191919); }
   .confirm code { color: var(--tv-color-bg-active-control, #1476ff); }
-  .frozen { display: inline-block; margin: 0 6px 2px 0; padding: 1px 8px; background: var(--tv-color-info-bg-light, #deecff); border-radius: var(--tv-border-radius-sm, 4px); font-size: var(--tv-font-size-sm, 12px); }
+  .frozen {
+    display: inline-block;
+    margin: 0 6px 2px 0;
+    padding: 1px 8px;
+    background: var(--tv-color-info-bg-light, #deecff);
+    border-radius: var(--tv-border-radius-sm, 4px);
+    font-size: var(--tv-font-size-sm, 12px);
+  }
   .note { margin: 6px 0 0; color: var(--tv-color-text-weaken, #808080); font-size: var(--tv-font-size-sm, 12px); }
 </style>

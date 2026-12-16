@@ -1,4 +1,8 @@
-import type { DataContextFieldCandidate, DataContextPort, DataContextSnapshot } from '../../integration/contract';
+import type {
+  DataContextFieldCandidate,
+  DataContextPort,
+  DataContextSnapshot,
+} from '../../integration/contract';
 
 export interface ResolvedDataCatalog {
   metrics: DataContextFieldCandidate[];
@@ -8,14 +12,60 @@ export interface ResolvedDataCatalog {
 }
 
 const LOCAL_PREVIEW_METRICS: readonly DataContextFieldCandidate[] = [
-  { queryField: '净商务折扣（原价）', label: '净商务折扣', type: 'number', role: 'measure', defaultFormat: 'percent-1' },
-  { queryField: '框架执行率', label: '框架执行率', type: 'number', role: 'measure', defaultFormat: 'percent-1' },
-  { queryField: '区域结算价毛利率(付费口径)', label: '结算毛利率', type: 'number', role: 'measure', defaultFormat: 'percent-1' },
-  { queryField: '测算销毛率', label: '测算毛利率', type: 'number', role: 'measure', defaultFormat: 'percent-1' },
-  { queryField: '重大高风险合同率', label: '重大高风险合同率', type: 'number', role: 'measure', defaultFormat: 'percent-1' },
-  { queryField: '商审SDT平均决策时长', label: '平均决策时长', type: 'number', role: 'measure', defaultFormat: 'number-1' },
-  { queryField: '已闭环任务数(投标-商务-合同)', label: '已闭环任务数', type: 'number', role: 'measure' },
-  { queryField: '决策闭环任务总数(投标-商务-合同)', label: '决策闭环任务总数', type: 'number', role: 'measure' },
+  {
+    queryField: '净商务折扣（原价）',
+    label: '净商务折扣',
+    type: 'number',
+    role: 'measure',
+    defaultFormat: 'percent-1',
+  },
+  {
+    queryField: '框架执行率',
+    label: '框架执行率',
+    type: 'number',
+    role: 'measure',
+    defaultFormat: 'percent-1',
+  },
+  {
+    queryField: '区域结算价毛利率(付费口径)',
+    label: '结算毛利率',
+    type: 'number',
+    role: 'measure',
+    defaultFormat: 'percent-1',
+  },
+  {
+    queryField: '测算销毛率',
+    label: '测算毛利率',
+    type: 'number',
+    role: 'measure',
+    defaultFormat: 'percent-1',
+  },
+  {
+    queryField: '重大高风险合同率',
+    label: '重大高风险合同率',
+    type: 'number',
+    role: 'measure',
+    defaultFormat: 'percent-1',
+  },
+  {
+    queryField: '商审SDT平均决策时长',
+    label: '平均决策时长',
+    type: 'number',
+    role: 'measure',
+    defaultFormat: 'number-1',
+  },
+  {
+    queryField: '已闭环任务数(投标-商务-合同)',
+    label: '已闭环任务数',
+    type: 'number',
+    role: 'measure',
+  },
+  {
+    queryField: '决策闭环任务总数(投标-商务-合同)',
+    label: '决策闭环任务总数',
+    type: 'number',
+    role: 'measure',
+  },
   { queryField: '合同总数', label: '合同总数', type: 'number', role: 'measure' },
 ];
 
@@ -33,7 +83,13 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
     : null;
 
 function toCandidateType(value: unknown): DataContextFieldCandidate['type'] {
-  if (value === 'string' || value === 'number' || value === 'money' || value === 'date' || value === 'datetime') {
+  if (
+    value === 'string' ||
+    value === 'number' ||
+    value === 'money' ||
+    value === 'date' ||
+    value === 'datetime'
+  ) {
     return value;
   }
   return undefined;
@@ -44,15 +100,24 @@ function mergeCandidates(
 ): DataContextFieldCandidate[] {
   const byQueryField = new Map<string, DataContextFieldCandidate>();
   for (const list of lists) {
-    if (!list) continue;
+    if (!list) {
+      continue;
+    }
     for (const item of list) {
       const key = item.queryField.trim();
-      if (!key) continue;
+      if (!key) {
+        continue;
+      }
       const existing = byQueryField.get(key);
       if (!existing) {
         byQueryField.set(key, { ...item, queryField: key, label: item.label?.trim() || key });
       } else if (!existing.label || existing.label === existing.queryField) {
-        byQueryField.set(key, { ...existing, ...item, queryField: key, label: item.label?.trim() || existing.label });
+        byQueryField.set(key, {
+          ...existing,
+          ...item,
+          queryField: key,
+          label: item.label?.trim() || existing.label,
+        });
       }
     }
   }
@@ -62,10 +127,14 @@ function mergeCandidates(
 function fieldMetaFromSource(ds: Record<string, unknown>): Map<string, DataContextFieldCandidate> {
   const result = new Map<string, DataContextFieldCandidate>();
   const fields = asRecord(ds.fields);
-  if (!fields) return result;
+  if (!fields) {
+    return result;
+  }
   for (const raw of Object.values(fields)) {
     const def = asRecord(raw);
-    if (!def || typeof def.queryField !== 'string' || !def.queryField.trim()) continue;
+    if (!def || typeof def.queryField !== 'string' || !def.queryField.trim()) {
+      continue;
+    }
     const qf = def.queryField.trim();
     result.set(qf, {
       queryField: qf,
@@ -85,10 +154,16 @@ function pushFieldCandidates(
   fallbackType: DataContextFieldCandidate['type'],
   fallbackRole: DataContextFieldCandidate['role'],
 ): void {
-  if (!Array.isArray(rawList)) return;
-  for (const item of rawList) {
-    if (typeof item !== 'string' || !item.trim()) continue;
-    target.push(meta.get(item) ?? { queryField: item, label: item, type: fallbackType, role: fallbackRole });
+  if (!Array.isArray(rawList)) {
+    return;
+  }
+  for (const item of rawList as readonly unknown[]) {
+    if (typeof item !== 'string' || !item.trim()) {
+      continue;
+    }
+    target.push(
+      meta.get(item) ?? { queryField: item, label: item, type: fallbackType, role: fallbackRole },
+    );
   }
 }
 
@@ -96,19 +171,22 @@ function collectFromSingleDataSource(
   ds: Record<string, unknown>,
   metrics: DataContextFieldCandidate[],
   dimensions: DataContextFieldCandidate[],
-  objectFieldsByType: Record<string, DataContextFieldCandidate[]>,
+  objectFieldsByType: Map<string, DataContextFieldCandidate[]>,
 ): void {
   const query = asRecord(asRecord(ds.source)?.query);
   const dslList = Array.isArray(asRecord(query?.body)?.dsl_list)
     ? (asRecord(query?.body)?.dsl_list as unknown[])
     : [];
   const dsl = asRecord(dslList[0]);
-  if (!dsl) return;
+  if (!dsl) {
+    return;
+  }
   const meta = fieldMetaFromSource(ds);
 
   if (dsl.query_type === 'object') {
     const objType = typeof dsl.object_type === 'string' ? dsl.object_type.trim() : '';
-    const target = (objectFieldsByType[objType] ??= []);
+    const target = objectFieldsByType.get(objType) ?? [];
+    objectFieldsByType.set(objType, target);
     pushFieldCandidates(dsl.output_fields, meta, target, 'string', 'dimension');
     return;
   }
@@ -122,19 +200,31 @@ export function extractPageDataContext(doc: Record<string, unknown>): DataContex
   const dataSources = asRecord(doc.dataSources);
   const metrics: DataContextFieldCandidate[] = [];
   const dimensions: DataContextFieldCandidate[] = [];
-  const objectFieldsByType: Record<string, DataContextFieldCandidate[]> = {};
+  const objectFieldsByType = new Map<string, DataContextFieldCandidate[]>();
 
   if (dataSources) {
     for (const raw of Object.values(dataSources)) {
       const ds = asRecord(raw);
-      if (ds) collectFromSingleDataSource(ds, metrics, dimensions, objectFieldsByType);
+      if (ds) {
+        collectFromSingleDataSource(ds, metrics, dimensions, objectFieldsByType);
+      }
     }
   }
-  return { metrics, dimensions, objectFieldsByType };
+  return { metrics, dimensions, objectFieldsByType: Object.fromEntries(objectFieldsByType) };
+}
+
+function objectFieldsForType(
+  snapshot: DataContextSnapshot | null,
+  key: string,
+): readonly DataContextFieldCandidate[] | undefined {
+  const fields = snapshot?.objectFieldsByType;
+  return key && fields && Object.hasOwn(fields, key) ? fields[key] : undefined;
 }
 
 function readWindowLocalSnapshot(): DataContextSnapshot | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined') {
+    return null;
+  }
   const raw = (window as unknown as { __METRICCANVAS_DATA_CONTEXT__?: DataContextSnapshot })
     .__METRICCANVAS_DATA_CONTEXT__;
   return raw && typeof raw === 'object' ? raw : null;
@@ -184,9 +274,9 @@ export async function resolveDataContextCatalog(input: {
       useBuiltinFallback ? LOCAL_PREVIEW_DIMENSIONS : undefined,
     ]),
     objectFields: mergeCandidates([
-      objKey ? portalSnap?.objectFieldsByType?.[objKey] : undefined,
-      objKey ? pageSnap.objectFieldsByType?.[objKey] : undefined,
-      objKey ? localSnap?.objectFieldsByType?.[objKey] : undefined,
+      objectFieldsForType(portalSnap, objKey),
+      objectFieldsForType(pageSnap, objKey),
+      objectFieldsForType(localSnap, objKey),
     ]),
     source: portalSnap ? 'portal' : 'page-and-local',
   };
@@ -197,5 +287,5 @@ export function findCatalogCandidate(
   queryField: string,
 ): DataContextFieldCandidate | undefined {
   const target = queryField.trim();
-  return candidates.find((item) => item.queryField === target);
+  return candidates.find((item): boolean => item.queryField === target);
 }

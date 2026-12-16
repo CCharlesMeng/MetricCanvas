@@ -70,7 +70,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
     timeDimension: {
       name: '统计周期',
       aliases: ['统计时间'],
-      description: '按查询时间粒度展开的统计周期'
+      description: '按查询时间粒度展开的统计周期',
     },
     granularities: ['month', 'day'],
     dimensions: [
@@ -78,14 +78,14 @@ export const semanticSurface: readonly BusinessDomain[] = [
         name: '区域',
         aliases: ['大区'],
         description: '业务归属区域',
-        values: ['华东', '华南', '华北', '西南', '华中', '东北', '西北']
+        values: ['华东', '华南', '华北', '西南', '华中', '东北', '西北'],
       },
       {
         name: '模型',
         aliases: ['模型系列'],
         description: '提供服务的模型系列',
-        values: ['通用大模型', '代码大模型', '多模态大模型']
-      }
+        values: ['通用大模型', '代码大模型', '多模态大模型'],
+      },
     ],
     metrics: [
       {
@@ -96,7 +96,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '可加',
         timeAggregation: '求和',
         isRatio: false,
-        valueRange: { min: 200000, max: 8000000, decimals: 0 }
+        valueRange: { min: 200000, max: 8000000, decimals: 0 },
       },
       {
         name: '计费Tokens量',
@@ -106,7 +106,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '可加',
         timeAggregation: '求和',
         isRatio: false,
-        valueRange: { min: 100000, max: 6000000, decimals: 0 }
+        valueRange: { min: 100000, max: 6000000, decimals: 0 },
       },
       {
         name: 'Tokens请求量',
@@ -116,7 +116,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '可加',
         timeAggregation: '求和',
         isRatio: false,
-        valueRange: { min: 2000, max: 90000, decimals: 0 }
+        valueRange: { min: 2000, max: 90000, decimals: 0 },
       },
       {
         name: '失败请求量',
@@ -126,20 +126,19 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '可加',
         timeAggregation: '求和',
         isRatio: false,
-        valueRange: { min: 0, max: 200, decimals: 0 }
+        valueRange: { min: 0, max: 200, decimals: 0 },
       },
       {
         name: '客户数',
         aliases: ['在用客户数', '活跃客户数'],
-        description:
-          '统计期内发起过模型调用的去重客户数,与客户经营域的期末在册口径不同',
+        description: '统计期内发起过模型调用的去重客户数,与客户经营域的期末在册口径不同',
         unit: '家',
         additivity: '不可加',
         timeAggregation: '均值',
         isRatio: false,
-        valueRange: { min: 40, max: 900, decimals: 0 }
-      }
-    ]
+        valueRange: { min: 40, max: 900, decimals: 0 },
+      },
+    ],
   },
   {
     id: 'customer-management',
@@ -148,7 +147,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
     timeDimension: {
       name: '统计周期',
       aliases: ['统计时间'],
-      description: '按查询时间粒度展开的统计周期'
+      description: '按查询时间粒度展开的统计周期',
     },
     granularities: ['month'],
     dimensions: [
@@ -156,14 +155,14 @@ export const semanticSurface: readonly BusinessDomain[] = [
         name: '客户级别',
         aliases: ['客户层级'],
         description: '客户经营分层',
-        values: ['卓越', '战略', '核心', '成长']
+        values: ['卓越', '战略', '核心', '成长'],
       },
       {
         name: '行业',
         aliases: ['所属行业'],
         description: '客户所属行业',
-        values: ['金融', '制造', '互联网', '能源', '政务']
-      }
+        values: ['金融', '制造', '互联网', '能源', '政务'],
+      },
     ],
     metrics: [
       {
@@ -174,7 +173,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '半可加',
         timeAggregation: '期末值',
         isRatio: false,
-        valueRange: { min: 300, max: 5000, decimals: 0 }
+        valueRange: { min: 300, max: 5000, decimals: 0 },
       },
       {
         name: '新增客户数',
@@ -184,7 +183,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '可加',
         timeAggregation: '求和',
         isRatio: false,
-        valueRange: { min: 5, max: 400, decimals: 0 }
+        valueRange: { min: 5, max: 400, decimals: 0 },
       },
       {
         name: '流失客户数',
@@ -194,7 +193,7 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '可加',
         timeAggregation: '求和',
         isRatio: false,
-        valueRange: { min: 0, max: 200, decimals: 0 }
+        valueRange: { min: 0, max: 200, decimals: 0 },
       },
       {
         name: '客户留存率',
@@ -204,24 +203,18 @@ export const semanticSurface: readonly BusinessDomain[] = [
         additivity: '不可加',
         timeAggregation: '均值',
         isRatio: true,
-        valueRange: { min: 60, max: 99.9, decimals: 1 }
-      }
-    ]
-  }
+        valueRange: { min: 60, max: 99.9, decimals: 1 },
+      },
+    ],
+  },
 ];
 
 /** 在某个业务域内查找指标声明。 */
-export function findMetric(
-  domain: BusinessDomain,
-  name: string
-): SurfaceMetric | undefined {
-  return domain.metrics.find((metric) => metric.name === name);
+export function findMetric(domain: BusinessDomain, name: string): SurfaceMetric | undefined {
+  return domain.metrics.find((metric): boolean => metric.name === name);
 }
 
 /** 在某个业务域内查找维度声明(不含时间维度)。 */
-export function findDimension(
-  domain: BusinessDomain,
-  name: string
-): SurfaceDimension | undefined {
-  return domain.dimensions.find((dimension) => dimension.name === name);
+export function findDimension(domain: BusinessDomain, name: string): SurfaceDimension | undefined {
+  return domain.dimensions.find((dimension): boolean => dimension.name === name);
 }

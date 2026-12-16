@@ -23,19 +23,23 @@ const FULL_CONFIG: InjectedRuntimeConfig = {
   columnCandidatesMaxRows: 2500,
 };
 
-afterEach(() => {
+afterEach((): void => {
   installRuntimeConfig(null);
 });
 
-describe('runtime-config readers and installers', () => {
-  it('returns null when global config is missing or lacks any required field', () => {
+describe('runtime-config readers and installers', (): void => {
+  it('returns null when global config is missing or lacks any required field', (): void => {
     expect(readRuntimeConfig()).toBeNull();
     expect(readPageAssetsRuntimeConfig()).toBeNull();
     expect(readPageMetadataBaseUrl()).toBeNull();
-    expect(readRuntimeConfig(() => ({ dqeEndpoint: 'https://a', authToken: 't' }))).toBeNull();
+    const incomplete = (): Partial<InjectedRuntimeConfig> => ({
+      dqeEndpoint: 'https://a',
+      authToken: 't',
+    });
+    expect(readRuntimeConfig(incomplete)).toBeNull();
   });
 
-  it('trims fields, preserves optional settings, and reflects updates without caching', () => {
+  it('trims fields, preserves optional settings, and reflects updates without caching', (): void => {
     installRuntimeConfig(FULL_CONFIG);
     const first = readRuntimeConfig();
     expect(first).toEqual({
@@ -58,8 +62,8 @@ describe('runtime-config readers and installers', () => {
     expect((globalThis as Record<string, unknown>)[RUNTIME_CONFIG_SOURCE_KEY]).toBeUndefined();
   });
 
-  it('allows page assets config without dqeEndpoint while still requiring metadata & identity fields', () => {
-    const assetsConfig = readPageAssetsRuntimeConfig(() => ({
+  it('allows page assets config without dqeEndpoint while still requiring metadata & identity fields', (): void => {
+    const assetsConfig = readPageAssetsRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({
       pageMetadataBaseUrl: ' /api/meta ',
       authToken: 't',
       operatorId: 'o',
@@ -73,7 +77,7 @@ describe('runtime-config readers and installers', () => {
       dqeEndpoint: '',
     });
     expect(
-      readPageAssetsRuntimeConfig(() => ({
+      readPageAssetsRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({
         pageMetadataBaseUrl: '/api/meta',
         authToken: '   ',
         operatorId: 'o',
@@ -82,7 +86,7 @@ describe('runtime-config readers and installers', () => {
     ).toBeNull();
   });
 
-  it('installs local dev defaults only when no runtime config is already present', () => {
+  it('installs local dev defaults only when no runtime config is already present', (): void => {
     installLocalDevRuntimeConfig({ cftk: ' dev-cftk ', operatorId: ' custom-op ' });
     expect(readRuntimeConfig()).toMatchObject({
       operatorId: 'custom-op',
@@ -96,9 +100,9 @@ describe('runtime-config readers and installers', () => {
   });
 });
 
-describe('createInjectedDqeGateway', () => {
-  it('injects live endpoint and identity headers per request and rejects missing config', async () => {
-    const fetchMock = vi.fn(async () =>
+describe('createInjectedDqeGateway', (): void => {
+  it('injects live endpoint and identity headers per request and rejects missing config', async (): Promise<void> => {
+    const fetchMock = vi.fn(async (): Promise<Response> =>
       new Response(
         JSON.stringify({
           retCode: 'CBC.0000',
@@ -111,7 +115,7 @@ describe('createInjectedDqeGateway', () => {
       ),
     );
     let current: Partial<InjectedRuntimeConfig> | null = null;
-    const gateway = createInjectedDqeGateway(fetchMock as unknown as typeof fetch, undefined, () => current);
+    const gateway = createInjectedDqeGateway(fetchMock as unknown as typeof fetch, undefined, (): Partial<InjectedRuntimeConfig> | null => current);
 
     const baseQuery: Parameters<typeof gateway.fetchData>[0] = {
       language: 'dqe',

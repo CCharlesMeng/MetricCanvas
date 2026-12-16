@@ -112,6 +112,9 @@ importers:
       '@metriccanvas/application-runtime':
         specifier: workspace:*
         version: link:../../packages/application-runtime
+      '@metriccanvas/data-execution':
+        specifier: workspace:*
+        version: link:../../packages/data-execution
       '@metriccanvas/engine':
         specifier: workspace:*
         version: link:../../packages/engine

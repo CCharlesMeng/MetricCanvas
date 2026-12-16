@@ -305,7 +305,9 @@ function getRefName(node: SchemaNode): string | undefined {
 }
 
 function resolveSchema(node: unknown, defs: DefMap, seen = new Set<string>()): SchemaNode {
-  if (!isRecord(node)) return {};
+  if (!isRecord(node)) {
+    return {};
+  }
   const refName = getRefName(node);
   if (refName && !seen.has(refName) && isRecord(defs[refName])) {
     const next = new Set(seen);
@@ -329,17 +331,25 @@ function addBranchProperties(
   const resolved = resolveSchema(node, defs);
   if (isRecord(resolved.properties)) {
     for (const [key, val] of Object.entries(resolved.properties)) {
-      if (!isRecord(val)) continue;
-      if ('not' in val && Object.keys(val).length === 1) continue;
+      if (!isRecord(val)) {
+        continue;
+      }
+      if ('not' in val && Object.keys(val).length === 1) {
+        continue;
+      }
       const list = target.get(key) ?? [];
       list.push(val);
       target.set(key, list);
     }
   }
   for (const branchKey of ['anyOf', 'oneOf', 'allOf'] as const) {
-    if (!Array.isArray(resolved[branchKey])) continue;
+    if (!Array.isArray(resolved[branchKey])) {
+      continue;
+    }
     for (const child of resolved[branchKey]) {
-      if (isRecord(child)) addBranchProperties(child, defs, target);
+      if (isRecord(child)) {
+        addBranchProperties(child, defs, target);
+      }
     }
   }
 }
@@ -355,15 +365,28 @@ function collectRequiredSets(
   const sometimesRequired = new Set<string>();
   for (const key of ['anyOf', 'oneOf'] as const) {
     const branches = resolved[key];
-    if (!Array.isArray(branches) || branches.length === 0) continue;
+    if (!Array.isArray(branches) || branches.length === 0) {
+      continue;
+    }
     const branchReqs = branches
       .filter(isRecord)
-      .map((b) => new Set(Array.isArray(resolveSchema(b, defs).required) ? (resolveSchema(b, defs).required as string[]) : []));
+      .map(
+        (b): Set<string> =>
+          new Set(
+            Array.isArray(resolveSchema(b, defs).required)
+              ? (resolveSchema(b, defs).required as string[])
+              : [],
+          ),
+      );
     for (const reqSet of branchReqs) {
-      for (const field of reqSet) sometimesRequired.add(field);
+      for (const field of reqSet) {
+        sometimesRequired.add(field);
+      }
     }
     for (const field of sometimesRequired) {
-      if (branchReqs.every((set) => set.has(field))) alwaysRequired.add(field);
+      if (branchReqs.every((set): boolean => set.has(field))) {
+        alwaysRequired.add(field);
+      }
     }
   }
   return { alwaysRequired, sometimesRequired };
@@ -386,15 +409,26 @@ function dedupeJoin(items: string[]): string {
 }
 
 function describeObjectSummary(resolved: SchemaNode): string {
-  if (!isRecord(resolved.properties)) return 'object';
+  if (!isRecord(resolved.properties)) {
+    return 'object';
+  }
   const keys = Object.keys(resolved.properties);
-  if (keys.length === 0) return 'object';
-  if (keys.length <= 4) return `object { ${keys.join(', ')} }`;
+  if (keys.length === 0) {
+    return 'object';
+  }
+  if (keys.length <= 4) {
+    return `object { ${keys.join(', ')} }`;
+  }
   return `object { ${keys.slice(0, 4).join(', ')}, … }`;
 }
 
-function describeBranchList(nodes: unknown[], defs: DefMap, depth: number, seen: Set<string>): string {
-  return dedupeJoin(nodes.filter(isRecord).map((b) => describeSchema(b, defs, depth + 1, seen)));
+function describeBranchList(
+  nodes: unknown[],
+  defs: DefMap,
+  depth: number,
+  seen: Set<string>,
+): string {
+  return dedupeJoin(nodes.filter(isRecord).map((b): string => describeSchema(b, defs, depth + 1, seen)));
 }
 
 function describeEnumValues(values: unknown[]): string {
@@ -405,14 +439,13 @@ function describeEnumValues(values: unknown[]): string {
   return dedupeJoin(values.map(formatLiteral));
 }
 
-function describeRefNode(
-  refName: string,
-  defs: DefMap,
-  depth: number,
-  seen: Set<string>,
-): string {
-  if (refName in NAMED_TYPE_ALIASES) return NAMED_TYPE_ALIASES[refName]!;
-  if (seen.has(refName)) return refName;
+function describeRefNode(refName: string, defs: DefMap, depth: number, seen: Set<string>): string {
+  if (refName in NAMED_TYPE_ALIASES) {
+    return NAMED_TYPE_ALIASES[refName];
+  }
+  if (seen.has(refName)) {
+    return refName;
+  }
   const next = new Set(seen);
   next.add(refName);
   return isRecord(defs[refName]) ? describeSchema(defs[refName], defs, depth, next) : refName;
@@ -425,7 +458,9 @@ function describeCompoundBranches(
   seen: Set<string>,
 ): string | undefined {
   for (const key of ['oneOf', 'anyOf', 'allOf'] as const) {
-    if (Array.isArray(node[key])) return describeBranchList(node[key], defs, depth, seen);
+    if (Array.isArray(node[key])) {
+      return describeBranchList(node[key], defs, depth, seen);
+    }
   }
   return undefined;
 }
@@ -436,24 +471,40 @@ function describeSchema(
   depth = 0,
   seen = new Set<string>(),
 ): string {
-  if (depth > 3) return 'object';
+  if (depth > 3) {
+    return 'object';
+  }
   const refName = getRefName(node);
-  if (refName) return describeRefNode(refName, defs, depth, seen);
-  if (node.const !== undefined) return formatLiteral(node.const);
-  if (Array.isArray(node.enum)) return describeEnumValues(node.enum);
+  if (refName) {
+    return describeRefNode(refName, defs, depth, seen);
+  }
+  if (node.const !== undefined) {
+    return formatLiteral(node.const);
+  }
+  if (Array.isArray(node.enum)) {
+    return describeEnumValues(node.enum);
+  }
   const compound = describeCompoundBranches(node, defs, depth, seen);
-  if (compound !== undefined) return compound;
+  if (compound !== undefined) {
+    return compound;
+  }
   if (node.type === 'array') {
-    const itemDesc = isRecord(node.items) ? describeSchema(node.items, defs, depth + 1, seen) : 'unknown';
+    const itemDesc = isRecord(node.items)
+      ? describeSchema(node.items, defs, depth + 1, seen)
+      : 'unknown';
     return itemDesc.includes('\\|') ? `(${itemDesc})[]` : `${itemDesc}[]`;
   }
-  if (node.type === 'object' || isRecord(node.properties)) return describeObjectSummary(node);
-  if (Array.isArray(node.type)) return dedupeJoin(node.type.map(String));
+  if (node.type === 'object' || isRecord(node.properties)) {
+    return describeObjectSummary(node);
+  }
+  if (Array.isArray(node.type)) {
+    return dedupeJoin(node.type.map(String));
+  }
   return typeof node.type === 'string' ? node.type : 'unknown';
 }
 
 function describeVariants(nodes: SchemaNode[], defs: DefMap): string {
-  return dedupeJoin(nodes.map((n) => describeSchema(n, defs, 0, new Set())));
+  return dedupeJoin(nodes.map((n): string => describeSchema(n, defs, 0, new Set())));
 }
 
 function escapeCell(text: string): string {
@@ -470,29 +521,43 @@ function unwrapNestedObjectSchema(
   defs: DefMap,
 ): { labelSuffix: string; schema: SchemaNode } | undefined {
   const refName = getRefName(node);
-  if (refName && SKIPPED_NESTED_REFS.has(refName)) return undefined;
+  if (refName && SKIPPED_NESTED_REFS.has(refName)) {
+    return undefined;
+  }
   const resolved = resolveSchema(node, defs);
   if (resolved.type === 'array' && isRecord(resolved.items)) {
     const itemRef = getRefName(resolved.items);
-    if (itemRef && SKIPPED_NESTED_REFS.has(itemRef)) return undefined;
+    if (itemRef && SKIPPED_NESTED_REFS.has(itemRef)) {
+      return undefined;
+    }
     const itemSchema = resolveSchema(resolved.items, defs);
     const merged = mergeObjectProperties(itemSchema, defs);
-    if (merged.properties.size >= 2) return { labelSuffix: '[]', schema: itemSchema };
+    if (merged.properties.size >= 2) {
+      return { labelSuffix: '[]', schema: itemSchema };
+    }
     return undefined;
   }
   const merged = mergeObjectProperties(resolved, defs);
-  if (merged.properties.size >= 2) return { labelSuffix: '', schema: resolved };
+  if (merged.properties.size >= 2) {
+    return { labelSuffix: '', schema: resolved };
+  }
   return undefined;
 }
 
 function collectNestedTargets(propsInfo: MergedPropsInfo, defs: DefMap): NestedTarget[] {
   const targets: NestedTarget[] = [];
   for (const [propName, variants] of propsInfo.properties.entries()) {
-    if (targets.length >= MAX_NESTED_TABLES) break;
+    if (targets.length >= MAX_NESTED_TABLES) {
+      break;
+    }
     const first = variants[0];
-    if (!first) continue;
+    if (!first) {
+      continue;
+    }
     const unwrapped = unwrapNestedObjectSchema(first, defs);
-    if (!unwrapped) continue;
+    if (!unwrapped) {
+      continue;
+    }
     targets.push({
       label: `props.${propName}${unwrapped.labelSuffix}`,
       schema: unwrapped.schema,
@@ -506,24 +571,26 @@ function renderPropertyTable(info: MergedPropsInfo, defs: DefMap, maxRows?: numb
   const shown = maxRows ? entries.slice(0, maxRows) : entries;
   const lines = ['| 属性 | 必填 | 类型与合法枚举 |', '| :--- | :--- | :--- |'];
   for (const [key, variants] of shown) {
-    const req = info.alwaysRequired.has(key)
-      ? '是'
-      : info.sometimesRequired.has(key)
-        ? '条件'
-        : '否';
+    let req: string;
+    if (info.alwaysRequired.has(key)) {
+      req = '是';
+    } else if (info.sometimesRequired.has(key)) {
+      req = '条件';
+    } else {
+      req = '否';
+    }
     const typeText = escapeCell(describeVariants(variants, defs));
     lines.push(`| \`${key}\` | ${req} | ${typeText} |`);
   }
   if (maxRows && entries.length > maxRows) {
-    lines.push(`| … | — | 其余 ${entries.length - maxRows} 项见对应 \`schemas/components/*\` 分片 |`);
+    lines.push(
+      `| … | — | 其余 ${entries.length - maxRows} 项见对应 \`schemas/components/*\` 分片 |`,
+    );
   }
   return lines;
 }
 
-function buildComponentValidator(
-  compDefName: string,
-  defs: DefMap,
-): ValidateFunction {
+function buildComponentValidator(compDefName: string, defs: DefMap): ValidateFunction {
   const ajv = new Ajv({ allErrors: true, strict: false });
   return ajv.compile({
     $ref: `#/definitions/${compDefName}`,
@@ -552,7 +619,7 @@ function renderAutoGeneratedBlock(
   const validateComp = buildComponentValidator(compDefName, defs);
   if (!validateComp(snippet)) {
     const details = (validateComp.errors ?? [])
-      .map((err) => `${err.instancePath || '/'}:${err.keyword}:${err.message ?? ''}`)
+      .map((err): string => `${err.instancePath || '/'}:${err.keyword}:${err.message ?? ''}`)
       .join('; ');
     throw new Error(`Minimal snippet invalid for ${profile}:${compType}: ${details}`);
   }
@@ -572,7 +639,12 @@ function renderAutoGeneratedBlock(
     lines.push('', '### 高频嵌套结构');
     for (const target of nestedTargets) {
       const nestedInfo = mergeObjectProperties(target.schema, defs);
-      lines.push('', `#### \`${target.label}\``, '', ...renderPropertyTable(nestedInfo, defs, MAX_NESTED_FIELDS));
+      lines.push(
+        '',
+        `#### \`${target.label}\``,
+        '',
+        ...renderPropertyTable(nestedInfo, defs, MAX_NESTED_FIELDS),
+      );
     }
   }
 
@@ -595,7 +667,9 @@ export function spliceAutoSection(existingText: string, generatedBlock: string):
   if (startIdx >= 0 && endIdx > startIdx) {
     const before = existingText.slice(0, startIdx).trimEnd();
     const after = existingText.slice(endIdx + AUTO_END_MARKER.length).trim();
-    const merged = after ? `${before}\n\n${generatedBlock}\n\n${after}\n` : `${before}\n\n${generatedBlock}\n`;
+    const merged = after
+      ? `${before}\n\n${generatedBlock}\n\n${after}\n`
+      : `${before}\n\n${generatedBlock}\n`;
     return merged;
   }
   return `${existingText.trimEnd()}\n\n${generatedBlock}\n`;
@@ -626,14 +700,17 @@ export function syncComponentReferences(
     const schema = deriveProfileAuthoringSchema(compat, versionPolicy.current, profile);
     const defs = (isRecord(schema.definitions) ? schema.definitions : {}) as DefMap;
     const componentDefs = Object.entries(defs)
-      .filter(([name]) => name.endsWith('Component'))
-      .sort(([a], [b]) => a.localeCompare(b));
+      .filter(([name]): boolean => name.endsWith('Component'))
+      .sort(([a], [b]): number => a.localeCompare(b));
 
     for (const [compDefName, defVal] of componentDefs) {
-      const compType = isRecord(defVal.properties) && isRecord(defVal.properties.type)
-        ? defVal.properties.type.const
-        : undefined;
-      if (typeof compType !== 'string') continue;
+      const compType =
+        isRecord(defVal.properties) && isRecord(defVal.properties.type)
+          ? defVal.properties.type.const
+          : undefined;
+      if (typeof compType !== 'string') {
+        continue;
+      }
 
       const cardPath = join(governanceRoot, profile, 'components', `${compType}.md`);
       if (!existsSync(cardPath)) {
@@ -646,7 +723,9 @@ export function syncComponentReferences(
       const next = spliceAutoSection(existing, block);
       const byteLen = Buffer.byteLength(next, 'utf8');
       checked += 1;
-      if (byteLen > maxBytes) maxBytes = byteLen;
+      if (byteLen > maxBytes) {
+        maxBytes = byteLen;
+      }
       if (byteLen > MAX_CARD_BYTES) {
         oversized.push(`${profile}/components/${compType}.md (${byteLen} > ${MAX_CARD_BYTES})`);
       }
@@ -662,14 +741,20 @@ export function syncComponentReferences(
     }
   }
 
-  return { checked, updated, drifted, oversized, maxBytes };
+  return {
+    checked,
+    updated,
+    drifted,
+    oversized,
+    maxBytes,
+  };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const args = process.argv.slice(2);
   const checkOnly = args.includes('--check');
-  const positional = args.filter((arg) => arg !== '--check');
+  const positional = args.filter((arg): boolean => arg !== '--check');
   const defaultGovRoot = resolve(fileURLToPath(import.meta.url), '..');
   const repoRoot = positional[0] ? resolve(positional[0]) : resolve(defaultGovRoot, '../..');
   const governanceRoot = positional[1] ? resolve(positional[1]) : defaultGovRoot;

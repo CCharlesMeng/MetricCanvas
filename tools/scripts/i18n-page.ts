@@ -1,4 +1,11 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalizeJson, validate } from '../../packages/page/src/index';
@@ -21,8 +28,10 @@ function parseCliArgs(argv: readonly string[]): ParsedArgs {
   const flags: Record<string, string[]> = {};
   const booleans = new Set<string>();
   for (let i = 0; i < rest.length; i++) {
-    const token = rest[i]!;
-    if (!token.startsWith('--')) continue;
+    const token = rest[i];
+    if (!token.startsWith('--')) {
+      continue;
+    }
     const key = token.slice(2);
     const next = rest[i + 1];
     if (next !== undefined && !next.startsWith('--')) {
@@ -59,7 +68,9 @@ function walkDirectory(dir: string, out: string[]): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) walkDirectory(full, out);
+      if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) {
+        walkDirectory(full, out);
+      }
     } else if (entry.name.endsWith('.json') && !entry.name.includes('glossary')) {
       out.push(full);
     }
@@ -74,7 +85,9 @@ function readGlossaryFile(filePath: string, locale: string): Record<string, stri
   }
   const flat: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (typeof v === 'string') flat[k] = v;
+    if (typeof v === 'string') {
+      flat[k] = v;
+    }
   }
   return flat;
 }
@@ -83,13 +96,21 @@ function discoverProjectGlossary(startFile: string): string | undefined {
   let current = path.dirname(path.resolve(startFile));
   for (let depth = 0; depth < 8; depth++) {
     const direct = path.join(current, 'i18n-glossary.json');
-    if (existsSync(direct)) return direct;
+    if (existsSync(direct)) {
+      return direct;
+    }
     const nested = path.join(current, 'i18n', 'glossary.json');
-    if (existsSync(nested)) return nested;
+    if (existsSync(nested)) {
+      return nested;
+    }
     const contractsGlossary = path.join(current, 'contracts', 'i18n', 'glossary.json');
-    if (existsSync(contractsGlossary)) return contractsGlossary;
+    if (existsSync(contractsGlossary)) {
+      return contractsGlossary;
+    }
     const parent = path.dirname(current);
-    if (parent === current) break;
+    if (parent === current) {
+      break;
+    }
     current = parent;
   }
   return undefined;
@@ -102,12 +123,19 @@ function loadMergedGlossary(
 ): Record<string, string> {
   const merged: Record<string, string> = {};
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-  const skillRoot = path.basename(scriptDir) === 'lib' ? path.resolve(scriptDir, '../..') : path.resolve(scriptDir, '..');
+  const skillRoot =
+    path.basename(scriptDir) === 'lib'
+      ? path.resolve(scriptDir, '../..')
+      : path.resolve(scriptDir, '..');
   const skillBuiltIn = path.resolve(skillRoot, 'references/i18n-glossary.json');
-  if (existsSync(skillBuiltIn)) Object.assign(merged, readGlossaryFile(skillBuiltIn, locale));
+  if (existsSync(skillBuiltIn)) {
+    Object.assign(merged, readGlossaryFile(skillBuiltIn, locale));
+  }
   if (targetFiles[0]) {
     const discovered = discoverProjectGlossary(targetFiles[0]);
-    if (discovered) Object.assign(merged, readGlossaryFile(discovered, locale));
+    if (discovered) {
+      Object.assign(merged, readGlossaryFile(discovered, locale));
+    }
   }
   for (const p of explicitPaths) {
     Object.assign(merged, readGlossaryFile(path.resolve(p), locale));
@@ -134,16 +162,23 @@ function assertBusinessUnchanged(
 
 function emitOutput(payload: unknown, outPath?: string): void {
   const text = `${JSON.stringify(payload, null, 2)}\n`;
-  if (outPath) writeFileSync(path.resolve(outPath), text, 'utf8');
-  else process.stdout.write(text);
+  if (outPath) {
+    writeFileSync(path.resolve(outPath), text, 'utf8');
+  } else {
+    process.stdout.write(text);
+  }
 }
+
+type PageInput = { id: string; document: { id?: string } };
 
 function runMine(args: ParsedArgs): number {
   const dirs = args.flags.dir ?? args.flags.page ?? [];
-  if (dirs.length === 0) throw new Error('mine 需要 --dir <目录>');
+  if (dirs.length === 0) {
+    throw new Error('mine 需要 --dir <目录>');
+  }
   const minPages = Number(flagValue(args, 'min-pages') ?? '2');
   const files = collectJsonFiles(dirs);
-  const docs = files.map((file) => {
+  const docs = files.map((file): PageInput => {
     const document = JSON.parse(readFileSync(file, 'utf8')) as { id?: string };
     return { id: document.id ?? path.basename(file, '.json'), document };
   });
@@ -155,25 +190,38 @@ function runMine(args: ParsedArgs): number {
   return 0;
 }
 
+type ExtractionSummary = {
+  file: string;
+  totalUnique: number;
+  coveredByGlossary: number;
+  coveredByPage: number;
+  pendingCount: number;
+  staleCount: number;
+};
+
 function runExtract(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
-  if (targets.length === 0) throw new Error('extract 需要 --page <文件或目录>');
+  if (targets.length === 0) {
+    throw new Error('extract 需要 --page <文件或目录>');
+  }
   const locale = normalizeLocale(flagValue(args, 'locale') ?? 'en-US');
   const files = collectJsonFiles(targets);
   const glossary = loadMergedGlossary(files, args.flags.glossary ?? [], locale);
   const pendingMap = new Map<string, { source: string; kind: string; pages: string[] }>();
-  const fileSummaries = files.map((file) => {
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const fileSummaries = files.map((file): ExtractionSummary => {
+    const doc: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const res = extractPageI18n(doc, { locale, glossary });
     for (const item of res.pending) {
       const existing = pendingMap.get(item.source);
-      if (existing) existing.pages.push(path.basename(file));
-      else
+      if (existing) {
+        existing.pages.push(path.basename(file));
+      } else {
         pendingMap.set(item.source, {
           source: item.source,
           kind: item.kind,
           pages: [path.basename(file)],
         });
+      }
     }
     return {
       file: path.relative(process.cwd(), file),
@@ -184,7 +232,7 @@ function runExtract(args: ParsedArgs): number {
       staleCount: res.staleKeys.length,
     };
   });
-  const pending = [...pendingMap.values()].sort((a, b) =>
+  const pending = [...pendingMap.values()].sort((a, b): number =>
     a.source.localeCompare(b.source, 'zh-CN'),
   );
   emitOutput(
@@ -200,9 +248,21 @@ function runExtract(args: ParsedArgs): number {
   return 0;
 }
 
+type FormatSummary = {
+  file: string;
+  added: number;
+  updated: number;
+  pruned: number;
+  missingCount: number;
+  versionUpgraded: boolean;
+  dryRun: boolean;
+};
+
 function runFormat(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
-  if (targets.length === 0) throw new Error('format 需要 --page <文件或目录>');
+  if (targets.length === 0) {
+    throw new Error('format 需要 --page <文件或目录>');
+  }
   const locale = normalizeLocale(flagValue(args, 'locale') ?? 'en-US');
   const files = collectJsonFiles(targets);
   const glossary = loadMergedGlossary(files, args.flags.glossary ?? [], locale);
@@ -214,8 +274,8 @@ function runFormat(args: ParsedArgs): number {
   const syncGlossary = args.booleans.has('sync-glossary');
   const prune = !args.booleans.has('no-prune');
 
-  const results = files.map((file) => {
-    const original = JSON.parse(readFileSync(file, 'utf8'));
+  const results = files.map((file): FormatSummary => {
+    const original: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const formatted = formatPageI18n(original, {
       locale,
       glossary,
@@ -227,7 +287,7 @@ function runFormat(args: ParsedArgs): number {
     const validateErrors = validate(formatted.document);
     if (validateErrors.length > 0) {
       throw new Error(
-        `格式化后校验失败 (${file}): ${validateErrors[0]!.path} ${validateErrors[0]!.message}`,
+        `格式化后校验失败 (${file}): ${validateErrors[0].path} ${validateErrors[0].message}`,
       );
     }
     if (!dryRun) {
@@ -247,19 +307,32 @@ function runFormat(args: ParsedArgs): number {
   return 0;
 }
 
+type ValidationSummary = {
+  file: string;
+  ok: boolean;
+  validateErrorCount: number;
+  validateErrors: ReturnType<typeof validate>;
+  i18nIssueCount: number;
+  i18nIssues: ReturnType<typeof checkPageI18n>['issues'];
+};
+
 function runCheck(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
-  if (targets.length === 0) throw new Error('check 需要 --page <文件或目录>');
+  if (targets.length === 0) {
+    throw new Error('check 需要 --page <文件或目录>');
+  }
   const locale = normalizeLocale(flagValue(args, 'locale') ?? 'en-US');
   const verifyRender = args.booleans.has('verify-render');
   const files = collectJsonFiles(targets);
   let allOk = true;
-  const results = files.map((file) => {
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const results = files.map((file): ValidationSummary => {
+    const doc: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const validateErrors = validate(doc);
     const i18nCheck = checkPageI18n(doc, { locale, verifyRender });
     const ok = validateErrors.length === 0 && i18nCheck.ok;
-    if (!ok) allOk = false;
+    if (!ok) {
+      allOk = false;
+    }
     return {
       file: path.relative(process.cwd(), file),
       ok,
@@ -270,7 +343,13 @@ function runCheck(args: ParsedArgs): number {
     };
   });
   emitOutput(
-    { ok: allOk, locale, verifyRender, fileCount: files.length, results },
+    {
+      ok: allOk,
+      locale,
+      verifyRender,
+      fileCount: files.length,
+      results,
+    },
     flagValue(args, 'out'),
   );
   return allOk ? 0 : 1;

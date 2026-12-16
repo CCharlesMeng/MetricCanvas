@@ -25,6 +25,8 @@ Embed 的逐文件体积、ES/global 入口、分块闭合与浏览器接入执�
 
 门禁默认从 **HEAD 的 Git 树**建立临时源码副本，执行既有 test/check/build，再实际打包六个交付物。在另一个仓外目录用 npm 安装 tarball，严格检查 peer、类型和全部公开入口，构建最小消费者，运行既有 embed 与画布浏览器测试。消费者没有源码别名或预处理器。page 另在独立 Node ESM 消费者安装执行，并检查没有引入 Svelte、ECharts。尚未发布的六包仅通过 npm overrides 指向本次 tarball，不替换框架版本。
 
+本地完整检查在临时源码目录建立单独的 Git 仓库，只取来源提交，用其索引对照解压的树。发布回执能核实真实提交和本地差异，原仓的工作区、索引和未提交文件都不会写入临时仓库。CI 模式把源码测试交给同一提交的必跑作业。
+
 验证未提交改动时，先只暂存本次交付文件，用 `git write-tree` 取得树 ID，再传 `--source-tree=<树 ID>`。输出包含该树 ID；不会把其他任务尚未完成的工作区改动混入验收，也不会改写本仓锁文件。`METRICCANVAS_COMPATIBILITY_DIR` 可指定工作区之外的结果目录，已存在的版本子目录会拒绝覆盖；未指定时自动创建临时目录。日志、浏览器版本、测试结果与 `summary.json` 留存其中。
 
 `CI full` 使用 `--source-checks=ci`。仅在 GitHub Actions 中，且 GITHUB_SHA、checkout 的 HEAD 和选定源码树一致时，源码副本省去重复 test/check，仍冻结安装、严格 peer 校验、build、实际打包及全部消费者验收。同一工作流内的 `tests` 与 `types` 任务在同一 SHA 上执行完整源码检查，由 `ci-full` 汇总。本地默认 `--source-checks=full` 保留完整检查，消费者结果单独记录时只代表对应消费者覆盖。

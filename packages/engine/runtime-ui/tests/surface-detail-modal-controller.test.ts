@@ -2,6 +2,8 @@ import type { Page } from '@metriccanvas/page';
 import {
   type Component,
   derivePageCapabilities,
+  type DataSnapshot,
+  type PageParamValue,
   type OpenDetailAction,
   type Row,
   type TableComponent,
@@ -17,6 +19,9 @@ import {
   type PageState,
   type PresentationResult,
 } from '../src/surface/types';
+import type { FilterValue } from '../../runtime/src';
+import type { Presentation } from '../../runtime/src/internal';
+import type { RuntimeDataGateway } from '@metriccanvas/data-execution';
 
 function makeTableComponent(): TableComponent {
   return {
@@ -47,7 +52,12 @@ function createHarness(options: {
   allowed?: boolean;
   visibleRows?: Row[];
   page?: Page;
-} = {}) {
+} = {}): {
+  controller: DetailModalController;
+  getSnapshot: () => DetailModalSnapshot;
+  setAllowed: (next: boolean) => void;
+  setVisibleRows: (next: Row[]) => void;
+} {
   let allowed = options.allowed ?? true;
   let visibleRows: Row[] = options.visibleRows ?? [{ id: '1', name: 'Alpha' }];
   let snapshot: DetailModalSnapshot = {
@@ -73,35 +83,35 @@ function createHarness(options: {
   };
   const presentation = {} as PresentationResult;
   const controller = new DetailModalController({
-    getPageState: () => pageState,
-    getDeclarationPage: () => page,
-    getSnapshots: () => new Map(),
-    getFilterValues: () => new Map(),
-    getPageParams: () => new Map(),
-    getPreparingFilters: () => [],
-    getActiveGateway: () => inlineGateway,
-    getPresentation: () => presentation,
-    getSurfaceRoot: () => undefined,
-    actionAllowed: () => allowed,
-    visibleTableRows: () => visibleRows,
-    onChange: (next) => {
+    getPageState: (): typeof pageState => pageState,
+    getDeclarationPage: (): Page => page,
+    getSnapshots: (): Map<string, DataSnapshot> => new Map(),
+    getFilterValues: (): Map<string, FilterValue> => new Map(),
+    getPageParams: (): Map<string, PageParamValue> => new Map(),
+    getPreparingFilters: (): never[] => [],
+    getActiveGateway: (): RuntimeDataGateway => inlineGateway,
+    getPresentation: (): Presentation => presentation,
+    getSurfaceRoot: (): undefined => undefined,
+    actionAllowed: (): boolean => allowed,
+    visibleTableRows: (): Row[] => visibleRows,
+    onChange: (next): void => {
       snapshot = next;
     },
   });
   return {
     controller,
-    getSnapshot: () => snapshot,
-    setAllowed: (next: boolean) => {
+    getSnapshot: (): DetailModalSnapshot => snapshot,
+    setAllowed: (next: boolean): void => {
       allowed = next;
     },
-    setVisibleRows: (next: Row[]) => {
+    setVisibleRows: (next: Row[]): void => {
       visibleRows = next;
     },
   };
 }
 
-describe('surface/detail-modal-controller', () => {
-  it('opens field-based detail modal, increments generation on close, and restores focus', () => {
+describe('surface/detail-modal-controller', (): void => {
+  it('opens field-based detail modal, increments generation on close, and restores focus', (): void => {
     const h = createHarness();
     const table = makeTableComponent();
     const action = makeFieldDetailAction();
@@ -122,13 +132,13 @@ describe('surface/detail-modal-controller', () => {
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses to open when actionAllowed returns false', () => {
+  it('refuses to open when actionAllowed returns false', (): void => {
     const h = createHarness({ allowed: false });
     h.controller.openDetailFor(makeTableComponent(), makeFieldDetailAction(), { id: '1', name: 'Alpha' });
     expect(h.getSnapshot().openDetail).toBeUndefined();
   });
 
-  it('auto-closes via reconcileOrigin when gate becomes disabled or row disappears', () => {
+  it('auto-closes via reconcileOrigin when gate becomes disabled or row disappears', (): void => {
     const h = createHarness();
     const table = makeTableComponent();
     const action = makeFieldDetailAction();
@@ -150,23 +160,28 @@ describe('surface/detail-modal-controller', () => {
     expect(h.getSnapshot().openDetail).toBeUndefined();
   });
 
-  it('handles mountDetailDialog, cancelDetail, dismissDetailBackdrop, and Tab focus trap', () => {
+  it('handles mountDetailDialog, cancelDetail, dismissDetailBackdrop, and Tab focus trap', (): void => {
     const h = createHarness();
     h.controller.openDetailFor(makeTableComponent(), makeFieldDetailAction(), { id: '1', name: 'Alpha' });
 
     const closeBtnFocus = vi.fn();
     const lastBtnFocus = vi.fn();
-    const closeBtn = { focus: closeBtnFocus, getClientRects: () => [{ width: 10 }] };
-    const lastBtn = { focus: lastBtnFocus, getClientRects: () => [{ width: 10 }] };
+    const closeBtn = { focus: closeBtnFocus, getClientRects: (): Array<{ width: number }> => [{ width: 10 }] };
+    const lastBtn = { focus: lastBtnFocus, getClientRects: (): Array<{ width: number }> => [{ width: 10 }] };
     let activeElement: unknown = lastBtn;
     const dialog = {
       showModal: vi.fn(),
       close: vi.fn(),
-      querySelector: vi.fn(() => closeBtn),
-      querySelectorAll: vi.fn(() => [closeBtn, lastBtn]),
-      getRootNode: () => ({ activeElement }),
-      contains: () => true,
-      getBoundingClientRect: () => ({ left: 100, right: 400, top: 100, bottom: 300 }),
+      querySelector: vi.fn((): typeof closeBtn => closeBtn),
+      querySelectorAll: vi.fn((): Array<typeof closeBtn> => [closeBtn, lastBtn]),
+      getRootNode: (): { activeElement: unknown } => ({ activeElement }),
+      contains: (): boolean => true,
+      getBoundingClientRect: (): { left: number; right: number; top: number; bottom: number } => ({
+        left: 100,
+        right: 400,
+        top: 100,
+        bottom: 300,
+      }),
     } as unknown as HTMLDialogElement;
 
     const handle = h.controller.mountDetailDialog(dialog);
@@ -214,7 +229,7 @@ describe('surface/detail-modal-controller', () => {
     expect(dialog.close).toHaveBeenCalled();
   });
 
-  it('detects table inside detail view via detailHasTable', () => {
+  it('detects table inside detail view via detailHasTable', (): void => {
     expect(
       detailHasTable({
         surface: 'modal',

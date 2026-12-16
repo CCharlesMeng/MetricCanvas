@@ -10,19 +10,27 @@ interface CloudIocDevConfig {
 
 /** 本地凭据只供 Windows vite dev 使用；构建与 preview 不读取。 */
 export function readCloudIocDevConfig(
-  config: ConfigEnv, appRoot: string, app: 'playground' | 'platform'
+  config: ConfigEnv,
+  appRoot: string,
+  app: 'playground' | 'platform',
 ): CloudIocDevConfig | undefined {
-  if (config.command !== 'serve' || config.isPreview || process.platform !== 'win32') return;
+  if (config.command !== 'serve' || config.isPreview || process.platform !== 'win32') {
+    return;
+  }
   const prefix = `${app.toUpperCase()}_CLOUDIOC`;
   const env = loadEnv(config.mode, appRoot, `${app.toUpperCase()}_`);
-  if (env[prefix] !== 'true') return;
-  const readHeader = (suffix: string, required: boolean) => {
+  if (env[prefix] !== 'true') {
+    return;
+  }
+  const readHeader = (suffix: string, required: boolean): string => {
     const key = `${prefix}_${suffix}`;
     const raw = env[key] ?? '';
     const value = raw.trim();
     try {
       validateHeaderValue(suffix, raw);
-      if (required && !value) throw new Error('required');
+      if (required && !value) {
+        throw new Error('required');
+      }
     } catch {
       throw new Error(`请在 apps/${app}/.env.local 中填写有效的 ${key}，再启动开发服务器`);
     }
@@ -39,7 +47,7 @@ export function createCloudIocDevProxy(config: CloudIocDevConfig): ProxyOptions 
     target: 'https://gray.cloudioc.huawei.com',
     changeOrigin: true,
     secure: false,
-    headers: { cftk: config.cftk, ...(config.cookie ? { cookie: config.cookie } : {}) }
+    headers: { cftk: config.cftk, ...(config.cookie ? { cookie: config.cookie } : {}) },
   };
 }
 
@@ -48,6 +56,6 @@ export function createDqeDevProxy(): Record<string, ProxyOptions> {
   const target = `http://127.0.0.1:${process.env.DQE_SIM_PORT ?? '18228'}`;
   return {
     '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute': { target, changeOrigin: true },
-    '/api/ai/conversations/': { target, changeOrigin: true }
+    '/api/ai/conversations/': { target, changeOrigin: true },
   };
 }

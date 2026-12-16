@@ -3,9 +3,11 @@
   import { page } from '$app/state';
   import { legacyPageHref } from '$lib/legacy-page-route';
 
-  $effect(() => {
+  $effect((): void => {
     const href = legacyPageHref(page.url.pathname, page.url.search);
-    if (href) void goto(href, { replaceState: true });
+    if (href) {
+      void goto(href, { replaceState: true });
+    }
   });
 </script>
 

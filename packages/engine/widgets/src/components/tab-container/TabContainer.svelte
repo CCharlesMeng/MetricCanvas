@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import {untrack,type Snippet} from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { resolveActiveTab, type TabLabel } from './tabs';
 
   /**
@@ -10,7 +10,7 @@
   interface Props {
     title?: string;
     variant?: 'compact' | 'analysisStack';
-    tabs: readonly (TabLabel & { contentCount?: number })[];
+    tabs: ReadonlyArray<TabLabel & { contentCount?: number }>;
     defaultTab?: string;
     initialTab?: string;
     activeTab?: string;
@@ -18,11 +18,16 @@
     children: Snippet<[string]>;
   }
 
-  let { title, variant, tabs, defaultTab, initialTab, activeTab, onselect, children }: Props = $props();
-  let selected = $state<string | undefined>(untrack(()=>initialTab));
+  let { title, variant, tabs, defaultTab, initialTab, activeTab, onselect, children }: Props =
+    $props();
+  let selected = $state<string | undefined>(untrack((): string | undefined => initialTab));
   const activeId = $derived(resolveActiveTab(tabs, activeTab ?? selected, defaultTab));
   let visited = $state<Record<string, boolean>>({});
-  $effect(() => { if (activeId && !visited[activeId]) visited[activeId] = true; });
+  $effect((): void => {
+    if (activeId && !visited[activeId]) {
+      visited[activeId] = true;
+    }
+  });
 </script>
 
 <div
@@ -38,7 +43,7 @@
         role="tab"
         aria-selected={tab.id === activeId}
         class:active={tab.id === activeId}
-        onclick={() => { selected = tab.id; onselect?.(tab.id); }}
+        onclick={(): void => { selected = tab.id; onselect?.(tab.id); }}
       >
         {tab.label}
       </button>

@@ -62,52 +62,52 @@ export function createFilterState(
   const ctx = createFilterStoreContext(initial, declarations, dimensionOptions, editing);
 
   return {
-    subscribe(run) {
+    subscribe(run): () => void {
       return subscribeFilterState(ctx, run);
     },
-    commit(intent) {
+    commit(intent): CommitResult {
       return commitFilterIntent(ctx, intent);
     },
-    configurePage(page) {
+    configurePage(page): void {
       ctx.exclusions = independentExclusionFilterIds(page);
     },
-    blocked() {
+    blocked(): Set<string> {
       return computeBlockedFilters(ctx);
     },
-    confirmation() {
+    confirmation(): Set<string> {
       return new Set(ctx.confirmation);
     },
-    get revision() {
+    get revision(): number {
       return ctx.revision;
     },
-    clock() {
+    clock(): Date {
       return new Date(ctx.operationClock);
     },
-    refreshContext() {
+    refreshContext(): void {
       refreshFilterContext(ctx);
     },
-    preparation() {
+    preparation(): Set<string> {
       return new Set(ctx.preparation);
     },
-    completePreparation(values) {
+    completePreparation(values): void {
       completeFilterPreparation(ctx, values);
     },
-    preparing(id, pending) {
+    preparing(id, pending): void {
       setFilterPreparing(ctx, id, pending);
     },
-    candidate(filterId, status, values) {
+    candidate(filterId, status, values): void {
       applyFilterCandidate(ctx, filterId, status, values);
     },
-    write(filterId, value) {
+    write(filterId, value): void {
       commitFilterIntent(ctx, { type: 'applyDraft', changes: [[filterId, value]] });
     },
-    writeMany(updates) {
+    writeMany(updates): void {
       commitFilterIntent(ctx, { type: 'applyDraft', changes: updates });
     },
-    toURL(explicitDeclarations = ctx.declarations) {
+    toURL(explicitDeclarations = ctx.declarations): string {
       return filterSearch(ctx.current, explicitDeclarations, ctx.editing.iocRegion);
     },
-    fromURL(search, urlDeclarations) {
+    fromURL(search, urlDeclarations): void {
       restoreFilterStateFromURL(ctx, search, urlDeclarations);
     },
   };
@@ -124,7 +124,7 @@ function createFilterStoreContext(
   dimensionOptions: ReadonlyMap<string, readonly string[]>,
   editing: FilterStateEditingOptions,
 ): FilterStoreContext {
-  const byId = new Map(declarations.map((declaration) => [declaration.id, declaration]));
+  const byId = new Map(declarations.map((declaration): [string, FilterDeclaration] => [declaration.id, declaration]));
   const current = initializeFilterValues(initial, declarations, byId, dimensionOptions, editing);
   const baseline = new Map(current);
   const operationClock = editing.now?.() ?? new Date();
@@ -159,7 +159,9 @@ function notifySubscriber(run: (values: FilterValues) => void, values: FilterVal
 function replaceFilterState(ctx: FilterStoreContext, next: Map<string, FilterValue>): void {
   // 先构造新 Map 再整体替换:已推送出去的实例永不被原地修改,订阅方可安全持有与比较
   ctx.current = next;
-  for (const run of ctx.subscribers) notifySubscriber(run, ctx.current);
+  for (const run of ctx.subscribers) {
+    notifySubscriber(run, ctx.current);
+  }
 }
 
 function subscribeFilterState(
@@ -168,15 +170,19 @@ function subscribeFilterState(
 ): () => void {
   ctx.subscribers.add(run);
   notifySubscriber(run, ctx.current);
-  return () => {
+  return (): void => {
     ctx.subscribers.delete(run);
   };
 }
 
 function commitFilterIntent(ctx: FilterStoreContext, intent: FilterIntent): CommitResult {
   const transition = applyCommitTransition(ctx, intent);
-  if (!transition.ok) return transition;
-  if (transition.next) replaceFilterState(ctx, transition.next);
+  if (!transition.ok) {
+    return transition;
+  }
+  if (transition.next) {
+    replaceFilterState(ctx, transition.next);
+  }
   return { ok: true, filterRevision: ctx.revision, changedIds: transition.changedIds };
 }
 
@@ -186,27 +192,38 @@ function refreshFilterContext(ctx: FilterStoreContext): void {
 }
 
 function completeFilterPreparation(ctx: FilterStoreContext, values: FilterValues): void {
-  if (!ctx.preparation.size) return;
+  if (!ctx.preparation.size) {
+    return;
+  }
   const next = new Map(ctx.current);
   let progressed = false;
   for (const [id, value] of values) {
-    if (!ctx.preparation.delete(id)) continue;
+    if (!ctx.preparation.delete(id)) {
+      continue;
+    }
     progressed = true;
     if (!ctx.current.has(id)) {
       next.set(id, value);
       ctx.baseline.set(id, value);
     }
   }
-  if (!progressed) return;
+  if (!progressed) {
+    return;
+  }
   ctx.revision++;
   replaceFilterState(ctx, next);
 }
 
 function setFilterPreparing(ctx: FilterStoreContext, filterId: string, pending: boolean): void {
   const changed = pending ? !ctx.preparation.has(filterId) : ctx.preparation.has(filterId);
-  if (pending) ctx.preparation.add(filterId);
-  else ctx.preparation.delete(filterId);
-  if (changed) replaceFilterState(ctx, new Map(ctx.current));
+  if (pending) {
+    ctx.preparation.add(filterId);
+  } else {
+    ctx.preparation.delete(filterId);
+  }
+  if (changed) {
+    replaceFilterState(ctx, new Map(ctx.current));
+  }
 }
 
 function applyFilterCandidate(
@@ -216,7 +233,9 @@ function applyFilterCandidate(
   values?: readonly string[],
 ): void {
   const next = applyCandidateReceipt(ctx, filterId, status, values);
-  if (next) replaceFilterState(ctx, next);
+  if (next) {
+    replaceFilterState(ctx, next);
+  }
 }
 
 function restoreFilterStateFromURL(

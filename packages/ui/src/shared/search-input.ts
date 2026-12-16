@@ -1,50 +1,67 @@
 const SEARCH_DELAY_MS = 300;
 
+interface SearchBinding {
+  update(next: boolean): void;
+  destroy(): void;
+}
+
+interface SearchInput {
+  attach: (node: HTMLInputElement, enabled?: boolean) => SearchBinding;
+  set: (value: string) => void;
+  cancel: () => void;
+}
+
 /** Keep the input responsive and apply only the last completed search term. */
 export function createSearchInput(
   commit: (value: string) => void,
   draft?: (value: string) => void,
   valueOnClose?: () => string,
-) {
+): SearchInput {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function cancel() {
+  function cancel(): void {
     clearTimeout(timer);
     timer = undefined;
   }
 
-  function set(value: string) {
+  function set(value: string): void {
     draft?.(value);
     cancel();
-    timer = setTimeout(() => {
+    timer = setTimeout((): void => {
       timer = undefined;
       commit(value);
     }, SEARCH_DELAY_MS);
   }
 
-  function attach(node: HTMLInputElement, enabled = true) {
+  function attach(node: HTMLInputElement, enabled = true): SearchBinding {
     const popup = node.closest('[popover]');
     let composing = false;
 
-    function input(event: Event) {
-      if (enabled && !composing && !(event as InputEvent).isComposing) set(node.value);
+    function input(event: Event): void {
+      if (enabled && !composing && !(event as InputEvent).isComposing) {
+        set(node.value);
+      }
     }
 
-    function startComposition() {
+    function startComposition(): void {
       composing = true;
       cancel();
     }
 
-    function endComposition(event: Event) {
+    function endComposition(event: Event): void {
       composing = false;
       input(event);
     }
 
-    function onToggle(event: Event) {
-      if ((event as ToggleEvent).newState !== 'closed') return;
+    function onToggle(event: Event): void {
+      if ((event as ToggleEvent).newState !== 'closed') {
+        return;
+      }
       composing = false;
       cancel();
-      if (valueOnClose) node.value = valueOnClose();
+      if (valueOnClose) {
+        node.value = valueOnClose();
+      }
     }
 
     node.addEventListener('input', input);
@@ -53,11 +70,13 @@ export function createSearchInput(
     popup?.addEventListener('beforetoggle', onToggle);
 
     return {
-      update(next: boolean) {
+      update(next: boolean): void {
         enabled = next;
-        if (!enabled) cancel();
+        if (!enabled) {
+          cancel();
+        }
       },
-      destroy() {
+      destroy(): void {
         cancel();
         node.removeEventListener('input', input);
         node.removeEventListener('compositionstart', startComposition);

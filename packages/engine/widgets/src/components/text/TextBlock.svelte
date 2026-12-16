@@ -1,6 +1,5 @@
 <svelte:options css="injected" />
-<script lang="ts" module>
-  export type { TextBlockLink } from './links';
+<script lang="ts" module>export type { TextBlockLink } from './links';
 </script>
 
 <script lang="ts">
@@ -69,7 +68,23 @@
   {#if links.length > 0}
     <nav class="links">
       {#each links as link, linkIndex (linkIndex)}
-        {#if link.disabled}<span aria-disabled="true">{link.label} →</span>{:else}<a href={link.href} role={link.href ? undefined : 'link'} aria-disabled={link.href ? undefined : true} tabindex={link.href ? undefined : 0} onkeydown={(event)=>{if(!link.href&&event.key==='Enter'){event.preventDefault();event.currentTarget.click();}}} onclick={link.onclick}>{link.label} →</a>{/if}
+        {#if link.disabled}
+          <span aria-disabled="true">{link.label} →</span>
+        {:else}
+          <a
+            href={link.href}
+            role={link.href ? undefined : 'link'}
+            aria-disabled={link.href ? undefined : true}
+            tabindex={link.href ? undefined : 0}
+            onkeydown={(event): void => {
+              if (!link.href && event.key === 'Enter') {
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            }}
+            onclick={link.onclick}
+          >{link.label} →</a>
+        {/if}
       {/each}
     </nav>
   {/if}

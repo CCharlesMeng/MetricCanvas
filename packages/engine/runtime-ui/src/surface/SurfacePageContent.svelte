@@ -1,20 +1,25 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
-  import { type Component, formatUiMessage, resolvePageCompatibility } from '@metriccanvas/page/internal';
+  import {
+    type Component,
+    type FilterDeclaration,
+    formatUiMessage,
+    resolvePageCompatibility,
+  } from '@metriccanvas/page/internal';
   import { setContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
-  import ComponentRenderer from '../ComponentRenderer.svelte';
+  import ComponentRenderer from '../component-dispatch/ComponentRenderer.svelte';
   import type { RuntimeSurfaceProps } from '../composition-types';
   import FilterBar from '../filters/FilterBar.svelte';
   import { hasVisibleFilters } from '../filters/filter-bar';
   import { resolvePageHeader } from '../ioc-header/page-header';
   import { compatibilityHeaderSection, leadingHeaderSectionId } from '../ioc-header/render-plan';
-  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from '../pending-slots-context';
+  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from './context-keys';
   import { headerPeriod } from '../report-date-header';
   import RuntimeSection from '../RuntimeSection.svelte';
   import { selectedSectionGroup } from '../section-navigation';
-  import { hostRenderSnapshot } from '../widget-host-state';
+  import { hostRenderSnapshot } from '../component-dispatch/widget-host-state';
   import type { SurfaceComponentBindings } from './component-bindings';
   import type { IocNavigationController } from './ioc-navigation-controller';
   import type { PageLifecycleController } from './page-lifecycle';
@@ -60,14 +65,17 @@
 
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
-  setContext<PendingSectionSlotsReader>(PENDING_SECTION_SLOTS, (sectionId) =>
+  setContext<PendingSectionSlotsReader>(PENDING_SECTION_SLOTS, (sectionId): ReturnType<PendingSectionSlotsReader> =>
     presentation?.pendingSlots.get(sectionId),
   );
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
   const compat = $derived(resolvePageCompatibility(readyPage));
   const header = $derived(
-    resolvePageHeader(readyPage, presentation?.filters ?? readyPage.filters ?? lifecycleState.declarations),
+    resolvePageHeader(
+      readyPage,
+      presentation?.filters ?? readyPage.filters ?? lifecycleState.declarations,
+    ),
   );
   const pageReadOnly = $derived(filterEditing?.readOnly || header.readOnly);
   const layoutForm = $derived(compat.layout);
@@ -94,10 +102,13 @@
       lifecycleState.selectedGroup,
     ),
   );
-  const headerNote = $derived.by(() => {
+  const headerNote = $derived.by((): string | undefined => {
     if (lifecycleState.blockedFilters.length) {
       const labels = lifecycleState.blockedFilters
-        .map((id) => (readyPage.filters ?? lifecycleState.declarations).find((f) => f.id === id)?.label ?? id)
+        .map(
+          (id): string =>
+            (readyPage.filters ?? lifecycleState.declarations).find((f): boolean => f.id === id)?.label ?? id,
+        )
         .join(ui.listSeparator);
       return formatUiMessage(ui.waitingFilterConfirmation, labels);
     }
@@ -105,25 +116,37 @@
   });
 
   function readFilterGroupValue(component: Component): string | undefined {
-    if (component.type !== 'filterGroup') return undefined;
+    if (component.type !== 'filterGroup') {
+      return undefined;
+    }
     const value = lifecycleState.filterValues.get(component.props.filterId);
     return value?.type === 'dimension' ? value.values[0] : undefined;
   }
 
   function handleFilterGroupChange(component: Component, value: string): void {
-    if (component.type !== 'filterGroup') return;
-    if (presentation?.component(component.id).enabled !== true) return;
+    if (component.type !== 'filterGroup') {
+      return;
+    }
+    if (presentation?.component(component.id).enabled !== true) {
+      return;
+    }
     const declaration = lifecycleState.declarations.find(
-      (item) => item.id === component.props.filterId,
+      (item): boolean => item.id === component.props.filterId,
     );
-    if (declaration?.type === 'dimension') lifecycle.writeDimension(declaration, [value]);
+    if (declaration?.type === 'dimension') {
+      lifecycle.writeDimension(declaration, [value]);
+    }
   }
 
-  function componentTextLinks(component: Component) {
-    if (component.type !== 'text') return [];
+  type ComponentTextLink = ReturnType<typeof urlSync.textLink> & { disabled: boolean };
+
+  function componentTextLinks(component: Component): ComponentTextLink[] {
+    if (component.type !== 'text') {
+      return [];
+    }
     return (component.props.links ?? [])
-      .filter((link) => presentation?.gate(link).eligible !== false)
-      .map((link) => ({
+      .filter((link): boolean => presentation?.gate(link).eligible !== false)
+      .map((link): ComponentTextLink => ({
         ...urlSync.textLink(link),
         disabled: presentation?.gate(link).enabled === false,
       }));
@@ -144,7 +167,7 @@
       {timeContext}
       onretry={lifecycle.retryCandidates}
       readOnly={filterEditing?.readOnly}
-      declarations={ids.flatMap((id) => presentation?.filters.find((f) => f.id === id) ?? [])}
+      declarations={ids.flatMap((id): FilterDeclaration | never[] => presentation?.filters.find((f): boolean => f.id === id) ?? [])}
       values={lifecycleState.filterValues}
       candidates={lifecycleState.dimensionCandidates}
       ondimension={lifecycle.writeDimension}
@@ -164,7 +187,7 @@
       {timeContext}
       onretry={lifecycle.retryCandidates}
       declarations={(presentation?.filters ?? lifecycleState.declarations).filter(
-        (filter) => filter.id === id,
+        (filter): boolean => filter.id === id,
       )}
       values={lifecycleState.filterValues}
       candidates={lifecycleState.dimensionCandidates}
@@ -187,8 +210,8 @@
         ? {
             model: header.model,
             titleLink: iocNav.headerTitleLink(header.model),
-            filterIds: header.primary.map((filter) => filter.id),
-            overflowIds: header.overflow.map((filter) => filter.id),
+            filterIds: header.primary.map((filter): string => filter.id),
+            overflowIds: header.overflow.map((filter): string => filter.id),
             filterRows: header.filterRows,
             controls: iocHeaderControls,
             returnContext: navigation?.returnContext,
@@ -202,7 +225,7 @@
       {headerControls}
       filterGroupValue={readFilterGroupValue}
       onfiltergroup={handleFilterGroupChange}
-      headerPeriod={(reportHeader) =>
+      headerPeriod={(reportHeader): string | undefined =>
         headerPeriod(
           reportHeader.props,
           lifecycleState.declarations,
@@ -218,7 +241,7 @@
       onchartclick={bindings.chartClickHandler(component)}
       onmapback={iocNav.mapBackHandler(component)}
       onmetriclink={bindings.metricLinkHandler(component)}
-      metricHref={(row) => bindings.componentHref(component, row)}
+      metricHref={(row): string | undefined => bindings.componentHref(component, row)}
       onback={navigation?.back}
       table={bindings.tableBinding(readyPage, component, slots)}
       map={iocNav.mapOverride(component)}
@@ -263,11 +286,11 @@
         ? true
         : undefined}
     >
-      {#each projectedSections.filter((section) => section.id === leadingId) as section (section.id)}
+      {#each projectedSections.filter((section): boolean => section.id === leadingId) as section (section.id)}
         <RuntimeSection
           {section}
           {componentContent}
-          hidden={!activeSections.some((item) => item.id === section.id)}
+          hidden={!activeSections.some((item): boolean => item.id === section.id)}
         />
       {/each}
     </div>
@@ -275,21 +298,21 @@
 
   {#if readyPage.sectionGroups || readyPage.sectionAnchors}
     <nav class="section-navigation" aria-label={ui.sectionNavigationAria}>
-      {#each (readyPage.sectionGroups ?? []).filter((group) => presentation?.groups.get(group.id)?.eligible !== false) as group (group.id)}
+      {#each (readyPage.sectionGroups ?? []).filter((group): boolean => presentation?.groups.get(group.id)?.eligible !== false) as group (group.id)}
         <button
           type="button"
           data-section-group={group.id}
           aria-pressed={selectedSectionGroup(readyPage, lifecycleState.selectedGroup) === group.id}
-          onclick={() => lifecycle.selectGroup(group.id)}
+          onclick={(): void => lifecycle.selectGroup(group.id)}
         >
           {group.label}
         </button>
       {/each}
-      {#each (readyPage.sectionAnchors ?? []).filter((anchor) => presentation?.sectionGates.get(anchor.sectionId)?.eligible !== false) as anchor (anchor.sectionId)}
+      {#each (readyPage.sectionAnchors ?? []).filter((anchor): boolean => presentation?.sectionGates.get(anchor.sectionId)?.eligible !== false) as anchor (anchor.sectionId)}
         <button
           type="button"
           data-section-anchor={anchor.sectionId}
-          onclick={() => onLocateSection(readyPage, anchor.sectionId)}
+          onclick={(): void => onLocateSection(readyPage, anchor.sectionId)}
         >
           {anchor.label}
         </button>
@@ -301,11 +324,11 @@
     {#if sectionsContent}
       {@render sectionsContent(activeSections, componentContent)}
     {:else}
-      {#each projectedSections.filter((section) => section.id !== leadingId) as section (section.id)}
+      {#each projectedSections.filter((section): boolean => section.id !== leadingId) as section (section.id)}
         <RuntimeSection
           {section}
           {componentContent}
-          hidden={!activeSections.some((item) => item.id === section.id)}
+          hidden={!activeSections.some((item): boolean => item.id === section.id)}
         />
       {/each}
     {/if}

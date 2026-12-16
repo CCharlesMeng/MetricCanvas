@@ -5,7 +5,7 @@ import {
   componentLayoutZ,
   fieldBindingZ,
   mainDataZ,
-  textValueZ
+  textValueZ,
 } from '../primitives';
 import { actionsZ } from '../actions';
 import { componentCatalogRegistry } from '../registry';
@@ -23,9 +23,9 @@ export const rankingCardComponentZ = z
         nameField: fieldBindingZ,
         valueField: fieldBindingZ,
         changeField: fieldBindingZ.optional(),
-        actions: actionsZ.optional()
+        actions: actionsZ.optional(),
       })
-      .strict()
+      .strict(),
   })
   .strict()
   .meta({ id: 'rankingCardComponent' });
@@ -38,8 +38,8 @@ componentCatalogRegistry.add(rankingCardComponentZ, {
   authoringShape: {
     bindsData: true,
     dimensions: { min: 1, max: 1 },
-    measures: { min: 1, max: 1 }
+    measures: { min: 1, max: 1 },
   },
   title: 'optional',
-  defaultSpan: 4
+  defaultSpan: 4,
 });

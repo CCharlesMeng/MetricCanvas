@@ -6,7 +6,7 @@ import type { TimeWindow } from '../period/time-param';
 
 export { MAX_QUERY_RESULT_VALUES } from './query-result-limits';
 
-/**
+/*
  * Pure leaf type definitions and constants for queries, query periods,
  * filter bindings, and query-result-where predicates.
  * Re-exported by `query.ts`, `query-bindings.ts`, `period-query.ts`,

@@ -3,11 +3,12 @@ import {
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
 } from './workbench-test-harness';
 
-test('apply-page fixture updates workbench on confirmed card and ignores mismatched or failed events', async ({ page }) => {
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+test('apply-page fixture updates workbench on confirmed card and ignores mismatched or failed events', async ({ page }): Promise<void> => {
+  await installEmptyDqe(page);
 
   await page.goto('/apply-page');
   const canvas = page.getByRole('main', { name: '页面画布', exact: true });
@@ -26,7 +27,7 @@ test('apply-page fixture updates workbench on confirmed card and ignores mismatc
   await expect(canvas.getByText('模拟页面第 1 版', { exact: true })).toBeVisible();
 });
 
-test('workbench mounts dialogue region cleanly alongside manual canvas authoring and handles unavailable chat', async ({ page }) => {
+test('workbench mounts dialogue region cleanly alongside manual canvas authoring and handles unavailable chat', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('authoring');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-auth-1',
@@ -35,7 +36,7 @@ test('workbench mounts dialogue region cleanly alongside manual canvas authoring
   });
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record] });
 
   await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);

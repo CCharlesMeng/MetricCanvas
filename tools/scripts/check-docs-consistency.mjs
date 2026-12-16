@@ -47,7 +47,9 @@ export function normalizeDocPath(filePath) {
 
 export function isExcludedDocPath(filePath) {
   const normalized = normalizeDocPath(filePath);
-  if (EXCLUDED_EXACT_PATHS.has(normalized)) return true;
+  if (EXCLUDED_EXACT_PATHS.has(normalized)) {
+    return true;
+  }
   return EXCLUDED_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }
 
@@ -57,12 +59,16 @@ function escapeRegExp(text) {
 
 function listMarkdownFiles(root, relativeDir, recursive) {
   const absoluteDir = resolve(root, relativeDir);
-  if (!existsSync(absoluteDir)) return [];
+  if (!existsSync(absoluteDir)) {
+    return [];
+  }
   const results = [];
   for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
     const childRel = normalizeDocPath(join(relativeDir, entry.name));
     if (entry.isDirectory()) {
-      if (recursive) results.push(...listMarkdownFiles(root, childRel, true));
+      if (recursive) {
+        results.push(...listMarkdownFiles(root, childRel, true));
+      }
     } else if (entry.isFile() && entry.name.endsWith('.md')) {
       results.push(childRel);
     }
@@ -72,7 +78,9 @@ function listMarkdownFiles(root, relativeDir, recursive) {
 
 function listColocatedReadmes(root, relativeDir) {
   const absoluteDir = resolve(root, relativeDir);
-  if (!existsSync(absoluteDir)) return [];
+  if (!existsSync(absoluteDir)) {
+    return [];
+  }
   const results = [];
   for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
     if (
@@ -130,11 +138,15 @@ function cleanCanonicalTermName(rawHeading) {
 function recordLegacyAlias(byTerm, term, kind, preferredTerm) {
   const existing = byTerm.get(term);
   if (existing) {
-    if (preferredTerm) existing.preferred.add(preferredTerm);
+    if (preferredTerm) {
+      existing.preferred.add(preferredTerm);
+    }
     return;
   }
   const preferred = new Set();
-  if (preferredTerm) preferred.add(preferredTerm);
+  if (preferredTerm) {
+    preferred.add(preferredTerm);
+  }
   byTerm.set(term, { term, kind, preferred });
 }
 
@@ -149,10 +161,14 @@ export function parseProhibitedLegacyTerms(contextMarkdown) {
       continue;
     }
     const avoidMatch = line.match(AVOID_LINE_RE);
-    if (!avoidMatch) continue;
+    if (!avoidMatch) {
+      continue;
+    }
     for (const item of avoidMatch[1].split(/[、,，]/)) {
       const aliasMatch = item.match(LEGACY_ALIAS_RE);
-      if (!aliasMatch) continue;
+      if (!aliasMatch) {
+        continue;
+      }
       recordLegacyAlias(byTerm, aliasMatch[1].trim(), aliasMatch[2], currentHeading);
     }
   }
@@ -190,15 +206,23 @@ export function stripIgnoredInlineRegions(line) {
 
 function nextFenceState(currentFence, line) {
   const match = line.match(FENCE_RE);
-  if (!match) return { inFence: currentFence !== null, marker: currentFence, toggled: false };
+  if (!match) {
+    return { inFence: currentFence !== null, marker: currentFence, toggled: false };
+  }
   const marker = match[1];
-  if (currentFence === null) return { inFence: true, marker, toggled: true };
-  if (currentFence === marker) return { inFence: false, marker: null, toggled: true };
+  if (currentFence === null) {
+    return { inFence: true, marker, toggled: true };
+  }
+  if (currentFence === marker) {
+    return { inFence: false, marker: null, toggled: true };
+  }
   return { inFence: true, marker: currentFence, toggled: false };
 }
 
 export function findLegacyTermViolations(filePath, content, prohibitedTerms) {
-  if (isExcludedDocPath(filePath)) return [];
+  if (isExcludedDocPath(filePath)) {
+    return [];
+  }
   const compiled = prohibitedTerms.map((entry) => ({
     ...entry,
     matcher: buildTermMatcher(entry.term),
@@ -211,12 +235,18 @@ export function findLegacyTermViolations(filePath, content, prohibitedTerms) {
     const line = lines[idx];
     const fence = nextFenceState(fenceMarker, line);
     fenceMarker = fence.marker;
-    if (fence.toggled || fence.inFence) continue;
-    if (CONTRAST_NOTE_RE.test(line)) continue;
+    if (fence.toggled || fence.inFence) {
+      continue;
+    }
+    if (CONTRAST_NOTE_RE.test(line)) {
+      continue;
+    }
 
     const cleaned = stripIgnoredInlineRegions(line);
     for (const entry of compiled) {
-      if (!entry.matcher.test(cleaned)) continue;
+      if (!entry.matcher.test(cleaned)) {
+        continue;
+      }
       violations.push({
         rule: 'prohibited-legacy-term',
         path: normalizeDocPath(filePath),
@@ -238,9 +268,13 @@ function isCanonicalCurrentContext(text) {
 function collectVersionMatchesOnLine(line, regex, versionBounds, filePath, lineNumber, out, seen) {
   for (const match of line.matchAll(regex)) {
     const found = match[1];
-    if (found === versionBounds.current) continue;
+    if (found === versionBounds.current) {
+      continue;
+    }
     const key = `${lineNumber}:${found}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     out.push({
       rule: 'schema-version-drift',
@@ -254,7 +288,9 @@ function collectVersionMatchesOnLine(line, regex, versionBounds, filePath, lineN
 }
 
 export function findVersionDriftViolations(filePath, content, versionBounds) {
-  if (isExcludedDocPath(filePath)) return [];
+  if (isExcludedDocPath(filePath)) {
+    return [];
+  }
   const violations = [];
   const seen = new Set();
   let fenceMarker = null;
@@ -285,7 +321,9 @@ export function findVersionDriftViolations(filePath, content, versionBounds) {
       continue;
     }
 
-    if (line.trim().length > 0) lastProseLine = line;
+    if (line.trim().length > 0) {
+      lastProseLine = line;
+    }
     if (!HISTORICAL_VERSION_GUARD_RE.test(line)) {
       collectVersionMatchesOnLine(
         line,
@@ -314,7 +352,9 @@ export function findVersionDriftViolations(filePath, content, versionBounds) {
 
 function listNavUrlTestFiles(root, relativeDir) {
   const absoluteDir = resolve(root, relativeDir);
-  if (!existsSync(absoluteDir)) return [];
+  if (!existsSync(absoluteDir)) {
+    return [];
+  }
   const results = [];
   for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.svelte-kit') {
@@ -333,13 +373,17 @@ function listNavUrlTestFiles(root, relativeDir) {
 function collectDocNavUrlRules(docs) {
   const rules = new Map();
   for (const doc of docs) {
-    if (isExcludedDocPath(doc.path)) continue;
+    if (isExcludedDocPath(doc.path)) {
+      continue;
+    }
     let fenceMarker = null;
     const lines = doc.content.split(/\r?\n/);
     for (let idx = 0; idx < lines.length; idx++) {
       const fence = nextFenceState(fenceMarker, lines[idx]);
       fenceMarker = fence.marker;
-      if (fence.toggled || fence.inFence) continue;
+      if (fence.toggled || fence.inFence) {
+        continue;
+      }
       for (const match of lines[idx].matchAll(NAV_URL_RULE_ID_RE)) {
         if (!rules.has(match[0])) {
           rules.set(match[0], { path: normalizeDocPath(doc.path), line: idx + 1 });
@@ -378,7 +422,9 @@ export function findNavUrlRuleViolations(docs, testFiles) {
     }
   }
   for (const [id, locs] of testRefs) {
-    if (docRules.has(id)) continue;
+    if (docRules.has(id)) {
+      continue;
+    }
     for (const loc of locs) {
       violations.push({ rule: 'nav-url-rule-undefined', path: loc.path, line: loc.line, id });
     }
@@ -387,8 +433,12 @@ export function findNavUrlRuleViolations(docs, testFiles) {
 }
 
 function compareViolations(a, b) {
-  if (a.rule !== b.rule) return a.rule.localeCompare(b.rule);
-  if (a.path !== b.path) return a.path.localeCompare(b.path);
+  if (a.rule !== b.rule) {
+    return a.rule.localeCompare(b.rule);
+  }
+  if (a.path !== b.path) {
+    return a.path.localeCompare(b.path);
+  }
   return a.line - b.line;
 }
 
@@ -398,7 +448,9 @@ export function evaluateDocsConsistency(docs, options) {
   let checkedFiles = 0;
 
   for (const doc of docs) {
-    if (isExcludedDocPath(doc.path)) continue;
+    if (isExcludedDocPath(doc.path)) {
+      continue;
+    }
     checkedFiles++;
     violations.push(...findLegacyTermViolations(doc.path, doc.content, prohibitedTerms));
     violations.push(...findVersionDriftViolations(doc.path, doc.content, versionBounds));
@@ -427,7 +479,9 @@ export function evaluateDocsConsistency(docs, options) {
 
 function readPackageScripts(root) {
   const pkgPath = resolve(root, PACKAGE_JSON_PATH);
-  if (!existsSync(pkgPath)) return null;
+  if (!existsSync(pkgPath)) {
+    return null;
+  }
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
   return new Set(Object.keys(pkg.scripts ?? {}));
 }
@@ -444,11 +498,10 @@ export function checkDocsConsistency(options = {}) {
     path: normalizeDocPath(relPath),
     content: readFileSync(resolve(root, relPath), 'utf8'),
   }));
-  const testFiles =
-    options.testFiles ?? [
-      ...listNavUrlTestFiles(root, 'packages'),
-      ...listNavUrlTestFiles(root, 'apps'),
-    ];
+  const testFiles = options.testFiles ?? [
+    ...listNavUrlTestFiles(root, 'packages'),
+    ...listNavUrlTestFiles(root, 'apps'),
+  ];
   return evaluateDocsConsistency(docs, {
     prohibitedTerms,
     versionBounds,
@@ -484,7 +537,9 @@ export function formatViolation(violation) {
 
 export function formatDocsConsistencyReport(result) {
   const header = `Docs consistency: checked ${result.checkedFiles} active docs (schemaVersion ${result.expectedSchemaVersion}, ${result.prohibitedTerms.length} legacy terms), ${result.violations.length} violation(s).`;
-  if (result.ok) return header;
+  if (result.ok) {
+    return header;
+  }
   return [header, ...result.violations.map((item) => `  - ${formatViolation(item)}`)].join('\n');
 }
 

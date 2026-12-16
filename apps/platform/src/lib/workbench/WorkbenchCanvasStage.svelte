@@ -12,7 +12,7 @@
   import InlineParameterReview from './publishing/InlineParameterReview.svelte';
   import type { createInlineParameterPublication } from './publishing/inline-parameter-publication';
   import PublicationReview from './publishing/PublicationReview.svelte';
-  import type { ParameterInstanceViewState } from './workbench-session';
+  import type { ParameterInstanceViewState } from './session/mount-workbench';
 
   let {
     active,
@@ -57,15 +57,21 @@
     runtime?: PlatformServices['runtime'];
     aiSummary: PlatformServices['aiSummary'];
     displayInputs: PlatformServices['displayInputs'];
-    readSavedPreview: (pageId: string, revisionId: string, signal?: AbortSignal) => Promise<PageRevision>;
+    readSavedPreview: (
+      pageId: string,
+      revisionId: string,
+      signal?: AbortSignal,
+    ) => Promise<PageRevision>;
     onCloseParameterInstance: () => void;
     onAuthoringIntent: (intent: AuthoringIntent) => void;
   } = $props();
 
   const isDashboardPreview = $derived(previewOpen && currentDocument?.layout === 'dashboard');
   let pageScrollEl = $state<HTMLElement | null>(null);
-  $effect(() => {
-    if (!pageScrollEl) return;
+  $effect((): (() => void) | undefined => {
+    if (!pageScrollEl) {
+      return undefined;
+    }
     return installCanvasScrollGuard(pageScrollEl);
   });
 </script>
@@ -129,7 +135,7 @@
     />
   {:else}
     <div class="empty">
-      <h2>{loading ? '正在加载页面文档…' : hasCloudAgent ? '描述需求，开始创建页面' : '从页面目录打开页面'}</h2>
+      <h2>{#if loading}正在加载页面文档…{:else if hasCloudAgent}描述需求，开始创建页面{:else}从页面目录打开页面{/if}</h2>
       <p>
         {hasCloudAgent
           ? '在左侧对话中描述需求，生成后可在画布继续调整。'

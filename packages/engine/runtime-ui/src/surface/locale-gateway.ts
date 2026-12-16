@@ -1,17 +1,23 @@
+import type {
+  ColumnCandidatesPage,
+  DataGatewayResult,
+  DimensionValuesResult,
+  FilterCandidatesResult,
+  MetricDefinition,
+} from '@metriccanvas/data-execution';
 import {
   inheritFinalizationCache,
   inheritMembershipCandidates,
 } from '@metriccanvas/data-execution/runtime';
-import type {
-  QueryDiagnosticContext,
-  RuntimeDataGateway,
-} from '../../../runtime/src';
+import type { QueryDiagnosticContext, RuntimeDataGateway } from '../../../runtime/src';
 
 function withLocaleDiagnostic(
   context: QueryDiagnosticContext | undefined,
   locale: string | undefined,
 ): QueryDiagnosticContext | undefined {
-  if (!locale || context?.locale) return context;
+  if (!locale || context?.locale) {
+    return context;
+  }
   return { ...context, locale };
 }
 
@@ -24,15 +30,24 @@ export function withLocaleGateway(
   base: RuntimeDataGateway,
   getLocale: (() => string | undefined) | undefined,
 ): RuntimeDataGateway {
-  if (!getLocale) return base;
+  if (!getLocale) {
+    return base;
+  }
+  const {
+    fetchColumnCandidates,
+    fetchDimensionValues,
+    fetchFilterCandidates,
+    fetchMetricDefinitions,
+  } = base;
   const wrapped: RuntimeDataGateway = {
-    fetchData(query, diagnosticContext, signal) {
+    fetchData(query, diagnosticContext, signal): Promise<DataGatewayResult> {
       return base.fetchData(query, withLocaleDiagnostic(diagnosticContext, getLocale()), signal);
     },
-    ...(base.fetchColumnCandidates
+    ...(fetchColumnCandidates
       ? {
-          fetchColumnCandidates(request, context, signal, onProgress) {
-            return base.fetchColumnCandidates!(
+          fetchColumnCandidates(request, context, signal, onProgress): Promise<ColumnCandidatesPage> {
+            return fetchColumnCandidates.call(
+              base,
               request,
               withLocaleDiagnostic(context, getLocale()),
               signal,
@@ -41,33 +56,36 @@ export function withLocaleGateway(
           },
         }
       : {}),
-    ...(base.fetchDimensionValues
+    ...(fetchDimensionValues
       ? {
-          fetchDimensionValues(dimension, options) {
+          fetchDimensionValues(dimension, options): Promise<DimensionValuesResult> {
             const locale = options?.locale ?? getLocale();
-            return base.fetchDimensionValues!(
+            return fetchDimensionValues.call(
+              base,
               dimension,
               locale ? { ...options, locale } : options,
             );
           },
         }
       : {}),
-    ...(base.fetchFilterCandidates
+    ...(fetchFilterCandidates
       ? {
-          fetchFilterCandidates(request, options) {
+          fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
             const locale = request.locale ?? getLocale();
-            return base.fetchFilterCandidates!(
+            return fetchFilterCandidates.call(
+              base,
               locale && !request.locale ? { ...request, locale } : request,
               options,
             );
           },
         }
       : {}),
-    ...(base.fetchMetricDefinitions
+    ...(fetchMetricDefinitions
       ? {
-          fetchMetricDefinitions(metricCodes, options) {
+          fetchMetricDefinitions(metricCodes, options): Promise<MetricDefinition[]> {
             const locale = options?.locale ?? getLocale();
-            return base.fetchMetricDefinitions!(
+            return fetchMetricDefinitions.call(
+              base,
               metricCodes,
               locale ? { ...options, locale } : options,
             );
@@ -78,7 +96,7 @@ export function withLocaleGateway(
   if (base.finalizationSource !== undefined) {
     Object.defineProperty(wrapped, 'finalizationSource', {
       enumerable: true,
-      get: () => base.finalizationSource,
+      get: (): RuntimeDataGateway['finalizationSource'] => base.finalizationSource,
     });
   }
   inheritMembershipCandidates(wrapped, base);

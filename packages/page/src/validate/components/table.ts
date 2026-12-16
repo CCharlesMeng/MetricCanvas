@@ -1,3 +1,4 @@
+import { ownEntry } from '../../own-entry';
 import { isFoldingOperator } from '../../compute';
 import { resolveDataSourceFields } from '../../query/data-source';
 import type { TypedError } from '../../errors';
@@ -14,18 +15,25 @@ import {
   checkColorRule,
   resolveBinding,
   type BindingCheck,
-  type ComponentValidationContext
+  type ComponentValidationContext,
 } from '../bindings';
 import { escapePointer, schemaError } from '../helpers';
 
 function checkTableExpand(
   component: Extract<Component, { type: 'table' }>,
   componentPath: string,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
-  if (!component.props.expand) return;
-  if (!/^\/sections\/\d+\/components\/\d+$/.test(componentPath) || component.layout.layer === 'backdrop') {
-    errors.push(schemaError(`${componentPath}/props/expand`, 'expand 只适用于页面正文分区的顶层表格'));
+  if (!component.props.expand) {
+    return;
+  }
+  if (
+    !/^\/sections\/\d+\/components\/\d+$/.test(componentPath) ||
+    component.layout.layer === 'backdrop'
+  ) {
+    errors.push(
+      schemaError(`${componentPath}/props/expand`, 'expand 只适用于页面正文分区的顶层表格'),
+    );
   }
 }
 
@@ -33,14 +41,18 @@ function checkNumericPresentationColumn(
   ctx: ComponentValidationContext,
   component: Extract<Component, { type: 'table' }>,
   column: Exclude<TableColumnNode, { kind: 'group' }>,
-  path: string
+  path: string,
 ): void {
   const properties = (['arrowRule', 'absoluteDisplayLimit'] as const).filter(
-    (key) => column[key] !== undefined
+    (key): boolean => column[key] !== undefined,
   );
-  if (!properties.length) return;
+  if (!properties.length) {
+    return;
+  }
   const resolved = resolveBinding(ctx.page, component, column.field);
-  if ('error' in resolved || ['number', 'money'].includes(resolved.field.type)) return;
+  if ('error' in resolved || ['number', 'money'].includes(resolved.field.type)) {
+    return;
+  }
   for (const key of properties) {
     ctx.errors.push(schemaError(`${path}/${key}`, `${key} 只支持 number 或 money 字段`));
   }
@@ -50,9 +62,11 @@ function checkNumberRangeColumn(
   ctx: ComponentValidationContext,
   component: Extract<Component, { type: 'table' }>,
   column: Exclude<TableColumnNode, { kind: 'group' }>,
-  path: string
+  path: string,
 ): void {
-  if (column.filterable?.mode !== 'numberRange') return;
+  if (column.filterable?.mode !== 'numberRange') {
+    return;
+  }
   const resolved = resolveBinding(ctx.page, component, column.field);
   if (
     !('error' in resolved) &&
@@ -67,9 +81,9 @@ function checkTableColumnPresentation(
   component: Extract<Component, { type: 'table' }>,
   columns: TableColumnNode[],
   basePath: string,
-  check: BindingCheck
+  check: BindingCheck,
 ): void {
-  columns.forEach((column, index) => {
+  columns.forEach((column, index): void => {
     const path = `${basePath}/${index}`;
     if (column.kind === 'group') {
       checkTableColumnPresentation(ctx, component, column.children, `${path}/children`, check);
@@ -82,28 +96,39 @@ function checkTableColumnPresentation(
         ctx,
         column.field,
         path,
-        column.visual === 'signed' || column.dangerValues !== undefined
+        column.visual === 'signed' || column.dangerValues !== undefined,
       );
     }
     if (
       (column.openDetail || column.navigate) &&
       (!column.link || column.selection || (column.openDetail && column.navigate))
     ) {
-      ctx.errors.push(schemaError(path, '列动作要求 link，且 navigate/openDetail/selection 不得冲突'));
+      ctx.errors.push(
+        schemaError(path, '列动作要求 link，且 navigate/openDetail/selection 不得冲突'),
+      );
     }
-    if (!column.openDetail) return;
+    if (!column.openDetail) {
+      return;
+    }
     if (!column.link || column.selection) {
       ctx.errors.push(schemaError(`${path}/openDetail`, '列详情要求 link 且不得与 selection 同用'));
     }
     ctx.errors.push(
-      ...actionErrors([{ on: 'click', openDetail: column.openDetail }], path, ctx.page, component, ctx.filterIds, check)
+      ...actionErrors(
+        [{ on: 'click', openDetail: column.openDetail }],
+        path,
+        ctx.page,
+        component,
+        ctx.filterIds,
+        check,
+      ),
     );
   });
 }
 
 export function validateTable(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'table' }>
+  component: Extract<Component, { type: 'table' }>,
 ): void {
   const check = bindingChecker(ctx);
   checkTableExpand(component, ctx.componentPath, ctx.errors);
@@ -112,11 +137,11 @@ export function validateTable(
     component,
     component.props.columns,
     `${ctx.componentPath}/props/columns`,
-    check
+    check,
   );
   ctx.errors.push(
     ...tableSearchErrors(ctx.page, component, ctx.componentPath),
-    ...tableDefaultSortErrors(ctx.page, component, ctx.componentPath)
+    ...tableDefaultSortErrors(ctx.page, component, ctx.componentPath),
   );
   ctx.errors.push(...tableDataErrors(ctx.page, component, ctx.componentPath));
   ctx.errors.push(...tablePresentationErrors(ctx.page, component, ctx.componentPath));
@@ -125,21 +150,32 @@ export function validateTable(
       component.props.columns,
       ctx.componentPath,
       check,
-      new Map((ctx.page.filters ?? []).map((filter) => [filter.id, filter]))
-    )
+      new Map(
+        (ctx.page.filters ?? []).map((filter): [string, FilterDeclaration] => [filter.id, filter]),
+      ),
+    ),
   );
   ctx.errors.push(
-    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, ctx.filterIds, check)
+    ...actionErrors(
+      component.props.actions,
+      ctx.componentPath,
+      ctx.page,
+      component,
+      ctx.filterIds,
+      check,
+    ),
   );
 }
 
 function tableDataErrors(
   page: Page,
   component: Extract<Component, { type: 'table' }>,
-  componentPath: string
+  componentPath: string,
 ): TypedError[] {
   const slots = tableAlignedSlots(component);
-  if (slots.length <= 1) return tablePinnedErrors(page, component, componentPath);
+  if (slots.length <= 1) {
+    return tablePinnedErrors(page, component, componentPath);
+  }
   const rowKey = component.props.rowKey;
   if (!rowKey) {
     return [schemaError(`${componentPath}/props/rowKey`, '多数据槽表格必须声明 rowKey')];
@@ -149,19 +185,26 @@ function tableDataErrors(
   let expectedType: FieldDefinition['type'] | undefined;
   for (const [slot, sourceId] of slots) {
     const source = page.dataSources[sourceId];
-    if (!source) continue;
-    const field = resolveDataSourceFields(source)[rowKey];
+    if (!source) {
+      continue;
+    }
+    const field = ownEntry(resolveDataSourceFields(source), rowKey);
     const path = `${componentPath}/data/${escapePointer(slot)}`;
     if (!field) {
-      errors.push(schemaError(path, `数据槽 ${slot} 的数据源 ${sourceId} 缺少 rowKey 字段:${rowKey}`));
+      errors.push(
+        schemaError(path, `数据槽 ${slot} 的数据源 ${sourceId} 缺少 rowKey 字段:${rowKey}`),
+      );
       continue;
     }
     if (field.role !== 'dimension') {
       errors.push(schemaError(path, `rowKey 字段 ${rowKey} 的 role 必须为 dimension`));
     }
-    if (expectedType === undefined) expectedType = field.type;
-    else if (field.type !== expectedType) {
-      errors.push(schemaError(path, `rowKey 字段 ${rowKey} 的类型必须一致:${expectedType}/${field.type}`));
+    if (expectedType === undefined) {
+      expectedType = field.type;
+    } else if (field.type !== expectedType) {
+      errors.push(
+        schemaError(path, `rowKey 字段 ${rowKey} 的类型必须一致:${expectedType}/${field.type}`),
+      );
     }
   }
   return errors;
@@ -178,29 +221,34 @@ function tableDataErrors(
 function tablePresentationErrors(
   page: Page,
   component: Extract<Component, { type: 'table' }>,
-  componentPath: string
+  componentPath: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
   const source = page.dataSources[component.data.main];
-  if (!source) return errors;
+  if (!source) {
+    return errors;
+  }
   const fields = resolveDataSourceFields(source);
 
   const { rowKindField, mergeBy } = component.props;
   if (rowKindField !== undefined) {
     const path = `${componentPath}/props/rowKindField`;
-    const field = fields[rowKindField];
+    const field = ownEntry(fields, rowKindField);
     if (!field) {
-      errors.push(schemaError(path, `行类别字段 ${rowKindField} 不在数据源 ${component.data.main} 中`));
+      errors.push(
+        schemaError(path, `行类别字段 ${rowKindField} 不在数据源 ${component.data.main} 中`),
+      );
     } else {
       const written = (source.compute ?? []).some(
-        (operator) => isFoldingOperator(operator) && operator.rowKind.field === rowKindField
+        (operator): boolean =>
+          isFoldingOperator(operator) && operator.rowKind.field === rowKindField,
       );
       if (!written) {
         errors.push(
           schemaError(
             path,
-            `行类别字段 ${rowKindField} 没有任何折叠算子写入；小计与合计由计算阶段产出，表格只识别不计算`
-          )
+            `行类别字段 ${rowKindField} 没有任何折叠算子写入；小计与合计由计算阶段产出，表格只识别不计算`,
+          ),
         );
       }
     }
@@ -217,39 +265,50 @@ function tablePresentationErrors(
 }
 
 function buildTableLeafFields(columns: TableColumnNode[]): string[] {
-  return columns.flatMap((column) =>
-    column.kind === 'group' ? buildTableLeafFields(column.children) : [fieldNameOf(column.field)]
+  return columns.flatMap((column): string[] =>
+    column.kind === 'group' ? buildTableLeafFields(column.children) : [fieldNameOf(column.field)],
   );
 }
 
 function tableSelectionLevelErrors(
   target: FilterDeclaration | undefined,
   level: string | undefined,
-  path: string
+  path: string,
 ): TypedError[] {
-  if (level === undefined || target?.type !== 'dimension') return [];
-  return target.hierarchy?.some((item) => item.id === level)
+  if (level === undefined || target?.type !== 'dimension') {
+    return [];
+  }
+  return target.hierarchy?.some((item): boolean => item.id === level)
     ? []
     : [schemaError(path, '单元格选择层级必须引用目标筛选器已声明的 hierarchy 层级')];
+}
+
+interface ColumnValidation {
+  check: BindingCheck;
+  filters: ReadonlyMap<string, FilterDeclaration>;
+  seen: Set<string>;
+  errors: TypedError[];
 }
 
 function visitTableColumnNode(
   column: TableColumnNode,
   path: string,
-  check: BindingCheck,
-  filters: ReadonlyMap<string, FilterDeclaration>,
-  seen: Set<string>,
-  errors: TypedError[]
+  validation: ColumnValidation,
 ): void {
   if (column.kind === 'group') {
-    column.children.forEach((child, index) =>
-      visitTableColumnNode(child, `${path}/children/${index}`, check, filters, seen, errors)
+    column.children.forEach((child, index): void =>
+      visitTableColumnNode(child, `${path}/children/${index}`, validation),
     );
     return;
   }
+  const { check, filters, seen, errors } = validation;
   check(column.field, `${path}/field`, undefined, 'semanticHtml');
-  if (column.secondaryField) check(column.secondaryField, `${path}/secondaryField`);
-  if (column.badgeField) check(column.badgeField, `${path}/badgeField`);
+  if (column.secondaryField) {
+    check(column.secondaryField, `${path}/secondaryField`);
+  }
+  if (column.badgeField) {
+    check(column.badgeField, `${path}/badgeField`);
+  }
   checkColumnSelectionWrites(column, path, check, filters, errors);
   const key = bindingKey(column.field);
   if (seen.has(key)) {
@@ -260,7 +319,7 @@ function visitTableColumnNode(
     check(
       column.field,
       `${path}/filterable`,
-      column.filterable.mode === 'numberRange' ? 'measure' : 'dimension'
+      column.filterable.mode === 'numberRange' ? 'measure' : 'dimension',
     );
   }
 }
@@ -270,7 +329,7 @@ function checkColumnSelectionWrites(
   path: string,
   check: BindingCheck,
   filters: ReadonlyMap<string, FilterDeclaration>,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
   for (const [filterId, write] of Object.entries(column.selection?.writes ?? {})) {
     const target = filters.get(filterId);
@@ -291,12 +350,13 @@ function tableColumnErrors(
   columns: TableColumnNode[],
   componentPath: string,
   check: BindingCheck,
-  filters: ReadonlyMap<string, FilterDeclaration>
+  filters: ReadonlyMap<string, FilterDeclaration>,
 ): TypedError[] {
   const errors: TypedError[] = [];
   const seen = new Set<string>();
-  columns.forEach((column, index) =>
-    visitTableColumnNode(column, `${componentPath}/props/columns/${index}`, check, filters, seen, errors)
+  const validation = { check, filters, seen, errors };
+  columns.forEach((column, index): void =>
+    visitTableColumnNode(column, `${componentPath}/props/columns/${index}`, validation),
   );
   return errors;
 }

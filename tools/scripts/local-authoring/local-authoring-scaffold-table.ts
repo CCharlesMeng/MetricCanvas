@@ -29,7 +29,9 @@ function parseIntent(args: string[]): TableScaffoldIntent | undefined {
   const kind = readFlag(args, '--kind') as TableScaffoldKind | undefined;
   const pageId = readFlag(args, '--page-id');
   const title = readFlag(args, '--title');
-  if (!kind || !VALID_KINDS.has(kind) || !pageId || !title) return undefined;
+  if (!kind || !VALID_KINDS.has(kind) || !pageId || !title) {
+    return undefined;
+  }
   return { kind, pageId, title };
 }
 

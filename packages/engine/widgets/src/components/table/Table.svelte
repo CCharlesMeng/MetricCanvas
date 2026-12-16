@@ -1,6 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts" module>
-  export type { TableHeaderFilterValue, TableViewState, TablePaginationState, TableSelectedCell } from './model/view-state';
+  export type {
+    TableHeaderFilterValue,
+    TableViewState,
+    TablePaginationState,
+    TableSelectedCell,
+  } from './model/view-state';
 </script>
 
 <script lang="ts">
@@ -14,13 +19,13 @@
   import {
     STATIC_EXPORT_CONTEXT,
     TABLE_EXPAND_CONTEXT,
-    type TableExpandControl
+    type TableExpandControl,
   } from '../../shared/contexts/widget-contexts';
   import { buildTableColumnLayout, shouldWrapTableHeaders } from './header/columns';
   import TableExpandButton from './header/TableExpandButton.svelte';
   import TableHeading from './header/TableHeading.svelte';
   import { tableDataWarnings } from './model/cell-presentation';
-  import { mergeSpans, tableRowTier } from './model/presentation';
+  import { mergeSpans, tableRowTier, type TableRowTier } from './model/presentation';
   import { projectTableRows } from './model/rows';
   import TableBody from './body/TableBody.svelte';
   import TableHeader from './header/TableHeader.svelte';
@@ -33,7 +38,7 @@
     computeRateBarMaxima,
     computeStickyOffsets,
     computeValidExpansionKeys,
-    formatColumnWidthStyle
+    formatColumnWidthStyle,
   } from './layout/table-layout';
   import type { TableHeaderFilterSource, TableWidgetProps } from './model/table-types';
   import type { TablePaginationState } from './model/view-state';
@@ -86,32 +91,41 @@
     onlink,
     interactionGate,
     toolbarEnabled,
-    linkHref
+    linkHref,
   }: TableWidgetProps = $props();
 
   const subtitle = $derived(props.subtitle);
   const loading = $derived(data.main.sourceStatus === 'loading');
   const bodyLoading = $derived(loading && !data.main.progress && !staticExport);
   let previousPagination = $state.raw<TablePaginationState>();
-  const pagination = $derived(
-    loading && !data.main.progress
-      ? (previousPagination ??
-          currentPagination ?? {
-            pageSize: props.pagination?.mode === 'local' ? props.pagination.pageSize : 20,
-            totalCount: 0
-          })
-      : currentPagination
-  );
-  $effect(() => {
-    if (!loading) previousPagination = currentPagination;
+  const pagination = $derived.by((): TablePaginationState | undefined => {
+    if (!loading || data.main.progress) {
+      return currentPagination;
+    }
+    return previousPagination ?? currentPagination ?? {
+      pageSize: props.pagination?.mode === 'local' ? props.pagination.pageSize : 20,
+      totalCount: 0,
+    };
+  });
+  $effect((): void => {
+    if (!loading) {
+      previousPagination = currentPagination;
+    }
   });
 
   const expandable = $derived(Boolean(expansion && interactive && !staticExport));
-  const validExpansionKeys = $derived(computeValidExpansionKeys(data.main.snapshot.rows, expansion?.key));
+  const validExpansionKeys = $derived(
+    computeValidExpansionKeys(data.main.snapshot.rows, expansion?.key),
+  );
   const rowNumberWidth = $derived(props.rowNumber ? (props.rowNumber.width ?? 64) : 0);
   const leadingColumnCount = $derived((expandable ? 1 : 0) + (props.rowNumber ? 1 : 0));
   const rowNumberOffset = $derived(staticExport ? 0 : view.pageIndex * (pagination?.pageSize ?? 0));
-  const rowNumberStyle = $derived(props.rowNumber?.fixed ? `position: sticky; left: ${expandable ? 40 : 0}px;` : '');
+  const rowNumberStyle = $derived.by((): string => {
+    if (!props.rowNumber?.fixed) {
+      return '';
+    }
+    return `position: sticky; left: ${expandable ? 40 : 0}px;`;
+  });
   const columnLayout = $derived(buildTableColumnLayout(props.columns, data.main.fields));
   const leaves = $derived(columnLayout.leaves);
   const wrapHeaders = $derived(shouldWrapTableHeaders(props.fit, leaves.length));
@@ -119,17 +133,19 @@
     projectTableRows(data, props, {
       showPinned: !view.searchQuery,
       showPendingPinned: !staticExport,
-      showBody: !bodyLoading
-    })
+      showBody: !bodyLoading,
+    }),
   );
-  const rowTiers = $derived(rows.map((row) => tableRowTier(row, props.rowKindField)));
+  const rowTiers = $derived(rows.map((row): TableRowTier => tableRowTier(row, props.rowKindField)));
   /** 首列合并:相邻同值折成一个单元格,rowSpan 为 0 的行不渲染该列。 */
   const rowSpans = $derived(mergeSpans(rows, props.mergeBy));
   const mergedColumnField = $derived(props.mergeBy);
   const columnWidthTotal = $derived(computeColumnWidthTotal(leaves, rowNumberWidth, expandable));
-  const fitMinWidth = $derived(computeFitMinWidth(leaves, columnWidthTotal, rowNumberWidth, Boolean(props.rowNumber)));
+  const fitMinWidth = $derived(
+    computeFitMinWidth(leaves, columnWidthTotal, rowNumberWidth, Boolean(props.rowNumber)),
+  );
   const stickyOffsets = $derived(
-    computeStickyOffsets(leaves, expandable, Boolean(props.rowNumber?.fixed), rowNumberWidth)
+    computeStickyOffsets(leaves, expandable, Boolean(props.rowNumber?.fixed), rowNumberWidth),
   );
   const rateBarMaxima = $derived(computeRateBarMaxima(leaves, rows, data));
 
@@ -140,28 +156,32 @@
   let root = $state<HTMLElement | null>(null);
   const sectionExpansion = getContext<TableExpandControl | undefined>(TABLE_EXPAND_CONTEXT);
   const showSectionExpansion = $derived(
-    Boolean(props.expand && root && !staticExport && sectionExpansion?.available(root))
+    Boolean(props.expand && root && !staticExport && sectionExpansion?.available(root)),
   );
 
   function toggleSectionExpansion(): void {
-    if (root) sectionExpansion?.toggle(root);
+    if (root) {
+      sectionExpansion?.toggle(root);
+    }
   }
 
-  const variantHeaderRowHeight = $derived.by(() => {
-    if (props.variant === 'forecastMatrix') return 32;
+  const variantHeaderRowHeight = $derived.by((): 32 | 33 | 42 => {
+    if (props.variant === 'forecastMatrix') {
+      return 32;
+    }
     return props.variant === 'reportCompact' ? 33 : 42;
   });
   const headerRowHeight = $derived(
     props.variant !== 'reportCompact'
       ? 40
-      : (readPixelLength(root, '--mc-table-header-row-height') ?? variantHeaderRowHeight)
+      : (readPixelLength(root, '--mc-table-header-row-height') ?? variantHeaderRowHeight),
   );
   const preloadHandler = $derived(
     interactive &&
       !staticExport &&
       (data.main.snapshot.status === 'ready' || data.main.snapshot.status === 'empty')
       ? oncandidatepreloadvisible
-      : undefined
+      : undefined,
   );
   const filterSource = $derived<TableHeaderFilterSource>({
     columnCandidates,
@@ -171,12 +191,14 @@
     oncandidatesearch,
     oncandidatemore,
     oncandidateretry,
-    onheaderfilter
+    onheaderfilter,
   });
 
-  $effect(() => {
+  $effect((): void => {
     const warnings = tableDataWarnings(data);
-    if (warnings.length) debugWarn('[MetricCanvas][TABLE_DATA_WARNING]', { warnings });
+    if (warnings.length) {
+      debugWarn('[MetricCanvas][TABLE_DATA_WARNING]', { warnings });
+    }
   });
 </script>
 

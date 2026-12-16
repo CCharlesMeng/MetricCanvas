@@ -16,7 +16,9 @@ export function inspectPageDocument(
   expectedLayout?: ExpectedLayout,
 ): TypedError[] {
   const parsed = parsePage(document);
-  if (!parsed.ok) return parsed.errors;
+  if (!parsed.ok) {
+    return parsed.errors;
+  }
   const errors = fileNameErrors(fileName, parsed.page);
   const actual = parsed.page.layout ?? 'report';
   if (expectedLayout && actual !== expectedLayout) {
@@ -31,7 +33,9 @@ export function inspectPageDocument(
 
 function validationFiles(target: string): string[] {
   const files = statSync(target).isDirectory() ? [...pageFilesById(target).values()] : [target];
-  if (!files.length) throw new Error('No JSON page documents found');
+  if (!files.length) {
+    throw new Error('No JSON page documents found');
+  }
   return files;
 }
 
@@ -44,18 +48,28 @@ function parseValidatorArgs(rawArgs: string[]): {
 } {
   let args = [...rawArgs];
   const lint = args.includes('--lint');
-  if (lint) args = args.filter((item) => item !== '--lint');
+  if (lint) {
+    args = args.filter((item): boolean => item !== '--lint');
+  }
   const strictDqe = args.includes('--strict-dqe');
-  if (strictDqe) args = args.filter((item) => item !== '--strict-dqe');
+  if (strictDqe) {
+    args = args.filter((item): boolean => item !== '--strict-dqe');
+  }
   let expectedLayout: ExpectedLayout | undefined;
   const option = args.indexOf('--expected-layout');
   const value = args[option + 1];
   if (option >= 0 && (value === 'dashboard' || value === 'report')) {
     expectedLayout = value;
-    args = args.filter((_, index) => index !== option && index !== option + 1);
+    args = args.filter((_, index): boolean => index !== option && index !== option + 1);
   }
   const invalid = args.length !== 1 || (option >= 0 && !expectedLayout);
-  return { expectedLayout, lint, strictDqe, targetArg: args[0], invalid };
+  return {
+    expectedLayout,
+    lint,
+    strictDqe,
+    targetArg: args[0],
+    invalid,
+  };
 }
 
 export function validatePageFile(
@@ -71,7 +85,9 @@ export function validatePageFile(
   try {
     document = JSON.parse(readFileSync(file, 'utf8'));
     errors = inspectPageDocument(basename(file), document, options.expectedLayout);
-    if (options.extraErrors) errors = [...errors, ...options.extraErrors(document)];
+    if (options.extraErrors) {
+      errors = [...errors, ...options.extraErrors(document)];
+    }
   } catch (cause) {
     errors = [{ type: 'SCHEMA_ERROR', path: '/', message: String(cause) }];
   }
@@ -90,7 +106,7 @@ export function runLintCli(args: string[]): number {
     return args.length === 1 && args[0] === '--help' ? 0 : 2;
   }
   try {
-    const doc = JSON.parse(readFileSync(resolve(args[0]!), 'utf8'));
+    const doc: unknown = JSON.parse(readFileSync(resolve(args[0]), 'utf8'));
     const report = lintPageTables(doc);
     console.log(JSON.stringify(report));
     return report.ok ? 0 : 1;
@@ -132,7 +148,9 @@ export function runValidateCli(
       lint: parsed.lint,
       extraErrors: parsed.strictDqe ? strictDqeCollector : undefined,
     });
-    if (outcome.failed) failed++;
+    if (outcome.failed) {
+      failed++;
+    }
     console.log(JSON.stringify(outcome.receipt));
   }
   return failed ? 1 : 0;

@@ -32,7 +32,7 @@ const COPYABLE_FIELD_KEYS = [
 const ASCII_ONLY_RE = /^[\x00-\x7F]*$/;
 const IDENTIFIER_START_RE = /^[A-Za-z_]/;
 
-function requireMapping(condition: boolean, code: string): void {
+function requireMapping(condition: boolean, code: string): asserts condition {
   if (!condition) {
     throw new SourceMappingError(code);
   }
@@ -43,7 +43,9 @@ export function querySha256(query: Record<string, unknown>): string {
 }
 
 function idPart(value: string): string {
-  if (!ASCII_ONLY_RE.test(value)) return '';
+  if (!ASCII_ONLY_RE.test(value)) {
+    return '';
+  }
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -65,7 +67,9 @@ function countOccurrences(values: readonly string[]): Map<string, number> {
 function maxCount(counts: ReadonlyMap<string, number>): number {
   let max = 0;
   for (const count of counts.values()) {
-    if (count > max) max = count;
+    if (count > max) {
+      max = count;
+    }
   }
   return max;
 }
@@ -77,9 +81,11 @@ function disambiguateByKeys(
   let names = [...initialNames];
   for (const key of ['logicalId', 'projectionId'] as const) {
     const counts = countOccurrences(names);
-    names = names.map((name, i) => {
-      if ((counts.get(name) ?? 0) <= 1) return name;
-      const part = idPart(String(entries[i]![key]));
+    names = names.map((name, i): string => {
+      if ((counts.get(name) ?? 0) <= 1) {
+        return name;
+      }
+      const part = idPart(String(entries[i][key]));
       return part ? `${name}-${part}` : name;
     });
   }
@@ -90,9 +96,11 @@ function disambiguateByDigests(initialNames: string[], digests: readonly string[
   let names = [...initialNames];
   for (const length of [10, 20, 64] as const) {
     const counts = countOccurrences(names);
-    if (maxCount(counts) <= 1) break;
-    names = names.map((name, i) =>
-      (counts.get(name) ?? 0) > 1 ? `${name}-${digests[i]!.slice(0, length)}` : name,
+    if (maxCount(counts) <= 1) {
+      break;
+    }
+    names = names.map((name, i): string =>
+      (counts.get(name) ?? 0) > 1 ? `${name}-${digests[i].slice(0, length)}` : name,
     );
   }
   return names;
@@ -104,16 +112,16 @@ function allocateFieldIds(
 ): Map<string, string> {
   const prefix = sourcePrefix(sourceId);
   const entries = description.fields as Array<Record<string, unknown>>;
-  const identities = entries.map((f) =>
+  const identities = entries.map((f): string =>
     canonicalizeJson([description.providerNamespace, f.logicalId, f.projectionId]),
   );
   requireMapping(new Set(identities).size === identities.length, 'SOURCE_FIELD_IDENTITY_DUPLICATE');
   const digests = identities.map(sha256Hex);
-  const bases = entries.map((f, i) => {
+  const bases = entries.map((f, i): string => {
     const suffix =
       idPart(String(f.queryField)) ||
       idPart(String(f.logicalId)) ||
-      `identity-${digests[i]!.slice(0, 10)}`;
+      `identity-${digests[i].slice(0, 10)}`;
     return `${prefix}-field-${suffix}`;
   });
   const afterKeys = disambiguateByKeys(bases, entries);
@@ -121,7 +129,7 @@ function allocateFieldIds(
   requireMapping(new Set(names).size === names.length, 'SOURCE_FIELD_IDENTITY_DUPLICATE');
   const bySemantic = new Map<string, string>();
   for (let i = 0; i < entries.length; i++) {
-    bySemantic.set(String(entries[i]!.semanticName), names[i]!);
+    bySemantic.set(String(entries[i].semanticName), names[i]);
   }
   return bySemantic;
 }
@@ -129,10 +137,16 @@ function allocateFieldIds(
 function sameUniqueSet(left: readonly string[], right: readonly string[]): boolean {
   const setLeft = new Set(left);
   const setRight = new Set(right);
-  if (setLeft.size !== left.length || setRight.size !== right.length) return false;
-  if (setLeft.size !== setRight.size) return false;
+  if (setLeft.size !== left.length || setRight.size !== right.length) {
+    return false;
+  }
+  if (setLeft.size !== setRight.size) {
+    return false;
+  }
   for (const item of setLeft) {
-    if (!setRight.has(item)) return false;
+    if (!setRight.has(item)) {
+      return false;
+    }
   }
   return true;
 }
@@ -151,12 +165,7 @@ function checkDescriptorHeader(
   requireMapping(rules.length === 0 && unresolved.length === 0, 'SOURCE_RULES_UNSUPPORTED');
 }
 
-function validateDefaultFormat(
-  fmt: string,
-  kind: string,
-  scale: string,
-  numeric: boolean,
-): void {
+function validateDefaultFormat(fmt: string, kind: string, scale: string, numeric: boolean): void {
   if (fmt.startsWith('percent-')) {
     requireMapping(numeric && scale === 'percent', 'SOURCE_SCALE_UNSUPPORTED');
     return;
@@ -232,8 +241,8 @@ export function mapSourceDescription(
 ): ExecutableUnit {
   checkDescriptorHeader(unit, description, dataContextVersion);
   const originals = Object.values(unit.fields);
-  const selected = originals.map((v) => v.queryField);
-  const provided = description.fields.map((v) => String(v.semanticName));
+  const selected = originals.map((v): string => v.queryField);
+  const provided = description.fields.map((v): string => String(v.semanticName));
   requireMapping(sameUniqueSet(selected, provided), 'SOURCE_SEMANTIC_MAPPING_MISMATCH');
 
   const descriptors = new Map<string, Record<string, unknown>>();
@@ -245,12 +254,17 @@ export function mapSourceDescription(
   const queryNames = new Set<string>();
 
   for (const original of originals) {
-    const field = descriptors.get(original.queryField)!;
+    const field = descriptors.get(original.queryField);
+    requireMapping(field !== undefined, 'SOURCE_SEMANTIC_MAPPING_MISMATCH');
     validateContractCompatibility(original, field);
     validateScaleAndFormat(field);
-    const fieldId = fieldIds.get(String(field.semanticName))!;
+    const fieldId = fieldIds.get(String(field.semanticName));
+    requireMapping(fieldId !== undefined, 'SOURCE_SEMANTIC_MAPPING_MISMATCH');
     const queryField = String(field.queryField);
-    requireMapping(!(fieldId in fields) && !queryNames.has(queryField), 'SOURCE_FIELD_IDENTITY_DUPLICATE');
+    requireMapping(
+      !(fieldId in fields) && !queryNames.has(queryField),
+      'SOURCE_FIELD_IDENTITY_DUPLICATE',
+    );
     fields[fieldId] = buildMappedPageField(original, field);
     queryNames.add(queryField);
   }
@@ -261,7 +275,7 @@ function collectQuerySelections(
   queryBody: Record<string, unknown>,
 ): Array<['dimension' | 'measure', unknown]> {
   const dslList = queryBody.dsl_list as Array<Record<string, unknown>>;
-  const item = dslList[0]!;
+  const item = dslList[0];
   const dims = (item.output_dims as unknown[]).map((v): ['dimension', unknown] => ['dimension', v]);
   const metrics = (item.output_metrics as unknown[]).map((v): ['measure', unknown] => [
     'measure',
@@ -280,11 +294,12 @@ export function deriveSourceFields(unit: ExecutableUnit): ExecutableUnit {
   const identities = new Set<string>();
 
   for (let i = 0; i < originals.length; i++) {
-    const original = originals[i]!;
-    const [role, selected] = selections[i]!;
+    const original = originals[i];
+    const [role, selected] = selections[i];
     const identityValue = isRecord(selected) ? selected.formula : selected;
     const timeLevel =
-      role === 'dimension' && original.queryField === `${String(selected)}(${unit.scope.granularity})`
+      role === 'dimension' &&
+      original.queryField === `${String(selected)}(${unit.scope.granularity})`
         ? unit.scope.granularity
         : null;
     const identity = canonicalizeJson([unit.scope.businessDomain, role, identityValue, timeLevel]);
@@ -305,17 +320,22 @@ function isValidRowScalar(kind: string, value: unknown): boolean {
   if (kind === 'number' || kind === 'money') {
     return typeof value === 'number' && Number.isFinite(value);
   }
-  if (kind === 'string') return typeof value === 'string';
-  if (kind === 'boolean') return typeof value === 'boolean';
-  if (kind === 'date') return typeof value === 'string' && isValidIsoDate(value);
-  if (kind === 'datetime') return typeof value === 'string' && isValidIsoDateTime(value);
+  if (kind === 'string') {
+    return typeof value === 'string';
+  }
+  if (kind === 'boolean') {
+    return typeof value === 'boolean';
+  }
+  if (kind === 'date') {
+    return typeof value === 'string' && isValidIsoDate(value);
+  }
+  if (kind === 'datetime') {
+    return typeof value === 'string' && isValidIsoDateTime(value);
+  }
   return false;
 }
 
-function validateSingleRow(
-  row: unknown,
-  fieldList: readonly FieldContract[],
-): void {
+function validateSingleRow(row: unknown, fieldList: readonly FieldContract[]): void {
   requireMapping(isRecord(row), 'SOURCE_ROWS_INVALID');
   const record = row as Record<string, unknown>;
   for (const field of fieldList) {
@@ -330,10 +350,7 @@ function validateSingleRow(
   }
 }
 
-export function validateMappedRows(
-  fields: Record<string, FieldContract>,
-  rows: unknown,
-): void {
+export function validateMappedRows(fields: Record<string, FieldContract>, rows: unknown): void {
   requireMapping(Array.isArray(rows), 'SOURCE_ROWS_INVALID');
   const fieldList = Object.values(fields);
   for (const row of rows as unknown[]) {

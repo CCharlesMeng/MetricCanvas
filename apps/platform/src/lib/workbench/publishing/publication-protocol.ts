@@ -1,5 +1,10 @@
 import type { ExecutionBootstrap, ExecutionPort } from '@metriccanvas/engine';
-import { canonicalizeJson, normalizePageDocument, resolvePageParams, validate } from '@metriccanvas/page';
+import {
+  canonicalizeJson,
+  normalizePageDocument,
+  resolvePageParams,
+  validate,
+} from '@metriccanvas/page';
 import {
   type Candidate,
   type CandidateRef,
@@ -17,26 +22,53 @@ import {
   validateResultRelations,
 } from '../../../../../../metriccanvas-authoring/contracts/authored/publication-contract';
 
-export type { Candidate, CandidateRef, Confirmation, Corrections, DraftRef, LookupOutcome, MutationRequest, TemplateRef, VerifiedSource };
+export type {
+  Candidate,
+  CandidateRef,
+  Confirmation,
+  Corrections,
+  DraftRef,
+  LookupOutcome,
+  MutationRequest,
+  TemplateRef,
+  VerifiedSource,
+};
 
 export type PublicationIdentity = { actorId: string; workspaceId: string };
 
 /** Explicit trusted adapters. No production HTTP/proof/hash/clock implementation is inferred. */
 export interface PublicationPort {
   available: boolean;
+  execution: ExecutionPort;
   readSource(ref: DraftRef, signal: AbortSignal): Promise<VerifiedSource>;
   mutate(request: MutationRequest, signal: AbortSignal): Promise<LookupOutcome>;
   lookup(request: MutationRequest, signal: AbortSignal): Promise<LookupOutcome>;
-  verifyCandidate(candidate: Candidate, source: VerifiedSource, signal: AbortSignal): Promise<boolean>;
-  verifyResult(request: MutationRequest, result: LookupOutcome, signal: AbortSignal): Promise<boolean>;
+  verifyCandidate(
+    candidate: Candidate,
+    source: VerifiedSource,
+    signal: AbortSignal,
+  ): Promise<boolean>;
+  verifyResult(
+    request: MutationRequest,
+    result: LookupOutcome,
+    signal: AbortSignal,
+  ): Promise<boolean>;
   release(ref: CandidateRef): Promise<void>;
-  execution: ExecutionPort;
 }
 
 export interface HumanConfirmationPort {
   /** Called only by the explicit review confirmation action, never a chat affirmative. */
-  confirm(candidate: Candidate, identity: PublicationIdentity, signal: AbortSignal): Promise<{ token: string; confirmation: Confirmation }>;
-  verify(confirmation: Confirmation, candidate: Candidate, identity: PublicationIdentity, signal: AbortSignal): Promise<boolean>;
+  confirm(
+    candidate: Candidate,
+    identity: PublicationIdentity,
+    signal: AbortSignal,
+  ): Promise<{ token: string; confirmation: Confirmation }>;
+  verify(
+    confirmation: Confirmation,
+    candidate: Candidate,
+    identity: PublicationIdentity,
+    signal: AbortSignal,
+  ): Promise<boolean>;
 }
 
 const unavailable = async (): Promise<never> => {
@@ -70,18 +102,21 @@ export interface PublicationSnapshot {
 export interface AuthoringPublicationOptions {
   port: PublicationPort;
   human: HumanConfirmationPort;
+  id?: () => string;
   identity(): PublicationIdentity;
   synchronizedRef(): DraftRef;
   scope(): string;
-  id?: () => string;
 }
 
-export const sameCanonicalJson = (a: unknown, b: unknown): boolean => canonicalizeJson(a) === canonicalizeJson(b);
+export const sameCanonicalJson = (a: unknown, b: unknown): boolean =>
+  canonicalizeJson(a) === canonicalizeJson(b);
 export const isValidPageStructure = (value: unknown): boolean => validate(value).length === 0;
 export const publicationStructureOptions = { validatePageStructure: isValidPageStructure };
 
-export function requireNoPublicationIssues(issues: { code: string; path: string }[]): void {
-  if (issues.length) throw Error(`${issues[0].code}：${issues[0].path}`);
+export function requireNoPublicationIssues(issues: Array<{ code: string; path: string }>): void {
+  if (issues.length) {
+    throw Error(`${issues[0].code}：${issues[0].path}`);
+  }
 }
 
 export function assertValidCorrections(corrections: Corrections, candidate: Candidate): void {
@@ -89,13 +124,25 @@ export function assertValidCorrections(corrections: Corrections, candidate: Cand
   requireNoPublicationIssues(validateCorrectionsRelations(corrections, candidate));
 }
 
-export function assertValidCandidateAgainstSource(candidate: Candidate, source: VerifiedSource): void {
-  if (!sameCanonicalJson(source.ref, candidate.ref.source)) throw Error('SOURCE_MISMATCH');
-  requireNoPublicationIssues(validateCandidateRelations(candidate, { validatePage: isValidPageStructure, source }));
+export function assertValidCandidateAgainstSource(
+  candidate: Candidate,
+  source: VerifiedSource,
+): void {
+  if (!sameCanonicalJson(source.ref, candidate.ref.source)) {
+    throw Error('SOURCE_MISMATCH');
+  }
+  requireNoPublicationIssues(
+    validateCandidateRelations(candidate, { validatePage: isValidPageStructure, source }),
+  );
 }
 
-export function assertValidOutcomeForRequest(request: MutationRequest, result: LookupOutcome): void {
-  requireNoPublicationIssues(validatePublicationStructure('LookupOutcome', result, publicationStructureOptions));
+export function assertValidOutcomeForRequest(
+  request: MutationRequest,
+  result: LookupOutcome,
+): void {
+  requireNoPublicationIssues(
+    validatePublicationStructure('LookupOutcome', result, publicationStructureOptions),
+  );
   requireNoPublicationIssues(validateResultRelations(request, result));
 }
 
@@ -105,26 +152,35 @@ export function assertValidHumanConfirmation(
   candidate: Candidate,
   identity: PublicationIdentity,
 ): void {
-  if (!token) throw Error('缺少可信人工确认证明。');
+  if (!token) {
+    throw Error('缺少可信人工确认证明。');
+  }
   requireNoPublicationIssues(validatePublicationStructure('Confirmation', confirmation));
   requireNoPublicationIssues(validateConfirmationRelations(confirmation, candidate, identity));
 }
 
-export function assertPreviewMatchesCandidate(candidate: Candidate, result: ExecutionBootstrap): void {
+export function assertPreviewMatchesCandidate(
+  candidate: Candidate,
+  result: ExecutionBootstrap,
+): void {
   const original = normalizePageDocument(candidate.document);
   const rendered = normalizePageDocument(result.document);
   const expectedPreview =
     candidate.document.schemaVersion === '6.5'
       ? resolvePageParams(candidate.document, Object.fromEntries(result.params))
       : null;
-  const expectedDocument = expectedPreview?.ok ? normalizePageDocument(expectedPreview.document) : original;
+  const expectedDocument = expectedPreview?.ok
+    ? normalizePageDocument(expectedPreview.document)
+    : original;
   const mismatch =
     !original.ok ||
     !rendered.ok ||
     !expectedDocument.ok ||
     (expectedPreview && !expectedPreview.ok) ||
     !sameCanonicalJson(expectedDocument.document, rendered.document);
-  if (mismatch) throw Error('候选预览内容与评审版本不一致。');
+  if (mismatch) {
+    throw Error('候选预览内容与评审版本不一致。');
+  }
 }
 
 export function formatPublicationError(error: unknown): string {

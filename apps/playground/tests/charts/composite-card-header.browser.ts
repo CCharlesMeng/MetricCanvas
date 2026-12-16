@@ -1,28 +1,33 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { chooseTree, closeSelection, openSelection } from '../selection-actions';
+import { requiredBox } from '../fixture-values';
 
-async function expectCenteredToTheRight(heading: Locator, control: Locator) {
+async function expectCenteredToTheRight(heading: Locator, control: Locator): Promise<void> {
   await expect(control).toBeVisible();
-  await expect.poll(async () => {
-    const title = (await heading.boundingBox())!;
-    const filter = (await control.boundingBox())!;
-    return {
-      centerDifference: Math.abs((title.y + title.height / 2) - (filter.y + filter.height / 2)),
-      onTheRight: title.x + title.width <= filter.x
-    };
-  }).toEqual({ centerDifference: expect.closeTo(0, 0), onTheRight: true });
+  await expect
+    .poll(async (): Promise<{ centerDifference: number; onTheRight: boolean }> => {
+      const title = requiredBox(await heading.boundingBox());
+      const filter = requiredBox(await control.boundingBox());
+      return {
+        centerDifference: Math.abs(title.y + (title.height / 2) - (filter.y + (filter.height / 2))),
+        onTheRight: title.x + title.width <= filter.x,
+      };
+    })
+    .toEqual({ centerDifference: expect.closeTo(0, 0), onTheRight: true });
 }
 
-async function expectBelow(heading: Locator, control: Locator) {
+async function expectBelow(heading: Locator, control: Locator): Promise<void> {
   await expect(control).toBeVisible();
-  await expect.poll(async () => {
-    const title = (await heading.boundingBox())!;
-    const filter = (await control.boundingBox())!;
-    return filter.y - (title.y + title.height);
-  }).toBeGreaterThan(0);
+  await expect
+    .poll(async (): Promise<number> => {
+      const title = requiredBox(await heading.boundingBox());
+      const filter = requiredBox(await control.boundingBox());
+      return filter.y - (title.y + title.height);
+    })
+    .toBeGreaterThan(0);
 }
 
-test('left and right filters share a row below the title', async ({ page }) => {
+test('left and right filters share a row below the title', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/filters-controls-exclusions-and-visibility#fgp-trend');
   const heading = page.getByRole('heading', { name: '经营趋势', exact: true });
@@ -41,10 +46,17 @@ test('left and right filters share a row below the title', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expectBelow(heading, left);
   await expectBelow(heading, right.first());
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
+    .toBe(true);
 });
 
-test('IOC cards move the toolbar when Region hides or reveals the left filter', async ({ page }) => {
+test('IOC cards move the toolbar when Region hides or reveals the left filter', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/business-result-metrics?region=R99&region.level=geo');
   const region = page.locator('[data-ioc-header] [data-filter-id="region"]');
@@ -77,7 +89,9 @@ test('IOC cards move the toolbar when Region hides or reveals the left filter', 
   await expect(frameworkLeft).toHaveCount(0);
 });
 
-test('a table title is bold and centered with its search field selector', async ({ page }) => {
+test('a table title is bold and centered with its search field selector', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/table-search-and-filters#scope-tab');
   const heading = page.getByRole('heading', { name: '内嵌表：搜索字段选择', exact: true });
@@ -89,7 +103,7 @@ test('a table title is bold and centered with its search field selector', async 
   await expect(heading).toHaveCSS('font-family', '"PingFang SC", sans-serif');
 });
 
-test('chart titles use the same bold type as table headings', async ({ page }) => {
+test('chart titles use the same bold type as table headings', async ({ page }): Promise<void> => {
   await page.goto('/pages/charts-presentation-and-series?section=axis-charts#axis-charts');
   for (const title of ['普通数字：轴顶单位与刻度右对齐', '自适应计数：整轴统一万人']) {
     const heading = page.getByRole('heading', { name: title, exact: true });

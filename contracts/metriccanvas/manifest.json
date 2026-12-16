@@ -3789,7 +3789,7 @@
     },
     {
       "file": "page/reference/actions-and-navigation.md",
-      "sha256": "2a22c33f9aa736dfdd52ee86020f4e8d28619c0b0054b6753f5ea3fa95a3b361"
+      "sha256": "747709f11cd40cedef1e9c2fbae4b66559b31efe92a435c6c28260dd1db931f3"
     },
     {
       "file": "page/reference/authoring-analysis-rebind.md",
@@ -3877,7 +3877,7 @@
     },
     {
       "file": "page/reference/components/tabContainer.md",
-      "sha256": "574179e108523de6b1f88a0bcd16fa851374e6106a5fc60f5e5de3d8c9b7878d"
+      "sha256": "d865b28ea632b64799639b7de7d24986048308395aa36ca6c2c327521edbe410"
     },
     {
       "file": "page/reference/components/table.md",
@@ -7613,7 +7613,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "fa133d4888e42a980edae35acaf81816e122d2e7b64173019027dd6d44b94afc"
+      "sha256": "f97693f2fd15618d5cf9837419d7c0e7c1fa3c23dca5dd1bcfca7b2c04a0a204"
     },
     {
       "file": "page/reference/page.md",

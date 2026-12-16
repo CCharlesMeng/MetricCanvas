@@ -2,6 +2,8 @@
 
 纯 TypeScript 页面级数据编排引擎（无 Svelte / DOM 依赖），依据页面数据源依赖图、筛选门控与激活作用域驱动 `SourceProgram` 执行并分发 `DataSnapshot`。
 
+同一数据流的订阅者共享当前取数会话。每个退订句柄只执行一次。最后一个订阅者退出时，先断开数据流与旧会话的关联，再中止请求。网关收到中止通知后即使同步重新订阅，也会得到新会话。旧的退订句柄和晚到结果都不能影响新会话。
+
 ## 入口与模块清单
 
 - `../orchestrator.ts`：`orchestrate` 入口，编译页面数据源、初始化默认筛选或接入 `FilterState`，向外暴露 `PageSnapshotStream`。

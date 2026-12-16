@@ -9,9 +9,20 @@ import {
   readLevelURLSelection,
   usesIocRegion,
 } from '@metriccanvas/page/internal';
-import type { DimensionValuesSnapshots, FilterValue, FilterValues } from '../../runtime/src';
+import type {
+  DimensionValuesSnapshot,
+  DimensionValuesSnapshots,
+  FilterValue,
+  FilterValues,
+} from '../../runtime/src';
 import { candidateScopeKey } from '../../runtime/src/internal';
 import { hierarchyTreeSnapshot } from './filters/hierarchy-tree';
+
+type IocRegionDefault = {
+  waiting: () => boolean;
+  take(snapshots: DimensionValuesSnapshots, context: string): FilterValue | undefined;
+  cancel(initialized: boolean, changed: boolean): void;
+};
 
 /** Initialize once from a complete authorized tree; later clear/refresh never reseeds it. */
 export function createIocRegionDefault(
@@ -19,7 +30,7 @@ export function createIocRegionDefault(
   search: string,
   initial: FilterValues,
   restored: boolean,
-) {
+): IocRegionDefault {
   const declaration = findIocRegionFilter(page);
   const query = new URLSearchParams(search);
   let pending =
@@ -28,21 +39,29 @@ export function createIocRegionDefault(
     declaration?.default === undefined &&
     !initial.has(IOC_REGION_FILTER_ID) &&
     !!declaration?.hierarchy &&
-    !Object.values(filterURLKeys(declaration, true)).some((key) => query.has(key));
+    !Object.values(filterURLKeys(declaration, true)).some((key): boolean => query.has(key));
   let initialReceipt = false;
   return {
-    waiting: () => pending && !initialReceipt,
+    waiting: (): boolean => pending && !initialReceipt,
     take(snapshots: DimensionValuesSnapshots, context: string): FilterValue | undefined {
-      if (!pending || !declaration?.hierarchy) return;
+      if (!pending || !declaration?.hierarchy) {
+        return;
+      }
       const tree = regionTree(declaration, snapshots, context);
-      if (tree.status === 'loading' || tree.status === 'idle') return;
+      if (tree.status === 'loading' || tree.status === 'idle') {
+        return;
+      }
       initialReceipt = true;
-      if (tree.status !== 'ready') return;
-      const available = tree.candidates.filter((candidate) => !candidate.disabled);
+      if (tree.status !== 'ready') {
+        return;
+      }
+      const available = tree.candidates.filter((candidate): boolean => !candidate.disabled);
       const node =
-        available.find((candidate) => isIocGlobalRegionValue(candidate.value)) ?? available[0];
-      const level = declaration.hierarchy.find((level) => level.id === node?.level);
-      if (!node || !level) return;
+        available.find((candidate): boolean => isIocGlobalRegionValue(candidate.value)) ?? available[0];
+      const level = declaration.hierarchy.find((level): boolean => level.id === node?.level);
+      if (!node || !level) {
+        return;
+      }
       pending = false;
       return {
         type: 'dimension',
@@ -51,22 +70,35 @@ export function createIocRegionDefault(
         values: [node.value],
       };
     },
-    cancel(initialized: boolean, changed: boolean) {
-      if (initialized && changed) pending = false;
+    cancel(initialized: boolean, changed: boolean): void {
+      if (initialized && changed) {
+        pending = false;
+      }
     },
   };
 }
 
 /** A value-only link has an explicit value and needs an authorized level before it can be applied. */
-export function pendingIocRegionURL(page: Page, search: string) {
-  if (!hasIocRegionHeaderFilter(page)) return;
+export function pendingIocRegionURL(
+  page: Page,
+  search: string,
+): { declaration: DimensionFilterDeclaration; value: string } | undefined {
+  if (!hasIocRegionHeaderFilter(page)) {
+    return;
+  }
   const declaration = findIocRegionFilter(page);
-  if (!declaration || declaration.treeSelection !== 'level' || !declaration.hierarchy) return;
+  if (!declaration || declaration.treeSelection !== 'level' || !declaration.hierarchy) {
+    return;
+  }
   const keys = filterURLKeys(declaration, true);
   const query = new URLSearchParams(search);
-  if (!keys.value || query.has(keys.level!) || readLevelURLSelection(keys, query)) return;
-  const values = query.getAll(keys.value).filter((value) => value !== '');
-  if (values.length === 1 && values[0]?.trim()) return { declaration, value: values[0] };
+  if (!keys.value || query.has(keys.level) || readLevelURLSelection(keys, query)) {
+    return;
+  }
+  const values = query.getAll(keys.value).filter((value): boolean => value !== '');
+  if (values.length === 1 && values[0]?.trim()) {
+    return { declaration, value: values[0] };
+  }
 }
 
 export function resolveIocRegionURL(
@@ -75,13 +107,21 @@ export function resolveIocRegionURL(
   context: string,
 ): { issue: string } | { value: FilterValue } | undefined {
   const tree = regionTree(input.declaration, snapshots, context);
-  if (tree.status === 'empty') return { issue: 'URL 指定的区域不在当前授权候选中' };
-  if (tree.status !== 'ready') return;
-  const matches = tree.candidates.filter((node) => !node.disabled && node.value === input.value);
-  if (matches.length === 0) return { issue: 'URL 指定的区域不在当前授权候选中' };
-  if (matches.length > 1) return { issue: 'URL 指定的区域匹配多个层级，请显式指定区域层级' };
-  const level = input.declaration.hierarchy?.find((level) => level.id === matches[0]!.level);
-  if (level)
+  if (tree.status === 'empty') {
+    return { issue: 'URL 指定的区域不在当前授权候选中' };
+  }
+  if (tree.status !== 'ready') {
+    return;
+  }
+  const matches = tree.candidates.filter((node): boolean => !node.disabled && node.value === input.value);
+  if (matches.length === 0) {
+    return { issue: 'URL 指定的区域不在当前授权候选中' };
+  }
+  if (matches.length > 1) {
+    return { issue: 'URL 指定的区域匹配多个层级，请显式指定区域层级' };
+  }
+  const level = input.declaration.hierarchy?.find((level): boolean => level.id === matches[0].level);
+  if (level) {
     return {
       value: {
         type: 'dimension',
@@ -90,16 +130,17 @@ export function resolveIocRegionURL(
         values: [input.value],
       },
     };
+  }
 }
 
 function regionTree(
   declaration: DimensionFilterDeclaration,
   snapshots: DimensionValuesSnapshots,
   context: string,
-) {
+): DimensionValuesSnapshot {
   const levels = declaration.hierarchy!;
   const receipts = Object.fromEntries(
-    levels.map((level) => [
+    levels.map((level): [string, DimensionValuesSnapshot] => [
       level.id,
       snapshots.get(candidateScopeKey(declaration.id, level.dimension, level.id, context)) ?? {
         status: 'loading' as const,

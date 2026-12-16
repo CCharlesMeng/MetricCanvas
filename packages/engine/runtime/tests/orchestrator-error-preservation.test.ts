@@ -1,22 +1,33 @@
 import type { Page } from '@metriccanvas/page';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({
-  debugWarn: vi.fn(),
-  readOverride: undefined as (() => AsyncGenerator<never>) | undefined,
-}));
+const mocks = vi.hoisted(
+  (): {
+    debugWarn: import('vitest').Mock<(...args: unknown[]) => void>;
+    readOverride: (() => AsyncGenerator<never>) | undefined;
+  } => ({
+    debugWarn: vi.fn(),
+    readOverride: undefined as (() => AsyncGenerator<never>) | undefined,
+  }),
+);
 
-vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal) => {
+type MockRuntime = Omit<typeof import('@metriccanvas/data-execution/runtime'), 'debugWarn'> & {
+  debugWarn: (...args: unknown[]) => void;
+};
+
+vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal): Promise<MockRuntime> => {
   const actual = await importOriginal<typeof import('@metriccanvas/data-execution/runtime')>();
   return {
     ...actual,
-    debugWarn: (...args: unknown[]) => mocks.debugWarn(...args),
+    debugWarn: (...args: unknown[]): void => mocks.debugWarn(...args),
     createSourceProgram: (
       page: Parameters<typeof actual.createSourceProgram>[0],
       config: Parameters<typeof actual.createSourceProgram>[1],
-    ) => {
+    ): ReturnType<typeof actual.createSourceProgram> => {
       const program = actual.createSourceProgram(page, config);
-      if (!mocks.readOverride) return program;
+      if (!mocks.readOverride) {
+        return program;
+      }
       const read = mocks.readOverride;
       return { ...program, read };
     },
@@ -27,7 +38,8 @@ import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import type { DataGateway, RuntimeDataGateway } from '../src/ports';
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
 function queryPage(withCandidateFilter = false): Page {
   return {
@@ -107,8 +119,8 @@ function queryPage(withCandidateFilter = false): Page {
   };
 }
 
-describe('orchestrator 错误分类与诊断保留', () => {
-  afterEach(() => {
+describe('orchestrator 错误分类与诊断保留', (): void => {
+  afterEach((): void => {
     mocks.readOverride = undefined;
     mocks.debugWarn.mockReset();
   });
@@ -120,19 +132,19 @@ describe('orchestrator 错误分类与诊断保留', () => {
     ['DQE_ROW_CONTRACT_ERROR', '响应缺少必须映射字段'],
   ] as const)(
     '当 program.read 抛出 %s 时保留结构化错误码与诊断消息，不吞没为 UNKNOWN',
-    async (code, message) => {
+    async (code, message): Promise<void> => {
       // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
-      mocks.readOverride = async function* failingRead() {
+      mocks.readOverride = async function* failingRead(): AsyncGenerator<never, never, unknown> {
         throw Object.assign(new Error(message), { code });
       };
 
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
       };
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value) =>
+      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value): number =>
         pushes.push(value),
       );
       await flush();
@@ -145,23 +157,23 @@ describe('orchestrator 错误分类与诊断保留', () => {
     },
   );
 
-  it('当 program.read 抛出未分类原始 Error 或空消息错误时兜底 UNKNOWN 与默认诊断', async () => {
+  it('当 program.read 抛出未分类原始 Error 或空消息错误时兜底 UNKNOWN 与默认诊断', async (): Promise<void> => {
     for (const [cause, expectedMessage] of [
       [new Error('底层流异常'), '底层流异常'],
       [new Error(''), '页面取数未完成'],
     ] as const) {
       // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
-      mocks.readOverride = async function* failingRead() {
+      mocks.readOverride = async function* failingRead(): AsyncGenerator<never, never, unknown> {
         throw cause;
       };
 
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
       };
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value) =>
+      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value): number =>
         pushes.push(value),
       );
       await flush();
@@ -174,12 +186,12 @@ describe('orchestrator 错误分类与诊断保留', () => {
     }
   });
 
-  it('筛选候选校验失败时保留原始 DQE 错误码与诊断消息', async () => {
+  it('筛选候选校验失败时保留原始 DQE 错误码与诊断消息', async (): Promise<void> => {
     const gateway: RuntimeDataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
-      async fetchDimensionValues() {
+      async fetchDimensionValues(): Promise<never> {
         throw Object.assign(new Error('候选端口鉴权已过期(401)'), {
           code: 'DQE_AUTH_REQUIRED',
         });
@@ -187,7 +199,7 @@ describe('orchestrator 错误分类与诊断保留', () => {
     };
     const filters = createFilterState();
     const pushes: PageDataSnapshots[] = [];
-    const unsubscribe = orchestrate(queryPage(true), gateway, filters).subscribe((value) =>
+    const unsubscribe = orchestrate(queryPage(true), gateway, filters).subscribe((value): number =>
       pushes.push(value),
     );
     filters.write('region-filter', {

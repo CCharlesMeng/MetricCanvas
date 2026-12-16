@@ -1,13 +1,14 @@
 import {
   restoreCellFallbacks,
   staticFieldBinding,
-  resolveField, type ResolvedField,
+  resolveField,
+  type ResolvedField,
   type DataSnapshot,
   type FieldBinding,
   type ResolvedFieldDefinition,
   type Row,
   type ValueFormat,
-  type FieldValue
+  type FieldValue,
 } from '@metriccanvas/page/internal';
 
 import type { DisplayDictionaries } from './formatting/display-dictionary';
@@ -34,7 +35,6 @@ export type MetricDataSlots = MainDataSlots & {
 };
 export type NamedDataSlots = Record<string, ComponentDataSlot | undefined>;
 
-
 export interface SemanticHtmlFieldPresentation {
   source: string;
   format: ValueFormat | undefined;
@@ -48,7 +48,7 @@ export interface SemanticHtmlFieldPresentation {
 export function semanticHtmlFieldPresentation(
   resolved: ResolvedField,
   value: FieldValue | undefined,
-  visual?: 'signed'
+  visual?: 'signed',
 ): SemanticHtmlFieldPresentation | undefined {
   if (
     resolved.definition?.type !== 'semanticHtml' ||
@@ -60,24 +60,24 @@ export function semanticHtmlFieldPresentation(
   return {
     source: value,
     format: resolved.format,
-    visual
+    visual,
   };
 }
 
 export function fieldValue(
   binding: FieldBinding,
   data: NamedDataSlots,
-  rowIndex = 0
+  rowIndex = 0,
 ): FieldValue | undefined {
   const resolved = resolveField(binding, data);
-  return resolvedRow(binding, data, rowIndex)?.[resolved.field] as
-    | FieldValue
-    | undefined;
+  return resolvedRow(binding, data, rowIndex)?.[resolved.field] as FieldValue | undefined;
 }
 
 /** 返回数据槽行集并确保标量降级原文（cellFallbacks）已绑定到行对象。 */
 export function slotRows(slot: ComponentDataSlot | undefined): Row[] {
-  if (!slot) return [];
+  if (!slot) {
+    return [];
+  }
   restoreCellFallbacks(slot.snapshot.rows, slot.snapshot.cellFallbacks);
   return slot.snapshot.rows;
 }
@@ -85,14 +85,15 @@ export function slotRows(slot: ComponentDataSlot | undefined): Row[] {
 function resolvedRow(
   binding: FieldBinding,
   data: NamedDataSlots,
-  rowIndex: number
+  rowIndex: number,
 ): Row | undefined {
-  binding=staticFieldBinding(binding);
+  binding = staticFieldBinding(binding);
   const resolved = resolveField(binding, data);
   const rows = slotRows(data[resolved.data]);
+  const match = typeof binding === 'string' ? undefined : binding.match;
   const selectedIndex =
-    typeof binding !== 'string' && binding.match !== undefined
-      ? rows.findIndex((row) => row[binding.match!.field] === binding.match!.equals)
+    match !== undefined
+      ? rows.findIndex((row): boolean => row[match.field] === match.equals)
       : rowIndex;
   return selectedIndex < 0 ? undefined : rows[selectedIndex];
 }
@@ -101,9 +102,9 @@ function resolvedRow(
 export function fieldRow(
   binding: FieldBinding,
   data: NamedDataSlots,
-  rowIndex = 0
+  rowIndex = 0,
 ): Row | undefined {
-  binding=staticFieldBinding(binding);
+  binding = staticFieldBinding(binding);
   return resolvedRow(binding, data, rowIndex);
 }
 

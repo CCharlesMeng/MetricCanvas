@@ -6,14 +6,17 @@
     const appRoot = element.closest<HTMLElement>('.platform-app');
     return appRoot ? appRoot.querySelector<HTMLElement>('.shell-main') : element.ownerDocument.body;
   }
-  function lockScroll(target: HTMLElement | null) {
-    if (!target) return undefined;
+  function lockScroll(target: HTMLElement | null): (() => void) | undefined {
+    if (!target) {
+      return undefined;
+    }
     const lock = locks.get(target) ?? { count: 0, overflow: target.style.overflow };
     locks.set(target, lock);
     lock.count++;
     target.style.overflow = 'hidden';
-    return () => {
-      if (--lock.count === 0) {
+    return (): void => {
+      lock.count--;
+      if (lock.count === 0) {
         target.style.overflow = lock.overflow;
         locks.delete(target);
       }
@@ -35,7 +38,7 @@
     width = '560px',
     mask = true,
     maskClosable = true,
-    closeOnPressEscape = true
+    closeOnPressEscape = true,
   }: {
     open: boolean;
     title: string;
@@ -51,24 +54,33 @@
   let panel: HTMLDialogElement;
   let pressedBackdrop = false;
 
-  $effect(() => {
-    if (!open || !panel) return;
+  $effect((): (() => void) | undefined => {
+    if (!open || !panel) {
+      return undefined;
+    }
     const element = panel;
     const root = element.getRootNode() as ShadowRoot | Document;
     const trigger = root.activeElement;
     const unlock = mask ? lockScroll(resolveScrollTarget(element)) : undefined;
-    if (mask) element.showModal();
-    else element.show();
-    return () => {
+    if (mask) {
+      element.showModal();
+    } else {
+      element.show();
+    }
+    return (): void => {
       element.close();
       unlock?.();
       pressedBackdrop = false;
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   });
 
-  function isBackdrop(event: MouseEvent) {
-    if (!mask || event.target !== panel) return false;
+  function isBackdrop(event: MouseEvent): boolean {
+    if (!mask || event.target !== panel) {
+      return false;
+    }
     const rect = panel.getBoundingClientRect();
     return (
       event.clientX < rect.left ||
@@ -78,23 +90,27 @@
     );
   }
 
-  function keydown(event: KeyboardEvent) {
-    if (event.defaultPrevented) return;
+  function keydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented) {
+      return;
+    }
     if (!mask && event.key === 'Escape' && closeOnPressEscape) {
       event.preventDefault();
       onclose('escape');
     }
-    if (!mask || event.key !== 'Tab') return;
+    if (!mask || event.key !== 'Tab') {
+      return;
+    }
     const controls = [
       ...panel.querySelectorAll<HTMLElement>(
-        'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]'
-      )
+        'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]',
+      ),
     ].filter(
-      (el) =>
+      (el): boolean =>
         el.tabIndex >= 0 &&
         !el.matches(':disabled') &&
         !el.closest('[inert]') &&
-        el.checkVisibility({ visibilityProperty: true })
+        el.checkVisibility({ visibilityProperty: true }),
     );
     const active = (panel.getRootNode() as Document | ShadowRoot).activeElement;
     const from = event.shiftKey ? controls[0] : controls.at(-1);
@@ -113,21 +129,21 @@
   aria-modal={mask && open ? true : undefined}
   style:--drawer-width={width}
   onkeydown={keydown}
-  oncancel={(event) => {
+  oncancel={(event): void => {
     event.preventDefault();
-    if (closeOnPressEscape) onclose('escape');
+    if (closeOnPressEscape) { onclose('escape'); }
   }}
-  onpointerdown={(event) => {
+  onpointerdown={(event): void => {
     pressedBackdrop = isBackdrop(event);
   }}
-  onclick={(event) => {
-    if (pressedBackdrop && maskClosable && isBackdrop(event)) onclose('mask');
+  onclick={(event): void => {
+    if (pressedBackdrop && maskClosable && isBackdrop(event)) { onclose('mask'); }
     pressedBackdrop = false;
   }}
 >
   <header>
     <div class="title">{title}</div>
-    <button class="close" type="button" aria-label={readUi().closeDrawer} onclick={() => onclose('close')}>
+    <button class="close" type="button" aria-label={readUi().closeDrawer} onclick={(): void => onclose('close')}>
       <CloseIcon />
     </button>
   </header>

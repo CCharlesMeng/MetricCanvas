@@ -1,43 +1,145 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import PrimaryAction from '../PrimaryAction.svelte';
-  import {onMount} from 'svelte';
-  import {Dialog,Tag} from '@metriccanvas/ui';
+  import { Dialog, Tag } from '@metriccanvas/ui';
   import ToolAction from '../ToolAction.svelte';
-  import {usePlatformServices} from '../integration/services';
-  import type {AssetRef,DraftHistoryEntry,PageRevision} from '../page-assets/contract';
-  import {formatAssetViewError} from '../page-assets/error-guidance';
-  let {asset,disabled=false,allowMutation=true,onaction}:{asset:AssetRef;disabled?:boolean;allowMutation?:boolean;onaction:(action:'remove'|'restore',version?:number)=>Promise<void>}=$props();
-  const {pageAssets}=usePlatformServices();
-  const controller=new AbortController();
-  let revision=$state<PageRevision|null>(null),history=$state<DraftHistoryEntry[]>([]);
-  let error=$state(''),historyError=$state(''),loading=$state(true),historyLoading=$state(false),historyLoaded=$state(false),busy=$state(false);
-  let confirmation=$state<'remove'|'restore'|null>(null),restoreVersion=$state(0);
-  async function read(){loading=true;error='';try{const value=await pageAssets.read(asset,controller.signal);if(!controller.signal.aborted)revision=value;}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-read');}finally{if(!controller.signal.aborted)loading=false;}}
-  async function readHistory(){if(historyLoaded||historyLoading)return;historyLoading=true;historyError='';try{const value=await pageAssets.history(asset,controller.signal);if(!controller.signal.aborted){history=value;historyLoaded=true;}}catch(cause){if(!controller.signal.aborted)historyError=formatAssetViewError(cause,'info-read');}finally{if(!controller.signal.aborted)historyLoading=false;}}
-  async function confirm(){if(disabled||busy||!confirmation)return;busy=true;error='';try{await onaction(confirmation,restoreVersion);confirmation=null;if(!controller.signal.aborted){historyLoaded=false;await read();}}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-save');}finally{busy=false;}}
-  onMount(()=>{void read();return()=>controller.abort();});
+  import { usePlatformServices } from '../integration/services';
+  import type { AssetRef, DraftHistoryEntry, PageRevision } from '../page-assets/contract';
+  import { formatAssetViewError } from '../page-assets/error-guidance';
+  let {
+    asset,
+    disabled = false,
+    allowMutation = true,
+    onaction,
+  }: {
+    asset: AssetRef;
+    disabled?: boolean;
+    allowMutation?: boolean;
+    onaction: (action: 'remove' | 'restore', version?: number) => Promise<void>;
+  } = $props();
+  const { pageAssets } = usePlatformServices();
+  const controller = new AbortController();
+  let revision = $state<PageRevision | null>(null);
+  let history = $state<DraftHistoryEntry[]>([]);
+  let error = $state('');
+  let historyError = $state('');
+  let loading = $state(true);
+  let historyLoading = $state(false);
+  let historyLoaded = $state(false);
+  let busy = $state(false);
+  let confirmation = $state<'remove' | 'restore' | null>(null);
+  let restoreVersion = $state(0);
+  async function read(): Promise<void> {
+    loading = true;
+    error = '';
+    try {
+      const value = await pageAssets.read(asset, controller.signal);
+      if (!controller.signal.aborted) {
+        revision = value;
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        error = formatAssetViewError(cause, 'info-read');
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        loading = false;
+      }
+    }
+  }
+  async function readHistory(): Promise<void> {
+    if (historyLoaded || historyLoading) {
+      return;
+    }
+    historyLoading = true;
+    historyError = '';
+    try {
+      const value = await pageAssets.history(asset, controller.signal);
+      if (!controller.signal.aborted) {
+        history = value;
+        historyLoaded = true;
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        historyError = formatAssetViewError(cause, 'info-read');
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        historyLoading = false;
+      }
+    }
+  }
+  async function confirm(): Promise<void> {
+    if (disabled || busy || !confirmation) {
+      return;
+    }
+    busy = true;
+    error = '';
+    try {
+      await onaction(confirmation, restoreVersion);
+      confirmation = null;
+      if (!controller.signal.aborted) {
+        historyLoaded = false;
+        await read();
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        error = formatAssetViewError(cause, 'info-save');
+      }
+    } finally {
+      busy = false;
+    }
+  }
+  onMount((): (() => void) => {
+    void read();
+    return (): void => controller.abort();
+  });
 </script>
 <section class="asset-info" aria-label="页面信息">
-  <div class="heading"><h3>页面信息</h3><ToolAction icon="refresh" iconOnly ariaLabel="刷新页面信息" disabled={loading||busy} onclick={read}/></div>
+  <div class="heading"><h3>页面信息</h3><ToolAction icon="refresh" iconOnly ariaLabel="刷新页面信息" disabled={loading || busy} onclick={read}/></div>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if loading}<p role="status">正在读取页面信息…</p>{:else if revision}
     <dl>
       <dt>当前版本</dt><dd>R{revision.revisionNumber}</dd>
-      <dt>发布状态</dt><dd><Tag type={revision.isDraft===false?'success':'info'}>{revision.isDraft===false?'已发布':revision.isDraft===true?'草稿':'状态待核实'}</Tag></dd>
+      <dt>发布状态</dt><dd><Tag type={revision.isDraft === false ? 'success' : 'info'}>{#if revision.isDraft === false}已发布{:else if revision.isDraft === true}草稿{:else}状态待核实{/if}</Tag></dd>
     </dl>
     <details class="tech-ids"><summary>技术标识</summary>
       <dl><dt>页面 ID</dt><dd><code>{asset.pageId}</code></dd><dt>资源 ID</dt><dd><code>{asset.resourceId}</code></dd></dl>
     </details>
-    <details ontoggle={event=>{if(event.currentTarget.open)void readHistory();}}><summary>页面历史</summary>
+    <details ontoggle={(event): void => {
+        if (event.currentTarget.open) {
+          void readHistory();
+        }
+      }}><summary>页面历史</summary>
       {#if historyLoading}<p role="status">正在读取历史…</p>{:else if historyError}<p role="alert">{historyError}</p><ToolAction onclick={readHistory}>重试</ToolAction>
-      {:else if historyLoaded&&!history.length}<p>暂无草稿历史。</p>{:else}{#each history as item(item.historyId)}<div class="history-row"><span>R{item.draftVersion} · {item.comment||item.description||'无备注'}</span>{#if allowMutation}<ToolAction disabled={disabled||busy} onclick={()=>{restoreVersion=item.draftVersion;confirmation='restore';}}>回退草稿</ToolAction>{/if}</div>{/each}{/if}
+      {:else if historyLoaded && !history.length}<p>暂无草稿历史。</p>{:else}{#each history as item(item.historyId)}<div class="history-row"><span>R{item.draftVersion} · {item.comment || item.description || '无备注'}</span>{#if allowMutation}<ToolAction
+        disabled={disabled || busy}
+        onclick={(): void => {
+          restoreVersion = item.draftVersion;
+          confirmation = 'restore';
+        }}
+      >回退草稿</ToolAction>{/if}</div>{/each}{/if}
       <p class="hint">回退会将该历史版本载入为当前草稿。</p>
     </details>
-    {#if allowMutation}<div class="remove"><ToolAction danger disabled={disabled||busy} onclick={()=>confirmation='remove'}>删除当前记录</ToolAction>{#if disabled}<span class="hint">请先保存或处理未完成的修改。</span>{/if}</div>{/if}
+    {#if allowMutation}<div class="remove"><ToolAction
+        danger
+        disabled={disabled || busy}
+        onclick={(): string => (confirmation = 'remove')}
+      >删除当前记录</ToolAction>{#if disabled}<span class="hint">请先保存或处理未完成的修改。</span>{/if}</div>{/if}
   {/if}
-  <Dialog open={confirmation!==null} title={confirmation==='remove'?'删除当前记录':'回退草稿'} onclose={()=>{if(!busy)confirmation=null;}}>
-    <p>{confirmation==='remove'?'确认删除当前页面记录？删除后将从页面目录移除，请确认没有其他窗口正在编辑此页面。':`确认将当前草稿回退到版本 R${restoreVersion}？未保存的画布修改将被替换，请确认没有其他窗口正在编辑此页面。`}</p>
-    {#snippet footer()}<ToolAction disabled={busy} onclick={()=>confirmation=null}>取消</ToolAction><PrimaryAction variant={confirmation==='remove'?'danger':'primary'} disabled={disabled||busy} onclick={confirm}>{busy?'处理中…':'确认'}</PrimaryAction>{/snippet}
+  <Dialog
+    open={confirmation !== null}
+    title={confirmation === 'remove' ? '删除当前记录' : '回退草稿'}
+    onclose={(): void => {
+      if (!busy) {
+        confirmation = null;
+      }
+    }}
+  >
+    <p>{confirmation === 'remove'
+          ? '确认删除当前页面记录？删除后将从页面目录移除，请确认没有其他窗口正在编辑此页面。'
+          : `确认将当前草稿回退到版本 R${restoreVersion}？未保存的画布修改将被替换，请确认没有其他窗口正在编辑此页面。`}</p>
+    {#snippet footer()}<ToolAction disabled={busy} onclick={(): null => (confirmation = null)}>取消</ToolAction><PrimaryAction variant={confirmation === 'remove' ? 'danger' : 'primary'} disabled={disabled || busy} onclick={confirm}>{busy ? '处理中…' : '确认'}</PrimaryAction>{/snippet}
   </Dialog>
 </section>
 <style>

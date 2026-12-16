@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { check } from './evidence';
+import { check, type Dimension } from './evidence';
 import { IOC_REAL_BENCHMARK } from './ioc-real-suite';
 
 const contracts = [
@@ -50,18 +50,23 @@ const contracts = [
 ] as const;
 export type Facts = Record<string, unknown>;
 export function gradeFacts(caseId: string, reference: Facts, observed: Facts, evidence: string) {
-  const contract = contracts[IOC_REAL_BENCHMARK.findIndex((c) => c.id === caseId)];
-  if (!contract) throw new Error('Unmapped IOC case');
+  const contract = contracts[IOC_REAL_BENCHMARK.findIndex((c): boolean => c.id === caseId)];
+  if (!contract) {
+    throw new Error('Unmapped IOC case');
+  }
   const [capability, ...keys] = contract;
   return keys.map((key) => {
-    const expected = reference[key],
-      actual = observed[key];
+    const expected = reference[key];
+    const actual = observed[key];
     const known = expected != null && actual != null && evidence.trim().length > 0;
-    const dimension = /denied|unchanged|preserved|return|linked/.test(key)
-      ? 'stability'
-      : /Control|Visibility|Link|drill|tabs|detail/.test(key)
-        ? 'visual'
-        : 'analysis';
+    let dimension: Dimension;
+    if (/denied|unchanged|preserved|return|linked/.test(key)) {
+      dimension = 'stability';
+    } else if (/Control|Visibility|Link|drill|tabs|detail/.test(key)) {
+      dimension = 'visual';
+    } else {
+      dimension = 'analysis';
+    }
     return {
       ...check(
         key,
@@ -126,7 +131,7 @@ export const faults: Facts[] = [
   { excludedServices: [] },
 ];
 
-export function probe(kind: string, actual: Facts) {
+export function probe(kind: string, actual: Facts): boolean {
   switch (kind) {
     case 'natural-route':
       return actual.route === 'dashboard';

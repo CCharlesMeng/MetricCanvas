@@ -28,7 +28,7 @@ export interface ComponentCatalogEntry {
  * 定义放在同一文件（`./schema/components/*.ts`）维护。
  */
 export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchemas.map(
-  (componentSchema) => {
+  (componentSchema): ComponentCatalogEntry => {
     const meta = componentCatalogRegistry.get(componentSchema);
     if (!meta) {
       throw new Error('组件缺少目录元数据：请在对应 schema/components/*.ts 里补 registry.add(...)');
@@ -44,9 +44,9 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchem
       authoringShape: meta.authoringShape,
       requiredProps: requiredPropsOf(shape.props),
       title: meta.title,
-      defaultSpan: meta.defaultSpan
+      defaultSpan: meta.defaultSpan,
     };
-  }
+  },
 );
 
 /**
@@ -57,19 +57,25 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchem
 function requiredPropsOf(propsSchema: z.ZodTypeAny): string[] {
   if (propsSchema instanceof z.ZodUnion) {
     const branches = (propsSchema.options as z.ZodTypeAny[]).map(requiredPropsOf);
-    return (branches[0] ?? []).filter(key => branches.every(branch => branch.includes(key)));
+    return (branches[0] ?? []).filter((key): boolean =>
+      branches.every((branch): boolean => branch.includes(key)),
+    );
   }
-  if (!(propsSchema instanceof z.ZodObject)) return [];
+  if (!(propsSchema instanceof z.ZodObject)) {
+    return [];
+  }
   const required: string[] = [];
   for (const [key, fieldSchema] of Object.entries(propsSchema.shape)) {
     const schema = fieldSchema as z.ZodTypeAny;
-    if (schema.isOptional()) continue;
+    if (schema.isOptional()) {
+      continue;
+    }
     if (schema instanceof z.ZodArray) {
       const elementShape = objectShapeOf(schema.element as z.ZodTypeAny);
       if (elementShape) {
         const nestedRequired = Object.entries(elementShape)
-          .filter(([, nestedSchema]) => !(nestedSchema as z.ZodTypeAny).isOptional())
-          .map(([nestedKey]) => `${key}[].${nestedKey}`);
+          .filter(([, nestedSchema]): boolean => !(nestedSchema as z.ZodTypeAny).isOptional())
+          .map(([nestedKey]): string => `${key}[].${nestedKey}`);
         if (nestedRequired.length > 0) {
           required.push(...nestedRequired);
           continue;
@@ -88,19 +94,21 @@ function requiredPropsOf(propsSchema: z.ZodTypeAny): string[] {
  * 里 `columns[].field` 的意图一致（表格列默认按字段列理解）。
  */
 function objectShapeOf(schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> | undefined {
-  if (schema instanceof z.ZodObject) return schema.shape;
+  if (schema instanceof z.ZodObject) {
+    return schema.shape;
+  }
   if (schema instanceof z.ZodUnion) {
     const options = schema.options as z.ZodTypeAny[];
-    const firstObject = options.find((option) => option instanceof z.ZodObject);
+    const firstObject = options.find((option): boolean => option instanceof z.ZodObject);
     return firstObject instanceof z.ZodObject ? firstObject.shape : undefined;
   }
   return undefined;
 }
 
-export function componentCatalogEntry(
-  type: Component['type']
-): ComponentCatalogEntry {
-  const entry = componentCatalog.find((candidate) => candidate.type === type);
-  if (!entry) throw new Error(`未知组件类型:${type}`);
+export function componentCatalogEntry(type: Component['type']): ComponentCatalogEntry {
+  const entry = componentCatalog.find((candidate): boolean => candidate.type === type);
+  if (!entry) {
+    throw new Error(`未知组件类型:${type}`);
+  }
   return entry;
 }

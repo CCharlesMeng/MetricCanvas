@@ -7,6 +7,6 @@ export default {
   build: {
     outDir: '../../dist/canvas',
     emptyOutDir: true,
-    rollupOptions: { input: 'packages/metric-canvas/tests/browser/harness/index.html' }
-  }
+    rollupOptions: { input: 'packages/metric-canvas/tests/browser/harness/index.html' },
+  },
 };

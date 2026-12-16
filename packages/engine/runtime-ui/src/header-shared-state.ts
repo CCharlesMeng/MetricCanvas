@@ -55,7 +55,9 @@ const DEFAULT_MAX_ENTRIES = 64;
 function cloneSelection(
   selection: AppliedPeriodSelection | undefined,
 ): AppliedPeriodSelection | undefined {
-  if (!selection) return undefined;
+  if (!selection) {
+    return undefined;
+  }
   return { ...selection };
 }
 
@@ -112,44 +114,60 @@ export function createHeaderSharedState(options: HeaderSharedStateOptions = {}):
   let disposed = false;
 
   function purgeExpired(): void {
-    if (ttlMs === undefined || entries.size === 0) return;
+    if (ttlMs === undefined || entries.size === 0) {
+      return;
+    }
     const cutoff = clock() - ttlMs;
     for (const [key, entry] of entries) {
-      if (entry.updatedAt <= cutoff) entries.delete(key);
+      if (entry.updatedAt <= cutoff) {
+        entries.delete(key);
+      }
     }
   }
 
   return {
-    get size() {
-      if (disposed) return 0;
+    get size(): number {
+      if (disposed) {
+        return 0;
+      }
       purgeExpired();
       return entries.size;
     },
-    get disposed() {
+    get disposed(): boolean {
       return disposed;
     },
     get(slotKey: string): HeaderSharedSlotValue | undefined {
-      if (disposed) return undefined;
+      if (disposed) {
+        return undefined;
+      }
       purgeExpired();
       const entry = entries.get(slotKey);
-      if (!entry) return undefined;
+      if (!entry) {
+        return undefined;
+      }
       entries.delete(slotKey);
       entries.set(slotKey, entry);
       return cloneSlotValue(entry.value);
     },
     set(slotKey: string, value: HeaderSharedSlotValue): void {
-      if (disposed || !slotKey) return;
+      if (disposed || !slotKey) {
+        return;
+      }
       purgeExpired();
       entries.delete(slotKey);
       entries.set(slotKey, { value: cloneSlotValue(value), updatedAt: clock() });
       while (entries.size > maxEntries) {
         const oldest = entries.keys().next().value;
-        if (oldest === undefined) break;
+        if (oldest === undefined) {
+          break;
+        }
         entries.delete(oldest);
       }
     },
     delete(slotKey: string): boolean {
-      if (disposed) return false;
+      if (disposed) {
+        return false;
+      }
       return entries.delete(slotKey);
     },
     clear(): void {
@@ -160,7 +178,9 @@ export function createHeaderSharedState(options: HeaderSharedStateOptions = {}):
       entries.clear();
     },
     snapshot(): ReadonlyMap<string, HeaderSharedSlotValue> {
-      if (disposed) return new Map();
+      if (disposed) {
+        return new Map();
+      }
       purgeExpired();
       const result = new Map<string, HeaderSharedSlotValue>();
       for (const [key, entry] of entries) {
@@ -174,10 +194,14 @@ export function createHeaderSharedState(options: HeaderSharedStateOptions = {}):
 /** Collect all filter IDs claimed by the page's IOC header. */
 export function headerFilterIdSet(page: Page): Set<string> {
   const header = iocHeaderDeclaration(page);
-  if (!header) return new Set();
+  if (!header) {
+    return new Set();
+  }
   const ids = new Set<string>(iocHeaderFilterIds(header));
   for (const row of header.filterRows ?? []) {
-    for (const id of row.filterIds) ids.add(id);
+    for (const id of row.filterIds) {
+      ids.add(id);
+    }
   }
   return ids;
 }
@@ -216,10 +240,17 @@ export function duplicateHeaderDimensions(
   const seen = new Set<string>();
   const duplicates = new Set<string>();
   for (const declaration of declarations) {
-    if (!headerIds.has(declaration.id) || declaration.type !== 'dimension') continue;
-    if (isIocRegionFilterId(declaration.id) && declaration.hierarchy) continue;
-    if (seen.has(declaration.dimension)) duplicates.add(declaration.dimension);
-    else seen.add(declaration.dimension);
+    if (!headerIds.has(declaration.id) || declaration.type !== 'dimension') {
+      continue;
+    }
+    if (isIocRegionFilterId(declaration.id) && declaration.hierarchy) {
+      continue;
+    }
+    if (seen.has(declaration.dimension)) {
+      duplicates.add(declaration.dimension);
+    } else {
+      seen.add(declaration.dimension);
+    }
   }
   return duplicates;
 }
@@ -229,9 +260,15 @@ function serializeDimensionToSlot(
   value: Extract<FilterValue, { type: 'dimension' }>,
   parentDept?: string,
 ): HeaderSharedSlotValue | undefined {
-  if (declaration.type === 'dimension' && isIocRegionFilterId(declaration.id) && declaration.hierarchy) {
+  if (
+    declaration.type === 'dimension' &&
+    isIocRegionFilterId(declaration.id) &&
+    declaration.hierarchy
+  ) {
     const selected = value.values[0];
-    if (!selected) return undefined;
+    if (!selected) {
+      return undefined;
+    }
     return {
       kind: 'region',
       value: selected,
@@ -239,7 +276,9 @@ function serializeDimensionToSlot(
       ...(parentDept ? { parentDept } : {}),
     };
   }
-  if (!value.values.length) return undefined;
+  if (!value.values.length) {
+    return undefined;
+  }
   return {
     kind: 'dimension',
     values: [...value.values],
@@ -262,7 +301,9 @@ function serializeTimeRangeToSlot(
 function serializeNumberRangeToSlot(
   value: Extract<FilterValue, { type: 'numberRange' }>,
 ): HeaderSharedSlotValue | undefined {
-  if (value.from === undefined && value.to === undefined) return undefined;
+  if (value.from === undefined && value.to === undefined) {
+    return undefined;
+  }
   return {
     kind: 'numberRange',
     ...(value.from !== undefined ? { from: value.from } : {}),
@@ -275,7 +316,9 @@ export function serializeFilterValueToSlot(
   value: FilterValue | undefined,
   parentDept?: string,
 ): HeaderSharedSlotValue | undefined {
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   switch (value.type) {
     case 'dimension':
       return serializeDimensionToSlot(declaration, value, parentDept);
@@ -301,12 +344,18 @@ export function recordHeaderFilterValues(
   changedIds: ReadonlySet<string>,
   resolveRegionParentDept?: (officeValue: string) => string | undefined,
 ): void {
-  if (store.disposed || changedIds.size === 0) return;
+  if (store.disposed || changedIds.size === 0) {
+    return;
+  }
   const headerIds = headerFilterIdSet(page);
-  if (headerIds.size === 0) return;
+  if (headerIds.size === 0) {
+    return;
+  }
   const duplicates = duplicateHeaderDimensions(page, declarations);
   for (const declaration of declarations) {
-    if (!changedIds.has(declaration.id) || !headerIds.has(declaration.id)) continue;
+    if (!changedIds.has(declaration.id) || !headerIds.has(declaration.id)) {
+      continue;
+    }
     const key = headerSlotKey(declaration, duplicates);
     const rawValue = values.get(declaration.id);
     const parentDept =
@@ -314,8 +363,11 @@ export function recordHeaderFilterValues(
         ? resolveRegionParentDept?.(rawValue.values[0] ?? '')
         : undefined;
     const slot = serializeFilterValueToSlot(declaration, rawValue, parentDept);
-    if (slot) store.set(key, slot);
-    else store.delete(key);
+    if (slot) {
+      store.set(key, slot);
+    } else {
+      store.delete(key);
+    }
   }
 }
 
@@ -327,12 +379,18 @@ export function clearRemovedSamePageHeaderSlots(
   previousFilterIds: ReadonlySet<string>,
   currentExplicitIds: ReadonlySet<string>,
 ): void {
-  if (store.disposed || previousFilterIds.size === 0) return;
+  if (store.disposed || previousFilterIds.size === 0) {
+    return;
+  }
   const headerIds = headerFilterIdSet(page);
-  if (headerIds.size === 0) return;
+  if (headerIds.size === 0) {
+    return;
+  }
   const duplicates = duplicateHeaderDimensions(page, declarations);
   for (const declaration of declarations) {
-    if (!headerIds.has(declaration.id)) continue;
+    if (!headerIds.has(declaration.id)) {
+      continue;
+    }
     if (previousFilterIds.has(declaration.id) && !currentExplicitIds.has(declaration.id)) {
       store.delete(headerSlotKey(declaration, duplicates));
     }

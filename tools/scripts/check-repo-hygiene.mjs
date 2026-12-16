@@ -73,10 +73,14 @@ function splitNulList(output) {
 function readFileByteSize(cwd, filePath) {
   try {
     const stat = lstatSync(resolve(cwd, filePath));
-    if (!stat.isFile() && !stat.isSymbolicLink()) return null;
+    if (!stat.isFile() && !stat.isSymbolicLink()) {
+      return null;
+    }
     return stat.size;
   } catch (error) {
-    if (error && typeof error === 'object' && error.code === 'ENOENT') return null;
+    if (error && typeof error === 'object' && error.code === 'ENOENT') {
+      return null;
+    }
     throw error;
   }
 }
@@ -86,7 +90,9 @@ export function readTrackedEntries(cwd = process.cwd()) {
   const entries = [];
   for (const filePath of paths) {
     const size = readFileByteSize(cwd, filePath);
-    if (size === null) continue;
+    if (size === null) {
+      continue;
+    }
     entries.push({ path: normalizeRepoPath(filePath), size });
   }
   return entries;
@@ -96,9 +102,13 @@ export function parseStageIndex(raw) {
   const index = new Map();
   for (const record of splitNulList(raw)) {
     const tabIndex = record.indexOf('\t');
-    if (tabIndex === -1) continue;
+    if (tabIndex === -1) {
+      continue;
+    }
     const [mode, oid] = record.slice(0, tabIndex).split(' ');
-    if (!mode || !oid || mode === SUBMODULE_MODE) continue;
+    if (!mode || !oid || mode === SUBMODULE_MODE) {
+      continue;
+    }
     const filePath = normalizeRepoPath(record.slice(tabIndex + 1));
     index.set(filePath, { mode, oid });
   }
@@ -106,7 +116,9 @@ export function parseStageIndex(raw) {
 }
 
 function readBlobSizes(oids, cwd) {
-  if (oids.length === 0) return [];
+  if (oids.length === 0) {
+    return [];
+  }
   const raw = runGit(['cat-file', '--batch-check=%(objectsize)'], cwd, `${oids.join('\n')}\n`);
   return raw
     .trimEnd()
@@ -118,13 +130,17 @@ export function readStagedEntries(cwd = process.cwd()) {
   const stagedPaths = splitNulList(
     runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], cwd),
   ).map(normalizeRepoPath);
-  if (stagedPaths.length === 0) return [];
+  if (stagedPaths.length === 0) {
+    return [];
+  }
 
   const stageIndex = parseStageIndex(runGit(['ls-files', '--stage', '-z'], cwd));
   const stagedBlobs = [];
   for (const filePath of stagedPaths) {
     const meta = stageIndex.get(filePath);
-    if (!meta) continue;
+    if (!meta) {
+      continue;
+    }
     stagedBlobs.push({ path: filePath, oid: meta.oid });
   }
 
@@ -136,7 +152,9 @@ export function readStagedEntries(cwd = process.cwd()) {
 }
 
 function compareViolations(a, b) {
-  if (a.rule !== b.rule) return a.rule.localeCompare(b.rule);
+  if (a.rule !== b.rule) {
+    return a.rule.localeCompare(b.rule);
+  }
   return a.path.localeCompare(b.path);
 }
 
@@ -187,8 +205,14 @@ function collectEntryViolations(entry, options) {
     items.push({ rule: 'forbidden-legacy-browser-mjs', path: normalized });
   }
   if (options.enforceRootAllowlist) {
-    const rootViolation = checkRootEntry(normalized, options.allowedRootFiles, options.allowedRootDirs);
-    if (rootViolation) items.push(rootViolation);
+    const rootViolation = checkRootEntry(
+      normalized,
+      options.allowedRootFiles,
+      options.allowedRootDirs,
+    );
+    if (rootViolation) {
+      items.push(rootViolation);
+    }
   }
   return items;
 }
@@ -233,7 +257,9 @@ export function formatViolation(violation) {
 
 export function formatHygieneReport(result, mode = 'tracked') {
   const header = `Repo hygiene (${mode}): checked ${result.checkedFiles} files, ${result.violations.length} violation(s).`;
-  if (result.ok) return header;
+  if (result.ok) {
+    return header;
+  }
   return [header, ...result.violations.map((item) => `  - ${formatViolation(item)}`)].join('\n');
 }
 

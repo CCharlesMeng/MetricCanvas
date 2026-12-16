@@ -55,7 +55,9 @@ function discriminatorMap(
     }
     if (Array.isArray(prop?.enum)) {
       for (const value of prop.enum) {
-        if (typeof value === 'string') result.set(value, schema);
+        if (typeof value === 'string') {
+          result.set(value, schema);
+        }
       }
     }
   }
@@ -185,7 +187,9 @@ function unescapeSegment(segment: string): string {
 }
 
 function pointerValue(root: unknown, path: string): unknown {
-  if (!path || path === '/') return root;
+  if (!path || path === '/') {
+    return root;
+  }
   let current: unknown = root;
   for (const rawPart of path.split('/').slice(1)) {
     const part = unescapeSegment(rawPart);
@@ -195,7 +199,9 @@ function pointerValue(root: unknown, path: string): unknown {
     } else {
       current = jsonRecord(current)?.[part];
     }
-    if (current === undefined) return undefined;
+    if (current === undefined) {
+      return undefined;
+    }
   }
   return current;
 }
@@ -205,7 +211,7 @@ function scopeErrors(
   value: unknown,
   basePath: string,
 ): ErrorObject[] {
-  return (errors ?? []).map((error) => {
+  return (errors ?? []).map((error): ErrorObject => {
     const actual = pointerValue(value, error.instancePath);
     return {
       ...error,
@@ -223,7 +229,9 @@ function validateBranch(
   path: string,
 ): ErrorObject[] | undefined {
   const validate = compileSchema(schema);
-  if (validate(value)) return undefined;
+  if (validate(value)) {
+    return undefined;
+  }
   const scoped = scopeErrors(validate.errors, value, path);
   return scoped.length > 0 ? scoped : undefined;
 }
@@ -284,7 +292,9 @@ function replaceByPathPrefix(
   replacements: Map<string, ErrorObject[]>,
   extractPath: (error: ErrorObject) => string,
 ): ErrorObject[] {
-  if (replacements.size === 0) return errors;
+  if (replacements.size === 0) {
+    return errors;
+  }
   const result: ErrorObject[] = [];
   const emitted = new Set<string>();
   for (const error of errors) {
@@ -294,36 +304,52 @@ function replaceByPathPrefix(
       result.push(error);
       continue;
     }
-    if (emitted.has(path)) continue;
+    if (emitted.has(path)) {
+      continue;
+    }
     result.push(...selected);
     emitted.add(path);
   }
   return result;
 }
 
+interface DiscriminatedBranch {
+  pattern: RegExp;
+  schemas: Map<string, AnySchemaObject>;
+  schemaPath: string;
+}
+
 function narrowDiscriminated(
   document: unknown,
   errors: ErrorObject[],
-  pattern: RegExp,
-  schemas: Map<string, AnySchemaObject>,
-  schemaPath: string,
+  { pattern, schemas, schemaPath }: DiscriminatedBranch,
   allowPath?: (document: unknown, path: string) => boolean,
 ): ErrorObject[] {
-  const affected = new Set(errors.map((error) => matchPath(error, pattern)).filter(Boolean));
-  if (affected.size === 0) return errors;
+  const affected = new Set(
+    errors.map((error): string => matchPath(error, pattern)).filter(Boolean),
+  );
+  if (affected.size === 0) {
+    return errors;
+  }
   const replacements = new Map<string, ErrorObject[]>();
   for (const path of affected) {
-    if (allowPath && !allowPath(document, path)) continue;
+    if (allowPath && !allowPath(document, path)) {
+      continue;
+    }
     const value = pointerValue(document, path);
     const type = jsonRecord(value)?.type;
-    if (typeof type !== 'string') continue;
+    if (typeof type !== 'string') {
+      continue;
+    }
     const branch = schemas.get(type);
     const selected = branch
       ? validateBranch(branch, value, path)
       : discriminatorError(path, schemaPath, [...schemas.keys()]);
-    if (selected) replacements.set(path, selected);
+    if (selected) {
+      replacements.set(path, selected);
+    }
   }
-  return replaceByPathPrefix(errors, replacements, (error) => matchPath(error, pattern));
+  return replaceByPathPrefix(errors, replacements, (error): string => matchPath(error, pattern));
 }
 
 function parentComponentType(document: unknown, path: string, suffixPattern: RegExp): unknown {
@@ -346,7 +372,9 @@ function isCompositeCardChild(document: unknown, path: string): boolean {
 }
 
 function isIocHeaderChild(document: unknown, path: string): boolean {
-  if (path.startsWith('/iocHeader/')) return true;
+  if (path.startsWith('/iocHeader/')) {
+    return true;
+  }
   return parentComponentType(document, path, /\/props\/components\/\d+$/) === 'iocHeader';
 }
 
@@ -354,59 +382,74 @@ function narrowSectionContainer(errors: ErrorObject[]): ErrorObject[] {
   const enumPaths = new Set(
     errors
       .filter(
-        (error) => error.keyword === 'enum' && SECTION_CONTAINER_PATH_RE.test(error.instancePath),
+        (error): boolean =>
+          error.keyword === 'enum' && SECTION_CONTAINER_PATH_RE.test(error.instancePath),
       )
-      .map((error) => error.instancePath),
+      .map((error): string => error.instancePath),
   );
-  if (enumPaths.size === 0) return errors;
+  if (enumPaths.size === 0) {
+    return errors;
+  }
   return errors.filter(
-    (error) => !(enumPaths.has(error.instancePath) && error.keyword !== 'enum'),
+    (error): boolean => !(enumPaths.has(error.instancePath) && error.keyword !== 'enum'),
   );
 }
 
 function narrowTabItems(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   const affected = new Set(
-    errors.map((error) => matchPath(error, TAB_ITEM_PATH_RE)).filter(Boolean),
+    errors.map((error): string => matchPath(error, TAB_ITEM_PATH_RE)).filter(Boolean),
   );
-  if (affected.size === 0) return errors;
+  if (affected.size === 0) {
+    return errors;
+  }
   const replacements = new Map<string, ErrorObject[]>();
   for (const path of affected) {
-    if (!isTabContainerChild(document, path)) continue;
+    if (!isTabContainerChild(document, path)) {
+      continue;
+    }
     const tab = jsonRecord(pointerValue(document, path));
-    if (!tab) continue;
+    if (!tab) {
+      continue;
+    }
     const hasSingle = 'component' in tab;
     const hasMulti = 'components' in tab;
-    if (hasSingle === hasMulti) continue;
+    if (hasSingle === hasMulti) {
+      continue;
+    }
     const schema = hasMulti ? tabItemMultiSchema : tabItemSingleSchema;
     const selected = validateBranch(schema, tab, path);
-    if (selected) replacements.set(path, selected);
+    if (selected) {
+      replacements.set(path, selected);
+    }
   }
-  return replaceByPathPrefix(errors, replacements, (error) => matchPath(error, TAB_ITEM_PATH_RE));
+  return replaceByPathPrefix(errors, replacements, (error): string =>
+    matchPath(error, TAB_ITEM_PATH_RE),
+  );
 }
 
 function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
-  const hasParamError = errors.some((error) => PARAMS_ROOT_RE.test(error.instancePath));
-  if (!hasParamError) return errors;
+  const hasParamError = errors.some((error): boolean => PARAMS_ROOT_RE.test(error.instancePath));
+  if (!hasParamError) {
+    return errors;
+  }
   const params = jsonRecord(document)?.params;
   if (Array.isArray(params)) {
     const selected = validateBranch(legacyParamsSchema, params, '/params');
     const narrowed = selected
-      ? replaceByPathPrefix(errors, new Map([['/params', selected]]), (error) =>
+      ? replaceByPathPrefix(errors, new Map([['/params', selected]]), (error): string =>
           matchPath(error, PARAMS_ROOT_RE),
         )
       : errors;
-    return narrowDiscriminated(
-      document,
-      narrowed,
-      LEGACY_PARAM_ITEM_RE,
-      pageParamSchemas,
-      '#/definitions/pageParam',
-    );
+    return narrowDiscriminated(document, narrowed, {
+      pattern: LEGACY_PARAM_ITEM_RE,
+      schemas: pageParamSchemas,
+      schemaPath: '#/definitions/pageParam',
+    });
   }
   if (jsonRecord(params)) {
     const selected = validateBranch(groupedParamsSchema, params, '/params');
     if (selected) {
-      return replaceByPathPrefix(errors, new Map([['/params', selected]]), (error) =>
+      return replaceByPathPrefix(errors, new Map([['/params', selected]]), (error): string =>
         matchPath(error, PARAMS_ROOT_RE),
       );
     }
@@ -415,11 +458,15 @@ function narrowParams(document: unknown, errors: ErrorObject[]): ErrorObject[] {
 }
 
 function directRef(schema: AnySchemaObject, targets: ReadonlySet<string>): string | undefined {
-  if (typeof schema.$ref === 'string' && targets.has(schema.$ref)) return schema.$ref;
+  if (typeof schema.$ref === 'string' && targets.has(schema.$ref)) {
+    return schema.$ref;
+  }
   if (Array.isArray(schema.allOf)) {
     for (const member of schema.allOf as AnySchemaObject[]) {
       const found = directRef(member, targets);
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
   }
   return undefined;
@@ -431,12 +478,16 @@ function expandBranches(schemas: AnySchemaObject[]): AnySchemaObject[] {
   const stack = [...schemas];
   while (stack.length > 0) {
     const current = stack.pop();
-    if (!current || visited.has(current)) continue;
+    if (!current || visited.has(current)) {
+      continue;
+    }
     visited.add(current);
     const resolved = resolve(current);
-    const group = resolved.anyOf ?? resolved.oneOf ?? resolved.allOf;
+    const group: unknown = resolved.anyOf ?? resolved.oneOf ?? resolved.allOf;
     if (Array.isArray(group)) {
-      for (const item of group as AnySchemaObject[]) stack.push(item);
+      for (const item of group as AnySchemaObject[]) {
+        stack.push(item);
+      }
       continue;
     }
     result.push(resolved);
@@ -470,10 +521,14 @@ function findComponentPropsSlice(
 ): { componentPath: string; componentSchema: AnySchemaObject; relativePath: string } | undefined {
   for (const pattern of COMPONENT_PROPS_PATTERNS) {
     const match = instancePath.match(pattern);
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
     const componentPath = match[1];
     const type = jsonRecord(pointerValue(document, componentPath))?.type;
-    if (typeof type !== 'string') continue;
+    if (typeof type !== 'string') {
+      continue;
+    }
     const componentSchema = topComponentSchemas.get(type);
     if (componentSchema) {
       return { componentPath, componentSchema, relativePath: match[2] };
@@ -488,16 +543,22 @@ function findSchemaRefTarget(
   refs: ReadonlySet<string>,
 ): { path: string; ref: string } | undefined {
   const slice = findComponentPropsSlice(document, instancePath);
-  if (!slice) return undefined;
+  if (!slice) {
+    return undefined;
+  }
   let candidates: AnySchemaObject[] = [slice.componentSchema];
   let currentPath = slice.componentPath;
   for (const rawSegment of slice.relativePath.split('/').slice(1)) {
     candidates = stepSchemas(candidates, unescapeSegment(rawSegment));
-    if (candidates.length === 0) return undefined;
+    if (candidates.length === 0) {
+      return undefined;
+    }
     currentPath = `${currentPath}/${rawSegment}`;
     for (const candidate of candidates) {
       const ref = directRef(candidate, refs);
-      if (ref) return { path: currentPath, ref };
+      if (ref) {
+        return { path: currentPath, ref };
+      }
     }
   }
   return undefined;
@@ -515,27 +576,36 @@ function narrowBySchemaRef(
     if (!pathCache.has(error.instancePath)) {
       const target = findSchemaRefTarget(document, error.instancePath, refs);
       pathCache.set(error.instancePath, target?.path ?? '');
-      if (target) targets.set(target.path, target.ref);
+      if (target) {
+        targets.set(target.path, target.ref);
+      }
     }
   }
-  if (targets.size === 0) return errors;
+  if (targets.size === 0) {
+    return errors;
+  }
   const replacements = new Map<string, ErrorObject[]>();
   for (const [path, ref] of targets) {
     const value = pointerValue(document, path);
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const selected = narrowTarget(value, path, ref);
-    if (selected) replacements.set(path, selected);
+    if (selected) {
+      replacements.set(path, selected);
+    }
   }
   return replaceByPathPrefix(
     errors,
     replacements,
-    (error) => pathCache.get(error.instancePath) ?? '',
+    (error): string => pathCache.get(error.instancePath) ?? '',
   );
 }
 
 function hasPathOrChildError(errors: readonly ErrorObject[], prefix: string): boolean {
   return errors.some(
-    (error) => error.instancePath === prefix || error.instancePath.startsWith(`${prefix}/`),
+    (error): boolean =>
+      error.instancePath === prefix || error.instancePath.startsWith(`${prefix}/`),
   );
 }
 
@@ -544,8 +614,10 @@ function replaceSubPath(
   subPath: string,
   selected: ErrorObject[] | undefined,
 ): ErrorObject[] {
-  if (!selected) return errors;
-  return replaceByPathPrefix(errors, new Map([[subPath, selected]]), (error) =>
+  if (!selected) {
+    return errors;
+  }
+  return replaceByPathPrefix(errors, new Map([[subPath, selected]]), (error): string =>
     error.instancePath === subPath || error.instancePath.startsWith(`${subPath}/`) ? subPath : '',
   );
 }
@@ -556,10 +628,14 @@ function narrowTableColumnFilterable(
   errors: ErrorObject[],
 ): ErrorObject[] {
   const filterPath = `${columnPath}/filterable`;
-  if (!hasPathOrChildError(errors, filterPath)) return errors;
+  if (!hasPathOrChildError(errors, filterPath)) {
+    return errors;
+  }
   const record = jsonRecord(column.filterable);
   const schemaPath = '#/definitions/tableColumn/properties/filterable';
-  if (!record) return replaceSubPath(errors, filterPath, objectTypeError(filterPath, schemaPath));
+  if (!record) {
+    return replaceSubPath(errors, filterPath, objectTypeError(filterPath, schemaPath));
+  }
   const mode = record.mode;
   const allowed = ['select', 'dateRange', 'numberRange'];
   let selected: ErrorObject[] | undefined;
@@ -581,10 +657,14 @@ function narrowTableColumnPinnedTop(
   errors: ErrorObject[],
 ): ErrorObject[] {
   const pinnedPath = `${columnPath}/pinnedTop`;
-  if (!hasPathOrChildError(errors, pinnedPath)) return errors;
+  if (!hasPathOrChildError(errors, pinnedPath)) {
+    return errors;
+  }
   const record = jsonRecord(column.pinnedTop);
   const schemaPath = '#/definitions/tableColumn/properties/pinnedTop';
-  if (!record) return replaceSubPath(errors, pinnedPath, objectTypeError(pinnedPath, schemaPath));
+  if (!record) {
+    return replaceSubPath(errors, pinnedPath, objectTypeError(pinnedPath, schemaPath));
+  }
   if ('text' in record && !('field' in record)) {
     return replaceSubPath(
       errors,
@@ -608,7 +688,9 @@ function narrowOpenDetailSubPath(
   errors: ErrorObject[],
 ): ErrorObject[] {
   const detailPath = `${ownerPath}/openDetail`;
-  if (!hasPathOrChildError(errors, detailPath)) return errors;
+  if (!hasPathOrChildError(errors, detailPath)) {
+    return errors;
+  }
   const record = jsonRecord(owner.openDetail);
   if (!record) {
     return replaceSubPath(
@@ -618,8 +700,11 @@ function narrowOpenDetailSubPath(
     );
   }
   let branch: typeof openDetailViewSchema | typeof openDetailFieldsSchema | undefined;
-  if ('view' in record && !('fields' in record)) branch = openDetailViewSchema;
-  else if ('fields' in record) branch = openDetailFieldsSchema;
+  if ('view' in record && !('fields' in record)) {
+    branch = openDetailViewSchema;
+  } else if ('fields' in record) {
+    branch = openDetailFieldsSchema;
+  }
   return branch
     ? replaceSubPath(errors, detailPath, validateBranch(branch, record, detailPath))
     : errors;
@@ -640,22 +725,30 @@ function narrowTableColumnChildren(
   const affected = new Set(errors.map(relChildPath).filter(Boolean));
   for (const relPath of affected) {
     const childValue = pointerValue(group, relPath);
-    if (childValue === undefined) continue;
+    if (childValue === undefined) {
+      continue;
+    }
     const selected = narrowTableColumnNode(childValue, `${groupPath}${relPath}`);
-    if (selected) replacements.set(relPath, selected);
+    if (selected) {
+      replacements.set(relPath, selected);
+    }
   }
   return replaceByPathPrefix(errors, replacements, relChildPath);
 }
 
 function narrowTableColumnNode(value: unknown, path: string): ErrorObject[] | undefined {
   const record = jsonRecord(value);
-  if (!record) return objectTypeError(path, '#/definitions/tableColumnNode');
+  if (!record) {
+    return objectTypeError(path, '#/definitions/tableColumnNode');
+  }
   if (record.kind === 'group') {
-    const selected = validateBranch(tableColumnGroupSchema, record, path);
-    return selected ? narrowTableColumnChildren(record, path, selected) : undefined;
+    const groupErrors = validateBranch(tableColumnGroupSchema, record, path);
+    return groupErrors ? narrowTableColumnChildren(record, path, groupErrors) : undefined;
   }
   const selected = validateBranch(tableColumnSchema, record, path);
-  if (!selected) return undefined;
+  if (!selected) {
+    return undefined;
+  }
   let current = narrowTableColumnFilterable(record, path, selected);
   current = narrowTableColumnPinnedTop(record, path, current);
   return narrowOpenDetailSubPath(record, path, current);
@@ -663,7 +756,9 @@ function narrowTableColumnNode(value: unknown, path: string): ErrorObject[] | un
 
 function narrowComponentActionValue(value: unknown, path: string): ErrorObject[] | undefined {
   const record = jsonRecord(value);
-  if (!record) return objectTypeError(path, '#/definitions/componentAction');
+  if (!record) {
+    return objectTypeError(path, '#/definitions/componentAction');
+  }
   if ('writeFilter' in record) {
     const schema =
       'value' in record && !('field' in record)
@@ -671,7 +766,9 @@ function narrowComponentActionValue(value: unknown, path: string): ErrorObject[]
         : writeFilterFieldActionSchema;
     return validateBranch(schema, record, path);
   }
-  if ('navigate' in record) return validateBranch(navigateActionSchema, record, path);
+  if ('navigate' in record) {
+    return validateBranch(navigateActionSchema, record, path);
+  }
   if ('openDetail' in record) {
     const selected = validateBranch(openDetailActionSchema, record, path);
     return selected ? narrowOpenDetailSubPath(record, path, selected) : undefined;
@@ -679,20 +776,24 @@ function narrowComponentActionValue(value: unknown, path: string): ErrorObject[]
   return undefined;
 }
 
-function narrowModeRuleValue(
-  value: unknown,
-  path: string,
-  ref: string,
-): ErrorObject[] | undefined {
+function narrowModeRuleValue(value: unknown, path: string, ref: string): ErrorObject[] | undefined {
   const schemas = ref === '#/definitions/arrowRule' ? arrowRuleSchemas : colorRuleSchemas;
   const record = jsonRecord(value);
-  if (!record) return objectTypeError(path, ref);
+  if (!record) {
+    return objectTypeError(path, ref);
+  }
   const mode = record.mode;
   const allowed = [...schemas.keys()];
-  if (mode === undefined) return missingDiscriminatorError(path, ref, 'mode', allowed);
-  if (typeof mode !== 'string') return discriminatorError(path, ref, allowed, 'mode');
+  if (mode === undefined) {
+    return missingDiscriminatorError(path, ref, 'mode', allowed);
+  }
+  if (typeof mode !== 'string') {
+    return discriminatorError(path, ref, allowed, 'mode');
+  }
   const branch = schemas.get(mode);
-  return branch ? validateBranch(branch, record, path) : discriminatorError(path, ref, allowed, 'mode');
+  return branch
+    ? validateBranch(branch, record, path)
+    : discriminatorError(path, ref, allowed, 'mode');
 }
 
 const COLLAPSIBLE_SCALAR_KEYWORDS = new Set([
@@ -708,11 +809,16 @@ const COLLAPSIBLE_SCALAR_KEYWORDS = new Set([
   'exclusiveMaximum',
 ]);
 
-function isPureScalarUnionFailure(unionError: ErrorObject, errors: readonly ErrorObject[]): boolean {
+function isPureScalarUnionFailure(
+  unionError: ErrorObject,
+  errors: readonly ErrorObject[],
+): boolean {
   const childPathPrefix = `${unionError.instancePath}/`;
   const branchSchemaPrefix = `${unionError.schemaPath}/`;
   for (const candidate of errors) {
-    if (candidate.instancePath.startsWith(childPathPrefix)) return false;
+    if (candidate.instancePath.startsWith(childPathPrefix)) {
+      return false;
+    }
     if (
       candidate !== unionError &&
       candidate.instancePath === unionError.instancePath &&
@@ -740,11 +846,15 @@ function collapseSamePathUnionErrors(errors: ErrorObject[]): ErrorObject[] {
     list.push(`${error.schemaPath}/`);
     collapsedPrefixes.set(error.instancePath, list);
   }
-  if (collapsedPrefixes.size === 0) return errors;
-  return errors.filter((error) => {
+  if (collapsedPrefixes.size === 0) {
+    return errors;
+  }
+  return errors.filter((error): boolean => {
     const prefixes = collapsedPrefixes.get(error.instancePath);
-    if (!prefixes) return true;
-    return !prefixes.some((prefix) => error.schemaPath.startsWith(prefix));
+    if (!prefixes) {
+      return true;
+    }
+    return !prefixes.some((prefix): boolean => error.schemaPath.startsWith(prefix));
   });
 }
 
@@ -755,9 +865,12 @@ function narrowStaticFieldFormat(
 ): ErrorObject[] {
   const formatPath = `${basePath}/format`;
   const hasFormatError = errors.some(
-    (error) => error.instancePath === formatPath || error.instancePath.startsWith(`${formatPath}/`),
+    (error): boolean =>
+      error.instancePath === formatPath || error.instancePath.startsWith(`${formatPath}/`),
   );
-  if (!hasFormatError) return errors;
+  if (!hasFormatError) {
+    return errors;
+  }
   const format = record.format;
   const formatObj = jsonRecord(format);
   let schema:
@@ -765,13 +878,21 @@ function narrowStaticFieldFormat(
     | typeof fieldFormatTimeSchema
     | typeof fieldFormatDictionarySchema
     | undefined;
-  if (typeof format === 'string') schema = fieldFormatStringSchema;
-  else if (formatObj?.type === 'time') schema = fieldFormatTimeSchema;
-  else if (formatObj?.type === 'dictionary') schema = fieldFormatDictionarySchema;
-  if (!schema) return errors;
+  if (typeof format === 'string') {
+    schema = fieldFormatStringSchema;
+  } else if (formatObj?.type === 'time') {
+    schema = fieldFormatTimeSchema;
+  } else if (formatObj?.type === 'dictionary') {
+    schema = fieldFormatDictionarySchema;
+  }
+  if (!schema) {
+    return errors;
+  }
   const selected = validateBranch(schema, format, formatPath);
-  if (!selected) return errors;
-  return replaceByPathPrefix(errors, new Map([[formatPath, selected]]), (error) =>
+  if (!selected) {
+    return errors;
+  }
+  return replaceByPathPrefix(errors, new Map([[formatPath, selected]]), (error): string =>
     error.instancePath === formatPath || error.instancePath.startsWith(`${formatPath}/`)
       ? formatPath
       : '',
@@ -813,9 +934,13 @@ function narrowByFilterCases(
   const affected = new Set(errors.map(relCasePath).filter(Boolean));
   for (const relPath of affected) {
     const caseValue = pointerValue(byFilterValue, relPath);
-    if (caseValue === undefined) continue;
+    if (caseValue === undefined) {
+      continue;
+    }
     const selected = narrowStaticFieldBindingValue(caseValue, `${basePath}${relPath}`);
-    if (selected) replacements.set(relPath, selected);
+    if (selected) {
+      replacements.set(relPath, selected);
+    }
   }
   return replaceByPathPrefix(errors, replacements, relCasePath);
 }
@@ -849,9 +974,15 @@ function narrowFieldBindingValue(
 }
 
 function conditionRefOffset(record: Record<string, unknown>): number | undefined {
-  if ('filter' in record) return 4;
-  if ('fact' in record) return 8;
-  if ('row' in record) return 12;
+  if ('filter' in record) {
+    return 4;
+  }
+  if ('fact' in record) {
+    return 8;
+  }
+  if ('row' in record) {
+    return 12;
+  }
   return undefined;
 }
 
@@ -866,15 +997,21 @@ function narrowConditionChildren(
     let current = errors;
     for (let i = 0; i < items.length; i++) {
       const childPath = `${path}/${key}/${i}`;
-      if (!hasPathOrChildError(current, childPath)) continue;
+      if (!hasPathOrChildError(current, childPath)) {
+        continue;
+      }
       const narrowed = narrowConditionValue(items[i], childPath);
-      if (narrowed) current = replaceSubPath(current, childPath, narrowed);
+      if (narrowed) {
+        current = replaceSubPath(current, childPath, narrowed);
+      }
     }
     return current;
   }
   if ('not' in record) {
     const childPath = `${path}/not`;
-    if (!hasPathOrChildError(errors, childPath)) return errors;
+    if (!hasPathOrChildError(errors, childPath)) {
+      return errors;
+    }
     const narrowed = narrowConditionValue(record.not, childPath);
     return narrowed ? replaceSubPath(errors, childPath, narrowed) : errors;
   }
@@ -883,17 +1020,23 @@ function narrowConditionChildren(
 
 function narrowConditionValue(value: unknown, path: string): ErrorObject[] | undefined {
   const record = jsonRecord(value);
-  if (!record) return undefined;
-  const combinatorIndex = ['all', 'any', 'not', 'permission'].findIndex((key) => key in record);
+  if (!record) {
+    return undefined;
+  }
+  const combinatorIndex = ['all', 'any', 'not', 'permission'].findIndex(
+    (key): boolean => key in record,
+  );
   if (combinatorIndex >= 0) {
-    const selected = validateBranch(conditionBranches[combinatorIndex]!, record, path);
+    const selected = validateBranch(conditionBranches[combinatorIndex], record, path);
     return selected ? narrowConditionChildren(record, path, selected) : undefined;
   }
   const refOffset = conditionRefOffset(record);
-  if (refOffset === undefined) return undefined;
+  if (refOffset === undefined) {
+    return undefined;
+  }
   const op = typeof record.op === 'string' ? record.op : undefined;
   if (op !== undefined && op in CONDITION_OP_OFFSET) {
-    return validateBranch(conditionBranches[refOffset + CONDITION_OP_OFFSET[op]!]!, record, path);
+    return validateBranch(conditionBranches[refOffset + CONDITION_OP_OFFSET[op]], record, path);
   }
   if (op !== undefined) {
     return [
@@ -906,32 +1049,40 @@ function narrowConditionValue(value: unknown, path: string): ErrorObject[] | und
       },
     ];
   }
-  return validateBranch(conditionBranches[refOffset]!, record, path);
+  return validateBranch(conditionBranches[refOffset], record, path);
 }
 
 function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject[] {
   const targets = new Set<string>();
   for (const error of errors) {
     const match = error.instancePath.match(CONDITION_PATH_RE);
-    if (match) targets.add(match[1]!);
+    if (match) {
+      targets.add(match[1]);
+    }
   }
-  if (targets.size === 0) return errors;
+  if (targets.size === 0) {
+    return errors;
+  }
   const replacements = new Map<string, ErrorObject[]>();
   for (const path of targets) {
     const value = pointerValue(document, path);
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const selected = narrowConditionValue(value, path);
-    if (selected) replacements.set(path, selected);
+    if (selected) {
+      replacements.set(path, selected);
+    }
   }
   return replaceByPathPrefix(
     errors,
     replacements,
-    (error) => error.instancePath.match(CONDITION_PATH_RE)?.[1] ?? '',
+    (error): string => error.instancePath.match(CONDITION_PATH_RE)?.[1] ?? '',
   );
 }
 
 function narrowFieldBindings(document: unknown, errors: ErrorObject[]): ErrorObject[] {
-  return narrowBySchemaRef(document, errors, FIELD_BINDING_REFS, (value, path, ref) =>
+  return narrowBySchemaRef(document, errors, FIELD_BINDING_REFS, (value, path, ref): ErrorObject[] | undefined =>
     narrowFieldBindingValue(
       value,
       path,
@@ -946,47 +1097,51 @@ function narrowFieldBindings(document: unknown, errors: ErrorObject[]): ErrorObj
  * and fieldBindings while preserving independent structural errors and never mutating the input document.
  */
 export function unionStructureErrors(document: unknown, errors: ErrorObject[]): ErrorObject[] {
-  if (errors.length === 0) return errors;
+  if (errors.length === 0) {
+    return errors;
+  }
   let current = narrowSectionContainer(errors);
-  current = narrowDiscriminated(
-    document,
-    current,
-    TOP_COMPONENT_PATH_RE,
-    topComponentSchemas,
-    '#/definitions/section/properties/components/items',
-  );
+  current = narrowDiscriminated(document, current, {
+    pattern: TOP_COMPONENT_PATH_RE,
+    schemas: topComponentSchemas,
+    schemaPath: '#/definitions/section/properties/components/items',
+  });
   current = narrowTabItems(document, current);
   current = narrowDiscriminated(
     document,
     current,
-    TAB_CHILD_PATH_RE,
-    tabContentSchemas,
-    '#/definitions/tabContent',
+    {
+      pattern: TAB_CHILD_PATH_RE,
+      schemas: tabContentSchemas,
+      schemaPath: '#/definitions/tabContent',
+    },
     isTabContainerChild,
   );
   current = narrowDiscriminated(
     document,
     current,
-    COMPOSITE_CHILD_PATH_RE,
-    compositeCardChildSchemas,
-    '#/definitions/compositeCardChild',
+    {
+      pattern: COMPOSITE_CHILD_PATH_RE,
+      schemas: compositeCardChildSchemas,
+      schemaPath: '#/definitions/compositeCardChild',
+    },
     isCompositeCardChild,
   );
   current = narrowDiscriminated(
     document,
     current,
-    IOC_HEADER_CHILD_PATH_RE,
-    iocHeaderControlSchemas,
-    '#/definitions/iocHeaderComponent/properties/props/properties/components/items',
+    {
+      pattern: IOC_HEADER_CHILD_PATH_RE,
+      schemas: iocHeaderControlSchemas,
+      schemaPath: '#/definitions/iocHeaderComponent/properties/props/properties/components/items',
+    },
     isIocHeaderChild,
   );
-  current = narrowDiscriminated(
-    document,
-    current,
-    FILTER_PATH_RE,
-    filterSchemas,
-    '#/properties/filters/items',
-  );
+  current = narrowDiscriminated(document, current, {
+    pattern: FILTER_PATH_RE,
+    schemas: filterSchemas,
+    schemaPath: '#/properties/filters/items',
+  });
   current = narrowParams(document, current);
   current = narrowBySchemaRef(document, current, TABLE_COLUMN_REFS, narrowTableColumnNode);
   current = narrowBySchemaRef(document, current, COMPONENT_ACTION_REFS, narrowComponentActionValue);

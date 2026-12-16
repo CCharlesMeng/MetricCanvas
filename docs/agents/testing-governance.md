@@ -37,3 +37,12 @@ pnpm mutation:audit -- --base origin/main  # 按需增量变异审计
   - 阻断全仓 `skip`/`only`/`fixme`、新增 `waitForTimeout` 与浏览器裸 `setTimeout`；存量台账（`tools/scripts/test-health-ledger.json`）**单向只拦新增债务**，已清退项不再阻断 CI，可经 `pnpm sync` 自动收紧；
   - PR diff 审计（配合 `check-diff-floor.mjs`）阻断新增 `skip`/`waitForTimeout`、删空整文件断言及将精确断言弱化为 `toBeDefined`/`toBeTruthy`；**不再因 `it.each` 归并减少字面 `expect(`/`it(` 数量而误杀**，亦无 14 天台账催办阻断；
   - 确经确认的断言/边界豁免统一使用唯一行内标记 **`floor-allow: <原因>`**（兼容旧 `@test-governance-allow-assertion-change:`）。
+
+
+## 4. 分包覆盖范围与台账
+
+`pnpm coverage:check` 先准备页面试验场所需的 SvelteKit 配置，再运行 V8 覆盖测试并检查 [未覆盖分支上限](../../tools/scripts/coverage-ratchet.json)。若复用已有报告，须确认它来自相同源码、配置与完整测试范围。单独执行 `node tools/scripts/check-coverage-ratchet.mjs` 只核对当前目录中的报告，无法证明报告的生成时间或执行了哪些测试。
+
+- [Vitest 配置](../../vitest.config.ts) 只纳入 `packages/*/src/**/*.ts`、`packages/engine/*/src/**/*.ts` 和 `apps/platform/src/**/*.ts`。引擎四层分别计数。页面试验场源码、组件 `.svelte`、`.svelte.ts`、声明文件和测试目录均在分母之外。架构的 12 层中只有 11 层计入这份台账。组件渲染及交互仍由对应测试验证。
+- 检查器按当前配置枚举文件，先核对 `coverage/coverage-summary.json` 的逐文件分支数，再查分包未覆盖上限。缺失、无法解析、空报告、漏包、漏文件、规范化路径重复、额外文件、未知包及非法分支计数均失败。缺少报告时重跑完整命令，文件不一致时先核实生成环境及配置范围。
+- 纯转出包须在台账解释零分支。其他包零分母失败。完整核对且未超限后，才可用 `--write-baseline` 收紧台账。变更覆盖分母须另做前后同口径对照并核实排除理由，不得据缺失的数据收紧上限。

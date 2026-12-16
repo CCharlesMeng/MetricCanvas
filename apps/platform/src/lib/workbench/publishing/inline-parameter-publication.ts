@@ -8,6 +8,21 @@ import {
 } from '@metriccanvas/page';
 import type { TextValue } from '../../page-bridge';
 
+type InlineParameterPublication = Pick<
+  InlineParameterPublicationController,
+  | 'snapshot'
+  | 'subscribe'
+  | 'prepare'
+  | 'select'
+  | 'setInputs'
+  | 'setTextReplacements'
+  | 'preview'
+  | 'confirmAndPublish'
+  | 'invalidate'
+  | 'cancel'
+  | 'dispose'
+>;
+
 export interface VerifiedParameterSource extends ExtractionContext {
   document: unknown;
 }
@@ -38,7 +53,11 @@ export interface InlineParameterPublicationOptions extends ParameterSourcePort {
   sourceKey(): string;
   preview(document: PageDocument, signal: AbortSignal): Promise<unknown>;
   /** Existing durable single-write path owns persistence and authoritative receipts. */
-  save(document: PageDocument, sourceKey: string, selectedIds: readonly string[]): Promise<InlineSaveReceipt>;
+  save(
+    document: PageDocument,
+    sourceKey: string,
+    selectedIds: readonly string[],
+  ): Promise<InlineSaveReceipt>;
 }
 
 function isPlainRecord(value: unknown): boolean {
@@ -46,14 +65,22 @@ function isPlainRecord(value: unknown): boolean {
 }
 
 function projectSaveReceipt(result: InlineSaveReceipt): Pick<InlinePublicationState, 'phase' | 'message'> {
-  const phase =
-    result.status === 'confirmed' ? 'published' : result.status === 'rejected' ? 'error' : result.status;
-  const fallbackMessage =
-    result.status === 'queued'
-      ? '已加入现有保存队列，等待提供方回执。'
-      : result.status === 'confirmed'
-        ? '提供方已确认保存。'
-        : '保存结果未确认，请核实原操作。';
+  let phase: InlinePublicationState['phase'];
+  if (result.status === 'confirmed') {
+    phase = 'published';
+  } else if (result.status === 'rejected') {
+    phase = 'error';
+  } else {
+    phase = result.status;
+  }
+  let fallbackMessage: string;
+  if (result.status === 'queued') {
+    fallbackMessage = '已加入现有保存队列，等待提供方回执。';
+  } else if (result.status === 'confirmed') {
+    fallbackMessage = '提供方已确认保存。';
+  } else {
+    fallbackMessage = '保存结果未确认，请核实原操作。';
+  }
   return { phase, message: result.message ?? fallbackMessage };
 }
 
@@ -87,7 +114,9 @@ class InlineParameterPublicationController {
 
   private emit(change: Partial<InlinePublicationState>): void {
     this.state = { ...this.state, ...change };
-    for (const listener of this.listeners) listener(this.snapshot());
+    for (const listener of this.listeners) {
+      listener(this.snapshot());
+    }
   }
 
   private isCurrent(): boolean {
@@ -107,28 +136,40 @@ class InlineParameterPublicationController {
   subscribe(listener: (state: InlinePublicationState) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
 
   async prepare(): Promise<void> {
-    if (this.submitted || this.state.phase === 'busy') return;
+    if (this.submitted || this.state.phase === 'busy') {
+      return;
+    }
     const turn = ++this.generation;
     this.emit({ phase: 'busy', message: '读取最终已验证查询…' });
     try {
       this.sourceKey = this.options.sourceKey();
       const source = await this.options.readVerifiedSource(this.sourceKey);
-      if (turn !== this.generation) return;
-      if (!this.isCurrent()) throw Error('来源已改变');
-      if (source.baseline !== this.sourceKey) throw Error('已验证查询基线与当前修订不一致');
+      if (turn !== this.generation) {
+        return;
+      }
+      if (!this.isCurrent()) {
+        throw Error('来源已改变');
+      }
+      if (source.baseline !== this.sourceKey) {
+        throw Error('已验证查询基线与当前修订不一致');
+      }
       const extraction = extractPageParams(source.document, source);
-      if (!extraction.ok) throw Error(extraction.issues[0].message);
+      if (!extraction.ok) {
+        throw Error(extraction.issues[0].message);
+      }
       this.textReplacements = {};
       this.emit({
         phase: 'review',
         extraction,
-        selected: extraction.candidates.filter((candidate) => candidate.defaultSelected).map((candidate) => candidate.id),
+        selected: extraction.candidates
+          .filter((candidate): boolean => candidate.defaultSelected)
+          .map((candidate): string => candidate.id),
         inputs: {},
         document: null,
         previewDocument: null,
@@ -136,32 +177,51 @@ class InlineParameterPublicationController {
         message: '核对原值与覆盖范围，选择参数后预览。',
       });
     } catch (error) {
-      if (turn === this.generation) this.emit({ phase: 'error', message: String(error) });
+      if (turn === this.generation) {
+        this.emit({ phase: 'error', message: String(error) });
+      }
     }
   }
 
   select(ids: string[]): void {
-    if (this.submitted || this.state.phase === 'busy') return;
+    if (this.submitted || this.state.phase === 'busy') {
+      return;
+    }
     this.clearPreviewState();
     this.emit({ selected: [...ids], phase: 'review' });
   }
 
   setInputs(inputs: Record<string, unknown>): void {
-    if (this.submitted || this.state.phase === 'busy') return;
+    if (this.submitted || this.state.phase === 'busy') {
+      return;
+    }
     this.clearPreviewState();
-    if (!isPlainRecord(inputs)) throw Error('参数必须为对象');
+    if (!isPlainRecord(inputs)) {
+      throw Error('参数必须为对象');
+    }
     this.emit({ inputs: structuredClone(inputs) });
   }
 
   setTextReplacements(replacements: Record<string, TextValue>): void {
-    if (this.submitted || this.state.phase === 'busy') return;
+    if (this.submitted || this.state.phase === 'busy') {
+      return;
+    }
     this.clearPreviewState();
-    if (!isPlainRecord(replacements)) throw Error('文本修正必须为对象');
+    if (!isPlainRecord(replacements)) {
+      throw Error('文本修正必须为对象');
+    }
     this.textReplacements = structuredClone(replacements);
   }
 
   async preview(): Promise<void> {
-    if (this.submitted || !this.state.extraction || this.state.phase === 'busy' || this.state.phase === 'stale') return;
+    if (
+      this.submitted ||
+      !this.state.extraction ||
+      this.state.phase === 'busy' ||
+      this.state.phase === 'stale'
+    ) {
+      return;
+    }
     if (!this.isCurrent()) {
       this.invalidate();
       return;
@@ -171,10 +231,21 @@ class InlineParameterPublicationController {
     this.controller = new AbortController();
     this.emit({ phase: 'busy', message: '以本次输入验证模板…' });
     try {
-      const selected = applyPageParamSelection(this.state.extraction, this.state.selected, this.textReplacements);
-      if (!selected.ok) throw Error(selected.issues[0].message);
-      const resolved = resolvePageParams(selected.document, { ...selected.originalValues, ...this.state.inputs });
-      if (!resolved.ok) throw Error(resolved.issues[0].message);
+      const selected = applyPageParamSelection(
+        this.state.extraction,
+        this.state.selected,
+        this.textReplacements,
+      );
+      if (!selected.ok) {
+        throw Error(selected.issues[0].message);
+      }
+      const resolved = resolvePageParams(selected.document, {
+        ...selected.originalValues,
+        ...this.state.inputs,
+      });
+      if (!resolved.ok) {
+        throw Error(resolved.issues[0].message);
+      }
       const result = await this.options.preview(resolved.document, this.controller.signal);
       if (turn !== this.generation || !this.isCurrent()) {
         this.invalidate();
@@ -189,13 +260,25 @@ class InlineParameterPublicationController {
       });
     } catch (error) {
       if (turn === this.generation) {
-        this.emit({ phase: 'error', message: String(error), previewDocument: null, document: null });
+        this.emit({
+          phase: 'error',
+          message: String(error),
+          previewDocument: null,
+          document: null,
+        });
       }
     }
   }
 
   async confirmAndPublish(): Promise<void> {
-    if (this.submitted || this.state.phase !== 'review' || !this.state.document || !this.state.previewDocument) return;
+    if (
+      this.submitted ||
+      this.state.phase !== 'review' ||
+      !this.state.document ||
+      !this.state.previewDocument
+    ) {
+      return;
+    }
     if (!this.isCurrent()) {
       this.invalidate();
       return;
@@ -206,23 +289,37 @@ class InlineParameterPublicationController {
     this.emit({ phase: 'busy', submissionStarted: true, message: '提交无值模板…' });
     try {
       const result = await this.options.save(document, this.sourceKey, [...this.state.selected]);
-      if (turn !== this.generation) return;
+      if (turn !== this.generation) {
+        return;
+      }
       this.emit(projectSaveReceipt(result));
     } catch (error) {
-      if (turn === this.generation) this.emit({ phase: 'unknown', message: `保存结果未确认：${String(error)}` });
+      if (turn === this.generation) {
+        this.emit({ phase: 'unknown', message: `保存结果未确认：${String(error)}` });
+      }
     }
   }
 
   invalidate(): void {
-    if (!this.sourceKey || this.isCurrent() || this.submitted) return;
+    if (!this.sourceKey || this.isCurrent() || this.submitted) {
+      return;
+    }
     this.clearPreviewState();
     this.emit({ phase: 'stale', extraction: null, message: '来源修订或身份已改变，请重新准备。' });
   }
 
   cancel(): void {
-    if (this.submitted) return;
+    if (this.submitted) {
+      return;
+    }
     this.clearPreviewState();
-    this.emit({ phase: 'idle', extraction: null, selected: [], inputs: {}, message: '已取消本次评审。' });
+    this.emit({
+      phase: 'idle',
+      extraction: null,
+      selected: [],
+      inputs: {},
+      message: '已取消本次评审。',
+    });
   }
 
   dispose(): void {
@@ -232,19 +329,23 @@ class InlineParameterPublicationController {
   }
 }
 
-export function createInlineParameterPublication(options: InlineParameterPublicationOptions) {
+export function createInlineParameterPublication(
+  options: InlineParameterPublicationOptions,
+): InlineParameterPublication {
   const controller = new InlineParameterPublicationController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (state: InlinePublicationState) => void) => controller.subscribe(listener),
-    prepare: () => controller.prepare(),
-    select: (ids: string[]) => controller.select(ids),
-    setInputs: (inputs: Record<string, unknown>) => controller.setInputs(inputs),
-    setTextReplacements: (replacements: Record<string, TextValue>) => controller.setTextReplacements(replacements),
-    preview: () => controller.preview(),
-    confirmAndPublish: () => controller.confirmAndPublish(),
-    invalidate: () => controller.invalidate(),
-    cancel: () => controller.cancel(),
-    dispose: () => controller.dispose(),
+    snapshot: (): InlinePublicationState => controller.snapshot(),
+    subscribe: (listener: (state: InlinePublicationState) => void): (() => void) =>
+      controller.subscribe(listener),
+    prepare: (): Promise<void> => controller.prepare(),
+    select: (ids: string[]): void => controller.select(ids),
+    setInputs: (inputs: Record<string, unknown>): void => controller.setInputs(inputs),
+    setTextReplacements: (replacements: Record<string, TextValue>): void =>
+      controller.setTextReplacements(replacements),
+    preview: (): Promise<void> => controller.preview(),
+    confirmAndPublish: (): Promise<void> => controller.confirmAndPublish(),
+    invalidate: (): void => controller.invalidate(),
+    cancel: (): void => controller.cancel(),
+    dispose: (): void => controller.dispose(),
   };
 }

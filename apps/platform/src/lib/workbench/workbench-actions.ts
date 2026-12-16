@@ -24,7 +24,10 @@ import {
 import { editProperty, type PropertyEdit } from './editing/property-edit';
 import { editReportDate, type ReportDateEdit } from './editing/report-date-edit';
 import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
-import type { createParameterInstanceSession, ParameterInstancePort } from './publishing/parameter-instance';
+import type {
+  createParameterInstanceSession,
+  ParameterInstancePort,
+} from './publishing/parameter-instance';
 import type { NoticeActionKind } from './workbench-notices';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-dom';
 import {
@@ -74,11 +77,11 @@ export interface WorkbenchRecordActionContext {
   recordManager: ReturnType<typeof createAssetManagement>;
 }
 
-export function relocateWorkbenchSelection(store: WorkbenchStore) {
+export function relocateWorkbenchSelection(store: WorkbenchStore): void {
   store.relocateSelection();
 }
 
-export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: DocumentEditResult) {
+export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: DocumentEditResult): void {
   if (result.ok) {
     if (store.coordinator.replaceDraft(result.draft)) {
       store.relocateSelection();
@@ -89,7 +92,7 @@ export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: Docume
   }
 }
 
-export function applyWorkbenchDraftResult(store: WorkbenchStore, result: DocumentEditResult) {
+export function applyWorkbenchDraftResult(store: WorkbenchStore, result: DocumentEditResult): void {
   if ((!store.savePending || store.flushingInput) && store.currentDraft) {
     applyWorkbenchDocumentEdit(store, result);
   }
@@ -98,7 +101,7 @@ export function applyWorkbenchDraftResult(store: WorkbenchStore, result: Documen
 export function applyWorkbenchComponentEdit(
   store: WorkbenchStore,
   edit: Parameters<typeof editComponent>[2],
-) {
+): void {
   if (
     (!store.savePending || store.flushingInput) &&
     store.currentDraft &&
@@ -111,7 +114,7 @@ export function applyWorkbenchComponentEdit(
   }
 }
 
-export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: ReportDateEdit) {
+export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: ReportDateEdit): void {
   const draft = store.currentDraft;
   if (
     draft &&
@@ -134,7 +137,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export async function undoWorkbenchEdit(store: WorkbenchStore) {
+export async function undoWorkbenchEdit(store: WorkbenchStore): Promise<void> {
   try {
     await store.coordinator.undo();
     store.relocateSelection();
@@ -144,7 +147,7 @@ export async function undoWorkbenchEdit(store: WorkbenchStore) {
   }
 }
 
-export async function redoWorkbenchEdit(store: WorkbenchStore) {
+export async function redoWorkbenchEdit(store: WorkbenchStore): Promise<void> {
   try {
     await store.coordinator.redo();
     store.relocateSelection();
@@ -154,8 +157,10 @@ export async function redoWorkbenchEdit(store: WorkbenchStore) {
   }
 }
 
-export async function directPublishWorkbench(store: WorkbenchStore) {
-  if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) return;
+export async function directPublishWorkbench(store: WorkbenchStore): Promise<void> {
+  if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) {
+    return;
+  }
   store.saveError = '';
   try {
     await store.coordinator.publish();
@@ -167,8 +172,12 @@ export async function directPublishWorkbench(store: WorkbenchStore) {
 function formatSavedPreviewStatus(
   isDraft: boolean | null | undefined,
 ): '草稿' | '已发布' | '状态待核实' {
-  if (isDraft === false) return '已发布';
-  if (isDraft === true) return '草稿';
+  if (isDraft === false) {
+    return '已发布';
+  }
+  if (isDraft === true) {
+    return '草稿';
+  }
   return '状态待核实';
 }
 
@@ -194,24 +203,28 @@ export async function readWorkbenchSavedPreview(
   return revision;
 }
 
-export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string) {
+export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string): void {
   const draft = store.currentDraft;
-  if (!draft || (store.savePending && !store.flushingInput)) return;
+  if (!draft || (store.savePending && !store.flushingInput)) {
+    return;
+  }
   applyWorkbenchDocumentEdit(store, editPageTitle(draft, value));
 }
 
-export async function executeWorkbenchSaveRevision(store: WorkbenchStore) {
+export async function executeWorkbenchSaveRevision(store: WorkbenchStore): Promise<void> {
   if (store.cloudAgent) {
     await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;
   }
-  if (!store.currentDocument || !store.pageModel || store.saveBlocked) return;
+  if (!store.currentDocument || !store.pageModel || store.saveBlocked) {
+    return;
+  }
   flushWorkbenchActiveInput(store);
   store.saveError = '';
   await store.coordinator.save();
 }
 
-export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?: string | null) {
+export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?: string | null): Promise<void> {
   const snapshot = store.coordinator.snapshot();
   const pageId =
     snapshot.ref?.pageId ?? String(snapshot.draft?.pageDocument.id ?? fallbackPageId ?? '');
@@ -234,7 +247,7 @@ export async function handleWorkbenchNoticeAction(
   kind: NoticeActionKind,
   fallbackPageId?: string | null,
   navigateToManage?: () => unknown,
-) {
+): Promise<void> {
   if (kind === 'save') {
     await executeWorkbenchSaveRevision(store);
   } else if (kind === 'retry-sync') {
@@ -253,13 +266,15 @@ export async function handleWorkbenchNoticeAction(
 }
 
 /** 画布创作意图分发:选中进检查器,重排与标题/宽度编辑走本地文档改写。 */
-export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: AuthoringIntent) {
+export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: AuthoringIntent): void {
   if (intent.type === 'select_component') {
     store.selectedComponent = intent.locator;
     return;
   }
   const draft = store.currentDraft;
-  if ((store.savePending && !store.flushingInput) || !draft) return;
+  if ((store.savePending && !store.flushingInput) || !draft) {
+    return;
+  }
   if (intent.type === 'move_component') {
     const result = moveComponent(draft, intent.locator, intent.destination);
     applyWorkbenchDocumentEdit(store, result);
@@ -277,19 +292,23 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
 }
 
 /** 组件形态切换通过浏览器局部构造即时改写工作副本。 */
-export function changeWorkbenchComponentType(store: WorkbenchStore, type: string) {
+export function changeWorkbenchComponentType(store: WorkbenchStore, type: string): void {
   const draft = store.currentDraft;
   const selected = store.selectedComponent;
-  if (store.savePending || !draft || !selected || !store.selectedView?.dataSourceId) return;
+  if (store.savePending || !draft || !selected || !store.selectedView?.dataSourceId) {
+    return;
+  }
   applyWorkbenchDocumentEdit(
     store,
     changeComponentType(draft, selected, type as Parameters<typeof changeComponentType>[2]),
   );
 }
 
-export function selectWorkbenchComponentFromList(store: WorkbenchStore, componentId: string) {
+export function selectWorkbenchComponentFromList(store: WorkbenchStore, componentId: string): void {
   const canvasDocument = store.canvasDocument;
-  if (!canvasDocument) return;
+  if (!canvasDocument) {
+    return;
+  }
   store.selectedComponent = locatorOfComponent(canvasDocument, componentId);
   scrollComponentIntoView(store, componentId);
 }
@@ -303,31 +322,48 @@ export function applyWorkbenchPropertyEdit(
     return '页面当前不可编辑。';
   }
   const selected = store.selectedComponent;
-  if (!selected && edit.kind !== 'presentation') return '请先选择组件。';
+  if (!selected && edit.kind !== 'presentation') {
+    return '请先选择组件。';
+  }
   const result = editProperty(draft, selected ?? { sectionId: '', componentId: '' }, edit);
-  if (!result.ok && edit.kind === 'presentation') return result.message;
+  if (!result.ok && edit.kind === 'presentation') {
+    return result.message;
+  }
   applyWorkbenchDocumentEdit(store, result);
-  if (!result.ok) return result.message;
+  if (!result.ok) {
+    return result.message;
+  }
 }
 
 export function moveWorkbenchComponentFromList(
   store: WorkbenchStore,
   intent: Extract<AuthoringIntent, { type: 'move_component' }>,
-) {
+): void {
   const draft = store.currentDraft;
-  if (store.savePending || store.previewOpen || store.loading || !draft) return;
+  if (store.savePending || store.previewOpen || store.loading || !draft) {
+    return;
+  }
   applyWorkbenchDocumentEdit(store, moveComponent(draft, intent.locator, intent.destination));
+}
+
+function requiredDraftVersion(version: number | undefined): number {
+  if (version === undefined || !Number.isInteger(version) || version < 1) {
+    throw Error('必须选择草稿版本。');
+  }
+  return version;
 }
 
 export async function manageWorkbenchPageRecord(
   ctx: WorkbenchRecordActionContext,
   action: 'remove' | 'restore',
   version?: number,
-) {
+): Promise<void> {
   const { coordinator } = ctx.store;
   const ref = coordinator.requireSynchronizedRef();
   const result =
-    action === 'remove' ? ctx.recordManager.remove(ref) : ctx.recordManager.restore(ref, version!);
+    action === 'remove'
+      ? ctx.recordManager.remove(ref)
+      : ctx.recordManager.restore(ref, requiredDraftVersion(version));
   const preparation = coordinator.beginPreparation();
   let outcome: Awaited<typeof result>;
   try {
@@ -335,7 +371,9 @@ export async function manageWorkbenchPageRecord(
   } finally {
     preparation.release();
   }
-  if (outcome.status !== 'confirmed') throw Error(outcome.message);
+  if (outcome.status !== 'confirmed') {
+    throw Error(outcome.message);
+  }
   if (action === 'remove') {
     await ctx.services.workSession.forgetAsset(ref);
     await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);

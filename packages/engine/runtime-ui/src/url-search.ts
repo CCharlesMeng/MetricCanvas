@@ -1,6 +1,11 @@
 import { debugWarn } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
-import { filterURLKeys, parseRuntimePage, usesIocRegion, walkPageComponents } from '@metriccanvas/page/internal';
+import {
+  filterURLKeys,
+  parseRuntimePage,
+  usesIocRegion,
+  walkPageComponents,
+} from '@metriccanvas/page/internal';
 import type { RuntimeNavigation } from './types';
 
 interface PageURLKeySets {
@@ -12,20 +17,30 @@ function collectPageURLKeys(page: Page): PageURLKeySets {
   const owned = new Set<string>();
   const disabled = new Set<string>();
   const iocRegion = usesIocRegion(page);
-  for (const parameter of page.params ?? []) owned.add(parameter.id);
+  for (const parameter of page.params ?? []) {
+    owned.add(parameter.id);
+  }
   for (const filter of page.filters ?? []) {
     if (filter.urlParams === false) {
-      for (const key of Object.values(filterURLKeys({ ...filter, urlParams: undefined }, iocRegion))) {
+      for (const key of Object.values(
+        filterURLKeys({ ...filter, urlParams: undefined }, iocRegion),
+      )) {
         disabled.add(key);
       }
     } else {
-      for (const key of Object.values(filterURLKeys(filter, iocRegion))) owned.add(key);
+      for (const key of Object.values(filterURLKeys(filter, iocRegion))) {
+        owned.add(key);
+      }
     }
   }
-  walkPageComponents(page, component => {
-    if (component.type !== 'tabContainer') return;
+  walkPageComponents(page, (component): void => {
+    if (component.type !== 'tabContainer') {
+      return;
+    }
     owned.add(`tab.${component.id}`);
-    if (component.props.initialTabUrlParam) owned.add(component.props.initialTabUrlParam);
+    if (component.props.initialTabUrlParam) {
+      owned.add(component.props.initialTabUrlParam);
+    }
   });
   return { owned, disabled };
 }
@@ -38,14 +53,18 @@ export function pageManagedURLKeys(page: Page): readonly string[] {
 /** Return the URL query keys actively watched by a raw or parsed page document (excludes `urlParams: false`). */
 export function pageWatchedURLKeys(document: unknown): readonly string[] {
   const parsed = parseRuntimePage(document);
-  if (!parsed.ok) return [];
+  if (!parsed.ok) {
+    return [];
+  }
   return [...collectPageURLKeys(parsed.page).owned];
 }
 
 /** Compare two query strings using only the URL keys watched by a raw or parsed page document. */
 export function samePageURLInputs(document: unknown, left: string, right: string): boolean {
   const parsed = parseRuntimePage(document);
-  if (!parsed.ok) return sameURLSearch(left, right);
+  if (!parsed.ok) {
+    return sameURLSearch(left, right);
+  }
   return samePageURLInput(parsed.page, left, right);
 }
 
@@ -54,7 +73,9 @@ export function sameNavigationShape(
   left: RuntimeNavigation | undefined,
   right: RuntimeNavigation | undefined,
 ): boolean {
-  if (left === right) return true;
+  if (left === right) {
+    return true;
+  }
   return (
     Boolean(left?.resolveHref) === Boolean(right?.resolveHref) &&
     Boolean(left?.resolveTargetInputs) === Boolean(right?.resolveTargetInputs) &&
@@ -73,12 +94,18 @@ export function sameURLSearch(left: string, right: string): boolean {
   const rightParams = new URLSearchParams(right);
   const leftKeys = new Set(leftParams.keys());
   const rightKeys = new Set(rightParams.keys());
-  if (leftKeys.size !== rightKeys.size) return false;
+  if (leftKeys.size !== rightKeys.size) {
+    return false;
+  }
   for (const key of leftKeys) {
     const leftValues = leftParams.getAll(key);
     const rightValues = rightParams.getAll(key);
-    if (leftValues.length !== rightValues.length) return false;
-    if (leftValues.some((value, index) => value !== rightValues[index])) return false;
+    if (leftValues.length !== rightValues.length) {
+      return false;
+    }
+    if (leftValues.some((value, index): boolean => value !== rightValues[index])) {
+      return false;
+    }
   }
   return true;
 }
@@ -91,7 +118,11 @@ export function samePageURLInput(page: Page, left: string, right: string): boole
 function pageOwnedSearch(page: Page, search: string): string {
   const { owned } = collectPageURLKeys(page);
   const query = new URLSearchParams(search);
-  for (const key of new Set(query.keys())) if (!owned.has(key)) query.delete(key);
+  for (const key of new Set(query.keys())) {
+    if (!owned.has(key)) {
+      query.delete(key);
+    }
+  }
   return query.toString();
 }
 
@@ -105,10 +136,14 @@ export function mergePreservedHostSearch(
   const current = new URLSearchParams(currentSearch);
   const incoming = new URLSearchParams(incomingSearch);
   for (const key of new Set(current.keys())) {
-    if (!owned.has(key)) current.delete(key);
+    if (!owned.has(key)) {
+      current.delete(key);
+    }
   }
   for (const [key, value] of incoming) {
-    if (owned.has(key) || disabled.has(key)) continue;
+    if (owned.has(key) || disabled.has(key)) {
+      continue;
+    }
     current.append(key, value);
   }
   return current.toString();
@@ -119,7 +154,9 @@ export function pageURLSearch(page: Page, search: string): string {
   const { owned, disabled } = collectPageURLKeys(page);
   const query = new URLSearchParams(search);
   for (const key of new Set(query.keys())) {
-    if (!owned.has(key) && disabled.has(key)) query.delete(key);
+    if (!owned.has(key) && disabled.has(key)) {
+      query.delete(key);
+    }
   }
   return query.toString();
 }
@@ -132,7 +169,9 @@ export function replaceRuntimeSearch(
 ): void {
   try {
     const replaceSearch = navigation?.replaceSearch;
-    if (!replaceSearch) return;
+    if (!replaceSearch) {
+      return;
+    }
     const result = page
       ? replaceSearch(search, { managedKeys: pageManagedURLKeys(page) })
       : replaceSearch(search);
@@ -146,8 +185,14 @@ function reportSearchError(error: unknown): void {
   debugWarn('MetricCanvas URL synchronization failed', error);
 }
 
-export function initializeURLSearch(page: Page, search: string, navigation?: RuntimeNavigation): string {
+export function initializeURLSearch(
+  page: Page,
+  search: string,
+  navigation?: RuntimeNavigation,
+): string {
   const cleaned = pageURLSearch(page, search);
-  if (!sameURLSearch(cleaned, search)) replaceRuntimeSearch(navigation, cleaned, page);
+  if (!sameURLSearch(cleaned, search)) {
+    replaceRuntimeSearch(navigation, cleaned, page);
+  }
   return cleaned;
 }

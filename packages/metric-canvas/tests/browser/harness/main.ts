@@ -1,4 +1,8 @@
 import { mount } from 'svelte';
 import Harness from './Harness.svelte';
 
-mount(Harness, { target: document.getElementById('app')! });
+const target = document.getElementById('app');
+if (!target) {
+  throw new Error('Missing #app in canvas test harness');
+}
+mount(Harness, { target });

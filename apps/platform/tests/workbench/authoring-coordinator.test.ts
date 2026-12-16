@@ -1,114 +1,389 @@
-import { describe, expect, it, vi } from 'vitest';
+import { setImmediate as flush } from 'node:timers/promises';
+import { type Mock, describe, expect, it, vi } from 'vitest';
+import { classifyPlatformError } from '../../src/lib/page-assets/error-guidance';
+import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT } from '../../src/lib/dialogue/port';
-import { createAuthoringCoordinator, confirmedPageAssetCapabilities, type AuthoringPort } from '../../src/lib/workbench/session/authoring-coordinator';
+import {
+  createAuthoringCoordinator,
+  confirmedPageAssetCapabilities,
+  type AuthoringPort,
+} from '../../src/lib/workbench/session/authoring-coordinator';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { PageAssetsError, type PageRevision } from '../../src/lib/page-assets/contract';
-const document = { schemaVersion: '6.5', layout: 'report', id: 'p', dataSources: {}, sections: [{ id: 's', title: 's', container: 'panel', components: [{ id: 't', type: 'text', layout: { span: 12 }, props: { title: '原标题', body: 'body' } }] }] };
+import { requireFixtureValue } from '../support/require-fixture-value';
+const document = {
+  schemaVersion: '6.5',
+  layout: 'report',
+  id: 'p',
+  dataSources: {},
+  sections: [
+    {
+      id: 's',
+      title: 's',
+      container: 'panel',
+      components: [
+        { id: 't', type: 'text', layout: { span: 12 }, props: { title: '原标题', body: 'body' } },
+      ],
+    },
+  ],
+};
 function revision(id = 'r1'): PageRevision {
-  return { pageId: 'p', resourceId: 'resource', revisionId: id, revisionNumber: 1, document: document as PageRevision['document'], baseRevisionId: null, contentHash: '', dataContextVersion: null, createdBy: '', createdAt: '' };
+  return {
+    pageId: 'p',
+    resourceId: 'resource',
+    revisionId: id,
+    revisionNumber: 1,
+    document: document as PageRevision['document'],
+    baseRevisionId: null,
+    contentHash: '',
+    dataContextVersion: null,
+    createdBy: '',
+    createdAt: '',
+  };
 }
-function setup(save = vi.fn(async () => revision('r2'))) {
+type CoordinatorFixture = {
+  port: AuthoringPort;
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  save: Mock<() => Promise<PageRevision>>;
+  identity: () => void;
+};
+
+function setup(
+  save = vi.fn(async (): Promise<PageRevision> => revision('r2')),
+): CoordinatorFixture {
   let identity = { actorId: 'alice', workspaceId: 'work' };
-  const port: AuthoringPort = { capabilities: confirmedPageAssetCapabilities, getLatest: vi.fn(async () => revision()), getRevision: vi.fn(async () => revision()), saveRevision: save };
-  const coordinator = createAuthoringCoordinator({ port, identity: () => identity, operationId: () => 'op-1' });
-  return { port, coordinator, save, identity: () => { identity = { actorId: 'bob', workspaceId: 'work' }; } };
+  const port: AuthoringPort = {
+    capabilities: confirmedPageAssetCapabilities,
+    getLatest: vi.fn(async (): Promise<PageRevision> => revision()),
+    getRevision: vi.fn(async (): Promise<PageRevision> => revision()),
+    saveRevision: save,
+  };
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: (): { actorId: string; workspaceId: string } => identity,
+    operationId: (): string => 'op-1',
+  });
+  return {
+    port,
+    coordinator,
+    save,
+    identity: (): void => {
+      identity = { actorId: 'bob', workspaceId: 'work' };
+    },
+  };
 }
-describe('authoring coordination public boundary', () => {
-  it('opens, edits through one working copy, saves once against exact resource/base and preserves provider limits', async () => {
-    const { coordinator, save } = setup(); await coordinator.load('p');
-    const draft = coordinator.snapshot().draft!;
+describe('authoring coordination public boundary', (): void => {
+  it('opens, edits through one working copy, saves once against exact resource/base and preserves provider limits', async (): Promise<void> => {
+    const { coordinator, save } = setup();
+    await coordinator.load('p');
+    const draft = requireFixtureValue(coordinator.snapshot().draft, '当前工作副本');
     expect(coordinator.replaceDraft(draft)).toBe(true);
     const outcome = await coordinator.save();
-    expect(outcome).toMatchObject({ status: 'saved', assurance: 'provider-response', context: { operationId: 'op-1' }, ref: { pageId: 'p', revisionId: 'r2', resourceId: 'resource' } });
+    expect(outcome).toMatchObject({
+      status: 'saved',
+      assurance: 'provider-response',
+      context: { operationId: 'op-1' },
+      ref: { pageId: 'p', revisionId: 'r2', resourceId: 'resource' },
+    });
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0]).toMatchObject(['p', { baseRevisionId: 'r1', resourceId: 'resource', idempotencyKey: 'op-1' }]);
-    expect(coordinator.capabilities).toMatchObject({ history: false, stableSave: false, exactRead: false });
-    await expect(coordinator.readSavedDraft('opaque', new AbortController().signal)).rejects.toThrow('CAPABILITY_UNAVAILABLE');
+    expect(save.mock.calls[0]).toMatchObject([
+      'p',
+      { baseRevisionId: 'r1', resourceId: 'resource', idempotencyKey: 'op-1' },
+    ]);
+    expect(coordinator.capabilities).toMatchObject({
+      history: false,
+      stableSave: false,
+      exactRead: false,
+    });
+    await expect(
+      coordinator.readSavedDraft('opaque', new AbortController().signal),
+    ).rejects.toThrow('CAPABILITY_UNAVAILABLE');
   });
-  it('unknown save result blocks new sends, writes and loads while preserving local content', async () => {
-    const { coordinator, save } = setup(vi.fn(async () => { throw Error('offline'); }));
-    await coordinator.load('p'); expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
-    const draft = coordinator.snapshot().draft!; expect(coordinator.replaceDraft(draft)).toBe(false);
-    await coordinator.save(); await coordinator.load('other'); expect(save).toHaveBeenCalledTimes(1);
+  it('unknown save result blocks new sends, writes and loads while preserving local content', async (): Promise<void> => {
+    const { coordinator, save } = setup(
+      vi.fn(async (): Promise<never> => {
+        throw Error('offline');
+      }),
+    );
+    await coordinator.load('p');
+    expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
+    const draft = requireFixtureValue(coordinator.snapshot().draft, '当前工作副本');
+    expect(coordinator.replaceDraft(draft)).toBe(false);
+    await coordinator.save();
+    await coordinator.load('other');
+    expect(save).toHaveBeenCalledTimes(1);
     expect(coordinator.snapshot().draft?.pageDocument.id).toBe('p');
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
   });
-  it('pending duplicates and manual edits do not issue another request; identity change leaves an unknown result', async () => {
+  it('pending duplicates and manual edits do not issue another request; identity change leaves an unknown result', async (): Promise<void> => {
     let resolve!: (revision: PageRevision) => void;
-    const save = vi.fn(() => new Promise<PageRevision>((done) => { resolve = done; }));
-    const { coordinator, identity } = setup(save); await coordinator.load('p');
-    const pending = coordinator.save(); expect(await coordinator.save()).toMatchObject({ status: 'pending' });
-    expect(coordinator.replaceDraft(coordinator.snapshot().draft!)).toBe(false);
-    identity(); resolve(revision('r2')); expect(await pending).toMatchObject({ status: 'unknown' });
-    expect(coordinator.snapshot().ref?.revisionId).toBe('r1'); expect(save).toHaveBeenCalledTimes(1);
+    const save = vi.fn(
+      (): Promise<PageRevision> =>
+        new Promise<PageRevision>((done): void => {
+          resolve = done;
+        }),
+    );
+    const { coordinator, identity, port } = setup(save);
+    await coordinator.load('p');
+    const pending = coordinator.save();
+    expect(await coordinator.save()).toMatchObject({ status: 'pending' });
+    await coordinator.load('p', { refreshCurrent: true });
+    expect(coordinator.snapshot().error).toContain('当前操作尚未结束');
+    expect(port.getLatest).toHaveBeenCalledTimes(1);
+    expect(
+      coordinator.replaceDraft(requireFixtureValue(coordinator.snapshot().draft, '当前工作副本')),
+    ).toBe(false);
+    identity();
+    resolve(revision('r2'));
+    expect(await pending).toMatchObject({ status: 'unknown' });
+    expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
+    expect(save).toHaveBeenCalledTimes(1);
   });
-  it('known conflict stays rejected and preserves the working copy without resending', async () => {
-    const { coordinator, save } = setup(vi.fn(async () => { throw new PageAssetsError('REVISION_CONFLICT', 'conflict', 409); }));
-    await coordinator.load('p'); expect(await coordinator.save()).toMatchObject({ status: 'rejected', code: 'REVISION_CONFLICT' });
-    await coordinator.save(); expect(save).toHaveBeenCalledTimes(1); expect(coordinator.snapshot().draft?.pageDocument).toEqual(document);
+  it('known conflict stays rejected and preserves the working copy without resending', async (): Promise<void> => {
+    const { coordinator, save } = setup(
+      vi.fn(async (): Promise<never> => {
+        throw new PageAssetsError('REVISION_CONFLICT', 'conflict', 409);
+      }),
+    );
+    await coordinator.load('p');
+    expect(await coordinator.save()).toMatchObject({
+      status: 'rejected',
+      code: 'REVISION_CONFLICT',
+    });
+    await coordinator.save();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(coordinator.snapshot().draft?.pageDocument).toEqual(document);
   });
-  it('mismatched save receipt is unknown, preview refuses a different revision', async () => {
-    const { coordinator } = setup(vi.fn(async () => ({ ...revision('r2'), pageId: 'other' })));
-    await coordinator.load('p'); expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
-    await expect(coordinator.preview({ pageId: 'p', resourceId: 'resource', revisionId: 'old' })).rejects.toThrow('RESPONSE_MISMATCH');
+  it('mismatched save receipt is unknown, preview refuses a different revision', async (): Promise<void> => {
+    const { coordinator } = setup(
+      vi.fn(async (): Promise<PageRevision> => ({ ...revision('r2'), pageId: 'other' })),
+    );
+    await coordinator.load('p');
+    expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
+    await expect(
+      coordinator.preview({ pageId: 'p', resourceId: 'resource', revisionId: 'old' }),
+    ).rejects.toThrow('RESPONSE_MISMATCH');
   });
-  it('a late load cannot replace manual changes and invalid pages keep the current document', async () => {
-    const { coordinator, port } = setup(); await coordinator.load('p');
+  it('a late load cannot replace manual changes and invalid pages keep the current document', async (): Promise<void> => {
+    const { coordinator, port } = setup();
+    await coordinator.load('p');
     let resolve!: (revision: PageRevision) => void;
-    port.getLatest = vi.fn(() => new Promise<PageRevision>((done) => { resolve = done; }));
+    port.getLatest = vi.fn(
+      (): Promise<PageRevision> =>
+        new Promise<PageRevision>((done): void => {
+          resolve = done;
+        }),
+    );
     const loading = coordinator.load('p');
-    const edited = structuredClone(document); edited.sections[0].components[0].props.title = '手工标题';
-    const parsed = createCanvasAuthoringDraft(edited); if (!parsed.ok) throw Error(parsed.message);
-    coordinator.replaceDraft(parsed.draft); resolve(revision()); await loading;
+    const edited = structuredClone(document);
+    edited.sections[0].components[0].props.title = '手工标题';
+    const parsed = createCanvasAuthoringDraft(edited);
+    if (!parsed.ok) {
+      throw Error(parsed.message);
+    }
+    coordinator.replaceDraft(parsed.draft);
+    resolve(revision());
+    await loading;
     expect(JSON.stringify(coordinator.snapshot().draft)).toContain('手工标题');
-    port.getLatest = async () => ({ ...revision(), document: { ...revision().document, sections: [] } });
-    await coordinator.load('p'); expect(JSON.stringify(coordinator.snapshot().draft)).toContain('手工标题');
+    port.getLatest = async (): Promise<PageRevision> => ({
+      ...revision(),
+      document: { ...revision().document, sections: [] },
+    });
+    await coordinator.load('p');
+    expect(JSON.stringify(coordinator.snapshot().draft)).toContain('手工标题');
     coordinator.dispose();
   });
 });
 
-it('does not send a previous identity’s working copy under a new identity', async () => {
-  const { coordinator, identity, save } = setup(); await coordinator.load('p'); identity();
+it('does not send a previous identity’s working copy under a new identity', async (): Promise<void> => {
+  const { coordinator, identity, save } = setup();
+  await coordinator.load('p');
+  identity();
   expect(await coordinator.save()).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
   expect(save).not.toHaveBeenCalled();
 });
 
-it('preserves unsaved work and rejects a notification for a different page', async () => {
-  const { coordinator } = setup(); await coordinator.load('p');
-  expect(coordinator.acceptSavedDraft({ draftId: 'x', ref: { pageId: 'other', revisionId: 'r3', resourceId: 'm' }, document: { ...revision().document, id: 'other' } })).toBe(false);
-  const edited = structuredClone(document); edited.sections[0].components[0].props.title = '未保存';
-  const parsed = createCanvasAuthoringDraft(edited); if (!parsed.ok) throw Error(parsed.message);
+it('preserves unsaved work and rejects a notification for a different page', async (): Promise<void> => {
+  const { coordinator } = setup();
+  await coordinator.load('p');
+  expect(
+    coordinator.acceptSavedDraft({
+      draftId: 'x',
+      ref: { pageId: 'other', revisionId: 'r3', resourceId: 'm' },
+      document: { ...revision().document, id: 'other' },
+    }),
+  ).toBe(false);
+  const edited = structuredClone(document);
+  edited.sections[0].components[0].props.title = '未保存';
+  const parsed = createCanvasAuthoringDraft(edited);
+  if (!parsed.ok) {
+    throw Error(parsed.message);
+  }
   coordinator.replaceDraft(parsed.draft);
-  await expect(coordinator.readSavedDraft('r3', new AbortController().signal)).rejects.toThrow('未保存修改');
-  expect(coordinator.snapshot().dirty).toBe(true); expect(JSON.stringify(coordinator.snapshot().draft)).toContain('未保存');
+  await expect(coordinator.readSavedDraft('r3', new AbortController().signal)).rejects.toThrow(
+    '未保存修改',
+  );
+  expect(coordinator.snapshot().dirty).toBe(true);
+  expect(JSON.stringify(coordinator.snapshot().draft)).toContain('未保存');
 });
 
-it('refuses valid documents whose page ID differs from the requested asset', async () => {
-  const { coordinator, port } = setup(); await coordinator.load('p');
-  port.getLatest = async () => ({ ...revision(), document: { ...revision().document, id: 'foreign' } });
-  await coordinator.load('p'); expect(coordinator.snapshot().draft?.pageDocument.id).toBe('p');
+it('refuses valid documents whose page ID differs from the requested asset', async (): Promise<void> => {
+  const { coordinator, port } = setup();
+  await coordinator.load('p');
+  port.getLatest = async (): Promise<PageRevision> => ({
+    ...revision(),
+    document: { ...revision().document, id: 'foreign' },
+  });
+  await coordinator.load('p');
+  expect(coordinator.snapshot().draft?.pageDocument.id).toBe('p');
   expect(coordinator.snapshot().error).toContain('RESPONSE_MISMATCH');
-  port.getRevision = (pageId) => port.getLatest(pageId);
-  await expect(coordinator.preview({ pageId: 'p', revisionId: 'r1', resourceId: 'resource' })).rejects.toThrow('RESPONSE_MISMATCH');
+  port.getRevision = (pageId): Promise<PageRevision> => port.getLatest(pageId);
+  await expect(
+    coordinator.preview({ pageId: 'p', revisionId: 'r1', resourceId: 'resource' }),
+  ).rejects.toThrow('RESPONSE_MISMATCH');
 });
 
-
-it('does not advance the base when a PUT receipt changes the opened resource', async () => {
-  const { coordinator } = setup(vi.fn(async () => ({ ...revision('r2'), resourceId: 'different-resource' })));
-  await coordinator.load('p'); expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
-  expect(coordinator.snapshot().ref).toEqual({ pageId: 'p', revisionId: 'r1', resourceId: 'resource' });
+it('does not advance the base when a PUT receipt changes the opened resource', async (): Promise<void> => {
+  const { coordinator } = setup(
+    vi.fn(
+      async (): Promise<PageRevision> => ({ ...revision('r2'), resourceId: 'different-resource' }),
+    ),
+  );
+  await coordinator.load('p');
+  expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
+  expect(coordinator.snapshot().ref).toEqual({
+    pageId: 'p',
+    revisionId: 'r1',
+    resourceId: 'resource',
+  });
 });
 
-it('retries an ID after workbench rejection, then deduplicates successful delivery', async () => {
-  const { coordinator, port } = setup(); await coordinator.load('p');
+it('retries an ID after workbench rejection, then deduplicates successful delivery', async (): Promise<void> => {
+  const { coordinator, port } = setup();
+  await coordinator.load('p');
   const target = new EventTarget();
-  const read = vi.fn(async () => ({ draftId: 'draft-other', ref: { pageId: 'other', revisionId: 'r2', resourceId: 'other-resource' }, document: { ...revision().document, id: 'other' } }));
-  const stop = listenForSavedDrafts({ target, read, onpage: coordinator.acceptSavedDraft, onerror: vi.fn() });
-  const notify = () => target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: 'draft-other' } }));
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-  notify(); await settle(); expect(coordinator.snapshot().ref?.pageId).toBe('p');
-  port.getLatest = async () => ({ ...revision(), pageId: 'other', resourceId: 'other-resource', document: { ...revision().document, id: 'other' } });
-  await coordinator.load('other'); notify(); await settle();
+  const read = vi.fn(
+    async (): Promise<{
+      draftId: string;
+      ref: { pageId: string; revisionId: string; resourceId: string };
+      document: PageRevision['document'];
+    }> => ({
+      draftId: 'draft-other',
+      ref: { pageId: 'other', revisionId: 'r2', resourceId: 'other-resource' },
+      document: { ...revision().document, id: 'other' },
+    }),
+  );
+  const stop = listenForSavedDrafts({
+    target,
+    read,
+    onpage: coordinator.acceptSavedDraft,
+    onerror: vi.fn(),
+  });
+  const notify = (): boolean =>
+    target.dispatchEvent(
+      new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: 'draft-other' } }),
+    );
+  const settle = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  notify();
+  await settle();
+  expect(coordinator.snapshot().ref?.pageId).toBe('p');
+  port.getLatest = async (): Promise<PageRevision> => ({
+    ...revision(),
+    pageId: 'other',
+    resourceId: 'other-resource',
+    document: { ...revision().document, id: 'other' },
+  });
+  await coordinator.load('other');
+  notify();
+  await settle();
   expect(coordinator.snapshot().ref?.revisionId).toBe('r2');
-  notify(); await settle(); expect(read).toHaveBeenCalledTimes(2); stop();
+  notify();
+  await settle();
+  expect(read).toHaveBeenCalledTimes(2);
+  stop();
+});
+
+describe('工作副本同步挂接', (): void => {
+  it('同步挂接期间拒绝覆盖，保留原稿且不误报身份变化，挂接后允许刷新', async (): Promise<void> => {
+    const { coordinator, port, identity } = setup();
+    await coordinator.load('p');
+    const gate = new AbortController();
+    const release = new Promise<null>((resolve): void => {
+      gate.signal.addEventListener('abort', (): void => resolve(null), { once: true });
+    });
+    coordinator.enableAutoSync({
+      storage: { read: (): Promise<null> => release, write: async (): Promise<number> => 1 },
+      port: unavailableStableSave,
+    });
+    try {
+      expect(coordinator.snapshot().loading).toBe(true);
+      await coordinator.load('p', { refreshCurrent: true });
+      expect(port.getLatest).toHaveBeenCalledTimes(1);
+      expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
+      expect(coordinator.snapshot().error).toContain('正在加载');
+      expect(classifyPlatformError(coordinator.snapshot().error).kind).toBe('other');
+      gate.abort();
+      await flush();
+      expect(coordinator.snapshot().loading).toBe(false);
+      await coordinator.load('p', { refreshCurrent: true });
+      expect(port.getLatest).toHaveBeenCalledTimes(2);
+      expect(coordinator.snapshot().error).toBe('');
+      identity();
+      await coordinator.load('p', { refreshCurrent: true });
+      expect(classifyPlatformError(coordinator.snapshot().error).kind).toBe('identity-changed');
+      expect(port.getLatest).toHaveBeenCalledTimes(2);
+    } finally {
+      gate.abort();
+      coordinator.dispose();
+    }
+  });
+
+  it.each(['empty', 'failed', 'reused'] as const)(
+    '旧读取结束后不得覆盖当前保护状态或重复写入同一版本，场景 %s',
+    async (scenario): Promise<void> => {
+      const { coordinator } = setup();
+      await coordinator.load('p');
+      const gate = new AbortController();
+      const write = vi.fn(async (): Promise<number> => 1);
+      const released = new Promise<void>((resolve): void => {
+        gate.signal.addEventListener('abort', (): void => resolve(), { once: true });
+      });
+      const oldRead = vi.fn(async (): Promise<null> => {
+        await released;
+        if (scenario === 'failed') {
+          throw new Error('旧存储读取失败');
+        }
+        return null;
+      });
+      const current = {
+        storage: { read: vi.fn(async (): Promise<null> => null), write },
+        port: unavailableStableSave,
+      };
+      const previous = {
+        storage: { read: oldRead, write: vi.fn() },
+        port: unavailableStableSave,
+      };
+      if (scenario === 'reused') {
+        current.storage.read.mockImplementationOnce(oldRead);
+      }
+      try {
+        coordinator.enableAutoSync(scenario === 'reused' ? current : previous);
+        expect(oldRead).toHaveBeenCalledTimes(1);
+        coordinator.enableAutoSync(current);
+        await flush();
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(coordinator.snapshot().sync?.protection).toBe('protected');
+        gate.abort();
+        await flush();
+        expect(previous.storage.write).not.toHaveBeenCalled();
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(coordinator.snapshot().sync?.protection).toBe('protected');
+        expect(coordinator.snapshot().loading).toBe(false);
+      } finally {
+        gate.abort();
+        coordinator.dispose();
+      }
+    },
+  );
 });

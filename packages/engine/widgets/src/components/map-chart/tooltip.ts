@@ -1,4 +1,9 @@
-import { isEnglishLocale, type MapChartProps, type Row, type ValueFormat } from '@metriccanvas/page/internal';
+import {
+  isEnglishLocale,
+  type MapChartProps,
+  type Row,
+  type ValueFormat,
+} from '@metriccanvas/page/internal';
 import { formatChartNumber } from '../../shared/charts/chart-option';
 import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
@@ -24,12 +29,19 @@ export interface MapTooltipRow {
 export function mapTooltipRows(
   row: Row | undefined,
   fields: readonly MapTooltipField[],
-  locale?: string
+  locale?: string,
 ): MapTooltipRow[] {
   const activeLocale = currentWidgetLocale(locale);
-  return fields.map((entry) => ({
+  return fields.map((entry): { label: string; value: string } => ({
     label: entry.label,
-    value: formatChartNumber(entry.read ? entry.read(row) : row?.[entry.field ?? ''], entry.format ?? 'number', entry.missingText, entry.unit, undefined, activeLocale)
+    value: formatChartNumber(
+      entry.read ? entry.read(row) : row?.[entry.field ?? ''],
+      entry.format ?? 'number',
+      entry.missingText,
+      entry.unit,
+      undefined,
+      activeLocale,
+    ),
   }));
 }
 
@@ -37,50 +49,88 @@ export function mapTooltipRows(
  * tooltip 标记文本。ECharts 的 `formatter` 返回值按 HTML 渲染,而这里的标题与
  * 取值都来自数据,所以逐个转义——数据里的 `<` 不该变成标签。
  */
-export function mapTooltipMarkup(title: string, rows: readonly MapTooltipRow[], locale?: string): string {
+export function mapTooltipMarkup(
+  title: string,
+  rows: readonly MapTooltipRow[],
+  locale?: string,
+): string {
   const colon = isEnglishLocale(currentWidgetLocale(locale)) ? ': ' : '：';
   const body = rows
-    .map(
-      (row) =>
-        `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`
-    )
+    .map((row): string => `<div>${escapeText(row.label)}${colon}<b>${escapeText(row.value)}</b></div>`)
     .join('');
   return `<div><b>${escapeText(title)}</b></div>${body}`;
 }
 
-type TooltipComparison = NonNullable<NonNullable<MapChartProps['tooltipRows']>[number]['comparison']>;
+type TooltipComparison = NonNullable<
+  NonNullable<MapChartProps['tooltipRows']>[number]['comparison']
+>;
+interface TooltipMetrics {
+  metric: ReturnType<typeof resolveTooltipMetric>;
+  comparison: ReturnType<typeof resolveTooltipMetric> | undefined;
+}
 const changeColors = { mode: 'sign', positive: 'green', negative: 'red' } as const;
 
 export function groupedMapTooltip(
   declarations: NonNullable<MapChartProps['tooltipRows']>,
   data: MainDataSlots,
   emptyBehavior: MapChartProps['emptyBehavior'],
-  locale?: string
-) {
+  locale?: string,
+): (title: string, row: Row) => string {
   const activeLocale = currentWidgetLocale(locale);
-  const rows = declarations.map(({ label, field, comparison }) => ({
+  const rows = declarations.map(({ label, field, comparison }): TooltipMetrics => ({
     metric: resolveTooltipMetric({ label, field }, data, emptyBehavior),
-    comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior)
+    comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior),
   }));
-  return (title: string, row: Row) => {
-    const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${escapeText(title)}</div>`;
-    return heading + rows.map(({ metric, comparison }) =>
-      `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(metric, row, false, activeLocale)}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`
-    ).join('');
+  return (title: string, row: Row): string => {
+    const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${
+      escapeText(title)
+    }</div>`;
+    return (
+      heading +
+      rows
+        .map(
+          ({ metric, comparison }): string =>
+            `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${
+              groupedMetricMarkup(metric, row, false, activeLocale)
+            }${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
+        )
+        .join('')
+    );
   };
 }
 
-function resolveTooltipMetric(binding: TooltipComparison, data: MainDataSlots, emptyBehavior: MapChartProps['emptyBehavior']) {
+function resolveTooltipMetric(
+  binding: TooltipComparison,
+  data: MainDataSlots,
+  emptyBehavior: MapChartProps['emptyBehavior'],
+): ResolvedComponentValue & { label: string } {
   return { ...resolveComponentValue(binding, data, emptyBehavior), label: binding.label };
 }
 
-function groupedMetricMarkup(metric: ResolvedComponentValue, row: Row, comparison = false, locale?: string) {
+function groupedMetricMarkup(
+  metric: ResolvedComponentValue,
+  row: Row,
+  comparison = false,
+  locale?: string,
+): string {
   const raw = metric.read(row);
-  const value = formatChartNumber(raw, metric.format, metric.missingText, metric.unit, undefined, locale);
-  const isChange = comparison || (typeof metric.format === 'string' && metric.format.endsWith('-signed'));
-  const color = isChange ? valueColorStyle(valueColor(raw, changeColors, metric.format)) ?? '#000' : '#000';
+  const value = formatChartNumber(
+    raw,
+    metric.format,
+    metric.missingText,
+    metric.unit,
+    undefined,
+    locale,
+  );
+  const isChange =
+    comparison || (typeof metric.format === 'string' && metric.format.endsWith('-signed'));
+  const color = isChange
+    ? (valueColorStyle(valueColor(raw, changeColors, metric.format)) ?? '#000')
+    : '#000';
   const margin = comparison ? '12px' : '0';
-  return `<span style="margin-left:${margin}">${escapeText(metric.label)} <span data-map-tooltip-value style="color:${color};font-weight:400">${escapeText(value)}</span></span>`;
+  return `<span style="margin-left:${margin}">${
+    escapeText(metric.label)
+  } <span data-map-tooltip-value style="color:${color};font-weight:400">${escapeText(value)}</span></span>`;
 }
 
 function escapeText(value: string): string {

@@ -598,7 +598,7 @@
         "packages/engine/runtime/src/navigation-inputs.ts",
         "packages/page/src/filters/filter-url.ts",
         "packages/engine/runtime-ui/src/url-search.ts",
-        "packages/embed/src/browser-navigation.ts"
+        "packages/embed/src/browser-navigation/adapter.ts"
       ],
       "rules": [
         "url-navigation-source-contract",
@@ -1115,7 +1115,7 @@
       "sources": [
         "packages/page/src/schema/components/tab-container.ts",
         "packages/embed/tests/browser/embed.spec.ts",
-        "packages/engine/runtime-ui/src/initial-tabs.ts",
+        "packages/engine/runtime-ui/src/surface/initial-state/initial-tabs.ts",
         "packages/page/src/components/navigate.ts"
       ],
       "rules": [

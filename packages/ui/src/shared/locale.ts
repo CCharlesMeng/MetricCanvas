@@ -6,7 +6,7 @@ export const UI_LOCALE_CONTEXT = Symbol('metriccanvas-ui-locale');
 
 export type UiLocaleReader = () => string;
 
-const DEFAULT_READER: UiLocaleReader = () => DEFAULT_UI_LOCALE;
+const DEFAULT_READER: UiLocaleReader = (): string => DEFAULT_UI_LOCALE;
 
 const LOCALE_ALIASES: Readonly<Record<string, string>> = {
   zh: 'zh-CN',
@@ -22,17 +22,27 @@ const LOCALE_ALIASES: Readonly<Record<string, string>> = {
 
 /** 归一化 UI 语种标识，兼容下划线与大小写差异，缺省回退 zh-CN。 */
 export function normalizeUiLocale(value?: string | null): string {
-  if (typeof value !== 'string') return DEFAULT_UI_LOCALE;
-  const cleaned = value.trim().replaceAll('_', '-');
-  if (!cleaned) return DEFAULT_UI_LOCALE;
-  const alias = LOCALE_ALIASES[cleaned.toLowerCase()];
-  if (alias) return alias;
-  const parts = cleaned.split('-');
-  if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0]!)) {
-    return parts[0]!.toLowerCase();
+  if (typeof value !== 'string') {
+    return DEFAULT_UI_LOCALE;
   }
-  if (parts.length === 2 && /^[a-z]{2,3}$/i.test(parts[0]!) && /^(?:[a-z]{2}|\d{3})$/i.test(parts[1]!)) {
-    return `${parts[0]!.toLowerCase()}-${parts[1]!.toUpperCase()}`;
+  const cleaned = value.trim().replaceAll('_', '-');
+  if (!cleaned) {
+    return DEFAULT_UI_LOCALE;
+  }
+  const alias = LOCALE_ALIASES[cleaned.toLowerCase()];
+  if (alias) {
+    return alias;
+  }
+  const parts = cleaned.split('-');
+  if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0])) {
+    return parts[0].toLowerCase();
+  }
+  if (
+    parts.length === 2 &&
+    /^[a-z]{2,3}$/i.test(parts[0]) &&
+    /^(?:[a-z]{2}|\d{3})$/i.test(parts[1])
+  ) {
+    return `${parts[0].toLowerCase()}-${parts[1].toUpperCase()}`;
   }
   return cleaned;
 }
@@ -56,6 +66,8 @@ export function useUiLocale(): UiLocaleReader {
 }
 
 export function currentUiLocale(explicit?: string): string {
-  if (explicit !== undefined) return normalizeUiLocale(explicit);
+  if (explicit !== undefined) {
+    return normalizeUiLocale(explicit);
+  }
   return normalizeUiLocale(useUiLocale()());
 }

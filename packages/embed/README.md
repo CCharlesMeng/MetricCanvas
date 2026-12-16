@@ -6,6 +6,8 @@
 
 当前页面协议为 **6.13**（读取支持 6.13/6.12/6.11/6.5/旧布局兼容分支）：页面声明普通 URL 与显式动态参数，默认浏览器导航；集成应用可选接管。协议与旧版本迁移见 [ADR-0068](../../docs/adr/0068-plain-url-navigation-protocol.md)。
 
+[初始化读取](src/browser-navigation/initial-search.ts)处理挂载时的输入。[默认地址适配器](src/browser-navigation/adapter.ts)在每次写入时读取当前浏览器地址。指定 `managedKeys` 时只接收本页管辖键，其余键以集成应用最新值为准，已删除的键不会从旧会话恢复。外层与 hash 路由同名时仅保留 hash 的整组值。未传 `managedKeys` 的旧调用仍替换完整查询串。自定义 `replaceSearch` 优先。
+
 构建产物：
 
 | 文件 | 用途 |
@@ -285,11 +287,14 @@ http://127.0.0.1:4175/examples/esm.html
 
 | 示例 | 内容 |
 |---|---|
-| `report.html` | 完整静态报告 |
+| `report.html` | [报告加载与就绪状态](examples/report.mjs) |
 | `inline.html` | 最小仅内联页面 |
-| `query.html` | DQE 查询页面 |
+| `query.html` | [本地网关、筛选和分页](examples/query.mjs) |
+| `ai-summary.html` | [AI 总结请求与模拟响应](examples/ai-summary.mjs) |
 | `esm.html` | ES module 接入 |
-| `navigation.html` | 无导航适配器；由 `/pages/ioc-project-overview` 进入，概览→清单→详情 |
+| `navigation.html` | [内容服务集成应用](examples/navigation.mjs)从 `/pages/ioc-project-overview` 进入概览、清单和详情 |
+
+运行报告、查询、AI 总结和导航示例时，保留 HTML 与同名模块。`/pages/<id>` 也返回导航示例的 HTML，因此其中的脚本使用 `/examples/navigation.mjs` 绝对路径。
 
 页面协议见 [PAGE-METADATA.md](../../PAGE-METADATA.md)。
 

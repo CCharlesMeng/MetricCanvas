@@ -5,15 +5,25 @@ import type {
   MetricCardProps,
   MetricCardRow,
   Row,
-  ValueFormat
+  ValueFormat,
 } from '@metriccanvas/page/internal';
 import { engineUiMessages, fieldSlot } from '@metriccanvas/page/internal';
 import type { MetricDataSlots } from '../../shared/component-data';
 import { fieldRow, fieldValue, resolveField } from '../../shared/component-data';
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
-import { fieldUnitText, formatChangeValue, formatFieldValue, isPercentFormat } from '../../shared/formatting/field-presentation';
+import {
+  fieldUnitText,
+  formatChangeValue,
+  formatFieldValue,
+  isPercentFormat,
+} from '../../shared/formatting/field-presentation';
 import { changeValueColor, valueColor, valueColorStyle } from '../../shared/formatting/value-color';
-import { finiteNumber, hasDisplayValue, isSignedNumberFormat, valuePolarity } from '../../shared/formatting/value-format';
+import {
+  finiteNumber,
+  hasDisplayValue,
+  isSignedNumberFormat,
+  valuePolarity,
+} from '../../shared/formatting/value-format';
 
 export interface MetricValueDisplay {
   raw: FieldValue | undefined;
@@ -44,8 +54,14 @@ export interface MetricProgressDisplay {
   label: string;
 }
 
-export function isFieldLoading(binding: FieldBinding, data: MetricDataSlots, loading: boolean): boolean {
-  if (!loading) return false;
+export function isFieldLoading(
+  binding: FieldBinding,
+  data: MetricDataSlots,
+  loading: boolean,
+): boolean {
+  if (!loading) {
+    return false;
+  }
   const slot = fieldSlot(binding) as keyof MetricDataSlots;
   return (data[slot]?.sourceStatus ?? 'loading') === 'loading';
 }
@@ -53,47 +69,67 @@ export function isFieldLoading(binding: FieldBinding, data: MetricDataSlots, loa
 export function resolveRowDefinitionCode(
   row: MetricCardRow,
   data: MetricDataSlots,
-  hasRowDefinitionTip: boolean
+  hasRowDefinitionTip: boolean,
 ): string | undefined {
-  if (!hasRowDefinitionTip || row.showDefinition !== true || !row.label.trim()) return undefined;
+  if (!hasRowDefinitionTip || row.showDefinition !== true || !row.label.trim()) {
+    return undefined;
+  }
   const field = resolveField(row.valueField, data).definition;
   return field?.role === 'measure' ? field.metricCode : undefined;
 }
 
-export function formatMetricFieldText(field: FieldBinding, data: MetricDataSlots, unit?: string): string {
+export function formatMetricFieldText(
+  field: FieldBinding,
+  data: MetricDataSlots,
+  unit?: string,
+): string {
   const resolved = resolveField(field, data);
   return formatFieldValue(fieldValue(field, data), resolved, unit);
 }
 
-export function resolveMetricRowRecord(field: FieldBinding, data: MetricDataSlots): Row | undefined {
+export function resolveMetricRowRecord(
+  field: FieldBinding,
+  data: MetricDataSlots,
+): Row | undefined {
   return fieldRow(field, data);
 }
 
 export function resolveMetricValueDisplay(
   row: MetricCardRow,
   data: MetricDataSlots,
-  loading: boolean
+  loading: boolean,
 ): MetricValueDisplay {
   const raw = fieldValue(row.valueField, data);
   const field = resolveField(row.valueField, data);
   const pending = isFieldLoading(row.valueField, data, loading);
-  const color = !pending && row.colorRule ? valueColor(raw, row.colorRule, field.format) : undefined;
+  const color =
+    !pending && row.colorRule ? valueColor(raw, row.colorRule, field.format) : undefined;
   const text = formatFieldValue(raw, field, row.unit);
   const unit = hasDisplayValue(raw) ? fieldUnitText(row.unit, field.format, text) : undefined;
-  return { raw, pending, colorStyle: valueColorStyle(color), text, unit };
+  return {
+    raw,
+    pending,
+    colorStyle: valueColorStyle(color),
+    text,
+    unit,
+  };
 }
 
 function resolveChangeDirection(
   value: FieldValue | undefined,
   change: MetricCardChange,
   format: ValueFormat | undefined,
-  color: ReturnType<typeof changeValueColor>
+  color: ReturnType<typeof changeValueColor>,
 ): 'positive' | 'negative' | 'neutral' {
   if (change.colorRule || isSignedNumberFormat(format)) {
     return valuePolarity(value, format);
   }
-  if (color === 'green') return 'positive';
-  if (color === 'red') return 'negative';
+  if (color === 'green') {
+    return 'positive';
+  }
+  if (color === 'red') {
+    return 'negative';
+  }
   return 'neutral';
 }
 
@@ -101,7 +137,7 @@ export function resolveMetricChangeDisplay(
   change: MetricCardChange,
   data: MetricDataSlots,
   loading: boolean,
-  showTrendArrows: boolean | undefined
+  showTrendArrows: boolean | undefined,
 ): MetricChangeDisplay {
   const pending = isFieldLoading(change.field, data, loading);
   const value = pending ? undefined : fieldValue(change.field, data);
@@ -110,7 +146,10 @@ export function resolveMetricChangeDisplay(
   const color = changeValueColor(value, change, field.format);
   const direction = resolveChangeDirection(value, change, field.format, color);
   const showTrendArrow =
-    !pending && Boolean(showTrendArrows) && direction !== 'neutral' && !isPercentFormat(field.format);
+    !pending &&
+    Boolean(showTrendArrows) &&
+    direction !== 'neutral' &&
+    !isPercentFormat(field.format);
   const unit = hasDisplayValue(value) ? fieldUnitText(change.unit, field.format, text) : undefined;
   return {
     raw: value,
@@ -121,16 +160,18 @@ export function resolveMetricChangeDisplay(
     color,
     colorStyle: change.colorRule ? valueColorStyle(color) : undefined,
     direction,
-    showTrendArrow
+    showTrendArrow,
   };
 }
 
 export function resolveMetricProgress(
   progress: MetricCardProps['progress'],
   data: MetricDataSlots,
-  loading: boolean
+  loading: boolean,
 ): MetricProgressDisplay | undefined {
-  if (!progress) return undefined;
+  if (!progress) {
+    return undefined;
+  }
   const resolved = resolveField(progress.valueField, data);
   return {
     loading: isFieldLoading(progress.valueField, data, loading),
@@ -138,6 +179,6 @@ export function resolveMetricProgress(
     missingText: resolved.missingText,
     format: resolved.format,
     ringPercent: progress.ringPercent,
-    label: progress.label ?? engineUiMessages(currentWidgetLocale()).completionRate
+    label: progress.label ?? engineUiMessages(currentWidgetLocale()).completionRate,
   };
 }

@@ -43,21 +43,23 @@ export interface DqeDevDetailConfig {
  * 3. 采样——按 sampleRate 决定每次执行是否落明细。
  * 落盘前经 sanitizeDqeDevDetailItem 脱敏。
  */
-export function createDqeDevDetail(
-  config: DqeDevDetailConfig
-): DqeDevDetail | undefined {
-  if (config.environment !== 'development') return undefined;
+export function createDqeDevDetail(config: DqeDevDetailConfig): DqeDevDetail | undefined {
+  if (config.environment !== 'development') {
+    return undefined;
+  }
   const sampleRate = clampSampleRate(config.sampleRate ?? 1);
   const random = config.random ?? Math.random;
   return {
-    record(executionId, effectiveItem) {
-      if (random() >= sampleRate) return;
+    record(executionId, effectiveItem): void {
+      if (random() >= sampleRate) {
+        return;
+      }
       config.sink({
         executionId,
         recordedAt: new Date().toISOString(),
-        effectiveItem: sanitizeDqeDevDetailItem(effectiveItem)
+        effectiveItem: sanitizeDqeDevDetailItem(effectiveItem),
       });
-    }
+    },
   };
 }
 
@@ -71,7 +73,7 @@ const SCALAR_KEEP_KEYS = new Set([
   'operator',
   'is_aggregate',
   'offset',
-  'limit'
+  'limit',
 ]);
 
 /** 白名单键:字符串数组元素是指标名/维度名,可以保留。 */
@@ -88,22 +90,21 @@ export function sanitizeDqeDevDetailItem(value: JsonValue): JsonValue {
 function sanitizeValue(value: JsonValue, parentKey: string | undefined): JsonValue {
   if (Array.isArray(value)) {
     if (parentKey !== undefined && NAME_LIST_KEYS.has(parentKey)) {
-      return value.map((entry) =>
-        typeof entry === 'string' ? entry : sanitizeValue(entry, undefined)
+      return value.map(
+        (entry): JsonValue => (typeof entry === 'string' ? entry : sanitizeValue(entry, undefined)),
       );
     }
-    return value.map((entry) =>
-      typeof entry === 'object' && entry !== null
-        ? sanitizeValue(entry, undefined)
-        : DQE_DEV_DETAIL_MASK
+    return value.map(
+      (entry): JsonValue =>
+        typeof entry === 'object' && entry !== null ? sanitizeValue(entry, undefined) : DQE_DEV_DETAIL_MASK,
     );
   }
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [
+      Object.entries(value).map(([key, entry]): [string, JsonValue] => [
         key,
-        sanitizeEntry(key, entry as JsonValue)
-      ])
+        sanitizeEntry(key, entry as JsonValue),
+      ]),
     );
   }
   return DQE_DEV_DETAIL_MASK;
@@ -123,6 +124,8 @@ function sanitizeEntry(key: string, value: JsonValue): JsonValue {
 }
 
 function clampSampleRate(rate: number): number {
-  if (!Number.isFinite(rate)) return 0;
+  if (!Number.isFinite(rate)) {
+    return 0;
+  }
   return Math.min(1, Math.max(0, rate));
 }

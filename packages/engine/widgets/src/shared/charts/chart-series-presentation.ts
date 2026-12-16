@@ -20,9 +20,11 @@ export function cartesianChartSource(
     build,
     chartDeclaration(props),
     diagnostic,
-    order.map((index) => chartSeriesIndex(props, index)),
+    order.map((index): number => chartSeriesIndex(props, index)),
   );
-  if (chartDeclaration(props) === props) return source;
+  if (chartDeclaration(props) === props) {
+    return source;
+  }
   return {
     ...source,
     base: source.base && reconcileChartSeries(source.base, props),
@@ -31,11 +33,13 @@ export function cartesianChartSource(
 }
 
 /** A surviving series retains its declared palette slot when a preceding one disappears. */
-export function chartSeriesColor(props: CartesianChartProps, index: number, palette?: ColorList) {
-  if (chartDeclaration(props) === props) return undefined;
+export function chartSeriesColor(props: CartesianChartProps, index: number, palette?: ColorList): string | undefined {
+  if (chartDeclaration(props) === props) {
+    return undefined;
+  }
   const colors = props.echartsOption?.color;
   const list =
-    Array.isArray(colors) && colors.every((color) => typeof color === 'string')
+    Array.isArray(colors) && colors.every((color): color is string => typeof color === 'string')
       ? colors
       : (palette ?? CHART_PALETTE);
   return list[chartSeriesIndex(props, index) % list.length];
@@ -51,22 +55,25 @@ export function reconcileChartSeries(
     xAxisIndex?: number;
     yAxisIndex?: number;
   }>;
-  const names = new Set(series.map((item) => item.name));
+  const names = new Set(series.map((item): string | number | undefined => item.name));
   const legend = option.legend && !Array.isArray(option.legend) ? option.legend : {};
   const data =
-    legend.data?.filter((item) => names.has(typeof item === 'string' ? item : item.name)) ??
-    series.map((item) => String(item.name ?? ''));
+    legend.data?.filter((item): boolean => names.has(typeof item === 'string' ? item : item.name)) ??
+    series.map((item): string => String(item.name ?? ''));
   const key =
     'horizontal' in props && props.horizontal && !explicitChartAxes(props) ? 'xAxis' : 'yAxis';
   const value = option[key];
   const axes = asAxisArray(value);
   const used = new Set(
-    series.map((item) => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
+    series.map((item): number => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
   );
-  const projected = axes.map((axis, index) => {
-    if (!used.has(index)) return { ...axis, show: false, name: '', splitLine: { show: false } };
-    if (used.size === 1 && index > 0)
+  const projected = axes.map((axis, index): typeof axis => {
+    if (!used.has(index)) {
+      return { ...axis, show: false, name: '', splitLine: { show: false } };
+    }
+    if (used.size === 1 && index > 0) {
       return { ...axis, alignTicks: false, splitLine: { ...axis.splitLine, show: true } };
+    }
     return axis;
   });
   return {
@@ -77,6 +84,8 @@ export function reconcileChartSeries(
 }
 
 function asAxisArray<T>(value: T | T[] | undefined): T[] {
-  if (value === undefined) return [];
+  if (value === undefined) {
+    return [];
+  }
   return Array.isArray(value) ? value : [value];
 }

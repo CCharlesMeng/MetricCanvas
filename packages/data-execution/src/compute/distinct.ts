@@ -4,17 +4,25 @@ import type { ComputationDiagnostics } from './key-rows';
 
 function keyValue(row: DataRow, field: string): string | number | boolean {
   const value = row[field];
-  if (rowCellFallback(row, field)) throw new ComputationError(`去重键字段 ${field} 存在非法原始值`);
+  if (rowCellFallback(row, field)) {
+    throw new ComputationError(`去重键字段 ${field} 存在非法原始值`);
+  }
   if (value === null || value === undefined || (typeof value === 'string' && !value.trim())) {
     throw new ComputationError(`去重键字段 ${field} 不能为空`);
   }
-  if (typeof value === 'string' || typeof value === 'boolean') return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
   throw new ComputationError(`去重键字段 ${field} 类型不合法`);
 }
 
 function sameValue(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
+  if (Object.is(left, right)) {
+    return true;
+  }
   if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
     return false;
   }
@@ -24,8 +32,12 @@ function sameValue(left: unknown, right: unknown): boolean {
 function rowsIdentical(existing: DataRow, candidate: DataRow): boolean {
   const keys = new Set([...Object.keys(existing), ...Object.keys(candidate)]);
   for (const field of keys) {
-    if (!sameValue(rowCellFallback(existing, field), rowCellFallback(candidate, field))) return false;
-    if (!sameValue(existing[field], candidate[field])) return false;
+    if (!sameValue(rowCellFallback(existing, field), rowCellFallback(candidate, field))) {
+      return false;
+    }
+    if (!sameValue(existing[field], candidate[field])) {
+      return false;
+    }
   }
   return true;
 }
@@ -37,21 +49,23 @@ function rowsIdentical(existing: DataRow, candidate: DataRow): boolean {
 export function distinctRows(
   operator: DistinctOperator,
   rows: readonly DataRow[],
-  diagnostics?: ComputationDiagnostics
+  diagnostics?: ComputationDiagnostics,
 ): DataRow[] {
   const unique = new Map<string, DataRow>();
   for (const row of rows) {
-    const identity = JSON.stringify(operator.keys.map((field) => keyValue(row, field)));
+    const identity = JSON.stringify(operator.keys.map((field): string | number | boolean => keyValue(row, field)));
     const existing = unique.get(identity);
     if (!existing) {
       unique.set(identity, row);
       continue;
     }
     if (!rowsIdentical(existing, row)) {
-      throw new ComputationError(`去重键 ${identity} 对应多条字段值不一致的记录`);
+      throw new ComputationError('同一去重键对应的多条记录字段值不一致');
     }
   }
   const output = [...unique.values()];
-  if (diagnostics && output.length !== rows.length) diagnostics.rowCountChanged = true;
+  if (diagnostics && output.length !== rows.length) {
+    diagnostics.rowCountChanged = true;
+  }
   return output;
 }

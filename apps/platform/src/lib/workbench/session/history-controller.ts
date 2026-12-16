@@ -58,7 +58,9 @@ export class SingleStepHistoryController implements HistoryController {
 }
 
 function normalizeMaxSteps(maxSteps: number): number {
-  return Number.isFinite(maxSteps) && maxSteps >= 1 ? Math.floor(maxSteps) : DEFAULT_HISTORY_MAX_STEPS;
+  return Number.isFinite(maxSteps) && maxSteps >= 1
+    ? Math.floor(maxSteps)
+    : DEFAULT_HISTORY_MAX_STEPS;
 }
 
 export class MultiStepHistoryController implements HistoryController {
@@ -79,8 +81,11 @@ export class MultiStepHistoryController implements HistoryController {
 
   private syncUndoMirror(state: HistoryReadableState): void {
     const top = this.undoStack.at(-1);
-    if (top) state.undoDraft = structuredClone(top);
-    else delete state.undoDraft;
+    if (top) {
+      state.undoDraft = structuredClone(top);
+    } else {
+      delete state.undoDraft;
+    }
   }
 
   canUndo(state: HistoryReadableState): boolean {
@@ -104,7 +109,9 @@ export class MultiStepHistoryController implements HistoryController {
 
   applyUndo(state: HistoryMutableState, targetDraft: CanvasAuthoringDraft): void {
     this.pushBounded(this.redoStack, state.draft);
-    if (this.undoStack.length > 0) this.undoStack.pop();
+    if (this.undoStack.length > 0) {
+      this.undoStack.pop();
+    }
     state.draft = structuredClone(targetDraft);
     this.syncUndoMirror(state);
   }
@@ -116,7 +123,9 @@ export class MultiStepHistoryController implements HistoryController {
 
   applyRedo(state: HistoryMutableState, targetDraft: CanvasAuthoringDraft): void {
     this.pushBounded(this.undoStack, state.draft);
-    if (this.redoStack.length > 0) this.redoStack.pop();
+    if (this.redoStack.length > 0) {
+      this.redoStack.pop();
+    }
     state.draft = structuredClone(targetDraft);
     this.syncUndoMirror(state);
   }
@@ -132,6 +141,8 @@ export function createSingleStepHistoryController(): HistoryController {
   return new SingleStepHistoryController();
 }
 
-export function createMultiStepHistoryController(maxSteps = DEFAULT_HISTORY_MAX_STEPS): HistoryController {
+export function createMultiStepHistoryController(
+  maxSteps = DEFAULT_HISTORY_MAX_STEPS,
+): HistoryController {
   return new MultiStepHistoryController(maxSteps);
 }

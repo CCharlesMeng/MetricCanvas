@@ -1,10 +1,12 @@
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   buildAssetRecord,
+  collectDqeErrors,
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
   type AssetWriteEvent,
 } from './workbench-test-harness';
@@ -26,13 +28,9 @@ const chartFixture = JSON.parse(
   readFileSync(new URL('./fixtures/document-edit.json', import.meta.url), 'utf8'),
 ) as Record<string, unknown>;
 
-async function installEmptyDqe(page: import('@playwright/test').Page): Promise<void> {
-  await page.route('**/fixture-dqe**', async (route) => {
-    await route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } });
-  });
-}
-
-test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({ page }) => {
+test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({
+  page,
+}): Promise<void> => {
   const identity = createTestIdentity('canvas');
   const record = buildAssetRecord(canvasFixture, {
     resourceId: 'res-canvas-1',
@@ -43,23 +41,34 @@ test('workbench selects components, edits properties, previews working vs saved 
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
 
   const orderItems = page.locator('[data-order-component]');
   await expect(orderItems.first()).toBeVisible();
   await orderItems.first().click();
 
-  await expect(page.getByRole('group', { name: '配置范围', exact: true }).getByRole('button', { name: '组件配置', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('group', { name: '配置范围', exact: true })
+      .getByRole('button', { name: '组件配置', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   const titleInput = page.getByLabel('组件标题');
   const originalTitle = await titleInput.inputValue();
   await titleInput.fill('临时工作标题');
   await titleInput.press('Enter');
 
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
-  await page.locator('.runtime-view').evaluate((el) => el.setAttribute('data-preview-session', 'same'));
+  await page
+    .locator('.runtime-view')
+    .evaluate((el): void => el.setAttribute('data-preview-session', 'same'));
   await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
   await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
   await expect(page.locator('.runtime-view')).toHaveAttribute('data-preview-session', 'same');
@@ -81,10 +90,14 @@ test('workbench selects components, edits properties, previews working vs saved 
   await titleInput.fill('正式提交标题');
   await titleInput.press('Enter');
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll(() => writes.some((entry) => entry.method === 'PUT')).toBe(true);
+  await expect
+    .poll((): boolean => writes.some((entry): boolean => entry.method === 'PUT'))
+    .toBe(true);
 });
 
-test('workbench supports multi-step undo and redo with button states', async ({ page }) => {
+test('workbench supports multi-step undo and redo with button states', async ({
+  page,
+}): Promise<void> => {
   const identity = createTestIdentity('multistep-undo-redo');
   const record = buildAssetRecord(canvasFixture, {
     resourceId: 'res-multistep-1',
@@ -96,7 +109,9 @@ test('workbench supports multi-step undo and redo with button states', async ({ 
   await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record] });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   const undoButton = page.getByRole('button', { name: '撤销上一步', exact: true });
   const redoButton = page.getByRole('button', { name: '重做下一步', exact: true });
   await expect(undoButton).toBeDisabled();
@@ -141,7 +156,9 @@ test('workbench supports multi-step undo and redo with button states', async ({ 
   await expect(redoButton).toBeDisabled();
 });
 
-test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({ page }) => {
+test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({
+  page,
+}): Promise<void> => {
   const identity = createTestIdentity('chart-edit');
   const record = buildAssetRecord(chartFixture, {
     resourceId: 'res-chart-1',
@@ -152,28 +169,40 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   await page.locator('[data-order-component="region-tokens-bar-chart"]').click();
 
   const styleCollapse = page.getByRole('button', { name: '样式', exact: true });
-  if ((await styleCollapse.getAttribute('aria-expanded')) !== 'true') await styleCollapse.click();
+  if ((await styleCollapse.getAttribute('aria-expanded')) !== 'true') {
+    await styleCollapse.click();
+  }
 
   await page.getByRole('switch', { name: '无数据时显示常量', exact: true }).click();
   await page.getByRole('button', { name: '增加系列', exact: true }).click();
   await page.getByRole('option', { name: '固定数值', exact: true }).click();
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll(() => writes.length).toBeGreaterThan(0);
+  await expect.poll((): number => writes.length).toBeGreaterThan(0);
 
-  const savedSections = writes.at(-1)?.definition?.sections as Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{
+    components: Array<{ props: Record<string, unknown> }>;
+  }>;
   const savedProps = savedSections[0].components[0].props;
   expect(savedProps.emptyBehavior).toBe('showConstants');
   expect((savedProps.series as unknown[]).length).toBe(2);
 });
 
-test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({ page }) => {
+test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({
+  page,
+}): Promise<void> => {
+  const gatewayErrors = collectDqeErrors(page);
   const identity = createTestIdentity('prop-edit');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-table-edit',
@@ -184,9 +213,14 @@ test('table column editor updates header label, width, alignment, fixed side and
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
 
-  await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
   await expect(page.locator('.metric-canvas .authoring-toolbar')).toHaveCount(0);
   const headerCell = page.locator('article[data-component-id="page-header"]');
   const headerFilter = headerCell.getByRole('checkbox', { name: '显示环比变化列' });
@@ -194,11 +228,17 @@ test('table column editor updates header label, width, alignment, fixed side and
   await headerFilter.click();
   await expect(headerFilter).not.toBeChecked();
   await expect(headerCell).toHaveClass(/authoring-selected/);
-  await expect(page.getByRole('group', { name: '组件操作 page-header', exact: true }).getByRole('button', { name: /拖动组件/ })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('group', { name: '组件操作 page-header', exact: true })
+      .getByRole('button', { name: /拖动组件/ }),
+  ).toHaveCount(0);
   await headerFilter.click();
   await expect(headerFilter).toBeChecked();
 
   const oppTableCell = page.locator('article[data-component-id="opp-table"]');
+  await expect(oppTableCell.getByText('暂无数据', { exact: true })).toBeVisible();
+  expect(gatewayErrors).toEqual([]);
   const sortToggle = oppTableCell.locator('button.sort-toggle').first();
   await expect(sortToggle).toBeVisible();
   await sortToggle.click();
@@ -206,7 +246,9 @@ test('table column editor updates header label, width, alignment, fixed side and
   await expect(oppTableCell.locator('.sort-state')).toBeVisible();
 
   const colCollapse = page.getByRole('button', { name: '列与样式', exact: true });
-  if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') await colCollapse.click();
+  if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') {
+    await colCollapse.click();
+  }
 
   const columnList = page.getByRole('listbox', { name: '表格列列表', exact: true });
   await columnList.getByRole('option').nth(1).click();
@@ -221,99 +263,211 @@ test('table column editor updates header label, width, alignment, fixed side and
   await page.getByRole('switch', { name: '点击表头排序', exact: true }).click();
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll(() => writes.length).toBeGreaterThan(0);
+  await expect.poll((): number => writes.length).toBeGreaterThan(0);
 
-  const savedSections = writes.at(-1)?.definition?.sections as Array<{ components: Array<{ props: { columns?: Array<Record<string, unknown>> } }> }>;
+  const savedSections = writes.at(-1)?.definition?.sections as Array<{
+    components: Array<{ props: { columns?: Array<Record<string, unknown>> } }>;
+  }>;
   const editedColumn = savedSections[0].components[1].props.columns?.[1];
   expect(editedColumn?.title).toBe('金额（含税）');
   expect(editedColumn?.align).toBe('right');
   expect(editedColumn?.fixed).toBe('right');
 });
 
-test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({ page }) => {
-  const preview = () =>
-    page.evaluate(() => {
-      const api = (window as unknown as {
-        __mcRevisionPreview: {
-          calls: string[];
-          signals: Record<string, AbortSignal | undefined>;
+test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({
+  page,
+}): Promise<void> => {
+  const preview = (): Promise<{
+    calls: string[];
+    readCalls: string[];
+    executeCalls: string[];
+    signals: { [k: string]: boolean };
+  }> =>
+    page.evaluate(
+      (): {
+        calls: string[];
+        readCalls: string[];
+        executeCalls: string[];
+        signals: { [k: string]: boolean };
+      } => {
+        const api = (
+          window as unknown as {
+            __mcRevisionPreview: {
+              calls: string[];
+              signals: Record<string, AbortSignal | undefined>;
+            };
+          }
+        ).__mcRevisionPreview;
+        return {
+          calls: [...api.calls],
+          readCalls: api.calls
+            .filter((entry): boolean => entry.startsWith('read:'))
+            .map((entry): string => entry.slice('read:'.length)),
+          executeCalls: api.calls
+            .filter((entry): boolean => entry.startsWith('execute:'))
+            .map((entry): string => entry.slice('execute:'.length)),
+          signals: Object.fromEntries(
+            Object.entries(api.signals).map(([key, signal]): [string, boolean] => [
+              key,
+              Boolean(signal?.aborted),
+            ]),
+          ),
         };
-      }).__mcRevisionPreview;
-      return {
-        calls: [...api.calls],
-        readCalls: api.calls.filter((entry) => entry.startsWith('read:')).map((entry) => entry.slice('read:'.length)),
-        executeCalls: api.calls.filter((entry) => entry.startsWith('execute:')).map((entry) => entry.slice('execute:'.length)),
-        signals: Object.fromEntries(
-          Object.entries(api.signals).map(([key, signal]) => [key, Boolean(signal?.aborted)]),
-        ),
-      };
-    });
+      },
+    );
 
   await page.goto('/tests/browser/revision-preview.html');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcRevisionPreview')));
-  await expect.poll(async () => (await preview()).readCalls).toEqual(['r1']);
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcRevisionPreview')));
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toEqual(['r1']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveRead('r1');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toEqual(['r1']);
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toEqual(['r1']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r2');
   });
-  await expect.poll(async () => (await preview()).signals['execute:r1']).toBe(true);
-  await expect.poll(async () => (await preview()).readCalls).toEqual(['r1', 'r2']);
+  await expect
+    .poll(async (): Promise<boolean> => (await preview()).signals['execute:r1'])
+    .toBe(true);
+  await expect
+    .poll(async (): Promise<string[]> => (await preview()).readCalls)
+    .toEqual(['r1', 'r2']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r1', false, true);
     api.resolveRead('r2');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toEqual(['r1', 'r2']);
+  await expect
+    .poll(async (): Promise<string[]> => (await preview()).executeCalls)
+    .toEqual(['r1', 'r2']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r2');
   });
   await expect(page.getByText('EXEC-r2')).toBeVisible();
   await expect(page.getByText('ORIGINAL')).toBeVisible();
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r3');
   });
-  await expect.poll(async () => (await preview()).readCalls).toContain('r3');
-  await page.evaluate(() => {
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toContain('r3');
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveRead('r3');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toContain('r3');
-  await page.evaluate(() => {
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toContain('r3');
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r3', false, true);
   });
   await expect(page.getByRole('alert')).toContainText('执行预览文档与已读精确修订不匹配');
   await expect(page.getByText('REPLACED-DOCUMENT')).toHaveCount(0);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r4');
   });
-  await expect.poll(async () => (await preview()).readCalls).toContain('r4');
-  await page.evaluate(() => {
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toContain('r4');
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.remove();
   });
-  await expect.poll(async () => (await preview()).signals['read:r4']).toBe(true);
+  await expect.poll(async (): Promise<boolean> => (await preview()).signals['read:r4']).toBe(true);
 
   await page.goto('/tests/browser/revision-preview.html?plain=1');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcRevisionPreview')));
-  await page.evaluate(() => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcRevisionPreview')));
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveRead('r1');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toEqual([]);
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toEqual([]);
   await expect(page.locator('#app')).not.toBeEmpty();
+});
+
+async function openDataConfiguration(page: Page): Promise<Locator> {
+  const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
+    resourceId: 'res-data-config',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  await injectRuntimeConfig(page, createTestIdentity('data-config'));
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record] });
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
+  await page.locator('article[data-component-id="opp-table"] button.sort-toggle').first().click();
+  await page.getByRole('button', { name: '配置数据', exact: true }).click();
+  return page.getByTestId('data-source-studio');
+}
+
+async function addFixedCondition(studio: Locator): Promise<void> {
+  await studio.getByRole('button', { name: '+ 添加条件' }).click();
+  await studio.getByLabel('新增过滤值').fill('新增条件');
+  await studio.getByRole('button', { name: '确认', exact: true }).click();
+  await expect(studio.getByLabel('过滤值 1')).toHaveValue('新增条件');
+}
+
+test('字段验真期间修改筛选后，迟到候选不能覆盖更新的工作副本', async ({ page }): Promise<void> => {
+  const studio = await openDataConfiguration(page);
+  let respond: (() => void) | undefined;
+  const pending = new Promise<void>((resolve): void => {
+    respond = resolve;
+  });
+  if (!respond) {
+    throw new Error('未创建延迟响应');
+  }
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    if (route.request().postData()?.includes('late_metric')) {
+      await pending;
+    }
+    await route.fallback();
+  });
+  const metrics = studio.locator('.group-card').filter({ hasText: '统计指标' });
+  const manual = metrics.getByLabel('手动输入新指标');
+  if (!(await manual.isVisible())) {
+    await metrics.getByRole('button', { name: '+ 手动添加目录外字段' }).click();
+  }
+  await manual.fill('late_metric');
+  const request = page.waitForRequest(
+    (r): boolean =>
+      r.url().includes('fixture-dqe') && r.postData()?.includes('late_metric') === true,
+  );
+  await metrics.getByRole('button', { name: '试跑验真并添加' }).click();
+  await request;
+  try {
+    await addFixedCondition(studio);
+  } finally {
+    respond();
+  }
+  await expect(manual).toBeEnabled();
+  await expect(studio.getByLabel('过滤值 1')).toHaveValue('新增条件');
+  await expect(metrics.getByText('late_metric', { exact: true })).toHaveCount(0);
+  await manual.fill('current_metric');
+  await metrics.getByRole('button', { name: '试跑验真并添加' }).click();
+  await expect(metrics.getByText('current_metric', { exact: true })).toBeVisible();
+  await expect(studio.getByLabel('过滤值 1')).toHaveValue('新增条件');
+});
+
+test('数据配置只在当前工作副本显示已加载的试跑预览', async ({ page }): Promise<void> => {
+  const studio = await openDataConfiguration(page);
+  const fields = studio.getByRole('tab', { name: /全部列与预览/ });
+  const refresh = studio.getByRole('button', { name: /刷新预览/ });
+  const loaded = studio.getByText('已加载 0 行示例数据', { exact: true });
+  await fields.click();
+  await refresh.click();
+  await expect(loaded).toBeVisible();
+  await studio.getByRole('tab', { name: '数据内容' }).click();
+  await addFixedCondition(studio);
+  await fields.click();
+  await expect(loaded).toHaveCount(0);
+  await refresh.click();
+  await expect(loaded).toBeVisible();
 });

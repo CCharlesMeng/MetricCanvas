@@ -17,19 +17,31 @@ const INFRA_PATTERNS = [
   /^package\.json$/,
   /^pnpm-lock\.yaml$/,
   /^pnpm-workspace\.yaml$/,
-  /^tsconfig(\.[^/]+)?\.json$/,
+  /^tsconfig(?:\.[^/]+)?\.json$/,
   /^\.github\//,
   /^tools\/package-build\//,
-  /^tools\/scripts\/select-pr-browser-targets\./,
+  /^tools\/scripts\/(?:select-pr-browser-targets|check-ci-results)\./,
 ];
 
 const PACKAGE_IMPACTS = [
-  { prefix: 'packages/page/', targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true } },
-  { prefix: 'packages/data-execution/', targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true } },
-  { prefix: 'packages/engine/', targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true } },
+  {
+    prefix: 'packages/page/',
+    targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true },
+  },
+  {
+    prefix: 'packages/data-execution/',
+    targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true },
+  },
+  {
+    prefix: 'packages/engine/',
+    targets: { packagesCheck: true, embed: true, metricCanvas: true, platform: true },
+  },
   { prefix: 'packages/application-runtime/', targets: { packagesCheck: true, platform: true } },
   { prefix: 'packages/ui/', targets: { packagesCheck: true, ui: true, platform: true } },
-  { prefix: 'packages/metric-canvas/', targets: { packagesCheck: true, metricCanvas: true, platform: true } },
+  {
+    prefix: 'packages/metric-canvas/',
+    targets: { packagesCheck: true, metricCanvas: true, platform: true },
+  },
   { prefix: 'packages/embed/', targets: { packagesCheck: true, embed: true } },
   { prefix: 'apps/platform/', targets: { platform: true } },
 ];
@@ -42,28 +54,48 @@ const PLAYGROUND_CONFIG_FILES = new Set([
   'apps/playground/svelte.config.js',
 ]);
 
+const INITIAL_STATE = 'packages/engine/runtime-ui/src/surface/initial-state/';
+const PREPARE_FILTERS = `${INITIAL_STATE}prepare-filters.ts`;
 const URL_NAVIGATION_FILES = new Set([
+  'packages/engine/runtime/src/filter-state/url.ts',
   'packages/engine/runtime-ui/src/url-search.ts',
+  'packages/engine/runtime-ui/src/initial-filter-input.ts',
+  'packages/engine/runtime-ui/src/filters/initial-filter-input.ts',
+  `${INITIAL_STATE}filter-input.ts`,
+  PREPARE_FILTERS,
   'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
   'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
   'packages/embed/src/browser-navigation.ts',
+  'packages/embed/src/initial-search.ts',
 ]);
 const SHARED_FILTER_FILES = new Set([
+  PREPARE_FILTERS,
   'packages/engine/runtime-ui/src/surface/session-runtime-binding.ts',
   'packages/engine/runtime-ui/src/header-shared-adapt.ts',
   'packages/engine/runtime-ui/src/header-shared-state.ts',
   'packages/engine/runtime-ui/src/filter-state.ts',
+  'packages/engine/runtime-ui/src/filters/filter-changes.ts',
   'packages/engine/runtime/src/filter-state.ts',
   'packages/engine/runtime-ui/src/surface/ioc-navigation-controller.ts',
 ]);
-const REPORT_EXPORT_RE =
-  /^packages\/engine\/runtime-ui\/src\/(?:report-export\/(?!.*\.md$).+|surface\/export-controller\.ts|ExportView\.svelte)$/;
+const REPORT_EXPORT_FILES = new Set([
+  'packages/engine/runtime-ui/src/export-controller.ts',
+  'packages/engine/runtime-ui/src/surface/export-controller.ts',
+  'packages/engine/runtime-ui/src/export/task-lifecycle.ts',
+  'packages/engine/runtime-ui/src/surface/page-export.ts',
+  'packages/engine/runtime-ui/src/ExportView.svelte',
+  'packages/engine/runtime-ui/src/export/ExportView.svelte',
+  'packages/engine/runtime-ui/src/export-render-state.ts',
+  'packages/engine/runtime-ui/src/export/export-render-state.ts',
+]);
 const PLATFORM_SDK_RE =
   /^apps\/platform\/(?:src\/embed\/|tests\/embed\/|scripts\/pack-workbench-embed\.mjs$|playwright\.embed\.config\.ts$)/;
 
 const BEHAVIOR_CHAIN_IMPACTS = [
   {
-    matches: (filePath) => URL_NAVIGATION_FILES.has(filePath),
+    matches: (filePath) =>
+      URL_NAVIGATION_FILES.has(filePath) ||
+      filePath.startsWith('packages/embed/src/browser-navigation/'),
     embed: true,
     embedSpecs: ['url-cleanup.spec.ts'],
     playgroundSpecs: [
@@ -73,21 +105,53 @@ const BEHAVIOR_CHAIN_IMPACTS = [
   },
   {
     matches: (filePath) => SHARED_FILTER_FILES.has(filePath),
+    embed: true,
+    embedSpecs: ['url-cleanup.spec.ts'],
     playgroundSpecs: [
       'tests/ioc-header/ioc-office-drill.browser.ts',
       'tests/ioc-header/contract-overview-map.browser.ts',
     ],
   },
   {
-    matches: (filePath) => REPORT_EXPORT_RE.test(filePath),
+    matches: (filePath) =>
+      REPORT_EXPORT_FILES.has(filePath) ||
+      (filePath.startsWith('packages/engine/runtime-ui/src/report-export/') &&
+        !filePath.endsWith('.md')),
     embed: true,
     embedSpecs: ['report-image.spec.ts', 'report-pdf.spec.ts'],
     playgroundSpecs: ['tests/report/report-pdf-fidelity.browser.ts'],
   },
   {
+    matches: (filePath) =>
+      filePath === 'packages/engine/runtime-ui/src/initial-tabs.ts' ||
+      filePath === 'packages/engine/runtime-ui/src/surface/initial-tabs.ts' ||
+      filePath === `${INITIAL_STATE}initial-tabs.ts` ||
+      filePath === 'packages/page/src/components/tab-state.ts',
+    embed: true,
+    embedSpecs: ['url-cleanup.spec.ts'],
+    playgroundSpecs: ['tests/charts/metric-card-select-tab.browser.ts'],
+  },
+  {
+    matches: (filePath) =>
+      filePath === PREPARE_FILTERS || filePath === `${INITIAL_STATE}period-defaults.ts`,
+    playgroundSpecs: ['tests/filters/business-result-slow-period.browser.ts'],
+  },
+  {
+    matches: (filePath) =>
+      /^packages\/embed\/examples\/(?:query|ai-summary|report)\.(?:html|mjs)$/.test(filePath),
+    embed: true,
+    embedSpecs: ['embed.spec.ts'],
+  },
+  {
+    matches: (filePath) => /^packages\/embed\/examples\/navigation\.(?:html|mjs)$/.test(filePath),
+    embed: true,
+    embedSpecs: ['host-export-permission.spec.ts'],
+  },
+  {
     matches: (filePath) => PLATFORM_SDK_RE.test(filePath),
     platform: true,
     platformEmbed: true,
+    requiredFiles: ['apps/platform/tests/embed/workbench-embed.browser.ts'],
   },
 ];
 
@@ -121,9 +185,13 @@ function createEmptyTargets() {
 
 function applyPackageImpacts(targets, filePath, fileExists) {
   for (const rule of PACKAGE_IMPACTS) {
-    if (!filePath.startsWith(rule.prefix)) continue;
+    if (!filePath.startsWith(rule.prefix)) {
+      continue;
+    }
     for (const [key, enabled] of Object.entries(rule.targets)) {
-      if (enabled) targets[key] = true;
+      if (enabled) {
+        targets[key] = true;
+      }
     }
     if (filePath.startsWith('packages/embed/tests/browser/') && filePath.endsWith('.spec.ts')) {
       const specName = filePath.slice('packages/embed/tests/browser/'.length);
@@ -155,32 +223,55 @@ function collectPlaygroundImpact(filePath, playgroundFiles, fileExists) {
   }
 }
 
+function requiredPaths(chain) {
+  return [
+    ...(chain.embedSpecs ?? []).map((spec) => `packages/embed/tests/browser/${spec}`),
+    ...(chain.playgroundSpecs ?? []).map((spec) => `apps/playground/${spec}`),
+    ...(chain.requiredFiles ?? []),
+  ];
+}
+
 function applyBehaviorChainImpacts(targets, playgroundFiles, filePath, fileExists) {
   for (const chain of BEHAVIOR_CHAIN_IMPACTS) {
-    if (!chain.matches(filePath)) continue;
-    if (chain.embed) targets.embed = true;
-    if (chain.platform) targets.platform = true;
-    if (chain.platformEmbed) targets.platformEmbed = true;
-    for (const specName of chain.embedSpecs ?? []) {
-      if (fileExists(`packages/embed/tests/browser/${specName}`)) {
-        targets.embedSpecs.push(specName);
-      }
+    const required = requiredPaths(chain);
+    if (required.includes(filePath) && !fileExists(filePath)) {
+      throw new Error(`Missing required suite: ${filePath}`);
     }
-    for (const specPath of chain.playgroundSpecs ?? []) {
-      if (fileExists(`apps/playground/${specPath}`)) {
-        playgroundFiles.requiredSpecs.push(specPath);
-      } else {
-        playgroundFiles.fallbackNeeded = true;
-      }
+    if (!chain.matches(filePath)) {
+      continue;
     }
+    if (chain.embed) {
+      targets.embed = true;
+    }
+    if (chain.platform) {
+      targets.platform = true;
+    }
+    if (chain.platformEmbed) {
+      targets.platformEmbed = true;
+    }
+    const missing = required.filter((path) => !fileExists(path));
+    if (missing.length) {
+      throw new Error(`${filePath} requires missing suites: ${missing.join(', ')}`);
+    }
+    targets.embedSpecs.push(...(chain.embedSpecs ?? []));
+    playgroundFiles.requiredSpecs.push(...(chain.playgroundSpecs ?? []));
   }
+}
+
+export function playgroundBatches(specs) {
+  const batches = [];
+  for (let start = 0; start < specs.length; start += MAX_PR_PLAYGROUND_SPECS) {
+    batches.push(specs.slice(start, start + MAX_PR_PLAYGROUND_SPECS));
+  }
+  return batches;
 }
 
 function finalizePlaygroundSpecs(playgroundFiles) {
   const uniqueChanged = [...new Set(playgroundFiles.changedSpecs)];
   let baseSpecs = [];
   if (uniqueChanged.length > 0 && !playgroundFiles.fallbackNeeded) {
-    baseSpecs = uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS ? uniqueChanged : [PLAYGROUND_FALLBACK_SPEC];
+    baseSpecs =
+      uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS ? uniqueChanged : [PLAYGROUND_FALLBACK_SPEC];
   } else if (uniqueChanged.length > 0 && uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS) {
     baseSpecs = [...uniqueChanged, PLAYGROUND_FALLBACK_SPEC];
   } else if (uniqueChanged.length > 0 || playgroundFiles.fallbackNeeded) {
@@ -211,7 +302,21 @@ export function selectPrBrowserTargets({
   repoRoot = process.cwd(),
   fileExists = (relPath) => existsSync(resolve(repoRoot, relPath)),
 } = {}) {
-  if (eventName !== 'pull_request') return createFullTargets();
+  if (eventName !== 'pull_request') {
+    return createFullTargets();
+  }
+  if (changedFiles === null) {
+    const missing = BEHAVIOR_CHAIN_IMPACTS.flatMap(requiredPaths).filter(
+      (path) => !fileExists(path),
+    );
+    if (missing.length) {
+      throw new Error(`Unknown PR diff requires missing suites: ${missing.join(', ')}`);
+    }
+    return createFullTargets(
+      [...new Set(BEHAVIOR_CHAIN_IMPACTS.flatMap((chain) => chain.playgroundSpecs ?? []))],
+      BEHAVIOR_CHAIN_IMPACTS.flatMap((chain) => chain.embedSpecs ?? []),
+    );
+  }
   const normalized = changedFiles.map((f) => f.replaceAll('\\', '/').trim()).filter(Boolean);
   const targets = createEmptyTargets();
   const playgroundFiles = { changedSpecs: [], requiredSpecs: [], fallbackNeeded: false };
@@ -228,22 +333,31 @@ export function selectPrBrowserTargets({
 
 /** 规范化 diff 基线引用：提交 SHA 直接保留，裸分支名优先匹配 origin/<branch> 或本地引用。 */
 export function resolveDiffRef(baseRef) {
-  if (!baseRef) return null;
-  if (baseRef.includes('/') || /^[0-9a-f]{7,40}$/i.test(baseRef)) return baseRef;
+  if (!baseRef) {
+    return null;
+  }
+  if (baseRef.includes('/') || /^[0-9a-f]{7,40}$/i.test(baseRef)) {
+    return baseRef;
+  }
   return `origin/${baseRef}`;
 }
 
 /** 读取相对 base branch 的变更文件清单；解析失败返回 null 以触发 fail-closed 全量兜底。 */
 export function readDiffFiles(baseRef, repoRoot = process.cwd()) {
   const ref = resolveDiffRef(baseRef);
-  if (!ref) return null;
+  if (!ref) {
+    return null;
+  }
   for (const args of [
     ['-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', `${ref}...HEAD`],
     ['-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', ref, 'HEAD'],
   ]) {
     try {
       const out = execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' });
-      return out.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      return out
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
     } catch {
       // shallow clone fallback
     }
@@ -254,10 +368,16 @@ export function readDiffFiles(baseRef, repoRoot = process.cwd()) {
 const VALUE_FLAGS = new Set(['--event', '--base', '--files', '--github-output']);
 
 function takeNextArg(argv, index, inlineValue, flag) {
-  if (!VALUE_FLAGS.has(flag)) throw new Error(`Unknown option: ${flag}`);
-  if (inlineValue !== undefined) return { value: inlineValue, nextIndex: index };
+  if (!VALUE_FLAGS.has(flag)) {
+    throw new Error(`Unknown option: ${flag}`);
+  }
+  if (inlineValue !== undefined) {
+    return { value: inlineValue, nextIndex: index };
+  }
   const value = argv[index + 1];
-  if (value === undefined) throw new Error(`Missing value for ${flag}`);
+  if (value === undefined) {
+    throw new Error(`Missing value for ${flag}`);
+  }
   return { value, nextIndex: index + 1 };
 }
 
@@ -273,12 +393,25 @@ export function parseSelectorArgs(argv, env = process.env) {
     const token = argv[i];
     const eq = token.indexOf('=');
     const flag = eq === -1 ? token : token.slice(0, eq);
-    const { value, nextIndex } = takeNextArg(argv, i, eq === -1 ? undefined : token.slice(eq + 1), flag);
+    const { value, nextIndex } = takeNextArg(
+      argv,
+      i,
+      eq === -1 ? undefined : token.slice(eq + 1),
+      flag,
+    );
     i = nextIndex;
-    if (flag === '--event') options.eventName = value;
-    else if (flag === '--base') options.baseRef = value;
-    else if (flag === '--files') options.files = value.split(',').map((s) => s.trim()).filter(Boolean);
-    else if (flag === '--github-output') options.githubOutput = value;
+    if (flag === '--event') {
+      options.eventName = value;
+    } else if (flag === '--base') {
+      options.baseRef = value;
+    } else if (flag === '--files') {
+      options.files = value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } else if (flag === '--github-output') {
+      options.githubOutput = value;
+    }
   }
   return options;
 }
@@ -293,6 +426,7 @@ export function formatGithubOutputs(targets) {
     `metric_canvas=${targets.metricCanvas}`,
     `platform=${targets.platform}`,
     `platform_embed=${targets.platformEmbed}`,
+    `playground_batch_size=${MAX_PR_PLAYGROUND_SPECS}`,
     `playground_specs=${targets.playgroundSpecs.join(' ')}`,
     `install_chrome=${targets.installChrome}`,
   ].join('\n');
@@ -300,11 +434,9 @@ export function formatGithubOutputs(targets) {
 
 function main() {
   const options = parseSelectorArgs(process.argv.slice(2));
-  const changedFiles = options.files ?? (options.eventName === 'pull_request' ? readDiffFiles(options.baseRef) : []);
-  const targets =
-    options.eventName === 'pull_request' && changedFiles === null
-      ? createFullTargets()
-      : selectPrBrowserTargets({ eventName: options.eventName, changedFiles: changedFiles ?? [] });
+  const changedFiles =
+    options.files ?? (options.eventName === 'pull_request' ? readDiffFiles(options.baseRef) : []);
+  const targets = selectPrBrowserTargets({ eventName: options.eventName, changedFiles });
   if (options.githubOutput) {
     appendFileSync(options.githubOutput, `${formatGithubOutputs(targets)}\n`, 'utf8');
   }

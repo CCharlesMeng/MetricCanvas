@@ -23,7 +23,7 @@ export function tableEnumLabel(
   value: FieldValue | undefined,
   values: TableColumn['enumValues'],
 ): string | undefined {
-  return values?.find((option) => option.value === value)?.label;
+  return values?.find((option): boolean => option.value === value)?.label;
 }
 
 /** Screen, nested tables and workbook exports consume the same source diagnostics. */
@@ -31,17 +31,27 @@ export function tableDataWarnings(data: NamedDataSlots): DataWarning[] {
   const warnings = new Map<string, DataWarning>();
   for (const slot of Object.values(data)) {
     const snapshot = slot?.diagnostics?.snapshot ?? slot?.snapshot;
-    if (!snapshot || !('warnings' in snapshot)) continue;
-    for (const warning of snapshot.warnings ?? []) warnings.set(JSON.stringify(warning), warning);
+    if (!snapshot || !('warnings' in snapshot)) {
+      continue;
+    }
+    for (const warning of snapshot.warnings ?? []) {
+      warnings.set(JSON.stringify(warning), warning);
+    }
   }
   return [...warnings.values()];
 }
 
 const warned = new WeakMap<object, Set<string>>();
 export function compatibleTableFormat(value: FieldValue, format: ValueFormat): boolean {
-  if (isTimeValueFormat(format)) return timeInstant(value) !== undefined;
-  if (isDictionaryValueFormat(format)) return typeof value === 'string' || typeof value === 'number';
-  if (format === 'text' || format === 'period') return true;
+  if (isTimeValueFormat(format)) {
+    return timeInstant(value) !== undefined;
+  }
+  if (isDictionaryValueFormat(format)) {
+    return typeof value === 'string' || typeof value === 'number';
+  }
+  if (format === 'text' || format === 'period') {
+    return true;
+  }
   if (format === 'date' || format === 'date-month-day') {
     return (
       !fieldContractViolations(value, { type: 'date', role: 'dimension' }).length ||
@@ -57,40 +67,54 @@ export function formatTableCell(
   missingText?: string,
   context?: ValueFormatContext,
 ): string {
-  if (!hasDisplayValue(value) || !format || compatibleTableFormat(value, format))
+  if (!hasDisplayValue(value) || !format || compatibleTableFormat(value, format)) {
     return formatValue(value, format, missingText, context);
+  }
   return String(value);
 }
 
 function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
   const resolved = resolveField(binding, data);
   const slot = data[resolved.data];
-  if (!slot || !resolved.format || resolved.definition?.role === 'detail') return;
+  const { format } = resolved;
+  if (!slot || !format || resolved.definition?.role === 'detail') {
+    return;
+  }
   const snapshot = slot.diagnostics?.snapshot ?? slot.snapshot;
-  if (snapshot.status !== 'ready') return;
-  const key = JSON.stringify([resolved.field, resolved.format]);
+  if (snapshot.status !== 'ready') {
+    return;
+  }
+  const key = JSON.stringify([resolved.field, format]);
   const seen = warned.get(snapshot) ?? new Set<string>();
-  if (seen.has(key)) return;
+  if (seen.has(key)) {
+    return;
+  }
   seen.add(key);
   warned.set(snapshot, seen);
-  const count = snapshot.rows.filter((row) => {
+  const count = snapshot.rows.filter((row): boolean => {
     const value = row[resolved.field];
-    return hasDisplayValue(value) && !compatibleTableFormat(value, resolved.format!);
+    return hasDisplayValue(value) && !compatibleTableFormat(value, format);
   }).length;
-  if (!count) return;
+  if (!count) {
+    return;
+  }
   debugWarn('[MetricCanvas][TABLE_FORMAT_FALLBACK] 单元格格式与值不兼容；显示原文', {
     componentId: slot.diagnostics?.componentId,
     dataSourceId: slot.diagnostics?.sourceId ?? resolved.data,
     fieldId: resolved.field,
-    format: resolved.format,
+    format,
     count,
   });
 }
 export function reportTableFormats(data: NamedDataSlots, columns: readonly TableColumn[]): void {
-  if (!runtimeWarningsEnabled) return;
+  if (!runtimeWarningsEnabled) {
+    return;
+  }
   for (const column of columns) {
     for (const binding of [column.field, column.secondaryField, column.badgeField]) {
-      if (binding) reportBinding(data, binding);
+      if (binding) {
+        reportBinding(data, binding);
+      }
     }
   }
 }

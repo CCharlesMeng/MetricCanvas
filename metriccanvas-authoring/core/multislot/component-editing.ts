@@ -20,7 +20,13 @@ import {
 const PROPERTY_WHITELIST: Readonly<Record<string, ReadonlySet<string>>> = {
   reportHeader: new Set(['subtitle', 'badge', 'tags']),
   metricCard: new Set(['showTrendArrows']),
-  barChart: new Set(['horizontal', 'stacked', 'rounded', 'showSegmentLabels', 'showStackTotalLabels']),
+  barChart: new Set([
+    'horizontal',
+    'stacked',
+    'rounded',
+    'showSegmentLabels',
+    'showStackTotalLabels',
+  ]),
   lineChart: new Set(['smooth', 'areaGradient', 'showPointLabels', 'hideYAxis']),
   pieChart: new Set(['ring', 'labelLine']),
   table: new Set(['subtitle', 'fit', 'toolbar']),
@@ -28,16 +34,16 @@ const PROPERTY_WHITELIST: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 
 export function componentById(page: JsonRecord, componentId: string): JsonRecord {
-  const matches = walkSectionComponents(page).filter((comp) => comp.id === componentId);
+  const matches = walkSectionComponents(page).filter((comp): boolean => comp.id === componentId);
   if (matches.length !== 1) {
     throw new EditFailure('COMPONENT_NOT_FOUND', '/componentId');
   }
-  return matches[0]!;
+  return matches[0];
 }
 
 function patchObject(target: JsonRecord, changes: JsonRecord, allowed: ReadonlySet<string>): void {
   const keys = Object.keys(changes ?? {});
-  if (keys.length === 0 || keys.some((key) => !allowed.has(key))) {
+  if (keys.length === 0 || keys.some((key): boolean => !allowed.has(key))) {
     throw new EditFailure('PROPERTY_NOT_ALLOWED', '/properties');
   }
   Object.assign(target, clone(changes));
@@ -85,7 +91,7 @@ function setSeriesLabel(page: JsonRecord, op: JsonRecord): unknown[] {
   if (op.index >= series.length) {
     throw new EditFailure('SERIES_NOT_FOUND', '/index');
   }
-  series[op.index]!.label = op.label;
+  series[op.index].label = op.label;
   return [];
 }
 
@@ -99,7 +105,7 @@ function setMetricRow(page: JsonRecord, op: JsonRecord): unknown[] {
   if (op.index >= rows.length) {
     throw new EditFailure('ROW_NOT_FOUND', '/index');
   }
-  patchObject(rows[op.index]!, op.properties, new Set(['label', 'context', 'unit']));
+  patchObject(rows[op.index], op.properties, new Set(['label', 'context', 'unit']));
   return [];
 }
 
@@ -109,32 +115,38 @@ function setTableColumn(page: JsonRecord, op: JsonRecord): unknown[] {
     throw new EditFailure('OPERATION_NOT_SUPPORTED');
   }
   const targetSlot = op.slot ?? 'main';
-  const matches = flattenTableColumns(component.props.columns).filter((col) =>
-    bindingKeys(col.field).some(([slot, field]) => slot === targetSlot && field === op.fieldId),
+  const matches = flattenTableColumns(component.props.columns).filter((col): boolean =>
+    bindingKeys(col.field).some(([slot, field]): boolean => slot === targetSlot && field === op.fieldId),
   );
   if (matches.length !== 1) {
     throw new EditFailure('COLUMN_NOT_FOUND', '/fieldId');
   }
-  patchObject(matches[0]!, op.properties, new Set(['title', 'width', 'fixed', 'align']));
+  patchObject(matches[0], op.properties, new Set(['title', 'width', 'fixed', 'align']));
   return [];
 }
 
 function moveComponent(page: JsonRecord, op: JsonRecord): unknown[] {
   const sections: JsonRecord[] = page.sections;
-  const target = sections.find((sec) => sec.id === op.sectionId);
-  const source = sections.find((sec) => (sec.components as JsonRecord[]).some((comp) => comp.id === op.componentId));
+  const target = sections.find((sec): boolean => sec.id === op.sectionId);
+  const source = sections.find((sec): boolean =>
+    (sec.components as JsonRecord[]).some((comp): boolean => comp.id === op.componentId),
+  );
   if (!target || !source) {
     throw new EditFailure('MOVE_TARGET_NOT_FOUND');
   }
   if (op.beforeId === op.componentId) {
     throw new EditFailure('MOVE_TARGET_INVALID', '/beforeId');
   }
-  const srcIndex = (source.components as JsonRecord[]).findIndex((comp) => comp.id === op.componentId);
+  const srcIndex = (source.components as JsonRecord[]).findIndex(
+    (comp): boolean => comp.id === op.componentId,
+  );
   const [component] = (source.components as JsonRecord[]).splice(srcIndex, 1);
   if (op.beforeId === undefined) {
     target.components.push(component);
   } else {
-    const beforeIndex = (target.components as JsonRecord[]).findIndex((comp) => comp.id === op.beforeId);
+    const beforeIndex = (target.components as JsonRecord[]).findIndex(
+      (comp): boolean => comp.id === op.beforeId,
+    );
     if (beforeIndex < 0) {
       throw new EditFailure('MOVE_TARGET_NOT_FOUND', '/beforeId');
     }
@@ -149,7 +161,11 @@ function setPageLayout(page: JsonRecord, op: JsonRecord): unknown[] {
   return impacts;
 }
 
-function buildConvertedComponent(sourceId: string, source: JsonRecord, targetType: string): JsonRecord {
+function buildConvertedComponent(
+  sourceId: string,
+  source: JsonRecord,
+  targetType: string,
+): JsonRecord {
   if (source.compute) {
     throw new EditFailure('TYPE_CHANGE_COMPUTED_SOURCE_UNSUPPORTED');
   }
@@ -184,7 +200,9 @@ function buildConvertedComponent(sourceId: string, source: JsonRecord, targetTyp
 
 function changeComponentType(page: JsonRecord, op: JsonRecord): unknown[] {
   const component = componentById(page, op.componentId);
-  if (component.type === op.componentType) return [];
+  if (component.type === op.componentType) {
+    return [];
+  }
   if (!DATA_COMPONENTS.has(component.type)) {
     throw new EditFailure('TYPE_CHANGE_UNSUPPORTED', '/componentId', 'component_type_not_data');
   }
@@ -201,28 +219,33 @@ function changeComponentType(page: JsonRecord, op: JsonRecord): unknown[] {
     }
   }
   const dropped = Object.keys(oldProps)
-    .filter((name) => !(name in built.props))
+    .filter((name): boolean => !(name in built.props))
     .sort();
   component.type = built.type;
   component.props = built.props;
   if (built.type === 'metricCard' && 'variant' in built.props) {
     page.schemaVersion = versionPolicy.current;
   }
-  return dropped.map((name) => `props.${name}`);
+  return dropped.map((name): string => `props.${name}`);
 }
 
 function targetSectionForNewComponent(page: JsonRecord, op: JsonRecord): JsonRecord {
-  const section = (page.sections as JsonRecord[]).find((sec) => sec.id === op.sectionId);
+  const section = (page.sections as JsonRecord[]).find((sec): boolean => sec.id === op.sectionId);
   if (!section) {
     throw new EditFailure('SECTION_NOT_FOUND', '/sectionId');
   }
-  if (walkSectionComponents(page).some((comp) => comp.id === op.componentId)) {
+  if (walkSectionComponents(page).some((comp): boolean => comp.id === op.componentId)) {
     throw new EditFailure('COMPONENT_ID_EXISTS', '/componentId');
   }
   return section;
 }
 
-function newComponentNode(op: JsonRecord, kind: string, props: JsonRecord, sourceId?: string): JsonRecord {
+function newComponentNode(
+  op: JsonRecord,
+  kind: string,
+  props: JsonRecord,
+  sourceId?: string,
+): JsonRecord {
   return {
     id: op.componentId,
     type: kind,
@@ -255,8 +278,10 @@ function resolveTrustedSource(
   const rawRows: JsonRecord[] = evidence.rows;
   const rows =
     raw.type === 'query'
-      ? rawRows.map((row) =>
-          Object.fromEntries(Object.entries(fields).map(([fid, field]) => [fid, row[field.queryField ?? fid]])),
+      ? rawRows.map((row): Record<string, unknown> =>
+          Object.fromEntries(
+            Object.entries(fields).map(([fid, field]): [string, unknown] => [fid, row[field.queryField ?? fid]]),
+          ),
         )
       : rawRows;
   return { fields, rows, total: evidence.totalCount ?? rows.length };
@@ -265,8 +290,12 @@ function resolveTrustedSource(
 function addText(page: JsonRecord, op: JsonRecord): unknown[] {
   const section = targetSectionForNewComponent(page, op);
   const props: JsonRecord = { body: op.body };
-  if ('variant' in op) props.variant = op.variant;
-  if ('bodyFormat' in op) props.bodyFormat = op.bodyFormat;
+  if ('variant' in op) {
+    props.variant = op.variant;
+  }
+  if ('bodyFormat' in op) {
+    props.bodyFormat = op.bodyFormat;
+  }
   section.components.push(newComponentNode(op, 'text', props));
   return [];
 }
@@ -281,11 +310,14 @@ function addFieldText(page: JsonRecord, op: JsonRecord): unknown[] {
   if (total !== 1 || rows.length !== 1) {
     throw new EditFailure('FIELD_TEXT_REQUIRES_SINGLE_ROW', '/dataSourceId');
   }
-  const val = rows[0]![op.fieldId];
+  const val = rows[0][op.fieldId];
   if (typeof val !== 'string' || !val.trim()) {
     throw new EditFailure('LONG_TEXT_VALUE_REQUIRED', '/fieldId');
   }
-  const props: JsonRecord = { field: op.fieldId, ...('variant' in op ? { variant: op.variant } : {}) };
+  const props: JsonRecord = {
+    field: op.fieldId,
+    ...('variant' in op ? { variant: op.variant } : {}),
+  };
   section.components.push(newComponentNode(op, 'fieldText', props, op.dataSourceId));
   return [];
 }
@@ -299,17 +331,19 @@ function verifyMapRows(
 ): void {
   if (
     rows.length === 0 ||
-    rows.some((row) => {
+    rows.some((row): boolean => {
       const rawName = row[nameField];
       return typeof rawName !== 'string' || !names.has(mapping[rawName] ?? rawName);
     })
   ) {
     throw new EditFailure('MAP_REGION_UNRESOLVED', '/nameField');
   }
-  if (Object.values(mapping).some((mapped) => !names.has(mapped))) {
+  if (Object.values(mapping).some((mapped): boolean => !names.has(mapped))) {
     throw new EditFailure('MAP_REGION_UNRESOLVED', '/nameMap');
   }
-  if (rows.some((row) => typeof row[valueField] !== 'number' || !Number.isFinite(row[valueField]))) {
+  if (
+    rows.some((row): boolean => typeof row[valueField] !== 'number' || !Number.isFinite(row[valueField]))
+  ) {
     throw new EditFailure('MAP_NUMERIC_VALUES_REQUIRED', '/valueField');
   }
 }
@@ -325,7 +359,11 @@ function addMapChart(page: JsonRecord, op: JsonRecord): unknown[] {
   if (!nameField || nameField.type !== 'string' || nameField.role !== 'dimension') {
     throw new EditFailure('GEOGRAPHIC_NAME_FIELD_REQUIRED', '/nameField');
   }
-  if (!valueField || (valueField.type !== 'number' && valueField.type !== 'money') || valueField.role !== 'measure') {
+  if (
+    !valueField ||
+    (valueField.type !== 'number' && valueField.type !== 'money') ||
+    valueField.role !== 'measure'
+  ) {
     throw new EditFailure('MAP_MEASURE_FIELD_REQUIRED', '/valueField');
   }
   const mapDef = MAP_REGIONS[op.map];
@@ -335,7 +373,9 @@ function addMapChart(page: JsonRecord, op: JsonRecord): unknown[] {
   verifyMapRows(rows, op.nameField, op.valueField, new Set(mapDef.regions), op.nameMap ?? {});
   const props: JsonRecord = {};
   for (const key of ['nameField', 'valueField', 'map', 'nameMap'] as const) {
-    if (key in op) props[key] = clone(op[key]);
+    if (key in op) {
+      props[key] = clone(op[key]);
+    }
   }
   section.components.push(newComponentNode(op, 'mapChart', props, op.dataSourceId));
   return [];
@@ -349,7 +389,12 @@ const COMPOSITE_CHILD_TYPES: ReadonlySet<string> = new Set([
   'categoryBreakdown',
 ]);
 
-function buildContainerChildren(page: JsonRecord, recipes: JsonRecord[], allowed: ReadonlySet<string>, occupied: Set<string>): JsonRecord[] {
+function buildContainerChildren(
+  page: JsonRecord,
+  recipes: JsonRecord[],
+  allowed: ReadonlySet<string>,
+  occupied: Set<string>,
+): JsonRecord[] {
   const children: JsonRecord[] = [];
   for (const recipe of recipes) {
     if (!allowed.has(recipe.componentType)) {
@@ -381,7 +426,9 @@ function buildContainerChildren(page: JsonRecord, recipes: JsonRecord[], allowed
     }
     child.id = recipe.componentId;
     child.layout = { span: recipe.span ?? 12 };
-    if ('title' in recipe) child.props.title = recipe.title;
+    if ('title' in recipe) {
+      child.props.title = recipe.title;
+    }
     if (child.type === 'metricCard' && 'variant' in child.props) {
       page.schemaVersion = versionPolicy.current;
     }
@@ -392,12 +439,14 @@ function buildContainerChildren(page: JsonRecord, recipes: JsonRecord[], allowed
 
 function addCompositeCard(page: JsonRecord, op: JsonRecord): unknown[] {
   const section = targetSectionForNewComponent(page, op);
-  const occupied = new Set(walkSectionComponents(page).map((c) => c.id as string));
+  const occupied = new Set(walkSectionComponents(page).map((c): string => c.id as string));
   occupied.add(op.componentId);
   const children = buildContainerChildren(page, op.children, COMPOSITE_CHILD_TYPES, occupied);
   const props: JsonRecord = { components: children };
   for (const key of ['variant', 'titleIcon', 'dividers'] as const) {
-    if (key in op) props[key] = op[key];
+    if (key in op) {
+      props[key] = op[key];
+    }
   }
   section.components.push(newComponentNode(op, 'compositeCard', props));
   return [];
@@ -405,17 +454,19 @@ function addCompositeCard(page: JsonRecord, op: JsonRecord): unknown[] {
 
 function addTabContainer(page: JsonRecord, op: JsonRecord): unknown[] {
   const section = targetSectionForNewComponent(page, op);
-  const occupied = new Set(walkSectionComponents(page).map((c) => c.id as string));
+  const occupied = new Set(walkSectionComponents(page).map((c): string => c.id as string));
   occupied.add(op.componentId);
   const allowedTable = new Set(['table']);
-  const tabs = (op.tabs as JsonRecord[]).map((tab) => ({
+  const tabs = (op.tabs as JsonRecord[]).map((tab): { id: unknown; label: unknown; components: JsonRecord[] } => ({
     id: tab.id,
     label: tab.label,
     components: buildContainerChildren(page, tab.children, allowedTable, occupied),
   }));
   const props: JsonRecord = { tabs };
   for (const key of ['variant', 'defaultTab', 'initialTabUrlParam'] as const) {
-    if (key in op) props[key] = op[key];
+    if (key in op) {
+      props[key] = op[key];
+    }
   }
   if ('initialTabUrlParam' in op) {
     page.schemaVersion = versionPolicy.current;
@@ -432,14 +483,22 @@ export function addAiSummary(page: JsonRecord, op: JsonRecord, summaryEnabled = 
   if (!summaryEnabled) {
     throw new EditFailure('RUNTIME_SUMMARY_CONFIG_REQUIRED');
   }
-  const props: JsonRecord = { promptTemplate: op.promptTemplate, relatedData: clone(op.relatedData) };
-  if ('variant' in op) props.variant = op.variant;
+  const props: JsonRecord = {
+    promptTemplate: op.promptTemplate,
+    relatedData: clone(op.relatedData),
+  };
+  if ('variant' in op) {
+    props.variant = op.variant;
+  }
   const node = newComponentNode(op, 'aiSummary', props);
   const insertAt = (section.components as JsonRecord[]).findIndex(
-    (comp) => comp.type !== 'reportHeader' && comp.type !== 'aiSummary',
+    (comp): boolean => comp.type !== 'reportHeader' && comp.type !== 'aiSummary',
   );
-  if (insertAt < 0) section.components.push(node);
-  else section.components.splice(insertAt, 0, node);
+  if (insertAt < 0) {
+    section.components.push(node);
+  } else {
+    section.components.splice(insertAt, 0, node);
+  }
   return [];
 }
 
@@ -455,12 +514,14 @@ const REMOVABLE_TYPES: ReadonlySet<string> = new Set([
 function removeContentComponent(page: JsonRecord, op: JsonRecord): unknown[] {
   for (const section of page.sections as JsonRecord[]) {
     const comps: JsonRecord[] = section.components;
-    const index = comps.findIndex((comp) => comp.id === op.componentId);
-    if (index < 0) continue;
-    if (!REMOVABLE_TYPES.has(comps[index]!.type)) {
+    const index = comps.findIndex((comp): boolean => comp.id === op.componentId);
+    if (index < 0) {
+      continue;
+    }
+    if (!REMOVABLE_TYPES.has(comps[index].type)) {
       throw new EditFailure('REMOVE_COMPONENT_TYPE_UNSUPPORTED');
     }
-    if (index + 1 < comps.length && comps[index + 1]!.layout?.connectPrevious) {
+    if (index + 1 < comps.length && comps[index + 1].layout?.connectPrevious) {
       throw new EditFailure('COMPONENT_REFERENCED_BY_CONNECTION', '/componentId');
     }
     comps.splice(index, 1);
@@ -476,12 +537,16 @@ function editPresentation(page: JsonRecord, op: JsonRecord): unknown[] {
     const first = receipt.errors[0];
     throw new EditFailure(first?.type ?? 'PRESENTATION_EDIT_INVALID', first?.path ?? '/operation');
   }
-  for (const key of Object.keys(page)) delete page[key];
+  for (const key of Object.keys(page)) {
+    delete page[key];
+  }
   Object.assign(page, receipt.document);
   return [];
 }
 
-export const COMPONENT_EDIT_HANDLERS: Readonly<Record<string, (page: JsonRecord, op: JsonRecord) => unknown[]>> = {
+export const COMPONENT_EDIT_HANDLERS: Readonly<
+  Record<string, (page: JsonRecord, op: JsonRecord) => unknown[]>
+> = {
   set_title: setTitle,
   set_component_layout: setComponentLayout,
   set_properties: setProperties,

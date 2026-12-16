@@ -1,6 +1,6 @@
-import { projectNavigationInputs } from '@metriccanvas/engine';
+import { type NavigationInputContract, projectNavigationInputs } from '@metriccanvas/engine';
 import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
-import type {BrowserDrillReturn} from '@metriccanvas/engine/ui';
+import type { BrowserDrillReturn } from '@metriccanvas/engine/ui';
 
 interface PreviewPages {
   has(pageId: string): boolean;
@@ -8,12 +8,12 @@ interface PreviewPages {
 }
 
 interface PreviewNavigationOptions {
-  baseURL(): string;
-  visit(href: string, replace?: true): void | Promise<void>;
   returns?: BrowserDrillReturn;
-  onReturnChange?(): void;
   rememberSource?: boolean;
   routeBase?: string;
+  baseURL(): string;
+  visit(href: string, replace?: true): void | Promise<void>;
+  onReturnChange?(): void;
 }
 
 type LocalTarget =
@@ -22,50 +22,86 @@ type LocalTarget =
   | { kind: 'missing'; href: string };
 
 /** Development-only routing: a URL's final path segment must exactly match a page filename/ID. */
-export function resolvePlaygroundTarget(href: string, baseURL: string, pages: PreviewPages, routeBase = '/pages'): LocalTarget {
+export function resolvePlaygroundTarget(
+  href: string,
+  baseURL: string,
+  pages: PreviewPages,
+  routeBase = '/pages',
+): LocalTarget {
   const url = new URL(href, baseURL);
-  if (href.startsWith('#') || !['http:', 'https:'].includes(url.protocol)) return { kind: 'native', href };
+  if (href.startsWith('#') || !['http:', 'https:'].includes(url.protocol)) {
+    return { kind: 'native', href };
+  }
   const segment = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
   let pageId: string;
-  try { pageId = decodeURIComponent(segment); }
-  catch { return missingTarget(url); }
-  if (!pages.has(pageId)) return missingTarget(url);
-  return { kind: 'page', pageId, href: `${routeBase}/${encodeURIComponent(pageId)}${url.search}${url.hash}` };
+  try {
+    pageId = decodeURIComponent(segment);
+  } catch {
+    return missingTarget(url);
+  }
+  if (!pages.has(pageId)) {
+    return missingTarget(url);
+  }
+  return {
+    kind: 'page',
+    pageId,
+    href: `${routeBase}/${encodeURIComponent(pageId)}${url.search}${url.hash}`,
+  };
 }
 
 function missingTarget(url: URL): LocalTarget {
   return { kind: 'missing', href: `/navigation-target?href=${encodeURIComponent(url.href)}` };
 }
 
-export function createPlaygroundNavigation(pages: PreviewPages, options: PreviewNavigationOptions): RuntimeNavigation {
+export function createPlaygroundNavigation(
+  pages: PreviewPages,
+  options: PreviewNavigationOptions,
+): RuntimeNavigation {
   const routeBase = options.routeBase ?? '/pages';
   return {
-    resolveHref(href) {
+    resolveHref(href): string {
       return resolvePlaygroundTarget(href, options.baseURL(), pages, routeBase).href;
     },
-    async resolveTargetInputs(href, { signal }) {
+    async resolveTargetInputs(href, { signal }): Promise<NavigationInputContract | undefined> {
       const target = resolvePlaygroundTarget(href, options.baseURL(), pages, routeBase);
-      if (target.kind !== 'page' || signal.aborted) return undefined;
+      if (target.kind !== 'page' || signal.aborted) {
+        return undefined;
+      }
       const document = await pages.load(target.pageId);
-      if (signal.aborted) return undefined;
+      if (signal.aborted) {
+        return undefined;
+      }
       return projectNavigationInputs(document);
     },
-    navigate(target) {
-      if (target.href.startsWith('#')) return false;
+    navigate(target): boolean {
+      if (target.href.startsWith('#')) {
+        return false;
+      }
       const base = new URL(options.baseURL());
       const url = new URL(target.href, base);
-      if (url.origin !== base.origin) return false;
+      if (url.origin !== base.origin) {
+        return false;
+      }
       const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
-      if (!match && url.pathname !== '/navigation-target') return false;
+      if (!match && url.pathname !== '/navigation-target') {
+        return false;
+      }
       const href = `${url.pathname}${url.search}${url.hash}`;
       if (target.replace) {
         void options.visit(href, true);
         return true;
       }
       if (options.returns && options.rememberSource && match) {
-        void options.returns.navigate(href, target.sourcePageId, async value=>{await options.visit(value);}).then(options.onReturnChange).catch(error=>console.warn('[MetricCanvas][NAVIGATION_ERROR]',error));
-      } else void options.visit(href);
+        void options.returns
+          .navigate(href, target.sourcePageId, async (value): Promise<void> => {
+            await options.visit(value);
+          })
+          .then(options.onReturnChange)
+          .catch((error: unknown): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+      } else {
+        void options.visit(href);
+      }
       return true;
-    }
+    },
   };
 }

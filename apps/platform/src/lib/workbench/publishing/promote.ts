@@ -1,8 +1,4 @@
-import {
-  parsePage,
-  normalizePageDocument,
-  type TypedError
-} from '@metriccanvas/page';
+import { parsePage, normalizePageDocument, type TypedError } from '@metriccanvas/page';
 import { pageListEntry } from '../../page-bridge';
 export interface FormulaTrace {
   question: string;
@@ -95,31 +91,37 @@ export interface PromoteToReportInput {
 /** 沉淀为 Data App:换正式页面 id,临时指标设闸,其余原样保留。 */
 export function promoteToDataApp(input: PromoteToDataAppInput): PromoteResult {
   const precondition = pageIdIssues(input.document, input.pageId);
-  if (precondition.length > 0) return { ok: false, issues: precondition };
+  if (precondition.length > 0) {
+    return { ok: false, issues: precondition };
+  }
 
   const adHocDefinitions = adHocDefinitionsOf(input.document, input.formulaTraces);
   if (adHocDefinitions.length > 0 && input.acceptAdHocDefinitions !== true) {
     return {
       ok: false,
-      issues: [{
-        code: 'AD_HOC_DEFINITIONS_NOT_ACCEPTED',
-        message:
-          '页面含临时指标,沉淀为 Data App 前必须由用户显式接受其无人负责:' +
-          adHocDefinitions.map((usage) => usage.expression).join('、'),
-        adHocDefinitions
-      }]
+      issues: [
+        {
+          code: 'AD_HOC_DEFINITIONS_NOT_ACCEPTED',
+          message: `页面含临时指标,沉淀为 Data App 前必须由用户显式接受其无人负责:${adHocDefinitions
+            .map((usage): string => usage.expression)
+            .join('、')}`,
+          adHocDefinitions,
+        },
+      ],
     };
   }
 
   const document = { ...input.document, id: input.pageId };
   const rewritten = rewritePage(document, transientIdOf(input.document));
-  if (!rewritten.ok) return rewritten;
+  if (!rewritten.ok) {
+    return rewritten;
+  }
   return {
     ok: true,
     document: rewritten.document,
     adHocDefinitions,
     frozenAt: [],
-    knownLimitations: [DATA_APP_ROLLING_TIME_LIMITATION]
+    knownLimitations: [DATA_APP_ROLLING_TIME_LIMITATION],
   };
 }
 
@@ -142,30 +144,32 @@ export function promoteToReport(input: PromoteToReportInput): PromoteResult {
       issues.push({
         code: 'REPORT_INITIAL_ROWS_MISSING',
         dataSourceId,
-        message:
-          `查询数据源 ${dataSourceId} 缺少内嵌初始行,` +
-          '默认状态会重新查询,无法冻结在采集时点'
+        message: `查询数据源 ${dataSourceId} 缺少内嵌初始行,默认状态会重新查询,无法冻结在采集时点`,
       });
       continue;
     }
     frozenAt.push({ dataSourceId, capturedAt: query.initial.capturedAt });
     rewrittenSources[dataSourceId] = query.withoutFilterBindings;
   }
-  if (issues.length > 0) return { ok: false, issues };
+  if (issues.length > 0) {
+    return { ok: false, issues };
+  }
 
   const document = {
     ...input.document,
     id: input.pageId,
-    dataSources: rewrittenSources
+    dataSources: rewrittenSources,
   };
   const rewritten = rewritePage(document, transientIdOf(input.document));
-  if (!rewritten.ok) return rewritten;
+  if (!rewritten.ok) {
+    return rewritten;
+  }
   return {
     ok: true,
     document: rewritten.document,
     adHocDefinitions: adHocDefinitionsOf(input.document, input.formulaTraces),
     frozenAt,
-    knownLimitations: []
+    knownLimitations: [],
   };
 }
 
@@ -175,21 +179,24 @@ export function promoteToReport(input: PromoteToReportInput): PromoteResult {
  */
 export function adHocDefinitionsOf(
   document: Record<string, unknown>,
-  formulaTraces: readonly FormulaTrace[] = []
+  formulaTraces: readonly FormulaTrace[] = [],
 ): AdHocDefinitionUsage[] {
   const usages: AdHocDefinitionUsage[] = [];
   for (const [dataSourceId, dataSource] of Object.entries(recordOf(document.dataSources))) {
     const query = queryPartsOf(dataSource);
-    if (query === null) continue;
+    if (query === null) {
+      continue;
+    }
     for (const entry of query.outputMetrics) {
-      if (!isRecord(entry) || typeof entry.formula !== 'string') continue;
+      if (!isRecord(entry) || typeof entry.formula !== 'string') {
+        continue;
+      }
       const expression = entry.formula;
       usages.push({
         dataSourceId,
         alias: typeof entry.alias === 'string' ? entry.alias : null,
         expression,
-        question:
-          formulaTraces.find((trace) => trace.expression === expression)?.question ?? null
+        question: formulaTraces.find((trace): boolean => trace.expression === expression)?.question ?? null,
       });
     }
   }
@@ -224,7 +231,7 @@ export interface PageIdConfirmationPayload {
  */
 export function pageIdConfirmationPayload(
   document: Record<string, unknown>,
-  pageId: string
+  pageId: string,
 ): PageIdConfirmationPayload {
   const parsed = parsePage(document);
   return {
@@ -234,25 +241,26 @@ export function pageIdConfirmationPayload(
     immutableAfterSave: true,
     ...(typeof document.schemaVersion === 'string'
       ? { schemaVersion: document.schemaVersion }
-      : {})
+      : {}),
   };
 }
 
-function pageIdIssues(
-  document: Record<string, unknown>,
-  pageId: string
-): PromotionIssue[] {
+function pageIdIssues(document: Record<string, unknown>, pageId: string): PromotionIssue[] {
   if (isPlaceholderPageId(pageId)) {
-    return [{
-      code: 'PAGE_ID_PLACEHOLDER',
-      message: `正式页面 id 必须是可读且唯一的真实候选值:${pageId}`
-    }];
+    return [
+      {
+        code: 'PAGE_ID_PLACEHOLDER',
+        message: `正式页面 id 必须是可读且唯一的真实候选值:${pageId}`,
+      },
+    ];
   }
   if (document.id === pageId) {
-    return [{
-      code: 'PAGE_ID_UNCHANGED',
-      message: `沉淀必须把临时页面 id 换为不同的正式页面 id:${pageId}`
-    }];
+    return [
+      {
+        code: 'PAGE_ID_UNCHANGED',
+        message: `沉淀必须把临时页面 id 换为不同的正式页面 id:${pageId}`,
+      },
+    ];
   }
   return [];
 }
@@ -264,21 +272,31 @@ function transientIdOf(document: Record<string, unknown>): string {
 /** 改写出口的统一裁决:无临时 id 痕迹残留,且整体通过页面校验。 */
 function rewritePage(
   document: Record<string, unknown>,
-  transientPageId: string
+  transientPageId: string,
 ): { ok: true; document: Record<string, unknown> } | { ok: false; issues: PromotionIssue[] } {
   if (transientPageId !== '' && JSON.stringify(document).includes(transientPageId)) {
-    return { ok: false, issues: [{
-      code: 'TRANSIENT_ID_TRACE_REMAINING',
-      message: `沉淀产物仍包含临时页面 id 痕迹:${transientPageId}`
-    }] };
+    return {
+      ok: false,
+      issues: [
+        {
+          code: 'TRANSIENT_ID_TRACE_REMAINING',
+          message: `沉淀产物仍包含临时页面 id 痕迹:${transientPageId}`,
+        },
+      ],
+    };
   }
   const normalized = normalizePageDocument(document);
   if (!normalized.ok) {
-    return { ok: false, issues: [{
-      code: 'PAGE_VALIDATION_FAILED',
-      message: '沉淀产物未通过页面校验',
-      errors: normalized.errors
-    }] };
+    return {
+      ok: false,
+      issues: [
+        {
+          code: 'PAGE_VALIDATION_FAILED',
+          message: '沉淀产物未通过页面校验',
+          errors: normalized.errors,
+        },
+      ],
+    };
   }
   return { ok: true, document: { ...normalized.document } };
 }
@@ -292,15 +310,17 @@ interface QueryParts {
 
 /** 解出 query 数据源的查询体要素;inline 或形状不符时返回 null。 */
 function queryPartsOf(dataSource: unknown): QueryParts | null {
-  if (!isRecord(dataSource) || !isRecord(dataSource.source)) return null;
+  if (!isRecord(dataSource) || !isRecord(dataSource.source)) {
+    return null;
+  }
   const source = dataSource.source;
-  if (source.type !== 'query' || !isRecord(source.query)) return null;
+  if (source.type !== 'query' || !isRecord(source.query)) {
+    return null;
+  }
   const { filterBindings: _removed, ...query } = source.query;
 
   const body = isRecord(source.query.body) ? source.query.body : {};
-  const item = Array.isArray(body.dsl_list) && isRecord(body.dsl_list[0])
-    ? body.dsl_list[0]
-    : {};
+  const item = Array.isArray(body.dsl_list) && isRecord(body.dsl_list[0]) ? body.dsl_list[0] : {};
   const initial =
     isRecord(source.initial) && typeof source.initial.capturedAt === 'string'
       ? { capturedAt: source.initial.capturedAt }
@@ -309,7 +329,7 @@ function queryPartsOf(dataSource: unknown): QueryParts | null {
   return {
     outputMetrics: Array.isArray(item.output_metrics) ? item.output_metrics : [],
     initial,
-    withoutFilterBindings: { ...dataSource, source: { ...source, query } }
+    withoutFilterBindings: { ...dataSource, source: { ...source, query } },
   };
 }
 

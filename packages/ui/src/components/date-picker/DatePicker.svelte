@@ -1,4 +1,5 @@
 <svelte:options css="injected" />
+
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { useUiLocale } from '../../shared/locale';
@@ -8,6 +9,7 @@
   import DatePickerIcon from './DatePickerIcon.svelte';
   import {
     type CalendarCell,
+    type CalendarView,
     type CalendarPrecision,
     calendarBound,
     calendarDays,
@@ -23,6 +25,7 @@
     shiftCalendar,
   } from './calendar';
   import {
+    type CalendarBoundsOptions,
     canNavigateCalendarView,
     isCalendarCellDisabled,
     resolveCalendarFocusTarget,
@@ -47,25 +50,43 @@
     value: DateRangeValue | null;
     onchange: (value: DateRangeValue | null) => void;
   }
-  let { label, precision, min, max:maximum, blockedRanges=[], disableFuture = true, range = false, required = false, disabled = false, value, onchange }: Props = $props();
+  let {
+    label,
+    precision,
+    min,
+    max: maximum,
+    blockedRanges = [],
+    disableFuture = true,
+    range = false,
+    required = false,
+    disabled = false,
+    value,
+    onchange,
+  }: Props = $props();
   const id = $props.id();
   let anchor: HTMLDivElement;
   let panel = $state<HTMLDivElement>();
   let firstInput: HTMLInputElement;
   let open = $state(false);
-  let from = $state(untrack(() => value?.from ?? ''));
-  let to = $state(untrack(() => value?.to ?? ''));
+  let from = $state(untrack((): string => value?.from ?? ''));
+  let to = $state(untrack((): string => value?.to ?? ''));
   let error = $state('');
-  let view = $state(untrack(() => calendarView(value?.from ?? '')));
-  let level = $state<CalendarPrecision>(untrack(() => precision));
+  let view = $state(untrack((): CalendarView => calendarView(value?.from ?? '')));
+  let level = $state<CalendarPrecision>(untrack((): CalendarPrecision => precision));
   let start = $state('');
   let hover = $state('');
   let active = $state('');
   let left = $state(0);
   let top = $state(0);
   let clock = $state(new Date());
-  function resolveMaxBound(capValue: string | undefined, todayValue: string, limitFuture: boolean): string | undefined {
-    if (capValue && (!limitFuture || capValue < todayValue)) return capValue;
+  function resolveMaxBound(
+    capValue: string | undefined,
+    todayValue: string,
+    limitFuture: boolean,
+  ): string | undefined {
+    if (capValue && (!limitFuture || capValue < todayValue)) {
+      return capValue;
+    }
     return limitFuture ? todayValue : undefined;
   }
   function resolveSelectedEdge(
@@ -74,40 +95,93 @@
     fallback: string,
     edge: 'from' | 'to',
   ): string {
-    if (!startValue) return fallback;
-    if (!hoverValue) return startValue;
-    if (edge === 'from') return hoverValue < startValue ? hoverValue : startValue;
+    if (!startValue) {
+      return fallback;
+    }
+    if (!hoverValue) {
+      return startValue;
+    }
+    if (edge === 'from') {
+      return hoverValue < startValue ? hoverValue : startValue;
+    }
     return hoverValue > startValue ? hoverValue : startValue;
   }
   const today = $derived(calendarValue(clock, precision));
   const cap = $derived(maximum ? calendarBound(maximum, precision, true) : undefined);
   const floor = $derived(min ? calendarBound(min, precision) : undefined);
   const max = $derived(resolveMaxBound(cap, today, disableFuture));
-  const boards = $derived(range ? [view, precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1)] : [view]);
+  const boards = $derived.by((): CalendarView[] => {
+    if (!range) {
+      return [view];
+    }
+    const next = precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1);
+    return [view, next];
+  });
   const selectedFrom = $derived(resolveSelectedEdge(start, hover, value?.from ?? '', 'from'));
   const selectedTo = $derived(resolveSelectedEdge(start, hover, value?.to ?? '', 'to'));
 
-  function resetDraft() { from = value?.from ?? ''; to = value?.to ?? ''; start = ''; hover = ''; error = ''; }
-  $effect(() => { value; precision; range; min; maximum; blockedRanges; disableFuture; untrack(() => { resetDraft(); open = false; }); });
-  $effect(() => { if (disabled) open = false; });
+  function resetDraft(): void {
+    from = value?.from ?? '';
+    to = value?.to ?? '';
+    start = '';
+    hover = '';
+    error = '';
+  }
+  $effect((): void => {
+    value;
+    precision;
+    range;
+    min;
+    maximum;
+    blockedRanges;
+    disableFuture;
+    untrack((): void => {
+      resetDraft();
+      open = false;
+    });
+  });
+  $effect((): void => {
+    if (disabled) {
+      open = false;
+    }
+  });
 
-  function position() {
-    if (!anchor || !panel) return;
+  function position(): void {
+    if (!anchor || !panel) {
+      return;
+    }
     const rect = popoverPosition(anchor, panel);
-    left = rect.left; top = rect.top;
-    if (!rect.visible) open = false;
+    left = rect.left;
+    top = rect.top;
+    if (!rect.visible) {
+      open = false;
+    }
   }
   // The top-layer popover stays in its original root: Svelte styles and ShadowRoot
   // inheritance remain intact. Listeners/observer exist only while it is open.
-  $effect(() => {
-    if (!open || !panel || !anchor) return;
+  $effect((): (() => void) | undefined => {
+    if (!open || !panel || !anchor) {
+      return undefined;
+    }
     const openedPanel = panel;
     const doc = anchor.ownerDocument;
-    const win = doc.defaultView!;
+    const win = doc.defaultView;
+    if (!win) {
+      return undefined;
+    }
     openedPanel.showPopover();
     position();
-    const outside = (event: Event) => { if (!event.composedPath().includes(anchor) && !event.composedPath().includes(openedPanel)) open = false; };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); close(true); } };
+    const outside = (event: Event): void => {
+      if (!event.composedPath().includes(anchor) && !event.composedPath().includes(openedPanel)) {
+        open = false;
+      }
+    };
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close(true);
+      }
+    };
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('focusin', outside, true);
     doc.addEventListener('keydown', escape, true);
@@ -115,12 +189,21 @@
     win.addEventListener('resize', position);
     win.visualViewport?.addEventListener('resize', position);
     win.visualViewport?.addEventListener('scroll', position);
-    const inertObserver=new MutationObserver(()=>{if(anchor.closest('[inert]'))open=false;});
-    for(let node:HTMLElement|null=anchor;node;node=node.parentElement) inertObserver.observe(node,{attributes:true,attributeFilter:['inert']});
+    const inertObserver = new MutationObserver((): void => {
+      if (anchor.closest('[inert]')) {
+        open = false;
+      }
+    });
+    for (let node: HTMLElement | null = anchor; node; node = node.parentElement) {
+      inertObserver.observe(node, { attributes: true, attributeFilter: ['inert'] });
+    }
     const observer = new ResizeObserver(position);
-    observer.observe(anchor); observer.observe(openedPanel);
-    return () => {
-      if (openedPanel.matches(':popover-open')) openedPanel.hidePopover();
+    observer.observe(anchor);
+    observer.observe(openedPanel);
+    return (): void => {
+      if (openedPanel.matches(':popover-open')) {
+        openedPanel.hidePopover();
+      }
       doc.removeEventListener('pointerdown', outside, true);
       doc.removeEventListener('focusin', outside, true);
       doc.removeEventListener('keydown', escape, true);
@@ -128,28 +211,52 @@
       win.removeEventListener('resize', position);
       win.visualViewport?.removeEventListener('resize', position);
       win.visualViewport?.removeEventListener('scroll', position);
-      observer.disconnect(); inertObserver.disconnect();
+      observer.disconnect();
+      inertObserver.disconnect();
     };
   });
 
-  function show() {
-    if (disabled || open) return;
-    if (range && (precision === 'year' || precision === 'quarter')) { error = ui.yearQuarterSingleOnly; return; }
+  function show(): void {
+    if (disabled || open) {
+      return;
+    }
+    if (range && (precision === 'year' || precision === 'quarter')) {
+      error = ui.yearQuarterSingleOnly;
+      return;
+    }
     clock = new Date();
-    resetDraft(); level = precision;
+    resetDraft();
+    level = precision;
     const initial = value?.from ?? today;
     active = floor && initial < floor ? floor : initial;
-    if (max && active > max) active = max;
-    view = calendarView(active); open = true;
+    if (max && active > max) {
+      active = max;
+    }
+    view = calendarView(active);
+    open = true;
   }
-  function close(focus = false) { open = false; start = ''; hover = ''; if (focus) firstInput?.focus(); }
+  function close(focus = false): void {
+    open = false;
+    start = '';
+    hover = '';
+    if (focus) {
+      firstInput?.focus();
+    }
+  }
   function resolveSubmitError(result: ReturnType<typeof calendarDraft>): string {
-    if (!result.ok) return result.error;
-    if (!result.value) return '';
+    if (!result.ok) {
+      return result.error;
+    }
+    if (!result.value) {
+      return '';
+    }
     if (min && calendarSpan(result.value.from, precision).from < calendarBound(min, 'date')) {
       return ui.periodBeforeMin;
     }
-    if (maximum && calendarSpan(result.value.to, precision).to > calendarBound(maximum, 'date', true)) {
+    if (
+      maximum &&
+      calendarSpan(result.value.to, precision).to > calendarBound(maximum, 'date', true)
+    ) {
       return ui.periodAfterMax;
     }
     if (calendarExclusion(result.value, precision, blockedRanges)) {
@@ -157,79 +264,174 @@
     }
     return '';
   }
-  function submit(event?: Event) {
-    if (disabled) return;
-    if (range && (precision === 'year' || precision === 'quarter')) { error = ui.yearQuarterSingleOnly; return; }
+  function submit(event?: Event): void {
+    if (disabled) {
+      return;
+    }
+    if (range && (precision === 'year' || precision === 'quarter')) {
+      error = ui.yearQuarterSingleOnly;
+      return;
+    }
     clock = new Date();
-    const result = calendarDraft(calendarInputValue(from, precision).trim(), calendarInputValue(to, precision).trim(), precision, range, required, floor, max, locale);
+    const result = calendarDraft(
+      calendarInputValue(from, precision).trim(),
+      calendarInputValue(to, precision).trim(),
+      precision,
+      range,
+      required,
+      floor,
+      max,
+      locale,
+    );
     error = resolveSubmitError(result);
     if (result.ok && !error) {
       // Enter commits without blurring. A later native change event for the
       // same applied value must not close a newly opened calendar.
-      if (event?.type === 'change' && result.value?.from === value?.from && result.value?.to === value?.to) return;
-      onchange(result.value); close();
+      if (
+        event?.type === 'change' &&
+        result.value?.from === value?.from &&
+        result.value?.to === value?.to
+      ) {
+        return;
+      }
+      onchange(result.value);
+      close();
     }
   }
-  function clear() { if (required || disabled) return; onchange(null); resetDraft(); close(true); }
-  function boundsOptions() {
-    return { level, precision, range, min, maximum, floor, max, blockedRanges };
+  function clear(): void {
+    if (required || disabled) {
+      return;
+    }
+    onchange(null);
+    resetDraft();
+    close(true);
   }
-  function canNavigate(months: number) {
+  function boundsOptions(): CalendarBoundsOptions {
+    return {
+      level,
+      precision,
+      range,
+      min,
+      maximum,
+      floor,
+      max,
+      blockedRanges,
+    };
+  }
+  function canNavigate(months: number): boolean {
     return canNavigateCalendarView(view, months, { level, floor, max, range });
   }
-  function navigate(months: number) { if (canNavigate(months)) view = shiftCalendar(view, months); }
-  function cellDisabled(cell: CalendarCell) {
+  function navigate(months: number): void {
+    if (canNavigate(months)) {
+      view = shiftCalendar(view, months);
+    }
+  }
+  function cellDisabled(cell: CalendarCell): boolean {
     return isCalendarCellDisabled(cell, boundsOptions());
   }
-  function years() {
+  function years(): CalendarCell[][] {
     const first = Math.floor(view.year / 10) * 10;
-    return Array.from({ length: 3 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
-      const year = first + row * 4 + col;
-      return { value: String(year).padStart(4,'0'), label: year, adjacent: null };
-    })).map((row, i) => i === 2 ? row.slice(0, 2) : row);
+    return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
+      Array.from({ length: 4 }, (_, col): CalendarCell => {
+        const year = first + (row * 4) + col;
+        return { value: String(year).padStart(4, '0'), label: year, adjacent: null };
+      }),
+    ).map((row, i): CalendarCell[] => (i === 2 ? row.slice(0, 2) : row));
   }
-  function choose(cell: CalendarCell) {
-    if (disabled || cellDisabled(cell)) return;
-    if (level === 'year' && precision !== 'year') { view = { ...view, year: cell.label }; level = precision === 'quarter' ? 'quarter' : 'month'; return; }
-    if (level === 'month' && precision === 'date') { view = calendarView(cell.value); level = 'date'; return; }
+  function choose(cell: CalendarCell): void {
+    if (disabled || cellDisabled(cell)) {
+      return;
+    }
+    if (level === 'year' && precision !== 'year') {
+      view = { ...view, year: cell.label };
+      level = precision === 'quarter' ? 'quarter' : 'month';
+      return;
+    }
+    if (level === 'month' && precision === 'date') {
+      view = calendarView(cell.value);
+      level = 'date';
+      return;
+    }
     active = cell.value;
-    if (!range) { from = cell.value; submit(); return; }
-    if (!start) { start = cell.value; hover = ''; return; }
+    if (!range) {
+      from = cell.value;
+      submit();
+      return;
+    }
+    if (!start) {
+      start = cell.value;
+      hover = '';
+      return;
+    }
     from = start < cell.value ? start : cell.value;
     to = start < cell.value ? cell.value : start;
     submit();
   }
-  function cellClass(cell: CalendarCell) {
+  function rangeCellClass(day: string): string {
+    const inRange = !!selectedFrom && !!selectedTo && day >= selectedFrom && day <= selectedTo;
+    return [
+      inRange ? 'in-range' : '',
+      day === selectedFrom ? 'start-date' : '',
+      day === selectedTo ? 'end-date' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+  function cellClass(cell: CalendarCell): string {
     const picking = level === precision;
     const current = picking && !range && cell.value === value?.from;
-    const inRange = picking && range && !!selectedFrom && !!selectedTo && cell.value >= selectedFrom && cell.value <= selectedTo;
-    return [cell.adjacent ?? (level === 'date' ? 'available' : ''),
-      picking && cell.value === today ? 'today' : '', current ? 'current' : '',
-      inRange ? 'in-range' : '', picking && range && cell.value === selectedFrom ? 'start-date' : '',
-      picking && range && cell.value === selectedTo ? 'end-date' : ''].filter(Boolean).join(' ');
+    return [
+      cell.adjacent ?? (level === 'date' ? 'available' : ''),
+      picking && cell.value === today ? 'today' : '',
+      current ? 'current' : '',
+      picking && range ? rangeCellClass(cell.value) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
-  async function focusCell(targetValue: string, fallbackValue?: string) {
+  async function focusCell(targetValue: string, fallbackValue?: string): Promise<void> {
     await tick();
-    if (!panel) return;
-    const enabledButtons = [...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]')].filter(
-      (button) => !button.disabled && button.dataset.calendarValue,
+    if (!panel) {
+      return;
+    }
+    const enabledButtons = [
+      ...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]'),
+    ].filter(
+      (button): string | false | undefined => !button.disabled && button.dataset.calendarValue,
     );
     const resolvedValue = resolveCalendarFocusTarget(
       targetValue,
-      enabledButtons.map((button) => button.dataset.calendarValue ?? ''),
+      enabledButtons.map((button): string => button.dataset.calendarValue ?? ''),
       fallbackValue,
     );
-    if (!resolvedValue) return;
-    const button = enabledButtons.find((item) => item.dataset.calendarValue === resolvedValue);
+    if (!resolvedValue) {
+      return;
+    }
+    const button = enabledButtons.find(
+      (item): boolean => item.dataset.calendarValue === resolvedValue,
+    );
     button?.focus();
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  async function inputKey(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown') { event.preventDefault(); show(); await tick(); await focusCell(active); }
-    else if (event.key === 'Enter') { event.preventDefault(); if (from) submit(); else show(); }
-    else if (event.key === 'Escape') { resetDraft(); close(); }
+  async function inputKey(event: KeyboardEvent): Promise<void> {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      show();
+      await tick();
+      await focusCell(active);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (from) {
+        submit();
+      } else {
+        show();
+      }
+    } else if (event.key === 'Escape') {
+      resetDraft();
+      close();
+    }
   }
-  async function cellKey(event: KeyboardEvent, cell: CalendarCell) {
+  async function cellKey(event: KeyboardEvent, cell: CalendarCell): Promise<void> {
     const result = resolveCalendarKeyTarget({
       ...boundsOptions(),
       key: event.key,
@@ -237,11 +439,16 @@
       cell,
       view,
     });
-    if (result.kind === 'noop') return;
+    if (result.kind === 'noop') {
+      return;
+    }
     event.preventDefault();
-    if (result.kind === 'blocked') return;
+    if (result.kind === 'blocked') {
+      return;
+    }
     if (result.kind === 'row-edge') {
-      const row = event.currentTarget instanceof HTMLElement ? event.currentTarget.closest('tr') : null;
+      const row =
+        event.currentTarget instanceof HTMLElement ? event.currentTarget.closest('tr') : null;
       const cells = row?.querySelectorAll<HTMLButtonElement>('[data-calendar-value]:not(:disabled)');
       const target = result.edge === 'first' ? cells?.[0] : cells?.[cells.length - 1];
       target?.focus();
@@ -249,90 +456,281 @@
     }
     active = result.active;
     view = result.view;
-    if (result.updateHover && start) hover = active;
+    if (result.updateHover && start) {
+      hover = active;
+    }
     await focusCell(active, cell.value);
+  }
+
+  const startPlaceholder = $derived.by((): string => {
+    if (range) {
+      return precision === 'month' ? ui.startMonthPlaceholder : ui.startDatePlaceholder;
+    }
+    return precision === 'month' ? ui.selectMonthPlaceholder : ui.selectDatePlaceholder;
+  });
+
+  function calendarRows(board: (typeof boards)[number]): CalendarCell[][] {
+    if (level === 'date') {
+      return calendarDays(board);
+    }
+    if (level === 'month') {
+      return calendarMonths(board.year);
+    }
+    if (level === 'quarter') {
+      return calendarQuarters(board.year);
+    }
+    return years();
   }
 </script>
 
 <div class="mc-date-picker" data-date-picker={range ? `${precision}range` : precision}>
   {#if label}<span class="mc-date-label">{label}</span>{/if}
-  <div class="tiny-date-editor" class:tiny-range-editor={range} class:is-active={open} class:is-disabled={disabled} bind:this={anchor}>
-    <input bind:this={firstInput} class:tiny-range-input={range} class:tiny-input__inner={!range}
-      type="text" autocomplete="off" aria-label={range ? formatUiTemplate(ui.startSuffix, label ?? ui.periodLabel) : label ?? ui.dateLabel}
-      role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
-      aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
-      placeholder={range ? precision === 'month' ? ui.startMonthPlaceholder : ui.startDatePlaceholder : precision === 'month' ? ui.selectMonthPlaceholder : ui.selectDatePlaceholder}
-      {disabled} {required} value={calendarDisplayValue(disabled ? value?.from ?? '' : from,precision,locale)}
-      onclick={show} onkeydown={inputKey} oninput={e => { from = e.currentTarget.value; error = ''; }} onchange={submit} />
+  <div
+    class="tiny-date-editor"
+    class:tiny-range-editor={range}
+    class:is-active={open}
+    class:is-disabled={disabled}
+    bind:this={anchor}
+  >
+    <input
+      bind:this={firstInput}
+      class:tiny-range-input={range}
+      class:tiny-input__inner={!range}
+      type="text"
+      autocomplete="off"
+      aria-label={range ? formatUiTemplate(ui.startSuffix, label ?? ui.periodLabel) : (label ?? ui.dateLabel)}
+      role="combobox"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-controls={id}
+      aria-invalid={!!error}
+      aria-describedby={error ? `${id}-error` : undefined}
+      placeholder={startPlaceholder}
+      {disabled}
+      {required}
+      value={calendarDisplayValue(disabled ? (value?.from ?? '') : from, precision, locale)}
+      onclick={show}
+      onkeydown={inputKey}
+      oninput={(e): void => {
+        from = e.currentTarget.value;
+        error = '';
+      }}
+      onchange={submit}
+    />
     {#if range}
       <span class="tiny-range-separator" aria-hidden="true">-</span>
-      <input class="tiny-range-input" type="text" autocomplete="off" aria-label={formatUiTemplate(ui.endSuffix, label ?? ui.periodLabel)}
-        aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
+      <input
+        class="tiny-range-input"
+        type="text"
+        autocomplete="off"
+        aria-label={formatUiTemplate(ui.endSuffix, label ?? ui.periodLabel)}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         placeholder={precision === 'month' ? ui.endMonthPlaceholder : ui.endDatePlaceholder}
-        {disabled} {required} value={disabled ? value?.to ?? '' : to}
-        onclick={show} onkeydown={inputKey} oninput={e => { to = e.currentTarget.value; error = ''; }} onchange={submit} />
+        {disabled}
+        {required}
+        value={disabled ? (value?.to ?? '') : to}
+        onclick={show}
+        onkeydown={inputKey}
+        oninput={(e): void => {
+          to = e.currentTarget.value;
+          error = '';
+        }}
+        onchange={submit}
+      />
     {/if}
-    <button type="button" class="mc-picker-icon mc-calendar-icon" tabindex="-1" {disabled} aria-label={ui.openDatePicker} onclick={show}><DatePickerIcon name="calendar" /></button>
+    <button
+      type="button"
+      class="mc-picker-icon mc-calendar-icon"
+      tabindex="-1"
+      {disabled}
+      aria-label={ui.openDatePicker}
+      onclick={show}><DatePickerIcon name="calendar" /></button
+    >
     {#if value && !required && !disabled}
-      <button type="button" class="mc-picker-icon mc-clear-icon" aria-label={range ? ui.clearTimeRange : ui.clearTimePoint} title={range ? ui.clearTimeRange : ui.clearTimePoint} onclick={clear}><DatePickerIcon name="clear" /></button>
+      <button
+        type="button"
+        class="mc-picker-icon mc-clear-icon"
+        aria-label={range ? ui.clearTimeRange : ui.clearTimePoint}
+        title={range ? ui.clearTimeRange : ui.clearTimePoint}
+        onclick={clear}><DatePickerIcon name="clear" /></button
+      >
     {/if}
   </div>
   {#if error}<span class="mc-date-error" id={`${id}-error`} role="status">{error}</span>{/if}
   {#if open}
-    <div class="mc-date-popover" bind:this={panel} {id} popover="manual" role="dialog" aria-label={label ?? ui.datePickerLabel} style:left={`${left}px`} style:top={`${top}px`}>
+    <div
+      class="mc-date-popover"
+      bind:this={panel}
+      {id}
+      popover="manual"
+      role="dialog"
+      aria-label={label ?? ui.datePickerLabel}
+      style:left={`${left}px`}
+      style:top={`${top}px`}
+    >
       <div class="tiny-picker-panel" class:tiny-date-picker={!range} class:tiny-date-range-picker={range}>
-        <div class="tiny-picker-panel__body-wrapper"><div class="tiny-picker-panel__body">
-          {#if !range}
-            <div class="tiny-date-picker__header">
-              <button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn" aria-label={ui.prevYear} disabled={!canNavigate(level === 'year' ? -120 : -12)} onclick={() => navigate(level === 'year' ? -120 : -12)}><DatePickerIcon name="double-left" /></button>
-              {#if level === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn" aria-label={ui.prevMonth} disabled={!canNavigate(-1)} onclick={() => navigate(-1)}><DatePickerIcon name="left" /></button>{/if}
-              <button type="button" class="tiny-date-picker__header-label" onclick={() => level = 'year'}>{level === 'year' ? `${Math.floor(view.year / 10) * 10}${ui.yearSuffix} - ${Math.floor(view.year / 10) * 10 + 9}${ui.yearSuffix}` : `${view.year}${ui.yearSuffix}`}</button>
-              {#if level !== 'year' && level !== 'quarter'}<button type="button" class="tiny-date-picker__header-label" onclick={() => level = 'month'}>{ui.monthLabels[view.month - 1]}</button>{/if}
-              <button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn" aria-label={ui.nextYear} disabled={!canNavigate(level === 'year' ? 120 : 12)} onclick={() => navigate(level === 'year' ? 120 : 12)}><DatePickerIcon name="double-right" /></button>
-              {#if level === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn" aria-label={ui.nextMonth} disabled={!canNavigate(1)} onclick={() => navigate(1)}><DatePickerIcon name="right" /></button>{/if}
-            </div>
-          {/if}
-          {#each boards as board, side}
-            <div class="tiny-picker-panel__content" class:tiny-date-range-picker__content={range} class:is-left={range && side === 0} class:is-right={range && side === 1}>
-              {#if range}
-                <div class="tiny-date-range-picker__header">
-                  {#if side === 0}
-                    <button type="button" class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-left" aria-label={ui.prevYear} disabled={!canNavigate(-12)} onclick={() => navigate(-12)}><DatePickerIcon name="double-left" /></button>
-                    {#if precision === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-icon-arrow-left" aria-label={ui.prevMonth} disabled={!canNavigate(-1)} onclick={() => navigate(-1)}><DatePickerIcon name="left" /></button>{/if}
-                  {:else}
-                    <button type="button" class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-right" aria-label={ui.nextYear} disabled={!canNavigate(12)} onclick={() => navigate(12)}><DatePickerIcon name="double-right" /></button>
-                    {#if precision === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-icon-arrow-right" aria-label={ui.nextMonth} disabled={!canNavigate(1)} onclick={() => navigate(1)}><DatePickerIcon name="right" /></button>{/if}
-                  {/if}
-                  <div>{board.year}{ui.yearSuffix}{precision === 'date' ? ` ${ui.monthLabels[board.month - 1]}` : ''}</div>
-                </div>
-              {/if}
-              <div class:tiny-date-range-picker__table={range} class:tiny-picker-panel__table={!range}>
-                <table class:tiny-date-table={level === 'date'} class:tiny-month-table={level === 'month' || level === 'quarter'} class:tiny-year-table={level === 'year'} cellspacing="0" cellpadding="0">
-                  <tbody>
-                    {#if level === 'date'}<tr class="tiny-date-table__week">{#each ui.weekdays as day}<th scope="col">{day}</th>{/each}</tr>{/if}
-                    {#each level === 'date' ? calendarDays(board) : level === 'month' ? calendarMonths(board.year) : level === 'quarter' ? calendarQuarters(board.year) : years() as row}
-                      <tr class:tiny-date-table__row={level === 'date'}>
-                        {#each row as cell}
-                          <td class={cellClass(cell)}>
-                            <div>
-                              {#if level === 'date'}
-                                <span><button type="button" class="mc-day" data-calendar-value={cell.value} aria-label={cell.value} disabled={cellDisabled(cell)} aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
-                                  onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{cell.label}</button></span>
-                              {:else}
-                                <button type="button" class="cell" data-calendar-value={cell.value} aria-label={cell.value} disabled={cellDisabled(cell)} aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
-                                  onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{level === 'quarter' ? `Q${cell.label}` : level === 'month' ? ui.monthLabels[cell.label - 1] : cell.label}</button>
-                              {/if}
-                            </div>
-                          </td>
-                        {/each}
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
+        <div class="tiny-picker-panel__body-wrapper"
+          ><div class="tiny-picker-panel__body">
+            {#if !range}
+              <div class="tiny-date-picker__header">
+                <button
+                  type="button"
+                  class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn"
+                  aria-label={ui.prevYear}
+                  disabled={!canNavigate(level === 'year' ? -120 : -12)}
+                  onclick={(): void => navigate(level === 'year' ? -120 : -12)}
+                  ><DatePickerIcon name="double-left" /></button
+                >
+                {#if level === 'date'}<button
+                    type="button"
+                    class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn"
+                    aria-label={ui.prevMonth}
+                    disabled={!canNavigate(-1)}
+                    onclick={(): void => navigate(-1)}><DatePickerIcon name="left" /></button
+                  >{/if}
+                <button type="button" class="tiny-date-picker__header-label" onclick={(): string => (level = 'year')}
+                  >{level === 'year'
+                    ? `${Math.floor(view.year / 10) * 10}${ui.yearSuffix} - ${(Math.floor(view.year / 10) * 10) + 9}${ui.yearSuffix}`
+                    : `${view.year}${ui.yearSuffix}`}</button
+                >
+                {#if level !== 'year' && level !== 'quarter'}<button
+                    type="button"
+                    class="tiny-date-picker__header-label"
+                    onclick={(): string => (level = 'month')}>{ui.monthLabels[view.month - 1]}</button
+                  >{/if}
+                <button
+                  type="button"
+                  class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn"
+                  aria-label={ui.nextYear}
+                  disabled={!canNavigate(level === 'year' ? 120 : 12)}
+                  onclick={(): void => navigate(level === 'year' ? 120 : 12)}
+                  ><DatePickerIcon name="double-right" /></button
+                >
+                {#if level === 'date'}<button
+                    type="button"
+                    class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn"
+                    aria-label={ui.nextMonth}
+                    disabled={!canNavigate(1)}
+                    onclick={(): void => navigate(1)}><DatePickerIcon name="right" /></button
+                  >{/if}
               </div>
-            </div>
-          {/each}
-        </div></div>
+            {/if}
+            {#each boards as board, side}
+              <div
+                class="tiny-picker-panel__content"
+                class:tiny-date-range-picker__content={range}
+                class:is-left={range && side === 0}
+                class:is-right={range && side === 1}
+              >
+                {#if range}
+                  <div class="tiny-date-range-picker__header">
+                    {#if side === 0}
+                      <button
+                        type="button"
+                        class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-left"
+                        aria-label={ui.prevYear}
+                        disabled={!canNavigate(-12)}
+                        onclick={(): void => navigate(-12)}><DatePickerIcon name="double-left" /></button
+                      >
+                      {#if precision === 'date'}<button
+                          type="button"
+                          class="tiny-picker-panel__icon-btn tiny-icon-arrow-left"
+                          aria-label={ui.prevMonth}
+                          disabled={!canNavigate(-1)}
+                          onclick={(): void => navigate(-1)}><DatePickerIcon name="left" /></button
+                        >{/if}
+                    {:else}
+                      <button
+                        type="button"
+                        class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-right"
+                        aria-label={ui.nextYear}
+                        disabled={!canNavigate(12)}
+                        onclick={(): void => navigate(12)}><DatePickerIcon name="double-right" /></button
+                      >
+                      {#if precision === 'date'}<button
+                          type="button"
+                          class="tiny-picker-panel__icon-btn tiny-icon-arrow-right"
+                          aria-label={ui.nextMonth}
+                          disabled={!canNavigate(1)}
+                          onclick={(): void => navigate(1)}><DatePickerIcon name="right" /></button
+                        >{/if}
+                    {/if}
+                    <div
+                      >{board.year}{ui.yearSuffix}{precision === 'date'
+                        ? ` ${ui.monthLabels[board.month - 1]}`
+                        : ''}</div
+                    >
+                  </div>
+                {/if}
+                <div class:tiny-date-range-picker__table={range} class:tiny-picker-panel__table={!range}>
+                  <table
+                    class:tiny-date-table={level === 'date'}
+                    class:tiny-month-table={level === 'month' || level === 'quarter'}
+                    class:tiny-year-table={level === 'year'}
+                    cellspacing="0"
+                    cellpadding="0"
+                  >
+                    <tbody>
+                      {#if level === 'date'}<tr class="tiny-date-table__week"
+                          >{#each ui.weekdays as day}<th scope="col">{day}</th>{/each}</tr
+                        >{/if}
+                      {#each calendarRows(board) as row}
+                        <tr class:tiny-date-table__row={level === 'date'}>
+                          {#each row as cell}
+                            <td class={cellClass(cell)}>
+                              <div>
+                                {#if level === 'date'}
+                                  <span
+                                    ><button
+                                      type="button"
+                                      class="mc-day"
+                                      data-calendar-value={cell.value}
+                                      aria-label={cell.value}
+                                      disabled={cellDisabled(cell)}
+                                      aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
+                                      onfocus={(): string => (active = cell.value)}
+                                      onpointerenter={(): void => {
+                                        if (start) {
+                                          hover = cell.value;
+                                        }
+                                      }}
+                                      onkeydown={(e): Promise<void> => cellKey(e, cell)}
+                                      onclick={(): void => choose(cell)}>{cell.label}</button
+                                    ></span
+                                  >
+                                {:else}
+                                  <button
+                                    type="button"
+                                    class="cell"
+                                    data-calendar-value={cell.value}
+                                    aria-label={cell.value}
+                                    disabled={cellDisabled(cell)}
+                                    aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
+                                    onfocus={(): string => (active = cell.value)}
+                                    onpointerenter={(): void => {
+                                      if (start) {
+                                        hover = cell.value;
+                                      }
+                                    }}
+                                    onkeydown={(e): Promise<void> => cellKey(e, cell)}
+                                    onclick={(): void => choose(cell)}
+                                    >{#if level === 'quarter'}{`Q${cell.label}`}{:else if level === 'month'}{ui
+                                        .monthLabels[cell.label - 1]}{:else}{cell.label}{/if}</button
+                                  >
+                                {/if}
+                              </div>
+                            </td>
+                          {/each}
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            {/each}
+          </div></div
+        >
       </div>
     </div>
   {/if}

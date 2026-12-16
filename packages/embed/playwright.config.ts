@@ -8,11 +8,11 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     channel: 'chrome',
-    headless: true
+    headless: true,
   },
   webServer: {
     command: 'node tests/serve.mjs',
     url: `http://127.0.0.1:${port}/examples/inline.html`,
-    reuseExistingServer: true
-  }
+    reuseExistingServer: true,
+  },
 });

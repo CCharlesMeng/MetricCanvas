@@ -27,10 +27,10 @@
     id?: string;
   } & DataAttributes = $props();
 
-  function toggle(event: Event) {
+  function toggle(event: Event): void {
     const input = event.currentTarget as HTMLInputElement;
     if (!disabled) {
-      flushSync(() => {
+      flushSync((): void => {
         onchange?.(!value);
       });
     }

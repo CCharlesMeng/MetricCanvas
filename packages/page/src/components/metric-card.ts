@@ -1,4 +1,11 @@
-import type { Component, MetricCardChange, MetricCardProps, MetricCardRow, Page, TableColumn } from '../page-types';
+import type {
+  Component,
+  MetricCardChange,
+  MetricCardProps,
+  MetricCardRow,
+  Page,
+  TableColumn,
+} from '../page-types';
 import type { TypedError } from '../errors';
 import { flattenPageComponents, walkPageComponents } from './component-walk';
 import { fieldBindingLeaves, fieldName, fieldSlot } from '../fields/field';
@@ -14,15 +21,23 @@ function metricCodePlacementErrors(page: Page): TypedError[] {
     for (const [fieldId, field] of Object.entries(source.fields)) {
       const path = `/dataSources/${sourceId}/fields/${fieldId}`;
       if (field.role === 'dimension' && field.metricCode !== undefined) {
-        errors.push({ type: 'SCHEMA_ERROR', path: `${path}/metricCode`, message: 'metricCode 只允许声明在顶层度量结果字段' });
+        errors.push({
+          type: 'SCHEMA_ERROR',
+          path: `${path}/metricCode`,
+          message: 'metricCode 只允许声明在顶层度量结果字段',
+        });
       }
-      if (field.type !== 'recordList') continue;
+      if (field.type !== 'recordList') {
+        continue;
+      }
       for (const [itemId, item] of Object.entries(field.items.fields)) {
-        if (item.metricCode === undefined) continue;
+        if (item.metricCode === undefined) {
+          continue;
+        }
         errors.push({
           type: 'SCHEMA_ERROR',
           path: `${path}/items/fields/${itemId}/metricCode`,
-          message: '嵌套明细字段不能声明 metricCode'
+          message: '嵌套明细字段不能声明 metricCode',
         });
       }
     }
@@ -32,15 +47,23 @@ function metricCodePlacementErrors(page: Page): TypedError[] {
 
 function metricCardRowDefinitionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  walkPageComponents(page, (component, path) => {
-    if (component.type !== 'metricCard') return;
+  walkPageComponents(page, (component, path): void => {
+    if (component.type !== 'metricCard') {
+      return;
+    }
     for (const key of ['rows', 'secondaryRows'] as const) {
-      component.props[key]?.forEach((row, index) => {
-        if (row.showDefinition !== true) return;
+      component.props[key]?.forEach((row, index): void => {
+        if (row.showDefinition !== true) {
+          return;
+        }
         const message = metricRowDefinitionIssue(page, component, row);
-        if (message) errors.push({
-          type: 'SCHEMA_ERROR', path: `${path}/props/${key}/${index}/showDefinition`, message
-        });
+        if (message) {
+          errors.push({
+            type: 'SCHEMA_ERROR',
+            path: `${path}/props/${key}/${index}/showDefinition`,
+            message,
+          });
+        }
       });
     }
   });
@@ -50,9 +73,11 @@ function metricCardRowDefinitionErrors(page: Page): TypedError[] {
 function metricRowDefinitionIssue(
   page: Page,
   component: Extract<Component, { type: 'metricCard' }>,
-  row: MetricCardRow
+  row: MetricCardRow,
 ): string | undefined {
-  if (component.props.tipCode !== undefined) return '同一指标卡的 tipCode 与 showDefinition: true 互斥';
+  if (component.props.tipCode !== undefined) {
+    return '同一指标卡的 tipCode 与 showDefinition: true 互斥';
+  }
   for (const binding of fieldBindingLeaves(row.valueField)) {
     const sourceId = component.data[fieldSlot(binding) as keyof typeof component.data];
     const field = sourceId ? page.dataSources[sourceId]?.fields?.[fieldName(binding)] : undefined;
@@ -63,9 +88,19 @@ function metricRowDefinitionIssue(
 }
 
 /** A document can declare a text reference that only resolves at render time. */
-export function metricCardTipAnchor(props: Pick<MetricCardProps, 'title' | 'rows' | 'secondaryRows'>): 'title' | 'row' | undefined {
-  if (hasTipLabel(props.title)) return 'title';
-  if (props.rows.length === 1 && !props.secondaryRows?.length && hasTipLabel(props.rows[0]?.label)) return 'row';
+export function metricCardTipAnchor(
+  props: Pick<MetricCardProps, 'title' | 'rows' | 'secondaryRows'>,
+): 'title' | 'row' | undefined {
+  if (hasTipLabel(props.title)) {
+    return 'title';
+  }
+  if (
+    props.rows.length === 1 &&
+    !props.secondaryRows?.length &&
+    hasTipLabel(props.rows[0]?.label)
+  ) {
+    return 'row';
+  }
 }
 
 function hasTipLabel(value: unknown): boolean {
@@ -74,12 +109,15 @@ function hasTipLabel(value: unknown): boolean {
 
 export function metricCardTipTitleErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  walkPageComponents(page, (component, path) => {
-    if (component.type !== 'metricCard' || component.props.tipCode === undefined) return;
+  walkPageComponents(page, (component, path): void => {
+    if (component.type !== 'metricCard' || component.props.tipCode === undefined) {
+      return;
+    }
     if (!metricCardTipAnchor(component.props)) {
       errors.push({
-        type: 'SCHEMA_ERROR', path: `${path}/props/title`,
-        message: '指标定义气泡需要非空主标题，或仅有一个带标签的主指标行'
+        type: 'SCHEMA_ERROR',
+        path: `${path}/props/title`,
+        message: '指标定义气泡需要非空主标题，或仅有一个带标签的主指标行',
       });
     }
   });
@@ -88,92 +126,153 @@ export function metricCardTipTitleErrors(page: Page): TypedError[] {
 
 /** 主次指标形态的基数约束；既有指标卡分支保持原有行数语义。 */
 export function metricCardShapeErrors(props: MetricCardProps, path: string): TypedError[] {
-  if (props.variant !== 'primaryDetail' || props.rows.length === 1) return [];
-  return [{
-    type: 'SCHEMA_ERROR', path: `${path}/props/rows`,
-    message: 'primaryDetail 指标卡必须且只能声明一个主指标；次级指标放入 secondaryRows'
-  }];
+  if (props.variant !== 'primaryDetail' || props.rows.length === 1) {
+    return [];
+  }
+  return [
+    {
+      type: 'SCHEMA_ERROR',
+      path: `${path}/props/rows`,
+      message: 'primaryDetail 指标卡必须且只能声明一个主指标；次级指标放入 secondaryRows',
+    },
+  ];
 }
 
 export function hasMetricRowAction(component: Component): boolean {
-  if (component.type !== 'metricCard') return false;
+  if (component.type !== 'metricCard') {
+    return false;
+  }
   const { rows, secondaryRows = [] } = component.props;
   return [...rows, ...secondaryRows].some(
-    row => row.action !== undefined || (row.changes?.some(change => change.action !== undefined) ?? false)
+    (row): boolean =>
+      row.action !== undefined ||
+      (row.changes?.some((change): boolean => change.action !== undefined) ?? false),
   );
 }
 
 function findFilterTableColumn(columns: TableColumn[], field: string): TableColumn | undefined {
-  return columns.find(column =>
-    fieldBindingLeaves(column.field).some(leaf => fieldSlot(leaf) === 'main' && fieldName(leaf) === field)
+  return columns.find((column): boolean =>
+    fieldBindingLeaves(column.field).some(
+      (leaf): boolean => fieldSlot(leaf) === 'main' && fieldName(leaf) === field,
+    ),
   );
 }
 
 function filterTableActionErrors(
   page: Page,
-  targetSpec: { componentId: string; field: string; values: (string | number)[] },
-  targetPath: string
+  targetSpec: { componentId: string; field: string; values: Array<string | number> },
+  targetPath: string,
 ): TypedError[] {
-  const target = flattenPageComponents(page).find(component => component.id === targetSpec.componentId);
+  const target = flattenPageComponents(page).find(
+    (component): boolean => component.id === targetSpec.componentId,
+  );
   if (target?.type !== 'table') {
-    return [{ type: 'SCHEMA_ERROR', path: `${targetPath}/componentId`, message: 'filterTable 必须引用当前页的表格组件' }];
+    return [
+      {
+        type: 'SCHEMA_ERROR',
+        path: `${targetPath}/componentId`,
+        message: 'filterTable 必须引用当前页的表格组件',
+      },
+    ];
   }
   const column = findFilterTableColumn(tableColumnLeaves(target.props.columns), targetSpec.field);
   if (!column || column.filterable?.mode !== 'select') {
-    return [{ type: 'SCHEMA_ERROR', path: `${targetPath}/field`, message: 'filterTable 必须引用目标表格已开启 select 表头筛选的列' }];
+    return [
+      {
+        type: 'SCHEMA_ERROR',
+        path: `${targetPath}/field`,
+        message: 'filterTable 必须引用目标表格已开启 select 表头筛选的列',
+      },
+    ];
   }
-  if (!column.enumValues) return [];
-  const allowed = new Set(column.enumValues.map(item => item.value));
-  const invalid = targetSpec.values.some(value => !allowed.has(value));
+  if (!column.enumValues) {
+    return [];
+  }
+  const allowed = new Set(column.enumValues.map((item): string | number => item.value));
+  const invalid = targetSpec.values.some((value): boolean => !allowed.has(value));
   return invalid
-    ? [{ type: 'SCHEMA_ERROR', path: `${targetPath}/values`, message: 'filterTable 的取值必须属于目标列声明的 enumValues' }]
+    ? [
+        {
+          type: 'SCHEMA_ERROR',
+          path: `${targetPath}/values`,
+          message: 'filterTable 的取值必须属于目标列声明的 enumValues',
+        },
+      ]
     : [];
 }
 
 function metricRowActionErrors(
   page: Page,
   action: NonNullable<MetricCardRow['action']>,
-  actionPath: string
+  actionPath: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
   if ('selectTab' in action && action.selectTab) {
     const { componentId, tabId } = action.selectTab;
     const targetPath = `${actionPath}/selectTab`;
-    const target = page.sections.flatMap(section => section.components).find(component => component.id === componentId);
+    const target = page.sections
+      .flatMap((section): Component[] => section.components)
+      .find((component): boolean => component.id === componentId);
     if (target?.type !== 'tabContainer') {
-      errors.push({ type: 'SCHEMA_ERROR', path: `${targetPath}/componentId`, message: 'selectTab 必须引用当前页的 Tab 容器' });
-    } else if (!target.props.tabs.some(tab => tab.id === tabId)) {
-      errors.push({ type: 'SCHEMA_ERROR', path: `${targetPath}/tabId`, message: 'selectTab 引用的页签不属于目标 Tab 容器' });
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `${targetPath}/componentId`,
+        message: 'selectTab 必须引用当前页的 Tab 容器',
+      });
+    } else if (!target.props.tabs.some((tab): boolean => tab.id === tabId)) {
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `${targetPath}/tabId`,
+        message: 'selectTab 引用的页签不属于目标 Tab 容器',
+      });
     }
   }
   if ('filterTable' in action && action.filterTable) {
     errors.push(...filterTableActionErrors(page, action.filterTable, `${actionPath}/filterTable`));
   }
   if (action.scrollTo !== undefined) {
-    const hasComponent = flattenPageComponents(page).some(component => component.id === action.scrollTo);
-    const hasSection = page.sections.some(section => section.id === action.scrollTo);
+    const hasComponent = flattenPageComponents(page).some(
+      (component): boolean => component.id === action.scrollTo,
+    );
+    const hasSection = page.sections.some((section): boolean => section.id === action.scrollTo);
     if (!hasComponent && !hasSection) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${actionPath}/scrollTo`,
-        message: 'scrollTo 必须引用当前页已声明的组件 ID 或分区 ID'
+        message: 'scrollTo 必须引用当前页已声明的组件 ID 或分区 ID',
       });
     }
   }
   return errors;
 }
 
-export function metricCardSelectTabErrors(page: Page, row: MetricCardRow, path: string): TypedError[] {
-  if (!row.action) return [];
+export function metricCardSelectTabErrors(
+  page: Page,
+  row: MetricCardRow,
+  path: string,
+): TypedError[] {
+  if (!row.action) {
+    return [];
+  }
   const errors: TypedError[] = [];
   if (row.link === true) {
-    errors.push({ type: 'SCHEMA_ERROR', path: `${path}/link`, message: '指标行的 action 与 link: true 不能同时声明' });
+    errors.push({
+      type: 'SCHEMA_ERROR',
+      path: `${path}/link`,
+      message: '指标行的 action 与 link: true 不能同时声明',
+    });
   }
   errors.push(...metricRowActionErrors(page, row.action, `${path}/action`));
   return errors;
 }
 
-export function metricCardChangeActionErrors(page: Page, change: MetricCardChange, path: string): TypedError[] {
-  if (!change.action) return [];
+export function metricCardChangeActionErrors(
+  page: Page,
+  change: MetricCardChange,
+  path: string,
+): TypedError[] {
+  if (!change.action) {
+    return [];
+  }
   return metricRowActionErrors(page, change.action, `${path}/action`);
 }

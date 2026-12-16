@@ -4,6 +4,7 @@ import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import RevisionPreviewHarness from './RevisionPreviewHarness.svelte';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 import fixture from '../fixtures/revision-preview.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 interface PreviewTestBridge {
   pending: Record<string, (value: unknown) => void>;
@@ -29,12 +30,12 @@ const documents: Record<string, PageDocument> = {};
 function deferred<T>(key: string, signal?: AbortSignal): Promise<T> {
   calls.push(key);
   signals[key] = signal;
-  return new Promise<T>((resolve) => {
+  return new Promise<T>((resolve): void => {
     pending[key] = resolve as (value: unknown) => void;
   });
 }
 
-function resolveRead(id: string) {
+function resolveRead(id: string): void {
   const doc = structuredClone(fixture.response.document) as unknown as Record<string, unknown>;
   doc.schemaVersion = '6.5';
   doc.params = [{ id: 'heading', type: 'string', required: true, default: `READ-${id}` }];
@@ -65,7 +66,7 @@ function resolveRead(id: string) {
   } satisfies PageRevision);
 }
 
-function resolveExecution(id: string, wrong = false, changed = false) {
+function resolveExecution(id: string, wrong = false, changed = false): void {
   const request = structuredClone(fixture.request);
   request.target.ref.revisionId = wrong ? 'wrong' : id;
   request.operationId = `execute-${id}`;
@@ -77,27 +78,35 @@ function resolveExecution(id: string, wrong = false, changed = false) {
   const returnedDoc =
     id === 'r6'
       ? structuredClone(baseDoc)
-      : (() => {
+      : ((): PageDocument => {
           const normalized = normalizePageDocument(baseDoc);
           return normalized.ok ? normalized.document : structuredClone(baseDoc);
         })();
   response.document = returnedDoc;
   response.appliedInputs = { heading: `EXEC-${id}` };
   if (changed) {
-    const sections = (returnedDoc as unknown as { sections: Array<{ components: Array<{ props: Record<string, unknown> }> }> }).sections;
+    const sections = (
+      returnedDoc as unknown as {
+        sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
+      }
+    ).sections;
     sections[0].components[1].props.title = 'REPLACED-DOCUMENT';
   }
-  pending[`execute:${id}`]?.(prepareExecution(request as Parameters<typeof prepareExecution>[0], response));
+  pending[`execute:${id}`]?.(
+    prepareExecution(request as Parameters<typeof prepareExecution>[0], response),
+  );
 }
 
 const plain = new URLSearchParams(location.search).has('plain');
 const mounted = mount(RevisionPreviewHarness, {
-  target: document.getElementById('app')!,
+  target: requireFixtureValue(document.getElementById('app'), '修订预览挂载点'),
   props: {
-    readRevision: (_pageId: string, revId: string, signal?: AbortSignal) => deferred<PageRevision>(`read:${revId}`, signal),
+    readRevision: (_pageId: string, revId: string, signal?: AbortSignal): Promise<PageRevision> =>
+      deferred<PageRevision>(`read:${revId}`, signal),
     executeRevision: plain
       ? undefined
-      : (rev: PageRevision, signal: AbortSignal) => deferred<ExecutionBootstrap>(`execute:${rev.revisionId}`, signal),
+      : (rev: PageRevision, signal: AbortSignal): Promise<ExecutionBootstrap> =>
+          deferred<ExecutionBootstrap>(`execute:${rev.revisionId}`, signal),
   },
 });
 
@@ -107,11 +116,15 @@ window.__mcRevisionPreview = {
   calls,
   documents,
   controls: {
-    change: (next: string) => {
-      if (typeof mounted.change === 'function') mounted.change(next);
+    change: (next: string): void => {
+      if (typeof mounted.change === 'function') {
+        mounted.change(next);
+      }
     },
-    remove: () => {
-      if (typeof mounted.remove === 'function') mounted.remove();
+    remove: (): void => {
+      if (typeof mounted.remove === 'function') {
+        mounted.remove();
+      }
     },
   },
   resolveRead,

@@ -3,7 +3,12 @@
   import type { MetricDefinitionsGateway } from '../../../runtime/src';
   import { useRuntimeLocale } from '../../../widgets/src/internal';
   import MetricDefinitionPopover from './MetricDefinitionPopover.svelte';
-  import { createMetricDefinitionTip, METRIC_DEFINITION_TIPS, type MetricDefinitionTips, type MetricDefinitionTipState } from './session';
+  import {
+    createMetricDefinitionTip,
+    METRIC_DEFINITION_TIPS,
+    type MetricDefinitionTips,
+    type MetricDefinitionTipState,
+  } from './session';
 
   interface Props {
     fetchDefinitions?: MetricDefinitionsGateway['fetchMetricDefinitions'];
@@ -15,44 +20,59 @@
   let active = $state.raw<MetricDefinitionTipState>();
   let panel = $state<HTMLElement>();
   const panelId = $props.id();
-  const tip = createMetricDefinitionTip(next => active = next, () => readLocale());
+  const tip = createMetricDefinitionTip(
+    (next): MetricDefinitionTipState | undefined => (active = next),
+    (): string => readLocale(),
+  );
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function close() {
+  function close(): void {
     clearTimeout(closeTimer);
     tip.close();
   }
 
-  function closeWhenOutside() {
-    if (!active || active.anchor.matches(':hover') || panel?.matches(':hover')) return;
+  function closeWhenOutside(): void {
+    if (!active || active.anchor.matches(':hover') || panel?.matches(':hover')) {
+      return;
+    }
     const root = panel?.getRootNode() as Document | ShadowRoot | undefined;
-    if (active.keyboard && panel?.contains(root?.activeElement ?? null)) return;
+    if (active.keyboard && panel?.contains(root?.activeElement ?? null)) {
+      return;
+    }
     close();
   }
 
-  function leave(event: PointerEvent | FocusEvent) {
+  function leave(event: PointerEvent | FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && (active?.anchor.contains(next) || panel?.contains(next))) return;
+    if (next instanceof Node && (active?.anchor.contains(next) || panel?.contains(next))) {
+      return;
+    }
     clearTimeout(closeTimer);
     // The anchor and top-layer panel have a small visual gap.
     closeTimer = setTimeout(closeWhenOutside, 160);
   }
 
   setContext<MetricDefinitionTips>(METRIC_DEFINITION_TIPS, {
-    available: () => fetchDefinitions !== undefined,
-    expanded: anchor => active !== undefined && active.anchor === anchor,
-    open(target) {
+    available: (): boolean => fetchDefinitions !== undefined,
+    expanded: (anchor): boolean => active !== undefined && active.anchor === anchor,
+    open(target): void {
       clearTimeout(closeTimer);
-      if (fetchDefinitions) tip.open(target, fetchDefinitions);
+      if (fetchDefinitions) {
+        tip.open(target, fetchDefinitions);
+      }
     },
     leave,
-    remove(anchor) { if (active?.anchor === anchor) close(); },
-    panelId
+    remove(anchor): void {
+      if (active?.anchor === anchor) {
+        close();
+      }
+    },
+    panelId,
   });
 
-  $effect(() => tip.setFetch(fetchDefinitions));
+  $effect((): void => tip.setFetch(fetchDefinitions));
 
-  $effect(() => {
+  $effect((): () => void => {
     tabs;
     readLocale();
     return close;
@@ -63,5 +83,5 @@
 
 {#if active}
   <MetricDefinitionPopover state={active} {panelId} bind:panel
-    onenter={() => clearTimeout(closeTimer)} onleave={leave} onclose={close} onretry={tip.retry} />
+    onenter={(): void => clearTimeout(closeTimer)} onleave={leave} onclose={close} onretry={tip.retry} />
 {/if}

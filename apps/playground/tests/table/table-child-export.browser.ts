@@ -1,27 +1,37 @@
-import { expect, test, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test, type Page } from '@playwright/test';
 import { chooseTree, closeSelection, openSelection } from '../selection-actions';
 
-const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(import.meta.url)('../../../../packages/engine/node_modules/exceljs');
+const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
+  import.meta.url,
+)('../../../../packages/engine/node_modules/exceljs');
 
-async function exportCounts(table: ReturnType<Page['locator']>) {
+async function exportCounts(table: ReturnType<Page['locator']>): Promise<number[]> {
   const pending = table.page().waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const download = await pending;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await download.path())!);
-  expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['父子表格']);
-  const sheet = workbook.worksheets[0]!, counts = [0, 0];
+  await workbook.xlsx.readFile((await download.path()));
+  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
+  const sheet = workbook.worksheets[0];
+  const counts = [0, 0];
   expect(sheet.getCell('A1').value).toBe('地区部');
-  sheet.eachRow((row, number) => {
-    if (number === 1) return;
-    if (row.getCell(1).value !== null) counts[0]++;
-    else if (typeof row.getCell(3).value === 'number') counts[1]++;
+  sheet.eachRow((row, number): void => {
+    if (number === 1) {
+      return;
+    }
+    if (row.getCell(1).value !== null) {
+      counts[0]++;
+    } else if (typeof row.getCell(3).value === 'number') {
+      counts[1]++;
+    }
   });
   return counts;
 }
 
-test('exports complete children before expansion and ignores child-local paging and search', async ({ page }) => {
+test('exports complete children before expansion and ignores child-local paging and search', async ({
+  page,
+}): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#ths-hierarchy');
   const table = page.locator('[data-component="ths-hierarchy/region-office-table"]');
   await expect(table.getByRole('cell', { name: '华东', exact: true })).toBeVisible();
@@ -48,23 +58,25 @@ test('exports complete children before expansion and ignores child-local paging 
   expect(await exportCounts(table)).toEqual([4, 17]);
 });
 
-test('IOC global restores every parent and complete Excel after a region or office selection',async({page})=>{
+test('IOC global restores every parent and complete Excel after a region or office selection', async ({
+  page,
+}): Promise<void> => {
   await page.goto('/pages/table-hierarchy-and-expansion#ths-hierarchy');
   const table = page.locator('[data-component="ths-hierarchy/region-office-table"]');
-  const region=page.locator('[data-filter-id="region"]');
-  await chooseTree(region,'华东');
-  await expect(table.getByRole('cell',{name:'华东',exact:true})).toBeVisible();
-  await expect(table.getByRole('cell',{name:'中国区',exact:true})).toHaveCount(0);
-  expect(await exportCounts(table)).toEqual([1,5]);
-  await chooseTree(region,'全球');
-  await expect(table.getByRole('cell',{name:'中国区',exact:true})).toBeVisible();
+  const region = page.locator('[data-filter-id="region"]');
+  await chooseTree(region, '华东');
+  await expect(table.getByRole('cell', { name: '华东', exact: true })).toBeVisible();
+  await expect(table.getByRole('cell', { name: '中国区', exact: true })).toHaveCount(0);
+  expect(await exportCounts(table)).toEqual([1, 5]);
+  await chooseTree(region, '全球');
+  await expect(table.getByRole('cell', { name: '中国区', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/region-dept=%E5%85%A8%E7%90%83/);
-  expect(await exportCounts(table)).toEqual([4,17]);
-  await chooseTree(region,'上海');
-  await expect(table.getByRole('cell',{name:'上海',exact:true})).toBeVisible();
-  expect(await exportCounts(table)).toEqual([1,1]);
-  await chooseTree(region,'全球');
-  await expect(table.getByRole('cell',{name:'中国区',exact:true})).toBeVisible();
-  await expect(table.getByRole('region',{name:'子表格',exact:true})).toHaveCount(0);
-  expect(await exportCounts(table)).toEqual([4,17]);
+  expect(await exportCounts(table)).toEqual([4, 17]);
+  await chooseTree(region, '上海');
+  await expect(table.getByRole('cell', { name: '上海', exact: true })).toBeVisible();
+  expect(await exportCounts(table)).toEqual([1, 1]);
+  await chooseTree(region, '全球');
+  await expect(table.getByRole('cell', { name: '中国区', exact: true })).toBeVisible();
+  await expect(table.getByRole('region', { name: '子表格', exact: true })).toHaveCount(0);
+  expect(await exportCounts(table)).toEqual([4, 17]);
 });

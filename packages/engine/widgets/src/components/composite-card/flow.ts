@@ -27,7 +27,7 @@ export interface CompositeCardSlot {
 
 export function compositeCardFlow(
   spans: readonly number[],
-  columns: number = COMPOSITE_CARD_COLUMNS
+  columns: number = COMPOSITE_CARD_COLUMNS,
 ): CompositeCardSlot[] {
   const placed: Array<Omit<CompositeCardSlot, 'followedInRow'>> = [];
   let row = 0;
@@ -43,12 +43,12 @@ export function compositeCardFlow(
       row,
       span,
       precededInRow: filled > 0,
-      precededByRow: row > 0
+      precededByRow: row > 0,
     });
     filled += span;
   }
-  return placed.map((slot, index) => ({
+  return placed.map((slot, index): CompositeCardSlot => ({
     ...slot,
-    followedInRow: placed[index + 1]?.row === slot.row
+    followedInRow: placed[index + 1]?.row === slot.row,
   }));
 }

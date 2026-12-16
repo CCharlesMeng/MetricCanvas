@@ -1,3 +1,7 @@
 import { mount } from 'svelte';
 import DatePickerHarness from './DatePickerHarness.svelte';
-mount(DatePickerHarness, { target: document.getElementById('app')! });
+const target = document.getElementById('app');
+if (!target) {
+  throw new Error('Missing date picker mount target');
+}
+mount(DatePickerHarness, { target });

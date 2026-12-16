@@ -4,6 +4,7 @@
     "baseUrl": ".",
     "types": ["node", "vite/client", "@playwright/test"],
     "paths": {
+      "$lib/*": ["src/lib/*"],
       "$env/dynamic/private": ["tests/support/private-env.ts"],
       "$fixtures/*": ["../../docs/examples/*"],
       "$pages/*": ["../../pages/*"]
@@ -11,6 +12,7 @@
   },
   "include": [
     "playwright.config.ts",
+    "playwright.embed.config.ts",
     "playwright.microfrontend.config.ts",
     "src/lib/management-state.ts",
     "src/lib/page-editor.ts",

@@ -3,7 +3,12 @@ import type { DisplayInputs, NavigationInputContract, RuntimeDataGateway } from 
 import type { DataErrorEvent } from './data-error-events';
 import type { AuthRequiredEvent } from './auth-required';
 export type { AuthRequiredEvent } from './auth-required';
-export type { AiSummaryConfig, AiSummaryContextInfo, AiSummaryGenerate, AiSummaryDataSource } from './ai-summary';
+export type {
+  AiSummaryConfig,
+  AiSummaryContextInfo,
+  AiSummaryGenerate,
+  AiSummaryDataSource,
+} from './ai-summary';
 export type { DataErrorEvent } from './data-error-events';
 
 export interface RuntimeNavigationTarget {
@@ -22,12 +27,15 @@ export interface RuntimeReplaceSearchContext {
 }
 
 /** Canvas 等宿主在统一运行时导航接缝上的适配器。 */
-export type {NavigationInputContract} from '../../runtime/src';
+export type { NavigationInputContract } from '../../runtime/src';
 export interface RuntimeNavigation {
   /** Integrating application may translate a logical page URL into its deployed route. */
-  resolveHref?(href:string):string;
+  resolveHref?(href: string): string;
   /** Trusted target declaration projection; never loads authorization candidates. */
-  resolveTargetInputs?(href:string,options:{signal:AbortSignal}):NavigationInputContract|undefined|Promise<NavigationInputContract|undefined>;
+  resolveTargetInputs?(
+    href: string,
+    options: { signal: AbortSignal },
+  ): NavigationInputContract | undefined | Promise<NavigationInputContract | undefined>;
   /** Optional source metadata/label; does not gate IOC return. */
   returnContext?: {
     entryId: string;
@@ -57,7 +65,12 @@ export interface RuntimeConfigurationError {
 
 export type RuntimeViewEvent =
   | AuthRequiredEvent
-  | {type:'navigation-error';href:string;code:'NAVIGATION_INPUT_INVALID'|'NAVIGATION_INPUT_UNAVAILABLE';message:string}
+  | {
+      type: 'navigation-error';
+      href: string;
+      code: 'NAVIGATION_INPUT_INVALID' | 'NAVIGATION_INPUT_UNAVAILABLE';
+      message: string;
+    }
   | { type: 'ready'; pageId: string }
   | { type: 'invalid'; errors: TypedError[] }
   | {
@@ -74,7 +87,7 @@ export type RuntimeViewEvent =
       message: string;
     }
   | DataErrorEvent
-  | { type: 'filter-change'; search: string;filterRevision?:number }
+  | { type: 'filter-change'; search: string; filterRevision?: number }
   | { type: 'tab-change'; search: string }
   | {
       type: 'navigate';
@@ -86,7 +99,7 @@ export type RuntimeViewEvent =
 
 export function configurationError(
   code: RuntimeConfigurationErrorCode,
-  message: string
+  message: string,
 ): RuntimeConfigurationError {
   return { code, message };
 }
@@ -101,8 +114,10 @@ export function isDataGateway(value: unknown): value is RuntimeDataGateway {
     typeof value.fetchData === 'function' &&
     (value.fetchDimensionValues === undefined ||
       typeof value.fetchDimensionValues === 'function') &&
-    (value.fetchFilterCandidates === undefined || typeof value.fetchFilterCandidates === 'function') &&
-    (value.fetchMetricDefinitions === undefined || typeof value.fetchMetricDefinitions === 'function') &&
+    (value.fetchFilterCandidates === undefined ||
+      typeof value.fetchFilterCandidates === 'function') &&
+    (value.fetchMetricDefinitions === undefined ||
+      typeof value.fetchMetricDefinitions === 'function') &&
     (value.fetchColumnCandidates === undefined || typeof value.fetchColumnCandidates === 'function')
   );
 }

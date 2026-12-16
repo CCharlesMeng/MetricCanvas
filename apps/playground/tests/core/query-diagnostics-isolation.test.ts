@@ -17,29 +17,34 @@ const renderChannelRoots = [
   'packages/engine/runtime-ui/src',
   'packages/engine/widgets/src',
   'packages/embed/src',
-  'apps/playground/src'
-].map((root) => resolve(repoRoot, root));
+  'apps/playground/src',
+].map((root): string => resolve(repoRoot, root));
 
 const forbiddenTokens = ['QueryInspector', 'DqeDevDetail', 'createDqeDevDetail', 'devDetail'];
 
 function sourceFiles(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry): string[] => {
     const path = resolve(root, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
+    if (entry.isDirectory()) {
+      return sourceFiles(path);
+    }
     return sourceExtensions.has(extname(entry.name)) ? [path] : [];
   });
 }
 
-describe('查询诊断的渲染通道隔离', () => {
-  it('正式渲染通道不包含 QueryInspector 与开发期明细通道', () => {
+describe('查询诊断的渲染通道隔离', (): void => {
+  it('正式渲染通道不包含 QueryInspector 与开发期明细通道', (): void => {
     const violations = renderChannelRoots
       .filter(existsSync)
       .flatMap(sourceFiles)
-      .flatMap((file) => {
+      .flatMap((file): Array<{ file: string; token: string }> => {
         const source = readFileSync(file, 'utf8').toLowerCase();
         return forbiddenTokens
-          .filter((token) => source.includes(token.toLowerCase()))
-          .map((token) => ({ file: relative(repoRoot, file), token }));
+          .filter((token): boolean => source.includes(token.toLowerCase()))
+          .map((token): { file: string; token: string } => ({
+            file: relative(repoRoot, file),
+            token,
+          }));
       });
 
     expect(violations).toEqual([]);

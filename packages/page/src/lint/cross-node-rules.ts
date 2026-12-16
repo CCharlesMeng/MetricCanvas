@@ -8,10 +8,10 @@ import {
   lintMapChart,
   lintPieChart,
   lintPlainSectionBareCharts,
-} from './chart-rules';
-import { lintAiSummary, lintMetricCard, lintTabContainer } from './component-rules';
+} from './component-diagnostics/chart-rules';
+import { lintAiSummary, lintMetricCard, lintTabContainer } from './component-diagnostics/component-rules';
 import { lintDataSourceRules } from './data-source-rules';
-import { lintComponentVisibility, lintFilterGroup, lintIocHeader } from './filter-rules';
+import { lintComponentVisibility, lintFilterGroup, lintIocHeader } from './component-diagnostics/filter-rules';
 import {
   createPageLintIndex,
   type IndexedComponent,
@@ -19,7 +19,7 @@ import {
   type PageLintIndex,
   type TableLintFinding,
 } from './page-lint-index';
-import { lintTableComponentRules } from './table-rules';
+import { lintTableComponentRules } from './component-diagnostics/table-rules';
 
 type ComponentRuleHandler = (
   entry: IndexedComponent,
@@ -35,7 +35,7 @@ const COMPONENT_RULE_HANDLERS: Record<string, ComponentRuleHandler> = {
   filterGroup: lintFilterGroup,
   iocHeader: lintIocHeader,
   mapChart: lintMapChart,
-  tabContainer: (entry, _index, warnings) => lintTabContainer(entry, warnings),
+  tabContainer: (entry, _index, warnings): void => lintTabContainer(entry, warnings),
   aiSummary: lintAiSummary,
   table: lintTableComponentRules,
   metricCard: lintMetricCard,
@@ -50,8 +50,13 @@ export function lintCrossNodeRulesWithIndex(
 
   for (const entry of index.components) {
     lintComponentVisibility(entry, index, warnings);
+    if (!Object.hasOwn(COMPONENT_RULE_HANDLERS, entry.type)) {
+      continue;
+    }
     const handler = COMPONENT_RULE_HANDLERS[entry.type];
-    if (handler) handler(entry, index, warnings);
+    if (typeof handler === 'function') {
+      handler(entry, index, warnings);
+    }
   }
 }
 

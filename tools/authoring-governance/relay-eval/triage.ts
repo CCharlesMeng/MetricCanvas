@@ -21,11 +21,14 @@ function assess(row: RecordRow) {
   const known =
     row.expected?.trim() && row.actual?.trim() && row.actual !== row.expected && evidence?.trim();
   const confirmed = Boolean(rule && known && ['boundary', 'replay'].includes(row.proof));
-  const level = confirmed
-    ? 'located'
-    : rule && row.proof === 'hint'
-      ? 'unconfirmed'
-      : 'missing-proof';
+  let level: 'located' | 'unconfirmed' | 'missing-proof';
+  if (confirmed) {
+    level = 'located';
+  } else if (rule && row.proof === 'hint') {
+    level = 'unconfirmed';
+  } else {
+    level = 'missing-proof';
+  }
   return {
     ...row,
     runId: row.runId,
@@ -46,14 +49,14 @@ function assess(row: RecordRow) {
 }
 
 function timeline(batch: Feedback, run: RecordRow) {
-  const turns = batch.turns.filter((t) => t.runId === run.runId);
-  const order = new Map(turns.map((t, i) => [t.turnId, i]));
+  const turns = batch.turns.filter((t): boolean => t.runId === run.runId);
+  const order = new Map(turns.map((t, i): [string, number] => [t.turnId, i]));
   const checks = batch.checks
-    .filter((c) => c.runId === run.runId)
-    .sort((a, b) => (order.get(a.turnId) ?? Infinity) - (order.get(b.turnId) ?? Infinity));
+    .filter((c): boolean => c.runId === run.runId)
+    .sort((a, b): number => (order.get(a.turnId) ?? Infinity) - (order.get(b.turnId) ?? Infinity));
   const deviations = checks
     .filter(
-      (c) =>
+      (c): boolean =>
         !['success', 'changed-goal', 'preference', 'addition'].includes(c.kind) &&
         c.status !== 'pass',
     )
@@ -64,52 +67,74 @@ function timeline(batch: Feedback, run: RecordRow) {
     checks,
     deviations,
     firstError: deviations[0],
-    corrections: turns.filter((t) => t.reason === 'correction').length,
+    corrections: turns.filter((t): boolean => t.reason === 'correction').length,
   };
 }
 
-function gapsFor(task: RecordRow, sessions: ReturnType<typeof timeline>[]) {
+function gapsFor(task: RecordRow, sessions: ReturnType<typeof timeline>[]): string[] {
   const gaps = [];
-  if (!task.goal) gaps.push('业务目标');
-  if (!task.expected) gaps.push('核准依据');
-  if (!task.actual) gaps.push('实际产物摘要');
-  if (!task.reason || !task.outcome || task.outcome === 'unknown') gaps.push('采用结果及原因');
-  if (!sessions.some((s) => s.turns.some((t) => t.message))) gaps.push('逐轮原话');
+  if (!task.goal) {
+    gaps.push('业务目标');
+  }
+  if (!task.expected) {
+    gaps.push('核准依据');
+  }
+  if (!task.actual) {
+    gaps.push('实际产物摘要');
+  }
+  if (!task.reason || !task.outcome || task.outcome === 'unknown') {
+    gaps.push('采用结果及原因');
+  }
+  if (!sessions.some((s): boolean => s.turns.some((t): string => t.message))) {
+    gaps.push('逐轮原话');
+  }
   return gaps;
 }
 
 function taskSummary(batch: Feedback, task: RecordRow) {
   const sessions = batch.runs
-    .filter((r) => r.taskId === task.taskId)
-    .map((r) => timeline(batch, r));
+    .filter((r): boolean => r.taskId === task.taskId)
+    .map((r): ReturnType<typeof timeline> => timeline(batch, r));
   const gaps = gapsFor(task, sessions);
   const issues = sessions.flatMap((s) => s.deviations);
   const changes = ['preference', 'addition', 'changed-goal'];
   const change =
     changes.includes(task.change) ||
-    sessions.some((s) => s.checks.some((c) => changes.includes(c.kind)));
+    sessions.some((s): boolean => s.checks.some((c): boolean => changes.includes(c.kind)));
   if (
     !issues.length &&
     !change &&
-    !sessions.some((s) => s.checks.some((c) => c.kind === 'success' || c.status === 'pass'))
-  )
+    !sessions.some((s): boolean => s.checks.some((c): boolean => c.kind === 'success' || c.status === 'pass'))
+  ) {
     gaps.push('缺少成功或偏差证据');
-  const status = issues.length
-    ? 'review'
-    : change
-      ? 'goal-change'
-      : gaps.length
-        ? 'missing-proof'
-        : 'control';
+  }
+  let status: 'review' | 'goal-change' | 'missing-proof' | 'control';
+  if (issues.length) {
+    status = 'review';
+  } else if (change) {
+    status = 'goal-change';
+  } else if (gaps.length) {
+    status = 'missing-proof';
+  } else {
+    status = 'control';
+  }
   const eligible = eligibleForSampling(batch, task, sessions);
-  return { batchId: batch.batchId, task, sessions, issues, gaps, status, eligible };
+  return {
+    batchId: batch.batchId,
+    task,
+    sessions,
+    issues,
+    gaps,
+    status,
+    eligible,
+  };
 }
 
 function eligibleForSampling(
   batch: Feedback,
   task: RecordRow,
   sessions: ReturnType<typeof timeline>[],
-) {
+): boolean {
   return Boolean(
     batch.source === 'relay' &&
       batch.combinationId &&
@@ -118,7 +143,7 @@ function eligibleForSampling(
       !task.caseId &&
       task.goal &&
       sessions.some(
-        (s) =>
+        (s): boolean | '' =>
           s.run.hit === 'yes' &&
           !s.run.caseId &&
           s.run.sessionId &&
@@ -135,7 +160,7 @@ type Deviation = Summary['issues'][number];
 function draft(batch: Feedback, task: RecordRow, row: Deviation) {
   const issueId = row.issueId || task.issueId || task.taskId;
   const workItemId = sha256(JSON.stringify([issueId, row.owner]));
-  const run = batch.runs.find((r) => r.runId === row.runId)!;
+  const run = batch.runs.find((r): boolean => r.runId === row.runId)!;
   return {
     issueId,
     workItemId,
@@ -167,24 +192,31 @@ export function analyze(batches: Feedback[]) {
   const observations = new Set<string>();
   const summaries: Summary[] = [];
   for (const batch of batches) {
-    if (seen.has(batch.batchId)) continue;
+    if (seen.has(batch.batchId)) {
+      continue;
+    }
     seen.add(batch.batchId);
     for (const task of batch.tasks) {
       const result = taskSummary(batch, task);
       summaries.push(result);
-      for (const row of result.issues.filter((i) => i.owner)) {
+      for (const row of result.issues.filter((i): string | undefined => i.owner)) {
         const key = JSON.stringify([row.runId, row.turnId, row.checkId, row.graderVersion]);
-        if (observations.has(key)) continue;
+        if (observations.has(key)) {
+          continue;
+        }
         observations.add(key);
         const next = draft(batch, task, row);
         const existing = drafts.get(next.workItemId);
-        if (existing) existing.occurrences.push(...next.occurrences);
-        else drafts.set(next.workItemId, next);
+        if (existing) {
+          existing.occurrences.push(...next.occurrences);
+        } else {
+          drafts.set(next.workItemId, next);
+        }
       }
     }
   }
   const risks = summaries.flatMap((s) =>
-    s.issues.filter((i) =>
+    s.issues.filter((i): boolean =>
       ['security_boundary_breach', 'number_hallucination', 'edit_scope_leak'].includes(i.tag),
     ),
   );
@@ -192,8 +224,8 @@ export function analyze(batches: Feedback[]) {
     summaries,
     drafts: [...drafts.values()],
     risks,
-    tasks: new Set(summaries.map((s) => s.task.taskId)).size,
-    eligibleTasks: new Set(summaries.filter((s) => s.eligible).map((s) => s.task.taskId)).size,
-    affectedTasks: new Set(summaries.filter((s) => s.issues.length).map((s) => s.task.taskId)).size,
+    tasks: new Set(summaries.map((s): string => s.task.taskId)).size,
+    eligibleTasks: new Set(summaries.filter((s): boolean => s.eligible).map((s): string => s.task.taskId)).size,
+    affectedTasks: new Set(summaries.filter((s): number => s.issues.length).map((s): string => s.task.taskId)).size,
   };
 }

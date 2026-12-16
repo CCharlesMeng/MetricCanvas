@@ -6,7 +6,18 @@ import {
   createAuthoringCoordinator,
 } from '../../src/lib/workbench/session/authoring-coordinator';
 import {
+  applyWorkbenchComponentEdit,
+  applyWorkbenchDraftResult,
   applyWorkbenchDocumentEdit,
+  applyWorkbenchReportDateEdit,
+  changeWorkbenchComponentType,
+  executeWorkbenchSaveRevision,
+  handleWorkbenchNoticeAction,
+  moveWorkbenchComponentFromList,
+  redoWorkbenchEdit,
+  reloadWorkbenchPage,
+  selectWorkbenchComponentFromList,
+  undoWorkbenchEdit,
   applyWorkbenchPropertyEdit,
   commitWorkbenchPageTitle,
   directPublishWorkbench,
@@ -15,6 +26,7 @@ import {
 } from '../../src/lib/workbench/workbench-actions';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRevision {
   const doc = structuredClone(documentFixture) as unknown as PageRevision['document'];
@@ -33,28 +45,45 @@ function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRev
   };
 }
 
-function setupStore(options?: { settingsOpen?: boolean }) {
+type StoreFixture = {
+  store: WorkbenchStore;
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  port: AuthoringPort;
+  revision: PageRevision;
+  unsubscribe: () => void;
+};
+
+function setupStore(options?: { settingsOpen?: boolean }): StoreFixture {
   const revision = fixtureRevision();
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
-    getLatest: vi.fn(async () => revision),
-    getRevision: vi.fn(async () => revision),
-    saveRevision: vi.fn(async () => fixtureRevision('r2', 2, true)),
+    getLatest: vi.fn(async (): Promise<PageRevision> => revision),
+    getRevision: vi.fn(async (): Promise<PageRevision> => revision),
+    saveRevision: vi.fn(async (): Promise<PageRevision> => fixtureRevision('r2', 2, true)),
   };
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
-    operationId: () => 'op-store-1',
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'tester',
+      workspaceId: 'ws-1',
+    }),
+    operationId: (): string => 'op-store-1',
   });
   const store = new WorkbenchStore(coordinator, options);
-  const unsubscribe = coordinator.subscribe((snapshot) => {
+  const unsubscribe = coordinator.subscribe((snapshot): void => {
     store.authoring = snapshot;
   });
-  return { store, coordinator, port, revision, unsubscribe };
+  return {
+    store,
+    coordinator,
+    port,
+    revision,
+    unsubscribe,
+  };
 }
 
-describe('WorkbenchStore 响应式状态与派生投影', () => {
-  it('按初始快照与配置项构建，并随 authoring/cloudState/publicationBusy 派生保存门控与标题', async () => {
+describe('WorkbenchStore 响应式状态与派生投影', (): void => {
+  it('按初始快照与配置项构建，并随 authoring/cloudState/publicationBusy 派生保存门控与标题', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore({ settingsOpen: true });
     expect(store.settingsOpen).toBe(true);
     expect(store.currentDraft).toBeNull();
@@ -90,11 +119,11 @@ describe('WorkbenchStore 响应式状态与派生投影', () => {
     coordinator.dispose();
   });
 
-  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async () => {
+  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
-    const first = store.pageModel!.components[0]!;
+    const first = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
     store.selectedComponent = { sectionId: 'main', componentId: first.componentId };
     expect(store.selectedView?.componentId).toBe(first.componentId);
     expect(store.selectedSpan).toBe(12);
@@ -158,8 +187,8 @@ describe('WorkbenchStore 响应式状态与派生投影', () => {
   });
 });
 
-describe('workbench-actions 直接读写 WorkbenchStore', () => {
-  it('标题编辑、意图分发与属性编辑直接通过 Store 完成，并遵守 savePending 与 flushingInput 门控', async () => {
+describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
+  it('标题编辑、意图分发与属性编辑直接通过 Store 完成，并遵守 savePending 与 flushingInput 门控', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
@@ -176,7 +205,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     applyWorkbenchDocumentEdit(store, { ok: false, message: '模拟改写失败' });
     expect(store.editError).toBe('模拟改写失败');
 
-    const target = store.pageModel!.components[0]!;
+    const target = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
     dispatchWorkbenchAuthoringIntent(store, {
       type: 'select_component',
       locator: { sectionId: 'main', componentId: target.componentId },
@@ -205,7 +234,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     coordinator.dispose();
   });
 
-  it('readWorkbenchSavedPreview 回填已保存修订元信息，目标变化时拒绝读取', async () => {
+  it('readWorkbenchSavedPreview 回填已保存修订元信息，目标变化时拒绝读取', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
@@ -224,7 +253,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     coordinator.dispose();
   });
 
-  it('directPublishWorkbench 保留原生 confirm 保护：取消时不发布，确认后调用发布并捕获失败', async () => {
+  it('directPublishWorkbench 保留原生 confirm 保护：取消时不发布，确认后调用发布并捕获失败', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
     const publishSpy = vi.spyOn(coordinator, 'publish').mockResolvedValue(undefined);
@@ -232,9 +261,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     vi.stubGlobal('window', { confirm: confirmMock });
 
     await directPublishWorkbench(store);
-    expect(confirmMock).toHaveBeenCalledWith(
-      '发布当前页面？后续保存编辑会将当前记录改为草稿。',
-    );
+    expect(confirmMock).toHaveBeenCalledWith('发布当前页面？后续保存编辑会将当前记录改为草稿。');
     expect(publishSpy).not.toHaveBeenCalled();
 
     store.saveError = '旧错误';
@@ -252,7 +279,165 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
   });
 });
 
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('工作台工作副本与保存状态', (): void => {
+  const locator = { sectionId: 'main', componentId: 'region-tokens-bar-chart' };
+  const move = {
+    type: 'move_component',
+    locator,
+    destination: { sectionId: 'main', index: 2 },
+  } as const;
+  const edit = { kind: 'property', name: 'stacked', value: true } as const;
+
+  it('未打开工作副本时不执行选择、修改、移动和保存', async (): Promise<void> => {
+    const { coordinator, store, port, unsubscribe } = setupStore();
+    const save = vi.spyOn(coordinator, 'save');
+    selectWorkbenchComponentFromList(store, locator.componentId);
+    applyWorkbenchDraftResult(store, { ok: false, message: '没有页面' });
+    applyWorkbenchComponentEdit(store, { title: '不会写入' });
+    applyWorkbenchReportDateEdit(store, { filterId: 'date', remove: true });
+    moveWorkbenchComponentFromList(store, move);
+    dispatchWorkbenchAuthoringIntent(store, move);
+    changeWorkbenchComponentType(store, 'table');
+    expect(applyWorkbenchPropertyEdit(store, edit)).toBe('页面当前不可编辑。');
+    await executeWorkbenchSaveRevision(store);
+    expect(save).not.toHaveBeenCalled();
+    expect(port.saveRevision).not.toHaveBeenCalled();
+    expect(store.selectedComponent).toBeNull();
+    expect(store.editError).toBe('');
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('移动和删除后按组件身份维护选择，撤销重做时清除过时错误', async (): Promise<void> => {
+    const { coordinator, store, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+    expect(applyWorkbenchPropertyEdit(store, edit)).toBe('请先选择组件。');
+    selectWorkbenchComponentFromList(store, locator.componentId);
+    expect(store.selectedComponent).toEqual(locator);
+    const before = store.currentDraft;
+    dispatchWorkbenchAuthoringIntent(store, move);
+    expect(store.pageModel?.components.at(-1)?.componentId).toBe(locator.componentId);
+    expect(store.selectedComponent).toEqual(locator);
+    const moved = store.currentDraft;
+    if (!before || !moved) {
+      throw new Error('缺少前后草稿');
+    }
+    await undoWorkbenchEdit(store);
+    expect(store.editError).toContain('不能撤销');
+    expect(store.currentDraft).toBe(moved);
+    vi.spyOn(coordinator, 'undo').mockImplementationOnce(async (): Promise<void> => {
+      coordinator.replaceDraft(before);
+    });
+    vi.spyOn(coordinator, 'redo').mockImplementationOnce(async (): Promise<void> => {
+      coordinator.replaceDraft(moved);
+    });
+    await undoWorkbenchEdit(store);
+    expect(store.currentDraft?.canvasDocument).toEqual(before?.canvasDocument);
+    expect(store.editError).toBe('');
+    await redoWorkbenchEdit(store);
+    expect(store.pageModel?.components.at(-1)?.componentId).toBe(locator.componentId);
+    moveWorkbenchComponentFromList(store, {
+      ...move,
+      destination: { sectionId: 'main', index: 0 },
+    });
+    expect(store.pageModel?.components[0]?.componentId).toBe(locator.componentId);
+    dispatchWorkbenchAuthoringIntent(store, { type: 'delete_component', locator });
+    expect(store.selectedComponent).toBeNull();
+    expect(store.pageModel?.components).toHaveLength(1);
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('只在刷新输入时接收保存期间的编辑，保留选中组件的最新标题', async (): Promise<void> => {
+    const { coordinator, store, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+    store.selectedComponent = locator;
+    store.publicationBusy = true;
+    const before = store.currentDraft;
+    dispatchWorkbenchAuthoringIntent(store, move);
+    applyWorkbenchComponentEdit(store, { title: '忽略编辑' });
+    applyWorkbenchDraftResult(store, { ok: false, message: '忽略错误' });
+    changeWorkbenchComponentType(store, 'table');
+    expect(store.currentDraft).toBe(before);
+    expect(store.editError).toBe('');
+    store.flushingInput = true;
+    applyWorkbenchDraftResult(store, { ok: false, message: '待处理错误' });
+    expect(store.editError).toBe('待处理错误');
+    applyWorkbenchComponentEdit(store, { title: '确认标题' });
+    expect(store.selectedView?.title).toBe('确认标题');
+    expect(store.editError).toBe('');
+    store.flushingInput = false;
+    store.publicationBusy = false;
+    const failure = applyWorkbenchPropertyEdit(store, {
+      kind: 'series-label',
+      index: 99,
+      value: '不存在',
+    });
+    expect(failure).toBeTruthy();
+    expect(store.editError).toBe(failure);
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('保存、重试、管理和分别关闭错误只调用相应入口', async (): Promise<void> => {
+    const { coordinator, store, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+    const save = vi.spyOn(coordinator, 'save');
+    const retry = vi.spyOn(coordinator, 'retrySync');
+    const manage = vi.fn();
+    store.saveError = '写入失败';
+    store.editError = '编辑失败';
+    await handleWorkbenchNoticeAction(store, 'dismiss-edit');
+    expect(store.saveError).toBe('写入失败');
+    expect(store.editError).toBe('');
+    await handleWorkbenchNoticeAction(store, 'dismiss-save');
+    expect(store.saveError).toBe('');
+    await handleWorkbenchNoticeAction(store, 'retry-sync');
+    await handleWorkbenchNoticeAction(store, 'go-manage', null, manage);
+    expect(manage).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
+    await handleWorkbenchNoticeAction(store, 'save');
+    expect(save).toHaveBeenCalledOnce();
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('刷新有明确版本目标时加载当前记录，缺少目标时请求刷新窗口', async (): Promise<void> => {
+    const { coordinator, store, revision, unsubscribe } = setupStore();
+    const reload = vi.fn();
+    vi.stubGlobal('window', { location: { reload } });
+    await handleWorkbenchNoticeAction(store, 'reload-latest');
+    await handleWorkbenchNoticeAction(store, 'refresh-window');
+    expect(reload).toHaveBeenCalledTimes(2);
+    await coordinator.load(revision.pageId);
+    const load = vi.spyOn(coordinator, 'load');
+    store.editError = '过时错误';
+    await reloadWorkbenchPage(store, 'ignored');
+    expect(load).toHaveBeenCalledWith(revision.pageId, { resourceId: revision.resourceId });
+    expect(store.editError).toBe('');
+    expect(reload).toHaveBeenCalledTimes(2);
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('撤销和重做失败保留草稿，非 Error 拒绝也显示原因', async (): Promise<void> => {
+    const { coordinator, store, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+    const original = store.currentDraft;
+    vi.spyOn(coordinator, 'undo').mockRejectedValueOnce('撤销冲突');
+    vi.spyOn(coordinator, 'redo').mockRejectedValueOnce(new Error('重做冲突'));
+    await undoWorkbenchEdit(store);
+    expect(store.editError).toBe('撤销冲突');
+    await redoWorkbenchEdit(store);
+    expect(store.editError).toBe('重做冲突');
+    expect(store.currentDraft).toBe(original);
+    unsubscribe();
+    coordinator.dispose();
+  });
 });

@@ -45,11 +45,17 @@ function finiteMagnitudes(
   let maximum = 0;
   for (const row of rows) {
     const value = row[queryField];
-    if (typeof value !== 'number' || !Number.isFinite(value) || value === 0) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value) || value === 0) {
+      continue;
+    }
     const magnitude = Math.abs(value);
     hasNonzero = true;
-    if (magnitude < minimum) minimum = magnitude;
-    if (magnitude > maximum) maximum = magnitude;
+    if (magnitude < minimum) {
+      minimum = magnitude;
+    }
+    if (magnitude > maximum) {
+      maximum = magnitude;
+    }
   }
   return { hasNonzero, minimum: hasNonzero ? minimum : 0, maximum };
 }
@@ -62,9 +68,13 @@ function emitPrecisionWarning(
   warnings?: Array<Record<string, unknown>>,
 ): void {
   const fmt = typeof field.defaultFormat === 'string' ? field.defaultFormat : '';
-  if (!warnings || !fmt.startsWith('percent-')) return;
+  if (!warnings || !fmt.startsWith('percent-')) {
+    return;
+  }
   const digitToken = fmt.split('-')[1] ?? '';
-  if (!/^\d+$/.test(digitToken)) return;
+  if (!/^\d+$/.test(digitToken)) {
+    return;
+  }
   const digits = Number(digitToken);
   if (minimum > 0 && minimum < 0.5 * 10 ** -digits) {
     warnings.push({
@@ -83,7 +93,7 @@ function isTokensBase(unitName: string, descriptor?: Record<string, unknown>): b
 
 function hasScaledUnitMarker(unitName: string): boolean {
   const lower = unitName.toLowerCase();
-  return SCALED_UNITS.some((marker) => lower.includes(marker));
+  return SCALED_UNITS.some((marker): boolean => lower.includes(marker));
 }
 
 function hasProviderConflict(
@@ -93,11 +103,19 @@ function hasProviderConflict(
   percent: boolean,
   profile: PresentationProfile,
 ): boolean {
-  if (!descriptor || fmt !== descriptor.defaultFormat) return false;
+  if (!descriptor || fmt !== descriptor.defaultFormat) {
+    return false;
+  }
   const fmtStr = String(fmt);
-  if (percent && fmtStr.startsWith('number')) return true;
-  if (profile !== 'authoring') return false;
-  if (SCALING_FORMATS.has(fmtStr) && hasScaledUnitMarker(unitName)) return true;
+  if (percent && fmtStr.startsWith('number')) {
+    return true;
+  }
+  if (profile !== 'authoring') {
+    return false;
+  }
+  if (SCALING_FORMATS.has(fmtStr) && hasScaledUnitMarker(unitName)) {
+    return true;
+  }
   return MILLION_FORMATS.has(fmtStr) && !isTokensBase(unitName, descriptor);
 }
 
@@ -144,7 +162,9 @@ function emitAdjustedWarning(
   profile: PresentationProfile,
   warnings?: Array<Record<string, unknown>>,
 ): void {
-  if (!warnings) return;
+  if (!warnings) {
+    return;
+  }
   warnings.push({
     code: 'PRESENTATION_FORMAT_ADJUSTED',
     dataSourceId,
@@ -205,7 +225,9 @@ function buildDescriptorMap(
   description?: Record<string, unknown> | null,
 ): Map<string, Record<string, unknown>> {
   const map = new Map<string, Record<string, unknown>>();
-  if (!description || !Array.isArray(description.fields)) return map;
+  if (!description || !Array.isArray(description.fields)) {
+    return map;
+  }
   for (const item of description.fields) {
     if (isRecord(item) && typeof item.queryField === 'string') {
       map.set(item.queryField, item);
@@ -219,15 +241,18 @@ function alignGroupFormats(
   chosen: ReadonlyMap<string, string[]>,
 ): void {
   for (const keys of chosen.values()) {
-    let common = fields[keys[0]!]!.defaultFormat!;
+    let common: string | undefined;
     for (const key of keys) {
-      const candidate = fields[key]!.defaultFormat!;
-      if ((SCALE_ORDER[candidate] ?? 0) < (SCALE_ORDER[common] ?? 0)) {
+      const candidate = fields[key].defaultFormat;
+      if (candidate === undefined) {
+        throw new Error('A grouped field requires a selected format');
+      }
+      if (common === undefined || (SCALE_ORDER[candidate] ?? 0) < (SCALE_ORDER[common] ?? 0)) {
         common = candidate;
       }
     }
     for (const key of keys) {
-      fields[key]!.defaultFormat = common;
+      fields[key].defaultFormat = common;
     }
   }
 }

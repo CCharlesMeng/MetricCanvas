@@ -7,6 +7,7 @@ import {
   type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
 import {
+  type FieldValue,
   parsePage,
   type DataSnapshot,
   type MapChartComponent,
@@ -15,12 +16,12 @@ import {
 } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
 import type { DimensionValuesSnapshot } from '../../runtime/src';
-import { exportComponentData } from '../src/export-render-state';
+import { exportComponentData } from '../src/export/export-render-state';
 import {
   dataSourceValueSetsPending,
   deriveRegionValueSets,
   mergeValueSets,
-} from '../src/value-sets';
+} from '../src/filters/value-sets';
 
 const samplePageDoc = {
   schemaVersion: '6.151',
@@ -135,8 +136,8 @@ const samplePageDoc = {
   ],
 };
 
-describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and export', () => {
-  it('derives enabled region-dept and rep-office valueSets from IOC candidates, excluding 全球 and disabled nodes', () => {
+describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and export', (): void => {
+  it('derives enabled region-dept and rep-office valueSets from IOC candidates, excluding 全球 and disabled nodes', (): void => {
     const candidates: DimensionValuesSnapshot = {
       status: 'ready',
       candidates: [
@@ -163,37 +164,55 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
 
     // Failed or empty candidates omit derived sets so runtime falls back to keeping source rows.
     expect(
-      deriveRegionValueSets({ status: 'error', error: { code: 'DQE_TIMEOUT', message: 'timeout' } }),
+      deriveRegionValueSets({
+        status: 'error',
+        error: { code: 'DQE_TIMEOUT', message: 'timeout' },
+      }),
     ).toBeUndefined();
     expect(deriveRegionValueSets({ status: 'ready', candidates: [] })).toBeUndefined();
   });
 
-  it('waits only while IOC candidates are loading/idle and falls back immediately on error', () => {
+  it('waits only while IOC candidates are loading/idle and falls back immediately on error', (): void => {
     const parsed = parsePage(samplePageDoc);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      return;
+    }
     const regionSource = parsed.page.dataSources.regions;
     const kpiSource = parsed.page.dataSources['global-kpi'];
 
-    expect(dataSourceValueSetsPending(parsed.page, kpiSource, undefined, { status: 'loading' })).toBe(false);
+    expect(
+      dataSourceValueSetsPending(parsed.page, kpiSource, undefined, { status: 'loading' }),
+    ).toBe(false);
     expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, undefined)).toBe(true);
-    expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'loading' })).toBe(true);
+    expect(
+      dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'loading' }),
+    ).toBe(true);
     expect(
       dataSourceValueSetsPending(parsed.page, regionSource, undefined, {
         status: 'error',
         error: { code: 'DQE_TIMEOUT', message: 'fail' },
       }),
     ).toBe(false);
-    expect(dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'unavailable' })).toBe(false);
     expect(
-      dataSourceValueSetsPending(parsed.page, regionSource, { 'region-dept': ['中国地区部'] }, { status: 'loading' }),
+      dataSourceValueSetsPending(parsed.page, regionSource, undefined, { status: 'unavailable' }),
+    ).toBe(false);
+    expect(
+      dataSourceValueSetsPending(
+        parsed.page,
+        regionSource,
+        { 'region-dept': ['中国地区部'] },
+        { status: 'loading' },
+      ),
     ).toBe(false);
   });
 
-  it('filters rows by static arrays and predicate functions, preserves grandTotal rows, and falls back safely', () => {
+  it('filters rows by static arrays and predicate functions, preserves grandTotal rows, and falls back safely', (): void => {
     const parsed = parsePage(samplePageDoc);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      return;
+    }
     const regionSource = parsed.page.dataSources.regions;
     const rows: Row[] = [
       { 'org-key': '历史已撤并地区部', discount: 51.0 },
@@ -205,27 +224,24 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     // Array allow-list keeps matched rows + grandTotal summary row.
     expect(
       filterDataSourceRows(regionSource, rows, { 'region-dept': ['中国地区部', '欧洲地区部'] }).map(
-        (r) => r['org-key'],
+        (r): FieldValue => r['org-key'],
       ),
     ).toEqual(['欧洲地区部', '中国地区部', '合计']);
 
     // Predicate function works and throwing predicate falls back safely.
-    const fnSets: ValueSets = { 'region-dept': (v) => String(v).startsWith('中国') };
-    expect(filterDataSourceRows(regionSource, rows, fnSets).map((r) => r['org-key'])).toEqual([
+    const fnSets: ValueSets = { 'region-dept': (v): boolean => String(v).startsWith('中国') };
+    expect(filterDataSourceRows(regionSource, rows, fnSets).map((r): FieldValue => r['org-key'])).toEqual([
       '中国地区部',
       '合计',
     ]);
     const throwingSets: ValueSets = {
-      'region-dept': () => {
+      'region-dept': (): never => {
         throw new Error('boom');
       },
     };
-    expect(filterDataSourceRows(regionSource, rows, throwingSets).map((r) => r['org-key'])).toEqual([
-      '历史已撤并地区部',
-      '欧洲地区部',
-      '中国地区部',
-      '合计',
-    ]);
+    expect(filterDataSourceRows(regionSource, rows, throwingSets).map((r): FieldValue => r['org-key'])).toEqual(
+      ['历史已撤并地区部', '欧洲地区部', '中国地区部', '合计'],
+    );
 
     // Missing valueSets (header failure fallback) keeps all source rows untouched.
     const rawSnapshot: DataSnapshot = { status: 'ready', rows, totalCount: rows.length };
@@ -249,12 +265,14 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     ).toEqual({ status: 'empty', totalCount: 0 });
   });
 
-  it('applies identical frozen valueSets to both mapChart and table in exportComponentData and falls back when absent', () => {
+  it('applies identical frozen valueSets to both mapChart and table in exportComponentData and falls back when absent', (): void => {
     const parsed = parsePage(samplePageDoc);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
-    const mapComp = parsed.page.sections[1]!.components[0] as MapChartComponent;
-    const tableComp = parsed.page.sections[1]!.components[1] as TableComponent;
+    if (!parsed.ok) {
+      return;
+    }
+    const mapComp = parsed.page.sections[1].components[0] as MapChartComponent;
+    const tableComp = parsed.page.sections[1].components[1] as TableComponent;
     const rawRows = [
       { 'org-key': '历史已撤并地区部', discount: 51.0 },
       { 'org-key': '欧洲地区部', discount: 38.5 },
@@ -266,7 +284,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     ]);
 
     const dynamicSets: ValueSets = {
-      'region-dept': (value) => value === '中国地区部' || value === '欧洲地区部',
+      'region-dept': (value): boolean => value === '中国地区部' || value === '欧洲地区部',
     };
     const frozenSets = freezeValueSets(cloneValueSets(dynamicSets), snapshots);
 
@@ -283,22 +301,22 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
 
     const mapExport = exportComponentData(exportState, mapComp);
     const tableExport = exportComponentData(exportState, tableComp);
-    expect(mapExport.main?.snapshot.rows.map((r) => r['org-key'])).toEqual(['欧洲地区部', '中国地区部']);
-    expect(tableExport.main?.snapshot.rows.map((r) => r['org-key'])).toEqual(['欧洲地区部', '中国地区部']);
+    expect(mapExport.main?.snapshot.rows.map((r): FieldValue => r['org-key'])).toEqual([
+      '欧洲地区部',
+      '中国地区部',
+    ]);
+    expect(tableExport.main?.snapshot.rows.map((r): FieldValue => r['org-key'])).toEqual([
+      '欧洲地区部',
+      '中国地区部',
+    ]);
 
     // When valueSets is absent (e.g., header candidates failed), both map and table export all original rows.
     const fallbackState = { ...exportState, valueSets: undefined };
-    expect(exportComponentData(fallbackState, mapComp).main?.snapshot.rows.map((r) => r['org-key'])).toEqual([
-      '历史已撤并地区部',
-      '欧洲地区部',
-      '总部虚拟汇总区',
-      '中国地区部',
-    ]);
-    expect(exportComponentData(fallbackState, tableComp).main?.snapshot.rows.map((r) => r['org-key'])).toEqual([
-      '历史已撤并地区部',
-      '欧洲地区部',
-      '总部虚拟汇总区',
-      '中国地区部',
-    ]);
+    expect(
+      exportComponentData(fallbackState, mapComp).main?.snapshot.rows.map((r): FieldValue => r['org-key']),
+    ).toEqual(['历史已撤并地区部', '欧洲地区部', '总部虚拟汇总区', '中国地区部']);
+    expect(
+      exportComponentData(fallbackState, tableComp).main?.snapshot.rows.map((r): FieldValue => r['org-key']),
+    ).toEqual(['历史已撤并地区部', '欧洲地区部', '总部虚拟汇总区', '中国地区部']);
   });
 });

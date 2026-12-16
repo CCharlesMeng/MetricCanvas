@@ -1,25 +1,19 @@
 import { visibilityShape } from '../condition';
 import { z } from 'zod';
-import {
-  idZ,
-  componentIdZ,
-  componentLayoutZ,
-  nonEmptyTextValueZ,
-  textValueZ
-} from '../primitives';
+import { idZ, componentIdZ, componentLayoutZ, nonEmptyTextValueZ, textValueZ } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 
 const exportButtonFields = {
   label: nonEmptyTextValueZ.optional(),
-  filename: nonEmptyTextValueZ.optional()
+  filename: nonEmptyTextValueZ.optional(),
 };
 const exportButtonZ = z.discriminatedUnion('format', [
-  z.object({ format: z.literal('pdf'), ...exportButtonFields,
-    scale: z.unknown().optional()
-  }).strict(),
-  z.object({ format: z.literal('png'), ...exportButtonFields,
-    scale: z.unknown().optional()
-  }).strict()
+  z
+    .object({ format: z.literal('pdf'), ...exportButtonFields, scale: z.unknown().optional() })
+    .strict(),
+  z
+    .object({ format: z.literal('png'), ...exportButtonFields, scale: z.unknown().optional() })
+    .strict(),
 ]);
 
 export const reportHeaderComponentZ = z
@@ -33,14 +27,20 @@ export const reportHeaderComponentZ = z
         title: nonEmptyTextValueZ,
         filterIds: z.array(idZ).min(1).optional(),
         exportButtons: z.array(exportButtonZ).min(1).max(2).optional(),
-        pdfExport: z.object({
-          label: nonEmptyTextValueZ.optional(),
-          filename: nonEmptyTextValueZ.optional()
-        }).strict().optional(),
-        pngExport: z.object({
-          filename: nonEmptyTextValueZ.optional(),
-          scale: z.unknown().optional()
-        }).strict().optional(),
+        pdfExport: z
+          .object({
+            label: nonEmptyTextValueZ.optional(),
+            filename: nonEmptyTextValueZ.optional(),
+          })
+          .strict()
+          .optional(),
+        pngExport: z
+          .object({
+            filename: nonEmptyTextValueZ.optional(),
+            scale: z.unknown().optional(),
+          })
+          .strict()
+          .optional(),
         subtitle: textValueZ.optional(),
         subtitleFormat: z.literal('semanticHtml').optional(),
         generatedBy: textValueZ.optional(),
@@ -51,9 +51,9 @@ export const reportHeaderComponentZ = z
           .optional(),
         tags: z.array(nonEmptyTextValueZ).optional(),
         variant: z.literal('projectDetail').optional(),
-        decoration: z.literal('shortBar').optional()
+        decoration: z.literal('shortBar').optional(),
       })
-      .strict()
+      .strict(),
   })
   .strict()
   .meta({ id: 'reportHeaderComponent' });
@@ -65,5 +65,5 @@ componentCatalogRegistry.add(reportHeaderComponentZ, {
   dataShape: '不绑定页面数据源',
   authoringShape: { bindsData: false },
   title: 'required',
-  defaultSpan: 12
+  defaultSpan: 12,
 });

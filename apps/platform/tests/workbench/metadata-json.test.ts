@@ -3,7 +3,7 @@ import { validate } from '@metriccanvas/page';
 import {
   copyMetadataJson,
   formatMetadataJson,
-  metadataInitialSources
+  metadataInitialSources,
 } from '../../src/lib/workbench/metadata-json';
 
 function documentWithMixedSources(): Record<string, unknown> {
@@ -16,15 +16,15 @@ function documentWithMixedSources(): Record<string, unknown> {
           amount: {
             type: 'number',
             role: 'measure',
-            queryField: 'amount'
-          }
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
           initial: {
             capturedAt: '2026-08-14T00:00:00.000Z',
             rows: [{ amount: 42 }],
-            totalCount: 1
+            totalCount: 1,
           },
           query: {
             language: 'dqe',
@@ -34,20 +34,20 @@ function documentWithMixedSources(): Record<string, unknown> {
                   output_dims: [],
                   output_metrics: ['amount'],
                   filter: { dims: [], metrics: [] },
-                  order: {}
-                }
-              ]
-            }
-          }
-        }
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
       },
       'query-without-initial': {
         fields: {
           amount: {
             type: 'number',
             role: 'measure',
-            queryField: 'amount'
-          }
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
@@ -59,27 +59,27 @@ function documentWithMixedSources(): Record<string, unknown> {
                   output_dims: [],
                   output_metrics: ['amount'],
                   filter: { dims: [], metrics: [] },
-                  order: {}
-                }
-              ]
-            }
-          }
-        }
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
       },
       'query-with-empty-rows': {
         fields: {
           amount: {
             type: 'number',
             role: 'measure',
-            queryField: 'amount'
-          }
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
           initial: {
             capturedAt: '2026-08-14T00:00:00.000Z',
             rows: [],
-            totalCount: 0
+            totalCount: 0,
           },
           query: {
             language: 'dqe',
@@ -89,17 +89,17 @@ function documentWithMixedSources(): Record<string, unknown> {
                   output_dims: [],
                   output_metrics: ['amount'],
                   filter: { dims: [], metrics: [] },
-                  order: {}
-                }
-              ]
-            }
-          }
-        }
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
       },
       'inline-rows': {
         fields: { label: { type: 'string', role: 'dimension' } },
-        source: { type: 'inline', rows: [{ label: '固定值' }] }
-      }
+        source: { type: 'inline', rows: [{ label: '固定值' }] },
+      },
     },
     sections: [
       {
@@ -109,16 +109,16 @@ function documentWithMixedSources(): Record<string, unknown> {
             id: 'description',
             type: 'text',
             layout: { span: 12 },
-            props: { body: 'metadata fixture' }
-          }
-        ]
-      }
-    ]
+            props: { body: 'metadata fixture' },
+          },
+        ],
+      },
+    ],
   };
 }
 
-describe('页面文档 metadata.json 格式化', () => {
-  it('以两空格缩进输出完整页面文档', () => {
+describe('页面文档 metadata.json 格式化', (): void => {
+  it('以两空格缩进输出完整页面文档', (): void => {
     const document = {
       schemaVersion: '6.5',
       id: 'ask-transient-8f2c3a1b',
@@ -132,67 +132,67 @@ describe('页面文档 metadata.json 格式化', () => {
               id: 'description',
               type: 'text',
               layout: { span: 12 },
-              props: { body: '区域消耗' }
-            }
-          ]
-        }
-      ]
+              props: { body: '区域消耗' },
+            },
+          ],
+        },
+      ],
     };
 
     expect(validate(document)).toEqual([]);
     expect(formatMetadataJson(document)).toBe(JSON.stringify(document, null, 2));
   });
 
-  it('只枚举当前具有 initial 的查询页面数据源，空 rows 仍可选择', () => {
+  it('只枚举当前具有 initial 的查询页面数据源，空 rows 仍可选择', (): void => {
     const document = documentWithMixedSources();
     expect(validate(document)).toEqual([]);
     expect(metadataInitialSources(document)).toEqual([
       { id: 'query-with-rows', emptyRows: false },
-      { id: 'query-with-empty-rows', emptyRows: true }
+      { id: 'query-with-empty-rows', emptyRows: true },
     ]);
   });
 
-  it('默认从序列化投影排除全部 query initial，inline 与其他字段保持且输入不变', () => {
+  it('默认从序列化投影排除全部 query initial，inline 与其他字段保持且输入不变', (): void => {
     const document = documentWithMixedSources();
     const original = structuredClone(document);
     const projected = JSON.parse(formatMetadataJson(document)) as {
       dataSources: Record<string, { source: Record<string, unknown> }>;
     };
 
-    expect(projected.dataSources['query-with-rows']!.source.initial).toBeUndefined();
-    expect(projected.dataSources['query-with-empty-rows']!.source.initial).toBeUndefined();
-    expect(projected.dataSources['query-without-initial']!.source.query).toBeDefined();
-    expect(projected.dataSources['inline-rows']!.source).toEqual({
+    expect(projected.dataSources['query-with-rows'].source.initial).toBeUndefined();
+    expect(projected.dataSources['query-with-empty-rows'].source.initial).toBeUndefined();
+    expect(projected.dataSources['query-without-initial'].source.query).toBeDefined();
+    expect(projected.dataSources['inline-rows'].source).toEqual({
       type: 'inline',
-      rows: [{ label: '固定值' }]
+      rows: [{ label: '固定值' }],
     });
     expect(document).toEqual(original);
   });
 
-  it('按查询页面数据源保留完整 initial，未知选择不影响其他数据源', () => {
+  it('按查询页面数据源保留完整 initial，未知选择不影响其他数据源', (): void => {
     const projected = JSON.parse(
       formatMetadataJson(
         documentWithMixedSources(),
-        new Set(['query-with-empty-rows', 'unknown-source'])
-      )
+        new Set(['query-with-empty-rows', 'unknown-source']),
+      ),
     ) as {
       dataSources: Record<string, { source: Record<string, unknown> }>;
     };
 
-    expect(projected.dataSources['query-with-rows']!.source.initial).toBeUndefined();
-    expect(projected.dataSources['query-with-empty-rows']!.source.initial).toEqual({
+    expect(projected.dataSources['query-with-rows'].source.initial).toBeUndefined();
+    expect(projected.dataSources['query-with-empty-rows'].source.initial).toEqual({
       capturedAt: '2026-08-14T00:00:00.000Z',
       rows: [],
-      totalCount: 0
+      totalCount: 0,
     });
-    expect(projected.dataSources['inline-rows']!.source.type).toBe('inline');
+    expect(projected.dataSources['inline-rows'].source.type).toBe('inline');
   });
 });
 
-describe('metadata.json 精确复制', () => {
-  it('把抽屉正在展示的字符串原样交给 Clipboard writer', async () => {
+describe('metadata.json 精确复制', (): void => {
+  it('把抽屉正在展示的字符串原样交给 Clipboard writer', async (): Promise<void> => {
     const formatted = '{\n  "id": "ask-transient-8f2c3a1b"\n}';
-    const writeText = vi.fn(async (_value: string) => undefined);
+    const writeText = vi.fn(async (_value: string): Promise<undefined> => undefined);
 
     await copyMetadataJson(formatted, writeText);
 
@@ -200,9 +200,9 @@ describe('metadata.json 精确复制', () => {
     expect(writeText).toHaveBeenCalledWith(formatted);
   });
 
-  it('保留 Clipboard writer 的拒绝结果供抽屉显示失败状态', async () => {
+  it('保留 Clipboard writer 的拒绝结果供抽屉显示失败状态', async (): Promise<void> => {
     const denied = new Error('clipboard denied');
-    const writeText = vi.fn(async (_value: string) => {
+    const writeText = vi.fn(async (_value: string): Promise<never> => {
       throw denied;
     });
 

@@ -46,7 +46,7 @@ export function reusableSnapshot(snapshot: DataSnapshot | undefined): boolean {
 
 export function sameFilterValues(left: FilterValues, right: FilterValues): boolean {
   return [...new Set([...left.keys(), ...right.keys()])].every(
-    (id) => JSON.stringify(left.get(id)) === JSON.stringify(right.get(id)),
+    (id): boolean => JSON.stringify(left.get(id)) === JSON.stringify(right.get(id)),
   );
 }
 
@@ -80,10 +80,14 @@ export function correctInitialTablePageSize(
   compiled: ReturnType<typeof compileSources>,
   sessions: ReadonlyMap<string, TableSession>,
 ): void {
-  if (!compiled.automatic.has(id) || source.source.type !== 'query') return;
+  if (!compiled.automatic.has(id) || source.source.type !== 'query') {
+    return;
+  }
   const size = automaticQueryPageSize(source as QueryDataSource, initial);
   const session = sessions.get(id);
-  if (!size || !session) return;
+  if (!size || !session) {
+    return;
+  }
   compiled.limits.set(id, size);
   session.correct({ ...session.snapshot(), pageSize: size }, session.generation);
 }
@@ -96,13 +100,19 @@ export function initializePendingTableDefaults(
   limits: ReadonlyMap<string, number>,
   restored: ReadonlyMap<string, TableQueryView>,
 ): Set<string> {
-  if (!pending.size) return new Set();
+  if (!pending.size) {
+    return new Set();
+  }
   const next = initialTableViews(page, context, restored, limits);
   const changed = new Set<string>();
   for (const id of pending) {
-    if (next.pending.has(id)) continue;
+    if (next.pending.has(id)) {
+      continue;
+    }
     const view = next.views.get(id);
-    if (view) sessions.get(id)?.initializeDefaults(view, next.defaults.get(id));
+    if (view) {
+      sessions.get(id)?.initializeDefaults(view, next.defaults.get(id));
+    }
     pending.delete(id);
     changed.add(id);
   }
@@ -119,14 +129,14 @@ export function buildTableContext(ctx: OrchestratorSessionContext): ConditionCon
 }
 
 export function captureTableViews(ctx: OrchestratorSessionContext): Map<string, TableQueryView> {
-  return new Map([...ctx.tables].map(([id, session]) => [id, session.snapshot()]));
+  return new Map([...ctx.tables].map(([id, session]): [string, TableQueryView] => [id, session.snapshot()]));
 }
 
 export function captureLocalTableViews(
   ctx: OrchestratorSessionContext,
 ): Map<string, TableQueryView> | undefined {
   return ctx.localTableViews.size
-    ? new Map([...ctx.localTableViews].map(([id, view]) => [id, structuredClone(view)]))
+    ? new Map([...ctx.localTableViews].map(([id, view]): [string, TableQueryView] => [id, structuredClone(view)]))
     : undefined;
 }
 
@@ -146,26 +156,37 @@ export function pinnedFollowSourceIds(page: Page, mainId: string): string[] {
     }
     for (const slot of tablePinnedSlots(component.props)) {
       const sourceId = component.data[slot];
-      if (sourceId) ids.add(sourceId);
+      if (sourceId) {
+        ids.add(sourceId);
+      }
     }
   }
   return [...ids];
 }
 
 export function demandedSourceIds(ctx: OrchestratorSessionContext): Set<string> {
-  return activeSourceIds(ctx.page, ctx.getSelections(), buildTableContext(ctx), captureTableViews(ctx));
+  return activeSourceIds(
+    ctx.page,
+    ctx.getSelections(),
+    buildTableContext(ctx),
+    captureTableViews(ctx),
+  );
 }
 
 export function isSourceGated(ctx: OrchestratorSessionContext, id: string): boolean {
-  if (ctx.initialization.pending.has(id)) return true;
-  return [...conditionSourceIds(ctx.page, id)].some((key) =>
-    nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId) =>
+  if (ctx.initialization.pending.has(id)) {
+    return true;
+  }
+  return [...conditionSourceIds(ctx.page, id)].some((key): boolean =>
+    nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId): boolean =>
       ctx.blocked.has(filterId),
     ),
   );
 }
 
-export function projectedQuerySources(ctx: OrchestratorSessionContext) {
+export function projectedQuerySources(
+  ctx: OrchestratorSessionContext,
+): ReturnType<typeof presentationQuerySources> {
   return presentationQuerySources(ctx.page, buildTableContext(ctx), {
     selections: ctx.getSelections(),
     views: captureTableViews(ctx),
@@ -176,23 +197,29 @@ export function computeProjectionKeys(
   ctx: OrchestratorSessionContext,
 ): Map<string, string | undefined> {
   return new Map(
-    [...projectedQuerySources(ctx)].map(([id, source]) => [
+    [...projectedQuerySources(ctx)].map(([id, source]): [string, string] => [
       id,
       JSON.stringify({ fields: Object.keys(source.fields), compute: source.compute }),
     ]),
   );
 }
 
-export function buildComputeContext(ctx: OrchestratorSessionContext) {
+type TimeRangeEntry = readonly [string, { readonly from: string; readonly to: string }];
+
+export function buildComputeContext(ctx: OrchestratorSessionContext): {
+  currentYear: number;
+  modes: Map<string, string[]>;
+  ranges: Map<string, { readonly from: string; readonly to: string }>;
+} {
   return {
     currentYear: ctx.year,
     modes: new Map(
-      [...ctx.values].flatMap(([id, value]) =>
+      [...ctx.values].flatMap(([id, value]): [] | readonly [readonly [string, string[]]] =>
         value.type === 'dimension' ? ([[id, value.values]] as const) : [],
       ),
     ),
     ranges: new Map(
-      [...ctx.values].flatMap(([id, value]) =>
+      [...ctx.values].flatMap(([id, value]): [] | readonly [TimeRangeEntry] =>
         value.type === 'timeRange' ? ([[id, { from: value.from, to: value.to }]] as const) : [],
       ),
     ),
@@ -200,9 +227,11 @@ export function buildComputeContext(ctx: OrchestratorSessionContext) {
 }
 
 export function isProtectedInitialSource(page: Page, id: string, values: FilterValues): boolean {
-  return [...conditionSourceIds(page, id)].some((key) => {
+  return [...conditionSourceIds(page, id)].some((key): boolean => {
     const source = page.dataSources[key];
-    if (source?.source.type !== 'query') return false;
+    if (source?.source.type !== 'query') {
+      return false;
+    }
     return (
       requiresQueryContext(source.source.query, page.filters) ||
       hasPeriodQueryDefault(source.source.query, page) ||
@@ -213,9 +242,15 @@ export function isProtectedInitialSource(page: Page, id: string, values: FilterV
 }
 
 export function isMutableTableSource(ctx: OrchestratorSessionContext, id: string): boolean {
-  if (!ctx.tables.has(id)) return false;
-  if (ctx.compiled.limits.has(id) || ctx.compiled.automatic.has(id)) return true;
-  return ![...ctx.ids].some((key) => queryResultDependencies(ctx.page.dataSources[key]).includes(id));
+  if (!ctx.tables.has(id)) {
+    return false;
+  }
+  if (ctx.compiled.limits.has(id) || ctx.compiled.automatic.has(id)) {
+    return true;
+  }
+  return ![...ctx.ids].some((key): boolean =>
+    queryResultDependencies(ctx.page.dataSources[key]).includes(id),
+  );
 }
 
 export function canSetQueryPageSize(page: Page, id: string, value: number): boolean {
@@ -233,12 +268,14 @@ export function resolveQuerySortUpdate(
     source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion'
       ? source.source.ordering.sortableFields
       : undefined;
-  if (sortable && value.some((rule) => !sortable.includes(rule.field))) return undefined;
+  if (sortable && value.some((rule): boolean => !sortable.includes(rule.field))) {
+    return undefined;
+  }
   const resolved =
     (source?.source.type === 'pagedUnion' ||
       (source?.source.type === 'pagedJoin' && !isPagedJoinQuery(source.source))) &&
     !value.length
       ? source.source.ordering.default
       : value;
-  return resolved.map((rule) => ({ ...rule }));
+  return resolved.map((rule): { field: string; direction: 'asc' | 'desc' } => ({ ...rule }));
 }

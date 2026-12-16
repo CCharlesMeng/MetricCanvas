@@ -154,17 +154,41 @@ export const ERROR_CODES = [
 ] as const;
 
 const GUIDANCE: Record<string, readonly [string, string, 'model' | 'integration']> = {
-  TIME_GRANULARITY_UNSUPPORTED: ['时间粒度只支持 year、month、day；M 等价于 month。', 'correct_time_granularity', 'model'],
+  TIME_GRANULARITY_UNSUPPORTED: [
+    '时间粒度只支持 year、month、day；M 等价于 month。',
+    'correct_time_granularity',
+    'model',
+  ],
   TIME_VALUE_PRECISION_INVALID: [
     '时间值必须匹配粒度：year 用 YYYY，month 用 YYYY-MM，day 用 YYYY-MM-DD；月和日可用同精度紧凑写法，不能截去日改变范围。',
     'correct_time_precision',
     'model',
   ],
-  TIME_VALUE_CALENDAR_INVALID: ['时间值不是有效日历日期；核对年份、月份、月末及闰年。', 'correct_calendar_date', 'model'],
-  TIME_RANGE_REVERSED: ['开始时间晚于结束时间；按原始业务需求修正起止值。', 'correct_time_range', 'model'],
-  TIME_GRANULARITY_NOT_IN_DATA_CONTEXT: ['当前数据上下文未声明该粒度；核对可用粒度与原始需求。', 'check_time_capability', 'model'],
-  DATA_CONTEXT_NAME_NOT_FOUND: ['当前业务域未找到所选名称；核对规范名称、受治理别名及可见域候选，选择后重新授权。', 'check_governed_name', 'model'],
-  METRIC_NOT_IN_DATA_CONTEXT: ['当前业务域未找到该指标；核对精确名称或当前授权快照中的跨域候选，不自动改用派生指标。', 'check_governed_metric', 'model'],
+  TIME_VALUE_CALENDAR_INVALID: [
+    '时间值不是有效日历日期；核对年份、月份、月末及闰年。',
+    'correct_calendar_date',
+    'model',
+  ],
+  TIME_RANGE_REVERSED: [
+    '开始时间晚于结束时间；按原始业务需求修正起止值。',
+    'correct_time_range',
+    'model',
+  ],
+  TIME_GRANULARITY_NOT_IN_DATA_CONTEXT: [
+    '当前数据上下文未声明该粒度；核对可用粒度与原始需求。',
+    'check_time_capability',
+    'model',
+  ],
+  DATA_CONTEXT_NAME_NOT_FOUND: [
+    '当前业务域未找到所选名称；核对规范名称、受治理别名及可见域候选，选择后重新授权。',
+    'check_governed_name',
+    'model',
+  ],
+  METRIC_NOT_IN_DATA_CONTEXT: [
+    '当前业务域未找到该指标；核对精确名称或当前授权快照中的跨域候选，不自动改用派生指标。',
+    'check_governed_metric',
+    'model',
+  ],
 };
 
 export function issueDetails(
@@ -174,7 +198,13 @@ export function issueDetails(
 ): Record<string, unknown> {
   const known = GUIDANCE[code];
   if (known) {
-    return { code, path, message: known[0], action: known[1], recoveryOwner: known[2] };
+    return {
+      code,
+      path,
+      message: known[0],
+      action: known[1],
+      recoveryOwner: known[2],
+    };
   }
   const isExec = stage === 'execution';
   return {

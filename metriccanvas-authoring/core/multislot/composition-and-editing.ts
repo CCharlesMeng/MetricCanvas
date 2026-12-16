@@ -21,17 +21,30 @@ import {
 
 export { composeCandidate };
 
-function insertOrMoveSection(sections: JsonRecord[], target: JsonRecord, kind: string, before?: string): void {
-  if (before === target.id) return;
-  if (before !== undefined && !sections.some((sec) => sec.id === before)) {
+function insertOrMoveSection(
+  sections: JsonRecord[],
+  target: JsonRecord,
+  kind: string,
+  before?: string,
+): void {
+  if (before === target.id) {
+    return;
+  }
+  if (before !== undefined && !sections.some((sec): boolean => sec.id === before)) {
     throw new StructureError('SECTION_NOT_FOUND', '/beforeId');
   }
   if (kind === 'move_section') {
     const idx = sections.indexOf(target);
-    if (idx >= 0) sections.splice(idx, 1);
+    if (idx >= 0) {
+      sections.splice(idx, 1);
+    }
   }
-  const position = before === undefined ? sections.length : sections.findIndex((sec) => sec.id === before);
-  if (before !== undefined && (sections[position]!.components as JsonRecord[]).some((c) => c.type === 'reportHeader')) {
+  const position =
+    before === undefined ? sections.length : sections.findIndex((sec): boolean => sec.id === before);
+  if (
+    before !== undefined &&
+    (sections[position].components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
+  ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
   sections.splice(position, 0, target);
@@ -45,7 +58,9 @@ function buildAddedSection(candidate: JsonRecord, op: JsonRecord): JsonRecord {
     container: op.container ?? 'panel',
     components: [],
   };
-  const occupied = new Set(sections.flatMap((sec) => (sec.components as JsonRecord[]).map((c) => c.id as string)));
+  const occupied = new Set(
+    sections.flatMap((sec): string[] => (sec.components as JsonRecord[]).map((c): string => c.id as string)),
+  );
   for (const block of op.blocks as JsonRecord[]) {
     if (occupied.has(block.id)) {
       throw new StructureError('COMPONENT_ID_CONFLICT');
@@ -63,17 +78,19 @@ export function editSection(
 ): JsonRecord {
   const candidate = clone(document);
   const sections: JsonRecord[] = candidate.sections;
-  let target = sections.find((sec) => sec.id === op.sectionId);
+  let target = sections.find((sec): boolean => sec.id === op.sectionId);
   const kind: string = op.type;
   if (kind === 'add_section') {
-    if (target) throw new StructureError('SECTION_ID_CONFLICT');
+    if (target) {
+      throw new StructureError('SECTION_ID_CONFLICT');
+    }
     target = buildAddedSection(candidate, op);
   } else if (!target) {
     throw new StructureError('SECTION_NOT_FOUND');
   }
   if (
     (kind === 'move_section' || kind === 'remove_section') &&
-    (target.components as JsonRecord[]).some((c) => c.type === 'reportHeader')
+    (target.components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
   ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
@@ -83,14 +100,14 @@ export function editSection(
     Object.assign(target, clone(op.changes));
   } else if (kind === 'remove_section') {
     const requested = new Set<string>(op.componentIds);
-    const actual = new Set<string>((target.components as JsonRecord[]).map((c) => c.id as string));
-    if (requested.size !== actual.size || [...requested].some((id) => !actual.has(id))) {
+    const actual = new Set<string>((target.components as JsonRecord[]).map((c): string => c.id as string));
+    if (requested.size !== actual.size || [...requested].some((id): boolean => !actual.has(id))) {
       throw new StructureError('SECTION_COMPONENTS_CHANGED');
     }
     sections.splice(sections.indexOf(target), 1);
   } else {
     const block: JsonRecord = op.block;
-    if (sections.some((sec) => (sec.components as JsonRecord[]).some((c) => c.id === block.id))) {
+    if (sections.some((sec): boolean => (sec.components as JsonRecord[]).some((c): boolean => c.id === block.id))) {
       throw new StructureError('COMPONENT_ID_CONFLICT');
     }
     target.components.push(blockComponent(block, candidate.dataSources, 'custom', options));
@@ -98,9 +115,16 @@ export function editSection(
   return candidate;
 }
 
-function compatibleSource(document: JsonRecord, sourceId: string, source: JsonRecord, paginated: boolean): void {
+function compatibleSource(
+  document: JsonRecord,
+  sourceId: string,
+  source: JsonRecord,
+  paginated: boolean,
+): void {
   const existing = document.dataSources[sourceId];
-  if (!existing) return;
+  if (!existing) {
+    return;
+  }
   const existingContract = sourceContract(existing);
   const requestedContract = sourceContract(source);
   if (paginated && source.source.type === 'query') {
@@ -128,7 +152,10 @@ function applyResultOperation(
   let sourceId: string = op.block.source;
   const source = clone(record.source);
   const paginated = walkAllPageComponents(document).some(
-    (comp) => comp.type === 'table' && comp.data?.main === sourceId && comp.props?.pagination?.mode === 'query',
+    (comp): boolean =>
+      comp.type === 'table' &&
+      comp.data?.main === sourceId &&
+      comp.props?.pagination?.mode === 'query',
   );
   compatibleSource(document, sourceId, source, paginated);
   const { resultRef: _ignored, ...rest } = op;
@@ -143,13 +170,19 @@ function applyResultOperation(
       suffix++;
     }
     operation.block.source = sourceId;
-    adjustments.push({ code: 'SOURCE_ISOLATED_FOR_QUERY_PAGINATION', path: `/dataSources/${sourceId}` });
+    adjustments.push({
+      code: 'SOURCE_ISOLATED_FOR_QUERY_PAGINATION',
+      path: `/dataSources/${sourceId}`,
+    });
   }
   if (!(sourceId in document.dataSources)) {
     document.dataSources[sourceId] = source;
   }
   operation.type = 'add_source_component';
-  const candidate = editSection(document, operation, { relations: record.relations ?? [], evidence: record });
+  const candidate = editSection(document, operation, {
+    relations: record.relations ?? [],
+    evidence: record,
+  });
   if ((op.block.component === 'pieChart' || op.block.match) && incompleteInitial(source, record)) {
     delete candidate.dataSources[sourceId].source.initial;
   }
@@ -201,9 +234,9 @@ function batchRequestIssue(request: unknown): JsonRecord | null {
       issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
     };
   }
-  const ids = request.operations.map((op) => (isPlainObject(op) ? op.id : null));
+  const ids = request.operations.map((op): unknown => (isPlainObject(op) ? op.id : null));
   if (
-    ids.some((id) => typeof id !== 'string' || id.length === 0 || id.length > 128) ||
+    ids.some((id): boolean => typeof id !== 'string' || id.length === 0 || id.length > 128) ||
     new Set(ids).size !== ids.length
   ) {
     return {
@@ -216,7 +249,11 @@ function batchRequestIssue(request: unknown): JsonRecord | null {
   return null;
 }
 
-function attachOperationIssueLocations(result: JsonRecord, operationId: string, index: number): void {
+function attachOperationIssueLocations(
+  result: JsonRecord,
+  operationId: string,
+  index: number,
+): void {
   for (const issue of result.issues as JsonRecord[]) {
     issue.operationId = operationId;
     if (issue.pathScope !== 'document') {
@@ -226,10 +263,16 @@ function attachOperationIssueLocations(result: JsonRecord, operationId: string, 
   }
 }
 
-function attachComponentState(result: JsonRecord, document: JsonRecord, operation: JsonRecord): void {
+function attachComponentState(
+  result: JsonRecord,
+  document: JsonRecord,
+  operation: JsonRecord,
+): void {
   const target: string | undefined = operation.componentId ?? operation.block?.id;
-  if (!target) return;
-  const found = walkAllPageComponents(document).find((comp) => comp.id === target);
+  if (!target) {
+    return;
+  }
+  const found = walkAllPageComponents(document).find((comp): boolean => comp.id === target);
   result.component = {
     id: target,
     exists: found !== undefined,
@@ -252,7 +295,7 @@ function executeSingleBatchOperation(
   const deps = (op.dependsOn ?? []) as string[];
   if (invalid.length > 0) {
     result.issues = invalid;
-  } else if (deps.some((dep) => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')) {
+  } else if (deps.some((dep): boolean => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')) {
     result.status = 'skipped';
     result.issues = [{ code: 'DEPENDENCY_NOT_SUCCEEDED', path: '/dependsOn' }];
   } else {
@@ -264,16 +307,21 @@ function executeSingleBatchOperation(
     );
     result.issues = issues;
     if (candidate !== null && issues.length === 0) {
-      const priorTypes = new Map(walkAllPageComponents(document).map((c) => [c.id as string, c.type as string]));
+      const priorTypes = new Map(
+        walkAllPageComponents(document).map((c): [string, string] => [c.id as string, c.type as string]),
+      );
       const newTables = new Set(
         walkAllPageComponents(candidate)
-          .filter((c) => c.type === 'table' && priorTypes.get(c.id) !== 'table')
-          .map((c) => c.id as string),
+          .filter((c): boolean => c.type === 'table' && priorTypes.get(c.id) !== 'table')
+          .map((c): string => c.id as string),
       );
       addQueryTablePagination(candidate, newTables);
       const errors = validatePageDocument(candidate, evaluation);
       if (errors.length > 0) {
-        result.issues = errors.map((e) => ({ ...issueDetails(e.type, e.path), pathScope: 'document' }));
+        result.issues = errors.map((e): { pathScope: string } => ({
+          ...issueDetails(e.type, e.path),
+          pathScope: 'document',
+        }));
       } else {
         result.status = deepEqual(candidate, document) ? 'unchanged' : 'applied';
         result.adjustments = result.status === 'applied' ? adjustments : [];
@@ -294,13 +342,17 @@ function untrackedScopeChanged(
   const changed =
     !deepEqual(dataLocations(baseline), dataLocations(document)) ||
     !deepEqual(baseline.dataSources, document.dataSources);
-  if (!changed) return false;
+  if (!changed) {
+    return false;
+  }
   const tracked = scopeAnnotations ?? {};
-  return (baseline.sections as JsonRecord[]).some((section) =>
-    (section.components as JsonRecord[]).some((comp) => {
+  return (baseline.sections as JsonRecord[]).some((section): boolean =>
+    (section.components as JsonRecord[]).some((comp): boolean => {
       const id = String(comp.id);
       return (
-        (id.startsWith('structure-scope-') || id.startsWith('result-scope-') || id.startsWith('scope-')) &&
+        (id.startsWith('structure-scope-') ||
+          id.startsWith('result-scope-') ||
+          id.startsWith('scope-')) &&
         !(id in tracked)
       );
     }),
@@ -313,8 +365,13 @@ function finishEdit(
   scopeAnnotations: Record<string, JsonRecord> | undefined,
   evaluation?: TemporalEvaluation,
 ): JsonRecord {
-  if (value.document === null) return value;
-  const { retained: notes, adjustments } = refreshScopeAnnotations(value.document, clone(scopeAnnotations ?? {}));
+  if (value.document === null) {
+    return value;
+  }
+  const { retained: notes, adjustments } = refreshScopeAnnotations(
+    value.document,
+    clone(scopeAnnotations ?? {}),
+  );
   if (untrackedScopeChanged(baseline, value.document, scopeAnnotations)) {
     adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections' });
   }
@@ -348,11 +405,13 @@ export function editCandidate(
       status: 'invalid_baseline',
       document: null,
       operations: [],
-      issues: normalized.errors.map((e) => ({ code: 'BASELINE_INVALID', path: e.path })),
+      issues: normalized.errors.map((e): { code: string; path: string } => ({ code: 'BASELINE_INVALID', path: e.path })),
     };
   }
   const invalid = batchRequestIssue(request);
-  if (invalid) return invalid;
+  if (invalid) {
+    return invalid;
+  }
   const operationSchema = options.multislot
     ? MULTISLOT_EDIT.properties.operations.items
     : EDIT_RESULT_SCHEMA.properties.operations.items;
@@ -364,7 +423,7 @@ export function editCandidate(
   for (let index = 0; index < operations.length; index++) {
     const step = executeSingleBatchOperation(
       document,
-      operations[index]!,
+      operations[index],
       index,
       operationSchema,
       states,
@@ -374,12 +433,23 @@ export function editCandidate(
     );
     document = step.document;
     results.push(step.result);
-    states.set(operations[index]!.id, step.result.status);
+    states.set(operations[index].id, step.result.status);
   }
   const changed = !deepEqual(document, original);
-  const anyFailed = results.some((r) => r.status === 'failed' || r.status === 'skipped');
-  const allFailed = results.every((r) => r.status === 'failed' || r.status === 'skipped');
-  const status = changed ? (anyFailed ? 'partial' : 'changed') : allFailed ? 'failed' : 'unchanged';
+  const anyFailed = results.some((r): boolean => r.status === 'failed' || r.status === 'skipped');
+  const allFailed = results.every((r): boolean => r.status === 'failed' || r.status === 'skipped');
+  let status;
+  if (changed) {
+    if (anyFailed) {
+      status = 'partial';
+    } else {
+      status = 'changed';
+    }
+  } else if (allFailed) {
+    status = 'failed';
+  } else {
+    status = 'unchanged';
+  }
   if (validatePageDocument(document, options.evaluation).length > 0) {
     return {
       status: 'failed',
@@ -394,5 +464,10 @@ export function editCandidate(
     operations: results,
     issues: [],
   };
-  return finishEdit(batchValue, baseline as JsonRecord, options.scopeAnnotations, options.evaluation);
+  return finishEdit(
+    batchValue,
+    baseline as JsonRecord,
+    options.scopeAnnotations,
+    options.evaluation,
+  );
 }

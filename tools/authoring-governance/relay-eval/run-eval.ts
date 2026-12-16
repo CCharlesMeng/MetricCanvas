@@ -45,37 +45,37 @@ function parsePackArg(raw: string): PackTarget {
 }
 
 const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => void> = {
-  '--mode': (state, value) => {
+  '--mode': (state, value): void => {
     if (value !== 'scripted' && value !== 'live' && value !== 'both') {
       throw new Error(`Invalid --mode "${value}"; expected scripted | live | both`);
     }
     state.mode = value;
   },
-  '--suite': (state, value) => {
+  '--suite': (state, value): void => {
     if (value !== 'core' && value !== 'full' && value !== 'ioc-real') {
       throw new Error(`Invalid --suite "${value}"; expected core | full | ioc-real`);
     }
     state.suite = value;
   },
-  '--model': (state, value) => {
+  '--model': (state, value): void => {
     state.model = value;
   },
-  '--pack': (state, value) => {
+  '--pack': (state, value): void => {
     state.packs.push(parsePackArg(value));
   },
-  '--cases': (state, value) => {
+  '--cases': (state, value): void => {
     state.caseIds = value
       .split(',')
-      .map((s) => s.trim())
+      .map((s): string => s.trim())
       .filter(Boolean);
   },
-  '--concurrency': (state, value) => {
+  '--concurrency': (state, value): void => {
     state.concurrency = Number.parseInt(value, 10) || 3;
   },
-  '--timeout-sec': (state, value) => {
+  '--timeout-sec': (state, value): void => {
     state.timeoutSec = Number.parseInt(value, 10) || 300;
   },
-  '--output': (state, value) => {
+  '--output': (state, value): void => {
     state.outputDir = resolve(value);
   },
 };
@@ -86,7 +86,9 @@ function applyCliFlag(state: CliArgs, flag: string, value: string | undefined): 
     return false;
   }
   const handler = value ? VALUE_FLAG_HANDLERS[flag] : undefined;
-  if (!handler || !value) return false;
+  if (!handler || !value) {
+    return false;
+  }
   handler(state, value);
   return true;
 }
@@ -104,13 +106,17 @@ function parseCliArgs(argv: string[]): CliArgs {
     archive: false,
   };
   for (let i = 0; i < argv.length; i++) {
-    if (applyCliFlag(state, argv[i]!, argv[i + 1])) i += 1;
+    if (applyCliFlag(state, argv[i]!, argv[i + 1])) {
+      i += 1;
+    }
   }
   if (state.packs.length === 0) {
     throw new Error('At least one --pack <label>=<path-to-tar.gz> is required');
   }
   for (const p of state.packs) {
-    if (!existsSync(p.path)) throw new Error(`Pack archive not found: ${p.path}`);
+    if (!existsSync(p.path)) {
+      throw new Error(`Pack archive not found: ${p.path}`);
+    }
   }
   return state;
 }
@@ -123,7 +129,7 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
     '|---|---|---:|---:|---|---:|',
   ];
   for (const r of reports) {
-    const passed = r.probes.filter((p) => p.passed).length;
+    const passed = r.probes.filter((p): boolean => p.passed).length;
     lines.push(
       `| \`${r.packLabel}\` | ${r.selfTestSummary} | ${(r.maxCardBytes / 1024).toFixed(1)} | ${r.cardsOver20KB.length} | ${passed}/${r.probes.length} | ${r.totalDurationMs} |`,
     );
@@ -138,18 +144,22 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
 }
 
 function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalCase[] {
-  const pool =
-    suite === 'ioc-real'
-      ? IOC_REAL_BENCHMARK
-      : suite === 'full'
-        ? DASHBOARD_FULL_BENCHMARK
-        : RELAY_EVAL_CASES;
-  if (!caseIds || caseIds.length === 0) return [...pool];
+  let pool: readonly RelayEvalCase[];
+  if (suite === 'ioc-real') {
+    pool = IOC_REAL_BENCHMARK;
+  } else if (suite === 'full') {
+    pool = DASHBOARD_FULL_BENCHMARK;
+  } else {
+    pool = RELAY_EVAL_CASES;
+  }
+  if (!caseIds || caseIds.length === 0) {
+    return [...pool];
+  }
   const wanted = new Set(caseIds);
-  const selected = pool.filter((c) => wanted.has(c.id));
+  const selected = pool.filter((c): boolean => wanted.has(c.id));
   if (selected.length !== wanted.size) {
-    const found = new Set(selected.map((c) => c.id));
-    const missing = [...wanted].filter((id) => !found.has(id));
+    const found = new Set(selected.map((c): string => c.id));
+    const missing = [...wanted].filter((id): boolean => !found.has(id));
     throw new Error(`Unknown eval case id(s) in suite "${suite}": ${missing.join(', ')}`);
   }
   return selected;
@@ -159,7 +169,9 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const gate = argv.includes('--gate');
   const replayIndex = argv.indexOf('--replay');
-  if (replayIndex >= 0) return replayFile(argv[replayIndex + 1]!, gate);
+  if (replayIndex >= 0) {
+    return replayFile(argv[replayIndex + 1]!, gate);
+  }
   const args = parseCliArgs(argv);
   const runId = basename(args.outputDir);
   mkdirSync(args.outputDir, { recursive: true });
@@ -182,9 +194,11 @@ async function main(): Promise<void> {
   }
 
   const probeFailure = scriptedReports.some(
-    (p) => !p.allPassed || !p.probes.length || p.probes.some((c) => !c.passed),
+    (p): boolean => !p.allPassed || !p.probes.length || p.probes.some((c): boolean => !c.passed),
   );
-  if (gate) process.exitCode = probeFailure ? 1 : 2;
+  if (gate) {
+    process.exitCode = probeFailure ? 1 : 2;
+  }
   if (args.mode === 'live' || args.mode === 'both') {
     const cases = resolveSuiteCases(args.suite, args.caseIds);
     const liveSummaries = await runLiveEval({
@@ -197,8 +211,9 @@ async function main(): Promise<void> {
       timeoutSec: args.timeoutSec,
       archiveConversations: args.archive,
     });
-    if (gate && (probeFailure || liveSummaries.some((p) => p.evaluation?.exitCode === 1)))
+    if (gate && (probeFailure || liveSummaries.some((p): boolean => p.evaluation?.exitCode === 1))) {
       process.exitCode = 1;
+    }
     const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });
     writeFileSync(
       join(args.outputDir, 'live-report.json'),
@@ -209,7 +224,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
+main().catch((err): never => {
   process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
   process.exit(1);
 });

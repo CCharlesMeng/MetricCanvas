@@ -18,10 +18,17 @@ export function officeNavigationTarget(
   page: Page,
   region: FilterValue | undefined,
 ): NavigationTarget | undefined {
-  if (region?.type !== 'dimension' || !isIocOfficeLevel(region.level) || region.values.length !== 1)
+  if (
+    region?.type !== 'dimension' ||
+    !isIocOfficeLevel(region.level) ||
+    region.values.length !== 1
+  ) {
     return;
+  }
   const target = iocOfficeNavigation(iocHeaderDeclaration(page));
-  if (!target) return;
+  if (!target) {
+    return;
+  }
   return {
     ...target,
     query: {
@@ -42,23 +49,27 @@ export function officeNavigationInput(
 ): OfficeNavigationInput {
   const forwardedKeys = Object.entries(target.query ?? {})
     .filter(
-      ([, binding]) =>
+      ([, binding]): boolean =>
         binding.source === 'filter' &&
         isIocRegionFilterId(binding.id) &&
         (binding.part ?? 'value') === 'value',
     )
-    .map(([key]) => key);
+    .map(([key]): string => key);
   return { value, forwardedKeys };
 }
 
 function matchesOfficeInput(query: URLSearchParams, office: OfficeNavigationInput): boolean {
   const region = readLevelURLSelection(IOC_REGION_LEVEL_URL_KEYS, query);
-  if (region) return isIocOfficeLevel(region.level) && region.value === office.value;
+  if (region) {
+    return isIocOfficeLevel(region.level) && region.value === office.value;
+  }
 
   const legacyLevel = query.get(IOC_REGION_LEGACY_LEVEL_PARAM);
-  if (legacyLevel !== null && !isIocOfficeLevel(legacyLevel)) return false;
+  if (legacyLevel !== null && !isIocOfficeLevel(legacyLevel)) {
+    return false;
+  }
   const keys = query.has(IOC_REGION_FILTER_ID) ? [IOC_REGION_FILTER_ID] : office.forwardedKeys;
-  return keys.some((key) => {
+  return keys.some((key): boolean => {
     const values = query.getAll(key);
     return values.length === 1 && values[0] === office.value;
   });
@@ -70,8 +81,12 @@ export function isOfficeNavigationFeedback(
   search: string,
   office: OfficeNavigationInput,
 ): boolean {
-  if (!matchesOfficeInput(new URLSearchParams(search), office)) return false;
-  if (incoming === source) return true;
+  if (!matchesOfficeInput(new URLSearchParams(search), office)) {
+    return false;
+  }
+  if (incoming === source) {
+    return true;
+  }
   try {
     return canonicalizeJson(incoming) === canonicalizeJson(source);
   } catch {

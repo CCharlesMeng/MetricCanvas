@@ -9,12 +9,20 @@ export interface BrowserReturn {
 export function headerBackAction(
   model: Pick<ResolvedIocHeader, 'back' | 'legacyBack'>,
   onback: (() => void) | undefined,
-  browser: BrowserReturn | undefined
+  browser: BrowserReturn | undefined,
 ): (() => void) | undefined {
-  if (!model.back) return undefined;
-  if (onback) return onback;
-  if (model.legacyBack || !browser) return undefined;
+  if (!model.back) {
+    return undefined;
+  }
+  if (onback) {
+    return onback;
+  }
+  if (model.legacyBack || !browser) {
+    return undefined;
+  }
   const canGoBack = browser.navigation?.canGoBack ?? browser.history.length > 1;
-  if (!canGoBack) return undefined;
-  return () => browser.history.back();
+  if (!canGoBack) {
+    return undefined;
+  }
+  return (): void => browser.history.back();
 }

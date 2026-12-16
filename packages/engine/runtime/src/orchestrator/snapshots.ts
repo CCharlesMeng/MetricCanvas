@@ -20,11 +20,11 @@ import {
 import type { OrchestratorSessionContext, PageDataSnapshots } from './types';
 
 function inlineInitialSnapshot(source: Page['dataSources'][string]): DataSnapshot | undefined {
-  if (source.source.type !== 'inline') return undefined;
+  if (source.source.type !== 'inline') {
+    return undefined;
+  }
   return (
-    source.source.rows.length
-      ? { status: 'ready', rows: source.source.rows }
-      : { status: 'empty' }
+    source.source.rows.length ? { status: 'ready', rows: source.source.rows } : { status: 'empty' }
   ) as DataSnapshot;
 }
 
@@ -34,14 +34,16 @@ function acceptExecutionReceipt(
   source: Page['dataSources'][string],
   protectedSource: boolean,
 ): DataSnapshot | undefined {
-  const receipt = ctx.execution?.snapshots.get(id);
+  const { execution } = ctx;
+  const receipt = execution?.snapshots.get(id);
   if (
     protectedSource ||
     ctx.program.preparing(id, ctx.values) ||
     ctx.unsafeReceipts.has(id) ||
+    !execution ||
     !receipt ||
-    !sameFilterValues(ctx.values, ctx.execution!.filters) ||
-    ctx.execution!.sourceKeys.get(id) !== executionSourceKey(source)
+    !sameFilterValues(ctx.values, execution.filters) ||
+    execution.sourceKeys.get(id) !== executionSourceKey(source)
   ) {
     return undefined;
   }
@@ -55,7 +57,9 @@ function checkEmptyIntersection(
   source: Page['dataSources'][string],
 ): DataSnapshot | undefined {
   try {
-    if (source.source.type !== 'query') return undefined;
+    if (source.source.type !== 'query') {
+      return undefined;
+    }
     const effective = composeEffectiveQuery(
       {
         now: ctx.timeContext.now ?? ctx.timeContext.clock?.() ?? new Date(),
@@ -68,7 +72,9 @@ function checkEmptyIntersection(
       [],
       {},
     );
-    if (!intersectQueryFilters(effective)) return { status: 'empty', totalCount: 0 };
+    if (!intersectQueryFilters(effective)) {
+      return { status: 'empty', totalCount: 0 };
+    }
   } catch (cause) {
     debugWarn('[MetricCanvas][ORCHESTRATOR] 初始化空交集预检跳过', { sourceId: id, cause });
   }
@@ -88,13 +94,21 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
   for (const id of ctx.ids) {
     const source = ctx.page.dataSources[id];
     let initial = initialSnapshots.get(id);
-    if (initial?.status === 'loading') initial = undefined;
-    if (!initial) initial = inlineInitialSnapshot(source);
+    if (initial?.status === 'loading') {
+      initial = undefined;
+    }
+    if (!initial) {
+      initial = inlineInitialSnapshot(source);
+    }
     const protectedSource = isProtectedInitialSource(ctx.page, id, ctx.values);
     const receipt = acceptExecutionReceipt(ctx, id, source, protectedSource);
-    if (receipt) initial = receipt;
+    if (receipt) {
+      initial = receipt;
+    }
     const emptySnapshot = checkEmptyIntersection(ctx, id, source);
-    if (emptySnapshot) initial = emptySnapshot;
+    if (emptySnapshot) {
+      initial = emptySnapshot;
+    }
     if (isSourceGated(ctx, id)) {
       if (initial && !ctx.initialization.pending.has(id)) {
         ctx.pendingInitial.set(id, initial);
@@ -108,13 +122,15 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
 
 export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<string, DataSnapshot> {
   const needed = demandedSourceIds(ctx);
-  const sources = new Map([...projectedQuerySources(ctx)].filter(([id]) => needed.has(id)));
+  const sources = new Map([...projectedQuerySources(ctx)].filter(([id]): boolean => needed.has(id)));
   const next = computedSnapshots(sources, ctx.raw, buildComputeContext(ctx), {
     allowZeroTotal: true,
   });
   ctx.unionProgress.update(sources, next, ctx.progress);
   for (const id of ctx.ids) {
-    if (sources.has(id)) continue;
+    if (sources.has(id)) {
+      continue;
+    }
     const snapshot = ctx.raw.get(id);
     if (snapshot) {
       next.set(id, snapshot.status === 'ready' ? (ctx.snapshots.get(id) ?? snapshot) : snapshot);
@@ -148,13 +164,19 @@ export function publishSessionSnapshots(ctx: OrchestratorSessionContext): void {
   ctx.snapshots = computeScreenSnapshots(ctx);
   // A single root can finish before its dependencies are published in the shared graph.
   clearCompletedProgress(ctx, ctx.snapshots);
-  for (const run of ctx.subscribers) notifySnapshotSubscriber(run, ctx.snapshots);
+  for (const run of ctx.subscribers) {
+    notifySnapshotSubscriber(run, ctx.snapshots);
+  }
 }
 
 export function scheduleProgressPublish(ctx: OrchestratorSessionContext): void {
-  if (ctx.progressTimer !== undefined) return;
-  ctx.progressTimer = setTimeout(() => {
+  if (ctx.progressTimer !== undefined) {
+    return;
+  }
+  ctx.progressTimer = setTimeout((): void => {
     ctx.progressTimer = undefined;
-    if (!ctx.disposed) publishSessionSnapshots(ctx);
+    if (!ctx.disposed) {
+      publishSessionSnapshots(ctx);
+    }
   }, 16);
 }

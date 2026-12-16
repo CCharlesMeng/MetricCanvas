@@ -76,7 +76,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
   PlatformErrorKind,
   (info: ClassifiedPlatformError, ctx: MessageFormatContext) => string
 > = {
-  'server-5xx': (info, ctx) => {
+  'server-5xx': (info, ctx): string => {
     const label = serverStatusLabel(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return `页面服务暂时异常（${label}），未能加载页面内容。请点击「重新加载」稍后重试；若持续报错请联系系统管理员检查页面资产服务。`;
@@ -86,57 +86,57 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     }
     return `页面服务暂时异常（${label}），当前修改尚未保存到服务器，仍保留在页面中。请稍后点击「重试保存」；若持续报错请联系系统管理员。`;
   },
-  'config-missing': () =>
+  'config-missing': (): string =>
     '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl、authToken、operatorId、workspaceId），无法连接页面与数据服务。请点击「刷新页面」重试，或联系集成开发检查门户 readConfig 配置。',
-  'network-timeout': (_info, ctx) => {
+  'network-timeout': (_info, ctx): string => {
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return '网络连接异常或请求超时，未能读取页面数据。请检查网络连接后点击「重新加载」重试。';
     }
     return '网络连接异常或请求超时，当前修改尚未保存到服务器，仍保留在页面中。请恢复网络连接后点击「重试保存」。';
   },
-  forbidden: (info, ctx) => {
+  forbidden: (info, ctx): string => {
     const suffix = detailSuffix(info);
     if (ctx.scene === 'load') {
       return `当前账号没有该页面的访问权限（403）${suffix}。请联系系统管理员开通页面访问权限，或点击「返回页面管理」打开其他页面。`;
     }
     return `当前账号没有保存或修改该页面的权限（403）${suffix}，当前修改仍保留在页面中。请联系系统管理员开通编辑权限后再保存。`;
   },
-  'ambiguous-resource': () =>
+  'ambiguous-resource': (): string =>
     '同一页面 ID 关联了多条记录，无法直接确定打开哪一条。请点击「返回页面管理」从列表中选择具体记录打开。',
-  conflict: () =>
+  conflict: (): string =>
     '该页面已被他人更新（或在其他窗口有新保存），直接覆盖会导致最新内容丢失。请先点击「加载最新版本」同步后，再重新应用你的修改。',
-  'revision-not-found': () =>
+  'revision-not-found': (): string =>
     '所请求的页面版本已过期或不存在。请点击「加载最新版本」获取服务器当前最新内容。',
-  'page-not-found': (_info, ctx) =>
+  'page-not-found': (_info, ctx): string =>
     ctx.scene === 'load'
       ? '未找到该页面记录（页面不存在、已被删除或链接中的页面 ID 有误）。请点击「返回页面管理」重新选择或新建页面。'
       : '服务器端已找不到该页面记录（可能已被删除），当前修改仍保留在页面中。请点击「返回页面管理」核实或新建页面重新保存。',
-  'invalid-input': (info) =>
+  'invalid-input': (info): string =>
     `页面配置未通过校验${detailSuffix(info)}，未能完成当前操作。请按提示检查并修正组件或数据源配置后再试。`,
-  'capability-unavailable': (info) => {
+  'capability-unavailable': (info): string => {
     const detail = meaningfulErrorDetail(info);
     return detail
       ? `当前环境暂未开放该功能（${detail}），目前无需重试；如需启用请联系系统管理员配置对应服务。`
       : '当前环境暂未开放该功能，如需启用请联系系统管理员配置对应服务。';
   },
-  'response-mismatch': (info, ctx) => {
+  'response-mismatch': (info, ctx): string => {
     const suffix = detailSuffix(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return `页面服务返回的数据格式或标识不符合预期${suffix}，无法正常打开页面。请点击「重新加载」重试；若持续报错请联系系统管理员核对页面资产接口返回结构。`;
     }
     return `页面数据同步校验异常${suffix}，当前修改仍保留在页面中。请点击「重新加载」核对服务器最新内容后再试。`;
   },
-  'unsaved-blocker': () =>
+  'unsaved-blocker': (): string =>
     '当前页面有未保存的修改，为避免改动丢失已暂停切换或覆盖。请先点击「立即保存」保存草稿后再继续操作。',
-  'identity-changed': (_info, ctx) =>
+  'identity-changed': (_info, ctx): string =>
     ctx.hasUnsavedWork || ctx.scene === 'save'
       ? '检测到当前登录账号或工作空间已变更，为防止串号覆盖数据已暂停保存，原修改保留在原账号本地缓存中。请点击「刷新页面」同步当前账号，或切回原账号继续保存。'
       : '检测到当前登录账号或工作空间已变更。请点击「刷新页面」使用当前账号重新打开页面。',
-  'auth-expired': (_info, ctx) =>
+  'auth-expired': (_info, ctx): string =>
     ctx.hasUnsavedWork || ctx.scene === 'save'
       ? '登录状态已失效（401），当前修改尚未保存到服务器，仍保留在页面中。请在宿主系统完成重新登录后，点击「刷新页面」继续操作。'
       : '当前登录状态已失效或未通过鉴权（401），无法读取页面数据。请在宿主系统重新登录（或检查门户鉴权凭据）后，点击「刷新页面」重试。',
-  other: (info, ctx) => {
+  other: (info, ctx): string => {
     const detail = meaningfulErrorDetail(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return detail
@@ -153,7 +153,9 @@ export function humanizeWorkbenchMessage(
   options: WorkbenchMessageOptions = {},
 ): string {
   const trimmed = raw.trim();
-  if (!trimmed) return fallback;
+  if (!trimmed) {
+    return fallback;
+  }
   const info = classifyPlatformError(trimmed);
   const scene = options.scene ?? 'save';
   const hasUnsavedWork = options.hasUnsavedWork ?? scene === 'save';
@@ -163,26 +165,30 @@ export function humanizeWorkbenchMessage(
 const ACTION_BY_KIND: Partial<
   Record<PlatformErrorKind, (scene: WorkbenchErrorScene) => NoticeAction | undefined>
 > = {
-  'server-5xx': (scene) =>
+  'server-5xx': (scene): NoticeAction =>
     scene === 'load'
       ? { label: '重新加载', kind: 'reload-latest', primary: true }
       : { label: '重试保存', kind: 'save', primary: true },
-  'config-missing': () => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  'network-timeout': (scene) =>
+  'config-missing': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  'network-timeout': (scene): NoticeAction =>
     scene === 'load'
       ? { label: '重新加载', kind: 'reload-latest', primary: true }
       : { label: '重试保存', kind: 'save', primary: true },
-  forbidden: (scene) =>
+  forbidden: (scene): NoticeAction | undefined =>
     scene === 'load' ? { label: '返回页面管理', kind: 'go-manage', primary: true } : undefined,
-  'ambiguous-resource': () => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
-  conflict: () => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
-  'revision-not-found': () => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
-  'page-not-found': () => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
-  'response-mismatch': () => ({ label: '重新加载', kind: 'reload-latest', primary: true }),
-  'unsaved-blocker': () => ({ label: '立即保存', kind: 'save', primary: true }),
-  'identity-changed': () => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  'auth-expired': () => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  other: (scene) =>
+  'ambiguous-resource': (): NoticeAction => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
+  conflict: (): NoticeAction => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
+  'revision-not-found': (): NoticeAction => ({
+    label: '加载最新版本',
+    kind: 'reload-latest',
+    primary: true,
+  }),
+  'page-not-found': (): NoticeAction => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
+  'response-mismatch': (): NoticeAction => ({ label: '重新加载', kind: 'reload-latest', primary: true }),
+  'unsaved-blocker': (): NoticeAction => ({ label: '立即保存', kind: 'save', primary: true }),
+  'identity-changed': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  'auth-expired': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  other: (scene): NoticeAction | undefined =>
     scene === 'load' ? { label: '重新加载', kind: 'reload-latest', primary: true } : undefined,
 };
 
@@ -199,9 +205,7 @@ function actionForError(
 function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
   const info = classifyPlatformError(rawMessage);
   const reason =
-    info.kind === 'server-5xx'
-      ? `页面服务返回 ${serverStatusLabel(info)}`
-      : '网络中断或服务响应未确认';
+    info.kind === 'server-5xx' ? `页面服务返回 ${serverStatusLabel(info)}` : '网络中断或服务响应未确认';
   return canLookup
     ? `保存结果未确认（${reason}），为避免重复提交已暂停写入。请先点击「检查保存状态」核实服务器是否已保存成功。`
     : `保存结果未确认（${reason}），当前修改仍保留在页面中。请点击「刷新核对」查看服务器最新内容后再继续。`;
@@ -212,7 +216,9 @@ function buildSyncFailureNotice(
   stableSaveDelivery?: StableSavePort['delivery'],
 ): WorkbenchNotice | null {
   if (sync.protection === 'failed') {
-    if (!isCorruptedLocalRecord(sync.message)) return null;
+    if (!isCorruptedLocalRecord(sync.message)) {
+      return null;
+    }
     return {
       id: 'sync-corrupted',
       type: 'warning',
@@ -271,9 +277,13 @@ function buildSyncNotice(
   stableSaveDelivery?: StableSavePort['delivery'],
 ): WorkbenchNotice | null {
   const sync = authoring.sync;
-  if (!sync) return null;
+  if (!sync) {
+    return null;
+  }
   const failure = buildSyncFailureNotice(sync, stableSaveDelivery);
-  if (failure) return failure;
+  if (failure) {
+    return failure;
+  }
   if (sync.pending > 0 && sync.phase !== 'saving') {
     const unavailable = sync.phase === 'unavailable';
     return {
@@ -342,7 +352,9 @@ function buildDirectSaveNotice(
 }
 
 function buildLoadErrorNotice(authoring: AuthoringSnapshot): WorkbenchNotice | null {
-  if (!authoring.error) return null;
+  if (!authoring.error) {
+    return null;
+  }
   const hasUnsavedWork = hasLocalPendingWork(authoring);
   const primaryAction = actionForError(authoring.error, 'load');
   const secondaryAction =
@@ -351,48 +363,46 @@ function buildLoadErrorNotice(authoring: AuthoringSnapshot): WorkbenchNotice | n
     id: 'load-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(
-      authoring.error,
-      '页面加载未成功，请点击「重新加载」稍后重试。',
-      { scene: 'load', hasUnsavedWork },
-    ),
+    message: humanizeWorkbenchMessage(authoring.error, '页面加载未成功，请点击「重新加载」稍后重试。', {
+      scene: 'load',
+      hasUnsavedWork,
+    }),
     action: primaryAction,
     secondaryAction,
   };
 }
 
 function buildSaveErrorNotice(saveError: string): WorkbenchNotice | null {
-  if (!saveError) return null;
+  if (!saveError) {
+    return null;
+  }
   const primaryAction = actionForError(saveError, 'save');
   return {
     id: 'operation-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(
-      saveError,
-      '保存或页面应用操作未成功，请按提示检查后重试。',
-      { scene: 'save', hasUnsavedWork: true },
-    ),
+    message: humanizeWorkbenchMessage(saveError, '保存或页面应用操作未成功，请按提示检查后重试。', {
+      scene: 'save',
+      hasUnsavedWork: true,
+    }),
     action: primaryAction ?? { label: '知道了', kind: 'dismiss-save' },
     secondaryAction: primaryAction ? { label: '知道了', kind: 'dismiss-save' } : undefined,
   };
 }
 
-function buildEditErrorNotice(
-  editError: string,
-  hasUnsavedWork: boolean,
-): WorkbenchNotice | null {
-  if (!editError) return null;
+function buildEditErrorNotice(editError: string, hasUnsavedWork: boolean): WorkbenchNotice | null {
+  if (!editError) {
+    return null;
+  }
   const primaryAction = actionForError(editError, 'edit');
   return {
     id: 'edit-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(
-      editError,
-      '当前画布编辑未能完成，请调整配置后重试。',
-      { scene: 'edit', hasUnsavedWork },
-    ),
+    message: humanizeWorkbenchMessage(editError, '当前画布编辑未能完成，请调整配置后重试。', {
+      scene: 'edit',
+      hasUnsavedWork,
+    }),
     action: primaryAction ?? { label: '知道了', kind: 'dismiss-edit' },
     secondaryAction: primaryAction ? { label: '知道了', kind: 'dismiss-edit' } : undefined,
   };
@@ -401,21 +411,24 @@ function buildEditErrorNotice(
 export function buildWorkbenchNotices(input: WorkbenchNoticeInput): WorkbenchNotice[] {
   const notices: WorkbenchNotice[] = [];
   const syncNotice = buildSyncNotice(input.authoring, input.stableSaveDelivery);
-  if (syncNotice) notices.push(syncNotice);
-  const directSaveNotice = buildDirectSaveNotice(
-    input.authoring,
-    input.saveNotice,
-    syncNotice !== null,
-  );
-  if (directSaveNotice) notices.push(directSaveNotice);
+  if (syncNotice) {
+    notices.push(syncNotice);
+  }
+  const directSaveNotice = buildDirectSaveNotice(input.authoring, input.saveNotice, syncNotice !== null);
+  if (directSaveNotice) {
+    notices.push(directSaveNotice);
+  }
   const loadNotice = buildLoadErrorNotice(input.authoring);
-  if (loadNotice) notices.push(loadNotice);
+  if (loadNotice) {
+    notices.push(loadNotice);
+  }
   const saveNotice = buildSaveErrorNotice(input.saveError);
-  if (saveNotice) notices.push(saveNotice);
-  const editNotice = buildEditErrorNotice(
-    input.editError,
-    hasLocalPendingWork(input.authoring),
-  );
-  if (editNotice) notices.push(editNotice);
+  if (saveNotice) {
+    notices.push(saveNotice);
+  }
+  const editNotice = buildEditErrorNotice(input.editError, hasLocalPendingWork(input.authoring));
+  if (editNotice) {
+    notices.push(editNotice);
+  }
   return notices;
 }

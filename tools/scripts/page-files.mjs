@@ -5,18 +5,26 @@ const GOVERNED_EXAMPLE_PROFILES = ['dashboard', 'report'];
 
 /** Repository tooling only: relative paths use / on every platform. */
 export function pageFiles(root) {
-  if (!existsSync(root)) return [];
-  return readdirSync(root, { withFileTypes: true }).flatMap(entry => {
-    if (entry.isDirectory()) return pageFiles(join(root, entry.name)).map(file => `${entry.name}/${file}`);
-    return entry.isFile() && entry.name.endsWith('.json') ? [entry.name] : [];
-  }).sort();
+  if (!existsSync(root)) {
+    return [];
+  }
+  return readdirSync(root, { withFileTypes: true })
+    .flatMap((entry) => {
+      if (entry.isDirectory()) {
+        return pageFiles(join(root, entry.name)).map((file) => `${entry.name}/${file}`);
+      }
+      return entry.isFile() && entry.name.endsWith('.json') ? [entry.name] : [];
+    })
+    .sort();
 }
 
 export function pageFilesById(root) {
   const index = new Map();
   for (const file of pageFiles(root)) {
     const id = basename(file, '.json');
-    if (index.has(id)) throw new Error(`重复页面 ID ${id}: ${index.get(id)} / ${join(root, file)}`);
+    if (index.has(id)) {
+      throw new Error(`重复页面 ID ${id}: ${index.get(id)} / ${join(root, file)}`);
+    }
     index.set(id, join(root, file));
   }
   return index;
@@ -27,7 +35,9 @@ export function playgroundPageEntries(repoRoot = '.') {
   const entries = [];
   const seenIds = new Set();
   const addEntry = (id, filePath, fullPath) => {
-    if (seenIds.has(id)) throw new Error(`重复页面 ID ${id}: ${fullPath}`);
+    if (seenIds.has(id)) {
+      throw new Error(`重复页面 ID ${id}: ${fullPath}`);
+    }
     seenIds.add(id);
     entries.push({ id, filePath, fullPath });
   };

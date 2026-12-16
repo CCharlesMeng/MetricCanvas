@@ -75,7 +75,7 @@ function platformRun(r: PlatformRun): Attempt {
   };
 }
 
-function miniArm(arm: Arm, driver: string, batchId: string) {
+function miniArm(arm: Arm, driver: string, batchId: string): ReturnType<typeof evaluate> {
   const runs = arm.details.map((r) => ({
     caseId: r.caseId,
     trial: 1,
@@ -95,7 +95,7 @@ function miniArm(arm: Arm, driver: string, batchId: string) {
       batchId: batchId + '/' + arm.arm,
       source: 'mini-relay',
       model: driver,
-      caseIds: runs.map((r) => r.caseId),
+      caseIds: runs.map((r): string => r.caseId),
       repeats: 1,
     },
     runs,
@@ -119,7 +119,9 @@ export function replay(
   batchId: string,
 ) {
   if ('attempts' in input) {
-    if (input.format !== 'dashboard-outputs/1') throw new Error('Unsupported replay format');
+    if (input.format !== 'dashboard-outputs/1') {
+      throw new Error('Unsupported replay format');
+    }
     const samples = input.attempts.map(({ raw, trial, runtime, ratings }) => ({
       ...scoreCaseOutput(raw),
       trial,
@@ -130,14 +132,14 @@ export function replay(
     return [summarizePackResults(plan.batchId, batchId, samples, plan.releaseId, plan).evaluation!];
   }
   if (Array.isArray(input)) {
-    return input.map((p) =>
+    return input.map((p): ReturnType<typeof evaluate> =>
       evaluate(
         {
           source: 'pack-probe',
           model: 'script',
           releaseId: p.releaseId,
           batchId: batchId + '/' + p.packLabel,
-          caseIds: p.probes.map((c) => c.name),
+          caseIds: p.probes.map((c): string => c.name),
           repeats: 1,
         },
         p.probes.map((c) => ({
@@ -153,43 +155,52 @@ export function replay(
       ),
     );
   }
-  if ('armA' in input)
-    return [input.armA, input.armB].map((a) => miniArm(a, input.driver, batchId));
-  if ('packs' in input)
+  if ('armA' in input) {
+    return [input.armA, input.armB].map((a): ReturnType<typeof miniArm> => miniArm(a, input.driver, batchId));
+  }
+  if ('packs' in input) {
     return input.packs.map((p) => {
       const plan = {
         batchId: input.runId + '/' + p.packLabel,
         source: 'relay',
         model: input.model,
-        caseIds: p.cases.map((c) => c.caseId),
+        caseIds: p.cases.map((c): string => c.caseId),
         repeats: 1,
         ...input.plan,
         releaseId: p.releaseId,
       };
-      if (input.plan?.releaseId && input.plan.releaseId !== p.releaseId)
+      if (input.plan?.releaseId && input.plan.releaseId !== p.releaseId) {
         throw new Error('Release mismatch');
+      }
       return summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId, plan).evaluation!;
     });
-  if (!input.cases || !input.eddScorecard)
+  }
+  if (!input.cases || !input.eddScorecard) {
     throw new Error('Need original attempts, not aggregate scores');
-  const runs = input.cases.flatMap((c) => c.runs ?? [c]).map(platformRun);
+  }
+  const runs = input.cases.flatMap((c): PlatformRun[] => c.runs ?? [c]).map(platformRun);
   const plan = {
     source: input.evidenceKind,
     model: input.model,
-    caseIds: input.requestedCases ?? input.cases.map((c) => c.id),
+    caseIds: input.requestedCases ?? input.cases.map((c): string => c.id),
     repeats: input.repeats,
     batchId,
   };
   return [{ ...evaluate(plan, runs), legacyScorecard: input.eddScorecard }];
 }
 
-export function replayFile(path: string, gate: boolean) {
+export function replayFile(path: string, gate: boolean): void {
   const reports = replay(JSON.parse(readFileSync(path, 'utf8')), path);
-  const exitCode = reports.some((r) => r.exitCode === 1)
-    ? 1
-    : !reports.length || reports.some((r) => r.exitCode === 2)
-      ? 2
-      : 0;
+  let exitCode: 0 | 1 | 2;
+  if (reports.some((r): boolean => r.exitCode === 1)) {
+    exitCode = 1;
+  } else if (!reports.length || reports.some((r): boolean => r.exitCode === 2)) {
+    exitCode = 2;
+  } else {
+    exitCode = 0;
+  }
   process.stdout.write(JSON.stringify({ exitCode, reports }, null, 2) + '\n');
-  if (gate) process.exitCode = exitCode;
+  if (gate) {
+    process.exitCode = exitCode;
+  }
 }

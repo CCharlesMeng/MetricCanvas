@@ -1,9 +1,17 @@
 import {
   compileSources,
+  type ScreenProgress,
+  type SourceProgram,
   supportsMembershipCandidates,
   visibleSourceIds,
 } from '@metriccanvas/data-execution/runtime';
-import type { Page, TabSelections, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  DataSnapshot,
+  EffectiveQuery,
+  Page,
+  TabSelections,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import { type FilterState, initialFilterValues } from './filter-state';
 import {
   canSetQueryPageSize,
@@ -59,67 +67,93 @@ export function orchestrate(
           timeContext.filterRevision?.(),
         ),
     subscribers,
-    getSelections: () => selections,
+    getSelections: (): Readonly<Record<string, string>> => selections,
   };
   let active: OrchestratorSession | undefined;
 
   return {
-    captureProgress: () => active?.progress() ?? new Map(),
-    getScreenProgress: (id: string) => active?.screen(id),
-    syncPresentation() {
+    captureProgress: (): Map<string, ScreenProgress> => active?.progress() ?? new Map(),
+    getScreenProgress: (id: string): ScreenProgress | undefined => active?.screen(id),
+    syncPresentation(): void {
       active?.syncPresentation();
     },
-    setActiveTabs(next) {
+    setActiveTabs(next): void {
       selections = next;
       active?.activate();
     },
-    subscribe(run) {
+    subscribe(run): () => void {
       subscribers.add(run);
       active ??= startOrchestratorSession(options);
       notifySnapshotSubscriber(run, active.current());
-      return () => {
-        subscribers.delete(run);
-        if (!subscribers.size) {
-          active?.dispose();
-          active = undefined;
+      let subscribed = true;
+      return (): void => {
+        if (!subscribed) {
+          return;
         }
+        subscribed = false;
+        subscribers.delete(run);
+        if (subscribers.size) {
+          return;
+        }
+        // Aborting a gateway request may synchronously subscribe to this stream again.
+        const previous = active;
+        active = undefined;
+        previous?.dispose();
       };
     },
-    captureRawSnapshots: () => active?.raw() ?? new Map(),
-    captureQueries: () => active?.queries() ?? new Map(),
-    captureViews: () => active?.views() ?? new Map(),
-    captureComputeYear: () => active?.year ?? new Date().getFullYear(),
-    getSourceProgram: () => active?.program,
-    getQueryView: (id) => active?.tables.get(id)?.snapshot(),
-    getQueryPageSize: (id) => active?.pageSize(id),
-    refreshQuery(id) {
-      if (active?.tables.has(id)) active.refresh(id);
+    captureRawSnapshots: (): Map<string, DataSnapshot> => active?.raw() ?? new Map(),
+    captureQueries: (): ReadonlyMap<string, EffectiveQuery> => active?.queries() ?? new Map(),
+    captureViews: (): Map<string, TableQueryView> => active?.views() ?? new Map(),
+    captureComputeYear: (): number => active?.year ?? new Date().getFullYear(),
+    getSourceProgram: (): SourceProgram | undefined => active?.program,
+    getQueryView: (id): TableQueryView | undefined => active?.tables.get(id)?.snapshot(),
+    getQueryPageSize: (id): number | undefined => active?.pageSize(id),
+    refreshQuery(id): void {
+      if (active?.tables.has(id)) {
+        active.refresh(id);
+      }
     },
-    refreshAllQueries() {
+    refreshAllQueries(): void {
       active?.refreshAll();
     },
-    setQueryPage(id, value) {
-      if (active?.pageSize(id)) active.tables.get(id)?.setPage(value);
+    setQueryPage(id, value): void {
+      if (active?.pageSize(id)) {
+        active.tables.get(id)?.setPage(value);
+      }
     },
-    setQueryPageSize(id, value) {
-      if (!canSetQueryPageSize(page, id, value)) return;
-      if (active?.pageSize(id)) active.tables.get(id)?.setPageSize(value);
+    setQueryPageSize(id, value): void {
+      if (!canSetQueryPageSize(page, id, value)) {
+        return;
+      }
+      if (active?.pageSize(id)) {
+        active.tables.get(id)?.setPageSize(value);
+      }
     },
-    setQuerySort(id, value) {
+    setQuerySort(id, value): void {
       const nextSort = resolveQuerySortUpdate(page, id, value);
-      if (!nextSort) return;
-      if (active?.mutable(id)) active.tables.get(id)?.setSort(nextSort);
+      if (!nextSort) {
+        return;
+      }
+      if (active?.mutable(id)) {
+        active.tables.get(id)?.setSort(nextSort);
+      }
     },
-    setQueryHeaderFilters(id, value, field) {
-      if (active?.mutable(id)) active.tables.get(id)?.setHeaders(value, field);
+    setQueryHeaderFilters(id, value, field): void {
+      if (active?.mutable(id)) {
+        active.tables.get(id)?.setHeaders(value, field);
+      }
     },
-    setQuerySearch(id, value) {
-      active?.tables.get(id)?.setSearch({ ...value, fields: [...value.fields], query: value.query });
+    setQuerySearch(id, value): void {
+      active?.tables
+        .get(id)
+        ?.setSearch({ ...value, fields: [...value.fields], query: value.query });
     },
-    resetQueryDefault(id, view) {
-      if (active?.tables.get(id)?.resetDefault(view)) active.refresh(id);
+    resetQueryDefault(id, view): void {
+      if (active?.tables.get(id)?.resetDefault(view)) {
+        active.refresh(id);
+      }
     },
-    syncLocalTableView(id, view) {
+    syncLocalTableView(id, view): void {
       active?.syncLocalTableView(id, view);
     },
   };

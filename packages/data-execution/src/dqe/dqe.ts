@@ -1,5 +1,8 @@
 import { identifyFinalizationCache } from '../finalization/finalization-cache';
 import type {
+  ColumnCandidatesPage,
+  DataGatewayResult,
+  DimensionValuesResult,
   DataGateway,
   DimensionValuesGateway,
   FilterCandidatesGateway,
@@ -11,7 +14,7 @@ import {
   type DqeDiagnostics,
   type DqeDiagnosticStatus,
   type InMemoryDqeDiagnostics,
-} from './diagnostics';
+} from './http-gateway/diagnostics';
 import { dimensionValuesDqeItem, effectiveDqeItem } from './encode';
 import { DqeGatewayError, isAbortError } from './errors';
 import { dimensionFilterCandidates } from './filter-candidates';
@@ -23,7 +26,7 @@ import {
   enqueueFetchData,
   fetchColumnCandidatesWithGateway,
   fetchDimensionValuesOnce,
-} from './transport';
+} from './http-gateway/transport';
 
 export {
   createInMemoryDqeDiagnostics,
@@ -59,10 +62,10 @@ export function createDqeGateway(
   const ctx = createDqeTransportContext(config);
 
   const gateway: DataGateway & DimensionValuesGateway & FilterCandidatesGateway = {
-    fetchData(query, diagnosticContext, signal) {
+    fetchData(query, diagnosticContext, signal): Promise<DataGatewayResult> {
       return enqueueFetchData(ctx, query, diagnosticContext, signal);
     },
-    fetchColumnCandidates(request, context, signal, onProgress) {
+    fetchColumnCandidates(request, context, signal, onProgress): Promise<ColumnCandidatesPage> {
       return fetchColumnCandidatesWithGateway(
         config,
         gateway.fetchData,
@@ -72,20 +75,28 @@ export function createDqeGateway(
         onProgress,
       );
     },
-    fetchFilterCandidates: dimensionFilterCandidates((dimension, options) =>
-      fetchDimensionValuesOnce(ctx, dimension, options?.signal, options?.constraints, options?.locale),
+    fetchFilterCandidates: dimensionFilterCandidates(
+      (dimension, options): Promise<DimensionValuesResult> =>
+        fetchDimensionValuesOnce(
+          ctx,
+          dimension,
+          options?.signal,
+          options?.constraints,
+          options?.locale,
+        ),
     ),
-    fetchDimensionValues(dimension, options) {
+    fetchDimensionValues(dimension, options): Promise<DimensionValuesResult> {
       return fetchDimensionValuesOnce(ctx, dimension, options?.signal, options?.constraints, options?.locale);
     },
   };
 
   identifyFinalizationCache(
     gateway,
-    () => config.finalizationCacheIdentity ?? dqeFinalizationIdentity(ctx.endpoint, ctx.headers),
+    (): readonly string[] | undefined =>
+      config.finalizationCacheIdentity ?? dqeFinalizationIdentity(ctx.endpoint, ctx.headers),
   );
   return Object.defineProperty(gateway, 'finalizationSource', {
     enumerable: true,
-    get: () => config.finalizationSource,
+    get: (): DqeGatewayConfig['finalizationSource'] => config.finalizationSource,
   });
 }

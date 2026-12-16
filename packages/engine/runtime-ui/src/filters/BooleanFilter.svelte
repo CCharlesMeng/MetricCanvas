@@ -15,7 +15,7 @@
 </script>
 
 <label class="filter">
-  <input type="checkbox" checked={value} {disabled} onchange={(e) => onchange(e.currentTarget.checked)} />
+  <input type="checkbox" checked={value} {disabled} onchange={(e): void => onchange(e.currentTarget.checked)} />
   {#if label}<span class="label">{label}</span>{/if}
 </label>
 

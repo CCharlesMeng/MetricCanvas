@@ -10,17 +10,21 @@
   let { title, code, tips }: { title: string; code: string; tips: MetricDefinitionTips } = $props();
   let anchor = $state<HTMLButtonElement>();
 
-  $effect(() => {
+  $effect((): () => void => {
     const target = anchor;
-    return () => { if (target) tips.remove(target); };
+    return (): void => {
+      if (target) {
+        tips.remove(target);
+      }
+    };
   });
 
-  function open(node: HTMLButtonElement, keyboard: boolean) {
+  function open(node: HTMLButtonElement, keyboard: boolean): void {
     tips.open({ anchor: node, title, code, keyboard });
   }
 </script>
 
-{#key code + '\u0000' + title}
+{#key `${code}\u0000${title}`}
   <button
     bind:this={anchor}
     class="metric-definition-trigger"
@@ -31,11 +35,13 @@
     aria-haspopup="dialog"
     aria-controls={tips.expanded(anchor) ? tips.panelId : undefined}
     aria-expanded={tips.expanded(anchor)}
-    onpointerenter={event => {
-      if (event.pointerType === 'mouse') open(event.currentTarget, false);
+    onpointerenter={(event): void => {
+      if (event.pointerType === 'mouse') {
+        open(event.currentTarget, false);
+      }
     }}
     onpointerleave={tips.leave}
-    onclick={event => open(event.currentTarget, event.detail === 0)}
+    onclick={(event): void => open(event.currentTarget, event.detail === 0)}
   ><span aria-hidden="true">?</span></button>
 {/key}
 

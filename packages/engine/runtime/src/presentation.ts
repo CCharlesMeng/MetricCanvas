@@ -31,7 +31,9 @@ export function policyGate(
   context: ConditionContext,
   parent: PresentationGate = allowed,
 ): PresentationGate {
-  if (!parent.eligible) return parent;
+  if (!parent.eligible) {
+    return parent;
+  }
   const visible = evaluateCondition(node.visibleWhen, context);
   const enabled = evaluateCondition(node.enabledWhen, context);
   return {
@@ -50,7 +52,7 @@ function interactionGate(
   const nested = action.navigate ?? action.openDetail;
   return nested ? policyGate(nested, context, own) : own;
 }
-function reason(result: ConditionResult) {
+function reason(result: ConditionResult): string | undefined {
   return result.reason ?? (result.status === 'deny' ? 'CONDITION_FALSE' : undefined);
 }
 function table(
@@ -61,7 +63,9 @@ function table(
 ): TableComponent {
   const projected = tableColumnPresentation(page, node, context).component;
   const toolbar = projected.props.toolbar;
-  if (!toolbar) return projected;
+  if (!toolbar) {
+    return projected;
+  }
   return {
     ...projected,
     props: {
@@ -77,13 +81,29 @@ function table(
     },
   };
 }
+
+export type Presentation = {
+  sections: PageSection[];
+  pendingSlots: Map<string, readonly PendingSectionSlot[]>;
+  filters: NonNullable<Page['filters']>;
+  groups: Map<string, PresentationGate>;
+  components: Map<string, PresentationGate>;
+  sectionGates: Map<string, PresentationGate>;
+  context: ConditionContext;
+  gate(node: PolicyNode, row?: Row, parent?: PresentationGate): PresentationGate;
+  component(id: string): PresentationGate;
+  rows(table: TableComponent, rows: readonly Row[]): Row[];
+};
+
 /** Pure presentation projection. Original Page and source graph remain immutable. */
-export function compilePresentation(page: Page) {
+export function compilePresentation(page: Page): {
+  evaluate(
+    input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
+    periodModes?: ConditionContext['periodModes'],
+  ): Presentation;
+} {
   return {
-    evaluate(
-      input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
-      periodModes?: ConditionContext['periodModes'],
-    ) {
+    evaluate(input, periodModes): Presentation {
       const context: ConditionContext = {
         ...input,
         declarations: page.filters ?? [],
@@ -93,71 +113,85 @@ export function compilePresentation(page: Page) {
       const sections = new Map<string, PresentationGate>();
       const pendingSlots = new Map<string, readonly PendingSectionSlot[]>();
       const groups = new Map(
-        (page.sectionGroups ?? []).map((group) => [group.id, policyGate(group, context)]),
+        (page.sectionGroups ?? []).map((group): [string, PresentationGate] => [group.id, policyGate(group, context)]),
       );
       function component(node: Component, parent: PresentationGate): Component | undefined {
         const own = policyGate(node, context, parent);
         let gate = node.type === 'button' ? interactionGate(node.props.action, context, own) : own;
         if (node.type === 'filterGroup') {
-          const filter = page.filters?.find((filter) => filter.id === node.props.filterId);
+          const filter = page.filters?.find((filter): boolean => filter.id === node.props.filterId);
           gate =
             !filter || filter.visible === false
               ? { eligible: false, enabled: false }
               : policyGate(filter, context, own);
         }
         components.set(node.id, gate);
-        if (!gate.eligible) return undefined;
-        if (node.type === 'barChart' || node.type === 'lineChart')
+        if (!gate.eligible) {
+          return undefined;
+        }
+        if (node.type === 'barChart' || node.type === 'lineChart') {
           return chartPresentation(page, node, context);
-        if (node.type === 'metricCard') return metricCardPresentation(node, context);
-        if (node.type === 'tabContainer')
+        }
+        if (node.type === 'metricCard') {
+          return metricCardPresentation(node, context);
+        }
+        if (node.type === 'tabContainer') {
           return {
             ...node,
             props: {
               ...node.props,
-              tabs: node.props.tabs.flatMap((tab) => {
+              tabs: node.props.tabs.flatMap((tab): TabItem[] => {
                 const tabGate = policyGate(tab, context, gate);
-                if (!tabGate.eligible) return [];
+                if (!tabGate.eligible) {
+                  return [];
+                }
                 const projected = tabChildren(tab).flatMap(
-                  (child) => component(child, tabGate) ?? [],
+                  (child): Component | never[] => component(child, tabGate) ?? [],
                 ) as TabContentComponent[];
                 // Empty content is permitted in the render projection; the declared tab remains available.
                 return [{ ...tab, components: projected } as TabItem];
               }),
             },
           };
-        if (node.type === 'compositeCard')
+        }
+        if (node.type === 'compositeCard') {
           return {
             ...node,
             props: {
               ...node.props,
               components: node.props.components.flatMap(
-                (child) => component(child, gate) ?? [],
+                (child): Component | never[] => component(child, gate) ?? [],
               ) as typeof node.props.components,
             },
           };
-        if (node.type === 'table') return table(page, node, context, gate);
-        if (node.type === 'text' && node.props.parts)
+        }
+        if (node.type === 'table') {
+          return table(page, node, context, gate);
+        }
+        if (node.type === 'text' && node.props.parts) {
           return {
             ...node,
             props: {
               ...node.props,
               body: node.props.parts
-                .filter((part) => policyGate(part, context, gate).eligible)
-                .map((part) => part.text)
+                .filter((part): boolean => policyGate(part, context, gate).eligible)
+                .map((part): string => part.text)
                 .join(''),
             },
           };
+        }
         return node;
       }
-      const renderSections: PageSection[] = page.sections.flatMap((section) => {
-        const group = page.sectionGroups?.find((group) => group.sectionIds.includes(section.id));
+      const renderSections: PageSection[] = page.sections.flatMap((section): PageSection[] => {
+        const group = page.sectionGroups?.find((group): boolean => group.sectionIds.includes(section.id));
         const gate = policyGate(section, context, group ? groups.get(group.id) : allowed);
         sections.set(section.id, gate);
-        if (!gate.eligible) return [];
+        if (!gate.eligible) {
+          return [];
+        }
         const eligibleIds = new Set<string>();
         const pendingIds = new Set<string>();
-        const children = section.components.flatMap((child, index) => {
+        const children = section.components.flatMap((child, index): Component[] => {
           const projected = component(child, gate);
           if (!projected) {
             if (components.get(child.id)?.reason === 'CONDITION_INPUT_PENDING') {
@@ -184,11 +218,13 @@ export function compilePresentation(page: Page) {
           pendingIds,
           context,
         );
-        if (sectionPending.length > 0) pendingSlots.set(section.id, sectionPending);
+        if (sectionPending.length > 0) {
+          pendingSlots.set(section.id, sectionPending);
+        }
         return [{ ...section, components: children }];
       });
       const filters = (page.filters ?? []).filter(
-        (filter) => filter.visible !== false && policyGate(filter, context).eligible,
+        (filter): boolean => filter.visible !== false && policyGate(filter, context).eligible,
       );
       return {
         sections: renderSections,
@@ -198,20 +234,19 @@ export function compilePresentation(page: Page) {
         components,
         sectionGates: sections,
         context,
-        gate(node: PolicyNode, row?: Row, parent?: PresentationGate) {
+        gate(node: PolicyNode, row?: Row, parent?: PresentationGate): PresentationGate {
           return interactionGate(node, { ...context, row }, parent);
         },
-        component(id: string) {
+        component(id: string): PresentationGate {
           return components.get(id) ?? { eligible: false, enabled: false };
         },
-        rows(table: TableComponent, rows: readonly Row[]) {
+        rows(table: TableComponent, rows: readonly Row[]): Row[] {
           return projectPresentationRows(table, rows, context);
         },
       };
     },
   };
 }
-export type Presentation = ReturnType<ReturnType<typeof compilePresentation>['evaluate']>;
 /** Keep exact current rows; stale callbacks may only rebind through an unambiguous key. */
 export function resolvePresentationRow(
   table: TableComponent,
@@ -219,11 +254,17 @@ export function resolvePresentationRow(
   clicked: Row,
 ): Row | undefined {
   const field = table.props.rowKey;
-  if (!field) return rows.includes(clicked) ? clicked : undefined;
+  if (!field) {
+    return rows.includes(clicked) ? clicked : undefined;
+  }
   const key = clicked[field];
-  if (typeof key !== 'string' && (typeof key !== 'number' || !Number.isFinite(key))) return;
-  if (rows.includes(clicked)) return clicked;
-  const matches = rows.filter((row) => row[field] === key);
+  if (typeof key !== 'string' && (typeof key !== 'number' || !Number.isFinite(key))) {
+    return;
+  }
+  if (rows.includes(clicked)) {
+    return clicked;
+  }
+  const matches = rows.filter((row): boolean => row[field] === key);
   return matches.length === 1 ? matches[0] : undefined;
 }
 export function projectPresentationRows(
@@ -231,8 +272,10 @@ export function projectPresentationRows(
   rows: readonly Row[],
   context: ConditionContext,
 ): Row[] {
-  if (!table.props.rowVisibleWhen) return [...rows];
+  if (!table.props.rowVisibleWhen) {
+    return [...rows];
+  }
   return rows.filter(
-    (row) => evaluateCondition(table.props.rowVisibleWhen, { ...context, row }).status === 'allow',
+    (row): boolean => evaluateCondition(table.props.rowVisibleWhen, { ...context, row }).status === 'allow',
   );
 }

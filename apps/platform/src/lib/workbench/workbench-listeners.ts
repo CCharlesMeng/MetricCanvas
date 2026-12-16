@@ -1,3 +1,5 @@
+import type { PageRevision } from '../page-assets/contract';
+import type { WorkbenchLifetime } from './workbench-lifetime';
 import { type DialogueAdapter, listenForSavedDrafts } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import { listenForApplyPage } from './ai-bridge/apply-page';
@@ -21,34 +23,30 @@ export interface WorkbenchListenerContext {
   getActive: () => boolean;
 }
 
-function readRuntimeIdentity(readRuntimeConfig: PlatformServices['session']['readConfig']) {
-  return () => {
-    const config = readRuntimeConfig();
-    return { actorId: config?.operatorId ?? '', workspaceId: config?.workspaceId ?? '' };
-  };
-}
-
 function setupCloudAgent(
   ctx: WorkbenchListenerContext,
-  isDisposed: () => boolean,
-): { agent: ReturnType<typeof createWorkingCopyAgent> | null; cleanup: () => void } {
+  { isDisposed, defer }: WorkbenchLifetime,
+): ReturnType<typeof createWorkingCopyAgent> | null {
   const { store, authoringPort, dialogueAdapter, taskUrl } = ctx;
   const cloudPort = dialogueAdapter.agent;
   const cloudSessionId = taskUrl?.searchParams.get('sessionId');
   if (!cloudPort || !cloudSessionId) {
-    return { agent: null, cleanup: () => {} };
+    return null;
   }
   const cloudAgent = createWorkingCopyAgent({
     coordinator: store.coordinator,
     port: cloudPort,
     sessionId: cloudSessionId,
-    flushInput: () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-    beforeStart: async () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-    readPage: (pageId, signal) => authoringPort.getLatest(pageId, signal),
+    flushInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true }),
+    beforeStart: async (): Promise<void> => flushWorkbenchActiveInput(store, { trackFlushing: true }),
+    readPage: (pageId, signal): Promise<PageRevision> => authoringPort.getLatest(pageId, signal),
   });
+  defer((): void => cloudAgent.dispose());
   store.cloudAgent = cloudAgent;
-  const unsubscribe = cloudAgent.subscribe((value) => {
-    if (isDisposed()) return;
+  const unsubscribe = cloudAgent.subscribe((value): void => {
+    if (isDisposed()) {
+      return;
+    }
     store.cloudState = value;
     if (
       (value.phase === 'completed' || value.phase === 'failed') &&
@@ -57,75 +55,74 @@ function setupCloudAgent(
       store.editError = '';
     }
   });
+  defer(unsubscribe);
   store.dialogueContext = {
     sessionId: cloudSessionId,
-    submit: (question) =>
+    submit: (question): Promise<void> =>
       cloudAgent.start(question, store.coordinator.snapshot().draft ? 'adjust' : 'create'),
   };
-  return {
-    agent: cloudAgent,
-    cleanup: () => {
-      unsubscribe();
-      cloudAgent.dispose();
-    },
-  };
+  return cloudAgent;
 }
+
+type ReadIdentity = () => { actorId: string; workspaceId: string };
 
 function setupAuthoringLanguage(
   ctx: WorkbenchListenerContext,
-  isDisposed: () => boolean,
-): () => void {
-  const { store, services, dialogueAdapter, languagePort, onLanguageReady } = ctx;
-  if (!languagePort || dialogueAdapter.agent) return () => {};
+  { isDisposed, defer }: WorkbenchLifetime,
+  identity: ReadIdentity,
+): void {
+  const { store, dialogueAdapter, languagePort, onLanguageReady } = ctx;
+  if (!languagePort || dialogueAdapter.agent) {
+    return;
+  }
   const language = createAuthoringLanguage({
     coordinator: store.coordinator,
     port: languagePort,
     target: window,
-    selection: () => {
+    selection: (): { pageId: string; componentId: string } | null => {
       const doc = store.currentDocument;
       const selected = store.selectedComponent;
-      return doc && selected
-        ? { pageId: String(doc.id), componentId: selected.componentId }
-        : null;
+      return doc && selected ? { pageId: String(doc.id), componentId: selected.componentId } : null;
     },
-    flushPendingInput: () =>
-      flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
-    identity: readRuntimeIdentity(services.session.readConfig),
+    flushPendingInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
+    identity,
   });
+  defer((): void => language.dispose());
   store.language = language;
-  const unsubscribe = language.subscribe((value) => {
-    if (isDisposed()) return;
+  const unsubscribe = language.subscribe((value): void => {
+    if (isDisposed()) {
+      return;
+    }
     store.languageState = value;
   });
+  defer(unsubscribe);
   onLanguageReady?.(language);
-  return () => {
-    unsubscribe();
-    language.dispose();
-  };
 }
 
 function setupExternalPageListeners(
   ctx: WorkbenchListenerContext,
   cloudAgent: ReturnType<typeof createWorkingCopyAgent> | null,
-  isDisposed: () => boolean,
-): () => void {
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
   const { store, services, dialogueAdapter, languagePort, languageRecoveryPort } = ctx;
   const { coordinator } = store;
   const readConfig = services.session.readConfig;
-  const captureIdentity = () => {
+  const captureIdentity = (): string => {
     const config = readConfig();
     return JSON.stringify([config?.operatorId, config?.workspaceId]);
   };
   const stopSaved =
     languagePort || dialogueAdapter.agent
-      ? () => {}
+      ? (): void => {}
       : listenForSavedDrafts({
           target: window,
           read: coordinator.readSavedDraft,
           captureIdentity,
           captureScope: coordinator.scope,
-          onpage: (draft) => {
-            if (isDisposed()) return false;
+          onpage: (draft): boolean => {
+            if (isDisposed()) {
+              return false;
+            }
             const accepted = coordinator.acceptSavedDraft(draft);
             if (accepted && !isDisposed()) {
               store.previewOpen = false;
@@ -134,19 +131,26 @@ function setupExternalPageListeners(
             }
             return accepted;
           },
-          onerror: (message) => {
-            if (!isDisposed()) store.saveError = message;
+          onerror: (message): void => {
+            if (!isDisposed()) {
+              store.saveError = message;
+            }
           },
         });
+  defer(stopSaved);
   const stopApplyPage = listenForApplyPage({
     target: window,
     captureIdentity,
-    onpreview: (previewJson) => {
-      if (isDisposed() || !ctx.getActive()) return;
-      if (cloudAgent) return cloudAgent.applyPreview(previewJson);
+    onpreview: (previewJson): Promise<void> | undefined => {
+      if (isDisposed() || !ctx.getActive()) {
+        return undefined;
+      }
+      if (cloudAgent) {
+        return cloudAgent.applyPreview(previewJson);
+      }
       if (languagePort || store.publicationBusy || languageRecoveryPort) {
         store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
-        return;
+        return undefined;
       }
       if (coordinator.applyPreview(previewJson) && !isDisposed()) {
         store.previewOpen = false;
@@ -155,8 +159,10 @@ function setupExternalPageListeners(
         store.relocateSelection();
       }
     },
-    onapply: async (pageId) => {
-      if (isDisposed() || !ctx.getActive()) return;
+    onapply: async (pageId): Promise<void> => {
+      if (isDisposed() || !ctx.getActive()) {
+        return;
+      }
       if (cloudAgent) {
         await cloudAgent.applyPage(pageId);
         return;
@@ -172,26 +178,21 @@ function setupExternalPageListeners(
         store.relocateSelection();
       }
     },
-    onerror: (message) => {
-      if (!isDisposed()) store.saveError = message;
+    onerror: (message): void => {
+      if (!isDisposed()) {
+        store.saveError = message;
+      }
     },
   });
-  return () => {
-    stopApplyPage();
-    stopSaved();
-  };
+  defer(stopApplyPage);
 }
 
 export function setupWorkbenchDialogueAndListeners(
   ctx: WorkbenchListenerContext,
-  isDisposed: () => boolean,
-): () => void {
-  const cloud = setupCloudAgent(ctx, isDisposed);
-  const stopLanguage = setupAuthoringLanguage(ctx, isDisposed);
-  const stopExternal = setupExternalPageListeners(ctx, cloud.agent, isDisposed);
-  return () => {
-    stopExternal();
-    stopLanguage();
-    cloud.cleanup();
-  };
+  lifetime: WorkbenchLifetime,
+  identity: ReadIdentity,
+): void {
+  const cloudAgent = setupCloudAgent(ctx, lifetime);
+  setupAuthoringLanguage(ctx, lifetime, identity);
+  setupExternalPageListeners(ctx, cloudAgent, lifetime);
 }

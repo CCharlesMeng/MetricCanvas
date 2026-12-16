@@ -31,34 +31,40 @@ export function executeDataSourcePreview(
   if (!parsed.ok) {
     return Promise.reject(new Error(parsed.errors[0]?.message ?? '数据配置校验未通过'));
   }
-  const page = resolved.ok ? initializePageParams(parsed.page, resolved.effectiveInputs) : parsed.page;
-  return new Promise((resolve, reject) => {
-    let stop = () => {};
+  const page = resolved.ok
+    ? initializePageParams(parsed.page, resolved.effectiveInputs)
+    : parsed.page;
+  return new Promise((resolve, reject): void => {
+    let stop = (): void => {};
     let settled = false;
-    const finish = (cb: () => void) => {
-      if (settled) return;
+    const finish = (cb: () => void): void => {
+      if (settled) {
+        return;
+      }
       settled = true;
       signal.removeEventListener('abort', abort);
-      queueMicrotask(() => {
+      queueMicrotask((): void => {
         stop();
         cb();
       });
     };
-    const abort = () => finish(() => reject(new Error('试跑已取消')));
+    const abort = (): void => finish((): void => reject(new Error('试跑已取消')));
     signal.addEventListener('abort', abort, { once: true });
-    stop = orchestrate(page, dataGateway).subscribe((snapshots) => {
+    stop = orchestrate(page, dataGateway).subscribe((snapshots): void => {
       const snap = snapshots.get(targetId);
-      if (!snap || snap.status === 'loading') return;
+      if (!snap || snap.status === 'loading') {
+        return;
+      }
       if (snap.status === 'error') {
         const err =
           snap.error.code === 'UNKNOWN'
             ? new Error(snap.error.message)
             : new DqeGatewayError(snap.error.code, snap.error.message);
-        finish(() => reject(err));
+        finish((): void => reject(err));
       } else if (snap.status === 'ready') {
-        finish(() => resolve({ rows: snap.rows.slice(0, maxRows) as Record<string, unknown>[] }));
+        finish((): void => resolve({ rows: snap.rows.slice(0, maxRows) as Record<string, unknown>[] }));
       } else {
-        finish(() => resolve({ rows: [] }));
+        finish((): void => resolve({ rows: [] }));
       }
     });
   });

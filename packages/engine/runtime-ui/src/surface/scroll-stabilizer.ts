@@ -1,4 +1,4 @@
-import type { MetricScrollTarget } from '../metric-row-action';
+import type { MetricScrollTarget } from '../component-dispatch/metric-row-action';
 
 export interface ScrollStabilizerOptions {
   /** 布局无变化且无加载态后的稳定等待窗口（毫秒）。 */
@@ -52,16 +52,18 @@ export function findScrollTargetElement(
 ): HTMLElement | undefined {
   if (target.kind === 'section') {
     return Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]')).find(
-      (el) => el.dataset.sectionId === target.sectionId && isVisibleAnchor(el),
+      (el): boolean => el.dataset.sectionId === target.sectionId && isVisibleAnchor(el),
     );
   }
   const exact = Array.from(root.querySelectorAll<HTMLElement>('[data-component-id]')).find(
-    (el) => el.dataset.componentId === target.componentId && isVisibleAnchor(el),
+    (el): boolean => el.dataset.componentId === target.componentId && isVisibleAnchor(el),
   );
-  if (exact) return exact;
+  if (exact) {
+    return exact;
+  }
   const hostKey = `${target.sectionId}/${target.hostComponentId}`;
   return Array.from(root.querySelectorAll<HTMLElement>('[data-component]')).find(
-    (el) => el.dataset.component === hostKey && isVisibleAnchor(el),
+    (el): boolean => el.dataset.component === hostKey && isVisibleAnchor(el),
   );
 }
 
@@ -75,7 +77,9 @@ function isHtmlElement(value: unknown): value is HTMLElement {
 }
 
 function parentAcrossShadow(node: Element): HTMLElement | null {
-  if (node.parentElement) return node.parentElement;
+  if (node.parentElement) {
+    return node.parentElement;
+  }
   const root = node.getRootNode?.();
   if (
     root &&
@@ -96,7 +100,9 @@ function isVerticalScrollContainer(element: HTMLElement): boolean {
     return false;
   }
   const overflowY = getComputedStyle(element).overflowY;
-  if (!/(auto|scroll|overlay)/.test(overflowY)) return false;
+  if (!/(?:auto|scroll|overlay)/.test(overflowY)) {
+    return false;
+  }
   return element.scrollHeight > element.clientHeight + 1;
 }
 
@@ -106,15 +112,23 @@ export function findScrollContainer(target: HTMLElement): HTMLElement | Window {
   }
   let current = parentAcrossShadow(target);
   while (current) {
-    if (isVerticalScrollContainer(current)) return current;
+    if (isVerticalScrollContainer(current)) {
+      return current;
+    }
     current = parentAcrossShadow(current);
   }
   return typeof window !== 'undefined' ? window : (globalThis as unknown as Window);
 }
 
 function readScrollTop(scroller: HTMLElement | Window): number {
-  if (isHtmlElement(scroller)) return scroller.scrollTop;
-  return scroller.scrollY ?? (typeof document !== 'undefined' ? document.documentElement?.scrollTop : 0) ?? 0;
+  if (isHtmlElement(scroller)) {
+    return scroller.scrollTop;
+  }
+  return (
+    scroller.scrollY ??
+    (typeof document !== 'undefined' ? document.documentElement?.scrollTop : 0) ??
+    0
+  );
 }
 
 function readMaxScrollTop(scroller: HTMLElement | Window): number {
@@ -137,18 +151,26 @@ function measureStickyTopOffset(
   scroller: HTMLElement | Window,
   targetRectTop: number,
 ): number {
-  if (typeof getComputedStyle !== 'function') return 0;
+  if (typeof getComputedStyle !== 'function') {
+    return 0;
+  }
   const viewportTop = readViewportTop(scroller);
   const candidates = root.querySelectorAll<HTMLElement>(
     '[data-leading-header-section], [data-component-type="iocHeader"]',
   );
   let maxOccupied = 0;
   for (const el of candidates) {
-    if (!isVisibleAnchor(el)) continue;
+    if (!isVisibleAnchor(el)) {
+      continue;
+    }
     const style = getComputedStyle(el);
-    if (style.position !== 'sticky') continue;
+    if (style.position !== 'sticky') {
+      continue;
+    }
     const rect = el.getBoundingClientRect();
-    if (rect.height <= 0 || targetRectTop < rect.top) continue;
+    if (rect.height <= 0 || targetRectTop < rect.top) {
+      continue;
+    }
     const stickyTop = Number.parseFloat(style.top);
     let pinnedBottomOffset = 0;
     if (Number.isFinite(stickyTop)) {
@@ -156,20 +178,26 @@ function measureStickyTopOffset(
     } else if (rect.top <= viewportTop + 2) {
       pinnedBottomOffset = rect.bottom - viewportTop;
     }
-    if (pinnedBottomOffset > maxOccupied) maxOccupied = pinnedBottomOffset;
+    if (pinnedBottomOffset > maxOccupied) {
+      maxOccupied = pinnedBottomOffset;
+    }
   }
   return maxOccupied > 0 ? Math.ceil(maxOccupied) + 8 : 0;
 }
 
 function hasVisibleBusyDescendant(root: HTMLElement): boolean {
   for (const node of root.querySelectorAll<HTMLElement>('[aria-busy="true"]')) {
-    if (isVisibleAnchor(node)) return true;
+    if (isVisibleAnchor(node)) {
+      return true;
+    }
   }
   return false;
 }
 
 function resolveBehavior(smooth: boolean): ScrollBehavior {
-  if (!smooth) return 'auto';
+  if (!smooth) {
+    return 'auto';
+  }
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -183,8 +211,11 @@ function applyContainerScroll(
   behavior: ScrollBehavior,
 ): void {
   if (isHtmlElement(scroller)) {
-    if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ top: targetScrollTop, behavior });
-    else scroller.scrollTop = targetScrollTop;
+    if (typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ top: targetScrollTop, behavior });
+    } else {
+      scroller.scrollTop = targetScrollTop;
+    }
     return;
   }
   if (typeof scroller.scrollTo === 'function') {
@@ -215,12 +246,19 @@ function measureAlignment(element: HTMLElement, root: HTMLElement): AlignmentMea
   const rectTop = element.getBoundingClientRect().top;
   const desiredTop = readViewportTop(scroller) + measureStickyTopOffset(root, scroller, rectTop);
   const targetScroll = Math.min(maxScroll, Math.max(0, currentScroll + (rectTop - desiredTop)));
-  return { element, scroller, currentScroll, maxScroll, targetScroll, docTop: currentScroll + rectTop };
+  return {
+    element,
+    scroller,
+    currentScroll,
+    maxScroll,
+    targetScroll,
+    docTop: currentScroll + rectTop,
+  };
 }
 
 function mutationClearsBusy(records: readonly MutationRecord[]): boolean {
   return records.some(
-    (record) =>
+    (record): boolean =>
       record.type === 'attributes' &&
       record.attributeName === 'aria-busy' &&
       (record.target as HTMLElement).getAttribute?.('aria-busy') !== 'true',
@@ -246,8 +284,7 @@ class ScrollStabilizeSession {
   constructor(
     private readonly resolveElement: () => HTMLElement | undefined,
     private readonly root: HTMLElement,
-    private readonly settleMs: number,
-    private readonly maxDurationMs: number,
+    private readonly timing: Readonly<Required<ScrollStabilizerOptions>>,
     smooth: boolean,
     private readonly onDone: () => void,
   ) {
@@ -256,35 +293,47 @@ class ScrollStabilizeSession {
 
   start(): void {
     this.attachObservers();
-    this.maxTimer = setTimeout(() => this.finishOnTimeout(), this.maxDurationMs);
+    this.maxTimer = setTimeout((): void => this.finishOnTimeout(), this.timing.maxDurationMs);
     this.reconcile(false);
-    if (!this.hasInitialScroll) this.scheduleSettleCheck();
+    if (!this.hasInitialScroll) {
+      this.scheduleSettleCheck();
+    }
   }
 
   stop(): void {
-    if (this.cancelled) return;
+    if (this.cancelled) {
+      return;
+    }
     this.cancelled = true;
     if (this.rafId !== undefined && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this.rafId);
     }
-    if (this.settleTimer !== undefined) clearTimeout(this.settleTimer);
-    if (this.maxTimer !== undefined) clearTimeout(this.maxTimer);
-    if (this.pointerDelayTimer !== undefined) clearTimeout(this.pointerDelayTimer);
+    if (this.settleTimer !== undefined) {
+      clearTimeout(this.settleTimer);
+    }
+    if (this.maxTimer !== undefined) {
+      clearTimeout(this.maxTimer);
+    }
+    if (this.pointerDelayTimer !== undefined) {
+      clearTimeout(this.pointerDelayTimer);
+    }
     this.resizeObserver?.disconnect();
     this.observedNodes.clear();
     this.mutationObserver?.disconnect();
-    for (const off of this.listeners) off();
+    for (const off of this.listeners) {
+      off();
+    }
     this.listeners.length = 0;
     this.onDone();
   }
 
   private attachObservers(): void {
     if (typeof ResizeObserver === 'function') {
-      this.resizeObserver = new ResizeObserver(() => this.scheduleReconcile(false));
+      this.resizeObserver = new ResizeObserver((): void => this.scheduleReconcile(false));
       this.observeResize(this.root);
     }
     if (typeof MutationObserver === 'function') {
-      this.mutationObserver = new MutationObserver((records) => {
+      this.mutationObserver = new MutationObserver((records): void => {
         this.scheduleReconcile(mutationClearsBusy(records));
       });
       this.mutationObserver.observe(this.root, {
@@ -298,16 +347,14 @@ class ScrollStabilizeSession {
 
   private addListener(target: EventTarget, type: string, handler: EventListener): void {
     target.addEventListener(type, handler, { passive: true, capture: true });
-    this.listeners.push(() => target.removeEventListener(type, handler, { capture: true }));
+    this.listeners.push((): void => target.removeEventListener(type, handler, { capture: true }));
   }
 
   private attachUserInterruptListeners(scroller: HTMLElement | Window): void {
     const targets: EventTarget[] =
-      isHtmlElement(scroller) && typeof window !== 'undefined'
-        ? [window, scroller]
-        : [scroller];
-    const interrupt: EventListener = () => this.stop();
-    const onKeyDown: EventListener = (event) => {
+      isHtmlElement(scroller) && typeof window !== 'undefined' ? [window, scroller] : [scroller];
+    const interrupt: EventListener = (): void => this.stop();
+    const onKeyDown: EventListener = (event): void => {
       if ('key' in event && USER_SCROLL_KEYS.has(String((event as KeyboardEvent).key))) {
         this.stop();
       }
@@ -318,14 +365,20 @@ class ScrollStabilizeSession {
       this.addListener(target, 'keydown', onKeyDown);
     }
     // 推迟一帧绑定 pointerdown，避免触发本次动作的点击事件序列误取消追踪。
-    this.pointerDelayTimer = setTimeout(() => {
-      if (this.cancelled) return;
-      for (const target of targets) this.addListener(target, 'pointerdown', interrupt);
+    this.pointerDelayTimer = setTimeout((): void => {
+      if (this.cancelled) {
+        return;
+      }
+      for (const target of targets) {
+        this.addListener(target, 'pointerdown', interrupt);
+      }
     }, 0);
   }
 
   private observeResize(node: HTMLElement): void {
-    if (!this.resizeObserver || this.observedNodes.has(node)) return;
+    if (!this.resizeObserver || this.observedNodes.has(node)) {
+      return;
+    }
     this.observedNodes.add(node);
     this.resizeObserver.observe(node);
   }
@@ -334,17 +387,23 @@ class ScrollStabilizeSession {
     let current: HTMLElement | null = el;
     while (current) {
       this.observeResize(current);
-      if (current === this.root) break;
+      if (current === this.root) {
+        break;
+      }
       current = current.parentElement;
     }
   }
 
   private scheduleReconcile(forceAlign: boolean): void {
-    if (this.cancelled) return;
+    if (this.cancelled) {
+      return;
+    }
     this.pendingForceAlign = this.pendingForceAlign || forceAlign;
-    if (this.rafId !== undefined) return;
+    if (this.rafId !== undefined) {
+      return;
+    }
     if (typeof requestAnimationFrame === 'function') {
-      this.rafId = requestAnimationFrame(() => {
+      this.rafId = requestAnimationFrame((): void => {
         this.rafId = undefined;
         const force = this.pendingForceAlign;
         this.pendingForceAlign = false;
@@ -358,9 +417,13 @@ class ScrollStabilizeSession {
   }
 
   private reconcile(forceAlign: boolean): void {
-    if (this.cancelled) return;
+    if (this.cancelled) {
+      return;
+    }
     const el = this.resolveElement();
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     this.observeTargetChain(el);
     const m = measureAlignment(el, this.root);
     if (!this.hasInitialScroll) {
@@ -371,7 +434,10 @@ class ScrollStabilizeSession {
       this.lastDocTop === null ||
       Math.abs(m.docTop - this.lastDocTop) > DRIFT_TOLERANCE_PX ||
       Math.abs(m.maxScroll - this.lastMaxScroll) > DRIFT_TOLERANCE_PX;
-    if ((layoutShifted || forceAlign) && Math.abs(m.targetScroll - m.currentScroll) > ALIGN_TOLERANCE_PX) {
+    if (
+      (layoutShifted || forceAlign) &&
+      Math.abs(m.targetScroll - m.currentScroll) > ALIGN_TOLERANCE_PX
+    ) {
       applyContainerScroll(m.scroller, m.element, m.targetScroll, 'auto');
       this.recordAndResetSettle(m);
     } else if (layoutShifted) {
@@ -401,13 +467,19 @@ class ScrollStabilizeSession {
   }
 
   private scheduleSettleCheck(): void {
-    if (this.cancelled) return;
-    if (this.settleTimer !== undefined) clearTimeout(this.settleTimer);
-    this.settleTimer = setTimeout(() => this.onSettleTick(), this.settleMs);
+    if (this.cancelled) {
+      return;
+    }
+    if (this.settleTimer !== undefined) {
+      clearTimeout(this.settleTimer);
+    }
+    this.settleTimer = setTimeout((): void => this.onSettleTick(), this.timing.settleMs);
   }
 
   private onSettleTick(): void {
-    if (this.cancelled) return;
+    if (this.cancelled) {
+      return;
+    }
     this.alignFinalPosition();
     if (hasVisibleBusyDescendant(this.root)) {
       this.scheduleSettleCheck();
@@ -417,14 +489,18 @@ class ScrollStabilizeSession {
   }
 
   private finishOnTimeout(): void {
-    if (this.cancelled) return;
+    if (this.cancelled) {
+      return;
+    }
     this.alignFinalPosition();
     this.stop();
   }
 
   private alignFinalPosition(): void {
     const el = this.resolveElement();
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const m = measureAlignment(el, this.root);
     if (Math.abs(m.targetScroll - m.currentScroll) > ALIGN_TOLERANCE_PX) {
       applyContainerScroll(m.scroller, m.element, m.targetScroll, 'auto');
@@ -439,8 +515,10 @@ class ScrollStabilizeSession {
  * 抗异步渲染与布局漂移（Layout Shift）的页内滚动定位器。
  */
 export function createScrollStabilizer(options: ScrollStabilizerOptions = {}): ScrollStabilizer {
-  const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
-  const maxDurationMs = options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS;
+  const timing = {
+    settleMs: options.settleMs ?? DEFAULT_SETTLE_MS,
+    maxDurationMs: options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS,
+  };
   let activeSession: ScrollStabilizeSession | undefined;
 
   function cancel(): void {
@@ -457,11 +535,12 @@ export function createScrollStabilizer(options: ScrollStabilizerOptions = {}): S
     const session = new ScrollStabilizeSession(
       resolveElement,
       root,
-      settleMs,
-      maxDurationMs,
+      timing,
       request.smooth !== false,
-      () => {
-        if (activeSession === session) activeSession = undefined;
+      (): void => {
+        if (activeSession === session) {
+          activeSession = undefined;
+        }
       },
     );
     activeSession = session;

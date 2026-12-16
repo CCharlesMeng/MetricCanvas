@@ -106,7 +106,7 @@
         type="checkbox"
         bind:checked={retainDimensionValues}
         disabled={savePending}
-        onchange={(event) => onToggleRetainDimensionValues(event.currentTarget.checked)}
+        onchange={(event): void => onToggleRetainDimensionValues(event.currentTarget.checked)}
       />保存时保留维度取值
     </label>
     {#if authoring.sync.pending > 0}

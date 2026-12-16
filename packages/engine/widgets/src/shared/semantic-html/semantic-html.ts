@@ -1,9 +1,5 @@
 import { MAX_SEMANTIC_HTML_LENGTH, type ValueFormat } from '@metriccanvas/page/internal';
-import {
-  formatValue,
-  valuePolarity,
-  type ValuePolarity
-} from '../formatting/value-format';
+import { formatValue, valuePolarity, type ValuePolarity } from '../formatting/value-format';
 
 export type SemanticHtmlTag = 'div' | 'span' | 'strong' | 'p' | 'br';
 
@@ -30,13 +26,7 @@ export type SemanticHtmlParseResult =
   | { ok: true; document: SemanticHtmlDocument }
   | { ok: false; error: string };
 
-const allowedTags: ReadonlySet<string> = new Set([
-  'div',
-  'span',
-  'strong',
-  'p',
-  'br'
-]);
+const allowedTags: ReadonlySet<string> = new Set(['div', 'span', 'strong', 'p', 'br']);
 
 /** 类名表达内容语义，不表达具体颜色、字号或间距。 */
 const allowedClasses = new Set([
@@ -46,7 +36,7 @@ const allowedClasses = new Set([
   'detail-meta',
   'tone-positive',
   'tone-negative',
-  'tone-neutral'
+  'tone-neutral',
 ]);
 
 /** 生成型消费者与严格渲染器共享同一标签/语义类词表。 */
@@ -63,11 +53,12 @@ export function semanticDataPresentation(
   node: Extract<SemanticHtmlNode, { type: 'data' }>,
   format?: ValueFormat,
   visual?: 'signed',
-  locale?: string
+  locale?: string,
 ): SemanticDataPresentation {
+  const context = locale ? { locale } : undefined;
   return {
-    text: format === undefined ? node.raw : formatValue(node.value, format, undefined, locale ? { locale } : undefined),
-    tone: visual === 'signed' ? valuePolarity(node.value) : undefined
+    text: format === undefined ? node.raw : formatValue(node.value, format, undefined, context),
+    tone: visual === 'signed' ? valuePolarity(node.value) : undefined,
   };
 }
 
@@ -77,16 +68,34 @@ interface ParseState {
   nodeCount: number;
 }
 
-function appendTextNode(state: ParseState, value: string): { ok: true } | { ok: false; error: string } {
-  if (!value) return { ok: true };
+/** The root stays on the stack until parsing finishes. */
+function currentChildren(state: ParseState): SemanticHtmlNode[] {
+  const parent = state.stack.at(-1);
+  if (!parent) {
+    throw new TypeError('The semantic HTML parser requires a root node.');
+  }
+  return parent.children;
+}
+
+function appendTextNode(
+  state: ParseState,
+  value: string,
+): { ok: true } | { ok: false; error: string } {
+  if (!value) {
+    return { ok: true };
+  }
   state.nodeCount += 1;
-  if (state.nodeCount > MAX_NODES) return { ok: false, error: `HTML 节点超过 ${MAX_NODES} 个` };
-  state.stack.at(-1)!.children.push({ type: 'text', value: decodeEntities(value) });
+  if (state.nodeCount > MAX_NODES) {
+    return { ok: false, error: `HTML 节点超过 ${MAX_NODES} 个` };
+  }
+  currentChildren(state).push({ type: 'text', value: decodeEntities(value) });
   return { ok: true };
 }
 
 function handleClosingTag(state: ParseState, token: string, tagName: string): string | undefined {
-  if (!isSemanticHtmlTag(tagName)) return `HTML 结束标签不受支持:${token}`;
+  if (!isSemanticHtmlTag(tagName)) {
+    return `HTML 结束标签不受支持:${token}`;
+  }
   const current = state.stack.at(-1);
   if (state.stack.length === 1 || current?.tag !== tagName) {
     return `HTML 结束标签不匹配:${token}`;
@@ -98,14 +107,16 @@ function handleClosingTag(state: ParseState, token: string, tagName: string): st
 function handleDataTag(
   state: ParseState,
   tagEnd: number,
-  opening: RegExpMatchArray
+  opening: RegExpMatchArray,
 ): { ok: true; nextCursor: number } | { ok: false; error: string } {
   if (opening[2] !== undefined || opening[3] !== undefined || opening[4] === '/') {
     return { ok: false, error: 'data 不允许属性或自闭合' };
   }
   const contentStart = tagEnd + 1;
   const closingStart = state.source.indexOf('</data>', contentStart);
-  if (closingStart < 0) return { ok: false, error: 'data 标签未闭合' };
+  if (closingStart < 0) {
+    return { ok: false, error: 'data 标签未闭合' };
+  }
   const raw = state.source.slice(contentStart, closingStart);
   if (!CANONICAL_DATA_NUMBER.test(raw)) {
     return { ok: false, error: 'data 只能包含一个规范数字文本节点' };
@@ -115,47 +126,63 @@ function handleDataTag(
     return { ok: false, error: 'data 数字必须可表示为有限且不下溢的原始数值' };
   }
   state.nodeCount += 1;
-  if (state.nodeCount > MAX_NODES) return { ok: false, error: `HTML 节点超过 ${MAX_NODES} 个` };
-  state.stack.at(-1)?.children.push({ type: 'data', raw, value });
+  if (state.nodeCount > MAX_NODES) {
+    return { ok: false, error: `HTML 节点超过 ${MAX_NODES} 个` };
+  }
+  currentChildren(state).push({ type: 'data', raw, value });
   return { ok: true, nextCursor: closingStart + '</data>'.length };
 }
 
 function handleOpeningElement(
   state: ParseState,
   token: string,
-  opening: RegExpMatchArray
+  opening: RegExpMatchArray,
 ): string | undefined {
   const tagName = opening[1];
-  if (!isSemanticHtmlTag(tagName)) return `HTML 标签不受支持:${tagName}`;
+  if (!isSemanticHtmlTag(tagName)) {
+    return `HTML 标签不受支持:${tagName}`;
+  }
   const classes = (opening[2] ?? opening[3] ?? '').trim().split(/\s+/u).filter(Boolean);
-  const unsupportedClass = classes.find((className) => !allowedClasses.has(className));
-  if (unsupportedClass) return `HTML 语义类不受支持:${unsupportedClass}`;
+  const unsupportedClass = classes.find((className): boolean => !allowedClasses.has(className));
+  if (unsupportedClass) {
+    return `HTML 语义类不受支持:${unsupportedClass}`;
+  }
   state.nodeCount += 1;
-  if (state.nodeCount > MAX_NODES) return `HTML 节点超过 ${MAX_NODES} 个`;
+  if (state.nodeCount > MAX_NODES) {
+    return `HTML 节点超过 ${MAX_NODES} 个`;
+  }
   const node: Extract<SemanticHtmlNode, { type: 'element' }> = {
     type: 'element',
     tag: tagName,
     classes,
-    children: []
+    children: [],
   };
-  state.stack.at(-1)!.children.push(node);
+  currentChildren(state).push(node);
   const selfClosing = opening[4] === '/';
   if (tagName === 'br') {
-    if (!selfClosing && token !== '<br>') return 'br 只能写成 <br> 或 <br/>';
+    if (!selfClosing && token !== '<br>') {
+      return 'br 只能写成 <br> 或 <br/>';
+    }
     return undefined;
   }
-  if (selfClosing) return `HTML 标签不能自闭合:${tagName}`;
+  if (selfClosing) {
+    return `HTML 标签不能自闭合:${tagName}`;
+  }
   state.stack.push(node);
-  if (state.stack.length > MAX_DEPTH) return `HTML 嵌套超过 ${MAX_DEPTH - 1} 层`;
+  if (state.stack.length > MAX_DEPTH) {
+    return `HTML 嵌套超过 ${MAX_DEPTH - 1} 层`;
+  }
   return undefined;
 }
 
 function parseNextTag(
   state: ParseState,
-  tagStart: number
+  tagStart: number,
 ): { ok: true; nextCursor: number } | { ok: false; error: string } {
   const tagEnd = state.source.indexOf('>', tagStart + 1);
-  if (tagEnd < 0) return { ok: false, error: 'HTML 标签未闭合' };
+  if (tagEnd < 0) {
+    return { ok: false, error: 'HTML 标签未闭合' };
+  }
   const token = state.source.slice(tagStart, tagEnd + 1);
   const closing = token.match(/^<\/([a-z][a-z0-9]*)\s*>$/u);
   if (closing) {
@@ -163,8 +190,12 @@ function parseNextTag(
     return error ? { ok: false, error } : { ok: true, nextCursor: tagEnd + 1 };
   }
   const opening = token.match(/^<([a-z][a-z0-9]*)(?:\s+class=(?:"([^"]*)"|'([^']*)'))?\s*(\/?)>$/u);
-  if (!opening) return { ok: false, error: `HTML 标签或属性不受支持:${token}` };
-  if (opening[1] === 'data') return handleDataTag(state, tagEnd, opening);
+  if (!opening) {
+    return { ok: false, error: `HTML 标签或属性不受支持:${token}` };
+  }
+  if (opening[1] === 'data') {
+    return handleDataTag(state, tagEnd, opening);
+  }
   const error = handleOpeningElement(state, token, opening);
   return error ? { ok: false, error } : { ok: true, nextCursor: tagEnd + 1 };
 }
@@ -186,15 +217,21 @@ export function parseSemanticHtml(source: string): SemanticHtmlParseResult {
     const tagStart = source.indexOf('<', cursor);
     if (tagStart < 0) {
       const appended = appendTextNode(state, source.slice(cursor));
-      if (!appended.ok) return appended;
+      if (!appended.ok) {
+        return appended;
+      }
       break;
     }
     if (tagStart > cursor) {
       const appended = appendTextNode(state, source.slice(cursor, tagStart));
-      if (!appended.ok) return appended;
+      if (!appended.ok) {
+        return appended;
+      }
     }
     const parsed = parseNextTag(state, tagStart);
-    if (!parsed.ok) return parsed;
+    if (!parsed.ok) {
+      return parsed;
+    }
     cursor = parsed.nextCursor;
   }
 
@@ -206,14 +243,15 @@ export function parseSemanticHtml(source: string): SemanticHtmlParseResult {
 
 function decodeEntities(value: string): string {
   return value.replace(
-    /&(amp|lt|gt|quot|#39);/gu,
-    (entity) => ({
-      '&amp;': '&',
-      '&lt;': '<',
-      '&gt;': '>',
-      '&quot;': '"',
-      '&#39;': "'"
-    })[entity] ?? entity
+    /&(?:amp|lt|gt|quot|#39);/gu,
+    (entity): string =>
+      ({
+        '&amp;': '&',
+        '&lt;': '<',
+        '&gt;': '>',
+        '&quot;': '"',
+        '&#39;': "'",
+      })[entity] ?? entity,
   );
 }
 

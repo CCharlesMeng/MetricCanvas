@@ -1,9 +1,29 @@
-import { aiSummaryRegion, aiSummaryRelatedData, aiSummarySourceReferences, hasAiSummaryBody, canonicalizeJson, isChineseLocale, isEnglishLocale, resolveDataSourceFields,
-  type AiSummaryProps, type DataSnapshot, type Page, type EffectiveQuery, type TabSelections } from '@metriccanvas/page/internal';
-import type { PageDataSnapshots, FilterValue, FilterValues } from '../../../../runtime/src';
+import {
+  aiSummaryRegion,
+  aiSummaryRelatedData,
+  aiSummarySourceReferences,
+  hasAiSummaryBody,
+  canonicalizeJson,
+  isChineseLocale,
+  isEnglishLocale,
+  resolveDataSourceFields,
+  type AiSummaryProps,
+  type DataSnapshot,
+  type FieldDefinition,
+  type Row,
+  type Page,
+  type EffectiveQuery,
+  type TabSelections,
+} from '@metriccanvas/page/internal';
+import type {
+  PageDataSnapshots,
+  FilterValue,
+  FilterValues,
+  TimePointFilterValue,
+  TimeRangeFilterValue,
+} from '../../../../runtime/src';
 import type { AiSummaryContextInfo, AiSummaryDataSource } from '../types';
 import { semanticHtmlInstructions } from '../../../../widgets/src/internal';
-
 
 export const AI_SUMMARY_RUNTIME_CONTEXT = Symbol('metriccanvas.aiSummaryRuntime');
 export interface AiSummaryRuntimeContext {
@@ -37,61 +57,131 @@ export function aiSummaryInputKey(question: string, contextInfo: AiSummaryContex
   return canonicalizeJson({ version: 1, question, contextInfo });
 }
 
+type RelatedDefinition = NonNullable<AiSummaryProps['relatedData']>[string];
+
+function readySummaryInputs(
+  related: Readonly<Record<string, RelatedDefinition>>,
+  snapshots: PageDataSnapshots,
+): Array<[string, RelatedDefinition, DataSnapshot]> | undefined {
+  const inputs: Array<[string, RelatedDefinition, DataSnapshot]> = [];
+  for (const [id, definition] of Object.entries(related)) {
+    const snapshot = snapshots.get(definition.source);
+    if (!snapshot || snapshot.status === 'loading') {
+      return undefined;
+    }
+    inputs.push([id, definition, snapshot]);
+  }
+  return inputs;
+}
+
 export function assembleGenerationInput(
-  props: AiSummaryProps, componentId: string,
-  snapshots: PageDataSnapshots, runtime: AiSummaryRuntimeContext
+  props: AiSummaryProps,
+  componentId: string,
+  snapshots: PageDataSnapshots,
+  runtime: AiSummaryRuntimeContext,
 ): AiSummaryGenerationInput | undefined {
-  if (hasAiSummaryBody(props)) return;
+  if (hasAiSummaryBody(props)) {
+    return undefined;
+  }
   const region = props.scope ? regionIdentity(runtime.page, componentId) : undefined;
-  if (props.scope && !region) return;
+  if (props.scope && !region) {
+    return undefined;
+  }
   const related = aiSummaryRelatedData(runtime.page, props, runtime.tabs, componentId);
-  if (Object.values(related).some(value => !snapshots.get(value.source) || snapshots.get(value.source)?.status === 'loading')) return;
+  const inputs = readySummaryInputs(related, snapshots);
+  if (!inputs) {
+    return undefined;
+  }
   const question = `${props.promptTemplate ?? ''}\n\n${outputInstruction(runtime.locale)}`;
   const contextInfo: AiSummaryContextInfo = {
-    pageId: runtime.page.id, pageRevision: runtime.pageRevision ?? '', componentId,
+    pageId: runtime.page.id,
+    pageRevision: runtime.pageRevision ?? '',
+    componentId,
     ...(runtime.locale && !isChineseLocale(runtime.locale) ? { locale: runtime.locale } : {}),
-    sectionIds: aiSummarySourceReferences(props) || props.relatedData ? [] : [...(props.relatedSections ?? [])].sort(),
+    sectionIds:
+      aiSummarySourceReferences(props) || props.relatedData
+        ? []
+        : [...(props.relatedSections ?? [])].sort(),
     ...(region ? { region } : {}),
     timeFilters: headerTimeFilters(runtime),
-    dataSources: Object.entries(related).sort(([a], [b]) => a.localeCompare(b))
-      .map(([id, definition]) => summaryDataSource(id, definition, snapshots, runtime))
+    dataSources: inputs
+      .sort(([a], [b]): number => a.localeCompare(b))
+      .map(([id, definition, snapshot]): AiSummaryDataSource => summaryDataSource(id, definition, snapshot, runtime)),
   };
   const inputKey = aiSummaryInputKey(question, contextInfo);
   const key = canonicalizeJson({ document: runtime.documentKey, input: inputKey });
-  return { key, owner: `${runtime.page.id}/${componentId}`, question, contextInfo,
-    ...(props.initial?.inputKey === inputKey ? { initialBody: props.initial.body } : {}) };
+  return {
+    key,
+    owner: `${runtime.page.id}/${componentId}`,
+    question,
+    contextInfo,
+    ...(props.initial?.inputKey === inputKey ? { initialBody: props.initial.body } : {}),
+  };
 }
 
-function regionIdentity(page: Page, componentId: string) {
+function regionIdentity(page: Page, componentId: string): AiSummaryContextInfo['region'] {
   const region = aiSummaryRegion(page, componentId);
   return region ? { kind: region.kind, id: region.id, sectionId: region.sectionId } : undefined;
 }
 
-type RelatedDefinition = NonNullable<AiSummaryProps['relatedData']>[string];
-function summaryDataSource(id: string, definition: RelatedDefinition, snapshots: PageDataSnapshots,
-  runtime: AiSummaryRuntimeContext): AiSummaryDataSource {
-  const source = runtime.page.dataSources[definition.source]!;
+function summaryDataSource(
+  id: string,
+  definition: RelatedDefinition,
+  snapshot: DataSnapshot,
+  runtime: AiSummaryRuntimeContext,
+): AiSummaryDataSource {
+  const source = runtime.page.dataSources[definition.source];
   const available = resolveDataSourceFields(source);
-  const fields = Object.fromEntries(definition.fields.map(binding => [binding.field,
-    { ...available[binding.field], label: binding.term }]));
+  const fields = Object.fromEntries(
+    definition.fields.map((binding): [string, FieldDefinition & { label: string }] => [
+      binding.field,
+      { ...available[binding.field], label: binding.term },
+    ]),
+  );
   const query = runtime.queries.get(definition.source);
-  const snapshot = snapshots.get(definition.source)!;
-  return { id: definition.source, description: definition.description || id, fields,
+  return {
+    id: definition.source,
+    description: definition.description || id,
+    fields,
     ...(query ? { query } : {}),
-    resultScope: source.source.type === 'inline' || (source.source.type === 'query' && source.source.resultScope === 'complete') ? 'complete' : 'window',
-    result: selectSnapshot(snapshot, definition.fields.map(binding => binding.field)) };
+    resultScope:
+      source.source.type === 'inline' ||
+      (source.source.type === 'query' && source.source.resultScope === 'complete')
+        ? 'complete'
+        : 'window',
+    result: selectSnapshot(
+      snapshot,
+      definition.fields.map((binding): string => binding.field),
+    ),
+  };
 }
 
 function selectSnapshot(snapshot: DataSnapshot, fields: string[]): DataSnapshot {
-  if (snapshot.status !== 'ready') return structuredClone(snapshot);
-  return { ...snapshot, rows: snapshot.rows.map(row => Object.fromEntries(fields.map(field => [field, row[field] ?? null]))) };
+  if (snapshot.status !== 'ready') {
+    return structuredClone(snapshot);
+  }
+  return {
+    ...snapshot,
+    rows: snapshot.rows.map((row): Row =>
+      Object.fromEntries(fields.map((field): [string, Row[string]] => [field, row[field] ?? null])),
+    ),
+  };
 }
 
 function headerTimeFilters(runtime: AiSummaryRuntimeContext): Record<string, FilterValue> {
-  const ids = new Set(runtime.page.sections.flatMap(section => section.components.flatMap(component =>
-    component.type === 'reportHeader' ? component.props.filterIds ?? [] : [])));
-  return Object.fromEntries([...ids].sort().flatMap(id => {
-    const value = runtime.filters.get(id);
-    return value && (value.type === 'timePoint' || value.type === 'timeRange') ? [[id, value]] : [];
-  }));
+  const ids = new Set(
+    runtime.page.sections.flatMap((section): string[] =>
+      section.components.flatMap((component): string[] =>
+        component.type === 'reportHeader' ? (component.props.filterIds ?? []) : [],
+      ),
+    ),
+  );
+  return Object.fromEntries(
+    [...ids].sort().flatMap((id): [] | [[string, TimePointFilterValue | TimeRangeFilterValue]] => {
+      const value = runtime.filters.get(id);
+      return value && (value.type === 'timePoint' || value.type === 'timeRange')
+        ? [[id, value]]
+        : [];
+    }),
+  );
 }

@@ -1,16 +1,36 @@
 <script lang="ts">
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import { MetricCanvas, normalizeAuthoringDropTarget, type AuthoringComponentLocator, type AuthoringDraftSection, type AuthoringIntent } from '@metriccanvas/metric-canvas';
+  import {
+    MetricCanvas,
+    normalizeAuthoringDropTarget,
+    type AuthoringComponentLocator,
+    type AuthoringDraftSection,
+    type AuthoringIntent,
+  } from '@metriccanvas/metric-canvas';
   import { document, gateway, validDocument } from './document';
   import metricExample from '../../../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json';
 
   const params = new URLSearchParams(location.search);
   const layout = params.get('layout') === 'dashboard' ? 'dashboard' : 'report';
   const { layout: _defaultLayout, ...baseContent } = document;
-  const content = { ...baseContent, sections: baseContent.sections.map(section => ({ ...section, container: params.get('container') === 'panel' ? 'panel' : section.container })) };
-  const initial = params.get('scenario') === 'metric-before' ? metricExample : params.get('schemaVersion') === '6.0'
-    ? { ...content, schemaVersion: '6.5', layoutForm: layout }
-    : { ...content, schemaVersion: '6.5', layout };
+  const content = {
+    ...baseContent,
+    sections: baseContent.sections.map((section): (typeof baseContent.sections)[number] => ({
+      ...section,
+      container: params.get('container') === 'panel' ? 'panel' : section.container,
+    })),
+  };
+  let initial;
+  if (params.get('scenario') === 'metric-before') {
+    initial = metricExample;
+  } else if (params.get('schemaVersion') === '6.0') {
+    initial = { ...content, schemaVersion: '6.5', layoutForm: layout };
+  } else {
+    initial = { ...content, schemaVersion: '6.5', layout };
+  }
+  // The edit is validated by validDocument before it can replace the current page.
+  type PendingComponent = { id: string; type: string; props?: object; layout?: object };
+  type PendingSection = { id: string; components: PendingComponent[] };
   let current = $state.raw(validDocument(initial));
   let selected = $state<AuthoringComponentLocator>();
   let enabled = $state(true);
@@ -19,29 +39,58 @@
   let draftSections = $state<AuthoringDraftSection[]>();
   let intents = $state<AuthoringIntent[]>([]);
   let calls = $state({ canvas: 0, runtime: 0 });
-  const canvasGateway = gateway(() => calls.canvas += 1);
-  const runtimeGateway = gateway(() => calls.runtime += 1);
+  const canvasGateway = gateway((): number => (calls.canvas += 1));
+  const runtimeGateway = gateway((): number => (calls.runtime += 1));
 
-  function onintent(intent: AuthoringIntent) {
+  function onintent(intent: AuthoringIntent): void {
     intents.push(intent);
-    if (intent.type === 'select_component') selected = intent.locator;
+    if (intent.type === 'select_component') {
+      selected = intent.locator;
+    }
     if (intent.type === 'edit_component') {
-      current = validDocument({ ...current, sections: current.sections.map((section) => ({ ...section,
-        components: section.components.map((component) => component.id === intent.locator.componentId ? {
-          ...component, props: { ...component.props, ...(intent.edit.title === undefined ? {} : { title: intent.edit.title }) },
-          layout: { ...component.layout, ...(intent.edit.span === undefined ? {} : { span: intent.edit.span }) }
-        } : component)
-      })) });
+      current = validDocument({
+        ...current,
+        sections: current.sections.map((section): PendingSection => ({
+          ...section,
+          components: section.components.map((component): PendingComponent => {
+            if (component.id !== intent.locator.componentId) {
+              return component;
+            }
+            return {
+              ...component,
+              props: {
+                ...component.props,
+                ...(intent.edit.title === undefined ? {} : { title: intent.edit.title }),
+              },
+              layout: {
+                ...component.layout,
+                ...(intent.edit.span === undefined ? {} : { span: intent.edit.span }),
+              },
+            };
+          }),
+        })),
+      });
     }
     if (intent.type === 'move_component' && draftSections) {
-      const from = draftSections.find((section) => section.id === intent.locator.sectionId)!;
-      const to = draftSections.find((section) => section.id === intent.destination.sectionId)!;
+      const from = draftSections.find((section): boolean => section.id === intent.locator.sectionId);
+      const to = draftSections.find((section): boolean => section.id === intent.destination.sectionId);
+      if (!from || !to) {
+        throw new Error('Expected both draft sections in the drag fixture');
+      }
       const index = from.componentIds.indexOf(intent.locator.componentId);
-      const target = normalizeAuthoringDropTarget({ sectionId: from.id, index }, intent.destination, to.componentIds.length);
-      if (target.kind !== 'move') return;
-      draftSections = draftSections.map((section) => {
-        const ids = section.componentIds.filter((id) => id !== intent.locator.componentId);
-        if (section.id === to.id) ids.splice(target.destination.index, 0, intent.locator.componentId);
+      const target = normalizeAuthoringDropTarget(
+        { sectionId: from.id, index },
+        intent.destination,
+        to.componentIds.length,
+      );
+      if (target.kind !== 'move') {
+        return;
+      }
+      draftSections = draftSections.map((section): AuthoringDraftSection => {
+        const ids = section.componentIds.filter((id): boolean => id !== intent.locator.componentId);
+        if (section.id === to.id) {
+          ids.splice(target.destination.index, 0, intent.locator.componentId);
+        }
         return { ...section, componentIds: ids };
       });
     }
@@ -49,22 +98,36 @@
 </script>
 
 <nav>
-  <button onclick={() => enabled = !enabled}>切换编辑</button>
-  <button onclick={() => inlineControls = !inlineControls}>切换控件</button>
-  <button onclick={() => mounted = !mounted}>挂载开关</button>
-  <button onclick={() => draftSections = [
-    ...current.sections.map((section) => ({ id: section.id, title: section.title, container: section.container, componentIds: section.components.map((component) => component.id) })),
-    { id: 'empty', title: '草稿空分区', container: 'card', componentIds: [] }
+  <button onclick={(): boolean => enabled = !enabled}>切换编辑</button>
+  <button onclick={(): boolean => inlineControls = !inlineControls}>切换控件</button>
+  <button onclick={(): boolean => mounted = !mounted}>挂载开关</button>
+  <button onclick={(): AuthoringDraftSection[] => draftSections = [
+    ...current.sections.map((section): AuthoringDraftSection => ({
+      id: section.id,
+      title: section.title,
+      container: section.container,
+      componentIds: section.components.map((component): string => component.id),
+    })),
+    { id: 'empty', title: '草稿空分区', container: 'card', componentIds: [] },
   ]}>添加空分区</button>
-  <button onclick={() => draftSections = [{ id: 'bad', componentIds: ['missing'] }]}>无效草稿</button>
-  <button onclick={() => current = validDocument({ ...document, id: 'replacement' })}>替换文档</button>
+  <button onclick={(): AuthoringDraftSection[] => draftSections = [{ id: 'bad', componentIds: ['missing'] }]}>无效草稿</button>
+  <button onclick={(): ReturnType<typeof validDocument> => current = validDocument({ ...document, id: 'replacement' })}>替换文档</button>
 </nav>
 <output data-document hidden>{JSON.stringify(current)}</output>
 <output data-calls>{JSON.stringify(calls)}</output>
 <output data-intents>{JSON.stringify(intents)}</output>
 <div id="canvas">
   {#if mounted}
-    <MetricCanvas document={current} dataGateway={canvasGateway} {selected} {enabled} {inlineControls} allowDelete={params.get('delete') === 'true'} {draftSections} {onintent} />
+    <MetricCanvas
+      document={current}
+      dataGateway={canvasGateway}
+      {selected}
+      {enabled}
+      {inlineControls}
+      allowDelete={params.get('delete') === 'true'}
+      {draftSections}
+      {onintent}
+     />
   {/if}
 </div>
 <div id="runtime"><RuntimeView document={current} dataGateway={runtimeGateway} /></div>

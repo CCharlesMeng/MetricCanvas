@@ -18,13 +18,17 @@ export interface GroupedChartRows {
 
 function groupingKey(row: Row, field: ResolvedField, formatted: string): string {
   const raw = row[field.field];
-  if (raw === null || raw === undefined) return `fallback:${formatted}`;
+  if (raw === null || raw === undefined) {
+    return `fallback:${formatted}`;
+  }
   return JSON.stringify(raw);
 }
 
 function indexKey(map: Map<string, number>, labels: string[], key: string, label: string): number {
   const existing = map.get(key);
-  if (existing !== undefined) return existing;
+  if (existing !== undefined) {
+    return existing;
+  }
   const next = labels.length;
   map.set(key, next);
   labels.push(label);
@@ -68,19 +72,16 @@ export function groupChartRows(
   }
 
   if (duplicateCount > 0) {
-    debugWarn(
-      '[MetricCanvas] Duplicate chart seriesField grouping key; keeping first row value',
-      {
-        componentId: diagnostic?.componentId ?? 'direct-chart',
-        componentType: diagnostic?.componentType ?? 'chart',
-        duplicateCount,
-      },
-    );
+    debugWarn('[MetricCanvas] Duplicate chart seriesField grouping key; keeping first row value', {
+      componentId: diagnostic?.componentId ?? 'direct-chart',
+      componentType: diagnostic?.componentType ?? 'chart',
+      duplicateCount,
+    });
   }
 
-  const series: GroupedChartSeriesItem[] = seriesNames.map((name, sIdx) => ({
+  const series: GroupedChartSeriesItem[] = seriesNames.map((name, sIdx): GroupedChartSeriesItem => ({
     name,
-    rows: categories.map((_, xIdx) => cells.get(`${sIdx}:${xIdx}`)),
+    rows: categories.map((_, xIdx): Row | undefined => cells.get(`${sIdx}:${xIdx}`)),
   }));
   return { categories, series, duplicateCount };
 }

@@ -75,7 +75,9 @@ export interface DataContext {
 
 const rawSchema = dataContextSchemaJson as unknown as Record<string, unknown>;
 const neutralValidator = compileSchema(rawSchema);
-const relaxedValidator = compileSchema(querySnapshotSchema(rawSchema, createValidationPolicy(false)));
+const relaxedValidator = compileSchema(
+  querySnapshotSchema(rawSchema, createValidationPolicy(false)),
+);
 const strictValidator = compileSchema(querySnapshotSchema(rawSchema, createValidationPolicy(true)));
 
 export function createSemanticSurface(init: {
@@ -89,8 +91,8 @@ export function createSemanticSurface(init: {
 }): SemanticSurface {
   return {
     ...init,
-    metric: (name: string) => init.metricsByName.get(name),
-    dimension: (name: string) => init.dimensionsByName.get(name),
+    metric: (name: string): SemanticMetric | undefined => init.metricsByName.get(name),
+    dimension: (name: string): SemanticDimension | undefined => init.dimensionsByName.get(name),
   };
 }
 
@@ -105,8 +107,12 @@ function errorPathOf(error: ErrorObject): string {
 }
 
 function compareDataContextIssues(left: DataContextIssue, right: DataContextIssue): number {
-  if (left.path !== right.path) return left.path < right.path ? -1 : 1;
-  if (left.message !== right.message) return left.message < right.message ? -1 : 1;
+  if (left.path !== right.path) {
+    return left.path < right.path ? -1 : 1;
+  }
+  if (left.message !== right.message) {
+    return left.message < right.message ? -1 : 1;
+  }
   return 0;
 }
 
@@ -114,13 +120,18 @@ function validateSnapshotSchema(
   value: unknown,
   policy?: QueryValidationPolicy,
 ): DataContextIssue[] {
-  const validator = !policy
-    ? neutralValidator
-    : policy.strict
-      ? strictValidator
-      : relaxedValidator;
-  if (validator(value)) return [];
-  const issues = topLevelErrors(validator.errors).map((error) => ({
+  let validator;
+  if (!policy) {
+    validator = neutralValidator;
+  } else if (policy.strict) {
+    validator = strictValidator;
+  } else {
+    validator = relaxedValidator;
+  }
+  if (validator(value)) {
+    return [];
+  }
+  const issues = topLevelErrors(validator.errors).map((error): { code: string; path: string; message: string } => ({
     code: 'DATA_CONTEXT_SCHEMA_ERROR',
     path: errorPathOf(error),
     message: error.message ?? 'invalid data context',
@@ -130,30 +141,38 @@ function validateSnapshotSchema(
 
 function parseValueDomain(description: string): string[] | null {
   const match = VALUE_DOMAIN_PATTERN.exec(description);
-  if (!match?.[1]) return null;
+  if (!match?.[1]) {
+    return null;
+  }
   const values = match[1]
     .split('、')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+    .map((part): string => part.trim())
+    .filter((part): boolean => part.length > 0);
   return values.length > 0 ? values : null;
 }
 
 function parseGranularities(raw: unknown, isTime: boolean): string[] {
-  if (!isTime) return [];
+  if (!isTime) {
+    return [];
+  }
   return String(raw ?? '')
     .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
+    .map((part): string => part.trim())
+    .filter((part): boolean => part.length > 0);
 }
 
 function stringList(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.map((item) => String(item)) : [];
+  return Array.isArray(raw) ? raw.map((item): string => String(item)) : [];
 }
 
 function sameStringArray(left: string[] | null, right: string[] | null): boolean {
-  if (left === right) return true;
-  if (!left || !right || left.length !== right.length) return false;
-  return left.every((item, idx) => item === right[idx]);
+  if (left === right) {
+    return true;
+  }
+  if (!left || !right || left.length !== right.length) {
+    return false;
+  }
+  return left.every((item, idx): boolean => item === right[idx]);
 }
 
 function sameMetric(left: SemanticMetric, right: SemanticMetric): boolean {
@@ -188,7 +207,10 @@ function indexNameAndAliases<T extends { name: string }>(
 ): void {
   const previous = index.get(item.name);
   if (previous !== undefined && !equals(previous, item)) {
-    throw new DataContextError('DATA_CONTEXT_NAME_AMBIGUOUS', 'Conflicting canonical semantic names');
+    throw new DataContextError(
+      'DATA_CONTEXT_NAME_AMBIGUOUS',
+      'Conflicting canonical semantic names',
+    );
   }
   index.set(item.name, item);
   for (const alias of stringList(declaration.aliases)) {
@@ -208,10 +230,16 @@ function resolveAliases<T>(
   const canonical = new Map(index);
   const ambiguous = new Map<string, string[]>();
   for (const [alias, names] of aliases) {
-    if (canonical.has(alias)) continue;
+    if (canonical.has(alias)) {
+      continue;
+    }
     if (names.size === 1) {
-      const onlyName = names.values().next().value as string;
-      index.set(alias, canonical.get(onlyName)!);
+      const [onlyName] = names;
+      const item = canonical.get(onlyName);
+      if (item === undefined) {
+        throw new Error('Alias refers to an unknown canonical name');
+      }
+      index.set(alias, item);
     } else {
       ambiguous.set(alias, [...names].sort());
     }
@@ -225,7 +253,9 @@ function projectSchemaMetrics(
   metricAliases: Map<string, Set<string>>,
 ): void {
   for (const rawMetric of rawMetrics) {
-    if (!isRecord(rawMetric)) continue;
+    if (!isRecord(rawMetric)) {
+      continue;
+    }
     const metric: SemanticMetric = {
       name: String(rawMetric.name),
       fieldType: String(rawMetric.type),
@@ -258,7 +288,9 @@ function projectObjectField(
     };
     indexNameAndAliases(measures, measure, declaration, measureAliases, sameMetric);
   }
-  if (!isTime && !roleHints.has('dimension')) return;
+  if (!isTime && !roleHints.has('dimension')) {
+    return;
+  }
   const sensitive = Boolean(declaration.sensitive);
   const dimension: SemanticDimension = {
     name: String(declaration.name),
@@ -308,7 +340,9 @@ function metricEntriesForSchema(schema: Record<string, unknown>): MetricEntry[] 
   const rawMetrics = Array.isArray(schema.metrics) ? schema.metrics : [];
   const entries: MetricEntry[] = [];
   for (const rawMetric of rawMetrics) {
-    if (!isRecord(rawMetric)) continue;
+    if (!isRecord(rawMetric)) {
+      continue;
+    }
     entries.push({
       businessDomain,
       name: String(rawMetric.name),
@@ -326,7 +360,9 @@ function dimensionEntryFromField(
 ): DimensionEntry | null {
   const roleHints = new Set(stringList(field.roleHints));
   const isTime = roleHints.has('time');
-  if (!isTime && !roleHints.has('dimension')) return null;
+  if (!isTime && !roleHints.has('dimension')) {
+    return null;
+  }
   const sensitive = Boolean(field.sensitive);
   return {
     businessDomain,
@@ -346,9 +382,13 @@ function dimensionEntriesForSchema(schema: Record<string, unknown>): DimensionEn
   for (const rawObject of objects) {
     const fields = isRecord(rawObject) && Array.isArray(rawObject.fields) ? rawObject.fields : [];
     for (const rawField of fields) {
-      if (!isRecord(rawField)) continue;
+      if (!isRecord(rawField)) {
+        continue;
+      }
       const entry = dimensionEntryFromField(businessDomain, rawField);
-      if (entry) entries.push(entry);
+      if (entry) {
+        entries.push(entry);
+      }
     }
   }
   return entries;
@@ -365,12 +405,16 @@ export function parseDataContext(
   const surfaces = new Map<string, SemanticSurface>();
   const metricEntries: MetricEntry[] = [];
   const dimensionEntries: DimensionEntry[] = [];
-  const environments = Array.isArray(value.executionEnvironments) ? value.executionEnvironments : [];
+  const environments = Array.isArray(value.executionEnvironments)
+    ? value.executionEnvironments
+    : [];
 
   for (const rawEnv of environments) {
     const schemas = isRecord(rawEnv) && Array.isArray(rawEnv.schemas) ? rawEnv.schemas : [];
     for (const rawSchema of schemas) {
-      if (!isRecord(rawSchema)) continue;
+      if (!isRecord(rawSchema)) {
+        continue;
+      }
       const surface = projectSurface(rawSchema);
       if (surfaces.has(surface.businessDomain)) {
         return {
@@ -396,7 +440,7 @@ export function parseDataContext(
       surfacesByDomain: surfaces,
       metricEntries,
       dimensionEntries,
-      surface: (businessDomain: string) => surfaces.get(businessDomain),
+      surface: (businessDomain: string): SemanticSurface | undefined => surfaces.get(businessDomain),
     },
     issues: [],
   };

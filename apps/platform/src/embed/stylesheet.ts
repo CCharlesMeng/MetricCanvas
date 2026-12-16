@@ -8,17 +8,19 @@ interface StylesheetEntry {
 const activeStylesheets = new Map<string, StylesheetEntry>();
 
 function waitForLink(link: HTMLLinkElement, href: string): Promise<void> {
-  if (link.sheet) return Promise.resolve();
-  return new Promise<void>((resolve, reject) => {
-    const cleanup = () => {
+  if (link.sheet) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve, reject): void => {
+    const cleanup = (): void => {
       link.removeEventListener('load', onLoad);
       link.removeEventListener('error', onError);
     };
-    const onLoad = () => {
+    const onLoad = (): void => {
       cleanup();
       resolve();
     };
-    const onError = () => {
+    const onError = (): void => {
       cleanup();
       reject(new Error(`无法加载 MetricCanvas 工作台样式表：${href}`));
     };
@@ -29,7 +31,9 @@ function waitForLink(link: HTMLLinkElement, href: string): Promise<void> {
 
 function findExistingStylesheet(href: string): HTMLLinkElement | null {
   for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
-    if (link.href === href) return link;
+    if (link.href === href) {
+      return link;
+    }
   }
   return null;
 }
@@ -47,14 +51,20 @@ export async function acquireWorkbenchStylesheet(
   moduleUrl: string,
   autoLoad: boolean,
 ): Promise<() => void> {
-  if (stylesheetUrl === false || typeof document === 'undefined') return () => {};
-  const href =
-    typeof stylesheetUrl === 'string'
-      ? new URL(stylesheetUrl, document.baseURI).href
-      : autoLoad
-        ? resolveDefaultStylesheetUrl(moduleUrl)
-        : null;
-  if (!href) return () => {};
+  if (stylesheetUrl === false || typeof document === 'undefined') {
+    return (): void => {};
+  }
+  let href: string | null;
+  if (typeof stylesheetUrl === 'string') {
+    href = new URL(stylesheetUrl, document.baseURI).href;
+  } else if (autoLoad) {
+    href = resolveDefaultStylesheetUrl(moduleUrl);
+  } else {
+    href = null;
+  }
+  if (!href) {
+    return (): void => {};
+  }
 
   let entry = activeStylesheets.get(href);
   if (!entry) {
@@ -67,8 +77,10 @@ export async function acquireWorkbenchStylesheet(
       link.dataset.metriccanvasWorkbenchCss = href;
       document.head.appendChild(link);
     }
-    const ready = waitForLink(link, href).catch((error) => {
-      if (owned) link.remove();
+    const ready = waitForLink(link, href).catch((error: unknown): never => {
+      if (owned) {
+        link.remove();
+      }
       activeStylesheets.delete(href);
       throw error;
     });
@@ -85,15 +97,21 @@ export async function acquireWorkbenchStylesheet(
   }
 
   let released = false;
-  return () => {
-    if (released) return;
+  return (): void => {
+    if (released) {
+      return;
+    }
     released = true;
     const current = activeStylesheets.get(href);
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     current.refs = Math.max(0, current.refs - 1);
     if (current.refs === 0) {
       activeStylesheets.delete(href);
-      if (current.owned) current.link.remove();
+      if (current.owned) {
+        current.link.remove();
+      }
     }
   };
 }

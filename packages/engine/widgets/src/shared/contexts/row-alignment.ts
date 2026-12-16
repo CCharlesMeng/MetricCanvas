@@ -29,7 +29,9 @@ const participants = new Set<RowAlignmentTracks>();
 const listeners = new Set<() => void>();
 
 function notify(): void {
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function publishRowAlignment(tracks: RowAlignmentTracks): RowAlignmentHandle {
@@ -37,11 +39,13 @@ export function publishRowAlignment(tracks: RowAlignmentTracks): RowAlignmentHan
   notify();
   return {
     changed: notify,
-    release: () => {
-      if (!participants.delete(tracks)) return;
+    release: (): void => {
+      if (!participants.delete(tracks)) {
+        return;
+      }
       tracks.apply([]);
       notify();
-    }
+    },
   };
 }
 
@@ -52,7 +56,7 @@ export function rowAlignmentParticipants(): readonly RowAlignmentTracks[] {
 /** 订阅参与者集合或轨道内容的变化;返回取消订阅函数。 */
 export function subscribeRowAlignment(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
+  return (): void => {
     listeners.delete(listener);
   };
 }

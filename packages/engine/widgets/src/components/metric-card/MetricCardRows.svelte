@@ -1,7 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { FieldBinding, MetricCardProps, MetricCardRow, Row } from '@metriccanvas/page/internal';
+  import type {
+    FieldBinding,
+    MetricCardProps,
+    MetricCardRow,
+    Row,
+  } from '@metriccanvas/page/internal';
   import type { MetricDataSlots } from '../../shared/component-data';
   import Skeleton from '../../shared/Skeleton.svelte';
   import {
@@ -9,7 +14,7 @@
     resolveMetricChangeDisplay,
     resolveMetricRowRecord,
     resolveMetricValueDisplay,
-    resolveRowDefinitionCode
+    resolveRowDefinitionCode,
   } from './metric-card-model';
 
   interface Props {
@@ -35,16 +40,24 @@
     rowDefinitionTip,
     onlink,
     linkHref,
-    onaction
+    onaction,
   }: Props = $props();
 
-  function activateLink(field: FieldBinding, event: MouseEvent) {
+  function activateLink(field: FieldBinding, event: MouseEvent): void {
     const row = resolveMetricRowRecord(field, data);
-    if (row) onlink?.(row, event);
+    if (row) {
+      onlink?.(row, event);
+    }
   }
 
-  function handleLinkKeydown(field: FieldBinding, event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
-    if (!linkHref?.(resolveMetricRowRecord(field, data) ?? {}) && (event.key === 'Enter' || event.key === ' ')) {
+  function handleLinkKeydown(
+    field: FieldBinding,
+    event: KeyboardEvent & { currentTarget: HTMLAnchorElement },
+  ): void {
+    if (
+      !linkHref?.(resolveMetricRowRecord(field, data) ?? {}) &&
+      (event.key === 'Enter' || event.key === ' ')
+    ) {
       event.preventDefault();
       event.currentTarget.click();
     }
@@ -105,7 +118,7 @@
         class="value-line value-link"
         data-metric-row-action
         aria-label={`${row.label} ${formatMetricFieldText(row.valueField, data, row.unit)}`}
-        onclick={() => onaction?.(action)}
+        onclick={(): void => onaction?.(action)}
       >
         {@render metricValue(row, display)}
       </button>
@@ -114,11 +127,11 @@
         {href}
         role={href ? undefined : 'button'}
         tabindex={href ? undefined : 0}
-        onkeydown={(event) => handleLinkKeydown(row.valueField, event)}
+        onkeydown={(event): void => handleLinkKeydown(row.valueField, event)}
         class="value-line value-link"
         data-metric-row-link
         aria-label={`${row.label} ${formatMetricFieldText(row.valueField, data, row.unit)}`}
-        onclick={(event) => activateLink(row.valueField, event)}
+        onclick={(event): void => activateLink(row.valueField, event)}
       >
         {@render metricValue(row, display)}
       </a>
@@ -139,7 +152,7 @@
                 data-metric-change-action
                 aria-label={`${item.label} ${item.text}${item.unit ?? ''}`}
                 style:color={item.colorStyle}
-                onclick={() => onaction?.(changeAction)}
+                onclick={(): void => onaction?.(changeAction)}
               >
                 {@render metricChangeValue(item)}
               </button>

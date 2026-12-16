@@ -3,9 +3,15 @@ import {
   createTableUnionProgress,
   defaultSourceView,
   initialTableViews,
+  type ScreenProgress,
   remoteHeaderDefaultSources,
 } from '@metriccanvas/data-execution/runtime';
-import { affectedSourceIds, type TableQueryView } from '@metriccanvas/page/internal';
+import {
+  type DataSnapshot,
+  type EffectiveQuery,
+  affectedSourceIds,
+  type TableQueryView,
+} from '@metriccanvas/page/internal';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
 import { createTableSession, type TableSession } from '../table/session';
 import {
@@ -30,15 +36,11 @@ import {
   initializeSessionSnapshots,
   publishSessionSnapshots,
 } from './snapshots';
-import type {
-  OrchestratorOptions,
-  OrchestratorSession,
-  OrchestratorSessionContext,
-} from './types';
+import type { OrchestratorOptions, OrchestratorSession, OrchestratorSessionContext } from './types';
 
 function readInitialFilters(options: OrchestratorOptions): FilterValues {
   let values: FilterValues = options.filters ? new Map() : options.defaults;
-  const first = options.filters?.subscribe((next) => {
+  const first = options.filters?.subscribe((next): void => {
     values = next;
   });
   first?.();
@@ -48,19 +50,23 @@ function readInitialFilters(options: OrchestratorOptions): FilterValues {
 function attachTableSessions(ctx: OrchestratorSessionContext): void {
   for (const id of ctx.ids) {
     const source = ctx.page.dataSources[id];
-    if (source?.source.type === 'inline') continue;
+    if (source?.source.type === 'inline') {
+      continue;
+    }
     ctx.tables.set(
       id,
       createTableSession(
         initialTableView(ctx.page, id, ctx.compiled.limits.get(id), ctx.initialization.views),
-        (nextView, previousView) => {
+        (nextView, previousView): void => {
           const targets = new Set([id]);
           if (pinnedFilterKey(nextView) !== pinnedFilterKey(previousView)) {
-            for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) targets.add(pinnedId);
+            for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
+              targets.add(pinnedId);
+            }
           }
           refetchSources(ctx, targets);
         },
-        (view, field, previous) => ctx.program.prepareView(id, ctx.values, view, field, previous),
+        (view, field, previous): TableQueryView => ctx.program.prepareView(id, ctx.values, view, field, previous),
         ctx.initialization.defaults.get(id),
       ),
     );
@@ -75,20 +81,27 @@ function syncLocalTableView(
   const previous = ctx.localTableViews.get(id) ?? defaultSourceView(ctx.page, id);
   const next = structuredClone(view);
   ctx.localTableViews.set(id, next);
-  if (pinnedFilterKey(previous) === pinnedFilterKey(next)) return;
+  if (pinnedFilterKey(previous) === pinnedFilterKey(next)) {
+    return;
+  }
   const pinnedIds = pinnedFollowSourceIds(ctx.page, id);
-  if (pinnedIds.length) refetchSources(ctx, new Set(pinnedIds));
+  if (pinnedIds.length) {
+    refetchSources(ctx, new Set(pinnedIds));
+  }
 }
 
 function syncSessionPresentation(ctx: OrchestratorSessionContext): void {
   const changed = new Set([...reconcileSessionColumns(ctx), ...reconcileSessionDemand(ctx)]);
-  if (changed.size) refetchSources(ctx, changed);
-  else publishSessionSnapshots(ctx);
+  if (changed.size) {
+    refetchSources(ctx, changed);
+  } else {
+    publishSessionSnapshots(ctx);
+  }
 }
 
 function activateSessionDemand(ctx: OrchestratorSessionContext): void {
   const loading = [...demandedSourceIds(ctx)].filter(
-    (id) => ctx.raw.get(id)?.status === 'loading' && !ctx.requests.has(id),
+    (id): boolean => ctx.raw.get(id)?.status === 'loading' && !ctx.requests.has(id),
   );
   refetchSources(ctx, new Set(loading), true);
 }
@@ -97,8 +110,12 @@ function disposeSession(ctx: OrchestratorSessionContext): void {
   ctx.disposed = true;
   cancelProgressPublish(ctx);
   ctx.unsubscribe?.();
-  for (const table of ctx.tables.values()) table.dispose();
-  for (const controller of ctx.requests.values()) controller.abort();
+  for (const table of ctx.tables.values()) {
+    table.dispose();
+  }
+  for (const controller of ctx.requests.values()) {
+    controller.abort();
+  }
   ctx.program.dispose();
 }
 
@@ -166,16 +183,16 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
   initializeSessionSnapshots(ctx);
   ctx.snapshots = computeScreenSnapshots(ctx);
   ctx.factKey = JSON.stringify(ctx.timeContext.displayInputs?.());
-  ctx.unsubscribe = ctx.filters?.subscribe((next) => handleFilterChange(ctx, next));
+  ctx.unsubscribe = ctx.filters?.subscribe((next): void => handleFilterChange(ctx, next));
   const initialLoading = [...demandedSourceIds(ctx)].filter(
-    (id) => !ctx.matched.has(id) && ctx.raw.get(id)?.status === 'loading',
+    (id): boolean => !ctx.matched.has(id) && ctx.raw.get(id)?.status === 'loading',
   );
   refetchSources(ctx, new Set(initialLoading), true);
 
   return {
-    syncPresentation: () => syncSessionPresentation(ctx),
-    activate: () => activateSessionDemand(ctx),
-    refresh: (id: string) => {
+    syncPresentation: (): void => syncSessionPresentation(ctx),
+    activate: (): void => activateSessionDemand(ctx),
+    refresh: (id: string): void => {
       const targets = new Set([id, ...pinnedFollowSourceIds(ctx.page, id)]);
       for (const target of targets) {
         ctx.resumed.add(target);
@@ -183,15 +200,19 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       }
       refetchSources(ctx, targets);
     },
-    refreshAll: () => {
+    refreshAll: (): void => {
       const queryIds = [...demandedSourceIds(ctx)].filter(
-        (id) => ctx.page.dataSources[id]?.source.type !== 'inline',
+        (id): boolean => ctx.page.dataSources[id]?.source.type !== 'inline',
       );
-      if (!queryIds.length) return;
+      if (!queryIds.length) {
+        return;
+      }
       const targets = new Set<string>();
       for (const id of queryIds) {
         targets.add(id);
-        for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) targets.add(pinnedId);
+        for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
+          targets.add(pinnedId);
+        }
       }
       for (const target of targets) {
         ctx.resumed.add(target);
@@ -199,16 +220,16 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       }
       refetchSources(ctx, targets);
     },
-    syncLocalTableView: (id: string, view: TableQueryView) => syncLocalTableView(ctx, id, view),
+    syncLocalTableView: (id: string, view: TableQueryView): void => syncLocalTableView(ctx, id, view),
     program: ctx.program,
     tables: ctx.tables,
-    views: () => captureTableViews(ctx),
+    views: (): Map<string, TableQueryView> => captureTableViews(ctx),
     year: ctx.year,
-    current: () => ctx.snapshots,
-    raw: () => new Map(ctx.raw),
-    progress: () => new Map(ctx.progress),
-    screen: (id: string) => ctx.progress.get(id),
-    queries: () =>
+    current: (): Map<string, DataSnapshot> => ctx.snapshots,
+    raw: (): Map<string, DataSnapshot> => new Map(ctx.raw),
+    progress: (): Map<string, ScreenProgress> => new Map(ctx.progress),
+    screen: (id: string): ScreenProgress | undefined => ctx.progress.get(id),
+    queries: (): ReadonlyMap<string, EffectiveQuery> =>
       ctx.program.captureQueries(
         ctx.values,
         captureTableViews(ctx),
@@ -216,9 +237,9 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
         ctx.getSelections(),
         captureLocalTableViews(ctx),
       ),
-    mutable: (id: string) => isMutableTableSource(ctx, id),
-    pageSize: (id: string) =>
+    mutable: (id: string): boolean => isMutableTableSource(ctx, id),
+    pageSize: (id: string): number | undefined =>
       ctx.compiled.limits.has(id) ? ctx.tables.get(id)?.snapshot().pageSize : undefined,
-    dispose: () => disposeSession(ctx),
+    dispose: (): void => disposeSession(ctx),
   };
 }

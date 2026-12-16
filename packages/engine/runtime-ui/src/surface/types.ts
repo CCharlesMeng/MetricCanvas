@@ -23,7 +23,7 @@ import type {
 import type { compilePresentation } from '../../../runtime/src/internal';
 import type { TableViewState } from '../../../widgets/src/internal';
 import type { RuntimeSurfaceProps } from '../composition-types';
-import type { ExportTaskState } from '../export-controller';
+import type { ExportTaskState } from '../export/task-lifecycle';
 import type { PendingPeriodChoice } from '../filters/pending-period-mode';
 import type { regionMapSelection } from '../region-map';
 import type { ReportExportContext } from '../report-export/report-export-context';
@@ -133,7 +133,7 @@ export interface TimeContextSnapshot {
 
 // inline 页面不访问数据网关;候选值能力缺席即不可用,不需要抛错桩。
 export const inlineGateway: RuntimeDataGateway = {
-  async fetchData() {
+  async fetchData(): Promise<never> {
     throw new Error('inline 页面不应访问数据网关');
   },
 };
@@ -148,7 +148,9 @@ export function configurationIssue(
       '数据网关必须实现 fetchData；候选值和指标定义端口可选，声明时必须为函数。',
     );
   }
-  if (mode === 'inline') return null;
+  if (mode === 'inline') {
+    return null;
+  }
   if (gatewayValue === undefined) {
     return configurationError('DATA_GATEWAY_REQUIRED', `${mode} 页面必须提供数据网关。`);
   }
@@ -189,7 +191,7 @@ export function patchTouches(
   patch: Partial<SurfaceLifecycleSnapshot>,
   keys: ReadonlyArray<keyof SurfaceLifecycleSnapshot>,
 ): boolean {
-  return keys.some((key) => key in patch);
+  return keys.some((key): boolean => key in patch);
 }
 
 export interface LifecycleSignalGetters {
@@ -203,29 +205,77 @@ export interface LifecycleSignalGetters {
 
 export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLifecycleSnapshot {
   return {
-    get pageState() { return signals.getPageState(); },
-    get initializing() { return signals.getInitializing(); },
-    get sourceSnapshot() { return signals.getSourceSnapshot(); },
-    get snapshots() { return signals.getDataSlice().snapshots; },
-    get tableViews() { return signals.getDataSlice().tableViews; },
-    get tablePageSizes() { return signals.getDataSlice().tablePageSizes; },
-    get appliedTableHeaderFilters() { return signals.getDataSlice().appliedTableHeaderFilters; },
-    get tableRevision() { return signals.getDataSlice().tableRevision; },
-    get blockedFilters() { return signals.getFilterSlice().blockedFilters; },
-    get confirmationFilters() { return signals.getFilterSlice().confirmationFilters; },
-    get preparingFilters() { return signals.getFilterSlice().preparingFilters; },
-    get initialPeriodModes() { return signals.getFilterSlice().initialPeriodModes; },
-    get chosenPendingPeriods() { return signals.getFilterSlice().chosenPendingPeriods; },
-    get filterValues() { return signals.getFilterSlice().filterValues; },
-    get pageParams() { return signals.getFilterSlice().pageParams; },
-    get filterRevision() { return signals.getFilterSlice().filterRevision; },
-    get dimensionCandidates() { return signals.getFilterSlice().dimensionCandidates; },
-    get declarations() { return signals.getFilterSlice().declarations; },
-    get candidateClock() { return signals.getFilterSlice().candidateClock; },
-    get resolvedFinalizationDates() { return signals.getFilterSlice().resolvedFinalizationDates; },
-    get initialTabs() { return signals.getNavSlice().initialTabs; },
-    get tabSelections() { return signals.getNavSlice().tabSelections; },
-    get selectedGroup() { return signals.getNavSlice().selectedGroup; },
-    get fetchMetricDefinitions() { return signals.getNavSlice().fetchMetricDefinitions; },
+    get pageState(): PageState {
+      return signals.getPageState();
+    },
+    get initializing(): boolean {
+      return signals.getInitializing();
+    },
+    get sourceSnapshot(): DisplaySnapshot | undefined {
+      return signals.getSourceSnapshot();
+    },
+    get snapshots(): PageDataSnapshots {
+      return signals.getDataSlice().snapshots;
+    },
+    get tableViews(): Record<string, TableViewState> {
+      return signals.getDataSlice().tableViews;
+    },
+    get tablePageSizes(): Record<string, number> {
+      return signals.getDataSlice().tablePageSizes;
+    },
+    get appliedTableHeaderFilters(): Record<string, TableHeaderFilters> {
+      return signals.getDataSlice().appliedTableHeaderFilters;
+    },
+    get tableRevision(): number {
+      return signals.getDataSlice().tableRevision;
+    },
+    get blockedFilters(): string[] {
+      return signals.getFilterSlice().blockedFilters;
+    },
+    get confirmationFilters(): string[] {
+      return signals.getFilterSlice().confirmationFilters;
+    },
+    get preparingFilters(): string[] {
+      return signals.getFilterSlice().preparingFilters;
+    },
+    get initialPeriodModes(): ReadonlyMap<string, PeriodMode> {
+      return signals.getFilterSlice().initialPeriodModes;
+    },
+    get chosenPendingPeriods(): ReadonlyMap<string, PendingPeriodChoice> {
+      return signals.getFilterSlice().chosenPendingPeriods;
+    },
+    get filterValues(): FilterValues {
+      return signals.getFilterSlice().filterValues;
+    },
+    get pageParams(): PageParamValues {
+      return signals.getFilterSlice().pageParams;
+    },
+    get filterRevision(): number {
+      return signals.getFilterSlice().filterRevision;
+    },
+    get dimensionCandidates(): DimensionValuesSnapshots {
+      return signals.getFilterSlice().dimensionCandidates;
+    },
+    get declarations(): FilterDeclaration[] {
+      return signals.getFilterSlice().declarations;
+    },
+    get candidateClock(): Date {
+      return signals.getFilterSlice().candidateClock;
+    },
+    get resolvedFinalizationDates(): ReadonlyMap<string, string> | undefined {
+      return signals.getFilterSlice().resolvedFinalizationDates;
+    },
+    get initialTabs(): ReadonlyMap<string, string> {
+      return signals.getNavSlice().initialTabs;
+    },
+    get tabSelections(): Record<string, string> {
+      return signals.getNavSlice().tabSelections;
+    },
+    get selectedGroup(): string | undefined {
+      return signals.getNavSlice().selectedGroup;
+    },
+    get fetchMetricDefinitions(): RuntimeDataGateway['fetchMetricDefinitions'] {
+      return signals.getNavSlice().fetchMetricDefinitions;
+    },
   };
 }

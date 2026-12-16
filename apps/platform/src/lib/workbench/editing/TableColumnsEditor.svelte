@@ -3,7 +3,11 @@
   import { Input, Select, Switch } from '@metriccanvas/ui';
   import { usePlatformServices } from '../../integration/services';
   import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
-  import { editTableColumn, moveTableColumn, type TableColumnInteractionPatch } from './schema-editor';
+  import {
+    editTableColumn,
+    moveTableColumn,
+    type TableColumnInteractionPatch,
+  } from './schema-editor';
 
   interface LeafColEntry {
     indices: number[];
@@ -38,69 +42,91 @@
   const asObj = (v: unknown): Record<string, unknown> | null =>
     v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
-  onMount(() => {
+  onMount((): (() => void) => {
     const controller = new AbortController();
     void services.pageAssets
       .list({ page: 1, pageSize: 50 }, controller.signal)
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        targetPages = res.items.map((item) => ({
+      .then((res): void => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        targetPages = res.items.map((item): { value: string; label: string } => ({
           value: item.pageId,
           label: item.description ? `${item.pageId} · ${item.description.slice(0, 18)}` : item.pageId,
         }));
       })
-      .catch(() => {
+      .catch((): void => {
         /* Target page directory is optional; fallback keeps current selection editable. */
       });
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 
-  const pageFilters = $derived.by(() => {
+  const pageFilters = $derived.by((): Array<{ value: string; label: string }> => {
     const raw = (draft.canvasDocument as Record<string, unknown>).filters;
     return (Array.isArray(raw) ? raw : [])
       .map(asObj)
       .filter((f): f is Record<string, unknown> => f !== null && typeof f.id === 'string')
-      .map((f) => ({ value: String(f.id), label: typeof f.label === 'string' && f.label ? f.label : String(f.id) }));
+      .map((f): { value: string; label: string } => ({
+        value: String(f.id),
+        label: typeof f.label === 'string' && f.label ? f.label : String(f.id),
+      }));
   });
 
-  function readClickInfo(col: Record<string, unknown>): Pick<LeafColEntry, 'clickMode' | 'filterId' | 'targetPageId'> {
+  function readClickInfo(
+    col: Record<string, unknown>,
+  ): Pick<LeafColEntry, 'clickMode' | 'filterId' | 'targetPageId'> {
     const sel = asObj(col.selection);
     const writes = asObj(sel?.writes);
-    if (writes && Object.keys(writes).length > 0) {
-      return { clickMode: 'filter', filterId: Object.keys(writes)[0]!, targetPageId: '' };
+    const filterId = writes && Object.keys(writes)[0];
+    if (typeof filterId === 'string') {
+      return { clickMode: 'filter', filterId, targetPageId: '' };
     }
     const nav = asObj(col.navigate);
     if (typeof nav?.href === 'string' && nav.href) {
       const pageId = nav.href.replace(/^\/pages\//, '');
       return { clickMode: 'navigate', filterId: '', targetPageId: pageId };
     }
-    return { clickMode: 'none', filterId: pageFilters[0]?.value ?? '', targetPageId: targetPages[0]?.value ?? '' };
+    return {
+      clickMode: 'none',
+      filterId: pageFilters[0]?.value ?? '',
+      targetPageId: targetPages[0]?.value ?? '',
+    };
   }
 
   const columns = $derived.by((): LeafColEntry[] => {
-    const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
-    const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
+    const sections = Array.isArray(draft.canvasDocument.sections)
+      ? draft.canvasDocument.sections
+      : [];
+    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
+    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
     const rawCols = asObj(comp?.props)?.columns;
     const list: LeafColEntry[] = [];
-    const visit = (items: unknown, prefix: number[]) => {
-      if (!Array.isArray(items)) return;
-      items.forEach((raw, idx) => {
+    const visit = (items: unknown, prefix: number[]): void => {
+      if (!Array.isArray(items)) {
+        return;
+      }
+      items.forEach((raw, idx): void => {
         const col = asObj(raw);
-        if (!col) return;
+        if (!col) {
+          return;
+        }
         const indices = [...prefix, idx];
         if (col.kind === 'group') {
           visit(col.children, indices);
           return;
         }
-        const fieldName = typeof col.field === 'string' ? col.field : String(asObj(col.field)?.field ?? '');
+        const fieldName =
+          typeof col.field === 'string' ? col.field : String(asObj(col.field)?.field ?? '');
         const click = readClickInfo(col);
         list.push({
           indices,
-          topIndex: indices[0]!,
+          topIndex: prefix[0] ?? idx,
           canReorder: indices.length === 1,
-          title: typeof col.title === 'string' && col.title ? col.title : fieldName || `列 ${list.length + 1}`,
+          title:
+            typeof col.title === 'string' && col.title
+              ? col.title
+              : fieldName || `列 ${list.length + 1}`,
           width: typeof col.width === 'number' ? col.width : undefined,
           align: col.align === 'left' || col.align === 'right' ? col.align : undefined,
           fixed: col.fixed === 'left' || col.fixed === 'right' ? col.fixed : undefined,
@@ -113,29 +139,39 @@
     return list;
   });
 
-  const topColumnCount = $derived.by(() => {
-    const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
-    const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
+  const topColumnCount = $derived.by((): number => {
+    const sections = Array.isArray(draft.canvasDocument.sections)
+      ? draft.canvasDocument.sections
+      : [];
+    const section = sections.map(asObj).find((s): boolean => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
-    const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
+    const comp = comps.map(asObj).find((c): boolean => c?.id === locator.componentId);
     const rawCols = asObj(comp?.props)?.columns;
     return Array.isArray(rawCols) ? rawCols.length : 0;
   });
 
   const activeCol = $derived(columns[Math.min(selectedIdx, Math.max(0, columns.length - 1))] ?? null);
 
-  function patchColumn(patch: TableColumnInteractionPatch) {
-    if (!activeCol || busy) return;
+  function patchColumn(patch: TableColumnInteractionPatch): void {
+    if (!activeCol || busy) {
+      return;
+    }
     onApplyDraft(editTableColumn(draft, locator, activeCol.indices, patch));
   }
 
-  function reorder(col: LeafColEntry, delta: -1 | 1) {
-    if (!col.canReorder || busy) return;
+  function reorder(col: LeafColEntry, delta: -1 | 1): void {
+    if (!col.canReorder || busy) {
+      return;
+    }
     const to = col.topIndex + delta;
-    if (to < 0 || to >= topColumnCount) return;
+    if (to < 0 || to >= topColumnCount) {
+      return;
+    }
     const res = moveTableColumn(draft, locator, col.topIndex, to);
     onApplyDraft(res);
-    if (res.ok) selectedIdx = Math.max(0, Math.min(columns.length - 1, selectedIdx + delta));
+    if (res.ok) {
+      selectedIdx = Math.max(0, Math.min(columns.length - 1, selectedIdx + delta));
+    }
   }
 </script>
 
@@ -149,8 +185,8 @@
           role="option"
           tabindex="0"
           aria-selected={activeCol?.indices.join('-') === col.indices.join('-')}
-          onclick={() => (selectedIdx = idx)}
-          onkeydown={(e) => {
+          onclick={(): number => (selectedIdx = idx)}
+          onkeydown={(e): void => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               selectedIdx = idx;
@@ -168,7 +204,7 @@
                 class="move-btn"
                 aria-label={`上移 ${col.title}`}
                 disabled={busy || col.topIndex === 0}
-                onclick={(e) => {
+                onclick={(e): void => {
                   e.stopPropagation();
                   reorder(col, -1);
                 }}>↑</button>
@@ -177,7 +213,7 @@
                 class="move-btn"
                 aria-label={`下移 ${col.title}`}
                 disabled={busy || col.topIndex >= topColumnCount - 1}
-                onclick={(e) => {
+                onclick={(e): void => {
                   e.stopPropagation();
                   reorder(col, 1);
                 }}>↓</button>
@@ -196,7 +232,7 @@
             label="列名"
             value={activeCol.title}
             disabled={busy}
-            oncommit={(v) => patchColumn({ title: v })}
+            oncommit={(v): void => patchColumn({ title: v })}
           />
         </div>
         <div class="detail-grid">
@@ -207,7 +243,7 @@
               type="number"
               value={activeCol.width === undefined ? '' : String(activeCol.width)}
               disabled={busy}
-              oncommit={(v) => patchColumn({ width: v.trim() ? Number(v) : undefined })}
+              oncommit={(v): void => patchColumn({ width: v.trim() ? Number(v) : undefined })}
             />
           </div>
           <div class="detail-field">
@@ -221,7 +257,7 @@
                 { value: 'left', label: '左对齐' },
                 { value: 'right', label: '右对齐' },
               ]}
-              onchange={(v) => patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
+              onchange={(v): void => patchColumn({ align: (v || undefined) as 'left' | 'right' | undefined })}
             />
           </div>
         </div>
@@ -236,7 +272,7 @@
               { value: 'left', label: '固定左侧' },
               { value: 'right', label: '固定右侧' },
             ]}
-            onchange={(v) => patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
+            onchange={(v): void => patchColumn({ fixed: (v || undefined) as 'left' | 'right' | undefined })}
           />
         </div>
         <div class="switch-row">
@@ -245,7 +281,7 @@
             label="点击表头排序"
             value={activeCol.sortable}
             disabled={busy}
-            onchange={(checked) => patchColumn({ sortable: checked })}
+            onchange={(checked): void => patchColumn({ sortable: checked })}
           />
         </div>
         <div class="detail-field click-block">
@@ -259,7 +295,7 @@
               ...(pageFilters.length ? [{ value: 'filter', label: '联动筛选本页' }] : []),
               { value: 'navigate', label: '跳转目标页面' },
             ]}
-            onchange={(mode) => {
+            onchange={(mode): void => {
               if (mode === 'filter') {
                 patchColumn({ clickMode: 'filter', filterId: activeCol.filterId || pageFilters[0]?.value });
               } else if (mode === 'navigate') {
@@ -275,7 +311,7 @@
               value={activeCol.filterId}
               disabled={busy}
               options={pageFilters}
-              onchange={(fid) => patchColumn({ clickMode: 'filter', filterId: fid })}
+              onchange={(fid): void => patchColumn({ clickMode: 'filter', filterId: fid })}
             />
           {:else if activeCol.clickMode === 'navigate'}
             {#if targetPages.length > 0}
@@ -284,14 +320,14 @@
                 value={activeCol.targetPageId}
                 disabled={busy}
                 options={targetPages}
-                onchange={(pid) => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
+                onchange={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
               />
             {:else}
               <Input
                 label="目标页面 ID"
                 value={activeCol.targetPageId}
                 disabled={busy}
-                oncommit={(pid) => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
+                oncommit={(pid): void => patchColumn({ clickMode: 'navigate', targetPageId: pid })}
               />
             {/if}
           {/if}

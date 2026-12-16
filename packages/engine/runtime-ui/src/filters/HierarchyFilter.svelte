@@ -4,7 +4,11 @@
    * 层级维度筛选器：单选在树内直接选层级和值；显式切层器保留旧交互。
    * 层级是筛选值的一部分,地图等分层视图读它,不维护自己的层级状态。
    */
-  import { formatUiMessage, type DimensionSelectionExtension, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
+  import {
+    formatUiMessage,
+    type DimensionSelectionExtension,
+    type FilterHierarchyLevel,
+  } from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { useUiMessages } from '../../../widgets/src/internal';
   import { hierarchyControlValues } from '../region-map/map-hierarchy';
@@ -14,9 +18,10 @@
 
   interface Props {
     label?: string;
-    selection?:DimensionSelectionExtension['selection'];
-    structural?:boolean;
-    searchable?:boolean;treeSelection?:import('@metriccanvas/ui').TreeSelection;
+    selection?: DimensionSelectionExtension['selection'];
+    structural?: boolean;
+    searchable?: boolean;
+    treeSelection?: import('@metriccanvas/ui').TreeSelection;
     emptyLabel?: string;
     levels: FilterHierarchyLevel[];
     level: string;
@@ -24,13 +29,18 @@
     picker?: 'tabs' | 'hidden';
     display?: 'select' | 'tabs' | 'tree' | 'search';
     candidates: DimensionValuesSnapshot;
-    candidateLevels?:Record<string,DimensionValuesSnapshot>;
-    onretry?:()=>void;
+    candidateLevels?: Record<string, DimensionValuesSnapshot>;
+    onretry?: () => void;
     onchange: (next: { level: string; values: string[] }) => void;
   }
 
   let {
-    candidateLevels,selection,structural=false,searchable=true,treeSelection='descendants',label,
+    candidateLevels,
+    selection,
+    structural = false,
+    searchable = true,
+    treeSelection = 'descendants',
+    label,
     emptyLabel,
     levels,
     level,
@@ -39,22 +49,36 @@
     display = 'select',
     candidates,
     onchange,
-    onretry
+    onretry,
   }: Props = $props();
 
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let draftLevel=$state('');
-  $effect(()=>{draftLevel=level;});
-  const activeLevel=$derived(selection?.required?draftLevel:level);
-  const levelCandidates=$derived(candidateLevels?.[activeLevel]??candidates);
-  const activeCandidates:DimensionValuesSnapshot=$derived(structural&&levelCandidates.status==='ready'&&!levelCandidates.candidates.some(item=>item.level===activeLevel&&!item.disabled)?{status:'empty'}:levelCandidates);
-  const activeValues=$derived(activeLevel===level?values:[]);
-  function chooseLevel(next:string){if(selection?.required)draftLevel=next;else onchange({level:next,values:[]});}
+  let draftLevel = $state('');
+  $effect((): void => {
+    draftLevel = level;
+  });
+  const activeLevel = $derived(selection?.required ? draftLevel : level);
+  const levelCandidates = $derived(candidateLevels?.[activeLevel] ?? candidates);
+  const activeCandidates: DimensionValuesSnapshot = $derived(
+    structural &&
+      levelCandidates.status === 'ready' &&
+      !levelCandidates.candidates.some((item): boolean => item.level === activeLevel && !item.disabled)
+      ? { status: 'empty' }
+      : levelCandidates,
+  );
+  const activeValues = $derived(activeLevel === level ? values : []);
+  function chooseLevel(next: string): void {
+    if (selection?.required) {
+      draftLevel = next;
+    } else {
+      onchange({ level: next, values: [] });
+    }
+  }
   const firstLevel = $derived(levels[0]);
   const integratedTree = $derived(usesHierarchyTree(display, selection?.mode, picker));
   const controlValues = $derived(
-    picker === 'hidden' ? hierarchyControlValues(activeValues, activeCandidates) : activeValues
+    picker === 'hidden' ? hierarchyControlValues(activeValues, activeCandidates) : activeValues,
   );
 </script>
 
@@ -73,7 +97,7 @@
             class="tab"
             class:active={item.id === activeLevel}
             aria-selected={item.id === activeLevel}
-            onclick={() => chooseLevel(item.id)}
+            onclick={(): void => chooseLevel(item.id)}
           >
             {item.label ?? item.id}
           </button>
@@ -84,7 +108,7 @@
         type="button"
         class="back"
         aria-label={formatUiMessage(ui.backToTarget, firstLevel.label ?? firstLevel.id)}
-        onclick={() => chooseLevel(firstLevel.id)}
+        onclick={(): void => chooseLevel(firstLevel.id)}
       >
         {ui.back}
       </button>
@@ -94,7 +118,7 @@
       candidates={activeCandidates}
       value={controlValues}
       display={display}
-      onchange={(next) => onchange({ level:activeLevel, values: next })}
+      onchange={(next): void => onchange({ level:activeLevel, values: next })}
     />
   {/if}
 </div>

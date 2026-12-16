@@ -38,7 +38,11 @@ const staticAuthoredFiles = [
 async function buildNormalizedBuildPageConformance(): Promise<string> {
   // 历史预期仍冻结并核验摘要；当前契约显式投影已批准的版本/展示与数值容错差异，
   // 不从 Python 或浏览器构造器的输出反向更新业务预期。
-  const buildPageVector = JSON.parse(await legacyContract('build-page-conformance.json'));
+  const buildPageVector: {
+    expected: { document: Record<string, unknown> };
+    pageValidationErrorCases: Array<{ case: string; expectedIssues: unknown }>;
+    pageValidationSuccessCases?: Array<{ case: string }>;
+  } = JSON.parse(await legacyContract('build-page-conformance.json'));
   const normalizedBuildPage = normalizePageDocument({
     ...buildPageVector.expected.document,
     schemaVersion: versionPolicy.current,
@@ -52,7 +56,7 @@ async function buildNormalizedBuildPageConformance(): Promise<string> {
   };
   // This frozen small-count fixture now declares raw numeric presentation explicitly,
   // so widgets cannot apply legacy implicit 万 scaling. Keep the historical input intact.
-  for (const source of Object.values(buildPageVector.expected.document.dataSources) as Array<{
+  for (const source of Object.values(normalizedBuildPage.document.dataSources) as Array<{
     fields: Record<string, { role: string; type: string; defaultFormat?: string }>;
   }>) {
     for (const field of Object.values(source.fields)) {
@@ -64,13 +68,13 @@ async function buildNormalizedBuildPageConformance(): Promise<string> {
   // 旧版把非空数值度量的 null 和数字字符串当成整页失败；当前两例必须成功。
   const tolerantCases = new Set(['result-row-null-not-allowed', 'result-row-type-mismatch']);
   buildPageVector.pageValidationSuccessCases = buildPageVector.pageValidationErrorCases
-    .filter((item: { case: string }) => tolerantCases.has(item.case))
+    .filter((item: { case: string }): boolean => tolerantCases.has(item.case))
     .map(
-      ({ expectedIssues: _historicalErrors, ...item }: { expectedIssues: unknown; case: string }) =>
+      ({ expectedIssues: _historicalErrors, ...item }: { expectedIssues: unknown; case: string }): { case: string } =>
         item,
     );
   buildPageVector.pageValidationErrorCases = buildPageVector.pageValidationErrorCases.filter(
-    (item: { case: string }) => !tolerantCases.has(item.case),
+    (item: { case: string }): boolean => !tolerantCases.has(item.case),
   );
   return json(buildPageVector);
 }
@@ -115,7 +119,7 @@ export async function buildAuthoringOutputs(): Promise<OutputMap> {
   outputs.set('exported/build-page-conformance.json', buildPageConformance);
 
   const staticEntries = await Promise.all(
-    staticAuthoredFiles.map(async (name) => ({
+    staticAuthoredFiles.map(async (name): Promise<{ file: string; sha256: string }> => ({
       file: `authored/${name}`,
       sha256: sha256(await readFile(path.join(authoringContractRoot, 'authored', name), 'utf8')),
     })),

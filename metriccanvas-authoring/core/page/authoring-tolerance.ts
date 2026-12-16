@@ -6,7 +6,10 @@
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import type { TypedError } from '../../../packages/page/src/errors';
-import { lintPageTables, type TableLintFinding } from '../../../packages/page/src/lint/table-linter';
+import {
+  lintPageTables,
+  type TableLintFinding,
+} from '../../../packages/page/src/lint/table-linter';
 import { normalizePageDocument, parsePage } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
 
@@ -39,24 +42,26 @@ function encodePointerSegment(part: string | number): string {
 }
 
 function shouldSkipNullPruning(path: string, key: string): boolean {
-  if (key === 'enumValues') return true;
+  if (key === 'enumValues') {
+    return true;
+  }
   return key === 'rows' && path.startsWith('/dataSources/');
 }
 
-function pruneOptionalNulls(
-  node: unknown,
-  path: string,
-  adjustments: PageAdjustment[],
-): void {
+function pruneOptionalNulls(node: unknown, path: string, adjustments: PageAdjustment[]): void {
   if (Array.isArray(node)) {
     for (let index = 0; index < node.length; index++) {
       pruneOptionalNulls(node[index], `${path}/${index}`, adjustments);
     }
     return;
   }
-  if (!isRecord(node)) return;
+  if (!isRecord(node)) {
+    return;
+  }
   for (const [key, value] of Object.entries(node)) {
-    if (shouldSkipNullPruning(path, key)) continue;
+    if (shouldSkipNullPruning(path, key)) {
+      continue;
+    }
     const childPath = `${path}/${encodePointerSegment(key)}`;
     if (value === null) {
       delete node[key];
@@ -71,17 +76,20 @@ function pruneOptionalNulls(
   }
 }
 
-function defaultTopLevelLayouts(
-  doc: Record<string, unknown>,
-  adjustments: PageAdjustment[],
-): void {
-  if (!Array.isArray(doc.sections)) return;
+function defaultTopLevelLayouts(doc: Record<string, unknown>, adjustments: PageAdjustment[]): void {
+  if (!Array.isArray(doc.sections)) {
+    return;
+  }
   for (let si = 0; si < doc.sections.length; si++) {
     const section = doc.sections[si];
-    if (!isRecord(section) || !Array.isArray(section.components)) continue;
+    if (!isRecord(section) || !Array.isArray(section.components)) {
+      continue;
+    }
     for (let ci = 0; ci < section.components.length; ci++) {
       const component = section.components[ci];
-      if (!isRecord(component) || component.layout !== undefined) continue;
+      if (!isRecord(component) || component.layout !== undefined) {
+        continue;
+      }
       component.layout = { span: 12 };
       adjustments.push({
         code: 'COMPONENT_LAYOUT_DEFAULTED',
@@ -97,7 +105,9 @@ function normalizeSingleComponent(
   path: string,
   adjustments: PageAdjustment[],
 ): void {
-  if (!isRecord(component.props)) return;
+  if (!isRecord(component.props)) {
+    return;
+  }
   if (component.type === 'table' && isRecord(component.props.defaultSort)) {
     component.props.defaultSort = [component.props.defaultSort];
     adjustments.push({
@@ -120,7 +130,7 @@ function normalizeComponentProps(
   doc: Record<string, unknown>,
   adjustments: PageAdjustment[],
 ): void {
-  walkDocumentComponents(doc, (component, path) => {
+  walkDocumentComponents(doc, (component, path): void => {
     normalizeSingleComponent(component, path, adjustments);
   });
   if (isRecord(doc.iocHeader) && doc.iocHeader.back === 'none') {
@@ -139,15 +149,21 @@ function collectComponentState(doc: Record<string, unknown>): {
 } {
   const ids = new Set<string>();
   let hasHeaderComponent = false;
-  walkDocumentComponents(doc, (component) => {
-    if (typeof component.id === 'string') ids.add(component.id);
-    if (component.type === 'iocHeader') hasHeaderComponent = true;
+  walkDocumentComponents(doc, (component): void => {
+    if (typeof component.id === 'string') {
+      ids.add(component.id);
+    }
+    if (component.type === 'iocHeader') {
+      hasHeaderComponent = true;
+    }
   });
   return { ids, hasHeaderComponent };
 }
 
 function pickHeaderId(existingIds: ReadonlySet<string>): string {
-  if (!existingIds.has('ioc-header')) return 'ioc-header';
+  if (!existingIds.has('ioc-header')) {
+    return 'ioc-header';
+  }
   let suffix = 1;
   while (existingIds.has(`ioc-header-${suffix}`)) {
     suffix += 1;
@@ -156,9 +172,15 @@ function pickHeaderId(existingIds: ReadonlySet<string>): string {
 }
 
 function canMigrateRootIocHeader(doc: Record<string, unknown>): boolean {
-  if (!isRecord(doc.iocHeader)) return false;
-  if (doc.dashboardToolbar !== undefined && doc.dashboardToolbar !== 'hidden') return false;
-  if (!Array.isArray(doc.sections) || doc.sections.length === 0) return false;
+  if (!isRecord(doc.iocHeader)) {
+    return false;
+  }
+  if (doc.dashboardToolbar !== undefined && doc.dashboardToolbar !== 'hidden') {
+    return false;
+  }
+  if (!Array.isArray(doc.sections) || doc.sections.length === 0) {
+    return false;
+  }
   const firstSection = doc.sections[0];
   return isRecord(firstSection) && Array.isArray(firstSection.components);
 }
@@ -167,11 +189,15 @@ function tryMigrateLegacyRootIocHeader(
   doc: Record<string, unknown>,
   adjustments: PageAdjustment[],
 ): Record<string, unknown> {
-  if (!canMigrateRootIocHeader(doc)) return doc;
+  if (!canMigrateRootIocHeader(doc)) {
+    return doc;
+  }
   const { ids, hasHeaderComponent } = collectComponentState(doc);
-  if (hasHeaderComponent) return doc;
+  if (hasHeaderComponent) {
+    return doc;
+  }
   const candidate = structuredClone(doc);
-  const firstSection = (candidate.sections as Array<Record<string, unknown>>)[0]!;
+  const firstSection = (candidate.sections as Array<Record<string, unknown>>)[0];
   const components = firstSection.components as unknown[];
   components.unshift({
     id: pickHeaderId(ids),
@@ -183,7 +209,9 @@ function tryMigrateLegacyRootIocHeader(
   if (candidate.dashboardToolbar === 'hidden') {
     delete candidate.dashboardToolbar;
   }
-  if (!parsePage(candidate).ok) return doc;
+  if (!parsePage(candidate).ok) {
+    return doc;
+  }
   adjustments.push({
     code: 'LEGACY_DOCUMENT_NORMALIZED',
     path: '/iocHeader',
@@ -209,10 +237,18 @@ function applyLegacyNormalization(
   return tryMigrateLegacyRootIocHeader(current, adjustments);
 }
 
+type LintDiagnostic = {
+  fixOptions?: string[] | undefined;
+  relatedPaths?: string[] | undefined;
+  code: string;
+  path: string;
+  message: string;
+};
+
 export function formatLintDiagnostics(
   warnings: readonly TableLintFinding[],
 ): Array<Record<string, unknown>> {
-  return warnings.map((warning) => ({
+  return warnings.map((warning): LintDiagnostic => ({
     code: warning.code,
     path: warning.path,
     message: warning.message,
@@ -224,20 +260,21 @@ export function formatLintDiagnostics(
 export function formatParseErrorDiagnostics(
   errors: readonly TypedError[],
 ): Array<Record<string, unknown>> {
-  return errors.map((error) => ({
+  return errors.map((error): LintDiagnostic => ({
     code: error.type,
     path: error.path,
     message: error.message,
   }));
 }
 
-function stripSourceInitialRows(
-  doc: Record<string, unknown>,
-  adjustments: PageAdjustment[],
-): void {
-  if (!isRecord(doc.dataSources)) return;
+function stripSourceInitialRows(doc: Record<string, unknown>, adjustments: PageAdjustment[]): void {
+  if (!isRecord(doc.dataSources)) {
+    return;
+  }
   for (const [sourceId, entry] of Object.entries(doc.dataSources)) {
-    if (!isRecord(entry) || !isRecord(entry.source) || !('initial' in entry.source)) continue;
+    if (!isRecord(entry) || !isRecord(entry.source) || !('initial' in entry.source)) {
+      continue;
+    }
     delete entry.source.initial;
     adjustments.push({
       code: 'DASHBOARD_INITIAL_OMITTED',
@@ -264,11 +301,16 @@ export function normalizeAuthoringPage(
   const parsed = parsePage(doc);
   const errors = parsed.ok ? [] : parsed.errors;
   const lint = lintPageTables(doc);
-  const status = errors.length > 0 ? 'error' : lint.ok ? 'ok' : 'partial';
+  let status: PageNormalizeReceipt['status'];
+  if (errors.length > 0) {
+    status = 'error';
+  } else if (lint.ok) {
+    status = 'ok';
+  } else {
+    status = 'partial';
+  }
   const diagnostics =
-    errors.length > 0
-      ? formatParseErrorDiagnostics(errors)
-      : formatLintDiagnostics(lint.warnings);
+    errors.length > 0 ? formatParseErrorDiagnostics(errors) : formatLintDiagnostics(lint.warnings);
 
   return {
     status,

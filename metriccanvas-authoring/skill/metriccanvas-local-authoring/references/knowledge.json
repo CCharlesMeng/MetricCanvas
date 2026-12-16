@@ -7,7 +7,7 @@
   "files": [
     {
       "file": "references/authoring-knowledge/model.json",
-      "sha256": "6086a4428fc19ad4bd9c8e0917ec02e2d8fee4795fb0d199e3ea421c1cfd11fa"
+      "sha256": "9ba67983842f1803a74e168e2bea0a4e82dbfc6a3460e54f6b91057f19268c1e"
     },
     {
       "file": "references/example-guides/charts-presentation-and-series/bar-category-order.md",
@@ -151,7 +151,7 @@
     },
     {
       "file": "references/governed/components/table.md",
-      "sha256": "013693c61bdf4f5f557ce86384994ca43f86024825b82ac8040ed0aefcd162ff"
+      "sha256": "32fcf959450bf5f8d7480b186e1678ddc2e355b2a81b1f9b2c65e666e93370c2"
     },
     {
       "file": "references/governed/components/text.md",
@@ -459,7 +459,7 @@
     },
     {
       "file": "references/page-metadata/actions-and-navigation.md",
-      "sha256": "cb37ad471fada3dbfaf6efe7bfccaec1bb161111bf6a606d52fdf822ac222d9e"
+      "sha256": "b331787a534815aa8bb21c117c37c97a34bcf2b1c9a2d23d816e260d2726e22e"
     },
     {
       "file": "references/page-metadata/authoring-analysis-rebind.md",
@@ -1767,7 +1767,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "7d17135712f98f5dac724e2526ac31203802827fea87348cf25a003310902abe"
+      "sha256": "f54416a45d621f09f10ec1bf637f645a191a1dedd6440c2b4eccb83c895a1367"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -1834,16 +1834,16 @@
       "sha256": "09fbbad26089042afdec70e71dbcdb3cb9db85a95f7d8c7c884779fae66d3897"
     },
     {
-      "file": "scripts/chunk-QM5M3TKH.mjs",
-      "sha256": "1b6bbfb0c43cc2891d58ecfb19a15fdcb794239ddfa301b737949e804995ac9e"
+      "file": "scripts/chunk-RT4AZMFN.mjs",
+      "sha256": "7c21362c91e928e86475d63d7b2ea1ecd1b0a0951024f4891b310a7f7e207095"
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "652f1d630175b66f7c757564cd28dbd26abc5a5a2fc425dd5df81eca2f82d581"
+      "sha256": "f019d49d49b997d18d5fb328b1e64144159ced52b622162200d5f0d63debd6e5"
     },
     {
-      "file": "scripts/local-authoring-cli-core-4UH6LCXU.mjs",
-      "sha256": "dc1d4d66a5a3fe0a9d829b402f68171f50ba121e168a6713497e5517f38ce875"
+      "file": "scripts/local-authoring-cli-core-PSHWEVKN.mjs",
+      "sha256": "f6458e547253b4178761ee12e680ca23ba6b22b02236bc3014eb1921bf3a0866"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",

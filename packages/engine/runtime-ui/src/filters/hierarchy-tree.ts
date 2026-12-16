@@ -1,7 +1,13 @@
 import { validFilterCandidates } from '@metriccanvas/data-execution/runtime';
-import { canonicalizeJson, engineUiMessages, formatUiMessage, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
+import {
+  canonicalizeJson,
+  engineUiMessages,
+  formatUiMessage,
+  type FilterHierarchyLevel,
+} from '@metriccanvas/page/internal';
 import type { UiTreeOption } from '@metriccanvas/ui';
 import type { DimensionValuesSnapshot, FilterCandidate } from '../../../runtime/src';
+import { candidateTreeKey, linkCandidateTree } from './structural-tree';
 
 /** Explicit pickers remain opt-in; a single hierarchy chooses its level in the tree. */
 export function usesHierarchyTree(display: string, mode?: string, picker?: string): boolean {
@@ -9,7 +15,7 @@ export function usesHierarchyTree(display: string, mode?: string, picker?: strin
 }
 
 export function hierarchyNodeKey(level: string, value: string): string {
-  return JSON.stringify([level, value]);
+  return candidateTreeKey(level, value);
 }
 
 function invalidTree(): DimensionValuesSnapshot {
@@ -25,18 +31,28 @@ export function hierarchyTreeSnapshot(
   receipts: Readonly<Record<string, DimensionValuesSnapshot>>,
   structural = true,
 ): DimensionValuesSnapshot {
-  if (!structural) receipts = legacyHierarchyReceipts(levels, receipts);
-  const batches = levels.map((level) => receipts[level.id] ?? ({ status: 'loading' } as const));
-  const pending = batches.find((batch) => batch.status !== 'ready' && batch.status !== 'empty');
-  if (pending) return pending;
+  if (!structural) {
+    receipts = legacyHierarchyReceipts(levels, receipts);
+  }
+  const batches = levels.map((level): DimensionValuesSnapshot => receipts[level.id] ?? ({ status: 'loading' } as const));
+  const pending = batches.find(
+    (batch): batch is Exclude<DimensionValuesSnapshot, { status: 'ready' | 'empty' }> =>
+      batch.status !== 'ready' && batch.status !== 'empty',
+  );
+  if (pending) {
+    return pending;
+  }
   const candidates = new Map<string, FilterCandidate>();
   for (const batch of batches) {
-    if (batch.status !== 'ready') continue;
+    if (batch.status !== 'ready') {
+      continue;
+    }
     for (const candidate of batch.candidates) {
-      const key = hierarchyNodeKey(candidate.level!, candidate.value);
+      const key = candidateTreeKey(candidate.level, candidate.value);
       const previous = candidates.get(key);
-      if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate))
+      if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
         return invalidTree();
+      }
       candidates.set(key, candidate);
     }
   }
@@ -44,19 +60,26 @@ export function hierarchyTreeSnapshot(
   if (
     !validFilterCandidates(
       nodes,
-      levels.map((level) => level.id),
+      levels.map((level): string => level.id),
     )
-  )
+  ) {
     return invalidTree();
+  }
   if (
     levels.some(
-      (level, index) =>
-        batches[index]!.status === 'empty' && nodes.some((node) => node.level === level.id),
+      (level, index): boolean =>
+        batches[index].status === 'empty' && nodes.some((node): boolean => node.level === level.id),
     )
-  )
+  ) {
     return invalidTree();
+  }
   return nodes.length ? { status: 'ready', candidates: nodes } : { status: 'empty' };
 }
+
+type LeveledCandidate = FilterCandidate & { level: string };
+type LegacyReceiptEntry =
+  | [string, Exclude<DimensionValuesSnapshot, { status: 'ready' }>]
+  | [string, { status: 'ready'; candidates: LeveledCandidate[] }];
 
 /** Legacy receipts are scoped to a declared level; do not invent cross-level parent relations. */
 function legacyHierarchyReceipts(
@@ -64,14 +87,16 @@ function legacyHierarchyReceipts(
   receipts: Readonly<Record<string, DimensionValuesSnapshot>>,
 ): Record<string, DimensionValuesSnapshot> {
   return Object.fromEntries(
-    levels.map((level) => {
+    levels.map((level): LegacyReceiptEntry => {
       const snapshot = receipts[level.id];
-      if (snapshot?.status !== 'ready') return [level.id, snapshot ?? { status: 'loading' }];
+      if (snapshot?.status !== 'ready') {
+        return [level.id, snapshot ?? { status: 'loading' }];
+      }
       return [
         level.id,
         {
           status: 'ready',
-          candidates: snapshot.candidates.map((candidate) => ({
+          candidates: snapshot.candidates.map((candidate): LeveledCandidate => ({
             ...candidate,
             level: level.id,
             ...(candidate.parentValue
@@ -92,28 +117,19 @@ export function hierarchyTreeOptions(
   groupLevels?: readonly FilterHierarchyLevel[],
 ): UiTreeOption[] {
   const candidates = snapshot.status === 'ready' ? snapshot.candidates : [];
-  const nodes = new Map<string, UiTreeOption>();
-  for (const candidate of candidates) {
-    const key = hierarchyNodeKey(candidate.level!, candidate.value);
-    nodes.set(key, {
+  const { roots, nodes } = linkCandidateTree<UiTreeOption>(
+    candidates,
+    (candidate, key): { value: string; label: string; disabled: boolean | undefined } => ({
       value: key,
       label: candidate.label,
       disabled: candidate.disabled,
-      children: [],
-    });
-  }
-  const roots: UiTreeOption[] = [];
-  for (const candidate of candidates) {
-    const node = nodes.get(hierarchyNodeKey(candidate.level!, candidate.value))!;
-    const parent =
-      candidate.parent &&
-      nodes.get(hierarchyNodeKey(candidate.parent.level, candidate.parent.value));
-    if (parent) parent.children!.push(node);
-    else roots.push(node);
-  }
+    }),
+  );
   for (const value of values) {
     const key = hierarchyNodeKey(level, value);
-    if (!nodes.has(key)) roots.push({ value: key, label: value, disabled: true });
+    if (!nodes.has(key)) {
+      roots.push({ value: key, label: value, disabled: true });
+    }
   }
   return groupLevels ? groupedHierarchyOptions(roots, groupLevels) : roots;
 }
@@ -123,13 +139,13 @@ function groupedHierarchyOptions(
   levels: readonly FilterHierarchyLevel[],
 ): UiTreeOption[] {
   return levels
-    .map((level) => ({
+    .map((level): { value: string; label: string; selectable: boolean; children: UiTreeOption[] } => ({
       value: JSON.stringify(['level', level.id, null]),
       label: level.label ?? level.id,
       selectable: false,
-      children: roots.filter((node) => JSON.parse(node.value)[0] === level.id),
+      children: roots.filter((node): boolean => JSON.parse(node.value)[0] === level.id),
     }))
-    .filter((group) => group.children.length > 0);
+    .filter((group): boolean => group.children.length > 0);
 }
 
 export function hierarchyTreeSelection(
@@ -137,19 +153,32 @@ export function hierarchyTreeSelection(
   keys: readonly string[],
   currentLevel: string,
 ): { level: string; values: string[] } | undefined {
-  if (!keys.length) return { level: currentLevel, values: [] };
-  if (keys.length !== 1 || snapshot.status !== 'ready') return;
+  if (!keys.length) {
+    return { level: currentLevel, values: [] };
+  }
+  if (keys.length !== 1 || snapshot.status !== 'ready') {
+    return undefined;
+  }
   const selected = snapshot.candidates.find(
-    (candidate) => hierarchyNodeKey(candidate.level!, candidate.value) === keys[0],
+    (candidate): boolean => candidateTreeKey(candidate.level, candidate.value) === keys[0],
   );
-  if (!selected?.level || selected.disabled) return;
+  if (!selected?.level || selected.disabled) {
+    return undefined;
+  }
   return { level: selected.level, values: [selected.value] };
 }
 
-export function hierarchyTreeStatus(snapshot: DimensionValuesSnapshot, locale?: string): string | undefined {
-  if (snapshot.status === 'ready') return;
+export function hierarchyTreeStatus(
+  snapshot: DimensionValuesSnapshot,
+  locale?: string,
+): string | undefined {
+  if (snapshot.status === 'ready') {
+    return undefined;
+  }
   const ui = engineUiMessages(locale);
-  if (snapshot.status === 'error') return formatUiMessage(ui.candidatesLoadFailedWithCode, snapshot.error.code);
+  if (snapshot.status === 'error') {
+    return formatUiMessage(ui.candidatesLoadFailedWithCode, snapshot.error.code);
+  }
   const labels = {
     idle: undefined,
     loading: undefined,

@@ -3,16 +3,36 @@ import { navigationTargetZ, navigationBindingZ } from './navigation';
 import { z } from 'zod';
 import { componentIdZ, fieldNameZ, fieldReferenceZ, idZ, valueFormatPresetZ } from './primitives';
 
-const detailTitleZ = z.union([z.string().min(1), z.object({
-  parts: z.array(z.union([z.string(), z.object({
-    field: fieldNameZ,
-    format: valueFormatPresetZ.optional()
-  }).strict()])).min(1).max(64).meta({description:'按声明顺序连接的1—64个固定文字或当前行字段片段，不自动添加分隔符'})
-}).strict()]).meta({ id: 'detailTitle', description: '按顺序拼接固定文字与当前行字段，不执行表达式' });
+const detailTitleZ = z
+  .union([
+    z.string().min(1),
+    z
+      .object({
+        parts: z
+          .array(
+            z.union([
+              z.string(),
+              z
+                .object({
+                  field: fieldNameZ,
+                  format: valueFormatPresetZ.optional(),
+                })
+                .strict(),
+            ]),
+          )
+          .min(1)
+          .max(64)
+          .meta({
+            description: '按声明顺序连接的1—64个固定文字或当前行字段片段，不自动添加分隔符',
+          }),
+      })
+      .strict(),
+  ])
+  .meta({ id: 'detailTitle', description: '按顺序拼接固定文字与当前行字段，不执行表达式' });
 
 const detailTitleShape = {
   title: detailTitleZ.optional(),
-  titleField: fieldReferenceZ.optional()
+  titleField: fieldReferenceZ.optional(),
 };
 
 /**
@@ -22,15 +42,31 @@ const detailTitleShape = {
  * 结构互斥（`additionalProperties:false` 决定），仅 ajv 错误对象形状不同。
  */
 export const writeFilterActionZ = z.union([
-  z.object({ on: z.literal('click'), ...interactionShape, writeFilter: idZ, field: fieldReferenceZ, level: idZ.optional() }).strict(),
-  z.object({ on: z.literal('click'), ...interactionShape, writeFilter: idZ, value: z.string(), level: idZ.optional() }).strict()
+  z
+    .object({
+      on: z.literal('click'),
+      ...interactionShape,
+      writeFilter: idZ,
+      field: fieldReferenceZ,
+      level: idZ.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      on: z.literal('click'),
+      ...interactionShape,
+      writeFilter: idZ,
+      value: z.string(),
+      level: idZ.optional(),
+    })
+    .strict(),
 ]);
 
 export const navigateActionZ = z
   .object({
     on: z.literal('click'),
     ...interactionShape,
-    navigate: navigationTargetZ
+    navigate: navigationTargetZ,
   })
   .strict();
 
@@ -43,26 +79,28 @@ export const openDetailActionZ = z
   .object({
     on: z.literal('click'),
     ...interactionShape,
-    openDetail: z.union([z.object({
-        surface: z.enum(['modal', 'drawer']),
-        ...interactionShape,
-        /** 标题取被点行的某个字段；省略时用组件标题。 */
-        ...detailTitleShape,
-        fields: z
-          .array(
-            z
-              .object({ label: z.string().min(1), field: fieldReferenceZ })
-              .strict()
-          )
-          .min(1)
-      })
-      .strict(), z.object({
-        surface: z.enum(['modal', 'drawer']),
-        ...interactionShape,
-        ...detailTitleShape,
-        view: idZ,
-        bindings: z.record(idZ, navigationBindingZ).optional()
-      }).strict()])
+    openDetail: z.union([
+      z
+        .object({
+          surface: z.enum(['modal', 'drawer']),
+          ...interactionShape,
+          /** 标题取被点行的某个字段；省略时用组件标题。 */
+          ...detailTitleShape,
+          fields: z
+            .array(z.object({ label: z.string().min(1), field: fieldReferenceZ }).strict())
+            .min(1),
+        })
+        .strict(),
+      z
+        .object({
+          surface: z.enum(['modal', 'drawer']),
+          ...interactionShape,
+          ...detailTitleShape,
+          view: idZ,
+          bindings: z.record(idZ, navigationBindingZ).optional(),
+        })
+        .strict(),
+    ]),
   })
   .strict();
 
@@ -72,7 +110,7 @@ const filterTableTargetZ = z
   .object({
     componentId: componentIdZ,
     field: fieldNameZ,
-    values: z.array(z.union([z.string(), z.number()])).min(1)
+    values: z.array(z.union([z.string(), z.number()])).min(1),
   })
   .strict();
 
@@ -80,7 +118,7 @@ export const selectTabActionZ = z
   .object({
     on: z.literal('click'),
     selectTab: selectTabTargetZ,
-    scrollTo: idZ.optional()
+    scrollTo: idZ.optional(),
   })
   .strict()
   .meta({ id: 'selectTabAction' });
@@ -88,7 +126,7 @@ export const selectTabActionZ = z
 export const scrollToActionZ = z
   .object({
     on: z.literal('click'),
-    scrollTo: idZ
+    scrollTo: idZ,
   })
   .strict()
   .meta({ id: 'scrollToAction' });
@@ -101,10 +139,10 @@ export const metricRowActionZ = z
         on: z.literal('click'),
         filterTable: filterTableTargetZ,
         selectTab: selectTabTargetZ.optional(),
-        scrollTo: idZ.optional()
+        scrollTo: idZ.optional(),
       })
       .strict(),
-    scrollToActionZ
+    scrollToActionZ,
   ])
   .meta({ id: 'metricRowAction' });
 
@@ -112,7 +150,4 @@ export const componentActionZ = z
   .union([writeFilterActionZ, navigateActionZ, openDetailActionZ])
   .meta({ id: 'componentAction' });
 
-export const actionsZ = z
-  .array(componentActionZ)
-  .min(1)
-  .meta({ id: 'actions' });
+export const actionsZ = z.array(componentActionZ).min(1).meta({ id: 'actions' });

@@ -1,27 +1,43 @@
 import { readFileSync } from 'node:fs';
-import { compile } from 'svelte/compiler';
-import { describe, expect, it, vi } from 'vitest';
-import { DRAFT_SAVED_EVENT, readDraftSavedDetail, type DialogueAdapter } from '../src/lib/dialogue/port';
+import { type CompileResult, compile } from 'svelte/compiler';
+import { type Mock, describe, expect, it, vi } from 'vitest';
+import {
+  DRAFT_SAVED_EVENT,
+  readDraftSavedDetail,
+  type DialogueAdapter,
+} from '../src/lib/dialogue/port';
 import { stubDialogueAdapter } from '../src/lib/dialogue/stub-adapter';
 import { attachDialogue } from '../src/lib/dialogue/lifecycle';
 
 // 仅实现 stub 使用的 DOM 接缝；不需要浏览器或真实 SDK。
-function createHost() {
+function createHost(): {
+  element: HTMLElement;
+  children: Set<unknown>;
+  placeholder: { textContent: string; setAttribute: Mock; remove: () => void };
+} {
   const children = new Set<unknown>();
   const placeholder = {
     textContent: '',
     setAttribute: vi.fn(),
-    remove: () => { children.delete(placeholder); }
+    remove: (): void => {
+      children.delete(placeholder);
+    },
   };
   const element = {
-    ownerDocument: { createElement: vi.fn(() => placeholder) },
-    appendChild: (child: unknown) => { children.add(child); }
+    ownerDocument: {
+      createElement: vi.fn(
+        (): { textContent: string; setAttribute: Mock; remove: () => void } => placeholder,
+      ),
+    },
+    appendChild: (child: unknown): void => {
+      children.add(child);
+    },
   } as unknown as HTMLElement;
   return { element, children, placeholder };
 }
 
-describe('dialogue seam', () => {
-  it('mounts a placeholder and destroys only its own node, repeatedly and independently', async () => {
+describe('dialogue seam', (): void => {
+  it('mounts a placeholder and destroys only its own node, repeatedly and independently', async (): Promise<void> => {
     const { element, children, placeholder } = createHost();
     const existing = {};
     children.add(existing);
@@ -38,9 +54,9 @@ describe('dialogue seam', () => {
     expect(other.children.size).toBe(0);
   });
 
-  it('releases an injected adapter exactly once', async () => {
+  it('releases an injected adapter exactly once', async (): Promise<void> => {
     const destroy = vi.fn();
-    const adapter: DialogueAdapter = { mount: vi.fn(async () => destroy) };
+    const adapter: DialogueAdapter = { mount: vi.fn(async (): Promise<Mock> => destroy) };
     const { element } = createHost();
     const stop = attachDialogue(adapter, element, vi.fn());
     await Promise.resolve();
@@ -50,21 +66,31 @@ describe('dialogue seam', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('destroys a late mount after the container was removed', async () => {
+  it('destroys a late mount after the container was removed', async (): Promise<void> => {
     let resolveMount!: (destroy: () => void) => void;
-    const pending = new Promise<() => void>((resolve) => { resolveMount = resolve; });
+    const pending = new Promise<() => void>((resolve): void => {
+      resolveMount = resolve;
+    });
     const destroy = vi.fn();
-    const stop = attachDialogue({ mount: () => pending }, createHost().element, vi.fn());
+    const stop = attachDialogue(
+      { mount: (): Promise<() => void> => pending },
+      createHost().element,
+      vi.fn(),
+    );
     stop();
     resolveMount(destroy);
     await Promise.resolve();
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('reports mount failure but ignores failure after disposal', async () => {
+  it('reports mount failure but ignores failure after disposal', async (): Promise<void> => {
     const failure = new Error('unavailable');
     const onError = vi.fn();
-    const adapter: DialogueAdapter = { mount: async () => { throw failure; } };
+    const adapter: DialogueAdapter = {
+      mount: async (): Promise<never> => {
+        throw failure;
+      },
+    };
     attachDialogue(adapter, createHost().element, onError);
     await Promise.resolve();
     expect(onError).toHaveBeenCalledExactlyOnceWith(failure);
@@ -74,11 +100,12 @@ describe('dialogue seam', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('delivers an immutable exact draft reference across the event boundary', () => {
+  it('delivers an immutable exact draft reference across the event boundary', (): void => {
     const target = new EventTarget();
     const detail = { draftId: 'draft/revision-17' };
-    const received = vi.fn();
-    const listener = (event: Event) => received(readDraftSavedDetail(event));
+    const received = vi.fn<(detail: ReturnType<typeof readDraftSavedDetail>) => void>();
+    const listener = (event: Event): ReturnType<typeof received> =>
+      received(readDraftSavedDetail(event));
     target.addEventListener(DRAFT_SAVED_EVENT, listener);
     target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail }));
     detail.draftId = 'draft/revision-18';
@@ -91,25 +118,34 @@ describe('dialogue seam', () => {
   });
 
   it.each([
-    null, undefined, {}, { draftId: 42 }, { draftId: '' }, { draftId: '  ' },
-    { draftId: ' draft-1' }, { draftId: 'draft-1', pageDocument: {} },
-    { draftId: 'a'.repeat(513) }, { draftId: 'draft\u0000-1' }
-  ])(
-    'rejects an invalid draft event payload: %j', (detail) => {
-      expect(readDraftSavedDetail(new CustomEvent(DRAFT_SAVED_EVENT, { detail }))).toBeNull();
-    }
-  );
+    null,
+    undefined,
+    {},
+    { draftId: 42 },
+    { draftId: '' },
+    { draftId: '  ' },
+    { draftId: ' draft-1' },
+    { draftId: 'draft-1', pageDocument: {} },
+    { draftId: 'a'.repeat(513) },
+    { draftId: 'draft\u0000-1' },
+  ])('rejects an invalid draft event payload: %j', (detail): void => {
+    expect(readDraftSavedDetail(new CustomEvent(DRAFT_SAVED_EVENT, { detail }))).toBeNull();
+  });
 
-  it('rejects other events and events without detail', () => {
-    expect(readDraftSavedDetail(new CustomEvent('other', { detail: { draftId: 'draft-1' } }))).toBeNull();
+  it('rejects other events and events without detail', (): void => {
+    expect(
+      readDraftSavedDetail(new CustomEvent('other', { detail: { draftId: 'draft-1' } })),
+    ).toBeNull();
     expect(readDraftSavedDetail(new Event(DRAFT_SAVED_EVENT))).toBeNull();
   });
 
-  it('compiles the injectable container for client and server', () => {
+  it('compiles the injectable container for client and server', (): void => {
     const file = new URL('../src/lib/dialogue/PanguDialogue.svelte', import.meta.url);
     const source = readFileSync(file, 'utf8');
     for (const generate of ['client', 'server'] as const) {
-      expect(() => compile(source, { filename: file.pathname, generate })).not.toThrow();
+      expect(
+        (): CompileResult => compile(source, { filename: file.pathname, generate }),
+      ).not.toThrow();
     }
   });
 });

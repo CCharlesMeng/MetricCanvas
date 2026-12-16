@@ -3,5 +3,5 @@
   "compilerOptions": {
     "resolveJsonModule": true
   },
-  "include": ["tests", "src", "fixtures"]
+  "include": ["tests", "src", "fixtures", "../scripts/verify-paged-join-real.ts"]
 }

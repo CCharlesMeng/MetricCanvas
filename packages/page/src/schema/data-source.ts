@@ -70,7 +70,7 @@ export const timeWindowZ = z
 
 const resultLiteralZ = z.union([z.string(), z.number(), z.boolean()]);
 export const queryResultWhereZ: z.ZodType<QueryResultWhere> = z
-  .lazy(() =>
+  .lazy((): z.ZodType<QueryResultWhere> =>
     z.union([
       z
         .object({ all: z.array(queryResultWhereZ).min(1).max(MAX_QUERY_RESULT_WHERE_LEAVES) })

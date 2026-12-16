@@ -18,7 +18,7 @@
     compact = false,
     role = 'alert',
     testId,
-    onclose
+    onclose,
   }: {
     type?: AlertType;
     size?: 'normal' | 'large';
@@ -37,11 +37,17 @@
   const id = $props.id();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  const titles = $derived({ info: ui.alertInfo, success: ui.alertSuccess, warning: ui.alertWarning, error: ui.alertError, simple: '' });
+  const titles = $derived({
+    info: ui.alertInfo,
+    success: ui.alertSuccess,
+    warning: ui.alertWarning,
+    error: ui.alertError,
+    simple: '',
+  });
   let visible = $state(true);
   let heading = $derived(size === 'large' && showTitle ? title || titles[type] : '');
 
-  function dismiss() {
+  function dismiss(): void {
     visible = false;
     onclose?.();
   }

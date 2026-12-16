@@ -55,9 +55,15 @@ function normalizePosix(p) {
 
 function nextFence(current, line) {
   const match = line.match(FENCE_RE);
-  if (!match) return { inFence: current !== null, marker: current, toggled: false };
-  if (current === null) return { inFence: true, marker: match[1], toggled: true };
-  if (current === match[1]) return { inFence: false, marker: null, toggled: true };
+  if (!match) {
+    return { inFence: current !== null, marker: current, toggled: false };
+  }
+  if (current === null) {
+    return { inFence: true, marker: match[1], toggled: true };
+  }
+  if (current === match[1]) {
+    return { inFence: false, marker: null, toggled: true };
+  }
   return { inFence: true, marker: current, toggled: false };
 }
 
@@ -66,8 +72,12 @@ function isMaterializedRepoPath(repoRel) {
 }
 
 function shouldSkipLinkTarget(target) {
-  if (/^(?:https?:|mailto:|file:|#|<|\/)/.test(target)) return true;
-  if (target.includes('*') || target.includes('...')) return true;
+  if (/^(?:https?:|mailto:|file:|#|<|\/)/.test(target)) {
+    return true;
+  }
+  if (target.includes('*') || target.includes('...')) {
+    return true;
+  }
   return false;
 }
 
@@ -82,14 +92,20 @@ export function findBrokenLinkViolations(filePath, content, root) {
     const line = lines[idx];
     const state = nextFence(fence, line);
     fence = state.marker;
-    if (state.toggled || state.inFence) continue;
+    if (state.toggled || state.inFence) {
+      continue;
+    }
 
     for (const match of line.matchAll(MD_LINK_RE)) {
       const target = match[1].trim();
-      if (shouldSkipLinkTarget(target)) continue;
+      if (shouldSkipLinkTarget(target)) {
+        continue;
+      }
       const resolved = resolve(docDir, target);
       const repoRel = normalizePosix(relative(root, resolved));
-      if (isMaterializedRepoPath(repoRel)) continue;
+      if (isMaterializedRepoPath(repoRel)) {
+        continue;
+      }
       if (!existsSync(resolved)) {
         violations.push({
           rule: 'broken-relative-link',
@@ -111,13 +127,21 @@ function isTemplatePath(ref) {
 const BULLET_LINE_RE = /^\s*[-*]\s+/;
 
 function checkColocatedFileRefs(docPath, line, lineNumber, docDir, root, violations) {
-  if (docPath.endsWith('/assets/README.md')) return;
+  if (docPath.endsWith('/assets/README.md')) {
+    return;
+  }
   const isBullet = BULLET_LINE_RE.test(line);
   for (const match of line.matchAll(LOCAL_SRC_FILE_RE)) {
     const ref = match[1];
-    if (isTemplatePath(ref) || ref.startsWith('packages/') || ref.startsWith('apps/')) continue;
-    if (!isBullet && !ref.includes('/')) continue;
-    if (existsSync(resolve(docDir, ref)) || existsSync(resolve(root, ref))) continue;
+    if (isTemplatePath(ref) || ref.startsWith('packages/') || ref.startsWith('apps/')) {
+      continue;
+    }
+    if (!isBullet && !ref.includes('/')) {
+      continue;
+    }
+    if (existsSync(resolve(docDir, ref)) || existsSync(resolve(root, ref))) {
+      continue;
+    }
     violations.push({
       rule: 'stale-source-path',
       path: docPath,
@@ -140,12 +164,18 @@ export function findStaleSourcePathViolations(filePath, content, root) {
     const line = lines[idx];
     const state = nextFence(fence, line);
     fence = state.marker;
-    if (state.toggled || state.inFence) continue;
+    if (state.toggled || state.inFence) {
+      continue;
+    }
 
     for (const match of line.matchAll(REPO_CODE_PATH_RE)) {
       const ref = match[1];
-      if (isTemplatePath(ref) || isMaterializedRepoPath(ref)) continue;
-      if (existsSync(resolve(root, ref)) || existsSync(resolve(docDir, ref))) continue;
+      if (isTemplatePath(ref) || isMaterializedRepoPath(ref)) {
+        continue;
+      }
+      if (existsSync(resolve(root, ref)) || existsSync(resolve(docDir, ref))) {
+        continue;
+      }
       violations.push({
         rule: 'stale-source-path',
         path: docPath,
@@ -169,7 +199,9 @@ export function isCommandCheckedDoc(filePath) {
 
 export function findUnknownCommandViolations(filePath, content, validScripts) {
   const docPath = normalizePosix(filePath);
-  if (!validScripts || !isCommandCheckedDoc(docPath)) return [];
+  if (!validScripts || !isCommandCheckedDoc(docPath)) {
+    return [];
+  }
   const violations = [];
   let fence = null;
   const lines = content.split(/\r?\n/);
@@ -178,11 +210,15 @@ export function findUnknownCommandViolations(filePath, content, validScripts) {
     const line = lines[idx];
     const state = nextFence(fence, line);
     fence = state.marker;
-    if (state.toggled || state.inFence) continue;
+    if (state.toggled || state.inFence) {
+      continue;
+    }
 
     for (const match of line.matchAll(PNPM_CMD_RE)) {
       const cmd = match[1];
-      if (PNPM_BUILTINS.has(cmd) || validScripts.has(cmd)) continue;
+      if (PNPM_BUILTINS.has(cmd) || validScripts.has(cmd)) {
+        continue;
+      }
       violations.push({
         rule: 'unknown-pnpm-script',
         path: docPath,

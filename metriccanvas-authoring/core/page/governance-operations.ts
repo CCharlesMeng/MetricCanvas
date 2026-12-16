@@ -6,7 +6,7 @@
 import { lintPageTables } from '../../../packages/page/src/lint/table-linter';
 import { validate } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
-import { normalizeAuthoringPage } from './authoring-tolerance';
+import { formatLintDiagnostics, normalizeAuthoringPage } from './authoring-tolerance';
 import {
   buildDashboardDataSource,
   type DataSourceBuildInput,
@@ -19,7 +19,11 @@ import {
   type TableScaffoldKind,
 } from './table-scaffold';
 
-export { normalizeAuthoringPage, type PageAdjustment, type PageNormalizeReceipt } from './authoring-tolerance';
+export {
+  normalizeAuthoringPage,
+  type PageAdjustment,
+  type PageNormalizeReceipt,
+} from './authoring-tolerance';
 export {
   buildDashboardDataSource,
   type DataSourceBuildInput,
@@ -142,7 +146,8 @@ export const GOVERNANCE_OPERATIONS = {
         document: { type: 'object' },
         stripInitial: {
           type: 'boolean',
-          description: '是否移除所有数据源中的 source.initial 静态数据（Dashboard Profile 默认启用）',
+          description:
+            '是否移除所有数据源中的 source.initial 静态数据（Dashboard Profile 默认启用）',
         },
       },
       required: ['document'],
@@ -180,7 +185,8 @@ export const GOVERNANCE_OPERATIONS = {
         sources: { type: 'object', additionalProperties: { type: 'object' } },
         sourceMap: {
           type: 'object',
-          description: '模板数据源重命名映射：{ "<模板既有 dataSources 键>": "<传入 sources 中的键>" }',
+          description:
+            '模板数据源重命名映射：{ "<模板既有 dataSources 键>": "<传入 sources 中的键>" }',
           additionalProperties: { type: 'string', minLength: 1 },
         },
         preserveBindings: { type: 'boolean' },
@@ -223,12 +229,14 @@ export const GOVERNANCE_OPERATIONS = {
         dataSourceId: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]*$' },
         dsl: {
           type: 'object',
-          description: '单条 DQE 查询对象（指标型或对象型），也可传 { dsl_list: [singleItem] } 自动解包',
+          description:
+            '单条 DQE 查询对象（指标型或对象型），也可传 { dsl_list: [singleItem] } 自动解包',
         },
         sampleRows: {
           type: 'array',
           items: { type: 'object' },
-          description: '可选 DQE 样本行，仅用于推断字段类型、可空性与默认格式，绝不写入 source.initial',
+          description:
+            '可选 DQE 样本行，仅用于推断字段类型、可空性与默认格式，绝不写入 source.initial',
         },
         filterBindings: { type: 'object' },
         paramBindings: { type: 'object' },
@@ -251,9 +259,22 @@ export const GOVERNANCE_OPERATIONS = {
         tableHints: { type: ['object', 'null'] },
         adjustments: { type: 'array', items: ADJUSTMENT_SCHEMA },
       },
-      required: ['ok', 'dataSourceId', 'dataSource', 'sources', 'fieldMap', 'tableHints', 'adjustments'],
+      required: [
+        'ok',
+        'dataSourceId',
+        'dataSource',
+        'sources',
+        'fieldMap',
+        'tableHints',
+        'adjustments',
+      ],
     },
-    errorCodes: ['INVALID_REQUEST', 'SCHEMA_ERROR', 'FILTER_DIMS_INVALID', 'FILTER_METRICS_INVALID'],
+    errorCodes: [
+      'INVALID_REQUEST',
+      'SCHEMA_ERROR',
+      'FILTER_DIMS_INVALID',
+      'FILTER_METRICS_INVALID',
+    ],
     sideEffects: 'none' as const,
   },
 };
@@ -267,17 +288,12 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
     return {
       status: 'error',
       data: {},
-      diagnostics: [{ code: 'INVALID_REQUEST', path: '/document', message: 'Expected a page document object' }],
+      diagnostics: [
+        { code: 'INVALID_REQUEST', path: '/document', message: 'Expected a page document object' },
+      ],
     };
   }
   const report = lintPageTables(input.document);
-  const diagnostics = report.warnings.map((w) => ({
-    code: w.code,
-    path: w.path,
-    message: w.message,
-    ...(w.relatedPaths ? { relatedPaths: [...w.relatedPaths] } : {}),
-    ...(w.fixOptions ? { fixOptions: [...w.fixOptions] } : {}),
-  }));
   return {
     status: report.ok ? 'ok' : 'partial',
     data: {
@@ -285,7 +301,7 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
       warnings: report.warnings,
       runtimePreconditions: report.runtimePreconditions,
     },
-    diagnostics,
+    diagnostics: formatLintDiagnostics(report.warnings),
   };
 }
 
@@ -320,7 +336,11 @@ function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
     return {
       status: 'error',
       data: {},
-      diagnostics: errors.map((e) => ({ code: 'SCAFFOLD_VALIDATION_FAILED', path: e.path, message: e.message })),
+      diagnostics: errors.map((e): { code: string; path: string; message: string } => ({
+        code: 'SCAFFOLD_VALIDATION_FAILED',
+        path: e.path,
+        message: e.message,
+      })),
     };
   }
   const lint = lintPageTables(document);
@@ -353,11 +373,17 @@ function runPageNormalize(input: Record<string, unknown>): OperationReceipt {
 }
 
 function validateSourceMap(value: unknown): Record<string, string> | null {
-  if (value === undefined) return {};
-  if (!isObject(value)) return null;
+  if (value === undefined) {
+    return {};
+  }
+  if (!isObject(value)) {
+    return null;
+  }
   const out: Record<string, string> = {};
   for (const [key, mapped] of Object.entries(value)) {
-    if (typeof mapped !== 'string' || mapped.trim().length === 0) return null;
+    if (typeof mapped !== 'string' || mapped.trim().length === 0) {
+      return null;
+    }
     out[key] = mapped;
   }
   return out;
@@ -435,15 +461,27 @@ export function runGovernanceOperation(
   operation: string,
   input: Record<string, unknown>,
 ): OperationReceipt {
-  if (operation === 'page.lint') return runPageLint(input ?? {});
-  if (operation === 'table.scaffold') return runTableScaffold(input ?? {});
-  if (operation === 'page.normalize') return runPageNormalize(input ?? {});
-  if (operation === 'page.bind') return runPageBind(input ?? {});
-  if (operation === 'dataSource.build') return runDataSourceBuild(input ?? {});
+  if (operation === 'page.lint') {
+    return runPageLint(input ?? {});
+  }
+  if (operation === 'table.scaffold') {
+    return runTableScaffold(input ?? {});
+  }
+  if (operation === 'page.normalize') {
+    return runPageNormalize(input ?? {});
+  }
+  if (operation === 'page.bind') {
+    return runPageBind(input ?? {});
+  }
+  if (operation === 'dataSource.build') {
+    return runDataSourceBuild(input ?? {});
+  }
   return {
     status: 'error',
     data: {},
-    diagnostics: [{ code: 'INVALID_REQUEST', path: '/', message: `Unknown operation: ${operation}` }],
+    diagnostics: [
+      { code: 'INVALID_REQUEST', path: '/', message: `Unknown operation: ${operation}` },
+    ],
   };
 }
 
@@ -452,7 +490,12 @@ const cleanLintPage = {
   id: 'lint-self-test',
   layout: 'dashboard',
   dataSources: {},
-  sections: [{ id: 's1', components: [{ id: 't1', type: 'text', props: { body: 'ok' }, layout: { span: 12 } }] }],
+  sections: [
+    {
+      id: 's1',
+      components: [{ id: 't1', type: 'text', props: { body: 'ok' }, layout: { span: 12 } }],
+    },
+  ],
 };
 
 const normalizeSelfTestPage = {
@@ -460,7 +503,9 @@ const normalizeSelfTestPage = {
   id: 'normalize-self-test',
   layout: 'dashboard',
   dataSources: {},
-  sections: [{ id: 's1', components: [{ id: 't1', type: 'text', props: { body: 'ok', title: null } }] }],
+  sections: [
+    { id: 's1', components: [{ id: 't1', type: 'text', props: { body: 'ok', title: null } }] },
+  ],
 };
 
 const bindSelfTestPage = {
@@ -504,7 +549,12 @@ const bindSelfTestSources = {
   result: {
     fields: {
       region: { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
-      requests: { queryField: 'Tokens请求量', type: 'number', role: 'measure', label: 'Tokens请求量' },
+      requests: {
+        queryField: 'Tokens请求量',
+        type: 'number',
+        role: 'measure',
+        label: 'Tokens请求量',
+      },
     },
     source: {
       type: 'query',

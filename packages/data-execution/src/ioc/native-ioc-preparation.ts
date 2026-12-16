@@ -13,9 +13,18 @@ import {
 import { createCandidateRequestPool } from '../candidates/candidate-session';
 import type { FilterValues } from '../query/filter-values';
 import { supportsMembershipCandidates } from '../candidates/membership-candidates';
-import type { FilterCandidate, FilterCandidatesRequest, RuntimeDataGateway } from '../ports';
+import type {
+  FilterCandidatesResult,
+  FilterCandidate,
+  FilterCandidatesRequest,
+  RuntimeDataGateway,
+} from '../ports';
 
-type MembershipBinding = { target: 'boolean'; queryField: string; whenTrue: string[] };
+interface MembershipBinding {
+  target: 'boolean';
+  queryField: string;
+  whenTrue: string[];
+}
 function unavailable(): Error {
   return Object.assign(new Error('当前授权重点国代完整名单尚未就绪'), { code: 'DQE_CONFIG_ERROR' });
 }
@@ -31,27 +40,42 @@ function validMember(candidate: FilterCandidate): boolean {
   );
 }
 function memberNames(candidates: FilterCandidate[]): string[] {
-  if (!Array.isArray(candidates) || candidates.length > 10000) throw unavailable();
+  if (!Array.isArray(candidates) || candidates.length > 10000) {
+    throw unavailable();
+  }
   const seen = new Set<string>();
   const names: string[] = [];
   for (const candidate of candidates) {
-    if (!validMember(candidate) || seen.has(candidate.value)) throw unavailable();
+    if (!validMember(candidate) || seen.has(candidate.value)) {
+      throw unavailable();
+    }
     seen.add(candidate.value);
-    if (!candidate.disabled) names.push(candidate.value);
+    if (!candidate.disabled) {
+      names.push(candidate.value);
+    }
   }
   return names;
 }
-function executionCopy(page: Page, targets: Map<string, string[]>) {
-  if (!targets.size) return { page, bindings: new Map<string, MembershipBinding[]>() };
+function executionCopy(
+  page: Page,
+  targets: Map<string, string[]>,
+): { page: Page; bindings: Map<string, MembershipBinding[]> } {
+  if (!targets.size) {
+    return { page, bindings: new Map<string, MembershipBinding[]>() };
+  }
   const dataSources = { ...page.dataSources };
   const bindings = new Map<string, MembershipBinding[]>();
   for (const [sourceId, ids] of targets) {
     const source = structuredClone(dataSources[sourceId]) as QueryDataSource;
     dataSources[sourceId] = source;
-    for (const leaf of queryLeaves(source.source.query))
+    for (const leaf of queryLeaves(source.source.query)) {
       for (const id of ids) {
-        if (!leaf.filterBindings?.[IOC_REGION_FILTER_ID] || Object.hasOwn(leaf.filterBindings, id))
+        if (
+          !leaf.filterBindings?.[IOC_REGION_FILTER_ID] ||
+          Object.hasOwn(leaf.filterBindings, id)
+        ) {
           continue;
+        }
         const binding: MembershipBinding = {
           target: 'boolean',
           queryField: '代表处',
@@ -60,13 +84,32 @@ function executionCopy(page: Page, targets: Map<string, string[]>) {
         leaf.filterBindings[id] = binding;
         bindings.set(id, [...(bindings.get(id) ?? []), binding]);
       }
+    }
   }
   return { page: { ...page, dataSources }, bindings };
 }
+type NativeIocPreparation = {
+  page: Page;
+  active: (sourceId: string, values: FilterValues) => boolean;
+  waiting: (sourceId: string, values: FilterValues) => boolean;
+  captured: (
+    sourceId: string,
+    values: FilterValues,
+    query: EffectiveQuery | undefined,
+  ) => EffectiveQuery | undefined;
+  retry(sourceId: string, values: FilterValues): void;
+  ensure(sourceId: string, values: FilterValues, signal: AbortSignal): Promise<void> | undefined;
+  reset(): void;
+  dispose(): void;
+};
+
 /** The candidate session owns one execution copy; pending bindings never escape through snapshots. */
-export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGateway) {
+export function createNativeIocPreparation(
+  page: Page,
+  gateway: RuntimeDataGateway,
+): NativeIocPreparation {
   const hasMembershipCandidates = supportsMembershipCandidates(gateway);
-  input = nativeIocRuntimePage(input, hasMembershipCandidates);
+  const input = nativeIocRuntimePage(page, hasMembershipCandidates);
   const targets = nativeIocBindingTargets(input, hasMembershipCandidates);
   const copy = executionCopy(input, targets);
   const ready = new Set<string>();
@@ -75,10 +118,12 @@ export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGate
   function activeTargets(sourceId: string, values: FilterValues): string[] {
     const ids = targets.get(sourceId) ?? [];
     const source = copy.page.dataSources[sourceId];
-    if (source?.source.type !== 'query') return [];
+    if (source?.source.type !== 'query') {
+      return [];
+    }
     try {
       const query = selectQuery(source.source.query, values);
-      return ids.filter((id) =>
+      return ids.filter((id): boolean | undefined =>
         copy.bindings.get(id)?.includes(query.filterBindings?.[id] as MembershipBinding),
       );
     } catch {
@@ -87,66 +132,92 @@ export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGate
   }
   function selected(sourceId: string, values: FilterValues): string[] {
     const ids = new Set(
-      [...conditionSourceIds(input, sourceId)].flatMap((id) => activeTargets(id, values)),
+      [...conditionSourceIds(input, sourceId)].flatMap((id): string[] => activeTargets(id, values)),
     );
-    return [...ids].filter((id) => {
+    return [...ids].filter((id): boolean => {
       const value = values.get(id);
       return value?.type === 'boolean' && value.value;
     });
   }
-  async function fetchMembership(request: FilterCandidatesRequest, signal: AbortSignal) {
+  async function fetchMembership(
+    request: FilterCandidatesRequest,
+    signal: AbortSignal,
+  ): Promise<Extract<FilterCandidatesResult, { kind: 'values' }>> {
     try {
-      if (!hasMembershipCandidates || !gateway.fetchFilterCandidates) throw unavailable();
+      if (!hasMembershipCandidates || !gateway.fetchFilterCandidates) {
+        throw unavailable();
+      }
       const result = await gateway.fetchFilterCandidates(request, { signal });
       signal.throwIfAborted();
-      if (result.kind !== 'values') throw unavailable();
+      if (result.kind !== 'values') {
+        throw unavailable();
+      }
       const names = memberNames(result.candidates);
-      for (const binding of copy.bindings.get(request.filterId) ?? [])
+      for (const binding of copy.bindings.get(request.filterId) ?? []) {
         binding.whenTrue = [...names];
+      }
       ready.add(request.filterId);
       return result;
     } catch (cause) {
-      if (!signal.aborted) failures.set(request.filterId, cause);
+      if (!signal.aborted) {
+        failures.set(request.filterId, cause);
+      }
       throw cause;
     }
   }
   async function load(id: string, signal: AbortSignal): Promise<void> {
-    if (ready.has(id)) return;
-    if (failures.has(id)) throw failures.get(id);
+    if (ready.has(id)) {
+      return;
+    }
+    if (failures.has(id)) {
+      throw failures.get(id);
+    }
     const request = {
       filterId: id,
       dimension: IOC_KEY_OFFICE_DIMENSION,
       constraints: { dimensions: {}, times: {}, booleans: { [id]: true } },
     };
-    await membershipReads.read(request, '', signal, (shared) => fetchMembership(request, shared));
+    await membershipReads.read(
+      request,
+      '',
+      signal,
+      (shared): ReturnType<typeof fetchMembership> => fetchMembership(request, shared),
+    );
   }
   async function ensureSelected(ids: string[], signal: AbortSignal): Promise<void> {
-    await Promise.all(ids.map((id) => load(id, signal)));
+    await Promise.all(ids.map((id): Promise<void> => load(id, signal)));
     signal.throwIfAborted();
   }
   return {
     page: copy.page,
-    active: (sourceId: string, values: FilterValues) => selected(sourceId, values).length > 0,
-    waiting: (sourceId: string, values: FilterValues) =>
-      selected(sourceId, values).some((id) => !ready.has(id)),
-    captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined) =>
+    active: (sourceId: string, values: FilterValues): boolean => selected(sourceId, values).length > 0,
+    waiting: (sourceId: string, values: FilterValues): boolean =>
+      selected(sourceId, values).some((id): boolean => !ready.has(id)),
+    captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined): EffectiveQuery | undefined =>
       selected(sourceId, values).length ? undefined : query,
-    retry(sourceId: string, values: FilterValues) {
-      for (const id of selected(sourceId, values)) failures.delete(id);
+    retry(sourceId: string, values: FilterValues): void {
+      for (const id of selected(sourceId, values)) {
+        failures.delete(id);
+      }
     },
-    ensure(sourceId: string, values: FilterValues, signal: AbortSignal) {
+    ensure(sourceId: string, values: FilterValues, signal: AbortSignal): Promise<void> | undefined {
       const ids = selected(sourceId, values);
-      if (ids.length) return ensureSelected(ids, signal);
+      if (ids.length) {
+        return ensureSelected(ids, signal);
+      }
     },
-    reset() {
+    reset(): void {
       membershipReads.dispose();
       membershipReads = createCandidateRequestPool();
       ready.clear();
       failures.clear();
-      for (const bindings of copy.bindings.values())
-        for (const binding of bindings) binding.whenTrue = [];
+      for (const bindings of copy.bindings.values()) {
+        for (const binding of bindings) {
+          binding.whenTrue = [];
+        }
+      }
     },
-    dispose() {
+    dispose(): void {
       membershipReads.dispose();
     },
   };

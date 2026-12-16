@@ -86,7 +86,7 @@ const SIZE_PREFIXES = new Set([
   'gap-x',
   'gap-y',
   'space-x',
-  'space-y'
+  'space-y',
 ]);
 
 const POSITION_PREFIXES = new Set([
@@ -99,7 +99,7 @@ const POSITION_PREFIXES = new Set([
   'inset-y',
   'z',
   'translate-x',
-  'translate-y'
+  'translate-y',
 ]);
 
 const ARBITRARY_VALUE_PATTERN = /^(-?[a-z][a-zA-Z0-9-]*)-\[([^\]]*)\]$/;
@@ -115,7 +115,7 @@ function decodeArbitraryValue(raw: string): string {
   let out = '';
   let urlDepth = 0;
   for (let i = 0; i < decoded.length; i += 1) {
-    const char = decoded[i]!;
+    const char = decoded[i];
     if (char === '\\' && decoded[i + 1] === '_') {
       out += '_';
       i += 1;
@@ -138,30 +138,62 @@ function decodeArbitraryValue(raw: string): string {
 }
 
 function detectShape(value: string): ValueShape {
-  if (/^#[0-9a-fA-F]{3,8}$/.test(value)) return 'color';
-  if (/^(rgb|rgba|hsl|hsla|color)\(/i.test(value)) return 'color';
-  if (/^url\(/i.test(value)) return 'url';
-  if (/gradient\(/i.test(value)) return 'gradient';
-  if (value.includes(' ')) return 'list';
+  if (/^#[0-9a-fA-F]{3,8}$/.test(value)) {
+    return 'color';
+  }
+  if (/^(?:rgb|rgba|hsl|hsla|color)\(/i.test(value)) {
+    return 'color';
+  }
+  if (/^url\(/i.test(value)) {
+    return 'url';
+  }
+  if (/gradient\(/i.test(value)) {
+    return 'gradient';
+  }
+  if (value.includes(' ')) {
+    return 'list';
+  }
   const numeric = NUMERIC_PATTERN.exec(value);
   if (numeric !== null) {
-    if (numeric[2] === '%') return 'percentage';
+    if (numeric[2] === '%') {
+      return 'percentage';
+    }
     return numeric[2] === '' ? 'number' : 'length';
   }
-  if (/^[a-z-]+\(/i.test(value)) return 'function';
+  if (/^[a-z-]+\(/i.test(value)) {
+    return 'function';
+  }
   return 'keyword';
 }
 
 function categorizeArbitraryValue(prefix: string, shape: ValueShape): string {
-  if (shape === 'color') return 'color';
-  if (prefix === 'text') return 'fontSize';
-  if (prefix === 'leading') return 'lineHeight';
-  if (prefix === 'tracking') return 'letterSpacing';
-  if (prefix === 'opacity') return 'opacity';
-  if (prefix === 'rounded' || prefix.startsWith('rounded-')) return 'radius';
-  if (SIZE_PREFIXES.has(prefix)) return 'size';
-  if (POSITION_PREFIXES.has(prefix)) return 'position';
-  if (prefix === 'bg') return 'background';
+  if (shape === 'color') {
+    return 'color';
+  }
+  if (prefix === 'text') {
+    return 'fontSize';
+  }
+  if (prefix === 'leading') {
+    return 'lineHeight';
+  }
+  if (prefix === 'tracking') {
+    return 'letterSpacing';
+  }
+  if (prefix === 'opacity') {
+    return 'opacity';
+  }
+  if (prefix === 'rounded' || prefix.startsWith('rounded-')) {
+    return 'radius';
+  }
+  if (SIZE_PREFIXES.has(prefix)) {
+    return 'size';
+  }
+  if (POSITION_PREFIXES.has(prefix)) {
+    return 'position';
+  }
+  if (prefix === 'bg') {
+    return 'background';
+  }
   return 'other';
 }
 
@@ -173,8 +205,8 @@ export type ParsedToken =
 export function parseClassToken(raw: string): ParsedToken {
   const arbitraryValue = ARBITRARY_VALUE_PATTERN.exec(raw);
   if (arbitraryValue !== null) {
-    const property = arbitraryValue[1]!;
-    const value = decodeArbitraryValue(arbitraryValue[2]!);
+    const property = arbitraryValue[1];
+    const value = decodeArbitraryValue(arbitraryValue[2]);
     const shape = detectShape(value);
     return {
       layer: 'literal',
@@ -185,15 +217,15 @@ export function parseClassToken(raw: string): ParsedToken {
         value,
         shape,
         category: categorizeArbitraryValue(property, shape),
-        ...numericParts(value, shape)
-      }
+        ...numericParts(value, shape),
+      },
     };
   }
 
   const arbitraryProperty = ARBITRARY_PROPERTY_PATTERN.exec(raw);
   if (arbitraryProperty !== null) {
-    const property = arbitraryProperty[1]!.toLowerCase();
-    const value = decodeArbitraryValue(arbitraryProperty[2]!);
+    const property = arbitraryProperty[1].toLowerCase();
+    const value = decodeArbitraryValue(arbitraryProperty[2]);
     const shape = detectShape(value);
     return {
       layer: 'literal',
@@ -204,8 +236,8 @@ export function parseClassToken(raw: string): ParsedToken {
         value,
         shape,
         category: property,
-        ...numericParts(value, shape)
-      }
+        ...numericParts(value, shape),
+      },
     };
   }
 
@@ -213,9 +245,10 @@ export function parseClassToken(raw: string): ParsedToken {
     return {
       layer: 'malformed',
       raw,
-      reason: raw.startsWith('[') && raw.endsWith(':')
-        ? 'unterminated-arbitrary-property'
-        : 'unrecognized-arbitrary-syntax'
+      reason:
+        raw.startsWith('[') && raw.endsWith(':')
+          ? 'unterminated-arbitrary-property'
+          : 'unrecognized-arbitrary-syntax',
     };
   }
 
@@ -223,12 +256,19 @@ export function parseClassToken(raw: string): ParsedToken {
 }
 
 function numericParts(value: string, shape: ValueShape): { number?: number; unit?: string } {
-  if (shape !== 'length' && shape !== 'percentage' && shape !== 'number') return {};
+  if (shape !== 'length' && shape !== 'percentage' && shape !== 'number') {
+    return {};
+  }
   const numeric = NUMERIC_PATTERN.exec(value);
-  if (numeric === null) return {};
-  return { number: Number.parseFloat(numeric[1]!), unit: numeric[2] === '' ? undefined : numeric[2] };
+  if (numeric === null) {
+    return {};
+  }
+  return {
+    number: Number.parseFloat(numeric[1]),
+    unit: numeric[2] === '' ? undefined : numeric[2],
+  };
 }
 
 export function splitClassAttribute(value: string): string[] {
-  return value.split(/\s+/).filter((token) => token.length > 0);
+  return value.split(/\s+/).filter((token): boolean => token.length > 0);
 }

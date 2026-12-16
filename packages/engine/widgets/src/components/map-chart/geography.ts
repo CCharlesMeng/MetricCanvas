@@ -54,7 +54,7 @@ function lookup(
   map: 'china' | 'world',
   level: OrganizationLevel,
   value: string,
-) {
+): Entry | undefined {
   const entries = catalog?.[map]?.[level];
   return entries && Object.hasOwn(entries, value) ? entries[value] : undefined;
 }
@@ -62,9 +62,13 @@ function lookup(
 // Host configuration is a snapshot. Publish replaced records when it changes.
 const validated = new WeakMap<Entry, Entry>();
 function validatedEntry(raw: Entry): Entry | undefined {
-  if (typeof raw !== 'object' || !raw) return;
+  if (typeof raw !== 'object' || !raw) {
+    return undefined;
+  }
   const cached = validated.get(raw);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const result = mapGeographyEntryZ.safeParse(raw);
   if (result.success) {
     validated.set(raw, result.data);
@@ -72,7 +76,7 @@ function validatedEntry(raw: Entry): Entry | undefined {
   }
   console.warn(
     'MC 地理资料字段无效',
-    result.error.issues.map((issue) => issue.path.join('.')),
+    result.error.issues.map((issue): string => issue.path.join('.')),
   );
   const point = mapGeographyEntryZ.shape.point.safeParse(raw.point);
   const viewport = mapGeographyEntryZ.shape.viewport.safeParse(raw.viewport);
@@ -87,7 +91,7 @@ export function organizationEntries(
   map: 'china' | 'world',
   level: OrganizationLevel,
   value: string,
-) {
+): { host: Entry | undefined; page: Entry | undefined } {
   const raw = lookup(input.host, map, level, value);
   return { host: raw && validatedEntry(raw), page: lookup(input.page, map, level, value) };
 }
@@ -97,7 +101,7 @@ export function resolvePlacement(
   page: Entry | undefined,
   alias: string | undefined,
   value: string,
-) {
+): { point: NonNullable<Entry['point']>; features: NonNullable<Entry['features']> } {
   const point = page?.point ?? (alias ? { feature: alias } : host?.point);
   const features = page?.features ?? host?.features ?? [alias ?? value];
   return { point: point ?? { feature: value }, features };
@@ -106,8 +110,10 @@ export function resolvePlacement(
 function organizationDisplayName(
   names: Readonly<Record<string, string>> | undefined,
   value: string,
-) {
-  if (!value) return;
+): string | undefined {
+  if (!value) {
+    return undefined;
+  }
   const name = names && Object.hasOwn(names, value) ? names[value] : undefined;
   return typeof name === 'string' ? name.trim() || undefined : undefined;
 }
@@ -117,7 +123,13 @@ export function mapRows(
   nameField: string,
   props: MapChartProps,
   input?: GeographyInput,
-) {
+): {
+  points: Map<string, Row>;
+  areas: Map<string, Row | undefined>;
+  placements: Map<Row, ReturnType<typeof resolvePlacement>>;
+  shared: boolean;
+  displayNames: Map<Row, string>;
+} {
   const points = new Map<string, Row>();
   const areas = new Map<string, Row | undefined>();
   const placements = new Map<Row, ReturnType<typeof resolvePlacement>>();
@@ -134,11 +146,20 @@ export function mapRows(
         : { host: undefined, page: undefined };
     const placement = resolvePlacement(entries.host, entries.page, props.nameMap?.[name], name);
     const displayName = organizationDisplayName(organizationNames, organization);
-    if (displayName) displayNames.set(row, displayName);
+    if (displayName) {
+      displayNames.set(row, displayName);
+    }
     placements.set(row, placement);
     points.set(name, row);
-    for (const feature of placement.features)
+    for (const feature of placement.features) {
       areas.set(feature, shared && areas.has(feature) ? undefined : row);
+    }
   }
-  return { points, areas, placements, shared, displayNames };
+  return {
+    points,
+    areas,
+    placements,
+    shared,
+    displayNames,
+  };
 }

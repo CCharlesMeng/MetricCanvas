@@ -270,7 +270,8 @@ const EN_US_UI_MESSAGES: EngineUiMessages = {
   defaultHierarchySheetName: 'Hierarchy Table',
   defaultChildSheetName: 'Child Details',
   exportAnomalySheetName: 'Data Anomalies',
-  exportAnomalyBanner: 'This file contains fault-tolerant data and may have missing values (shown as --).',
+  exportAnomalyBanner:
+    'This file contains fault-tolerant data and may have missing values (shown as --).',
   exportAnomalyColTable: 'Table',
   exportAnomalyColSource: 'Data Source',
   exportAnomalyColIssue: 'Anomaly & Handling',
@@ -299,7 +300,8 @@ const EN_US_UI_MESSAGES: EngineUiMessages = {
   invalidPageTitle: 'Invalid Page Configuration',
   configErrorTitle: 'Runtime Configuration Error',
   invalidInputsTitle: 'Invalid or Incomplete Page Inputs',
-  invalidInputsHint: 'Please check the filter values, date granularity, and required inputs in the URL.',
+  invalidInputsHint:
+    'Please check the filter values, date granularity, and required inputs in the URL.',
   fixErrorsHint: 'Fix the errors below and save to refresh automatically.',
   diagnosticDetailsSummary: 'Show technical diagnostic details ({0})',
   copyDiagnosticDetails: 'Copy diagnostics',
@@ -359,7 +361,8 @@ const EN_US_UI_MESSAGES: EngineUiMessages = {
   maxPlaceholder: 'Max',
   minValueAria: 'Minimum value',
   maxValueAria: 'Maximum value',
-  amountRangeValidationError: 'Enter a valid range: min must be strictly less than max and non-negative',
+  amountRangeValidationError:
+    'Enter a valid range: min must be strictly less than max and non-negative',
   completeTimeRangeError: 'Please enter both start and end dates',
   modeDefaultUnavailable: 'Default period for this mode is unavailable',
   booleanFilterLabel: 'Boolean Filter',
@@ -433,5 +436,7 @@ export function engineUiMessages(locale?: string): EngineUiMessages {
 }
 
 export function formatUiMessage(template: string, ...args: Array<string | number>): string {
-  return template.replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)] ?? ''));
+  return template.replace(/\{(\d+)\}/g, (_, index: string): string =>
+    String(args[Number(index)] ?? ''),
+  );
 }

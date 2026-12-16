@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { type OutputMap, requiredOutput } from './output-map';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
 
-export type OutputMap = Map<string, string>;
+export { type OutputMap, requiredOutput } from './output-map';
 
 export const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const pagePackage = JSON.parse(
@@ -58,14 +59,8 @@ export function sha256(content: string | Buffer): string {
 
 export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256: string }> {
   return [...outputs.entries()]
-    .map(([file, content]) => ({ file, sha256: sha256(content) }))
-    .sort((left, right) => left.file.localeCompare(right.file));
-}
-
-export function requiredOutput(outputs: OutputMap, file: string): string {
-  const content = outputs.get(file);
-  if (content === undefined) throw new Error(`${file} was not generated`);
-  return content;
+    .map(([file, content]): { file: string; sha256: string } => ({ file, sha256: sha256(content) }))
+    .sort((left, right): number => left.file.localeCompare(right.file));
 }
 
 /** Build the unified cross-artifact version lock JSON consumed by bundle and MC outputs. */
@@ -91,7 +86,7 @@ export async function legacyContract(file: string): Promise<string> {
     sourceCommit: string;
     files: Array<{ file: string; sha256: string }>;
   };
-  const expected = provenance.files.find((entry) => entry.file === file);
+  const expected = provenance.files.find((entry): boolean => entry.file === file);
   const content = await readFile(path.join(legacyContractRoot, file), 'utf8');
   if (!expected || sha256(content) !== expected.sha256) {
     throw new Error(
@@ -105,7 +100,9 @@ export async function listFilesIfPresent(root: string): Promise<string[]> {
   try {
     return await listFiles(root);
   } catch (cause) {
-    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') {
+      return [];
+    }
     throw cause;
   }
 }
@@ -116,7 +113,9 @@ export async function listFiles(root: string, prefix = ''): Promise<string[]> {
     const relative = path.posix.join(prefix, entry.name);
     if (entry.isDirectory()) {
       result.push(...(await listFiles(path.join(root, entry.name), relative)));
-    } else result.push(relative);
+    } else {
+      result.push(relative);
+    }
   }
   return result.sort();
 }

@@ -63,16 +63,24 @@ function resolveBaseUnitEn(
   pageMessages?: Readonly<Record<string, string>>,
 ): string | undefined {
   if (pageMessages && Object.hasOwn(pageMessages, unit)) {
-    return pageMessages[unit]!;
+    return pageMessages[unit];
   }
-  if (ENGLISH_HIDDEN_QUANTIFIERS.has(unit)) return '';
-  if (Object.hasOwn(ENGLISH_UNIT_MAP, unit)) return ENGLISH_UNIT_MAP[unit]!;
-  if (DATA_RATE_UNIT_PATTERN.test(unit)) return unit;
+  if (ENGLISH_HIDDEN_QUANTIFIERS.has(unit)) {
+    return '';
+  }
+  if (Object.hasOwn(ENGLISH_UNIT_MAP, unit)) {
+    return ENGLISH_UNIT_MAP[unit];
+  }
+  if (DATA_RATE_UNIT_PATTERN.test(unit)) {
+    return unit;
+  }
   return undefined;
 }
 
 export function isEnglishHiddenQuantifier(unit: string | undefined): boolean {
-  if (!unit) return false;
+  if (!unit) {
+    return false;
+  }
   return ENGLISH_HIDDEN_QUANTIFIERS.has(unit.trim());
 }
 
@@ -80,12 +88,20 @@ export function isEnglishHiddenQuantifier(unit: string | undefined): boolean {
  * 判断单位是否已由引擎内置组合规则完整覆盖，提取脚本据此决定无需重复写入页面 i18n。
  */
 export function isEngineHandledUnit(unit: string | undefined): boolean {
-  if (!unit) return true;
+  if (!unit) {
+    return true;
+  }
   const trimmed = unit.trim();
-  if (!trimmed) return true;
-  if (resolveBaseUnitEn(trimmed) !== undefined) return true;
+  if (!trimmed) {
+    return true;
+  }
+  if (resolveBaseUnitEn(trimmed) !== undefined) {
+    return true;
+  }
   const scaled = splitChineseScalePrefix(trimmed);
-  if (!scaled) return false;
+  if (!scaled) {
+    return false;
+  }
   return scaled.rest === '' || resolveBaseUnitEn(scaled.rest) !== undefined;
 }
 
@@ -101,14 +117,22 @@ export function localizeDisplayUnit(
   locale?: string,
   pageMessages?: Readonly<Record<string, string>>,
 ): string {
-  if (!unit) return '';
+  if (!unit) {
+    return '';
+  }
   const trimmed = unit.trim();
-  if (!trimmed || !isEnglishLocale(locale)) return unit;
+  if (!trimmed || !isEnglishLocale(locale)) {
+    return unit;
+  }
   const direct = resolveBaseUnitEn(trimmed, pageMessages);
-  if (direct !== undefined) return direct;
+  if (direct !== undefined) {
+    return direct;
+  }
   const scaled = splitChineseScalePrefix(trimmed);
   if (scaled) {
-    if (scaled.rest === '') return scaled.scaleEn;
+    if (scaled.rest === '') {
+      return scaled.scaleEn;
+    }
     const baseEn = resolveBaseUnitEn(scaled.rest, pageMessages);
     if (baseEn !== undefined) {
       return baseEn ? `${scaled.scaleEn} ${baseEn}` : scaled.scaleEn;

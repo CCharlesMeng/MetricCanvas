@@ -1,16 +1,11 @@
-import type { PageSection } from '@metriccanvas/page/internal';
-import type {
-  AuthoringComponentLocator,
-  AuthoringDraftSection
-} from './types';
+import type { Component, PageSection } from '@metriccanvas/page/internal';
+import type { AuthoringComponentLocator, AuthoringDraftSection } from './types';
 export { normalizeAuthoringDropTarget } from './types';
 
 /** 内容分区按组件顺序产生 n + 1 个插槽；空内容分区仍有首个插槽。 */
 export function authoringDropSlots(componentCount: number): number[] {
-  const count = Number.isInteger(componentCount) && componentCount > 0
-    ? componentCount
-    : 0;
-  return Array.from({ length: count + 1 }, (_value, index) => index);
+  const count = Number.isInteger(componentCount) && componentCount > 0 ? componentCount : 0;
+  return Array.from({ length: count + 1 }, (_value, index): number => index);
 }
 
 /**
@@ -21,11 +16,32 @@ export function authoringComponentDropIndex(
   componentIndex: number,
   pointer: number,
   start: number,
-  size: number
+  size: number,
 ): number {
-  return pointer < start + size / 2
-    ? componentIndex
-    : componentIndex + 1;
+  return pointer < start + (size / 2) ? componentIndex : componentIndex + 1;
+}
+
+interface OriginalPlacement {
+  component: Component;
+  sectionId: string;
+  previousId?: string;
+}
+
+/** A before connection belongs to the original adjacent pair in its original section. */
+function placeComponent(
+  { component, sectionId, previousId }: OriginalPlacement,
+  targetSection: string,
+  previous: Component | undefined,
+): Component {
+  if (
+    component.type !== 'metricCard' ||
+    !component.layout.before ||
+    (sectionId === targetSection && previousId === previous?.id)
+  ) {
+    return component;
+  }
+  const { before: _before, ...layout } = component.layout;
+  return { ...component, layout };
 }
 
 /**
@@ -34,47 +50,52 @@ export function authoringComponentDropIndex(
  */
 export function resolveAuthoringSections(
   pageSections: readonly PageSection[],
-  draftSections: readonly AuthoringDraftSection[] | undefined
+  draftSections: readonly AuthoringDraftSection[] | undefined,
 ): readonly PageSection[] {
-  if (draftSections === undefined) return pageSections;
+  if (draftSections === undefined) {
+    return pageSections;
+  }
 
-  const componentsById = new Map(
-    pageSections.flatMap((section) =>
-      section.components.map((component) => [component.id, component] as const)
-    )
-  );
+  const sectionsById = new Map<string, PageSection>();
+  const componentsById = new Map<string, OriginalPlacement>();
+  for (const section of pageSections) {
+    sectionsById.set(section.id, section);
+    let previousId: string | undefined;
+    for (const component of section.components) {
+      componentsById.set(component.id, { component, sectionId: section.id, previousId });
+      previousId = component.id;
+    }
+  }
   const seenSections = new Set<string>();
   const seenComponents = new Set<string>();
   const resolved: PageSection[] = [];
 
   for (const draftSection of draftSections) {
-    if (seenSections.has(draftSection.id)) return pageSections;
+    if (seenSections.has(draftSection.id)) {
+      return pageSections;
+    }
     seenSections.add(draftSection.id);
-    const components = [];
-    const sourceSection = pageSections.find((section) => section.id === draftSection.id);
+    const components: Component[] = [];
+    const sourceSection = sectionsById.get(draftSection.id);
     for (const componentId of draftSection.componentIds) {
-      const component = componentsById.get(componentId);
-      if (!component || seenComponents.has(componentId)) return pageSections;
+      const placement = componentsById.get(componentId);
+      if (!placement || seenComponents.has(componentId)) {
+        return pageSections;
+      }
       seenComponents.add(componentId);
-      const oldSection = pageSections.find(section => section.components.some(item => item.id === componentId));
-      const oldIndex = oldSection?.components.findIndex(item => item.id === componentId) ?? -1;
-      if (component.type === 'metricCard' && component.layout.before &&
-          (oldSection?.id !== draftSection.id || oldSection?.components[oldIndex - 1]?.id !== components.at(-1)?.id)) {
-        const { before: _before, ...layout } = component.layout;
-        components.push({ ...component, layout });
-      } else components.push(component);
+      components.push(placeComponent(placement, draftSection.id, components.at(-1)));
     }
     resolved.push({
-      ...(sourceSection?.visibleWhen===undefined?{}:{visibleWhen:sourceSection.visibleWhen}),
+      ...(sourceSection?.visibleWhen === undefined
+        ? {}
+        : { visibleWhen: sourceSection.visibleWhen }),
       id: draftSection.id,
       ...(draftSection.title === undefined ? {} : { title: draftSection.title }),
-      ...(draftSection.container === undefined
-        ? {}
-        : { container: draftSection.container }),
+      ...(draftSection.container === undefined ? {} : { container: draftSection.container }),
       ...(sourceSection?.columnTracks === undefined
         ? {}
         : { columnTracks: sourceSection.columnTracks }),
-      components
+      components,
     });
   }
 
@@ -82,22 +103,21 @@ export function resolveAuthoringSections(
 }
 
 /** 原生 DataTransfer 文本的失败关闭解码，不信任任意拖拽载荷。 */
-export function decodeAuthoringComponentLocator(
-  encoded: string
-): AuthoringComponentLocator | null {
-  if (encoded === '') return null;
+export function decodeAuthoringComponentLocator(encoded: string): AuthoringComponentLocator | null {
+  if (encoded === '') {
+    return null;
+  }
   try {
     const candidate: unknown = JSON.parse(encoded);
-    if (!isRecord(candidate)) return null;
-    if (
-      typeof candidate.sectionId !== 'string' ||
-      typeof candidate.componentId !== 'string'
-    ) {
+    if (!isRecord(candidate)) {
+      return null;
+    }
+    if (typeof candidate.sectionId !== 'string' || typeof candidate.componentId !== 'string') {
       return null;
     }
     return {
       sectionId: candidate.sectionId,
-      componentId: candidate.componentId
+      componentId: candidate.componentId,
     };
   } catch {
     return null;

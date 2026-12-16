@@ -13,19 +13,29 @@ export function decimalText(value: number, digits = 0, grouped = true): string {
 export function adaptivePercent(value: number, signed = false): string {
   const magnitude = Math.abs(value);
   const digits = percentDigits(magnitude);
-  const text = magnitude > 0 && magnitude < 1e-20 ? String(magnitude) : decimalText(magnitude, digits, false);
+  const text =
+    magnitude > 0 && magnitude < 1e-20 ? String(magnitude) : decimalText(magnitude, digits, false);
   let sign = '';
   if (text !== '0') {
-    if (value < 0) sign = '-';
-    else if (signed) sign = '+';
+    if (value < 0) {
+      sign = '-';
+    } else if (signed) {
+      sign = '+';
+    }
   }
   return `${sign}${text}%`;
 }
 
 export function percentDigits(magnitude: number): number {
-  if (magnitude >= 100) return 0;
-  if (magnitude >= 10) return 1;
-  if (magnitude === 0) return 2;
+  if (magnitude >= 100) {
+    return 0;
+  }
+  if (magnitude >= 10) {
+    return 1;
+  }
+  if (magnitude === 0) {
+    return 2;
+  }
   return Math.min(20, Math.max(2, Math.ceil(-Math.log10(magnitude))));
 }
 
@@ -54,8 +64,17 @@ function minutesPresentation(value: number, locale?: string): string {
   return scaledText(value, 'minutes-adaptive', '', false, locale);
 }
 
-function scaledText(value: number, format: ValueFormat, unit = '', mobile = false, locale?: string): string {
-  const scale = numericScale(format, Math.abs(value), unit, mobile, locale)!;
+function scaledText(
+  value: number,
+  format: ValueFormat,
+  unit = '',
+  mobile = false,
+  locale?: string,
+): string {
+  const scale = numericScale(format, Math.abs(value), unit, mobile, locale);
+  if (!scale) {
+    throw new TypeError('A scaled value requires a numeric scale.');
+  }
   const body = decimalText(Math.abs(value) / scale.divisor, scale.digits, scale.grouped);
   const sign = value < 0 && body !== '0' ? '-' : '';
   return `${sign}${scale.prefix ?? ''}${body}${scale.space ? ' ' : ''}${scale.unit}`;
@@ -69,20 +88,35 @@ export function adaptiveNumericText(
   locale?: string,
 ): string | undefined {
   switch (format) {
-    case 'cny-adaptive': return cnyPresentation(value, mobile, locale);
-    case 'usd-adaptive': return usdPresentation(value, locale);
-    case 'percent-adaptive': return adaptivePercent(value);
-    case 'percent-adaptive-signed': return adaptivePercent(value, true);
-    case 'count-adaptive': return countPresentation(value, unit, locale);
-    case 'resource-adaptive': return resourcePresentation(value, unit, locale);
-    case 'bytes-adaptive': return bytePresentation(value, unit || 'Bytes');
-    case 'minutes-adaptive': return minutesPresentation(value, locale);
-    case 'messages-adaptive': return scaledText(value, format, '', false, locale);
-    case 'billing-hours': return scaledText(value, format, '', false, locale);
-    default: return undefined;
+    case 'cny-adaptive':
+      return cnyPresentation(value, mobile, locale);
+    case 'usd-adaptive':
+      return usdPresentation(value, locale);
+    case 'percent-adaptive':
+      return adaptivePercent(value);
+    case 'percent-adaptive-signed':
+      return adaptivePercent(value, true);
+    case 'count-adaptive':
+      return countPresentation(value, unit, locale);
+    case 'resource-adaptive':
+      return resourcePresentation(value, unit, locale);
+    case 'bytes-adaptive':
+      return bytePresentation(value, unit || 'Bytes');
+    case 'minutes-adaptive':
+      return minutesPresentation(value, locale);
+    case 'messages-adaptive':
+      return scaledText(value, format, '', false, locale);
+    case 'billing-hours':
+      return scaledText(value, format, '', false, locale);
+    default:
+      return undefined;
   }
 }
 
 export function formatIncludesUnit(format: ValueFormat | undefined): boolean {
-  return /^(?:(?:cny|usd)-adaptive(?:-trimmed(?:-no-yuan)?|-km)?|(?:count|resource|bytes|minutes|messages)-adaptive)$/.test(typeof format === 'string' ? format : '') || format === 'billing-hours';
+  return (
+    /^(?:(?:cny|usd)-adaptive(?:-trimmed(?:-no-yuan)?|-km)?|(?:count|resource|bytes|minutes|messages)-adaptive)$/.test(
+      typeof format === 'string' ? format : '',
+    ) || format === 'billing-hours'
+  );
 }

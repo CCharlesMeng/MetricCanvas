@@ -24,6 +24,16 @@ import {
   type DataSourceSummary,
 } from './data-source-types';
 
+type QuerySummaryFields = {
+  isQuery: boolean;
+  objectType: string | undefined;
+  metrics: string[];
+  dimensions: string[];
+  objectFields: string[];
+  filterItems: DataSourceFilterItem[];
+  filterConditions: string[];
+};
+
 export type {
   ComponentDataSlotInfo,
   DataSourceCompositeMember,
@@ -44,25 +54,42 @@ const SLOT_LABELS: Record<string, string> = {
 };
 
 function readStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  return Array.isArray(value) ? value.filter((item: unknown): item is string => typeof item === 'string') : [];
 }
 
 function componentDisplayTitle(comp: Record<string, unknown>): string {
   const props = asObject(comp.props);
-  if (typeof props?.title === 'string' && props.title.trim()) return props.title;
+  if (typeof props?.title === 'string' && props.title.trim()) {
+    return props.title;
+  }
   const identity = asObject(props?.identity);
-  if (typeof identity?.title === 'string' && identity.title.trim()) return identity.title;
+  if (typeof identity?.title === 'string' && identity.title.trim()) {
+    return identity.title;
+  }
   return String(comp.id ?? '');
 }
 
-function collectConsumers(doc: Record<string, unknown>, dataSourceId: string): Array<{ componentId: string; title: string }> {
+function slotSourceId(ref: unknown): string | undefined {
+  if (typeof ref === 'string') {
+    return ref;
+  }
+  const source = asObject(ref)?.source;
+  return typeof source === 'string' ? source : undefined;
+}
+
+function collectConsumers(
+  doc: Record<string, unknown>,
+  dataSourceId: string,
+): Array<{ componentId: string; title: string }> {
   const found: Array<{ componentId: string; title: string }> = [];
   const seen = new Set<string>();
-  walkDocumentComponents(doc, (rawComponent) => {
+  walkDocumentComponents(doc, (rawComponent): void => {
     const comp = asObject(rawComponent);
     const data = asObject(comp?.data);
-    if (!comp || !data) return;
-    const uses = Object.values(data).some((ref) => ref === dataSourceId || asObject(ref)?.source === dataSourceId);
+    if (!comp || !data) {
+      return;
+    }
+    const uses = Object.values(data).some((ref): boolean => slotSourceId(ref) === dataSourceId);
     const id = String(comp.id ?? '');
     if (uses && id && !seen.has(id)) {
       seen.add(id);
@@ -77,7 +104,7 @@ function findComponentById(
   componentId: string,
 ): Record<string, unknown> | null {
   let found: Record<string, unknown> | null = null;
-  walkDocumentComponents(doc, (rawComponent) => {
+  walkDocumentComponents(doc, (rawComponent): void => {
     const comp = asObject(rawComponent);
     if (!found && comp?.id === componentId) {
       found = comp;
@@ -91,16 +118,24 @@ export function componentDataSlots(
   draft: CanvasAuthoringDraft | null,
   locator: ComponentLocator | null,
 ): ComponentDataSlotInfo[] {
-  if (!draft || !locator) return [];
+  if (!draft || !locator) {
+    return [];
+  }
   const doc = draft.pageDocument as Record<string, unknown>;
   const target = findComponentById(doc, locator.componentId);
   const data = asObject(target?.data);
-  if (!data) return [];
+  if (!data) {
+    return [];
+  }
   const slots: ComponentDataSlotInfo[] = [];
   for (const [slot, ref] of Object.entries(data)) {
-    const dsId = typeof ref === 'string' ? ref : typeof asObject(ref)?.source === 'string' ? String(asObject(ref)?.source) : '';
-    if (!dsId) continue;
-    const sharedWith = collectConsumers(doc, dsId).filter((c) => c.componentId !== locator.componentId);
+    const dsId = slotSourceId(ref);
+    if (!dsId) {
+      continue;
+    }
+    const sharedWith = collectConsumers(doc, dsId).filter(
+      (c): boolean => c.componentId !== locator.componentId,
+    );
     slots.push({
       slot,
       slotLabel: SLOT_LABELS[slot] ?? slot,
@@ -111,11 +146,18 @@ export function componentDataSlots(
   return slots;
 }
 
+function objectItems(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map(asObject).filter((item): item is Record<string, unknown> => item !== null);
+}
+
 function summarizeJoinStep(raw: Record<string, unknown>): DataSourceComputeSummary {
-  const keyItems = Array.isArray(raw.keys) ? raw.keys.map(asObject).filter(Boolean) : [];
-  const keys = keyItems.map((k) => `${String(k!.local)} = ${String(k!.foreign)}`).join('、');
-  const valItems = Array.isArray(raw.values) ? raw.values.map(asObject).filter(Boolean) : [];
-  const outputs = valItems.map((v) => String(v!.output ?? v!.field ?? '')).join('、');
+  const keyItems = objectItems(raw.keys);
+  const keys = keyItems.map((k): string => `${String(k.local)} = ${String(k.foreign)}`).join('、');
+  const valItems = objectItems(raw.values);
+  const outputs = valItems.map((v): string => String(v.output ?? v.field ?? '')).join('、');
   const sourceId = String(raw.source ?? '');
   return {
     op: 'joinAggregate',
@@ -127,35 +169,55 @@ function summarizeJoinStep(raw: Record<string, unknown>): DataSourceComputeSumma
 
 function summarizeComputeStep(raw: Record<string, unknown>): DataSourceComputeSummary {
   const op = String(raw.op ?? '');
-  if (op === 'joinAggregate') return summarizeJoinStep(raw);
+  if (op === 'joinAggregate') {
+    return summarizeJoinStep(raw);
+  }
   if (op === 'delta') {
     const left = String(raw.left ?? raw.minuend ?? '');
     const right = String(raw.right ?? raw.subtrahend ?? '');
-    return { op, label: '公式列（差值）', detail: `${String(raw.output ?? '')} = ${left} − ${right}` };
+    return {
+      op,
+      label: '公式列（差值）',
+      detail: `${String(raw.output ?? '')} = ${left} − ${right}`,
+    };
   }
   if (op === 'ratio') {
-    return { op, label: '公式列（占比）', detail: `${String(raw.output ?? '')} = ${String(raw.numerator ?? '')} ÷ ${String(raw.denominator ?? '')}` };
+    return {
+      op,
+      label: '公式列（占比）',
+      detail: `${String(raw.output ?? '')} = ${String(raw.numerator ?? '')} ÷ ${String(raw.denominator ?? '')}`,
+    };
   }
   return { op, label: '衍生计算', detail: String(raw.output ?? op) };
 }
 
 function collectComputedFieldIds(rawCompute: unknown): Set<string> {
   const ids = new Set<string>();
-  if (!Array.isArray(rawCompute)) return ids;
-  for (const raw of rawCompute) {
+  if (!Array.isArray(rawCompute)) {
+    return ids;
+  }
+  for (const raw of rawCompute as readonly unknown[]) {
     const step = asObject(raw);
-    if (!step) continue;
-    if (typeof step.output === 'string' && step.output) ids.add(step.output);
+    if (!step) {
+      continue;
+    }
+    if (typeof step.output === 'string' && step.output) {
+      ids.add(step.output);
+    }
     if (Array.isArray(step.values)) {
-      for (const v of step.values) {
+      for (const v of step.values as readonly unknown[]) {
         const out = asObject(v)?.output;
-        if (typeof out === 'string' && out) ids.add(out);
+        if (typeof out === 'string' && out) {
+          ids.add(out);
+        }
       }
     }
     if (Array.isArray(step.columns)) {
-      for (const c of step.columns) {
+      for (const c of step.columns as readonly unknown[]) {
         const out = asObject(c)?.output;
-        if (typeof out === 'string' && out) ids.add(out);
+        if (typeof out === 'string' && out) {
+          ids.add(out);
+        }
       }
     }
   }
@@ -168,15 +230,23 @@ function buildFieldOriginLabel(
   isComputed: boolean,
   source: Record<string, unknown> | null,
 ): string {
-  if (isComputed) return '公式计算';
-  if (queryField) return queryField;
+  if (isComputed) {
+    return '公式计算';
+  }
+  if (queryField) {
+    return queryField;
+  }
   if (source?.type === 'pagedJoin') {
     const proj = asObject(asObject(source.projection)?.[fieldId]);
     const member = typeof proj?.member === 'string' ? proj.member : '';
-    if (!member) return '系统主键';
+    if (!member) {
+      return '系统主键';
+    }
     return member === source.domainMember ? '主表字段' : '关联表字段';
   }
-  if (source?.type === 'pagedUnion') return '多表合并列';
+  if (source?.type === 'pagedUnion') {
+    return '多表合并列';
+  }
   return '静态列';
 }
 
@@ -184,7 +254,7 @@ function readDataSourceFields(ds: Record<string, unknown>): DataSourceFieldItem[
   const fieldsObj = asObject(ds.fields) ?? {};
   const computedIds = collectComputedFieldIds(ds.compute);
   const source = asObject(ds.source);
-  return Object.entries(fieldsObj).map(([fieldId, raw]) => {
+  return Object.entries(fieldsObj).map(([fieldId, raw]): DataSourceFieldItem => {
     const f = asObject(raw) ?? {};
     const hasQueryField = typeof f.queryField === 'string' && f.queryField.trim().length > 0;
     const queryField = hasQueryField ? String(f.queryField).trim() : '';
@@ -203,32 +273,50 @@ function readDataSourceFields(ds: Record<string, unknown>): DataSourceFieldItem[
 }
 
 function normalizeFilterOperator(value: unknown): DataSourceFilterItem['operator'] {
-  if (value === '!=' || value === 'in' || value === 'not in' || value === 'like') return value;
+  if (value === '!=' || value === 'in' || value === 'not in' || value === 'like') {
+    return value;
+  }
   return '=';
 }
 
 function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): DataSourceFilterItem[] {
   const filter = asObject(dsl.filter);
   const rawList = isObjectQuery ? filter?.fields : filter?.dims;
-  if (!Array.isArray(rawList)) return [];
+  if (!Array.isArray(rawList)) {
+    return [];
+  }
   const items: DataSourceFilterItem[] = [];
-  rawList.forEach((raw, index) => {
+  rawList.forEach((raw: unknown, index): void => {
     const item = asObject(raw);
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     const fieldName = String(item.dim_name ?? item.field_name ?? item.name ?? '').trim();
-    if (!fieldName) return;
+    if (!fieldName) {
+      return;
+    }
     const rawVals = isObjectQuery ? item.value_list : item.dim_value_list;
     const isParamRef = Boolean(asObject(rawVals)?.param);
-    const values = Array.isArray(rawVals)
-      ? rawVals.map((v) => String(v))
-      : !isParamRef && item.value !== undefined
-        ? [String(item.value)]
-        : [];
+    let values: string[];
+    if (Array.isArray(rawVals)) {
+      values = rawVals.map((v: unknown): string => String(v));
+    } else if (!isParamRef && item.value !== undefined) {
+      values = [String(item.value)];
+    } else {
+      values = [];
+    }
     const operator = normalizeFilterOperator(item.operator);
     const summary = isParamRef
       ? `${fieldName}（联动参数）`
       : `${fieldName} ${operator} ${values.join('、')}`;
-    items.push({ index, fieldName, operator, values, isParamRef, summary });
+    items.push({
+      index,
+      fieldName,
+      operator,
+      values,
+      isParamRef,
+      summary,
+    });
   });
   return items;
 }
@@ -241,10 +329,7 @@ function readSortConfig(dsl: Record<string, unknown>): DataSourceSortConfig {
   return { field, direction, limit };
 }
 
-const FORMULA_META: Record<
-  DataSourceFormulaItem['op'],
-  { label: string; symbol: string }
-> = {
+const FORMULA_META: Record<DataSourceFormulaItem['op'], { label: string; symbol: string }> = {
   delta: { label: '差值', symbol: '−' },
   ratio: { label: '占比', symbol: '÷' },
   sumFields: { label: '求和', symbol: '+' },
@@ -258,7 +343,10 @@ function readFormulaOperands(
     return { leftFieldId: String(step.minuend ?? ''), rightFieldId: String(step.subtrahend ?? '') };
   }
   if (op === 'ratio') {
-    return { leftFieldId: String(step.numerator ?? ''), rightFieldId: String(step.denominator ?? '') };
+    return {
+      leftFieldId: String(step.numerator ?? ''),
+      rightFieldId: String(step.denominator ?? ''),
+    };
   }
   const list = Array.isArray(step.fields) ? step.fields : [];
   return { leftFieldId: String(list[0] ?? ''), rightFieldId: String(list[1] ?? '') };
@@ -270,9 +358,13 @@ function parseFormulaItem(
   fields: DataSourceFieldItem[],
 ): DataSourceFormulaItem | null {
   const step = asObject(raw);
-  if (!step) return null;
+  if (!step) {
+    return null;
+  }
   const op = step.op;
-  if (op !== 'delta' && op !== 'ratio' && op !== 'sumFields') return null;
+  if (op !== 'delta' && op !== 'ratio' && op !== 'sumFields') {
+    return null;
+  }
   const outputFieldId = String(step.output ?? '');
   const { leftFieldId, rightFieldId } = readFormulaOperands(step, op);
   const { label: opLabel, symbol } = FORMULA_META[op];
@@ -293,24 +385,33 @@ function parseFormulaItem(
   };
 }
 
-function readFormulaItems(
-  rawCompute: unknown,
-  fields: DataSourceFieldItem[],
-): DataSourceFormulaItem[] {
-  if (!Array.isArray(rawCompute)) return [];
+function readFormulaItems(rawCompute: unknown, fields: DataSourceFieldItem[]): DataSourceFormulaItem[] {
+  if (!Array.isArray(rawCompute)) {
+    return [];
+  }
   const items: DataSourceFormulaItem[] = [];
-  rawCompute.forEach((raw, computeIndex) => {
+  rawCompute.forEach((raw: unknown, computeIndex): void => {
     const parsed = parseFormulaItem(raw, computeIndex, fields);
-    if (parsed) items.push(parsed);
+    if (parsed) {
+      items.push(parsed);
+    }
   });
   return items;
 }
 
 function describeBindingTarget(binding: Record<string, unknown> | null): string {
-  if (!binding) return '未绑定';
-  if (binding.target === 'time') return '跟随页面时间范围';
-  if (typeof binding.queryField === 'string') return `匹配「${binding.queryField}」`;
-  if (binding.levelQueryFields) return '按区域层级联动';
+  if (!binding) {
+    return '未绑定';
+  }
+  if (binding.target === 'time') {
+    return '跟随页面时间范围';
+  }
+  if (typeof binding.queryField === 'string') {
+    return `匹配「${binding.queryField}」`;
+  }
+  if (binding.levelQueryFields) {
+    return '按区域层级联动';
+  }
   return '已绑定';
 }
 
@@ -318,14 +419,14 @@ function readFilterLinks(
   doc: Record<string, unknown>,
   bindings: Record<string, unknown>,
 ): DataSourceFilterLink[] {
-  const pageFilters = Array.isArray(doc.filters) ? doc.filters.map(asObject).filter(Boolean) : [];
-  return pageFilters.map((pf) => {
-    const fid = String(pf!.id ?? '');
+  const pageFilters = objectItems(doc.filters);
+  return pageFilters.map((pf): DataSourceFilterLink => {
+    const fid = String(pf.id ?? '');
     const binding = asObject(bindings[fid]);
     return {
       filterId: fid,
-      filterLabel: typeof pf!.label === 'string' && pf!.label.trim() ? pf!.label : fid,
-      filterType: String(pf!.type ?? ''),
+      filterLabel: typeof pf.label === 'string' && pf.label.trim() ? pf.label : fid,
+      filterType: String(pf.type ?? ''),
       enabled: Boolean(binding),
       targetDescription: describeBindingTarget(binding),
     };
@@ -340,7 +441,7 @@ function extractFirstDsl(source: Record<string, unknown>): Record<string, unknow
   return asObject(dslList[0]) ?? {};
 }
 
-function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unknown>) {
+function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unknown>): QuerySummaryFields {
   const isQuery = kind === 'metric' || kind === 'object';
   const filterItems = isQuery ? readFilterItems(dsl, kind === 'object') : [];
   return {
@@ -350,14 +451,19 @@ function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unkno
     dimensions: kind === 'metric' ? readStringArray(dsl.output_dims) : [],
     objectFields: kind === 'object' ? readStringArray(dsl.output_fields) : [],
     filterItems,
-    filterConditions: filterItems.map((item) => item.summary),
+    filterConditions: filterItems.map((item): string => item.summary),
   };
 }
 
 /** Inspects a dataSource cleanly, distinguishing metric, object, composite (pagedJoin/pagedUnion), and inline sources. */
-export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: string): DataSourceSummary | null {
+export function inspectDataSource(
+  doc: Record<string, unknown>,
+  dataSourceId: string,
+): DataSourceSummary | null {
   const ds = asObject(asObject(doc.dataSources)?.[dataSourceId]);
-  if (!ds) return null;
+  if (!ds) {
+    return null;
+  }
   const source = asObject(ds.source) ?? {};
   const sourceType = String(source.type ?? 'inline');
   const dsl = extractFirstDsl(source);
@@ -366,7 +472,10 @@ export function inspectDataSource(doc: Record<string, unknown>, dataSourceId: st
   const queryPart = buildQuerySummaryFields(kind, dsl);
   const composite = kind === 'composite' ? buildCompositeMetadata(doc, source, sourceType, fields) : null;
   const computeSteps = Array.isArray(ds.compute)
-    ? ds.compute.map(asObject).filter((item): item is Record<string, unknown> => item !== null).map(summarizeComputeStep)
+    ? ds.compute
+        .map(asObject)
+        .filter((item): item is Record<string, unknown> => item !== null)
+        .map(summarizeComputeStep)
     : [];
   const bindings = composite?.effectiveBindings ?? asObject(asObject(source.query)?.filterBindings) ?? {};
 
@@ -402,13 +511,15 @@ export function detachDataSourceForComponent(
 ): { result: DocumentEditResult; newDataSourceId?: string } {
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
   const dataSources = asObject(next.dataSources);
-  if (!dataSources) return { result: { ok: false, message: '页面缺少数据源定义。' } };
+  if (!dataSources) {
+    return { result: { ok: false, message: '页面缺少数据源定义。' } };
+  }
 
   const target = findComponentById(next, locator.componentId);
   const data = asObject(target?.data);
   const oldRef = data?.[slot];
-  const oldId = typeof oldRef === 'string' ? oldRef : typeof asObject(oldRef)?.source === 'string' ? String(asObject(oldRef)?.source) : '';
-  if (!oldId || !dataSources[oldId]) {
+  const oldId = slotSourceId(oldRef);
+  if (!data || !oldId || !dataSources[oldId]) {
     return { result: { ok: false, message: '未找到要拆分的原数据源。' } };
   }
 
@@ -419,10 +530,12 @@ export function detachDataSourceForComponent(
   }
   dataSources[candidate] = JSON.parse(JSON.stringify(dataSources[oldId]));
   if (typeof oldRef === 'string') {
-    data![slot] = candidate;
+    data[slot] = candidate;
   } else {
     const obj = asObject(oldRef);
-    if (obj) obj.source = candidate;
+    if (obj) {
+      obj.source = candidate;
+    }
   }
   next.schemaVersion = versionPolicy.current;
   return { result: projectCanvasDraft(next), newDataSourceId: candidate };
@@ -438,19 +551,26 @@ export function toggleDataSourceFilterBinding(
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
   const ds = asObject(asObject(next.dataSources)?.[dataSourceId]);
   const query = asObject(asObject(ds?.source)?.query);
-  if (!query) return { ok: false, message: '仅动态查询支持筛选联动。' };
+  if (!query) {
+    return { ok: false, message: '仅动态查询支持筛选联动。' };
+  }
 
   const bindings = asObject(query.filterBindings) ?? {};
   if (!enabled) {
     delete bindings[filterId];
-    if (Object.keys(bindings).length === 0) delete query.filterBindings;
-    else query.filterBindings = bindings;
+    if (Object.keys(bindings).length === 0) {
+      delete query.filterBindings;
+    } else {
+      query.filterBindings = bindings;
+    }
     return projectCanvasDraft(next);
   }
 
   const pageFilters = Array.isArray(next.filters) ? next.filters.map(asObject) : [];
-  const pf = pageFilters.find((item) => item?.id === filterId);
-  if (!pf) return { ok: false, message: '未找到对应页面筛选器。' };
+  const pf = pageFilters.find((item): boolean => item?.id === filterId);
+  if (!pf) {
+    return { ok: false, message: '未找到对应页面筛选器。' };
+  }
   const isTime = ['timePoint', 'timeRange', 'period'].includes(String(pf.type));
   bindings[filterId] = isTime
     ? { target: 'time' }
@@ -469,9 +589,14 @@ export function renameDataSourceFieldLabel(
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
   const fields = asObject(asObject(asObject(next.dataSources)?.[dataSourceId])?.fields);
   const field = asObject(fields?.[fieldId]);
-  if (!field) return { ok: false, message: '未找到目标列。' };
+  if (!field) {
+    return { ok: false, message: '未找到目标列。' };
+  }
   const trimmed = label.trim();
-  if (!trimmed) delete field.label;
-  else field.label = trimmed;
+  if (!trimmed) {
+    delete field.label;
+  } else {
+    field.label = trimmed;
+  }
   return projectCanvasDraft(next);
 }

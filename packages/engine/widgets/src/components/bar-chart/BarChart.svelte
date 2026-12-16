@@ -1,11 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import type { EChartsOption } from 'echarts';
   import type { BarChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { resolveField } from '../../shared/component-data';
   import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
   import EChart from '../../shared/charts/EChart.svelte';
-  import { type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { type ChartDiagnostic, type ChartSource } from '../../shared/charts/chart-option-extension';
   import { groupChartRows } from '../../shared/charts/chart-series-grouping';
   import { cartesianChartSource } from '../../shared/charts/chart-series-presentation';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
@@ -33,48 +34,80 @@
   const readLocale = useRuntimeLocale();
   const rows = $derived(barDisplayRows(data, props.order));
   const resolvedDiagnostic = $derived(
-    diagnostic ?? { componentId: 'direct-bar-chart', componentType: 'barChart' as const, path: '/props/echartsOption' },
+    diagnostic ?? {
+      componentId: 'direct-bar-chart',
+      componentType: 'barChart' as const,
+      path: '/props/echartsOption',
+    },
   );
   const grouped = $derived(
     props.seriesField !== undefined
       ? groupChartRows(rows, data, props.categoryField, props.seriesField, resolvedDiagnostic)
       : undefined,
   );
-  const projectLegend = $derived.by(() => {
+  type LegendProjection = (
+    option: EChartsOption,
+    selection: Record<string, boolean> | undefined,
+  ) => EChartsOption;
+  const projectLegend = $derived.by((): LegendProjection | undefined => {
     void readLocale();
     return props.stacked && props.showStackTotalLabels
-      ? (((option, selection) => barLegendProjection(option, data, props, selection, rows, grouped)) satisfies NonNullable<import('svelte').ComponentProps<typeof EChart>['projectLegend']>)
+      ? (((option, selection): EChartsOption =>
+          barLegendProjection(option, data, props, selection, rows, grouped)) satisfies NonNullable<
+          import('svelte').ComponentProps<typeof EChart>['projectLegend']
+        >)
       : undefined;
   });
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
-  const source = $derived.by(() => {
+  const source = $derived.by((): ChartSource => {
     void readLocale();
-    const seriesOrder = grouped ? grouped.series.map((_, index) => index) : barSeriesOrder(props);
-    return cartesianChartSource(() => barOption(data, props, palette, rows, grouped), props, resolvedDiagnostic, seriesOrder);
+    const seriesOrder = grouped ? grouped.series.map((_, index): number => index) : barSeriesOrder(props);
+    return cartesianChartSource(
+      (): EChartsOption => barOption(data, props, palette, rows, grouped),
+      props,
+      resolvedDiagnostic,
+      seriesOrder,
+    );
   });
-  const forecast = $derived(props.series.some((series) => series.role === 'forecast'));
+  const forecast = $derived(props.series.some((series): boolean => series.role === 'forecast'));
   const category = $derived(resolveField(props.categoryField, data));
   const categories = $derived(
     grouped
       ? grouped.categories.filter(Boolean)
       : rows
-          .map((row) => formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }))
+          .map((row): string =>
+            formatRowFieldValue(row, category, {
+              displayDictionaries: data.main.displayDictionaries,
+            }),
+          )
           .filter(Boolean),
   );
   const seriesLabels = $derived(
-    grouped ? grouped.series.map((item) => item.name) : props.series.map((series) => series.label).filter(Boolean),
+    grouped
+      ? grouped.series.map((item): string => item.name)
+      : props.series.map((series): string | undefined => series.label).filter(Boolean),
   );
   function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
     if (grouped) {
       const row = grouped.series[seriesIndex]?.rows[dataIndex];
-      if (row) onbarclick?.({ row });
+      if (row) {
+        onbarclick?.({ row });
+      }
       return;
     }
     const series = props.series[barSeriesOrder(props)[seriesIndex]];
-    if (series && 'aggregate' in series && series.aggregate === 'avg') return;
+    if (series && 'aggregate' in series && series.aggregate === 'avg') {
+      return;
+    }
     const row = rows[dataIndex];
-    if (row) onbarclick?.({ row });
+    if (row) {
+      onbarclick?.({ row });
+    }
   }
+
+  const legendVisible = $derived(
+    grouped ? grouped.series.length > 0 : chartLegendVisible(props.series),
+  );
 </script>
 
 <div
@@ -85,8 +118,8 @@
   data-series-count={grouped ? grouped.series.length : props.series.length}
   data-month-count={grouped ? grouped.categories.length : data.main.snapshot.rows.length}
   data-tooltip="axis"
-  data-legend={(grouped ? grouped.series.length > 0 : chartLegendVisible(props.series)) ? 'visible' : 'hidden'}
-  data-stack-order={props.series.map((series, index) => series.stackOrder ?? index).join(',')}
+  data-legend={legendVisible ? 'visible' : 'hidden'}
+  data-stack-order={props.series.map((series, index): number => series.stackOrder ?? index).join(',')}
   data-stack-join={props.rounded && props.stacked ? 'flush' : 'default'}
   data-segment-labels={props.showSegmentLabels === true ? 'true' : 'false'}
   data-total-labels={props.showStackTotalLabels === true ? 'true' : 'false'}

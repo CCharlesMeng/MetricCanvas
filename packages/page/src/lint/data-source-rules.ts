@@ -2,8 +2,13 @@
  * DataSource-level page lint rules: initial row scalar checks, rowFilter named sets,
  * and hierarchy filter binding completeness.
  */
+import type { QueryScalarFieldDefinition } from '../fields/field';
 import { normalizeQueryRows } from '../query/query-rows';
-import { isBuiltinIocNamedSetId, suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
+import { queryScalarFieldZ } from '../schema/primitives';
+import {
+  isBuiltinIocNamedSetId,
+  suggestBuiltinNamedSetId,
+} from '../validate/row-filter-validation';
 import {
   asString,
   expandQueryFieldsForLint,
@@ -28,8 +33,16 @@ function pushScalarMismatchWarning(
     path: `/dataSources/${sourceId}/source/initial/rows`,
     relatedPaths: [`/dataSources/${sourceId}/fields/${item.fieldId}`],
     message: `查询数据源 "${sourceId}" 的初始行字段 "${item.queryField}"（映射为 "${item.fieldId}"）有 ${item.count} 行值与声明类型 "${item.expectedType ?? 'unknown'}" 不匹配，将被统一运行时降级。`,
-    fixOptions: [fix, `或修正 /dataSources/${sourceId}/source/initial/rows 中 "${item.queryField}" 的值格式`],
+    fixOptions: [
+      fix,
+      `或修正 /dataSources/${sourceId}/source/initial/rows 中 "${item.queryField}" 的值格式`,
+    ],
   });
+}
+
+function scalarMapping([id, field]: [string, unknown]): [string, QueryScalarFieldDefinition][] {
+  const parsed = queryScalarFieldZ.safeParse(field);
+  return parsed.success ? [[id, parsed.data]] : [];
 }
 
 function lintSingleQuerySourceInitialRows(
@@ -37,13 +50,23 @@ function lintSingleQuerySourceInitialRows(
   ds: unknown,
   warnings: TableLintFinding[],
 ): void {
-  if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') return;
+  if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') {
+    return;
+  }
   const initial = isRecord(ds.source.initial) ? ds.source.initial : undefined;
-  if (!initial || !Array.isArray(initial.rows) || initial.rows.length === 0) return;
-  const fields = expandQueryFieldsForLint(ds.fields);
-  if (Object.keys(fields).length === 0) return;
+  if (!initial || !Array.isArray(initial.rows) || initial.rows.length === 0) {
+    return;
+  }
+  // Only scalar mappings can emit SCALAR_TYPE_MISMATCH. Other declarations may still be incomplete.
+  const declarations = Object.entries(expandQueryFieldsForLint(ds.fields));
+  const fields = Object.fromEntries(declarations.flatMap(scalarMapping));
+  if (Object.keys(fields).length === 0) {
+    return;
+  }
   const normalized = normalizeQueryRows(initial.rows, fields);
-  if (!normalized.ok || !normalized.warnings?.length) return;
+  if (!normalized.ok || !normalized.warnings?.length) {
+    return;
+  }
   for (const item of normalized.warnings) {
     if (item.code === 'SCALAR_TYPE_MISMATCH') {
       pushScalarMismatchWarning(sourceId, item, warnings);
@@ -111,11 +134,17 @@ function lintDataSourceRowFilters(
   warnings: TableLintFinding[],
 ): void {
   for (const [sourceId, ds] of Object.entries(dataSources)) {
-    if (!isRecord(ds) || !Array.isArray(ds.rowFilter)) continue;
-    ds.rowFilter.forEach((rule, index) => {
-      if (!isRecord(rule)) return;
+    if (!isRecord(ds) || !Array.isArray(ds.rowFilter)) {
+      continue;
+    }
+    ds.rowFilter.forEach((rule: unknown, index): void => {
+      if (!isRecord(rule)) {
+        return;
+      }
       const setId = asString(rule.in);
-      if (!setId) return;
+      if (!setId) {
+        return;
+      }
       lintRowFilterNamedSetRef(
         setId,
         `/dataSources/${sourceId}/rowFilter/${index}/in`,
@@ -140,7 +169,9 @@ function checkBindingMapForHierarchy(
       asString(filterDef?.type) === 'dimension' &&
       Array.isArray(filterDef?.hierarchy) &&
       filterDef.hierarchy.length >= 2;
-    if (!isHierarchy || !isRecord(binding) || asString(binding.target) !== 'dimension') continue;
+    if (!isHierarchy || !isRecord(binding) || asString(binding.target) !== 'dimension') {
+      continue;
+    }
     if (!isRecord(binding.levelQueryFields)) {
       warnings.push({
         severity: 'warning',
@@ -162,15 +193,25 @@ function lintHierarchyFilterBindings(
   warnings: TableLintFinding[],
 ): void {
   for (const [dsId, ds] of Object.entries(dataSources)) {
-    if (!isRecord(ds) || !isRecord(ds.source) || !isRecord(ds.source.query)) continue;
+    if (!isRecord(ds) || !isRecord(ds.source) || !isRecord(ds.source.query)) {
+      continue;
+    }
     const query = ds.source.query;
     const base = `/dataSources/${dsId}/source/query`;
     if (isRecord(query.filterBindings)) {
-      checkBindingMapForHierarchy(query.filterBindings, `${base}/filterBindings`, dsId, filterMap, warnings);
+      checkBindingMapForHierarchy(
+        query.filterBindings,
+        `${base}/filterBindings`,
+        dsId,
+        filterMap,
+        warnings,
+      );
     }
     for (const modeKey of ['queryModes', 'timeModes'] as const) {
       const modeObj = query[modeKey];
-      if (!isRecord(modeObj) || !isRecord(modeObj.cases)) continue;
+      if (!isRecord(modeObj) || !isRecord(modeObj.cases)) {
+        continue;
+      }
       for (const [caseName, caseDef] of Object.entries(modeObj.cases)) {
         if (isRecord(caseDef) && isRecord(caseDef.filterBindings)) {
           checkBindingMapForHierarchy(

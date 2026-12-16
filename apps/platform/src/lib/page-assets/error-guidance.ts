@@ -36,8 +36,8 @@ export type AssetViewErrorScene =
   | 'info-save'
   | 'session-open';
 
-const STRUCTURED_ASSET_PREFIX = /^PageAssetsError\[(\d+):([^\]]*)\]\s*:\s*/;
-const STRUCTURED_DQE_PREFIX = /^DqeGatewayError\[([^\]]+)\]\s*:\s*/;
+const STRUCTURED_ASSET_PREFIX = /^PageAssetsError\[(?<status>\d+):(?<code>[^\]]*)\]\s*:\s*/;
+const STRUCTURED_DQE_PREFIX = /^DqeGatewayError\[(?<code>[^\]]+)\]\s*:\s*/;
 const ENGINE_WRAPPER_PREFIX = /^(?:Error|TypeError|PageAssetsError|DqeGatewayError)\s*:\s*/;
 const KNOWN_CODE_PREFIX =
   /^(?:RESPONSE_MISMATCH|CAPABILITY_UNAVAILABLE|PAGE_ASSETS_RESPONSE_ERROR|PAGE_ASSETS_HTTP_ERROR|DQE_CONFIG_ERROR|DQE_AUTH_REQUIRED|DQE_FORBIDDEN|DQE_TIMEOUT|DQE_TRANSPORT_ERROR|CONFIG_UNAVAILABLE|UNAUTHENTICATED|FORBIDDEN|IDENTITY_CHANGED|REVISION_CONFLICT|REVISION_NOT_FOUND|PAGE_NOT_FOUND|AMBIGUOUS_RESOURCE|INVALID_REQUEST|INVALID_INPUT)\s*[:：]\s*/;
@@ -71,23 +71,25 @@ export function stripInternalErrorPrefix(raw: string): string {
       .replace(ENGINE_WRAPPER_PREFIX, '')
       .replace(KNOWN_CODE_PREFIX, '')
       .trim();
-    if (next === current) return current;
+    if (next === current) {
+      return current;
+    }
     current = next;
   }
 }
 
 function detectExplicitHttpStatus(text: string): number | undefined {
   const match =
-    /(?:\bHTTP\s*|\bstatus\s*[:=]?\s*|请求失败\s*[:：]\s*(?:HTTP\s*)?|[(（])([45]\d\d)(?:\b|[)）])/i.exec(
+    /(?:\bHTTP\s*|\bstatus\s*[:=]?\s*|请求失败\s*[:：]\s*(?:HTTP\s*)?|[(（])(?<status>[45]\d\d)(?:\b|[)）])/i.exec(
       text,
     );
-  return match ? Number(match[1]) : undefined;
+  return match ? Number(match.groups?.status) : undefined;
 }
 
 function detectLeadingCode(text: string): string | undefined {
   const withoutWrapper = text.replace(ENGINE_WRAPPER_PREFIX, '').trim();
-  const match = /^([A-Z][A-Z0-9_]{2,})\s*[:：]/.exec(withoutWrapper);
-  return match?.[1];
+  const match = /^(?<code>[A-Z][A-Z0-9_]{2,})\s*[:：]/.exec(withoutWrapper);
+  return match?.groups?.code;
 }
 
 export function parsePlatformError(raw: string): ParsedPlatformError {
@@ -96,8 +98,8 @@ export function parsePlatformError(raw: string): ParsedPlatformError {
   if (assetMatch) {
     return {
       raw: trimmed,
-      status: Number(assetMatch[1]),
-      code: assetMatch[2] || undefined,
+      status: Number(assetMatch.groups?.status),
+      code: assetMatch.groups?.code || undefined,
       detail: stripInternalErrorPrefix(trimmed),
     };
   }
@@ -106,7 +108,7 @@ export function parsePlatformError(raw: string): ParsedPlatformError {
     return {
       raw: trimmed,
       status: detectExplicitHttpStatus(trimmed),
-      code: dqeMatch[1],
+      code: dqeMatch.groups?.code,
       detail: stripInternalErrorPrefix(trimmed),
     };
   }
@@ -126,20 +128,20 @@ interface ClassificationRule {
 const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
   {
     kind: 'server-5xx',
-    matches: (info) =>
+    matches: (info): boolean =>
       (info.status !== undefined && info.status >= 500 && info.status < 600) ||
       /(?:\bHTTP\s*|请求失败\s*[:：]\s*)5\d\d\b/i.test(info.raw),
   },
   {
     kind: 'config-missing',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'DQE_CONFIG_ERROR' ||
       info.code === 'CONFIG_UNAVAILABLE' ||
       /集成应用未注入运行配置/.test(info.raw),
   },
   {
     kind: 'network-timeout',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'DQE_TIMEOUT' ||
       (info.code === 'DQE_TRANSPORT_ERROR' && info.status === undefined) ||
       /Failed to fetch|NetworkError|Load failed|ERR_NETWORK|请求超时|超过\s*\d+ms\s*未返回|请求不可达/i.test(
@@ -148,7 +150,7 @@ const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
   },
   {
     kind: 'forbidden',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.status === 403 ||
       info.code === 'FORBIDDEN' ||
       info.code === 'DQE_FORBIDDEN' ||
@@ -158,28 +160,28 @@ const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
   },
   {
     kind: 'ambiguous-resource',
-    matches: (info) => info.code === 'AMBIGUOUS_RESOURCE' || /同一页面有多个资源/.test(info.raw),
+    matches: (info): boolean => info.code === 'AMBIGUOUS_RESOURCE' || /同一页面有多个资源/.test(info.raw),
   },
   {
     kind: 'conflict',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'REVISION_CONFLICT' ||
       info.status === 409 ||
       /\bREVISION_CONFLICT\b|页面已发生变化|已被他人更新|版本冲突/.test(info.raw),
   },
   {
     kind: 'revision-not-found',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'REVISION_NOT_FOUND' || /此修订不再是当前修订|无法读取历史修订/.test(info.raw),
   },
   {
     kind: 'page-not-found',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'PAGE_NOT_FOUND' || info.status === 404 || /页面不存在/.test(info.raw),
   },
   {
     kind: 'invalid-input',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'INVALID_REQUEST' ||
       info.code === 'INVALID_INPUT' ||
       info.status === 400 ||
@@ -187,12 +189,12 @@ const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
   },
   {
     kind: 'capability-unavailable',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'CAPABILITY_UNAVAILABLE' || /\bCAPABILITY_UNAVAILABLE\b/.test(info.raw),
   },
   {
     kind: 'response-mismatch',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'RESPONSE_MISMATCH' ||
       info.code === 'PAGE_ASSETS_RESPONSE_ERROR' ||
       /\b(?:RESPONSE_MISMATCH|PAGE_ASSETS_RESPONSE_ERROR)\b|回执不匹配|回执与提交内容|(?:页面|修订)身份不匹配|页面资产(?:返回|响应)/.test(
@@ -201,19 +203,19 @@ const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
   },
   {
     kind: 'unsaved-blocker',
-    matches: (info) =>
+    matches: (info): boolean =>
       /未保存修改|尚未完成同步|等待当前工作保护|尚未明确保存|本地仍有未同步修改/.test(info.raw),
   },
   {
     kind: 'identity-changed',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.code === 'IDENTITY_CHANGED' ||
       /\bIDENTITY_CHANGED\b|账号已变更|工作空间已变更/.test(info.raw) ||
       (!/(?:页面|修订)身份/.test(info.raw) && /身份已变化/.test(info.raw)),
   },
   {
     kind: 'auth-expired',
-    matches: (info) =>
+    matches: (info): boolean =>
       info.status === 401 ||
       info.code === 'UNAUTHENTICATED' ||
       info.code === 'DQE_AUTH_REQUIRED' ||
@@ -234,7 +236,9 @@ export function classifyPlatformError(raw: string): ClassifiedPlatformError {
 }
 
 export function meaningfulErrorDetail(info: ParsedPlatformError): string {
-  if (!info.detail || GENERIC_HTTP_BOILERPLATE.test(info.detail)) return '';
+  if (!info.detail || GENERIC_HTTP_BOILERPLATE.test(info.detail)) {
+    return '';
+  }
   return info.detail;
 }
 
@@ -255,42 +259,39 @@ const SCENE_ACTION_LABELS: Record<AssetViewErrorScene, { target: string; retry: 
 const ASSET_VIEW_FORMATTERS: Partial<
   Record<PlatformErrorKind, (info: ClassifiedPlatformError, scene: AssetViewErrorScene) => string>
 > = {
-  'server-5xx': (info, scene) => {
+  'server-5xx': (info, scene): string => {
     const labels = SCENE_ACTION_LABELS[scene];
     return `页面服务暂时异常（${serverStatusLabel(info)}），未能${labels.target}。请稍后${labels.retry}；若持续报错请联系系统管理员检查页面资产服务。`;
   },
-  'config-missing': () =>
+  'config-missing': (): string =>
     '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl、authToken、operatorId、workspaceId），无法访问页面服务。请刷新页面重试，或联系集成开发检查门户 readConfig 配置。',
-  'network-timeout': (_info, scene) => {
+  'network-timeout': (_info, scene): string => {
     const labels = SCENE_ACTION_LABELS[scene];
     return `网络连接异常或请求超时，未能${labels.target}。请检查网络连接后${labels.retry}。`;
   },
-  'auth-expired': () =>
-    '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。',
-  'identity-changed': () =>
-    '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
-  forbidden: (info, scene) => {
+  'auth-expired': (): string => '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。',
+  'identity-changed': (): string => '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
+  forbidden: (info, scene): string => {
     const detail = meaningfulErrorDetail(info);
     const suffix = detail ? `（${detail}）` : '';
     return `当前账号没有${SCENE_ACTION_LABELS[scene].target}的权限（403）${suffix}。请联系系统管理员开通对应权限后再试。`;
   },
-  'page-not-found': (info) => {
+  'page-not-found': (info): string => {
     const detail = meaningfulErrorDetail(info) || '页面不存在';
     return `${detail}（可能已被删除或链接中的页面 ID 有误），请返回「页面管理」重新选择页面。`;
   },
-  'revision-not-found': () =>
+  'revision-not-found': (): string =>
     '所请求的页面版本已过期或不存在，请返回「页面管理」重新打开最新版本。',
-  'ambiguous-resource': () =>
+  'ambiguous-resource': (): string =>
     '同一页面 ID 关联了多条记录，请返回「页面管理」列表选择具体的页面记录打开。',
-  conflict: () =>
-    '页面已被他人或其他窗口更新，请先返回重新读取最新内容后再修改。',
-  'capability-unavailable': (info) => {
+  conflict: (): string => '页面已被他人或其他窗口更新，请先返回重新读取最新内容后再修改。',
+  'capability-unavailable': (info): string => {
     const detail = meaningfulErrorDetail(info);
     return detail
       ? `当前环境暂未开放该功能（${detail}），如需启用请联系系统管理员配置。`
       : '当前环境暂未开放该功能，如需启用请联系系统管理员配置。';
   },
-  'response-mismatch': (info, scene) => {
+  'response-mismatch': (info, scene): string => {
     const detail = meaningfulErrorDetail(info);
     const suffix = detail ? `（${detail}）` : '';
     return `页面服务返回的数据格式不符合预期${suffix}，未能${SCENE_ACTION_LABELS[scene].target}。请稍后重试；若持续报错请联系系统管理员核对接口返回结构。`;
@@ -301,6 +302,8 @@ export function formatAssetViewError(cause: unknown, scene: AssetViewErrorScene)
   const serialized = typeof cause === 'string' ? cause : serializePlatformError(cause);
   const info = classifyPlatformError(serialized);
   const formatter = ASSET_VIEW_FORMATTERS[info.kind];
-  if (formatter) return formatter(info, scene);
+  if (formatter) {
+    return formatter(info, scene);
+  }
   return info.detail || `未能${SCENE_ACTION_LABELS[scene].target}，请稍后重试。`;
 }

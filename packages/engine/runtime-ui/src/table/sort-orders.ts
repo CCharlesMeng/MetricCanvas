@@ -29,9 +29,15 @@ function collectLevelValues(
   const seen = new Set<string>();
   const values: string[] = [];
   for (const candidate of candidates) {
-    if (candidate.level !== level) continue;
-    if (excludeGlobal && isIocGlobalRegionValue(candidate.value)) continue;
-    if (seen.has(candidate.value)) continue;
+    if (candidate.level !== level) {
+      continue;
+    }
+    if (excludeGlobal && isIocGlobalRegionValue(candidate.value)) {
+      continue;
+    }
+    if (seen.has(candidate.value)) {
+      continue;
+    }
     seen.add(candidate.value);
     values.push(candidate.value);
   }
@@ -42,20 +48,22 @@ function collectLevelValues(
 export function deriveRegionSortOrders(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): SortOrders | undefined {
-  if (regionCandidates?.status !== 'ready') return undefined;
+  if (regionCandidates?.status !== 'ready') {
+    return undefined;
+  }
   const regionDepts = collectLevelValues(
     regionCandidates.candidates,
     IOC_REGION_LEVELS.regionDept,
     true,
   );
-  const offices = collectLevelValues(
-    regionCandidates.candidates,
-    IOC_REGION_LEVELS.office,
-    false,
-  );
+  const offices = collectLevelValues(regionCandidates.candidates, IOC_REGION_LEVELS.office, false);
   const derived: Record<string, readonly string[]> = {};
-  if (regionDepts.length) derived['region-dept'] = regionDepts;
-  if (offices.length) derived['rep-office'] = offices;
+  if (regionDepts.length) {
+    derived['region-dept'] = regionDepts;
+  }
+  if (offices.length) {
+    derived['rep-office'] = offices;
+  }
   return Object.keys(derived).length ? derived : undefined;
 }
 
@@ -65,8 +73,12 @@ export function mergeTableSortOrders(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): SortOrders | undefined {
   const derived = deriveRegionSortOrders(regionCandidates);
-  if (!derived) return hostSortOrders;
-  if (!hostSortOrders) return derived;
+  if (!derived) {
+    return hostSortOrders;
+  }
+  if (!hostSortOrders) {
+    return derived;
+  }
   return { ...derived, ...hostSortOrders };
 }
 
@@ -76,9 +88,13 @@ export function tableBaselineSort(
   visibleFields?: ReadonlySet<string>,
 ): readonly TableDefaultSortRule[] | undefined {
   const rules = table.props.defaultSort;
-  if (!hasOrderedDefaultSort(rules)) return undefined;
-  if (!visibleFields) return rules;
-  const active = rules!.filter((rule) => visibleFields.has(rule.field));
+  if (!rules || !hasOrderedDefaultSort(rules)) {
+    return undefined;
+  }
+  if (!visibleFields) {
+    return rules;
+  }
+  const active = rules.filter((rule): boolean => visibleFields.has(rule.field));
   return active.length ? active : undefined;
 }
 
@@ -90,15 +106,21 @@ export function tableSortOrdersPending(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): boolean {
   const rules = table.props.defaultSort;
-  if (!hasOrderedDefaultSort(rules)) return false;
-  const needsRegionTree = rules!.some(
-    (rule) =>
+  if (!rules || !hasOrderedDefaultSort(rules)) {
+    return false;
+  }
+  const needsRegionTree = rules.some(
+    (rule): boolean =>
       'order' in rule &&
       isBuiltinRegionOrderId(rule.order) &&
       !(hostSortOrders && Object.hasOwn(hostSortOrders, rule.order)),
   );
-  if (!needsRegionTree) return false;
-  if (!findIocRegionFilter(page)?.hierarchy) return false;
+  if (!needsRegionTree) {
+    return false;
+  }
+  if (!findIocRegionFilter(page)?.hierarchy) {
+    return false;
+  }
   return (
     regionCandidates === undefined ||
     regionCandidates.status === 'loading' ||

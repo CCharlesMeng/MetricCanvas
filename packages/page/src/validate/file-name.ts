@@ -16,7 +16,7 @@ export function fileNameErrors(fileName: string, document: unknown): TypedError[
     {
       type: 'SCHEMA_ERROR',
       path: '/id',
-      message: `页面文件名(${stem})与 Page.id(${id})不一致:同一性由 id 承载,须重命名文件或修改 id`
-    }
+      message: `页面文件名(${stem})与 Page.id(${id})不一致:同一性由 id 承载,须重命名文件或修改 id`,
+    },
   ];
 }

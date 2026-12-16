@@ -7,20 +7,17 @@ import {
   type Row,
 } from '@metriccanvas/page/internal';
 
-export type ValueSet =
-  | readonly (string | number)[]
-  | ((value: string | number) => boolean);
+export type ValueSet = ReadonlyArray<string | number> | ((value: string | number) => boolean);
 
 export type ValueSets = Readonly<Record<string, ValueSet>>;
 
-const arraySetCache = new WeakMap<
-  readonly (string | number)[],
-  ReadonlySet<string | number>
->();
+const arraySetCache = new WeakMap<ReadonlyArray<string | number>, ReadonlySet<string | number>>();
 
-function arrayMembershipSet(list: readonly (string | number)[]): ReadonlySet<string | number> {
+function arrayMembershipSet(list: ReadonlyArray<string | number>): ReadonlySet<string | number> {
   const cached = arraySetCache.get(list);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const set = new Set<string | number>(list);
   arraySetCache.set(list, set);
   return set;
@@ -32,10 +29,16 @@ export function lookupValueSetMembership(
   id: string,
   value: unknown,
 ): boolean | undefined {
-  if (!sets || !Object.hasOwn(sets, id)) return undefined;
+  if (!sets || !Object.hasOwn(sets, id)) {
+    return undefined;
+  }
   const entry = sets[id];
-  if (!entry) return undefined;
-  if (typeof value !== 'string' && typeof value !== 'number') return false;
+  if (!entry) {
+    return undefined;
+  }
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return false;
+  }
   if (typeof entry === 'function') {
     try {
       return Boolean(entry(value));
@@ -47,7 +50,9 @@ export function lookupValueSetMembership(
 }
 
 function foldingRowMarkers(source: DataSource): Array<{ field: string; value: string }> {
-  if (!('compute' in source) || !source.compute?.length) return [];
+  if (!('compute' in source) || !source.compute?.length) {
+    return [];
+  }
   const markers: Array<{ field: string; value: string }> = [];
   for (const op of source.compute) {
     if (op.op === 'groupSubtotal' || op.op === 'grandTotal') {
@@ -59,9 +64,9 @@ function foldingRowMarkers(source: DataSource): Array<{ field: string; value: st
 
 function isFoldingSummaryRow(
   row: Row,
-  markers: readonly { field: string; value: string }[],
+  markers: ReadonlyArray<{ field: string; value: string }>,
 ): boolean {
-  return markers.some((marker) => row[marker.field] === marker.value);
+  return markers.some((marker): boolean => row[marker.field] === marker.value);
 }
 
 /** Filter rows against active dataSource.rowFilter rules; missing sets fall back to keeping original rows. */
@@ -71,13 +76,21 @@ export function filterDataSourceRows(
   sets: ValueSets | undefined,
 ): Row[] {
   const rules = dataSourceRowFilter(source);
-  if (!rules || !sets) return [...rows];
-  const activeRules = rules.filter((rule) => Object.hasOwn(sets, rule.in));
-  if (!activeRules.length) return [...rows];
-  const markers = foldingRowMarkers(source!);
-  return rows.filter((row) => {
-    if (markers.length && isFoldingSummaryRow(row, markers)) return true;
-    return activeRules.every((rule) => lookupValueSetMembership(sets, rule.in, row[rule.field]) !== false);
+  if (!source || !rules || !sets) {
+    return [...rows];
+  }
+  const activeRules = rules.filter((rule): boolean => Object.hasOwn(sets, rule.in));
+  if (!activeRules.length) {
+    return [...rows];
+  }
+  const markers = foldingRowMarkers(source);
+  return rows.filter((row): boolean => {
+    if (markers.length && isFoldingSummaryRow(row, markers)) {
+      return true;
+    }
+    return activeRules.every(
+      (rule): boolean => lookupValueSetMembership(sets, rule.in, row[rule.field]) !== false,
+    );
   });
 }
 
@@ -87,12 +100,18 @@ export function filterDataSourceSnapshot(
   snapshot: DataSnapshot,
   sets: ValueSets | undefined,
 ): DataSnapshot {
-  if (snapshot.status !== 'ready') return snapshot;
+  if (snapshot.status !== 'ready') {
+    return snapshot;
+  }
   const rules = dataSourceRowFilter(source);
-  if (!rules || !sets || !rules.some((rule) => Object.hasOwn(sets, rule.in))) return snapshot;
+  if (!rules || !sets || !rules.some((rule): boolean => Object.hasOwn(sets, rule.in))) {
+    return snapshot;
+  }
   restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
   const rows = filterDataSourceRows(source, snapshot.rows, sets);
-  if (rows.length === 0) return { status: 'empty', totalCount: 0 };
+  if (rows.length === 0) {
+    return { status: 'empty', totalCount: 0 };
+  }
   return {
     status: 'ready',
     rows,
@@ -103,7 +122,9 @@ export function filterDataSourceSnapshot(
 
 /** Copy static value arrays while preserving pure predicate functions for deferred export reads. */
 export function cloneValueSets(sets: ValueSets | undefined): ValueSets | undefined {
-  if (!sets) return undefined;
+  if (!sets) {
+    return undefined;
+  }
   const result: Record<string, ValueSet> = {};
   for (const [id, entry] of Object.entries(sets)) {
     result[id] = typeof entry === 'function' ? entry : [...entry];
@@ -116,10 +137,14 @@ function collectSnapshotScalarValues(
 ): Array<string | number> {
   const seen = new Set<string | number>();
   for (const snapshot of snapshots.values()) {
-    if (snapshot.status !== 'ready') continue;
+    if (snapshot.status !== 'ready') {
+      continue;
+    }
     for (const row of snapshot.rows) {
       for (const value of Object.values(row)) {
-        if (typeof value === 'string' || typeof value === 'number') seen.add(value);
+        if (typeof value === 'string' || typeof value === 'number') {
+          seen.add(value);
+        }
       }
     }
   }
@@ -131,10 +156,14 @@ export function freezeValueSets(
   sets: ValueSets | undefined,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): ValueSets | undefined {
-  if (!sets) return undefined;
+  if (!sets) {
+    return undefined;
+  }
   const entries = Object.entries(sets);
-  if (!entries.length) return undefined;
-  const hasFunctions = entries.some(([, entry]) => typeof entry === 'function');
+  if (!entries.length) {
+    return undefined;
+  }
+  const hasFunctions = entries.some(([, entry]): boolean => typeof entry === 'function');
   const values = hasFunctions ? collectSnapshotScalarValues(snapshots) : [];
   const frozen: Record<string, ValueSet> = {};
   for (const [id, entry] of entries) {
@@ -145,9 +174,11 @@ export function freezeValueSets(
     const evaluated = new Map<string | number, boolean>();
     for (const value of values) {
       const matched = lookupValueSetMembership(sets, id, value);
-      if (matched !== undefined) evaluated.set(value, matched);
+      if (matched !== undefined) {
+        evaluated.set(value, matched);
+      }
     }
-    frozen[id] = (value) => evaluated.get(value) ?? true;
+    frozen[id] = (value): boolean => evaluated.get(value) ?? true;
   }
   return frozen;
 }

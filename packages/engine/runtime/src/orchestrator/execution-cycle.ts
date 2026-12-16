@@ -35,9 +35,14 @@ export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<st
     ctx.compiled.limits,
     ctx.initialViews,
   );
-  const changed = new Set([...initialized, ...reconcileTableSources(ctx.page, ctx.tables, context)]);
+  const changed = new Set([
+    ...initialized,
+    ...reconcileTableSources(ctx.page, ctx.tables, context),
+  ]);
   for (const id of [...changed]) {
-    for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) changed.add(pinnedId);
+    for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
+      changed.add(pinnedId);
+    }
   }
   return changed;
 }
@@ -55,9 +60,11 @@ export function reconcileSessionDemand(ctx: OrchestratorSessionContext): Set<str
     // An inactive tab has no current consumer projection. Keep its last active key.
     ctx.projectedKeys.set(id, key);
   }
-  const deactivated = [...ctx.presentationIds].filter((id) => !next.has(id));
+  const deactivated = [...ctx.presentationIds].filter((id): boolean => !next.has(id));
   for (const id of new Set([...deactivated, ...changed])) {
-    if (ctx.page.dataSources[id]?.source.type === 'inline') continue;
+    if (ctx.page.dataSources[id]?.source.type === 'inline') {
+      continue;
+    }
     ctx.tokens.set(id, (ctx.tokens.get(id) ?? 0) + 1);
     ctx.requests.get(id)?.abort();
     ctx.pendingInitial.delete(id);
@@ -65,7 +72,9 @@ export function reconcileSessionDemand(ctx: OrchestratorSessionContext): Set<str
     if (changed.has(id) || !reusableSnapshot(ctx.raw.get(id))) {
       ctx.raw.set(id, { status: 'loading' });
     }
-    if (changed.has(id)) ctx.resumed.add(id);
+    if (changed.has(id)) {
+      ctx.resumed.add(id);
+    }
   }
   ctx.presentationIds = next;
   return changed;
@@ -91,7 +100,7 @@ async function fetchSourceRoot(
       currentYear: ctx.year,
       signal: controller.signal,
       freshness,
-      onProgress(sourceId, value) {
+      onProgress(sourceId, value): void {
         if (
           ctx.disposed ||
           controller.signal.aborted ||
@@ -100,7 +109,9 @@ async function fetchSourceRoot(
         ) {
           return;
         }
-        if (value.viewCorrection) ctx.tables.get(root)?.correct(value.viewCorrection, generation!);
+        if (value.viewCorrection && generation !== undefined) {
+          ctx.tables.get(root)?.correct(value.viewCorrection, generation);
+        }
         ctx.progress.set(root, value);
         scheduleProgressPublish(ctx);
       },
@@ -112,7 +123,9 @@ async function fetchSourceRoot(
         if (ctx.compiled.automatic.has(root)) {
           ctx.compiled.limits.set(root, update.viewCorrection.pageSize);
         }
-        ctx.tables.get(root)?.correct(update.viewCorrection, generation!);
+        if (generation !== undefined) {
+          ctx.tables.get(root)?.correct(update.viewCorrection, generation);
+        }
       }
       ctx.raw = new Map(ctx.raw).set(root, update.raw);
       publishSessionSnapshots(ctx);
@@ -137,8 +150,10 @@ function dispatchTargetFetch(
   seeds: Map<string, DataSnapshot>,
 ): void {
   ctx.requests.get(root)?.abort();
-  void ctx.program.prepareInputs(root, ctx.values).catch((cause) => {
-    if (ctx.disposed || preservedQueryError(cause).code === 'DQE_CANCELLED') return;
+  void ctx.program.prepareInputs(root, ctx.values).catch((cause: unknown): void => {
+    if (ctx.disposed || preservedQueryError(cause).code === 'DQE_CANCELLED') {
+      return;
+    }
     debugWarn('[MetricCanvas][ORCHESTRATOR] 预准备输入失败（将由源读取上报）', {
       sourceId: root,
       cause,
@@ -182,21 +197,27 @@ function prepareRefetchTargets(
   seeds: Map<string, DataSnapshot>;
 } {
   if (!firstRead && !releaseInitial) {
-    for (const id of targets) ctx.pendingInitial.delete(id);
+    for (const id of targets) {
+      ctx.pendingInitial.delete(id);
+    }
   }
   for (const id of targets) {
     ctx.tokens.set(id, (ctx.tokens.get(id) ?? 0) + 1);
-    if (!changed.has(id)) ctx.tables.get(id)?.resetPage();
+    if (!changed.has(id)) {
+      ctx.tables.get(id)?.resetPage();
+    }
     ctx.tables.get(id)?.invalidate();
   }
   const capturedTokens = new Map(ctx.tokens);
-  const generations = new Map([...ctx.tables].map(([id, session]) => [id, session.generation]));
+  const generations = new Map([...ctx.tables].map(([id, session]): [string, number] => [id, session.generation]));
   const seeds = new Map(ctx.raw);
   for (const id of targets) {
     ctx.unionProgress.reset(id);
     ctx.progress.delete(id);
     seeds.delete(id);
-    if (!firstRead) ctx.raw.set(id, { status: 'loading' });
+    if (!firstRead) {
+      ctx.raw.set(id, { status: 'loading' });
+    }
   }
   return { capturedTokens, generations, seeds };
 }
@@ -207,17 +228,21 @@ export function refetchSources(
   firstRead = false,
   releaseInitial = false,
 ): void {
-  if (ctx.disposed) return;
+  if (ctx.disposed) {
+    return;
+  }
   const changed = new Set([
     ...initialChanged,
     ...reconcileSessionColumns(ctx),
     ...reconcileSessionDemand(ctx),
   ]);
-  if (!changed.size) return;
+  if (!changed.size) {
+    return;
+  }
   const demanded = demandedSourceIds(ctx);
   const affected = firstRead ? changed : affectedSourceIds(ctx.page.dataSources, changed, false);
   // Submit ready roots in active section/component order, independently of invalidation order.
-  const targets = new Set([...demanded].filter((id) => ctx.ids.has(id) && affected.has(id)));
+  const targets = new Set([...demanded].filter((id): boolean => ctx.ids.has(id) && affected.has(id)));
   const { capturedTokens, generations, seeds } = prepareRefetchTargets(
     ctx,
     targets,
@@ -225,7 +250,9 @@ export function refetchSources(
     firstRead,
     releaseInitial,
   );
-  if (!firstRead) publishSessionSnapshots(ctx);
+  if (!firstRead) {
+    publishSessionSnapshots(ctx);
+  }
   for (const root of targets) {
     dispatchTargetFetch(ctx, root, capturedTokens, generations, seeds);
   }
@@ -233,15 +260,21 @@ export function refetchSources(
 
 function invalidateChangedFacts(ctx: OrchestratorSessionContext, changed: Set<string>): void {
   const nextKey = JSON.stringify(ctx.timeContext.displayInputs?.());
-  if (nextKey === ctx.factKey) return;
+  if (nextKey === ctx.factKey) {
+    return;
+  }
   ctx.pendingInitial.clear();
   ctx.factKey = nextKey;
-  for (const id of comparisonFilterIds(ctx.page)) changed.add(id);
+  for (const id of comparisonFilterIds(ctx.page)) {
+    changed.add(id);
+  }
   for (const filter of ctx.page.filters ?? []) {
     const hasAvailability =
       (filter.type === 'timeRange' || filter.type === 'timePoint') && filter.availability;
     const hasCandidateWindow = filter.type === 'dimension' && filter.candidateWindow;
-    if (hasAvailability || hasCandidateWindow) changed.add(filter.id);
+    if (hasAvailability || hasCandidateWindow) {
+      changed.add(filter.id);
+    }
   }
 }
 
@@ -250,9 +283,9 @@ function collectFilterInvalidationTargets(
   changed: ReadonlySet<string>,
 ): Set<string> {
   const targets = new Set(
-    [...ctx.ids].filter((id) =>
-      [...conditionSourceIds(ctx.page, id)].some((key) =>
-        nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId) =>
+    [...ctx.ids].filter((id): boolean =>
+      [...conditionSourceIds(ctx.page, id)].some((key): boolean =>
+        nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId): boolean =>
           changed.has(filterId),
         ),
       ),
@@ -261,7 +294,7 @@ function collectFilterInvalidationTargets(
   for (const component of flattenPageComponents(ctx.page)) {
     if (
       component.type === 'table' &&
-      fieldSelectionIds(component.props).some((id) => changed.has(id))
+      fieldSelectionIds(component.props).some((id): boolean => changed.has(id))
     ) {
       ctx.tables.get(component.data.main)?.resetPresentation();
       targets.add(component.data.main);
@@ -280,14 +313,18 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
   }
   const changed = new Set(
     [...new Set([...ctx.values.keys(), ...next.keys()])].filter(
-      (id) => queryCondition(ctx.values.get(id)) !== queryCondition(next.get(id)),
+      (id): boolean => queryCondition(ctx.values.get(id)) !== queryCondition(next.get(id)),
     ),
   );
-  if (changed.size) ctx.pendingInitial.clear();
+  if (changed.size) {
+    ctx.pendingInitial.clear();
+  }
   invalidateChangedFacts(ctx, changed);
   const nextBlocked = new Set(filterBlockedIds(ctx.filters));
   for (const id of new Set([...ctx.blocked, ...nextBlocked])) {
-    if (ctx.blocked.has(id) !== nextBlocked.has(id)) changed.add(id);
+    if (ctx.blocked.has(id) !== nextBlocked.has(id)) {
+      changed.add(id);
+    }
   }
   ctx.blocked = nextBlocked;
   ctx.values = next;
@@ -300,12 +337,20 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
     ...reconcileSessionDemand(ctx),
   ]);
   for (const id of affectedSourceIds(ctx.page.dataSources, targets, false)) {
-    if (resetTargets.has(id)) ctx.tables.get(id)?.resetPage();
-    if (!ctx.ids.has(id) || ctx.page.dataSources[id]?.source.type === 'inline') continue;
+    if (resetTargets.has(id)) {
+      ctx.tables.get(id)?.resetPage();
+    }
+    if (!ctx.ids.has(id) || ctx.page.dataSources[id]?.source.type === 'inline') {
+      continue;
+    }
     ctx.tokens.set(id, (ctx.tokens.get(id) ?? 0) + 1);
     ctx.requests.get(id)?.abort();
     ctx.raw.set(id, { status: 'loading' });
   }
-  if (targets.size) refetchSources(ctx, targets, false, true);
-  if (changed.size) publishSessionSnapshots(ctx);
+  if (targets.size) {
+    refetchSources(ctx, targets, false, true);
+  }
+  if (changed.size) {
+    publishSessionSnapshots(ctx);
+  }
 }

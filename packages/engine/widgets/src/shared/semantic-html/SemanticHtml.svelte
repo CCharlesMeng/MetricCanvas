@@ -5,7 +5,7 @@
   import {
     parseSemanticHtml,
     semanticDataPresentation,
-    type SemanticHtmlNode
+    type SemanticHtmlNode,
   } from './semantic-html';
   const readLocale = useRuntimeLocale();
   const locale = $derived(readLocale());
@@ -20,7 +20,7 @@
     inline = false,
     toneWeight = 'emphasized',
     format,
-    visual
+    visual,
   }: {
     source: string;
     inline?: boolean;

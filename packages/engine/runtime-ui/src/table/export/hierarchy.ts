@@ -1,3 +1,4 @@
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import { createSourceProgram, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
 import {
   engineUiMessages,
@@ -25,7 +26,10 @@ import { abortable, prepareTableExport } from './prepare';
 import type { WorkbookTable } from './workbook-sheet';
 /** One frozen job owns timeout and cancellation across all parents. */
 export async function prepareHierarchyExport(
-  input: Parameters<typeof prepareTableExport>[0] & { params: HierarchyContext['params']; locale?: string },
+  input: Parameters<typeof prepareTableExport>[0] & {
+    params: HierarchyContext['params'];
+    locale?: string;
+  },
 ): Promise<WorkbookTable[]> {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
   const table = JSON.parse(JSON.stringify(input.component)) as TableComponent;
@@ -47,7 +51,7 @@ export async function prepareHierarchyExport(
   const { gateway } = input;
   const { signal } = input.controller;
   const timer = setTimeout(
-    () =>
+    (): void =>
       input.controller.abort(
         new ExportViewError(
           'EXPORT_TIMEOUT',
@@ -61,8 +65,9 @@ export async function prepareHierarchyExport(
       resolveHierarchySelection(page, table, input.gateway, context, signal),
       signal,
     );
-    if (!['selected', 'unrestricted'].includes(selection.status))
+    if (!['selected', 'unrestricted'].includes(selection.status)) {
       throw new ExportViewError('EXPORT_NOT_READY', selection.message ?? '父级定位未就绪');
+    }
     const parent = await prepareTableExport({
       ...input,
       page,
@@ -74,63 +79,70 @@ export async function prepareHierarchyExport(
       hierarchy: selection,
     });
     const rows = parent.main?.snapshot.rows ?? [];
-    assertKeys(rows, table.props.rowKey!);
-    const children = await collectChildren(
-      page,
-      table,
-      rows,
+    assertKeys(rows, table.props.rowKey);
+    const children = await collectChildren(page, table, rows, {
       gateway,
       context,
       selection,
-      input.controller,
-      state.displayDictionaries,
-      input.locale,
-    );
-    signal.throwIfAborted();
-    return [{
-      component: table,
-      data: parent,
-      name: engineUiMessages(input.locale).defaultHierarchySheetName,
-      children,
+      controller: input.controller,
+      displayDictionaries: state.displayDictionaries,
       locale: input.locale,
-    }];
+    });
+    signal.throwIfAborted();
+    return [
+      {
+        component: table,
+        data: parent,
+        name: engineUiMessages(input.locale).defaultHierarchySheetName,
+        children,
+        locale: input.locale,
+      },
+    ];
   } finally {
     clearTimeout(timer);
   }
 }
-function assertKeys(rows: Row[], field: string) {
-  const keys = rows.map((row) => expansionRowKey(row[field]));
-  if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length)
+function assertKeys(rows: Row[], field: string | undefined): void {
+  const keys = rows.map((row): string | undefined => (field === undefined ? undefined : expansionRowKey(row[field])));
+  if (keys.some((k): k is undefined => k === undefined) || new Set(keys).size !== keys.length) {
     throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '行键缺失或重复，不能完整导出');
+  }
+}
+type ChildWorkbookTable = Pick<WorkbookTable, 'component' | 'data' | 'name'> & { locale: string | undefined };
+
+interface ChildExportContext {
+  gateway: RuntimeDataGateway;
+  context: HierarchyContext;
+  selection: Awaited<ReturnType<typeof resolveHierarchySelection>>;
+  controller: AbortController;
+  displayDictionaries?: import('../../../../widgets/src/internal').DisplayDictionaries;
+  locale?: string;
 }
 async function collectChildren(
   page: Page,
   parent: TableComponent,
   rows: Row[],
-  gateway: RuntimeDataGateway,
-  context: HierarchyContext,
-  selection: Awaited<ReturnType<typeof resolveHierarchySelection>>,
-  controller: AbortController,
-  displayDictionaries?: import('../../../../widgets/src/internal').DisplayDictionaries,
-  locale?: string,
+  job: ChildExportContext,
 ): Promise<WorkbookTable[]> {
+  const { gateway, context, selection, controller, displayDictionaries, locale } = job;
   assertParentFieldsVisible(page, parent, context);
-  if (!rows.length) return [];
+  if (!rows.length) {
+    return [];
+  }
   const scope = rowExpansionPage(page, parent);
-  const firstFilters = rows.length
-    ? rowExpansionFilters(page, parent, rows[0]!, context, selection)
-    : context.filters;
+  const firstFilters = rowExpansionFilters(page, parent, rows[0], context, selection);
   const model = tableColumnPresentation(scope.page, scope.table, {
     declarations: page.filters ?? [],
     filters: firstFilters,
     displaySnapshot: context.displaySnapshot,
     filterRevision: context.filterRevision,
   });
-  if (!model.component.props.columns.length)
+  if (!model.component.props.columns.length) {
     throw new ExportViewError('EXPORT_NOT_READY', '子表当前没有可见列');
+  }
   return mapParents(
     rows,
-    async (row) => {
+    async (row): Promise<ChildWorkbookTable> => {
       const filters = rowExpansionFilters(page, parent, row, context, selection);
       const next = tableColumnPresentation(scope.page, scope.table, {
         declarations: page.filters ?? [],
@@ -141,12 +153,13 @@ async function collectChildren(
       if (
         JSON.stringify(next.component.props.columns) !==
         JSON.stringify(model.component.props.columns)
-      )
+      ) {
         throw new ExportViewError('EXPORT_NOT_READY', '父实例的子表有效列不一致');
+      }
       const program = createSourceProgram(scope.page, {
         gateway: {
           ...gateway,
-          fetchData: (query, diagnostics, signal) =>
+          fetchData: (query, diagnostics, signal): Promise<DataGatewayResult> =>
             gateway.fetchData(stableRowQuery(query, scope.table.props.rowKey), diagnostics, signal),
         },
       });
@@ -167,8 +180,9 @@ async function collectChildren(
           },
           controller,
         });
-        if (scope.table.props.rowKey !== undefined)
+        if (scope.table.props.rowKey !== undefined) {
           assertKeys(data.main?.snapshot.rows ?? [], scope.table.props.rowKey);
+        }
         return {
           component: next.component,
           data,
@@ -194,10 +208,12 @@ function assertParentFieldsVisible(
     filterRevision: context.filterRevision,
   }).component;
   const fields = new Set(
-    tableColumnLeaves(visible.props.columns).map((column) => mainColumnField(column.field)),
+    tableColumnLeaves(visible.props.columns).map((column): string | undefined => mainColumnField(column.field)),
   );
-  if (parent.props.toolbar!.export!.rowExpansion!.parentFields.some((field) => !fields.has(field)))
+  const parentFields = parent.props.toolbar?.export?.rowExpansion?.parentFields;
+  if (!parentFields || parentFields.some((field): boolean => !fields.has(field))) {
     throw new ExportViewError('EXPORT_NOT_READY', '父关联字段当前不可见，不能导出');
+  }
 }
 async function mapParents<T>(
   rows: Row[],
@@ -206,11 +222,11 @@ async function mapParents<T>(
 ): Promise<T[]> {
   let index = 0;
   const result: T[] = [];
-  async function worker() {
+  async function worker(): Promise<void> {
     while (index < rows.length) {
       controller.signal.throwIfAborted();
       const i = index++;
-      result[i] = await read(rows[i]!);
+      result[i] = await read(rows[i]);
     }
   }
   try {

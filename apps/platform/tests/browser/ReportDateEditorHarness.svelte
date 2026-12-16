@@ -4,14 +4,48 @@
   import dashboardFixture from '../../../../packages/page/fixtures/compat/dashboard-period-filter.json';
   import fixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
   import ReportDateProperties from '../../src/lib/workbench/editing/ReportDateProperties.svelte';
-  import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
-  import { editReportDate, type ReportDateEdit } from '../../src/lib/workbench/editing/report-date-edit';
-  const dashboard=new URLSearchParams(location.search).has('dashboard');
-  const locator=dashboard?null:{sectionId:'header',componentId:'page-header'};
-  function initial():CanvasAuthoringDraft {const result=createCanvasAuthoringDraft(dashboard?dashboardFixture:fixture);if(!result.ok)throw Error(result.message);return result.draft;}
-  let draft=$state(initial());let error=$state('');
-  function editDate(edit:ReportDateEdit) {const result=editReportDate(draft,locator,edit);if(!result.ok){error=result.message;return;}draft=result.draft;error='';}
-  const gateway:RuntimeDataGateway={async fetchData(query){const offset=query.pagination?.offset??0;const limit=query.pagination?.limit??53;return {rows:Array.from({length:Math.min(limit,53-offset)},(_,i)=>({entry:`项目 ${i+offset+1}`,amount:i+offset+1})),totalCount:53};}};
+  import {
+    createCanvasAuthoringDraft,
+    type CanvasAuthoringDraft,
+  } from '../../src/lib/workbench/editing/document-edit';
+  import {
+    editReportDate,
+    type ReportDateEdit,
+  } from '../../src/lib/workbench/editing/report-date-edit';
+  const dashboard = new URLSearchParams(location.search).has('dashboard');
+  const locator = dashboard ? null : { sectionId: 'header', componentId: 'page-header' };
+  function initial(): CanvasAuthoringDraft {
+    const result = createCanvasAuthoringDraft(dashboard ? dashboardFixture : fixture);
+    if (!result.ok) {
+      throw Error(result.message);
+    }
+    return result.draft;
+  }
+  let draft = $state(initial());
+  let error = $state('');
+  function editDate(edit: ReportDateEdit): void {
+    const result = editReportDate(draft, locator, edit);
+    if (!result.ok) {
+      error = result.message;
+      return;
+    }
+    draft = result.draft;
+    error = '';
+  }
+  type DemoRow = { entry: string; amount: number };
+  const gateway: RuntimeDataGateway = {
+    async fetchData(query): Promise<{ rows: DemoRow[]; totalCount: number }> {
+      const offset = query.pagination?.offset ?? 0;
+      const limit = query.pagination?.limit ?? 53;
+      return {
+        rows: Array.from({ length: Math.min(limit, 53 - offset) }, (_, i): DemoRow => ({
+          entry: `项目 ${i + offset + 1}`,
+          amount: i + offset + 1,
+        })),
+        totalCount: 53,
+      };
+    },
+  };
 </script>
 <pre hidden data-testid="page-document">{JSON.stringify(draft.pageDocument)}</pre>
 <main>

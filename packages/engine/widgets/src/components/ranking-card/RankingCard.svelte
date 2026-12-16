@@ -1,7 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import Skeleton from '../../shared/Skeleton.svelte';
-  import { formatRowChangeValue, formatRowFieldValue } from '../../shared/formatting/field-presentation';
+  import {
+    formatRowChangeValue,
+    formatRowFieldValue,
+  } from '../../shared/formatting/field-presentation';
   import { getContext } from 'svelte';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
@@ -26,9 +29,7 @@
 
   const name = $derived(resolveField(props.nameField, data));
   const value = $derived(resolveField(props.valueField, data));
-  const change = $derived(
-    props.changeField ? resolveField(props.changeField, data) : undefined
-  );
+  const change = $derived(props.changeField ? resolveField(props.changeField, data) : undefined);
 </script>
 
 {#if props.title}<h3>{props.title}</h3>{/if}
@@ -36,7 +37,15 @@
   class="ranking-card">
   {#if loading}
     {#each Array(3) as _}
-      <li class="ranking-item" aria-hidden="true"><span class="rank"><Skeleton width="18px" /></span><span class="name"><Skeleton /></span><span class="ranking-value"><Skeleton width="48px" /></span></li>
+      <li class="ranking-item" aria-hidden="true">
+        <span class="rank">
+          <Skeleton width="18px" />
+        </span><span class="name">
+          <Skeleton />
+        </span><span class="ranking-value">
+          <Skeleton width="48px" />
+        </span>
+      </li>
     {/each}
   {:else}
   {#each rows as row, index (index)}
@@ -50,20 +59,22 @@
         {index + 1}
       </span>
       {#if onrowclick}
-        <button class="name" type="button" onclick={() => onrowclick?.(row)}>{formatRowFieldValue(row, name, { displayDictionaries: data.main.displayDictionaries })}</button>
+        <button class="name" type="button" onclick={(): void => onrowclick?.(row)}>
+          {formatRowFieldValue(row, name, { displayDictionaries: data.main.displayDictionaries })}
+        </button>
       {:else}
         <span class="name">{formatRowFieldValue(row, name, { displayDictionaries: data.main.displayDictionaries })}</span>
       {/if}
       <span class="ranking-value">
         {formatRowFieldValue(row, value, { displayDictionaries: data.main.displayDictionaries })}
       </span>
-      {#if change}
+      {#if change && props.changeField}
         <span
           class:negative={changePolarity === 'negative'}
           class:positive={changePolarity === 'positive'}
           class="change"
         >
-          <span class="change-label">{fieldLabel(props.changeField!, data)}</span>
+          <span class="change-label">{fieldLabel(props.changeField, data)}</span>
           {formatRowChangeValue(row, change, false, undefined, data.main.displayDictionaries)}
         </span>
       {/if}

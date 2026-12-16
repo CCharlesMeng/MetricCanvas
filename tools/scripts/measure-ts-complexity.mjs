@@ -38,12 +38,19 @@ function callable(node) {
 }
 
 function nameOf(node, source) {
-  if (node.name) return node.name.getText(source);
-  if (ts.isConstructorDeclaration(node)) return 'constructor';
+  if (node.name) {
+    return node.name.getText(source);
+  }
+  if (ts.isConstructorDeclaration(node)) {
+    return 'constructor';
+  }
   const parent = node.parent;
-  if (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent))
+  if (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) {
     return parent.name.getText(source);
-  if (ts.isBinaryExpression(parent)) return parent.left.getText(source);
+  }
+  if (ts.isBinaryExpression(parent)) {
+    return parent.left.getText(source);
+  }
   const at = source.getLineAndCharacterOfPosition(node.getStart(source));
   return `<anonymous@${at.line + 1}:${at.character + 1}>`;
 }
@@ -52,11 +59,21 @@ function ownMetrics(fn) {
   let selfCC = 1;
   let optionalChains = 0;
   function visit(node) {
-    if (node !== fn && callable(node)) return;
-    if (ts.isTypeNode(node)) return;
-    if (branchKinds.has(node.kind)) selfCC++;
-    if (ts.isBinaryExpression(node) && logicalKinds.has(node.operatorToken.kind)) selfCC++;
-    if (node.questionDotToken) optionalChains++;
+    if (node !== fn && callable(node)) {
+      return;
+    }
+    if (ts.isTypeNode(node)) {
+      return;
+    }
+    if (branchKinds.has(node.kind)) {
+      selfCC++;
+    }
+    if (ts.isBinaryExpression(node) && logicalKinds.has(node.operatorToken.kind)) {
+      selfCC++;
+    }
+    if (node.questionDotToken) {
+      optionalChains++;
+    }
     ts.forEachChild(node, visit);
   }
   visit(fn);
@@ -64,9 +81,13 @@ function ownMetrics(fn) {
 }
 
 export function countLines(text) {
-  if (!text) return 0;
+  if (!text) {
+    return 0;
+  }
   const normalized = text.endsWith('\n') ? text.slice(0, -1) : text;
-  if (!normalized) return 1;
+  if (!normalized) {
+    return 1;
+  }
   return normalized.split(/\r?\n/).length;
 }
 
@@ -79,7 +100,9 @@ export function measureSource(file, text) {
   }
   const functions = [];
   function visit(node, parent) {
-    if (ts.isTypeNode(node)) return;
+    if (ts.isTypeNode(node)) {
+      return;
+    }
     let owner = parent;
     if (callable(node)) {
       const name = nameOf(node, source);

@@ -1,4 +1,10 @@
-import { CREATE_PATH, isPlatformPath, navigationTarget, normalizeRouteBase, platformPath } from './routes';
+import {
+  CREATE_PATH,
+  isPlatformPath,
+  navigationTarget,
+  normalizeRouteBase,
+  platformPath,
+} from './routes';
 
 export type LeaveGuard = (destination?: URL) => boolean | Promise<boolean>;
 export interface NavigationOptions {
@@ -8,6 +14,19 @@ export interface NavigationOptions {
   from?: { href: string; revision: number };
 }
 
+export type PlatformNavigation = {
+  base: string;
+  resolve: (path: string, params?: { pageId: string }) => string;
+  navigate: (target: string | URL, options?: NavigationOptions) => Promise<boolean>;
+  canLeave: (destination?: URL) => boolean | Promise<boolean>;
+  replaceSearch(search: string): void;
+  current: () => URL;
+  checkpoint: () => { href: string; revision: number };
+  subscribe(listener: (url: URL) => void): () => void;
+  registerGuard(guard: LeaveGuard, dirty?: () => boolean): () => void;
+  destroy(): void;
+};
+
 function resolveOrigin(): string {
   if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
     return location.origin;
@@ -15,27 +34,38 @@ function resolveOrigin(): string {
   return 'https://metriccanvas.local';
 }
 
-function resolveInitialMemoryUrl(base: string, initialPath: string | undefined, origin: string): URL {
+function resolveInitialMemoryUrl(
+  base: string,
+  initialPath: string | undefined,
+  origin: string,
+): URL {
   const raw = initialPath?.trim() || CREATE_PATH;
   const candidate = new URL(raw, origin);
   if (candidate.origin !== origin) {
     throw Error('initialPath 必须是站内相对路径。');
   }
   if (!isPlatformPath(candidate.pathname, base)) {
-    const normalized = candidate.pathname.startsWith('/') ? candidate.pathname : `/${candidate.pathname}`;
+    const normalized = candidate.pathname.startsWith('/')
+      ? candidate.pathname
+      : `/${candidate.pathname}`;
     candidate.pathname = platformPath(base, normalized);
   }
   return navigationTarget(candidate, base);
 }
 
-export function runLeaveGuards(guards: Iterable<LeaveGuard>, destination?: URL): boolean | Promise<boolean> {
+export function runLeaveGuards(
+  guards: Iterable<LeaveGuard>,
+  destination?: URL,
+): boolean | Promise<boolean> {
   const checks = [...guards];
   function check(position: number): boolean | Promise<boolean> {
-    if (position === checks.length) return true;
+    if (position === checks.length) {
+      return true;
+    }
     const result = checks[position](destination);
     return typeof result === 'boolean'
       ? result && check(position + 1)
-      : result.then((allowed) => allowed && check(position + 1));
+      : result.then((allowed): boolean | Promise<boolean> => allowed && check(position + 1));
   }
   return check(0);
 }
@@ -48,7 +78,7 @@ export function createMemoryPlatformNavigation(
   container: HTMLElement,
   routeBase: string,
   initialPath?: string,
-) {
+): PlatformNavigation {
   const base = normalizeRouteBase(routeBase);
   const origin = resolveOrigin();
   let url = resolveInitialMemoryUrl(base, initialPath, origin);
@@ -62,14 +92,18 @@ export function createMemoryPlatformNavigation(
     return runLeaveGuards(guards.keys(), destination);
   }
 
-  function publish(next: URL) {
+  function publish(next: URL): void {
     url = next;
-    for (const listener of listeners) listener(new URL(url));
+    for (const listener of listeners) {
+      listener(new URL(url));
+    }
   }
 
   function resolveTarget(target: string | URL): URL | null {
     const input = new URL(target, url);
-    if (input.origin !== url.origin) return null;
+    if (input.origin !== url.origin) {
+      return null;
+    }
     if (!isPlatformPath(input.pathname, base)) {
       if (typeof target === 'string' && target.startsWith('/')) {
         input.pathname = platformPath(base, input.pathname);
@@ -81,41 +115,67 @@ export function createMemoryPlatformNavigation(
   }
 
   function navigate(target: string | URL, options: NavigationOptions = {}): Promise<boolean> {
-    if (destroyed || options.signal?.aborted) return Promise.resolve(false);
+    if (destroyed || options.signal?.aborted) {
+      return Promise.resolve(false);
+    }
     if (options.from && (options.from.href !== url.href || options.from.revision !== revision)) {
       return Promise.resolve(false);
     }
     const next = resolveTarget(target);
-    if (!next) return Promise.resolve(false);
+    if (!next) {
+      return Promise.resolve(false);
+    }
     const intent = ++revision;
-    const isCurrent = () =>
-      !destroyed && intent === revision && !options.signal?.aborted && (!options.from || options.from.href === url.href);
-    const result = queue.then(async () => {
-      if (!isCurrent()) return false;
-      if (next.href === url.href) return false;
-      if (!options.skipLeaveGuard && !(await canLeave(next)) || !isCurrent()) return false;
+    const isCurrent = (): boolean =>
+      !destroyed &&
+      intent === revision &&
+      !options.signal?.aborted &&
+      (!options.from || options.from.href === url.href);
+    const result = queue.then(async (): Promise<boolean> => {
+      if (!isCurrent()) {
+        return false;
+      }
+      if (next.href === url.href) {
+        return false;
+      }
+      if ((!options.skipLeaveGuard && !(await canLeave(next))) || !isCurrent()) {
+        return false;
+      }
       publish(next);
       return true;
     });
-    queue = result.catch(() => {});
+    queue = result.catch((): void => {});
     return result;
   }
 
-  const onClick = (event: MouseEvent) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+  const onClick = (event: MouseEvent): void => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
       return;
     }
     const anchor = (event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
-    if (!anchor || anchor.closest('[data-runtime-navigation]')) return;
-    if (anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) return;
+    if (!anchor || anchor.closest('[data-runtime-navigation]')) {
+      return;
+    }
+    if (anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) {
+      return;
+    }
     const next = new URL(anchor.href, url);
-    if (next.origin !== url.origin || !isPlatformPath(next.pathname, base)) return;
+    if (next.origin !== url.origin || !isPlatformPath(next.pathname, base)) {
+      return;
+    }
     event.preventDefault();
-    void navigate(next).catch(() => {});
+    void navigate(next).catch((): void => {});
   };
 
-  const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if ([...guards.values()].some((dirty) => dirty())) {
+  const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if ([...guards.values()].some((dirty): boolean => dirty())) {
       event.preventDefault();
       event.returnValue = '';
     }
@@ -126,32 +186,34 @@ export function createMemoryPlatformNavigation(
 
   return {
     base,
-    resolve: (path: string, params?: { pageId: string }) => platformPath(base, path, params),
+    resolve: (path: string, params?: { pageId: string }): string => platformPath(base, path, params),
     navigate,
     canLeave,
-    replaceSearch(search: string) {
-      if (destroyed) return;
+    replaceSearch(search: string): void {
+      if (destroyed) {
+        return;
+      }
       const next = new URL(url);
       next.search = search;
       url = next;
       revision++;
     },
-    current: () => new URL(url),
-    checkpoint: () => ({ href: url.href, revision }),
-    subscribe(listener: (next: URL) => void) {
+    current: (): URL => new URL(url),
+    checkpoint: (): { href: string; revision: number } => ({ href: url.href, revision }),
+    subscribe(listener: (next: URL) => void): () => void {
       listeners.add(listener);
       listener(new URL(url));
-      return () => {
+      return (): void => {
         listeners.delete(listener);
       };
     },
-    registerGuard(guard: LeaveGuard, dirty: () => boolean = () => true) {
+    registerGuard(guard: LeaveGuard, dirty: () => boolean = (): true => true): () => void {
       guards.set(guard, dirty);
-      return () => {
+      return (): void => {
         guards.delete(guard);
       };
     },
-    destroy() {
+    destroy(): void {
       destroyed = true;
       revision++;
       container.removeEventListener('click', onClick);

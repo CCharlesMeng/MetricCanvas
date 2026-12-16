@@ -3,7 +3,10 @@
   import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
   import type { StableSavePort } from './session/authoring-sync';
   import type { createAuthoringLanguage, LanguageSnapshot } from './ai-bridge/authoring-language';
-  import type { createAuthoringLanguageRecovery, LanguageRecoverySnapshot } from './ai-bridge/authoring-language-recovery';
+  import type {
+    createAuthoringLanguageRecovery,
+    LanguageRecoverySnapshot,
+  } from './ai-bridge/authoring-language-recovery';
   import type { WorkingAgentState } from './ai-bridge/working-copy-agent';
   import { buildWorkbenchNotices, type NoticeActionKind } from './workbench-notices';
 
@@ -78,7 +81,7 @@
             type="button"
             class="notice-btn primary"
             disabled={recoveryState.busy || recoveryState.phase === 'opened'}
-            onclick={() => languageRecovery?.recover()}
+            onclick={(): Promise<void> | undefined => languageRecovery?.recover()}
           >
             查询原操作
           </button>
@@ -86,12 +89,17 @@
             type="button"
             class="notice-btn"
             disabled={recoveryState.busy || recoveryState.summary.cancelRequested || !recoveryState.locked}
-            onclick={() => languageRecovery?.cancel()}
+            onclick={(): Promise<void> | undefined => languageRecovery?.cancel()}
           >
             取消未完成操作
           </button>
           {#if recoveryState.summary.status === 'not-applied' && !recoveryState.summary.cancelRequested}
-            <button type="button" class="notice-btn" disabled={recoveryState.busy} onclick={() => languageRecovery?.retryOriginal()}>
+            <button
+              type="button"
+              class="notice-btn"
+              disabled={recoveryState.busy}
+              onclick={(): Promise<void> | undefined => languageRecovery?.retryOriginal()}
+            >
               重试原操作
             </button>
           {/if}
@@ -100,7 +108,7 @@
               type="button"
               class="notice-btn primary"
               disabled={recoveryState.busy || !recoveryState.locked}
-              onclick={() => languageRecovery?.openSaved()}
+              onclick={(): Promise<void> | undefined => languageRecovery?.openSaved()}
             >
               打开已保存修订
             </button>
@@ -117,13 +125,14 @@
         <span class="notice-text">{languageState.message}</span>
         <span class="notice-actions">
           {#if ['synchronizing', 'running', 'reading', 'unknown'].includes(languageState.phase)}
-            <button type="button" class="notice-btn" onclick={() => language?.cancel()}>停止接收本轮结果</button>
+            <button type="button" class="notice-btn" onclick={(): void => language?.cancel()}>停止接收本轮结果</button>
           {/if}
           {#if ['unknown', 'cancelled', 'recovered'].includes(languageState.phase) && authoring.languageLocked}
-            <button type="button" class="notice-btn primary" onclick={() => language?.lookup()}>查询本轮保存结果</button>
+            <button type="button" class="notice-btn primary" onclick={(): Promise<void> | undefined => language?.lookup()}>查询本轮保存结果</button>
           {/if}
           {#if languageState.recovery}
-            <button type="button" class="notice-btn" onclick={() => onPreviewRecovery(languageState!.recovery!)}>
+            {@const recovery = languageState.recovery}
+            <button type="button" class="notice-btn" onclick={(): void => onPreviewRecovery(recovery)}>
               查看取消后已保存修订
             </button>
             <a class="linkish" href={manageHref}>返回页面目录重新打开</a>
@@ -151,22 +160,24 @@
       {#if notice.action || notice.secondaryAction}
         <span class="notice-actions">
           {#if notice.action}
+            {@const action = notice.action}
             <button
               type="button"
               class="notice-btn"
-              class:primary={notice.action.primary}
-              onclick={() => onNoticeAction?.(notice.action!.kind)}
+              class:primary={action.primary}
+              onclick={(): void => onNoticeAction?.(action.kind)}
             >
-              {notice.action.label}
+              {action.label}
             </button>
           {/if}
           {#if notice.secondaryAction}
+            {@const secondaryAction = notice.secondaryAction}
             <button
               type="button"
               class="notice-btn"
-              onclick={() => onNoticeAction?.(notice.secondaryAction!.kind)}
+              onclick={(): void => onNoticeAction?.(secondaryAction.kind)}
             >
-              {notice.secondaryAction.label}
+              {secondaryAction.label}
             </button>
           {/if}
         </span>

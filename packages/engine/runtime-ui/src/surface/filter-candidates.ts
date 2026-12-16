@@ -16,16 +16,18 @@ import {
 } from '@metriccanvas/page/internal';
 import type {
   createDimensionValuesLoader,
+  DimensionValuesSnapshot,
   DimensionValuesSnapshots,
   DisplaySnapshot,
   FilterValues,
+  FilterCandidatesResult,
   RuntimeDataGateway,
 } from '../../../runtime/src';
 import { candidateScopeKey } from '../../../runtime/src/internal';
 import type { CandidatePageReader } from '../filters/candidate-paging';
 import { cascadeConstraints, cascadeContext } from '../filters/cascade';
 import { hierarchyTreeSnapshot } from '../filters/hierarchy-tree';
-import { preparationBlocksFilter } from '../preparation-blocked';
+import { preparationBlocksFilter } from './preparation-blocked';
 import { warnRuntimeFallback } from '../runtime-errors';
 import type { RuntimeFilterState } from './types';
 
@@ -45,12 +47,12 @@ export function sourceFilterCandidates(
   filterValues: FilterValues,
   dimensionCandidates: DimensionValuesSnapshots,
   candidateContext: FilterCandidateContext,
-) {
+): DimensionValuesSnapshot {
   const context = cascadeContext(declaration, declarations, filterValues, candidateContext);
   const levels = declaration.hierarchy;
   if (levels) {
     const receipts = Object.fromEntries(
-      levels.map(({ id, dimension }) => [
+      levels.map(({ id, dimension }): [string, DimensionValuesSnapshot] => [
         id,
         dimensionCandidates.get(candidateScopeKey(declaration.id, dimension, id, context)) ?? {
           status: 'loading' as const,
@@ -74,14 +76,20 @@ export function candidatePreloadScopeReady(
   initialSearch: string | undefined,
 ): boolean {
   const dependencies = candidateDependencies(declaration);
-  return declarations.every((filter) => {
-    if (!dependencies.includes(filter.id)) return true;
-    if (filterValues.has(filter.id)) return true;
+  return declarations.every((filter): boolean => {
+    if (!dependencies.includes(filter.id)) {
+      return true;
+    }
+    if (filterValues.has(filter.id)) {
+      return true;
+    }
     if (isIocRegionFilterId(filter.id)) {
       const key = filterURLKeys(filter, !!declarationPage && usesIocRegion(declarationPage)).value;
       return key !== undefined && new URLSearchParams(initialSearch).get(key) === '';
     }
-    if (filter.type === 'timePoint' || filter.type === 'timeRange') return false;
+    if (filter.type === 'timePoint' || filter.type === 'timeRange') {
+      return false;
+    }
     return true;
   });
 }
@@ -104,7 +112,9 @@ export function sourceFilterPagination(
 ): CandidatePageReader | undefined {
   const { declaration, declarations, filterValues, candidateContext, activeGateway } = input;
   const window = candidateContext.page && sourceCandidateWindow(candidateContext.page, declaration);
-  if (!window) return;
+  if (!window) {
+    return undefined;
+  }
   const request = filterCandidatesRequest(
     declaration,
     declarations,
@@ -140,8 +150,10 @@ export function sourceFilterPagination(
     limit: window.limit,
     preload,
     waiting,
-    read: (offset, search, signal) => {
-      if (!activeGateway.fetchFilterCandidates) return Promise.resolve({ kind: 'unavailable' });
+    read: (offset, search, signal): Promise<FilterCandidatesResult> => {
+      if (!activeGateway.fetchFilterCandidates) {
+        return Promise.resolve({ kind: 'unavailable' });
+      }
       return activeGateway.fetchFilterCandidates(
         { ...request, sourceRead: { kind: 'page', offset, search } },
         { signal },
@@ -185,58 +197,59 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
     candidateSession,
     force = false,
   } = input;
-  if (!needsDimensionCandidates(declaration, declarations, preparingFilters, candidateContext.page)) {
+  if (
+    !needsDimensionCandidates(declaration, declarations, preparingFilters, candidateContext.page)
+  ) {
     return;
   }
   const context = cascadeContext(declaration, declarations, values, candidateContext);
-  const levels = declaration.hierarchy?.map((level) => level.id) ?? [undefined];
+  const levels = declaration.hierarchy?.map((level): string => level.id) ?? [undefined];
   const usesFilterLoader = Boolean(
     declaration.candidates ||
       declaration.candidateContext ||
       declaration.treeSelection === 'level' ||
       declaration.candidateWindow,
   );
+  if (usesFilterLoader) {
+    const read = {
+      loader,
+      declaration,
+      declarations,
+      values,
+      candidateContext,
+      candidateSession,
+      force,
+    };
+    for (const level of levels) {
+      loadFilterLevelCandidates(read, level, context);
+    }
+    return;
+  }
   for (const level of levels) {
-    if (usesFilterLoader) {
-      loadFilterLevelCandidates(
-        loader,
-        declaration,
-        declarations,
-        values,
-        level,
-        context,
-        candidateContext,
-        candidateSession,
-        force,
-      );
+    const dimension =
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ??
+      declaration.dimension;
+    const scope = { filterId: declaration.id, level, context };
+    const constraints = cascadeConstraints(
+      declaration,
+      declarations,
+      values,
+      candidateContext.page,
+    );
+    if (force) {
+      loader.reload(dimension, constraints, scope);
     } else {
-      const dimension =
-        declaration.hierarchy?.find((item) => item.id === level)?.dimension ??
-        declaration.dimension;
-      const scope = { filterId: declaration.id, level, context };
-      const constraints = cascadeConstraints(
-        declaration,
-        declarations,
-        values,
-        candidateContext.page,
-      );
-      if (force) loader.reload(dimension, constraints, scope);
-      else loader.load(dimension, constraints, scope);
+      loader.load(dimension, constraints, scope);
     }
   }
 }
 
 function loadFilterLevelCandidates(
-  loader: ReturnType<typeof createDimensionValuesLoader>,
-  declaration: DimensionFilterDeclaration,
-  declarations: readonly FilterDeclaration[],
-  values: FilterValues,
+  input: Required<Omit<LoadDimensionCandidatesInput, 'preparingFilters'>>,
   level: string | undefined,
   context: string,
-  candidateContext: FilterCandidateContext,
-  candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined,
-  force: boolean,
 ): void {
+  const { loader, declaration, declarations, values, candidateContext, candidateSession, force } = input;
   let request: ReturnType<typeof filterCandidatesRequest>;
   try {
     request = withSourceCandidateSelection(
@@ -252,28 +265,32 @@ function loadFilterLevelCandidates(
       cause,
     });
     const dimension =
-      declaration.hierarchy?.find((item) => item.id === level)?.dimension ?? declaration.dimension;
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension;
     loader.unavailable(dimension, { filterId: declaration.id, level, context });
     return;
   }
-  if (force) candidateSession?.invalidate(request);
+  if (force) {
+    candidateSession?.invalidate(request);
+  }
   const levelIds =
     declaration.treeSelection === 'level'
-      ? declaration.hierarchy?.map((item) => item.id)
+      ? declaration.hierarchy?.map((item): string => item.id)
       : undefined;
   loader.loadFilter(request, context, levelIds, force);
 }
 
 export function publishCandidateReceipts(
-  declarations: readonly FilterDeclaration[],
-  localOptions: ReadonlyMap<string, readonly string[]>,
-  filterValues: FilterValues,
+  input: Pick<LoadSessionCandidatesInput, 'declarations' | 'localOptions' | 'values' | 'candidateContext'>,
   next: DimensionValuesSnapshots,
-  candidateContext: FilterCandidateContext,
   state: RuntimeFilterState,
 ): void {
+  const { declarations, localOptions, values: filterValues, candidateContext } = input;
   for (const declaration of declarations) {
-    if (declaration.type !== 'dimension' || localOptions.has(declaration.id) || declaration.options) {
+    if (
+      declaration.type !== 'dimension' ||
+      localOptions.has(declaration.id) ||
+      declaration.options
+    ) {
       continue;
     }
     const value = filterValues.get(declaration.id);
@@ -282,18 +299,20 @@ export function publishCandidateReceipts(
         ? value.level
         : (declaration.defaultLevel ?? declaration.hierarchy?.[0]?.id);
     const dimension =
-      declaration.hierarchy?.find((item) => item.id === level)?.dimension ?? declaration.dimension;
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension;
     const context = cascadeContext(declaration, declarations, filterValues, candidateContext);
     const receipt = next.get(candidateScopeKey(declaration.id, dimension, level, context));
-    if (!receipt || receipt.status === 'idle') continue;
+    if (!receipt || receipt.status === 'idle') {
+      continue;
+    }
     const allowed =
       receipt.status === 'ready'
         ? receipt.candidates
             .filter(
-              (item) =>
+              (item): boolean =>
                 !item.disabled && (declaration.treeSelection !== 'level' || item.level === level),
             )
-            .map((item) => item.value)
+            .map((item): string => item.value)
         : undefined;
     const status = receipt.status === 'ready' && !allowed?.length ? 'empty' : receipt.status;
     state.candidate(declaration.id, status, allowed);
@@ -315,7 +334,11 @@ export function loadSessionCandidates(input: LoadSessionCandidatesInput): void {
   const { loader, declarations, preparingFilters, values, localOptions, waitingForRegionDefault } =
     input;
   for (const declaration of declarations) {
-    if (declaration.type !== 'dimension' || localOptions.has(declaration.id) || declaration.options) {
+    if (
+      declaration.type !== 'dimension' ||
+      localOptions.has(declaration.id) ||
+      declaration.options
+    ) {
       continue;
     }
     if (

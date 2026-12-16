@@ -13,12 +13,7 @@ export const MAX_SEMANTIC_HTML_LENGTH = 64_000;
 /** 页面数据行允许的字段值。 */
 export type FieldValue = ScalarFieldValue | DetailRecordList;
 
-export type StandardFieldType =
-  | 'string'
-  | 'number'
-  | 'boolean'
-  | 'date'
-  | 'datetime';
+export type StandardFieldType = 'string' | 'number' | 'boolean' | 'date' | 'datetime';
 /** 历史标量类型别名；页面金额合同通过 ScalarFieldDefinition 联合表达。 */
 export type FieldType = StandardFieldType;
 export type ScalarFieldType = StandardFieldType | 'money';
@@ -82,12 +77,18 @@ export const valueFormatPresets = [
   'percent-2-signed',
   'date',
   'date-month-day',
-  'period'
+  'period',
 ] as const;
 
 export type ValueFormatPreset = (typeof valueFormatPresets)[number];
-export interface TimeValueFormat { type: 'time'; pattern: string }
-export interface DictionaryValueFormat { type: 'dictionary'; id: string }
+export interface TimeValueFormat {
+  type: 'time';
+  pattern: string;
+}
+export interface DictionaryValueFormat {
+  type: 'dictionary';
+  id: string;
+}
 export type ValueFormat = ValueFormatPreset | TimeValueFormat | DictionaryValueFormat;
 
 export function isTimeValueFormat(format: ValueFormat | undefined): format is TimeValueFormat {
@@ -105,23 +106,26 @@ export function moneyFormatCurrency(format: ValueFormat | undefined): 'CNY' | 'U
   switch (format) {
     case 'cny-adaptive':
     case 'cny-adaptive-trimmed':
-    case 'cny-adaptive-trimmed-no-yuan': return 'CNY';
+    case 'cny-adaptive-trimmed-no-yuan':
+      return 'CNY';
     case 'usd-adaptive':
-    case 'usd-adaptive-km': return 'USD';
-    default: return undefined;
+    case 'usd-adaptive-km':
+      return 'USD';
+    default:
+      return undefined;
   }
 }
 
-export function moneyFormatMatchesCurrency(format: ValueFormat | undefined, currency: 'CNY' | 'USD'): boolean {
+export function moneyFormatMatchesCurrency(
+  format: ValueFormat | undefined,
+  currency: 'CNY' | 'USD',
+): boolean {
   const expected = moneyFormatCurrency(format);
   return expected === undefined || expected === currency;
 }
 
 export function isValueFormatPreset(value: unknown): value is ValueFormatPreset {
-  return (
-    typeof value === 'string' &&
-    (valueFormatPresets as readonly string[]).includes(value)
-  );
+  return typeof value === 'string' && (valueFormatPresets as readonly string[]).includes(value);
 }
 
 interface FieldMetadata {
@@ -152,12 +156,9 @@ export interface MoneyFieldDefinition extends FieldMetadata {
   currency: 'CNY' | 'USD';
 }
 
-export type ScalarFieldDefinition =
-  | StandardScalarFieldDefinition
-  | MoneyFieldDefinition;
+export type ScalarFieldDefinition = StandardScalarFieldDefinition | MoneyFieldDefinition;
 
-export interface RecordListFieldDefinition
-  extends Pick<FieldMetadata, 'label' | 'nullable'> {
+export interface RecordListFieldDefinition extends Pick<FieldMetadata, 'label' | 'nullable'> {
   type: 'recordList';
   role: 'detail';
   items: {
@@ -169,8 +170,7 @@ export interface RecordListFieldDefinition
  * DQE 返回的受控语义 HTML。值只承载结构、文本和约定语义类，
  * 具体样式与安全渲染由显式支持该类型的前端 Module 负责。
  */
-export interface SemanticHtmlFieldDefinition
-  extends Pick<FieldMetadata, 'label' | 'nullable'> {
+export interface SemanticHtmlFieldDefinition extends Pick<FieldMetadata, 'label' | 'nullable'> {
   type: 'semanticHtml';
   role: 'detail';
 }
@@ -193,16 +193,14 @@ export type QueryScalarFieldDefinition =
   | QueryStandardScalarFieldDefinition
   | QueryMoneyFieldDefinition;
 
-export interface QueryRecordListFieldDefinition
-  extends Omit<RecordListFieldDefinition, 'items'> {
+export interface QueryRecordListFieldDefinition extends Omit<RecordListFieldDefinition, 'items'> {
   queryField: string;
   items: {
     fields: Record<string, QueryScalarFieldDefinition>;
   };
 }
 
-export interface QuerySemanticHtmlFieldDefinition
-  extends SemanticHtmlFieldDefinition {
+export interface QuerySemanticHtmlFieldDefinition extends SemanticHtmlFieldDefinition {
   queryField: string;
 }
 
@@ -220,7 +218,7 @@ export type QueryFieldDefinition =
 export type QueryDataSourceFieldDefinition = QueryFieldDefinition | FieldDefinition;
 
 export function hasQueryFieldMapping(
-  field: QueryDataSourceFieldDefinition
+  field: QueryDataSourceFieldDefinition,
 ): field is QueryFieldDefinition {
   return 'queryField' in field && typeof field.queryField === 'string';
 }
@@ -242,17 +240,33 @@ export type StaticFieldBinding =
       match?: { field: string; equals: ScalarFieldValue };
     };
 
-export type FieldBinding = StaticFieldBinding | {byFilter:{filterId:string;cases:Record<string,StaticFieldBinding>}};
-export type ResolvedStaticFieldBinding = string | (Exclude<StaticFieldBinding, string> & { data: string });
-function hasBindingData(binding: Exclude<StaticFieldBinding, string>): binding is Exclude<ResolvedStaticFieldBinding, string> {
+export type FieldBinding =
+  | StaticFieldBinding
+  | { byFilter: { filterId: string; cases: Record<string, StaticFieldBinding> } };
+export type ResolvedStaticFieldBinding =
+  | string
+  | (Exclude<StaticFieldBinding, string> & { data: string });
+function hasBindingData(
+  binding: Exclude<StaticFieldBinding, string>,
+): binding is Exclude<ResolvedStaticFieldBinding, string> {
   return binding.data !== undefined;
 }
-export function staticFieldBinding(binding:FieldBinding):ResolvedStaticFieldBinding {
-  if(typeof binding==='object'&&'byFilter' in binding)throw new Error('字段选择必须先按已应用筛选投影');
-  if (typeof binding === 'string' || hasBindingData(binding)) return binding;
+export function staticFieldBinding(binding: FieldBinding): ResolvedStaticFieldBinding {
+  if (typeof binding === 'object' && 'byFilter' in binding) {
+    throw new Error('字段选择必须先按已应用筛选投影');
+  }
+  if (typeof binding === 'string' || hasBindingData(binding)) {
+    return binding;
+  }
   return { ...binding, data: 'main' };
 }
-export function fieldBindingLeaves(binding:FieldBinding):ResolvedStaticFieldBinding[]{return (typeof binding==='object'&&'byFilter' in binding?Object.values(binding.byFilter.cases):[binding]).map(staticFieldBinding);}
+export function fieldBindingLeaves(binding: FieldBinding): ResolvedStaticFieldBinding[] {
+  return (
+    typeof binding === 'object' && 'byFilter' in binding
+      ? Object.values(binding.byFilter.cases)
+      : [binding]
+  ).map(staticFieldBinding);
+}
 
 export function fieldSlot(binding: FieldBinding | FieldReference): string {
   const resolved = staticFieldBinding(binding);
@@ -266,6 +280,6 @@ export type DataRow = Record<string, FieldValue>;
  * 这是字段绑定契约的唯一解包实现,消费方不得自写同义函数。
  */
 export function fieldName(binding: FieldBinding | FieldReference): string {
-  const resolved=staticFieldBinding(binding);
+  const resolved = staticFieldBinding(binding);
   return typeof resolved === 'string' ? resolved : resolved.field;
 }

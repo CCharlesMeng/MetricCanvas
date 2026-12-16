@@ -109,11 +109,18 @@ export const asObject = (value: unknown): Record<string, unknown> | null =>
     : null;
 
 export function fieldLabelOf(fields: DataSourceFieldItem[], fieldId: string): string {
-  return fields.find((item) => item.fieldId === fieldId)?.label ?? fieldId;
+  return fields.find((item): boolean => item.fieldId === fieldId)?.label ?? fieldId;
 }
 
-export function resolveDataSourceKind(sourceType: string, dsl: Record<string, unknown>): DataSourceKind {
-  if (sourceType === 'inline') return 'inline';
-  if (sourceType === 'pagedJoin' || sourceType === 'pagedUnion') return 'composite';
+export function resolveDataSourceKind(
+  sourceType: string,
+  dsl: Record<string, unknown>,
+): DataSourceKind {
+  if (sourceType === 'inline') {
+    return 'inline';
+  }
+  if (sourceType === 'pagedJoin' || sourceType === 'pagedUnion') {
+    return 'composite';
+  }
   return dsl.query_type === 'object' ? 'object' : 'metric';
 }
