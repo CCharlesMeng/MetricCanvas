@@ -216,6 +216,10 @@ function flushDelayedWrite(state: AssetMockState): void {
 }
 
 async function selectFirstComponentTitle(inspector: Locator): Promise<Locator> {
+  const expandButton = inspector.page().getByRole('button', { name: '展开配置栏', exact: true });
+  if (await expandButton.isVisible()) {
+    await expandButton.click();
+  }
   const titleInput = inspector.getByLabel('组件标题');
   if (await titleInput.isVisible()) {
     return titleInput;
