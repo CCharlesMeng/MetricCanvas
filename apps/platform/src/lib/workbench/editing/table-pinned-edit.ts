@@ -169,14 +169,14 @@ function parseAdditionalData(raw: unknown): Record<string, string> | null | unde
   if (!obj) {
     return null;
   }
-  const result: Record<string, string> = {};
+  const result = new Map<string, string>();
   for (const [slot, source] of Object.entries(obj)) {
     if (!isNonMainSlot(slot) || !isNonEmptyString(source)) {
       return null;
     }
-    result[slot] = source;
+    result.set(slot, source);
   }
-  return Object.keys(result).length > 0 ? result : undefined;
+  return result.size > 0 ? Object.fromEntries(result) : undefined;
 }
 
 function parseByMember(raw: unknown): Record<string, PinnedMemberEntry> | undefined {
@@ -188,15 +188,15 @@ function parseByMember(raw: unknown): Record<string, PinnedMemberEntry> | undefi
   if (entries.length < 2) {
     return undefined;
   }
-  const result: Record<string, PinnedMemberEntry> = {};
+  const result = new Map<string, PinnedMemberEntry>();
   for (const [member, rawEntry] of entries) {
     const entry = object(rawEntry);
     if (!member || !entry || !isNonMainSlot(entry.slot) || !isNonEmptyString(entry.source)) {
       return undefined;
     }
-    result[member] = { slot: entry.slot, source: entry.source };
+    result.set(member, { slot: entry.slot, source: entry.source });
   }
-  return result;
+  return Object.fromEntries(result);
 }
 
 function parseDataSetting(
@@ -260,7 +260,7 @@ function validateSlots(
   const seen = new Set<string>();
   for (const [slot, source] of bindings) {
     const occupied = slot in data && !reusableSlots.has(slot);
-    if (seen.has(slot) || occupied || !(source in dataSources)) {
+    if (seen.has(slot) || occupied || !Object.hasOwn(dataSources, source)) {
       return false;
     }
     seen.add(slot);
@@ -316,12 +316,12 @@ function writePinnedSetting(
 ): void {
   const follow = setting.followFilters !== undefined ? { followFilters: setting.followFilters } : {};
   if (setting.kind === 'byMember') {
-    const byMember: Record<string, string> = {};
+    const byMember = new Map<string, string>();
     for (const [member, { slot, source }] of Object.entries(setting.byMember)) {
       data[slot] = source;
-      byMember[member] = slot;
+      byMember.set(member, slot);
     }
-    props.pinnedTop = { byMember, ...follow };
+    props.pinnedTop = { byMember: Object.fromEntries(byMember), ...follow };
     return;
   }
   data[setting.slot] = setting.source;

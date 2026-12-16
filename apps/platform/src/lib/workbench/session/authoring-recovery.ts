@@ -83,7 +83,11 @@ function validateQueue(value: Record<string, unknown> & { queue: unknown[] }, sc
     if (!validOperation(operation, ids, scope.pageId)) {
       return invalidRecord();
     }
-    if (operation.intent !== undefined && !['saveDraft', 'publish'].includes(String(operation.intent))) {
+    if (
+      operation.intent !== undefined &&
+      operation.intent !== 'saveDraft' &&
+      operation.intent !== 'publish'
+    ) {
       return invalidRecord();
     }
     ids.add(operation.operationId);
@@ -106,7 +110,7 @@ function validState(
   if (
     !record(value) ||
     !keys(value, ['format', 'scope', 'base', 'draft', 'queue', 'undoDraft', 'confirmed', 'localDirty']) ||
-    ![1, 2, 3].includes(Number(value.format)) ||
+    !(value.format === 1 || value.format === 2 || value.format === 3) ||
     stable(value.scope) !== stable(scope) ||
     !ref(value.base, scope.pageId) ||
     !Array.isArray(value.queue)

@@ -130,7 +130,7 @@ class LanguageLeaseController {
         parsed.draft,
         'Agent 组件更新工作副本',
         this.host.retainDimensionValues,
-        true,
+        { forceOperation: true },
       );
     }
     this.expected = this.host.scope();

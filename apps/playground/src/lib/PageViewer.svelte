@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { browser } from '$app/environment';
+  import { goto, replaceState } from '$app/navigation';
+  import { page } from '$app/state';
   import { createMetricDefinitionPreview } from '../../fixtures/metric-definition-tip';
   import { createAsyncPreparationPreview } from '../../fixtures/async-preparation';
   import { createKeylessChildPreview } from '../../fixtures/child-keyless';
@@ -31,7 +35,6 @@
     createKeyOfficePriorityGateway,
   } from '../../fixtures/key-office-filter/gateway';
   import { sharedKeyOfficeFilters } from '$lib/key-office-shared';
-  import { onDestroy } from 'svelte';
   import { zeroTotalPreviewGateway } from '../../fixtures/zero-total-gateway';
   import { partnerHealthUnionGateway } from '../../fixtures/organization-union/gateway';
   import { createHierarchyGateway } from '../../fixtures/hierarchy-gateway';
@@ -48,12 +51,9 @@
   import { createDimensionOperatorPreview } from '../../fixtures/dimension-binding-operator';
   import { createCustomerSeriesPreview } from '../../fixtures/customer-series';
   import { createFilterBindingWhenPreview } from '../../fixtures/filter-binding-when';
-  import { browser } from '$app/environment';
   import { createVisibilityDemoInputs } from '$lib/visibility-inputs';
   import { createIocHeaderPreview } from '$lib/ioc-header-preview-inputs';
-  import { goto, replaceState } from '$app/navigation';
   import { createPlaygroundNavigation } from '$lib/playground-navigation';
-  import { page } from '$app/state';
   import PageDocument from '$lib/PageDocument.svelte';
   import { scopeDocumentToSections } from '$lib/section-scope';
   import {

@@ -1,5 +1,5 @@
-import { versionPolicy } from '@metriccanvas/page';
 import { mount, unmount } from 'svelte';
+import { versionPolicy } from '@metriccanvas/page';
 import { RuntimeView } from '@metriccanvas/engine/ui';
 import type { RuntimeDataGateway } from '@metriccanvas/engine';
 

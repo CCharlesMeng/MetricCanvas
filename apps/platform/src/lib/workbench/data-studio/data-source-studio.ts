@@ -138,7 +138,7 @@ export function componentDataSlots(
     );
     slots.push({
       slot,
-      slotLabel: SLOT_LABELS[slot] ?? slot,
+      slotLabel: Object.hasOwn(SLOT_LABELS, slot) ? SLOT_LABELS[slot] : slot,
       dataSourceId: dsId,
       sharedWith,
     });

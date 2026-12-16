@@ -712,12 +712,12 @@ it('cancellation releases preparation lock and late prepare never runs content',
     return prepare(...args);
   };
   const run = f.language.start('edit');
-  await flush();
+  await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
   expect(
     f.coordinator.replaceDraft(requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本')),
   ).toBe(false);
   f.language.cancel();
-  await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
+  expect(f.coordinator.snapshot().languageLocked).toBe(false);
   complete();
   await run;
   expect(f.port.run).not.toHaveBeenCalled();

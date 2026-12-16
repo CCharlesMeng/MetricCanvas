@@ -136,11 +136,64 @@
 <style>
   /* TinyVue OS Grid filter.less: 4px icon spacing, 14px icon, #999 idle,
      simple white panel, 10px inset, 24px options, 0 2px 12px #0003 shadow. */
-  .column-filter{display:inline-flex;align-items:center;white-space:nowrap;color:#595959;line-height:21px;font-size:14px}
-  .filter-trigger{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;padding:0;width:24px;height:24px;margin-left:4px;cursor:pointer;color:#999}
-  .filter-trigger svg{width:14px;height:14px;fill:currentColor}.filter-trigger:hover,.filter-trigger.active{color:#191919}.filter-trigger:focus-visible{outline:2px solid #1476ff;outline-offset:-2px;border-radius:2px}
-  .filter-panel{position:fixed;inset:auto;margin:0;border:0;padding:10px;min-width:80px;width:160px;max-width:calc(100vw - 16px);background:#fff;color:#191919;font-size:14px;line-height:24px;box-shadow:0 2px 12px #0003}
-  .filter-panel button{display:flex;align-items:center;gap:8px;width:100%;height:24px;padding:0 8px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.filter-panel button:hover,.filter-panel button:focus-visible{background:#f5f5f5}.filter-panel button:focus-visible{outline:2px solid #1476ff;outline-offset:-2px}
-  .radio{position:relative;box-sizing:border-box;width:18px;height:18px;border:1px solid #c2c2c2;border-radius:50%;flex:none}.selected .radio{border-color:#1476ff}.selected .radio::after{content:'';position:absolute;inset:4px;border-radius:50%;background:#1476ff}
-  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .column-filter { display: inline-flex; align-items: center; white-space: nowrap; color: #595959; line-height: 21px; font-size: 14px }
+  .filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    margin-left: 4px;
+    cursor: pointer;
+    color: #999;
+  }
+  .filter-trigger svg { width: 14px; height: 14px; fill: currentColor }
+  .filter-trigger:hover,.filter-trigger.active { color: #191919 }
+  .filter-trigger:focus-visible { outline: 2px solid #1476ff; outline-offset: -2px; border-radius: 2px }
+  .filter-panel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 10px;
+    min-width: 80px;
+    width: 160px;
+    max-width: calc(100vw - 16px);
+    background: #fff;
+    color: #191919;
+    font-size: 14px;
+    line-height: 24px;
+    box-shadow: 0 2px 12px #0003;
+  }
+  .filter-panel button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .filter-panel button:hover,.filter-panel button:focus-visible { background: #f5f5f5 }
+  .filter-panel button:focus-visible { outline: 2px solid #1476ff; outline-offset: -2px }
+  .radio {
+    position: relative;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #c2c2c2;
+    border-radius: 50%;
+    flex: none;
+  }
+  .selected .radio { border-color: #1476ff }
+  .selected .radio::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #1476ff }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 </style>

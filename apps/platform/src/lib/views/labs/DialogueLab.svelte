@@ -39,9 +39,19 @@
     <label><input type="checkbox" bind:checked={embedded} />嵌入工作台</label>
     <label><input type="checkbox" bind:checked={historyFixture} disabled={embedded} />启用历史替身</label>
     <p role="status">受控替身结果：{result}</p>
-    <label>同步替身场景<select aria-label="同步替身场景" bind:value={syncMode}><option value="delay">延迟成功</option><option value="lost-ack">提交后丢回执</option><option value="conflict">基线冲突</option><option value="offline">未提交断网</option></select></label>
+    <label>同步替身场景<select aria-label="同步替身场景" bind:value={syncMode}>
+      <option value="delay">延迟成功</option>
+      <option value="lost-ack">提交后丢回执</option>
+      <option value="conflict">基线冲突</option>
+      <option value="offline">未提交断网</option>
+    </select></label>
     {#if embedded}
-      <PageAuthoringWorkbench authoringPort={historyFixture ? historyPort : undefined} dialogueAdapter={fixture.adapter} readSavedDraft={fixture.read} {stableSavePort} />
+      <PageAuthoringWorkbench
+        authoringPort={historyFixture ? historyPort : undefined}
+        dialogueAdapter={fixture.adapter}
+        readSavedDraft={fixture.read}
+        {stableSavePort}
+      />
     {:else}
       <PanguDialogue adapter={fixture.adapter} />
     {/if}

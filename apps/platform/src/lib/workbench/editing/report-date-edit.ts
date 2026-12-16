@@ -45,17 +45,20 @@ export function dateBindingChoices(
   if (!parsed.ok) {
     return [];
   }
+  const selection = { granularity, range, window, period };
   return Object.entries(parsed.page.dataSources).flatMap(([id, source]): DateBindingChoice[] =>
-    dateSourceChoices(id, source, granularity, range, window, period),
+    dateSourceChoices(id, source, selection),
   );
 }
 function dateSourceChoices(
   id: string,
   source: DataSource,
-  granularity: 'month' | 'date',
-  range: boolean,
-  window: TimeWindow,
-  period: boolean,
+  { granularity, range, window, period }: {
+    granularity: 'month' | 'date';
+    range: boolean;
+    window: TimeWindow;
+    period: boolean;
+  },
 ): DateBindingChoice[] {
   if (source.source.type !== 'query') {
     return [];

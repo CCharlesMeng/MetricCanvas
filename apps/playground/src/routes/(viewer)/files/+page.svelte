@@ -118,8 +118,9 @@
   {:then groups}
     {@const pages = groups.flatMap((group): PlaygroundPageEntry[] => group.pages)}
     {@const total = pages.length}
-    {@const allLayouts = filterPageDirectory(groups, query, 'all', component, dataKind, folder)}
-    {@const visible = filterPageDirectory(groups, query, layoutForm, component, dataKind, folder)}
+    {@const filters = { component, dataKind, folder }}
+    {@const allLayouts = filterPageDirectory(groups, query, filters)}
+    {@const visible = filterPageDirectory(groups, query, { ...filters, layout: layoutForm })}
     {@const matched = visible.reduce((count, group): number => count + group.pages.length, 0)}
     {@const filtered = query || layoutForm !== 'all' || component !== 'all' || dataKind !== 'all' || folder !== 'all'}
     <nav class="layout-selector" aria-label="文件夹导航">

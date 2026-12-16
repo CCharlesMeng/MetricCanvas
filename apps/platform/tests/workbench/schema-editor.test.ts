@@ -7,7 +7,9 @@ import { valueFormatPresets } from '../../src/lib/page-bridge';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty } from '../../src/lib/workbench/editing/property-edit';
 import {
+  businessEnumLabel,
   businessPropLabel,
+  complexFallbackSummary,
   VALUE_FORMAT_LABELS,
 } from '../../src/lib/workbench/editing/schema-editor-labels';
 import {
@@ -19,6 +21,14 @@ import {
 } from '../../src/lib/workbench/editing/schema-editor';
 import { propertyFixture } from './property-fixture';
 import { requireFixtureValue } from '../support/require-fixture-value';
+
+it('未登记的属性和枚举值保持用户原文，不读取对象继承成员', (): void => {
+  for (const key of ['constructor', 'toString', '__proto__']) {
+    expect(businessPropLabel(key)).toBe(key);
+    expect(businessEnumLabel(key)).toBe(key);
+    expect(complexFallbackSummary(key)).toMatchObject({ label: key });
+  }
+});
 
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),

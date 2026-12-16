@@ -103,10 +103,11 @@ export const KIND_LABELS: Record<DataSourceKind, string> = {
   inline: '静态数据',
 };
 
-export const asObject = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value)
+export function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
 
 export function fieldLabelOf(fields: DataSourceFieldItem[], fieldId: string): string {
   return fields.find((item): boolean => item.fieldId === fieldId)?.label ?? fieldId;

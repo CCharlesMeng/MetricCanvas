@@ -17,7 +17,7 @@ import { createWorkbenchDqeGateway } from '../workbench/data-gateway';
 import { withWorkbenchQueryCache } from '../workbench/workbench-query-cache';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 import { createPageAssetServices } from '../page-assets';
-import { createPlatformSession } from './session';
+import type { createPlatformSession } from './session';
 import type { PlatformNavigation } from './navigation';
 import type { DialogueAdapter } from '../dialogue/port';
 import { createPanguDialogueAdapter, panguDialogueAdapter } from '../dialogue/runtime';

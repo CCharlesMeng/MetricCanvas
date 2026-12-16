@@ -71,7 +71,7 @@
       const copy = structuredClone(table);
       return {
         ...copy,
-        id: main + '-table',
+        id: `${main}-table`,
         data: { ...tableData, main },
         props: { ...copy.props, title },
       };

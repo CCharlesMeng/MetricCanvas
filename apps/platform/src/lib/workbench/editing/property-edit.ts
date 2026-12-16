@@ -139,7 +139,8 @@ export function propertyControls(
   if (!props) {
     return [];
   }
-  const controls: PropertyControl[] = (names[type] ?? []).map(
+  const propertyNames = Object.hasOwn(names, type) ? names[type] : [];
+  const controls: PropertyControl[] = propertyNames.map(
     (name): PropertyControl => ({
       id: name,
       label: labels[name],
@@ -363,7 +364,7 @@ function editExistingProperty(
   const component = componentOf(next, locator);
   const props = object(component?.props);
   const type = String(component?.type);
-  if (!props || !names[type]) {
+  if (!props || !Object.hasOwn(names, type)) {
     return invalidProperty();
   }
   const special = editSpecialProperty(next, component, props, type, edit);
@@ -376,16 +377,17 @@ function editExistingProperty(
     return invalidProperty();
   }
   const { target, key } = resolved;
+  let value = edit.value;
   if (edit.kind === 'property' && edit.name === 'filterIds') {
     next.schemaVersion = versionPolicy.current;
-    if (Array.isArray(edit.value) && edit.value.length === 0) {
-      edit = { ...edit, value: undefined };
+    if (Array.isArray(value) && value.length === 0) {
+      value = undefined;
     }
   }
-  if (edit.value === undefined) {
+  if (value === undefined) {
     delete target[key];
   } else {
-    target[key] = structuredClone(edit.value);
+    target[key] = structuredClone(value);
   }
   return projectCanvasDraft(next);
 }

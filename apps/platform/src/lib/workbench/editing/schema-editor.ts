@@ -64,13 +64,13 @@ function collectPropsProperties(
   if (!resolved) {
     return {};
   }
-  const result: Record<string, JsonSchemaNode> = {};
+  const result = new Map<string, JsonSchemaNode>();
   const direct = asObject(resolved.properties);
   if (direct) {
     for (const [k, v] of Object.entries(direct)) {
       const obj = asObject(v);
       if (obj) {
-        result[k] = obj;
+        result.set(k, obj);
       }
     }
   }
@@ -85,12 +85,12 @@ function collectPropsProperties(
   for (const branch of branches) {
     const nested = collectPropsProperties(asObject(branch), defs);
     for (const [k, v] of Object.entries(nested)) {
-      if (!result[k]) {
-        result[k] = v;
+      if (!result.has(k)) {
+        result.set(k, v);
       }
     }
   }
-  return result;
+  return Object.fromEntries(result);
 }
 
 export function componentSchemaProps(

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataGateway } from '@metriccanvas/engine';
+import { buildCompositeMetadata } from '../../src/lib/workbench/data-studio/data-source-composite';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { validate } from '@metriccanvas/page';
 import reportFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
@@ -41,6 +42,24 @@ import {
   type DocumentEditResult,
 } from '../../src/lib/workbench/editing/document-edit';
 import { requireFixtureValue } from '../support/require-fixture-value';
+
+it('合并成员筛选绑定时保留与对象属性同名的键并优先选择首个成员', (): void => {
+  const source = {
+    type: 'pagedUnion',
+    members: { first: { source: 'a' }, second: { source: 'b' } },
+  };
+  const first = Object.fromEntries(['constructor', '__proto__', 'region'].map(
+    (key): [string, string] => [key, 'first'],
+  ));
+  const document = {
+    dataSources: {
+      a: { source: { query: { filterBindings: first } } },
+      b: { source: { query: { filterBindings: { region: 'second' } } } },
+    },
+  };
+  const { effectiveBindings } = buildCompositeMetadata(document, source, source.type, []);
+  expect(Object.entries(effectiveBindings)).toEqual(Object.entries(first));
+});
 
 type StudioQuerySources<Step = { filter: { dims?: unknown; time?: unknown; fields?: unknown } }> = Record<
   string,

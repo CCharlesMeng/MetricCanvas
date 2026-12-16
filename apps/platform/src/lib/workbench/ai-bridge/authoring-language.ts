@@ -275,14 +275,12 @@ class AuthoringLanguageController {
       mode === 'existing' ? await preparing.latest(controller.signal) : null;
     const selectedComponentId = resolveSelectedComponentId(latest, this.options.selection?.());
     const nextId = this.options.id ?? ((): ReturnType<Crypto['randomUUID']> => crypto.randomUUID());
-    const request = buildPrepareLanguageRequest(
-      this.options.identity(),
-      nextId,
+    const request = buildPrepareLanguageRequest(this.options.identity(), nextId, {
       mode,
       latest,
-      intent.access ?? 'write',
+      access: intent.access ?? 'write',
       selectedComponentId,
-    );
+    });
     const expectedHash = latest ? await authoringDocumentHash(latest.document) : null;
     if (!this.preparationCurrent(controller, preparing)) {
       return null;

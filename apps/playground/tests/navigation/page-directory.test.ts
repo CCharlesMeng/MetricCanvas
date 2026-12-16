@@ -19,7 +19,7 @@ const pages = playgroundPageEntries('.').map(
 );
 const groups = organizePageDirectory(pages);
 const ids = (folder: string): string[] =>
-  filterPageDirectory(groups, '', 'all', 'all', 'all', folder)
+  filterPageDirectory(groups, '', { folder })
     .flatMap((group): PlaygroundPageEntry[] => group.pages)
     .map((page): string => page.id)
     .sort();
@@ -39,7 +39,7 @@ describe('页面目录：文件与文档是唯一输入', (): void => {
     expect(folderIncludes('capabilities/table', 'capabilities/tab')).toBe(false);
     for (const layout of ['report', 'dashboard']) {
       expect(
-        filterPageDirectory(groups, '', 'all', 'all', 'all', `business/${layout}`)
+        filterPageDirectory(groups, '', { folder: `business/${layout}` })
           .flatMap((group): PlaygroundPageEntry[] => group.pages)
           .every((page): boolean => page.layoutForm === layout),
       ).toBe(true);
@@ -61,10 +61,7 @@ describe('页面目录：文件与文档是唯一输入', (): void => {
     const matches = filterPageDirectory(
       expanded,
       '供应链',
-      'dashboard',
-      'all',
-      'query',
-      'business/dashboard/供应链',
+      { layout: 'dashboard', dataKind: 'query', folder: 'business/dashboard/供应链' },
     );
     expect(matches).toHaveLength(1);
     expect(matches[0]?.title).toBe('business/dashboard/供应链');
@@ -89,21 +86,26 @@ describe('页面目录：文件与文档是唯一输入', (): void => {
     expect(project.componentTypes).toContain('table');
     expect(project.componentTypes).toContain('iocHeader');
     expect(
-      filterPageDirectory(groups, 'ioc-header-controls-and-map', 'dashboard', 'iocHeader', 'query')
+      filterPageDirectory(groups, 'ioc-header-controls-and-map', {
+        layout: 'dashboard',
+        component: 'iocHeader',
+        dataKind: 'query',
+      })
         .flatMap((group): PlaygroundPageEntry[] => group.pages)
         .map((page): string => page.id),
     ).toEqual(['ioc-header-controls-and-map']);
     const matches = filterPageDirectory(
       groups,
       'table-joins-union-and-recovery',
-      'dashboard',
-      'table',
-      'query',
-      'capabilities/table',
+      { layout: 'dashboard', component: 'table', dataKind: 'query', folder: 'capabilities/table' },
     ).flatMap((group): PlaygroundPageEntry[] => group.pages);
     expect(matches.map((page): string => page.id)).toEqual(['table-joins-union-and-recovery']);
     expect(
-      filterPageDirectory(groups, 'table-joins-union-and-recovery', 'dashboard', 'table', 'inline'),
+      filterPageDirectory(groups, 'table-joins-union-and-recovery', {
+        layout: 'dashboard',
+        component: 'table',
+        dataKind: 'inline',
+      }),
     ).toEqual([]);
     expect(
       pages.find((page): boolean => page.id === 'navigation-source-capabilities')?.dataKind,

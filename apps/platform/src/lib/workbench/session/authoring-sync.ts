@@ -65,6 +65,21 @@ export interface AuthoringSyncOptions {
   identity(): Pick<StorageScope, 'actorId' | 'workspaceId'>;
 }
 
+interface EnqueueOptions {
+  forceOperation?: boolean;
+  intent?: NonNullable<QueuedOperation['intent']>;
+  clearHistory?: boolean;
+}
+
+interface HistoryStep {
+  direction: 'undo' | 'redo';
+  requested: CanvasAuthoringDraft;
+  targetDraft: CanvasAuthoringDraft;
+  document: PageDocument;
+  retainDimensionValues: boolean;
+  label: string;
+}
+
 class AuthoringSyncController {
   private readonly options: AuthoringSyncOptions;
   private readonly delays: readonly number[];
@@ -458,9 +473,7 @@ class AuthoringSyncController {
     draft: CanvasAuthoringDraft,
     description: string,
     retainDimensionValues: boolean,
-    forceOperation = false,
-    intent?: 'saveDraft' | 'publish',
-    clearHistory = false,
+    { forceOperation = false, intent, clearHistory = false }: EnqueueOptions = {},
   ): Promise<void> {
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，编辑未写入旧用户记录，请重新打开页面。');
@@ -577,14 +590,14 @@ class AuthoringSyncController {
     }
   }
 
-  private async commitHistoryStep(
-    direction: 'undo' | 'redo',
-    requested: CanvasAuthoringDraft,
-    targetDraft: CanvasAuthoringDraft,
-    document: PageDocument,
-    retainDimensionValues: boolean,
-    label: string,
-  ): Promise<void> {
+  private async commitHistoryStep({
+    direction,
+    requested,
+    targetDraft,
+    document,
+    retainDimensionValues,
+    label,
+  }: HistoryStep): Promise<void> {
     await this.transaction((): void => {
       if (!sameSyncValue(this.state.draft, requested)) {
         throw Error(`${label}期间工作副本已变化。`);
@@ -633,14 +646,14 @@ class AuthoringSyncController {
       if (!parsed.ok) {
         throw Error(`${label}目标未通过页面校验。`);
       }
-      await this.commitHistoryStep(
+      await this.commitHistoryStep({
         direction,
         requested,
-        draft,
-        parsed.document,
+        targetDraft: draft,
+        document: parsed.document,
         retainDimensionValues,
         label,
-      );
+      });
       if (this.disposed || !this.identityMatches()) {
         throw Error('工作范围已变化，原操作已保留。');
       }
@@ -738,15 +751,7 @@ export function createAuthoringSync(options: AuthoringSyncOptions): AuthoringSyn
     start: (): void => controller.start(),
     setOnline: (value: boolean): void => controller.setOnline(value),
     subscribe: (listener: (value: SyncSnapshot) => void): (() => void) => controller.subscribe(listener),
-    enqueue: (
-      draft: CanvasAuthoringDraft,
-      description: string,
-      retainDimensionValues: boolean,
-      forceOperation = false,
-      intent?: 'saveDraft' | 'publish',
-      clearHistory = false,
-    ): Promise<void> =>
-      controller.enqueue(draft, description, retainDimensionValues, forceOperation, intent, clearHistory),
+    enqueue: controller.enqueue.bind(controller),
     commit: (retainDimensionValues = true): Promise<void> => controller.commit(retainDimensionValues),
     protect: (): Promise<boolean> => controller.protect(),
     rebase: (revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> =>

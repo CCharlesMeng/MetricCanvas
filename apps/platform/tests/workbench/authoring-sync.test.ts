@@ -216,6 +216,26 @@ describe('durable serial authoring operations', (): void => {
     expect(JSON.stringify(writes.at(-1)?.draft)).toContain('two');
     sync.dispose();
   });
+  it('同一工作副本显式发布时保留发布意图，并按选项清理历史', async (): Promise<void> => {
+    const { sync, port } = setup(true);
+    await sync.enqueue(draft('changed'), '修改标题', true);
+    expect(sync.snapshot().canUndo).toBe(true);
+    expect(port.save).not.toHaveBeenCalled();
+    await sync.enqueue(draft('changed'), '发布', false, {
+      forceOperation: true,
+      clearHistory: true,
+      intent: 'publish',
+    });
+    await vi.waitFor((): void => expect(port.save).toHaveBeenCalledTimes(1));
+    expect(sync.snapshot().canUndo).toBe(false);
+    expect(vi.mocked(port.save).mock.calls[0][0]).toMatchObject({
+      intent: 'publish',
+      retainDimensionValues: false,
+      description: '发布',
+    });
+    sync.dispose();
+  });
+
   it('storage failure never sends unprotected work; explicit retry protects then sends', async (): Promise<void> => {
     const { sync, port, failStorage } = setup();
     failStorage(true);
