@@ -17,6 +17,13 @@ import {
   moduleReview,
   PROJECT_MODULE_MESSAGES,
 } from './project-modules.mjs';
+import {
+  componentImports,
+  componentInputs,
+  componentTypes,
+  projectHost,
+} from './project-components.mjs';
+import { generatedInputs } from './project-generated.mjs';
 import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
   ...EFFECT_MESSAGES,
@@ -52,12 +59,16 @@ function position(source, node) {
   return { line: at.line + 1, col: at.character + 1 };
 }
 
-function reporter(hints, file, source) {
+function reporter(hints, file, source, component) {
   return (rule, node, detail = '') => {
+    const at = component ? component.position(source, node) : position(source, node);
+    if (!at) {
+      return;
+    }
     const id = createHash('sha256').update(node.getText(source)).digest('hex').slice(0, 24);
     hints.push({
       file,
-      ...position(source, node),
+      ...at,
       rule,
       level: 'hint',
       detail,
@@ -285,6 +296,9 @@ function implementation(node, ctx) {
   if (!node.body || ts.isConstructorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
     return;
   }
+  if (ctx.component && !ctx.component.position(node.getSourceFile(), node)) {
+    return;
+  }
   const mode = returnMode(node, ctx.checker);
   ctx.returns[mode]++;
   if (mode !== 'explicit') {
@@ -321,11 +335,13 @@ const checks = new Map([
 ]);
 
 function reviewSource(program, source, summary, root, bindings) {
-  const file = sourcePath(root, source.fileName);
+  const component = bindings.components.get(source.fileName);
+  const file = sourcePath(root, component?.path ?? source.fileName);
   const ctx = {
     program,
     checker: program.getTypeChecker(),
-    report: reporter(summary.hints, file, source),
+    component,
+    report: reporter(summary.hints, file, source, component),
     returns: summary.returns,
     product: bindings.categoryOf?.(file) === 'product',
     test: bindings.categoryOf?.(file) === 'test',
@@ -358,8 +374,9 @@ function reviewSource(program, source, summary, root, bindings) {
   lifecycle.finish();
 }
 
-function reviewRoots(program, sources, result, root, categoryOf) {
+function reviewRoots({ program, sources }, result, root, categoryOf, components) {
   const bindings = {
+    components,
     mutable: [],
     written: new Set(),
     root: resolve(root),
@@ -376,7 +393,7 @@ function reviewRoots(program, sources, result, root, categoryOf) {
   }
 }
 
-function diagnostics(items, root) {
+function diagnostics(items, root, components) {
   return items
     .filter((d) => d.category === ts.DiagnosticCategory.Error)
     .map((d) => {
@@ -385,7 +402,18 @@ function diagnostics(items, root) {
         result.reason = 'unused-expect-error';
       }
       if (d.file) {
-        result.file = sourcePath(root, d.file.fileName);
+        const component = components?.get(d.file.fileName);
+        result.file = sourcePath(root, component?.path ?? d.file.fileName);
+        if (component) {
+          const at = component.locate(d.file, d.start ?? 0);
+          if (at) {
+            result.line = at.line;
+            result.col = at.col;
+          } else {
+            result.reason = 'generated-location';
+          }
+          return result;
+        }
         const at = d.file.getLineAndCharacterOfPosition(d.start ?? 0);
         result.line = at.line + 1;
         result.col = at.character + 1;
@@ -401,7 +429,7 @@ function parseProject(path, root, result) {
       result.unresolved.push(...diagnostics([diagnostic], root));
     },
   };
-  // Inventory omitted components separately so the compiler still receives its own root list.
+  // Ask TS to enumerate Svelte files using exactly this config’s include/exclude rules.
   const parsed = ts.getParsedCommandLineOfConfigFile(path, undefined, host, undefined, undefined, [
     { extension: '.svelte', isMixedContent: true, scriptKind: ts.ScriptKind.Deferred },
   ]);
@@ -426,11 +454,6 @@ function parseProject(path, root, result) {
       result.unresolved.push({ file: sourcePath(root, file), code: 'invalid-utf8' });
     }
   }
-  const components = parsed.fileNames.filter((file) => file.endsWith('.svelte'));
-  for (const file of components) {
-    result.unresolved.push({ file: sourcePath(root, file), code: 'svelte' });
-  }
-  parsed.fileNames = parsed.fileNames.filter((file) => !file.endsWith('.svelte'));
   if (parsed.options.noCheck) {
     result.unresolved.push({ code: 'noCheck' });
   }
@@ -452,20 +475,24 @@ function checkedSource(source, options) {
   }
 }
 
-function collectRoots(parsed, program, result, root) {
+function collectRoots(parsed, program, result, display) {
   for (const source of program.getSourceFiles()) {
     const code = checkedSource(source, parsed.options);
     if (code) {
-      result.unresolved.push({ file: sourcePath(root, source.fileName), code });
+      result.unresolved.push({ file: display(source.fileName), code });
     }
   }
   const sources = [];
   for (const path of parsed.fileNames) {
-    const file = sourcePath(root, path);
+    const file = display(path);
     const source = program.getSourceFile(path);
     if (!source) {
       result.unresolved.push({ file, code: 'missing-source' });
-    } else if (source.isDeclarationFile || source.scriptKind === ts.ScriptKind.JSON) {
+    } else if (
+      source.isDeclarationFile ||
+      source.scriptKind === ts.ScriptKind.JSON ||
+      result.generatedContext.some((row) => row.file === file)
+    ) {
       result.context.push(file);
     } else {
       sources.push(source);
@@ -487,27 +514,45 @@ export function reviewProject(root, config, ruleset, categoryOf, generated) {
     files: 0,
     roots: [],
     context: [],
+    components: [],
+    componentImports: [],
+    declarationImports: [],
+    generatedContext: [],
     excludedRoots: [],
     unresolved: [],
     returns: { explicit: 0, contextual: 0, overload: 0, inferred: 0 },
     hints: [],
   };
   const parsed = parseProject(path, root, result);
-  if (!parsed || result.unresolved.some((row) => row.code !== 'svelte')) {
+  if (!parsed || result.unresolved.length) {
+    return result;
+  }
+  const components = componentInputs(parsed, result, (file) => sourcePath(root, file));
+  if (result.unresolved.some((row) => row.code !== 'svelte')) {
     return result;
   }
   // A missing side-effect import normally produces no diagnostic.
   const options = { ...parsed.options, noUncheckedSideEffectImports: true };
-  const program = ts.createProgram({ rootNames: parsed.fileNames, options });
-  result.unresolved.push(...diagnostics(ts.getPreEmitDiagnostics(program), root));
-  const sources = collectRoots(parsed, program, result, root);
-  const available = availableRoots(program, sources, result, root, generated);
+  const display = (file) => sourcePath(root, components.get(file)?.path ?? file);
+  const host = projectHost(
+    options,
+    components,
+    generatedInputs(root, result, generated),
+    result,
+    display,
+  );
+  const rootNames = [...parsed.fileNames, ...componentTypes(components, parsed, result, display)];
+  const program = ts.createProgram({ rootNames, options, host });
+  result.unresolved.push(...diagnostics(ts.getPreEmitDiagnostics(program), root, components));
+  componentImports(program, components, result, display);
+  const sources = collectRoots(parsed, program, result, display);
+  const available = availableRoots(program, sources, result, { root, generated, host, display });
   if (!available) {
     return result;
   }
-  reviewRoots(available.program, available.sources, result, root, categoryOf);
+  reviewRoots(available, result, root, categoryOf, components);
   result.files = available.sources.length;
-  result.roots = available.sources.map((source) => sourcePath(root, source.fileName));
+  result.roots = available.sources.map((source) => display(source.fileName));
   result.state = result.unresolved.length ? 'partial-ts' : 'checked-ts';
   return result;
 }
@@ -519,6 +564,9 @@ export function runProject(root, opts, ruleset, categoryOf, generated) {
   } else {
     for (const d of result.unresolved) {
       console.error(d.file ?? result.project, d.line ?? '', d.code, d.reason ?? '');
+    }
+    for (const row of result.generatedContext) {
+      console.error(row.file, 'generated-context', row.unchecked);
     }
     if (opts.list) {
       for (const file of result.excludedRoots) {
@@ -534,6 +582,10 @@ export function runProject(root, opts, ruleset, categoryOf, generated) {
       result.state,
       '文件',
       result.files,
+      '组件输入',
+      result.components.length,
+      '仅声明导入',
+      result.declarationImports.length,
       '提示',
       result.hints.length,
       '未决',

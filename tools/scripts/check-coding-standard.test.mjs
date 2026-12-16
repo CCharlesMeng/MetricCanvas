@@ -317,6 +317,8 @@ const runtimeModules = [
   'project-modules',
   'expressions',
   'project-scope',
+  'project-components',
+  'project-generated',
   'errors',
   'globals',
   'effects',

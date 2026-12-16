@@ -1,6 +1,6 @@
-# R10 编码规范（增量检查）
+# R10 编码规范（增量与全量检查）
 
-规则集 `r10-v31` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v32` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线，两者只拦截新增的硬规则命中。CI full 的 types 作业使用固定提交执行全量硬规则检查，不抵扣基线。提示仅供检视。
 
 ## 命令
 
@@ -9,7 +9,9 @@
 pnpm coding-standard:check
 # 固定提交对比（基线与候选都取提交，可复现）
 node tools/scripts/check-coding-standard.mjs --base <基线> --head <候选>
-# 存量报告（只统计，退出码 0）；--list 逐条列出
+# 全量硬规则检查。无硬命中退出 0，有硬命中退出 1，输入或解析错误退出 2
+node tools/scripts/check-coding-standard.mjs --full --head HEAD
+# 存量报告（只统计，退出码 0）。--list 逐条列出
 node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 # 仅列三项静态清单（可用 --head 固定提交）
 node tools/scripts/check-coding-standard.mjs --inventory --json
@@ -17,7 +19,7 @@ node tools/scripts/check-coding-standard.mjs --inventory --json
 node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.json --json
 ```
 
-无效提交、非法 UTF-8（G.PRJ.01）、无法解析的文件、空扫描范围一律退出码 `2`（失败即关闭，不会静默放行）。`--json` 输出机器可读结果。
+`--full` 与 `--inventory`、`--base`、`--project` 互斥。单树报告不带 `--full` 时保留原统计行为。无效提交、非法 UTF-8（G.PRJ.01）、无法解析的文件、空扫描范围一律退出码 `2`（失败即关闭，不会静默放行）。`--json` 输出机器可读结果。
 
 ## 与既有门禁的分工（同一判据只留一个执行入口）
 
@@ -80,8 +82,8 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 | 状态 | 输出与处理 |
 |---|---|
-| `checked-ts`，退出 0 | 已对该配置的 TS 和已启用类型检查的 JS 根文件执行下表检视。只计入 `roots`，声明文件和 JSON 根仅列入 `context`。间接依赖参与解析，不单独列出提示。 |
-| `partial-ts`，退出 2 | 配置中的 Svelte 文件或下述可隔离来源逐个记为 `unresolved`。只检视剩余可证独立的根文件。组件仍需专用类型检查。 |
+| `checked-ts`，退出 0 | 已对该配置的 TS、启用类型检查的 JS 和可编译的 Svelte 根文件执行下表检视。只计入 `roots`，声明文件、JSON 根及已核验的生成声明仅列入 `context`。间接依赖参与解析，不单独列出提示。 |
+| `partial-ts`，退出 2 | 未开启 JS 检查的 JS 组件或下述可隔离来源逐个记为 `unresolved`。只检视剩余可证独立的根文件。组件仍需专用类型检查。 |
 | `unresolved`，退出 2 | 配置、依赖、编译诊断、关闭检查的源文件、项目引用或空项目等阻断本次分析。保留原因代码和可用位置，空结果无合规含义。 |
 
 `--list` 逐条输出位置与检视说明，`--json` 提供完整结果。以下只报告观察到的绑定、类型和语法事实，均为 `hint`。既有语法检视仍执行，返回类型提示与项目分类有重叠，不能相加。项目继承的 `skipLibCheck`、环境声明、局部诊断抑制与动态调用仍可能隐藏问题。
@@ -297,7 +299,7 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 
 在真实构建的输入目录已就绪、清理尚未发生时，从仓库根目录执行 `node tools/scripts/check-coding-standard.mjs --project packages/engine/tsconfig.build.json --json`。普通工作树缺少临时输入时仍报告 TS18003 并退出 2。不要用手工复制的目录替代打包步骤。
 
-仅这份配置下的 `packages/engine/.svelte-kit/package-input/` 保留引擎内原目录结构。若其中关闭检查的文件与登记的生成源码路径逐段对应，两份文件均存在、真实路径一致且内容逐字节相同，则沿用 v9 的依赖隔离和二次编译。任一条件不满足，继续拒绝分析该项目。已识别的生成副本仍记录为 `disabled-file` 与 `generated-source`，文件本身及受影响的根列入 `excludedRoots`，状态至多为 `partial-ts`，退出码仍为 2。
+仅这份配置下的 `packages/engine/.svelte-kit/package-input/` 保留引擎内原目录结构。若其中关闭检查的文件与登记的生成源码路径逐段对应，两份文件均存在、真实路径一致且内容逐字节相同，则沿用 v9 的依赖隔离和二次编译。任一条件不满足，继续拒绝分析该项目。除 v32 单独核实的 PDF 声明上下文外，已识别的生成副本仍记录为 `disabled-file` 与 `generated-source`，文件本身及受影响的根列入 `excludedRoots`，状态至多为 `partial-ts`，退出码仍为 2。
 
 构建目录和原始源码是两个检查范围，结果分开记账。同一文件跨配置重复出现、原组件和转换后的组件、打包副本与原文件均不能相加作为已通过的源码数量。打包声明或组件专用工具提供的补充检查不改变原项目结论。
 
@@ -351,6 +353,16 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 - G.DCL.04 的直接连续赋值检查穿透括号、类型断言、非空断言与 `satisfies`，同一条链只定位最外层。经条件分支或短路运算右侧传递的赋值仍只提示，条件本身和独立调用参数不算选中的值。
 - G.OBJ.05 的 `no-prototype-builtins` 检查方法和静态键上的类型包装。普通 TS、MTS 等已由 Biome 覆盖的直接调用仍交给 Biome，当前配置中该告警本身不会使命令失败。对 Biome 漏掉的类型包装及未覆盖文件，R10 按新增硬命中处理。动态键与别名仍需结合项目检查，显式借用和静态方法单独区分。
 
+## v32 项目中的组件与生成声明
+
+`--project` 仍只读当前工作树，一次指定一份已准备好输入的配置。先物化页面试验场的 SvelteKit 声明。五份临时构建配置须在对应打包步骤已经完成输入准备且尚未清理时执行。缺目录时保留 TS18003。用 `--json` 核对下列范围。
+
+- `components` 列出配置中成功转换的组件及其模块脚本、实例脚本、模板和语言。Svelte 编译器先校验组件，再由仓内打包工具使用的 `svelte2tsx` 生成内存文件，连同配套声明、依赖和消费端交给同一个 TypeScript Program。JS 组件要求开启 `checkJs`，仅含注释的空组件单列。解析失败、禁用检查、虚拟路径冲突和编译诊断均保留未决。既有增量语法扫描独立执行。
+- `hints` 中的组件提示按源映射定位到原文件，从 1 开始计行列。`part` 区分 `module`、`instance`、`template`。只统计有精确映射且首个词法单元一致的位置，转换器合成的渲染函数不计入返回类型统计。无法回指的编译错误仍以 `generated-location` 阻断。对转换器在 `bind:contentRect` 合成的空值断言，内存中用等宽的原生矩形构造表达式保留赋值检查，手写类型断言保持原样。
+- `componentImports` 为实际解析到转换文件的导入边，含间接依赖。已转换组件的项目不能靠环境通配声明放行缺失组件。仅通过声明或未进入组件转换的引用另列 `declarationImports`，不能据此认定组件实现已检。临时构建输入覆盖了源配置的 include 时，仅补入源配置显式列出的外部 `assets.d.ts`，在 `assetDeclarations` 登记。含组件的项目同时核对相对路径的 SVG 和 SVG 内联资源是否存在。
+- `generatedContext` 只接受本工作树登记的 PDF 捕获包或逐字节一致的正式打包副本。检查器执行 `build-report-pdf.mjs --check`，解析原文件，核实声明及绑定，再把真实导出类型作为启用检查的声明与消费者一起编译。校验失败、未登记文件和其他禁用检查的实现不能按此处理。`unchecked: "bundled-js"` 表示第三方打包实现未做 TypeScript 语义检视，保留生成同步与真实导出行为复核的责任。
+- 成功转换的输入、导入边和被检根是不同分母。按每份配置的 `roots` 统计完成检视的文件，核实 `excludedRoots` 与 `unresolved`。跨配置先剔除打包副本，再按原路径去重。单个项目通过不证明运行行为、每个模板节点都有独立提示或未声明的源文件已受检。
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -379,5 +391,5 @@ G.EDV.04 项目提示 `dynamic-regexp` 仅定位标准库 `RegExp` 调用或构�
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/bindings.mjs`、`coding-standard/lifecycle.mjs`、`coding-standard/effects.mjs`、`coding-standard/compatibility.mjs`、`coding-standard/node-boundaries.mjs`、`coding-standard/disclosure.mjs`、`coding-standard/browser-boundaries.mjs`、`coding-standard/conventions.mjs`、`coding-standard/module-review.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs`、`coding-standard/inventory.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 及其引用的 `coding-standard/project-cases.mjs`、`coding-standard/module-cases.mjs`、`coding-standard/effect-cases.mjs`、`coding-standard/boundary-cases.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/bindings.mjs`、`coding-standard/lifecycle.mjs`、`coding-standard/effects.mjs`、`coding-standard/compatibility.mjs`、`coding-standard/node-boundaries.mjs`、`coding-standard/disclosure.mjs`、`coding-standard/browser-boundaries.mjs`、`coding-standard/conventions.mjs`、`coding-standard/module-review.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs`、`coding-standard/project-components.mjs`、`coding-standard/project-generated.mjs`、`coding-standard/inventory.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 及其引用的 `coding-standard/project-cases.mjs`、`coding-standard/module-cases.mjs`、`coding-standard/effect-cases.mjs`、`coding-standard/boundary-cases.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。
