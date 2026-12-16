@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { DatePicker } from '@metriccanvas/ui';
   import { validateTimePointValue } from '@metriccanvas/page/internal';

@@ -438,7 +438,7 @@ function verifyFullGate(script, git, file) {
   git('restore', 'a.ts');
 }
 
-test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文件，拒绝空基线', (t) => {
+function createGateFixture(t) {
   const cwd = mkdtempSync(join(ROOT, 'node_modules', 'r10-test-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
@@ -457,6 +457,11 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   for (const path of runtimeModules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
   }
+  return { cwd, git, run, script };
+}
+
+test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文件，拒绝空基线', (t) => {
+  const { cwd, git, run, script } = createGateFixture(t);
   const a = join(cwd, 'a.ts');
   const b = join(cwd, 'b.ts');
   const c = join(cwd, 'c.ts');

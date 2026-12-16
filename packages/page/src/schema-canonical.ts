@@ -1,4 +1,3 @@
-import { unescapePointer } from './json-pointer';
 /**
  * Pure derivation of the strict authoring JSON Schema (`pageAuthoringSchema`)
  * from the runtime-compatible `pageSchema` (Zod single source of truth).
@@ -9,6 +8,8 @@ import { unescapePointer } from './json-pointer';
  *  - Orphaned `definitions` unreferenced after stripping are pruned
  *  - `$id` is scoped to `https://metriccanvas/page/authoring/v<currentVersion>`
  */
+
+import { unescapePointer } from './json-pointer';
 
 export type JsonSchemaObject = Record<string, unknown>;
 
