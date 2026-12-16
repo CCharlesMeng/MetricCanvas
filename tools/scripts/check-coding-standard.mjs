@@ -622,7 +622,7 @@ export function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--base' || a === '--head' || a === '--project') {
+    if (['--base', '--head', '--project'].includes(a)) {
       if (a === '--project' && opts.project) {
         throw new Error('--project 仅接收一个配置');
       }
