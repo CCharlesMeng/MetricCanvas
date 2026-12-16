@@ -1,4 +1,5 @@
 import {
+  setOwnEntry,
   canonicalizeJson,
   tablePinnedSlots,
   type Component,
@@ -131,7 +132,7 @@ export function createRetainedScreenData(): RetainedScreenData {
       // Pinned totals are independent of detail rows and follow their own current query state.
       if (component.type === 'table') {
         for (const slot of tablePinnedSlots(component.props)) {
-          retained[slot] = data[slot];
+          setOwnEntry(retained, slot, data[slot]);
         }
       }
       return { data: retained, retained: true, table: previous.table };

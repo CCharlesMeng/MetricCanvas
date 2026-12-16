@@ -116,10 +116,10 @@ export function materializePageDocument(
     if (normalized.ok) {
       initial.rows = normalized.rows;
       if (normalized.cellFallbacks) {
-        initialFallbacks[sourceId] = normalized.cellFallbacks;
+        setOwnEntry(initialFallbacks, sourceId, normalized.cellFallbacks);
       }
       if (normalized.warnings?.length) {
-        initialWarnings[sourceId] = normalized.warnings;
+        setOwnEntry(initialWarnings, sourceId, normalized.warnings);
       }
     } else {
       errors.push(

@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { filterDataSourceSnapshot } from '@metriccanvas/data-execution/runtime';
-  import { projectSnapshotRows } from '@metriccanvas/page/internal';
+  import { projectSnapshotRows, setOwnEntry } from '@metriccanvas/page/internal';
   import { onDestroy, untrack, setContext, getContext } from 'svelte';
   import { compilePresentation } from '../../../runtime/src/internal';
   import {
@@ -181,12 +181,12 @@
         ready = projectSnapshotRows(ready, rows);
       }
       const displayDictionaries = readDisplayDictionaries?.();
-      result[slot] = {
+      setOwnEntry(result, slot, {
         snapshot: ready,
         sourceStatus: snapshot.status,
         fields: resolveDataSourceFields(page.dataSources[id]),
         ...(displayDictionaries ? { displayDictionaries } : {}),
-      };
+      });
     }
     return result;
   }

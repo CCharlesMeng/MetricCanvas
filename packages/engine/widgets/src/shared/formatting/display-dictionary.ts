@@ -1,3 +1,4 @@
+import { setOwnEntry } from '@metriccanvas/page/internal';
 import type { DataSnapshot, FieldValue } from '@metriccanvas/page/internal';
 
 export type DisplayDictionary =
@@ -46,7 +47,7 @@ export function cloneDisplayDictionaries(
   }
   const result: Record<string, DisplayDictionary> = {};
   for (const [id, entry] of Object.entries(dictionaries)) {
-    result[id] = typeof entry === 'function' ? entry : { ...entry };
+    setOwnEntry(result, id, typeof entry === 'function' ? entry : { ...entry });
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }
@@ -87,17 +88,17 @@ export function freezeDisplayDictionaries(
   const frozen: Record<string, Readonly<Record<string, string>>> = {};
   for (const [id, entry] of entries) {
     if (typeof entry !== 'function') {
-      frozen[id] = { ...entry };
+      setOwnEntry(frozen, id, { ...entry });
       continue;
     }
     const evaluated: Record<string, string> = {};
     for (const value of values) {
       const mapped = lookupDisplayDictionary(dictionaries, id, value);
       if (mapped !== undefined) {
-        evaluated[String(value)] = mapped;
+        setOwnEntry(evaluated, String(value), mapped);
       }
     }
-    frozen[id] = evaluated;
+    setOwnEntry(frozen, id, evaluated);
   }
   return frozen;
 }

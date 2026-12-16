@@ -503,6 +503,24 @@ type PinnedSlots = {
   'contract-summary': PinnedSlot<SummaryValue, 'ready' | 'empty'>;
 };
 
+it('preserves a pinned total whose field name matches an inherited property', (): void => {
+  const slot = {
+    fields: { ['__proto__']: { type: 'number' as const, role: 'measure' as const } },
+    sourceStatus: 'ready' as const,
+    snapshot: { status: 'ready' as const, rows: [{ ['__proto__']: 12 }] },
+  };
+  const rows = projectTableRows(
+    { main: slot, summary: slot },
+    {
+      pinnedTop: { byMember: { member: 'summary' } },
+      columns: [{ field: '__proto__', title: '总数', pinnedTop: { sum: true } }],
+    },
+  );
+  expect(rows[0].kind).toBe('pinnedTop');
+  expect(Object.hasOwn(rows[0].main, '__proto__')).toBe(true);
+  expect(rows[0].main['__proto__']).toBe(12);
+});
+
 it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {
   const parsed = parsePage(unionPinnedPageDoc());
   if (!parsed.ok) {

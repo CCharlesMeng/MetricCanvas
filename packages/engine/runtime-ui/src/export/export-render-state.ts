@@ -4,6 +4,7 @@ import {
   type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
 import {
+  setOwnEntry,
   tablePinnedSlots,
   restoreCellFallbacks,
   snapshotCellFallbacks,
@@ -160,13 +161,13 @@ export function exportComponentData(
         rows = filterMapRows(rows, component.props, declaration, state.filters.get(declaration.id));
       }
     }
-    data[slot] = {
+    setOwnEntry(data, slot, {
       fields,
       sourceStatus: snapshot.status,
       snapshot: { status: 'ready', rows, ...snapshotCellFallbacks(rows) },
       displayDictionaries: state.displayDictionaries,
       diagnostics: { componentId: component.id, sourceId: id, snapshot },
-    };
+    });
   }
   return data;
 }

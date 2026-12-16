@@ -7,6 +7,7 @@ import { mapOption } from '../../../widgets/src/components/map-chart/options';
 import { mapRows } from '../../../widgets/src/components/map-chart/geography';
 import {
   alignedCellText,
+  cloneDisplayDictionaries,
   freezeDisplayDictionaries,
   lookupDisplayDictionary,
   projectTableRows,
@@ -77,6 +78,39 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
       ],
     },
   };
+
+  it('preserves a dictionary ID matching an inherited property during capture', (): void => {
+    const source = { ['__proto__']: { current: '本期' } };
+    const copy = cloneDisplayDictionaries(source);
+    source['__proto__'].current = '上期';
+    expect(lookupDisplayDictionary(copy, '__proto__', 'current')).toBe('本期');
+    expect(lookupDisplayDictionary(copy, 'constructor', 'current')).toBeUndefined();
+  });
+
+  it('preserves both static and evaluated keys when freezing export labels', (): void => {
+    const source = { ['__proto__']: { current: '本期' }, dynamic: (): string => '已确认' };
+    const snapshots = new Map([['offices', { status: 'ready' as const, rows: [{ id: '__proto__' }] }]]);
+    const frozen = structuredClone(freezeDisplayDictionaries(source, snapshots));
+    expect(lookupDisplayDictionary(frozen, '__proto__', 'current')).toBe('本期');
+    expect(lookupDisplayDictionary(frozen, 'dynamic', '__proto__')).toBe('已确认');
+  });
+
+  it('keeps every declared slot when preparing the export', (): void => {
+    const data = exportComponentData(
+      {
+        page,
+        currentYear: 2026,
+        filters: new Map(),
+        snapshots: new Map([['offices', { status: 'ready', rows: [{ status: 1 }] }]]),
+        tables: {},
+        headerFilters: {},
+        summaries: {},
+      },
+      { ...tableComponent, data: { main: 'offices', ['__proto__']: 'offices' } },
+    );
+    expect(Object.hasOwn(data, '__proto__')).toBe(true);
+    expect(data['__proto__']?.snapshot).toEqual({ status: 'ready', rows: [{ status: 1 }] });
+  });
 
   it('支持纯函数与静态字典，异常、空白和未注册 ID 均安全回退 undefined', (): void => {
     expect(lookupDisplayDictionary(dictionaries, 'region-dept-short', '中国地区部')).toBe('中国区');
