@@ -2,8 +2,8 @@ import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, expect, it, vi } from 'vitest';
-import { requiredFixture } from './fixtures/required-fixture';
 import { createServer } from 'vite';
+import { requiredFixture } from './fixtures/required-fixture';
 import {
   AI_SUMMARY_CONVERSATIONS_PATH,
   createDqeSimServer,
@@ -143,7 +143,7 @@ it.each([
   if (app === 'platform') {
     expect(dqeProxy.secure).toBe(false);
     expect(log.mock.calls).toEqual(
-      requests.map((item): (string | { cftk: boolean; cookie: boolean })[] => [
+      requests.map((item): Array<string | { cftk: boolean; cookie: boolean }> => [
         '[platform proxy]',
         item.method,
         item.url.split('?')[0],

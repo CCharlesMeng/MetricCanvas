@@ -34,14 +34,9 @@ import {
 } from '../apps/playground/fixtures/organization-union/gateway';
 import { pageExternalInputs } from '../apps/playground/fixtures/preview-inputs';
 import mock from '../apps/playground/fixtures/organization-union/mock.json';
-import {
-  parsePage as __m_parsePage_2,
-  parsePage as __m_parsePage_3,
-  parsePage as __m_parsePage_4,
-} from '../packages/page/src';
 import { createDqeGateway } from '../packages/data-execution/src/dqe/dqe';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../tools/dqe-sim/src/server';
-import document from './fixtures/partner-health/page-20261102.json';
+import previewDocument from './fixtures/partner-health/page-20261102.json';
 import { type JsonObject } from '../packages/page/src/query';
 import { orchestrate, type PageDataSnapshots } from '../packages/engine/runtime/src/orchestrator';
 import { barOption } from '../packages/engine/widgets/src/components/bar-chart/options';
@@ -106,8 +101,8 @@ describe('partner-health-union', (): void => {
         expect(snapshot.rows.map((r): FieldValue => r.region).sort()).toEqual(fixture.expectedOrganizations);
         expect(snapshot.totalCount).toBe(15);
         const rows = new Map(snapshot.rows.map((row): [FieldValue, Row] => [row.region, row]));
-        for (const [id, total] of Object.entries(fixture.expectedSelectedTotals)) {
-          expect(rows.get(id)?.['total-score']).toBe(total);
+        for (const [id, selectedTotal] of Object.entries(fixture.expectedSelectedTotals)) {
+          expect(rows.get(id)?.['total-score']).toBe(selectedTotal);
         }
         expect(rows.get(`${prefix}-03`)).toMatchObject({
           'perception-willingness': null,
@@ -152,7 +147,7 @@ describe('partner-health-union', (): void => {
       ['empty', 0],
     ])('%s 不依赖主查询构造行集合', async (state, count): Promise<void> => {
       const { snapshot } = await readScores('region', state);
-      expect(snapshot?.status).toBe(count ? 'ready' : 'empty');
+      expect(snapshot?.status).toBe(count > 0 ? 'ready' : 'empty');
       expect(snapshot && 'totalCount' in snapshot ? snapshot.totalCount : undefined).toBe(count);
     });
     it.each(['error', 'truncated', 'duplicate'])('%s 保持错误，不冒充缺项零分', async (state): Promise<void> => {
@@ -248,9 +243,8 @@ describe('partner-health-union', (): void => {
 });
 
 describe('partner-health-http', (): void => {
-  const parsePage = __m_parsePage_2;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
-  const parsed = parsePage(document);
+  const parsed = parsePage(previewDocument);
   if (!parsed.ok) {
     throw Error('Invalid fixture page');
   }
@@ -662,7 +656,6 @@ describe('partner-health-http', (): void => {
 });
 
 describe('partner-health-overview', (): void => {
-  const parsePage = __m_parsePage_3;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
   const document: typeof import('./fixtures/partner-health/page-20261102.json') = JSON.parse(
     readFileSync('tests/fixtures/partner-health/page-20261102.json', 'utf8'),
@@ -673,11 +666,11 @@ describe('partner-health-overview', (): void => {
   }
   const page = parsed.page;
 
-  type OverviewResult = {
+  interface OverviewResult {
     snapshot: DataSnapshot | undefined;
     requests: Array<{ sourceId: string; body: unknown }>;
     updates: Map<string, SourceUpdate>;
-  };
+  }
 
   async function readOverview(scope: string, state = 'ready'): Promise<OverviewResult> {
     const preview = createPartnerHealthUnionPreview(state);
@@ -832,7 +825,7 @@ describe('partner-health-preview', (): void => {
       output_dims: dims,
       output_metrics: scoreMetrics,
       filter: {
-        dims: values.length ? [{ dim_name: field, dim_value_list: values }] : [],
+        dims: values.length > 0 ? [{ dim_name: field, dim_value_list: values }] : [],
         time: { start },
       },
     };
@@ -926,9 +919,8 @@ describe('partner-health-preview', (): void => {
 });
 
 describe('partner-health-scope', (): void => {
-  const parsePage = __m_parsePage_4;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
-  const parsed = parsePage(document);
+  const parsed = parsePage(previewDocument);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }

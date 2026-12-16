@@ -11,7 +11,7 @@ import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 import { versionPolicy } from '../../packages/page/src/version';
 import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
 
-type UpgradeComponent = {
+interface UpgradeComponent {
   id: string;
   type: string;
   unknown?: boolean;
@@ -28,8 +28,8 @@ type UpgradeComponent = {
       navigate: { page: string; setParams: Record<string, string> };
     }>;
   };
-};
-type UpgradeFixture = {
+}
+interface UpgradeFixture {
   schemaVersion: string;
   layout?: string;
   layoutForm?: string;
@@ -37,7 +37,7 @@ type UpgradeFixture = {
   filters: Array<{ id: string }>;
   dataSources: Record<string, object>;
   sections: Array<{ components: UpgradeComponent[] }>;
-};
+}
 
 const fixture = <T extends string>(name: T): T extends 'schema-upgrade-demo' ? UpgradeDemo : UpgradeFixture =>
   JSON.parse(readFileSync(`tools/fixtures/local-authoring-upgrade/${name}.json`, 'utf8'));

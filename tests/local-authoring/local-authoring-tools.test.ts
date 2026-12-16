@@ -52,59 +52,86 @@ interface SeriesInput {
   sections: Array<{ id: string; components: SeriesComponent[] }>;
 }
 
+type DemoPage =
+  typeof import('../../tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json');
+type DemoSource = DemoPage['dataSources']['business-summary'];
+type DemoComponent = DemoPage['sections'][number]['components'][number];
+interface TabFixture {
+  id: string;
+  type: 'tabContainer';
+  layout: { span: number };
+  props: {
+    tabs: Array<{ id: string; label: string; component: DemoComponent | TabFixture | undefined }>;
+  };
+}
+interface SummaryFixture {
+  id: string;
+  type: 'aiSummary';
+  layout: { span: number };
+  props: { promptTemplate: string; relatedDataSources: string[] };
+}
+interface MutableCard {
+  id: string;
+  type: string;
+  layout: { span: number };
+  data: { main: string; compare?: string };
+  props: {
+    rows: Array<{
+      valueField:
+        | { data: string; field: string; format: string }
+        | {
+            byFilter: {
+              filterId: string;
+              cases: Record<string, string | { data: string; field: string }>;
+            };
+          };
+    }>;
+  };
+  visibleWhen?: { filter: string; part: string; op: string; value: string };
+}
+interface AnalysisPage {
+  id: string;
+  dataSources: Record<
+    string,
+    Omit<DemoSource, 'fields'> & {
+      fields: Pick<DemoSource['fields'], 'amount'> & Partial<DemoSource['fields']>;
+    }
+  >;
+  sections: Array<{ components: DemoComponent[] }>;
+}
+
+interface ScopedComponent {
+  id: string;
+  type: string;
+  visibleWhen?: { filter: string; op: string; value: string };
+  props: Record<string, unknown>;
+}
+interface ScopedSection { id: string; components: ScopedComponent[] }
+interface ScopedPage {
+  sections: ScopedSection[];
+  detailViews?: ScopedSection[];
+  filters?: Array<{ id: string; type: string; dimension: string }>;
+  params?: Array<{ id: string; value: number }>;
+  dataSources: Record<
+    string,
+    {
+      fields: Record<string, object>;
+      compute?: Array<{ op: string; source: string }>;
+      source: {
+        type: string;
+        rows?: object[];
+        query?: object;
+        members?: Record<string, { source: string }>;
+      };
+    }
+  >;
+}
+
 describe('local-authoring-tools', (): void => {
   const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const model = decodeKnowledge(
     readFileSync(`${source}/references/authoring-knowledge/model.json`, 'utf8'),
   );
-  type DemoPage =
-    typeof import('../../tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json');
-  type DemoSource = DemoPage['dataSources']['business-summary'];
-  type DemoComponent = DemoPage['sections'][number]['components'][number];
-  interface TabFixture {
-    id: string;
-    type: 'tabContainer';
-    layout: { span: number };
-    props: {
-      tabs: Array<{ id: string; label: string; component: DemoComponent | TabFixture | undefined }>;
-    };
-  }
-  interface SummaryFixture {
-    id: string;
-    type: 'aiSummary';
-    layout: { span: number };
-    props: { promptTemplate: string; relatedDataSources: string[] };
-  }
-  interface MutableCard {
-    id: string;
-    type: string;
-    layout: { span: number };
-    data: { main: string; compare?: string };
-    props: {
-      rows: Array<{
-        valueField:
-          | { data: string; field: string; format: string }
-          | {
-              byFilter: {
-                filterId: string;
-                cases: Record<string, string | { data: string; field: string }>;
-              };
-            };
-      }>;
-    };
-    visibleWhen?: { filter: string; part: string; op: string; value: string };
-  }
-  interface AnalysisPage {
-    id: string;
-    dataSources: Record<
-      string,
-      Omit<DemoSource, 'fields'> & {
-        fields: Pick<DemoSource['fields'], 'amount'> & Partial<DemoSource['fields']>;
-      }
-    >;
-    sections: Array<{ components: DemoComponent[] }>;
-  }
-
   const page: AnalysisPage = JSON.parse(
     readFileSync(
       'tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json',
@@ -131,33 +158,6 @@ describe('local-authoring-tools', (): void => {
   };
   beforeAll((): void => cpSync(source, path.join(isolated, 'skill'), { recursive: true }));
   afterAll((): void => rmSync(isolated, { recursive: true, force: true }));
-
-  type ScopedComponent = {
-    id: string;
-    type: string;
-    visibleWhen?: { filter: string; op: string; value: string };
-    props: Record<string, unknown>;
-  };
-  type ScopedSection = { id: string; components: ScopedComponent[] };
-  type ScopedPage = {
-    sections: ScopedSection[];
-    detailViews?: ScopedSection[];
-    filters?: Array<{ id: string; type: string; dimension: string }>;
-    params?: Array<{ id: string; value: number }>;
-    dataSources: Record<
-      string,
-      {
-        fields: Record<string, object>;
-        compute?: Array<{ op: string; source: string }>;
-        source: {
-          type: string;
-          rows?: object[];
-          query?: object;
-          members?: Record<string, { source: string }>;
-        };
-      }
-    >;
-  };
 
   const scopedPage = (): ScopedPage =>
     JSON.parse(
@@ -519,7 +519,7 @@ describe('local-authoring-tools', (): void => {
     });
     it('递归覆盖容器，保留字段标签，不把初始行或演示行传给模型', (): void => {
       const scan = scanPageData(page, model.schema);
-      expect(scan.uses.filter((use): string | undefined => use.field).map((use): string | undefined => use.field)).toContain('amount');
+      expect(scan.uses.filter((candidate): string | undefined => candidate.field).map((use): string | undefined => use.field)).toContain('amount');
       expect(
         scan.uses.find((use): boolean => use.field === 'amount' && use.componentId === 'amount-card')?.label,
       ).toBe('签约金额');
@@ -755,14 +755,14 @@ describe('local-authoring-row-expansion', (): void => {
       }>;
     }>;
   };
-  type PrepareResult = {
+  interface PrepareResult {
     status: number | null;
     receipt: {
       errors: string[];
       execution: string;
       dataSources: { customers: MutableCustomerSource };
     };
-  };
+  }
 
   const fixture = (kind: string): ExpansionPage =>
     JSON.parse(
@@ -799,7 +799,7 @@ describe('local-authoring-row-expansion', (): void => {
     'product',
   ].join('\n');
 
-  type MutableCustomerSource = {
+  interface MutableCustomerSource {
     fields: Record<
       string,
       Record<string, unknown> & { items?: { fields: Record<string, Record<string, unknown>> } }
@@ -814,17 +814,17 @@ describe('local-authoring-row-expansion', (): void => {
         };
       };
     };
-  };
-  type MutableCustomerPage = {
+  }
+  interface MutableCustomerPage {
     id: string;
     dataSources: { customers: MutableCustomerSource };
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
-  };
-  type AnalysisEntry = {
+  }
+  interface AnalysisEntry {
     use: { field: string; recordListField?: string; path: string };
     fieldContract: unknown;
     missing: string[];
-  };
+  }
 
   function matchedReport(page: MutableCustomerPage): ReturnType<typeof draftAnalysis> {
     const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), mappingText);
@@ -1120,9 +1120,9 @@ describe('local-authoring-row-expansion', (): void => {
       }
       const result = runPrepare(page, candidate);
       expect(result.status).toBe(status);
-      expect(result.receipt.errors).toEqual(error ? [error] : []);
+      expect(result.receipt.errors).toEqual(error !== undefined ? [error] : []);
       expect(result.receipt.execution).toBe('not-run');
-      if (status) {
+      if (status !== 0) {
         expect(result.receipt.dataSources).toBeUndefined();
       } else {
         expect(result.receipt.dataSources.customers).toEqual(candidate);
@@ -1145,7 +1145,7 @@ describe('local-authoring-row-expansion', (): void => {
         queryField: 'NA客户数',
         role: 'measure',
       });
-      for (const use of scan.uses.filter((use): string | undefined => use.field)) {
+      for (const use of scan.uses.filter((candidate): string | undefined => candidate.field)) {
         const value = use.path
           .slice(1)
           .split('/')

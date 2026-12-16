@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { auditPresentation, extractPreview } from '../tools/scripts/audit-page-presentation';
 
-type AuditPage = {
+interface AuditPage {
   id: string;
   schemaVersion: string;
   layout: string;
@@ -25,7 +25,7 @@ type AuditPage = {
       props: { categoryField: string; series: Array<{ field: string }> };
     }>;
   }>;
-};
+}
 
 function page(): AuditPage {
   return {

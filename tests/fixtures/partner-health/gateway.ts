@@ -21,7 +21,7 @@ interface PartnerHealthObjectQuery {
   query_type: 'object';
   object_type: string;
   output_fields: string[];
-  filter?: { fields?: { field_name: string; value_list: string[]; operator?: string }[] };
+  filter?: { fields?: Array<{ field_name: string; value_list: string[]; operator?: string }> };
 }
 type PreviewQuery = PartnerHealthQuery | PartnerHealthObjectQuery;
 /** 仅定义合成预览里的对象字段到预设分数的对应，不修改页面或业务DQE。 */
@@ -111,7 +111,9 @@ function detailFields(office: Office, index: number): RawRow {
 function detailRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
   const rows = selected.map(detailFields);
   const fields = [...item.output_dims, ...item.output_metrics];
-  return rows.map((row): { [k: string]: string | number | null } => Object.fromEntries(fields.map((field): [string, string | number | null] => [field, row[field] ?? null])));
+  return rows.map((row): RawRow =>
+    Object.fromEntries(fields.map((field): [string, RawRow[string]] => [field, row[field] ?? null])),
+  );
 }
 
 function objectResult(item: PartnerHealthObjectQuery): ReturnType<typeof result> {
@@ -157,7 +159,7 @@ export function partnerHealthResult(item: PreviewQuery): { code: string; data: R
   }
   const selected = selectedOffices(item);
   if (
-    item.output_metrics.length &&
+    item.output_metrics.length > 0 &&
     item.output_metrics.every((metric): boolean => scoreMetrics.includes(metric))
   ) {
     if (!item.output_dims.every((dim): boolean => organizationDimensions.has(dim))) {
@@ -166,7 +168,7 @@ export function partnerHealthResult(item: PreviewQuery): { code: string; data: R
     return result(scoreRows(item, selected));
   }
   if (
-    !item.output_metrics.length &&
+    item.output_metrics.length === 0 &&
     item.output_dims.length === 1 &&
     organizationDimensions.has(item.output_dims[0])
   ) {

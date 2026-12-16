@@ -22,7 +22,7 @@ import {
   writeSession,
 } from '../.agents/skills/verify-metriccanvas/scripts/lib.mjs';
 
-type DoctorReport = { ok: boolean; failures: Array<{ name: string }> };
+interface DoctorReport { ok: boolean; failures: Array<{ name: string }> }
 
 const CLI_SCRIPT = resolve(
   import.meta.dirname,
@@ -82,7 +82,7 @@ function createDeadPid(): number {
 afterEach((): void => {
   while (spawnedPids.length > 0) {
     const pid = spawnedPids.pop();
-    if (pid && isProcessAlive(pid)) {
+    if (pid !== undefined && pid > 0 && isProcessAlive(pid)) {
       terminatePid(pid, 'SIGKILL');
     }
   }

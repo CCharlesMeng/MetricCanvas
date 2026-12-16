@@ -20,6 +20,6 @@ it('shared execution owns pure policies and imports no presentation or encoding 
       /(?:from|import\s*\()\s*['"][^'"]*(?:runtime-ui|widgets|@metriccanvas\/engine|svelte|exceljs|echarts)/,
     );
   }
-  const entry = readFileSync('packages/data-execution/src/runtime.ts', 'utf8');
-  expect(entry).not.toMatch(/query-runner|paged-join\/(?:execute|plan|member-query|rows|export)/);
+  const entrySource = readFileSync('packages/data-execution/src/runtime.ts', 'utf8');
+  expect(entrySource).not.toMatch(/query-runner|paged-join\/(?:execute|plan|member-query|rows|export)/);
 });

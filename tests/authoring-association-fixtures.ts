@@ -3,7 +3,7 @@ import { rawSha256 } from '../tools/scripts/authoring-analysis-adapter';
 import { runAnalysisOperation } from '../tools/scripts/authoring-analysis-program';
 
 type SalesField = { type: string; role: string; queryField: string; nullable: boolean };
-type SalesQuery = {
+interface SalesQuery {
   language: string;
   body: {
     dsl_list: Array<{
@@ -17,8 +17,8 @@ type SalesQuery = {
       order: { offset: number; limit: number };
     }>;
   };
-};
-type SalesSource = {
+}
+interface SalesSource {
   fields: { region: SalesField; value: SalesField & { unit: string; defaultFormat: string } };
   source: {
     type: string;
@@ -29,11 +29,11 @@ type SalesSource = {
       totalCount: number;
     };
   };
-};
+}
 type SalesColumn =
   | { field: string; width: number }
   | { field: { data: string; field: string; format: string }; width?: undefined };
-type SalesPage = {
+interface SalesPage {
   schemaVersion: string;
   id: string;
   layout: string;
@@ -50,7 +50,7 @@ type SalesPage = {
       props: { rowKey: string; columns: SalesColumn[] };
     }>;
   }>;
-};
+}
 
 export function ordinaryPage(): SalesPage {
   const fields = {
@@ -139,19 +139,19 @@ export function rawInput(document: unknown = ordinaryPage()): RawAnalysisInput {
   return { documentJson, baseline: { documentSha256: rawSha256(documentJson), source: 'file' } };
 }
 
-type SalesRequest = {
+interface SalesRequest {
   dataSourceId: string;
   businessDomain: string;
   metrics: Array<{ kind: string; name: string }>;
   groupBy: string[];
   filters: never[];
   time: { granularity: string; start: string; end: string; providedBy: string };
-};
-type SalesContext = {
+}
+interface SalesContext {
   binding: { sessionId: string; turnId: string; pageId: string };
   dataContextVersion: string;
   validationPolicy: string;
-};
+}
 type SalesRow = { 区域编码: string; 成交额: number };
 type SalesRecord = SalesContext & {
   resultRef: string;
@@ -170,7 +170,7 @@ type SalesRecord = SalesContext & {
   totalCount: number;
   capturedAt: string;
 };
-type SalesFixture = { request: SalesRequest; context: SalesContext; record: SalesRecord };
+interface SalesFixture { request: SalesRequest; context: SalesContext; record: SalesRecord }
 
 function salesResultFixture(): SalesFixture {
   const request = {
@@ -244,15 +244,15 @@ function salesResultFixture(): SalesFixture {
   return { request, context, record };
 }
 
-type FixtureLink = {
+interface FixtureLink {
   requirementId: string;
   dataRequestId: string;
   useId: string;
   outputField: string;
   resultRef: string;
-};
-type SalesMap = { region: string; value: string };
-type LinkedFixture<T = SalesRecord, M = SalesMap> = {
+}
+interface SalesMap { region: string; value: string }
+interface LinkedFixture<T = SalesRecord, M = SalesMap> {
   input: RawAnalysisInput;
   record: T;
   report: AnalysisReport;
@@ -275,7 +275,7 @@ type LinkedFixture<T = SalesRecord, M = SalesMap> = {
     resultRef: string;
     fieldMap: M;
   };
-};
+}
 
 export function linkedFixture(): LinkedFixture {
   const input = rawInput();
@@ -348,7 +348,7 @@ export interface MutableResult {
 }
 
 type SalesDsl = SalesQuery['body']['dsl_list'][number];
-type EditableSource = {
+interface EditableSource {
   fields: Partial<SalesSource['fields']> & {
     value: SalesSource['fields']['value'];
     sum?: { type: string; role: string; unit: string };
@@ -369,7 +369,7 @@ type EditableSource = {
     };
     initial: { rows: Array<{ 地区?: string; 金额: number }>; totalCount: number };
   };
-};
+}
 interface EditableComponent {
   id: string;
   data: Record<string, string>;

@@ -96,6 +96,15 @@ interface ReferenceIndex {
   components: Array<{ type: string }>;
 }
 
+function schemaMinor(version: string): number {
+  const part = version.split('.')[1];
+  const minor = Number(part);
+  if (!/^\d+$/.test(part) || !Number.isSafeInteger(minor)) {
+    throw new Error(`Invalid schema minor: ${version}`);
+  }
+  return minor;
+}
+
 function expectProjectedExample(content: string, actual: string, file: string): void {
   const original: JsonObject & { schemaVersion: string } = JSON.parse(content);
   if (
@@ -108,7 +117,7 @@ function expectProjectedExample(content: string, actual: string, file: string): 
     return;
   }
   const upgraded =
-    original.iocHeader || String(original.schemaVersion).startsWith('5.')
+    Boolean(original.iocHeader) || String(original.schemaVersion).startsWith('5.')
       ? upgradePageDocument(original)
       : undefined;
   if (upgraded && !upgraded.ok) {
@@ -129,12 +138,12 @@ function expectProjectedExample(content: string, actual: string, file: string): 
     schemaVersion: versionPolicy.current,
   });
   const declared = String(original.schemaVersion).startsWith('6.')
-    ? Number(original.schemaVersion.split('.')[1])
+    ? schemaMinor(original.schemaVersion)
     : 0;
   const floor = Math.max(declared, requiredMinorVersion(normalized.document));
   expect(projected.schemaVersion, file).toBe(
     supportedVersions().find(
-      (version): boolean => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+      (version): boolean => version.startsWith('6.') && schemaMinor(version) >= floor,
     ),
   );
   expect(validate(projected), file).toEqual([]);
@@ -184,7 +193,7 @@ describe('页面参考手册生成与分发', (): void => {
     const stable = stableGeneratedExample(document);
     const futureStamp = {
       ...document,
-      schemaVersion: `6.${Number(versionPolicy.current.split('.')[1]) + 1}`,
+      schemaVersion: `6.${schemaMinor(versionPolicy.current) + 1}`,
     };
     expect(stableGeneratedExample(futureStamp)).toEqual(stable);
     expect(validate(stable)).toEqual([]);
@@ -206,6 +215,7 @@ describe('页面参考手册生成与分发', (): void => {
         await readFile(
           'docs/archive/authoring-foundation-2026-09/2026-09-15-unified-authoring-s0-frozen.json.gz',
         ),
+        { maxOutputLength: 8_000_000 },
       ).toString('utf8'),
     );
     for (const entry of manifest.files) {
@@ -441,7 +451,7 @@ describe('页面参考手册生成与分发', (): void => {
       ]) {
         expect(await readFile(`${prefix}/${file}`, 'utf8'), `${prefix}/${file}`).toBe(content);
       }
-      for (const skill of skills.filter((skill): boolean => skill.id === 'metriccanvas-page-builder')) {
+      for (const skill of skills.filter((candidate): boolean => candidate.id === 'metriccanvas-page-builder')) {
         const actual = await readFile(
           `metriccanvas-authoring/${path.dirname(skill.entrypoint)}/references/page-metadata/${file}`,
           'utf8',
@@ -469,8 +479,8 @@ it('standalone component examples retain the fixed controls required by their qu
   }
   const controls = map.sections
     .flatMap((section): typeof section.components => section.components)
-    .filter((component): boolean => component.type === 'filterGroup');
-  expect(controls.map((component): unknown => component.props.filterId)).toEqual(['map-region']);
+    .filter((control): boolean => control.type === 'filterGroup');
+  expect(controls.map((control): unknown => control.props.filterId)).toEqual(['map-region']);
   expect(validate(map)).toEqual([]);
 });
 

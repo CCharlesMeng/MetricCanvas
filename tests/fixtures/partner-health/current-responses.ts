@@ -35,11 +35,11 @@ export function currentHealthResult(
     fields.length === 1 &&
     ['geo-pc-code', 'region-dept-code', 'rep-office-code'].includes(fields[0])
   ) {
-    const data = [
+    const candidates = [
       '全球',
       ...indices.map((index): string => `合成地区部${String(index).padStart(2, '0')}`),
     ].map((value): { [x: string]: string } => ({ [fields[0]]: value }));
-    return { code: 'SUCCESS', data, total_count: data.length };
+    return { code: 'SUCCESS', data: candidates, total_count: candidates.length };
   }
   if (state === 'error') {
     return { code: 'DQE_QUERY_REJECTED', data: [], total_count: 0 };

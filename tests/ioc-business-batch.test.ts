@@ -1,7 +1,7 @@
-import type { Page } from '../packages/page/src/index';
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import type { Page } from '../packages/page/src/index';
+import { requiredFixture } from './fixtures/required-fixture';
 // @test-governance-allow-assertion-change: Wave T3 retired synthetic /ioc-header-review and ioc-business-preview while preserving page/engine unit assertions.
 import { filterCandidatesRequest } from '../packages/data-execution/src/runtime';
 import {

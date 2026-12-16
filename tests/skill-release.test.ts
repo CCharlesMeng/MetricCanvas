@@ -96,7 +96,7 @@ describe('standalone Skill release archive', (): void => {
     const next = join(directory, 'next-source');
     cpSync(source, next, { recursive: true });
     const entry = readFileSync(join(next, 'SKILL.md'), 'utf8');
-    writeFileSync(join(next, 'SKILL.md'), entry.replace(/^  version: .*$/m, '  version: "99.0.0"'));
+    writeFileSync(join(next, 'SKILL.md'), entry.replace(/^ {2}version: .*$/m, '  version: "99.0.0"'));
     writeFileSync(join(next, 'newer-only.txt'), 'synthetic upgrade marker');
     const newer = join(directory, 'newer.tar.gz');
     const packed = run(['pack', '--source', next, '--output', newer],

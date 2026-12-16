@@ -19,15 +19,15 @@ import { prepareHierarchyExport } from '../packages/engine/runtime-ui/src/table/
 import { createZeroTotalPreview } from '../apps/playground/fixtures/zero-total-gateway';
 import document from '../pages/capabilities/query/query-execution-and-objects.json';
 
-type TotalCountWarning = { totalCount: number; rowCount: number; completeness: string };
+interface TotalCountWarning { totalCount: number; rowCount: number; completeness: string }
 
-type HierarchyFixture = {
+interface HierarchyFixture {
   page: Page;
   table: TableComponent;
   filters: Map<string, FilterValue>;
   gateway: ReturnType<typeof createZeroTotalPreview>['dataGateway'];
   controller: ReturnType<typeof createTableController>;
-};
+}
 
 afterEach((): typeof vi => vi.restoreAllMocks());
 function fixture(): HierarchyFixture {

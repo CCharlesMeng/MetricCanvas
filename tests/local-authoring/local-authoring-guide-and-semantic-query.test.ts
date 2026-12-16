@@ -34,13 +34,13 @@ import {
 import { queryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query';
 
 describe('local-authoring-guide-query', (): void => {
-  type GuideFixture = {
+  interface GuideFixture {
     model: QueryKnowledge;
     guide: NonNullable<KnowledgeExample['guides']>[number];
     index: ReturnType<typeof buildExampleGuides>;
     read: () => string;
     reads: () => number;
-  };
+  }
 
   function fixture(repeats = 1): GuideFixture {
     const content = JSON.stringify({
@@ -123,7 +123,7 @@ describe('local-authoring-guide-query', (): void => {
     windows.forEach((window, index): void => {
       expect(window.text).toBe(text.slice(window.start, window.end));
       expect(window.length).toBe(text.length);
-      if (index) {
+      if (index > 0) {
         expect(window.start).toBe(windows[index - 1].end);
       }
     });
@@ -162,7 +162,8 @@ describe('local-authoring-guide-query', (): void => {
       const result = showGuide(model, { id: guide.id, select: 'expectations' }, read);
       expect(result.verification).toEqual({ basis: 'author-declared', current: 'not-assessed' });
       expect(result.verified).toEqual(['structure', 'sim']);
-      expect((): QueryResult => showGuide(model, { id: guide.id, select: 'purpose' }, (): string => 'changed')).toThrow(
+      const changed = (): string => 'changed';
+      expect((): QueryResult => showGuide(model, { id: guide.id, select: 'purpose' }, changed)).toThrow(
         'content mismatch',
       );
     });
@@ -285,7 +286,7 @@ describe('local-authoring-guide-query', (): void => {
 });
 
 describe('local-authoring-example-query', (): void => {
-  type ExamplePage = {
+  interface ExamplePage {
     schemaVersion: string;
     id: string;
     layout: string;
@@ -324,13 +325,13 @@ describe('local-authoring-example-query', (): void => {
         };
       }>;
     }>;
-  };
-  type ExampleFixture = {
+  }
+  interface ExampleFixture {
     page: ExamplePage;
     content: string;
     model: QueryKnowledge;
     read: (options: KnowledgeQuery) => QueryResult;
-  };
+  }
 
   function examplePage(payloadSize = 0): ExamplePage {
     return {
@@ -619,7 +620,7 @@ describe('local-authoring-example-query', (): void => {
           data: '/dataSources/records/source/rows/0/privatePayload',
           query: '/dataSources/unrelated/source/query/body/dsl_list/0/sql',
         };
-        const at = paths[select];
+        const at = requiredFixture(paths[select], 'selected example path');
         const windows = readTextPages(read, { select, at, limit: 2 });
         expect(windows.length).toBeGreaterThan(1);
         expect(windows.map((window): string => window.text).join('')).toBe(text);
@@ -628,7 +629,7 @@ describe('local-authoring-example-query', (): void => {
         windows.forEach((window, index): void => {
           expect(window.length).toBe(text.length);
           expect(window.text).toBe(text.slice(window.start, window.end));
-          if (index) {
+          if (index > 0) {
             expect(window.start).toBe(windows[index - 1].end);
           }
         });
@@ -753,11 +754,12 @@ describe('local-authoring-example-query', (): void => {
       }
       expect((): QueryResult => read({ branch: 'time' })).toThrow('Unsupported example show option: branch');
       expect((): QueryResult => read({ owner: 'table' })).toThrow('Unsupported example show option: owner');
+      const loadPage = (): typeof page => page;
       expect((): QueryResult =>
         showExample(
           model,
           Object.assign({ id: 'example:time-example' }, { unknown: 'x' }),
-          (): typeof page => page,
+          loadPage,
         ),
       ).toThrow('Unsupported example show option: unknown');
       expect((): QueryResult => findExamples(model, { select: 'snippet' })).toThrow(
@@ -780,14 +782,13 @@ describe('local-authoring-example-query', (): void => {
       expect((): QueryResult => read({ select: 'snippet', at: '/constructor' })).toThrow(
         'Unknown example position',
       );
-      expect((): QueryResult => showExample(model, { id: 'example:missing' }, (): typeof page => page)).toThrow(
+      const loadPage = (): typeof page => page;
+      const wrongPage = (): typeof page => ({ ...page, id: 'wrong' });
+      expect((): QueryResult => showExample(model, { id: 'example:missing' }, loadPage)).toThrow(
         'Unknown example',
       );
       expect((): QueryResult =>
-        showExample(model, { id: 'example:time-example', select: 'outline' }, (): typeof page => ({
-          ...page,
-          id: 'wrong',
-        })),
+        showExample(model, { id: 'example:time-example', select: 'outline' }, wrongPage),
       ).toThrow('identity mismatch');
     });
 
@@ -882,7 +883,7 @@ describe('local-authoring-example-query', (): void => {
         ['examples/z.json', JSON.stringify(page)],
         ['examples/a.json', JSON.stringify(page)],
       ]);
-      expect(buildExampleIndex(reference).map((entry): string => entry.id)).toEqual([
+      expect(buildExampleIndex(reference).map((example): string => example.id)).toEqual([
         'example:a',
         'example:z',
       ]);
@@ -1081,8 +1082,8 @@ describe('local-authoring-example-guides', (): void => {
         {
           id: 'main',
           components: components.map(
-            (id): { id: string; type: string; props: Record<string, never> } => ({
-              id,
+            (componentId): { id: string; type: string; props: Record<string, never> } => ({
+              id: componentId,
               type: 'table',
               props: {},
             }),
@@ -1120,11 +1121,12 @@ describe('local-authoring-example-guides', (): void => {
 
   describe('README example guides', (): void => {
     it('预读发现仅返回显式页面身份并去重，沿用生成的语法与重复关联检查', (): void => {
-      const text =
-        '## 旧页\n/pages/unrelated\n' +
-        scenario('first') +
-        scenario('second') +
-        scenario('first', 'other');
+      const text = [
+        '## 旧页\n/pages/unrelated\n',
+        scenario('first'),
+        scenario('second'),
+        scenario('first', 'other'),
+      ].join('');
       const readmes = new Map([['pages/demo/README.md', text]]);
       expect(declaredExampleGuidePages(readmes)).toEqual(['first', 'second']);
       expect((): string[] =>
@@ -1290,7 +1292,6 @@ describe('local-authoring-example-guides', (): void => {
     });
 
     it('消费真实时间格式与枚举维护样板，保留操作、依赖与未验边界', (): void => {
-      const readme = 'pages/capabilities/table/README.md';
       const pages = new Map([
         [
           'examples/table-presentation-and-columns.json',
@@ -1301,6 +1302,7 @@ describe('local-authoring-example-guides', (): void => {
           readFileSync('pages/capabilities/table/table-search-and-filters.json', 'utf8'),
         ],
       ]);
+      const readme = 'pages/capabilities/table/README.md';
       const index = buildExampleGuides(new Map([[readme, readFileSync(readme, 'utf8')]]), pages);
       expect([...index.byPageId.keys()].sort()).toEqual([
         'table-presentation-and-columns',

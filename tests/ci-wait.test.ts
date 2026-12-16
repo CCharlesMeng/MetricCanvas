@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync, readFileSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
@@ -34,7 +34,7 @@ if(args[1]==='view')console.log(JSON.stringify({
   try {
     const result = spawnSync(process.execPath, [script, sha], {
       encoding: 'utf8',
-      env: { ...process.env, PATH: dir + ':' + process.env.PATH },
+      env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}` },
     });
     const calls = readFileSync(log, 'utf8')
       .trim()
