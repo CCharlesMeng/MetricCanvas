@@ -33,7 +33,7 @@ export function timeValue(value: unknown, granularity: unknown, field: string): 
   if (typeof granularity !== 'string') {
     throw new TimeRangeError('TIME_GRANULARITY_UNSUPPORTED', 'granularity');
   }
-  const pattern = PATTERNS[granularity];
+  const pattern = Object.hasOwn(PATTERNS, granularity) ? PATTERNS[granularity] : undefined;
   if (!pattern) {
     throw new TimeRangeError('TIME_GRANULARITY_UNSUPPORTED', 'granularity');
   }

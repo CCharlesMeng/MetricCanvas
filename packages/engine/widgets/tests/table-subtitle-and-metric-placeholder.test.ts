@@ -1,56 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
-import type { Component } from 'svelte';
-import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-
-const require = createRequire(import.meta.url);
-const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
-
-async function loadServerComponent(
-  relativeEntry: string,
-): Promise<Component<Record<string, unknown>>> {
-  const bundled = await build({
-    stdin: {
-      resolveDir: srcDir,
-      contents: `export { default } from '${relativeEntry}';`,
-    },
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'esm',
-    conditions: ['svelte'],
-    external: ['svelte', 'svelte/*'],
-    plugins: [
-      {
-        name: 'svelte-server',
-        setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
-            contents: compile(readFileSync(args.path, 'utf8'), {
-              generate: 'server',
-              filename: args.path,
-            }).js.code,
-            loader: 'js',
-          }));
-        },
-      },
-    ],
-  });
-  const code = bundled.outputFiles[0].text.replace(
-    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote: string, specifier: string): string =>
-      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
-  );
-  const mod = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
-  )) as {
-    default: Component<Record<string, unknown>>;
-  };
-  return mod.default;
-}
+import { loadServerComponent } from './server-component';
 
 describe('Table subtitle neutrality', (): void => {
   const tableData = {

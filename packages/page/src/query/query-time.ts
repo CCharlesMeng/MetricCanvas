@@ -43,7 +43,7 @@ function endpoint(value: unknown, period: string, field: string): string {
   if (
     Number(digits.slice(0, 4)) === 0 ||
     validateCalendarTimeRange({ from: date, to: date }, period === 'month' ? 'month' : 'date')
-      .length
+      .length > 0
   ) {
     throw new QueryTimeRangeError('TIME_VALUE_CALENDAR_INVALID', field);
   }

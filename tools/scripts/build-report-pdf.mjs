@@ -62,7 +62,7 @@ const worker = await build({
     {
       name: 'pdf-without-html',
       setup(build) {
-        build.onResolve({ filter: /^(html2canvas|dompurify|canvg)$/ }, (args) => ({
+        build.onResolve({ filter: /^(?:html2canvas|dompurify|canvg)$/ }, (args) => ({
           path: args.path,
           namespace: 'unused-pdf-html',
         }));
@@ -155,7 +155,7 @@ replace(
 );
 // State the upstream fallbacks explicitly when regenerating the minified capture adapter.
 replace(
-  /catch \(e\) \{ \}(?=\n        return _this;)/,
+  /catch \(e\) \{ \}(?=\n {8}return _this;)/,
   "catch (e) { context.logger.debug('Unable to inspect embedded frame during report capture'); }",
 );
 replace(
@@ -203,14 +203,9 @@ let asyncStackParse = stackParse
     'for (const child of parent.container.elements) {\n        const pause = context.pdfPause(); if (pause) await pause;',
   )
   .replaceAll('parseStackTree(', 'await parseStackTreeAsync(context, ')
-  .replace(/\n    \}\);\n\};\n$/, '\n    }\n};\n');
+  .replace(/\n {4}\}\);\n\};\n$/, '\n    }\n};\n');
 source = source.replace(/export \{ html2canvas as default \};/, '');
-source +=
-  '\n' +
-  asyncParse +
-  '\n' +
-  asyncStackParse +
-  `
+source += `\n${asyncParse}\n${asyncStackParse}
 async function parseStackingContextsAsync(context, container) {
   const paintContainer = new ElementPaint(container, null);
   const root = new StackingContext(paintContainer);

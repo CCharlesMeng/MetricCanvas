@@ -178,7 +178,7 @@ export function tableWorkbookSheet(
   );
   const rows: SheetData = headerRows(layout, component, activeLocale);
   const stickyRowsCount = rows.length;
-  const missingText = tableDataWarnings(data).length ? DEFAULT_NULL_TEXT : null;
+  const missingText = tableDataWarnings(data).length > 0 ? DEFAULT_NULL_TEXT : null;
   projectTableRows(data, component.props).forEach((row, index): void => {
     signal.throwIfAborted();
     const cells = layout.leaves.map((column): ReturnType<typeof tableWorkbookCell> =>

@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page';
 import {
   type Component,
@@ -8,7 +9,6 @@ import {
   type Row,
   type TableComponent,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
 import {
   detailHasTable,
   DetailModalController,

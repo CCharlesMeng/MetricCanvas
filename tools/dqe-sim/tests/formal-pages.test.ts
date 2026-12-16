@@ -13,7 +13,7 @@ import { executeDqeItem } from '../src/execute';
 import { requiredFixture } from './required-fixture';
 
 function requireQueryDataSources(dataSources: DataSources): Record<string, QueryDataSource> {
-  const querySources: Record<string, QueryDataSource> = {};
+  const querySources: Record<string, QueryDataSource> = Object.create(null);
   for (const [sourceId, dataSource] of Object.entries(dataSources)) {
     if (!isQueryDataSource(dataSource)) {
       throw new Error(`正式页面数据源必须为 query:${sourceId}`);

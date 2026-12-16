@@ -1,7 +1,7 @@
+import type { KnowledgeSchema as Schema } from './local-authoring-knowledge-core';
 import type { KnowledgeQuery, QueryKnowledge, QueryResult } from './local-authoring-query-types';
 import { rulesForOwners } from './local-authoring-query-rules';
 
-type Schema = Record<string, any>;
 interface Location {
   pointer: string;
   owner: string;
@@ -53,18 +53,18 @@ function schemaAt(model: QueryKnowledge, pointer: string): Schema {
   if (!pointer.startsWith('#/')) {
     throw new TypeError(`Unknown schema pointer: ${pointer}`);
   }
-  let value: any = model.schema;
+  let value: unknown = model.schema;
   for (const part of pointer.slice(2).split('/')) {
     const key = part.replaceAll('~1', '/').replaceAll('~0', '~');
     if (!value || !Object.hasOwn(value, key)) {
       throw new TypeError(`Unknown schema pointer: ${pointer}`);
     }
-    value = value[key];
+    value = (value as Record<string, unknown>)[key];
   }
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(`Not a schema object: ${pointer}`);
   }
-  return value;
+  return value as Schema;
 }
 
 function resourcePointer(id: string | undefined): string {
@@ -75,9 +75,9 @@ function resourcePointer(id: string | undefined): string {
 }
 
 function propertyName(pointer: string): string {
-  const match = /\/(?:properties|patternProperties)\/([^/]+)(?:\/|$)/g;
+  const match = /\/(?:properties|patternProperties)\/(?<name>[^/]+)(?:\/|$)/g;
   return (
-    [...pointer.matchAll(match)].at(-1)?.[1]?.replaceAll('~1', '/').replaceAll('~0', '~') ??
+    [...pointer.matchAll(match)].at(-1)?.groups?.name?.replaceAll('~1', '/').replaceAll('~0', '~') ??
     definitionName(pointer)
   );
 }
@@ -188,12 +188,12 @@ function otherChildren(node: LocatedNode): LocatedNode[] {
     'not',
     'contains',
   ]) {
-    const schema: Schema | undefined = node.schema[keyword];
+    const schema = node.schema[keyword];
     if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
       continue;
     }
     const path = keyword === 'items' ? `${node.path}[]` : node.path;
-    children.push({ ...childLocation(node, `${node.pointer}/${keyword}`, path), schema });
+    children.push({ ...childLocation(node, `${node.pointer}/${keyword}`, path), schema: schema as Schema });
   }
   return children;
 }
@@ -380,7 +380,9 @@ function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
     id: schemaId(child.pointer),
     name: child.pointer.split('/').at(-1),
   }));
-  const values: Array<{kind: string;value: unknown}> = (node.schema.enum ?? []).map((value: unknown): { kind: string; value: unknown } => ({ kind: 'enum', value }));
+  const values: Array<{ kind: string; value: unknown }> = (node.schema.enum ?? []).map(
+    (value: unknown): { kind: string; value: unknown } => ({ kind: 'enum', value }),
+  );
   return [...properties, ...branches, ...references, ...nested, ...values];
 }
 
@@ -402,8 +404,8 @@ function ruleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   }
   const literals = literalWords(node.schema);
   const property = propertyName(node.pointer);
-  const terms = literals.length ? literals : [property];
-  return source.semantics.flatMap((text, index): { id: string; title: string }[] =>
+  const terms = literals.length > 0 ? literals : [property];
+  return source.semantics.flatMap((text, index): Array<{ id: string; title: string }> =>
     terms.some((term): boolean => text.toLowerCase().includes(term.toLowerCase()))
       ? [{ id: `semantic:${module}:${index}`, title: text.split('\n')[0].replace(/^#+\s*/, '') }]
       : [],

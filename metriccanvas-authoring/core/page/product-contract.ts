@@ -9,12 +9,12 @@ export const EVALUATION_SCHEMA = {
 };
 const evaluation = EVALUATION_SCHEMA;
 const documentInput = { document: {}, evaluation };
-type ObjectDefinition = {
+interface ObjectDefinition {
   type: string;
   properties: Record<string, unknown>;
   required: string[];
   additionalProperties: boolean;
-};
+}
 
 export function defineObjectSchema(
   properties: Record<string, unknown>,
@@ -113,12 +113,12 @@ const parameterProperties = {
   textReplacements: { type: 'object' },
   suppliedValues: { type: 'object' },
 };
-type OperationDefinition = {
+interface OperationDefinition {
   inputSchema: object;
   outputSchema: object;
   errorCodes: string[];
   sideEffects: 'none';
-};
+}
 
 const contract = (inputSchema: object, outputSchema: object, errorCodes: string[]): OperationDefinition => ({
   inputSchema,

@@ -24,7 +24,7 @@ function filteredRows(dims: unknown): JsonRecord[] | undefined {
     ) {
       return undefined;
     }
-    if (values.length) {
+    if (values.length > 0) {
       rows = rows.filter((row): boolean =>
         values.some((value): boolean => value === row['存量区域']),
       );

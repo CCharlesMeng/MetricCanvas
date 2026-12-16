@@ -37,7 +37,7 @@ const sorted = (field: string, direction: 'asc' | 'desc'): typeof fixture.projec
     );
   });
 
-type WindowExchange = {
+interface WindowExchange {
   request: {
     dsl_list: Array<{
       output_metrics: string[];
@@ -45,7 +45,7 @@ type WindowExchange = {
       filter: { dims: Array<{ dim_name: string; dim_value_list: string[] }> };
     }>;
   };
-};
+}
 
 function assertWindowRequests(exchanges: WindowExchange[]): void {
   const items = exchanges.flatMap((e): typeof e.request.dsl_list => e.request.dsl_list);
@@ -177,9 +177,11 @@ describe('query-result-where paged development page', (): void => {
       const exported = await prepareExportSnapshots(
         scenarioPage,
         gateway,
-        captured,
-        new Map(),
-        new AbortController().signal,
+        {
+          queries: captured,
+          filters: new Map(),
+          signal: new AbortController().signal,
+        },
       );
       expect(exported.get('projects')).toMatchObject({
         status: 'ready',
@@ -213,14 +215,14 @@ describe('query-result-where paged development page', (): void => {
   });
   it.each([{ ids: [] }, { ids: ['UNKNOWN'] }])(
     'rejects empty and unknown detail identifiers: $ids',
-    ({ ids }): void => {
+    ({ ids: projectIds }): void => {
       expect(
         executeQueryResultWhere({
           output_dims: ['项目编号', '项目名称'],
           output_metrics: ['得分', '金额'],
           filter: {
             time: { period: 'month', start: '202610', end: '202610' },
-            dims: [{ dim_name: '项目编号', dim_value_list: ids }],
+            dims: [{ dim_name: '项目编号', dim_value_list: projectIds }],
             metrics: [],
           },
           order: {},

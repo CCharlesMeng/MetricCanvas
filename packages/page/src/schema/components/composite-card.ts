@@ -1,6 +1,6 @@
+import { z } from 'zod';
 import { filterGroupComponentZ } from './filter-group';
 import { visibilityShape } from '../condition';
-import { z } from 'zod';
 import { componentIdZ, componentLayoutZ, textValueZ } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 import { metricCardComponentZ } from './metric-card';

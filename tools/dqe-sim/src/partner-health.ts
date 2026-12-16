@@ -61,7 +61,7 @@ function selectedRows(id: string, item: RecordValue, state: string): Row[] {
       ? overviewRows(item, prefix, state)
       : (organizationFixtures[prefix] ?? []),
   );
-  return state === 'duplicate' && rows.length ? [...rows, rows[0]] : rows;
+  return state === 'duplicate' && rows.length > 0 ? [...rows, rows[0]] : rows;
 }
 
 /** Explicit HTTP fixture selector keeps synthetic receipts out of ordinary DQE requests. */
@@ -71,11 +71,11 @@ export function executePartnerHealth(
 ): { code: string; data: RecordValue[]; total_count: number } {
   const match =
     isRecord(item) &&
-    sources.find(([, source]): boolean => {
-      if (!isQueryDataSource(source)) {
+    sources.find(([, candidate]): boolean => {
+      if (!isQueryDataSource(candidate)) {
         return false;
       }
-      const query = source.source.query;
+      const query = candidate.source.query;
       const bodies = [
         query.body,
         ...Object.values(query.queryModes?.cases ?? {}).map((mode): typeof mode.body => mode.body),

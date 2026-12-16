@@ -20,7 +20,6 @@ import type {
   createDimensionValuesLoader,
   DisplayInputs,
   DisplaySnapshot,
-  ExecutionBootstrap,
   PageParamValues,
   PageSnapshotStream,
   RuntimeDataGateway,
@@ -33,7 +32,10 @@ import {
 } from '../auth-required';
 import { filterTextPage, periodFactPage } from '../filters/filter-text';
 import type { PendingPeriodChoice } from '../filters/pending-period-mode';
-import { type MetricRowAction, resolveFilterTableTarget } from '../component-dispatch/metric-row-action';
+import {
+  type MetricRowAction,
+  resolveFilterTableTarget,
+} from '../component-dispatch/metric-row-action';
 import { createRetainedScreenData } from '../component-dispatch/retained-screen-data';
 import { warnRuntimeFallback } from '../runtime-errors';
 import { selectedSectionGroup, visibleSections } from '../section-navigation';
@@ -251,7 +253,9 @@ export class PageLifecycleController {
     page: this.state.pageState.phase === 'ready' ? this.state.pageState.page : undefined,
   });
 
-  sourceFilterCandidatesFor = (declaration: DimensionFilterDeclaration): ReturnType<typeof sourceFilterCandidates> =>
+  sourceFilterCandidatesFor = (
+    declaration: DimensionFilterDeclaration,
+  ): ReturnType<typeof sourceFilterCandidates> =>
     sourceFilterCandidates(
       declaration,
       this.state.declarations,
@@ -260,7 +264,9 @@ export class PageLifecycleController {
       this.filterCandidateContext(),
     );
 
-  sourceFilterPaginationFor = (declaration: DimensionFilterDeclaration): ReturnType<typeof sourceFilterPagination> =>
+  sourceFilterPaginationFor = (
+    declaration: DimensionFilterDeclaration,
+  ): ReturnType<typeof sourceFilterPagination> =>
     sourceFilterPagination({
       declaration,
       declarations: this.state.declarations,
@@ -397,17 +403,13 @@ export class PageLifecycleController {
     this.appliedInput = next;
     this.appliedDocumentSignature = undefined;
     this.appliedNavigation = adapter;
-    void this.run(
-      next.document,
-      next.dataGateway,
-      next.initialSearch,
-      adapter,
+    void this.run({
+      ...next,
+      navigationAdapter: adapter,
       emit,
-      next.pageRevisionId,
-      next.execution,
       previousPageId,
       previousExplicitURLIds,
-    );
+    });
   }
 
   private applyHotPatch(
@@ -663,7 +665,10 @@ export class PageLifecycleController {
     const target = sections
       .flatMap((section): Component[] => section.components)
       .find((component): boolean => component.id === componentId);
-    if (target?.type === 'tabContainer' && target.props.tabs.some((tab): boolean => tab.id === tabId)) {
+    if (
+      target?.type === 'tabContainer' &&
+      target.props.tabs.some((tab): boolean => tab.id === tabId)
+    ) {
       this.selectTab(componentId, tabId);
     }
   };
@@ -724,17 +729,22 @@ export class PageLifecycleController {
     return visibleSections({ ...page, sections, sectionGroups }, selectedGroup);
   }
 
-  async run(
-    raw: unknown,
-    gatewayOverride: RuntimeDataGateway | undefined,
-    search: string,
-    navigationAdapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
-    revisionId: string | undefined,
-    bootstrap: ExecutionBootstrap | undefined,
-    previousPageId?: string,
-    previousExplicitURLIds?: ReadonlySet<string>,
-  ): Promise<void> {
+  async run({
+    document: raw,
+    dataGateway: gatewayOverride,
+    initialSearch: search,
+    navigationAdapter,
+    emit,
+    pageRevisionId: revisionId,
+    execution: bootstrap,
+    previousPageId,
+    previousExplicitURLIds,
+  }: SessionInput & {
+    navigationAdapter?: RuntimeNavigation;
+    emit?: (event: RuntimeViewEvent) => void;
+    previousPageId?: string;
+    previousExplicitURLIds?: ReadonlySet<string>;
+  }): Promise<void> {
     if (this.authInvalidated) {
       return;
     }
@@ -905,19 +915,21 @@ export class PageLifecycleController {
       loaded,
       (): PageSnapshotStream | null => this.stream,
       (): void => this.syncTableState(this.declarationPage ?? loaded),
-      (): FilterValues => this.state.filterValues,
-      this.candidateTimeContext,
-      (): TableHierarchyInputs => ({
-        gateway: this.activeGateway,
-        filters: this.state.filterValues,
-        params: this.state.pageParams,
-        blocked: this.state.initializing
-          ? this.state.declarations.map((filter): string => filter.id)
-          : this.state.blockedFilters,
-        displaySnapshot: this.deps.getDisplaySnapshot(),
-        filterRevision: this.state.filterRevision,
-      }),
-      (): ValueSets | undefined => this.deps.getValueSets?.(),
+      {
+        conditions: (): FilterValues => this.state.filterValues,
+        candidateContext: this.candidateTimeContext,
+        hierarchyContext: (): TableHierarchyInputs => ({
+          gateway: this.activeGateway,
+          filters: this.state.filterValues,
+          params: this.state.pageParams,
+          blocked: this.state.initializing
+            ? this.state.declarations.map((filter): string => filter.id)
+            : this.state.blockedFilters,
+          displaySnapshot: this.deps.getDisplaySnapshot(),
+          filterRevision: this.state.filterRevision,
+        }),
+        valueSets: (): ValueSets | undefined => this.deps.getValueSets?.(),
+      },
     );
   }
 
@@ -958,7 +970,7 @@ export class PageLifecycleController {
   }
 
   choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
-    if (this.state.resolvedFinalizationDates || !this.filterState) {
+    if (this.state.resolvedFinalizationDates != null || !this.filterState) {
       return;
     }
     this.publish({
@@ -984,24 +996,19 @@ export class PageLifecycleController {
     );
 
   writeTimePoint = (filterId: string, granularity: 'month' | 'date', value: string | null): void =>
-    writeTimePointFilter(
-      this.state.pageState,
-      this.state.declarations,
-      this.filterState,
+    writeTimePointFilter(this.state.pageState, this.state.declarations, this.filterState, {
       filterId,
       granularity,
       value,
-    );
+    });
 
   writeBoolean = (filterId: string, checked: boolean): void =>
-    writeBooleanFilter(
-      this.state.pageState,
-      this.state.declarations,
-      this.deps.getPresentation(),
-      this.filterState,
+    writeBooleanFilter(this.state.pageState, this.state.declarations, {
+      presentation: this.deps.getPresentation(),
+      filterState: this.filterState,
       filterId,
       checked,
-    );
+    });
 
   writeNumberRange = (filterId: string, range: NumberRangeValue | null): void =>
     writeNumberRangeFilter(this.state.pageState, this.filterState, filterId, range);

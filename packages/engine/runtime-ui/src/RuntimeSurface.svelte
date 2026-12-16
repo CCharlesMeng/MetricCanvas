@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { onDestroy, tick, untrack } from 'svelte';
   import type { Page } from '@metriccanvas/page';
   import { DEFAULT_LOCALE, findIocRegionFilter, normalizeLocale } from '@metriccanvas/page/internal';
-  import { onDestroy, tick, untrack } from 'svelte';
   import type {
     DimensionValuesSnapshot,
     DisplaySnapshot,

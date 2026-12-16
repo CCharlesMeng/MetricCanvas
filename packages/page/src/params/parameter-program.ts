@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import {
   extractPageParams,
@@ -89,7 +90,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
           return terms.some((term): boolean => value.includes(term));
         })
         .map((c): string => c.id);
-      if (candidates.length) {
+      if (candidates.length > 0) {
         textSlots.push({ id: `text-${textSlots.length + 1}`, path, candidates });
       }
     } else if (Array.isArray(value)) {
@@ -113,7 +114,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
             'hierarchyFilter',
           ].includes(key)
         ) {
-          visit(v, `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
+          visit(v, `${path}/${escapePointer(key)}`);
         }
       }
     }

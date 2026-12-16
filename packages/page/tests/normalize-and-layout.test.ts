@@ -17,11 +17,13 @@ import type { TypedError } from '../src/errors';
 import { describe, expect, it, afterAll } from 'vitest';
 import {
   canonicalIocHeaderControls,
+  sourceIocRegionDocument,
+} from '../src/ioc/ioc-header-normalization';
+import {
   resolveDashboardHeaderConfig,
   resolvePageCompatibility,
-  sourceIocRegionDocument,
   usesLegacyReportHeaderPeriod,
-} from '../src/normalize';
+} from '../src/normalize/compatibility';
 import { type Page } from '../src/page-types';
 import {
   parsePage as parsePageInput,

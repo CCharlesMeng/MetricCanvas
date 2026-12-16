@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { getContext, onDestroy, untrack } from 'svelte';
   import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export/export-render-state';

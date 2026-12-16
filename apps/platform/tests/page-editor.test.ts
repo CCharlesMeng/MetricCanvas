@@ -9,7 +9,7 @@ import {
   moveComponent,
   redoPageEdit,
   undoPageEdit,
-} from '../src/lib/page-editor';
+} from './support/legacy-page-editor';
 
 const document: Page = {
   schemaVersion: '6.5',
@@ -43,7 +43,7 @@ const document: Page = {
   ],
 };
 
-describe('页面修订编辑工作副本', (): void => {
+describe('历史页面编辑模型', (): void => {
   it('列出可选择组件并按组件类型暴露可编辑内容', (): void => {
     expect(listEditableComponents(document)).toEqual([
       expect.objectContaining({
@@ -203,7 +203,7 @@ describe('页面修订编辑工作副本', (): void => {
   });
 });
 
-describe('组件编辑的无效操作和可选文本', (): void => {
+describe('历史页面编辑模型的无效操作和可选文本', (): void => {
   it('空栈和等值提交保留同一份历史', (): void => {
     const initial = createPageEditorHistory(document);
     expect(undoPageEdit(initial)).toBe(initial);

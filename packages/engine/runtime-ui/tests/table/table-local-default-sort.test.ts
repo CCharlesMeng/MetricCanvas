@@ -31,7 +31,7 @@ it('exports the committed default ordering across all pages and preserves explic
     page,
     (): null => null,
     (): void => {},
-    (): Map<string, FilterValue> => filters,
+    { conditions: (): Map<string, FilterValue> => filters },
   );
   const state = {
     filters,
@@ -162,7 +162,9 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
       [{ field: 'region-dept', order: 'unknown-order' }],
       orders,
     );
-    expect(fallback.map((r): FieldValue => r['region-dept'])).toEqual(rows.map((r): string | null => r['region-dept']));
+    expect(fallback.map((r): FieldValue => r['region-dept'])).toEqual(
+      rows.map((r): string | null => r['region-dept']),
+    );
   });
 
   it('derives built-in region/office orders from OM candidates, lets host override, and gates loading', (): void => {
@@ -241,7 +243,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): Map<string, FilterValue> => filters,
+      { conditions: (): Map<string, FilterValue> => filters },
     );
     let dynamicRank: Record<string, number> = {
       中国地区部: 0,

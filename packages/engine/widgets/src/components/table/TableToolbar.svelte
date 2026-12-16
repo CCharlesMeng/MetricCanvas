@@ -1,12 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { getContext } from 'svelte';
   import {
     localizeEngineErrorMessage,
     tableSearchOption,
     type TableProps,
   } from '@metriccanvas/page/internal';
   import { Button, Select, createSearchInput } from '@metriccanvas/ui';
-  import { getContext } from 'svelte';
   import { TABLE_EXPORT_ALLOWED } from '../../shared/contexts/widget-contexts';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import TableControlIcon from './layout/TableControlIcon.svelte';

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { type ComputationContext, applyComputation } from '@metriccanvas/data-execution/runtime';
 import { type Page, parsePage } from '@metriccanvas/page';
 import {
@@ -12,7 +14,6 @@ import {
   type DataSnapshot,
   type EffectiveQuery,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import {
   createFilterState,
   initialFilterValues,
@@ -20,14 +21,11 @@ import {
   type FilterValue,
 } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
-import { readFileSync } from 'node:fs';
 import timePoint from '../../../page/fixtures/contract-valid/time-point-min-page.json';
 import { effectiveDqeItem } from '@metriccanvas/data-execution/dqe';
 import {
   type ExecutionBootstrap,
-  createFilterState as __m_createFilterState_2,
   initializePageParams,
-  orchestrate as __m_orchestrate_2,
   pageParamSearch,
   resolvePageParams,
 } from '../src';
@@ -523,8 +521,6 @@ describe('time-filter-default-boundary', (): void => {
 });
 
 describe('time-param-initialization', (): void => {
-  const createFilterState = __m_createFilterState_2;
-  const orchestrate = __m_orchestrate_2;
   type FlowDocument =
     typeof import('../../../page/fixtures/compat/flow-analysis-report-params.json');
   type FlowFixture = FlowDocument & {

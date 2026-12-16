@@ -52,7 +52,7 @@ function semanticMigrationErrors(document: JsonObject): TypedError[] {
   if (
     ['6.5', '6.6'].includes(String(document.schemaVersion)) &&
     Array.isArray(document.params) &&
-    document.params.length
+    document.params.length > 0
   ) {
     errors.push(
       migrationError(
@@ -64,7 +64,7 @@ function semanticMigrationErrors(document: JsonObject): TypedError[] {
   if (['6.13', '6.14'].includes(String(document.schemaVersion))) {
     walkDocumentComponents(document, (component, path): void => {
       const ids = object(component.props)?.filterIds;
-      if (component.type === 'reportHeader' && Array.isArray(ids) && ids.length) {
+      if (component.type === 'reportHeader' && Array.isArray(ids) && ids.length > 0) {
         errors.push(
           migrationError(
             `${path}/props/filterIds`,
@@ -91,18 +91,18 @@ export function upgradePageDocument(
     warnings: [],
     errors: sourceVersionErrors(input, target),
   };
-  if (report.errors.length) {
+  if (report.errors.length > 0) {
     return { ...report, ok: false };
   }
   const original = input as JsonObject;
   report.errors = semanticMigrationErrors(original);
-  if (report.errors.length) {
+  if (report.errors.length > 0) {
     return { ...report, ok: false };
   }
   const adapted = adaptLegacyPageDocument(input);
   const document = JSON.parse(JSON.stringify(adapted)) as JsonObject;
   report.errors = upgradeChartFilters(document, report.changes);
-  if (report.errors.length) {
+  if (report.errors.length > 0) {
     return { ...report, ok: false };
   }
   if (canonicalizeJson(input) !== canonicalizeJson(adapted)) {
@@ -113,7 +113,7 @@ export function upgradePageDocument(
     });
   }
   report.errors = upgradeIocHeader(document, report.changes);
-  if (report.errors.length) {
+  if (report.errors.length > 0) {
     return { ...report, ok: false };
   }
   upgradeTableCandidateSearch(document, report.changes);

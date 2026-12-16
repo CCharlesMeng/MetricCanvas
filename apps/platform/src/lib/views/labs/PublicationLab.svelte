@@ -102,7 +102,13 @@
       'lost-ack',
     ] as option}<option>{option}</option>{/each}</select></label>
  <button onclick={(): void => changeSource?.()}>模拟草稿已修改</button><output aria-label="替身调用计数">{counts}</output>
- {#if embedded && fixtureRef && authoringPort}<PageAuthoringWorkbench {authoringPort} publicationPort={fixtureRef.port} humanConfirmation={fixtureRef.human}/>{:else if publication}<PublicationReview {publication}/>{/if}</main>
+ {#if embedded && fixtureRef && authoringPort}
+   <PageAuthoringWorkbench {authoringPort}
+     publicationPort={fixtureRef.port} humanConfirmation={fixtureRef.human}/>
+ {:else if publication}
+   <PublicationReview {publication}/>
+ {/if}
+</main>
  {/if}
 {:else}<p>发布组合验收入口仅供开发环境使用。</p>{/if}
 <style>.lab{max-width:1080px;margin:24px auto;padding:16px}output{display:block;font-size:12px;margin:12px 0}</style>

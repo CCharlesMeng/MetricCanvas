@@ -127,7 +127,7 @@ export function periodSelectionFromRange(
   mode: Exclude<PeriodMode, 'last12Months'>,
   precision: 'month' | 'date',
 ): AppliedPeriodSelection | undefined {
-  if (validateCalendarTimeRange(range, precision).length) {
+  if (validateCalendarTimeRange(range, precision).length > 0) {
     return undefined;
   }
   const year = range.from.slice(0, 4);

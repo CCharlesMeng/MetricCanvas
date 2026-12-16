@@ -125,7 +125,7 @@ export function parseAndValidateDocument(
   gatewayOverride: RuntimeDataGateway | undefined,
   bootstrap: ExecutionBootstrap | undefined,
 ): ParseDocumentOutcome {
-  if (bootstrap && canonicalizeJson(raw) !== canonicalizeJson(bootstrap.document)) {
+  if (bootstrap != null && canonicalizeJson(raw) !== canonicalizeJson(bootstrap.document)) {
     const errors: TypedError[] = [
       { type: 'DATA_CONTEXT_ERROR', path: '/', message: '执行快照与页面文档不匹配' },
     ];

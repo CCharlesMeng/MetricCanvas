@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Button, Tabs, Textarea } from '@metriccanvas/ui';
   import { untrack } from 'svelte';
+  import { Button, Tabs, Textarea } from '@metriccanvas/ui';
   import { validate } from '@metriccanvas/page';
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { pageRepository, aiSummary } from './services';

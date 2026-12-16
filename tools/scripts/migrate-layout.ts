@@ -31,7 +31,7 @@ export async function migrateLayoutFile(inputPath: string, outputPath: string): 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [input, output, ...extra] = process.argv.slice(2);
-  if (!input || !output || extra.length) {
+  if (!input || !output || extra.length > 0) {
     throw new Error(
       '用法: node --import tsx tools/scripts/migrate-layout.ts <旧页面.json> <新页面.json>',
     );

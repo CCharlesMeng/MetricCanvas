@@ -56,7 +56,7 @@ export function reconcileChartSeries(
     yAxisIndex?: number;
   }>;
   const names = new Set(series.map((item): string | number | undefined => item.name));
-  const legend = option.legend && !Array.isArray(option.legend) ? option.legend : {};
+  const legend = option.legend != null && !Array.isArray(option.legend) ? option.legend : {};
   const data =
     legend.data?.filter((item): boolean => names.has(typeof item === 'string' ? item : item.name)) ??
     series.map((item): string => String(item.name ?? ''));
@@ -78,7 +78,7 @@ export function reconcileChartSeries(
   });
   return {
     ...option,
-    legend: { ...legend, ...(data ? { data } : {}), ...(series.length ? {} : { show: false }) },
+    legend: { ...legend, ...(data ? { data } : {}), ...(series.length > 0 ? {} : { show: false }) },
     [key]: Array.isArray(value) ? projected : projected[0],
   };
 }

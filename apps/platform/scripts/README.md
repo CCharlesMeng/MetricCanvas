@@ -19,3 +19,7 @@
 页面修改保存在被 Git 忽略的 `.scratch/platform-page-assets/store.json`，重启继续保留。`pages` 原文件不改写。需要重置时先备份该本地文件，再移走它并重启服务；不要删浏览器中的未知保存或工作副本记录。
 
 这是仅监听本机的开发夹具，支持现有目录分页/状态、当前记录读取、新建、明确保存及当前记录删除。历史目录为空，历史回退未实现；不证明真实 Java、独立发布副本或高级生命周期能力。
+
+## 平台打包
+
+`pack-microfrontend.mjs` 与 `pack-workbench-embed.mjs` 分别校验各自产物和入口。`pack-inputs.mjs` 共用版本与模式解析、文件枚举和源码摘要。调整参与摘要的源码范围时在该文件维护，并核对两种产物的 `release.json` 中 `sourceTreeSha256` 相同。

@@ -1,5 +1,4 @@
-import type { InvariantDefinition } from '../page-conformance-vectors';
-import { arrayAt, componentProps } from './shared.ts';
+import { arrayAt, type InvariantDefinition, componentProps } from './shared.ts';
 
 export const barAverageInvariant: InvariantDefinition = {
   id: 'bar-series-average',

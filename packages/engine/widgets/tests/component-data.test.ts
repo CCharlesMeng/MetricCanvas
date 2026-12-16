@@ -1,11 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
-import type { Component } from 'svelte';
-import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { loadServerComponent } from './server-component';
 import { setRowCellFallbacks, type Row } from '@metriccanvas/page/internal';
 import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-data';
 import { fieldLabel, fieldValue, resolveField } from '../src/shared/component-data';
@@ -17,63 +12,6 @@ import { mapOption } from '../src/components/map-chart/options';
 import { pieOption } from '../src/components/pie-chart/options';
 import { pieLegendData } from '../src/components/pie-chart/presentation';
 import { buildRankingDetailRows } from '../src/components/ranking-detail-card/rows';
-
-const require = createRequire(import.meta.url);
-const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
-
-async function loadServerComponent(
-  relativeEntry: string,
-): Promise<Component<Record<string, unknown>>> {
-  const bundled = await build({
-    stdin: {
-      resolveDir: srcDir,
-      contents: `export { default } from '${relativeEntry}';`,
-    },
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'esm',
-    conditions: ['svelte'],
-    external: ['svelte', 'svelte/*'],
-    plugins: [
-      {
-        name: 'svelte-server',
-        setup(plugin): void {
-          plugin.onResolve(
-            { filter: /\.svg\?inline$/ },
-            (args): { path: string; namespace: string } => ({
-              path: args.path,
-              namespace: 'svg-inline',
-            }),
-          );
-          plugin.onLoad(
-            { filter: /.*/, namespace: 'svg-inline' },
-            (): { contents: string; loader: 'js' } => ({
-              contents: 'export default "data:image/svg+xml,";',
-              loader: 'js',
-            }),
-          );
-          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
-            contents: compile(readFileSync(args.path, 'utf8'), {
-              generate: 'server',
-              filename: args.path,
-            }).js.code,
-            loader: 'js',
-          }));
-        },
-      },
-    ],
-  });
-  const code = bundled.outputFiles[0].text.replace(
-    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote: string, specifier: string): string =>
-      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
-  );
-  const mod = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
-  )) as { default: Component<Record<string, unknown>> };
-  return mod.default;
-}
 
 const data: MetricDataSlots = {
   main: {
@@ -283,11 +221,9 @@ describe('cellFallbacks 非表格组件消费一致性', (): void => {
 
   it('RankingCard / KeyValuePanel / FieldText 渲染携带 cellFallbacks 的行时展示原文 2026-04 而非 —', async (): Promise<void> => {
     const slots = degradedDateSlots();
-    const RankingCard = await loadServerComponent('./components/ranking-card/RankingCard.svelte');
-    const KeyValuePanel = await loadServerComponent(
-      './components/key-value-panel/KeyValuePanel.svelte',
-    );
-    const FieldText = await loadServerComponent('./components/field-text/FieldText.svelte');
+    const RankingCard = await loadServerComponent('./components/ranking-card/RankingCard.svelte', true);
+    const KeyValuePanel = await loadServerComponent('./components/key-value-panel/KeyValuePanel.svelte', true);
+    const FieldText = await loadServerComponent('./components/field-text/FieldText.svelte', true);
 
     const rankingHtml = render(RankingCard, {
       props: { data: slots, props: { nameField: 'period', valueField: 'amount' } },

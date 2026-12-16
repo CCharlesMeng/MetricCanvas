@@ -5,7 +5,7 @@ import {
   requiredMinorVersion,
   pageCapabilities,
 } from '../../../packages/page/src/version';
-import { type OutputMap as Outputs, requiredOutput } from '../authoring-contracts/output-map';
+import { outputJson as json, type OutputMap as Outputs, requiredOutput } from '../authoring-contracts/output-map';
 import {
   localPageReference,
   referenceProjection,
@@ -16,7 +16,6 @@ import {
   knowledgeSelection,
 } from '../local-authoring/local-authoring-knowledge-core';
 
-const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** Both consumers use the product reference, never an installed Skill directory. */
 export async function addMcKnowledge(

@@ -91,10 +91,17 @@ export function createTableController(
   page: Page,
   stream: () => PageSnapshotStream | null,
   changed: () => void,
-  conditions: () => FilterValues = (): Map<string, FilterValue> => new Map(),
-  candidateContext: TableCandidateContextGetter = (): {} => ({}),
-  hierarchyContext?: TableHierarchyContextGetter,
-  valueSets?: () => ValueSets | undefined,
+  {
+    conditions = (): Map<string, FilterValue> => new Map(),
+    candidateContext = (): {} => ({}),
+    hierarchyContext,
+    valueSets,
+  }: {
+    conditions?: () => FilterValues;
+    candidateContext?: TableCandidateContextGetter;
+    hierarchyContext?: TableHierarchyContextGetter;
+    valueSets?: () => ValueSets | undefined;
+  } = {},
 ): TableController {
   const ctx = createTableControllerContext({
     page,
@@ -109,9 +116,11 @@ export function createTableController(
   return {
     view: (table): ReturnType<typeof currentTableView> => currentTableView(ctx, table),
     hierarchy: (table): ReturnType<typeof readTableHierarchy> => readTableHierarchy(ctx, table),
-    hierarchySnapshot: (table, snapshot): DataSnapshot => resolveHierarchySnapshot(ctx, table, snapshot),
+    hierarchySnapshot: (table, snapshot): DataSnapshot =>
+      resolveHierarchySnapshot(ctx, table, snapshot),
     hierarchyRows: (table, rows): Row[] => resolveHierarchyRows(ctx, table, rows),
-    captureTables: (sections): ReturnType<typeof captureTablesState> => captureTablesState(ctx, sections),
+    captureTables: (sections): ReturnType<typeof captureTablesState> =>
+      captureTablesState(ctx, sections),
     columnEligible: (table, column): boolean => isColumnEligible(ctx, table, column),
     project: (table): TableComponent => projectTableComponent(ctx, table),
     syncColumns: (table): void => syncTableColumns(ctx, table),

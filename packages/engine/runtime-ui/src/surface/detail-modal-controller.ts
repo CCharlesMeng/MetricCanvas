@@ -151,7 +151,7 @@ export class DetailModalController {
     const sourceCell = Array.from(
       surfaceRoot.querySelectorAll<HTMLElement>('[data-component]'),
     ).find((element): boolean => element.dataset.component?.split('/').at(-1) === component.id);
-    if (sourceCell && !sourceCell.hasAttribute('tabindex')) {
+    if (sourceCell != null && !sourceCell.hasAttribute('tabindex')) {
       sourceCell.tabIndex = -1;
     }
     return (
@@ -287,7 +287,7 @@ export class DetailModalController {
       this.deps.getActiveGateway(),
       filterState,
     ).subscribe((value): void => {
-      if (generation === this.state.detailGeneration && this.state.openDetail) {
+      if (generation === this.state.detailGeneration && this.state.openDetail != null) {
         this.publish({ detailSnapshots: value });
       }
     });

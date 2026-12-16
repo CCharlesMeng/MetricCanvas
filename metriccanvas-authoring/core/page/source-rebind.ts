@@ -70,7 +70,9 @@ function sourceIssues(before: Json | undefined, record: Json | undefined): Analy
     queries.some(
       (query): boolean =>
         query.language !== 'dqe' ||
-        Boolean(query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy),
+        Boolean(
+          query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy,
+        ),
     )
   ) {
     return [
@@ -148,9 +150,13 @@ function oneFieldIssues(
     ];
   }
   return ['type', 'role', 'unit', 'currency', 'nullable']
-    .filter((key): boolean => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null))
-    .map((key): AnalysisIssue =>
-      issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
+    .filter(
+      (key): boolean =>
+        canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
+    )
+    .map(
+      (key): AnalysisIssue =>
+        issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
     );
 }
 
@@ -159,14 +165,16 @@ function bindingIssues(before: Json, after: Json): AnalysisIssue[] {
   const newQuery = after.source.query;
   const issues = ['filterBindings', 'paramBindings', 'resultBindings']
     .filter(
-      (key): boolean => canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
+      (key): boolean =>
+        canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
     )
-    .map((key): AnalysisIssue =>
-      issue(
-        'REBIND_BINDING_MISMATCH',
-        `/resultRef/${key}`,
-        'Replacing a source cannot silently change its filter, parameter or result dependencies',
-      ),
+    .map(
+      (key): AnalysisIssue =>
+        issue(
+          'REBIND_BINDING_MISMATCH',
+          `/resultRef/${key}`,
+          'Replacing a source cannot silently change its filter, parameter or result dependencies',
+        ),
     );
   if (
     canonicalizeJson(before.source.resultScope ?? null) !==
@@ -221,7 +229,7 @@ function impact(document: Json, schema: Json, sourceId: string): Json {
         .map((use): string => use.componentId),
     ),
   ];
-  const scoped = componentIds.length ? scopePageData(document, scan, componentIds) : undefined;
+  const scoped = componentIds.length > 0 ? scopePageData(document, scan, componentIds) : undefined;
   const closure = scoped ?? scan;
   return {
     sourceIds: Object.keys(closure.sources),
@@ -240,22 +248,23 @@ function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[
         !['inline', 'query'].includes(document.dataSources[id].source.type) ||
         document.dataSources[id].compute?.length,
     )
-    .map((id): AnalysisIssue =>
-      issue(
-        'REBIND_DEPENDENT_UNSUPPORTED',
-        `/dataSources/${id}`,
-        'A paged/member/computed consumer requires its own materialized contract evidence; the complete closure is not ignored',
-      ),
+    .map(
+      (id): AnalysisIssue =>
+        issue(
+          'REBIND_DEPENDENT_UNSUPPORTED',
+          `/dataSources/${id}`,
+          'A paged/member/computed consumer requires its own materialized contract evidence; the complete closure is not ignored',
+        ),
     );
 }
 
-type RebindFailure = {
+interface RebindFailure {
   document: null;
   issues: Json[];
   impact: Json;
   execution: 'not-run';
   saveStatus: 'not_requested';
-};
+}
 
 /** Atomic controlled replacement: one source/field mapping, no JSON patch or re-composition. */
 export function rebindPageSource(input: RebindInput): {
@@ -290,14 +299,14 @@ export function rebindPageSource(input: RebindInput): {
       ),
     );
   }
-  const failed = (issues: Array<Json>, affected: Json = {}): RebindFailure => ({
+  const failed = (failures: Array<Json>, affectedItems: Json = {}): RebindFailure => ({
     document: null,
-    issues,
-    impact: affected,
+    issues: failures,
+    impact: affectedItems,
     execution: 'not-run' as const,
     saveStatus: 'not_requested' as const,
   });
-  if (preliminary.length || !record) {
+  if (preliminary.length > 0 || !record) {
     return failed(preliminary);
   }
   const affected = impact(input.document, input.schema, input.sourceId);
@@ -306,19 +315,17 @@ export function rebindPageSource(input: RebindInput): {
   const issues = [
     ...fieldMapIssues(normalizedBefore, normalizedRecord.source, input.fieldMap),
     ...bindingIssues(before, record.source),
-    ...rebindScopeIssues(
-      normalizedBefore,
-      normalizedRecord,
-      input.fieldMap,
-      input.baselineScope,
-      input.baseline.documentSha256,
-      input.sourceId,
-    ),
+    ...rebindScopeIssues(normalizedBefore, normalizedRecord, {
+      fieldMap: input.fieldMap,
+      baselineScope: input.baselineScope,
+      documentSha256: input.baseline.documentSha256,
+      sourceId: input.sourceId,
+    }),
     ...rowKeyIssues(input.document, input.sourceId, normalizedRecord, input.fieldMap),
     ...pinnedConsumerIssues(input.document, input.sourceId, normalizedRecord),
     ...mappedConsumerIssues(rebuilt.report, input.sourceId, input.resultRef, input.fieldMap),
   ];
-  if (issues.length) {
+  if (issues.length > 0) {
     return failed(issues, affected);
   }
   const document = structuredClone(input.document);

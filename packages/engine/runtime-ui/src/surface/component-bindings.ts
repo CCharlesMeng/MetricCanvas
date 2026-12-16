@@ -7,6 +7,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
+  setOwnEntry,
   type Component,
   type ComponentCapabilities,
   type ComponentAction,
@@ -250,14 +251,14 @@ export class SurfaceComponentBindings {
       if (component.type === 'mapChart' && slot === 'main' && component.props.hierarchyFilter) {
         visible = this.filterMapSnapshot(component.props, visible);
       }
-      data[slot] = {
+      setOwnEntry(data, slot, {
         snapshot: visible,
         fields,
         sourceStatus: snapshot.status,
         ...(displayDictionaries ? { displayDictionaries } : {}),
         ...(progress ? { progress: { pendingFields: progress.pendingFields } } : {}),
         diagnostics: { componentId: component.id, sourceId, snapshot },
-      };
+      });
     }
     return data;
   };

@@ -2,7 +2,9 @@
  * R10 编码规范增量检查器。规则、正反例与手检清单见 docs/agents/coding-standard-r10.md。
  *
  *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
+ *   node tools/scripts/check-coding-standard.mjs --full [--head <ref>]        # 全量硬规则阻断
  *   node tools/scripts/check-coding-standard.mjs --inventory [--head <ref>] [--json]
+ *   node tools/scripts/check-coding-standard.mjs --projects
  *   node tools/scripts/check-coding-standard.mjs --project <tsconfig.json> [--list] [--json]
  *   node tools/scripts/check-coding-standard.mjs [--head <ref>] [--list]      # 存量报告，退出码 0
  *
@@ -22,7 +24,7 @@ import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v31';
+export const RULESET_VERSION = 'r10-v32';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -605,6 +607,12 @@ export function committedTree(commit, paths = new Set(), include = inScope) {
 const RERUN = 'node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>]';
 
 export function parseArgs(argv) {
+  if (argv.includes('--projects')) {
+    if (argv.length !== 1) {
+      throw new Error('--projects 不能与其他模式合用');
+    }
+    return { projects: true };
+  }
   const opts = {
     base: null,
     head: null,
@@ -614,7 +622,7 @@ export function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--base' || a === '--head' || a === '--project') {
+    if (['--base', '--head', '--project'].includes(a)) {
       if (a === '--project' && opts.project) {
         throw new Error('--project 仅接收一个配置');
       }
@@ -627,6 +635,8 @@ export function parseArgs(argv) {
       opts.mergeBase = true;
     } else if (a === '--json') {
       opts.json = true;
+    } else if (a === '--full') {
+      opts.full = true;
     } else if (a === '--inventory') {
       opts.inventory = true;
     } else if (a === '--list') {
@@ -639,6 +649,9 @@ export function parseArgs(argv) {
 }
 
 function validateModes(opts) {
+  if (opts.full && (opts.base || opts.inventory || opts.project)) {
+    throw new Error('--full 仅检查一棵树，不与基线、清单或项目合并');
+  }
   if (opts.inventory && (opts.project || opts.base || opts.mergeBase)) {
     throw new Error('--inventory 仅统计一棵树，不与项目或基线合并');
   }
@@ -698,8 +711,70 @@ function printGate(result, opts) {
   }
 }
 
+function reportTree(files, rows, opts) {
+  const hard = rows.filter((r) => r.level === 'hard');
+  console.log(
+    JSON.stringify({
+      ruleset: RULESET_VERSION,
+      files,
+      hard: countBy(hard),
+      hints: countBy(rows.filter((r) => r.level === 'hint')),
+    }),
+  );
+  if (opts.list) {
+    for (const r of rows) {
+      console.log(describe(r));
+    }
+  }
+  if (opts.full && hard.length) {
+    for (const row of hard) {
+      console.error(describe(row));
+    }
+    return 1;
+  }
+  return 0;
+}
+
+function projectIncludes(file) {
+  const config = ts.readConfigFile(join(ROOT, file), ts.sys.readFile);
+  if (config.error) {
+    throw new Error(`无法读取项目 ${file}`);
+  }
+  return config.config.include ?? [];
+}
+
+export function projectCommands(files, includes = projectIncludes) {
+  const configs = files.filter((file) => file && file !== 'tsconfig.base.json');
+  if (!configs.length) {
+    throw new Error('项目清单为空');
+  }
+  return configs.map((file) => {
+    if (!includes(file).some((glob) => glob.includes('.svelte-kit/package-input'))) {
+      return [fileURLToPath(import.meta.url), '--project', file];
+    }
+    const match = /^packages\/([^/]+)\/tsconfig\.build\.json$/.exec(file);
+    if (!match) {
+      throw new Error(`无法准备 package-input: ${file}`);
+    }
+    return [join(ROOT, 'tools/package-build/build.mjs'), match[1], '--check-project'];
+  });
+}
+
+function reviewProjects() {
+  const files = git(['ls-files', '-z', '*tsconfig*.json'], { encoding: 'utf8' }).split('\0');
+  const commands = projectCommands(files);
+  for (const args of commands) {
+    execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
+  }
+  console.log(`已检视 ${commands.length} 个项目`);
+  return 0;
+}
+
 export function run(argv) {
   const opts = parseArgs(argv);
+  if (opts.projects) {
+    return reviewProjects();
+  }
   if (opts.project) {
     return runProject(ROOT, opts, RULESET_VERSION, categoryOf, GENERATED);
   }
@@ -715,21 +790,7 @@ export function run(argv) {
   const cache = new Map();
   const rows = scan(head, headPaths, cache);
   if (!opts.base) {
-    const hard = rows.filter((r) => r.level === 'hard');
-    console.log(
-      JSON.stringify({
-        ruleset: RULESET_VERSION,
-        files: head.size,
-        hard: countBy(hard),
-        hints: countBy(rows.filter((r) => r.level === 'hint')),
-      }),
-    );
-    if (opts.list) {
-      for (const r of rows) {
-        console.log(describe(r));
-      }
-    }
-    return 0;
+    return reportTree(head.size, rows, opts);
   }
   let base = resolveCommit(opts.base);
   if (opts.mergeBase) {

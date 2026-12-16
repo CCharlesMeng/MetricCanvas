@@ -42,16 +42,16 @@ function selectCandidate(
   unitIndex: number,
 ): ComponentCandidate {
   if (unit.pinnedComponent !== null) {
-    const selected = candidates.find((item): boolean => item.pinned);
-    if (!selected || !selected.ok) {
-      const reasons = selected ? selected.reasons : [];
+    const pinnedCandidate = candidates.find((item): boolean => item.pinned);
+    if (!pinnedCandidate || !pinnedCandidate.ok) {
+      const reasons = pinnedCandidate ? pinnedCandidate.reasons : [];
       throw new PageBuildingIssue(
         'PINNED_COMPONENT_REJECTED',
         `/units/${unitIndex}/pinnedComponent`,
         `pinned component ${unit.pinnedComponent} failed the capability gate: ${reasons.join('; ')}`,
       );
     }
-    return selected;
+    return pinnedCandidate;
   }
   const selected = candidates.find((item): boolean => item.recommended);
   if (!selected) {
@@ -123,19 +123,32 @@ function buildRankingDetailProps(
 function buildComponentProps(
   componentType: string,
   title: string | null,
-  scalars: Array<readonly [string, JsonRecord]>,
-  dimensions: Array<readonly [string, JsonRecord]>,
-  measures: Array<readonly [string, JsonRecord]>,
-  rows: readonly JsonRecord[],
+  {
+    scalars,
+    dimensions,
+    measures,
+    rows,
+  }: {
+    scalars: Array<readonly [string, JsonRecord]>;
+    dimensions: Array<readonly [string, JsonRecord]>;
+    measures: Array<readonly [string, JsonRecord]>;
+    rows: readonly JsonRecord[];
+  },
 ): JsonRecord {
   const titleProp = title === null ? {} : { title };
-  const series = measures.map(([id, field]): { field: string; label: unknown } => ({ field: id, label: field.label ?? id }));
+  const series = measures.map(([id, field]): { field: string; label: unknown } => ({
+    field: id,
+    label: field.label ?? id,
+  }));
   switch (componentType) {
     case 'metricCard':
       return {
         ...titleProp,
         variant: measures.length === 1 ? 'primaryDetail' : 'compactStack',
-        rows: measures.map(([id, field]): { label: unknown; valueField: string } => ({ label: field.label ?? id, valueField: id })),
+        rows: measures.map(([id, field]): { label: unknown; valueField: string } => ({
+          label: field.label ?? id,
+          valueField: id,
+        })),
       };
     case 'barChart':
     case 'lineChart':
@@ -143,7 +156,10 @@ function buildComponentProps(
     case 'table':
       return {
         ...titleProp,
-        columns: scalars.map(([id, field]): { field: string; title: unknown } => ({ field: id, title: field.label ?? id })),
+        columns: scalars.map(([id, field]): { field: string; title: unknown } => ({
+          field: id,
+          title: field.label ?? id,
+        })),
       };
     case 'pieChart':
       return { ...titleProp, categoryField: dimensions[0][0], valueField: measures[0][0] };
@@ -152,13 +168,19 @@ function buildComponentProps(
     case 'keyValuePanel':
       return {
         ...titleProp,
-        items: scalars.map(([id, field]): { label: unknown; field: string } => ({ label: field.label ?? id, field: id })),
+        items: scalars.map(([id, field]): { label: unknown; field: string } => ({
+          label: field.label ?? id,
+          field: id,
+        })),
       };
     case 'categoryBreakdown':
       return {
         ...titleProp,
         categoryField: dimensions[0][0],
-        columns: measures.map(([id, field]): { label: unknown; field: string } => ({ label: field.label ?? id, field: id })),
+        columns: measures.map(([id, field]): { label: unknown; field: string } => ({
+          label: field.label ?? id,
+          field: id,
+        })),
       };
     case 'rankingDetailCard':
       return buildRankingDetailProps(titleProp, dimensions, measures);
@@ -187,17 +209,17 @@ export function buildDataComponent(
       `component assembly is not migrated: ${selected.componentType}`,
     );
   }
-  const scalars = Object.entries(unit.fields).filter(([, field]): boolean => field.role !== 'detail');
+  const scalars = Object.entries(unit.fields).filter(
+    ([, field]): boolean => field.role !== 'detail',
+  );
   const dimensions = scalars.filter(([, field]): boolean => field.role === 'dimension');
   const measures = scalars.filter(([, field]): boolean => field.role === 'measure');
-  const props = buildComponentProps(
-    selected.componentType,
-    unit.title,
+  const props = buildComponentProps(selected.componentType, unit.title, {
     scalars,
     dimensions,
     measures,
-    execution.rows,
-  );
+    rows: execution.rows,
+  });
   return {
     id: `${unit.dataSourceId}-${kebabCase(selected.componentType)}`,
     type: selected.componentType,
@@ -238,9 +260,10 @@ export function selectMetricRow(
   if (matchId !== null && fields[matchId].role !== 'dimension') {
     throw new StructureError('STRUCTURE_ROW_SELECTION_UNVERIFIED', '/match/field');
   }
-  const selected = match && matchId !== null
-    ? rows.filter((row): boolean => row[fields[matchId].queryField ?? matchId] === match.equals)
-    : rows;
+  const selected =
+    match && matchId !== null
+      ? rows.filter((row): boolean => row[fields[matchId].queryField ?? matchId] === match.equals)
+      : rows;
   if (selected.length !== 1) {
     throw new StructureError('STRUCTURE_ROW_SELECTION_AMBIGUOUS', '/match');
   }
@@ -255,7 +278,10 @@ function pagedTableComponent(block: JsonRecord, source: JsonRecord, keys: string
   const props: JsonRecord = {
     rowKey: source.source.rowKey,
     pagination: { mode: 'query' },
-    columns: keys.map((field): { field: string; sortable: boolean } => ({ field, sortable: sortable.has(field) })),
+    columns: keys.map((field): { field: string; sortable: boolean } => ({
+      field,
+      sortable: sortable.has(field),
+    })),
   };
   if ('title' in block) {
     props.title = block.title;
@@ -278,7 +304,9 @@ export function validateChartEvidence(
   if (componentType === 'barChart' || componentType === 'lineChart') {
     const measures = Object.values(fields).filter((field): boolean => field.role === 'measure');
     const units = new Set(
-      measures.map((f): string => JSON.stringify([f.unit ?? null, f.currency ?? null, f.scale ?? null])),
+      measures.map((f): string =>
+        JSON.stringify([f.unit ?? null, f.currency ?? null, f.scale ?? null]),
+      ),
     );
     if (units.size > 1) {
       throw new StructureError('STRUCTURE_MIXED_MEASURE_UNITS');
@@ -398,15 +426,27 @@ function buildSummaryBinding(
 
 function verifyAndBuildChange(
   change: JsonRecord,
-  metricIndex: number,
-  changeIndex: number,
-  primary: string,
-  fields: Record<string, JsonRecord>,
-  allowed: ReadonlySet<string>,
-  consumed: Set<string>,
-  relations: readonly JsonRecord[],
-  match: JsonRecord | undefined,
-  matchId: string | null,
+  {
+    metricIndex,
+    changeIndex,
+    primary,
+    fields,
+    allowed,
+    consumed,
+    relations,
+    match,
+    matchId,
+  }: {
+    metricIndex: number;
+    changeIndex: number;
+    primary: string;
+    fields: Record<string, JsonRecord>;
+    allowed: ReadonlySet<string>;
+    consumed: Set<string>;
+    relations: readonly JsonRecord[];
+    match: JsonRecord | undefined;
+    matchId: string | null;
+  },
 ): JsonRecord {
   const auxiliary = fieldId(fields, change.field);
   const path = `/presentation/metrics/${metricIndex}/changes/${changeIndex}/field`;
@@ -419,7 +459,8 @@ function verifyAndBuildChange(
       rel.primaryField === rawPrimary &&
       rel.changeField === rawAuxiliary &&
       (!rel.match ||
-        (match !== undefined && matchId !== null &&
+        (match !== undefined &&
+          matchId !== null &&
           deepEqual(rel.match, {
             field: fields[matchId].queryField ?? matchId,
             equals: match.equals,
@@ -444,7 +485,9 @@ export function presentMetricSummary(
 ): JsonRecord {
   const fields: Record<string, JsonRecord> = source.fields;
   const match = block.match as JsonRecord | undefined;
-  const allowed = new Set<string>((block.fields as string[]).map((ref): string => fieldId(fields, ref)));
+  const allowed = new Set<string>(
+    (block.fields as string[]).map((ref): string => fieldId(fields, ref)),
+  );
   const consumed = new Set<string>();
   const metrics: JsonRecord[] = [];
 
@@ -461,19 +504,19 @@ export function presentMetricSummary(
     };
     const rawChanges = (item.changes ?? []) as JsonRecord[];
     if (rawChanges.length > 0) {
-      row.changes = rawChanges.map((ch, ci): JsonRecord =>
-        verifyAndBuildChange(
-          ch,
-          mi,
-          ci,
-          primary,
-          fields,
-          allowed,
-          consumed,
-          relations,
-          match,
-          matchId,
-        ),
+      row.changes = rawChanges.map(
+        (ch, ci): JsonRecord =>
+          verifyAndBuildChange(ch, {
+            metricIndex: mi,
+            changeIndex: ci,
+            primary,
+            fields,
+            allowed,
+            consumed,
+            relations,
+            match,
+            matchId,
+          }),
       );
     }
     metrics.push(row);
@@ -632,11 +675,19 @@ function resolvePurposeComponent(
 
 function resolveRuleChartComponent(
   block: JsonRecord,
-  fields: Record<string, JsonRecord>,
-  rows: JsonRecord[],
-  count: number | null,
-  adjustments?: JsonRecord[],
-  blockPath?: string,
+  {
+    fields,
+    rows,
+    count,
+    adjustments,
+    blockPath,
+  }: {
+    fields: Record<string, JsonRecord>;
+    rows: JsonRecord[];
+    count: number | null;
+    adjustments?: JsonRecord[];
+    blockPath?: string;
+  },
 ): string {
   const purpose = typeof block.purpose === 'string' ? block.purpose : undefined;
   const requested = typeof block.component === 'string' ? block.component : undefined;
@@ -663,7 +714,9 @@ function resolveRuleChartComponent(
     pinned: null,
     rows,
   });
-  const okTypes = new Set(candidates.filter((c): boolean => c.ok).map((c): string => c.componentType));
+  const okTypes = new Set(
+    candidates.filter((c): boolean => c.ok).map((c): string => c.componentType),
+  );
   const byPurpose = resolvePurposeComponent(purpose, fields, okTypes, count === rows.length);
   if (byPurpose) {
     return byPurpose;
@@ -675,10 +728,17 @@ export function buildSingleSourceBlock(
   block: JsonRecord,
   sources: Record<string, JsonRecord>,
   pattern: string,
-  relations: readonly JsonRecord[],
-  evidence?: JsonRecord | null,
-  adjustments?: JsonRecord[],
-  blockPath?: string,
+  {
+    relations,
+    evidence,
+    adjustments,
+    blockPath,
+  }: {
+    relations: readonly JsonRecord[];
+    evidence?: JsonRecord | null;
+    adjustments?: JsonRecord[];
+    blockPath?: string;
+  },
 ): JsonRecord {
   const source = sources[block.source];
   if (!source) {
@@ -690,19 +750,17 @@ export function buildSingleSourceBlock(
   if (new Set(keys).size !== keys.length) {
     throw new StructureError('STRUCTURE_DUPLICATE_FIELD');
   }
-  const fields: Record<string, JsonRecord> = {};
-  for (const key of keys) {
-    fields[key] = clone(source.fields[key]);
-  }
+  const fields = Object.fromEntries(
+    keys.map((key): [string, JsonRecord] => [key, clone(source.fields[key])]),
+  );
   let { rows, count } = componentRows(source, evidence);
-  const componentType = resolveRuleChartComponent(
-    block,
+  const componentType = resolveRuleChartComponent(block, {
     fields,
     rows,
     count,
     adjustments,
     blockPath,
-  );
+  });
   if (source.source.type === 'pagedJoin') {
     return pagedTableComponent({ ...block, component: componentType }, source, keys);
   }

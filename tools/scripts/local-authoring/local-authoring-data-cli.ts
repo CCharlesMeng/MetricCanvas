@@ -20,7 +20,7 @@ import { readLocalPage, validateDataReadCommand } from './local-authoring-data-r
 
 function options(args: string[]): Record<string, string[]> {
   const result: Record<string, string[]> = {};
-  if (args.length % 2) {
+  if (args.length % 2 !== 0) {
     throw new TypeError('Arguments must be --name value pairs');
   }
   for (let i = 0; i < args.length; i += 2) {
@@ -46,11 +46,11 @@ function options(args: string[]): Record<string, string[]> {
   }
   return result;
 }
-function required(options: Record<string, string[]>, key: string): string {
-  if (options[key]?.length !== 1) {
+function required(flags: Record<string, string[]>, key: string): string {
+  if (flags[key]?.length !== 1) {
     throw new TypeError(`Exactly one ${key} is required`);
   }
-  return options[key][0];
+  return flags[key][0];
 }
 function run(args: string[]): unknown {
   if (args.length === 1 && args[0] === '--help') {
@@ -111,7 +111,7 @@ function run(args: string[]): unknown {
   return analyzeReport(command, opt, page, schema, pageText);
 }
 
-type MarkdownBlockInfo = { bytes: number; id: string; heading: string; from: number; to: number };
+interface MarkdownBlockInfo { bytes: number; id: string; heading: string; from: number; to: number }
 
 function readMarkdown(command: string, opt: Record<string, string[]>): unknown {
   const text = readFileSync(required(opt, '--md'), 'utf8');
@@ -119,7 +119,7 @@ function readMarkdown(command: string, opt: Record<string, string[]>): unknown {
   if (command === 'index') {
     return {
       mdSha256: hashBytes(text),
-      blocks: blocks.map(({ text, ...b }): MarkdownBlockInfo => ({ ...b, bytes: Buffer.byteLength(text) })),
+      blocks: blocks.map(({ text: blockText, ...b }): MarkdownBlockInfo => ({ ...b, bytes: Buffer.byteLength(blockText) })),
     };
   }
   const limit = Number(opt['--limit']?.[0] ?? 5);
@@ -129,7 +129,7 @@ function readMarkdown(command: string, opt: Record<string, string[]>): unknown {
   return { mdSha256: hashBytes(text), ...findBlocks(blocks, opt['--search'], limit) };
 }
 
-function readSchema(): Record<string, any> {
+function readSchema(): Record<string, unknown> {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const root =
     path.basename(scriptDir) === 'lib'
@@ -146,11 +146,20 @@ function readSchema(): Record<string, any> {
   return JSON.parse(schemaText);
 }
 
+interface Proposal {
+  source?: { type?: string; initial?: unknown };
+  initial?: unknown;
+}
+
+interface AnalysisPage extends Record<string, unknown> {
+  dataSources?: Record<string, unknown>;
+}
+
 function analyzeReport(
   command: string,
   opt: Record<string, string[]>,
-  page: Record<string, any>,
-  schema: Record<string, any>,
+  page: AnalysisPage,
+  schema: Record<string, unknown>,
   pageText: string,
 ): unknown {
   const md = readFileSync(required(opt, '--md'), 'utf8');
@@ -169,7 +178,7 @@ function analyzeReport(
       md,
     );
   }
-  if (errors.length) {
+  if (errors.length > 0) {
     process.exitCode = 1;
   }
   return { errors, execution: 'not-run', pageUnchanged: true };
@@ -189,8 +198,8 @@ interface CandidateField {
 }
 
 function prepareCandidates(
-  proposals: Record<string, any>,
-  page: Record<string, any>,
+  proposals: Record<string, Proposal>,
+  page: AnalysisPage,
   report: { entries: CheckedEntry[]; pageSha256: string; mdSha256: string },
   md: string,
 ): unknown {
@@ -222,7 +231,7 @@ function prepareCandidates(
   if (!parsed.ok) {
     errors.push(...parsed.errors.map((error): string => `${error.type} ${error.path} ${error.message}`));
   }
-  if (errors.length) {
+  if (errors.length > 0) {
     process.exitCode = 1;
   }
   return {
@@ -231,7 +240,7 @@ function prepareCandidates(
     pageUnchanged: true,
     pageSha256: report.pageSha256,
     mdSha256: report.mdSha256,
-    dataSources: errors.length ? undefined : proposals,
+    dataSources: errors.length > 0 ? undefined : proposals,
     next: '真实执行并核对字段/粒度/条件/完整性后，才可写回目标页面；静态候选不是执行回执。',
   };
 }
@@ -246,7 +255,7 @@ function fieldMappingErrors(
   for (const [fieldId, field] of Object.entries(fields)) {
     const evidence = entries
       .filter((entry): boolean => entry.use.field === fieldId)
-      .flatMap((entry): { from: number; to: number }[] => entry.evidence);
+      .flatMap((entry): Array<{ from: number; to: number }> => entry.evidence);
     const queryField = field?.queryField;
     if (
       typeof queryField !== 'string' ||

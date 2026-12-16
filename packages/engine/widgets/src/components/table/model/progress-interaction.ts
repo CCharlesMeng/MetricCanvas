@@ -106,7 +106,7 @@ export function gateTableCellProgress(
     return gate;
   }
   const columnTarget = tableColumnNavigation(column, row);
-  if (columnTarget || column.navigateBySource || column.selection || column.openDetail) {
+  if (columnTarget != null || column.navigateBySource != null || column.selection != null || column.openDetail != null) {
     return gateTableProgressAction(gate, row, columnTarget, progress, [columnTarget]);
   }
   const navActions = (actions ?? []).filter(

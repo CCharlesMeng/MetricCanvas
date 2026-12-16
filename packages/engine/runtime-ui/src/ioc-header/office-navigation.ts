@@ -23,11 +23,11 @@ export function officeNavigationTarget(
     !isIocOfficeLevel(region.level) ||
     region.values.length !== 1
   ) {
-    return;
+    return undefined;
   }
   const target = iocOfficeNavigation(iocHeaderDeclaration(page));
   if (!target) {
-    return;
+    return undefined;
   }
   return {
     ...target,

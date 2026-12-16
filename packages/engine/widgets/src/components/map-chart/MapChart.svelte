@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { getContext } from 'svelte';
   import { automaticMapFocus, type OrganizationSelection } from './auto-focus';
   import { resolveComponentValue } from '../../shared/component-value';
-  import { getContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import type { MapChartProps, Row } from '@metriccanvas/page/internal';
@@ -148,11 +148,7 @@
           label: entry.label,
           value: formatChartNumber(
             field.read(row),
-            field.format ?? 'number',
-            field.missingText,
-            field.unit,
-            undefined,
-            locale,
+            { format: field.format ?? 'number', missingText: field.missingText, unit: field.unit, locale },
           ),
         };
       }),
@@ -262,12 +258,14 @@
           data,
           chartProps,
           basemap.meta.centers,
-          projection,
-          false,
-          mapScale,
-          regionalPinUrl,
-          locations,
-          locale,
+          {
+            projection,
+            compact: false,
+            scale: mapScale,
+            regionalPinUrl,
+            geography: locations,
+            locale,
+          },
         ), basemap.id === basemapId ? focus : undefined)}
         onitemclick={onregionclick ? handleClick : undefined}
       />

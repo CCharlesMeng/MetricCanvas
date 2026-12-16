@@ -1,5 +1,6 @@
 import {
   dataSourceRowFilter,
+  setOwnEntry,
   restoreCellFallbacks,
   snapshotCellFallbacks,
   type DataSnapshot,
@@ -85,7 +86,7 @@ export function filterDataSourceRows(
   }
   const markers = foldingRowMarkers(source);
   return rows.filter((row): boolean => {
-    if (markers.length && isFoldingSummaryRow(row, markers)) {
+    if (markers.length > 0 && isFoldingSummaryRow(row, markers)) {
       return true;
     }
     return activeRules.every(
@@ -127,7 +128,7 @@ export function cloneValueSets(sets: ValueSets | undefined): ValueSets | undefin
   }
   const result: Record<string, ValueSet> = {};
   for (const [id, entry] of Object.entries(sets)) {
-    result[id] = typeof entry === 'function' ? entry : [...entry];
+    setOwnEntry(result, id, typeof entry === 'function' ? entry : [...entry]);
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }
@@ -168,7 +169,7 @@ export function freezeValueSets(
   const frozen: Record<string, ValueSet> = {};
   for (const [id, entry] of entries) {
     if (typeof entry !== 'function') {
-      frozen[id] = [...entry];
+      setOwnEntry(frozen, id, [...entry]);
       continue;
     }
     const evaluated = new Map<string | number, boolean>();
@@ -178,7 +179,7 @@ export function freezeValueSets(
         evaluated.set(value, matched);
       }
     }
-    frozen[id] = (value): boolean => evaluated.get(value) ?? true;
+    setOwnEntry(frozen, id, (value): boolean => evaluated.get(value) ?? true);
   }
   return frozen;
 }

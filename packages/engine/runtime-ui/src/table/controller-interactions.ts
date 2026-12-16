@@ -4,6 +4,7 @@ import {
   tableColumnPresentation,
 } from '@metriccanvas/data-execution/runtime';
 import {
+  setOwnEntry,
   columnBindingKey,
   conditionSourceIds,
   fieldSelectionIds,
@@ -170,7 +171,7 @@ export function renderTableViewState(
 ): TableViewState {
   const committed = currentTableView(ctx, table);
   const sort =
-    committed.sort.length ||
+    committed.sort.length > 0 ||
     ctx.sortTouched.has(table.id) ||
     hasOrderedDefaultSort(table.props.defaultSort)
       ? committed.sort
@@ -364,7 +365,7 @@ export function applyTableHeaderFilter(
   if (value === null) {
     delete draft[field];
   } else {
-    draft[field] = value;
+    setOwnEntry(draft, field, value);
   }
   ctx.headers.set(table.id, draft);
   ctx.changed();
@@ -376,7 +377,7 @@ export function applyTableHeaderFilter(
   if (!normalized) {
     delete applied[field];
   } else {
-    applied[field] = normalized;
+    setOwnEntry(applied, field, normalized);
   }
   if (isRemoteTable(ctx, table)) {
     operateRemoteTable(ctx, table, (): void =>

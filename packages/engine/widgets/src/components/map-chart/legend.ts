@@ -57,7 +57,7 @@ export function mapLegendLevels(
     .reverse();
 
   return descending.map((level, index): MapLegendLevel => {
-    const color = scale && scale.length > 0 ? scale[Math.min(index, scale.length - 1)] : undefined;
+    const color = scale != null && scale.length > 0 ? scale[Math.min(index, scale.length - 1)] : undefined;
     return { ...level, ...(color === undefined ? {} : { color }) };
   });
 }

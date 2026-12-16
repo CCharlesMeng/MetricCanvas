@@ -92,13 +92,10 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', (): void => {
     ]);
     expect(series[1]?.markPoint?.data.map((p): number => p.value)).toEqual([4120, 3390]);
 
-    const projected = barLegendProjection(
-      option,
-      data,
-      props,
-      { '华为 NA': true, 商业客户: false },
-      data.main.snapshot.rows,
-    );
+    const projected = barLegendProjection(option, data, props, {
+      selection: { '华为 NA': true, 商业客户: false },
+      rows: data.main.snapshot.rows,
+    });
     const projectedSeries = projected.series as Array<{
       markPoint?: { data: Array<{ value: number }> };
     }>;

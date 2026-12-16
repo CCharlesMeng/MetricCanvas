@@ -153,9 +153,7 @@ it.each([false, true])(
       .mockResolvedValueOnce(forbidden);
     const result = await fetchComplete(
       query(),
-      source,
-      'scope',
-      undefined,
+      { runner: source, scope: 'scope', signal: undefined },
       { pageId: 'page' },
       { allowPartial },
     );
@@ -188,9 +186,7 @@ it('checks cancellation after a response before using it or describing a source'
   await expect(
     fetchComplete(
       query(),
-      source,
-      'scope',
-      controller.signal,
+      { runner: source, scope: 'scope', signal: controller.signal },
       {},
       { describeSource: describe, allowPartial: true },
     ),
@@ -215,9 +211,7 @@ it.each([false, true])(
     });
     const result = await fetchComplete(
       input,
-      source,
-      'scope',
-      undefined,
+      { runner: source, scope: 'scope', signal: undefined },
       {},
       { batchSize: 1000, trustedComplete },
     );
@@ -241,7 +235,12 @@ it('defaults fetchComplete paged fallback to 1000 rows per batch when batchSize 
     .mockResolvedValueOnce({ status: 'ready', rows: [{ id: 'partial' }], totalCount: 1001 })
     .mockResolvedValueOnce({ status: 'ready', rows: firstBatch, totalCount: 1001 })
     .mockResolvedValueOnce({ status: 'ready', rows: secondBatch, totalCount: 1001 });
-  const result = await fetchComplete(input, source, 'scope', undefined, {}, {});
+  const result = await fetchComplete(
+    input,
+    { runner: source, scope: 'scope', signal: undefined },
+    {},
+    {},
+  );
   expect(result).toMatchObject({ status: 'ready', totalCount: 1001 });
   expect(
     source.run.mock.calls.map(

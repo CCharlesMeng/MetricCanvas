@@ -280,8 +280,10 @@ function main() {
       `[mutation:audit] dry-run targets (${result.targets.length}): ${result.targets.join(', ')}`,
     );
   } else {
+    const { score, killed, timeout, survived, noCoverage } = result.summary;
     console.log(
-      `[mutation:audit] targets=${result.targets.length} score=${result.summary.score ?? 'n/a'}% killed=${result.summary.killed} timeout=${result.summary.timeout} survived=${result.summary.survived} noCoverage=${result.summary.noCoverage}`,
+      `[mutation:audit] targets=${result.targets.length} score=${score ?? 'n/a'}%`,
+      `killed=${killed} timeout=${timeout} survived=${survived} noCoverage=${noCoverage}`,
     );
   }
 }

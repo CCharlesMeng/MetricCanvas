@@ -178,7 +178,7 @@ export function scanElements(html: string): ScannedElement[] {
     cursor = end + 1;
 
     const rawEnd = RAW_TEXT_TAGS.get(tag);
-    if (rawEnd) {
+    if (rawEnd !== undefined) {
       const close = rawEnd.exec(html.slice(cursor));
       element.rawText =
         close === null ? html.slice(cursor) : html.slice(cursor, cursor + close.index);

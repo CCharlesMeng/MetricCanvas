@@ -171,9 +171,11 @@ function checkFieldRemovalGuard(
   doc: Record<string, unknown>,
   ds: Record<string, unknown>,
   dataSourceId: string,
-  fieldId: string,
-  displayName: string,
-  ignoreComputeIndex = -1,
+  { fieldId, displayName, ignoreComputeIndex = -1 }: {
+    fieldId: string;
+    displayName: string;
+    ignoreComputeIndex?: number;
+  },
 ): string | null {
   const compute = Array.isArray(ds.compute) ? ds.compute : [];
   if (computeReferencesField(compute, fieldId, ignoreComputeIndex)) {
@@ -255,7 +257,10 @@ export function removeMetricFromDataSource(
   const fields = asObject(ctx.ds.fields) ?? {};
   const fieldId = findFieldIdByQueryField(fields, queryField);
   if (fieldId) {
-    const blocked = checkFieldRemovalGuard(next, ctx.ds, dataSourceId, fieldId, queryField);
+    const blocked = checkFieldRemovalGuard(next, ctx.ds, dataSourceId, {
+      fieldId,
+      displayName: queryField,
+    });
     if (blocked) {
       return { ok: false, message: blocked };
     }
@@ -323,7 +328,10 @@ export function removeDimensionFromDataSource(
   const fields = asObject(ctx.ds.fields) ?? {};
   const fieldId = findFieldIdByQueryField(fields, queryField);
   if (fieldId) {
-    const blocked = checkFieldRemovalGuard(next, ctx.ds, dataSourceId, fieldId, queryField);
+    const blocked = checkFieldRemovalGuard(next, ctx.ds, dataSourceId, {
+      fieldId,
+      displayName: queryField,
+    });
     if (blocked) {
       return { ok: false, message: blocked };
     }
@@ -395,7 +403,10 @@ export function removeObjectFieldFromDataSource(
   const fields = asObject(ctx.ds.fields) ?? {};
   const fieldId = findFieldIdByQueryField(fields, queryField);
   if (fieldId) {
-    const blocked = checkFieldRemovalGuard(next, ctx.ds, dataSourceId, fieldId, queryField);
+    const blocked = checkFieldRemovalGuard(next, ctx.ds, dataSourceId, {
+      fieldId,
+      displayName: queryField,
+    });
     if (blocked) {
       return { ok: false, message: blocked };
     }
@@ -654,14 +665,11 @@ export function removeFormulaColumn(
   const fieldDef = asObject(fields[outputFieldId]);
   const displayName =
     typeof fieldDef?.label === 'string' && fieldDef.label.trim() ? fieldDef.label : outputFieldId;
-  const blocked = checkFieldRemovalGuard(
-    next,
-    ds,
-    dataSourceId,
-    outputFieldId,
+  const blocked = checkFieldRemovalGuard(next, ds, dataSourceId, {
+    fieldId: outputFieldId,
     displayName,
-    computeIndex,
-  );
+    ignoreComputeIndex: computeIndex,
+  });
   if (blocked) {
     return { ok: false, message: blocked };
   }

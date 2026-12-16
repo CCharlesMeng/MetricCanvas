@@ -125,21 +125,21 @@ export interface OrchestratorSessionContext {
 }
 
 export interface OrchestratorSession {
-  syncPresentation(): void;
-  activate(): void;
-  refresh(id: string): void;
-  refreshAll(): void;
-  syncLocalTableView(id: string, view: TableQueryView): void;
   program: ReturnType<typeof createSourceProgram>;
   tables: Map<string, TableSession>;
-  views(): Map<string, TableQueryView>;
   year: number;
-  current(): PageDataSnapshots;
-  raw(): Map<string, DataSnapshot>;
-  progress(): Map<string, ScreenProgress>;
-  screen(id: string): ScreenProgress | undefined;
-  queries(): ReadonlyMap<string, EffectiveQuery>;
-  mutable(id: string): boolean;
-  pageSize(id: string): number | undefined;
-  dispose(): void;
+  syncPresentation: () => void;
+  activate: () => void;
+  refresh: (id: string) => void;
+  refreshAll: () => void;
+  syncLocalTableView: (id: string, view: TableQueryView) => void;
+  views: () => Map<string, TableQueryView>;
+  current: () => PageDataSnapshots;
+  raw: () => Map<string, DataSnapshot>;
+  progress: () => Map<string, ScreenProgress>;
+  screen: (id: string) => ScreenProgress | undefined;
+  queries: () => ReadonlyMap<string, EffectiveQuery>;
+  mutable: (id: string) => boolean;
+  pageSize: (id: string) => number | undefined;
+  dispose: () => void;
 }

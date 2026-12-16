@@ -1,6 +1,7 @@
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/object-query.json';
 import type { DqeSimItemResult } from './execute';
+import { fixtureWindow } from './page-window';
 import { sortDqeRows } from './sort';
 
 type Row = Record<string, string | number>;
@@ -100,12 +101,11 @@ function windowResult(
   if (!sorted) {
     return failure();
   }
-  rows = sorted;
-  const offset = Number(order.offset ?? 0);
-  const limit = Number(order.limit ?? (rows.length || 1));
-  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1) {
+  const page = fixtureWindow(order, Math.max(1, sorted.length));
+  if (!page) {
     return failure();
   }
+  const { offset, limit } = page;
   return {
     code: 'SUCCESS',
     columns: null,
@@ -116,7 +116,7 @@ function windowResult(
       offset: -1,
       sql: null,
     },
-    data: rows
+    data: sorted
       .slice(offset, offset + limit)
       .map((row): { [k: string]: string | number } =>
         Object.fromEntries(fields.map((field): [string, string | number] => [field, row[field]])),

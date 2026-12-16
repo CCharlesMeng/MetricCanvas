@@ -417,12 +417,12 @@ describe('页面资产读取与写入回执', (): void => {
       { ...valid, dimensions: [null] },
       { ...valid, metrics: [' '] },
     ];
-    const page_metadata_list = supported.map((fields, i): object => ({
+    const pageMetadataList = supported.map((fields, i): object => ({
       ...record,
       page_metadata_id: String(i),
       supported_fields: JSON.stringify(fields),
     }));
-    const service = reply({ page_metadata_list, total: supported.length });
+    const service = reply({ page_metadata_list: pageMetadataList, total: supported.length });
     const list = await service.list({ page: 1, pageSize: 10 });
     expect(list.items[0].supportedFields).toEqual({
       metrics: ['收入', '成本'],
@@ -432,7 +432,7 @@ describe('页面资产读取与写入回执', (): void => {
       expect(other.supportedFields).toBeNull();
     }
     await expect(
-      reply({ total: -1, page_metadata_list }).list({ page: 1, pageSize: 10 }),
+      reply({ total: -1, page_metadata_list: pageMetadataList }).list({ page: 1, pageSize: 10 }),
     ).rejects.toMatchObject({
       code: 'PAGE_ASSETS_RESPONSE_ERROR',
     });
@@ -480,12 +480,12 @@ describe('页面资产读取与写入回执', (): void => {
         description: '说明',
       },
     ]);
-    for (const history_list of [
+    for (const historyList of [
       null,
       [{ ...row, draft_version: 0 }],
       [{ ...row, page_metadata_id: 'other' }],
     ]) {
-      await expect(reply({ history_list }).history(asset)).rejects.toMatchObject({
+      await expect(reply({ history_list: historyList }).history(asset)).rejects.toMatchObject({
         code: 'PAGE_ASSETS_RESPONSE_ERROR',
       });
     }

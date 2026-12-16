@@ -159,10 +159,10 @@ export function resolveSelectedComponentId(
 export function buildPrepareLanguageRequest(
   identity: { actorId: string; workspaceId: string },
   nextId: () => string,
-  mode: 'new' | 'existing',
-  latest: PageRevision | null,
-  access: 'read' | 'write',
-  selectedComponentId: string | null,
+  { mode, latest, access, selectedComponentId }: Pick<
+    PrepareLanguageRequest,
+    'mode' | 'latest' | 'access' | 'selectedComponentId'
+  >,
 ): PrepareLanguageRequest {
   return {
     ...identity,

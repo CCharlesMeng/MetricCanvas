@@ -51,28 +51,35 @@ export function blockComponent(
   if ('tableSlots' in block) {
     return buildMultislotTable(block, sources, options.evidenceRecords ?? {}, pattern);
   }
-  return buildSingleSourceBlock(
-    block,
-    sources,
-    pattern,
-    options.relations ?? [],
-    options.evidence,
-    options.adjustments,
-    options.blockPath,
-  );
+  return buildSingleSourceBlock(block, sources, pattern, {
+    relations: options.relations ?? [],
+    evidence: options.evidence,
+    adjustments: options.adjustments,
+    blockPath: options.blockPath,
+  });
 }
 
 function validationDiagnostics(
   issues: readonly PageContractIssue[],
   blockId?: string,
 ): JsonRecord[] {
-  return issues.map((issue): { blockId?: string | undefined; code: string; path: string; message: string; pathScope: string } => ({
-    code: issue.type,
-    path: issue.path,
-    message: issue.message,
-    pathScope: 'document',
-    ...(blockId !== undefined ? { blockId } : {}),
-  }));
+  return issues.map(
+    (
+      issue,
+    ): {
+      blockId?: string;
+      code: string;
+      path: string;
+      message: string;
+      pathScope: string;
+    } => ({
+      code: issue.type,
+      path: issue.path,
+      message: issue.message,
+      pathScope: 'document',
+      ...(blockId !== undefined ? { blockId } : {}),
+    }),
+  );
 }
 
 function failedBlockOutcome(
@@ -112,7 +119,9 @@ function failedCompose(
 }
 
 function structureIdsValid(sections: JsonRecord[]): boolean {
-  const ids = sections.flatMap((sec): string[] => (sec.blocks as JsonRecord[]).map((b): string => b.id as string));
+  const ids = sections.flatMap((sec): string[] =>
+    (sec.blocks as JsonRecord[]).map((b): string => b.id as string),
+  );
   const sectionIds = sections.map((sec): string => sec.id as string);
   const generated = new Set<string>([
     'page-header',
@@ -128,13 +137,20 @@ function structureIdsValid(sections: JsonRecord[]): boolean {
   );
 }
 
+interface CompositionContext {
+  sources: Record<string, JsonRecord>;
+  combinations: Record<string, JsonRecord>;
+  records: Record<string, JsonRecord | null | undefined>;
+  evaluation: TemporalEvaluation | undefined;
+  multislot: boolean;
+  composeAdjustments: JsonRecord[];
+}
+
 function trialComponent(
   document: JsonRecord,
   target: JsonRecord,
   component: JsonRecord,
-  sources: Record<string, JsonRecord>,
-  combinations: Record<string, JsonRecord>,
-  evaluation?: TemporalEvaluation,
+  { sources, combinations, evaluation }: CompositionContext,
 ): void {
   const trial = clone(document);
   for (const [key, value] of Object.entries(sources)) {
@@ -161,17 +177,10 @@ function trialComponent(
 function composeBlock(
   document: JsonRecord,
   target: JsonRecord,
-  section: JsonRecord,
-  block: JsonRecord,
-  si: number,
-  bi: number,
-  sources: Record<string, JsonRecord>,
-  combinations: Record<string, JsonRecord>,
-  records: Record<string, JsonRecord | null | undefined>,
-  evaluation: TemporalEvaluation | undefined,
-  multislot: boolean,
-  composeAdjustments: JsonRecord[],
+  { section, block, si, bi }: { section: JsonRecord; block: JsonRecord; si: number; bi: number },
+  context: CompositionContext,
 ): JsonRecord {
+  const { sources, records, multislot, composeAdjustments } = context;
   const schema =
     multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
   if (!isSchemaValid(schema, block)) {
@@ -186,7 +195,7 @@ function composeBlock(
     adjustments: blockAdjustments,
     blockPath: `/sections/${si}/blocks/${bi}`,
   });
-  trialComponent(document, target, component, sources, combinations, evaluation);
+  trialComponent(document, target, component, context);
   target.components.push(component);
   if (
     (component.type === 'pieChart' || block.match) &&
@@ -215,13 +224,9 @@ function composeSection(
   document: JsonRecord,
   section: JsonRecord,
   si: number,
-  sources: Record<string, JsonRecord>,
-  combinations: Record<string, JsonRecord>,
-  records: Record<string, JsonRecord | null | undefined>,
-  evaluation: TemporalEvaluation | undefined,
-  multislot: boolean,
-  composeAdjustments: JsonRecord[],
+  context: CompositionContext,
 ): JsonRecord[] {
+  const { sources, composeAdjustments } = context;
   const target: JsonRecord = { id: clone(section.id) };
   if ('title' in section) {
     target.title = clone(section.title);
@@ -234,22 +239,7 @@ function composeSection(
   for (let bi = 0; bi < section.blocks.length; bi++) {
     const block = section.blocks[bi];
     try {
-      outcomes.push(
-        composeBlock(
-          document,
-          target,
-          section,
-          block,
-          si,
-          bi,
-          sources,
-          combinations,
-          records,
-          evaluation,
-          multislot,
-          composeAdjustments,
-        ),
-      );
+      outcomes.push(composeBlock(document, target, { section, block, si, bi }, context));
       const last = target.components[target.components.length - 1];
       used.push(...(Object.values(last.data ?? {}) as string[]));
     } catch (error) {
@@ -354,20 +344,16 @@ export function composeCandidate(
     ],
   };
   const outcomes: JsonRecord[] = [];
+  const context: CompositionContext = {
+    sources,
+    combinations,
+    records,
+    evaluation: options.evaluation,
+    multislot,
+    composeAdjustments: adjustments,
+  };
   for (let si = 0; si < request.sections.length; si++) {
-    outcomes.push(
-      ...composeSection(
-        document,
-        request.sections[si],
-        si,
-        sources,
-        combinations,
-        records,
-        options.evaluation,
-        multislot,
-        adjustments,
-      ),
-    );
+    outcomes.push(...composeSection(document, request.sections[si], si, context));
   }
   const filtered = applyComposeDateFilters(document, request.dateFilters ?? [], options.evaluation);
   if (!filtered) {

@@ -174,15 +174,17 @@ export interface HandoffPackSummary {
   selfTest: string;
 }
 
-function packSingleProfile(
-  repoRoot: string,
-  profile: AuthoringProfile,
-  stagingBase: string,
-  outputDir: string,
-  releaseVersion: string,
-  interfaceVersion: string,
-  gitCommit: string,
-): HandoffPackSummary {
+interface PackContext {
+  repoRoot: string;
+  stagingBase: string;
+  outputDir: string;
+  releaseVersion: string;
+  interfaceVersion: string;
+  gitCommit: string;
+}
+
+function packSingleProfile(profile: AuthoringProfile, context: PackContext): HandoffPackSummary {
+  const { repoRoot, stagingBase, outputDir, releaseVersion, interfaceVersion, gitCommit } = context;
   const stageDir = join(stagingBase, `stage-${profile}`);
   const built = buildProfilePack(repoRoot, profile, stageDir, { releaseVersion, interfaceVersion });
   const releaseJson = JSON.parse(readFileSync(join(stageDir, 'mc-tools/release.json'), 'utf8')) as {
@@ -251,24 +253,16 @@ export function buildRelayHandoffBundle(
   const source = gitSourceInfo(repoRoot);
   const stagingBase = mkdtempSync(join(tmpdir(), 'mc-relay-handoff-'));
   try {
-    const dashboard = packSingleProfile(
+    const context = {
       repoRoot,
-      'dashboard',
       stagingBase,
       outputDir,
       releaseVersion,
       interfaceVersion,
-      source.gitCommit,
-    );
-    const report = packSingleProfile(
-      repoRoot,
-      'report',
-      stagingBase,
-      outputDir,
-      releaseVersion,
-      interfaceVersion,
-      source.gitCommit,
-    );
+      gitCommit: source.gitCommit,
+    };
+    const dashboard = packSingleProfile('dashboard', context);
+    const report = packSingleProfile('report', context);
     const manifest = {
       format: 'metriccanvas-relay-dual-handoff/2',
       engine: 'pure-nodejs-esm',

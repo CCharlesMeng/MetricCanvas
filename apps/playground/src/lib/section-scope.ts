@@ -188,13 +188,9 @@ function filterDetailViews(detailViews: unknown, sections: unknown[]): PlainReco
 }
 
 function filterDataSources(allSources: PlainRecord, dataSourceIds: Set<string>): PlainRecord {
-  const nextSources: PlainRecord = {};
-  for (const [id, spec] of Object.entries(allSources)) {
-    if (dataSourceIds.has(id)) {
-      nextSources[id] = spec;
-    }
-  }
-  return nextSources;
+  return Object.fromEntries(
+    Object.entries(allSources).filter(([id]): boolean => dataSourceIds.has(id)),
+  );
 }
 
 function applyScopedParams(scoped: PlainRecord, document: PlainRecord, parts: unknown[]): void {

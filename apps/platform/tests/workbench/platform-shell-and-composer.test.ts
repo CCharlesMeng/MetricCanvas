@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canSubmitComposer,
   shouldSubmitComposerKeydown,
-} from '../../src/lib/workbench/composer-behavior';
+} from '../support/legacy-composer';
 
 const layoutSource = readFileSync(
   fileURLToPath(new URL('../../src/lib/PlatformFrame.svelte', import.meta.url)),
@@ -53,7 +53,7 @@ describe('Platform 样式 token 边界', (): void => {
   });
 });
 
-describe('AI composer 键盘与禁用判定', (): void => {
+describe('历史输入框的键盘与禁用判定', (): void => {
   it('仅在非输入法组词、未按 Shift 的 Enter 上提交', (): void => {
     expect(shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: false, isComposing: false })).toBe(
       true,

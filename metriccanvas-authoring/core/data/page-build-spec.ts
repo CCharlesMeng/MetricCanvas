@@ -28,7 +28,7 @@ function collectTimeErrors(value: unknown): PageBuildSpecIssue[] {
   }
   const issues: PageBuildSpecIssue[] = [];
   for (let index = 0; index < value.units.length; index++) {
-    const unit = value.units[index];
+    const unit: unknown = value.units[index];
     const time = isRecord(unit) ? unit.time : null;
     if (!hasFullTimeObject(time)) {
       continue;
@@ -111,7 +111,7 @@ export function validatePageBuildSpec(value: unknown): PageBuildSpecIssue[] {
   const issues: PageBuildSpecIssue[] = [];
   const seenIds = new Set<string>();
   for (let index = 0; index < value.units.length; index++) {
-    const unit = value.units[index];
+    const unit: unknown = value.units[index];
     if (isRecord(unit)) {
       validateUnitClosedSets(unit, index, seenIds, issues);
     }

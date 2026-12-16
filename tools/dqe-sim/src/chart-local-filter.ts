@@ -21,10 +21,10 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
   if (!fixture) {
     return undefined;
   }
-  const result = (valid: boolean, rows: Record<string, unknown>[]): DqeSimItemResult => ({
+  const result = (valid: boolean, data: Record<string, unknown>[]): DqeSimItemResult => ({
     code: valid ? 'SUCCESS' : 'DQE_SIM_UNSUPPORTED_QUERY',
-    data: rows,
-    total_count: rows.length,
+    data,
+    total_count: data.length,
     dqe: {
       columns: [],
       orders: [],
@@ -44,7 +44,7 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
     !filter ||
     !Array.isArray(filter.dims) ||
     !Array.isArray(filter.metrics) ||
-    filter.metrics.length ||
+    filter.metrics.length > 0 ||
     filter.time !== undefined ||
     JSON.stringify(item.order) !== '{}'
   ) {
@@ -80,7 +80,7 @@ function filteredChartRows(
     ) {
       return undefined;
     }
-    if (dimension.dim_value_list.length) {
+    if (dimension.dim_value_list.length > 0) {
       rows = rows.filter((row): boolean =>
         dimension.dim_value_list.includes(String(row[dimension.dim_name])),
       );

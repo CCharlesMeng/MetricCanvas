@@ -88,7 +88,7 @@ function reexportNames(
   if (!clause) {
     // export * 必须递归展开，缺失的源文件不能静默落成空快照。
     const module = statement.moduleSpecifier;
-    const specifier = module && ts.isStringLiteral(module) ? module.text : undefined;
+    const specifier = module !== undefined && ts.isStringLiteral(module) ? module.text : undefined;
     const target = specifier ? resolveModule(file, specifier) : undefined;
     if (!target) {
       throw new Error(`${relative(root, file)} 的 export * 无法解析：${specifier}`);
@@ -113,7 +113,7 @@ function declarationName(statement: ts.Statement): string | undefined {
     ts.isModuleDeclaration(statement)
   ) {
     const { name } = statement;
-    return name && ts.isIdentifier(name) ? name.text : undefined;
+    return name !== undefined && ts.isIdentifier(name) ? name.text : undefined;
   }
   return undefined;
 }
@@ -134,15 +134,49 @@ function localExportNames(statement: ts.Statement, valuesOnly: boolean): string[
   }
   if (ts.isVariableStatement(statement)) {
     const names: string[] = [];
-    for (const { name } of statement.declarationList.declarations) {
-      if (ts.isIdentifier(name)) {
-        names.push(name.text);
+    for (const { name: identifier } of statement.declarationList.declarations) {
+      if (ts.isIdentifier(identifier)) {
+        names.push(identifier.text);
       }
     }
     return names;
   }
   const name = declarationName(statement);
   return name === undefined ? [] : [name];
+}
+
+function readModule(file: string): ts.SourceFile {
+  return ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ESNext, true);
+}
+
+/** The paired declaration must expose each explicit value, including named re-exports.
+ * Star exports can also forward external packages and have no local name to compare.
+ */
+function explicitValues(file: string): string[] {
+  const source = readModule(file);
+  return source.statements.flatMap((statement): string[] => {
+    if (ts.isExportAssignment(statement) && !statement.isExportEquals) {
+      return ['default'];
+    }
+    if (ts.isExportDeclaration(statement)) {
+      return statement.exportClause === undefined
+        ? []
+        : reexportNames(statement, file, new Set(), true);
+    }
+    return localExportNames(statement, true);
+  });
+}
+
+export function checkModuleDeclaration(file: string): void {
+  const declaration = file.replace(/\.js$/, '.d.ts');
+  if (!existsSync(declaration)) {
+    throw new Error(`Missing declaration: ${declaration}`);
+  }
+  const declared = new Set(explicitValues(declaration));
+  const missing = explicitValues(file).filter((name): boolean => !declared.has(name));
+  if (missing.length > 0) {
+    throw new Error(`${declaration} is missing value exports: ${missing.join(', ')}`);
+  }
 }
 
 export function exportedNames(
@@ -154,12 +188,7 @@ export function exportedNames(
     return [];
   }
   seen.add(file);
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(file, 'utf8'),
-    ts.ScriptTarget.ESNext,
-    true,
-  );
+  const source = readModule(file);
   return source.statements.flatMap((statement): string[] =>
     ts.isExportDeclaration(statement)
       ? reexportNames(statement, file, seen, valuesOnly)

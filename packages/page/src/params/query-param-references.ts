@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { isObjectDqeItem } from '../query/dqe-object';
 import type { TypedError } from '../errors';
 import {
@@ -22,9 +23,6 @@ function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;
-}
-function pointer(value: string): string {
-  return value.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
 type QueryParamErrorFn = (path: string, message: string) => void;
@@ -141,7 +139,7 @@ function visitUnexpectedParamRefs(
     error(path, '此查询位置不允许页面参数引用');
   }
   for (const [key, child] of Object.entries(node)) {
-    visitUnexpectedParamRefs(child, `${path}/${pointer(key)}`, allowed, error);
+    visitUnexpectedParamRefs(child, `${path}/${escapePointer(key)}`, allowed, error);
   }
 }
 
@@ -167,7 +165,7 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
       continue;
     }
     for (const query of queryLeaves(definition)) {
-      const root = `/dataSources/${pointer(sourceId)}/source/query/body`;
+      const root = `/dataSources/${escapePointer(sourceId)}/source/query/body`;
       if (isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0])) {
         errors.push(
           ...objectParamReferenceErrors(query, declarations, root, outsideQueryLayer, layered),
@@ -181,7 +179,7 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
       checkDimParamRefs(query, filter, filterPath, validation);
       checkTimeParamRef(query, filter, filterPath, validation);
       visitUnexpectedParamRefs(query.body, root, allowed, error);
-      if (allowed.size && Object.keys(query.paramBindings ?? {}).length) {
+      if (allowed.size && Object.keys(query.paramBindings ?? {}).length > 0) {
         error(root, '同一查询不得混用原位引用和paramBindings');
       }
       if (allowed.size && (!page.params || Array.isArray(page.params))) {

@@ -141,7 +141,7 @@ export function metricDefinitionHref(value: string | null): string | undefined {
     !/^https?:\/\//i.test(value) ||
     /[\u0000-\u001f\u007f\\]/.test(value)
   ) {
-    return;
+    return undefined;
   }
   try {
     return new URL(value).href;

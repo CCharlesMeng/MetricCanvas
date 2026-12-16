@@ -1,4 +1,4 @@
-import { copyFieldFallback, type Row } from '@metriccanvas/page/internal';
+import { copyFieldFallback, ownEntry, setOwnEntry, type Row } from '@metriccanvas/page/internal';
 import { ordinalRows } from './rows';
 import type { PagedJoinPlan } from './plan';
 import { progressComputation, progressSnapshot, type ScreenProgressSink } from '../screen-progress';
@@ -31,15 +31,15 @@ export function createJoinProgress(
     for (const [field, projection] of Object.entries(plan.source.source.projection)) {
       const ready = resolved.get(projection.member)?.has(key);
       const source =
-        plan.source.source.records && projection.member === plan.selection
+        plan.source.source.records != null && projection.member === plan.selection
           ? input
           : members.get(projection.member)?.get(key);
       if (!ready) {
-        row[field] = null;
+        setOwnEntry(row, field, null);
       } else if (source) {
-        row[field] = source[projection.field] ?? null;
+        setOwnEntry(row, field, ownEntry(source, projection.field) ?? null);
       } else {
-        row[field] = projection.onMissing === 'zero' ? 0 : null;
+        setOwnEntry(row, field, projection.onMissing === 'zero' ? 0 : null);
       }
       if (ready) {
         available.add(field);
@@ -63,10 +63,10 @@ export function createJoinProgress(
     const pending = new Set<string>();
     const rows = selected.rows.map((input, index): Row => {
       const row = project(input, selected.keys[index], pending);
-      if (plan.source.source.records && !plan.source.source.projection[plan.source.source.rowKey]) {
-        row[plan.source.source.rowKey] = String(
-          (selected.pageIndex * plan.view.pageSize) + index,
-        ).padStart(12, '0');
+      const { records, projection, rowKey } = plan.source.source;
+      if (records != null && !Object.hasOwn(projection, rowKey)) {
+        const position = (selected.pageIndex * plan.view.pageSize) + index;
+        setOwnEntry(row, rowKey, String(position).padStart(12, '0'));
       }
       return row;
     });
@@ -104,7 +104,7 @@ export function createJoinProgress(
       publish();
     },
     finish(): void {
-      if (failures.length) {
+      if (failures.length > 0) {
         throw failures[0];
       }
     },

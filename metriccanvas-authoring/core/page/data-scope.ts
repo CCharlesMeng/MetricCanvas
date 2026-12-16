@@ -6,7 +6,7 @@ import {
 import type { DataSources } from '../../../packages/page/src/query/data-source';
 import type { scanPageData } from './data-scan';
 
-type Json = Record<string, any>;
+type Json = Record<string, unknown>;
 type Scan = ReturnType<typeof scanPageData>;
 interface ComponentLocation {
   id: string;
@@ -40,7 +40,7 @@ function within(path: string, parent: string): boolean {
 
 function sourceScope(page: Json, seeds: string[]): Set<string> {
   // Reuse product query-result, compute and paged member references. No row data is needed.
-  const sources: DataSources = page.dataSources ?? {};
+  const sources = (page.dataSources ?? {}) as DataSources;
   const affected = affectedSourceIds(sources, seeds);
   const included = new Set<string>();
   for (const id of affected) {

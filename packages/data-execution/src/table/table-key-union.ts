@@ -53,7 +53,7 @@ function periodGuard(source: DataSource, condition: Condition | undefined): cond
     return false;
   }
   const query = source.source.query;
-  if (!query.body || query.queryModes || query.timeModes || query.periodAggregation) {
+  if (!query.body || query.queryModes != null || query.timeModes != null || query.periodAggregation != null) {
     return false;
   }
   const binding = query.filterBindings?.[condition.filter];

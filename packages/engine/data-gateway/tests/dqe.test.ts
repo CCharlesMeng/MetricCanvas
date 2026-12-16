@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createDqeGateway,
   createInMemoryDqeDiagnostics,
-  DqeGatewayError,
+  type DqeGatewayError,
   effectiveDqeItem,
 } from '../src/index';
 

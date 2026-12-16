@@ -77,10 +77,10 @@ it.each([fixture, october])(
   },
 );
 
-type SdtExchange = {
+interface SdtExchange {
   request: { dsl_list: Array<Record<string, unknown>> };
   response: unknown;
-};
+}
 
 function assertStageResults(
   exchanges: SdtExchange[],
@@ -208,9 +208,11 @@ it.each([fixture, october])(
       const exported = await prepareExportSnapshots(
         exportPage,
         gateway,
-        stream.captureQueries(),
-        new Map(),
-        new AbortController().signal,
+        {
+          queries: stream.captureQueries(),
+          filters: new Map(),
+          signal: new AbortController().signal,
+        },
       );
       expect(exported.get('project-efficiency-bottom5')).toEqual(
         snapshots.get('project-efficiency-bottom5'),

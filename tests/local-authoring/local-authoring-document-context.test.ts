@@ -767,14 +767,14 @@ describe('local-authoring-document-components', (): void => {
 });
 
 describe('local-authoring-metric-tips', (): void => {
-  type BusinessField = {
+  interface BusinessField {
     type?: string;
     role?: string;
     queryField?: string;
     metricCode?: string;
     frameworkExecution?: BusinessField;
-  };
-  type BusinessRow = { label: string; showDefinition?: boolean };
+  }
+  interface BusinessRow { label: string; showDefinition?: boolean }
   type BusinessPage = {
     schemaVersion: string;
     dataSources: Record<
@@ -796,11 +796,11 @@ describe('local-authoring-metric-tips', (): void => {
       }>;
     }>;
   };
-  type CatalogItem = {
+  interface CatalogItem {
     code: string;
     source: string;
     queries: Array<{ queryField: string; dimensions: Record<string, string[]> | undefined }>;
-  };
+  }
 
   const businessResult = (): BusinessPage =>
     JSON.parse(
@@ -856,7 +856,7 @@ describe('local-authoring-metric-tips', (): void => {
       expect(plan.changes).toBe(3);
       const card = (plan.candidate.sections as typeof document.sections)[2].components[2];
       expect(
-        card.props.rows.map((row: { showDefinition?: boolean }): boolean | undefined => row.showDefinition),
+        card.props.rows.map((item: { showDefinition?: boolean }): boolean | undefined => item.showDefinition),
       ).toEqual([true]);
       expect(
         card.props.secondaryRows.map((row: { showDefinition?: boolean }): boolean | undefined => row.showDefinition),
@@ -910,7 +910,7 @@ describe('local-authoring-metric-tips', (): void => {
       );
       const result = (plan.candidate.sections as typeof document.sections)[2].components[1];
       expect(
-        result.props.rows.map((row: { showDefinition?: boolean }): boolean | undefined => row.showDefinition),
+        result.props.rows.map((item: { showDefinition?: boolean }): boolean | undefined => item.showDefinition),
       ).toEqual([true, false, true]);
       const fields = (plan.candidate.dataSources as typeof document.dataSources)[
         'framework-execution'

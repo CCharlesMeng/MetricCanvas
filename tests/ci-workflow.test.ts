@@ -3,8 +3,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { requiredFixture } from './fixtures/required-fixture';
 import { parse } from 'yaml';
+import { requiredFixture } from './fixtures/required-fixture';
 import {
   prepareSourceHistory,
   sourceCheckCommands,
@@ -155,11 +155,31 @@ describe('parallel CI keeps a complete required gate', (): void => {
     }
   });
 
+  it('checks all tracked sources at the full CI commit without subtracting a baseline', (): void => {
+    expect(full.jobs.types.steps).toContainEqual(
+      expect.objectContaining({
+        run: 'node tools/scripts/check-coding-standard.mjs --full --head HEAD',
+      }),
+    );
+  });
+
+  it('prepares Playground declarations before checking all projects', (): void => {
+    expect(full.jobs.types.steps).toContainEqual(
+      expect.objectContaining({
+        run: [
+          'pnpm --filter playground exec svelte-kit sync',
+          'node tools/scripts/check-coding-standard.mjs --projects',
+          '',
+        ].join('\n'),
+      }),
+    );
+  });
+
   it('shards the frequent suite and defers only the listed files to the complete suite', (): void => {
     const sharding = { 'fail-fast': false, matrix: { shard: [1, 2, 3] } };
-    const run = 'pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3';
     expect(regular.jobs.tests.strategy).toEqual(sharding);
     expect(full.jobs.tests.strategy).toEqual(sharding);
+    const run = 'pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3';
     expect(
       requiredFixture(regular.jobs.tests.steps.at(-1), 'regular.jobs.tests last step').run,
     ).toBe(
@@ -190,8 +210,8 @@ describe('parallel CI keeps a complete required gate', (): void => {
 
   it('runs the full release checks on schedule and on demand, with a separate result', (): void => {
     expect(full.on).toEqual({ schedule: [{ cron: '17 18 * * *' }], workflow_dispatch: null });
-    const { 'ci-full': gate, ...checks } = full.jobs;
-    expect([...gate.needs].sort()).toEqual(Object.keys(checks).sort());
+    const { 'ci-full': fullGate, ...checks } = full.jobs;
+    expect([...fullGate.needs].sort()).toEqual(Object.keys(checks).sort());
     expect(Object.keys(checks).sort()).toEqual([
       'authoring-distribution',
       'compatibility',
@@ -204,12 +224,12 @@ describe('parallel CI keeps a complete required gate', (): void => {
       'tests',
       'types',
     ]);
-    expect(gate.if).toBe('${{ always() }}');
-    expect(requiredFixture(gate.steps.at(-1), 'gate last step').run).toBe(
+    expect(fullGate.if).toBe('${{ always() }}');
+    expect(requiredFixture(fullGate.steps.at(-1), 'gate last step').run).toBe(
       'node tools/scripts/check-ci-results.mjs',
     );
     expect(
-      requiredFixture(requiredFixture(gate.steps.at(-1), 'gate last step').env, 'gate environment')
+      requiredFixture(requiredFixture(fullGate.steps.at(-1), 'gate last step').env, 'gate environment')
         .CI_JOB_RESULTS,
     ).toBe('${{ toJSON(needs) }}');
     const distribution = checks['mc-distribution'];
@@ -544,17 +564,19 @@ function extractReferencedScripts(
   filterNames: Map<string, Record<string, string>>,
 ): string[] {
   const expanded: string[] = [];
-  for (const match of commandText.matchAll(/\bpnpm\s+(?:run\s+)?([a-z0-9:_-]+)\b/gi)) {
-    const name = match[1];
+  for (const match of commandText.matchAll(/\bpnpm\s+(?:run\s+)?(?<script>[a-z0-9:_-]+)\b/gi)) {
+    const name = requiredFixture(match.groups?.script, 'root script');
     const rootScript = filterNames.get('__root__')?.[name];
     if (rootScript) {
       expanded.push(rootScript);
     }
   }
   for (const match of commandText.matchAll(
-    /\bpnpm\s+--filter\s+(\S+)\s+(?:run\s+)?([a-z0-9:_-]+)\b/gi,
+    /\bpnpm\s+--filter\s+(?<filter>\S+)\s+(?:run\s+)?(?<script>[a-z0-9:_-]+)\b/gi,
   )) {
-    const script = filterNames.get(match[1])?.[match[2]];
+    const filter = requiredFixture(match.groups?.filter, 'package filter');
+    const name = requiredFixture(match.groups?.script, 'package script');
+    const script = filterNames.get(filter)?.[name];
     if (script) {
       expanded.push(script);
     }

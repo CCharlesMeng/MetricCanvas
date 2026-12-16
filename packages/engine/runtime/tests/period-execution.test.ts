@@ -15,11 +15,7 @@ import {
   initialFilterValues,
   createSourceProgram,
 } from '@metriccanvas/data-execution/runtime';
-import {
-  createFilterState,
-  parseFilterSearch,
-  initialFilterValues as __m_initialFilterValues_2,
-} from '../src/filter-state';
+import { createFilterState, parseFilterSearch } from '../src/filter-state';
 import { orchestrate } from '../src/orchestrator';
 import { prepareExportSnapshots } from '../src/export-snapshots';
 import { type DataGateway } from '../src/ports';
@@ -162,7 +158,11 @@ describe('period-execution', (): void => {
       ],
     ]);
     vi.setSystemTime(new Date(2026, 10, 1));
-    await prepareExportSnapshots(p, g, new Map(), conditions, new AbortController().signal);
+    await prepareExportSnapshots(p, g, {
+      queries: new Map(),
+      filters: conditions,
+      signal: new AbortController().signal,
+    });
     const query = g.fetchData.mock.calls.find(([q]): boolean =>
       q.filterValues.some((v): v is Extract<typeof v, { target: 'time' }> => v.target === 'time'),
     )?.[0];
@@ -254,14 +254,11 @@ describe('period-comparison', (): void => {
     const fetchData = vi.fn<DataGateway['fetchData']>(
       (_query, _context, signal): Promise<DataGatewayResult> =>
         new Promise((_resolve, reject): void => {
-          signal?.addEventListener(
-            'abort',
-            (): void => {
-              aborted = true;
-              reject(new DOMException('aborted', 'AbortError'));
-            },
-            { once: true },
-          );
+          const onAbort = (): void => {
+            aborted = true;
+            reject(new DOMException('aborted', 'AbortError'));
+          };
+          signal?.addEventListener('abort', onAbort, { once: true });
         }),
     );
     const stream = orchestrate(
@@ -283,30 +280,28 @@ describe('period-comparison', (): void => {
     const snapshots = await prepareExportSnapshots(
       page,
       preview.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now },
+      },
     );
     expect(snapshots.get('comparison')).toMatchObject({ status: 'ready', totalCount: 8 });
     const failed = createPeriodComparisonPreview('error');
     const result = await prepareExportSnapshots(
       page,
       failed.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now, allowPartial: true },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now, allowPartial: true },
+      },
     );
     expect(result.get('comparison')?.status).toBe('error');
   });
@@ -357,17 +352,23 @@ describe('period-comparison-query-page', (): void => {
     const pending = new Promise<void>((resolve): void => {
       release = resolve;
     });
-    const fetchData = vi.fn<DataGateway['fetchData']>(async (query, context, signal): Promise<DataGatewayResult> => {
-      if (first) {
-        first = false;
-        signal?.addEventListener('abort', (): void => {
-          aborted = true;
-        });
-        await pending;
-        return preview.dataGateway.fetchData(query, context);
-      }
-      return preview.dataGateway.fetchData(query, context, signal);
-    });
+    const fetchData = vi.fn<DataGateway['fetchData']>(
+      async (query, context, signal): Promise<DataGatewayResult> => {
+        if (first) {
+          first = false;
+          signal?.addEventListener(
+            'abort',
+            (): void => {
+              aborted = true;
+            },
+            { once: true },
+          );
+          await pending;
+          return preview.dataGateway.fetchData(query, context);
+        }
+        return preview.dataGateway.fetchData(query, context, signal);
+      },
+    );
     const state = createFilterState(conditions(), page.filters);
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
       displayInputs: (): DisplaySnapshot => comparisonInputs,
@@ -415,16 +416,14 @@ describe('period-comparison-query-page', (): void => {
         },
       };
       state.refreshContext();
+      const matchesDate = (query: EffectiveQuery): boolean =>
+        query.filterValues.some(
+          (value): boolean => value.target === 'time' && value.value.to === '2026-10-27',
+        );
+      await vi.waitFor((): void => expect(preview.calls.some(matchesDate)).toBe(true));
       await vi.waitFor((): void =>
-        expect(
-          preview.calls.some((query): boolean =>
-            query.filterValues.some(
-              (value): boolean => value.target === 'time' && value.value.to === '2026-10-27',
-            ),
-          ),
-        ).toBe(true),
+        expect(snapshot).toMatchObject({ status: 'empty', totalCount: 0 }),
       );
-      await vi.waitFor((): void => expect(snapshot).toMatchObject({ status: 'empty', totalCount: 0 }));
     } finally {
       stop();
     }
@@ -435,15 +434,14 @@ describe('period-comparison-query-page', (): void => {
     const result = await prepareExportSnapshots(
       page,
       preview.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now },
+      },
     );
     expect(result.get('comparison')).toMatchObject({ status: 'ready', totalCount: 23 });
     const snapshot = result.get('comparison');
@@ -456,15 +454,14 @@ describe('period-comparison-query-page', (): void => {
     const incomplete = await prepareExportSnapshots(
       page,
       failed.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now, allowPartial: true },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now, allowPartial: true },
+      },
     );
     expect(incomplete.get('comparison')?.status).toBe('error');
   });
@@ -576,7 +573,6 @@ describe('period-filter', (): void => {
 });
 
 describe('ioc-period-default', (): void => {
-  const initialFilterValues = __m_initialFilterValues_2;
   interface PeriodFixture {
     schemaVersion: string;
     id: string;
@@ -670,7 +666,9 @@ describe('ioc-period-default', (): void => {
         { now },
       );
       let snapshot: DataSnapshot | undefined;
-      const stop = stream.subscribe((values): DataSnapshot | undefined => (snapshot = values.get('quarter-query')));
+      const stop = stream.subscribe(
+        (snapshots): DataSnapshot | undefined => (snapshot = snapshots.get('quarter-query')),
+      );
       try {
         expect(snapshot).toEqual({ status: 'loading' });
         await vi.waitFor((): void =>

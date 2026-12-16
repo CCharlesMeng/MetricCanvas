@@ -159,7 +159,7 @@ function slugifyFieldId(
     raw = hintId;
   } else if (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)) {
     raw = queryField
-      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>-$<upper>')
       .replaceAll('_', '-')
       .toLowerCase();
   } else {
@@ -314,36 +314,45 @@ function applyPaginationToDsl(
 function validateConstructedSource(
   dataSourceId: string,
   dataSource: Record<string, unknown>,
-  fields: Record<string, unknown>,
-  paginationMode: 'none' | 'local' | 'query',
-  filterBindings: Record<string, unknown> | undefined,
-  paramBindings: Record<string, unknown> | undefined,
+  {
+    fields,
+    paginationMode,
+    filterBindings,
+    paramBindings,
+  }: {
+    fields: Record<string, unknown>;
+    paginationMode: 'none' | 'local' | 'query';
+    filterBindings: Record<string, unknown> | undefined;
+    paramBindings: Record<string, unknown> | undefined;
+  },
 ): TypedError[] {
   const firstField = Object.keys(fields)[0];
   if (!firstField) {
     return [];
   }
-  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]): Record<string, unknown> => {
-    const target = isRecord(binding) ? binding.target : undefined;
-    if (target === 'time') {
-      return {
-        id,
-        type: 'timeRange',
-        display: 'period',
-        precision: 'month',
-        label: id,
-        required: true,
-        default: { mode: 'month' },
-      };
-    }
-    if (target === 'boolean') {
-      return { id, type: 'boolean', label: id, default: false };
-    }
-    if (target === 'numberRange') {
-      return { id, type: 'numberRange', label: id };
-    }
-    return { id, type: 'dimension', dimension: id, label: id };
-  });
+  const syntheticFilters = Object.entries(filterBindings ?? {}).map(
+    ([id, binding]): Record<string, unknown> => {
+      const target = isRecord(binding) ? binding.target : undefined;
+      if (target === 'time') {
+        return {
+          id,
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: id,
+          required: true,
+          default: { mode: 'month' },
+        };
+      }
+      if (target === 'boolean') {
+        return { id, type: 'boolean', label: id, default: false };
+      }
+      if (target === 'numberRange') {
+        return { id, type: 'numberRange', label: id };
+      }
+      return { id, type: 'dimension', dimension: id, label: id };
+    },
+  );
   const syntheticParams =
     paramBindings && Object.keys(paramBindings).length > 0
       ? {
@@ -391,7 +400,9 @@ function validateConstructedSource(
   const parsed = parsePage(syntheticPage);
   return parsed.ok
     ? []
-    : parsed.errors.filter((error): boolean => error.path.startsWith(`/dataSources/${dataSourceId}`));
+    : parsed.errors.filter((error): boolean =>
+        error.path.startsWith(`/dataSources/${dataSourceId}`),
+      );
 }
 
 function buildFieldsAndMap(
@@ -400,11 +411,13 @@ function buildFieldsAndMap(
   sampleRows: readonly Record<string, unknown>[],
 ): { fields: Record<string, unknown>; fieldMap: Record<string, string> } {
   const fields: Record<string, unknown> = {};
-  const fieldMap: Record<string, string> = {};
+  const fieldMap = new Map<string, string>();
   const usedIds = new Set<string>();
   const counters = { dim: 0, metric: 0, detail: 0 };
   for (const item of declared) {
-    const hint = fieldHints?.[item.queryField];
+    const hint = fieldHints && Object.hasOwn(fieldHints, item.queryField)
+      ? fieldHints[item.queryField]
+      : undefined;
     const fieldId = slugifyFieldId(
       item.queryField,
       hint?.role ?? item.inferredRole,
@@ -413,9 +426,9 @@ function buildFieldsAndMap(
       hint?.id,
     );
     fields[fieldId] = buildFieldContract(item, hint, sampleRows);
-    fieldMap[item.queryField] = fieldId;
+    fieldMap.set(item.queryField, fieldId);
   }
-  return { fields, fieldMap };
+  return { fields, fieldMap: Object.fromEntries(fieldMap) };
 }
 
 function assembleQueryDataSource(
@@ -497,14 +510,12 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
   );
   const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);
 
-  const validationErrors = validateConstructedSource(
-    input.dataSourceId,
-    dataSource,
+  const validationErrors = validateConstructedSource(input.dataSourceId, dataSource, {
     fields,
     paginationMode,
-    input.filterBindings,
-    input.paramBindings,
-  );
+    filterBindings: input.filterBindings,
+    paramBindings: input.paramBindings,
+  });
   if (validationErrors.length > 0) {
     return {
       status: 'error',

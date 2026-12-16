@@ -73,7 +73,7 @@ function partialUnion(
   });
   try {
     const rows = applyComputation([{ ...union, sources }, ...ready], [], dependencies);
-    if (rows.length) {
+    if (rows.length > 0) {
       return progressSnapshot(rows, undefined, pending);
     }
   } catch {
@@ -116,7 +116,7 @@ export function createTableUnionProgress(page: Page): TableUnionProgress {
       }
       const state = next.get(id);
       const previous = orders.get(id);
-      if (state?.status === 'ready' && previous) {
+      if (state?.status === 'ready' && previous != null) {
         next.set(id, projectSnapshotRows(state, appendRows(state.rows, key, previous)));
       }
       if (state?.status !== 'loading') {

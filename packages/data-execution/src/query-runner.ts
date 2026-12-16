@@ -145,32 +145,31 @@ function remember(cache: Map<string, Result>, key: string, result: Result): void
   cache.set(key, result);
   while (cache.size > 256) {
     const oldest = cache.keys().next();
-    if (oldest.done) {
+    if (oldest.done === true) {
       break;
     }
     cache.delete(oldest.value);
   }
 }
 
-export type QueryRunner = {
-  run(
+export interface QueryRunner {
+  run: (
     query: EffectiveQuery,
     diagnostics: QueryDiagnosticContext,
     scope: string,
     signal?: AbortSignal,
     background?: boolean,
-  ): Promise<DataSnapshot>;
-  runCandidates(
+  ) => Promise<DataSnapshot>;
+  runCandidates: (
     request: ColumnCandidatesQuery,
     diagnostics: QueryDiagnosticContext,
     scope: string,
     signal?: AbortSignal,
-    background?: boolean,
-    onProgress?: ColumnCandidateProgress,
-  ): Promise<ColumnCandidatesPage>;
-  forgetScope(scope: string): void;
-  dispose(): void;
-};
+    options?: { background?: boolean; onProgress?: ColumnCandidateProgress },
+  ) => Promise<ColumnCandidatesPage>;
+  forgetScope: (scope: string) => void;
+  dispose: () => void;
+}
 
 interface RequestSlots {
   pending: Map<string, Request>;
@@ -230,7 +229,7 @@ export function createQueryRunner({
   const cache = new Map<string, Result>();
   let disposed = false;
   async function execute(request: Request): Promise<Result> {
-    if (request.query.matchNone) {
+    if (request.query.matchNone === true) {
       return request.candidates
         ? { kind: 'values', candidates: [], totalCount: 0 }
         : { status: 'empty', totalCount: 0 };
@@ -258,10 +257,10 @@ export function createQueryRunner({
     return validated;
   }
   function pump(): void {
-    while (!disposed && running.size < maxConcurrent && queue.length) {
+    while (!disposed && running.size < maxConcurrent && queue.length > 0) {
       const foreground = queue.findIndex((queued): boolean => !queued.background);
       // Preloads run serially, only after interactive data/candidate reads have settled.
-      if (foreground < 0 && running.size) {
+      if (foreground < 0 && running.size > 0) {
         break;
       }
       const request = queue.splice(Math.max(0, foreground), 1)[0];
@@ -313,7 +312,7 @@ export function createQueryRunner({
       onProgress?: ColumnCandidateProgress;
     },
   ): Promise<Result> {
-    if (disposed || signal?.aborted) {
+    if (disposed || signal?.aborted === true) {
       return Promise.resolve(cancelled());
     }
     const key = runnerCacheKey(scope, query, diagnostics, candidates);
@@ -361,7 +360,7 @@ export function createQueryRunner({
           const freed = release(slots, current);
           current.controller.abort();
           // Finish dispatching a shared abort signal before starting another queued request.
-          if (freed && queue.length) {
+          if (freed && queue.length > 0) {
             queueMicrotask(pump);
           }
         }
@@ -392,8 +391,7 @@ export function createQueryRunner({
       diagnostics,
       scope,
       signal,
-      background = false,
-      onProgress?: ColumnCandidateProgress,
+      { background = false, onProgress } = {},
     ): Promise<ColumnCandidatesPage> {
       const result = await run(request.query, diagnostics, scope, {
         signal,

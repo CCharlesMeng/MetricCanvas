@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { memberFilterErrors, recordJoinErrors } from './validate-record-join';
 import {
   pagedJoinComputeErrors,
@@ -24,7 +25,6 @@ import { queryResultFieldContract, validateContractRows } from '../query/result-
 
 type ErrorReporter = (path: string, message: string) => void;
 type QuerySource = Extract<DataSource, { source: { type: 'query' } }>;
-const ptr = (s: string): string => s.replaceAll('~', '~0').replaceAll('/', '~1');
 
 export function pagedJoinErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
@@ -35,7 +35,7 @@ export function pagedJoinErrors(page: Page): TypedError[] {
       continue;
     }
     const joined = data as PagedJoinDataSource;
-    const path = `/dataSources/${ptr(id)}`;
+    const path = `/dataSources/${escapePointer(id)}`;
     rowKeyErrors(joined, path, error);
     recordJoinErrors(page, joined, path, error);
     memberErrors(page, joined, path, error);
@@ -113,7 +113,7 @@ function memberErrors(
       ? page.dataSources[domain.source]?.fields[domain.key.field]
       : data.fields[source.rowKey];
   for (const [name, member] of Object.entries(source.members)) {
-    const mp = `${path}/source/members/${ptr(name)}`;
+    const mp = `${path}/source/members/${escapePointer(name)}`;
     const ref = page.dataSources[member.source];
     if (!ref || ref.source.type !== 'query') {
       error(`${mp}/source`, '成员必须引用普通查询源');
@@ -141,7 +141,13 @@ function memberErrors(
         }
       }
     }
-    memberFilterErrors(page, source, name, member, bindings, mp, error);
+    memberFilterErrors(page, source, {
+      name,
+      member,
+      filters: bindings,
+      path: mp,
+      error,
+    });
   }
 }
 
@@ -172,11 +178,14 @@ function projectionErrors(
       keyProjection?.member !== source.domainMember ||
       keyProjection?.field !== domain.key.field)
   ) {
-    error(`${path}/source/projection/${ptr(source.rowKey)}`, '行键投影必须来自业务行域成员键');
+    error(
+      `${path}/source/projection/${escapePointer(source.rowKey)}`,
+      '行键投影必须来自业务行域成员键',
+    );
   }
   for (const [fieldId, field] of Object.entries(pagedJoinProjectionFields(data))) {
     if ('queryField' in field) {
-      error(`${path}/fields/${ptr(fieldId)}`, '组合字段不得声明 queryField');
+      error(`${path}/fields/${escapePointer(fieldId)}`, '组合字段不得声明 queryField');
     }
     if (source.records && fieldId === source.rowKey && !source.projection[fieldId]) {
       continue;
@@ -189,7 +198,7 @@ function projectionErrors(
   }
   for (const fieldId of Object.keys(source.projection)) {
     if (!data.fields[fieldId]) {
-      error(`${path}/source/projection/${ptr(fieldId)}`, '投影产出字段未声明');
+      error(`${path}/source/projection/${escapePointer(fieldId)}`, '投影产出字段未声明');
     }
   }
   if (source.ordinalField && !data.fields[source.ordinalField]) {
@@ -231,18 +240,18 @@ function projectedFieldErrors(
   const member = projection && source.members[projection.member];
   const input = member && page.dataSources[member.source]?.fields[projection.field];
   if (!input || !hasQueryFieldMapping(input)) {
-    error(`${path}/source/projection/${ptr(fieldId)}`, '投影必须引用成员的原始字段');
+    error(`${path}/source/projection/${escapePointer(fieldId)}`, '投影必须引用成员的原始字段');
     return;
   }
   if (!compatibleProjection(input, field)) {
-    error(`${path}/fields/${ptr(fieldId)}`, '投影类型、角色、单位和币种必须相容');
+    error(`${path}/fields/${escapePointer(fieldId)}`, '投影类型、角色、单位和币种必须相容');
   }
   if (
     (input.nullable !== false ||
       (projection.member !== source.domainMember && projection.onMissing !== 'zero')) &&
     field.nullable === false
   ) {
-    error(`${path}/fields/${ptr(fieldId)}`, '可能缺匹配的投影必须允许 null');
+    error(`${path}/fields/${escapePointer(fieldId)}`, '可能缺匹配的投影必须允许 null');
   }
 }
 
@@ -358,13 +367,16 @@ export function initialErrors(
     initial.view.pageIndex !== 0 ||
     initial.view.pageSize !== source.pagination.pageSize ||
     JSON.stringify(initial.view.sort) !== JSON.stringify(source.ordering.default) ||
-    initial.view.predicates.length ||
+    initial.view.predicates.length > 0 ||
     initial.view.search?.query.trim()
   ) {
     error(`${path}/source/initial/view`, '组合初始行必须匹配默认视图');
   }
   const fields = Object.fromEntries(
-    Object.entries(data.fields).map(([id, field]): [string, typeof field] => [id, queryResultFieldContract(field)]),
+    Object.entries(data.fields).map(([id, field]): [string, typeof field] => [
+      id,
+      queryResultFieldContract(field),
+    ]),
   );
   if (
     initial.rows.length !== Math.min(initial.totalCount, source.pagination.pageSize) ||

@@ -6,10 +6,6 @@ import { flattenPageComponents, type FieldValue } from '../packages/page/src/int
 import { initialFilterValues } from '../packages/data-execution/src/runtime';
 import { compilePresentation } from '../packages/engine/runtime/src/presentation';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
-import {
-  parsePage as __m_parsePage_2,
-  parsePage as __m_parsePage_3,
-} from '../packages/page/src/index';
 import { applyComputation } from '../packages/data-execution/src/compute';
 import { barOption } from '../packages/engine/widgets/src/components/bar-chart/options';
 import { capabilityFloorErrors } from '../packages/page/src/version';
@@ -90,7 +86,7 @@ describe('partner-health-current-page', (): void => {
   it.each(['国内', '海外'])(
     'global cards use the %s overall score rather than the first organization',
     async (scope): Promise<void> => {
-      const { createDqeGateway } = await import('../packages/data-execution/src/dqe/dqe');
+      const { createDqeGateway: createExecutionGateway } = await import('../packages/data-execution/src/dqe/dqe');
       const { createSourceProgram } = await import('../packages/data-execution/src/runtime');
       const { currentHealthResult } = await import('./fixtures/partner-health/current-responses');
       const filters = initialFilterValues(page.filters ?? []);
@@ -106,7 +102,7 @@ describe('partner-health-current-page', (): void => {
         values: [scope],
       });
       const bodies: unknown[] = [];
-      const gateway = createDqeGateway({
+      const gateway = createExecutionGateway({
         fetchImpl: async (_input, init): Promise<Response> => {
           const body: { dsl_list: Array<Parameters<typeof currentHealthResult>[0]> } = JSON.parse(
             String(init?.body),
@@ -123,7 +119,7 @@ describe('partner-health-current-page', (): void => {
       const program = createSourceProgram(page, {
         gateway: {
           ...gateway,
-          async fetchFilterCandidates(): Promise<{ kind: 'values'; candidates: { level: string; value: string; label: string }[] }> {
+          async fetchFilterCandidates(): Promise<{ kind: 'values'; candidates: Array<{ level: string; value: string; label: string }> }> {
             return {
               kind: 'values' as const,
               candidates: [{ level: 'region-dept', value: '全球', label: '全球' }],
@@ -197,7 +193,6 @@ describe('partner-health-current-page', (): void => {
 });
 
 describe('partner-health-interactions', (): void => {
-  const parsePage = __m_parsePage_2;
   const path = 'pages/capabilities/table/table-joins-union-and-recovery.json';
   const document: typeof import('../pages/capabilities/table/table-joins-union-and-recovery.json') =
     JSON.parse(readFileSync(path, 'utf8'));
@@ -491,7 +486,6 @@ describe('partner-health-object-preview', (): void => {
 });
 
 describe('partner-health-scores', (): void => {
-  const parsePage = __m_parsePage_3;
   // 冻结原得分计算修订；当前业务页面由用户提供的完整新文档替换。
   const document: typeof import('./fixtures/partner-health-scoring.json') = JSON.parse(
     readFileSync(new URL('./fixtures/partner-health-scoring.json', import.meta.url), 'utf8'),

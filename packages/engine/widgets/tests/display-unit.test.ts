@@ -103,16 +103,16 @@ it('preserves historical series names and values when unit is absent', (): void 
 });
 it('applies column units to aligned numeric cells and pinned rows, preserving enums and missing text', (): void => {
   const rows = alignTableRows(data);
-  expect(rows.map((row): string => alignedCellText('duration', data, row, undefined, '天'))).toEqual([
-    '12.5 天',
-    '0 天',
-    '-2 天',
-    '—',
-  ]);
-  expect(alignedCellText('category', data, rows[0], undefined, '天')).toBe('甲');
-  expect(alignedCellText('duration', data, rows[0], [{ value: 12.5, label: '已完成' }], '天')).toBe(
-    '已完成',
+  expect(rows.map((row): string => alignedCellText('duration', data, row, { unit: '天' }))).toEqual(
+    ['12.5 天', '0 天', '-2 天', '—'],
   );
+  expect(alignedCellText('category', data, rows[0], { unit: '天' })).toBe('甲');
+  expect(
+    alignedCellText('duration', data, rows[0], {
+      enumValues: [{ value: 12.5, label: '已完成' }],
+      unit: '天',
+    }),
+  ).toBe('已完成');
   const summary = {
     ...data,
     summary: {
@@ -130,7 +130,5 @@ it('applies column units to aligned numeric cells and pinned rows, preserving en
     pinnedTop: { data: 'summary' },
   });
   const pinned = tableRowColumn(column, projected[0], summary);
-  expect(alignedCellText(pinned.field, summary, projected[0], undefined, pinned.unit)).toBe(
-    '15 天',
-  );
+  expect(alignedCellText(pinned.field, summary, projected[0], { unit: pinned.unit })).toBe('15 天');
 });

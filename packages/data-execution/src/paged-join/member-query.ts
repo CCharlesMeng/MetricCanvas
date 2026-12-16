@@ -61,19 +61,19 @@ export function restrictKeys(
     if (entry.dim_name === queryField) {
       assertKeyCondition(entry, isObjectDqeItem(item));
       const values = entry.dim_value_list as unknown[];
-      if (values.length) {
+      if (values.length > 0) {
         allowed = allowed.filter((key): boolean => values.includes(key));
       }
     }
   }
   for (const value of query.filterValues) {
-    if (value.target === 'dimension' && value.queryField === queryField && value.values.length) {
+    if (value.target === 'dimension' && value.queryField === queryField && value.values.length > 0) {
       allowed = allowed.filter((key): boolean =>
         value.operator === '!=' ? !value.values.includes(key) : value.values.includes(key),
       );
     }
   }
-  if (allowed.length) {
+  if (allowed.length > 0) {
     bindQueryResultValues(query, [{ target: 'dimension', queryField, values: allowed }]);
   }
   return allowed;

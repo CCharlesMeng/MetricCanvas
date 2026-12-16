@@ -1,5 +1,5 @@
-import { debugWarn, freezeSortOrders, freezeValueSets } from '@metriccanvas/data-execution/runtime';
 import { mount, unmount, tick } from 'svelte';
+import { debugWarn, freezeSortOrders, freezeValueSets } from '@metriccanvas/data-execution/runtime';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { ExportViewError, type RuntimeDataGateway } from '../../../runtime/src';
 import { prepareExportSnapshots } from '../../../runtime/src/internal';
@@ -60,20 +60,21 @@ function readReportSnapshots(
   return prepareExportSnapshots(
     state.page,
     input.gateway,
-    input.queries,
-    state.filters,
-    signal,
-    undefined,
-    state.currentYear,
-    [],
-    state.sourceViews,
-    input.program,
     {
-      allowPartial: true,
-      displayInputs: state.displaySnapshot,
-      filterRevision: state.filterRevision,
-      now: state.now,
-      pause: reportScheduler(signal),
+      queries: input.queries,
+      filters: state.filters,
+      signal,
+      currentYear: state.currentYear,
+      completeSources: [],
+      views: state.sourceViews,
+      sharedProgram: input.program,
+      options: {
+        allowPartial: true,
+        displayInputs: state.displaySnapshot,
+        filterRevision: state.filterRevision,
+        now: state.now,
+        pause: reportScheduler(signal),
+      },
     },
   );
 }

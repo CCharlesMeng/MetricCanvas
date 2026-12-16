@@ -19,14 +19,13 @@ export function seriesTooltipValue(
   value: unknown,
   locale?: string,
 ): string {
-  return formatChartNumber(
-    formatterValue(value),
-    field.format,
-    field.missingText,
-    field.unit,
-    series.unit,
+  return formatChartNumber(formatterValue(value), {
+    format: field.format,
+    missingText: field.missingText,
+    unit: field.unit,
+    displayUnit: series.unit,
     locale,
-  );
+  });
 }
 
 function tooltipRow(point: TooltipPoint, entry: SeriesTooltipEntry, locale?: string): string {

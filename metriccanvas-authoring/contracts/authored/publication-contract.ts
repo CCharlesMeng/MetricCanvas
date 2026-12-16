@@ -10,8 +10,8 @@ export interface StructureContext {
 }
 interface Node<T> {
   schema: JsonSchema;
-  check(value: unknown, path: string, context: StructureContext): ContractIssue[];
   readonly valueType?: T;
+  check: (value: unknown, path: string, context: StructureContext) => ContractIssue[];
 }
 type Value<N> = N extends Node<infer T> ? T : never;
 const issue = (path: string, code = 'STRUCTURE_ERROR'): ContractIssue[] => [{ code, path }];
@@ -28,7 +28,7 @@ const bool: Node<boolean> = {
   check: (value, path): ContractIssue[] => (typeof value === 'boolean' ? [] : issue(path)),
 };
 const anyValue: Node<unknown> = { schema: {}, check: (): ContractIssue[] => [] };
-function choices<const T extends readonly (string | boolean | null)[]>(
+function choices<const T extends ReadonlyArray<string | boolean | null>>(
   ...values: T
 ): Node<T[number]> {
   return {
@@ -177,7 +177,10 @@ const page: Node<Record<string, unknown>> = {
     if (context.validatePageStructure?.(value)) {
       return [];
     }
-    return issue(path, context.validatePageStructure ? 'PAGE_STRUCTURE_ERROR' : 'PAGE_VALIDATOR_REQUIRED');
+    return issue(
+      path,
+      context.validatePageStructure ? 'PAGE_STRUCTURE_ERROR' : 'PAGE_VALIDATOR_REQUIRED',
+    );
   },
 };
 const candidate = named(
@@ -570,8 +573,8 @@ function validateSummary(check: SummaryCheck, entry: ParameterSummary, path: str
   if (new Set(targets).size !== targets.length) {
     fail(`${path}/targets`);
   }
-  for (const [index, target] of entry.targets.entries()) {
-    if (document.dataSources[target.dataSourceId]?.source?.type !== 'query') {
+  for (const [index, parameterTarget] of entry.targets.entries()) {
+    if (document.dataSources[parameterTarget.dataSourceId]?.source?.type !== 'query') {
       fail(`${path}/targets/${index}/dataSourceId`);
     }
   }
@@ -825,7 +828,7 @@ export function validateCandidateRelations(
 /** No current time check: proof authenticity/expiry and publication authorization belong to trusted ports. */
 export function validateConfirmationRelations(
   value: Confirmation,
-  candidate: Candidate,
+  reviewCandidate: Candidate,
   identity: { actorId: string; workspaceId: string },
 ): ContractIssue[] {
   const errors: ContractIssue[] = [];
@@ -833,7 +836,7 @@ export function validateConfirmationRelations(
   if (value.actorId !== identity.actorId || value.workspaceId !== identity.workspaceId) {
     fail('/actorId');
   }
-  if (!same(value.candidate, candidate.ref) || !same(value.source, candidate.ref.source)) {
+  if (!same(value.candidate, reviewCandidate.ref) || !same(value.source, reviewCandidate.ref.source)) {
     fail('/candidate');
   }
   for (const key of [
@@ -844,21 +847,21 @@ export function validateConfirmationRelations(
     'reviewCanonicalization',
     'leaseId',
   ] as const) {
-    if (!same(value[key], candidate[key])) {
+    if (!same(value[key], reviewCandidate[key])) {
       fail(`/${key}`);
     }
   }
-  if (!candidate.validation.valid) {
+  if (!reviewCandidate.validation.valid) {
     errors.push({ code: 'VALIDATION_BLOCKED', path: '/validation' });
   }
   return errors;
 }
 export function validateCorrectionsRelations(
   value: Corrections,
-  candidate: Candidate,
+  reviewCandidate: Candidate,
 ): ContractIssue[] {
   const ids = new Set<string>();
-  const known = new Set(candidate.parameterSummary.map((entry): string => entry.parameterId));
+  const known = new Set(reviewCandidate.parameterSummary.map((entry): string => entry.parameterId));
   return (value.parameterSelections ?? []).flatMap((entry, index): ContractIssue[] => {
     const invalid = ids.has(entry.parameterId) || !known.has(entry.parameterId);
     ids.add(entry.parameterId);
@@ -892,37 +895,36 @@ export function validateResultRelations(
       fail('/candidate');
       return errors;
     }
-    const candidate = result.candidate;
-    validateCandidateResult(request, candidate);
+    validateCandidateResult(request, result.candidate);
   }
   function validateCandidateResult(
-    request: Exclude<MutationRequest, { kind: 'publish' }>,
-    candidate: Candidate,
+    operationRequest: Exclude<MutationRequest, { kind: 'publish' }>,
+    reviewCandidate: Candidate,
   ): void {
-    if (request.kind === 'prepare') {
+    if (operationRequest.kind === 'prepare') {
       if (
-        !same(candidate.ref.source, request.source) ||
-        candidate.retainDimensionValues !== request.retainDimensionValues
+        !same(reviewCandidate.ref.source, operationRequest.source) ||
+        reviewCandidate.retainDimensionValues !== operationRequest.retainDimensionValues
       ) {
         fail('/candidate');
       }
     } else {
       if (
-        candidate.ref.candidateId !== request.ref.candidateId ||
-        candidate.ref.candidateVersion === request.ref.candidateVersion ||
-        !same(candidate.ref.source, request.ref.source)
+        reviewCandidate.ref.candidateId !== operationRequest.ref.candidateId ||
+        reviewCandidate.ref.candidateVersion === operationRequest.ref.candidateVersion ||
+        !same(reviewCandidate.ref.source, operationRequest.ref.source)
       ) {
         fail('/candidate/ref');
       }
       if (
-        request.corrections.retainDimensionValues !== undefined &&
-        candidate.retainDimensionValues !== request.corrections.retainDimensionValues
+        operationRequest.corrections.retainDimensionValues !== undefined &&
+        reviewCandidate.retainDimensionValues !== operationRequest.corrections.retainDimensionValues
       ) {
         fail('/candidate/retainDimensionValues');
       }
-      for (const selection of request.corrections.parameterSelections ?? []) {
+      for (const selection of operationRequest.corrections.parameterSelections ?? []) {
         if (
-          candidate.parameterSummary.find(
+          reviewCandidate.parameterSummary.find(
             (entry): boolean => entry.parameterId === selection.parameterId,
           )?.selected !== selection.selected
         ) {

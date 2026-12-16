@@ -247,10 +247,10 @@ describe('local-authoring-build-cache', (): void => {
         ],
       ]) {
         await writeFile(path.join(dependency, name), contents);
-        const before = getLocalBuildCacheStats();
-        const actual = await execute(root, cache);
-        expect(delta(before).misses).toBe(1);
-        expect([...actual]).toEqual([...(await execute(root, cache, false))]);
+        const priorStats = getLocalBuildCacheStats();
+        const fresh = await execute(root, cache);
+        expect(delta(priorStats).misses).toBe(1);
+        expect([...fresh]).toEqual([...(await execute(root, cache, false))]);
       }
       const nearer = path.join(root, 'tools/node_modules/example-dependency');
       await mkdir(path.dirname(nearer), { recursive: true });
@@ -305,12 +305,12 @@ describe('local-authoring-build-cache', (): void => {
         await mkdir(folder, { recursive: true });
         await writeFile(
           path.join(folder, 'package.json'),
-          JSON.stringify({ name: index ? 'inner' : 'outer', version: '1.0.0', main: 'index.js' }),
+          JSON.stringify({ name: index > 0 ? 'inner' : 'outer', version: '1.0.0', main: 'index.js' }),
         );
         await writeFile(path.join(folder, 'LICENSE'), 'license');
         await writeFile(
           path.join(folder, 'index.js'),
-          index ? `module.exports = ${index};` : 'module.exports = require("inner");',
+          index > 0 ? `module.exports = ${index};` : 'module.exports = require("inner");',
         );
       }
       await symlink(outer, path.join(installed, 'outer'));
@@ -655,8 +655,8 @@ describe('local-authoring-generation-cache', (): void => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'knowledge-parts-'));
     try {
       let builds = 0;
-      const derive = (cache: KnowledgePartCache, part: string, input: unknown): Promise<{ build: number; input: unknown }> =>
-        cache.derive(part, input, (): { build: number; input: unknown } => ({ build: ++builds, input }));
+      const derive = (store: KnowledgePartCache, part: string, input: unknown): Promise<{ build: number; input: unknown }> =>
+        store.derive(part, input, (): { build: number; input: unknown } => ({ build: ++builds, input }));
       const cache = new KnowledgePartCache('algorithm-1', directory, true);
       const first = await derive(cache, 'example:first', { column: 'time' });
       const second = await derive(cache, 'example:second', { column: 'enum' });
@@ -762,8 +762,8 @@ describe('local-authoring-finish-edit', (): void => {
   const target = path.join(root, 'data-formats-and-compute.json');
   const snapshots: string[] = [];
   const fieldAt = '/sections/10/components/2/props/columns/1/field';
-  type EditSnapshot = { file: string; folder: string; sha256: string };
-  type EditReceipts = {
+  interface EditSnapshot { file: string; folder: string; sha256: string }
+  interface EditReceipts {
     snapshot: EditSnapshot;
     'finish-edit': {
       snapshot: EditSnapshot;
@@ -776,8 +776,8 @@ describe('local-authoring-finish-edit', (): void => {
       validation: { exitCode: number; receipt: { ok: boolean; errors: object[] } };
       error?: string;
     };
-  };
-  type EditedPage = {
+  }
+  interface EditedPage {
     dataSources: { 'numv-sample': { source: { rows: Array<{ amount: number | boolean }> } } };
     meta: { title: string };
     sections: Array<{
@@ -785,7 +785,7 @@ describe('local-authoring-finish-edit', (): void => {
         props: { columns: Array<{ field: { format: string; data?: string; field?: string } }> };
       }>;
     }>;
-  };
+  }
 
   function cli<K extends keyof EditReceipts>(
     command: K,

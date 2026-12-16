@@ -58,7 +58,7 @@ export function finalizationIssue(
   now?: Date,
 ): string | undefined {
   if (!editing.finalizationDates || value?.type !== 'timeRange') {
-    return;
+    return undefined;
   }
   return finalizationMonthIssue(declaration, value.selection, editing.finalizationDates(), now);
 }
@@ -109,7 +109,7 @@ export function initializeFilterValues(
   for (const [id, value] of initial ?? []) {
     const declaration = byId.get(id);
     const timed = declaration?.type === 'timeRange' || declaration?.type === 'timePoint';
-    if (declarations.length && (!declaration || !matchesDeclaration(value, declaration))) {
+    if (declarations.length > 0 && (!declaration || !matchesDeclaration(value, declaration))) {
       throw new Error(`筛选器 ${id} 初值不符合声明`);
     }
     const valid = normalizeWithFinalization(editing, value, declaration, editing.now?.());
@@ -287,7 +287,7 @@ function normalizeDeclaredRange(
   }
   if (
     value.type !== 'timeRange' ||
-    validateCalendarTimeRange(value, declaration.precision).length ||
+    validateCalendarTimeRange(value, declaration.precision).length > 0 ||
     timeFilterBoundaryError(declaration, value, now)
   ) {
     return undefined;
@@ -374,7 +374,7 @@ function invalidDeclaredValue(
   value: FilterValue | null,
   declaration: FilterDeclaration | undefined,
 ): boolean {
-  if (value && !validShape(value)) {
+  if (value != null && !validShape(value)) {
     return true;
   }
   if (

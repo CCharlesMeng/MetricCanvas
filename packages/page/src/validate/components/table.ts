@@ -1,3 +1,4 @@
+import { escapePointer } from '../../json-pointer';
 import { ownEntry } from '../../own-entry';
 import { isFoldingOperator } from '../../compute';
 import { resolveDataSourceFields } from '../../query/data-source';
@@ -17,7 +18,7 @@ import {
   type BindingCheck,
   type ComponentValidationContext,
 } from '../bindings';
-import { escapePointer, schemaError } from '../helpers';
+import { schemaError } from '../helpers';
 
 function checkTableExpand(
   component: Extract<Component, { type: 'table' }>,
@@ -119,7 +120,6 @@ function checkTableColumnPresentation(
         path,
         ctx.page,
         component,
-        ctx.filterIds,
         check,
       ),
     );
@@ -156,14 +156,7 @@ export function validateTable(
     ),
   );
   ctx.errors.push(
-    ...actionErrors(
-      component.props.actions,
-      ctx.componentPath,
-      ctx.page,
-      component,
-      ctx.filterIds,
-      check,
-    ),
+    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, check),
   );
 }
 

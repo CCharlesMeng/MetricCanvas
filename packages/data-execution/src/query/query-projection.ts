@@ -94,14 +94,17 @@ function complexDimensions(value: unknown): boolean {
 }
 
 function requiresWholeQuery(query: DqeQueryDefinition): boolean {
-  return Boolean(
-    query.queryModes || query.timeModes || query.periodAggregation || hasPeriodComparison(query),
+  return (
+    query.queryModes != null ||
+    query.timeModes != null ||
+    query.periodAggregation != null ||
+    hasPeriodComparison(query)
   );
 }
 
 /** Only independent metric outputs are removable. Dimensions always preserve query grain. */
 function projectQuery(source: DataSource, required: ReadonlySet<string>): DataSource {
-  if (source.source.type !== 'query' || source.compute?.length) {
+  if (source.source.type !== 'query' || (source.compute?.length ?? 0) > 0) {
     return source;
   }
   const query = source.source.query;
@@ -172,7 +175,7 @@ export function presentationQuerySources(
   const sources = new Map(Object.entries(page.dataSources));
   let projected = projectComputeDemand(sources, required, full, options.views);
   const explicit = (options.roots ?? []).filter((root): boolean => !projected.required.has(root));
-  if (explicit.length) {
+  if (explicit.length > 0) {
     explicit.forEach((root): Set<string> => full.add(root));
     projected = projectComputeDemand(sources, required, full, options.views);
   }

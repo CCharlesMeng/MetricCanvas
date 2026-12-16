@@ -96,7 +96,7 @@ describe('local-authoring-context-cli', (): void => {
       },
     );
   }
-  type ContextResponse = {
+  interface ContextResponse {
     kind: string;
     documentContext: { status: string; documentAt: string };
     items: Array<{ id: string; owner: string; documentAt?: string; title?: string }>;
@@ -108,7 +108,7 @@ describe('local-authoring-context-cli', (): void => {
     next: string;
     offset: number;
     scope?: string;
-  };
+  }
 
   function read(args: string[]): ContextResponse {
     const result = execute(args);
@@ -572,10 +572,10 @@ describe('local-authoring-contract-cli', (): void => {
     } while (next);
     return items;
   }
-  type ContractPage = {
+  interface ContractPage {
     sections: Array<{ components: Array<{ props: { toolbar?: { export: { format: string } } } }> }>;
     dataSources: Record<string, { source: { type: string; rows: Array<{ payload: string }> } }>;
-  };
+  }
 
   function original(): ContractPage {
     return JSON.parse(
@@ -710,7 +710,7 @@ describe('local-authoring-query-cli', (): void => {
       timeout: 15_000,
       env: { PATH: process.env.PATH },
     });
-  type KnowledgeViews = {
+  interface KnowledgeViews {
     outline: { items: Array<{ type: string; path: string }> };
     snippet: {
       value: { field: { format: { type: string; pattern: string } } };
@@ -724,7 +724,7 @@ describe('local-authoring-query-cli', (): void => {
     placement: { path: string; parentRequired: string[]; contextRules: Array<{ id: string }> };
     shape: { items: Array<{ kind: string }> };
     text: { items: Array<{ text: string }> };
-  };
+  }
   type KnowledgeResponse<A extends string[]> = A extends ['find', '--kind', 'schema', ...string[]]
     ? { items: Array<{ id: string; path: string; owner: string }> }
     : A extends ['find', ...string[]]
@@ -753,7 +753,7 @@ describe('local-authoring-query-cli', (): void => {
       if (!table) {
         throw new Error('Missing table in example outline');
       }
-      const at = table.path + '/props/columns/1';
+      const at = `${table.path}/props/columns/1`;
       const snippet = read(['show', '--id', id, '--select', 'snippet', '--at', at]);
       expect(snippet.value.field.format).toEqual({ type: 'time', pattern: 'YYYY-MM-DD HH:mm:ss' });
       expect(snippet.contextRules).toContainEqual({

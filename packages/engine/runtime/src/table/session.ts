@@ -7,24 +7,24 @@ import {
 } from '@metriccanvas/page/internal';
 import { columnViewBehaviorChanged, reconcileColumnView } from './reconcile-view';
 
-export type TableSession = {
+export interface TableSession {
   snapshot: () => TableQueryView;
   invalidate: () => number;
   readonly generation: number;
   readonly signal: AbortSignal;
-  setPage(pageIndex: number): boolean;
-  setPageSize(pageSize: number): boolean;
-  setSort(sort: TableQueryView['sort']): boolean;
-  setHeaders(filters: TableHeaderFilters, field?: string): boolean;
-  setSearch(search: NonNullable<TableQueryView['search']>): boolean;
-  reconcileColumns(columns: TableColumnPresentation, notify?: boolean): boolean;
-  initializeDefaults(next: TableQueryView, defaults?: TableQueryView): boolean;
-  resetDefault(next?: TableQueryView): boolean;
-  resetPresentation(): boolean;
-  resetPage(): boolean;
-  correct(next: TableQueryView, expectedGeneration: number): boolean;
-  dispose(): void;
-};
+  setPage: (pageIndex: number) => boolean;
+  setPageSize: (pageSize: number) => boolean;
+  setSort: (sort: TableQueryView['sort']) => boolean;
+  setHeaders: (filters: TableHeaderFilters, field?: string) => boolean;
+  setSearch: (search: NonNullable<TableQueryView['search']>) => boolean;
+  reconcileColumns: (columns: TableColumnPresentation, notify?: boolean) => boolean;
+  initializeDefaults: (next: TableQueryView, defaults?: TableQueryView) => boolean;
+  resetDefault: (next?: TableQueryView) => boolean;
+  resetPresentation: () => boolean;
+  resetPage: () => boolean;
+  correct: (next: TableQueryView, expectedGeneration: number) => boolean;
+  dispose: () => void;
+}
 
 /** Sole writer of committed table state. Draft strings never enter this module. */
 export function createTableSession(
@@ -163,8 +163,8 @@ export function createTableSession(
   };
 }
 function changedRuleField(
-  before: readonly { field: string }[],
-  after: readonly { field: string }[],
+  before: ReadonlyArray<{ field: string }>,
+  after: ReadonlyArray<{ field: string }>,
 ): string | undefined {
   const previous = Object.fromEntries(
     before.map((rule): [string, { field: string }] => [rule.field, rule]),

@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { headerDeclarations, usesIocRegion, resolveHeaderBinding } from '../ioc/header-binding';
 import { filterURLKeys } from '../filters/filter-url';
 export { filterURLKeys, readLevelURLSelection } from '../filters/filter-url';
@@ -41,7 +42,7 @@ export function navigationErrors(page: Page): TypedError[] {
               for (const [id, target] of Object.entries(column.navigateBySource.cases)) {
                 targets.push([
                   target,
-                  `${columnPath}/${index}/navigateBySource/cases/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`,
+                  `${columnPath}/${index}/navigateBySource/cases/${escapePointer(id)}`,
                 ]);
               }
             }

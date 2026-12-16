@@ -18,14 +18,12 @@ export async function queryJoinCandidates(
   page: Page,
   data: PagedJoinDataSource,
   request: ColumnCandidatesRead,
-  runner: QueryRunner,
-  scope: string,
-  signal?: AbortSignal,
+  { runner, scope, signal }: { runner: QueryRunner; scope: string; signal?: AbortSignal },
 ): Promise<ColumnCandidatesPage> {
   const projection = data.source.projection[request.field];
   const owner = projection?.member;
   const member = data.source.members[owner];
-  if (!member?.canSelectPage || (data.source.records && owner !== data.source.domainMember)) {
+  if (!member?.canSelectPage || (data.source.records != null && owner !== data.source.domainMember)) {
     return { kind: 'unavailable' };
   }
   const source = page.dataSources[member.source];

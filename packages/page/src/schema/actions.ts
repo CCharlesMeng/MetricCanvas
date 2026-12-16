@@ -1,6 +1,6 @@
+import { z } from 'zod';
 import { interactionShape } from './condition';
 import { navigationTargetZ, navigationBindingZ } from './navigation';
-import { z } from 'zod';
 import { componentIdZ, fieldNameZ, fieldReferenceZ, idZ, valueFormatPresetZ } from './primitives';
 
 const detailTitleZ = z

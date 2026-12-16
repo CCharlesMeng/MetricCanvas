@@ -25,7 +25,7 @@ interface ParsedArgs {
 
 function parseCliArgs(argv: readonly string[]): ParsedArgs {
   const [command = 'help', ...rest] = argv;
-  const flags: Record<string, string[]> = {};
+  const flags: Record<string, string[]> = Object.create(null);
   const booleans = new Set<string>();
   for (let i = 0; i < rest.length; i++) {
     const token = rest[i];
@@ -80,10 +80,10 @@ function walkDirectory(dir: string, out: string[]): void {
 function readGlossaryFile(filePath: string, locale: string): Record<string, string> {
   const raw = JSON.parse(readFileSync(filePath, 'utf8')) as Record<string, unknown>;
   const locales = raw.locales as Record<string, Record<string, string>> | undefined;
-  if (locales && typeof locales === 'object' && locales[locale]) {
+  if (locales && typeof locales === 'object' && Object.hasOwn(locales, locale) && locales[locale]) {
     return { ...locales[locale] };
   }
-  const flat: Record<string, string> = {};
+  const flat: Record<string, string> = Object.create(null);
   for (const [k, v] of Object.entries(raw)) {
     if (typeof v === 'string') {
       flat[k] = v;
@@ -169,7 +169,7 @@ function emitOutput(payload: unknown, outPath?: string): void {
   }
 }
 
-type PageInput = { id: string; document: { id?: string } };
+interface PageInput { id: string; document: { id?: string } }
 
 function runMine(args: ParsedArgs): number {
   const dirs = args.flags.dir ?? args.flags.page ?? [];
@@ -190,14 +190,14 @@ function runMine(args: ParsedArgs): number {
   return 0;
 }
 
-type ExtractionSummary = {
+interface ExtractionSummary {
   file: string;
   totalUnique: number;
   coveredByGlossary: number;
   coveredByPage: number;
   pendingCount: number;
   staleCount: number;
-};
+}
 
 function runExtract(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
@@ -248,7 +248,7 @@ function runExtract(args: ParsedArgs): number {
   return 0;
 }
 
-type FormatSummary = {
+interface FormatSummary {
   file: string;
   added: number;
   updated: number;
@@ -256,7 +256,7 @@ type FormatSummary = {
   missingCount: number;
   versionUpgraded: boolean;
   dryRun: boolean;
-};
+}
 
 function runFormat(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];
@@ -307,14 +307,14 @@ function runFormat(args: ParsedArgs): number {
   return 0;
 }
 
-type ValidationSummary = {
+interface ValidationSummary {
   file: string;
   ok: boolean;
   validateErrorCount: number;
   validateErrors: ReturnType<typeof validate>;
   i18nIssueCount: number;
   i18nIssues: ReturnType<typeof checkPageI18n>['issues'];
-};
+}
 
 function runCheck(args: ParsedArgs): number {
   const targets = args.flags.page ?? args.flags.dir ?? [];

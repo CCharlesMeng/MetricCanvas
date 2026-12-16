@@ -27,35 +27,59 @@ function postWorkerError(id: number, cause: unknown): void {
   });
 }
 
-function encodeSingleBitmap(data: Extract<PngWorkerRequest, { kind: 'single' }>): void {
-  const { width: w, height: h } = data.bitmap;
-  validatePngSize(w, h);
-  const canvas = new OffscreenCanvas(w, h);
+async function encodeSingleBitmap(
+  data: Extract<PngWorkerRequest, { kind: 'single' }>,
+): Promise<void> {
+  let canvas: OffscreenCanvas | undefined;
   try {
-    const context = requireContext(canvas);
-    context.drawImage(data.bitmap, 0, 0);
+    try {
+      const { width: w, height: h } = data.bitmap;
+      validatePngSize(w, h);
+      canvas = new OffscreenCanvas(w, h);
+      requireContext(canvas).drawImage(data.bitmap, 0, 0);
+    } finally {
+      data.bitmap.close();
+    }
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    assertPngByteLimit(blob.size);
+    port.postMessage({ id: data.id, kind: 'file', blob });
+  } catch (cause) {
+    postWorkerError(data.id, cause);
+  } finally {
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  }
+}
+
+function appendBitmap(data: Extract<PngWorkerRequest, { kind: 'bitmap' }>): void {
+  try {
+    if (!encoder || data.top !== encoder.rows || data.bitmap.width !== width) {
+      throw Error('图片像素块顺序或宽度无效');
+    }
+    // Read at most 32 RGBA rows, independent of the report's full height.
+    const canvas = new OffscreenCanvas(width, Math.min(32, data.bitmap.height));
+    try {
+      const context = requireContext(canvas, true);
+      for (let top = 0; top < data.bitmap.height; top += canvas.height) {
+        const count = Math.min(canvas.height, data.bitmap.height - top);
+        context.drawImage(data.bitmap, 0, top, width, count, 0, 0, width, count);
+        encoder.push(context.getImageData(0, 0, width, count).data, count);
+      }
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   } finally {
     data.bitmap.close();
   }
-  void canvas
-    .convertToBlob({ type: 'image/png' })
-    .then((blob): void => {
-      assertPngByteLimit(blob.size);
-      port.postMessage({ id: data.id, kind: 'file', blob });
-    })
-    .catch((cause): void => {
-      postWorkerError(data.id, cause);
-    })
-    .finally((): void => {
-      canvas.width = 0;
-      canvas.height = 0;
-    });
 }
 
 port.onmessage = ({ data }): void => {
   try {
     if (data.kind === 'single') {
-      encodeSingleBitmap(data);
+      void encodeSingleBitmap(data);
       return;
     }
     if (data.kind === 'start') {
@@ -65,26 +89,7 @@ port.onmessage = ({ data }): void => {
       width = data.width;
       encoder = createPngEncoder(width, data.height);
     } else if (data.kind === 'bitmap') {
-      try {
-        if (!encoder || data.top !== encoder.rows || data.bitmap.width !== width) {
-          throw Error('图片像素块顺序或宽度无效');
-        }
-        // Read at most 32 RGBA rows, independent of the report's full height.
-        const canvas = new OffscreenCanvas(width, Math.min(32, data.bitmap.height));
-        try {
-          const context = requireContext(canvas, true);
-          for (let top = 0; top < data.bitmap.height; top += canvas.height) {
-            const count = Math.min(canvas.height, data.bitmap.height - top);
-            context.drawImage(data.bitmap, 0, top, width, count, 0, 0, width, count);
-            encoder.push(context.getImageData(0, 0, width, count).data, count);
-          }
-        } finally {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-      } finally {
-        data.bitmap.close();
-      }
+      appendBitmap(data);
     } else {
       if (!encoder) {
         throw Error('图片任务未初始化');

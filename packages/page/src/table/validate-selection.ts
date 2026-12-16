@@ -32,7 +32,7 @@ function completeQuery(page: Page, id: string, allowDistinct = false): boolean {
     source?.source.type !== 'query' ||
     source.source.resultScope !== 'complete' ||
     hasUnsupportedCompute ||
-    queryResultDependencies(source).length
+    queryResultDependencies(source).length > 0
   ) {
     return false;
   }

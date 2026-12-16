@@ -144,7 +144,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   function find(input: AiSummaryGenerationInput, retry: boolean): Entry {
     prune();
     const cached = entries.get(input.key);
-    if (cached && (!retry || cached.state !== 'complete')) {
+    if (cached != null && (!retry || cached.state !== 'complete')) {
       return cached;
     }
     const snapshot = initialSnapshot(input.initialBody, retry);

@@ -41,7 +41,9 @@ it('renders and exports enum labels while preserving unknown, missing and raw va
   }
   const rows = projectTableRows(data, table.props);
   expect(
-    rows.map((row): string => alignedCellText(column.field, data, row, column.enumValues)),
+    rows.map((row): string =>
+      alignedCellText(column.field, data, row, { enumValues: column.enumValues }),
+    ),
   ).toEqual(['项目商务框架', '项目非框架', '9', '—']);
   const bytes = await encodeTableWorkbook(table, data, new AbortController().signal);
   const workbook = new ExcelJS.Workbook();

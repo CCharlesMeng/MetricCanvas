@@ -206,12 +206,12 @@ const codes = [
   'INVALID_EVALUATION_CONTEXT',
   ...ERROR_TYPES,
 ];
-type ExtensionDefinition = {
+interface ExtensionDefinition {
   inputSchema: { definitions: Record<string, unknown> };
   outputSchema: object;
   errorCodes: string[];
   sideEffects: 'none';
-};
+}
 
 const describe = (inputSchema: object, outputSchema: object, errorCodes: string[]): ExtensionDefinition => ({
   inputSchema: { ...inputSchema, definitions: sourceDefinitions() },

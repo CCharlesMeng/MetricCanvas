@@ -84,11 +84,12 @@ export function isFileSizeAdvisory(file) {
 export function summarize(files) {
   const functions = files.flatMap((file) => file.functions);
   const decisions = functions.reduce((sum, row) => sum + row.selfCC - 1, 0);
+  const averageDecisions = functions.length > 0 ? decisions / functions.length : null;
   return {
     files: files.length,
     functions: functions.length,
     decisions,
-    average: functions.length ? 1 + decisions / functions.length : null,
+    average: averageDecisions === null ? null : 1 + averageDecisions,
     maximum: Math.max(0, ...functions.map((row) => row.selfCC)),
     overFunctionMaximum: functions.filter((row) => row.selfCC > limits.functionMaximum).length,
     overSubtreeMaximum: functions.filter(isSubtreeViolation).length,
@@ -162,7 +163,7 @@ function fileMetadata(repository, file, source = readFileSync(resolve(repository
 function measureJavaScript(metadata) {
   const { file, source, ...identity } = metadata;
   const script = file.endsWith('.svelte') ? svelteScript(file, source) : source;
-  const measured = measureSource(file.endsWith('.svelte') ? file + '.ts' : file, script);
+  const measured = measureSource(file.endsWith('.svelte') ? `${file}.ts` : file, script);
   return {
     file,
     ...identity,
@@ -473,13 +474,12 @@ export function collectFileSizeAdvisories(files) {
 export function audit(
   repository = root,
   python = resolveMetricCanvasPython(repository),
-  sourceRef,
+  sourceRef = undefined,
 ) {
-  const commit = execFileSync(
-    'git',
-    ['rev-parse', '--verify', (sourceRef ?? 'HEAD') + '^{commit}'],
-    { cwd: repository, encoding: 'utf8' },
-  ).trim();
+  const commit = execFileSync('git', ['rev-parse', '--verify', `${sourceRef ?? 'HEAD'}^{commit}`], {
+    cwd: repository,
+    encoding: 'utf8',
+  }).trim();
   const metadata = sourceRef
     ? baselineMetadata(repository, commit)
     : inventory(repository).map((file) => fileMetadata(repository, file));

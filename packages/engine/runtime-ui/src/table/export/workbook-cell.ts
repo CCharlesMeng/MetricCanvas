@@ -159,15 +159,12 @@ function limitedNumberCell(
   value: number,
   locale?: string,
 ): CellObject {
-  const text = alignedCellText(
-    column.field,
-    data,
-    row,
-    column.enumValues,
-    column.unit,
-    column.absoluteDisplayLimit,
+  const text = alignedCellText(column.field, data, row, {
+    enumValues: column.enumValues,
+    unit: column.unit,
+    absoluteDisplayLimit: column.absoluteDisplayLimit,
     locale,
-  );
+  });
   const arrow = alignedCellArrow(column, data, row);
   let display = text;
   if (arrow) {

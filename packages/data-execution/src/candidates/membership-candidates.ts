@@ -19,7 +19,7 @@ export function inheritMembershipCandidates(
   gateway: RuntimeDataGateway,
   base: RuntimeDataGateway,
 ): RuntimeDataGateway {
-  if (gateway.fetchFilterCandidates && !supportsMembershipCandidates(base)) {
+  if (gateway.fetchFilterCandidates != null && !supportsMembershipCandidates(base)) {
     dimensionOnlyCandidates(gateway.fetchFilterCandidates);
   }
   return gateway;

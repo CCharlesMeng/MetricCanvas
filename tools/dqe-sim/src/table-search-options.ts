@@ -1,6 +1,7 @@
 import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/table-search-options.json';
 import type { DqeSimItemResult } from './execute';
+import { isWindowInteger } from './page-window';
 import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
@@ -34,15 +35,15 @@ function searchPredicate(input: unknown): ((row: RecordValue) => boolean) | unde
 function pageWindow(order: RecordValue): { offset: number; end: number | undefined } | undefined {
   const offset = order.offset ?? 0;
   const limit = order.limit;
-  if (!Number.isSafeInteger(offset) || Number(offset) < 0) {
+  if (!isWindowInteger(offset, 0)) {
     return undefined;
   }
-  if (limit !== undefined && (!Number.isSafeInteger(limit) || Number(limit) < 1)) {
+  if (limit !== undefined && !isWindowInteger(limit, 1)) {
     return undefined;
   }
   return {
-    offset: Number(offset),
-    end: limit === undefined ? undefined : Number(offset) + Number(limit),
+    offset,
+    end: limit === undefined ? undefined : offset + limit,
   };
 }
 
@@ -55,9 +56,9 @@ export function executeTableSearchOptions(input: unknown): DqeSimItemResult | un
   ) {
     return undefined;
   }
-  const result = (valid: boolean, rows: RecordValue[], count = rows.length): DqeSimItemResult => ({
+  const result = (valid: boolean, data: RecordValue[], count = data.length): DqeSimItemResult => ({
     code: valid ? 'SUCCESS' : 'DQE_SIM_UNSUPPORTED_QUERY',
-    data: rows,
+    data,
     total_count: count,
     dqe: {
       columns: [],

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, vi, describe } from 'vitest';
 import { hierarchyFixture, hierarchySim, choose } from './hierarchy-fixture';
 import {
@@ -11,7 +12,6 @@ import { createRowExpansionController } from '../src/table/expansion';
 import { orchestrate } from '../src/orchestrator';
 import { createFilterState } from '../src/filter-state';
 import { initialQuerySourceIds } from '../../../data-execution/src/query/source-scope';
-import { readFileSync } from 'node:fs';
 import { parsePage } from '@metriccanvas/page';
 import { type Row, flattenPageComponents, type TableComponent } from '@metriccanvas/page/internal';
 import { type DataGatewayResult, type FilterValues, type RuntimeDataGateway } from '../src';
@@ -86,6 +86,23 @@ function parseLegacyHierarchy(
 
 describe('hierarchy-selection', (): void => {
   const parent = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
+  it('requires an own row binding for private filters with inherited names', (): void => {
+    const { page, table, filters } = hierarchyFixture();
+    const input = table.props.rowExpansion?.data;
+    if (input?.type !== 'query') {
+      throw new Error('Expected an expansion query');
+    }
+    const id = '__proto__';
+    page.filters = [{ id, type: 'dimension', dimension: 'h_region' }];
+    input.filters = [id];
+    input.bindings = { [id]: { source: 'row', field: 'region-id' } };
+    const read = (): FilterValues => rowExpansionFilters(page, table, parent, { filters, params: new Map() });
+    expect(read().get(id)).toMatchObject({ values: ['R01'] });
+    expect(filters.has(id)).toBe(false);
+    input.bindings = {};
+    expect(read).toThrow('详情参数不完整');
+  });
+
   it('rejects stale child inputs when the table loses its expansion or selection', (): void => {
     const { page, table, filters } = hierarchyFixture();
     const context = { filters, params: new Map() };
@@ -276,7 +293,7 @@ describe('hierarchy-selection', (): void => {
       await sim.close();
     }
   });
-  it('preserves expansion and committed child state on common refresh, resets its page before one request and honors manual collapse', async (): Promise<void> => {
+  it('preserves expansion and committed state on refresh, resets paging before one request and honors manual collapse', async (): Promise<void> => {
     const { page, table, filters } = hierarchyFixture();
     const sim = await hierarchySim();
     const calls: number[] = [];
@@ -291,9 +308,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      filters,
-      new Map(),
-      (): void => {},
+      {
+        filters,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       control.sync(
@@ -362,9 +381,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       sim.gateway,
-      selected,
-      new Map(),
-      (): void => {},
+      {
+        filters: selected,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       control.sync([parent], { filters: selected, params: new Map() }, receipt, parent);
@@ -445,9 +466,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      filters,
-      new Map(),
-      (): void => {},
+      {
+        filters,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     const context = { filters, params: new Map() };
     try {
@@ -515,9 +538,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      filters,
-      new Map(),
-      (): void => {},
+      {
+        filters,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       control.sync(
@@ -570,9 +595,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       sim.gateway,
-      selected,
-      new Map(),
-      (): void => {},
+      {
+        filters: selected,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     const first = {
       status: 'selected' as const,
@@ -625,9 +652,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      new Map(),
-      new Map(),
-      (): void => {},
+      {
+        filters: new Map(),
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       await expect

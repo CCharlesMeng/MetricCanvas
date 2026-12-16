@@ -33,7 +33,7 @@ export function cascadeSourceIds(sources: DataSources): Set<string> {
   const ids = new Set<string>();
   for (const [id, source] of Object.entries(sources)) {
     const dependencies = queryResultDependencies(source);
-    if (dependencies.length) {
+    if (dependencies.length > 0) {
       ids.add(id);
       dependencies.forEach((value): Set<string> => ids.add(value));
     }

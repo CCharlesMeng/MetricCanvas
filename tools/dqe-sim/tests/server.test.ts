@@ -100,6 +100,7 @@ describe('DQE Sim HTTP 契约', (): void => {
       [{ ...item, filter: { ...filter, metrics: [{}] } }, '仅支持 filter.metrics=[]'],
       [{ ...item, filter, order: { limit: 0 } }, 'order 必须为 {} 或包含非负 offset/正整数 limit'],
       [{ ...item, filter }, '仅支持场景定义的 2 个维度筛选'],
+      [dqeItem(['核心NA', '']), '不支持的客户级别:'],
     ];
     for (const [query, retDesc] of cases) {
       const response = await execute(baseUrl, query);
@@ -168,7 +169,7 @@ describe('DQE Sim HTTP 契约', (): void => {
     const baseUrl = await listen();
     const queries = Object.values(flowFixtureJson.queries);
     type FlowQuery = (typeof queries)[number];
-    type FlowRequest = {
+    interface FlowRequest {
       output_dims: string[];
       output_metrics: string[];
       filter: { time: FlowQuery['time'] } & (
@@ -176,7 +177,7 @@ describe('DQE Sim HTTP 契约', (): void => {
         | { dims: []; metrics: [] }
       );
       order: Extract<FlowQuery, { order: unknown }>['order'] | Record<string, never>;
-    };
+    }
     const response = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

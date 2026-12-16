@@ -17,10 +17,17 @@ export async function executePagedJoin(
   plan: PagedJoinPlan,
   runner: QueryRunner,
   scope: string,
-  signal?: AbortSignal,
-  complete = false,
-  progress?: ScreenProgressSink,
-  maxRows?: number,
+  {
+    signal,
+    complete = false,
+    progress,
+    maxRows,
+  }: {
+    signal?: AbortSignal;
+    complete?: boolean;
+    progress?: ScreenProgressSink;
+    maxRows?: number;
+  } = {},
 ): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> {
   signal?.throwIfAborted();
   if (plan.strategy === 'queryPage') {
@@ -56,9 +63,11 @@ async function executeSelectedJoin(
       selection = await run(owner, memberQuery(plan, owner, pageIndex));
     }
   }
-  const selected = memberRows(plan, owner, selection, undefined, {
-    offset: pageIndex * plan.view.pageSize,
-    limit: plan.view.pageSize,
+  const selected = memberRows(plan, owner, selection, {
+    window: {
+      offset: pageIndex * plan.view.pageSize,
+      limit: plan.view.pageSize,
+    },
   });
   const keys = [...selected.keys()];
   const state = createJoinProgress(
@@ -77,7 +86,7 @@ async function executeSelectedJoin(
   );
   state.accept(owner, selected, keys);
   const members = state.members;
-  if (keys.length) {
+  if (keys.length > 0) {
     await Promise.all(
       [...plan.members.keys()]
         .filter((id): boolean => id !== plan.selection)
@@ -88,12 +97,9 @@ async function executeSelectedJoin(
           try {
             state.accept(
               id,
-              memberRows(
-                plan,
-                id,
-                allowed.length ? await run(id, query) : rawSnapshot([], 0),
-                allowed,
-              ),
+              memberRows(plan, id, allowed.length > 0 ? await run(id, query) : rawSnapshot([], 0), {
+                keys: allowed,
+              }),
               allowed,
             );
           } catch (cause) {
@@ -105,7 +111,7 @@ async function executeSelectedJoin(
   }
   signal?.throwIfAborted();
   state.finish();
-  const rows = keys.length ? projectRows(plan, keys, members) : [];
+  const rows = keys.length > 0 ? projectRows(plan, keys, members) : [];
   if (selection.status !== 'ready' && selection.status !== 'empty') {
     throw rowFailure('选页未完成');
   }
@@ -136,7 +142,7 @@ async function runMemberQuery(
     dataSourceIds: [plan.source.source.members[id].source],
   };
   if (isObjectDqeItem(query.body.dsl_list[0]) && !query.pagination) {
-    return fetchComplete(query, runner, scope, signal, diagnostics, {
+    return fetchComplete(query, { runner, scope, signal }, diagnostics, {
       trustedComplete: true,
       maxRows,
     });
@@ -154,7 +160,7 @@ async function executeCompleteJoin(
   const domain = memberRows(plan, domainId, await run(domainId));
   const keys = [...domain.keys()];
   const members = new Map([[domainId, domain]]);
-  if (keys.length) {
+  if (keys.length > 0) {
     await Promise.all(
       [...plan.members.keys()]
         .filter((id): boolean => id !== domainId)
@@ -164,12 +170,9 @@ async function executeCompleteJoin(
           const allowed = restrictKeys(query, member.key.queryField, keys);
           members.set(
             id,
-            memberRows(
-              plan,
-              id,
-              allowed.length ? await run(id, query) : rawSnapshot([], 0),
-              allowed,
-            ),
+            memberRows(plan, id, allowed.length > 0 ? await run(id, query) : rawSnapshot([], 0), {
+              keys: allowed,
+            }),
           );
         }),
     );

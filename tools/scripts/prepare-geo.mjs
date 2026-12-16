@@ -63,7 +63,9 @@ function centroid(geometry) {
     let cx = 0;
     let cy = 0;
     for (let i = 0; i < ring.length - 1; i++) {
-      const cross = ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+      const forward = ring[i][0] * ring[i + 1][1];
+      const backward = ring[i + 1][0] * ring[i][1];
+      const cross = forward - backward;
       area += cross;
       cx += (ring[i][0] + ring[i + 1][0]) * cross;
       cy += (ring[i][1] + ring[i + 1][1]) * cross;

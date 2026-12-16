@@ -8,7 +8,7 @@ export function autoPageEligible(plan: PagedJoinPlan): boolean {
   if (!records || !source.members[source.domainMember].canSelectPage) {
     return false;
   }
-  if (records.maxRows !== undefined || Object.keys(records.timeFilters ?? {}).length) {
+  if (records.maxRows !== undefined || Object.keys(records.timeFilters ?? {}).length > 0) {
     return false;
   }
   if (plan.view.sort.length !== 1) {

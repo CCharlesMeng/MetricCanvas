@@ -79,14 +79,12 @@ export async function exportVisibleTable(input: {
       }
       const data = await prepareTableExport({ ...captured, controller });
       controller.signal.throwIfAborted();
-      await deliverTableExport(
-        component,
-        data,
-        controller.signal,
-        input.page.id,
-        input.exportHandler,
-        input.locale,
-      );
+      await deliverTableExport(component, data, {
+        signal: controller.signal,
+        pageId: input.page.id,
+        handler: input.exportHandler,
+        locale: input.locale,
+      });
     });
   } catch {
     /* Task feedback belongs to the existing export controller. */

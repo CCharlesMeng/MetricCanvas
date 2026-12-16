@@ -158,8 +158,7 @@ it('passes cancellation and diagnostics through, ignores late receipts and stops
       request(),
       fetchData,
       { mode: 'fullQuery', batchSize: 1 },
-      context,
-      controller.signal,
+      { context, signal: controller.signal },
     ),
   ).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
   expect(fetchData).toHaveBeenCalledTimes(1);

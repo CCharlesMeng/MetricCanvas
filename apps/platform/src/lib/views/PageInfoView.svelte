@@ -77,4 +77,20 @@
     onclick={(): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory)}
   >取消</Button></div></form>{/if}
 {#if error}<p role="alert">{error}</p>{/if}</section>
-<style>.info-view{box-sizing:border-box;display:flex;flex-direction:column;gap:24px;padding:24px;overflow:auto;height:100%;background:#f5f5f5}header{display:flex;align-items:center;gap:24px;flex:none}h1{font-size:20px;margin:0}form{box-sizing:border-box;flex:1;width:100%;background:#fff;border-radius:8px;padding:24px}.actions{display:flex;gap:12px;margin-top:24px}[role=alert]{color:#f23030}</style>
+<style>
+  .info-view {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+    overflow: auto;
+    height: 100%;
+    background: #f5f5f5;
+  }
+  header { display: flex; align-items: center; gap: 24px; flex: none }
+  h1 { font-size: 20px; margin: 0 }
+  form { box-sizing: border-box; flex: 1; width: 100%; background: #fff; border-radius: 8px; padding: 24px }
+  .actions { display: flex; gap: 12px; margin-top: 24px }
+  [role=alert] { color: #f23030 }
+</style>

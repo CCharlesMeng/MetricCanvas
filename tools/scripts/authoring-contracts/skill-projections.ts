@@ -76,17 +76,17 @@ export async function writeMcContent(outputs: OutputMap, platformFacts: OutputMa
   }
 }
 
-type SkillEntry = {
+interface SkillEntry {
   id: string;
   entrypoint: string;
   referenceProjection?: string;
   mcpServer?: string;
-};
-type SkillBundle = {
+}
+interface SkillBundle {
   skill?: { entrypoint?: string };
   skills?: SkillEntry[];
   toolServices?: Record<string, { module?: string; platformProtocolVersion?: string }>;
-};
+}
 
 function validateSkillEntry(entry: SkillEntry, bundle: SkillBundle, seen: Set<string>): void {
   if (

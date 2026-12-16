@@ -1,12 +1,12 @@
 import {
   arrayAt,
   componentProps,
+  type InvariantDefinition,
   queryAt,
   recordAt,
   recordsAt,
   recordsWithText,
-} from '../conformance-vectors/shared.ts';
-import type { InvariantDefinition } from '../page-conformance-vectors';
+} from './shared.ts';
 /** Contract vectors exercise the same complete page used in Playground. */
 export const columnInvariants: InvariantDefinition[] = [
   {

@@ -19,7 +19,7 @@ import type { ConformanceCase, InvariantDefinition } from './conformance-vectors
 import { structureAndActionInvariants } from './conformance-vectors/structure-and-actions.ts';
 import { tableAndPaginationInvariants } from './conformance-vectors/tables-and-pagination.ts';
 import { periodAggregationInvariant } from './conformance-vectors/period-aggregation-conformance';
-import { columnInvariants } from './table/column-conformance';
+import { columnInvariants } from './conformance-vectors/column-conformance';
 
 export type { ConformanceCase, InvariantDefinition };
 
@@ -222,9 +222,9 @@ function assembleInvariants(): InvariantDefinition[] {
   const emitted = new Set<string>();
   for (const key of CANONICAL_INVARIANT_ORDER) {
     if (key === COLUMN_INVARIANT_SLOT) {
-      for (const item of columnInvariants) {
-        ordered.push(item);
-        emitted.add(item.id);
+      for (const invariant of columnInvariants) {
+        ordered.push(invariant);
+        emitted.add(invariant.id);
       }
       continue;
     }

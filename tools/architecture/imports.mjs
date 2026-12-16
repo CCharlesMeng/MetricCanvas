@@ -18,7 +18,7 @@ function moduleReference(node) {
     return [node.moduleReference.expression.text, node.isTypeOnly];
   }
   if (!ts.isCallExpression(node)) {
-    return;
+    return undefined;
   }
   const call = node.expression;
   if (
@@ -28,25 +28,22 @@ function moduleReference(node) {
     const arg = node.arguments[0];
     return [arg && ts.isStringLiteralLike(arg) ? arg.text : undefined, false];
   }
+  return undefined;
 }
 
 function scriptReferences(file, script) {
   const ast = ts.createSourceFile(file, script, ts.ScriptTarget.Latest, true);
   if (ast.parseDiagnostics.length) {
-    throw Error(
-      file + ': ' + ts.flattenDiagnosticMessageText(ast.parseDiagnostics[0].messageText, '\n'),
-    );
+    const message = ts.flattenDiagnosticMessageText(ast.parseDiagnostics[0].messageText, '\n');
+    throw Error(`${file}: ${message}`);
   }
   const found = [];
   function visit(node) {
     const ref = moduleReference(node);
     if (ref) {
       if (!ref[0]) {
-        throw Error(
-          file +
-            ': cannot resolve computed module at line ' +
-            (ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1),
-        );
+        const line = ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1;
+        throw Error(`${file}: cannot resolve computed module at line ${line}`);
       }
       found.push(ref);
     }
@@ -63,7 +60,7 @@ function templateImports(node, found, file) {
   if (node.type === 'ImportExpression') {
     const spec = node.source.value ?? literalTemplate(node.source);
     if (typeof spec !== 'string') {
-      throw Error(file + ': unresolved import in Svelte template');
+      throw Error(`${file}: unresolved import in Svelte template`);
     }
     found.push([spec, false]);
   } else if (node.type === 'TSImportType' && typeof node.argument?.literal?.value === 'string') {
@@ -88,7 +85,7 @@ function references(file, source) {
   const found = [ast.module, ast.instance]
     .filter(Boolean)
     .flatMap(({ content }) =>
-      scriptReferences(file + '.ts', source.slice(content.start, content.end)),
+      scriptReferences(`${file}.ts`, source.slice(content.start, content.end)),
     );
   templateImports(ast.fragment, found, file);
   return found;
@@ -136,21 +133,21 @@ function sourceFile(tree, name) {
     .replace(/\.jsx?$/, '');
   const candidates = [
     stem,
-    ...extensions.flatMap((ext) => [stem + ext, path.join(stem, `index${ext}`)]),
+    ...extensions.flatMap((ext) => [`${stem}${ext}`, path.join(stem, `index${ext}`)]),
   ];
   const source = candidates.find((file) => tree.has(file));
   if (source) {
     return source;
   }
   if (layerOf(name) !== 'outside') {
-    throw Error('unresolved source module ' + name);
+    throw Error(`unresolved source module ${name}`);
   }
   return name;
 }
 
 function resolveAppAlias(name, file, tree) {
   if (/^\$(?:app|env)\//.test(name) || name === '$service-worker') {
-    return ['npm:@sveltejs/kit/' + name.slice(1)];
+    return [`npm:@sveltejs/kit/${name.slice(1)}`];
   }
   if (/^\$(?:pages|fixtures)\//.test(name)) {
     return [];
@@ -182,13 +179,13 @@ function resolveValue(spec, file, tree, aliases, mappedPath) {
     return exported.map((target) => sourceFile(tree, target));
   }
   if (
-    /^(@metriccanvas\/(?:engine|page|data-execution|ui|metric-canvas|application-runtime)(?:\/|$)|[$#]|\/)/.test(
+    /^(?:@metriccanvas\/(?:engine|page|data-execution|ui|metric-canvas|application-runtime)(?:\/|$)|[$#]|\/)/.test(
       name,
     )
   ) {
-    throw Error('unresolved source alias ' + name);
+    throw Error(`unresolved source alias ${name}`);
   }
-  return ['npm:' + name];
+  return [`npm:${name}`];
 }
 
 export function dependencyGraph(tree) {

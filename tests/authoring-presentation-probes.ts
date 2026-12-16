@@ -10,7 +10,7 @@ import {
   numericAxisPresentation,
 } from '../packages/engine/widgets/src/shared/charts/chart-axis-presentation';
 
-type Surface = { actual: string | null; expected: string; matches: boolean | null };
+interface Surface { actual: string | null; expected: string; matches: boolean | null }
 function observed(actual: string | null, expected: string): Surface {
   return { actual, expected, matches: actual === null ? null : actual === expected };
 }
@@ -29,14 +29,14 @@ function axisIndex(props: BarChartProps | LineChartProps, index: number): number
   return props.dualAxis && index > 0 ? 1 : 0;
 }
 
-type PresentationProbe = {
+interface PresentationProbe {
   index: number;
   format: ValueFormat | undefined;
   axis: Surface;
   unit: { actual: string | undefined; expected: string | undefined; matches: boolean };
   label: Surface;
   tooltip: Surface;
-};
+}
 
 export function chartPresentationProbes(
   type: 'barChart' | 'lineChart',

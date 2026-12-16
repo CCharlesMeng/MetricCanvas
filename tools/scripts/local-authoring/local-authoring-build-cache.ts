@@ -48,8 +48,8 @@ export function getLocalBuildCacheStats(): { hits: number; misses: number; disab
 }
 
 /** Logical locations allow identical source/dependency bytes in another checkout. */
-function location(root: string, file: string): string {
-  file = path.resolve(file);
+function location(root: string, inputFile: string): string {
+  const file = path.resolve(inputFile);
   const nodePath = nodePathLocation(file);
   if (nodePath !== undefined) {
     return nodePath;
@@ -275,7 +275,7 @@ async function configDependencies(
     // inventory is restricted to configured alias roots, never the whole repo.
     const base = path.resolve(path.dirname(file), config.compilerOptions.baseUrl ?? '.');
     const targets = Object.values(config.compilerOptions.paths ?? {}).flat();
-    const folders = targets.length ? targets.map(aliasFolder) : ['.'];
+    const folders = targets.length > 0 ? targets.map(aliasFolder) : ['.'];
     for (const folder of folders) {
       await directoryTree(path.resolve(base, folder), directories);
     }
@@ -316,7 +316,7 @@ async function trackedInputs(
     await ancestorMetadata(root, path.dirname(file), files);
   }
   const visited = new Set<string>();
-  for (const file of [...files].filter((file): boolean => isConfig(path.basename(file)))) {
+  for (const file of [...files].filter((entry): boolean => isConfig(path.basename(entry)))) {
     await configDependencies(root, file, files, directories, visited);
   }
   for (const name of [
@@ -479,7 +479,7 @@ function relocateInputs(
 
 /** Disposable local acceleration. Any unavailable/unverifiable cache runs the original build. */
 export async function withLocalBuildCache(
-  root: string,
+  originalRoot: string,
   identity: unknown,
   options: LocalBuildCacheOptions,
   build: () => Promise<LocalBuildResult>,
@@ -487,13 +487,12 @@ export async function withLocalBuildCache(
   if (
     options.cache === false ||
     process.env.METRICCANVAS_LOCAL_BUILD_CACHE === '0' ||
-    (await hasExternalResolverConfig(root).catch((): boolean => true))
+    (await hasExternalResolverConfig(originalRoot).catch((): boolean => true))
   ) {
     cacheStats.disabled++;
     return (await build()).outputs;
   }
-  const originalRoot = root;
-  root = await realpath(root);
+  const root = await realpath(originalRoot);
   let key: string;
   try {
     key = await cacheIdentity(identity);
@@ -540,9 +539,9 @@ export function observeResolution(
   const packageName = request.startsWith('@')
     ? request.split('/').slice(0, 2).join('/')
     : request.split('/')[0];
-  for (const folder of nodePaths()) {
-    directories.add(folder);
-    directories.add(path.join(folder, packageName));
+  for (const nodeFolder of nodePaths()) {
+    directories.add(nodeFolder);
+    directories.add(path.join(nodeFolder, packageName));
   }
   const boundary = resolutionBoundary(root, resolveDir);
   let folder = resolveDir;

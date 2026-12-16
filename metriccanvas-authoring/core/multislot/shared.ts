@@ -235,7 +235,8 @@ export function deepEqual(left: unknown, right: unknown): boolean {
   }
   if (Array.isArray(left) && Array.isArray(right)) {
     return (
-      left.length === right.length && left.every((item, index): boolean => deepEqual(item, right[index]))
+      left.length === right.length &&
+      left.every((item, index): boolean => deepEqual(item, right[index]))
     );
   }
   if (isPlainObject(left) && isPlainObject(right)) {
@@ -243,7 +244,9 @@ export function deepEqual(left: unknown, right: unknown): boolean {
     const rightKeys = Object.keys(right).filter((key): boolean => right[key] !== undefined);
     return (
       leftKeys.length === rightKeys.length &&
-      leftKeys.every((key): boolean => Object.hasOwn(right, key) && deepEqual(left[key], right[key]))
+      leftKeys.every(
+        (key): boolean => Object.hasOwn(right, key) && deepEqual(left[key], right[key]),
+      )
     );
   }
   return false;
@@ -264,13 +267,11 @@ export function stripSchemaMeta<T>(value: T): T {
   if (!isPlainObject(value)) {
     return value;
   }
-  const out: JsonRecord = {};
-  for (const [key, item] of Object.entries(value)) {
-    if (key !== '$schema' && key !== '$id') {
-      out[key] = stripSchemaMeta(item);
-    }
-  }
-  return out as T;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]): boolean => key !== '$schema' && key !== '$id')
+      .map(([key, item]): [string, unknown] => [key, stripSchemaMeta(item)]),
+  ) as T;
 }
 
 export function inlineLocalRefs(
@@ -307,13 +308,13 @@ export function inlineLocalRefs(
       nextVisiting,
     );
   }
-  const out: JsonRecord = {};
+  const out = new Map<string, unknown>();
   for (const [key, item] of Object.entries(value)) {
     if (key !== '$defs' && key !== 'definitions' && key !== '$schema' && key !== '$id') {
-      out[key] = inlineLocalRefs(item, root, visiting);
+      out.set(key, inlineLocalRefs(item, root, visiting));
     }
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 export function compileValidator(schema: object): ValidateFunction {
@@ -340,7 +341,7 @@ export function issueDetails(
     stage === 'execution' ? 'inspect_execution_failure' : 'correct_affected_input',
     stage === 'execution' ? 'integration' : 'model',
   ];
-  const [message, action, recoveryOwner] = GUIDANCE[code] ?? fallback;
+  const [message, action, recoveryOwner] = Object.hasOwn(GUIDANCE, code) ? GUIDANCE[code] : fallback;
   return {
     code,
     path,
@@ -554,18 +555,26 @@ export function normalizePageDocument(
 function collectGroupFields(
   group: JsonRecord,
   groupName: string,
-  role: string,
-  basePath: string,
-  fields: Record<string, JsonRecord>,
-  paths: Record<string, string>,
-  issues: PageContractIssue[],
+  {
+    role,
+    basePath,
+    fields,
+    paths,
+    issues,
+  }: {
+    role: string;
+    basePath: string;
+    fields: Map<string, JsonRecord>;
+    paths: Map<string, string>;
+    issues: PageContractIssue[];
+  },
 ): void {
   for (const [fieldId, rawDef] of Object.entries(group)) {
     if (!isPlainObject(rawDef)) {
       continue;
     }
     const path = `${basePath}/${groupName}/${escapePointer(fieldId)}`;
-    if (fieldId in fields) {
+    if (fields.has(fieldId)) {
       issues.push({ type: 'SCHEMA_ERROR', path, message: `duplicate grouped field: ${fieldId}` });
       continue;
     }
@@ -576,8 +585,8 @@ function collectGroupFields(
         message: `field label equals its id and must be omitted: ${fieldId}`,
       });
     }
-    fields[fieldId] = { ...rawDef, role: rawDef.type === 'money' ? 'measure' : role };
-    paths[fieldId] = path;
+    fields.set(fieldId, { ...rawDef, role: rawDef.type === 'money' ? 'measure' : role });
+    paths.set(fieldId, path);
   }
 }
 
@@ -590,8 +599,8 @@ export function resolvedFields(
   issues: PageContractIssue[];
 } {
   if ('dimensions' in rawFields || 'measures' in rawFields) {
-    const fields: Record<string, JsonRecord> = {};
-    const paths: Record<string, string> = {};
+    const groupedFields = new Map<string, JsonRecord>();
+    const groupedPaths = new Map<string, string>();
     const issues: PageContractIssue[] = [];
     for (const [groupName, role] of [
       ['dimensions', 'dimension'],
@@ -599,19 +608,25 @@ export function resolvedFields(
     ] as const) {
       const group = rawFields[groupName];
       if (isPlainObject(group)) {
-        collectGroupFields(group, groupName, role, basePath, fields, paths, issues);
+        collectGroupFields(group, groupName, {
+          role,
+          basePath,
+          fields: groupedFields,
+          paths: groupedPaths,
+          issues,
+        });
       }
     }
-    return { fields, paths, issues };
+    return { fields: Object.fromEntries(groupedFields), paths: Object.fromEntries(groupedPaths), issues };
   }
-  const fields: Record<string, JsonRecord> = {};
-  const paths: Record<string, string> = {};
+  const fields = new Map<string, JsonRecord>();
+  const paths = new Map<string, string>();
   for (const [fieldId, definition] of Object.entries(rawFields)) {
     if (!isPlainObject(definition)) {
       continue;
     }
-    fields[fieldId] = definition;
-    paths[fieldId] = `${basePath}/${escapePointer(fieldId)}`;
+    fields.set(fieldId, definition);
+    paths.set(fieldId, `${basePath}/${escapePointer(fieldId)}`);
   }
-  return { fields, paths, issues: [] };
+  return { fields: Object.fromEntries(fields), paths: Object.fromEntries(paths), issues: [] };
 }

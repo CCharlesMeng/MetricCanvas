@@ -34,25 +34,25 @@ async function specifierFor(value, originalFile) {
     return value;
   }
   if (/\.svg(?:\?inline)?$/.test(value)) {
-    return value.replace(/\?inline$/, '') + '.js';
+    return `${value.replace(/\?inline$/, '')}.js`;
   }
   if (value.endsWith('.json')) {
-    return value + '.js';
+    return `${value}.js`;
   }
   if (value.endsWith('.svelte') || value.endsWith('.js')) {
     return value;
   }
   if (value.endsWith('.ts')) {
-    return value.slice(0, -3) + '.js';
+    return `${value.slice(0, -3)}.js`;
   }
   for (const suffix of ['.ts', '/index.ts']) {
     if (
-      await stat(resolve(dirname(originalFile), value + suffix)).then(
+      await stat(resolve(dirname(originalFile), `${value}${suffix}`)).then(
         (s) => s.isFile(),
         () => false,
       )
     ) {
-      return value + suffix.replace(/\.ts$/, '.js');
+      return `${value}${suffix.replace(/\.ts$/, '.js')}`;
     }
   }
   throw new Error(`Unresolved relative import ${value} in ${relative(root, originalFile)}`);
@@ -147,21 +147,36 @@ try {
   for (const [from, to] of Object.entries(sources[name])) {
     await stage(join(cwd, from), join(input, to));
   }
-  const require = createRequire(import.meta.url);
-  const cli = join(dirname(require.resolve('@sveltejs/package/package.json')), 'svelte-package.js');
-  execFileSync(
-    process.execPath,
-    [
-      cli,
-      '--input',
-      '.svelte-kit/package-input',
-      '--output',
-      'dist',
-      '--tsconfig',
-      'tsconfig.build.json',
-    ],
-    { cwd, stdio: 'inherit' },
-  );
+  if (process.argv[3] === '--check-project') {
+    execFileSync(
+      process.execPath,
+      [
+        join(root, 'tools/scripts/check-coding-standard.mjs'),
+        '--project',
+        `packages/${name}/tsconfig.build.json`,
+      ],
+      { cwd: root, stdio: 'inherit' },
+    );
+  } else {
+    const require = createRequire(import.meta.url);
+    const cli = join(
+      dirname(require.resolve('@sveltejs/package/package.json')),
+      'svelte-package.js',
+    );
+    execFileSync(
+      process.execPath,
+      [
+        cli,
+        '--input',
+        '.svelte-kit/package-input',
+        '--output',
+        'dist',
+        '--tsconfig',
+        'tsconfig.build.json',
+      ],
+      { cwd, stdio: 'inherit' },
+    );
+  }
 } finally {
   await rm(input, { recursive: true, force: true });
   await rm(join(cwd, '.svelte-kit/__package__'), { recursive: true, force: true });

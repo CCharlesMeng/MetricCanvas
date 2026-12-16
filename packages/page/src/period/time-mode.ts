@@ -29,7 +29,7 @@ export function modeRangeIssue(
     return '时间模式未配置';
   }
   const issues = validateCalendarTimeRange(range, range.mode === 'month' ? 'month' : 'date');
-  if (issues.length) {
+  if (issues.length > 0) {
     return issues[0].message;
   }
   if (range.mode === 'isoWeek') {
@@ -41,7 +41,7 @@ export function modeRangeIssue(
   return undefined;
 }
 export function isoWeekRange(value: string): TimeRangeValue {
-  if (validateCalendarTimeRange({ from: value, to: value }, 'date').length) {
+  if (validateCalendarTimeRange({ from: value, to: value }, 'date').length > 0) {
     throw new Error('非法ISO周日期');
   }
   const date = new Date(`${value}T12:00:00Z`);

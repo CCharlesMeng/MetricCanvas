@@ -48,7 +48,7 @@ function captureCombinedInitial(
   if (
     !defaultJoinedView(ctx, id, source, applied) ||
     (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
-    snapshot.warnings?.length ||
+    (snapshot.warnings?.length ?? 0) > 0 ||
     snapshot.totalCount === undefined
   ) {
     return;
@@ -77,7 +77,7 @@ function captureJoinedResult(
   if (canonicalizeJson(applied) !== canonicalizeJson(view)) {
     ctx.corrections.set(id, applied);
   }
-  if (source.compute?.length || pagedJoinHasComparison(ctx.state.page, source)) {
+  if ((source.compute?.length ?? 0) > 0 || pagedJoinHasComparison(ctx.state.page, source)) {
     return;
   }
   captureCombinedInitial(ctx, id, source, {
@@ -97,14 +97,10 @@ async function executeUnion(
   const batchSize = complete
     ? (ctx.request.ordinaryQueryBatchSize ?? DEFAULT_EXPORT_BATCH_SIZE)
     : UNION_SCREEN_BATCH_SIZE;
-  const plan = compileUnion(
-    ctx.state.page,
-    id,
-    ctx.request.conditions,
-    view,
-    ctx.request.now,
+  const plan = compileUnion(ctx.state.page, id, ctx.request.conditions, view, {
+    now: ctx.request.now,
     batchSize,
-  );
+  });
   const result = await runWithOptionalScreenTimeout(
     ctx,
     !complete,
@@ -113,14 +109,11 @@ async function executeUnion(
         (): Promise<{ snapshot: DataSnapshot; viewCorrection: TableQueryView | undefined }> =>
           ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
         (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
-          recoverUnion(
-            plan,
-            ctx.execution,
-            ctx.scope,
+          recoverUnion(plan, ctx.execution, ctx.scope, {
             signal,
             complete,
-            ctx.request.completeReadMaxRows,
-          ),
+            maxRows: ctx.request.completeReadMaxRows,
+          }),
         signal,
       ),
   );
@@ -143,26 +136,26 @@ async function executeJoin(
   source: PagedJoinDataSource,
   view: TableQueryView,
 ): Promise<void> {
-  const plan = compilePagedJoin(ctx.state.page, id, ctx.request.conditions, view, ctx.request.now, {
-    displayInputs: ctx.frozenInputs,
-    filterRevision: ctx.frozenRevision,
+  const plan = compilePagedJoin(ctx.state.page, id, ctx.request.conditions, view, {
+    now: ctx.request.now,
+    context: {
+      displayInputs: ctx.frozenInputs,
+      filterRevision: ctx.frozenRevision,
+    },
   });
   const onProgressCallback = ctx.request.onProgress;
   const onProgress =
-    ctx.request.purpose !== 'complete' && onProgressCallback
+    ctx.request.purpose !== 'complete' && onProgressCallback != null
       ? (update: Parameters<NonNullable<SourceRead['onProgress']>>[1]): void =>
           onProgressCallback(plan.sourceId, update)
       : undefined;
-  const result = await readRecoverableJoin(
-    plan,
-    ctx.execution,
-    ctx.scope,
-    ctx.request.signal,
-    ctx.request.purpose === 'complete',
-    ctx.request.allowPartial,
-    onProgress,
-    ctx.request.completeReadMaxRows,
-  );
+  const result = await readRecoverableJoin(plan, ctx.execution, ctx.scope, {
+    signal: ctx.request.signal,
+    complete: ctx.request.purpose === 'complete',
+    allowPartial: ctx.request.allowPartial,
+    progress: onProgress,
+    maxResultRows: ctx.request.completeReadMaxRows,
+  });
   ctx.request.signal.throwIfAborted();
   ctx.raw.set(id, result.snapshot);
   captureJoinedResult(ctx, id, source, { view, plan, result });

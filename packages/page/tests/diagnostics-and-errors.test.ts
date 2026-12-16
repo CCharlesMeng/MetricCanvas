@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { escapePointer, unescapePointer } from '../src/json-pointer';
 import filterBindingPage from '../fixtures/contract-valid/filter-binding-when.json';
 import groupedFieldsPage from '../fixtures/contract-valid/grouped-fields-page.json';
 import groupedParamsPage from '../fixtures/contract-valid/grouped-params-page.json';
@@ -1852,4 +1853,16 @@ describe('page diagnostics on partial input', (): void => {
       },
     ]);
   });
+});
+
+it('round-trips diagnostic keys without decoding a literal ~1 twice', (): void => {
+  for (const [key, encoded] of [
+    ['', ''],
+    ['/~', '~1~0'],
+    ['~1/~0', '~01~1~00'],
+    ['中文//~2', '中文~1~1~02'],
+  ] as const) {
+    expect(escapePointer(key)).toBe(encoded);
+    expect(unescapePointer(encoded)).toBe(key);
+  }
 });

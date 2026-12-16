@@ -119,7 +119,7 @@ function checkAmbiguousSelections(
   unitIndex: number,
 ): void {
   const checks: Array<[string, ReadonlyMap<string, string[]>, string]> = [];
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (let mi = 0; mi < metrics.length; mi++) {
     const m = metrics[mi];
     if (isRecord(m) && m.kind === 'metric') {
@@ -131,7 +131,7 @@ function checkAmbiguousSelections(
       ]);
     }
   }
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
   for (let di = 0; di < groupBy.length; di++) {
     checks.push([
       String(groupBy[di]),
@@ -139,7 +139,7 @@ function checkAmbiguousSelections(
       `/units/${unitIndex}/groupBy/${di}`,
     ]);
   }
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   for (let fi = 0; fi < filters.length; fi++) {
     const f = filters[fi];
     if (isRecord(f)) {
@@ -174,7 +174,7 @@ function applyDeclaredMeasureFallbacks(
     return surface;
   }
   const metrics = new Map(surface.metricsByName);
-  const rawMetrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const rawMetrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (const selected of rawMetrics) {
     if (!isRecord(selected) || selected.kind !== 'metric') {
       continue;
@@ -205,7 +205,7 @@ function applyDeclaredMeasureFallbacks(
 
 function selectedDimensionList(unit: Record<string, unknown>): string[] {
   const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy.map(String) : [];
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   const filterDims = filters.filter(isRecord).map((f): string => String(f.dimension));
   return [...groupBy, ...filterDims];
 }
@@ -213,10 +213,17 @@ function selectedDimensionList(unit: Record<string, unknown>): string[] {
 function checkSingleMetricCompatibility(
   metricName: string,
   selectedDimensions: string[],
-  surface: SemanticSurface,
-  policy: QueryValidationPolicy,
-  warnings: Array<Record<string, unknown>>,
-  unitIndex: number,
+  {
+    surface,
+    policy,
+    warnings,
+    unitIndex,
+  }: {
+    surface: SemanticSurface;
+    policy: QueryValidationPolicy;
+    warnings: Array<Record<string, unknown>>;
+    unitIndex: number;
+  },
 ): void {
   const declaration = surface.metric(metricName);
   if (!declaration) {
@@ -254,18 +261,16 @@ function checkMetricDimensionCompatibility(
   if (selectedDimensions.length === 0) {
     return;
   }
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (const metric of metrics) {
     if (isRecord(metric) && metric.kind === 'metric') {
       const name = String(metric.name ?? '');
-      checkSingleMetricCompatibility(
-        name,
-        selectedDimensions,
+      checkSingleMetricCompatibility(name, selectedDimensions, {
         surface,
         policy,
         warnings,
         unitIndex,
-      );
+      });
     }
   }
 }
@@ -276,7 +281,7 @@ function deriveFormulaTraces(
   question: string,
   unitIndex: number,
 ): FormulaTrace[] {
-  const rawMetrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const rawMetrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   const formulas = rawMetrics.filter(
     (m): m is Record<string, unknown> => isRecord(m) && m.kind === 'formula',
   );
@@ -288,14 +293,16 @@ function deriveFormulaTraces(
     );
   }
   const metricNames = [...new Set(dataContext.metricEntries.map((entry): string => entry.name))];
-  return formulas.map((metric): { question: string; expression: string; referencedMetrics: string[] } => {
-    const expression = String(metric.expression);
-    return {
-      question,
-      expression,
-      referencedMetrics: metricNames.filter((name): boolean => expression.includes(name)),
-    };
-  });
+  return formulas.map(
+    (metric): { question: string; expression: string; referencedMetrics: string[] } => {
+      const expression = String(metric.expression);
+      return {
+        question,
+        expression,
+        referencedMetrics: metricNames.filter((name): boolean => expression.includes(name)),
+      };
+    },
+  );
 }
 
 function componentTitle(
@@ -317,7 +324,7 @@ function buildDimensionField(
   granularity: string | null,
 ): FieldContract {
   const canonicalName = declaration.name;
-  let fieldType;
+  let fieldType: string;
   if (declaration.isTime && granularity === 'day') {
     fieldType = 'date';
   } else if (declaration.isTime) {
@@ -383,7 +390,7 @@ function buildFieldContracts(
   let fieldNumber = 0;
   const time = isRecord(unit.time) ? unit.time : null;
   const granularity = time === null ? null : String(time.granularity);
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
   for (let di = 0; di < groupBy.length; di++) {
     const name = String(groupBy[di]);
     const declaration = surface.dimension(name);
@@ -398,7 +405,7 @@ function buildFieldContracts(
     fieldNumber += 1;
     fields[`field-${fieldNumber}`] = buildDimensionField(declaration, granularity);
   }
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (let mi = 0; mi < metrics.length; mi++) {
     const metric = metrics[mi];
     if (!isRecord(metric)) {
@@ -447,10 +454,17 @@ function checkUnitTimeGranularity(
 function checkFilterValues(
   declaration: SemanticDimension,
   values: unknown[],
-  unitIndex: number,
-  filterIndex: number,
-  policy: QueryValidationPolicy,
-  warnings: Array<Record<string, unknown>>,
+  {
+    unitIndex,
+    filterIndex,
+    policy,
+    warnings,
+  }: {
+    unitIndex: number;
+    filterIndex: number;
+    policy: QueryValidationPolicy;
+    warnings: Array<Record<string, unknown>>;
+  },
 ): void {
   if (!declaration.values) {
     return;
@@ -479,7 +493,7 @@ function buildDimensionFilters(
   policy: QueryValidationPolicy,
   warnings: Array<Record<string, unknown>>,
 ): Array<Record<string, unknown>> {
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   const result: Array<Record<string, unknown>> = [];
   for (let fi = 0; fi < filters.length; fi++) {
     const rawFilter = filters[fi];
@@ -504,7 +518,7 @@ function buildDimensionFilters(
       );
     }
     const values = Array.isArray(rawFilter.values) ? [...rawFilter.values] : [];
-    checkFilterValues(declaration, values, unitIndex, fi, policy, warnings);
+    checkFilterValues(declaration, values, { unitIndex, filterIndex: fi, policy, warnings });
     result.push({ dim_name: declaration.name, dim_value_list: values });
   }
   return result;
@@ -534,13 +548,17 @@ function buildQueryBody(
   const time = isRecord(unit.time) ? unit.time : null;
   checkUnitTimeGranularity(time, surface, unitIndex, policy, warnings);
   const dimensionFilters = buildDimensionFilters(unit, surface, unitIndex, policy, warnings);
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   return {
     dsl_list: [
       {
         output_dims: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
-        output_metrics: metrics.filter(isRecord).map((metric): string | { formula: string; alias: string } => outputMetric(metric, surface)),
+        output_metrics: metrics
+          .filter(isRecord)
+          .map((metric): string | { formula: string; alias: string } =>
+            outputMetric(metric, surface),
+          ),
         filter: {
           ...(time === null
             ? {}
@@ -565,8 +583,8 @@ function scopeOf(unit: Record<string, unknown>, surface: SemanticSurface): UnitS
   const timeRange =
     time === null ? '不限定时间范围' : `${String(time.start)} ~ ${String(time.end)}`;
   const granularity = time === null ? '未指定' : String(time.granularity);
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   return {
     businessDomain: surface.businessDomain,
     groupBy: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
@@ -582,11 +600,19 @@ function scopeOf(unit: Record<string, unknown>, surface: SemanticSurface): UnitS
 function deriveSingleUnit(
   unit: Record<string, unknown>,
   index: number,
-  question: string,
-  seenDataSourceIds: Set<string>,
-  dataContext: DataContext,
-  policy: QueryValidationPolicy,
-  warnings: Array<Record<string, unknown>>,
+  {
+    question,
+    seenDataSourceIds,
+    dataContext,
+    policy,
+    warnings,
+  }: {
+    question: string;
+    seenDataSourceIds: Set<string>;
+    dataContext: DataContext;
+    policy: QueryValidationPolicy;
+    warnings: Array<Record<string, unknown>>;
+  },
 ): ExecutableUnit {
   const dataSourceId = optionalString(unit.dataSourceId) || `unit-${index + 1}`;
   if (seenDataSourceIds.has(dataSourceId)) {
@@ -636,21 +662,19 @@ export function deriveExecutableUnits(
 ): ExecutableUnit[] {
   const question = String(spec.question ?? '').trim();
   const seenDataSourceIds = new Set<string>();
-  const rawUnits = Array.isArray(spec.units) ? spec.units : [];
+  const rawUnits: unknown[] = Array.isArray(spec.units) ? spec.units : [];
   const units: ExecutableUnit[] = [];
   for (let index = 0; index < rawUnits.length; index++) {
     const rawUnit = rawUnits[index];
     if (isRecord(rawUnit)) {
       units.push(
-        deriveSingleUnit(
-          rawUnit,
-          index,
+        deriveSingleUnit(rawUnit, index, {
           question,
           seenDataSourceIds,
           dataContext,
           policy,
           warnings,
-        ),
+        }),
       );
     }
   }

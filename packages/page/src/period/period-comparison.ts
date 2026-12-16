@@ -32,7 +32,7 @@ export function resolvePeriodComparison(
 ): TimeRangeValue {
   const from = calendarEndpoint(range.from);
   const end = calendarEndpoint(range.to, true);
-  if (validateCalendarTimeRange({ from, to: end }, 'date').length) {
+  if (validateCalendarTimeRange({ from, to: end }, 'date').length > 0) {
     return rejected('比较期时间范围不合法');
   }
   assertAppliedRange(range, from, end);

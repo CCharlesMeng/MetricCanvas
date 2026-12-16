@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { dqeDimensionConditions, isObjectDqeItem } from '../query/dqe-object';
 import { ordinaryQuery, queryLeaves } from '../query/query-selection';
 import type { TypedError } from '../errors';
@@ -61,7 +62,7 @@ function queryBindingErrors(
   const owners = new Map<string, string>();
   let timeOwner: string | undefined;
   for (const [id, binding] of Object.entries(query.paramBindings ?? {})) {
-    const path = `/dataSources/${pointer(sourceId)}/source/query/paramBindings/${pointer(id)}`;
+    const path = `/dataSources/${escapePointer(sourceId)}/source/query/paramBindings/${escapePointer(id)}`;
     if (binding.target === 'time') {
       timeParamErrors(
         query,
@@ -214,7 +215,7 @@ function initializedBindingErrors(
       owners.get(initialQueryField(declaration, binding)) !== declaration.initialParam)
   ) {
     error(
-      `/dataSources/${pointer(sourceId)}/source/query/filterBindings/${pointer(filterId)}`,
+      `/dataSources/${escapePointer(sourceId)}/source/query/filterBindings/${escapePointer(filterId)}`,
       '参数初始化筛选的每个查询目标都必须显式绑定同一参数',
     );
   }
@@ -302,8 +303,4 @@ function isRange(value: unknown): value is { start: string; end: string } {
     typeof (value as { start?: unknown }).start === 'string' &&
     typeof (value as { end?: unknown }).end === 'string'
   );
-}
-
-function pointer(s: string): string {
-  return s.replaceAll('~', '~0').replaceAll('/', '~1');
 }

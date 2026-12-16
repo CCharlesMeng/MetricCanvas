@@ -46,7 +46,7 @@ it('the actual isolated content service starts and serves IOC region candidates 
         reject(Error(message + output));
       };
       child.once('error', (error): void => failed(error.message));
-      child.once('exit', (code): void => failed('Content service exited ' + code + ': '));
+      child.once('exit', (code): void => failed(`Content service exited ${code}: `));
       child.stderr?.on('data', (chunk: Buffer): string => (output += chunk));
       child.stdout?.on('data', (chunk: Buffer): void => {
         output += chunk;

@@ -10,10 +10,23 @@ import {
   editComponent,
   editPageTitle,
   locatorOfComponent,
+  readCanvasComponentProps,
   moveComponent,
   unitOfDataSource,
 } from '../../src/lib/workbench/editing/document-edit';
 import { requireFixtureValue } from '../support/require-fixture-value';
+
+it('检查器按当前内容分区读取组件属性，不误取其他分区的同名组件', (): void => {
+  const draft = authoringDraftOf(assembled());
+  const props = { title: '所选组件' };
+  draft.canvasDocument.sections = [
+    { id: 'other', components: [{ id: 'same', props: { title: '其他组件' } }] },
+    { id: 'focus', components: [{ id: 'same', props }, { id: 'invalid', props: [] }] },
+  ];
+  expect(readCanvasComponentProps(draft, { sectionId: 'focus', componentId: 'same' })).toBe(props);
+  expect(readCanvasComponentProps(draft, { sectionId: 'focus', componentId: 'invalid' })).toBeNull();
+  expect(readCanvasComponentProps(draft, { sectionId: 'empty', componentId: 'same' })).toBeNull();
+});
 
 function assembled(): Record<string, unknown> {
   return structuredClone(documentFixture);

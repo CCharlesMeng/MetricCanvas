@@ -5,6 +5,7 @@ import {
   DEFAULT_PREVIEW_JSON,
   parsePreviewDocument,
 } from '../../src/lib/preview-document';
+import { scopeDocumentToSections } from '../../src/lib/section-scope';
 
 describe('Page JSON 即时预览文档', (): void => {
   it('默认预览使用 Tokens 月报并通过页面校验', (): void => {
@@ -110,3 +111,16 @@ it.each(['5.0', '5.1', '5.2', '5.3', '5.4'])(
     });
   },
 );
+
+it('分区预览只保留被引用的数据源，并将对象原型同名标识保留为自有键', (): void => {
+  const source = { type: 'inline', rows: [] };
+  const document = {
+    sections: [{ id: 'overview', components: [{ dataSource: '__proto__' }] }],
+    dataSources: { ['__proto__']: source, unused: source },
+  };
+  const scoped = scopeDocumentToSections(document, 'overview') as typeof document;
+  expect(Object.keys(scoped.dataSources)).toEqual(['__proto__']);
+  expect(Object.getPrototypeOf(scoped.dataSources)).toBe(Object.prototype);
+  expect(Object.getOwnPropertyDescriptor(scoped.dataSources, '__proto__')?.value).toBe(source);
+  expect(Object.keys(document.dataSources)).toEqual(['__proto__', 'unused']);
+});

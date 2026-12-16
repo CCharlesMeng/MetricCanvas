@@ -47,8 +47,8 @@ interface ToolInterface {
   };
 }
 
-type ToolSchema = { format: string; examples: object[] };
-type SchemaViews = {
+interface ToolSchema { format: string; examples: object[] }
+interface SchemaViews {
   spec: ToolSchema & {
     $defs: {
       unit: { properties: { intent: { enum: string[] }; pinnedComponent: { enum: string[] } } };
@@ -56,7 +56,7 @@ type SchemaViews = {
   };
   executions: ToolSchema & { $defs: { canonicalExecution: object; rawDqeExecution: object } };
   'components/table': { definitions: { tableComponent: object } };
-};
+}
 
 function invokeContentRead<K extends keyof SchemaViews>(
   packDir: string,
@@ -124,150 +124,160 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
         }
       }
 
-      // Out-of-repo standalone execution from unrelated cwd
-      const checkReport: { ok: boolean; profile: string } = JSON.parse(
-        execFileSync('node', [join(reportOut, 'mc-tools/cli.mjs'), 'check-release'], {
-          cwd: tmp,
-          encoding: 'utf8',
-        }),
-      );
-      expect(checkReport.ok).toBe(true);
-      expect(checkReport.profile).toBe('report');
-
-      const checkDash: { ok: boolean; profile: string } = JSON.parse(
-        execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'check-release'], {
-          cwd: tmp,
-          encoding: 'utf8',
-        }),
-      );
-      expect(checkDash.ok).toBe(true);
-      expect(checkDash.profile).toBe('dashboard');
-
-      // Validate L1 golden example with bundled standalone CLI
-      const sampleReport = join(
-        reportOut,
-        'mc-content/examples/golden-report-business-overview.json',
-      );
-      const valReport: { ok: boolean; warnings: string[] } = JSON.parse(
-        execFileSync('node', [join(reportOut, 'mc-tools/cli.mjs'), 'validate', sampleReport], {
-          cwd: tmp,
-          encoding: 'utf8',
-        }),
-      );
-      expect(valReport.ok).toBe(true);
-      expect(valReport.warnings).toEqual([]);
-
-      // Dashboard CLI supports table.scaffold; Report CLI explicitly rejects it
-      const intentJson = JSON.stringify({
-        kind: 'multi-metric-record-join',
-        pageId: 'out-of-repo-scaffold',
-        title: '仓外脚手架测试',
-      });
-      const scaffoldRes: { ok: boolean; document: { schemaVersion: string } } = JSON.parse(
-        execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'scaffold'], {
-          cwd: tmp,
-          input: intentJson,
-          encoding: 'utf8',
-        }),
-      );
-      expect(scaffoldRes.ok).toBe(true);
-      expect(scaffoldRes.document.schemaVersion).toBe(versionPolicy.current);
-
-      const reportIface: { operations: Record<string, ToolOperation> } = JSON.parse(
-        readFileSync(join(reportOut, 'mc-tools/interface.json'), 'utf8'),
-      );
-      expect(reportIface.operations['table.scaffold']).toBeUndefined();
-
-      // Verify interface.json preserves nested input schemas (prevents compactInputSchema regression)
-      for (const outDir of [reportOut, dashOut]) {
-        const iface: ToolInterface = JSON.parse(
-          readFileSync(join(outDir, 'mc-tools/interface.json'), 'utf8'),
-        );
-        expect(iface.operations['page.normalize']).toBeDefined();
-        expect(iface.operations['page.bind']).toBeDefined();
-        const normExec = iface.operations['results.normalize.v2'].inputSchema.properties.executions;
-        expect(normExec.items).toBeDefined();
-        expect(Array.isArray(normExec.items.oneOf)).toBe(true);
-        expect(normExec.items.oneOf[0].properties.rows).toBeDefined();
-        expect(normExec.items.oneOf[1].properties.data).toBeDefined();
-        expect(normExec.items.oneOf[1].properties.total_count).toBeDefined();
-        const prepSpec = iface.operations['query.prepare'].inputSchema.properties.spec;
-        expect(prepSpec.$comment).toContain("content.read(topic='schemas', key='spec')");
-        const stRes: { status: string; checks: Array<{ passed: boolean }> } = JSON.parse(
-          execFileSync('node', [join(outDir, 'mc-tools/cli.mjs'), 'self-test'], {
-            cwd: tmp,
-            encoding: 'utf8',
-          }),
-        );
-        expect(stRes.status).toBe('ok');
-        expect(stRes.checks.every((c: { passed: boolean }): boolean => c.passed)).toBe(true);
-      }
-
-      // Verify 100% lossless partitioned page schema slices + materialized tool input schemas
-      const compat: typeof import('../contracts/metriccanvas/page/schema.json') = JSON.parse(
-        readFileSync(join(repoRoot, 'contracts/metriccanvas/page/schema.json'), 'utf8'),
-      );
-      const expectedIntents = JSON.parse(
-        readFileSync(
-          join(repoRoot, 'metriccanvas-authoring/contracts/exported/analysis-intents.json'),
-          'utf8',
-        ),
-      ).intents as string[];
-
-      for (const [profile, outDir, expectedCompCount] of [
-        ['dashboard', dashOut, 18],
-        ['report', reportOut, 15],
-      ] as const) {
-        const fullSchema = deriveProfileAuthoringSchema(compat, versionPolicy.current, profile);
-        const expectedDefs = new Set(Object.keys((fullSchema.definitions ?? {}) as object));
-        const seenDefs = new Set<string>();
-        const indexJson: { schemas: Record<string, string> } = JSON.parse(
-          readFileSync(join(outDir, 'mc-content/index.json'), 'utf8'),
-        );
-        const schemaEntries = Object.entries<string>(indexJson.schemas ?? {});
-        expect(schemaEntries.length).toBeGreaterThan(20);
-        for (const [, relPath] of schemaEntries) {
-          const raw = readFileSync(join(outDir, 'mc-content', relPath));
-          const parsed: { format: string; definitions?: Record<string, JsonObject> } = JSON.parse(
-            raw.toString('utf8'),
-          );
-          if (parsed.format !== 'metriccanvas-schema-slice/1') {
-            continue;
-          }
-          for (const defKey of Object.keys(parsed.definitions ?? {})) {
-            expect(seenDefs.has(defKey)).toBe(false);
-            seenDefs.add(defKey);
-          }
-        }
-        expect([...seenDefs].sort()).toEqual([...expectedDefs].sort());
-
-        const specRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'spec' });
-        expect(specRead.status).toBe('ok');
-        expect(specRead.data.truncated).toBe(false);
-        expect(specRead.data.json.format).toBe('metriccanvas-tool-schema/1');
-        expect(JSON.stringify(specRead.data.json)).not.toContain('x-metriccanvas-closed-set');
-        expect(specRead.data.json.$defs.unit.properties.intent.enum).toEqual(expectedIntents);
-        expect(specRead.data.json.$defs.unit.properties.pinnedComponent.enum).toHaveLength(
-          expectedCompCount,
-        );
-        expect(specRead.data.json.examples.length).toBeGreaterThanOrEqual(2);
-
-        const execRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'executions' });
-        expect(execRead.status).toBe('ok');
-        expect(execRead.data.truncated).toBe(false);
-        expect(execRead.data.json.format).toBe('metriccanvas-tool-schema/1');
-        expect(execRead.data.json.$defs.canonicalExecution).toBeDefined();
-        expect(execRead.data.json.$defs.rawDqeExecution).toBeDefined();
-        expect(execRead.data.json.examples.length).toBeGreaterThanOrEqual(2);
-      }
-
-      const sliceRead = invokeContentRead(dashOut, tmp, {
-        topic: 'schemas',
-        key: 'components/table',
-      });
-      expect(sliceRead.status).toBe('ok');
-      expect(sliceRead.data.truncated).toBe(false);
-      expect(sliceRead.data.json.definitions.tableComponent).toBeDefined();
+      checkStandaloneTools(tmp, reportOut, dashOut);
+      checkInterfaces(tmp, reportOut, dashOut);
+      checkSchemaSlices(tmp, reportOut, dashOut);
     });
   }, 30_000);
 });
+
+function checkStandaloneTools(tmp: string, reportOut: string, dashOut: string): void {
+  // Out-of-repo standalone execution from unrelated cwd
+  const checkReport: { ok: boolean; profile: string } = JSON.parse(
+    execFileSync('node', [join(reportOut, 'mc-tools/cli.mjs'), 'check-release'], {
+      cwd: tmp,
+      encoding: 'utf8',
+    }),
+  );
+  expect(checkReport.ok).toBe(true);
+  expect(checkReport.profile).toBe('report');
+
+  const checkDash: { ok: boolean; profile: string } = JSON.parse(
+    execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'check-release'], {
+      cwd: tmp,
+      encoding: 'utf8',
+    }),
+  );
+  expect(checkDash.ok).toBe(true);
+  expect(checkDash.profile).toBe('dashboard');
+
+  // Validate L1 golden example with bundled standalone CLI
+  const sampleReport = join(
+    reportOut,
+    'mc-content/examples/golden-report-business-overview.json',
+  );
+  const valReport: { ok: boolean; warnings: string[] } = JSON.parse(
+    execFileSync('node', [join(reportOut, 'mc-tools/cli.mjs'), 'validate', sampleReport], {
+      cwd: tmp,
+      encoding: 'utf8',
+    }),
+  );
+  expect(valReport.ok).toBe(true);
+  expect(valReport.warnings).toEqual([]);
+
+  // Dashboard CLI supports table.scaffold; Report CLI explicitly rejects it
+  const intentJson = JSON.stringify({
+    kind: 'multi-metric-record-join',
+    pageId: 'out-of-repo-scaffold',
+    title: '仓外脚手架测试',
+  });
+  const scaffoldRes: { ok: boolean; document: { schemaVersion: string } } = JSON.parse(
+    execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'scaffold'], {
+      cwd: tmp,
+      input: intentJson,
+      encoding: 'utf8',
+    }),
+  );
+  expect(scaffoldRes.ok).toBe(true);
+  expect(scaffoldRes.document.schemaVersion).toBe(versionPolicy.current);
+
+  const reportIface: { operations: Record<string, ToolOperation> } = JSON.parse(
+    readFileSync(join(reportOut, 'mc-tools/interface.json'), 'utf8'),
+  );
+  expect(reportIface.operations['table.scaffold']).toBeUndefined();
+}
+
+function checkInterfaces(tmp: string, reportOut: string, dashOut: string): void {
+  // Verify interface.json preserves nested input schemas (prevents compactInputSchema regression)
+  for (const outDir of [reportOut, dashOut]) {
+    const iface: ToolInterface = JSON.parse(
+      readFileSync(join(outDir, 'mc-tools/interface.json'), 'utf8'),
+    );
+    expect(iface.operations['page.normalize']).toBeDefined();
+    expect(iface.operations['page.bind']).toBeDefined();
+    const normExec = iface.operations['results.normalize.v2'].inputSchema.properties.executions;
+    expect(normExec.items).toBeDefined();
+    expect(Array.isArray(normExec.items.oneOf)).toBe(true);
+    expect(normExec.items.oneOf[0].properties.rows).toBeDefined();
+    expect(normExec.items.oneOf[1].properties.data).toBeDefined();
+    expect(normExec.items.oneOf[1].properties.total_count).toBeDefined();
+    const prepSpec = iface.operations['query.prepare'].inputSchema.properties.spec;
+    expect(prepSpec.$comment).toContain("content.read(topic='schemas', key='spec')");
+    const stRes: { status: string; checks: Array<{ passed: boolean }> } = JSON.parse(
+      execFileSync('node', [join(outDir, 'mc-tools/cli.mjs'), 'self-test'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      }),
+    );
+    expect(stRes.status).toBe('ok');
+    expect(stRes.checks.every((c: { passed: boolean }): boolean => c.passed)).toBe(true);
+  }
+}
+
+function checkSchemaSlices(tmp: string, reportOut: string, dashOut: string): void {
+  // Verify 100% lossless partitioned page schema slices + materialized tool input schemas
+  const compat: typeof import('../contracts/metriccanvas/page/schema.json') = JSON.parse(
+    readFileSync(join(repoRoot, 'contracts/metriccanvas/page/schema.json'), 'utf8'),
+  );
+  const expectedIntents = JSON.parse(
+    readFileSync(
+      join(repoRoot, 'metriccanvas-authoring/contracts/exported/analysis-intents.json'),
+      'utf8',
+    ),
+  ).intents as string[];
+
+  for (const [profile, outDir, expectedCompCount] of [
+    ['dashboard', dashOut, 18],
+    ['report', reportOut, 15],
+  ] as const) {
+    const fullSchema = deriveProfileAuthoringSchema(compat, versionPolicy.current, profile);
+    const expectedDefs = new Set(Object.keys((fullSchema.definitions ?? {}) as object));
+    const seenDefs = new Set<string>();
+    const indexJson: { schemas: Record<string, string> } = JSON.parse(
+      readFileSync(join(outDir, 'mc-content/index.json'), 'utf8'),
+    );
+    const schemaEntries = Object.entries<string>(indexJson.schemas ?? {});
+    expect(schemaEntries.length).toBeGreaterThan(20);
+    for (const [, relPath] of schemaEntries) {
+      const raw = readFileSync(join(outDir, 'mc-content', relPath));
+      const parsed: { format: string; definitions?: Record<string, JsonObject> } = JSON.parse(
+        raw.toString('utf8'),
+      );
+      if (parsed.format !== 'metriccanvas-schema-slice/1') {
+        continue;
+      }
+      for (const defKey of Object.keys(parsed.definitions ?? {})) {
+        expect(seenDefs.has(defKey)).toBe(false);
+        seenDefs.add(defKey);
+      }
+    }
+    expect([...seenDefs].sort()).toEqual([...expectedDefs].sort());
+
+    const specRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'spec' });
+    expect(specRead.status).toBe('ok');
+    expect(specRead.data.truncated).toBe(false);
+    expect(specRead.data.json.format).toBe('metriccanvas-tool-schema/1');
+    expect(JSON.stringify(specRead.data.json)).not.toContain('x-metriccanvas-closed-set');
+    expect(specRead.data.json.$defs.unit.properties.intent.enum).toEqual(expectedIntents);
+    expect(specRead.data.json.$defs.unit.properties.pinnedComponent.enum).toHaveLength(
+      expectedCompCount,
+    );
+    expect(specRead.data.json.examples.length).toBeGreaterThanOrEqual(2);
+
+    const execRead = invokeContentRead(outDir, tmp, { topic: 'schemas', key: 'executions' });
+    expect(execRead.status).toBe('ok');
+    expect(execRead.data.truncated).toBe(false);
+    expect(execRead.data.json.format).toBe('metriccanvas-tool-schema/1');
+    expect(execRead.data.json.$defs.canonicalExecution).toBeDefined();
+    expect(execRead.data.json.$defs.rawDqeExecution).toBeDefined();
+    expect(execRead.data.json.examples.length).toBeGreaterThanOrEqual(2);
+  }
+
+  const sliceRead = invokeContentRead(dashOut, tmp, {
+    topic: 'schemas',
+    key: 'components/table',
+  });
+  expect(sliceRead.status).toBe('ok');
+  expect(sliceRead.data.truncated).toBe(false);
+  expect(sliceRead.data.json.definitions.tableComponent).toBeDefined();
+}

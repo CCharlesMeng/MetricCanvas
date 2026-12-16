@@ -3,6 +3,8 @@ import {
   type DataSnapshot,
   type TableQueryView,
   copyFieldFallback,
+  ownEntry,
+  setOwnEntry,
   projectSnapshotRows,
   validUnionKeyPart,
   type Row,
@@ -32,28 +34,40 @@ export function readRecoverableJoin(
   plan: PagedJoinPlan,
   runner: QueryRunner,
   scope: string,
-  signal?: AbortSignal,
-  complete = false,
-  allowPartial = false,
-  progress?: ScreenProgressSink,
-  maxResultRows?: number,
+  {
+    signal,
+    complete = false,
+    allowPartial = false,
+    progress,
+    maxResultRows,
+  }: {
+    signal?: AbortSignal;
+    complete?: boolean;
+    allowPartial?: boolean;
+    progress?: ScreenProgressSink;
+    maxResultRows?: number;
+  } = {},
 ): Promise<ReturnType<typeof recoveryView>> {
   if (
     plan.strategy === 'queryPage' ||
     plan.strategy === 'autoPage' ||
-    (progress && plan.selection)
+    (progress != null && plan.selection)
   ) {
     return complete
-      ? exportPagedJoin(plan, runner, scope, signal, false, maxResultRows)
-      : executePagedJoin(plan, runner, scope, signal, false, progress);
+      ? exportPagedJoin(plan, runner, scope, {
+          signal,
+          allowPartial: false,
+          maxRows: maxResultRows,
+        })
+      : executePagedJoin(plan, runner, scope, { signal, complete: false, progress });
   }
   return withTableRecovery(
     (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
       complete
-        ? exportPagedJoin(plan, runner, scope, signal, allowPartial, maxResultRows)
-        : executePagedJoin(plan, runner, scope, signal),
+        ? exportPagedJoin(plan, runner, scope, { signal, allowPartial, maxRows: maxResultRows })
+        : executePagedJoin(plan, runner, scope, { signal }),
     (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
-      recoverJoin(plan, runner, scope, signal, complete, maxResultRows),
+      recoverJoin(plan, runner, scope, { signal, complete, maxResultRows }),
     signal,
   );
 }
@@ -61,9 +75,11 @@ export async function recoverJoin(
   plan: PagedJoinPlan,
   runner: QueryRunner,
   scope: string,
-  signal?: AbortSignal,
-  complete = false,
-  maxResultRows?: number,
+  {
+    signal,
+    complete = false,
+    maxResultRows,
+  }: { signal?: AbortSignal; complete?: boolean; maxResultRows?: number } = {},
 ): Promise<ReturnType<typeof recoveryView>> {
   const records = plan.source.source.records;
   const context = recoveryContext(
@@ -84,9 +100,7 @@ export async function recoverJoin(
       runner,
       scope,
       context,
-      plan.source.source.members[domainId].source,
-      maxRows,
-      batchSize,
+      { sourceId: plan.source.source.members[domainId].source, maxRows, batchSize },
     );
     const domain = recoverDomain(plan, context, raw);
     const keys = [...new Set(domain.map((row, index): string | number => memberKey(plan, domainId, row, index)))];
@@ -178,17 +192,13 @@ async function recoverSupplement(
     if (!allowed.length) {
       continue;
     }
-    const rows = await recoveryRows(
-      query,
-      runner,
-      scope,
-      context,
+    const rows = await recoveryRows(query, runner, scope, context, {
       sourceId,
-      plan.source.source.records
+      maxRows: plan.source.source.records
         ? recoveryScanRows(maxResultRows)
         : (plan.source.source.fallback?.maxRows ?? 1000),
       batchSize,
-    );
+    });
     for (const [rowIndex, row] of rows.entries()) {
       let key: string | number;
       try {
@@ -228,16 +238,16 @@ function recoverProjection(
         projection.member === source.domainMember
           ? input
           : members.get(projection.member)?.get(key);
-      row[field] = raw?.[projection.field] ?? null;
+      setOwnEntry(row, field, ownEntry(raw, projection.field) ?? null);
       copyFieldFallback(raw, projection.field, row, field);
     }
-    if (source.records && !source.projection[source.rowKey]) {
-      row[source.rowKey] = String(index).padStart(12, '0');
+    if (source.records != null && !Object.hasOwn(source.projection, source.rowKey)) {
+      setOwnEntry(row, source.rowKey, String(index).padStart(12, '0'));
     }
     if (source.ordinalField) {
-      row[source.ordinalField] = 0;
+      setOwnEntry(row, source.ordinalField, 0);
     }
-    const identity = row[source.rowKey];
+    const identity = ownEntry(row, source.rowKey);
     if (
       !validUnionKeyPart(identity, plan.source.fields[source.rowKey].type) ||
       seen.has(identity)

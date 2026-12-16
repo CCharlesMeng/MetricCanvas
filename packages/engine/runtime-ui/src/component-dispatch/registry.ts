@@ -69,7 +69,7 @@ function composedTarget(key: ComposedRendererKey): ResolvedRendererTarget {
   return { kind: 'composed', key };
 }
 
-export const COMPONENT_RENDERER_REGISTRY = {
+export const COMPONENT_RENDERER_REGISTRY: ComponentRendererRegistry = {
   iocHeader: (): ResolvedRendererTarget => composedTarget('iocHeader'),
   filterGroup: (plan): ResolvedRendererTarget => directTarget(FilterGroup, plan.props),
   button: (): ResolvedRendererTarget => composedTarget('button'),
@@ -104,7 +104,7 @@ export const COMPONENT_RENDERER_REGISTRY = {
     return { kind: 'none' };
   },
   mapChart: (): ResolvedRendererTarget => composedTarget('mapChart'),
-} satisfies ComponentRendererRegistry;
+};
 
 export function resolveComponentRenderer(plan: ComponentDispatchPlan): ResolvedRendererTarget {
   const resolver = COMPONENT_RENDERER_REGISTRY[plan.type] as (

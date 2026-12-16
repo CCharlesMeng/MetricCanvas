@@ -32,7 +32,7 @@
     const granularity = mode.startsWith('month') ? 'month' : 'date';
     const range = mode.endsWith('Range');
     const start = granularity === 'month' ? '2026-01' : '2026-01-01';
-    let end;
+    let end: string;
     if (range) {
       if (granularity === 'month') {
         end = '2026-06';
@@ -71,7 +71,7 @@
       const copy = structuredClone(table);
       return {
         ...copy,
-        id: main + '-table',
+        id: `${main}-table`,
         data: { ...tableData, main },
         props: { ...copy.props, title },
       };

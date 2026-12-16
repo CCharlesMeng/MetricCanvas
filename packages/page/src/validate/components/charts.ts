@@ -1,3 +1,4 @@
+import { escapePointer } from '../../json-pointer';
 import { checkBarAverage } from '../../components/bar-average';
 import { barForecastBoundaryIssues } from '../../components/bar-forecast-boundary';
 import { valueSourceBinding, type ComponentValueSource } from '../../components/component-value';
@@ -17,7 +18,7 @@ import {
   type BindingCheck,
   type ComponentValidationContext,
 } from '../bindings';
-import { escapePointer, schemaError } from '../helpers';
+import { schemaError } from '../helpers';
 
 const CARTESIAN_MATCH_HINT = '长表多系列请使用 props.seriesField 或数据源 compute.pivot';
 const PIE_MATCH_HINT = '请通过查询筛选或数据源 compute 过滤行集';
@@ -165,7 +166,10 @@ function checkBarOrder(
     return;
   }
   checkBinding(ctx, order.field, `${ctx.componentPath}/props/order/field`);
-  if (variant || series.some((item): boolean => item.kind !== undefined || item.axis !== undefined)) {
+  if (
+    variant ||
+    series.some((item): boolean => item.kind !== undefined || item.axis !== undefined)
+  ) {
     ctx.errors.push(schemaError(`${ctx.componentPath}/props/order`, '类别排序仅支持普通柱图'));
   }
 }
@@ -175,7 +179,9 @@ function checkMixedBarSeries(
   component: Extract<Component, { type: 'barChart' }>,
 ): void {
   const props = component.props;
-  if (!props.series.some((series): boolean => series.kind !== undefined || series.axis !== undefined)) {
+  if (
+    !props.series.some((series): boolean => series.kind !== undefined || series.axis !== undefined)
+  ) {
     return;
   }
   const path = `${ctx.componentPath}/props`;
@@ -185,7 +191,9 @@ function checkMixedBarSeries(
     props.variant ||
     props.showSegmentLabels ||
     props.showStackTotalLabels ||
-    props.series.some((series): boolean => series.role !== undefined || series.stackOrder !== undefined)
+    props.series.some(
+      (series): boolean => series.role !== undefined || series.stackOrder !== undefined,
+    )
   ) {
     ctx.errors.push(schemaError(path, '显式混合系列不支持横向、堆叠或预测专属呈现'));
   }
@@ -310,7 +318,6 @@ export function validateBarChart(
       ctx.componentPath,
       ctx.page,
       component,
-      ctx.filterIds,
       bindingChecker(ctx),
     ),
   );
@@ -351,7 +358,6 @@ export function validateLineChart(
       ctx.componentPath,
       ctx.page,
       component,
-      ctx.filterIds,
       bindingChecker(ctx),
     ),
   );
@@ -422,7 +428,6 @@ export function validatePieChart(
       ctx.componentPath,
       ctx.page,
       component,
-      ctx.filterIds,
       bindingChecker(ctx),
     ),
   );
@@ -458,14 +463,7 @@ export function validateMapChart(
   ctx.errors.push(...mapLegendErrors(component, ctx.componentPath));
   ctx.errors.push(...mapHierarchyErrors(ctx.page, component, ctx.componentPath, check));
   ctx.errors.push(
-    ...actionErrors(
-      component.props.actions,
-      ctx.componentPath,
-      ctx.page,
-      component,
-      ctx.filterIds,
-      check,
-    ),
+    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, check),
   );
 }
 
@@ -510,7 +508,6 @@ export function validateGauge(
       ctx.componentPath,
       ctx.page,
       component,
-      ctx.filterIds,
       bindingChecker(ctx),
     ),
   );

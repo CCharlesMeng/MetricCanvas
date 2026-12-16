@@ -218,7 +218,6 @@ export function actionErrors(
   componentPath: string,
   page: Page,
   component: Component,
-  _filterIds: ReadonlySet<string>,
   check: BindingCheck,
 ): TypedError[] {
   if (!actions) {

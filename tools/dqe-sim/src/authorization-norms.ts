@@ -1,5 +1,6 @@
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
+import { fixtureWindow } from './page-window';
 import { sortDqeRows } from './sort';
 
 type Row = Record<string, string>;
@@ -191,8 +192,23 @@ export function executeAuthorizationNorms(
   );
   const order = isRecord(input.order) ? input.order : {};
   const sorted = sortDqeRows(filtered, order, outputFields) ?? filtered;
-  const offset = Number(order.offset ?? 0);
-  const limit = Number(order.limit ?? (sorted.length || 1));
+  const page = fixtureWindow(order, Math.max(1, sorted.length));
+  if (!page) {
+    return {
+      code: 'DQE_SIM_UNSUPPORTED_QUERY',
+      data: [],
+      total_count: 0,
+      columns: null,
+      dqe: {
+        columns: [],
+        orders: [],
+        limit: -1,
+        offset: -1,
+        sql: null,
+      },
+    };
+  }
+  const { offset, limit } = page;
   const data = sorted
     .slice(offset, offset + limit)
     .map((row): { [k: string]: string } =>

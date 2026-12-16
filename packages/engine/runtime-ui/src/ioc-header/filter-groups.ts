@@ -30,7 +30,7 @@ export function placeHeaderFilterRows(
   const visibleIds = new Set(declarations.map((filter): string => filter.id));
   const filterRows = rows.flatMap((row): Array<{ key: string; title: string | undefined; filterIds: string[] }> => {
     const filterIds = row.filterIds.filter((id): boolean => visibleIds.has(id));
-    return filterIds.length ? [{ key: row.filterIds[0], title: row.title, filterIds }] : [];
+    return filterIds.length > 0 ? [{ key: row.filterIds[0], title: row.title, filterIds }] : [];
   });
   const moved = new Set(filterRows.flatMap((row): string[] => row.filterIds));
   return { primary: declarations.filter((filter): boolean => !moved.has(filter.id)), filterRows };

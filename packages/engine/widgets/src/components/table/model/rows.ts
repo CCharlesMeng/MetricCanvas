@@ -2,6 +2,8 @@ import { resolvedUnit } from '../../../shared/formatting/field-presentation';
 import { absoluteDisplayText } from '../../../shared/formatting/absolute-display-limit';
 import { appendDisplayUnit } from '../../../shared/formatting/display-unit';
 import {
+  ownEntry,
+  setOwnEntry,
   copyFieldFallback,
   fieldName,
   isDictionaryValueFormat,
@@ -57,7 +59,10 @@ export function alignTableRows(data: NamedDataSlots, rowKey?: string): AlignedTa
     return mainRows.map((main, index): { main: Row; bySlot: { [k: string]: Row | undefined } } => ({
       main,
       bySlot: Object.fromEntries(
-        slotEntries.map(([slot, value]): [string, Row | undefined] => [slot, value?.snapshot.rows[index]]),
+        slotEntries.map(([slot, value]): [string, Row | undefined] => [
+          slot,
+          value?.snapshot.rows[index],
+        ]),
       ),
     }));
   }
@@ -123,10 +128,12 @@ export function projectTableRows(
   const body =
     options.showBody === false
       ? []
-      : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex): AlignedTableRow & { bodyIndex: number } => ({
-          ...row,
-          bodyIndex,
-        }));
+      : alignTableRows(alignedData, props.rowKey).map(
+          (row, bodyIndex): AlignedTableRow & { bodyIndex: number } => ({
+            ...row,
+            bodyIndex,
+          }),
+        );
   if (options.showPinned === false) {
     return body;
   }
@@ -214,9 +221,9 @@ function computeByMemberMainRow(
       const ratio = aggregatePinnedRatio(activeRows, pinned.ratio[0], pinned.ratio[1]);
       const format = resolveField(column.field, data).format;
       if (ratio === null) {
-        main[target] = null;
+        setOwnEntry(main, target, null);
       } else {
-        main[target] = isPercentFormat(format) ? ratio * 100 : ratio;
+        setOwnEntry(main, target, isPercentFormat(format) ? ratio * 100 : ratio);
       }
     }
   }
@@ -234,22 +241,22 @@ function aggregatePinnedSum(
   for (const row of activeRows) {
     if (rowCellFallback(row, sourceField)) {
       copyFieldFallback(row, sourceField, main, targetField);
-      main[targetField] = null;
+      setOwnEntry(main, targetField, null);
       return;
     }
-    const raw = row[sourceField];
+    const raw = ownEntry(row, sourceField);
     if (raw == null) {
       continue;
     }
     const numeric = finiteNumber(raw);
     if (numeric === undefined) {
-      main[targetField] = typeof raw === 'number' ? null : raw;
+      setOwnEntry(main, targetField, typeof raw === 'number' ? null : raw);
       return;
     }
     total += numeric;
     hasValue = true;
   }
-  main[targetField] = hasValue && Number.isFinite(total) ? total : null;
+  setOwnEntry(main, targetField, hasValue && Number.isFinite(total) ? total : null);
 }
 
 function aggregatePinnedRatio(
@@ -262,8 +269,8 @@ function aggregatePinnedRatio(
   let hasNum = false;
   let hasDen = false;
   for (const row of activeRows) {
-    const num = finiteNumber(row[numField]);
-    const den = finiteNumber(row[denField]);
+    const num = finiteNumber(ownEntry(row, numField));
+    const den = finiteNumber(ownEntry(row, denField));
     if (num !== undefined) {
       totalNum += num;
       hasNum = true;
@@ -347,7 +354,7 @@ export function tableRowColumn(
     navigateBySource: undefined,
   };
   if (
-    pinned &&
+    pinned != null &&
     (('sum' in pinned && pinned.sum !== undefined) ||
       ('ratio' in pinned && pinned.ratio !== undefined))
   ) {
@@ -401,10 +408,17 @@ export function alignedCellText(
   binding: FieldBinding,
   data: NamedDataSlots,
   row: AlignedTableRow,
-  enumValues?: TableColumn['enumValues'],
-  unit?: string,
-  absoluteDisplayLimit?: number,
-  locale?: string,
+  {
+    enumValues,
+    unit,
+    absoluteDisplayLimit,
+    locale,
+  }: {
+    enumValues?: TableColumn['enumValues'];
+    unit?: string;
+    absoluteDisplayLimit?: number;
+    locale?: string;
+  } = {},
 ): string {
   const resolved = resolveField(binding, data);
   if (row.kind === 'pinnedTop' && resolved.data === '__unbound') {

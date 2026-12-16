@@ -198,18 +198,19 @@ export const COMPLEX_FALLBACK_META: Record<string, { label: string; summary: str
 };
 
 export function businessPropLabel(key: string): string {
-  return PROP_LABELS[key] ?? key;
+  return Object.hasOwn(PROP_LABELS, key) ? PROP_LABELS[key] : key;
 }
 
 export function businessEnumLabel(value: string): string {
-  return ENUM_LABELS[value] ?? value;
+  return Object.hasOwn(ENUM_LABELS, value) ? ENUM_LABELS[value] : value;
 }
 
 export function complexFallbackSummary(key: string): { label: string; summary: string } {
-  return (
-    COMPLEX_FALLBACK_META[key] ?? {
-      label: businessPropLabel(key),
-      summary: '已配置该项高级规则，修改其他属性时将原样保留',
-    }
-  );
+  if (Object.hasOwn(COMPLEX_FALLBACK_META, key)) {
+    return COMPLEX_FALLBACK_META[key];
+  }
+  return {
+    label: businessPropLabel(key),
+    summary: '已配置该项高级规则，修改其他属性时将原样保留',
+  };
 }

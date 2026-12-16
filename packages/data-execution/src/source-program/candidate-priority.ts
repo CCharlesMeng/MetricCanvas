@@ -17,10 +17,9 @@ export function candidateQueryRunner(runner: QueryRunner, background = false): Q
       diagnostics,
       scope,
       signal,
-      _background,
-      onProgress,
+      { onProgress } = {},
     ): Promise<ColumnCandidatesPage> =>
-      runner.runCandidates(request, diagnostics, scope, signal, true, onProgress),
+      runner.runCandidates(request, diagnostics, scope, signal, { background: true, onProgress }),
   };
 }
 

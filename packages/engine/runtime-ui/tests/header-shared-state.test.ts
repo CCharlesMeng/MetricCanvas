@@ -31,7 +31,12 @@ type SharedReady =
       >;
     };
 
-function makeIocPage(id: string, filters: unknown[], components: unknown[], version = '6.148'): Page {
+function makeIocPage(
+  id: string,
+  filters: unknown[],
+  components: unknown[],
+  version = '6.148',
+): Page {
   const parsed = parsePage({
     schemaVersion: version,
     id,
@@ -69,6 +74,68 @@ function makeIocPage(id: string, filters: unknown[], components: unknown[], vers
     throw new Error(JSON.stringify(parsed.errors));
   }
   return parsed.page;
+}
+
+function crossNamedPages(): { pageA: Page; pageB: Page } {
+  const pageA = makeIocPage(
+    'page-a',
+    [
+      {
+        id: 'period',
+        type: 'timeRange',
+        display: 'period',
+        precision: 'date',
+        label: '统计期间',
+        default: { mode: 'month' },
+      },
+      { id: 'key-office', type: 'boolean', label: '重点国代', default: false },
+      {
+        id: 'customer-class',
+        type: 'dimension',
+        dimension: 'customerCategory',
+        label: '客户分类',
+        options: [
+          { value: '战略NA', label: '战略NA' },
+          { value: '商业客户', label: '商业客户' },
+        ],
+      },
+    ],
+    [
+      { id: 'c-region', type: 'regionFilter' },
+      { id: 'c-period', type: 'filterControl', props: { filterId: 'period' } },
+      { id: 'c-key', type: 'filterControl', props: { filterId: 'key-office' } },
+      { id: 'c-cust', type: 'filterControl', props: { filterId: 'customer-class' } },
+    ],
+  );
+
+  const pageB = makeIocPage(
+    'page-b',
+    [
+      {
+        id: 'customer-category',
+        type: 'dimension',
+        dimension: 'customerCategory',
+        label: '客户分类',
+        selection: { mode: 'single' },
+        options: [
+          { value: '战略NA', label: '战略NA' },
+          { value: '卓越NA', label: '卓越NA' },
+        ],
+      },
+    ],
+    [
+      {
+        id: 'b-region',
+        type: 'regionFilter',
+        props: { officeNavigate: { href: '/pages/office-detail' } },
+      },
+      { id: 'b-period', type: 'periodFilter', props: { precision: 'month' } },
+      { id: 'b-key', type: 'keyOfficeFilter' },
+      { id: 'b-cust', type: 'filterControl', props: { filterId: 'customer-category' } },
+    ],
+  );
+
+  return { pageA, pageB };
 }
 
 describe('header-shared-state', (): void => {
@@ -112,64 +179,7 @@ describe('header-shared-state', (): void => {
 
   it('adapts cross-named header filters across pages including period precision, keyOffice, dimension, and officeNavigate convergence', (): void => {
     const store = createHeaderSharedState();
-    const pageA = makeIocPage(
-      'page-a',
-      [
-        {
-          id: 'period',
-          type: 'timeRange',
-          display: 'period',
-          precision: 'date',
-          label: '统计期间',
-          default: { mode: 'month' },
-        },
-        { id: 'key-office', type: 'boolean', label: '重点国代', default: false },
-        {
-          id: 'customer-class',
-          type: 'dimension',
-          dimension: 'customerCategory',
-          label: '客户分类',
-          options: [
-            { value: '战略NA', label: '战略NA' },
-            { value: '商业客户', label: '商业客户' },
-          ],
-        },
-      ],
-      [
-        { id: 'c-region', type: 'regionFilter' },
-        { id: 'c-period', type: 'filterControl', props: { filterId: 'period' } },
-        { id: 'c-key', type: 'filterControl', props: { filterId: 'key-office' } },
-        { id: 'c-cust', type: 'filterControl', props: { filterId: 'customer-class' } },
-      ],
-    );
-
-    const pageB = makeIocPage(
-      'page-b',
-      [
-        {
-          id: 'customer-category',
-          type: 'dimension',
-          dimension: 'customerCategory',
-          label: '客户分类',
-          selection: { mode: 'single' },
-          options: [
-            { value: '战略NA', label: '战略NA' },
-            { value: '卓越NA', label: '卓越NA' },
-          ],
-        },
-      ],
-      [
-        {
-          id: 'b-region',
-          type: 'regionFilter',
-          props: { officeNavigate: { href: '/pages/office-detail' } },
-        },
-        { id: 'b-period', type: 'periodFilter', props: { precision: 'month' } },
-        { id: 'b-key', type: 'keyOfficeFilter' },
-        { id: 'b-cust', type: 'filterControl', props: { filterId: 'customer-category' } },
-      ],
-    );
-
+    const { pageA, pageB } = crossNamedPages();
     const pageAValues = new Map<string, FilterValue>([
       [
         'region',
@@ -196,14 +206,13 @@ describe('header-shared-state', (): void => {
       ],
     ]);
 
-    recordHeaderFilterValues(
-      store,
-      pageA,
-      pageA.filters ?? [],
-      pageAValues,
-      new Set(['region', 'period', 'key-office', 'customer-class']),
-      (office): '欧洲地区部' | undefined => (office === '德国代表处' ? '欧洲地区部' : undefined),
-    );
+    recordHeaderFilterValues(store, pageA, {
+      declarations: pageA.filters ?? [],
+      values: pageAValues,
+      changedIds: new Set(['region', 'period', 'key-office', 'customer-class']),
+      resolveRegionParentDept: (office): '欧洲地区部' | undefined =>
+        office === '德国代表处' ? '欧洲地区部' : undefined,
+    });
 
     const adapted = adaptSharedHeaderFilters(store, pageB, pageB.filters ?? [], new Set(), {
       clock: new Date(2026, 11, 9),
@@ -349,7 +358,8 @@ describe('header-shared-state', (): void => {
       declarations,
       seededIds,
       currentValues: latest,
-      resolveCandidates: (d): { status: 'loading' } | { status: 'denied' } => (d.id === 'region' ? { status: 'loading' } : { status: 'denied' }),
+      resolveCandidates: (d): { status: 'loading' } | { status: 'denied' } =>
+        d.id === 'region' ? { status: 'loading' } : { status: 'denied' },
       state,
       sharedState: store,
       displaySnapshot: undefined,

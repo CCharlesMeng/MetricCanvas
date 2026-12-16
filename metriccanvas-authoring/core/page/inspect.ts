@@ -21,7 +21,7 @@ type InspectionFieldUse = {
   [Key in 'componentId' | 'source' | 'field' | 'path' | 'slot' | 'kind']: DataUse[Key];
 };
 type Upgrade = ReturnType<typeof upgradePageDocument>;
-type PageInspection = {
+interface PageInspection {
   declaredVersion: NonNullable<unknown> | null;
   targetVersion: string;
   readableVersions: string[];
@@ -39,7 +39,7 @@ type PageInspection = {
   upgrade: Pick<Upgrade, 'changes' | 'warnings' | 'errors'> & { possible: boolean };
   status: string;
   note: string;
-};
+}
 
 /** Complete static reading projection. No query execution, rows or document writes. */
 export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluation): PageInspection {
@@ -55,13 +55,13 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
   const components: object[] = [];
   if (parsed.ok) {
     walkDocumentComponents(parsed.document, (component, path): void => {
-      const match = /^\/sections\/(\d+)\//.exec(path);
+      const section = /^\/sections\/(?<index>\d+)\//.exec(path)?.groups?.index;
       components.push({
         id: component.id,
         type: component.type,
         path,
         data: component.data ?? {},
-        sectionId: match ? parsed.document.sections[Number(match[1])].id : null,
+        sectionId: section !== undefined ? parsed.document.sections[Number(section)].id : null,
       });
     });
   }

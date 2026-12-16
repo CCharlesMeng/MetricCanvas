@@ -130,7 +130,7 @@ function preparedQuery(
     source,
   );
   const needsContext = requiresQueryContext(source.source.query, page.filters);
-  if (captured && needsContext) {
+  if (captured != null && needsContext) {
     const expected = buildFreshQuery(ctx, id, source, view, false);
     if (canonicalizeJson(captured.body) !== canonicalizeJson(expected.body)) {
       throw Object.assign(new Error('捕获查询与已应用查询模式不匹配'), {
@@ -182,7 +182,7 @@ function completeQuerySnapshot(
     ctx,
     comparison && ctx.request.purpose !== 'complete',
     (signal): Promise<DataSnapshot> =>
-      fetchComplete(query, ctx.execution, ctx.scope, signal, diagnostics, {
+      fetchComplete(query, { runner: ctx.execution, scope: ctx.scope, signal }, diagnostics, {
         trustedComplete: source.source.resultScope === 'complete',
         describeSource: (): ReturnType<typeof describeExportSource> =>
           describeExportSource(ctx.state.page, id),
@@ -240,8 +240,8 @@ function captureOrdinaryInitial(
 ): DataSnapshot {
   if (
     (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
-    source.source.query.queryModes ||
-    source.source.query.periodAggregation
+    source.source.query.queryModes != null ||
+    source.source.query.periodAggregation != null
   ) {
     return snapshot;
   }
@@ -427,7 +427,7 @@ export async function executeOrdinary(
 ): Promise<void> {
   if (
     ctx.request.purpose === 'complete' &&
-    queryResultDependencies(source).length &&
+    queryResultDependencies(source).length > 0 &&
     (await executeBoundExport(ctx, id, source))
   ) {
     return;

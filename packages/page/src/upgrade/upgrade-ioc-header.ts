@@ -12,7 +12,7 @@ export function upgradeIocHeader(document: JsonObject, changes: MigrationChange[
   }
   if (Array.isArray(document.sections)) {
     const errors = iocHeaderErrors(document as unknown as Page);
-    if (errors.length) {
+    if (errors.length > 0) {
       return errors;
     }
   }
@@ -26,7 +26,7 @@ export function upgradeIocHeader(document: JsonObject, changes: MigrationChange[
       headers.push(path);
     }
   });
-  if (headers.length) {
+  if (headers.length > 0) {
     return [migrationError(headers[0], '不能混写新组件与旧根级 IOC 页头')];
   }
   const ids = new Set<string>(

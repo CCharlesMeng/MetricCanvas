@@ -56,7 +56,7 @@ function lookup(
   value: string,
 ): Entry | undefined {
   const entries = catalog?.[map]?.[level];
-  return entries && Object.hasOwn(entries, value) ? entries[value] : undefined;
+  return entries != null && Object.hasOwn(entries, value) ? entries[value] : undefined;
 }
 
 // Host configuration is a snapshot. Publish replaced records when it changes.
@@ -114,7 +114,7 @@ function organizationDisplayName(
   if (!value) {
     return undefined;
   }
-  const name = names && Object.hasOwn(names, value) ? names[value] : undefined;
+  const name = names != null && Object.hasOwn(names, value) ? names[value] : undefined;
   return typeof name === 'string' ? name.trim() || undefined : undefined;
 }
 
@@ -141,7 +141,7 @@ export function mapRows(
     const name = String(rowFieldRawValue(row, nameField) ?? '');
     const organization = String(rowFieldRawValue(row, binding?.field ?? nameField) ?? '');
     const entries =
-      binding && input
+      binding != null && input != null
         ? organizationEntries(input, props.map, binding.level, organization)
         : { host: undefined, page: undefined };
     const placement = resolvePlacement(entries.host, entries.page, props.nameMap?.[name], name);

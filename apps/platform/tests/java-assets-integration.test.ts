@@ -351,7 +351,7 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
   });
   sync.start();
   await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));
-  await sync.enqueue(draft.draft, 'publish', true, true, 'publish');
+  await sync.enqueue(draft.draft, 'publish', true, { forceOperation: true, intent: 'publish' });
   await vi.waitFor((): void => expect(sync.snapshot().phase).toBe('unknown'));
   await sync.retry();
   sync.setOnline(false);

@@ -1,6 +1,7 @@
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/query-result-where-paged.json';
 import type { DqeSimItemResult } from './execute';
+import { isWindowInteger } from './page-window';
 import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
@@ -37,7 +38,7 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
     !fixtureTime(value.filter.time) ||
     !isInputArray(value.filter.dims) ||
     !isInputArray(value.filter.metrics) ||
-    value.filter.metrics.length ||
+    value.filter.metrics.length > 0 ||
     !isRecord(value.order)
   ) {
     return reject();
@@ -73,7 +74,9 @@ function queryKind(value: RecordValue): 'projects' | 'details' | undefined {
   return detail ? 'details' : undefined;
 }
 
-function validProjectWindow(order: RecordValue, main: boolean): boolean {
+type ProjectOrder = RecordValue & { limit?: number; offset?: number | null };
+
+function validProjectWindow(order: RecordValue, main: boolean): order is ProjectOrder {
   if (
     Object.keys(order).some(
       (key): boolean => !['order_by_field', 'type', 'limit', 'offset'].includes(key),
@@ -84,9 +87,8 @@ function validProjectWindow(order: RecordValue, main: boolean): boolean {
   const limit = order.limit;
   const offset = order.offset ?? 0;
   if (
-    (limit !== undefined && (!Number.isSafeInteger(limit) || Number(limit) <= 0)) ||
-    !Number.isSafeInteger(offset) ||
-    Number(offset) < 0 ||
+    (limit !== undefined && !isWindowInteger(limit, 1)) ||
+    !isWindowInteger(offset, 0) ||
     (order.offset !== undefined && limit === undefined) ||
     (!main && (limit !== undefined || order.offset !== undefined))
   ) {
@@ -97,7 +99,7 @@ function validProjectWindow(order: RecordValue, main: boolean): boolean {
 
 function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefined {
   if (main) {
-    if (dims.length) {
+    if (dims.length > 0) {
       return undefined;
     }
     return fixture.projects;
@@ -114,20 +116,17 @@ function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefi
     return undefined;
   }
   const ids = dim.dim_value_list;
-  if (
-    !ids.every((id): boolean => fixture.projects.some((row): boolean => row.项目编号 === id))
-  ) {
+  if (!ids.every((id): boolean => fixture.projects.some((row): boolean => row.项目编号 === id))) {
     return undefined;
   }
   return fixture.details.filter((row): boolean => ids.includes(row.项目编号));
 }
 
-function projectPage(main: boolean, rows: RecordValue[], order: RecordValue): DqeSimItemResult {
+function projectPage(main: boolean, rows: RecordValue[], order: ProjectOrder): DqeSimItemResult {
   const limit = order.limit;
   const offset = order.offset ?? 0;
   const total = rows.length;
-  const page =
-    limit === undefined ? rows : rows.slice(Number(offset), Number(offset) + Number(limit));
+  const page = limit === undefined ? rows : rows.slice(offset, offset + limit);
   return {
     code: 'SUCCESS',
     data: page.map((row): { [x: string]: unknown } => ({ ...row })),
@@ -152,8 +151,8 @@ function projectPage(main: boolean, rows: RecordValue[], order: RecordValue): Dq
         ),
       ],
       orders: [],
-      limit: limit === undefined ? -1 : Number(limit),
-      offset: limit === undefined ? -1 : Number(offset),
+      limit: limit === undefined ? -1 : limit,
+      offset: limit === undefined ? -1 : offset,
       sql: null,
     },
   };

@@ -77,7 +77,7 @@ export function applyPartsTemplate(
   translatedTemplate: string,
 ): { parts: unknown[] } {
   if (validatePartsTemplateTranslation(info.template, translatedTemplate)) {
-    return { parts: info.refs.length ? [...info.refs] : [translatedTemplate] };
+    return { parts: info.refs.length > 0 ? [...info.refs] : [translatedTemplate] };
   }
   const parts: unknown[] = [];
   let cursor = 0;

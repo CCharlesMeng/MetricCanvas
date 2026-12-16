@@ -41,7 +41,7 @@ export function localFilterInitializationIssue(
 ): TypedError | undefined {
   for (const [id, options] of optionsById) {
     const value = values.get(id);
-    if (value && !singleOptionSelected(value, options)) {
+    if (value != null && !singleOptionSelected(value, options)) {
       if (strict) {
         return {
           type: 'DATA_CONTEXT_ERROR',
@@ -51,7 +51,7 @@ export function localFilterInitializationIssue(
       }
       values.delete(id);
     }
-    if (bootstrap && !singleOptionSelected(bootstrap.filters.get(id), options)) {
+    if (bootstrap != null && !singleOptionSelected(bootstrap.filters.get(id), options)) {
       return {
         type: 'DATA_CONTEXT_ERROR',
         path: '/filters',

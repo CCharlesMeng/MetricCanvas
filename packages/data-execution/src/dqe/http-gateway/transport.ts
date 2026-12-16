@@ -401,7 +401,7 @@ export function enqueueFetchData(
     startedMs: Date.now(),
     ...(diagnosticContext ? { context: diagnosticContext } : {}),
   };
-  if (signal?.aborted) {
+  if (signal?.aborted ?? false) {
     return failEarly(ctx, execution, cancelledError());
   }
   if (query.language !== 'dqe') {
@@ -468,11 +468,11 @@ export async function fetchDimensionValuesOnce(
   constraints?: Readonly<Record<string, readonly string[]>>,
   locale?: string,
 ): Promise<DimensionValuesResult> {
-  if (signal?.aborted) {
+  if (signal?.aborted ?? false) {
     throw new DqeGatewayError('DQE_CANCELLED', '候选值请求已被取消');
   }
   await acquireBatch(ctx);
-  if (signal?.aborted) {
+  if (signal?.aborted ?? false) {
     releaseBatch(ctx);
     throw cancelledError();
   }
@@ -483,7 +483,7 @@ export async function fetchDimensionValuesOnce(
     controller.abort();
   }, ctx.timeoutMs);
   const abortByCaller = (): void => controller.abort();
-  if (signal?.aborted) {
+  if (signal?.aborted ?? false) {
     controller.abort();
   } else {
     signal?.addEventListener('abort', abortByCaller, { once: true });
@@ -517,11 +517,17 @@ export async function fetchColumnCandidatesWithGateway(
   config: DqeGatewayConfig,
   fetchData: DataGateway['fetchData'],
   request: ColumnCandidatesQuery,
-  context?: QueryDiagnosticContext,
-  signal?: AbortSignal,
-  onProgress?: ColumnCandidateProgress,
+  {
+    context,
+    signal,
+    onProgress,
+  }: {
+    context?: QueryDiagnosticContext;
+    signal?: AbortSignal;
+    onProgress?: ColumnCandidateProgress;
+  } = {},
 ): Promise<ColumnCandidatesPage> {
-  if (signal?.aborted) {
+  if (signal?.aborted ?? false) {
     throw new DqeGatewayError('DQE_CANCELLED', '候选值请求已被取消');
   }
   if (!config.encodeColumnCandidates) {
@@ -541,14 +547,11 @@ export async function fetchColumnCandidatesWithGateway(
     if (!candidatesConfig) {
       return { kind: 'unavailable' };
     }
-    return fullQueryColumnCandidates(
-      request,
-      fetchData,
-      candidatesConfig,
+    return fullQueryColumnCandidates(request, fetchData, candidatesConfig, {
       context,
       signal,
       onProgress,
-    );
+    });
   }
   const encoded = config.encodeColumnCandidates(structuredClone(request));
   let result: DataGatewayResult;

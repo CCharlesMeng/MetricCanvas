@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { ordinaryQuery } from '../query/query-selection';
 import { dqeRecord, type ObjectTimeFormat, objectDateBoundary } from '../query/dqe-object';
 import type { TypedError } from '../errors';
@@ -46,7 +47,7 @@ export function objectParamReferenceErrors(
   if (allowed.size && !layered) {
     errors.push(issue(root, '原位引用需要 6.6 分组参数声明'));
   }
-  if (allowed.size && Object.keys(query.paramBindings ?? {}).length) {
+  if (allowed.size && Object.keys(query.paramBindings ?? {}).length > 0) {
     errors.push(issue(root, '同一查询不得混用原位引用和paramBindings'));
   }
   return errors;
@@ -146,7 +147,7 @@ function visitReferences(
   for (const [key, child] of Object.entries(value)) {
     visitReferences(
       child,
-      `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`,
+      `${path}/${escapePointer(key)}`,
       allowed,
       errors,
     );

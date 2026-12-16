@@ -244,10 +244,12 @@ function populateJoinColumns(
 function buildJoinedSourceSpec(
   rowKey: string,
   joinKey: { field: string; queryField: string },
-  acc: JoinAccumulator,
-  defaultSort: string,
-  pageSize: number,
-  isRecords: boolean,
+  {
+    acc,
+    defaultSort,
+    pageSize,
+    isRecords,
+  }: { acc: JoinAccumulator; defaultSort: string; pageSize: number; isRecords: boolean },
 ): Record<string, unknown> {
   const supplementMember: Record<string, unknown> = {
     source: 'supplement-source',
@@ -288,7 +290,7 @@ function scaffoldPagedJoin(
   intent: TableScaffoldIntent,
   isRecords: boolean,
 ): Record<string, unknown> {
-  const cols = intent.columns?.length ? intent.columns : defaultJoinColumns();
+  const cols = intent.columns != null && intent.columns.length > 0 ? intent.columns : defaultJoinColumns();
   const joinKey = intent.joinKey ?? { field: 'biz-id', queryField: '业务ID', label: '业务ID' };
   const recordKey = intent.recordKey ?? {
     field: 'record-id',
@@ -308,14 +310,12 @@ function scaffoldPagedJoin(
 
   const searchField = intent.searchField ?? cols[0].field;
   const pageSize = intent.pageSize ?? 10;
-  const joinedSource = buildJoinedSourceSpec(
-    rowKey,
-    joinKey,
+  const joinedSource = buildJoinedSourceSpec(rowKey, joinKey, {
     acc,
     defaultSort,
     pageSize,
     isRecords,
-  );
+  });
 
   return {
     schemaVersion: versionPolicy.current,
@@ -351,7 +351,9 @@ function scaffoldPagedJoin(
               fit: 'content',
               pagination: { mode: 'query' },
               rowNumber: { title: '序号', width: 60, fixed: 'left' },
-              columns: cols.map((col): Record<string, unknown> => buildTableColumn(col, acc.sortableAllowed)),
+              columns: cols.map(
+                (col): Record<string, unknown> => buildTableColumn(col, acc.sortableAllowed),
+              ),
               toolbar: {
                 search: { fields: [searchField], placeholder: '输入关键词搜索' },
                 export: { format: 'xlsx' },
@@ -364,6 +366,103 @@ function scaffoldPagedJoin(
   };
 }
 
+function unionQuerySource(prefix: 'a' | 'b'): Record<string, unknown> {
+  return {
+    fields: {
+      [`${prefix}-id`]: {
+        type: 'string',
+        role: 'dimension',
+        queryField: `${prefix}_row_id`,
+        label: '行ID',
+        nullable: false,
+      },
+      [`${prefix}-name`]: {
+        type: 'string',
+        role: 'dimension',
+        queryField: `${prefix}_name`,
+        label: '名称',
+        nullable: false,
+      },
+      [`${prefix}-metric`]: {
+        type: 'number',
+        role: 'measure',
+        queryField: `${prefix}_metric`,
+        label: '指标',
+        defaultFormat: 'number-grouped',
+        nullable: false,
+      },
+    },
+    source: {
+      type: 'query',
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: [`${prefix}_row_id`, `${prefix}_name`],
+              output_metrics: [`${prefix}_metric`],
+              filter: { dims: [], metrics: [] },
+              order: {},
+            },
+          ],
+        },
+      },
+    },
+  };
+}
+
+function unionResultSource(pageSize: number): Record<string, unknown> {
+  return {
+    fields: {
+      rowKey: { type: 'string', role: 'dimension', label: '合并行键', nullable: false },
+      memberId: { type: 'string', role: 'dimension', label: '来源', nullable: false },
+      localRowId: { type: 'string', role: 'dimension', label: '来源行ID', nullable: false },
+      itemName: { type: 'string', role: 'dimension', label: '名称', nullable: false },
+      sourceType: { type: 'string', role: 'dimension', label: '业务类型', nullable: false },
+      metricValue: {
+        type: 'number',
+        role: 'measure',
+        label: '指标',
+        defaultFormat: 'number-grouped',
+        nullable: false,
+      },
+    },
+    source: {
+      type: 'pagedUnion',
+      rowKey: 'rowKey',
+      sourceField: 'memberId',
+      members: {
+        'source-a': {
+          source: 'source-a',
+          rowKey: 'a-id',
+          projection: {
+            localRowId: { field: 'a-id' },
+            itemName: { field: 'a-name' },
+            sourceType: { value: '来源A' },
+            metricValue: { field: 'a-metric' },
+          },
+        },
+        'source-b': {
+          source: 'source-b',
+          rowKey: 'b-id',
+          projection: {
+            localRowId: { field: 'b-id' },
+            itemName: { field: 'b-name' },
+            sourceType: { value: '来源B' },
+            metricValue: { field: 'b-metric' },
+          },
+        },
+      },
+      ordering: {
+        default: [{ field: 'metricValue', direction: 'desc' }],
+        sortableFields: ['metricValue', 'itemName'],
+        nulls: 'last',
+      },
+      pagination: { pageSize },
+    },
+  };
+}
+
 function scaffoldPagedUnion(intent: TableScaffoldIntent): Record<string, unknown> {
   const pageSize = intent.pageSize ?? 20;
   return {
@@ -372,139 +471,9 @@ function scaffoldPagedUnion(intent: TableScaffoldIntent): Record<string, unknown
     layout: 'dashboard',
     meta: { title: intent.title },
     dataSources: {
-      'source-a': {
-        fields: {
-          'a-id': {
-            type: 'string',
-            role: 'dimension',
-            queryField: 'a_row_id',
-            label: '行ID',
-            nullable: false,
-          },
-          'a-name': {
-            type: 'string',
-            role: 'dimension',
-            queryField: 'a_name',
-            label: '名称',
-            nullable: false,
-          },
-          'a-metric': {
-            type: 'number',
-            role: 'measure',
-            queryField: 'a_metric',
-            label: '指标',
-            defaultFormat: 'number-grouped',
-            nullable: false,
-          },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['a_row_id', 'a_name'],
-                  output_metrics: ['a_metric'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'source-b': {
-        fields: {
-          'b-id': {
-            type: 'string',
-            role: 'dimension',
-            queryField: 'b_row_id',
-            label: '行ID',
-            nullable: false,
-          },
-          'b-name': {
-            type: 'string',
-            role: 'dimension',
-            queryField: 'b_name',
-            label: '名称',
-            nullable: false,
-          },
-          'b-metric': {
-            type: 'number',
-            role: 'measure',
-            queryField: 'b_metric',
-            label: '指标',
-            defaultFormat: 'number-grouped',
-            nullable: false,
-          },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['b_row_id', 'b_name'],
-                  output_metrics: ['b_metric'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'union-source': {
-        fields: {
-          rowKey: { type: 'string', role: 'dimension', label: '合并行键', nullable: false },
-          memberId: { type: 'string', role: 'dimension', label: '来源', nullable: false },
-          localRowId: { type: 'string', role: 'dimension', label: '来源行ID', nullable: false },
-          itemName: { type: 'string', role: 'dimension', label: '名称', nullable: false },
-          sourceType: { type: 'string', role: 'dimension', label: '业务类型', nullable: false },
-          metricValue: {
-            type: 'number',
-            role: 'measure',
-            label: '指标',
-            defaultFormat: 'number-grouped',
-            nullable: false,
-          },
-        },
-        source: {
-          type: 'pagedUnion',
-          rowKey: 'rowKey',
-          sourceField: 'memberId',
-          members: {
-            'source-a': {
-              source: 'source-a',
-              rowKey: 'a-id',
-              projection: {
-                localRowId: { field: 'a-id' },
-                itemName: { field: 'a-name' },
-                sourceType: { value: '来源A' },
-                metricValue: { field: 'a-metric' },
-              },
-            },
-            'source-b': {
-              source: 'source-b',
-              rowKey: 'b-id',
-              projection: {
-                localRowId: { field: 'b-id' },
-                itemName: { field: 'b-name' },
-                sourceType: { value: '来源B' },
-                metricValue: { field: 'b-metric' },
-              },
-            },
-          },
-          ordering: {
-            default: [{ field: 'metricValue', direction: 'desc' }],
-            sortableFields: ['metricValue', 'itemName'],
-            nulls: 'last',
-          },
-          pagination: { pageSize },
-        },
-      },
+      'source-a': unionQuerySource('a'),
+      'source-b': unionQuerySource('b'),
+      'union-source': unionResultSource(pageSize),
     },
     sections: [
       {
@@ -554,6 +523,89 @@ function scaffoldPagedUnion(intent: TableScaffoldIntent): Record<string, unknown
   };
 }
 
+function pinnedDataSources(pageSize: number): Record<string, unknown> {
+  return {
+    details: {
+      fields: {
+        'item-id': {
+          queryField: 'item_code',
+          type: 'string',
+          role: 'dimension',
+          label: '编码',
+          nullable: false,
+        },
+        'item-name': {
+          queryField: 'item_name',
+          type: 'string',
+          role: 'dimension',
+          label: '名称',
+          nullable: false,
+        },
+        amount: {
+          queryField: 'amount',
+          type: 'money',
+          role: 'measure',
+          currency: 'CNY',
+          label: '金额',
+        },
+      },
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['item_code', 'item_name'],
+                output_metrics: ['amount'],
+                filter: { time: { is_aggregate: true }, dims: [], metrics: [] },
+                order: { offset: 0, limit: pageSize },
+              },
+            ],
+          },
+          filterBindings: { period: { target: 'time' } },
+        },
+      },
+    },
+    summary: {
+      fields: {
+        'scope-name': {
+          queryField: 'scope_name',
+          type: 'string',
+          role: 'dimension',
+          label: '汇总',
+          nullable: false,
+        },
+        'summary-amount': {
+          queryField: 'summary_amount',
+          type: 'money',
+          role: 'measure',
+          currency: 'CNY',
+          label: '汇总金额',
+        },
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['scope_name'],
+                output_metrics: ['summary_amount'],
+                filter: { time: { is_aggregate: true }, dims: [], metrics: [] },
+                order: {},
+              },
+            ],
+          },
+          filterBindings: { period: { target: 'time' } },
+        },
+      },
+    },
+  };
+}
+
 function scaffoldPinnedSummary(intent: TableScaffoldIntent): Record<string, unknown> {
   return {
     schemaVersion: versionPolicy.current,
@@ -561,86 +613,7 @@ function scaffoldPinnedSummary(intent: TableScaffoldIntent): Record<string, unkn
     layout: 'dashboard',
     meta: { title: intent.title },
     filters: [buildPeriodFilter()],
-    dataSources: {
-      details: {
-        fields: {
-          'item-id': {
-            queryField: 'item_code',
-            type: 'string',
-            role: 'dimension',
-            label: '编码',
-            nullable: false,
-          },
-          'item-name': {
-            queryField: 'item_name',
-            type: 'string',
-            role: 'dimension',
-            label: '名称',
-            nullable: false,
-          },
-          amount: {
-            queryField: 'amount',
-            type: 'money',
-            role: 'measure',
-            currency: 'CNY',
-            label: '金额',
-          },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['item_code', 'item_name'],
-                  output_metrics: ['amount'],
-                  filter: { time: { is_aggregate: true }, dims: [], metrics: [] },
-                  order: { offset: 0, limit: intent.pageSize ?? 10 },
-                },
-              ],
-            },
-            filterBindings: { period: { target: 'time' } },
-          },
-        },
-      },
-      summary: {
-        fields: {
-          'scope-name': {
-            queryField: 'scope_name',
-            type: 'string',
-            role: 'dimension',
-            label: '汇总',
-            nullable: false,
-          },
-          'summary-amount': {
-            queryField: 'summary_amount',
-            type: 'money',
-            role: 'measure',
-            currency: 'CNY',
-            label: '汇总金额',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['scope_name'],
-                  output_metrics: ['summary_amount'],
-                  filter: { time: { is_aggregate: true }, dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-            filterBindings: { period: { target: 'time' } },
-          },
-        },
-      },
-    },
+    dataSources: pinnedDataSources(intent.pageSize ?? 10),
     sections: [
       {
         id: 'main',

@@ -10,6 +10,8 @@
 
 [筛选回归](tests/demo-filter.test.ts)同时核对仿真入口与独立 Embed 示例服务。后者只使用 Node，新增共享依赖需同步[消费者夹具](../package-build/consumer-fixtures.mjs)。
 
+[分页窗口](src/page-window.ts)分别处理两种输入。对象查询、驳回明细、授权规范、层级选择和表格增强沿用数字字符串兼容，缺省上限由场景决定。其余要求数值输入的场景只共用安全整数检查，分页字段是否必填仍由场景决定。非法窗口返回 `DQE_SIM_UNSUPPORTED_QUERY`，不返回部分结果。[排序和分页回归](tests/sort.test.ts)核对切片与总数。
+
 ## 伙伴健康度 HTTP Mock
 
 启动 `pnpm dev:dqe` 后访问 `/pages/partner-health-union-null-probe?state=zeroTotal`。

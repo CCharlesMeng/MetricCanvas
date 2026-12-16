@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { escapePointer } from '../json-pointer';
 import { componentZ } from '../schema/component';
 import { walkDocumentComponents } from '../components/component-walk';
 
@@ -19,7 +20,6 @@ interface BindingEntry {
   path: string;
 }
 let bindingSchema: SchemaNode | undefined;
-const token = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function matchesComponentType(value: ObjectValue | undefined, node: SchemaNode): boolean {
   const type = node.properties?.type;
@@ -79,7 +79,7 @@ function bindingEntries(document: unknown): BindingEntry[] {
     for (const [key, child] of Object.entries(value)) {
       const property = node.properties?.[key] ?? node.additionalProperties;
       if (property && typeof property === 'object') {
-        visit(child, property, `${path}/${token(key)}`);
+        visit(child, property, `${path}/${escapePointer(key)}`);
       }
     }
   }

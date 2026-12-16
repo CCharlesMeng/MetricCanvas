@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { queryLeaves } from '../query/query-selection';
 import { isBoundedResultSource } from '../query/query-dependencies';
 import type { Page } from '../page';
@@ -11,7 +12,7 @@ type ErrorReporter = (path: string, message: string) => void;
 type FullRowsCheck = (id: string, source: DataSource, path: string) => void;
 type JoinOperator = Extract<ComputeOperator, { op: 'joinAggregate' }>;
 const pointer = (id: string): string =>
-  `/dataSources/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+  `/dataSources/${escapePointer(id)}`;
 
 /** 跨源约束只用于新算子，不收紧存量单源页面。 */
 export function crossSourceComputeErrors(page: Page): TypedError[] {

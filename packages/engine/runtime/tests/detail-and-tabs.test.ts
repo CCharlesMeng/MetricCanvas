@@ -20,7 +20,10 @@ import { initializePageParams, resolvePageParams } from '../src/page-params';
 import type { FilterValues } from '@metriccanvas/data-execution/runtime';
 import { requiredFixture } from './required-fixture';
 
-type CategoryPage = { rows: Array<{ category: string; value: number }>; totalCount: number };
+interface CategoryPage {
+  rows: Array<{ category: string; value: number }>;
+  totalCount: number;
+}
 
 describe('detail-view', (): void => {
   function fixture(): Page {
@@ -155,7 +158,13 @@ describe('detail-view', (): void => {
       const page = fixture();
       expect(
         (): FilterValues =>
-          scopedFilterValues(page, ['detail-customer'], {}, { name: 'A' }, new Map(), new Map()),
+          scopedFilterValues(
+            page,
+            ['detail-customer'],
+            {},
+            { name: 'A' },
+            { filters: new Map(), params: new Map() },
+          ),
       ).toThrow('详情参数不完整');
       expect(
         (): FilterValues =>
@@ -164,8 +173,7 @@ describe('detail-view', (): void => {
             ['missing-filter'],
             { 'missing-filter': { source: 'row', field: 'x' } },
             { x: '1' },
-            new Map(),
-            new Map(),
+            { filters: new Map(), params: new Map() },
           ),
       ).toThrow('详情参数不完整');
     });
@@ -181,11 +189,13 @@ describe('detail-view', (): void => {
         ['tp', 'tr'],
         { tp: { source: 'param', id: 'pSingle' }, tr: { source: 'param', id: 'pRange' } },
         {},
-        new Map(),
-        new Map([
-          ['pSingle', { start: '2026-03', end: '2026-03' }],
-          ['pRange', { start: '2026-01', end: '2026-06' }],
-        ]),
+        {
+          filters: new Map(),
+          params: new Map([
+            ['pSingle', { start: '2026-03', end: '2026-03' }],
+            ['pRange', { start: '2026-01', end: '2026-06' }],
+          ]),
+        },
       );
       expect(singlePoint.get('tp')).toEqual({
         type: 'timePoint',
@@ -201,8 +211,10 @@ describe('detail-view', (): void => {
             ['tp'],
             { tp: { source: 'param', id: 'pRange' } },
             {},
-            new Map(),
-            new Map([['pRange', { start: '2026-01', end: '2026-06' }]]),
+            {
+              filters: new Map(),
+              params: new Map([['pRange', { start: '2026-01', end: '2026-06' }]]),
+            },
           ),
       ).toThrow('详情日期参数无效');
     });
@@ -231,8 +243,7 @@ describe('detail-view', (): void => {
           tpCopy: { source: 'filter', id: 'srcPoint' },
         },
         {},
-        filters,
-        new Map(),
+        { filters, params: new Map() },
       );
       expect(scoped.get('tp')).toEqual({
         type: 'timePoint',
@@ -270,8 +281,7 @@ describe('detail-view', (): void => {
         ['dNum'],
         { dNum: { source: 'row', field: 'codes' } },
         { codes: [101, 202] } as never,
-        new Map(),
-        new Map(),
+        { filters: new Map(), params: new Map() },
       );
       expect(numOk.get('dNum')).toEqual({
         type: 'dimension',
@@ -286,8 +296,7 @@ describe('detail-view', (): void => {
             ['dNum'],
             { dNum: { source: 'row', field: 'codes' } },
             { codes: [] },
-            new Map(),
-            new Map(),
+            { filters: new Map(), params: new Map() },
           ),
       ).toThrow('详情维度参数缺失');
       expect(
@@ -297,8 +306,7 @@ describe('detail-view', (): void => {
             ['dNum'],
             { dNum: { source: 'row', field: 'codes' } },
             { codes: Number.NaN },
-            new Map(),
-            new Map(),
+            { filters: new Map(), params: new Map() },
           ),
       ).toThrow('详情维度参数缺失');
       expect(
@@ -308,8 +316,7 @@ describe('detail-view', (): void => {
             ['dSingle'],
             { dSingle: { source: 'row', field: 'regs' } },
             { regs: ['CN', 'US'] } as never,
-            new Map(),
-            new Map(),
+            { filters: new Map(), params: new Map() },
           ),
       ).toThrow('详情维度参数不符合选择规则');
       expect(
@@ -319,8 +326,10 @@ describe('detail-view', (): void => {
             ['tr'],
             { tr: { source: 'param', id: 'badRange' } },
             {},
-            new Map(),
-            new Map([['badRange', { start: '2026-06', end: '2026-01' }]]),
+            {
+              filters: new Map(),
+              params: new Map([['badRange', { start: '2026-06', end: '2026-01' }]]),
+            },
           ),
       ).toThrow('详情时间范围无效');
       expect(
@@ -330,8 +339,7 @@ describe('detail-view', (): void => {
             ['qSearch'],
             { qSearch: { source: 'row', field: 'kw' } },
             { kw: 'abc' },
-            new Map(),
-            new Map(),
+            { filters: new Map(), params: new Map() },
           ),
       ).toThrow('详情参数类型不支持');
     });
@@ -415,9 +423,11 @@ describe('tab-activation', (): void => {
     const snapshots = await prepareExportSnapshots(
       page,
       gateway,
-      new Map(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: new Map(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     expect(snapshots.get('revenue-data')?.status).toBe('ready');
     expect(snapshots.has('summary-data')).toBe(false);
@@ -518,7 +528,10 @@ describe('tab-activation', (): void => {
 
 describe('report-export', (): void => {
   type Entry = { entry: string; amount: number };
-  type EntryPage = { rows: Entry[]; totalCount: number };
+  interface EntryPage {
+    rows: Entry[];
+    totalCount: number;
+  }
   function loaded(): Page {
     const parsed = parsePage(reportDocument);
     if (!parsed.ok) {
@@ -567,9 +580,11 @@ describe('report-export', (): void => {
     const result = await prepareExportSnapshots(
       page,
       gateway,
-      frozen,
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: frozen,
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     const snapshot = result.get('sales');
     expect(snapshot?.status === 'ready' && snapshot.rows.length).toBe(53);
@@ -613,9 +628,11 @@ describe('report-export', (): void => {
         prepareExportSnapshots(
           page,
           gateway,
-          stream.captureQueries(),
-          initialFilterValues(page.filters ?? []),
-          new AbortController().signal,
+          {
+            queries: stream.captureQueries(),
+            filters: initialFilterValues(page.filters ?? []),
+            signal: new AbortController().signal,
+          },
         ),
       ).rejects.toMatchObject({ code: expected });
       unsubscribe();
@@ -679,10 +696,12 @@ describe('report-export', (): void => {
         const result = await prepareExportSnapshots(
           page,
           gateway,
-          new Map(),
-          initialFilterValues(page.filters ?? []),
-          new AbortController().signal,
-          { pageRevisionId: 'revision-for-export' },
+          {
+            queries: new Map(),
+            filters: initialFilterValues(page.filters ?? []),
+            signal: new AbortController().signal,
+            diagnosticBase: { pageRevisionId: 'revision-for-export' },
+          },
         );
         const snapshot = result.get('sales');
         expect(snapshot?.status).toBe('ready');
@@ -768,9 +787,11 @@ describe('report-export', (): void => {
       const result = await prepareExportSnapshots(
         page,
         gateway,
-        new Map(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
+        {
+          queries: new Map(),
+          filters: initialFilterValues(page.filters ?? []),
+          signal: new AbortController().signal,
+        },
       );
       expect(result.get('sales')?.status).toBe('ready');
       expect(warning).toHaveBeenCalledTimes(1);
@@ -821,9 +842,11 @@ describe('report-export', (): void => {
     const result = await prepareExportSnapshots(
       page,
       gateway,
-      stream.captureQueries(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: stream.captureQueries(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     expect(result.get('sales')).toMatchObject({
       status: 'ready',
@@ -906,9 +929,11 @@ describe('report-export', (): void => {
       prepareExportSnapshots(
         page,
         gateway,
-        stream.captureQueries(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
+        {
+          queries: stream.captureQueries(),
+          filters: initialFilterValues(page.filters ?? []),
+          signal: new AbortController().signal,
+        },
       ),
     ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
     source.resultScope = 'complete';
@@ -917,9 +942,11 @@ describe('report-export', (): void => {
         await prepareExportSnapshots(
           page,
           gateway,
-          stream.captureQueries(),
-          initialFilterValues(page.filters ?? []),
-          new AbortController().signal,
+          {
+            queries: stream.captureQueries(),
+            filters: initialFilterValues(page.filters ?? []),
+            signal: new AbortController().signal,
+          },
         )
       ).get('sales'),
     ).toMatchObject({ status: 'ready' });
@@ -955,9 +982,11 @@ describe('report-export', (): void => {
     const result = await prepareExportSnapshots(
       page,
       gateway,
-      stream.captureQueries(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: stream.captureQueries(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     expect(result.get('sales')).toMatchObject({ status: 'ready', rows: expect.any(Array) });
     const snapshot = result.get('sales');
@@ -973,15 +1002,14 @@ describe('report-export', (): void => {
     return prepareExportSnapshots(
       page,
       gateway,
-      new Map(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { allowPartial: true },
+      {
+        queries: new Map(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { allowPartial: true },
+      },
     );
   }
   it('downloads healthy sources even when another source fails', async (): Promise<void> => {
@@ -1041,9 +1069,11 @@ describe('report-export', (): void => {
       prepareExportSnapshots(
         page,
         gateway,
-        new Map(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
+        {
+          queries: new Map(),
+          filters: initialFilterValues(page.filters ?? []),
+          signal: new AbortController().signal,
+        },
       ),
     ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
   });

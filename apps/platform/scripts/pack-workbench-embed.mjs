@@ -1,39 +1,17 @@
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { artifactFiles, hash, platformPackInputs, platformSourceIdentity } from './pack-inputs.mjs';
 
-const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const root = resolve(appRoot, '../..');
-const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && args[0] !== '--debug')) {
-  throw Error('Usage: node pack-workbench-embed.mjs [--debug]');
-}
-const debug = args[0] === '--debug';
-const profile = debug ? 'debug' : 'production';
-const dist = resolve(appRoot, debug ? 'dist/workbench-embed-debug' : 'dist/workbench-embed');
-const version = process.env.METRICCANVAS_PLATFORM_VERSION || '1.0.0-rc.1';
-if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) {
-  throw Error('Invalid platform release version');
-}
-
-const hash = (data) => createHash('sha256').update(data).digest('hex');
-const walk = (directory) =>
-  readdirSync(directory)
-    .sort()
-    .flatMap((name) => {
-      const path = resolve(directory, name);
-      return statSync(path).isDirectory() ? walk(path) : [path];
-    });
+const { appRoot, root, debug, profile, dist, version } = platformPackInputs('workbench-embed');
 
 const contractSource = readFileSync(resolve(appRoot, 'src/lib/integration/contract.ts'), 'utf8');
-const dts =
-  contractSource +
-  '\nexport declare function mountWorkbench<TrustedAuthoring = never>(\n' +
-  '  target: string | HTMLElement,\n' +
-  '  options: WorkbenchEmbedOptions<TrustedAuthoring>\n' +
-  '): Promise<WorkbenchEmbedHandle>;\n';
+const dts = `${contractSource}
+export declare function mountWorkbench<TrustedAuthoring = never>(
+  target: string | HTMLElement,
+  options: WorkbenchEmbedOptions<TrustedAuthoring>
+): Promise<WorkbenchEmbedHandle>;
+`;
 
 const globalLoader = `(() => {
   const existing = window.MetricCanvasWorkbench;
@@ -63,7 +41,7 @@ writeFileSync(resolve(dist, 'package.json'), '{"type":"module"}\n');
 writeFileSync(resolve(dist, 'index.d.ts'), dts);
 writeFileSync(resolve(dist, 'metriccanvas-workbench.global.js'), globalLoader);
 
-const artifacts = walk(dist).filter((path) => path !== resolve(dist, 'release.json'));
+const artifacts = artifactFiles(dist).filter((path) => path !== resolve(dist, 'release.json'));
 const maps = artifacts.filter((path) => path.endsWith('.map'));
 if (!debug && maps.length) {
   throw Error('生产目录不能包含 source map。');
@@ -102,46 +80,11 @@ for (const forbidden of [
   }
 }
 
-const tracked = execFileSync(
-  'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-  {
-    cwd: root,
-    encoding: 'utf8',
-  },
-)
-  .split('\0')
-  .filter(Boolean);
-const sourceFiles = [...new Set(tracked)]
-  .filter((path) =>
-    /^(?:apps\/platform\/(?:src|scripts)\/|packages\/(?:page|engine|metric-canvas|application-runtime|ui|data-execution)\/|apps\/platform\/(?:package.json|vite.config.ts|svelte.config.js|index.html)|pnpm-lock.yaml|package.json)/.test(
-      path,
-    ),
-  )
-  .sort();
-const sourceHash = createHash('sha256');
-for (const path of sourceFiles) {
-  try {
-    if (statSync(resolve(root, path)).isFile()) {
-      sourceHash.update(`${path}\0`);
-      sourceHash.update(readFileSync(resolve(root, path)));
-      sourceHash.update('\0');
-    }
-  } catch {
-    /* Git can list paths deleted from a dirty worktree. */
-  }
-}
-
 const manifest = {
   version,
   profile,
   artifactKind: 'workbench-embed',
-  baseCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
-  sourceDirty: !!execFileSync('git', ['status', '--porcelain'], {
-    cwd: root,
-    encoding: 'utf8',
-  }).trim(),
-  sourceTreeSha256: sourceHash.digest('hex'),
+  ...platformSourceIdentity(root),
   esEntry: 'metriccanvas-workbench.es.js',
   globalEntry: 'metriccanvas-workbench.global.js',
   stylesheet: 'metriccanvas-workbench.css',

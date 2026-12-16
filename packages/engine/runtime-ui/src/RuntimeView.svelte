@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { tick } from 'svelte';
   import { ExportViewError } from '../../runtime/src';

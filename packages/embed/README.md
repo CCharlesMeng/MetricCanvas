@@ -4,7 +4,7 @@
 
 这是渲染引擎的 JS 挂载入口，不是独立应用或自定义元素。集成应用通过 JS 地址加载并调用 `mount`；视觉呈现由引擎统一提供，集成应用不配置字体/主题。文档获取、数据网关与登录恢复等边界见[集成应用契约](../../docs/host-contract.md)。
 
-当前页面协议为 **6.13**（读取支持 6.13/6.12/6.11/6.5/旧布局兼容分支）：页面声明普通 URL 与显式动态参数，默认浏览器导航；集成应用可选接管。协议与旧版本迁移见 [ADR-0068](../../docs/adr/0068-plain-url-navigation-protocol.md)。
+当前页面协议和兼容范围以 [页面版本策略](../page/src/version.ts) 为准。页面声明普通 URL 与显式动态参数，默认浏览器导航；集成应用可选接管。协议与旧版本迁移见 [ADR-0068](../../docs/adr/0068-plain-url-navigation-protocol.md)。
 
 [初始化读取](src/browser-navigation/initial-search.ts)处理挂载时的输入。[默认地址适配器](src/browser-navigation/adapter.ts)在每次写入时读取当前浏览器地址。指定 `managedKeys` 时只接收本页管辖键，其余键以集成应用最新值为准，已删除的键不会从旧会话恢复。外层与 hash 路由同名时仅保留 hash 的整组值。未传 `managedKeys` 的旧调用仍替换完整查询串。自定义 `replaceSearch` 优先。
 

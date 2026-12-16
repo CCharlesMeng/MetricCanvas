@@ -78,7 +78,8 @@ type CloudService = Organization & { 云服务: string; 客户级别: string };
 function organizationCloudServices(organizations: readonly Organization[]): CloudService[] {
   return organizations.flatMap((organization, index): CloudService[] =>
     Array.from({ length: 25 }, (_, item): CloudService => {
-      const number = index * 5 + item;
+      const firstService = index * 5;
+      const number = firstService + item;
       return {
         ...organization,
         [cloudField]: cloudServiceName(number),
@@ -186,8 +187,7 @@ function businessOrganizations(predicates: BusinessPredicate[]): Organization[] 
 }
 
 function cloudCandidates(input: ObjectValue, includePayment: boolean): DqeSimItemResult {
-  const filter = input.filter;
-  const order = input.order;
+  const { filter, order } = input;
   if (input.query_type !== undefined || !isRecord(filter) || !validCloudFilter(filter)) {
     return failure();
   }
@@ -431,7 +431,11 @@ function discountChange(
 
 function weighted(group: Organization[], field: keyof Organization): number {
   const weight = group.reduce((total, row): number => total + row.weight, 0);
-  return group.reduce((total, row): number => total + Number(row[field]) * row.weight, 0) / weight;
+  const sum = group.reduce((total, row): number => {
+    const contribution = Number(row[field]) * row.weight;
+    return total + contribution;
+  }, 0);
+  return sum / weight;
 }
 
 function metricValue(
@@ -442,7 +446,7 @@ function metricValue(
 ): number {
   const start = String(time.start);
   const comparison = discountComparisonPeriods.get(metric);
-  if (comparison) {
+  if (comparison !== undefined) {
     return discountChange(group, start, comparison);
   }
   const period = ratePeriod(start);
@@ -456,7 +460,7 @@ function metricValue(
     风险合同率: 'major',
     [closure]: category === '合同' ? 'contract' : 'commercial',
   };
-  if (fields[metric]) {
+  if (Object.hasOwn(fields, metric)) {
     const value = weighted(group, fields[metric]);
     return mainMetrics.includes(metric) ? value / 100 : value;
   }

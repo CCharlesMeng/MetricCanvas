@@ -21,15 +21,15 @@ if (process.argv.includes('--no-cache')) {
 
 async function writeGenerationReport(
   destination: string,
-  generationStarted: number,
+  startedAt: number,
 ): Promise<void> {
   await mkdir(path.dirname(path.resolve(destination)), { recursive: true });
   await writeFile(
     destination,
-    JSON.stringify(
+    `${JSON.stringify(
       {
         mode: checkOnly ? 'check' : 'write',
-        elapsedMs: performance.now() - generationStarted,
+        elapsedMs: performance.now() - startedAt,
         cacheEnabled: process.env.METRICCANVAS_LOCAL_BUILD_CACHE !== '0',
         outputs: getOutputSyncStats(),
         knowledge: getKnowledgeCacheStats(),
@@ -37,7 +37,7 @@ async function writeGenerationReport(
       },
       null,
       2,
-    ) + '\n',
+    )}\n`,
     'utf8',
   );
 }
@@ -50,7 +50,10 @@ const interfaceOutputs = await buildInterfaceOutputs();
 if (verifyAll) {
   await materializeAndVerify(productOutputs, authoringOutputs, interfaceOutputs);
   console.log(
-    `verified authoring contracts, locks and MC coverage (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`,
+    [
+      `verified authoring contracts, locks and MC coverage (${productOutputs.size} product,`,
+      `${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`,
+    ].join(' '),
   );
 } else if (process.argv.includes('--mc-coverage')) {
   await mcContentOutputs(repoRoot, {

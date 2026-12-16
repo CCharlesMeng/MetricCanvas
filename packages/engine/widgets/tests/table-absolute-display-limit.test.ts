@@ -26,14 +26,11 @@ function row(value: FieldValue | undefined): AlignedTableRow {
   return { main, bySlot: { main } };
 }
 function text(value: FieldValue | undefined, target = column): string {
-  return alignedCellText(
-    target.field,
-    data,
-    row(value),
-    target.enumValues,
-    target.unit,
-    target.absoluteDisplayLimit,
-  );
+  return alignedCellText(target.field, data, row(value), {
+    enumValues: target.enumValues,
+    unit: target.unit,
+    absoluteDisplayLimit: target.absoluteDisplayLimit,
+  });
 }
 it.each([
   [650, '> 500', '↑', 'green'],
@@ -79,7 +76,7 @@ it('uses raw polarity for a small exceeded limit even when the regular format ro
 it('does not threshold fallback evidence or inherit limits into supplementary fields', (): void => {
   const target = row(null);
   setRowCellFallbacks(target.main, { value: { raw: 650, reason: 'TYPE_MISMATCH' } });
-  expect(alignedCellText(column.field, data, target, undefined, undefined, 500)).toBe('650');
+  expect(alignedCellText(column.field, data, target, { absoluteDisplayLimit: 500 })).toBe('650');
   expect(alignedCellArrow(column, data, target)).toBe('');
   expect(alignedCellText('value', data, row(650))).toBe('+650');
 });
@@ -96,18 +93,17 @@ it('inherits the limit for numeric pinned values and leaves pinned labels untouc
     slots,
   );
   expect(
-    alignedCellText(
-      target.field,
-      slots,
-      pinned,
-      target.enumValues,
-      target.unit,
-      target.absoluteDisplayLimit,
-    ),
+    alignedCellText(target.field, slots, pinned, {
+      enumValues: target.enumValues,
+      unit: target.unit,
+      absoluteDisplayLimit: target.absoluteDisplayLimit,
+    }),
   ).toBe('> 500');
   const label = tableRowColumn({ ...column, pinnedTop: { text: '合计' } }, pinned, slots);
   expect(
-    alignedCellText(label.field, slots, pinned, undefined, undefined, label.absoluteDisplayLimit),
+    alignedCellText(label.field, slots, pinned, {
+      absoluteDisplayLimit: label.absoluteDisplayLimit,
+    }),
   ).toBe('合计');
 });
 
@@ -117,12 +113,15 @@ it.each([
   ['percent-raw', -801, 800, '> 800'],
   ['points-1-signed', 650, 800, '+650P'],
   ['yoy-p-signed', 6.5, 8, '+650P'],
-] as const)('column override replaces the default for %s', (format, value, limit, expected): void => {
-  expect(
-    text(value, {
-      ...column,
-      field: { data: 'main', field: 'value', format },
-      absoluteDisplayLimit: limit,
-    }),
-  ).toBe(expected);
-});
+] as const)(
+  'column override replaces the default for %s',
+  (format, value, limit, expected): void => {
+    expect(
+      text(value, {
+        ...column,
+        field: { data: 'main', field: 'value', format },
+        absoluteDisplayLimit: limit,
+      }),
+    ).toBe(expected);
+  },
+);

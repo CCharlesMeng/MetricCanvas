@@ -1,4 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { compile } from 'svelte/compiler';
+import { build } from 'esbuild';
+import { render } from 'svelte/server';
+import { type Component } from 'svelte';
 import {
   createFilterState,
   initialFilterValues,
@@ -43,13 +50,6 @@ import {
   type LastFilterStatus,
   type FilterValues as __m_FilterValues_3,
 } from '../src';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-import { compile } from 'svelte/compiler';
-import { build } from 'esbuild';
-import { render } from 'svelte/server';
-import { type Component } from 'svelte';
 import { compilePresentation } from '../src/presentation';
 import type { Presentation } from '../src/internal';
 import { requiredFixture } from './required-fixture';
@@ -1037,13 +1037,14 @@ describe('filter-group-export', (): void => {
     });
     const compiled = bundled.outputFiles[0].text;
     const code = compiled.replace(
-      /(['"])(svelte(?:\/[^'"]+)?)\1/g,
+      /(?<quote>['"])(?<specifier>svelte(?:\/[^'"]+)?)\k<quote>/g,
       (_match, _quote: string, specifier: string): string =>
         JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
     );
-    const { default: FilterGroup } = (await import(
-      `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
-    )) as { default: Component<Record<string, unknown>> };
+    const componentUrl = `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+    const { default: filterGroupComponent } = (await import(componentUrl)) as {
+      default: Component<Record<string, unknown>>;
+    };
     for (const display of ['buttons', 'select']) {
       const control = {
         display,
@@ -1054,7 +1055,7 @@ describe('filter-group-export', (): void => {
           { label: '海外', value: 'OVERSEAS' },
         ],
       };
-      const exported = render(FilterGroup, {
+      const exported = render(filterGroupComponent, {
         props: {
           control,
           value: 'OVERSEAS',
@@ -1071,7 +1072,7 @@ describe('filter-group-export', (): void => {
       expect(exported.body).not.toContain('<button');
       expect(exported.body).not.toContain('listbox');
     }
-    const frozen = render(FilterGroup, {
+    const frozen = render(filterGroupComponent, {
       props: {
         control: { filterId: 'org', display: 'select' },
         label: '组织',

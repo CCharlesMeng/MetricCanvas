@@ -1,6 +1,7 @@
 import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/multi-query-table.json';
 import type { DqeSimItemResult } from './execute';
+import { isWindowInteger } from './page-window';
 import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
@@ -145,13 +146,13 @@ function filterMeasures(
       return undefined;
     }
     const threshold = f.metric_value_list[0];
-    rows = rows.filter(
-      (row): boolean =>
-        typeof row[String(f.metric_name)] === 'number' &&
-        (f.operator === '>='
-          ? Number(row[String(f.metric_name)]) >= threshold
-          : Number(row[String(f.metric_name)]) <= threshold),
-    );
+    const field = String(f.metric_name);
+    rows = rows.filter((row): boolean => {
+      const value = row[field];
+      return (
+        typeof value === 'number' && (f.operator === '>=' ? value >= threshold : value <= threshold)
+      );
+    });
   }
   return rows;
 }
@@ -165,15 +166,10 @@ function officePage(
   const total = rows.length;
   const offset = order.offset ?? 0;
   const limit = order.limit;
-  if (
-    !Number.isSafeInteger(offset) ||
-    Number(offset) < 0 ||
-    (limit !== undefined && (!Number.isSafeInteger(limit) || Number(limit) < 1))
-  ) {
+  if (!isWindowInteger(offset, 0) || (limit !== undefined && !isWindowInteger(limit, 1))) {
     return reject();
   }
-  const page =
-    limit === undefined ? rows : rows.slice(Number(offset), Number(offset) + Number(limit));
+  const page = limit === undefined ? rows : rows.slice(offset, offset + limit);
   return {
     code: 'SUCCESS',
     data: page.map(
@@ -201,8 +197,8 @@ function officePage(
         ),
       ],
       orders: [],
-      limit: limit === undefined ? -1 : Number(limit),
-      offset: limit === undefined ? -1 : Number(offset),
+      limit: limit === undefined ? -1 : limit,
+      offset: limit === undefined ? -1 : offset,
       sql: null,
     },
   };

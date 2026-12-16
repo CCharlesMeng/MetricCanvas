@@ -93,15 +93,32 @@ type AbsoluteLimitPage = FirstComponent<{
   columns: { 2: { children: Array<{ absoluteDisplayLimit: number }> } };
 }> & { id: string };
 
+interface ContractVector {
+  prefix: string;
+  name: string;
+  value: { id?: string; input?: { id?: string } };
+}
+
+async function readContractVectors(prefix: string): Promise<ContractVector[]> {
+  const names = (await readdir(prefix)).filter((name): boolean => name.endsWith('.json'));
+  return Promise.all(
+    names.map(async (name): Promise<ContractVector> => ({
+      prefix,
+      name,
+      value: JSON.parse(await readFile(path.join(prefix, name), 'utf8')),
+    })),
+  );
+}
+
 describe('local-authoring-skill', (): void => {
-  const source = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
+  const skillSource = 'metriccanvas-authoring/skill/metriccanvas-local-authoring';
   const isolated = mkdtempSync(path.join(tmpdir(), 'metriccanvas-local-skill-'));
   const folder = path.join(isolated, 'skill');
   const script = path.join(folder, 'scripts/cli.mjs');
   const files = new Map<string, string>();
   const snapshotFolders = new Set<string>();
   beforeAll(async (): Promise<void> => {
-    await cp(source, folder, { recursive: true });
+    await cp(skillSource, folder, { recursive: true });
     for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
       if (entry.isFile()) {
         const absolute = path.join(entry.parentPath, entry.name);
@@ -225,7 +242,7 @@ describe('local-authoring-skill', (): void => {
         const result = run(['--expected-layout', expected, target]);
         expect(result.status, result.stderr).toBe(status);
         const receipt: ValidationReceipt = JSON.parse(result.stdout);
-        if (status) {
+        if (status !== 0) {
           expect(receipt.errors).toEqual([
             {
               type: 'SCHEMA_ERROR',
@@ -421,7 +438,7 @@ describe('local-authoring-skill', (): void => {
           'table-pinned-summary-page.json',
         ),
       );
-      const target = path.join(isolated, page.id + '.json');
+      const target = path.join(isolated, `${page.id}.json`);
       await writeFile(target, JSON.stringify(page));
       expect(run(['--expected-layout', 'dashboard', target]).status).toBe(0);
       page.sections[0].components[0].props.pinnedTop.data = 'main';
@@ -578,12 +595,13 @@ describe('local-authoring-skill', (): void => {
       expect(names.maps.world.regions).toContain('China');
       expect(names.maps.world.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
       const snippets = [
-        ...requiredFixture(files.get('references/component-recipes.md'), 'component-recipes.md').matchAll(/```json\n([\s\S]*?)\n```/g),
+        ...requiredFixture(files.get('references/component-recipes.md'), 'component-recipes.md').matchAll(/```json\n(?<snippet>[\s\S]*?)\n```/g),
       ];
       expect(snippets.length).toBe(3);
       const dimension = { type: 'string', role: 'dimension' };
       const measure = { type: 'number', role: 'measure' };
-      for (const [, source] of snippets) {
+      for (const match of snippets) {
+        const snippet = requiredFixture(match.groups?.snippet, 'recipe snippet');
         const document = {
           ...page,
           dataSources: {
@@ -600,7 +618,7 @@ describe('local-authoring-skill', (): void => {
               source: { type: 'inline', rows: [{ name: '示例', amount: 10 }] },
             },
           },
-          sections: [{ id: 'example', components: [JSON.parse(source)] }],
+          sections: [{ id: 'example', components: [JSON.parse(snippet)] }],
         };
         const parsed = parsePage(document);
         expect(parsed.ok, JSON.stringify(parsed)).toBe(true);
@@ -710,24 +728,7 @@ describe('local-authoring-skill', (): void => {
         'contracts/metriccanvas/page/conformance/valid',
         'contracts/metriccanvas/page/conformance/invalid',
       ];
-      type ContractVector = {
-        prefix: string;
-        name: string;
-        value: { id?: string; input?: { id?: string } };
-      };
-
-      const batches = await Promise.all(
-        folders.map(async (prefix): Promise<ContractVector[]> => {
-          const names = (await readdir(prefix)).filter((name): boolean => name.endsWith('.json'));
-          return Promise.all(
-            names.map(async (name): Promise<ContractVector> => ({
-              prefix,
-              name,
-              value: JSON.parse(await readFile(path.join(prefix, name), 'utf8')),
-            })),
-          );
-        }),
-      );
+      const batches = await Promise.all(folders.map(readContractVectors));
       for (const { prefix, name, value } of batches.flat()) {
         const document = prefix.endsWith('/invalid') ? value.input : value;
         if (!document) {
@@ -1039,7 +1040,12 @@ describe('local-authoring-consumption-scenarios', (): void => {
   }
   function semanticText(id: string): string {
     const [, module, section] = id.split(':');
-    return model.modules[module].semantics[Number(section)];
+    const index = Number(section);
+    if (!/^\d+$/.test(section) || !Number.isSafeInteger(index)) {
+      throw new Error(`Invalid semantic section: ${id}`);
+    }
+    const entry = requiredFixture(model.modules[module], id);
+    return requiredFixture(entry.semantics[index], id);
   }
   function readWholeSemantic(name: string, id: string): void {
     const responses = pages(name, ['show', '--id', id, '--select', 'text']);
@@ -1073,12 +1079,13 @@ describe('local-authoring-consumption-scenarios', (): void => {
     const envelope: { data: string } = JSON.parse(
       readFileSync(path.join(skill, 'references/authoring-knowledge/model.json'), 'utf8'),
     );
-    model = JSON.parse(gunzipSync(Buffer.from(envelope.data, 'base64')).toString());
+    model = JSON.parse(gunzipSync(Buffer.from(envelope.data, 'base64'), { maxOutputLength: 8_000_000 }).toString());
   });
   afterAll((): void => {
-    if (process.env.METRICCANVAS_SCENARIO_REPORT) {
+    const report = process.env.METRICCANVAS_SCENARIO_REPORT;
+    if (report) {
       writeFileSync(
-        process.env.METRICCANVAS_SCENARIO_REPORT,
+        path.resolve(report),
         JSON.stringify(Object.fromEntries(telemetry), null, 2),
       );
     }

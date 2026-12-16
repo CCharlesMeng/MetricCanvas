@@ -98,7 +98,7 @@ export function attachHeaderFrame(anchor: HTMLElement, content: HTMLElement): ()
     }
     const edge = scrollportTop(boundary);
     if (
-      nativeSection &&
+      nativeSection != null &&
       updateNativeHeader(nativeSection, content, edge, boundary?.scrollTop ?? win?.scrollY ?? 0)
     ) {
       return;

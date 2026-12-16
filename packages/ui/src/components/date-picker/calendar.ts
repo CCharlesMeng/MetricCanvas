@@ -162,12 +162,21 @@ export function moveCalendarValue(
 export function calendarDraft(
   from: string,
   to: string,
-  precision: CalendarPrecision,
-  range: boolean,
-  required: boolean,
-  min?: string,
-  max?: string,
-  locale?: string,
+  {
+    precision,
+    range,
+    required,
+    min,
+    max,
+    locale,
+  }: {
+    precision: CalendarPrecision;
+    range: boolean;
+    required: boolean;
+    min?: string;
+    max?: string;
+    locale?: string;
+  },
 ): { ok: true; value: { from: string; to: string } | null } | { ok: false; error: string } {
   const ui = uiMessages(locale);
   if (!from && (!range || !to)) {

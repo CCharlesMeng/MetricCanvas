@@ -42,6 +42,12 @@ export function expandIntentChanges(
   return ids.map((id): readonly [string, FilterValue | null] => [id, source.get(id) ?? null] as const);
 }
 
+interface CommitDraft {
+  changes: ReturnType<typeof expandIntentChanges>;
+  trusted: boolean;
+  normalized: Map<string, FilterValue | null>;
+}
+
 export function applyCommitTransition(
   ctx: FilterStoreContext,
   intent: FilterIntent,
@@ -53,12 +59,13 @@ export function applyCommitTransition(
   const issues: Array<CommitIssue> = [];
   const normalized = new Map<string, FilterValue | null>();
 
-  normalizeIntentChanges(ctx, intent, changes, now, facts, trusted, normalized, issues);
+  const draft = { changes, trusted, normalized };
+  normalizeIntentChanges(ctx, intent, draft, { now, facts }, issues);
   if (isEditIntent(intent)) {
     applyLinkedDefaults(ctx.declarations, ctx.current, normalized);
   }
   validateRangeContext(ctx, normalized, issues);
-  if (issues.length) {
+  if (issues.length > 0) {
     return { ok: false, issues };
   }
 
@@ -66,12 +73,12 @@ export function applyCommitTransition(
   const changed = [...normalized]
     .filter(([id, value]): boolean => !sameFilterValue(ctx.current.get(id), value))
     .map(([id]): string => id);
-  const gatesChanged = reconcileCommitGates(ctx, changes, changed, normalized, trusted, map);
+  const gatesChanged = reconcileCommitGates(ctx, draft, changed, map);
   const changedIds = [...new Set([...ctx.current.keys(), ...map.keys()])].filter(
     (id): boolean => !sameFilterValue(ctx.current.get(id), map.get(id) ?? null),
   );
 
-  if (changedIds.length || gatesChanged) {
+  if (changedIds.length > 0 || gatesChanged) {
     ctx.revision++;
     ctx.operationClock = now;
     return { ok: true, changedIds, next: map };
@@ -82,11 +89,8 @@ export function applyCommitTransition(
 function normalizeIntentChanges(
   ctx: FilterStoreContext,
   intent: FilterIntent,
-  changes: ReadonlyArray<readonly [string, FilterValue | null]>,
-  now: Date,
-  facts: DisplayInputsSnapshot | undefined,
-  trusted: boolean,
-  normalized: Map<string, FilterValue | null>,
+  { changes, trusted, normalized }: CommitDraft,
+  { now, facts }: { now: Date; facts: DisplayInputsSnapshot | undefined },
   issues: Array<CommitIssue>,
 ): void {
   const editing = isEditIntent(intent);
@@ -94,16 +98,16 @@ function normalizeIntentChanges(
     const declaration = ctx.byId.get(id);
     const invalid =
       (ctx.declarations.length > 0 && !declaration) ||
-      (value && declaration && !matchesDeclaration(value, declaration));
+      (value != null && declaration != null && !matchesDeclaration(value, declaration));
     const edit = editing ? explicitDimensionClear(value, declaration) : value;
     const next = invalid
       ? undefined
       : normalizeWithFinalization(ctx.editing, edit, declaration, now);
     const availability =
-      next && declaration
+      next != null && declaration != null
         ? timeAvailabilityIssue(declaration, next, facts, ctx.revision)
         : undefined;
-    if (!validCommitValue(ctx, id, next, availability, trusted, invalid)) {
+    if (!validCommitValue(ctx, id, next, { availability, trusted, invalid })) {
       issues.push({
         filterId: id,
         code: 'INVALID_FILTER_INTENT',
@@ -119,9 +123,7 @@ function validCommitValue(
   ctx: FilterStoreContext,
   id: string,
   next: FilterValue | null | undefined,
-  availability: unknown,
-  trusted: boolean,
-  invalid: unknown,
+  { availability, trusted, invalid }: { availability: unknown; trusted: boolean; invalid: unknown },
 ): next is FilterValue | null {
   return !(
     availability ||
@@ -156,10 +158,8 @@ function validateRangeContext(
 
 function reconcileCommitGates(
   ctx: FilterStoreContext,
-  changes: ReadonlyArray<readonly [string, FilterValue | null]>,
+  { changes, normalized, trusted }: CommitDraft,
   changed: readonly string[],
-  normalized: Map<string, FilterValue | null>,
-  trusted: boolean,
   map: Map<string, FilterValue>,
 ): boolean {
   let gatesChanged = false;

@@ -1,4 +1,4 @@
-import { nativeSourceFilterIds } from '@metriccanvas/page/internal';
+import { nativeSourceFilterIds, setOwnEntry } from '@metriccanvas/page/internal';
 import {
   expansionRowKey,
   isUnrestrictedIocRegion,
@@ -48,7 +48,7 @@ export function hierarchyChoice(
   if (!s) {
     return { status: 'unrestricted', identity };
   }
-  if (value && value.type !== 'dimension') {
+  if (value != null && value.type !== 'dimension') {
     return { status: 'error', identity, message: '层级选择类型无效' };
   }
   if (!value || !value.values.length) {
@@ -104,8 +104,7 @@ export async function resolveHierarchySelection(
     lookup.filters,
     lookup.bindings,
     {},
-    context.filters,
-    context.params,
+    { filters: context.filters, params: context.params },
   );
   const source = page.dataSources[lookup.source];
   if (source?.source.type !== 'query') {
@@ -204,7 +203,7 @@ export function rowExpansionFilters(
       optional.push(id);
       continue;
     }
-    bindings[id] = binding;
+    setOwnEntry(bindings, id, binding);
   }
   const values = new Map(
     scopedFilterValues(
@@ -212,8 +211,7 @@ export function rowExpansionFilters(
       input.filters.filter((id): boolean => !optional.includes(id)),
       bindings,
       row,
-      context.filters,
-      context.params,
+      { filters: context.filters, params: context.params },
     ),
   );
   if (!optional.length) {
@@ -231,7 +229,7 @@ export function rowExpansionFilters(
   for (const id of optional) {
     values.delete(id);
     if (selection.childValue) {
-      const f = page.filters?.find((f): boolean => f.id === id);
+      const f = page.filters?.find((item): boolean => item.id === id);
       if (f?.type !== 'dimension') {
         throw new Error(INVALID_SELECTION);
       }
@@ -241,11 +239,11 @@ export function rowExpansionFilters(
   return values;
 }
 
-type HierarchySelectionSession = {
+interface HierarchySelectionSession {
   snapshot: () => HierarchySelection;
-  sync(context: HierarchyContext): void;
-  dispose(): void;
-};
+  sync: (context: HierarchyContext) => void;
+  dispose: () => void;
+}
 
 /** Owns lookup cancellation and publishes only the latest dependency receipt. */
 export function createHierarchySelectionSession(

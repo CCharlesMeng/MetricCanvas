@@ -48,9 +48,9 @@ export interface FilterStateEditingOptions {
 }
 
 export interface FilterState {
+  readonly revision?: number;
   /** Bind page-owned predicate semantics before coordinating query consumers. */
   configurePage?(page: Page): void;
-  readonly revision?: number;
   subscribe(run: (values: FilterValues) => void): () => void;
   write(filterId: string, value: FilterValue | null): void;
   /** 原子写入多个筛选值，只向订阅方推送一次完整状态。 */
@@ -62,17 +62,17 @@ export interface FilterState {
 }
 
 export interface CoordinatedFilterState extends FilterState, FilterCoordinator {
-  configurePage(page: Page): void;
-  /** A legality gate, independent of visibility. The owning runtime feeds candidate receipts. */
-  blocked(): ReadonlySet<string>;
-  refreshContext(): void;
-  preparing(filterId: string, pending: boolean): void;
-  preparation(): ReadonlySet<string>;
-  completePreparation(values: FilterValues): void;
-  confirmation(): ReadonlySet<string>;
   readonly revision: number;
-  clock(): Date;
-  candidate(filterId: string, status: CandidateStatus, values?: readonly string[]): void;
+  configurePage: (page: Page) => void;
+  /** A legality gate, independent of visibility. The owning runtime feeds candidate receipts. */
+  blocked: () => ReadonlySet<string>;
+  refreshContext: () => void;
+  preparing: (filterId: string, pending: boolean) => void;
+  preparation: () => ReadonlySet<string>;
+  completePreparation: (values: FilterValues) => void;
+  confirmation: () => ReadonlySet<string>;
+  clock: () => Date;
+  candidate: (filterId: string, status: CandidateStatus, values?: readonly string[]) => void;
 }
 
 export interface FilterStoreContext {

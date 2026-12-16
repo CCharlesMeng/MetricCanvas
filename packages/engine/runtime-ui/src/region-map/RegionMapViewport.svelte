@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
   import {

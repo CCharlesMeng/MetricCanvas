@@ -31,27 +31,42 @@ flowchart TB
 
   appRt["@metriccanvas/application-runtime<br/>私有运行配置读取器（仅 apps）"]
 
-  platform --> appRt
-  playground --> appRt
-  platform --> mc
+  platform --> ui
+  platform --> page
+  platform --> runtime
   platform --> rui
+  platform --> appRt
+  platform --> gw
+  platform --> mc
+  playground --> ui
+  playground --> page
+  playground --> runtime
   playground --> rui
+  playground --> gw
+  playground --> appRt
+  appRt --> gw
+  appRt -. type .-> runtime
+  exec --> page
+  embed --> runtime
   embed --> rui
-  mc --> rui
-
+  embed --> gw
+  embed -. type .-> page
+  gw --> exec
   rui --> widgets
+  rui --> page
   rui --> runtime
   rui --> ui
-  widgets --> ui
-  widgets --> exec
-  widgets --> page
-  gw --> runtime
-  gw --> exec
-  gw --> page
-  runtime --> exec
+  rui --> exec
   runtime --> page
-  exec --> page
+  runtime --> exec
+  widgets --> page
+  widgets --> exec
+  widgets --> ui
+  mc --> page
+  mc --> rui
 ```
+
+图中只列出上述 12 层之间的引用，外部依赖、创作契约及试验场夹具另行检查。实线表示直接依赖，虚线表示两层之间只有类型引用。数据网关兼容入口只转出共享取数包。
 
 ### 核心包职责一览
 

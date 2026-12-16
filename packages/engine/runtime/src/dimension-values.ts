@@ -96,12 +96,16 @@ function candidateReader(
   request: FilterCandidatesRequest | undefined,
 ): CandidateRead | undefined {
   if (request) {
-    const read = gateway.fetchFilterCandidates;
-    return read && ((signal): Promise<FilterCandidatesResult> => read.call(gateway, request, { signal }));
+    const fetchCandidates = gateway.fetchFilterCandidates;
+    return (
+      fetchCandidates &&
+      ((signal): Promise<FilterCandidatesResult> =>
+        fetchCandidates.call(gateway, request, { signal }))
+    );
   }
   const read = capability(gateway);
   if (!read) {
-    return;
+    return undefined;
   }
   return (signal): Promise<DimensionValuesResult> =>
     read(dimension, {
@@ -158,7 +162,7 @@ function candidateLoadIdentity(
     Object.fromEntries(
       Object.keys(constraints)
         .sort()
-        .map((key): [string, string[]] => [key, [...new Set(constraints[key])].sort()]),
+        .map((field): [string, string[]] => [field, [...new Set(constraints[field])].sort()]),
     );
   const key = JSON.stringify([
     slot,
@@ -265,7 +269,7 @@ export function createDimensionValuesLoader(
       return;
     }
     if (
-      filterRequest &&
+      filterRequest != null &&
       Object.values(filterRequest.constraints.dimensions).some((values): boolean => values.length === 0)
     ) {
       publish(slot, { status: 'empty' }, contextSlot);
@@ -329,7 +333,7 @@ export function createDimensionValuesLoader(
           return;
         }
         if (
-          filterRequest &&
+          filterRequest != null &&
           (!Array.isArray(result.candidates) ||
             !validFilterCandidates(result.candidates, filter?.levels))
         ) {
@@ -351,7 +355,7 @@ export function createDimensionValuesLoader(
                 ),
               ).values(),
             ];
-        settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
+        settle(candidates.length > 0 ? { status: 'ready', candidates } : { status: 'empty' });
       },
       (cause: unknown): void => fail(cause),
     );

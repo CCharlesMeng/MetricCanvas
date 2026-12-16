@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
-type Artifact = { file: string; sha256: string };
-type Identity = { bundleVersion: string; pageSchemaVersion: string };
+interface Artifact { file: string; sha256: string }
+interface Identity { bundleVersion: string; pageSchemaVersion: string }
 const digest = (text: string): string => createHash('sha256').update(text).digest('hex');
 const json = (value: unknown): string => `${JSON.stringify(value)}\n`;
 /** Keep independent distribution owners together; never partition by byte offset. */

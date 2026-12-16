@@ -2,6 +2,7 @@ import {
   declaredPaginationLimit,
   flattenPageComponents,
   hasQueryFieldMapping,
+  ownEntry,
   selectQuerySource,
   tableHeaders,
   tablePinnedFollowsFilters,
@@ -45,11 +46,11 @@ export function pinnedPlanHasFilters(plan: PinnedSourcePlan | undefined): boolea
   if (plan.kind === 'pruned') {
     return true;
   }
-  return Boolean(
-    plan.view.predicates.length ||
-      plan.view.search?.query.trim() ||
-      plan.extraTableFilters?.length ||
-      plan.extraSearch?.query.trim(),
+  return (
+    plan.view.predicates.length > 0 ||
+    Boolean(plan.view.search?.query.trim()) ||
+    (plan.extraTableFilters?.length ?? 0) > 0 ||
+    Boolean(plan.extraSearch?.query.trim())
   );
 }
 
@@ -60,7 +61,7 @@ export function applyPinnedQueryOverrides(
   if (!plan || plan.kind === 'pruned') {
     return query;
   }
-  if (plan.extraTableFilters?.length) {
+  if (plan.extraTableFilters != null && plan.extraTableFilters.length > 0) {
     const bindingValues = query.bindingValues ?? [...query.filterValues];
     const tableFilters = [...(query.tableFilters ?? []), ...plan.extraTableFilters];
     query.bindingValues = bindingValues;
@@ -80,7 +81,7 @@ export function applyPinnedQueryOverrides(
 }
 
 function fieldQueryName(def: FieldDefinition | undefined): string | undefined {
-  return def && hasQueryFieldMapping(def) ? def.queryField : undefined;
+  return def != null && hasQueryFieldMapping(def) ? def.queryField : undefined;
 }
 
 function matchPinnedField(
@@ -124,7 +125,7 @@ function resolveUnionMemberField(
   memberInput: QueryDataSource,
   field: string,
 ): SourceFieldRef | undefined {
-  const projection = member.projection[field];
+  const projection = ownEntry(member.projection, field);
   if (!projection || !('field' in projection)) {
     return undefined;
   }
@@ -140,12 +141,12 @@ function resolvePagedJoinField(
   conditions: FilterValues,
   field: string,
 ): SourceFieldRef | undefined {
-  const projection = mainSource.source.projection[field];
+  const projection = ownEntry(mainSource.source.projection, field);
   if (!projection) {
     return undefined;
   }
-  const memberDef = mainSource.source.members[projection.member];
-  const rawMember = memberDef ? page.dataSources[memberDef.source] : undefined;
+  const memberDef = ownEntry(mainSource.source.members, projection.member);
+  const rawMember = memberDef != null ? ownEntry(page.dataSources, memberDef.source) : undefined;
   if (rawMember?.source.type !== 'query') {
     return { id: projection.field };
   }
@@ -163,7 +164,7 @@ function resolveUnionFallbackField(
   field: string,
 ): SourceFieldRef {
   for (const member of Object.values(mainSource.source.members)) {
-    const projection = member.projection[field];
+    const projection = ownEntry(member.projection, field);
     if (!projection || !('field' in projection)) {
       continue;
     }
@@ -287,8 +288,8 @@ function mapSearchFieldsToPinned(
   const uniqueView = [...new Set(viewFields)];
   const uniqueExtra = [...new Set(extraQueryFields)];
   return {
-    ...(uniqueView.length ? { viewSearch: { fields: uniqueView, query: term, ...match } } : {}),
-    ...(uniqueExtra.length
+    ...(uniqueView.length > 0 ? { viewSearch: { fields: uniqueView, query: term, ...match } } : {}),
+    ...(uniqueExtra.length > 0
       ? { extraSearch: { queryFields: uniqueExtra, query: term, ...match } }
       : {}),
   };
@@ -318,7 +319,7 @@ function buildPinnedPlan(
   return {
     kind: 'active',
     view: buildPinnedView(pinnedInput, predicates, viewSearch),
-    ...(extraTableFilters.length ? { extraTableFilters } : {}),
+    ...(extraTableFilters.length > 0 ? { extraTableFilters } : {}),
     ...(extraSearch ? { extraSearch } : {}),
   };
 }
@@ -349,7 +350,7 @@ function resolveUnionMemberPinnedPlan(
   const search = mainView.search;
   const term = search?.query.trim();
   let searchFields: string[] | undefined;
-  if (search && term && !searchTableRows([literals], search.fields, term, search.match).length) {
+  if (search != null && term && !searchTableRows([literals], search.fields, term, search.match).length) {
     const remaining = search.fields.filter((field): boolean => !Object.hasOwn(literals, field));
     if (!remaining.length) {
       return { kind: 'pruned' };
@@ -366,7 +367,7 @@ function resolveUnionMemberPinnedPlan(
     resolveRef,
   );
   const mappedSearch =
-    search && searchFields
+    search != null && searchFields != null
       ? mapSearchFieldsToPinned(searchFields, search, pinnedInput.fields, resolveRef)
       : {};
   return buildPinnedPlan(
@@ -449,7 +450,7 @@ function resolveTablePinnedPlans(
     return;
   }
   const byMember = tablePinnedMemberSlots(table.props);
-  if (byMember && mainSource.source.type === 'pagedUnion') {
+  if (byMember != null && mainSource.source.type === 'pagedUnion') {
     for (const [memberId, slot] of Object.entries(byMember)) {
       const pinnedId = table.data[slot];
       const pinnedSource = lookupSource(page, pinnedId, sources);

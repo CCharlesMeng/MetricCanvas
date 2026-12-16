@@ -71,7 +71,7 @@ try {
   let tooltip = '';
   for (let y = 0.25; y < 0.8 && !tooltip; y += 0.04) {
     for (let x = 0.5; x < 0.9 && !tooltip; x += 0.03) {
-      await page.mouse.move(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+      await page.mouse.move(bounds.x + (bounds.width * x), bounds.y + (bounds.height * y));
       await page.waitForTimeout(25);
       const body = await map.innerText();
       if (/上海市|浙江省/.test(body) && /42|18/.test(body)) {

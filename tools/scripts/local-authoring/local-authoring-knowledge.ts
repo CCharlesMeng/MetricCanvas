@@ -112,18 +112,21 @@ function configuredTopics(model: AuthoringKnowledge, map: KnowledgeMap): void {
 
 export async function localAuthoringKnowledge(
   root: string,
-  reference: Map<string, string>,
+  inputReference: Map<string, string>,
 ): Promise<Map<string, string>> {
   const cache = new KnowledgePartCache(await knowledgeAlgorithmIdentity(root));
-  const sources = await exampleGuideSources(root, reference, cache);
-  reference = sources.reference;
+  const sources = await exampleGuideSources(root, inputReference, cache);
+  const { reference } = sources;
   const map: KnowledgeMap = JSON.parse(
     await readFile(path.join(root, 'docs/page-metadata/reference-map.json'), 'utf8'),
   );
-  const index: { schemaVersion: string; modules: Record<string, { title: string; examples: string[]; rules?: string[] }> } = JSON.parse(requiredOutput(reference, 'index.json'));
+  const index: {
+    schemaVersion: string;
+    modules: Record<string, { title: string; examples: string[]; rules?: string[] }>;
+  } = JSON.parse(requiredOutput(reference, 'index.json'));
   const schema: AuthoringKnowledge['schema'] = JSON.parse(requiredOutput(reference, 'schema.json'));
   const rules: Array<{ id: string }> = JSON.parse(requiredOutput(reference, 'rules.json')).invariants;
-  const modules: AuthoringKnowledge['modules'] = {};
+  const modules: AuthoringKnowledge['modules'] = Object.create(null);
   for (const [file, module] of Object.entries(index.modules)) {
     const id = path.posix.basename(file, '.md');
     if (Object.hasOwn(modules, id)) {

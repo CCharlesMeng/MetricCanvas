@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   fieldSeriesSourceZ,
   constantSeriesSourceZ,
@@ -6,7 +7,6 @@ import {
   chartEmptyBehaviorZ,
 } from '../chart-value';
 import { visibilityShape } from '../condition';
-import { z } from 'zod';
 import type { JsonValue } from '../../query/query-primitives';
 import {
   componentIdZ,

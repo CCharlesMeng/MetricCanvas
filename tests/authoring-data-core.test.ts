@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildSync } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { timeIssue } from '../metriccanvas-authoring/core/data/time-range';
+import { issueDetails } from '../metriccanvas-authoring/core/data/types';
 import { scanPageData, projectDataSources } from '../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../metriccanvas-authoring/core/page/data-scope';
 import {
@@ -60,7 +62,7 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', (): vo
     expect(cli.status, cli.stderr).toBe(0);
     const { pageSha256, ...cliScan } = JSON.parse(cli.stdout);
     expect(pageSha256).toBe(hashBytes(JSON.stringify(page)));
-    if (vector.components.length) {
+    if (vector.components.length > 0) {
       const scoped = scopePageData(page, scan, vector.components);
       expect(hashBytes(JSON.stringify(scoped))).toBe(vector.scopeSha256);
       expect(legacyScope(page, scan, vector.components)).toEqual(scoped);
@@ -114,7 +116,7 @@ it('includes source-candidate outputs in complete scans and component reading cl
   expect(
     scan.uses
       .filter((use): boolean => use.path.includes('/candidates/'))
-      .map((use): (string | undefined)[] => [use.source, use.field]),
+      .map((use): Array<string | undefined> => [use.source, use.field]),
   ).toEqual([
     ['office-options', 'office'],
     ['office-options', 'office'],
@@ -139,4 +141,15 @@ it('includes source-candidate outputs in complete scans and component reading cl
   expect(Object.keys(scope.sources)).toContain('organization-options');
   expect(Object.keys(scope.sources)).toContain('channel-options');
   expect(scope.diagnostics).toEqual([]);
+});
+
+it('uses declared time granularities and error guidance only', (): void => {
+  expect(timeIssue({ granularity: 'constructor', start: '2024', end: '2025' }, '/time')).toEqual({
+    code: 'TIME_GRANULARITY_UNSUPPORTED',
+    path: '/time/granularity',
+  });
+  expect(issueDetails('constructor')).toMatchObject({
+    action: 'correct_affected_input',
+    recoveryOwner: 'model',
+  });
 });

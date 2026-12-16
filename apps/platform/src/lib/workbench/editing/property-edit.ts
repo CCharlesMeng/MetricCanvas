@@ -9,6 +9,7 @@ import {
 } from '../../page-bridge';
 import { versionPolicy, parsePage } from '@metriccanvas/page';
 import {
+  findComponent,
   projectCanvasDraft,
   type CanvasAuthoringDraft,
   type ComponentLocator,
@@ -113,19 +114,6 @@ function exportButtons(props: Record<string, unknown>): Record<string, unknown>[
   ];
 }
 
-function componentOf(
-  document: Record<string, unknown>,
-  locator: ComponentLocator,
-): Record<string, unknown> | null {
-  const section = (Array.isArray(document.sections) ? document.sections : [])
-    .map(object)
-    .find((value): boolean => value?.id === locator.sectionId);
-  return (
-    (Array.isArray(section?.components) ? section.components : [])
-      .map(object)
-      .find((value): boolean => value?.id === locator.componentId) ?? null
-  );
-}
 export function propertyControls(
   draft: CanvasAuthoringDraft | null,
   locator: ComponentLocator | null,
@@ -133,13 +121,14 @@ export function propertyControls(
   if (!draft || !locator) {
     return [];
   }
-  const component = componentOf(draft.canvasDocument, locator);
+  const component = findComponent(draft.canvasDocument, locator);
   const props = object(component?.props);
   const type = String(component?.type);
   if (!props) {
     return [];
   }
-  const controls: PropertyControl[] = (names[type] ?? []).map(
+  const propertyNames = Object.hasOwn(names, type) ? names[type] : [];
+  const controls: PropertyControl[] = propertyNames.map(
     (name): PropertyControl => ({
       id: name,
       label: labels[name],
@@ -326,7 +315,7 @@ function editChartProperty(
   edit: ChartValueTarget & { value: unknown },
 ): DocumentEditResult {
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = componentOf(next, locator);
+  const component = findComponent(next, locator);
   if (!component) {
     return invalidProperty();
   }
@@ -360,10 +349,10 @@ function editExistingProperty(
   }
 
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = componentOf(next, locator);
+  const component = findComponent(next, locator);
   const props = object(component?.props);
   const type = String(component?.type);
-  if (!props || !names[type]) {
+  if (!props || !Object.hasOwn(names, type)) {
     return invalidProperty();
   }
   const special = editSpecialProperty(next, component, props, type, edit);
@@ -376,16 +365,17 @@ function editExistingProperty(
     return invalidProperty();
   }
   const { target, key } = resolved;
+  let value = edit.value;
   if (edit.kind === 'property' && edit.name === 'filterIds') {
     next.schemaVersion = versionPolicy.current;
-    if (Array.isArray(edit.value) && edit.value.length === 0) {
-      edit = { ...edit, value: undefined };
+    if (Array.isArray(value) && value.length === 0) {
+      value = undefined;
     }
   }
-  if (edit.value === undefined) {
+  if (value === undefined) {
     delete target[key];
   } else {
-    target[key] = structuredClone(edit.value);
+    target[key] = structuredClone(value);
   }
   return projectCanvasDraft(next);
 }

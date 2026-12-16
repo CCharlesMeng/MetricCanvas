@@ -13,7 +13,7 @@ export function reportScheduler(
     signal.throwIfAborted();
     const now = performance.now();
     if (now < deadline) {
-      return;
+      return undefined;
     }
     return yieldMainTask().then((): void => {
       signal.throwIfAborted();

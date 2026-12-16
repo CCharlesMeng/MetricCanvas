@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { validateContractRows } from '../query/result-field-contract';
 import { hasQueryFieldMapping, type FieldDefinition } from '../fields/field';
 import { queryLeaves } from '../query/query-selection';
@@ -14,7 +15,6 @@ import {
 } from '../query/paged-union-identity';
 
 type Fail = (path: string, message: string) => void;
-const ptr = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 export function pagedUnionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const fail: Fail = (path, message): number =>
@@ -24,10 +24,10 @@ export function pagedUnionErrors(page: Page): TypedError[] {
       continue;
     }
     const union = data as PagedUnionDataSource;
-    const path = `/dataSources/${ptr(id)}`;
+    const path = `/dataSources/${escapePointer(id)}`;
     identityErrors(union, path, fail);
     for (const [name, member] of Object.entries(union.source.members)) {
-      memberErrors(page, union, member, `${path}/source/members/${ptr(name)}`, fail);
+      memberErrors(page, union, member, `${path}/source/members/${escapePointer(name)}`, fail);
     }
     unionOrderingErrors(union, path, fail);
     consumerErrors(page, id, union.source, path, fail);
@@ -52,12 +52,12 @@ function identityErrors(data: PagedUnionDataSource, path: string, fail: Fail): v
       field.role !== 'dimension' ||
       field.nullable !== false
     ) {
-      fail(`${path}/fields/${ptr(id)}`, '合并行键与来源标识必须声明为非空 string 维度');
+      fail(`${path}/fields/${escapePointer(id)}`, '合并行键与来源标识必须声明为非空 string 维度');
     }
   }
   for (const [id, field] of Object.entries(data.fields)) {
     if ('queryField' in field || field.role === 'detail') {
-      fail(`${path}/fields/${ptr(id)}`, '合并结果只声明无 queryField 的标量字段');
+      fail(`${path}/fields/${escapePointer(id)}`, '合并结果只声明无 queryField 的标量字段');
     }
   }
 }
@@ -85,13 +85,13 @@ function memberErrors(
       data.fields[field],
       member.projection[field],
       input,
-      `${path}/projection/${ptr(field)}`,
+      `${path}/projection/${escapePointer(field)}`,
       fail,
     );
   }
   for (const field of Object.keys(member.projection)) {
     if (!data.fields[field] || [data.source.rowKey, data.source.sourceField].includes(field)) {
-      fail(`${path}/projection/${ptr(field)}`, '投影必须引用已声明的非身份字段');
+      fail(`${path}/projection/${escapePointer(field)}`, '投影必须引用已声明的非身份字段');
     }
   }
   const consumed = allMemberFilters(page, data);

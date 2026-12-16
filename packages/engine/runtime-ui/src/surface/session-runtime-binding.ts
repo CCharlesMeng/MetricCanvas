@@ -68,7 +68,8 @@ export function activateSessionFilterState(
         iocRegion: usesIocRegion(loaded),
         candidates: true,
         displayInputs: (): DisplaySnapshot | undefined => host.getDisplaySnapshot(),
-        finalizationDates: (): ReadonlyMap<string, string> | undefined => host.getState().resolvedFinalizationDates,
+        finalizationDates: (): ReadonlyMap<string, string> | undefined =>
+          host.getState().resolvedFinalizationDates,
         readOnly: (): boolean =>
           host.getFilterEditingReadOnly() === true ||
           pageFiltersReadOnly(host.getDeclarationPage() ?? loaded),
@@ -88,14 +89,12 @@ export function activateSessionFilterState(
     state.preparing(IOC_REGION_FILTER_ID, true);
   }
   const sharedState = host.getHeaderSharedState?.();
-  if (sharedState && prepared.fromURL.size > 0) {
-    recordHeaderFilterValues(
-      sharedState,
-      loaded,
-      host.getState().declarations,
-      prepared.fromURL,
-      new Set(prepared.fromURL.keys()),
-    );
+  if (sharedState != null && prepared.fromURL.size > 0) {
+    recordHeaderFilterValues(sharedState, loaded, {
+      declarations: host.getState().declarations,
+      values: prepared.fromURL,
+      changedIds: new Set(prepared.fromURL.keys()),
+    });
   }
   host.setFilterState(state);
   host.publish({ initializing: false });
@@ -315,14 +314,13 @@ function recordPendingRegionHeader(
     return;
   }
   const current = binding.host.getState();
-  recordHeaderFilterValues(
-    sharedState,
-    binding.ctx.loaded,
-    current.declarations,
+  recordHeaderFilterValues(sharedState, binding.ctx.loaded, {
+    declarations: current.declarations,
     values,
-    new Set([IOC_REGION_FILTER_ID]),
-    (office): string | undefined => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
-  );
+    changedIds: new Set([IOC_REGION_FILTER_ID]),
+    resolveRegionParentDept: (office): string | undefined =>
+      resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+  });
 }
 
 function syncPostFilterChange(binding: FilterSyncSession, change: FilterStateChange): void {
@@ -394,7 +392,7 @@ function subscribeFilterState(
       const changed = changedFilters(previous, values);
       const revisionChanged = state.revision !== previousRevision;
       const loader = host.getCandidatesLoader();
-      if (loader && changed.size) {
+      if (loader != null && changed.size) {
         loadAll(loader, values);
         receiveCandidates(host.getState().dimensionCandidates);
       }
@@ -430,14 +428,13 @@ function handleUserFilterChange(
   host.addSessionExplicitURLFilterIds?.(changed);
   const sharedState = host.getHeaderSharedState?.();
   if (sharedState) {
-    recordHeaderFilterValues(
-      sharedState,
-      ctx.loaded,
-      current.declarations,
+    recordHeaderFilterValues(sharedState, ctx.loaded, {
+      declarations: current.declarations,
       values,
-      changed,
-      (office): string | undefined => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
-    );
+      changedIds: changed,
+      resolveRegionParentDept: (office): string | undefined =>
+        resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+    });
   }
   executeFilterSearch(binding, { kind: 'user-commit' });
   try {

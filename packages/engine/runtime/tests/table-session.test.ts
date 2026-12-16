@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, describe } from 'vitest';
 import { createTableSession } from '../src/table/session';
 import { normalizeHeaderDraft, createTableController } from '../../runtime-ui/src/table/controller';
@@ -11,7 +12,6 @@ import {
 } from '@metriccanvas/page/internal';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { createFilterState, type FilterValues, initialFilterValues } from '../src/filter-state';
-import { readFileSync } from 'node:fs';
 import { tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
 import document from '../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../apps/playground/fixtures/query-join-gateway';
@@ -371,7 +371,7 @@ describe('table-column-visibility', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): FilterValues => values,
+      { conditions: (): FilterValues => values },
     );
     controller.search(table, '华南');
     values = filters('summary');
@@ -399,7 +399,7 @@ describe('table-column-visibility', (): void => {
       page,
       (): null => null,
       (): void => {},
-      (): FilterValues => values,
+      { conditions: (): FilterValues => values },
     );
     controller.setSearchDraft(table, '华南项目');
     controller.search(table, '华南项目');
@@ -554,7 +554,7 @@ describe('progressive-columns', (): void => {
     const scoped = { ...parsed.page, sections: [section] };
     const pending: Array<{
       result: Promise<DataGatewayResult>;
-      resolve(result: DataGatewayResult): void;
+      resolve: (result: DataGatewayResult) => void;
     }> = [];
     const preview = createPagedJoinPreview();
     const gateway: DataGateway = {
@@ -595,17 +595,17 @@ describe('progressive-columns', (): void => {
   });
 
   it('displays raw main columns while a bound aggregate is pending, with zero fallbacks still masked', async (): Promise<void> => {
-    const raw: unknown = JSON.parse(
+    const pageInput: unknown = JSON.parse(
       readFileSync(
         new URL('../../../page/fixtures/contract-valid/query-cascade-page.json', import.meta.url),
         'utf8',
       ),
     );
-    const parsed = parsePage(raw);
+    const parsed = parsePage(pageInput);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    const calls: Array<{ id: string; resolve(result: DataGatewayResult): void }> = [];
+    const calls: Array<{ id: string; resolve: (result: DataGatewayResult) => void }> = [];
     const gateway: DataGateway = {
       fetchData(_query, context): Promise<DataGatewayResult> {
         return new Promise((resolve): number =>
@@ -619,7 +619,6 @@ describe('progressive-columns', (): void => {
     const stream = orchestrate(parsed.page, gateway);
     let snapshots: PageDataSnapshots = new Map();
     const stop = stream.subscribe((value): PageDataSnapshots => (snapshots = value));
-    const main = 'project-efficiency-bottom5';
     calls[0].resolve({
       rows: [
         { 'commerce-id': 'A', 'customer-name': '客户', 'project-name': '项目', 'decision-time': 0 },
@@ -627,6 +626,7 @@ describe('progressive-columns', (): void => {
       totalCount: 1,
     });
     await turn();
+    const main = 'project-efficiency-bottom5';
     const partial = stream.captureProgress?.().get(main);
     expect(snapshots.get(main)?.status).toBe('loading');
     expect(partial?.snapshot.rows[0]['project-name']).toBe('项目');
@@ -657,8 +657,8 @@ describe('child-row-key-optional', (): void => {
     controller: ReturnType<typeof createRowExpansionController>;
     row: { 'row-id': number; 'region-id': string; 'region-name': string; amount: number };
   } {
-    const document = structuredClone(raw);
-    const parsed = parsePage(document);
+    const pageDocument = structuredClone(raw);
+    const parsed = parsePage(pageDocument);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
@@ -679,9 +679,11 @@ describe('child-row-key-optional', (): void => {
       page,
       table,
       createKeylessChildPreview().dataGateway,
-      filters,
-      params,
-      (): void => {},
+      {
+        filters,
+        params,
+        changed: (): void => {},
+      },
     );
     const row = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
     controller.sync([row], { filters, params }, { status: 'unrestricted', identity: 'empty' });

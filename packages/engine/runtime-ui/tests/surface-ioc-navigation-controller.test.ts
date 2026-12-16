@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page';
 import {
   type FilterDeclaration,
@@ -8,7 +9,6 @@ import {
   IOC_REGION_LEVELS,
   type NavigationTarget,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
 import type { DimensionValuesSnapshot, FilterValues } from '../../runtime/src';
 import type { OfficeNavigationInput } from '../src/ioc-header/office-navigation';
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';

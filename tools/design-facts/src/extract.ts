@@ -36,7 +36,7 @@ export type DesignFactNode = {
   /** 从根到父的 ref 链,用于"Tab 卡右上角那个"这类定位 */
   path: string[];
   /** 与 path 等长的 `data-node-name` 链,未命名节点为 null */
-  namePath: (string | null)[];
+  namePath: Array<string | null>;
   parentRef: string | null;
   /** 在同父元素子节点中的序号,从 0 起 */
   siblingIndex: number;
@@ -374,7 +374,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       refs.push(ref);
       nodeNameIndex.set(nodeName, refs);
     }
-    if (node.textLeaf) {
+    if (node.textLeaf === true) {
       stats.textLeaves += 1;
     }
     assetRefTotals.push(...(node.assetRefs ?? []));

@@ -19,7 +19,7 @@ import { filterQueryResultRows } from '../src/query/query-result-where';
 import { type QueryResultWhere } from '../src/query';
 import { type Row } from '../src/query/snapshot';
 import { queryFilterIds } from '../src/filters/amount-filter';
-import { queryResultCases } from '../../../tools/scripts/query-result-conformance-vectors';
+import { queryResultCases } from '../../../tools/scripts/conformance-vectors/query-results';
 import windowPage from '../fixtures/contract-valid/query-result-page-window-page.json';
 import bindingErrors from './fixtures/query-result-binding-errors.json';
 import { ordinaryQuery } from '../src/period/time-mode';

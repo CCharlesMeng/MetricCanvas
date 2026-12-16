@@ -79,10 +79,12 @@ export function organizePageDirectory(pages: PlaygroundPageEntry[]): PageGroup[]
 export function filterPageDirectory(
   groups: ReturnType<typeof organizePageDirectory>,
   query: string,
-  layout = 'all',
-  component = 'all',
-  dataKind = 'all',
-  folder = 'all',
+  { layout = 'all', component = 'all', dataKind = 'all', folder = 'all' }: {
+    layout?: string;
+    component?: string;
+    dataKind?: string;
+    folder?: string;
+  } = {},
 ): PageGroup[] {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return groups

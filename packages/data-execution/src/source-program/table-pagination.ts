@@ -42,7 +42,7 @@ export function automaticQueryTableSources(page: Page): Set<string> {
       if (
         references.get(id) !== 1 ||
         source?.source.type !== 'query' ||
-        source.compute?.length ||
+        (source.compute?.length ?? 0) > 0 ||
         source.source.resultScope === 'complete'
       ) {
         return [];

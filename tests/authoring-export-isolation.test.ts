@@ -55,17 +55,17 @@ interface ExportOutcome {
 }
 
 interface LocksModule {
-  writeOutputs(
+  writeOutputs: (
     productOutputs: OutputMap,
     authoringOutputs: OutputMap,
     interfaceOutputs: OutputMap,
-  ): Promise<void>;
-  assertCurrent(
+  ) => Promise<void>;
+  assertCurrent: (
     productOutputs: OutputMap,
     authoringOutputs: OutputMap,
     interfaceOutputs: OutputMap,
     precomputed?: PrecomputedBaseline,
-  ): Promise<void>;
+  ) => Promise<void>;
 }
 
 interface PrecomputedBaseline {
@@ -77,7 +77,7 @@ interface PrecomputedBaseline {
 
 interface IsolatedBaseline {
   locks: LocksModule;
-  authoring: { buildAuthoringOutputs(): Promise<OutputMap> };
+  authoring: { buildAuthoringOutputs: () => Promise<OutputMap> };
   productOutputs: OutputMap;
   authoringOutputs: OutputMap;
   interfaceOutputs: OutputMap;
@@ -119,7 +119,7 @@ async function loadIsolatedBaseline(): Promise<IsolatedBaseline> {
   );
   baseline = {
     locks: locksMod as LocksModule,
-    authoring: authoringMod as { buildAuthoringOutputs(): Promise<OutputMap> },
+    authoring: authoringMod as { buildAuthoringOutputs: () => Promise<OutputMap> },
     productOutputs,
     authoringOutputs,
     interfaceOutputs,
@@ -580,6 +580,19 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
     scenarioTimeout,
   );
 
+  registerReleaseCases();
+});
+
+function nextMinor(policy: string): { declaration: string; minor: number } {
+  const match = requiredFixture(/export const CURRENT_MINOR = (?<minor>\d+);/.exec(policy), 'version match');
+  const minor = Number(requiredFixture(match.groups?.minor, 'version minor')) + 1;
+  if (!Number.isSafeInteger(minor)) {
+    throw new Error('Invalid next minor');
+  }
+  return { declaration: match[0], minor };
+}
+
+function registerReleaseCases(): void {
   it(
     'Schema 升级后整包重新生成，旧页面保留且可另目录迁移',
     (): void => {
@@ -588,13 +601,13 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
         const policyFile = path.join(folder, 'packages/page/src/version-bounds.ts');
         const policy = readFileSync(policyFile, 'utf8');
-        const match = requiredFixture(/export const CURRENT_MINOR = (\d+);/.exec(policy), 'version match');
+        const { declaration, minor } = nextMinor(policy);
         const manifestFile = path.join(
           folder,
           'metriccanvas-authoring/mc-content/mc-content.version.json',
         );
         const previous: ReleaseManifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
-        const expected = `${previous.alignedWith.pageSchemaVersion.split('.')[0]}.${Number(match[1]) + 1}`;
+        const expected = `${previous.alignedWith.pageSchemaVersion.split('.')[0]}.${minor}`;
         const oldFile = path.join(
           folder,
           'packages/page/fixtures/compat/mc-layout-business-report.json',
@@ -602,7 +615,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         const bytes = readFileSync(oldFile);
         writeFileSync(
           policyFile,
-          policy.replace(match[0], `export const CURRENT_MINOR = ${Number(match[1]) + 1};`),
+          policy.replace(declaration, `export const CURRENT_MINOR = ${minor};`),
         );
         // A real schema release also supplies the new version's product semantics.
         const referenceFile = path.join(folder, 'docs/page-metadata/reference-map.json');
@@ -766,7 +779,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         const marker = 'MC semantic-only source mutation.';
         writeFileSync(
           source,
-          readFileSync(source, 'utf8').replace(/(# .+\n)/, `$1\n${marker}\n`),
+          readFileSync(source, 'utf8').replace(/# .+\n/, `$&\n${marker}\n`),
         );
         expect(runExport(['--check'], folder).status).not.toBe(0);
         expect(runExport([], folder).status).toBe(0);
@@ -834,10 +847,10 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
         const policyFile = path.join(folder, 'packages/page/src/version-bounds.ts');
         const policy = readFileSync(policyFile, 'utf8');
-        const match = requiredFixture(/export const CURRENT_MINOR = (\d+);/.exec(policy), 'version match');
+        const { declaration, minor } = nextMinor(policy);
         writeFileSync(
           policyFile,
-          policy.replace(match[0], `export const CURRENT_MINOR = ${Number(match[1]) + 1};`),
+          policy.replace(declaration, `export const CURRENT_MINOR = ${minor};`),
         );
         const schemaFile = path.join(folder, 'packages/page/src/schema/page.ts');
         // A real optional protocol field with semantic metadata, not just a version string.
@@ -851,7 +864,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         const referenceFile = path.join(folder, 'docs/page-metadata/reference-map.json');
         const reference: ReleaseReference = JSON.parse(readFileSync(referenceFile, 'utf8'));
         reference.fieldNotes.mcReleaseNote = '隔离发布验收：可选迁移说明，不改变旧页显示';
-        reference.enumNotes[`6.${Number(match[1]) + 1}`] = '隔离真实语义增量发布';
+        reference.enumNotes[`6.${minor}`] = '隔离真实语义增量发布';
         writeFileSync(referenceFile, JSON.stringify(reference));
         const generated = runExport([], folder);
         expect(generated.status, generated.stderr).toBe(0);
@@ -901,4 +914,4 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
     },
     scenarioTimeout * 2,
   );
-});
+}

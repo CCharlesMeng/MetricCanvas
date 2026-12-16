@@ -424,7 +424,6 @@ describe('local-authoring-contract-query', (): void => {
     ...source,
     contracts: buildContractBindings(source, registrations),
   };
-  const fieldAt = '/sections/0/components/0/props/columns/0/field';
   function page(field: unknown = { data: 'main', field: 'amount' }): {
     schemaVersion?: string;
     sections: Array<{
@@ -464,6 +463,7 @@ describe('local-authoring-contract-query', (): void => {
       },
     };
   }
+  const fieldAt = '/sections/0/components/0/props/columns/0/field';
   function resolve(document: unknown = page(), aspect = 'numeric-format', at = fieldAt): ReturnType<typeof resolveDocumentContract> {
     return resolveDocumentContract(model, { at, aspect }, document);
   }
@@ -515,7 +515,7 @@ describe('local-authoring-contract-query', (): void => {
     it('普通精度保留产品边界，创作工具与符号方向留在各自章节', (): void => {
       const result = resolve();
       const entry = contractByAspect(model, 'numeric-format');
-      const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
+      const text = entry.semantics.map((part): string => semanticText(result, part.id)).join('\n');
       expect(text).toContain('组件绑定的显式format优先');
       expect(text).toContain('0.42不自动变42%');
       expect(text).toContain('6.106 及更早版本不能声明新预设');
@@ -532,7 +532,7 @@ describe('local-authoring-contract-query', (): void => {
     it('signed一次关联共同规则和符号方向，无需先消费numeric', (): void => {
       const result = resolve(page(), 'signed-number');
       const entry = contractByAspect(model, 'signed-number');
-      const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
+      const text = entry.semantics.map((part): string => semanticText(result, part.id)).join('\n');
       expect(text).toContain('组件绑定的显式format优先');
       expect(text).toContain('missingText');
       expect(text).toContain('6.107');
@@ -541,9 +541,9 @@ describe('local-authoring-contract-query', (): void => {
       expect(text).toContain('6.18');
       expect(text).toContain('默认最多三位小数');
       expect(text).not.toContain('PRESENTATION_FORMAT_ADJUSTED');
-      for (const source of entry.semantics) {
-        expect(semanticText(result, source.id)).toBe(
-          model.modules[source.module].semantics[source.section],
+      for (const part of entry.semantics) {
+        expect(semanticText(result, part.id)).toBe(
+          model.modules[part.module].semantics[part.section],
         );
       }
     });
@@ -573,7 +573,7 @@ describe('local-authoring-contract-query', (): void => {
       const before = JSON.stringify(document);
       const result = resolve(document);
       const entry = contractByAspect(model, 'numeric-format');
-      const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
+      const text = entry.semantics.map((part): string => semanticText(result, part.id)).join('\n');
       expect(text).toContain('6.106 及更早版本不能声明新预设');
       expect(text).toContain('6.107');
       expect(result.acceptance).toBe('not-assessed');
@@ -949,10 +949,11 @@ describe('local-authoring-query-budget', (): void => {
     });
 
     it('can discover new semantics outside an old curated topic and reconstruct every original character', (): void => {
-      const text =
-        '## 时间格式与 UTC+8\n\n' +
-        '转换😀保留输入。'.repeat(700) +
-        '\n\n```json\n{"pattern":"HH:mm:ss"}\n```';
+      const text = [
+        '## 时间格式与 UTC+8\n\n',
+        '转换😀保留输入。'.repeat(700),
+        '\n\n```json\n{"pattern":"HH:mm:ss"}\n```',
+      ].join('');
       const model: QueryKnowledge = {
         schemaVersion: '6.107',
         schema: {},

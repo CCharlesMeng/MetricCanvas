@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
   type ExecutionBootstrap,
@@ -12,7 +13,6 @@ import {
   prepareExecution,
   initialFilterValues,
 } from '../src';
-import { readFileSync } from 'node:fs';
 import { effectiveDqeItem } from '@metriccanvas/data-execution/dqe';
 import { parsePage, resolvePageParams as resolveDocument } from '@metriccanvas/page';
 import {
@@ -23,10 +23,6 @@ import {
 } from '@metriccanvas/page/internal';
 import legacy from '../../../page/fixtures/contract-valid/dimension-params-page.json';
 import fixture from '../../../page/fixtures/contract-valid/inline-params-page.json';
-import {
-  initializePageParams as __m_initializePageParams_2,
-  resolvePageParams as __m_resolvePageParams_2,
-} from '../src/page-params';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 import type { PageDataSnapshots } from '../src/orchestrator';
 
@@ -519,8 +515,6 @@ describe('param-initialization', (): void => {
 });
 
 describe('inline-param-initialization', (): void => {
-  const initializePageParams = __m_initializePageParams_2;
-  const resolvePageParams = __m_resolvePageParams_2;
   it('fails before a template can expose initial rows or produce a DQE request', (): void => {
     const raw = structuredClone(fixture) as typeof fixture & {
       dataSources: { tokens: { source: Record<string, unknown> } };

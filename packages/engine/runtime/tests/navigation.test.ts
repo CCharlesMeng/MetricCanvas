@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { type NavigationTarget, type FilterDeclaration } from '@metriccanvas/page/internal';
 import {
@@ -8,11 +9,9 @@ import {
   resolvePageParams,
   type NavigationInputContract,
 } from '../src';
-import { readFileSync } from 'node:fs';
 import { navigationInputIssue, filterInputIssue } from '../src/navigation-inputs';
 import { type FilterValue, initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createFilterState, filterSearch, parseFilterSearch } from '../src/filter-state';
-import { navigationHref as __m_navigationHref_2 } from '../src/navigate';
 import { requiredFixture } from './required-fixture';
 import type DetailDemo from '../../../page/fixtures/compat/ioc-header-scenarios/ioc-header-detail-demo.json';
 import type NavigationDemo from '../../../page/fixtures/compat/ioc-header-scenarios/ioc-header-navigation-source-demo.json';
@@ -279,7 +278,7 @@ describe('navigation-inputs', (): void => {
     ).toMatchObject({ ok: false, code: 'NAVIGATION_INPUT_INVALID' });
   });
   it('a typed range parameter preserves its complete interval through URL serialization', (): void => {
-    const contract: NavigationInputContract = {
+    const inputContract: NavigationInputContract = {
       pageId: 'range',
       params: [
         {
@@ -301,7 +300,7 @@ describe('navigation-inputs', (): void => {
       new Map(),
       new Map([['window', { start: '2026-07', end: '2026-09', granularity: 'month' }]]),
       {},
-      contract,
+      inputContract,
     );
     expect(result).toEqual({ ok: true, href: '/range?time=2026-07..2026-09' });
   });
@@ -337,7 +336,7 @@ describe('navigation-inputs', (): void => {
     ).toMatchObject({ ok: false, code: 'NAVIGATION_INPUT_INVALID' });
   });
   it('hierarchical filter values cannot silently change to a different target default level', (): void => {
-    const contract: NavigationInputContract = {
+    const inputContract: NavigationInputContract = {
       pageId: 'tree',
       params: [],
       filters: [
@@ -361,28 +360,30 @@ describe('navigation-inputs', (): void => {
         { type: 'dimension', dimension: 'office_code', level: 'office', values: ['X'] },
       ],
     ]);
-    const target = {
+    const destination = {
       href: '/tree',
       validateTargetInputs: true as const,
       query: { region: { source: 'filter' as const, id: 'source-region' } },
     };
-    expect(resolveNavigationTarget(target, filters, new Map(), {}, contract)).toMatchObject({
+    expect(
+      resolveNavigationTarget(destination, filters, new Map(), {}, inputContract),
+    ).toMatchObject({
       ok: false,
       code: 'NAVIGATION_INPUT_INVALID',
     });
     expect(
       resolveNavigationTarget(
         {
-          ...target,
+          ...destination,
           query: {
-            ...target.query,
+            ...destination.query,
             'region.level': { source: 'filter', id: 'source-region', part: 'level' },
           },
         },
         filters,
         new Map(),
         {},
-        contract,
+        inputContract,
       ).ok,
     ).toBe(true);
   });
@@ -402,7 +403,6 @@ describe('navigation-inputs', (): void => {
 });
 
 describe('finalization-navigation', (): void => {
-  const navigationHref = __m_navigationHref_2;
   const now = new Date(2026, 10, 9);
   const filter: FilterDeclaration = {
     id: 'period',

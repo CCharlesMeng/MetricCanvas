@@ -3,7 +3,7 @@ import {
   formatStructuredJson,
   selectRevisionComparison,
   type RevisionAudit,
-} from '../src/lib/management-state';
+} from './support/legacy-revision-audit';
 
 const revisions: RevisionAudit[] = [
   {
@@ -35,7 +35,7 @@ const revisions: RevisionAudit[] = [
   },
 ];
 
-describe('管理界面修订状态', (): void => {
+describe('历史管理界面的修订比较', (): void => {
   it('按基线 id 而非传输顺序确定比较对象', (): void => {
     expect(selectRevisionComparison(revisions, 'revision-3')).toMatchObject({
       selected: { revisionId: 'revision-3' },

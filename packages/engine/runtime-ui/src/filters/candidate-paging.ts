@@ -143,7 +143,7 @@ export function candidatePaging(
   }
 
   function start(offset: number): void {
-    if (!reader || reader.waiting || inflight) {
+    if (!reader || reader.waiting || inflight != null) {
       return;
     }
     inflight = new AbortController();

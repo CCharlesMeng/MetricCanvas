@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { staticFieldBinding } from '../fields/field';
 import { resolveDataSourceFields } from '../query/data-source';
 import type { Component, Page } from '../page';
@@ -38,7 +39,7 @@ export function navigationTargetErrors(
     errors.push(error(`${path}/href`, '导航只允许 HTTP(S) 或相对 URL'));
   }
   for (const [key, binding] of Object.entries(target.query ?? {})) {
-    const at = `${path}/query/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+    const at = `${path}/query/${escapePointer(key)}`;
     errors.push(...bindingErrors(page, binding, at, component));
   }
   return errors;

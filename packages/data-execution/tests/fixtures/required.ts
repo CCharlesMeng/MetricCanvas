@@ -24,7 +24,7 @@ export function fixtureDocument(text: string): PageDocument {
 
 function assertPageDocument(value: unknown): asserts value is PageDocument {
   const errors = validate(value);
-  if (errors.length) {
+  if (errors.length > 0) {
     throw new Error(JSON.stringify(errors));
   }
 }

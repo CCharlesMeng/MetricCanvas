@@ -24,7 +24,9 @@ function inlineInitialSnapshot(source: Page['dataSources'][string]): DataSnapsho
     return undefined;
   }
   return (
-    source.source.rows.length ? { status: 'ready', rows: source.source.rows } : { status: 'empty' }
+    source.source.rows.length > 0
+      ? { status: 'ready', rows: source.source.rows }
+      : { status: 'empty' }
   ) as DataSnapshot;
 }
 
@@ -110,7 +112,7 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
       initial = emptySnapshot;
     }
     if (isSourceGated(ctx, id)) {
-      if (initial && !ctx.initialization.pending.has(id)) {
+      if (initial != null && !ctx.initialization.pending.has(id)) {
         ctx.pendingInitial.set(id, initial);
       }
       initial = undefined;

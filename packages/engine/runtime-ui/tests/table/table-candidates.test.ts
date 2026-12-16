@@ -99,11 +99,13 @@ it('reads candidates from the owning member despite a failed comparison suppleme
     parsed.page,
     (): PageSnapshotStream => stream,
     (): void => {},
-    (): Map<string, FilterValue> => conditions,
-    (): { now: Date; displayInputs: DisplaySnapshot } => ({
-      now: context.now,
-      displayInputs: context.displayInputs(),
-    }),
+    {
+      conditions: (): Map<string, FilterValue> => conditions,
+      candidateContext: (): { now: Date; displayInputs: DisplaySnapshot } => ({
+        now: context.now,
+        displayInputs: context.displayInputs(),
+      }),
+    },
   );
   try {
     await vi.waitFor((): void =>
@@ -196,11 +198,12 @@ it('refreshes only affected candidates and isolates same-source table state', as
     page,
     (): PageSnapshotStream => stream,
     (): void => {},
-    (): Map<string, FilterValue> => conditions,
+    { conditions: (): Map<string, FilterValue> => conditions },
   );
   try {
     controller.candidateBinding(first).oncandidateopen('office', true);
-    const snapshot = (): ColumnCandidatesSnapshot => controller.candidateBinding(first).columnCandidates.office;
+    const snapshot = (): ColumnCandidatesSnapshot =>
+      controller.candidateBinding(first).columnCandidates.office;
     await vi.waitFor((): void => expect(snapshot()?.totalCount).toBe(64));
     const before = snapshot();
     controller.header(first, 'office', { mode: 'select', values: ['办事处64'] });

@@ -15,7 +15,7 @@
     baseURL: (): string => location.href,
     visit: (href, replace): undefined => void goto(href, { replaceState: replace }),
   });
-  let result = $derived(parsePreviewDocument(source, validate));
+  const result = $derived(parsePreviewDocument(source, validate));
 </script>
 
 <svelte:head>

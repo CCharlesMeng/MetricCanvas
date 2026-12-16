@@ -76,7 +76,7 @@ function emitPrecisionWarning(
     return;
   }
   const digits = Number(digitToken);
-  if (minimum > 0 && minimum < 0.5 * 10 ** -digits) {
+  if (minimum > 0 && minimum < 0.5 * (10 ** -digits)) {
     warnings.push({
       code: 'PRESENTATION_PRECISION_LIMIT',
       dataSourceId,
@@ -157,10 +157,17 @@ function chooseFormat(
 function emitAdjustedWarning(
   dataSourceId: string,
   fieldId: string,
-  fromFormat: unknown,
-  toFormat: string,
-  profile: PresentationProfile,
-  warnings?: Array<Record<string, unknown>>,
+  {
+    fromFormat,
+    toFormat,
+    profile,
+    warnings,
+  }: {
+    fromFormat: unknown;
+    toFormat: string;
+    profile: PresentationProfile;
+    warnings?: Array<Record<string, unknown>>;
+  },
 ): void {
   if (!warnings) {
     return;
@@ -180,12 +187,21 @@ function emitAdjustedWarning(
 
 function chooseFieldPresentation(
   unit: ExecutableUnit,
-  execution: DqeExecutionResult,
-  key: string,
-  field: FieldContract,
-  descriptor: Record<string, unknown> | undefined,
-  warnings: Array<Record<string, unknown>> | undefined,
-  profile: PresentationProfile,
+  {
+    execution,
+    key,
+    field,
+    descriptor,
+    warnings,
+    profile,
+  }: {
+    execution: DqeExecutionResult;
+    key: string;
+    field: FieldContract;
+    descriptor: Record<string, unknown> | undefined;
+    warnings: Array<Record<string, unknown>> | undefined;
+    profile: PresentationProfile;
+  },
 ): boolean {
   if (field.role !== 'measure' || (field.type !== 'number' && field.type !== 'money')) {
     return false;
@@ -207,7 +223,12 @@ function chooseFieldPresentation(
   const complete = execution.totalCount !== null && execution.totalCount === execution.rows.length;
   const selected = chooseFormat(unitName, descriptor, complete, stats, profile);
   if (conflict) {
-    emitAdjustedWarning(unit.dataSourceId, key, fmt, selected, profile, warnings);
+    emitAdjustedWarning(unit.dataSourceId, key, {
+      fromFormat: fmt,
+      toFormat: selected,
+      profile,
+      warnings,
+    });
   }
   field.defaultFormat = selected;
   emitPrecisionWarning(unit.dataSourceId, key, field, stats.minimum, warnings);
@@ -228,7 +249,8 @@ function buildDescriptorMap(
   if (!description || !Array.isArray(description.fields)) {
     return map;
   }
-  for (const item of description.fields) {
+  const fields: unknown[] = description.fields;
+  for (const item of fields) {
     if (isRecord(item) && typeof item.queryField === 'string') {
       map.set(item.queryField, item);
     }
@@ -269,15 +291,14 @@ export function applyFieldPresentation(
   const chosen = new Map<string, string[]>();
 
   for (const [key, field] of Object.entries(fields)) {
-    const selected = chooseFieldPresentation(
-      unit,
+    const selected = chooseFieldPresentation(unit, {
       execution,
       key,
       field,
-      descriptors.get(field.queryField),
-      options.warnings,
+      descriptor: descriptors.get(field.queryField),
+      warnings: options.warnings,
       profile,
-    );
+    });
     const group = scaleGroup(field);
     const fmt = field.defaultFormat;
     if (selected && group && fmt !== undefined && fmt in SCALE_ORDER) {

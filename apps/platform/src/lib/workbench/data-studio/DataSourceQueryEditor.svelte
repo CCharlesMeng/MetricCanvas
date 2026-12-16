@@ -128,7 +128,7 @@
     if (!queryField) {
       return;
     }
-    let list;
+    let list: readonly DataContextFieldCandidate[];
     if (kind === 'metric') {
       list = catalog.metrics;
     } else if (kind === 'dimension') {

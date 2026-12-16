@@ -11,6 +11,7 @@ export * from './components/ai-summary';
 export * from './filters/amount-filter';
 export * from './components/bar-forecast-boundary';
 export * from './canonical-json';
+export { ownEntry, setOwnEntry } from './own-entry';
 export * from './components/cell-fallback';
 export * from './components/chart-option';
 export * from './components/component-catalog';

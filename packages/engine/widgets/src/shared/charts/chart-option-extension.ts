@@ -89,7 +89,7 @@ export function chartSource(
     return { base, diagnostic };
   }
   const errors = chartOptionErrorsFor(diagnostic.componentType, props, diagnostic.path);
-  if (errors.length) {
+  if (errors.length > 0) {
     return { diagnostic, failure: { stage: 'validate', path: errors[0].path, cause: errors } };
   }
   try {

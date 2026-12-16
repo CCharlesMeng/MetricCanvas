@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { requiredFixture } from './fixtures/required-fixture';
 import { buildSync } from 'esbuild';
+import { requiredFixture } from './fixtures/required-fixture';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 import sourceFormatConformance from '../metriccanvas-authoring/contracts/authored/source-format.conformance.json';
 import {
@@ -36,10 +36,12 @@ function assertPythonDependencies(): void {
       execFileSync(pythonExecutable, ['-c', `import ${pkg}`], { stdio: 'ignore' });
     } catch {
       throw new Error(
-        `Python 解释器 ${pythonExecutable} 缺少依赖包 "${pkg}"。修复入口：` +
-          '在 metriccanvas-authoring/tool 下创建 .venv 并执行 ' +
-          '`.venv/bin/python -m pip install -r requirements.lock`，' +
+        [
+          `Python 解释器 ${pythonExecutable} 缺少依赖包 "${pkg}"。修复入口：`,
+          '在 metriccanvas-authoring/tool 下创建 .venv 并执行 ',
+          '`.venv/bin/python -m pip install -r requirements.lock`，',
           '或设置 METRICCANVAS_PYTHON 指向已安装依赖的解释器。',
+        ].join(''),
       );
     }
   }

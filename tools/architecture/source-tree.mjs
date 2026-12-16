@@ -18,13 +18,14 @@ const directories = new Map([
 
 export function layerRelativePath(file) {
   if (file === 'packages/page/src/validate-cli.ts' || /\/(?:prototype|prototypes)\//.test(file)) {
-    return;
+    return undefined;
   }
   for (const [prefix, layer] of directories) {
     if (file.startsWith(prefix)) {
       return { layer, relative: file.slice(prefix.length) };
     }
   }
+  return undefined;
 }
 
 export function layerOf(file) {
@@ -32,8 +33,9 @@ export function layerOf(file) {
 }
 
 const isManifest = (file) => /^(?:packages|apps)\/[^/]+\/package\.json$/.test(file);
-export const isModule = (file) =>
-  /\.(?:[cm]?[jt]sx?|svelte)$/.test(file) && !/\.d\.[cm]?ts$/.test(file);
+export function isModule(file) {
+  return /\.(?:[cm]?[jt]sx?|svelte)$/.test(file) && !/\.d\.[cm]?ts$/.test(file);
+}
 const included = (file) =>
   isManifest(file) ||
   /^(?:(?:packages|apps)\/[^/]+\/)?tsconfig(?:\.[^/]+)?\.json$/.test(file) ||
@@ -59,7 +61,7 @@ export function workingTree() {
 }
 
 export function committedTree(ref) {
-  const commit = git(['rev-parse', '--verify', '--end-of-options', ref + '^{commit}'], {
+  const commit = git(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], {
     encoding: 'utf8',
   }).trim();
   const paths = git(['ls-tree', '-rz', '--format=%(objectname) %(path)', commit], {
@@ -70,7 +72,7 @@ export function committedTree(ref) {
     .map((line) => [line.slice(0, 40), line.slice(41)])
     .filter(([, file]) => included(file));
   const bytes = git(['cat-file', '--batch'], {
-    input: entries.map(([oid]) => oid).join('\n') + '\n',
+    input: `${entries.map(([oid]) => oid).join('\n')}\n`,
   });
   const tree = new Map();
   let offset = 0;

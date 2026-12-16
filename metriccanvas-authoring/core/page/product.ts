@@ -12,9 +12,15 @@ import { scanPageData } from './data-scan';
 import { scopePageData } from './data-scope';
 import { inspectPageSchema } from './inspect';
 import { OPERATIONS, type AuthoringPageOperation } from './product-contract';
-import { evaluationContextIssue } from './evaluation-context';
+import { evaluationContextIssue, type TemporalEvaluation } from './evaluation-context';
 
-type Input = Record<string, any>;
+interface Input extends Record<string, unknown> {
+  document: unknown;
+  evaluation?: TemporalEvaluation;
+  componentIds?: string[];
+  expectedLayout?: 'report' | 'dashboard';
+  target?: string;
+}
 export type AuthoringPageResult = {
   status: 'ok' | 'partial' | 'error';
   data: object;
@@ -31,7 +37,7 @@ const validators = new Map(
 function result(
   data: object,
   diagnostics: object[] = [],
-  status: AuthoringPageResult['status'] = diagnostics.length ? 'error' : 'ok',
+  status: AuthoringPageResult['status'] = diagnostics.length > 0 ? 'error' : 'ok',
 ): AuthoringPageResult {
   return { status, data, diagnostics };
 }
@@ -57,13 +63,15 @@ function validate(input: Input): AuthoringPageResult {
 }
 
 function scan(input: Input): AuthoringPageResult {
-  const data = scanPageData(input.document, pageSchema);
+  // The page.scan validator requires an object document before dispatch.
+  const document = input.document as Record<string, unknown>;
+  const data = scanPageData(document, pageSchema);
   if (!input.componentIds?.length) {
-    return result(data, data.diagnostics, data.diagnostics.length ? 'partial' : 'ok');
+    return result(data, data.diagnostics, data.diagnostics.length > 0 ? 'partial' : 'ok');
   }
   try {
-    const scoped = scopePageData(input.document, data, input.componentIds);
-    return result(scoped, scoped.diagnostics, scoped.diagnostics.length ? 'partial' : 'ok');
+    const scoped = scopePageData(document, data, input.componentIds);
+    return result(scoped, scoped.diagnostics, scoped.diagnostics.length > 0 ? 'partial' : 'ok');
   } catch (cause) {
     return result({}, [
       { code: 'INVALID_READING_SCOPE', path: '/componentIds', message: String(cause) },

@@ -67,14 +67,14 @@ export interface ColumnCandidatesRead {
   signal?: AbortSignal;
 }
 type Read = (request: SourceRead) => AsyncGenerator<SourceUpdate>;
-type CandidateContext = {
+interface CandidateContext {
   gateway: RuntimeDataGateway;
   slotSearch?: TableSlotSearchReader;
   displayInputs?: () => DisplayInputsSnapshot | undefined;
   filterRevision?: () => number;
   now?: Date;
   clock?: () => Date;
-};
+}
 
 function freezeCandidateRequest(
   input: ColumnCandidatesRead,
@@ -188,14 +188,11 @@ export function createColumnCandidatesReader(
     }
     if (source.source.type === 'pagedJoin') {
       return isPagedJoinQuery(source.source)
-        ? queryJoinCandidates(
-            page,
-            source as PagedJoinDataSource,
-            request,
-            execution,
+        ? queryJoinCandidates(page, source as PagedJoinDataSource, request, {
+            runner: execution,
             scope,
             signal,
-          )
+          })
         : joinedCandidates(page, { request, view }, { runner: execution, scope, signal });
     }
     return localCandidates(page, { request, view }, views, read, signal);
@@ -219,16 +216,18 @@ async function joinedCandidates(
   { request, view }: CandidateView,
   { runner, scope, signal }: CandidateExecution,
 ): Promise<ColumnCandidatesPage> {
-  const plan = compilePagedJoin(page, request.sourceId, request.conditions, view, request.now, {
-    displayInputs: request.displayInputs,
-    filterRevision: request.filterRevision,
+  const plan = compilePagedJoin(page, request.sourceId, request.conditions, view, {
+    now: request.now,
+    context: {
+      displayInputs: request.displayInputs,
+      filterRevision: request.filterRevision,
+    },
   });
   const result = await executePagedJoin(
     { ...plan, selection: undefined, strategy: 'completeJoin' },
     runner,
     scope,
-    signal,
-    true,
+    { signal, complete: true },
   );
   const snapshot = result.snapshot;
   if (snapshot.status !== 'ready' && snapshot.status !== 'empty') {
@@ -323,8 +322,7 @@ async function ordinaryCandidates(
     { pageId: page.id, dataSourceIds: [request.sourceId] },
     scope,
     signal,
-    false,
-    request.onProgress,
+    { background: false, onProgress: request.onProgress },
   );
 }
 
@@ -414,7 +412,7 @@ async function localCandidates(
     final.status === 'ready' ? filterDataSourceRows(source, final.rows, request.valueSets) : [];
   const rawRows = evidence?.status === 'ready' ? evidence.rows.length : 0;
   if (
-    evidence &&
+    evidence != null &&
     'totalCount' in evidence &&
     evidence.totalCount !== undefined &&
     evidence.totalCount !== rawRows

@@ -17,16 +17,16 @@ interface Flight {
   consumers: number;
 }
 
-type CandidateRequestPool = {
+interface CandidateRequestPool {
   read: (
     request: FilterCandidatesRequest,
     scope: string,
     signal: AbortSignal,
     load: (signal: AbortSignal) => Promise<FilterCandidatesResult>,
   ) => Promise<FilterCandidatesResult>;
-  invalidate(request: FilterCandidatesRequest): void;
-  dispose(): void;
-};
+  invalidate: (request: FilterCandidatesRequest) => void;
+  dispose: () => void;
+}
 
 export function createCandidateRequestPool(): CandidateRequestPool {
   const receipts = createCandidateCache<Receipt>((result): number => result.candidates.length);
@@ -173,7 +173,7 @@ function cacheable(result: FilterCandidatesResult): result is Receipt {
   const levels = result.candidates.flatMap((item): string[] =>
     item?.level === undefined ? [] : [item.level],
   );
-  return validFilterCandidates(result.candidates, levels.length ? levels : undefined);
+  return validFilterCandidates(result.candidates, levels.length > 0 ? levels : undefined);
 }
 
 /** Preserve the underlying gateway's method receivers when installing a candidate reader. */

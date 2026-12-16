@@ -8,7 +8,7 @@
     LanguageRecoverySnapshot,
   } from './ai-bridge/authoring-language-recovery';
   import type { WorkingAgentState } from './ai-bridge/working-copy-agent';
-  import { buildWorkbenchNotices, type NoticeActionKind } from './workbench-notices';
+  import { buildWorkbenchNotices, formatOperationStatus, type NoticeActionKind } from './workbench-notices';
 
   let {
     recoveryState,
@@ -41,20 +41,6 @@
     onPreviewRecovery: (ref: DraftRef) => void;
     onNoticeAction?: (kind: NoticeActionKind) => void;
   } = $props();
-
-  const OPERATION_STATUS_LABELS: Record<string, string> = {
-    applied: '已应用',
-    saved: '已保存',
-    waiting: '等待中',
-    failed: '失败',
-    unknown: '状态未确认',
-    text: '文本回复',
-    cancelled: '已取消',
-  };
-
-  function formatOperationStatus(status: string): string {
-    return OPERATION_STATUS_LABELS[status] ?? status;
-  }
 
   const notices = $derived(
     buildWorkbenchNotices({

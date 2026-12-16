@@ -36,7 +36,7 @@
       .then((): void => {
         restored = true;
       })
-      .catch((error): void => {
+      .catch((error: unknown): void => {
         workError = formatAssetViewError(error, 'session-open');
       });
     const stopRoute = services.navigation.subscribe((value): void => {
@@ -89,7 +89,7 @@
         });
       }
     })()
-      .catch((error): void => {
+      .catch((error: unknown): void => {
         if (!controller.signal.aborted) {
           workError = formatAssetViewError(error, 'session-open');
         }
@@ -148,14 +148,25 @@
         route.pageId}<PageReading pageId={route.pageId} resourceId={route.resourceId} editable={false}/>{/if}
     {#if restored}
       <div class="work-stack" class:work-stack-hidden={!creating || !work.current || !!DevView || opening || !!workError}>
-        {#each work.tasks as task(task.key)}<div class="work-task" hidden={work.current !== task.key || !!DevView || opening || !!workError}><PageAuthoringWorkbench
-          taskUrl={new URL(task.url, url.origin)}
-          showPageInfo={route.kind === 'create' && route.showPageInfo && work.current === task.key}
-          active={creating && work.current === task.key && !DevView && !opening && !workError}
-        /></div>{/each}
+        {#each work.tasks as task(task.key)}
+          <div class="work-task" hidden={work.current !== task.key || !!DevView || opening || !!workError}>
+            <PageAuthoringWorkbench
+              taskUrl={new URL(task.url, url.origin)}
+              showPageInfo={route.kind === 'create' && route.showPageInfo && work.current === task.key}
+              active={creating && work.current === task.key && !DevView && !opening && !workError}
+            />
+          </div>
+        {/each}
       </div>
-      {#if creating && !work.current && !DevView && !opening && !workError}<section class="empty-workbench" aria-label="页面搭建工作台"><h1>页面搭建工作台</h1><p>尚无当前页面。点击新建页面开始创作，或从页面管理选择已有页面。</p><PrimaryAction onclick={(): Promise<boolean> =>
-          services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}>新建页面</PrimaryAction><ToolAction onclick={(): Promise<boolean> => services.navigation.navigate(work.directory)}>页面管理</ToolAction></section>{/if}
+      {#if creating && !work.current && !DevView && !opening && !workError}
+        <section class="empty-workbench" aria-label="页面搭建工作台">
+          <h1>页面搭建工作台</h1>
+          <p>尚无当前页面。点击新建页面开始创作，或从页面管理选择已有页面。</p>
+          <PrimaryAction onclick={(): Promise<boolean> =>
+            services.navigation.navigate(createHref(services.navigation.base, { newTask: true }))}>新建页面</PrimaryAction>
+          <ToolAction onclick={(): Promise<boolean> => services.navigation.navigate(work.directory)}>页面管理</ToolAction>
+        </section>
+      {/if}
     {/if}
     {#key key}
       {#if DevView}<DevView/>
@@ -169,4 +180,12 @@
   {/if}
 </PlatformFrame>
 
-<style>.empty-workbench{padding:24px;max-width:900px;margin:auto;font-size:14px}.empty-workbench h1{font-size:20px;line-height:28px;font-weight:600}.empty-workbench p{color:#595959;line-height:1.6}.work-stack{height:100%;min-width:0;min-height:0}.work-stack.work-stack-hidden{display:none}.work-task{height:100%;min-width:0;min-height:0}.work-task[hidden]{display:none}</style>
+<style>
+  .empty-workbench { padding: 24px; max-width: 900px; margin: auto; font-size: 14px }
+  .empty-workbench h1 { font-size: 20px; line-height: 28px; font-weight: 600 }
+  .empty-workbench p { color: #595959; line-height: 1.6 }
+  .work-stack { height: 100%; min-width: 0; min-height: 0 }
+  .work-stack.work-stack-hidden { display: none }
+  .work-task { height: 100%; min-width: 0; min-height: 0 }
+  .work-task[hidden] { display: none }
+</style>

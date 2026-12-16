@@ -2,6 +2,8 @@ import {
   restoreCellFallbacks,
   copyRowFallbacks,
   copyFieldFallback,
+  ownEntry,
+  setOwnEntry,
   pagedJoinProjectionFields,
 } from '@metriccanvas/page/internal';
 import {
@@ -15,8 +17,9 @@ import {
 import { joinMember, type PagedJoinPlan } from './plan';
 import { memberFailure, memberKey, memberKeyLabel } from './member-diagnostics';
 import { withoutEmptySupplementKeys } from './supplement-keys';
-export const rowFailure = (message: string): Error & { code: string } =>
-  Object.assign(new Error(message), { code: 'DQE_ROW_CONTRACT_ERROR' });
+export function rowFailure(message: string): Error & { code: string } {
+  return Object.assign(new Error(message), { code: 'DQE_ROW_CONTRACT_ERROR' });
+}
 const queryResultFields = (
   fields: Record<string, FieldDefinition>,
 ): Record<string, FieldDefinition> =>
@@ -27,9 +30,15 @@ export function memberRows(
   plan: PagedJoinPlan,
   id: string,
   result: DataSnapshot,
-  keys?: ReadonlyArray<string | number>,
-  window?: { offset: number; limit: number },
-  warnings?: DataWarning[],
+  {
+    keys,
+    window,
+    warnings,
+  }: {
+    keys?: ReadonlyArray<string | number>;
+    window?: { offset: number; limit: number };
+    warnings?: DataWarning[];
+  } = {},
 ): Map<string | number, Row> {
   try {
     if (result.status === 'error') {
@@ -77,7 +86,7 @@ function indexMemberRows(
         `第 ${index + 1} 行与第 ${previous + 1} 行的“${label}”重复，无法确定该使用哪条记录。请检查查询是否为每个编号只返回一条记录。`,
       );
     }
-    if (keys && !keys.includes(key)) {
+    if (keys != null && !keys.includes(key)) {
       throw rowFailure(
         `第 ${index + 1} 行的“${label}”不在本次要查询的编号中。请检查补充查询是否正确应用了编号筛选。`,
       );
@@ -102,14 +111,14 @@ export function projectRows(
     for (const [field, projection] of Object.entries(plan.source.source.projection)) {
       const source = members.get(projection.member)?.get(key);
       if (source) {
-        row[field] = source[projection.field] ?? null;
+        setOwnEntry(row, field, ownEntry(source, projection.field) ?? null);
       } else {
-        row[field] = projection.onMissing === 'zero' ? 0 : null;
+        setOwnEntry(row, field, projection.onMissing === 'zero' ? 0 : null);
       }
       copyFieldFallback(source, projection.field, row, field);
     }
     if (plan.source.source.ordinalField) {
-      row[plan.source.source.ordinalField] = 0;
+      setOwnEntry(row, plan.source.source.ordinalField, 0);
     }
     return row;
   });

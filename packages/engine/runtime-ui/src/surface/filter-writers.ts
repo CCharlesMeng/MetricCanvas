@@ -58,7 +58,7 @@ export function writeTimeRangeFilter(
     return;
   }
   const precision = range?.mode === 'month' ? 'month' : (declaration.precision ?? 'date');
-  if (range && validateCalendarTimeRange(range, precision).length) {
+  if (range != null && validateCalendarTimeRange(range, precision).length > 0) {
     return;
   }
   filterState?.write(filterId, range ? { type: 'timeRange', ...range } : null);
@@ -68,9 +68,11 @@ export function writeTimePointFilter(
   pageState: PageState,
   declarations: readonly FilterDeclaration[],
   filterState: RuntimeFilterState | null,
-  filterId: string,
-  granularity: 'month' | 'date',
-  value: string | null,
+  {
+    filterId,
+    granularity,
+    value,
+  }: { filterId: string; granularity: 'month' | 'date'; value: string | null },
 ): void {
   if (!filtersWritable(pageState)) {
     return;
@@ -85,10 +87,17 @@ export function writeTimePointFilter(
 export function writeBooleanFilter(
   pageState: PageState,
   declarations: readonly FilterDeclaration[],
-  presentation: PresentationResult | null,
-  filterState: RuntimeFilterState | null,
-  filterId: string,
-  checked: boolean,
+  {
+    presentation,
+    filterState,
+    filterId,
+    checked,
+  }: {
+    presentation: PresentationResult | null;
+    filterState: RuntimeFilterState | null;
+    filterId: string;
+    checked: boolean;
+  },
 ): void {
   if (!filtersWritable(pageState)) {
     return;

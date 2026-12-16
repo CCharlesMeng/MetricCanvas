@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { type OutputMap, requiredOutput } from './output-map';
+import { type OutputMap, requiredOutput, sha256 } from './output-map';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
 
-export { type OutputMap, requiredOutput } from './output-map';
+export { type OutputMap, requiredOutput, sha256 } from './output-map';
 
 export const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const pagePackage = JSON.parse(
@@ -51,10 +50,6 @@ export const interfaceCopyRelative = 'page-assets/rest-services-page-assets.yaml
 
 export function json(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
-}
-
-export function sha256(content: string | Buffer): string {
-  return createHash('sha256').update(content).digest('hex');
 }
 
 export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256: string }> {

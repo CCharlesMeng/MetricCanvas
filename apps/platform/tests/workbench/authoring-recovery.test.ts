@@ -241,6 +241,21 @@ it('rejects damaged, future, cross-identity and injected operational fields with
   }
   expect(f.storage.write).not.toHaveBeenCalled();
 });
+it('只恢复具有明确数字格式和保存意图的本地工作副本', (): void => {
+  const original = fixture(false).stored();
+  for (const format of [true, '1', [2]]) {
+    const raw = { ...original, value: { ...original.value, format } };
+    expect((): StoredRecord<DurableAuthoringState> => validateAuthoringRecord(raw, scope)).toThrow(
+      /原记录已保留/,
+    );
+  }
+  const operation = { ...original.value.queue[0], intent: ['publish'] };
+  const malformed = { ...original, value: { ...original.value, queue: [operation] } };
+  expect((): StoredRecord<DurableAuthoringState> => validateAuthoringRecord(malformed, scope)).toThrow(
+    /原记录已保留/,
+  );
+});
+
 it('restores empty authoring sections without changing the formal page or frozen version', (): void => {
   const f = fixture();
   const raw = structuredClone(f.stored());

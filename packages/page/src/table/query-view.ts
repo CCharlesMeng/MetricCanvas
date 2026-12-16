@@ -90,7 +90,7 @@ export function tablePredicates(filters: TableHeaderFilters): TablePredicate[] {
       return [{ field, op: 'isNull' }];
     }
     if (filter.mode === 'select') {
-      return filter.values.length ? [{ field, op: 'in', values: [...filter.values] }] : [];
+      return filter.values.length > 0 ? [{ field, op: 'in', values: [...filter.values] }] : [];
     }
     if (filter.mode === 'dateRange') {
       if (!filter.from && !filter.to) {

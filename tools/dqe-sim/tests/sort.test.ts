@@ -39,3 +39,44 @@ describe('service-compatible synthetic ordering', (): void => {
     expect(sortDqeRows([], { order_by_field: 'amount', type: 'desc' }, ['amount'])).toEqual([]);
   });
 });
+
+describe('仿真查询的分页窗口', (): void => {
+  const scenarios = [
+    {
+      query_type: 'object',
+      object_type: 'Business-Manual_Auth_Standard_Info',
+      output_fields: ['代表处'],
+    },
+    { output_dims: ['h_row_id'], output_metrics: [], filter: { dims: [] } },
+    { output_dims: ['展示样例'] },
+  ];
+  it.each([
+    { offset: -1 },
+    { offset: 'bad' },
+    { limit: 1.5 },
+    { limit: 0 },
+    { limit: { toString: null } },
+  ])('拒绝非法分页且不返回部分结果 %j', (order): void => {
+    for (const scenario of scenarios) {
+      expect(executeDqeItem({ ...scenario, order })).toMatchObject({
+        code: 'DQE_SIM_UNSUPPORTED_QUERY',
+        total_count: 0,
+        data: [],
+      });
+    }
+  });
+
+  it('分页不改变匹配总数，保留原有数字字符串兼容', (): void => {
+    for (const scenario of scenarios) {
+      const full = executeDqeItem({ ...scenario, order: {} });
+      expect(full.code).toBe('SUCCESS');
+      expect(full.data.length).toBeGreaterThan(1);
+      const page = executeDqeItem({ ...scenario, order: { offset: '1', limit: '1' } });
+      expect(page).toMatchObject({
+        code: 'SUCCESS',
+        total_count: full.total_count,
+        data: [full.data[1]],
+      });
+    }
+  });
+});

@@ -62,6 +62,7 @@ export async function optimizeSvgFile(inputPath, outputPath, precision = 6) {
   const data = candidate.byteLength < source.byteLength ? candidate : source;
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, data, { flag: 'wx' });
+  const base64Bytes = 4 * Math.ceil(data.byteLength / 3);
   return {
     input,
     output,
@@ -72,7 +73,7 @@ export async function optimizeSvgFile(inputPath, outputPath, precision = 6) {
       (((source.byteLength - data.byteLength) * 100) / source.byteLength).toFixed(2),
     ),
     gzipBytes: gzipSync(data).byteLength,
-    base64DataUrlBytes: 'data:image/svg+xml;base64,'.length + 4 * Math.ceil(data.byteLength / 3),
+    base64DataUrlBytes: 'data:image/svg+xml;base64,'.length + base64Bytes,
   };
 }
 

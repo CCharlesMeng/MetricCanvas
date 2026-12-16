@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { getContext } from 'svelte';
   import { Button } from '@metriccanvas/ui';
   import { localizeEngineErrorMessage } from '@metriccanvas/page/internal';
-  import { getContext } from 'svelte';
   import { STATIC_EXPORT_CONTEXT, useRuntimeLocale, useUiMessages } from '../../../../widgets/src/internal';
   import { ReportSummary } from '../../../../widgets/src/internal-summary';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));

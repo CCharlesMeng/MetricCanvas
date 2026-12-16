@@ -1,3 +1,5 @@
+import ExcelJS from 'exceljs';
+import { expect, it } from 'vitest';
 import {
   createSourceProgram,
   initialFilterValues,
@@ -15,8 +17,6 @@ import {
   type TableComponent,
   tableLeafColumns,
 } from '@metriccanvas/page/internal';
-import ExcelJS from 'exceljs';
-import { expect, it } from 'vitest';
 import fixture from '../../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { executeTableEnhancements } from '../../../../../tools/dqe-sim/src/table-enhancements';
 import {
@@ -503,6 +503,24 @@ type PinnedSlots = {
   'contract-summary': PinnedSlot<SummaryValue, 'ready' | 'empty'>;
 };
 
+it('preserves a pinned total whose field name matches an inherited property', (): void => {
+  const slot = {
+    fields: { ['__proto__']: { type: 'number' as const, role: 'measure' as const } },
+    sourceStatus: 'ready' as const,
+    snapshot: { status: 'ready' as const, rows: [{ ['__proto__']: 12 }] },
+  };
+  const rows = projectTableRows(
+    { main: slot, summary: slot },
+    {
+      pinnedTop: { byMember: { member: 'summary' } },
+      columns: [{ field: '__proto__', title: '总数', pinnedTop: { sum: true } }],
+    },
+  );
+  expect(rows[0].kind).toBe('pinnedTop');
+  expect(Object.hasOwn(rows[0].main, '__proto__')).toBe(true);
+  expect(rows[0].main).toHaveProperty(['__proto__'], 12);
+});
+
 it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {
   const parsed = parsePage(unionPinnedPageDoc());
   if (!parsed.ok) {
@@ -535,12 +553,12 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
     },
     'biz-summary': {
       fields: parsed.page.dataSources['biz-sum'].fields,
-      sourceStatus: bizRows.length ? ('ready' as const) : ('empty' as const),
+      sourceStatus: bizRows.length > 0 ? ('ready' as const) : ('empty' as const),
       snapshot: { status: 'ready' as const, rows: bizRows, totalCount: bizRows.length },
     },
     'contract-summary': {
       fields: parsed.page.dataSources['contract-sum'].fields,
-      sourceStatus: contractRows.length ? ('ready' as const) : ('empty' as const),
+      sourceStatus: contractRows.length > 0 ? ('ready' as const) : ('empty' as const),
       snapshot: { status: 'ready' as const, rows: contractRows, totalCount: contractRows.length },
     },
   });

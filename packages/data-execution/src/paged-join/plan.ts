@@ -17,7 +17,7 @@ import { composeEffectiveQuery, type QueryBinding } from '../query/effective-que
 import { autoPageEligible } from './auto-plan';
 
 type ComparisonContext = Pick<QueryBinding, 'displayInputs' | 'filterRevision'>;
-export type PagedJoinPlan = {
+export interface PagedJoinPlan {
   page: Page;
   sourceId: string;
   source: PagedJoinDataSource;
@@ -35,7 +35,7 @@ export type PagedJoinPlan = {
     | 'records';
   selection?: string;
   members: Map<string, QueryDataSource>;
-};
+}
 
 export function joinMember(
   members: ReadonlyMap<string, QueryDataSource>,
@@ -71,8 +71,7 @@ export function compilePagedJoin(
   sourceId: string,
   conditions: FilterValues,
   input: TableQueryView,
-  now?: Date,
-  context?: ComparisonContext,
+  { now, context }: { now?: Date; context?: ComparisonContext } = {},
 ): PagedJoinPlan {
   const source = page.dataSources[sourceId] as PagedJoinDataSource;
   const view = structuredClone(input);
@@ -192,12 +191,13 @@ function queryPagePlan(plan: PagedJoinPlan): PagedJoinPlan {
     [],
     {},
   );
-  const sort: Array<{ queryField?: string }> = view.sort.length
-    ? view.sort.map((rule): { queryField: string | undefined } => {
-        const field = definition.fields[plan.source.source.projection[rule.field].field];
-        return { queryField: hasQueryFieldMapping(field) ? field.queryField : undefined };
-      })
-    : dqeDefaultSort(query.body.dsl_list[0]);
+  const sort: Array<{ queryField?: string }> =
+    view.sort.length > 0
+      ? view.sort.map((rule): { queryField: string | undefined } => {
+          const field = definition.fields[plan.source.source.projection[rule.field].field];
+          return { queryField: hasQueryFieldMapping(field) ? field.queryField : undefined };
+        })
+      : dqeDefaultSort(query.body.dsl_list[0]);
   if (!sort.length) {
     sort.push({ queryField: plan.source.source.members[selection].key.queryField });
   }
@@ -244,7 +244,7 @@ function selectPageMember(
     const fields = [...view.sort.map((r): string => r.field), ...view.predicates.map((p): string => p.field)];
     if (
       !member.canSelectPage ||
-      view.search?.query.trim() ||
+      Boolean(view.search?.query.trim()) ||
       fields.some((field): boolean => {
         const projection = source.source.projection[field];
         const raw = projection && definition.fields[projection.field];
@@ -287,8 +287,8 @@ function selectPageMember(
       );
       if (
         hasControlledFilter ||
-        filter?.dims?.some((v): boolean => controlled.has(v.dim_name ?? '')) ||
-        filter?.metrics?.some((v): boolean => controlled.has(v.metric_name ?? ''))
+        filter?.dims?.some((v): boolean => controlled.has(v.dim_name ?? '')) === true ||
+        filter?.metrics?.some((v): boolean => controlled.has(v.metric_name ?? '')) === true
       ) {
         selection = undefined;
         reason = 'predicate-target-conflict';

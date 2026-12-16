@@ -1,9 +1,10 @@
+import { escapePointer } from '../json-pointer';
 import type { JsonValue } from '../query/query-primitives';
 import { dqeRecord, isObjectDqeItem } from '../query/dqe-object';
 import { ordinaryQuery, hasQuerySelection } from '../query/query-selection';
 import { isPeriodSelection, resolvePeriodSelection, type PeriodRange } from '../period/period-filter';
 import { canonicalizeJson } from '../canonical-json';
-import { record, pointer } from './inline-query-params';
+import { record } from './inline-query-params';
 import {
   matchesParamDeclaration,
   pageParamDeclarations,
@@ -95,8 +96,8 @@ function collectQueryCandidates(
     return;
   }
   const query = ds.source.query;
-  const base = `/dataSources/${pointer(id)}/source/query/body/dsl_list/0/filter`;
-  if (Object.keys(query.paramBindings ?? {}).length) {
+  const base = `/dataSources/${escapePointer(id)}/source/query/body/dsl_list/0/filter`;
+  if (Object.keys(query.paramBindings ?? {}).length > 0) {
     skipped.push({ path: base, reason: '旧绑定须先显式迁移' });
     return;
   }

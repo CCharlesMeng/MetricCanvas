@@ -1,4 +1,4 @@
-import { type Row, copyRowFallbacks, copyFieldFallback } from '@metriccanvas/page/internal';
+import { type Row, copyRowFallbacks, copyFieldFallback, ownEntry, setOwnEntry } from '@metriccanvas/page/internal';
 import { timeFill, type ComputationContext } from './time-fill';
 import { joinAggregate, ComputationError } from './join-aggregate';
 import { distinctRows } from './distinct';
@@ -198,7 +198,7 @@ function groupSubtotal(operator: GroupSubtotalOperator, rows: DataRow[]): DataRo
   }
   const groups = new Map<string, DataRow[]>();
   for (const row of rows) {
-    const key = groupKey([row[operator.groupBy]]);
+    const key = groupKey([ownEntry(row, operator.groupBy)]);
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
@@ -208,7 +208,7 @@ function groupSubtotal(operator: GroupSubtotalOperator, rows: DataRow[]): DataRo
   const result: DataRow[] = [];
   for (const group of groups.values()) {
     result.push(...group.map((row): DataRow => withRowKind(row, operator.rowKind.field)));
-    const label = group[0]?.[operator.groupBy];
+    const label = ownEntry(group[0], operator.groupBy);
     result.push({
       ...blank,
       [operator.groupBy]:
@@ -230,7 +230,7 @@ function grandTotal(operator: GrandTotalOperator, rows: DataRow[]): DataRow[] {
   if (rows.length === 0) {
     return rows;
   }
-  const details = rows.filter((row): boolean => row[operator.rowKind.field] == null);
+  const details = rows.filter((row): boolean => ownEntry(row, operator.rowKind.field) == null);
   return [
     ...rows.map((row): DataRow => withRowKind(row, operator.rowKind.field)),
     {
@@ -256,8 +256,8 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
     const seen = new Set<string>();
     for (const row of rows) {
       const key = JSON.stringify([
-        ...keyFields.map((field): FieldValue => row[field]),
-        row[operator.categoryField],
+        ...keyFields.map((field): FieldValue | undefined => ownEntry(row, field)),
+        ownEntry(row, operator.categoryField),
       ]);
       if (seen.has(key)) {
         throw new ComputationError('透视源存在重复分组键与类别');
@@ -267,7 +267,7 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
   }
   const groups = new Map<string, DataRow[]>();
   for (const row of rows) {
-    const key = groupKey(keyFields.map((field): FieldValue => row[field]));
+    const key = groupKey(keyFields.map((field): FieldValue | undefined => ownEntry(row, field)));
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
@@ -276,13 +276,13 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
   return [...groups.values()].map((group): DataRow => {
     const result: DataRow = {};
     for (const field of keyFields) {
-      result[field] = (group[0]?.[field] ?? null) as ScalarFieldValue;
+      setOwnEntry(result, field, ownEntry(group[0], field) ?? null);
       copyFieldFallback(group[0], field, result, field);
     }
     for (const column of operator.columns) {
       const match = firstCategoryRow(column.categories, operator, group);
       const field = column.valueField ?? operator.valueField;
-      result[column.output] = (match?.[field] ?? null) as ScalarFieldValue;
+      setOwnEntry(result, column.output, ownEntry(match, field) ?? null);
       copyFieldFallback(match, field, result, column.output);
     }
     return result;
@@ -295,7 +295,7 @@ function firstCategoryRow(
   group: DataRow[],
 ): DataRow | undefined {
   for (const category of categories) {
-    const match = group.find((row): boolean => row[operator.categoryField] === category);
+    const match = group.find((row): boolean => ownEntry(row, operator.categoryField) === category);
     if (match) {
       return match;
     }
@@ -308,7 +308,7 @@ function firstCategoryRow(
  * 缺席会让「契约里有、行里没有」这类差异只能靠肉眼发现。明细行取空。
  */
 function withRowKind(row: DataRow, field: string): DataRow {
-  return row[field] === undefined ? copyRowFallbacks(row, { ...row, [field]: null }) : row;
+  return ownEntry(row, field) === undefined ? copyRowFallbacks(row, { ...row, [field]: null }) : row;
 }
 
 /** 折叠求和跳过缺失；整组缺失默认取空，仅显式zero策略返回0。 */
@@ -323,9 +323,10 @@ function sums(
     let seen = false;
     let invalid = false;
     for (const row of group) {
-      const value = numeric(row[measure]);
+      const raw = ownEntry(row, measure);
+      const value = numeric(raw);
       if (value === undefined) {
-        if (row[measure] != null) {
+        if (raw != null) {
           invalid = true;
         }
         continue;
@@ -334,9 +335,9 @@ function sums(
       seen = true;
     }
     if (seen) {
-      totals[measure] = finiteOrNull(total);
+      setOwnEntry(totals, measure, finiteOrNull(total));
     } else {
-      totals[measure] = allMissing === 'zero' && !invalid ? 0 : null;
+      setOwnEntry(totals, measure, allMissing === 'zero' && !invalid ? 0 : null);
     }
   }
   return totals;
@@ -347,7 +348,7 @@ function blankRow(rows: DataRow[]): DataRow {
   const blank: DataRow = {};
   for (const row of rows) {
     for (const key of Object.keys(row)) {
-      blank[key] = null;
+      setOwnEntry(blank, key, null);
     }
   }
   return blank;

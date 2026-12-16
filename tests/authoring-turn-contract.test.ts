@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import vectors from '../metriccanvas-authoring/contracts/authored/authoring-turn.conformance.json';
 import { validateAuthoringTurn } from '../metriccanvas-authoring/contracts/authored/authoring-turn-contract';
+import bytes from '../metriccanvas-authoring/contracts/authored/authoring-turn.bytes.json';
+import { canonicalizeJson } from '../packages/page/src/canonical-json';
 
 for (const vector of vectors.cases) {
   it(`trusted authoring turn structure: ${vector.name}`, (): void => {
@@ -8,9 +11,6 @@ for (const vector of vectors.cases) {
   });
 }
 
-import bytes from '../metriccanvas-authoring/contracts/authored/authoring-turn.bytes.json';
-import { canonicalizeJson } from '../packages/page/src/canonical-json';
-import { createHash } from 'node:crypto';
 for (const vector of bytes.cases) {
   it(`trusted authoring snapshot bytes: ${vector.name}`, (): void => {
     expect(canonicalizeJson(vector.input)).toBe(vector.documentJson);

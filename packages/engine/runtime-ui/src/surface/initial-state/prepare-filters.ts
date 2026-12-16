@@ -67,7 +67,7 @@ function resolveSharedInitialFilters(
   ]);
   host.setSessionExplicitURLFilterIds?.(explicitURLIds);
   const sharedState = host.getHeaderSharedState?.();
-  if (!sharedState || bootstrap) {
+  if (!sharedState || bootstrap != null) {
     return { values: new Map<string, FilterValue>(), seededIds: new Set<string>() };
   }
   if (ctx.previousPageId === loaded.id) {
@@ -200,7 +200,7 @@ async function resolveInitialNavigation(
   seed: InitialNavigationSeed,
 ): Promise<PreparedSessionFilters | undefined> {
   try {
-    const finalizationDates = await (redirect && preparation.unresolved.size
+    const finalizationDates = await (redirect != null && preparation.unresolved.size
       ? preparation.resolve()
       : preparation.initialDates());
     if (!host.isSessionCurrent(ctx.mySession) || host.isAuthInvalidated()) {

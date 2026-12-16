@@ -1,10 +1,10 @@
 export type IdleSchedule = (work: () => void) => () => void;
 
 /** No timeout: prefetch waits for spare browser time; a menu click remains immediate. */
-export const scheduleCandidateIdle: IdleSchedule = (work): () => void => {
+export const scheduleCandidateIdle: IdleSchedule = (work): (() => void) => {
   if (typeof globalThis.requestIdleCallback === 'function') {
-    const id = globalThis.requestIdleCallback(work);
-    return (): void => globalThis.cancelIdleCallback(id);
+    const idleId = globalThis.requestIdleCallback(work);
+    return (): void => globalThis.cancelIdleCallback(idleId);
   }
   const id = setTimeout(work, 50);
   return (): void => clearTimeout(id);
@@ -16,19 +16,19 @@ interface ScheduledPreload {
 
 /** Only a visible rendered table opts in; warm one eligible column at a time. */
 export function createCandidatePreload(input: {
-  fields(): readonly string[];
-  needed(field: string): boolean;
-  load(field: string): Promise<void>;
-  cancel(field: string): void;
   schedule?: IdleSchedule;
-}): { sync(): void; visible(value: boolean): void; dispose(): void } {
+  fields: () => readonly string[];
+  needed: (field: string) => boolean;
+  load: (field: string) => Promise<void>;
+  cancel: (field: string) => void;
+}): { sync: () => void; visible: (value: boolean) => void; dispose: () => void } {
   let visible = false;
   let disposed = false;
   let scheduled: ScheduledPreload | undefined;
   let running: { field: string } | undefined;
 
   function sync(): void {
-    if (!visible || disposed || scheduled || running) {
+    if (!visible || disposed || scheduled !== undefined || running !== undefined) {
       return;
     }
     if (!input.fields().some(input.needed)) {

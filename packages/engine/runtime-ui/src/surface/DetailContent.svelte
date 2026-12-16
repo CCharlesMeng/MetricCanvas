@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { filterDataSourceSnapshot } from '@metriccanvas/data-execution/runtime';
-  import { projectSnapshotRows } from '@metriccanvas/page/internal';
   import { onDestroy, untrack, setContext, getContext } from 'svelte';
+  import { filterDataSourceSnapshot } from '@metriccanvas/data-execution/runtime';
+  import { projectSnapshotRows, setOwnEntry } from '@metriccanvas/page/internal';
   import { compilePresentation } from '../../../runtime/src/internal';
   import {
     DISPLAY_DICTIONARIES_CONTEXT,
@@ -69,11 +69,13 @@
       page,
       (): null => null,
       (): number => (revision += 1),
-      (): FilterValues => filters,
-      (): { displayInputs: typeof displaySnapshot; filterRevision: typeof filterRevision } => ({
-        displayInputs: displaySnapshot,
-        filterRevision,
-      }),
+      {
+        conditions: (): FilterValues => filters,
+        candidateContext: (): { displayInputs: typeof displaySnapshot; filterRevision: typeof filterRevision } => ({
+            displayInputs: displaySnapshot,
+            filterRevision,
+          }),
+      },
     ),
   );
   $effect((): void => {
@@ -143,10 +145,7 @@
         await deliverTableExport(
           frozen,
           data,
-          task.signal,
-          page.id,
-          readExportHandler?.(),
-          readLocale(),
+          { signal: task.signal, pageId: page.id, handler: readExportHandler?.(), locale: readLocale() },
         );
       });
     } catch {
@@ -182,12 +181,12 @@
         ready = projectSnapshotRows(ready, rows);
       }
       const displayDictionaries = readDisplayDictionaries?.();
-      result[slot] = {
+      setOwnEntry(result, slot, {
         snapshot: ready,
         sourceStatus: snapshot.status,
         fields: resolveDataSourceFields(page.dataSources[id]),
         ...(displayDictionaries ? { displayDictionaries } : {}),
-      };
+      });
     }
     return result;
   }

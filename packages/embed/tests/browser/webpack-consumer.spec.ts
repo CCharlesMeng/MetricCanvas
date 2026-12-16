@@ -19,7 +19,11 @@ async function copyRuntime(root: string): Promise<void> {
 }
 
 async function buildImageProbe(root: string): Promise<void> {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><metadata>${'x'.repeat(65_536)}</metadata><rect width="16" height="16" fill="blue"/></svg>`;
+  const svg = [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">',
+    `<metadata>${'x'.repeat(65_536)}</metadata>`,
+    '<rect width="16" height="16" fill="blue"/></svg>',
+  ].join('');
   await writeFile(resolve(root, 'large.svg'), svg);
   await writeFile(
     resolve(root, 'image-entry.js'),
@@ -324,7 +328,7 @@ test('Webpack 5 pure_getters compression preserves async child updates without f
     await openConsumer(page, root);
     await mountDeferredChildren(page);
     const parent = page.locator('article[data-component-type="table"]').first();
-    const toggle = parent.getByRole('button', { name: /^(展开|收起)子表格$/ }).first();
+    const toggle = parent.getByRole('button', { name: /^(?:展开|收起)子表格$/ }).first();
     const child = parent.getByRole('region', { name: '子表格', exact: true });
     await toggle.click();
     await expect(child.locator('.skeleton-row')).toHaveCount(10);

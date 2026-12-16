@@ -158,7 +158,10 @@ it('reflects the active query mode response mapping, and leaves an invalid selec
     page,
     (): null => null,
     (): void => {},
-    (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> => conditions,
+    {
+      conditions: (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
+        conditions,
+    },
   );
   try {
     expect(controller.render(table).sort).toEqual([

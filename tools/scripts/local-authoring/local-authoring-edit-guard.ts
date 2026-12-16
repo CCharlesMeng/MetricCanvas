@@ -98,10 +98,10 @@ interface FinishOptions {
 }
 
 function parseFinishOptions(args: string[]): FinishOptions {
-  if (args.length % 2) {
+  if (args.length % 2 !== 0) {
     throw new Error(FINISH_USAGE);
   }
-  const map: Record<string, string> = {};
+  const map: Record<string, string> = Object.create(null);
   const allow: string[] = [];
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i];

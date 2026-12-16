@@ -1,6 +1,7 @@
 import type { Page } from '@metriccanvas/page';
 import {
   dimensionSelectionIssue,
+  ownEntry,
   projectFieldSelections,
   validateCalendarTimeRange,
   validateTimePointValue,
@@ -28,14 +29,10 @@ export function detailViewInput(
   if (!view) {
     throw new Error('详情视图不存在');
   }
-  const scoped = scopedFilterValues(
-    page,
-    view.filters ?? [],
-    detail.bindings ?? {},
-    row,
+  const scoped = scopedFilterValues(page, view.filters ?? [], detail.bindings ?? {}, row, {
     filters,
     params,
-  );
+  });
   const dataSources = Object.fromEntries(
     Object.entries(page.dataSources).map(([id, source]): [string, DataSource] => [
       id,
@@ -70,13 +67,12 @@ export function scopedFilterValues(
   ids: readonly string[],
   bindings: Record<string, NavigationBinding>,
   row: Row,
-  filters: FilterValues,
-  params: PageParamValues,
+  { filters, params }: { filters: FilterValues; params: PageParamValues },
 ): FilterValues {
   const scoped = new Map(filters);
   for (const id of ids) {
     const declaration = page.filters?.find((filter): boolean => filter.id === id);
-    const binding = bindings[id];
+    const binding = ownEntry(bindings, id);
     if (!binding || !declaration) {
       throw new Error('详情参数不完整');
     }
@@ -94,7 +90,7 @@ function readBoundInput(
   params: PageParamValues,
 ): unknown {
   if (binding.source === 'row') {
-    return row[binding.field];
+    return ownEntry(row, binding.field);
   }
   if (binding.source === 'param') {
     return readParamBoundInput(params.get(binding.id), targetType);
@@ -125,12 +121,12 @@ function readFilterBoundInput(
     return source;
   }
   if (part === 'from' || part === 'to') {
-    return source && 'from' in source ? source[part] : undefined;
+    return source != null && 'from' in source ? source[part] : undefined;
   }
   if (source?.type === 'dimension') {
     return part === 'level' ? source.level : source.values;
   }
-  return source && 'value' in source ? source.value : undefined;
+  return source != null && 'value' in source ? source.value : undefined;
 }
 
 function coerceScopedFilterValue(
@@ -187,7 +183,7 @@ function coerceTimeRangeFilterValue(value: unknown): FilterValue {
     !range ||
     typeof range.from !== 'string' ||
     typeof range.to !== 'string' ||
-    validateCalendarTimeRange({ from: range.from, to: range.to }).length
+    validateCalendarTimeRange({ from: range.from, to: range.to }).length > 0
   ) {
     throw new Error('详情时间范围无效');
   }

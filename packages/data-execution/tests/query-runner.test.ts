@@ -286,12 +286,18 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
   const controller = new AbortController();
   const early = vi.fn();
   const late = vi.fn();
-  const initial = runner.runCandidates(candidate, {}, 'scope', controller.signal, true, early);
+  const initial = runner.runCandidates(candidate, {}, 'scope', controller.signal, {
+    background: true,
+    onProgress: early,
+  });
   const cancelled = expect(initial).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
   const a = { value: 'A', label: 'A' };
   const b = { value: 'B', label: 'B' };
   fixtureValue(publish)([b]);
-  const joined = runner.runCandidates(candidate, {}, 'scope', undefined, false, late);
+  const joined = runner.runCandidates(candidate, {}, 'scope', undefined, {
+    background: false,
+    onProgress: late,
+  });
   expect(late).toHaveBeenLastCalledWith([b]);
   controller.abort();
   await cancelled;
@@ -302,9 +308,12 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
   finish(result);
   expect(await joined).toEqual(result);
   const cached = vi.fn();
-  expect(await runner.runCandidates(candidate, {}, 'scope', undefined, false, cached)).toEqual(
-    result,
-  );
+  expect(
+    await runner.runCandidates(candidate, {}, 'scope', undefined, {
+      background: false,
+      onProgress: cached,
+    }),
+  ).toEqual(result);
   expect(cached).not.toHaveBeenCalled();
   expect(fetchColumnCandidates).toHaveBeenCalledTimes(1);
   runner.dispose();

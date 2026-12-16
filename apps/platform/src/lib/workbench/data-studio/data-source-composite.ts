@@ -21,7 +21,7 @@ function readCompositeMemberColumns(
   memberObj: Record<string, unknown>,
   fields: DataSourceFieldItem[],
 ): string[] {
-  const labelOf = (fid: string): string => fields.find((f): boolean => f.fieldId === fid)?.label ?? fid;
+  const labelOf = (fid: string): string => fieldLabelOf(fields, fid);
   if (source.type === 'pagedJoin') {
     const proj = asObject(source.projection) ?? {};
     return Object.entries(proj)
@@ -97,18 +97,18 @@ function collectCompositeFilterBindings(
   doc: Record<string, unknown>,
   members: DataSourceCompositeMember[],
 ): Record<string, unknown> {
-  const merged: Record<string, unknown> = {};
+  const merged = new Map<string, unknown>();
   const allSources = asObject(doc.dataSources) ?? {};
   for (const member of members) {
     const childDs = asObject(allSources[member.sourceId]);
     const childBindings = asObject(asObject(asObject(childDs?.source)?.query)?.filterBindings) ?? {};
     for (const [fid, binding] of Object.entries(childBindings)) {
-      if (!(fid in merged)) {
-        merged[fid] = binding;
+      if (!merged.has(fid)) {
+        merged.set(fid, binding);
       }
     }
   }
-  return merged;
+  return Object.fromEntries(merged);
 }
 
 export function buildCompositeMetadata(

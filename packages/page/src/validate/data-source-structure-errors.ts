@@ -1,4 +1,5 @@
 import { Ajv, type AnySchemaObject, type ErrorObject, type ValidateFunction } from 'ajv';
+import { escapePointer, unescapePointer } from '../json-pointer';
 import { pageSchema } from '../schema';
 
 const definitions = (pageSchema as unknown as { definitions: Record<string, AnySchemaObject> })
@@ -104,14 +105,10 @@ function object(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-function escapePointer(value: string): string {
-  return value.replaceAll('~', '~0').replaceAll('/', '~1');
-}
-
 function pointerValue(input: unknown, path: string): unknown {
   let value = input;
   for (const part of path.split('/').slice(1)) {
-    value = object(value)?.[part.replaceAll('~1', '/').replaceAll('~0', '~')];
+    value = object(value)?.[unescapePointer(part)];
   }
   return value;
 }

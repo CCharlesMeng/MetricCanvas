@@ -20,10 +20,10 @@ type QuerySource =
   | { source: 'row'; field: string }
   | { source: 'filter'; id: string; part?: string }
   | { source: 'param'; id: string };
-type NavigationTable = {
+interface NavigationTable {
   data: { main: string };
   props: { columns: { 4: { navigate: { query: Record<string, QuerySource> } } } };
-};
+}
 type NavigationInput = {
   dataSources: Record<string, { source: object }>;
   sections: { 7: { components: object[] & { 1: NavigationTable } } };
@@ -1186,7 +1186,7 @@ describe('local-authoring-data-read-cli', (): void => {
       expect(first.next).toEqual(expect.any(String));
       const pages = allPages(file, 'fields', ['--limit', '1']);
       expect(
-        pages.flatMap((page): ReadItem[] => page.items).map((item): string => item.source + ':' + item.field),
+        pages.flatMap((page): ReadItem[] => page.items).map((item): string => `${item.source}:${item.field}`),
       ).toEqual(['records:id', 'records:amount', 'records:rate', 'records:note', 'remote:id']);
       reject(file, [
         '--at',

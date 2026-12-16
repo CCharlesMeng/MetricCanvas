@@ -149,7 +149,7 @@ export function runMultislotOperation(operation: string, value: unknown): Multis
       return {
         status: 'error',
         data: evalResult.data,
-        diagnostics: evalResult.diagnostics as Array<Record<string, unknown>>,
+        diagnostics: evalResult.diagnostics,
       };
     }
   }

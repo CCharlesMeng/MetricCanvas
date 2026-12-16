@@ -27,7 +27,7 @@ it.each([
 });
 
 it('shares integer formatting with chart labels and keeps existing precision unchanged', (): void => {
-  expect(formatChartNumber(1234.5, 'number-0')).toBe('1,235');
+  expect(formatChartNumber(1234.5, { format: 'number-0' })).toBe('1,235');
   expect(formatValue(null, 'number-0', '未提供')).toBe('未提供');
   expect(formatValue(1234.5678, 'number')).toBe('1,234.5678');
   expect(formatValue(1234.5678, 'number-1')).toBe('1,234.6');

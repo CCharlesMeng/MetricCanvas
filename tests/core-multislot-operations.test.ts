@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
+import { issueDetails, resolvedFields } from '../metriccanvas-authoring/core/multislot/shared';
 import {
   applyPostprocess,
   invokeMultislotOperation,
@@ -1017,4 +1018,18 @@ describe('component families, presentations, filters, and controlled edits', ():
     expect(invoked.status).toBe('ok');
     expect(invoked.data.saveStatus).toBe('not_requested');
   });
+});
+
+it('preserves own field names and limits issue guidance to declared codes', (): void => {
+  const key = '__proto__';
+  const field = { type: 'string', role: 'dimension' };
+  const flat = resolvedFields({ [key]: field }, '/fields');
+  const grouped = resolvedFields({ dimensions: { [key]: { type: 'string' } } }, '/fields');
+  for (const result of [flat, grouped]) {
+    expect(result.issues).toEqual([]);
+    expect(Object.entries(result.fields)).toEqual([[key, field]]);
+    expect(Object.getPrototypeOf(result.fields)).toBe(Object.prototype);
+  }
+  expect(Object.entries(grouped.paths)).toEqual([[key, '/fields/dimensions/__proto__']]);
+  expect(issueDetails('constructor')).toMatchObject({ action: 'correct_affected_input' });
 });

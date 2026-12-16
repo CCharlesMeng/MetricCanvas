@@ -126,7 +126,7 @@ function isTemplatePath(ref) {
 
 const BULLET_LINE_RE = /^\s*[-*]\s+/;
 
-function checkColocatedFileRefs(docPath, line, lineNumber, docDir, root, violations) {
+function checkColocatedFileRefs({ docPath, docDir, root }, line, lineNumber, violations) {
   if (docPath.endsWith('/assets/README.md')) {
     return;
   }
@@ -186,7 +186,7 @@ export function findStaleSourcePathViolations(filePath, content, root) {
     }
 
     if (isColocatedSrcReadme) {
-      checkColocatedFileRefs(docPath, line, idx + 1, docDir, root, violations);
+      checkColocatedFileRefs({ docPath, docDir, root }, line, idx + 1, violations);
     }
   }
   return violations;

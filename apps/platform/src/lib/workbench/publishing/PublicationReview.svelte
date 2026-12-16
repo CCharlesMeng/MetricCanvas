@@ -65,12 +65,24 @@
  <h2>准备发布</h2><p role="status" data-testid="publication-status">{view.message}</p>
  {#if view.phase === 'unknown'}<button onclick={(): Promise<void> => publication.lookup()}>查询原发布操作</button>{/if}
  {#if !view.candidate}
-  <label><input type="checkbox" bind:checked={retain} disabled={busy}/>发布时保留具体维度取值</label><button disabled={busy} onclick={(): Promise<void> => publication.prepare(retain)}>准备参数候选</button>
+  <label><input type="checkbox" bind:checked={retain} disabled={busy}/>发布时保留具体维度取值</label><button
+    disabled={busy} onclick={(): Promise<void> => publication.prepare(retain)}
+  >准备参数候选</button>
  {:else}
   {@const candidate=view.candidate}
   <p>来源修订：<code>{candidate.ref.source.revisionId}</code> · 候选版本：<code>{candidate.ref.candidateVersion}</code></p>
   <p>影响数据源：{candidate.affectedDataSources.join('、') || '无'}</p>
-  <ul aria-label="候选差异">{#each candidate.diff as diff}<li>{diff.summary}{#if diff.before !== undefined}<small>原值：{JSON.stringify(diff.before)}</small>{/if}{#if diff.after !== undefined}<small>候选值：{JSON.stringify(diff.after)}</small>{/if}{#if diff.sourcePath}<small>来源：{diff.sourcePath}</small>{/if}{#if diff.candidatePath}<small>候选：{diff.candidatePath}</small>{/if}</li>{/each}</ul>
+  <ul aria-label="候选差异">
+    {#each candidate.diff as diff}
+      <li>
+        {diff.summary}
+        {#if diff.before !== undefined}<small>原值：{JSON.stringify(diff.before)}</small>{/if}
+        {#if diff.after !== undefined}<small>候选值：{JSON.stringify(diff.after)}</small>{/if}
+        {#if diff.sourcePath}<small>来源：{diff.sourcePath}</small>{/if}
+        {#if diff.candidatePath}<small>候选：{diff.candidatePath}</small>{/if}
+      </li>
+    {/each}
+  </ul>
   <table><caption>参数候选</caption><thead><tr><th>选择</th><th>参数与作用范围</th><th>取值状态</th><th>预览取值</th></tr></thead><tbody>
    {#each candidate.parameterSummary as p}<tr>
     <td><input
@@ -105,7 +117,9 @@
     disabled={busy}
     onchange={(event): Promise<void> => publication.revise({ retainDimensionValues: event.currentTarget.checked })}
   />发布时保留具体维度取值</label>{:else}<p>发布保存无值模板；本次预览值不会保存。</p>{/if}
-  {#each candidate.validation.issues as issue}<p role={issue.severity === 'blocking' ? 'alert' : 'status'}>{issue.severity === 'blocking' ? '阻断' : '提示'}：{issue.message} {issue.path ?? ''}</p>{/each}
+  {#each candidate.validation.issues as issue}
+    <p role={issue.severity === 'blocking' ? 'alert' : 'status'}>{issue.severity === 'blocking' ? '阻断' : '提示'}：{issue.message} {issue.path ?? ''}</p>
+  {/each}
   <button disabled={busy} onclick={preview}>预览当前候选</button>
   {#if inputError}<p role="alert">{inputError}</p>{/if}
   {#if view.preview}<div aria-label="候选执行预览"><RuntimeView
@@ -139,8 +153,26 @@
       void publication.cancel();
     }}
   >取消发布评审</button>
- {#if view.published}<p data-testid="published-reference">模板 {view.published.templateId} / {view.published.templateRevisionId}，来源修订 {view.published.source.revisionId}</p>{/if}
+ {#if view.published}
+   <p data-testid="published-reference">模板 {view.published.templateId} / {view.published.templateRevisionId}，来源修订 {view.published.source.revisionId}</p>
+ {/if}
 </section>
 <style>
- .review{padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text)}h2{font-size:18px}p,label{display:block;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--border);vertical-align:top}small{display:block;color:var(--muted);overflow-wrap:anywhere}button{margin:8px 8px 8px 0;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)}button:disabled{opacity:.45}input:not([type=checkbox]){max-width:180px;width:100%;padding:6px}code{overflow-wrap:anywhere}
+  .review { padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text) }
+  h2 { font-size: 18px }
+  p,label { display: block; margin: 12px 0 }
+  table { width: 100%; border-collapse: collapse; font-size: 13px }
+  th,td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top }
+  small { display: block; color: var(--muted); overflow-wrap: anywhere }
+  button {
+    margin: 8px 8px 8px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  button:disabled { opacity: .45 }
+  input:not([type=checkbox]) { max-width: 180px; width: 100%; padding: 6px }
+  code { overflow-wrap: anywhere }
 </style>

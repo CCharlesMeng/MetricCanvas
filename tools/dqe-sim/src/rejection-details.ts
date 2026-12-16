@@ -1,5 +1,6 @@
 import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
+import { fixtureWindow } from './page-window';
 import { sortDqeRows } from './sort';
 
 type Row = Record<string, string | null>;
@@ -63,10 +64,10 @@ export function rejectionSimRows(): Row[] {
       审批完成时间: approvalTime,
       审批时间: approvalTime,
       审批结果: '驳回',
-      审批意见: local % 2 ? '模拟：请补充审批材料' : '模拟：商务方案需完善',
+      审批意见: local % 2 !== 0 ? '模拟：请补充审批材料' : '模拟：商务方案需完善',
       审批人姓名: '模拟评审组织人',
       审批人名称: '模拟评审组织人',
-      阶段名称: local % 2 ? '复审' : '初审',
+      阶段名称: local % 2 !== 0 ? '复审' : '初审',
       责任人名称: ['模拟张三', '模拟李四', '模拟王五', '模拟赵六'][business % 4],
       商务状态: ['进行中', '已关闭', '已取消'][business % 3],
     };
@@ -78,8 +79,7 @@ const basics = [
 ].filter((row): boolean => row['商务ID'] !== 'SIM-00000');
 
 function isBasicQuery(input: RecordValue): boolean {
-  const dims = input.output_dims;
-  const metrics = input.output_metrics;
+  const { output_dims: dims, output_metrics: metrics } = input;
   return (
     input.query_type === undefined &&
     isInputArray(dims) &&
@@ -159,11 +159,11 @@ function windowResult(input: RecordValue, rows: Row[], output: string[]): DqeSim
   if (!sorted) {
     return failure();
   }
-  const offset = Number(order.offset ?? 0);
-  const limit = Number(order.limit ?? Math.max(1, rows.length));
-  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1) {
+  const page = fixtureWindow(order, Math.max(1, sorted.length));
+  if (!page) {
     return failure();
   }
+  const { offset, limit } = page;
   return {
     code: 'SUCCESS',
     data: sorted

@@ -1,5 +1,6 @@
-import { useFieldContract, type DataUse, type scanPageData } from './data-scan';
-type Json = Record<string, any>;
+import type { DataUse, Json } from './analysis-types';
+import { useFieldContract, type scanPageData } from './data-scan';
+
 export interface DocumentBlock {
   id: string;
   heading: string;
@@ -31,6 +32,13 @@ export function findBlocks(
   };
 }
 
+interface DraftGap {
+  id: string;
+  blocks: 'matching';
+  question: string;
+  paths: string[];
+}
+
 interface DraftEntry {
   use: DataUse;
   fieldContract: Json | null;
@@ -48,13 +56,13 @@ export function draftDataAnalysis(
   blocks: DocumentBlock[],
   identity: { pageSha256: string; mdSha256: string; schemaSha256: string },
 ): Json {
-  const gaps = new Map<string, Json>();
+  const gaps = new Map<string, DraftGap>();
   const entries = scan.uses
     .filter((use): string | undefined => use.field)
     .map((use): DraftEntry => {
       const field = useFieldContract(use, scan.sources);
       const terms = [use.field, field?.label, field?.queryField, use.label].filter(
-        (s): s is string => typeof s === 'string',
+        (s: unknown): s is string => typeof s === 'string',
       );
       const candidates = findBlocks(blocks, terms, 3);
       const group = `${use.source ?? 'unknown'}:${use.recordListField ? `${use.recordListField}:` : ''}${use.field}`;
@@ -70,12 +78,14 @@ export function draftDataAnalysis(
         matching: 'unresolved',
         execution: 'not-run',
         evidence: [],
-        candidates: candidates.blocks.map((b): Omit<DocumentBlock, 'text'> => ({
-          id: b.id,
-          heading: b.heading,
-          from: b.from,
-          to: b.to,
-        })),
+        candidates: candidates.blocks.map(
+          (b): Omit<DocumentBlock, 'text'> => ({
+            id: b.id,
+            heading: b.heading,
+            from: b.from,
+            to: b.to,
+          }),
+        ),
         omittedMatches: candidates.omittedMatches,
         conditions: scan.sources[use.source ?? '']?.source ?? null,
         missing: [group],
@@ -95,8 +105,15 @@ export function draftDataAnalysis(
   };
 }
 
-function checkEvidence(evidence: Json, lines: string[], errors: string[], location: string): void {
+function checkEvidence(
+  evidence: Record<string, unknown>,
+  lines: string[],
+  errors: string[],
+  location: string,
+): void {
   if (
+    typeof evidence.from !== 'number' ||
+    typeof evidence.to !== 'number' ||
     !Number.isInteger(evidence.from) ||
     !Number.isInteger(evidence.to) ||
     evidence.from < 1 ||
@@ -131,7 +148,7 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
     return [...errors, 'entries/gaps must be arrays'];
   }
   const originals = new Map<string, Json>(
-    draft.entries.map((e: Json): (string | Json)[] => [`${e.use.path}:${e.use.field}`, e]),
+    draft.entries.map((e: Json): [string, Json] => [`${e.use.path}:${e.use.field}`, e]),
   );
   const expected = new Set(originals.keys());
   const seen = new Set<string>();
@@ -200,7 +217,11 @@ function checkEntryGaps(entry: Json, i: number, gaps: Json[], errors: string[]):
     errors.push(`entries/${i}: unresolved use needs a gap`);
   }
   for (const gap of entry.missing ?? []) {
-    if (!gaps.some((g: Json): boolean | undefined => g.id === gap && g.paths?.includes(entry.use.path))) {
+    if (
+      !gaps.some(
+        (g: Json): boolean | undefined => g.id === gap && g.paths?.includes(entry.use.path),
+      )
+    ) {
       errors.push(`entries/${i}: missing gap ${gap}`);
     }
   }

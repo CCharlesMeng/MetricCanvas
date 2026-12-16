@@ -157,7 +157,7 @@ function preserveFilterBindings(
     return;
   }
   const encId = encodePointerSegment(ctx.templateId);
-  const kept: Record<string, unknown> = {};
+  const kept = new Map<string, unknown>();
   for (const [filterId, rawBinding] of Object.entries(oldQuery.filterBindings)) {
     if (!isRecord(rawBinding)) {
       continue;
@@ -166,7 +166,7 @@ function preserveFilterBindings(
       (qf): boolean => !ctx.fieldSets.queryFields.has(qf),
     );
     if (missing.length === 0) {
-      kept[filterId] = structuredClone(rawBinding);
+      kept.set(filterId, structuredClone(rawBinding));
       continue;
     }
     const basePath = `/dataSources/${encId}/source/query/filterBindings/${encodePointerSegment(filterId)}`;
@@ -182,12 +182,12 @@ function preserveFilterBindings(
       );
     }
   }
-  if (Object.keys(kept).length > 0) {
-    nextQuery.filterBindings = kept;
+  if (kept.size > 0) {
+    nextQuery.filterBindings = Object.fromEntries(kept);
     adjustments.push({
       code: 'BINDING_PRESERVED',
       path: `/dataSources/${encId}/source/query/filterBindings`,
-      detail: `已保留 ${Object.keys(kept).length} 条有效 filterBindings`,
+      detail: `已保留 ${kept.size} 条有效 filterBindings`,
     });
   }
 }
@@ -203,14 +203,14 @@ function preserveParamBindings(
     return;
   }
   const encId = encodePointerSegment(ctx.templateId);
-  const kept: Record<string, unknown> = {};
+  const kept = new Map<string, unknown>();
   for (const [paramId, rawBinding] of Object.entries(oldQuery.paramBindings)) {
     if (!isRecord(rawBinding)) {
       continue;
     }
     const qf = typeof rawBinding.queryField === 'string' ? rawBinding.queryField : null;
     if (qf === null || ctx.fieldSets.queryFields.has(qf)) {
-      kept[paramId] = structuredClone(rawBinding);
+      kept.set(paramId, structuredClone(rawBinding));
       continue;
     }
     diagnostics.push(
@@ -223,12 +223,12 @@ function preserveParamBindings(
       ),
     );
   }
-  if (Object.keys(kept).length > 0) {
-    nextQuery.paramBindings = kept;
+  if (kept.size > 0) {
+    nextQuery.paramBindings = Object.fromEntries(kept);
     adjustments.push({
       code: 'BINDING_PRESERVED',
       path: `/dataSources/${encId}/source/query/paramBindings`,
-      detail: `已保留 ${Object.keys(kept).length} 条有效 paramBindings`,
+      detail: `已保留 ${kept.size} 条有效 paramBindings`,
     });
   }
 }
@@ -252,11 +252,19 @@ function checkUpstreamResultField(
 
 function preserveResultBindings(
   ctx: PendingPreservation,
-  oldQuery: Record<string, unknown>,
-  nextQuery: Record<string, unknown>,
-  docDataSources: Record<string, unknown>,
-  adjustments: PageAdjustment[],
-  diagnostics: Array<Record<string, unknown>>,
+  {
+    oldQuery,
+    nextQuery,
+    docDataSources,
+    adjustments,
+    diagnostics,
+  }: {
+    oldQuery: Record<string, unknown>;
+    nextQuery: Record<string, unknown>;
+    docDataSources: Record<string, unknown>;
+    adjustments: PageAdjustment[];
+    diagnostics: Array<Record<string, unknown>>;
+  },
 ): void {
   if (!Array.isArray(oldQuery.resultBindings)) {
     return;
@@ -439,7 +447,13 @@ function preserveSourceCapabilities(
   if (oldQuery && nextQuery) {
     preserveFilterBindings(ctx, oldQuery, nextQuery, adjustments, diagnostics);
     preserveParamBindings(ctx, oldQuery, nextQuery, adjustments, diagnostics);
-    preserveResultBindings(ctx, oldQuery, nextQuery, docDataSources, adjustments, diagnostics);
+    preserveResultBindings(ctx, {
+      oldQuery,
+      nextQuery,
+      docDataSources,
+      adjustments,
+      diagnostics,
+    });
   }
   preservePagination(ctx, adjustments, diagnostics);
   preserveOrdering(ctx, adjustments, diagnostics);
@@ -515,11 +529,19 @@ function buildReplacementSource(
 
 function bindMatchedSources(
   docDataSources: Record<string, unknown>,
-  sources: Record<string, unknown>,
-  sourceMap: Record<string, string>,
-  stripInitial: boolean,
-  adjustments: PageAdjustment[],
-  diagnostics: Array<Record<string, unknown>>,
+  {
+    sources,
+    sourceMap,
+    stripInitial,
+    adjustments,
+    diagnostics,
+  }: {
+    sources: Record<string, unknown>;
+    sourceMap: Record<string, string>;
+    stripInitial: boolean;
+    adjustments: PageAdjustment[];
+    diagnostics: Array<Record<string, unknown>>;
+  },
 ): {
   boundSources: string[];
   pending: PendingPreservation[];
@@ -620,14 +642,13 @@ export function bindPageSources(input: PageBindInput): PageBindReceipt {
 
   checkUnmatchedSourceMapEntries(docDataSources, sourceMap, alignmentDiagnostics);
 
-  const { boundSources, pending, fieldSetsBySource } = bindMatchedSources(
-    docDataSources,
-    input.sources,
+  const { boundSources, pending, fieldSetsBySource } = bindMatchedSources(docDataSources, {
+    sources: input.sources,
     sourceMap,
     stripInitial,
     adjustments,
-    alignmentDiagnostics,
-  );
+    diagnostics: alignmentDiagnostics,
+  });
 
   if (preserveBindings) {
     for (const ctx of pending) {

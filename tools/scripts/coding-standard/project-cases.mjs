@@ -745,4 +745,173 @@ export function registerProjectCases() {
   registerBuildCases();
   registerSymbolCases();
   registerProjectInventoryCases();
+  registerComponentCases();
+}
+
+function registerComponentCases() {
+  test('v32 组件模块、实例及模板共享绑定并回指原行列，不计合成实现', (t) => {
+    const { run, write } = projectFixture(t, {
+      'Child.svelte': [
+        '<script module lang="ts">',
+        'export const helper = (n: number) => ++n;',
+        '</script>',
+        '<script lang="ts">',
+        'let { value }: { value: number } = $props();',
+        'let initial = 1;',
+        '</script>',
+        '<button onclick={() => helper(initial)}>{Number(value)}</button>',
+      ].join('\r\n'),
+      'main.ts': 'export { default as Child } from "./Child.svelte";',
+    });
+    const result = run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    const [main, child] = result.roots;
+    assert.equal(result.files, 2);
+    assert.ok(child.endsWith('/Child.svelte'));
+    assert.deepEqual(result.components, [
+      {
+        file: child,
+        module: true,
+        instance: true,
+        template: true,
+        language: 'ts',
+      },
+    ]);
+    assert.deepEqual(result.componentImports, [{ file: main, target: child }]);
+    assert.deepEqual(result.returns, { explicit: 0, contextual: 0, overload: 0, inferred: 2 });
+    assert.ok(result.hints.every((row) => row.file === child));
+    for (const [rule, part, line, col] of [
+      ['parameter-write', 'module', 2, 40],
+      ['prefer-const', 'instance', 6, 5],
+      ['numeric-conversion', 'template', 8, 42],
+    ]) {
+      assert.ok(
+        result.hints.some(
+          (row) => row.rule === rule && row.part === part && row.line === line && row.col === col,
+        ),
+      );
+    }
+    write('main.ts', 'import { helper } from "./Child.svelte"; helper("wrong");');
+    const bad = run();
+    assert.equal(bad.status, 2);
+    assert.ok(bad.unresolved.some((row) => row.file === main && row.code === 2345));
+    assert.deepEqual(bad.roots, []);
+  });
+
+  test('v32 模板参数、脚本类型、语法、禁用检查和缺组件均不可由通配声明放行', (t) => {
+    const { run, write } = projectFixture(t, {
+      'Child.svelte':
+        '<script lang="ts">let { value }: {value: number} = $props();</script>{value}',
+    });
+    const prefix = '<script lang="ts">import Child from "./Child.svelte";</script>\n';
+    for (const [source, code] of [
+      [`${prefix}<Child value="bad"/>`, 2322],
+      [`${prefix}<p>{missingName}</p>`, 2304],
+      ['<script lang="ts">const x: number = "bad";</script>', 2322],
+      ['<script module lang="ts">const x: number = "bad";</script>', 2322],
+      [`${prefix}{#if}`, 'component-transform'],
+      ['<script lang="ts">// @ts-' + 'nocheck\nlet x = 0;</script>', 'disabled-file'],
+      [prefix.replace('Child.svelte', 'Missing.svelte'), 'component-import'],
+    ]) {
+      write('View.svelte', source);
+      const result = run();
+      assert.equal(result.status, 2);
+      assert.deepEqual(result.hints, []);
+      const row = result.unresolved.find((item) => item.code === code);
+      assert.ok(row?.file.endsWith('/View.svelte'), JSON.stringify(result.unresolved));
+      if (code === 2304) {
+        assert.deepEqual([row.line, row.col], [2, 5]);
+      }
+    }
+  });
+
+  test('v32 保留 contentRect 类型检查及手写断言，检查已启用 checkJs 的组件', (t) => {
+    const { run, write } = projectFixture(t, {
+      'main.ts': 'export { default as View } from "./View.svelte";',
+    });
+    const binding = (type) => {
+      write(
+        'View.svelte',
+        `<script lang="ts">let box = $state<${type}>()</script>\n<div bind:contentRect={box}></div>`,
+      );
+      return run();
+    };
+    assert.equal(binding('DOMRectReadOnly').status, 0);
+    assert.ok(binding('number').unresolved.some((row) => row.line === 2 && row.code === 2322));
+    write('View.svelte', '<script lang="ts">const box = null as DOMRectReadOnly;</script>');
+    assert.ok(run().unresolved.some((row) => row.code === 2352));
+    write(
+      'tsconfig.json',
+      JSON.stringify({
+        extends: './base.json',
+        compilerOptions: { allowJs: true, checkJs: true, noEmit: true },
+        include: ['*.ts', '*.svelte'],
+      }),
+    );
+    write('View.svelte', '<script>let n=1;</script><span>{n.toFixed()}</span>');
+    assert.equal(run().status, 0);
+    write('View.svelte', '<script>let n=1;</script><span>{n.toUpperCase()}</span>');
+    assert.ok(run().unresolved.some((row) => row.code === 2339 && row.col === 35));
+  });
+
+  test('v32 项目单列声明导入，区分普通 .svelte.ts 模块和间接组件，并核实资源存在', (t) => {
+    const { run, write } = projectFixture(t, {
+      'store.svelte.ts': 'export const input = 2;',
+      'main.ts': 'import { input } from "./store.svelte"; export const value = input;',
+      'icons.d.ts': 'declare module "*.svg?inline" { const url: string; export default url; }',
+      'Widget.svelte': '<script lang="ts">let { n }: { n: number } = $props();</script>{n}',
+      'View.svelte': [
+        '<script lang="ts">',
+        'import Widget from "./Widget.svelte";',
+        'import icon from "./asset.svg?inline";',
+        '</script>',
+        '<Widget n={icon.length}/>',
+      ].join('\n'),
+    });
+    write(
+      'tsconfig.json',
+      JSON.stringify({
+        extends: './base.json',
+        files: ['main.ts', 'View.svelte', 'icons.d.ts'],
+      }),
+    );
+    assert.ok(run().unresolved.some((row) => row.code === 'missing-asset'));
+    write('asset.svg', '<svg/>');
+    const result = run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(result.declarationImports, []);
+    assert.equal(result.components.length, 1);
+    assert.equal(result.componentImports.length, 1);
+    assert.ok(result.componentImports[0].target.endsWith('/Widget.svelte'));
+    write(
+      'icons.d.ts',
+      'declare module "*.svelte" { const fallback: unknown; export default fallback; }',
+    );
+    write('main.ts', 'export { default as Widget } from "./Widget.svelte";');
+    write(
+      'tsconfig.json',
+      JSON.stringify({ extends: './base.json', files: ['main.ts', 'icons.d.ts'] }),
+    );
+    const declarations = run();
+    assert.equal(declarations.status, 0);
+    assert.deepEqual(declarations.componentImports, []);
+    assert.equal(declarations.declarationImports[0].specifier, './Widget.svelte');
+  });
+
+  test('v32 真实生成捕获包只提供经核验的声明，消费端仍须满足完整签名', (t) => {
+    const module = '../../packages/engine/runtime-ui/src/report-export/report-pdf-capture';
+    const signature = `import { prepareReportCapture } from "${module}";\n`;
+    const { run, write } = projectFixture(t, {
+      'main.ts': `${signature}export const capture = prepareReportCapture;`,
+    });
+    const result = run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    const file = `${module.slice(6)}.ts`;
+    assert.deepEqual(result.generatedContext, [{ file, source: file, unchecked: 'bundled-js' }]);
+    assert.equal(result.files, 1);
+    write('main.ts', `${signature}prepareReportCapture();`);
+    const failed = run();
+    assert.equal(failed.status, 2);
+    assert.ok(failed.unresolved.some((row) => row.file.endsWith('/main.ts') && row.code === 2554));
+  });
 }

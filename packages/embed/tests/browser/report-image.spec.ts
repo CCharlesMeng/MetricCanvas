@@ -67,8 +67,10 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/examples/report-image-download.html');
   await page.addStyleTag({
-    content:
-      'body::after{content:"PORTAL WATERMARK";position:fixed;inset:0;background:#ff00ff;opacity:.35;pointer-events:none;z-index:99999} [data-export-view]::before{content:"PARENT ONLY";display:block;height:80px;background:#ff00ff}',
+    content: [
+      'body::after{content:"PORTAL WATERMARK";position:fixed;inset:0;background:#ff00ff;opacity:.35;pointer-events:none;z-index:99999}',
+      '[data-export-view]::before{content:"PARENT ONLY";display:block;height:80px;background:#ff00ff}',
+    ].join(' '),
   });
   await page.evaluate((): void => {
     const layer = document.createElement('div');
@@ -156,7 +158,11 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
         const height = view.getBoundingClientRect().height;
         for (let index = 0; index * 64 < height; index++) {
           const marker = view.ownerDocument.createElement('div');
-          marker.style.cssText = `position:absolute;left:0;top:${index * 64}px;width:8px;height:64px;background:rgb(${((index * 43) + 17) % 256},${((index * 61) + 29) % 256},${((index * 79) + 41) % 256});z-index:999;`;
+          const red = ((index * 43) + 17) % 256;
+          const green = ((index * 61) + 29) % 256;
+          const blue = ((index * 79) + 41) % 256;
+          const color = `rgb(${red},${green},${blue})`;
+          marker.style.cssText = `position:absolute;left:0;top:${index * 64}px;width:8px;height:64px;background:${color};z-index:999;`;
           view.append(marker);
         }
       }

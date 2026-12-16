@@ -19,7 +19,7 @@ import {
 } from '../../src/runtime';
 import { compilePagedJoin } from '../../src/paged-join/plan';
 import { memberQuery } from '../../src/paged-join/member-query';
-import { recordReadOrder } from '../../src/paged-join/record-rows';
+import { projectRecordRows, recordReadOrder } from '../../src/paged-join/record-rows';
 import { executeDqeItem } from '../../../../tools/dqe-sim/src/execute';
 
 const root = 'approval-overview';
@@ -232,3 +232,29 @@ it.each(['approval', 'basic'])(
     );
   },
 );
+
+it('retains an own projected field named like an inherited property', (): void => {
+  const page = load();
+  const plan = compilePagedJoin(
+    page,
+    root,
+    initialFilterValues(page.filters ?? []),
+    defaultSourceView(page, root),
+  );
+  const { source } = plan.source;
+  const key = '__proto__';
+  source.projection = { ...source.projection, [key]: source.projection.amount };
+  plan.source.fields = { ...plan.source.fields, [key]: plan.source.fields.amount };
+  const input = {
+    record: 'R1',
+    business: 'B1',
+    approved: '2026-01-01',
+    region: 'east',
+    amount: 0,
+    budget: 7,
+  };
+  const [row] = projectRecordRows(plan, [input], new Map());
+  expect(Object.getOwnPropertyDescriptor(row, key)?.value).toBe(0);
+  expect(Object.getPrototypeOf(row)).toBe(Object.prototype);
+  expect(row['row-id']).toBe('000000000000');
+});

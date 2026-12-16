@@ -62,7 +62,7 @@ async function runPageQuery(
     return result;
   } catch (cause) {
     input?.throwIfAborted();
-    if (timeout?.aborted) {
+    if (timeout?.aborted === true) {
       throw Object.assign(
         new Error(
           plan.source.source.records ? '记录分页单批查询超时' : '当前页比较查询超时，请重试',
@@ -160,7 +160,7 @@ async function fillMember(
     }
     query.pagination = { offset: 0, limit: pagination.batchSize };
     const snapshot = await runPageQuery(plan, id, query, { runner, scope, signal });
-    const rows = memberRows(plan, id, snapshot, allowed, undefined, warnings);
+    const rows = memberRows(plan, id, snapshot, { keys: allowed, warnings });
     for (const [key, row] of rows) {
       if (index.has(key)) {
         throw rowFailure('补列成员返回重复关联键');
@@ -253,7 +253,7 @@ export async function executeQueryPagedJoin(
     ? projectRecordRows(plan, selected.rows, members)
     : projectRows(plan, keys, members);
   enforcePageBudget(plan, rows);
-  if (warnings.length) {
+  if (warnings.length > 0) {
     debugWarn('[MetricCanvas][TABLE_RESULT_RECOVERED] 已忽略空关联编号的补充记录', {
       pageId: plan.page.id,
       sourceId: plan.sourceId,
@@ -274,7 +274,7 @@ export async function executeQueryPagedJoin(
 
 function enforcePageBudget(plan: PagedJoinPlan, rows: Row[]): void {
   const budget = plan.source.source.records;
-  if (budget && new TextEncoder().encode(JSON.stringify(rows)).byteLength > budget.maxBytes) {
+  if (budget != null && new TextEncoder().encode(JSON.stringify(rows)).byteLength > budget.maxBytes) {
     throw Object.assign(new Error('当前页关联超过字节预算'), { code: 'DQE_QUERY_REJECTED' });
   }
 }

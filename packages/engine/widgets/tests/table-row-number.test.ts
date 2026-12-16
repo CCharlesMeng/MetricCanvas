@@ -1,50 +1,16 @@
 import { it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-import { compile } from 'svelte/compiler';
-import { build } from 'esbuild';
 import { render } from 'svelte/server';
 import type { Component } from 'svelte';
+import { loadServerModule } from './server-component';
 
 it('static export numbers the expanded row set from one regardless of the captured page', async (): Promise<void> => {
-  const entry = {
-    resolveDir: fileURLToPath(new URL('../src/', import.meta.url)),
-    contents: `export { default } from './components/table/Table.svelte';
-               export { STATIC_EXPORT_CONTEXT } from './shared/contexts/widget-contexts';`,
-  };
-  const require = createRequire(import.meta.url);
-  const bundled = await build({
-    stdin: entry,
-    bundle: true,
-    write: false,
-    platform: 'node',
-    format: 'esm',
-    conditions: ['svelte'],
-    external: ['svelte', 'svelte/*'],
-    plugins: [
-      {
-        name: 'svelte-server',
-        setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
-            contents: compile(readFileSync(args.path, 'utf8'), {
-              generate: 'server',
-              filename: args.path,
-            }).js.code,
-            loader: 'js',
-          }));
-        },
-      },
-    ],
+  const { default: Table, STATIC_EXPORT_CONTEXT } = await loadServerModule<{
+    default: Component<typeof props>;
+    STATIC_EXPORT_CONTEXT: symbol;
+  }>({
+    source: `export { default } from './components/table/Table.svelte';
+             export { STATIC_EXPORT_CONTEXT } from './shared/contexts/widget-contexts';`,
   });
-  const code = bundled.outputFiles[0].text.replace(
-    /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote: string, specifier: string): string =>
-      JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
-  );
-  const { default: Table, STATIC_EXPORT_CONTEXT } = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
-  )) as { default: Component<typeof props>; STATIC_EXPORT_CONTEXT: symbol };
   const props = {
     data: {
       main: {

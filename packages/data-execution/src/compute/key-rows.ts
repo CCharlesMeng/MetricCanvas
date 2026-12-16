@@ -1,4 +1,4 @@
-import { rowCellFallback, type DataRow, type DataWarning } from '@metriccanvas/page/internal';
+import { ownEntry, rowCellFallback, type DataRow, type DataWarning } from '@metriccanvas/page/internal';
 import { ComputationError } from './error';
 
 export interface ComputationDiagnostics {
@@ -11,7 +11,7 @@ export interface ComputationDiagnostics {
 function missingKey(row: DataRow, fields: readonly string[]): boolean {
   let missing = false;
   for (const field of fields) {
-    const value = row[field];
+    const value = ownEntry(row, field);
     if (rowCellFallback(row, field)) {
       throw new ComputationError('组织键类型不合法');
     }
@@ -37,7 +37,7 @@ export function keyRows(
 ): readonly DataRow[] {
   const usable = rows.filter((row): boolean => !missingKey(row, fields));
   const count = rows.length - usable.length;
-  if (count && diagnostics) {
+  if (count > 0 && diagnostics != null) {
     recordSkipped(diagnostics.warnings, sourceId, fields, count);
   }
   return usable;

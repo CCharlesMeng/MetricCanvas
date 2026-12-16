@@ -129,7 +129,7 @@ function derivePeriodSelection(
   slot: Extract<HeaderSharedSlotValue, { kind: 'time' }>,
   allowed: readonly PeriodMode[],
 ): AppliedPeriodSelection | undefined {
-  if (slot.selection && allowed.includes(slot.selection.mode)) {
+  if (slot.selection != null && allowed.includes(slot.selection.mode)) {
     return slot.selection;
   }
   const month = extractMonth(slot.to) ?? extractMonth(slot.from);
@@ -605,7 +605,7 @@ function resolveRegionCandidateFallback(
         candidate.value === slot.parentDept,
     );
     const deptLevel = declaration.hierarchy.find((level): boolean => level.id === deptNode?.level);
-    if (deptNode && deptLevel) {
+    if (deptNode != null && deptLevel != null) {
       return {
         type: 'dimension',
         dimension: deptLevel.dimension,

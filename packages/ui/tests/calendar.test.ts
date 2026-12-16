@@ -20,29 +20,51 @@ describe('日期选择器业务日期与提交边界', (): void => {
     expect(validCalendarValue('2026-13', 'month')).toBe(false);
   });
   it('半范围及倒置范围无可应用值', (): void => {
-    expect(calendarDraft('2026-01', '', 'month', true, false).ok).toBe(false);
-    expect(calendarDraft('', '2026-06', 'month', true, false).ok).toBe(false);
-    expect(calendarDraft('2026-06', '2026-01', 'month', true, false).ok).toBe(false);
-    expect(calendarDraft('2026-02-29', '2026-03-01', 'date', true, false).ok).toBe(false);
+    expect(
+      calendarDraft('2026-01', '', { precision: 'month', range: true, required: false }).ok,
+    ).toBe(false);
+    expect(
+      calendarDraft('', '2026-06', { precision: 'month', range: true, required: false }).ok,
+    ).toBe(false);
+    expect(
+      calendarDraft('2026-06', '2026-01', { precision: 'month', range: true, required: false }).ok,
+    ).toBe(false);
+    expect(
+      calendarDraft('2026-02-29', '2026-03-01', { precision: 'date', range: true, required: false })
+        .ok,
+    ).toBe(false);
   });
   it('同日及跨年完整范围提交原字符串', (): void => {
-    expect(calendarDraft('2026-12', '2027-01', 'month', true, false)).toEqual({
+    expect(
+      calendarDraft('2026-12', '2027-01', { precision: 'month', range: true, required: false }),
+    ).toEqual({
       ok: true,
       value: { from: '2026-12', to: '2027-01' },
     });
-    expect(calendarDraft('2024-02-29', '2024-02-29', 'date', true, true)).toEqual({
+    expect(
+      calendarDraft('2024-02-29', '2024-02-29', { precision: 'date', range: true, required: true }),
+    ).toEqual({
       ok: true,
       value: { from: '2024-02-29', to: '2024-02-29' },
     });
   });
   it('单值不依赖范围终点；required 不允许清空', (): void => {
-    expect(calendarDraft('2026-01', '', 'month', false, true)).toEqual({
+    expect(
+      calendarDraft('2026-01', '', { precision: 'month', range: false, required: true }),
+    ).toEqual({
       ok: true,
       value: { from: '2026-01', to: '2026-01' },
     });
-    expect(calendarDraft('', '', 'date', false, true).ok).toBe(false);
-    expect(calendarDraft('', '', 'date', true, true).ok).toBe(false);
-    expect(calendarDraft('', '', 'date', true, false)).toEqual({ ok: true, value: null });
+    expect(calendarDraft('', '', { precision: 'date', range: false, required: true }).ok).toBe(
+      false,
+    );
+    expect(calendarDraft('', '', { precision: 'date', range: true, required: true }).ok).toBe(
+      false,
+    );
+    expect(calendarDraft('', '', { precision: 'date', range: true, required: false })).toEqual({
+      ok: true,
+      value: null,
+    });
   });
   it('日历显示周日开头、相邻月份与闰日，42 个连续业务日期', (): void => {
     const rows = calendarDays({ year: 2024, month: 2 });
@@ -62,7 +84,9 @@ describe('日期选择器业务日期与提交边界', (): void => {
       calendarMonths(2027)
         .flat()
         .map((cell): string => cell.value),
-    ).toEqual(Array.from({ length: 12 }, (_, i): string => `2027-${String(i + 1).padStart(2, '0')}`));
+    ).toEqual(
+      Array.from({ length: 12 }, (_, i): string => `2027-${String(i + 1).padStart(2, '0')}`),
+    );
     expect(calendarValue(new Date(2026, 0, 31, 23, 59), 'date')).toBe('2026-01-31');
   });
 });
@@ -75,27 +99,79 @@ it('中性日历的边界向量', (): void => {
 });
 
 it('包含式下限阻止手工越界，月份与日期格式保持独立', (): void => {
-  expect(calendarDraft('2020-05', '', 'month', false, true, '2020-06')).toEqual({
+  expect(
+    calendarDraft('2020-05', '', {
+      precision: 'month',
+      range: false,
+      required: true,
+      min: '2020-06',
+    }),
+  ).toEqual({
     ok: false,
     error: '日期不得早于 2020-06',
   });
-  expect(calendarDraft('2020-06', '', 'month', false, true, '2020-06').ok).toBe(true);
-  expect(calendarDraft('2020-06-14', '', 'date', false, true, '2020-06-15').ok).toBe(false);
-  expect(calendarDraft('2020-06-15', '', 'date', false, true, '2020-06-15').ok).toBe(true);
+  expect(
+    calendarDraft('2020-06', '', {
+      precision: 'month',
+      range: false,
+      required: true,
+      min: '2020-06',
+    }).ok,
+  ).toBe(true);
+  expect(
+    calendarDraft('2020-06-14', '', {
+      precision: 'date',
+      range: false,
+      required: true,
+      min: '2020-06-15',
+    }).ok,
+  ).toBe(false);
+  expect(
+    calendarDraft('2020-06-15', '', {
+      precision: 'date',
+      range: false,
+      required: true,
+      min: '2020-06-15',
+    }).ok,
+  ).toBe(true);
 });
 
 it('包含式上限阻止未来月份及日期，当前期间和范围终点均校验', (): void => {
-  expect(calendarDraft('2026-10', '', 'month', false, true, undefined, '2026-10').ok).toBe(true);
-  expect(calendarDraft('2026-11', '', 'month', false, true, undefined, '2026-10')).toEqual({
+  expect(
+    calendarDraft('2026-10', '', {
+      precision: 'month',
+      range: false,
+      required: true,
+      max: '2026-10',
+    }).ok,
+  ).toBe(true);
+  expect(
+    calendarDraft('2026-11', '', {
+      precision: 'month',
+      range: false,
+      required: true,
+      max: '2026-10',
+    }),
+  ).toEqual({
     ok: false,
     error: '日期不得晚于 2026-10',
   });
-  expect(calendarDraft('2026-10-16', '', 'date', false, true, undefined, '2026-10-15').ok).toBe(
-    false,
-  );
-  expect(calendarDraft('2026-09', '2026-11', 'month', true, true, undefined, '2026-10').ok).toBe(
-    false,
-  );
+  expect(
+    calendarDraft('2026-10-16', '', {
+      precision: 'date',
+      range: false,
+      required: true,
+      max: '2026-10-15',
+    }).ok,
+  ).toBe(false);
+  expect(
+    calendarDraft('2026-09', '2026-11', {
+      precision: 'month',
+      range: true,
+      required: true,
+      max: '2026-10',
+    }).ok,
+  ).toBe(false);
 });
 
 it('年季值与键盘移动严格使用期间编码', (): void => {
@@ -103,7 +179,9 @@ it('年季值与键盘移动严格使用期间编码', (): void => {
   expect(calendarValue(new Date(2026, 9, 15), 'year')).toBe('2026');
   expect(moveCalendarValue('2026-Q4', 'quarter', 1)).toBe('2027-Q1');
   expect(moveCalendarValue('2026', 'year', -1)).toBe('2025');
-  expect(calendarDraft('2026-Q4', '', 'quarter', false, true)).toMatchObject({
+  expect(
+    calendarDraft('2026-Q4', '', { precision: 'quarter', range: false, required: true }),
+  ).toMatchObject({
     ok: true,
     value: { from: '2026-Q4', to: '2026-Q4' },
   });
@@ -130,18 +208,30 @@ it('detects a blocked date inside a range and within a larger natural period', (
 import { uiMessages } from '../src/shared/messages';
 it('localizes calendar labels, validation messages, and UI message catalog to English without CJK', (): void => {
   expect(uiMessages('en-US').monthLabels[0]).toBe('Jan');
-  expect(calendarDraft('2020-05', '', 'month', false, true, '2020-06', undefined, 'en-US')).toEqual(
-    {
-      ok: false,
-      error: 'Date must not be earlier than 2020-06',
-    },
-  );
-  expect(calendarDraft('2026-11', '', 'month', false, true, undefined, '2026-10', 'en-US')).toEqual(
-    {
-      ok: false,
-      error: 'Date must not be later than 2026-10',
-    },
-  );
+  expect(
+    calendarDraft('2020-05', '', {
+      precision: 'month',
+      range: false,
+      required: true,
+      min: '2020-06',
+      locale: 'en-US',
+    }),
+  ).toEqual({
+    ok: false,
+    error: 'Date must not be earlier than 2020-06',
+  });
+  expect(
+    calendarDraft('2026-11', '', {
+      precision: 'month',
+      range: false,
+      required: true,
+      max: '2026-10',
+      locale: 'en-US',
+    }),
+  ).toEqual({
+    ok: false,
+    error: 'Date must not be later than 2026-10',
+  });
   const en = uiMessages('en-US');
   expect(uiMessages('zh-CN').closeDialog).toBe('关闭对话框');
   expect(en.closeDialog).toBe('Close dialog');
@@ -157,7 +247,14 @@ it('localizes calendar labels, validation messages, and UI message catalog to En
 
 it('reports the first invalid endpoint before range order or bounds', (): void => {
   const draft = (from: string, to: string): ReturnType<typeof calendarDraft> =>
-    calendarDraft(from, to, 'date', true, true, '2024-03-01', '2024-03-31', 'en-US');
+    calendarDraft(from, to, {
+      precision: 'date',
+      range: true,
+      required: true,
+      min: '2024-03-01',
+      max: '2024-03-31',
+      locale: 'en-US',
+    });
   expect(draft('1900-02-29', '2024-04-31')).toEqual({
     ok: false,
     error: 'Date from is not a valid calendar date',

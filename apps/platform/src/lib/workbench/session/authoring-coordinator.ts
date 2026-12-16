@@ -440,7 +440,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.emit();
     if (this.sync) {
       void this.sync
-        .enqueue(draft, description, this.retainDimensionValues, forceOperation, undefined, clearHistory)
+        .enqueue(draft, description, this.retainDimensionValues, { forceOperation, clearHistory })
         .catch((error: unknown): void => {
           this.state = { ...this.state, error: coordinatorErrorMessage(error) };
           this.emit();
@@ -476,7 +476,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.emit();
     if (this.syncConfig) {
       void this.attachSync().then(async (): Promise<void> => {
-        await this.sync?.enqueue(draft, '应用页面工作副本', this.retainDimensionValues, true);
+        await this.sync?.enqueue(draft, '应用页面工作副本', this.retainDimensionValues, { forceOperation: true });
       });
     }
     return true;
@@ -573,7 +573,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (!this.sync || !this.state.draft) {
       throw Error('工作尚未保护。');
     }
-    await this.sync.enqueue(this.state.draft, '发布页面', true, true, 'publish');
+    await this.sync.enqueue(this.state.draft, '发布页面', true, { forceOperation: true, intent: 'publish' });
   }
 
   async publishTemplate(
@@ -593,7 +593,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     if (!draft.ok) {
       throw Error(draft.message);
     }
-    await this.sync.enqueue(draft.draft, '发布参数模板', false, true, 'publish');
+    await this.sync.enqueue(draft.draft, '发布参数模板', false, { forceOperation: true, intent: 'publish' });
   }
 
   listHistory(

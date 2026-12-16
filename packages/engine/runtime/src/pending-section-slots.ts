@@ -108,9 +108,9 @@ function registerPendingLeaf(map: Map<string, PendingKey>, leaf: ConditionLeaf):
     return;
   }
   const filterId = (leaf as Extract<Condition, { filter: string }>).filter;
-  const key = `periodMode:${filterId}`;
-  if (!map.has(key)) {
-    map.set(key, { kind: 'periodMode', id: filterId });
+  const periodKey = `periodMode:${filterId}`;
+  if (!map.has(periodKey)) {
+    map.set(periodKey, { kind: 'periodMode', id: filterId });
   }
 }
 
@@ -179,9 +179,8 @@ function keyWitnessDomain(key: PendingKey, context: ConditionContext): readonly 
   }
   if (key.kind === 'periodMode') {
     const declaration = context.declarations.find((item): boolean => item.id === key.id);
-    return declaration?.type === 'timeRange' && declaration.periodModes?.length
-      ? declaration.periodModes
-      : ALL_PERIOD_MODES;
+    const modes = declaration?.type === 'timeRange' ? declaration.periodModes : undefined;
+    return modes != null && modes.length > 0 ? modes : ALL_PERIOD_MODES;
   }
   return factWitnessDomain(key.tests);
 }

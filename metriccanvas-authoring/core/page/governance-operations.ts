@@ -306,9 +306,7 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
 }
 
 function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
-  const kind = input.kind;
-  const pageId = input.pageId;
-  const title = input.title;
+  const { kind, pageId, title } = input;
   if (
     typeof kind !== 'string' ||
     !VALID_SCAFFOLD_KINDS.has(kind as TableScaffoldKind) ||
@@ -379,14 +377,14 @@ function validateSourceMap(value: unknown): Record<string, string> | null {
   if (!isObject(value)) {
     return null;
   }
-  const out: Record<string, string> = {};
+  const out = new Map<string, string>();
   for (const [key, mapped] of Object.entries(value)) {
     if (typeof mapped !== 'string' || mapped.trim().length === 0) {
       return null;
     }
-    out[key] = mapped;
+    out.set(key, mapped);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 function runPageBind(input: Record<string, unknown>): OperationReceipt {

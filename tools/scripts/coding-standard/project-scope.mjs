@@ -1,6 +1,6 @@
 /** Recheck only roots whose resolved dependency closure excludes all unavailable modules. */
 import { readFileSync, realpathSync } from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
 
 function componentImport(row, source, components) {
@@ -99,12 +99,12 @@ function dependents(program, blocked) {
   return true;
 }
 
-function isolatedProgram(program, blocked) {
+function isolatedProgram(program, blocked, host) {
   const rootNames = program.getRootFileNames().filter((path) => !blocked.has(path));
   if (!rootNames.length) {
     return undefined;
   }
-  const next = ts.createProgram({ rootNames, options: program.getCompilerOptions() });
+  const next = ts.createProgram({ rootNames, host, options: program.getCompilerOptions() });
   // A triple-slash reference or a compiler redirect may escape the import graph.
   if (next.getSourceFiles().some((s) => blocked.has(s.fileName))) {
     return undefined;
@@ -115,7 +115,7 @@ function isolatedProgram(program, blocked) {
   return next;
 }
 
-export function availableRoots(program, sources, result, root, generated) {
+export function availableRoots(program, sources, result, { root, generated, host, display }) {
   const blocked = knownBlockers(program, result, root, generated);
   if (!blocked) {
     return undefined;
@@ -126,7 +126,7 @@ export function availableRoots(program, sources, result, root, generated) {
   if (!dependents(program, blocked)) {
     return undefined;
   }
-  const next = isolatedProgram(program, blocked);
+  const next = isolatedProgram(program, blocked, host);
   if (!next) {
     return undefined;
   }
@@ -134,7 +134,7 @@ export function availableRoots(program, sources, result, root, generated) {
   const excluded = [];
   for (const source of sources) {
     if (blocked.has(source.fileName)) {
-      excluded.push(relative(root, source.fileName).split(sep).join('/'));
+      excluded.push(display(source.fileName));
     } else {
       const item = next.getSourceFile(source.fileName);
       if (!item) {

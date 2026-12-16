@@ -239,7 +239,7 @@ function dispatchTable(ctx: ComponentDispatchContext<'table'>): TablePlan {
       },
     };
   }
-  if (state.table?.expansion && !runtime.exportMode) {
+  if (state.table?.expansion != null && !runtime.exportMode) {
     return {
       type: 'table' as const,
       host: DIRECT_HOST,
@@ -648,7 +648,7 @@ export const COMPONENT_DISPATCH = {
       map: ctx.entry.map,
       onback: ctx.runtime.exportMode ? undefined : ctx.entry.onmapback,
       onregionclick:
-        ctx.entry.onchartclick && !ctx.state.mainData.main?.progress
+        ctx.entry.onchartclick != null && !ctx.state.mainData.main?.progress
           ? ({ row }: { row: Row }): void => ctx.entry.onchartclick?.(row)
           : undefined,
     },

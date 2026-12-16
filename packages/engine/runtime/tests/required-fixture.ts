@@ -18,7 +18,7 @@ export interface FixtureValues<T extends FixtureCandidate = FixtureCandidate> {
 export type FixtureLevelValues = FixtureValues<FixtureCandidate & { level: string }>;
 
 export interface FixtureGateway<T> {
-  fetchData(query: EffectiveQuery): Promise<FixtureBatch<T>>;
+  fetchData: (query: EffectiveQuery) => Promise<FixtureBatch<T>>;
 }
 
 /** Fail before a missing test input can exercise a different code path. */

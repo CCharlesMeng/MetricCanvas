@@ -508,6 +508,23 @@ export function checkCodeRuleTruthSync(governanceRoot: string): string[] {
   return violations;
 }
 
+function* profileSnippets(governanceRoot: string, profileDir: string): Generator<TaggedSnippet> {
+  for (const sub of ['specs', 'components', 'patterns']) {
+    const subDir = join(profileDir, sub);
+    if (!existsSync(subDir)) {
+      continue;
+    }
+    for (const file of readdirSync(subDir)
+      .filter((f): boolean => f.endsWith('.md'))
+      .sort()) {
+      const abs = join(subDir, file);
+      const rel = relative(governanceRoot, abs).replaceAll('\\', '/');
+      const snippets = extractTaggedSnippets(readFileSync(abs, 'utf8'), rel);
+      yield* snippets;
+    }
+  }
+}
+
 export function checkAllDocSnippets(governanceRoot: string): {
   violations: string[];
   checkedValid: number;
@@ -522,26 +539,13 @@ export function checkAllDocSnippets(governanceRoot: string): {
     const profileSchema = deriveProfileAuthoringSchema(pageSchema, versionPolicy.current, profile);
     const validateProfile = ajv.compile(profileSchema);
     const profileDir = join(governanceRoot, profile);
-    for (const sub of ['specs', 'components', 'patterns']) {
-      const subDir = join(profileDir, sub);
-      if (!existsSync(subDir)) {
-        continue;
+    for (const snippet of profileSnippets(governanceRoot, profileDir)) {
+      if (snippet.kind === 'valid') {
+        checkedValid += 1;
+      } else {
+        checkedInvalid += 1;
       }
-      for (const file of readdirSync(subDir)
-        .filter((f): boolean => f.endsWith('.md'))
-        .sort()) {
-        const abs = join(subDir, file);
-        const rel = relative(governanceRoot, abs).replaceAll('\\', '/');
-        const snippets = extractTaggedSnippets(readFileSync(abs, 'utf8'), rel);
-        for (const snippet of snippets) {
-          if (snippet.kind === 'valid') {
-            checkedValid += 1;
-          } else {
-            checkedInvalid += 1;
-          }
-          validateTaggedSnippet(snippet, profile, validateProfile, violations);
-        }
-      }
+      validateTaggedSnippet(snippet, profile, validateProfile, violations);
     }
   }
 

@@ -15,7 +15,7 @@ import { inspectPageDocument, runLintCli, runValidateCli } from './local-authori
 
 export { inspectPageDocument, versionPolicy };
 
-type StrictDqeError = { type: 'SCHEMA_ERROR'; path: string; message: string };
+interface StrictDqeError { type: 'SCHEMA_ERROR'; path: string; message: string }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);

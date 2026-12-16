@@ -189,7 +189,7 @@ function boundaryEdges(graph, origin, allowed, findings) {
       for (const from of reversed.get(to) ?? []) {
         const key = JSON.stringify([origin, target, from, to]);
         const witness = [...pathBack(parents, from).reverse(), ...pathBack(towardsTarget, to)];
-        findings.set(key, { rule: origin + ' boundary', path: witness });
+        findings.set(key, { rule: `${origin} boundary`, path: witness });
       }
     }
   }

@@ -131,12 +131,12 @@ export function promoteToReport(input: PromoteToReportInput): PromoteResult {
 
   const dataSources = recordOf(input.document.dataSources);
   const frozenAt: Array<{ dataSourceId: string; capturedAt: string }> = [];
-  const rewrittenSources: Record<string, unknown> = {};
+  const rewrittenSources = new Map<string, unknown>();
   for (const [dataSourceId, dataSource] of Object.entries(dataSources)) {
     const query = queryPartsOf(dataSource);
     if (query === null) {
       // inline 数据源本就随页面修订静态保存,原样保留(不引入新数据源类型)。
-      rewrittenSources[dataSourceId] = dataSource;
+      rewrittenSources.set(dataSourceId, dataSource);
       continue;
     }
     if (query.initial === null) {
@@ -149,7 +149,7 @@ export function promoteToReport(input: PromoteToReportInput): PromoteResult {
       continue;
     }
     frozenAt.push({ dataSourceId, capturedAt: query.initial.capturedAt });
-    rewrittenSources[dataSourceId] = query.withoutFilterBindings;
+    rewrittenSources.set(dataSourceId, query.withoutFilterBindings);
   }
   if (issues.length > 0) {
     return { ok: false, issues };
@@ -158,7 +158,7 @@ export function promoteToReport(input: PromoteToReportInput): PromoteResult {
   const document = {
     ...input.document,
     id: input.pageId,
-    dataSources: rewrittenSources,
+    dataSources: Object.fromEntries(rewrittenSources),
   };
   const rewritten = rewritePage(document, transientIdOf(input.document));
   if (!rewritten.ok) {

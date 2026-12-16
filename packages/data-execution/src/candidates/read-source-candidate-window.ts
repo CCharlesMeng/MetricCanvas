@@ -17,16 +17,16 @@ import type { sourceCandidateWindow } from './source-candidate-window';
 
 type Window = NonNullable<ReturnType<typeof sourceCandidateWindow>>;
 type Read = NonNullable<FilterCandidatesRequest['sourceRead']>;
-type Context = { displayInputs?: DisplayInputsSnapshot; filterRevision?: number; now?: Date };
+interface Context {
+  displayInputs?: DisplayInputsSnapshot;
+  filterRevision?: number;
+  now?: Date;
+}
 
 type SourceCandidateWindowReader = (
   definition: Window,
-  filterId: string,
   read: Read,
-  conditions: FilterValues,
-  gateway: RuntimeDataGateway,
-  signal: AbortSignal,
-  context: Context,
+  request: Omit<WindowContext, 'page'>,
 ) => Promise<FilterCandidatesResult>;
 
 /** The page-owned gateway keeps the latest successful dependency check for each filter. */
@@ -57,21 +57,10 @@ export function createSourceCandidateWindowReader(page: Page): SourceCandidateWi
 
   return async function readSourceCandidateWindow(
     definition: Window,
-    filterId: string,
     read: Read,
-    conditions: FilterValues,
-    gateway: RuntimeDataGateway,
-    signal: AbortSignal,
-    context: Context,
+    request: Omit<WindowContext, 'page'>,
   ): Promise<FilterCandidatesResult> {
-    const input = {
-      page,
-      filterId,
-      conditions,
-      gateway,
-      signal,
-      context,
-    };
+    const input = { page, ...request };
     await verifyDependencies(definition.sourceId, input);
     if (read.kind === 'page') {
       return readWindow(definition, input, {
@@ -158,7 +147,9 @@ async function readWindow(
     conditions,
     0,
     [],
-    selected?.length ? { [field]: { mode: 'select', values: selected } } : {},
+    selected != null && selected.length > 0
+      ? { [field]: { mode: 'select', values: selected } }
+      : {},
     search.trim() ? { fields: [field], query: search } : undefined,
   );
   query.pagination = { offset, limit };

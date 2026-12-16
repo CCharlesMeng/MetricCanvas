@@ -1,4 +1,5 @@
 import { Ajv, type AnySchemaObject, type ErrorObject, type ValidateFunction } from 'ajv';
+import { unescapePointer } from '../json-pointer';
 import { pageSchema } from '../schema';
 import { jsonRecord } from './helpers';
 import { hasDiscreteUnionBranch } from './schema-diagnostic-context';
@@ -182,17 +183,13 @@ function compileSchema(schema: AnySchemaObject): ValidateFunction {
   return validate;
 }
 
-function unescapeSegment(segment: string): string {
-  return segment.replaceAll('~1', '/').replaceAll('~0', '~');
-}
-
 function pointerValue(root: unknown, path: string): unknown {
   if (!path || path === '/') {
     return root;
   }
   let current: unknown = root;
   for (const rawPart of path.split('/').slice(1)) {
-    const part = unescapeSegment(rawPart);
+    const part = unescapePointer(rawPart);
     if (Array.isArray(current)) {
       const index = Number(part);
       current = Number.isInteger(index) ? current[index] : undefined;
@@ -549,7 +546,7 @@ function findSchemaRefTarget(
   let candidates: AnySchemaObject[] = [slice.componentSchema];
   let currentPath = slice.componentPath;
   for (const rawSegment of slice.relativePath.split('/').slice(1)) {
-    candidates = stepSchemas(candidates, unescapeSegment(rawSegment));
+    candidates = stepSchemas(candidates, unescapePointer(rawSegment));
     if (candidates.length === 0) {
       return undefined;
     }

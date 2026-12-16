@@ -75,7 +75,7 @@ function locatedComponents(document: unknown): LocatedComponent[] {
 function tabContexts(entries: LocatedComponent[]): TabContext[] {
   return entries
     .filter((entry): boolean => entry.component.type === 'tabContainer')
-    .map((entry): { documentAt: string; labels: (string | undefined)[] } => {
+    .map((entry): { documentAt: string; labels: Array<string | undefined> } => {
       const tabs = record(entry.component.props).tabs;
       return {
         documentAt: entry.documentAt,
@@ -136,7 +136,7 @@ function sourceSlots(
     slots.push({ slot, source, fieldsAt: `/dataSources/${encode(source)}/fields` });
   }
   return {
-    ...(slots.length ? { slots } : {}),
+    ...(slots.length > 0 ? { slots } : {}),
     ...(omitted ? { slotsStatus: 'partial', omittedSlots: omitted } : {}),
   };
 }
@@ -170,7 +170,7 @@ function card(entry: LocatedComponent, labels: string[]): DocumentComponentCard 
     ...(componentId === undefined ? {} : { componentId }),
     ...(type === undefined ? {} : { type }),
     ...(title === undefined ? {} : { title }),
-    ...(labels.length ? { tabLabels: labels.map((label): string => short(label)) } : {}),
+    ...(labels.length > 0 ? { tabLabels: labels.map((label): string => short(label)) } : {}),
     ...sourceSlots(entry.component),
   };
 }

@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { componentCatalog } from '@metriccanvas/page';
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { componentCatalog } from '@metriccanvas/page';
 import { type MissingVariants, responsiveFixtures, responsiveQueryContracts } from './responsive-fixtures';
 
 const componentsDir = new URL('../src/components/', import.meta.url);

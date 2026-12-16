@@ -71,8 +71,12 @@ it('queues candidates after data and scans only one column at a time', async ():
   });
   try {
     const data = runner.run(query(1), {}, 'session');
-    const first = runner.runCandidates(candidate(2), {}, 'session', undefined, true);
-    const second = runner.runCandidates(candidate(3), {}, 'session', undefined, true);
+    const first = runner.runCandidates(candidate(2), {}, 'session', undefined, {
+      background: true,
+    });
+    const second = runner.runCandidates(candidate(3), {}, 'session', undefined, {
+      background: true,
+    });
     expect(releaseCandidates).toHaveLength(0);
     releaseData({ rows: [], totalCount: 0 });
     await data;
@@ -103,13 +107,17 @@ it('promotes a matching preload in place and lets another explicit menu request 
     },
   });
   try {
-    const first = runner.runCandidates(candidate(1), {}, 'session', undefined, true);
+    const first = runner.runCandidates(candidate(1), {}, 'session', undefined, {
+      background: true,
+    });
     const promoted = runner.runCandidates(candidate(1), {}, 'session');
     expect(calls).toHaveLength(1);
     expect(calls[0].signal?.aborted).toBe(false);
     calls[0].resolve({ kind: 'values', candidates: [], totalCount: 0 });
     await Promise.all([first, promoted]);
-    const background = runner.runCandidates(candidate(2), {}, 'session', undefined, true);
+    const background = runner.runCandidates(candidate(2), {}, 'session', undefined, {
+      background: true,
+    });
     const cancelled = expect(background).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
     await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     const demand = runner.runCandidates(candidate(3), {}, 'session');

@@ -1,23 +1,33 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
 import { parsePage } from '../packages/page/src/index';
-import type { DataSnapshot, Page, PageParamValue, Row, TableComponent } from '../packages/page/src/internal';
-import { createSourceProgram, initialFilterValues, type FilterValue } from '../packages/data-execution/src/runtime';
+import type {
+  DataSnapshot,
+  Page,
+  PageParamValue,
+  Row,
+  TableComponent,
+} from '../packages/page/src/internal';
+import {
+  createSourceProgram,
+  initialFilterValues,
+  type FilterValue,
+} from '../packages/data-execution/src/runtime';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
 import { createRowExpansionController } from '../packages/engine/runtime/src/table/expansion';
 import { prepareHierarchyExport } from '../packages/engine/runtime-ui/src/table/export/hierarchy';
 import { createZeroTotalPreview } from '../apps/playground/fixtures/zero-total-gateway';
 import document from '../pages/capabilities/query/query-execution-and-objects.json';
 
-type TotalCountWarning = { totalCount: number; rowCount: number; completeness: string };
+interface TotalCountWarning { totalCount: number; rowCount: number; completeness: string }
 
-type HierarchyFixture = {
+interface HierarchyFixture {
   page: Page;
   table: TableComponent;
   filters: Map<string, FilterValue>;
   gateway: ReturnType<typeof createZeroTotalPreview>['dataGateway'];
   controller: ReturnType<typeof createTableController>;
-};
+}
 
 afterEach((): typeof vi => vi.restoreAllMocks());
 function fixture(): HierarchyFixture {
@@ -36,11 +46,13 @@ function fixture(): HierarchyFixture {
     page,
     (): null => null,
     (): void => {},
-    (): Map<string, FilterValue> => filters,
-    (): Record<string, never> => ({}),
-    (): Pick<HierarchyFixture, 'filters' | 'gateway'> & {
-      params: Map<string, PageParamValue>;
-    } => ({ filters, params: new Map(), gateway }),
+    {
+      conditions: (): Map<string, FilterValue> => filters,
+      candidateContext: (): Record<string, never> => ({}),
+      hierarchyContext: (): Pick<HierarchyFixture, 'filters' | 'gateway'> & {
+        params: Map<string, PageParamValue>;
+      } => ({ filters, params: new Map(), gateway }),
+    },
   );
   controller.captureTables(page.sections);
   return {
@@ -174,9 +186,11 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     page,
     table,
     gateway,
-    filters,
-    new Map(),
-    (): void => {},
+    {
+      filters,
+      params: new Map(),
+      changed: (): void => {},
+    },
   );
   try {
     const snapshot = await parentSnapshot(page, gateway);

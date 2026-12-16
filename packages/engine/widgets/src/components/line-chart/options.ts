@@ -81,7 +81,9 @@ function buildLineEntries(
     const entries = grouped.series.map((item): LineSeriesEntry & { series: { label: string } } => ({
       series: { ...template, label: item.name },
       field,
-      values: item.rows.map((row): number | undefined => (row ? finiteNumber(field.read(row)) : undefined)),
+      values: item.rows.map((row): number | undefined =>
+        row ? finiteNumber(field.read(row)) : undefined,
+      ),
     }));
     return { categories: grouped.categories, entries, showLegend: entries.length > 0 };
   }
@@ -118,7 +120,7 @@ export function lineOption(
       ? (preGrouped ?? groupChartRows(rows, data, props.xField, props.seriesField))
       : undefined;
   const { categories, entries, showLegend } = buildLineEntries(data, props, rows, grouped);
-  const axisEntries = grouped && entries.length > 0 ? [entries[0]] : entries;
+  const axisEntries = grouped != null && entries.length > 0 ? [entries[0]] : entries;
 
   return {
     ...(palette ? { color: [...palette] } : {}),
@@ -162,9 +164,7 @@ export function lineOption(
         ...(props.stacked ? { stack: 'total' } : {}),
         yAxisIndex: grouped ? 0 : chartSeriesAxis(props, i),
         itemStyle: { color: grouped ? undefined : chartSeriesColor(props, i, palette) },
-        ...(props.areaGradient
-          ? { areaStyle: gradientArea(props, i, grouped, palette) }
-          : {}),
+        ...(props.areaGradient ? { areaStyle: gradientArea(props, i, grouped, palette) } : {}),
         ...(props.showPointLabels
           ? {
               label: {
@@ -173,21 +173,23 @@ export function lineOption(
                 color: '#191919',
                 fontSize: 12,
                 formatter: (params: unknown): string =>
-                  formatChartNumber(
-                    formatterValue(params),
-                    field.format,
-                    field.missingText,
-                    field.unit,
-                    series.unit,
-                    activeLocale,
-                  ),
+                  formatChartNumber(formatterValue(params), {
+                    format: field.format,
+                    missingText: field.missingText,
+                    unit: field.unit,
+                    displayUnit: series.unit,
+                    locale: activeLocale,
+                  }),
               },
             }
           : {}),
         tooltip: {
-          valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
+          valueFormatter: (value: unknown): string =>
+            seriesTooltipValue(entry, value, activeLocale),
         },
-        data: values.map((value): number | null | undefined => (props.showValueLabels || grouped ? (value ?? null) : value)),
+        data: values.map((value): number | null | undefined =>
+          props.showValueLabels || grouped ? (value ?? null) : value,
+        ),
       };
     }),
   };

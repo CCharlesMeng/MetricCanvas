@@ -49,7 +49,7 @@ export function defaultTableView(
     (column): TableQueryView['predicates'] => {
       const values = normalizeTableSelectValues(column, headerDefaultValues(column, page));
       const field = mainColumnField(column.field);
-      return values.length && field !== undefined
+      return values.length > 0 && field !== undefined
         ? [{ field, op: 'in' as const, values: [...values] }]
         : [];
     },

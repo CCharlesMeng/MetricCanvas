@@ -1,9 +1,9 @@
+import { getContext } from 'svelte';
 import {
   type EngineUiMessages,
   engineUiMessages,
   normalizeLocale,
 } from '@metriccanvas/page/internal';
-import { getContext } from 'svelte';
 
 export const RUNTIME_LOCALE_CONTEXT = Symbol('metriccanvas-runtime-locale');
 export type RuntimeLocaleReader = () => string;

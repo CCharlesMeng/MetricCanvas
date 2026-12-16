@@ -2,7 +2,7 @@
 import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
 import type { DataReadOptions } from './data-read';
 import { encode, pointerValue } from './data-read-location';
-type Json = Record<string, any>;
+type Json = Record<string, unknown>;
 const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
 const own = (value: unknown): Json =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {};
@@ -11,7 +11,7 @@ type ConfigContext = 'config' | 'source' | 'query';
 function sourceDescriptor(value: unknown): boolean {
   const object = own(value);
   return (
-    ['inline', 'query', 'pagedJoin', 'pagedUnion'].includes(object.type) ||
+    (typeof object.type === 'string' && ['inline', 'query', 'pagedJoin', 'pagedUnion'].includes(object.type)) ||
     Array.isArray(object.rows) ||
     Object.hasOwn(own(object.query), 'body')
   );
@@ -35,7 +35,7 @@ function configValue(
   context: ConfigContext,
 ): unknown {
   if (Array.isArray(value)) {
-    return value.map((item, index): unknown => configValue(item, excluded, `${at}/${index}`, 'config'));
+    return value.map((item: unknown, index): unknown => configValue(item, excluded, `${at}/${index}`, 'config'));
   }
   if (!value || typeof value !== 'object') {
     return value;
@@ -109,24 +109,24 @@ export function configReading(page: Json, at: string): Json {
   const excluded: string[] = [];
   const value = configValue(raw, excluded, at, context);
   if (bytes(value) <= 1100) {
-    return { value, ...(excluded.length ? { complete: false, excludedPositions: excluded } : {}) };
+    return { value, ...(excluded.length > 0 ? { complete: false, excludedPositions: excluded } : {}) };
   }
   if (typeof value === 'string') {
     return { representation: 'text-windows', length: value.length, items: textWindows(value) };
   }
   return { status: 'needs-expand', complete: false, items: directory(value, at) };
 }
-function schemaNode(schema: Json, ref: string): Json {
+function schemaNode(schema: Json, ref: string): unknown {
   return ref
     .slice(2)
     .split('/')
-    .reduce((value, key): Json => value?.[key], schema);
+    .reduce<unknown>((value, key): unknown => own(value)[key], schema);
 }
-function keysFor(schema: Json, node: Json, visited = new Set<string>()): string[] {
-  if (!node) {
+function keysFor(schema: Json, node: unknown, visited = new Set<string>()): string[] {
+  if (!isObjectRecord(node)) {
     return [];
   }
-  if (node.$ref) {
+  if (typeof node.$ref === 'string' && node.$ref.length > 0) {
     if (visited.has(node.$ref)) {
       return [];
     }
@@ -134,15 +134,20 @@ function keysFor(schema: Json, node: Json, visited = new Set<string>()): string[
     return keysFor(schema, schemaNode(schema, node.$ref), visited);
   }
   const keys = Object.keys(node.properties ?? {});
-  for (const branch of [...(node.anyOf ?? []), ...(node.oneOf ?? []), ...(node.allOf ?? [])]) {
-    keys.push(...keysFor(schema, branch, visited));
+  for (const branches of [node.anyOf, node.oneOf, node.allOf]) {
+    if (Array.isArray(branches)) {
+      const variants: unknown[] = branches;
+      for (const branch of variants) {
+        keys.push(...keysFor(schema, branch, visited));
+      }
+    }
   }
   return keys;
 }
 export function contractReading(contract: unknown, schema: Json): Json {
   const keys = new Set([
-    ...keysFor(schema, schema.definitions?.field),
-    ...keysFor(schema, schema.definitions?.queryField),
+    ...keysFor(schema, own(schema.definitions).field),
+    ...keysFor(schema, own(schema.definitions).queryField),
   ]);
   const result = Object.fromEntries(
     Object.entries(own(contract)).filter(([key]): boolean => keys.has(key) && key !== 'items'),
@@ -181,7 +186,7 @@ interface DeclaredRows {
   origin: string;
 }
 
-function isSampleRow(value: unknown): value is Record<string, unknown> {
+export function isObjectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -194,9 +199,9 @@ function initialRows(definition: Json, limit: number | undefined): DeclaredRows 
   const selected: unknown[] = rows.slice(0, limit);
   if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
     // Combined sources already store their final page fields, never the member rows.
-    return selected.every(isSampleRow) ? { rows: selected, origin: 'source-initial' } : undefined;
+    return selected.every(isObjectRecord) ? { rows: selected, origin: 'source-initial' } : undefined;
   }
-  if (source.type !== 'query' || !isSampleRow(definition.fields)) {
+  if (source.type !== 'query' || !isObjectRecord(definition.fields)) {
     return undefined;
   }
   // Only the requested window and field mappings enter normalization, never the query body.
@@ -205,24 +210,27 @@ function initialRows(definition: Json, limit: number | undefined): DeclaredRows 
       sample: { fields: definition.fields, source: { type: 'query', initial: { rows: selected } } },
     },
   });
-  if (projection.errors.length) {
+  if (projection.errors.length > 0) {
     return undefined;
   }
-  const mapped: unknown = own(projection.document).dataSources?.sample?.source?.initial?.rows;
-  if (!Array.isArray(mapped) || !mapped.every(isSampleRow)) {
+  const sources = own(own(projection.document).dataSources);
+  const sampleSource = own(own(sources.sample).source);
+  const mapped = own(sampleSource.initial).rows;
+  if (!Array.isArray(mapped) || !mapped.every(isObjectRecord)) {
     return undefined;
   }
   return { rows: mapped, origin: 'source-initial' };
 }
 
 function existingRows(definition: Json, limit: number | undefined): DeclaredRows | undefined {
-  if (definition.source?.type === 'inline' && Array.isArray(definition.source.rows)) {
-    return { rows: definition.source.rows, origin: 'declared-inline' };
+  const source = own(definition.source);
+  if (source.type === 'inline' && Array.isArray(source.rows)) {
+    return { rows: source.rows, origin: 'declared-inline' };
   }
-  if (Array.isArray(definition.source?.initial)) {
-    return { rows: definition.source.initial, origin: 'source-initial' };
+  if (Array.isArray(source.initial)) {
+    return { rows: source.initial, origin: 'source-initial' };
   }
-  if (isSampleRow(definition.source?.initial)) {
+  if (isObjectRecord(source.initial)) {
     return initialRows(definition, limit);
   }
   if (Array.isArray(definition.initial)) {
@@ -230,14 +238,17 @@ function existingRows(definition: Json, limit: number | undefined): DeclaredRows
   }
   return undefined;
 }
-type SampleRow = { index: number; values: { [k: string]: unknown } };
+interface SampleRow {
+  index: number;
+  values: Record<string, unknown>;
+}
 
 export function sampleReading(page: Json, options: DataReadOptions): Json {
   const { source, fields } = options;
   if (source === undefined || fields === undefined) {
     throw new TypeError('Reading samples requires --source and --fields');
   }
-  const declared = existingRows(page.dataSources?.[source] ?? {}, options.limit);
+  const declared = existingRows(own(own(page.dataSources)[source]), options.limit);
   if (!declared) {
     return {
       status: 'not-available',

@@ -8,7 +8,7 @@ export function tableExpandCell(
   anchor: HTMLElement,
 ): HTMLElement | undefined {
   const cell = anchor.closest<HTMLElement>('[data-component-type="table"]');
-  return grid && cell?.parentElement === grid ? cell : undefined;
+  return grid != null && cell?.parentElement === grid ? cell : undefined;
 }
 
 function findGridComponentCell(grid: HTMLElement, componentKey: string): HTMLElement | undefined {

@@ -162,7 +162,7 @@ export function composeEffectiveQuery(
           },
         }
       : {}),
-    ...(tableFilters.length ? { tableFilters, bindingValues: filterValues } : {}),
+    ...(tableFilters.length > 0 ? { tableFilters, bindingValues: filterValues } : {}),
     filterValues: [...filterValues, ...tableFilters],
   };
 }
@@ -306,7 +306,7 @@ function timePredicates(
   if (value?.type === 'timeRange') {
     return [{ target: 'time', ...target, value: { from: value.from, to: value.to } }];
   }
-  if (binding.window && value?.type === 'timePoint') {
+  if (binding.window != null && value?.type === 'timePoint') {
     const range = resolveTimeWindow(value.value, binding.window);
     return [{ target: 'time', ...target, value: { from: range.start, to: range.end } }];
   }
@@ -406,13 +406,13 @@ export async function executeQuery(
       );
     }
     const result = await gateway.fetchData(combined, diagnosticContext, signal);
-    if (result.warnings?.length) {
+    if ((result.warnings?.length ?? 0) > 0) {
       debugWarn('[MetricCanvas][QUERY_VALUE_FALLBACK] 查询标量异常；保留可用数据', {
         ...diagnosticContext,
         warnings: result.warnings,
       });
     }
-    if (query.pagination && result.totalCount === undefined && query.resultPolicy !== 'display') {
+    if (query.pagination != null && result.totalCount === undefined && query.resultPolicy !== 'display') {
       throw Object.assign(new Error('查询分页结果缺少 totalCount'), {
         code: 'DQE_ROW_CONTRACT_ERROR',
       });

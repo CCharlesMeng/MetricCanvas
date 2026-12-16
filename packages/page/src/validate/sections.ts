@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import {
   aiSummaryRelatedData,
   aiSummarySourceReferences,
@@ -13,7 +14,7 @@ import type { Component, Page, PageSection, TableColumnNode } from '../page';
 import { conditionalTableNeedsOwner } from '../table/validation';
 import { ordinaryQuery } from '../period/time-mode';
 import { componentErrors } from './components/registry';
-import { escapePointer, jsonRecord, schemaError } from './helpers';
+import { jsonRecord, schemaError } from './helpers';
 
 /** 自定义列轨只改变分区顶层网格；backdrop 铺底不占轨，其余顶层组件不得跨出轨数。 */
 export function sectionColumnTrackErrors(section: PageSection, sectionIndex: number): TypedError[] {

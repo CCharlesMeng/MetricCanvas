@@ -9,6 +9,8 @@
  *  - `$id` is scoped to `https://metriccanvas/page/authoring/v<currentVersion>`
  */
 
+import { unescapePointer } from './json-pointer';
+
 export type JsonSchemaObject = Record<string, unknown>;
 
 const DEFINITIONS_REF_PREFIX = '#/definitions/';
@@ -27,7 +29,7 @@ function refDefinitionName(ref: unknown): string | undefined {
   if (raw.includes('/')) {
     return undefined;
   }
-  return raw.replaceAll('~1', '/').replaceAll('~0', '~');
+  return unescapePointer(raw);
 }
 
 function isDeprecatedNode(

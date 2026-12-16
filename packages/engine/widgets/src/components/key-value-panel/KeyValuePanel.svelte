@@ -1,9 +1,9 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { getContext } from 'svelte';
   import Skeleton from '../../shared/Skeleton.svelte';
   import { hasDisplayValue } from '../../shared/formatting/value-format';
   import { formatRowFieldValue, fieldUnitText } from '../../shared/formatting/field-presentation';
-  import { getContext } from 'svelte';
   import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const readLocale = useRuntimeLocale();

@@ -27,7 +27,7 @@ export function pathResolver(tree) {
   };
   const configs = new Map();
   function optionsFor(file) {
-    const config = file.split('/').slice(0, 2).join('/') + '/tsconfig.json';
+    const config = `${file.split('/').slice(0, 2).join('/')}/tsconfig.json`;
     if (!tree.has(config)) {
       return {};
     }
@@ -44,15 +44,16 @@ export function pathResolver(tree) {
   return (name, file) => {
     const options = optionsFor(file);
     if (!options.paths && !options.baseUrl) {
-      return;
+      return undefined;
     }
-    const result = ts.resolveModuleName(name, '/repo/' + file, options, host).resolvedModule;
+    const result = ts.resolveModuleName(name, `/repo/${file}`, options, host).resolvedModule;
     if (result) {
       return entry(result.resolvedFileName);
     }
     if (Object.keys(options.paths ?? {}).some((pattern) => matchesAlias(name, pattern))) {
-      throw Error(file + ': unresolved tsconfig path ' + name);
+      throw Error(`${file}: unresolved tsconfig path ${name}`);
     }
+    return undefined;
   };
 }
 

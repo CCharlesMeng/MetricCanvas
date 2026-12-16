@@ -19,7 +19,7 @@
   - `snapshot-read/read-combined.ts`：`executeCombined`，执行 `pagedJoin` / `pagedUnion` 组合数据源（分页归并、异常恢复、屏幕进度、视图修正与初始快照捕获）。
 - **范围、优先级与专项辅助**
   - `range-policy.ts`：`reusableInitialSnapshot`、`checkOrdinaryRange`、`fetchComplete`、`SourceRangeError`，守卫内嵌初始行复用条件、行上限与完整性校验。
-  - `candidate-priority.ts`：`candidateQueryRunner`、`candidateUnionReader`，保证前台交互读取优先调度并中止过期的后台/旧代次请求。
+  - `candidate-priority.ts`：`candidateQueryRunner`、`candidateUnionReader`，前台交互读取优先于后台读取。候选查询用同一份选项传递后台标记与进度回调，复用键不含这两项。取消信号仍属于各自订阅，最后一个订阅离开才中止共享请求。
   - `column-candidates.ts`：`createColumnCandidatesReader`，驱动列头候选分页加载与渐进回调。
   - `slot-search.ts` / `slot-search-read.ts` / `slot-search-batches.ts`：`createTableSlotSearchReader` 与 `mainTableSearch`，完成跨数据槽表格搜索的完整物化与缓存。
   - `pinned-views.ts`：`resolvePinnedSourcePlans`，为声明了 `pinnedTop.followFilters: true` 的表格推导置顶汇总源的表头筛选/搜索下推视图与 `pagedUnion` `byMember` 成员裁剪计划。

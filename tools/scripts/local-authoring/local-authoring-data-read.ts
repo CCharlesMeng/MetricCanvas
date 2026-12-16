@@ -3,7 +3,7 @@ import {
   type DataReadOptions,
 } from '../../../metriccanvas-authoring/core/page/data-read';
 import { queryPage } from './local-authoring-query-budget';
-type Json = Record<string, any>;
+type Json = Record<string, unknown>;
 const readingFlags = ['--at', '--select', '--field', '--source', '--cursor'];
 
 function single(options: Record<string, string[]>, key: string): string | undefined {

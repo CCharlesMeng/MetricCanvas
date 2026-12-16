@@ -8,7 +8,7 @@ import {
   querySnapshotSchema,
 } from './validation-policy';
 
-const VALUE_DOMAIN_PATTERN = /取值域[:：]([^。]+)/;
+const VALUE_DOMAIN_PATTERN = /取值域[:：](?<domain>[^。]+)/;
 
 export interface DataContextIssue {
   code: string;
@@ -61,8 +61,8 @@ export interface SemanticSurface {
   ambiguousMetrics: ReadonlyMap<string, string[]>;
   ambiguousDimensions: ReadonlyMap<string, string[]>;
   ambiguousMeasures: ReadonlyMap<string, string[]>;
-  metric(name: string): SemanticMetric | undefined;
-  dimension(name: string): SemanticDimension | undefined;
+  metric: (name: string) => SemanticMetric | undefined;
+  dimension: (name: string) => SemanticDimension | undefined;
 }
 
 export interface DataContext {
@@ -70,7 +70,7 @@ export interface DataContext {
   surfacesByDomain: ReadonlyMap<string, SemanticSurface>;
   metricEntries: MetricEntry[];
   dimensionEntries: DimensionEntry[];
-  surface(businessDomain: string): SemanticSurface | undefined;
+  surface: (businessDomain: string) => SemanticSurface | undefined;
 }
 
 const rawSchema = dataContextSchemaJson as unknown as Record<string, unknown>;
@@ -120,7 +120,7 @@ function validateSnapshotSchema(
   value: unknown,
   policy?: QueryValidationPolicy,
 ): DataContextIssue[] {
-  let validator;
+  let validator: typeof neutralValidator;
   if (!policy) {
     validator = neutralValidator;
   } else if (policy.strict) {
@@ -140,11 +140,11 @@ function validateSnapshotSchema(
 }
 
 function parseValueDomain(description: string): string[] | null {
-  const match = VALUE_DOMAIN_PATTERN.exec(description);
-  if (!match?.[1]) {
+  const domain = VALUE_DOMAIN_PATTERN.exec(description)?.groups?.domain;
+  if (!domain) {
     return null;
   }
-  const values = match[1]
+  const values = domain
     .split('、')
     .map((part): string => part.trim())
     .filter((part): boolean => part.length > 0);
@@ -162,7 +162,7 @@ function parseGranularities(raw: unknown, isTime: boolean): string[] {
 }
 
 function stringList(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.map((item): string => String(item)) : [];
+  return Array.isArray(raw) ? raw.map((item: unknown): string => String(item)) : [];
 }
 
 function sameStringArray(left: string[] | null, right: string[] | null): boolean {
@@ -314,9 +314,9 @@ function projectSurface(schema: Record<string, unknown>): SemanticSurface {
 
   projectSchemaMetrics(Array.isArray(schema.metrics) ? schema.metrics : [], metrics, metricAliases);
 
-  const objects = Array.isArray(schema.objects) ? schema.objects : [];
+  const objects: unknown[] = Array.isArray(schema.objects) ? schema.objects : [];
   for (const rawObject of objects) {
-    const fields = isRecord(rawObject) && Array.isArray(rawObject.fields) ? rawObject.fields : [];
+    const fields: unknown[] = isRecord(rawObject) && Array.isArray(rawObject.fields) ? rawObject.fields : [];
     for (const rawField of fields) {
       if (isRecord(rawField)) {
         projectObjectField(rawField, dimensions, dimensionAliases, measures, measureAliases);
@@ -337,7 +337,7 @@ function projectSurface(schema: Record<string, unknown>): SemanticSurface {
 
 function metricEntriesForSchema(schema: Record<string, unknown>): MetricEntry[] {
   const businessDomain = String(schema.name);
-  const rawMetrics = Array.isArray(schema.metrics) ? schema.metrics : [];
+  const rawMetrics: unknown[] = Array.isArray(schema.metrics) ? schema.metrics : [];
   const entries: MetricEntry[] = [];
   for (const rawMetric of rawMetrics) {
     if (!isRecord(rawMetric)) {
@@ -378,9 +378,9 @@ function dimensionEntryFromField(
 function dimensionEntriesForSchema(schema: Record<string, unknown>): DimensionEntry[] {
   const businessDomain = String(schema.name);
   const entries: DimensionEntry[] = [];
-  const objects = Array.isArray(schema.objects) ? schema.objects : [];
+  const objects: unknown[] = Array.isArray(schema.objects) ? schema.objects : [];
   for (const rawObject of objects) {
-    const fields = isRecord(rawObject) && Array.isArray(rawObject.fields) ? rawObject.fields : [];
+    const fields: unknown[] = isRecord(rawObject) && Array.isArray(rawObject.fields) ? rawObject.fields : [];
     for (const rawField of fields) {
       if (!isRecord(rawField)) {
         continue;
@@ -405,17 +405,17 @@ export function parseDataContext(
   const surfaces = new Map<string, SemanticSurface>();
   const metricEntries: MetricEntry[] = [];
   const dimensionEntries: DimensionEntry[] = [];
-  const environments = Array.isArray(value.executionEnvironments)
+  const environments: unknown[] = Array.isArray(value.executionEnvironments)
     ? value.executionEnvironments
     : [];
 
   for (const rawEnv of environments) {
-    const schemas = isRecord(rawEnv) && Array.isArray(rawEnv.schemas) ? rawEnv.schemas : [];
-    for (const rawSchema of schemas) {
-      if (!isRecord(rawSchema)) {
+    const schemas: unknown[] = isRecord(rawEnv) && Array.isArray(rawEnv.schemas) ? rawEnv.schemas : [];
+    for (const schemaEntry of schemas) {
+      if (!isRecord(schemaEntry)) {
         continue;
       }
-      const surface = projectSurface(rawSchema);
+      const surface = projectSurface(schemaEntry);
       if (surfaces.has(surface.businessDomain)) {
         return {
           context: null,
@@ -429,8 +429,8 @@ export function parseDataContext(
         };
       }
       surfaces.set(surface.businessDomain, surface);
-      metricEntries.push(...metricEntriesForSchema(rawSchema));
-      dimensionEntries.push(...dimensionEntriesForSchema(rawSchema));
+      metricEntries.push(...metricEntriesForSchema(schemaEntry));
+      dimensionEntries.push(...dimensionEntriesForSchema(schemaEntry));
     }
   }
 

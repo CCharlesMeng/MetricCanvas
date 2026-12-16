@@ -28,7 +28,7 @@ const WORKFLOW_FORBIDDEN_DSL_TOKENS = [
 ];
 
 const KNOWLEDGE_WORKFLOW_STEP_RE = /snapshot-attempt|finish-edit|第一步|第二步/;
-const KNOWLEDGE_VERSION_HISTORY_RE = /6\.\d+\s*(起|新增|支持)/;
+const KNOWLEDGE_VERSION_HISTORY_RE = /6\.\d+\s*(?:起|新增|支持)/;
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'));
@@ -383,7 +383,7 @@ function buildComponentDefMap(authoringSchema) {
   return map;
 }
 
-function validateCardPropsLiterals(ajv, profile, compType, text, def, definitions, violations) {
+function validateCardPropsLiterals({ ajv, profile, compType, text, def, definitions }, violations) {
   const propsSchema = def?.properties?.props;
   for (const match of text.matchAll(PROPS_LITERAL_RE)) {
     const [, propName, rawLiteral] = match;
@@ -410,15 +410,7 @@ function validateCardPropsLiterals(ajv, profile, compType, text, def, definition
   }
 }
 
-function validateCardAutoJsonBlocks(
-  ajv,
-  profile,
-  compType,
-  text,
-  defName,
-  definitions,
-  violations,
-) {
+function validateCardAutoJsonBlocks({ ajv, profile, compType, text, defName, definitions }, violations) {
   const startIdx = text.indexOf(AUTO_START_MARKER);
   const endIdx = text.indexOf(AUTO_END_MARKER);
   if (startIdx < 0 || endIdx <= startIdx) {
@@ -472,16 +464,15 @@ export function checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 
       continue;
     }
     const text = readFileSync(join(compDir, file), 'utf8');
-    validateCardPropsLiterals(ajv, profile, compType, text, entry.def, definitions, violations);
-    validateCardAutoJsonBlocks(
+    const context = {
       ajv,
       profile,
       compType,
       text,
-      entry.defName,
       definitions,
-      violations,
-    );
+    };
+    validateCardPropsLiterals({ ...context, def: entry.def }, violations);
+    validateCardAutoJsonBlocks({ ...context, defName: entry.defName }, violations);
   }
   return violations;
 }

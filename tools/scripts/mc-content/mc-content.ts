@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { requiredOutput } from '../authoring-contracts/output-map';
+import { outputJson as json, requiredOutput, sha256 as hash } from '../authoring-contracts/output-map';
 import {
   pageCapabilities,
   supportedVersions,
@@ -27,8 +26,6 @@ type ContractSnapshot = Parameters<typeof addMcKnowledge>[3] & {
   patterns: unknown;
   publicSources: string[];
 };
-const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
-const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 
 export async function copyTree(root: string, prefix = ''): Promise<Outputs> {
   const outputs: Outputs = new Map();
@@ -196,7 +193,7 @@ function addLayoutQueryRefs(outputs: Outputs): void {
         continue;
       }
       const key = Object.keys(index.layout).find(
-        (key): boolean => index.layout[key] === `layouts/${variant.templateFile}`,
+        (layoutKey): boolean => index.layout[layoutKey] === `layouts/${variant.templateFile}`,
       );
       if (!key) {
         throw new Error(`Layout template is not indexed: ${variant.templateFile}`);
@@ -273,19 +270,78 @@ export interface McContentBuildResult {
   verifyDiskCoverage: () => Promise<void>;
 }
 
+function addContractFiles(outputs: Outputs, graph: McBuildGraph): void {
+  outputs.set('protocols/page-schema.json', requiredOutput(graph.product, 'page/schema.json'));
+  outputs.set(
+    'protocols/page-schema.authoring.json',
+    requiredOutput(graph.product, 'page/schema.authoring.json'),
+  );
+  for (const [file, text] of graph.product) {
+    if (!file.startsWith('page/reference/')) {
+      outputs.set(`product-contracts/${file}`, text);
+    }
+  }
+  for (const [file, text] of graph.authoring) {
+    outputs.set(
+      `authoring-contracts/${file}`,
+      file.endsWith('.md')
+        ? text.replace(
+            /\[([^\]]+)\]\((?:\.\.\/){2,}[^)]+\)/g,
+            '$1 (repository evidence; not an installed dependency)',
+          )
+        : text,
+    );
+  }
+}
+
+async function addProtocolFiles(root: string, outputs: Outputs): Promise<void> {
+  outputs.set(
+    'protocols/data-context.md',
+    (await readFile(path.join(root, 'docs/schema-metadata.md'), 'utf8'))
+      .replaceAll('../PAGE-METADATA.md', '../references/page-metadata/README.md')
+      .replaceAll('./schema-metadata.schema.json', '../product-contracts/data-context/schema.json')
+      .replaceAll('./examples/schema-metadata.example.json', 'data-context-example.json')
+      .replace(
+        /\[([^\]]+)\]\(\.\/adr\/[^)]+\)/g,
+        '$1 (historical provenance; not an installed dependency)',
+      ),
+  );
+  outputs.set(
+    'protocols/data-context-example.json',
+    await readFile(path.join(root, 'docs/examples/schema-metadata.example.json'), 'utf8'),
+  );
+  outputs.set(
+    'protocols/version-policy.json',
+    json({
+      ...versionPolicy,
+      readableVersions: supportedVersions(),
+      capabilities: Object.fromEntries(
+        Object.entries(pageCapabilities).map(([id, item]): [string, { minor: number; description: string; legacyReadable: boolean }] => [
+          id,
+          {
+            minor: item.minor,
+            description: item.description,
+            legacyReadable: !('legacyReadable' in item) || item.legacyReadable !== false,
+          },
+        ]),
+      ),
+    }),
+  );
+}
+
 /** The active Python contract and the product policy are exported, never re-authored. */
 export async function buildMcContentBundle(
   root: string,
-  graph: McBuildGraph,
+  sourceGraph: McBuildGraph,
 ): Promise<McContentBuildResult> {
   const bundle = path.join(root, 'metriccanvas-authoring');
   const authored = await copyTree(path.join(bundle, 'contracts/authored'));
-  graph = {
-    ...graph,
+  const graph: McBuildGraph = {
+    ...sourceGraph,
     authoring: new Map(
       [...authored]
         .map(([file, text]): [string, string] => [`authored/${file}`, text] as [string, string])
-        .concat([...graph.authoring]),
+        .concat([...sourceGraph.authoring]),
     ),
   };
   const raw: ContractSnapshot = JSON.parse(
@@ -334,60 +390,9 @@ export async function buildMcContentBundle(
     pageErrorTypes: raw.pageErrorTypes,
   });
   outputs.set('mc-closed-sets/snapshot.json', snapshot);
-  outputs.set('protocols/page-schema.json', requiredOutput(graph.product, 'page/schema.json'));
-  outputs.set(
-    'protocols/page-schema.authoring.json',
-    requiredOutput(graph.product, 'page/schema.authoring.json'),
-  );
-  for (const [file, text] of graph.product) {
-    if (!file.startsWith('page/reference/')) {
-      outputs.set(`product-contracts/${file}`, text);
-    }
-  }
-  for (const [file, text] of graph.authoring) {
-    outputs.set(
-      `authoring-contracts/${file}`,
-      file.endsWith('.md')
-        ? text.replace(
-            /\[([^\]]+)\]\((?:\.\.\/){2,}[^)]+\)/g,
-            '$1 (repository evidence; not an installed dependency)',
-          )
-        : text,
-    );
-  }
+  addContractFiles(outputs, graph);
   await addMcKnowledge(root, outputs, graph.product, raw);
-  outputs.set(
-    'protocols/data-context.md',
-    (await readFile(path.join(root, 'docs/schema-metadata.md'), 'utf8'))
-      .replaceAll('../PAGE-METADATA.md', '../references/page-metadata/README.md')
-      .replaceAll('./schema-metadata.schema.json', '../product-contracts/data-context/schema.json')
-      .replaceAll('./examples/schema-metadata.example.json', 'data-context-example.json')
-      .replace(
-        /\[([^\]]+)\]\(\.\/adr\/[^)]+\)/g,
-        '$1 (historical provenance; not an installed dependency)',
-      ),
-  );
-  outputs.set(
-    'protocols/data-context-example.json',
-    await readFile(path.join(root, 'docs/examples/schema-metadata.example.json'), 'utf8'),
-  );
-  outputs.set(
-    'protocols/version-policy.json',
-    json({
-      ...versionPolicy,
-      readableVersions: supportedVersions(),
-      capabilities: Object.fromEntries(
-        Object.entries(pageCapabilities).map(([id, item]): [string, { minor: number; description: string; legacyReadable: boolean }] => [
-          id,
-          {
-            minor: item.minor,
-            description: item.description,
-            legacyReadable: !('legacyReadable' in item) || item.legacyReadable !== false,
-          },
-        ]),
-      ),
-    }),
-  );
+  await addProtocolFiles(root, outputs);
   addAtoms(outputs, raw, 'active platform_mcp.py');
   await addPageTools(root, outputs);
   outputs.set('runtime/schema-catalog.json', json(schemaCatalog(outputs)));

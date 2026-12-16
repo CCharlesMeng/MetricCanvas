@@ -67,7 +67,9 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
   if (!output) {
     return undefined;
   }
-  const inverse = new Map(Object.entries(fieldMap).map(([before, after]): [string, string] => [after, before]));
+  const inverse = new Map(
+    Object.entries(fieldMap).map(([before, after]): [string, string] => [after, before]),
+  );
   const groupBy = output.map((id): string | undefined => inverse.get(id));
   if (groupBy.some((id): id is undefined => id === undefined)) {
     return undefined;
@@ -79,10 +81,17 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
 export function rebindScopeIssues(
   before: Json,
   record: Json,
-  fieldMap: Record<string, string>,
-  baselineScope: Json | undefined,
-  documentSha256: string,
-  sourceId: string,
+  {
+    fieldMap,
+    baselineScope,
+    documentSha256,
+    sourceId,
+  }: {
+    fieldMap: Record<string, string>;
+    baselineScope: Json | undefined;
+    documentSha256: string;
+    sourceId: string;
+  },
 ): AnalysisIssue[] {
   const observed = queryScope(before);
   const after = declaredScope(record, fieldMap);
@@ -146,7 +155,9 @@ function replacementScopeIssues(
   record: Json,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
-  const inverse = new Map(Object.entries(fieldMap).map(([oldId, newId]): [string, string] => [newId, oldId]));
+  const inverse = new Map(
+    Object.entries(fieldMap).map(([oldId, newId]): [string, string] => [newId, oldId]),
+  );
   const actual = {
     groupBy: query.groupBy.map((id: string): string | undefined => inverse.get(id)).sort(),
     time: query.time,
@@ -170,10 +181,12 @@ function replacementScopeIssues(
       ),
     );
   }
-  const filters = record.request.filters.map((filter: Json): { dim_name: unknown; dim_value_list: unknown } => ({
-    dim_name: filter.dimension,
-    dim_value_list: filter.values,
-  }));
+  const filters = record.request.filters.map(
+    (filter: Json): { dim_name: unknown; dim_value_list: unknown } => ({
+      dim_name: filter.dimension,
+      dim_value_list: filter.values,
+    }),
+  );
   if (canonicalizeJson(filters) !== canonicalizeJson(query.fixedFilters)) {
     issues.push(
       issue(
@@ -192,7 +205,8 @@ function fixedFilterIssues(before: Json | undefined, after: Json): AnalysisIssue
   }
   return ['fixedFilters', 'fixedMetrics']
     .filter((key): boolean => canonicalizeJson(before[key]) !== canonicalizeJson(after[key]))
-    .map((key): AnalysisIssue =>
-      issue('REBIND_SCOPE_MISMATCH', '/resultRef', `Replacement changes preserved ${key}`),
+    .map(
+      (key): AnalysisIssue =>
+        issue('REBIND_SCOPE_MISMATCH', '/resultRef', `Replacement changes preserved ${key}`),
     );
 }

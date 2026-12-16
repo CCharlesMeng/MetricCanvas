@@ -18,11 +18,11 @@ const charts = [
   ['contract-decision-site', 'contract-decision-trend'],
 ] as const;
 
-type RegionSetup = {
+interface RegionSetup {
   filters: ReturnType<typeof initialFilterValues>;
   presentation: ReturnType<typeof compilePresentation>;
   query: (id: string) => ReturnType<typeof composeEffectiveQuery>;
-};
+}
 
 function setup(region: string): RegionSetup {
   const parsed = parsePage(

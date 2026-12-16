@@ -51,7 +51,7 @@ export function filterText(
     case 'timeRange':
       return formatPeriod({ start: value.from, end: value.to }, locale);
     case 'dimension':
-      return value.values.length ? value.values.join(ui.listSeparator) : DEFAULT_NULL_TEXT;
+      return value.values.length > 0 ? value.values.join(ui.listSeparator) : DEFAULT_NULL_TEXT;
     case 'boolean':
       return formatValue(value.value, reference.format, DEFAULT_NULL_TEXT, { locale });
     case 'search':

@@ -108,9 +108,14 @@ export interface AuthoringPublicationOptions {
   scope(): string;
 }
 
-export const sameCanonicalJson = (a: unknown, b: unknown): boolean =>
-  canonicalizeJson(a) === canonicalizeJson(b);
-export const isValidPageStructure = (value: unknown): boolean => validate(value).length === 0;
+export function sameCanonicalJson(a: unknown, b: unknown): boolean {
+  return canonicalizeJson(a) === canonicalizeJson(b);
+}
+
+export function isValidPageStructure(value: unknown): boolean {
+  return validate(value).length === 0;
+}
+
 export const publicationStructureOptions = { validatePageStructure: isValidPageStructure };
 
 export function requireNoPublicationIssues(issues: Array<{ code: string; path: string }>): void {

@@ -109,13 +109,22 @@ export function mapOption(
   data: MainDataSlots,
   props: MapChartProps,
   centers: ReadonlyMap<string, [number, number]>,
-  projection?: MapProjectionRect,
-  compact = false,
-  scale?: ColorList,
-  /** 地域概览定位针由 Svelte 资源管线解析，纯 option 层只消费 URL。 */
-  regionalPinUrl?: string,
-  geography?: ReturnType<typeof mapRows>,
-  locale?: string,
+  {
+    projection,
+    compact = false,
+    scale,
+    regionalPinUrl,
+    geography,
+    locale,
+  }: {
+    projection?: MapProjectionRect;
+    compact?: boolean;
+    scale?: ColorList;
+    /** 地域概览定位针由 Svelte 资源管线解析，纯 option 层只消费 URL。 */
+    regionalPinUrl?: string;
+    geography?: ReturnType<typeof mapRows>;
+    locale?: string;
+  } = {},
 ): EChartsOption {
   const activeLocale = currentWidgetLocale(locale);
   const rows = slotRows(data.main);
@@ -169,7 +178,7 @@ export function mapOption(
   /* 档位既是图例的档,也是着色的档:声明了 `legend` 就按档位取色,不再把取值
      区间均分。没有分档色板(报表形态)时档位无色可配,退回原来的连续渐变。 */
   const levels = props.legend ? mapLegendLevels(props.legend.bands, scale) : undefined;
-  const pieces = levels && scale ? mapLegendPieces(levels) : undefined;
+  const pieces = levels != null && scale != null ? mapLegendPieces(levels) : undefined;
 
   const resolvedLocations = {
     ...locations,
@@ -338,7 +347,7 @@ function mapPointLabel(
       if (finiteNumber(metric) === undefined) {
         return label;
       }
-      return `${label} {metric|${formatChartNumber(metric, value.format, value.missingText, value.unit, undefined, locale)}}`;
+      return `${label} {metric|${formatChartNumber(metric, { format: value.format, missingText: value.missingText, unit: value.unit, locale })}}`;
     },
   };
 }
@@ -407,14 +416,12 @@ function mapTooltip(
     return {
       trigger: 'item',
       valueFormatter: (raw: unknown): string =>
-        formatChartNumber(
-          mapFormatterValue(raw),
-          value.format ?? 'number',
-          value.missingText,
-          value.unit,
-          undefined,
+        formatChartNumber(mapFormatterValue(raw), {
+          format: value.format ?? 'number',
+          missingText: value.missingText,
+          unit: value.unit,
           locale,
-        ),
+        }),
     };
   }
   return {
@@ -426,14 +433,12 @@ function mapTooltip(
         [
           {
             label: value.label,
-            value: formatChartNumber(
-              row ? value.read(row) : undefined,
-              value.format,
-              value.missingText,
-              value.unit,
-              undefined,
+            value: formatChartNumber(row ? value.read(row) : undefined, {
+              format: value.format,
+              missingText: value.missingText,
+              unit: value.unit,
               locale,
-            ),
+            }),
           },
           ...mapTooltipRows(row, fields, locale),
         ],

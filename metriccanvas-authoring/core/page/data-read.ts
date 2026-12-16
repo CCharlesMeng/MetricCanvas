@@ -4,16 +4,17 @@ import {
   affectedSourceIds,
   conditionSourceIds,
 } from '../../../packages/page/src/query/data-source-references';
-import { scanPageData, type DataUse } from './data-scan';
+import type { DataUse, Json } from './analysis-types';
+import { scanPageData } from './data-scan';
 import {
   configReading,
+  isObjectRecord,
   contractReading,
   sampleReading,
   fieldContractItems,
 } from './data-read-values';
 import { within, fieldLocation, pointerValue } from './data-read-location';
 
-type Json = Record<string, any>;
 export interface DataReadOptions {
   at?: string;
   component?: string;
@@ -50,13 +51,13 @@ function selectedLocation(
     throw new TypeError('Select exactly one --at or unique --component');
   }
   if (options.component !== undefined) {
-    const matches = locations.filter((location): boolean => location.id === options.component);
-    if (matches.length !== 1) {
+    const componentMatches = locations.filter((location): boolean => location.id === options.component);
+    if (componentMatches.length !== 1) {
       throw new TypeError(
         'Component id is missing or ambiguous; use the component directory and an exact --at',
       );
     }
-    return matches[0];
+    return componentMatches[0];
   }
   const at = options.at;
   if (at === undefined) {
@@ -99,25 +100,34 @@ function selectedUses(page: Json, uses: DataUse[], at: string): DataUse[] {
   return uses.filter((use): boolean => within(use.path, at) && trustedUse(page, use));
 }
 
-function graphSource(definition: Json): boolean {
-  const source = definition?.source;
-  if (!source || typeof source.type !== 'string') {
+function graphQuery(query: unknown): boolean {
+  const bindings = isObjectRecord(query) ? query.resultBindings : undefined;
+  return Boolean(query && (!bindings || Array.isArray(bindings)));
+}
+
+function graphSource(definition: unknown): boolean {
+  if (!isObjectRecord(definition)) {
+    return false;
+  }
+  const source = definition.source;
+  if (!isObjectRecord(source) || typeof source.type !== 'string') {
     return false;
   }
   if (definition.compute !== undefined && !Array.isArray(definition.compute)) {
     return false;
   }
   if (source.type === 'query') {
-    return Boolean(
-      source.query && (!source.query.resultBindings || Array.isArray(source.query.resultBindings)),
-    );
+    return graphQuery(source.query);
   }
   if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
     return Boolean(
       source.members &&
         Object.values(source.members).every(
-          (member): boolean =>
-            !!member && typeof member === 'object' && 'source' in member && typeof member.source === 'string',
+          (member: unknown): boolean =>
+            !!member &&
+            typeof member === 'object' &&
+            'source' in member &&
+            typeof member.source === 'string',
         ),
     );
   }
@@ -126,18 +136,20 @@ function graphSource(definition: Json): boolean {
 function graphSources(page: Json): Json {
   return Object.fromEntries(
     Object.entries(page.dataSources ?? {}).filter(([, definition]): boolean =>
-      graphSource(definition as Json),
+      graphSource(definition),
     ),
   );
 }
 function sourceIds(page: Json, uses: DataUse[], selected: DataReadLocation): string[] {
-  const slots = selected.component.data;
+  const slots: unknown = selected.component.data;
   const direct = Object.values(
     slots && typeof slots === 'object' && !Array.isArray(slots) ? slots : {},
-  ).filter((id): id is string => typeof id === 'string' && id.length > 0);
+  ).filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
   const seeds = [
     ...direct,
-    ...uses.flatMap((use): string[] => (typeof use.source === 'string' && use.source ? [use.source] : [])),
+    ...uses.flatMap((use): string[] =>
+      typeof use.source === 'string' && use.source ? [use.source] : [],
+    ),
   ];
   const ids = seeds.flatMap((id): string[] => [
     ...conditionSourceIds({ dataSources: graphSources(page) }, id),
@@ -172,33 +184,41 @@ function fieldItems(
   }
   return items;
 }
-type BindingItem = {
-  recordListField?: string | undefined;
-  field?: string | undefined;
-  slot?: string | undefined;
-  source?: string | undefined;
+interface BindingItem {
+  recordListField?: string;
+  field?: string;
+  slot?: string;
+  source?: string;
   at: string;
   kind: string;
-};
+}
 
 function bindingItems(uses: DataUse[], fields: string[] | undefined): Json[] {
   return uses
     .filter((use): boolean => !fields || fields.includes(use.field ?? ''))
-    .map((use): BindingItem => ({
-      at: use.path,
-      kind: use.kind,
-      ...(use.source === undefined ? {} : { source: use.source }),
-      ...(use.slot === undefined ? {} : { slot: use.slot }),
-      ...(use.field === undefined ? {} : { field: use.field }),
-      ...(use.recordListField === undefined ? {} : { recordListField: use.recordListField }),
-    }));
+    .map(
+      (use): BindingItem => ({
+        at: use.path,
+        kind: use.kind,
+        ...(use.source === undefined ? {} : { source: use.source }),
+        ...(use.slot === undefined ? {} : { slot: use.slot }),
+        ...(use.field === undefined ? {} : { field: use.field }),
+        ...(use.recordListField === undefined ? {} : { recordListField: use.recordListField }),
+      }),
+    );
 }
 function consumerItems(uses: DataUse[], ids: string[], locations: DataReadLocation[]): Json[] {
   return locations
     .filter((location): boolean =>
-      uses.some((use): boolean => ids.includes(use.source ?? '') && within(use.path, location.path)),
+      uses.some(
+        (use): boolean => ids.includes(use.source ?? '') && within(use.path, location.path),
+      ),
     )
-    .map(({ id, type, path }): { componentId: string; type: string; at: string } => ({ componentId: id, type, at: path }));
+    .map(({ id, type, path }): { componentId: string; type: string; at: string } => ({
+      componentId: id,
+      type,
+      at: path,
+    }));
 }
 function validateFacet(options: DataReadOptions): void {
   if (!['config', 'bindings', 'fields', 'consumers', 'samples'].includes(options.select)) {
@@ -217,8 +237,13 @@ function validateFacet(options: DataReadOptions): void {
 }
 function bindingGaps(scan: ReturnType<typeof scanPageData>, at: string): Json[] {
   return scan.diagnostics
-    .filter((diagnostic): boolean => typeof diagnostic.path === 'string' && within(diagnostic.path, at))
-    .map((diagnostic): { type: unknown; at: string } => ({ type: diagnostic.type, at: diagnostic.path }));
+    .filter(
+      (diagnostic): boolean => typeof diagnostic.path === 'string' && within(diagnostic.path, at),
+    )
+    .map((diagnostic): { type: unknown; at: string } => ({
+      type: diagnostic.type,
+      at: diagnostic.path,
+    }));
 }
 function pageMetadata(page: Json): Json {
   const keys = ['id', 'schemaVersion', 'layout'];
@@ -231,8 +256,8 @@ function pageMetadata(page: Json): Json {
   };
 }
 function sourceItems(scan: ReturnType<typeof scanPageData>, ids: string[]): Json[] {
-  return ids.map((id): { status?: string | undefined; kind: string; id: string; type: string } => {
-    const type = scan.sources[id]?.source?.type;
+  return ids.map((id): { status?: string; kind: string; id: string; type: string } => {
+    const type: unknown = scan.sources[id]?.source?.type;
     const known = typeof type === 'string' && type.length > 0 && type.length <= 40;
     return {
       kind: 'source',
@@ -244,19 +269,33 @@ function sourceItems(scan: ReturnType<typeof scanPageData>, ids: string[]): Json
 }
 function readBase(
   page: Json,
-  options: DataReadOptions,
-  at: string,
-  componentAt: string,
-  scan: ReturnType<typeof scanPageData>,
-  ids: string[],
+  {
+    options,
+    at,
+    componentAt,
+    scan,
+    ids,
+  }: {
+    options: DataReadOptions;
+    at: string;
+    componentAt: string;
+    scan: ReturnType<typeof scanPageData>;
+    ids: string[];
+  },
 ): Json {
   const gaps = bindingGaps(scan, at);
   const missing = sourceItems(scan, ids)
     .filter((item): boolean => item.status === 'unknown')
-    .map((item): { type: string; source: unknown } => ({ type: 'UNKNOWN_SOURCE', source: item.id }));
+    .map((item): { type: string; source: unknown } => ({
+      type: 'UNKNOWN_SOURCE',
+      source: item.id,
+    }));
   const graphGaps = ids
     .filter((id): boolean => !graphSource(page.dataSources?.[id]))
-    .map((source): { type: string; source: string } => ({ type: 'UNRESOLVED_SOURCE_GRAPH', source }));
+    .map((source): { type: string; source: string } => ({
+      type: 'UNRESOLVED_SOURCE_GRAPH',
+      source,
+    }));
   const unresolved =
     options.select !== 'config' && gaps.length + missing.length + graphGaps.length > 0
       ? { status: 'unresolved', complete: false, unresolved: [...gaps, ...missing, ...graphGaps] }
@@ -283,7 +322,13 @@ export function readPageData(page: Json, schema: Json, options: DataReadOptions)
   if (options.source && !ids.includes(options.source)) {
     throw new TypeError('Selected source is outside the component reading scope');
   }
-  const base = readBase(page, options, at, selected.path, scan, ids);
+  const base = readBase(page, {
+    options,
+    at,
+    componentAt: selected.path,
+    scan,
+    ids,
+  });
   switch (options.select) {
     case 'config':
       return { ...base, ...configReading(page, at) };

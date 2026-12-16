@@ -38,7 +38,10 @@ describe('筛选栏可见性', (): void => {
   it('缺省可见，visible: false 只从控件区消失', (): void => {
     const declarations = [dimension('region'), dimension('hidden', false), dimension('team', true)];
 
-    expect(visibleFilterDeclarations(declarations).map((d): string => d.id)).toEqual(['region', 'team']);
+    expect(visibleFilterDeclarations(declarations).map((d): string => d.id)).toEqual([
+      'region',
+      'team',
+    ]);
   });
 
   it('全部隐藏时整条筛选栏不渲染', (): void => {
@@ -207,8 +210,17 @@ describe('control writes to the applied filter state', (): void => {
         from: '2026-01-01',
         to: '2026-01-31',
       });
-      writeTimePointFilter(status, declarations, state, 'as-of', 'month', '2026-01');
-      writeBooleanFilter(status, declarations, null, state, 'enabled', true);
+      writeTimePointFilter(status, declarations, state, {
+        filterId: 'as-of',
+        granularity: 'month',
+        value: '2026-01',
+      });
+      writeBooleanFilter(status, declarations, {
+        presentation: null,
+        filterState: state,
+        filterId: 'enabled',
+        checked: true,
+      });
       writeSearchFilter(status, state, 'search', 'A');
       writeNumberRangeFilter(status, state, 'amount', { from: 0 });
     }
@@ -231,9 +243,19 @@ describe('control writes to the applied filter state', (): void => {
     });
     writeDimensionFilter(ready, state, dimensionFilter, []);
     expect(write).toHaveBeenLastCalledWith('city', null);
-    writeBooleanFilter(ready, declarations, null, state, 'enabled', true);
+    writeBooleanFilter(ready, declarations, {
+      presentation: null,
+      filterState: state,
+      filterId: 'enabled',
+      checked: true,
+    });
     expect(write).toHaveBeenCalledTimes(2);
-    writeBooleanFilter(ready, declarations, presentation, state, 'enabled', false);
+    writeBooleanFilter(ready, declarations, {
+      presentation,
+      filterState: state,
+      filterId: 'enabled',
+      checked: false,
+    });
     expect(write).toHaveBeenLastCalledWith('enabled', { type: 'boolean', value: false });
     writeNumberRangeFilter(ready, state, 'amount', { from: 0 });
     expect(write).toHaveBeenLastCalledWith('amount', { type: 'numberRange', from: 0 });
@@ -256,17 +278,29 @@ describe('control writes to the applied filter state', (): void => {
     });
     writeTimeRangeFilter(ready, declarations, state, 'window', null);
     writeTimeRangeFilter(ready, declarations, state, 'enabled', null);
-    writeTimePointFilter(ready, declarations, state, 'as-of', 'month', null);
+    writeTimePointFilter(ready, declarations, state, {
+      filterId: 'as-of',
+      granularity: 'month',
+      value: null,
+    });
     expect(write).not.toHaveBeenCalled();
     const leap = { from: '2024-02-29', to: '2024-03-01' };
     writeTimeRangeFilter(ready, declarations, state, 'window', leap);
-    writeTimePointFilter(ready, declarations, state, 'as-of', 'month', '2024-02');
+    writeTimePointFilter(ready, declarations, state, {
+      filterId: 'as-of',
+      granularity: 'month',
+      value: '2024-02',
+    });
     const optional = [
       { type: 'timeRange', id: 'window' },
       { type: 'timePoint', id: 'as-of', granularity: 'month' },
     ] as const;
     writeTimeRangeFilter(ready, optional, state, 'window', null);
-    writeTimePointFilter(ready, optional, state, 'as-of', 'month', null);
+    writeTimePointFilter(ready, optional, state, {
+      filterId: 'as-of',
+      granularity: 'month',
+      value: null,
+    });
     expect(write.mock.calls).toEqual([
       ['window', { type: 'timeRange', ...leap }],
       ['as-of', { type: 'timePoint', granularity: 'month', value: '2024-02' }],

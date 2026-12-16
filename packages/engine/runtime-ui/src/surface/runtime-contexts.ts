@@ -1,8 +1,8 @@
+import { setContext } from 'svelte';
 import type { SortOrders, ValueSets } from '@metriccanvas/data-execution/runtime';
 import { canonicalizeJson } from '@metriccanvas/page';
 import { chartOptionPaths, type Page } from '@metriccanvas/page/internal';
 import { setUiLocale } from '@metriccanvas/ui';
-import { setContext } from 'svelte';
 import {
   CHART_OPTION_PATHS,
   type DisplayDictionaries,

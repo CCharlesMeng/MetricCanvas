@@ -66,14 +66,11 @@ export function createDqeGateway(
       return enqueueFetchData(ctx, query, diagnosticContext, signal);
     },
     fetchColumnCandidates(request, context, signal, onProgress): Promise<ColumnCandidatesPage> {
-      return fetchColumnCandidatesWithGateway(
-        config,
-        gateway.fetchData,
-        request,
+      return fetchColumnCandidatesWithGateway(config, gateway.fetchData, request, {
         context,
         signal,
         onProgress,
-      );
+      });
     },
     fetchFilterCandidates: dimensionFilterCandidates(
       (dimension, options): Promise<DimensionValuesResult> =>

@@ -51,7 +51,7 @@ interface UnionReader {
     complete?: boolean,
     maxRows?: number,
   ) => Promise<{ snapshot: DataSnapshot; viewCorrection: TableQueryView | undefined }>;
-  clear(): void;
+  clear: () => void;
 }
 
 export function createUnionReader(runner: QueryRunner): UnionReader {
@@ -77,7 +77,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
             signal.reason?.name === 'TimeoutError' ? 'DQE_TIMEOUT' : 'DQE_CANCELLED',
           );
         }
-        if (attempt || !(cause instanceof CountChanged)) {
+        if (attempt > 0 || !(cause instanceof CountChanged)) {
           throw cause;
         }
       } finally {
@@ -95,7 +95,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     const requested = plan.view.pageIndex * plan.view.pageSize;
     const saved = checkpoints.get(key);
     let progress =
-      !complete && saved && saved.position <= requested
+      !complete && saved != null && saved.position <= requested
         ? cloneProgress(saved)
         : await open(plan, scope, signal);
     if (complete) {
@@ -271,7 +271,7 @@ function validateRowOrder(plan: UnionPlan, cursor: Cursor, row: Row, rowNumber: 
     throw unionError('来源扫描超过资源限制', 'DQE_QUERY_REJECTED');
   }
   cursor.seen.set(key, rowNumber);
-  if (cursor.previous && compareUnionRows(cursor.previous, row, plan.view.sort) > 0) {
+  if (cursor.previous != null && compareUnionRows(cursor.previous, row, plan.view.sort) > 0) {
     throw unionMemberError(
       plan,
       cursor.member,

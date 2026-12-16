@@ -34,4 +34,5 @@
 
 1. **复用索引**：新增规则优先读取 `PageLintIndex`，避免在规则内部重复遍历整份 `dataSources` 或 `sections`。
 2. **落位清晰**：按「数据源 / 图表 / 筛选 / 表格 / 其余组件」归入对应模块；仅在引入新组件类型时在 `cross-node-rules.ts` 的 `COMPONENT_RULE_HANDLERS` 登记。
-3. **保护诊断契约**：保持既有诊断码、JSON Pointer `path`、`relatedPaths`、`fixOptions`、输出顺序与 `ok` 阻断边界不变；新增或调整规则时在 `packages/page/tests/diagnostics-and-errors.test.ts` 补定向行为用例。
+3. 诊断路径中的动态键统一使用 [JSON Pointer 片段编解码](../json-pointer.ts)，只转义单个键。根路径、数组索引和缺失值由各自的遍历器处理。
+4. **保护诊断契约**：保持既有诊断码、JSON Pointer `path`、`relatedPaths`、`fixOptions`、输出顺序与 `ok` 阻断边界不变；新增或调整规则时在 `packages/page/tests/diagnostics-and-errors.test.ts` 补定向行为用例。

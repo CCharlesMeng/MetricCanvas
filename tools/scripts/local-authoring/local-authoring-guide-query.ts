@@ -19,7 +19,7 @@ function assertGuideOptions(options: KnowledgeQuery, command: 'find' | 'show'): 
   const unsupported = Object.keys(options).filter(
     (key): boolean => options[key as keyof KnowledgeQuery] !== undefined && !allowed.includes(key),
   );
-  if (unsupported.length) {
+  if (unsupported.length > 0) {
     throw new TypeError(`Unsupported guide ${command} option: ${unsupported.join(', ')}`);
   }
   if (options.kind !== undefined && options.kind !== 'guide') {
@@ -80,7 +80,7 @@ export function findGuides(model: QueryKnowledge, options: KnowledgeQuery): Quer
 function selectedGuide(model: QueryKnowledge, id: string | undefined): ExampleGuide {
   const guide = (model.examples ?? [])
     .flatMap((example): ExampleGuide[] => example.guides ?? [])
-    .find((guide): boolean => guide.id === id);
+    .find((candidate): boolean => candidate.id === id);
   if (!guide) {
     throw new TypeError(`Unknown guide: ${String(id)}`);
   }
@@ -100,7 +100,7 @@ export function showGuide(
     return {
       ...guideCard(guide),
       available: roles,
-      fields: Object.fromEntries(roles.map((role): [ExampleGuideRole, 'provided' | 'not-provided'] => [role, guide.fields[role].status])),
+      fields: Object.fromEntries(roles.map((fieldRole): [ExampleGuideRole, 'provided' | 'not-provided'] => [fieldRole, guide.fields[fieldRole].status])),
     };
   }
   if (!roles.includes(select as ExampleGuideRole)) {

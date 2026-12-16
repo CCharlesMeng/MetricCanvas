@@ -162,7 +162,7 @@ function unconditionalDefaultFields(columns: readonly TableColumnNode[], page: P
     }
     const field = mainColumnField(column.field);
     return field !== undefined &&
-      normalizeTableSelectValues(column, headerDefaultValues(column, page)).length
+      normalizeTableSelectValues(column, headerDefaultValues(column, page)).length > 0
       ? [field]
       : [];
   });

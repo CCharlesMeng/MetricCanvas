@@ -75,7 +75,7 @@ export function buildRankingDetailRows(
           },
         }
       : {}),
-    ...(description && hasDisplayValue(rowFieldRawValue(row, description.field))
+    ...(description != null && hasDisplayValue(rowFieldRawValue(row, description.field))
       ? {
           description: formatRowFieldValue(row, description, { displayDictionaries: dictionaries }),
         }

@@ -9,7 +9,7 @@ import { inspectAuthoringPresentation } from '../metriccanvas-authoring/core/pre
 import { chartPresentationProbes } from './authoring-presentation-probes';
 import type { MainDataSlots } from '../packages/engine/widgets/src/shared/component-data';
 
-type PresentationDocument = {
+interface PresentationDocument {
   schemaVersion: string;
   layout: string;
   id: string;
@@ -51,7 +51,7 @@ type PresentationDocument = {
         }
     >;
   }>;
-};
+}
 
 function document(format = 'compact-million-1', unit = 'Tokens'): PresentationDocument {
   return {

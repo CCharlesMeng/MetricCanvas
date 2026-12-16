@@ -1,5 +1,7 @@
 import {
   copyFieldFallback,
+  ownEntry,
+  setOwnEntry,
   dqeDefaultSort,
   calendarEndpoint,
   objectDateBoundary,
@@ -20,7 +22,7 @@ export function recordReadOrder(
   id: string,
   query: EffectiveQuery,
 ): EffectiveQuery {
-  if (query.sort?.length || dqeDefaultSort(query.body.dsl_list[0]).length) {
+  if ((query.sort?.length ?? 0) > 0 || dqeDefaultSort(query.body.dsl_list[0]).length > 0) {
     return query;
   }
   return {
@@ -44,16 +46,16 @@ export function projectRecordRows(
         projection.member === source.domainMember
           ? input
           : members.get(projection.member)?.get(key);
-      row[field] = raw?.[projection.field] ?? null;
+      setOwnEntry(row, field, ownEntry(raw, projection.field) ?? null);
       copyFieldFallback(raw, projection.field, row, field);
     }
-    if (!source.projection[source.rowKey]) {
-      row[source.rowKey] = String(offset + index).padStart(12, '0');
+    if (!Object.hasOwn(source.projection, source.rowKey)) {
+      setOwnEntry(row, source.rowKey, String(offset + index).padStart(12, '0'));
     }
     if (source.ordinalField) {
-      row[source.ordinalField] = 0;
+      setOwnEntry(row, source.ordinalField, 0);
     }
-    const identity = row[source.rowKey];
+    const identity = ownEntry(row, source.rowKey);
     if (identity == null || seen.has(identity)) {
       throw rowFailure('审批记录行标识重复或缺失');
     }
@@ -104,7 +106,7 @@ function recordTimeRange(
   const value = plan.conditions.get(id);
   const declaration = plan.page.filters?.find((filter): boolean => filter.id === id);
   if (!value) {
-    if (declaration?.type === 'timeRange' && declaration.required) {
+    if (declaration?.type === 'timeRange' && declaration.required === true) {
       throw rowFailure('必需的审批期间尚未就绪');
     }
     return undefined;
@@ -113,7 +115,7 @@ function recordTimeRange(
     throw rowFailure('审批期间必须是时间范围');
   }
   if (
-    validateCalendarTimeRange(value, declaration.precision ?? 'date').length ||
+    validateCalendarTimeRange(value, declaration.precision ?? 'date').length > 0 ||
     timeFilterBoundaryError(declaration, value, plan.now ?? new Date())
   ) {
     throw rowFailure('审批期间范围无效');

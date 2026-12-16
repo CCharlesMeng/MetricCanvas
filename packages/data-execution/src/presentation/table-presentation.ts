@@ -31,7 +31,7 @@ function visibleColumns(
       return [node];
     }
     const children = visibleColumns(node.children, context);
-    return children.length ? [{ ...node, children }] : [];
+    return children.length > 0 ? [{ ...node, children }] : [];
   });
 }
 function visibleSearch(search: Search, fields: ReadonlySet<string>): Search {
@@ -40,9 +40,11 @@ function visibleSearch(search: Search, fields: ReadonlySet<string>): Search {
   }
   if ('fields' in search) {
     const visible = search.fields.filter((field): boolean => fields.has(columnBindingKey(field)));
-    return visible.length ? { ...search, fields: visible } : undefined;
+    return visible.length > 0 ? { ...search, fields: visible } : undefined;
   }
-  const options = search.options.filter((option): boolean => fields.has(columnBindingKey(option.field)));
+  const options = search.options.filter((option): boolean =>
+    fields.has(columnBindingKey(option.field)),
+  );
   if (!options.length) {
     return undefined;
   }
@@ -84,7 +86,7 @@ export function tableColumnPresentation(
       props: {
         ...bound.props,
         columns,
-        toolbar: toolbar && columns.length ? { ...toolbar, search } : undefined,
+        toolbar: toolbar != null && columns.length > 0 ? { ...toolbar, search } : undefined,
       },
     };
   }

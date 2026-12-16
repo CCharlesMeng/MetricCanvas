@@ -4,6 +4,7 @@ import {
   type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
 import {
+  setOwnEntry,
   tablePinnedSlots,
   restoreCellFallbacks,
   snapshotCellFallbacks,
@@ -123,7 +124,7 @@ function exportTableRows(
     state.headerFilters[component.id] ?? {},
   );
   const userSort = state.tables[component.id]?.sort ?? [];
-  const activeSort = userSort.length ? userSort : (tableBaselineSort(component) ?? []);
+  const activeSort = userSort.length > 0 ? userSort : (tableBaselineSort(component) ?? []);
   return sortTableRows(rows, activeSort, state.sortOrders);
 }
 export function exportComponentData(
@@ -160,13 +161,13 @@ export function exportComponentData(
         rows = filterMapRows(rows, component.props, declaration, state.filters.get(declaration.id));
       }
     }
-    data[slot] = {
+    setOwnEntry(data, slot, {
       fields,
       sourceStatus: snapshot.status,
       snapshot: { status: 'ready', rows, ...snapshotCellFallbacks(rows) },
       displayDictionaries: state.displayDictionaries,
       diagnostics: { componentId: component.id, sourceId: id, snapshot },
-    };
+    });
   }
   return data;
 }

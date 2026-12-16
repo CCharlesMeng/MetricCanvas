@@ -3,21 +3,9 @@ import { walkDocumentComponents } from '../../../packages/page/src/components/co
 import type { AiSummaryRelatedDataDefinition } from '../../../packages/page/src/page-types';
 import type { StaticFieldBinding } from '../../../packages/page/src/fields/field';
 import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
+import type { DataUse, Json } from './analysis-types';
 
-type Json = Record<string, any>;
-export interface DataUse {
-  path: string;
-  componentId: string;
-  componentType: string;
-  label: string;
-  kind: string;
-  source?: string;
-  slot?: string;
-  field?: string;
-  recordListField?: string;
-  declaration?: Json;
-  bindingRole?: 'navigation';
-}
+export type { DataUse } from './analysis-types';
 type ScanContext = Omit<DataUse, 'path' | 'kind'> & { presentationOnly?: true };
 const pointerToken = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
@@ -43,9 +31,10 @@ function bindingUses(value: unknown, path: string, context: ScanContext): DataUs
     return [{ ...context, path, kind: 'invalid-field-binding' }];
   }
   if ('byFilter' in value && value.byFilter) {
-    const cases = typeof value.byFilter === 'object' && 'cases' in value.byFilter
-      ? value.byFilter.cases
-      : undefined;
+    const cases =
+      typeof value.byFilter === 'object' && 'cases' in value.byFilter
+        ? value.byFilter.cases
+        : undefined;
     return Object.entries(cases ?? {}).flatMap(([key, item]): DataUse[] =>
       bindingUses(item, `${path}/byFilter/cases/${pointerToken(key)}`, context),
     );
@@ -75,24 +64,28 @@ function bindingUses(value: unknown, path: string, context: ScanContext): DataUs
   return [{ ...context, path, kind: 'invalid-field-binding' }];
 }
 
+interface SchemaVisit {
+  root: Json;
+  path: string;
+  context: ScanContext;
+  uses: DataUse[];
+}
+
+interface NestedVisit extends SchemaVisit {
+  depth: number;
+}
+
 const fieldRefs = new Set(['fieldBinding', 'staticFieldBinding', 'fieldReference']);
 /** Follow actual product Schema references, not a parallel per-component field list. */
-function visitSchema(
-  value: unknown,
-  node: Json,
-  root: Json,
-  path: string,
-  context: ScanContext,
-  uses: DataUse[],
-  depth = 0,
-): void {
+function visitSchema(value: unknown, node: Json, visit: SchemaVisit & { depth?: number }): void {
+  const { root, path, context, uses, depth = 0 } = visit;
   if (value === undefined || !node || depth > 80) {
     return;
   }
-  if (navigationSchemaUse(value, node, root, path, context, uses)) {
+  if (navigationSchemaUse(value, node, visit)) {
     return;
   }
-  const fieldPattern = root.definitions?.staticFieldBinding?.anyOf?.find(
+  const fieldPattern: unknown = root.definitions?.staticFieldBinding?.anyOf?.find(
     (branch: Json): boolean => branch.type === 'string',
   )?.pattern;
   if (
@@ -105,30 +98,33 @@ function visitSchema(
     return;
   }
   if (node.$ref) {
-    visitReference(value, node.$ref, root, path, context, uses, depth);
+    visitReference(value, node.$ref, { ...visit, depth });
     return;
   }
   for (const key of ['anyOf', 'oneOf', 'allOf']) {
-    for (const branch of node[key] ?? []) {
-      visitSchema(value, branch, root, path, context, uses, depth + 1);
+    const branches: readonly Json[] = node[key] ?? [];
+    for (const branch of branches) {
+      visitSchema(value, branch, { ...visit, depth: depth + 1 });
     }
   }
   if (Array.isArray(value) && node.items) {
-    value.forEach((item, i): void =>
-      visitSchema(item, node.items, root, `${path}/${i}`, context, uses, depth + 1),
+    value.forEach((item: unknown, i): void =>
+      visitSchema(item, node.items, {
+        root,
+        path: `${path}/${i}`,
+        context,
+        uses,
+        depth: depth + 1,
+      }),
     );
   }
-  visitProperties(value, node, root, path, context, uses, depth);
+  visitProperties(value, node, { ...visit, depth });
 }
 
 function visitReference(
   value: unknown,
   reference: string,
-  root: Json,
-  path: string,
-  context: ScanContext,
-  uses: DataUse[],
-  depth: number,
+  { root, path, context, uses, depth }: NestedVisit,
 ): void {
   const name = reference.slice(reference.lastIndexOf('/') + 1);
   if (context.presentationOnly && name === 'fieldReference') {
@@ -144,8 +140,10 @@ function visitReference(
   }
   if (
     name === 'aiSummaryRelatedDataDefinition' &&
-    value && typeof value === 'object' &&
-    'source' in value && typeof value.source === 'string'
+    value &&
+    typeof value === 'object' &&
+    'source' in value &&
+    typeof value.source === 'string'
   ) {
     const { source, fields } = value as AiSummaryRelatedDataDefinition;
     (fields ?? []).forEach((field, i): number =>
@@ -160,22 +158,24 @@ function visitReference(
     );
     return;
   }
-  visitSchema(value, at(root, reference), root, path, context, uses, depth + 1);
+  visitSchema(value, at(root, reference), {
+    root,
+    path,
+    context,
+    uses,
+    depth: depth + 1,
+  });
 }
 
 function visitProperties(
   value: unknown,
   node: Json,
-  root: Json,
-  path: string,
-  context: ScanContext,
-  uses: DataUse[],
-  depth: number,
+  { root, path, context, uses, depth }: NestedVisit,
 ): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return;
   }
-  let label;
+  let label: string;
   if ('label' in value && typeof value.label === 'string') {
     label = value.label;
   } else if ('title' in value && typeof value.title === 'string') {
@@ -184,19 +184,17 @@ function visitProperties(
     label = context.label;
   }
   for (const [key, item] of Object.entries(value)) {
-    const child =
+    const child: Json | undefined =
       node.properties?.[key] ??
       (typeof node.additionalProperties === 'object' ? node.additionalProperties : undefined);
     if (child) {
-      visitSchema(
-        item,
-        child,
+      visitSchema(item, child, {
         root,
-        `${path}/${pointerToken(key)}`,
-        { ...context, label },
+        path: `${path}/${pointerToken(key)}`,
+        context: { ...context, label },
         uses,
-        depth + 1,
-      );
+        depth: depth + 1,
+      });
     }
   }
 }
@@ -269,7 +267,7 @@ function auxiliaryUses(value: unknown, path: string, context: ScanContext, uses:
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((v, i): void => auxiliaryUses(v, `${path}/${i}`, context, uses));
+    value.forEach((v: unknown, i): void => auxiliaryUses(v, `${path}/${i}`, context, uses));
     return;
   }
   auxiliaryFieldUses(value, path, context, uses);
@@ -315,7 +313,9 @@ function navigationBranch(node: Json, root: Json): string | undefined {
 }
 function navigationBindingNode(node: Json, root: Json): boolean {
   const branches = node.anyOf ?? node.oneOf ?? [];
-  const roles = new Set(branches.map((branch: Json): string | undefined => navigationBranch(branch, root)));
+  const roles = new Set(
+    branches.map((branch: Json): string | undefined => navigationBranch(branch, root)),
+  );
   return roles.size === 3 && roles.has('row') && roles.has('param') && roles.has('filter');
 }
 function validNavigationBinding(value: unknown): value is Record<string, unknown> {
@@ -325,15 +325,16 @@ function validNavigationBinding(value: unknown): value is Record<string, unknown
   if (value.source === 'row') {
     return 'field' in value && typeof value.field === 'string';
   }
-  return (value.source === 'param' || value.source === 'filter') && 'id' in value && typeof value.id === 'string';
+  return (
+    (value.source === 'param' || value.source === 'filter') &&
+    'id' in value &&
+    typeof value.id === 'string'
+  );
 }
 function navigationSchemaUse(
   value: unknown,
   node: Json,
-  root: Json,
-  path: string,
-  context: ScanContext,
-  uses: DataUse[],
+  { root, path, context, uses }: SchemaVisit,
 ): boolean {
   if (context.presentationOnly || !navigationBindingNode(node, root)) {
     return false;
@@ -449,10 +450,12 @@ function scanHierarchySelection(
 function scanRowExpansion(
   component: Json,
   path: string,
-  schema: Json,
-  context: ScanContext,
-  uses: DataUse[],
-  diagnostics: Json[],
+  {
+    schema,
+    context,
+    uses,
+    diagnostics,
+  }: { schema: Json; context: ScanContext; uses: DataUse[]; diagnostics: Json[] },
 ): void {
   const expansion = component.props?.rowExpansion;
   if (component.type !== 'table' || !expansion) {
@@ -470,12 +473,17 @@ function scanRowExpansion(
   if (!child) {
     return;
   }
-  const definition = schema.definitions?.rowExpansionTable;
+  const definition: Json | undefined = schema.definitions?.rowExpansionTable;
   if (!definition) {
     diagnostics.push({ path: location, type: 'UNSUPPORTED_ROW_EXPANSION_CONTEXT' });
     return;
   }
-  visitSchema(expansion.table, definition, schema, `${location}/table`, child, uses);
+  visitSchema(expansion.table, definition, {
+    root: schema,
+    path: `${location}/table`,
+    context: child,
+    uses,
+  });
   auxiliaryUses(expansion.table, `${location}/table`, child, uses);
 }
 
@@ -518,9 +526,9 @@ function scanComponent(
   }
   const local = componentLocalProps(component);
   const before = uses.length;
-  visitSchema(local, definition, schema, path, context, uses);
+  visitSchema(local, definition, { root: schema, path, context, uses });
   auxiliaryUses(local, path, context, uses);
-  scanRowExpansion(component, path, schema, context, uses, diagnostics);
+  scanRowExpansion(component, path, { schema, context, uses, diagnostics });
   for (const [slot, source] of Object.entries(component.data ?? {})) {
     uses.push({
       ...context,
@@ -537,7 +545,7 @@ function scanComponent(
 }
 
 export function useFieldContract(use: DataUse, sources: Json): Json | undefined {
-  const fields = sources[use.source ?? '']?.fields;
+  const fields: Record<string, Json> | undefined = sources[use.source ?? '']?.fields;
   return (use.recordListField ? fields?.[use.recordListField]?.items?.fields : fields)?.[
     use.field ?? ''
   ];
@@ -576,7 +584,9 @@ export function scanPageData(
     use.kind === 'related-data-source' ? relatedSourceFields(use, sources) : [use],
   );
   const unique = [
-    ...new Map(expanded.map((use): [string, DataUse] => [`${use.path}:${use.kind}:${use.field ?? ''}`, use])).values(),
+    ...new Map(
+      expanded.map((use): [string, DataUse] => [`${use.path}:${use.kind}:${use.field ?? ''}`, use]),
+    ).values(),
   ];
   for (const use of unique) {
     if (use.field && use.source && !useFieldContract(use, sources)) {
@@ -599,32 +609,36 @@ export function scanPageData(
 
 export function projectDataSources(dataSources: Json): { sources: Json; diagnostics: Json[] } {
   const declarations = Object.fromEntries(
-    Object.entries(dataSources).map(([id, source]): [string, { fields: unknown; source: unknown; compute: unknown }] => [
-      id,
-      {
-        fields: source?.fields,
-        source:
-          source?.source?.type === 'inline' ? { type: 'inline' } : withoutRows(source?.source),
-        compute: source?.compute,
-      },
-    ]),
+    Object.entries(dataSources).map(
+      ([id, source]): [string, { fields: unknown; source: unknown; compute: unknown }] => [
+        id,
+        {
+          fields: source?.fields,
+          source:
+            source?.source?.type === 'inline' ? { type: 'inline' } : withoutRows(source?.source),
+          compute: source?.compute,
+        },
+      ],
+    ),
   );
   const projected = materializePageDocument({ dataSources: declarations });
   return { sources: (projected.document as Json).dataSources, diagnostics: projected.errors };
 }
 
 function relatedSourceFields(use: DataUse, sources: Json): DataUse[] {
-  const fields = sources[use.source ?? '']?.fields ?? {};
+  const fields: Record<string, Json> = sources[use.source ?? '']?.fields ?? {};
   return [
     use,
     ...Object.entries<{ role?: string; label?: string }>(fields)
       .filter(([, field]): boolean => field.role !== 'detail')
-      .map(([field, definition]): DataUse => ({
-        ...use,
-        kind: 'related-data',
-        field,
-        label: definition.label ?? field,
-      })),
+      .map(
+        ([field, definition]): DataUse => ({
+          ...use,
+          kind: 'related-data',
+          field,
+          label: definition.label ?? field,
+        }),
+      ),
   ];
 }
 
@@ -677,9 +691,9 @@ export function scanPresentationBindings(
     label: String(component.id ?? ''),
     presentationOnly: true,
   };
-  visitSchema(local, definition, schema, path, context, uses);
+  visitSchema(local, definition, { root: schema, path, context, uses });
   const bindings = new Map<string, { path: string; binding: StaticFieldBinding }>();
-  for (const use of uses.filter((use): boolean => use.kind === 'field')) {
+  for (const use of uses.filter((fieldUse): boolean => fieldUse.kind === 'field')) {
     const tokens = use.path
       .slice(path.length)
       .split('/')

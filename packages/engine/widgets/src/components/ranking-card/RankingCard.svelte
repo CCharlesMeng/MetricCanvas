@@ -1,11 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { getContext } from 'svelte';
   import Skeleton from '../../shared/Skeleton.svelte';
   import {
     formatRowChangeValue,
     formatRowFieldValue,
   } from '../../shared/formatting/field-presentation';
-  import { getContext } from 'svelte';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import { formatUiMessage, type RankingCardProps, type Row } from '@metriccanvas/page/internal';

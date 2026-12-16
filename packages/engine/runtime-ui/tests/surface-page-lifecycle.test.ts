@@ -151,21 +151,20 @@ describe('surface/page-lifecycle', (): void => {
     const authEvents: AuthRequiredEvent[] = [];
     const h = createLifecycleHarness({ onAuthRequired: (event): number => authEvents.push(event) });
 
-    await h.lifecycle.run(
-      validInlineDocument(),
-      undefined,
-      '',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-1',
-      undefined,
-    );
+    await h.lifecycle.run({
+      document: validInlineDocument(),
+      initialSearch: '',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-1',
+    });
     await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     expect(h.getState().pageState.phase).toBe('ready');
     expect(h.getState().initializing).toBe(false);
     expect(
-      h.events.some((event): boolean => event.type === 'ready' && event.pageId === 'lifecycle-demo'),
+      h.events.some(
+        (event): boolean => event.type === 'ready' && event.pageId === 'lifecycle-demo',
+      ),
     ).toBe(true);
 
     const authEvent: AuthRequiredEvent = {
@@ -240,79 +239,7 @@ describe('surface/page-lifecycle', (): void => {
 
   it('drops invalid lenient local filterGroup URL params before preparation and updates activePageSections on selectedGroup change', async (): Promise<void> => {
     const h = createLifecycleHarness();
-    const base = validInlineDocument();
-    const groupedDoc = {
-      ...base,
-      filters: [
-        {
-          id: 'metric',
-          type: 'dimension',
-          dimension: 'region',
-          label: '指标',
-          default: ['revenue'],
-        },
-      ],
-      dataSources: {
-        sales: {
-          fields: {
-            amount: {
-              type: 'number',
-              role: 'measure',
-              nullable: false,
-              label: '金额',
-              queryField: 'amount',
-            },
-          },
-          source: {
-            type: 'query',
-            query: {
-              language: 'dqe',
-              filterBindings: {
-                metric: { target: 'dimension', queryField: 'region' },
-              },
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: [],
-                    output_metrics: ['amount'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-      sectionGroups: [
-        { id: 'a', label: 'A', sectionIds: ['sec-1'] },
-        { id: 'b', label: 'B', sectionIds: ['sec-2'] },
-      ],
-      sections: [
-        {
-          id: 'sec-1',
-          components: [
-            {
-              id: 'fg-1',
-              type: 'filterGroup',
-              layout: { span: 6 },
-              props: {
-                filterId: 'metric',
-                options: [
-                  { label: '收入', value: 'revenue' },
-                  { label: '订单', value: 'orders' },
-                ],
-              },
-            },
-            ...base.sections[0].components,
-          ],
-        },
-        {
-          id: 'sec-2',
-          components: [{ ...base.sections[0].components[0], id: 'tbl-2' }],
-        },
-      ],
-    };
+
 
     const gateway = {
       fetchData: async (): Promise<{ status: 'ready'; rows: Array<{ amount: number }> }> => ({
@@ -320,15 +247,13 @@ describe('surface/page-lifecycle', (): void => {
         rows: [{ amount: 42 }],
       }),
     };
-    await h.lifecycle.run(
-      groupedDoc,
-      gateway,
-      '?metric=unknown',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-fg',
-      undefined,
-    );
+    await h.lifecycle.run({
+      document: groupedFilterDocument(),
+      dataGateway: gateway,
+      initialSearch: '?metric=unknown',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-fg',
+    });
     await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     const state = h.getState();
@@ -375,15 +300,13 @@ describe('surface/page-lifecycle', (): void => {
       ],
     };
 
-    await h.lifecycle.run(
-      doc,
-      undefined,
-      'region=A',
-      { replaceSearch },
-      (e): number => h.events.push(e),
-      'rev-sync',
-      undefined,
-    );
+    await h.lifecycle.run({
+      document: doc,
+      initialSearch: 'region=A',
+      navigationAdapter: { replaceSearch },
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-sync',
+    });
     await expect
       .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
@@ -410,15 +333,12 @@ describe('surface/page-lifecycle', (): void => {
   it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async (): Promise<void> => {
     for (const ticks of [0, 1, 2]) {
       const h = createLifecycleHarness();
-      const pendingRun = h.lifecycle.run(
-        validInlineDocument(),
-        undefined,
-        '',
-        undefined,
-        (e): number => h.events.push(e),
-        `rev-${ticks}`,
-        undefined,
-      );
+      const pendingRun = h.lifecycle.run({
+        document: validInlineDocument(),
+        initialSearch: '',
+        emit: (e): number => h.events.push(e),
+        pageRevisionId: `rev-${ticks}`,
+      });
       for (let i = 0; i < ticks; i++) {
         await Promise.resolve();
       }
@@ -427,9 +347,9 @@ describe('surface/page-lifecycle', (): void => {
       expect(h.lifecycle.currentFilterState).toBeNull();
       expect(h.lifecycle.currentStream).toBeNull();
       expect(h.lifecycle.currentTableController).toBeUndefined();
-      expect(h.events.some((event): boolean => event.type === 'ready' || event.type === 'invalid')).toBe(
-        false,
-      );
+      expect(
+        h.events.some((event): boolean => event.type === 'ready' || event.type === 'invalid'),
+      ).toBe(false);
     }
   });
 
@@ -455,15 +375,17 @@ describe('surface/page-lifecycle', (): void => {
       fetchMetricDefinitions: vi.fn<NonNullable<RuntimeDataGateway['fetchMetricDefinitions']>>(
         async (codes, opts): Promise<MetricDefinition[]> => {
           seenMetricLocales.push(opts?.locale);
-          return codes.map((code): MetricDefinition => ({
-            code,
-            name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
-            definition: 'def',
-            formula: 'f',
-            manager: 'owner',
-            latestUpdateTime: null,
-            url: null,
-          }));
+          return codes.map(
+            (code): MetricDefinition => ({
+              code,
+              name: opts?.locale === 'en-US' ? 'Revenue' : '收入',
+              definition: 'def',
+              formula: 'f',
+              manager: 'owner',
+              latestUpdateTime: null,
+              url: null,
+            }),
+          );
         },
       ),
     };
@@ -513,15 +435,13 @@ describe('surface/page-lifecycle', (): void => {
       },
     };
 
-    await h.lifecycle.run(
-      queryDoc,
-      gateway,
-      '',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-loc',
-      undefined,
-    );
+    await h.lifecycle.run({
+      document: queryDoc,
+      dataGateway: gateway,
+      initialSearch: '',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-loc',
+    });
     await expect.poll((): boolean => seenDataLocales.length >= 1).toBe(true);
     expect(seenDataLocales).toContain('zh-CN');
     expect(seenCandidateLocales).toContain('zh-CN');
@@ -543,15 +463,12 @@ describe('surface/page-lifecycle', (): void => {
 
     // Inline page triggers zero gateway reads on notifyLocaleChange.
     const callsBeforeInline = (gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length;
-    await h.lifecycle.run(
-      validInlineDocument(),
-      undefined,
-      '',
-      undefined,
-      (e): number => h.events.push(e),
-      'rev-in',
-      undefined,
-    );
+    await h.lifecycle.run({
+      document: validInlineDocument(),
+      initialSearch: '',
+      emit: (e): number => h.events.push(e),
+      pageRevisionId: 'rev-in',
+    });
     await expect.poll((): boolean => h.getState().pageState.phase === 'ready').toBe(true);
     activeLocale = 'zh-CN';
     h.lifecycle.notifyLocaleChange();
@@ -561,3 +478,79 @@ describe('surface/page-lifecycle', (): void => {
     h.lifecycle.dispose();
   });
 });
+
+function groupedFilterDocument(): unknown {
+  const base = validInlineDocument();
+  return {
+    ...base,
+    filters: [
+      {
+        id: 'metric',
+        type: 'dimension',
+        dimension: 'region',
+        label: '指标',
+        default: ['revenue'],
+      },
+    ],
+    dataSources: {
+      sales: {
+        fields: {
+          amount: {
+            type: 'number',
+            role: 'measure',
+            nullable: false,
+            label: '金额',
+            queryField: 'amount',
+          },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            filterBindings: {
+              metric: { target: 'dimension', queryField: 'region' },
+            },
+            body: {
+              dsl_list: [
+                {
+                  output_dims: [],
+                  output_metrics: ['amount'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+    sectionGroups: [
+      { id: 'a', label: 'A', sectionIds: ['sec-1'] },
+      { id: 'b', label: 'B', sectionIds: ['sec-2'] },
+    ],
+    sections: [
+      {
+        id: 'sec-1',
+        components: [
+          {
+            id: 'fg-1',
+            type: 'filterGroup',
+            layout: { span: 6 },
+            props: {
+              filterId: 'metric',
+              options: [
+                { label: '收入', value: 'revenue' },
+                { label: '订单', value: 'orders' },
+              ],
+            },
+          },
+          ...base.sections[0].components,
+        ],
+      },
+      {
+        id: 'sec-2',
+        components: [{ ...base.sections[0].components[0], id: 'tbl-2' }],
+      },
+    ],
+  };
+}

@@ -2,6 +2,19 @@ import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 
 type Json = Record<string, any>;
+export interface KnowledgeSchema extends Record<string, unknown> {
+  $ref?: string;
+  const?: unknown;
+  enum?: unknown[];
+  required?: string[];
+  definitions?: Record<string, KnowledgeSchema>;
+  properties?: Record<string, KnowledgeSchema>;
+  patternProperties?: Record<string, KnowledgeSchema>;
+  anyOf?: KnowledgeSchema[];
+  oneOf?: KnowledgeSchema[];
+  allOf?: KnowledgeSchema[];
+  items?: KnowledgeSchema | KnowledgeSchema[];
+}
 export interface KnowledgeTopic {
   module: string;
   title: string;
@@ -26,7 +39,9 @@ export interface AuthoringKnowledge {
     enums?: Record<string, string>;
   }>;
 }
-export const digest = (text: string): string => createHash('sha256').update(text).digest('hex');
+export function digest(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
 
 export function encodeKnowledge(model: AuthoringKnowledge): string {
   const compressed = gzipSync(JSON.stringify(model));
@@ -51,14 +66,22 @@ export function decodeKnowledge(content: string): AuthoringKnowledge {
   ) as AuthoringKnowledge;
 }
 
-function atPointer(document: Json, pointer: string): Json {
+function atPointer(document: KnowledgeSchema, pointer: string): KnowledgeSchema {
   if (pointer === '#') {
     return document;
   }
-  return pointer
-    .slice(2)
-    .split('/')
-    .reduce<Json>((node, key): Json => node?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], document);
+  let node: unknown = document;
+  for (const part of pointer.slice(2).split('/')) {
+    const key = part.replaceAll('~1', '/').replaceAll('~0', '~');
+    if (!node || typeof node !== 'object' || !Object.hasOwn(node, key)) {
+      throw new TypeError(`Unknown schema pointer: ${pointer}`);
+    }
+    node = (node as Record<string, unknown>)[key];
+  }
+  if (!node || typeof node !== 'object') {
+    throw new TypeError(`Not a schema object: ${pointer}`);
+  }
+  return node as KnowledgeSchema;
 }
 
 export function topicClosure(model: AuthoringKnowledge, ids: string[]): string[] {
@@ -119,7 +142,7 @@ export function knowledgeSelection(
           ].includes(key),
       ),
     );
-    for (const key of ['properties', 'patternProperties']) {
+    for (const key of ['properties', 'patternProperties'] as const) {
       if (schema[key]) {
         facts[key] = Object.fromEntries(
           Object.keys(schema[key]).map((name): [string, string] => [
@@ -135,7 +158,7 @@ export function knowledgeSelection(
           ? schema.additionalProperties
           : `${node.pointer}/additionalProperties`;
     }
-    for (const key of ['anyOf', 'oneOf', 'allOf']) {
+    for (const key of ['anyOf', 'oneOf', 'allOf'] as const) {
       if (schema[key]) {
         facts[key] = schema[key].map((_: unknown, i: number): string => `${node.pointer}/${key}/${i}`);
       }

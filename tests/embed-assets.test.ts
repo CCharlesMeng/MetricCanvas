@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { requiredFixture } from './fixtures/required-fixture';
 import { build } from 'vite';
+import { requiredFixture } from './fixtures/required-fixture';
 import config from '../packages/embed/vite.config';
 
 it('embeds large images once across import suffixes without resource URLs', async (): Promise<void> => {

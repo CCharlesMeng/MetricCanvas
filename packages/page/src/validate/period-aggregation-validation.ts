@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import type { Page } from '../page';
 import type { QueryDataSource } from '../query/data-source';
 import type { TypedError } from '../errors';
@@ -96,7 +97,7 @@ function sourceErrors(
   aggregation: Aggregation,
 ): TypedError[] {
   const query = source.source.query;
-  const path = `/dataSources/${id.replaceAll('~', '~0').replaceAll('/', '~1')}/source/query/periodAggregation`;
+  const path = `/dataSources/${escapePointer(id)}/source/query/periodAggregation`;
   if (!query.body || query.timeModes || query.queryModes) {
     return [issue(path, '期间聚合首版只支持普通指标查询，不与模式查询叠加')];
   }
@@ -119,7 +120,7 @@ function sourceErrors(
     errors.push(issue(path, '期间聚合查询不能携带明细窗口，请在完整聚合结果上分页'));
   }
   const filter = item.filter as { metrics?: unknown[] } | undefined;
-  if (filter?.metrics?.length) {
+  if ((filter?.metrics?.length ?? 0) > 0) {
     errors.push(issue(path, '期间聚合不接受静态指标阈值，请使用聚合后的表头筛选'));
   }
   return errors;

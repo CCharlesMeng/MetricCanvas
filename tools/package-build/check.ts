@@ -1,25 +1,34 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import {
+  type Dirent,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile } from 'svelte/compiler';
 import ts from 'typescript';
-import { artifacts, exportedNames } from './surface';
+import { artifacts, checkModuleDeclaration, exportedNames } from './surface';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'metriccanvas-pack-check-'));
 const results = [];
 
+// An object type alias keeps Object.values(entry) typed as string[].
 type ExportEntry = { types: string; default: string; svelte?: string; import?: string };
-type Manifest = {
+interface Manifest {
   name: string;
   version: string;
   exports: Record<string, ExportEntry>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
-};
+}
 
 /** 发布代码的相对引用必须指向包内现存文件，不能依赖 bundler 补扩展名。 */
 function checkImports(code: string, file: string, packageRoot: string): void {
@@ -35,7 +44,7 @@ function checkImports(code: string, file: string, packageRoot: string): void {
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
       literal = node.argument.literal;
     }
-    if (literal && ts.isStringLiteral(literal) && literal.text.startsWith('.')) {
+    if (literal !== undefined && ts.isStringLiteral(literal) && literal.text.startsWith('.')) {
       const target = resolve(dirname(file), literal.text);
       assert(target.startsWith(`${packageRoot}/`), `${file} escapes the package: ${literal.text}`);
       assert(existsSync(target), `${file} has a missing relative import: ${literal.text}`);
@@ -44,6 +53,24 @@ function checkImports(code: string, file: string, packageRoot: string): void {
     ts.forEachChild(node, visit);
   }
   visit(source);
+  if (file.endsWith('.js')) {
+    checkModuleDeclaration(file);
+  }
+}
+
+function checkUiDependencies(files: readonly Dirent[]): void {
+  for (const file of files) {
+    if (!/\.(?:js|ts|svelte)$/.test(file.name)) {
+      continue;
+    }
+    const code = readFileSync(join(file.parentPath, file.name), 'utf8');
+    assert(
+      !/[@]metriccanvas\/(?:page|engine|embed|metric-canvas)|echarts|data-gateway|page-assets/.test(
+        code,
+      ),
+      'UI reaches a domain/product dependency',
+    );
+  }
 }
 
 try {
@@ -67,7 +94,8 @@ try {
     );
 
     for (const [subpath, source] of Object.entries(artifact.entries)) {
-      const entry = manifest.exports[subpath]!;
+      const entry = manifest.exports[subpath];
+      assert(entry, `${name}${subpath} is missing an export entry`);
       assert(
         entry.types.startsWith('./dist/') && entry.default.startsWith('./dist/'),
         `${name}${subpath} does not export dist`,
@@ -141,18 +169,7 @@ try {
         ['svelte'],
         'UI may depend only on its Svelte peer',
       );
-      for (const file of files) {
-        if (!/\.(?:js|ts|svelte)$/.test(file.name)) {
-          continue;
-        }
-        const code = readFileSync(join(file.parentPath, file.name), 'utf8');
-        assert(
-          !/[@]metriccanvas\/(?:page|engine|embed|metric-canvas)|echarts|data-gateway|page-assets/.test(
-            code,
-          ),
-          'UI reaches a domain/product dependency',
-        );
-      }
+      checkUiDependencies(files);
     }
     results.push({
       name,
