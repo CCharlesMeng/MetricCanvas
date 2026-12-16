@@ -33,7 +33,7 @@ interface SalesSource {
 type SalesColumn =
   | { field: string; width: number }
   | { field: { data: string; field: string; format: string }; width?: undefined };
-interface SalesPage {
+type SalesPage = {
   schemaVersion: string;
   id: string;
   layout: string;
@@ -50,7 +50,7 @@ interface SalesPage {
       props: { rowKey: string; columns: SalesColumn[] };
     }>;
   }>;
-}
+};
 
 export function ordinaryPage(): SalesPage {
   const fields = {
