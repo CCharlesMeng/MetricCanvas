@@ -534,10 +534,10 @@ export function bindingKeys(binding: unknown): Array<readonly [string, string]> 
       pair = ['main', leaf];
     } else if (
       isPlainObject(leaf) &&
-      typeof leaf.data === 'string' &&
+      (leaf.data === undefined || typeof leaf.data === 'string') &&
       typeof leaf.field === 'string'
     ) {
-      pair = [leaf.data, leaf.field];
+      pair = [leaf.data ?? 'main', leaf.field];
     } else {
       continue;
     }

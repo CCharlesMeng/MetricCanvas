@@ -21,6 +21,7 @@ import {
   queryField,
   StructureError,
   walkAllPageComponents,
+  writeEntry,
   type JsonRecord,
 } from './shared';
 
@@ -295,7 +296,7 @@ function mergeMultislotSources(
   operation: TableEdit,
   records: Records,
 ): Records {
-  const evidence = new Map<string, ResultRecord>();
+  const evidence = new Map<string, { ref: string; record: ResultRecord }>();
   const slots = tableSources(operation.block);
   const refKeys = Object.keys(operation.resultRefs ?? {});
   const slotKeys = Object.keys(slots);
@@ -306,7 +307,13 @@ function mergeMultislotSources(
     throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/resultRefs');
   }
   for (const [slot, sourceId] of Object.entries(slots)) {
-    const record = ownValue(records, operation.resultRefs[slot]);
+    const ref = operation.resultRefs[slot];
+    // Evidence is indexed by source below. Two slots cannot attest different results for it.
+    const previous = evidence.get(sourceId);
+    if (previous !== undefined && previous.ref !== ref) {
+      throw new StructureError('DATA_SOURCE_CONFLICT', `/resultRefs/${slot}`);
+    }
+    const record = ownValue(records, ref);
     if (!record) {
       throw new StructureError('TABLE_SLOT_EVIDENCE_REQUIRED', `/resultRefs/${slot}`);
     }
@@ -316,11 +323,13 @@ function mergeMultislotSources(
       throw new StructureError('DATA_SOURCE_CONFLICT', `/resultRefs/${slot}`);
     }
     if (existing === undefined) {
-      candidate.dataSources[sourceId] = clone(source);
+      writeEntry<DataSource>(candidate.dataSources, sourceId, clone(source));
     }
-    evidence.set(sourceId, record);
+    evidence.set(sourceId, { ref, record });
   }
-  return Object.fromEntries(evidence);
+  return Object.fromEntries(
+    Array.from(evidence, ([id, { record }]): [string, ResultRecord] => [id, record]),
+  );
 }
 
 export function addMultislotTable(

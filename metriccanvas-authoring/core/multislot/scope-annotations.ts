@@ -42,6 +42,7 @@ function validMember(value: unknown): value is Member {
   if (
     !isPlainObject(value) ||
     typeof value.sourceId !== 'string' ||
+    !isPlainObject(value.source) ||
     !isPlainObject(value.request)
   ) {
     return false;
@@ -57,6 +58,14 @@ function validMember(value: unknown): value is Member {
         validStrings(filter.values),
     )
   );
+}
+
+function validNote(value: unknown): value is Note {
+  if (!isPlainObject(value) || typeof value.body !== 'string' || !isPlainObject(value.members)) {
+    return false;
+  }
+  const members = Object.values(value.members);
+  return members.length > 0 && members.every(validMember);
 }
 
 export function scopeNote(request: ScopeRequest): string {
@@ -113,17 +122,12 @@ function indexComponentsBySection(document: DraftPage): Locations {
 
 function collectValidNoteGroups(
   document: DraftPage,
-  note: JsonRecord,
+  members: Record<string, Member>,
   components: Locations,
   adjustments: JsonRecord[],
 ): Map<string, Record<string, Member>> {
   const groups = new Map<string, Record<string, Member>>();
-  const members = isPlainObject(note.members) ? note.members : {};
   for (const [componentId, binding] of Object.entries(members)) {
-    if (!validMember(binding)) {
-      adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections', componentId });
-      continue;
-    }
     const target = components.get(componentId);
     if (!target) {
       continue;
@@ -210,7 +214,14 @@ export function refreshScopeAnnotations(
   const components = indexComponentsBySection(document);
   for (const [noteId, note] of Object.entries(notes)) {
     const location = components.get(noteId);
-    if (!location || !isPlainObject(note) || location.component.props?.body !== note.body) {
+    if (!location) {
+      continue;
+    }
+    if (location.component.type !== 'text' || !validNote(note)) {
+      adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections', componentId: noteId });
+      continue;
+    }
+    if (location.component.props.body !== note.body) {
       continue;
     }
     const { section, component: text } = location;
@@ -218,7 +229,7 @@ export function refreshScopeAnnotations(
     if (position < 0) {
       continue;
     }
-    const groups = collectValidNoteGroups(document, note, components, adjustments);
+    const groups = collectValidNoteGroups(document, note.members, components, adjustments);
     section.components.splice(position, 1);
     placeRefreshedNoteGroups(document, noteId, {
       originSection: section,
