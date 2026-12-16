@@ -815,11 +815,11 @@ describe('local-authoring-row-expansion', (): void => {
       };
     };
   }
-  interface MutableCustomerPage {
+  type MutableCustomerPage = {
     id: string;
     dataSources: { customers: MutableCustomerSource };
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
-  }
+  };
   interface AnalysisEntry {
     use: { field: string; recordListField?: string; path: string };
     fieldContract: unknown;
