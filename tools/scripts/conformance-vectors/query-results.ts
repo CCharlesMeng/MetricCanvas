@@ -1,4 +1,4 @@
-import pageWindow from '../../packages/page/fixtures/contract-valid/query-result-page-window-page.json';
+import pageWindow from '../../../packages/page/fixtures/contract-valid/query-result-page-window-page.json';
 
 interface Vector { name: string; input: unknown; expected: { ok: boolean; path?: string } }
 interface WindowOrder { limit?: number; offset?: number }

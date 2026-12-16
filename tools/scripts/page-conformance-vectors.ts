@@ -19,7 +19,7 @@ import type { ConformanceCase, InvariantDefinition } from './conformance-vectors
 import { structureAndActionInvariants } from './conformance-vectors/structure-and-actions.ts';
 import { tableAndPaginationInvariants } from './conformance-vectors/tables-and-pagination.ts';
 import { periodAggregationInvariant } from './conformance-vectors/period-aggregation-conformance';
-import { columnInvariants } from './table/column-conformance';
+import { columnInvariants } from './conformance-vectors/column-conformance';
 
 export type { ConformanceCase, InvariantDefinition };
 

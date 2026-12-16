@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { JsonObject } from '../packages/page/src/query';
 import { expect, it } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
-import { appendIocComponentFixtures } from '../tools/scripts/page-conformance-sources';
+import { appendIocComponentFixtures } from '../tools/scripts/conformance-vectors/page-sources';
 
 interface IocFixture {
   id: string;

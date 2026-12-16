@@ -11,7 +11,7 @@ import { upgradeTableCandidateSearch } from '../packages/page/src/table/candidat
 import {
   appendIocComponentFixtures,
   featureConformancePages,
-} from '../tools/scripts/page-conformance-sources';
+} from '../tools/scripts/conformance-vectors/page-sources';
 import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import {
   flattenPageComponents,

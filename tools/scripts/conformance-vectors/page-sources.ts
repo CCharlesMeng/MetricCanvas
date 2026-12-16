@@ -1,4 +1,4 @@
-import { upgradePageDocument } from '../../packages/page/src/upgrade/upgrade-document';
+import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 
 export const featureConformancePages = ['business-result-metrics', 'rep-business-result'] as const;
 

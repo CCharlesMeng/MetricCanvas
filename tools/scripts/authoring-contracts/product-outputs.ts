@@ -17,11 +17,11 @@ import {
   versionPolicy,
 } from '../../../packages/page/src/internal.ts';
 import { arrayAt, type Doc, queryAt, recordAt, recordsAt } from '../conformance-vectors/shared.ts';
-import { appendIocComponentFixtures, featureConformancePages } from '../page-conformance-sources';
+import { appendIocComponentFixtures, featureConformancePages } from '../conformance-vectors/page-sources';
 import { type InvariantDefinition, invariants } from '../page-conformance-vectors.ts';
 import { pageFilesById } from '../page-files.mjs';
 import { buildPageReference } from '../page-reference.ts';
-import { queryResultCases } from '../query-result-conformance-vectors.ts';
+import { queryResultCases } from '../conformance-vectors/query-results.ts';
 import {
   authoringContractRoot,
   interfaceCopyRelative,

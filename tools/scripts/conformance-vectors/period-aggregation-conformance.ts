@@ -1,5 +1,4 @@
-import type { InvariantDefinition } from '../page-conformance-vectors';
-import { arrayAt, queryAt, recordAt, sourceAt } from './shared.ts';
+import { arrayAt, type InvariantDefinition, queryAt, recordAt, sourceAt } from './shared.ts';
 
 export const periodAggregationInvariant: InvariantDefinition = {
   id: 'period-aggregation',
