@@ -216,6 +216,7 @@ function flushDelayedWrite(state: AssetMockState): void {
 }
 
 async function selectFirstComponentTitle(inspector: Locator): Promise<Locator> {
+  await expect(inspector.page().getByTestId('workbench')).toBeVisible();
   const expandButton = inspector.page().getByRole('button', { name: '展开配置栏', exact: true });
   if (await expandButton.isVisible()) {
     await expandButton.click();
