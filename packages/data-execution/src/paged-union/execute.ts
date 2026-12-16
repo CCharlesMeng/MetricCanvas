@@ -77,7 +77,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
             signal.reason?.name === 'TimeoutError' ? 'DQE_TIMEOUT' : 'DQE_CANCELLED',
           );
         }
-        if (attempt || !(cause instanceof CountChanged)) {
+        if (attempt > 0 || !(cause instanceof CountChanged)) {
           throw cause;
         }
       } finally {

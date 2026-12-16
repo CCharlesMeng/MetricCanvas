@@ -2,6 +2,7 @@ import {
   declaredPaginationLimit,
   flattenPageComponents,
   hasQueryFieldMapping,
+  ownEntry,
   selectQuerySource,
   tableHeaders,
   tablePinnedFollowsFilters,
@@ -124,7 +125,7 @@ function resolveUnionMemberField(
   memberInput: QueryDataSource,
   field: string,
 ): SourceFieldRef | undefined {
-  const projection = member.projection[field];
+  const projection = ownEntry(member.projection, field);
   if (!projection || !('field' in projection)) {
     return undefined;
   }
@@ -140,12 +141,12 @@ function resolvePagedJoinField(
   conditions: FilterValues,
   field: string,
 ): SourceFieldRef | undefined {
-  const projection = mainSource.source.projection[field];
+  const projection = ownEntry(mainSource.source.projection, field);
   if (!projection) {
     return undefined;
   }
-  const memberDef = mainSource.source.members[projection.member];
-  const rawMember = memberDef ? page.dataSources[memberDef.source] : undefined;
+  const memberDef = ownEntry(mainSource.source.members, projection.member);
+  const rawMember = memberDef != null ? ownEntry(page.dataSources, memberDef.source) : undefined;
   if (rawMember?.source.type !== 'query') {
     return { id: projection.field };
   }
@@ -163,7 +164,7 @@ function resolveUnionFallbackField(
   field: string,
 ): SourceFieldRef {
   for (const member of Object.values(mainSource.source.members)) {
-    const projection = member.projection[field];
+    const projection = ownEntry(member.projection, field);
     if (!projection || !('field' in projection)) {
       continue;
     }

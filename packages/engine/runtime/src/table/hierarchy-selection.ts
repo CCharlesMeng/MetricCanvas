@@ -1,4 +1,4 @@
-import { nativeSourceFilterIds } from '@metriccanvas/page/internal';
+import { nativeSourceFilterIds, setOwnEntry } from '@metriccanvas/page/internal';
 import {
   expansionRowKey,
   isUnrestrictedIocRegion,
@@ -203,7 +203,7 @@ export function rowExpansionFilters(
       optional.push(id);
       continue;
     }
-    bindings[id] = binding;
+    setOwnEntry(bindings, id, binding);
   }
   const values = new Map(
     scopedFilterValues(

@@ -2,6 +2,8 @@ import {
   restoreCellFallbacks,
   copyRowFallbacks,
   copyFieldFallback,
+  ownEntry,
+  setOwnEntry,
   pagedJoinProjectionFields,
 } from '@metriccanvas/page/internal';
 import {
@@ -109,14 +111,14 @@ export function projectRows(
     for (const [field, projection] of Object.entries(plan.source.source.projection)) {
       const source = members.get(projection.member)?.get(key);
       if (source) {
-        row[field] = source[projection.field] ?? null;
+        setOwnEntry(row, field, ownEntry(source, projection.field) ?? null);
       } else {
-        row[field] = projection.onMissing === 'zero' ? 0 : null;
+        setOwnEntry(row, field, projection.onMissing === 'zero' ? 0 : null);
       }
       copyFieldFallback(source, projection.field, row, field);
     }
     if (plan.source.source.ordinalField) {
-      row[plan.source.source.ordinalField] = 0;
+      setOwnEntry(row, plan.source.source.ordinalField, 0);
     }
     return row;
   });

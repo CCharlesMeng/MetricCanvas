@@ -460,3 +460,24 @@ it('enforces the complete candidate budget after deduplication for both projecti
     ).toThrow(expect.objectContaining({ code: 'DQE_QUERY_REJECTED' }));
   }
 });
+
+it('ignores inherited names when a dependent dimension has no applied constraint', async (): Promise<void> => {
+  const p = page();
+  const declarations = fixtureValue(p.filters);
+  const channel = declarations[1] as DimensionFilterDeclaration;
+  declarations.push({ id: 'scope', type: 'dimension', dimension: 'constructor' });
+  channel.candidateContext = { filterIds: ['scope'], reconcile: 'clear' };
+  const source = p.dataSources['channel-options'];
+  if (source.source.type !== 'query') {
+    throw Error('Expected candidate query');
+  }
+  source.source.query.filterBindings = { scope: { target: 'dimension', queryField: 'org' } };
+  const preview = createSourceCandidatesPreview();
+  const gateway = sourceCandidatesGateway(p, preview.dataGateway);
+  const result = await candidateReader(gateway)(
+    filterCandidatesRequest(channel, declarations, new Map()),
+    { signal: new AbortController().signal },
+  );
+  expect(result.kind).toBe('values');
+  expect(preview.requests[0].filterValues).toEqual([]);
+});

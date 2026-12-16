@@ -98,7 +98,7 @@ function normalizeIntentChanges(
     const declaration = ctx.byId.get(id);
     const invalid =
       (ctx.declarations.length > 0 && !declaration) ||
-      (value && declaration && !matchesDeclaration(value, declaration));
+      (value != null && declaration != null && !matchesDeclaration(value, declaration));
     const edit = editing ? explicitDimensionClear(value, declaration) : value;
     const next = invalid
       ? undefined

@@ -1,5 +1,7 @@
 import {
   copyFieldFallback,
+  ownEntry,
+  setOwnEntry,
   dqeDefaultSort,
   calendarEndpoint,
   objectDateBoundary,
@@ -44,16 +46,16 @@ export function projectRecordRows(
         projection.member === source.domainMember
           ? input
           : members.get(projection.member)?.get(key);
-      row[field] = raw?.[projection.field] ?? null;
+      setOwnEntry(row, field, ownEntry(raw, projection.field) ?? null);
       copyFieldFallback(raw, projection.field, row, field);
     }
-    if (!source.projection[source.rowKey]) {
-      row[source.rowKey] = String(offset + index).padStart(12, '0');
+    if (!Object.hasOwn(source.projection, source.rowKey)) {
+      setOwnEntry(row, source.rowKey, String(offset + index).padStart(12, '0'));
     }
     if (source.ordinalField) {
-      row[source.ordinalField] = 0;
+      setOwnEntry(row, source.ordinalField, 0);
     }
-    const identity = row[source.rowKey];
+    const identity = ownEntry(row, source.rowKey);
     if (identity == null || seen.has(identity)) {
       throw rowFailure('审批记录行标识重复或缺失');
     }

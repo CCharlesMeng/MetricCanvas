@@ -5,6 +5,7 @@ import {
   type DimensionFilterDeclaration,
   type DisplayInputsSnapshot,
   type Page,
+  ownEntry,
   periodFact,
   type Row,
   selectQuery,
@@ -122,7 +123,7 @@ export function createSourceCandidateSession(
         const conditions = candidateConditions(page, copy);
         const key = sourceReceiptScope(page, filter.candidates.dataSource, conditions, frozen);
         const plan = inspectSourceCandidateWindow(page, filter);
-        if (copy.sourceRead) {
+        if (copy.sourceRead != null) {
           if (plan.kind !== 'window') {
             return { kind: 'unavailable' };
           }
@@ -371,7 +372,7 @@ function candidateConditions(page: Page, request: FilterCandidatesRequest): Filt
       continue;
     }
     const selection =
-      request.sourceValues?.[filter.id] ?? constraintSelection(filter, request.constraints);
+      ownEntry(request.sourceValues, filter.id) ?? constraintSelection(filter, request.constraints);
     if (selection) {
       values.set(filter.id, selection);
     }
@@ -385,28 +386,28 @@ function constraintSelection(
 ): FilterValue | undefined {
   switch (filter.type) {
     case 'dimension': {
-      const values = constraints.dimensions[filter.dimension];
-      if (values) {
+      const values = ownEntry(constraints.dimensions, filter.dimension);
+      if (values != null) {
         return { type: 'dimension', dimension: filter.dimension, values: [...values] };
       }
       break;
     }
     case 'timePoint': {
-      const range = constraints.times[filter.id];
-      if (range) {
+      const range = ownEntry(constraints.times, filter.id);
+      if (range != null) {
         return { type: 'timePoint', granularity: filter.granularity, value: range.from };
       }
       break;
     }
     case 'timeRange': {
-      const range = constraints.times[filter.id];
-      if (range) {
+      const range = ownEntry(constraints.times, filter.id);
+      if (range != null) {
         return { type: 'timeRange', ...range };
       }
       break;
     }
     case 'boolean': {
-      const value = constraints.booleans?.[filter.id];
+      const value = ownEntry(constraints.booleans, filter.id);
       if (value !== undefined) {
         return { type: 'boolean', value };
       }

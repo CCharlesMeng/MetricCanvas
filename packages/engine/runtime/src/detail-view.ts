@@ -1,6 +1,7 @@
 import type { Page } from '@metriccanvas/page';
 import {
   dimensionSelectionIssue,
+  ownEntry,
   projectFieldSelections,
   validateCalendarTimeRange,
   validateTimePointValue,
@@ -71,7 +72,7 @@ export function scopedFilterValues(
   const scoped = new Map(filters);
   for (const id of ids) {
     const declaration = page.filters?.find((filter): boolean => filter.id === id);
-    const binding = bindings[id];
+    const binding = ownEntry(bindings, id);
     if (!binding || !declaration) {
       throw new Error('详情参数不完整');
     }
@@ -89,7 +90,7 @@ function readBoundInput(
   params: PageParamValues,
 ): unknown {
   if (binding.source === 'row') {
-    return row[binding.field];
+    return ownEntry(row, binding.field);
   }
   if (binding.source === 'param') {
     return readParamBoundInput(params.get(binding.id), targetType);

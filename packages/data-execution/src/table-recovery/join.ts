@@ -3,6 +3,8 @@ import {
   type DataSnapshot,
   type TableQueryView,
   copyFieldFallback,
+  ownEntry,
+  setOwnEntry,
   projectSnapshotRows,
   validUnionKeyPart,
   type Row,
@@ -236,16 +238,16 @@ function recoverProjection(
         projection.member === source.domainMember
           ? input
           : members.get(projection.member)?.get(key);
-      row[field] = raw?.[projection.field] ?? null;
+      setOwnEntry(row, field, ownEntry(raw, projection.field) ?? null);
       copyFieldFallback(raw, projection.field, row, field);
     }
-    if (source.records != null && !source.projection[source.rowKey]) {
-      row[source.rowKey] = String(index).padStart(12, '0');
+    if (source.records != null && !Object.hasOwn(source.projection, source.rowKey)) {
+      setOwnEntry(row, source.rowKey, String(index).padStart(12, '0'));
     }
     if (source.ordinalField) {
-      row[source.ordinalField] = 0;
+      setOwnEntry(row, source.ordinalField, 0);
     }
-    const identity = row[source.rowKey];
+    const identity = ownEntry(row, source.rowKey);
     if (
       !validUnionKeyPart(identity, plan.source.fields[source.rowKey].type) ||
       seen.has(identity)

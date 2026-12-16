@@ -273,8 +273,8 @@ function invalidateChangedFacts(ctx: OrchestratorSessionContext, changed: Set<st
   }
   for (const filter of ctx.page.filters ?? []) {
     const hasAvailability =
-      (filter.type === 'timeRange' || filter.type === 'timePoint') && filter.availability;
-    const hasCandidateWindow = filter.type === 'dimension' && filter.candidateWindow;
+      (filter.type === 'timeRange' || filter.type === 'timePoint') && filter.availability != null;
+    const hasCandidateWindow = filter.type === 'dimension' && filter.candidateWindow != null;
     if (hasAvailability || hasCandidateWindow) {
       changed.add(filter.id);
     }

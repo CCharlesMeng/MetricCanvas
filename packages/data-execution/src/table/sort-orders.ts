@@ -1,4 +1,4 @@
-import type { DataSnapshot } from '@metriccanvas/page/internal';
+import { setOwnEntry, type DataSnapshot } from '@metriccanvas/page/internal';
 
 export type SortOrder =
   | ReadonlyArray<string | number>
@@ -60,7 +60,7 @@ export function cloneSortOrders(orders: SortOrders | undefined): SortOrders | un
   }
   const result: Record<string, SortOrder> = {};
   for (const [id, entry] of Object.entries(orders)) {
-    result[id] = typeof entry === 'function' ? entry : [...entry];
+    setOwnEntry(result, id, typeof entry === 'function' ? entry : [...entry]);
   }
   return Object.keys(result).length > 0 ? result : undefined;
 }
@@ -101,7 +101,7 @@ export function freezeSortOrders(
   const frozen: Record<string, SortOrder> = {};
   for (const [id, entry] of entries) {
     if (typeof entry !== 'function') {
-      frozen[id] = [...entry];
+      setOwnEntry(frozen, id, [...entry]);
       continue;
     }
     const evaluated = new Map<string | number, number>();
@@ -111,7 +111,7 @@ export function freezeSortOrders(
         evaluated.set(value, rank);
       }
     }
-    frozen[id] = (value): number | undefined => evaluated.get(value);
+    setOwnEntry(frozen, id, (value): number | undefined => evaluated.get(value));
   }
   return frozen;
 }
