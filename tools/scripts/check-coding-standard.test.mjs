@@ -19,6 +19,7 @@ import {
   inScope,
   newFindings,
   parseArgs,
+  projectCommands,
   RULES,
   RULESET_VERSION,
   scan,
@@ -1669,3 +1670,23 @@ test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪�
 registerProjectCases();
 registerEffectCases(projectFixture);
 registerBoundaryCases(projectFixture);
+
+test('full project selection covers new configs and uses the actual staging tree only when needed', () => {
+  const normal = 'packages/embed/tsconfig.build.json';
+  const staged = 'packages/ui/tsconfig.build.json';
+  const added = 'apps/new/tsconfig.browser.json';
+  const files = ['tsconfig.base.json', normal, staged, added];
+  const inputs = (file) => (file === staged ? ['.svelte-kit/package-input/**/*'] : ['src/**/*.ts']);
+  assert.deepEqual(projectCommands(files, inputs), [
+    [SCRIPT, '--project', normal],
+    [join(ROOT, 'tools/package-build/build.mjs'), 'ui', '--check-project'],
+    [SCRIPT, '--project', added],
+  ]);
+  assert.throws(() => projectCommands(['tsconfig.base.json'], inputs), /空/);
+  assert.throws(() => projectCommands([added], () => inputs(staged)), /package-input/);
+  for (const mode of ['--full', '--inventory', '--merge-base', '--json', '--list']) {
+    assert.throws(() => parseArgs(['--projects', mode]));
+  }
+  assert.throws(() => parseArgs(['--projects', '--head', 'HEAD']));
+  assert.throws(() => parseArgs(['--projects', '--project', normal]));
+});

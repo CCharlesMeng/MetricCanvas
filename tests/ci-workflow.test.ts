@@ -163,6 +163,18 @@ describe('parallel CI keeps a complete required gate', (): void => {
     );
   });
 
+  it('prepares Playground declarations before checking all projects', (): void => {
+    expect(full.jobs.types.steps).toContainEqual(
+      expect.objectContaining({
+        run: [
+          'pnpm --filter playground exec svelte-kit sync',
+          'node tools/scripts/check-coding-standard.mjs --projects',
+          '',
+        ].join('\n'),
+      }),
+    );
+  });
+
   it('shards the frequent suite and defers only the listed files to the complete suite', (): void => {
     const sharding = { 'fail-fast': false, matrix: { shard: [1, 2, 3] } };
     const run = 'pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3';

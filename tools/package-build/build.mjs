@@ -147,21 +147,36 @@ try {
   for (const [from, to] of Object.entries(sources[name])) {
     await stage(join(cwd, from), join(input, to));
   }
-  const require = createRequire(import.meta.url);
-  const cli = join(dirname(require.resolve('@sveltejs/package/package.json')), 'svelte-package.js');
-  execFileSync(
-    process.execPath,
-    [
-      cli,
-      '--input',
-      '.svelte-kit/package-input',
-      '--output',
-      'dist',
-      '--tsconfig',
-      'tsconfig.build.json',
-    ],
-    { cwd, stdio: 'inherit' },
-  );
+  if (process.argv[3] === '--check-project') {
+    execFileSync(
+      process.execPath,
+      [
+        join(root, 'tools/scripts/check-coding-standard.mjs'),
+        '--project',
+        `packages/${name}/tsconfig.build.json`,
+      ],
+      { cwd: root, stdio: 'inherit' },
+    );
+  } else {
+    const require = createRequire(import.meta.url);
+    const cli = join(
+      dirname(require.resolve('@sveltejs/package/package.json')),
+      'svelte-package.js',
+    );
+    execFileSync(
+      process.execPath,
+      [
+        cli,
+        '--input',
+        '.svelte-kit/package-input',
+        '--output',
+        'dist',
+        '--tsconfig',
+        'tsconfig.build.json',
+      ],
+      { cwd, stdio: 'inherit' },
+    );
+  }
 } finally {
   await rm(input, { recursive: true, force: true });
   await rm(join(cwd, '.svelte-kit/__package__'), { recursive: true, force: true });

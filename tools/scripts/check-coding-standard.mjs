@@ -4,6 +4,7 @@
  *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
  *   node tools/scripts/check-coding-standard.mjs --full [--head <ref>]        # 全量硬规则阻断
  *   node tools/scripts/check-coding-standard.mjs --inventory [--head <ref>] [--json]
+ *   node tools/scripts/check-coding-standard.mjs --projects
  *   node tools/scripts/check-coding-standard.mjs --project <tsconfig.json> [--list] [--json]
  *   node tools/scripts/check-coding-standard.mjs [--head <ref>] [--list]      # 存量报告，退出码 0
  *
@@ -606,6 +607,12 @@ export function committedTree(commit, paths = new Set(), include = inScope) {
 const RERUN = 'node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>]';
 
 export function parseArgs(argv) {
+  if (argv.includes('--projects')) {
+    if (argv.length !== 1) {
+      throw new Error('--projects 不能与其他模式合用');
+    }
+    return { projects: true };
+  }
   const opts = {
     base: null,
     head: null,
@@ -728,8 +735,46 @@ function reportTree(files, rows, opts) {
   return 0;
 }
 
+function projectIncludes(file) {
+  const config = ts.readConfigFile(join(ROOT, file), ts.sys.readFile);
+  if (config.error) {
+    throw new Error(`无法读取项目 ${file}`);
+  }
+  return config.config.include ?? [];
+}
+
+export function projectCommands(files, includes = projectIncludes) {
+  const configs = files.filter((file) => file && file !== 'tsconfig.base.json');
+  if (!configs.length) {
+    throw new Error('项目清单为空');
+  }
+  return configs.map((file) => {
+    if (!includes(file).some((glob) => glob.includes('.svelte-kit/package-input'))) {
+      return [fileURLToPath(import.meta.url), '--project', file];
+    }
+    const match = /^packages\/([^/]+)\/tsconfig\.build\.json$/.exec(file);
+    if (!match) {
+      throw new Error(`无法准备 package-input: ${file}`);
+    }
+    return [join(ROOT, 'tools/package-build/build.mjs'), match[1], '--check-project'];
+  });
+}
+
+function reviewProjects() {
+  const files = git(['ls-files', '-z', '*tsconfig*.json'], { encoding: 'utf8' }).split('\0');
+  const commands = projectCommands(files);
+  for (const args of commands) {
+    execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
+  }
+  console.log(`已检视 ${commands.length} 个项目`);
+  return 0;
+}
+
 export function run(argv) {
   const opts = parseArgs(argv);
+  if (opts.projects) {
+    return reviewProjects();
+  }
   if (opts.project) {
     return runProject(ROOT, opts, RULESET_VERSION, categoryOf, GENERATED);
   }

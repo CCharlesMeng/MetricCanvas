@@ -16,6 +16,8 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 # 仅列三项静态清单（可用 --head 固定提交）
 node tools/scripts/check-coding-standard.mjs --inventory --json
 # 当前工作树的独立项目检视，一次一个配置，含未决时退出 2
+pnpm --filter playground exec svelte-kit sync
+node tools/scripts/check-coding-standard.mjs --projects
 node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.json --json
 ```
 
@@ -77,6 +79,8 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 `scan(tree, paths)` 和 CLI 默认含上表提示。直接调用 `analyze(file, text)` 保留既有单文件语法结果，传 `{ review: true }` 同时返回本表单文件提示。传入完整 Git 路径清单才能计算未扫描文件及子目录。新增检视项按所在行去首尾空白的摘要和细节逐次抵扣，移动行号不影响结果，改写同行内容可能触发复核。既有硬规则及提示继续用下列语法指纹。
 
 ## v6 项目检视
+
+`--projects` 独立使用。CI full 在检出提交上先生成页面试验场声明，再逐份检视 Git 跟踪的项目配置。根目录的 tsconfig.base.json 只提供继承配置。涉及临时输入的项目复用实际打包步骤准备并清理输入，不发布产物。请与同一工作树中的打包操作错开。任一项目无法完成检视都会中止本次检查。
 
 `--project` 使用当前工作树的 TypeScript、配置继承、路径映射、模块解析和依赖声明。为发现只执行副作用的缺失导入，额外开启 `noUncheckedSideEffectImports`。只读预检，不写构建结果。该模式与 Git 参数互斥，独立于默认增量门禁。要跨提交比对，需在各版本对应的工作树准备依赖及生成声明，用同版规则逐个项目执行。不能用候选依赖替代基线。保留项目名和版本，按路径、行列、规则、细节和片段摘要核实前后集合，移动位置须另行复核。
 
