@@ -248,6 +248,7 @@ test('table column editor updates header label, width, alignment, fixed side and
   await expect(oppTableCell).toHaveClass(/authoring-selected/);
   await expect(oppTableCell.locator('.sort-state')).toBeVisible();
 
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   const colCollapse = page.getByRole('button', { name: '列与样式', exact: true });
   if ((await colCollapse.getAttribute('aria-expanded')) !== 'true') {
     await colCollapse.click();
@@ -407,6 +408,7 @@ async function openDataConfiguration(page: Page): Promise<Locator> {
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
   );
   await page.locator('article[data-component-id="opp-table"] button.sort-toggle').first().click();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await page.getByRole('button', { name: '配置数据', exact: true }).click();
   return page.getByTestId('data-source-studio');
 }
