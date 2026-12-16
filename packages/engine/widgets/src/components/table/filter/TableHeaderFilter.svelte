@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { TableColumn } from '@metriccanvas/page/internal';
   import {
+    ownEntry,
     currentTimeValue,
     isEnglishLocale,
     localizeDisplayUnit,
@@ -61,16 +62,13 @@
     column.filterable?.mode === 'select' &&
       (column.filterable.showSearch ?? (!column.enumValues && view.legacyCandidateSearch === true)),
   );
-  const selected = $derived.by((): Array<string | number> => {
-    const value = view.headerFilters[field];
-    return value?.mode === 'select' ? value.values : [];
-  });
-  const allSelected = $derived.by((): boolean => {
-    const value = view.headerFilters[field];
-    return value?.mode === 'select' && value.all === true;
-  });
-  const active = $derived(view.headerFilters[field] !== undefined);
-  const status = $derived(filterOptionsStatus[field]);
+  const filter = $derived(ownEntry(view.headerFilters, field));
+  const optionsForField = $derived(ownEntry(filterOptions, field) ?? []);
+  const candidates = $derived(ownEntry(columnCandidates, field));
+  const selected = $derived(filter?.mode === 'select' ? filter.values : []);
+  const allSelected = $derived(filter?.mode === 'select' && filter.all === true);
+  const active = $derived(filter !== undefined);
+  const status = $derived(ownEntry(filterOptionsStatus, field));
 
   function filteredEnumOptions(): NonNullable<TableColumn['enumValues']> {
     const term = showSearch ? enumSearch.trim().toLowerCase() : '';
@@ -85,9 +83,9 @@
       return column.enumValues.map((option): string | number => option.value);
     }
     if (!columnCandidates) {
-      return !status || status === 'ready' ? (filterOptions[field] ?? []) : undefined;
+      return !status || status === 'ready' ? optionsForField : undefined;
     }
-    const snapshot = columnCandidates[field];
+    const snapshot = candidates;
     if (
       !snapshot ||
       !['ready', 'empty'].includes(snapshot.status) ||
@@ -127,8 +125,7 @@
   }
 
   function dateRange(): { from: string; to: string } {
-    const value = view.headerFilters[field];
-    return value?.mode === 'dateRange' ? value : { from: '', to: '' };
+    return filter?.mode === 'dateRange' ? filter : { from: '', to: '' };
   }
 
   /** 每次端点变更都上抛草稿,由壳回显并决定何时重查;两端清空即清除。 */
@@ -164,8 +161,7 @@
   }
 
   function numberRange(): { from: string; to: string } {
-    const value = view.headerFilters[field];
-    return value?.mode === 'numberRange' ? value : { from: '', to: '' };
+    return filter?.mode === 'numberRange' ? filter : { from: '', to: '' };
   }
 
   function emitNumberRange(from: string, to: string): void {
@@ -230,7 +226,7 @@
       {:else if columnCandidates}
         <ColumnCandidateOptions
           {field}
-          snapshot={columnCandidates[field]}
+          snapshot={candidates}
           {showSelectAll}
           {showSearch}
           all={allSelected}
@@ -244,15 +240,15 @@
       {:else}
         {#if showSelectAll}
           <SelectAllOptions
-            values={filterOptions[field] ?? []}
+            values={optionsForField}
             {selected}
             all={allSelected}
-            disabled={!allSelected && Boolean(status) && !['ready', 'empty'].includes(status)}
+            disabled={!allSelected && status !== undefined && !['ready', 'empty'].includes(status)}
             onchange={(values, all): void => setFilterValues(values, all)}
           />
         {/if}
         <div class="option-list">
-          {#each placeholderOptionsLast(filterOptions[field] ?? [], String) as option (option)}
+          {#each placeholderOptionsLast(optionsForField, String) as option (option)}
             <label class="option">
               <input
                 type="checkbox"

@@ -14,11 +14,19 @@ import {
 import { rebindScopeIssues } from './rebind-scope';
 import {
   issue,
+  isRecord,
+  ownValue,
+  recordOf,
+  type AnalysisDocument,
+  type AttributedScope,
+  type SourceDeclaration,
+  type ResultRecord,
   type Json,
   type AnalysisInput,
   type AnalysisReport,
   type AnalysisIssue,
 } from './analysis-types';
+import type { Page } from '../../../packages/page/src/page';
 import type { TemporalEvaluation } from '../../../packages/page/src/period/temporal-evaluation';
 
 export interface RebindInput extends AnalysisInput {
@@ -26,15 +34,12 @@ export interface RebindInput extends AnalysisInput {
   sourceId: string;
   resultRef: string;
   fieldMap: Record<string, string>;
-  baselineScope?: {
-    groupBy: string[];
-    time: Json | null;
-    provenance: { documentSha256: string; sourceId: string; reference: string };
-  };
+  baselineScope?: AttributedScope;
+  page: Page;
   evaluation?: TemporalEvaluation;
 }
 
-function sourceIssues(before: Json | undefined, record: Json | undefined): AnalysisIssue[] {
+function sourceIssues(before: SourceDeclaration | undefined, record: ResultRecord | undefined): AnalysisIssue[] {
   if (!before || !record?.source) {
     return [
       issue(
@@ -45,7 +50,7 @@ function sourceIssues(before: Json | undefined, record: Json | undefined): Analy
     ];
   }
   if (
-    !['inline', 'query'].includes(before.source?.type) ||
+    (before.source?.type !== 'inline' && before.source?.type !== 'query') ||
     record.source.source?.type !== 'query'
   ) {
     return [
@@ -69,6 +74,7 @@ function sourceIssues(before: Json | undefined, record: Json | undefined): Analy
   if (
     queries.some(
       (query): boolean =>
+        !isRecord(query) ||
         query.language !== 'dqe' ||
         Boolean(
           query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy,
@@ -87,8 +93,8 @@ function sourceIssues(before: Json | undefined, record: Json | undefined): Analy
 }
 
 function fieldMapIssues(
-  before: Json,
-  after: Json,
+  before: SourceDeclaration,
+  after: SourceDeclaration,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
   const keys = Object.keys(before.fields);
@@ -116,8 +122,8 @@ function fieldMapIssues(
       ...oneFieldIssues(
         field,
         before.fields[field],
-        after.fields[fieldMap[field]],
-        fieldMap[field],
+        ownValue(after.fields, fieldMap[field]),
+        ownValue(fieldMap, field),
       ),
     );
   }
@@ -140,7 +146,7 @@ function oneFieldIssues(
       ),
     ];
   }
-  if (['recordList', 'semanticHtml'].includes(before.type)) {
+  if (before.type === 'recordList' || before.type === 'semanticHtml') {
     return [
       issue(
         'REBIND_SOURCE_UNSUPPORTED',
@@ -160,9 +166,9 @@ function oneFieldIssues(
     );
 }
 
-function bindingIssues(before: Json, after: Json): AnalysisIssue[] {
-  const oldQuery = before.source.query ?? {};
-  const newQuery = after.source.query;
+function bindingIssues(before: SourceDeclaration, after: SourceDeclaration): AnalysisIssue[] {
+  const oldQuery = recordOf(before.source.query);
+  const newQuery = recordOf(after.source.query);
   const issues = ['filterBindings', 'paramBindings', 'resultBindings']
     .filter(
       (key): boolean =>
@@ -191,7 +197,11 @@ function bindingIssues(before: Json, after: Json): AnalysisIssue[] {
   return issues;
 }
 
-function replacementSource(before: Json, after: Json, fieldMap: Record<string, string>): Json {
+function replacementSource(
+  before: SourceDeclaration,
+  after: SourceDeclaration,
+  fieldMap: Record<string, string>,
+): SourceDeclaration {
   const source = structuredClone(after.source);
   delete source.initial;
   const grouped =
@@ -200,27 +210,31 @@ function replacementSource(before: Json, after: Json, fieldMap: Record<string, s
     ? Object.fromEntries(
         Object.entries(before.fields).map(([group, definitions]): [string, Json] => [
           group,
-          mapFields(definitions as Json, after.fields, fieldMap),
+          mapFields(definitions, after.fields, fieldMap),
         ]),
       )
     : mapFields(before.fields, after.fields, fieldMap);
   return { ...structuredClone(before), fields, source };
 }
 
-function mapFields(before: Json, after: Json, fieldMap: Record<string, string>): Json {
+function mapFields(
+  before: Json,
+  after: Record<string, Json>,
+  fieldMap: Record<string, string>,
+): Record<string, Json> {
   return Object.fromEntries(
     Object.entries(before).map(([id, field]): [string, { queryField: unknown }] => [
       id,
-      { ...(field as Json), queryField: after[fieldMap[id]].queryField ?? fieldMap[id] },
+      { ...recordOf(field), queryField: ownValue(after, fieldMap[id])?.queryField ?? fieldMap[id] },
     ]),
   );
 }
 
-function expandedSource(source: Json): Json {
-  return { ...source, fields: projectDataSources({ selected: source }).sources.selected.fields };
+function expandedSource(source: SourceDeclaration): SourceDeclaration {
+  return { ...source, fields: projectDataSources({ selected: source }).sources.selected.fields ?? {} };
 }
 
-function impact(document: Json, schema: Json, sourceId: string): Json {
+function impact(document: AnalysisDocument, schema: Json, sourceId: string): Json {
   const scan = scanPageData(document, schema);
   const componentIds = [
     ...new Set(
@@ -234,13 +248,13 @@ function impact(document: Json, schema: Json, sourceId: string): Json {
   return {
     sourceIds: Object.keys(closure.sources),
     componentIds: scoped?.consumers.map((component): string => component.id) ?? [],
-    filterIds: (document.filters ?? []).map((filter: Json): string => filter.id),
+    filterIds: (document.filters ?? []).map((filter): string => filter.id),
     params: structuredClone(document.params ?? []),
     note: 'Complete consumer/dependency reading closure; this is not authorization',
   };
 }
 
-function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[] {
+function dependentSourceIssues(document: Page, sourceId: string): AnalysisIssue[] {
   return [...affectedSourceIds(document.dataSources, [sourceId])]
     .filter((id): boolean => id !== sourceId)
     .filter(
@@ -268,14 +282,14 @@ interface RebindFailure {
 
 /** Atomic controlled replacement: one source/field mapping, no JSON patch or re-composition. */
 export function rebindPageSource(input: RebindInput): {
-  document: Json | null;
+  document: AnalysisDocument | null;
   issues: Array<Json>;
   impact: Json;
   execution: 'not-run';
   saveStatus: 'not_requested';
 } {
-  const before = input.document.dataSources?.[input.sourceId];
-  const record = input.resultRecords?.[input.resultRef];
+  const before = ownValue(input.document.dataSources, input.sourceId);
+  const record = ownValue(input.resultRecords, input.resultRef);
   const rebuilt = analyzePageData({
     ...input,
     requirements: input.report.requirements,
@@ -287,8 +301,8 @@ export function rebindPageSource(input: RebindInput): {
     ...rebuilt.issues,
     ...sourceIssues(before, record),
     ...resultAssociationIssues(record, input.context, '/resultRef'),
-    ...nestedConsumerIssues(input.document, input.sourceId),
-    ...dependentSourceIssues(input.document, input.sourceId),
+    ...nestedConsumerIssues(input.page, input.sourceId),
+    ...dependentSourceIssues(input.page, input.sourceId),
   ];
   if (record?.resultRef !== input.resultRef) {
     preliminary.push(
@@ -306,7 +320,7 @@ export function rebindPageSource(input: RebindInput): {
     execution: 'not-run' as const,
     saveStatus: 'not_requested' as const,
   });
-  if (preliminary.length > 0 || !record) {
+  if (preliminary.length > 0 || !record?.source || !before) {
     return failed(preliminary);
   }
   const affected = impact(input.document, input.schema, input.sourceId);
@@ -321,8 +335,8 @@ export function rebindPageSource(input: RebindInput): {
       documentSha256: input.baseline.documentSha256,
       sourceId: input.sourceId,
     }),
-    ...rowKeyIssues(input.document, input.sourceId, normalizedRecord, input.fieldMap),
-    ...pinnedConsumerIssues(input.document, input.sourceId, normalizedRecord),
+    ...rowKeyIssues(input.page, input.sourceId, normalizedRecord, input.fieldMap),
+    ...pinnedConsumerIssues(input.page, input.sourceId, normalizedRecord),
     ...mappedConsumerIssues(rebuilt.report, input.sourceId, input.resultRef, input.fieldMap),
   ];
   if (issues.length > 0) {
@@ -334,12 +348,12 @@ export function rebindPageSource(input: RebindInput): {
     normalizedRecord.source,
     input.fieldMap,
   );
-  for (const id of affectedSourceIds(document.dataSources, [input.sourceId])) {
-    delete document.dataSources[id]?.source?.initial;
+  for (const id of affectedSourceIds(input.page.dataSources, [input.sourceId])) {
+    delete ownValue(document.dataSources, id)?.source?.initial;
   }
   const parsed = parsePage(document, { evaluation: input.evaluation });
   if (!parsed.ok) {
-    return failed(parsed.errors, affected);
+    return failed(parsed.errors.map((error): Json => ({ ...error })), affected);
   }
   return {
     document,

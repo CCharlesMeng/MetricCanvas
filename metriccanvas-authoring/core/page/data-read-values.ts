@@ -2,10 +2,8 @@
 import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
 import type { DataReadOptions } from './data-read';
 import { encode, pointerValue } from './data-read-location';
-type Json = Record<string, unknown>;
+import { isRecord, recordOf as own, type Json } from './analysis-types';
 const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
-const own = (value: unknown): Json =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {};
 
 type ConfigContext = 'config' | 'source' | 'query';
 function sourceDescriptor(value: unknown): boolean {
@@ -123,7 +121,7 @@ function schemaNode(schema: Json, ref: string): unknown {
     .reduce<unknown>((value, key): unknown => own(value)[key], schema);
 }
 function keysFor(schema: Json, node: unknown, visited = new Set<string>()): string[] {
-  if (!isObjectRecord(node)) {
+  if (!isRecord(node)) {
     return [];
   }
   if (typeof node.$ref === 'string' && node.$ref.length > 0) {
@@ -186,10 +184,6 @@ interface DeclaredRows {
   origin: string;
 }
 
-export function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function initialRows(definition: Json, limit: number | undefined): DeclaredRows | undefined {
   const source = own(definition.source);
   const rows: unknown = own(source.initial).rows;
@@ -199,9 +193,9 @@ function initialRows(definition: Json, limit: number | undefined): DeclaredRows 
   const selected: unknown[] = rows.slice(0, limit);
   if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
     // Combined sources already store their final page fields, never the member rows.
-    return selected.every(isObjectRecord) ? { rows: selected, origin: 'source-initial' } : undefined;
+    return selected.every(isRecord) ? { rows: selected, origin: 'source-initial' } : undefined;
   }
-  if (source.type !== 'query' || !isObjectRecord(definition.fields)) {
+  if (source.type !== 'query' || !isRecord(definition.fields)) {
     return undefined;
   }
   // Only the requested window and field mappings enter normalization, never the query body.
@@ -216,7 +210,7 @@ function initialRows(definition: Json, limit: number | undefined): DeclaredRows 
   const sources = own(own(projection.document).dataSources);
   const sampleSource = own(own(sources.sample).source);
   const mapped = own(sampleSource.initial).rows;
-  if (!Array.isArray(mapped) || !mapped.every(isObjectRecord)) {
+  if (!Array.isArray(mapped) || !mapped.every(isRecord)) {
     return undefined;
   }
   return { rows: mapped, origin: 'source-initial' };
@@ -230,7 +224,7 @@ function existingRows(definition: Json, limit: number | undefined): DeclaredRows
   if (Array.isArray(source.initial)) {
     return { rows: source.initial, origin: 'source-initial' };
   }
-  if (isObjectRecord(source.initial)) {
+  if (isRecord(source.initial)) {
     return initialRows(definition, limit);
   }
   if (Array.isArray(definition.initial)) {

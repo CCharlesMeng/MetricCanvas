@@ -13,6 +13,12 @@
 | `publishing/` | 发布审查视图与状态机：`authoring-publication.ts`（拆出 `publication-protocol.ts`）、`inline-parameter-publication.ts`、`parameter-instance.ts`、`PublicationReview.svelte`、`InlineParameterReview.svelte`、`InlineParameterFixture.svelte`、`preview-parameter-page.ts` |
 | `ai-bridge/` | AI 代理、语言创作与页面应用桥接（全量迁入、0 复杂度债）：`authoring-language.ts`（拆出 `language-protocol.ts`）、`authoring-language-recovery.ts`（拆出 `language-recovery-protocol.ts`）、`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts` |
 
+## 离开与发布确认
+
+[离开保护](workbench-guards.ts)先提交当前输入。无待处理工作时同步放行，站内导航先尝试本地保护，保护失败或集成应用直接询问能否离开时等待用户选择。浏览器卸载仍执行同步脏状态检查。集成应用必须等待 `canLeave()` 或注册守卫的布尔结果。
+
+[确认请求](workbench-confirmations.svelte.ts)按平台实例隔离。[对话框](WorkbenchConfirmationDialog.svelte)挂在平台根节点，让隐藏工作台的离开请求也可见。取消、关闭、销毁与身份失效均拒绝未决请求。直接发布还会复核工作范围和修订，云端与评审发布保留各自流程。
+
 ## 编辑与沉淀的实际入口
 
 `workbench-actions.ts` 将选择、编辑和移动意图交给 `editing/document-edit.ts`，由 `session/authoring-sync.ts` 协调历史和保存。同步入队的强制操作、发布意图及历史清理相互独立。撤销和重做在同一事务内复核请求时的工作副本，再更新历史和保存队列。

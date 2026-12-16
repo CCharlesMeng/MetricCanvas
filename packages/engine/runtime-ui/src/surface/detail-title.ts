@@ -3,6 +3,7 @@ import {
   fieldName,
   type OpenDetailAction,
   type Row,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import { formatValue } from '../../../widgets/src/internal';
 
@@ -20,9 +21,9 @@ export function detailTitle(
   if (detail.title) {
     return detail.title.parts
       .map((part): string =>
-        typeof part === 'string' ? part : formatValue(row[fieldName(part.field)], part.format),
+        typeof part === 'string' ? part : formatValue(ownEntry(row, fieldName(part.field)), part.format),
       )
       .join('');
   }
-  return detail.titleField ? formatValue(row[fieldName(detail.titleField)]) : resolvedFallback;
+  return detail.titleField ? formatValue(ownEntry(row, fieldName(detail.titleField))) : resolvedFallback;
 }

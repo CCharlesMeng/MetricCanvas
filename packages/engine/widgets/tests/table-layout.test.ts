@@ -41,6 +41,35 @@ it('checks the table window before observing or attaching scroll handlers', (): 
   }
 });
 
+it('表格测量收到 0 号帧时复用待执行任务并在销毁时取消', (): void => {
+  const scroll = new EventTarget();
+  const table = { querySelectorAll: (): Element[] => [] };
+  const requestAnimationFrame = vi.fn((): number => 0);
+  const cancelAnimationFrame = vi.fn();
+  const root = {
+    ownerDocument: { defaultView: { requestAnimationFrame, cancelAnimationFrame } },
+    querySelector: (selector: string): EventTarget | typeof table =>
+      selector === '.scroll' ? scroll : table,
+    classList: { remove: vi.fn() },
+    style: { removeProperty: vi.fn() },
+  } as unknown as HTMLElement;
+  class Observer {
+    observe = vi.fn();
+    disconnect = vi.fn();
+  }
+  vi.stubGlobal('ResizeObserver', Observer);
+  vi.stubGlobal('MutationObserver', Observer);
+  try {
+    const action = tableGeometry(root, true);
+    scroll.dispatchEvent(new Event('scroll'));
+    action.destroy();
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+    expect(cancelAnimationFrame).toHaveBeenCalledExactlyOnceWith(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 describe('table-layout pure helpers', (): void => {
   it('computes unique expansion keys excluding duplicates and undefined', (): void => {
     const keys = computeValidExpansionKeys(

@@ -9,7 +9,7 @@
   const readLocale = useRuntimeLocale();
   const locale = $derived(readLocale());
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
-  import type { KeyValuePanelProps } from '@metriccanvas/page/internal';
+  import { ownEntry, type KeyValuePanelProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldRow, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
@@ -45,7 +45,7 @@
     {#each props.items as item, itemIndex (itemIndex)}
       {@const resolved = resolveField(item.field, data)}
       {@const row = fieldRow(item.field, data)}
-      {@const value = row?.[resolved.field]}
+      {@const value = ownEntry(row, resolved.field)}
       {@const semantic = semanticHtmlFieldPresentation(resolved, value)}
       {@const text = formatRowFieldValue(row, resolved, {
         unit: item.unit,

@@ -13,6 +13,7 @@ import childTablePage from '../fixtures/contract-valid/table-child-keyless.json'
 import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { validate } from '../src';
+import { localizeEngineErrorMessage } from '../src/internal';
 import { ERROR_TYPES } from '../src/errors';
 import {
   lintPageTables,
@@ -39,6 +40,29 @@ describe('structured-diagnostics', (): void => {
   }
 
   describe('机器可读结构化诊断字段 (TypedError)', (): void => {
+    it.each(['__proto__', 'constructor', 'toString'])(
+      'reports inherited names as unknown fields without losing diagnostics: %s',
+      (key): void => {
+        const document = { ...cloneDoc(queryDashboard), [key]: 1 };
+        expect(parsePage(document).errors).toMatchObject([
+          { code: 'UNKNOWN_FIELD', path: `/${key}` },
+        ]);
+      },
+    );
+
+    it.each(['__proto__', 'constructor', 'toString'])(
+      'reports inherited names as unsupported condition operators: %s',
+      (op): void => {
+        const document = cloneDoc(queryDashboard);
+        Object.assign(document.sections[0].components[0], {
+          visibleWhen: { filter: 'x', op, value: 'x' },
+        });
+        expect(parsePage(document).errors).toMatchObject([
+          { code: 'INVALID_DISCRIMINATOR', path: '/sections/0/components/0/visibleWhen/op' },
+        ]);
+      },
+    );
+
     it('覆盖 required / additionalProperties / enum / type / minItems / minimum / pattern 诊断字段', (): void => {
       const missingDoc = cloneDoc(inlineReport) as Record<string, unknown>;
       delete missingDoc.id;
@@ -578,6 +602,13 @@ describe('structured-diagnostics', (): void => {
 });
 
 describe('error-types', (): void => {
+  it.each(['constructor', '__proto__', 'toString', ' constructor '])(
+    'returns the original error message for an inherited key %s',
+    (message): void => {
+      expect(localizeEngineErrorMessage(message, 'en-US')).toBe(message);
+    },
+  );
+
   describe('ERROR_TYPES 闭集与字段契约错误分类', (): void => {
     it('ERROR_TYPES 闭集完整且与跨语言契约快照一致', (): void => {
       const contractPath = resolve(

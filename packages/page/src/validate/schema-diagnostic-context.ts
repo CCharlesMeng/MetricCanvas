@@ -1,4 +1,5 @@
 import type { AnySchemaObject, ErrorObject } from 'ajv';
+import { ownEntry } from '../own-entry';
 import { pageSchema } from '../schema';
 
 export interface SchemaDiagnosticDetails {
@@ -212,7 +213,8 @@ function matchScore(extraLower: string, candidate: string): number | undefined {
 function suggestFieldNames(extra: string, allowed: readonly string[]): string[] {
   const allowedSet = new Set(allowed);
   const extraLower = extra.toLowerCase();
-  const aliasHits = (COMMON_FIELD_ALIASES[extraLower] ?? []).filter((name): boolean => allowedSet.has(name));
+  const aliases = ownEntry(COMMON_FIELD_ALIASES, extraLower) ?? [];
+  const aliasHits = aliases.filter((name): boolean => allowedSet.has(name));
   const fuzzy: Array<{ name: string; score: number; diff: number }> = [];
   for (const name of allowed) {
     const score = matchScore(extraLower, name);

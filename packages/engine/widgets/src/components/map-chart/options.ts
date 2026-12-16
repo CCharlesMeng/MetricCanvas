@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   isDictionaryValueFormat,
   isIocOfficeLevel,
   type MapChartProps,
@@ -34,7 +35,7 @@ export function geoRegionName(
   nameMap?: Record<string, string>,
 ): string {
   const raw = String(rowFieldRawValue(row, nameField) ?? '');
-  return nameMap?.[raw] ?? raw;
+  return ownEntry(nameMap, raw) ?? raw;
 }
 
 /**
@@ -157,7 +158,7 @@ export function mapOption(
     }
     const rawName = String(rowFieldRawValue(row, name.field) ?? '');
     const pinned =
-      pinnedMatch !== undefined && row[pinnedMatch.field] === props.pinnedSummary?.matchValue;
+      pinnedMatch !== undefined && ownEntry(row, pinnedMatch.field) === props.pinnedSummary?.matchValue;
     const datum: MapPointDatum = {
       name: rawName,
       value: [...cp, pendingValue ? null : (finiteNumber(value.read(row)) ?? 0)],

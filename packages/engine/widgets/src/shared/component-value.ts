@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   semanticValueFormat,
   valueSourceBinding,
   staticFieldBinding,
@@ -51,7 +52,7 @@ export function resolveComponentValue(
     missingText: resolved.missingText,
     unit: definition && 'unit' in definition ? definition.unit : undefined,
     currency: definition?.type === 'money' ? definition.currency : undefined,
-    read: (row): FieldValue | undefined => (row && !matched ? row[resolved.field] : fieldValue(binding, data)),
+    read: (row): FieldValue | undefined => (row && !matched ? ownEntry(row, resolved.field) : fieldValue(binding, data)),
   };
 }
 

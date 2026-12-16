@@ -1,4 +1,13 @@
-import type { TemporalEvaluation } from '../page/evaluation-context';
+import type {
+  CandidateResult,
+  DataSource,
+  DraftPage,
+  OperationOutcome,
+  Records,
+  ResultRecord,
+  Section,
+} from './model';
+import type { Operation, ResultEdit, SectionEdit } from './edit-types';
 import { addQueryTablePagination } from './component-selection';
 import { blockComponent, composeCandidate, incompleteInitial } from './compose';
 import { EDIT_RESULT_SCHEMA, MULTISLOT_EDIT, SECTION_TYPES } from './contracts';
@@ -8,7 +17,10 @@ import { dataLocations, refreshScopeAnnotations, sourceContract } from './scope-
 import {
   clone,
   deepEqual,
+  isList,
   isPlainObject,
+  ownValue,
+  writeEntry,
   issueDetails,
   normalizePageDocument,
   publicIssue,
@@ -22,8 +34,8 @@ import {
 export { composeCandidate };
 
 function insertOrMoveSection(
-  sections: JsonRecord[],
-  target: JsonRecord,
+  sections: Section[],
+  target: Section,
   kind: string,
   before?: string,
 ): void {
@@ -45,27 +57,28 @@ function insertOrMoveSection(
       : sections.findIndex((sec): boolean => sec.id === before);
   if (
     before !== undefined &&
-    (sections[position].components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
+    sections[position].components.some((c): boolean => c.type === 'reportHeader')
   ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
   sections.splice(position, 0, target);
 }
 
-function buildAddedSection(candidate: JsonRecord, op: JsonRecord): JsonRecord {
-  const sections: JsonRecord[] = candidate.sections;
-  const target: JsonRecord = {
+function buildAddedSection(
+  candidate: DraftPage,
+  op: Extract<SectionEdit, { type: 'add_section' }>,
+): Section {
+  const sections: Section[] = candidate.sections;
+  const target: Section = {
     id: op.sectionId,
     title: op.title,
     container: op.container ?? 'panel',
     components: [],
   };
   const occupied = new Set(
-    sections.flatMap((sec): string[] =>
-      (sec.components as JsonRecord[]).map((c): string => c.id as string),
-    ),
+    sections.flatMap((sec): string[] => sec.components.map((c): string => c.id)),
   );
-  for (const block of op.blocks as JsonRecord[]) {
+  for (const block of op.blocks) {
     if (occupied.has(block.id)) {
       throw new StructureError('COMPONENT_ID_CONFLICT');
     }
@@ -76,16 +89,16 @@ function buildAddedSection(candidate: JsonRecord, op: JsonRecord): JsonRecord {
 }
 
 export function editSection(
-  document: JsonRecord,
-  op: JsonRecord,
-  options: { relations?: readonly JsonRecord[]; evidence?: JsonRecord | null } = {},
-): JsonRecord {
+  document: DraftPage,
+  op: SectionEdit,
+  options: { relations?: readonly JsonRecord[]; evidence?: ResultRecord | null } = {},
+): DraftPage {
   const candidate = clone(document);
-  const sections: JsonRecord[] = candidate.sections;
+  const sections: Section[] = candidate.sections;
   let target = sections.find((sec): boolean => sec.id === op.sectionId);
-  const kind: string = op.type;
+  const kind = op.type;
   if (kind === 'add_section') {
-    if (target) {
+    if (target !== undefined) {
       throw new StructureError('SECTION_ID_CONFLICT');
     }
     target = buildAddedSection(candidate, op);
@@ -94,7 +107,7 @@ export function editSection(
   }
   if (
     (kind === 'move_section' || kind === 'remove_section') &&
-    (target.components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
+    target.components.some((c): boolean => c.type === 'reportHeader')
   ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
@@ -104,20 +117,14 @@ export function editSection(
     Object.assign(target, clone(op.changes));
   } else if (kind === 'remove_section') {
     const requested = new Set<string>(op.componentIds);
-    const actual = new Set<string>(
-      (target.components as JsonRecord[]).map((c): string => c.id as string),
-    );
+    const actual = new Set<string>(target.components.map((c): string => c.id));
     if (requested.size !== actual.size || [...requested].some((id): boolean => !actual.has(id))) {
       throw new StructureError('SECTION_COMPONENTS_CHANGED');
     }
     sections.splice(sections.indexOf(target), 1);
   } else {
-    const block: JsonRecord = op.block;
-    if (
-      sections.some((sec): boolean =>
-        (sec.components as JsonRecord[]).some((c): boolean => c.id === block.id),
-      )
-    ) {
+    const block = op.block;
+    if (sections.some((sec): boolean => sec.components.some((c): boolean => c.id === block.id))) {
       throw new StructureError('COMPONENT_ID_CONFLICT');
     }
     target.components.push(blockComponent(block, candidate.dataSources, 'custom', options));
@@ -126,20 +133,27 @@ export function editSection(
 }
 
 function compatibleSource(
-  document: JsonRecord,
+  document: DraftPage,
   sourceId: string,
-  source: JsonRecord,
+  source: DataSource,
   paginated: boolean,
 ): void {
-  const existing = document.dataSources[sourceId];
+  const existing = ownValue(document.dataSources, sourceId);
   if (!existing) {
     return;
   }
   const existingContract = sourceContract(existing);
   const requestedContract = sourceContract(source);
-  if (paginated && source.source.type === 'query') {
-    const existingOrder = existingContract.source.query.body.dsl_list[0].order ?? {};
-    const requestedOrder = requestedContract.source.query.body.dsl_list[0].order ?? {};
+  if (
+    paginated &&
+    existingContract.source.type === 'query' &&
+    requestedContract.source.type === 'query'
+  ) {
+    const existingOrder = existingContract.source.query.body?.dsl_list?.[0]?.order ?? {};
+    const requestedOrder = requestedContract.source.query.body?.dsl_list?.[0]?.order ?? {};
+    if (!isPlainObject(existingOrder) || !isPlainObject(requestedOrder)) {
+      throw new StructureError('DATA_SOURCE_CONFLICT');
+    }
     for (const key of ['offset', 'limit'] as const) {
       if (!(key in requestedOrder)) {
         delete existingOrder[key];
@@ -152,10 +166,10 @@ function compatibleSource(
 }
 
 function applyResultOperation(
-  document: JsonRecord,
-  op: JsonRecord,
-  record: JsonRecord | null | undefined,
-): { candidate: JsonRecord; issues: JsonRecord[]; adjustments: unknown[] } {
+  document: DraftPage,
+  op: ResultEdit,
+  record: ResultRecord | null | undefined,
+): { candidate: DraftPage; issues: JsonRecord[]; adjustments: unknown[] } {
   if (!record) {
     throw new StructureError('RESULT_EVIDENCE_MISSING', '/resultRef');
   }
@@ -168,14 +182,17 @@ function applyResultOperation(
       comp.props?.pagination?.mode === 'query',
   );
   compatibleSource(document, sourceId, source, paginated);
-  const { resultRef: _ignored, ...rest } = op;
-  const operation = clone(rest);
+  const operation: SectionEdit = {
+    type: 'add_source_component',
+    sectionId: op.sectionId,
+    block: clone(op.block),
+  };
   const adjustments: JsonRecord[] = [];
   if (paginated) {
     const base = `${sourceId.slice(0, 48)}-${String(op.block.id).slice(0, 48)}`;
     sourceId = base;
     let suffix = 1;
-    while (sourceId in document.dataSources) {
+    while (Object.hasOwn(document.dataSources, sourceId)) {
       sourceId = `${base}-${suffix}`;
       suffix++;
     }
@@ -185,38 +202,47 @@ function applyResultOperation(
       path: `/dataSources/${sourceId}`,
     });
   }
-  if (!(sourceId in document.dataSources)) {
-    document.dataSources[sourceId] = source;
+  if (!Object.hasOwn(document.dataSources, sourceId)) {
+    writeEntry<DataSource>(document.dataSources, sourceId, source);
   }
-  operation.type = 'add_source_component';
   const candidate = editSection(document, operation, {
     relations: record.relations ?? [],
     evidence: record,
   });
-  if ((op.block.component === 'pieChart' || op.block.match) && incompleteInitial(source, record)) {
-    delete candidate.dataSources[sourceId].source.initial;
+  if (
+    (op.block.component === 'pieChart' || op.block.match !== undefined) &&
+    incompleteInitial(source, record)
+  ) {
+    const raw = candidate.dataSources[sourceId].source;
+    if (raw.type === 'query') {
+      delete raw.initial;
+    }
   }
   return { candidate, issues: [], adjustments };
 }
 
+function isSectionEdit(op: Operation): op is Operation & SectionEdit {
+  return SECTION_TYPES.has(op.type);
+}
+
 function dispatchEditOperation(
-  document: JsonRecord,
-  op: JsonRecord,
-  records: Record<string, JsonRecord | null | undefined>,
+  document: DraftPage,
+  op: Operation,
+  records: Records,
   summaryEnabled: boolean,
-): { candidate: JsonRecord | null; issues: JsonRecord[]; adjustments: unknown[] } {
+): { candidate: DraftPage | null; issues: JsonRecord[]; adjustments: unknown[] } {
   if (op.type === 'extend_multislot_table') {
     return extendMultislotTable(document, op, records);
   }
   if (op.type === 'add_multislot_table') {
     return addMultislotTable(document, op, records);
   }
-  if (op.type !== 'add_result_component' && !SECTION_TYPES.has(op.type)) {
+  if (op.type !== 'add_result_component' && !isSectionEdit(op)) {
     return applyPageOperation(document, op, summaryEnabled);
   }
   try {
     if (op.type === 'add_result_component') {
-      return applyResultOperation(document, op, records[op.resultRef]);
+      return applyResultOperation(document, op, ownValue(records, op.resultRef));
     }
     return { candidate: editSection(document, op), issues: [], adjustments: [] };
   } catch (error) {
@@ -228,43 +254,54 @@ function dispatchEditOperation(
   }
 }
 
-function batchRequestIssue(request: unknown): JsonRecord | null {
+type PendingOperation = JsonRecord & { id: string };
+
+function hasOperationId(op: unknown): op is PendingOperation {
+  return isPlainObject(op) && typeof op.id === 'string' && op.id.length > 0 && op.id.length <= 128;
+}
+
+function parseBatch(
+  request: unknown,
+): { operations: PendingOperation[] } | { invalid: CandidateResult } {
   if (
     !isPlainObject(request) ||
     Object.keys(request).length !== 1 ||
     !('operations' in request) ||
-    !Array.isArray(request.operations) ||
+    !isList(request.operations) ||
     request.operations.length < 1 ||
     request.operations.length > 50
   ) {
     return {
-      status: 'invalid_request',
-      document: null,
-      operations: [],
-      issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
+      invalid: {
+        status: 'invalid_request',
+        document: null,
+        operations: [],
+        issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
+      },
     };
   }
-  const ids = request.operations.map((op): unknown => (isPlainObject(op) ? op.id : null));
   if (
-    ids.some((id): boolean => typeof id !== 'string' || id.length === 0 || id.length > 128) ||
-    new Set(ids).size !== ids.length
+    !request.operations.every(hasOperationId) ||
+    new Set(request.operations.map((op): string => op.id)).size !== request.operations.length
   ) {
     return {
-      status: 'invalid_request',
-      document: null,
-      operations: [],
-      issues: [{ code: 'OPERATION_IDS_INVALID', path: '/operations' }],
+      invalid: {
+        status: 'invalid_request',
+        document: null,
+        operations: [],
+        issues: [{ code: 'OPERATION_IDS_INVALID', path: '/operations' }],
+      },
     };
   }
-  return null;
+  return { operations: request.operations };
 }
 
 function attachOperationIssueLocations(
-  result: JsonRecord,
+  result: OperationOutcome,
   operationId: string,
   index: number,
 ): void {
-  for (const issue of result.issues as JsonRecord[]) {
+  for (const issue of result.issues) {
     issue.operationId = operationId;
     if (issue.pathScope !== 'document') {
       issue.path = `/operations/${index}${issue.path ?? ''}`;
@@ -274,11 +311,12 @@ function attachOperationIssueLocations(
 }
 
 function attachComponentState(
-  result: JsonRecord,
-  document: JsonRecord,
+  result: OperationOutcome,
+  document: DraftPage,
   operation: JsonRecord,
 ): void {
-  const target: string | undefined = operation.componentId ?? operation.block?.id;
+  const target =
+    operation.componentId ?? (isPlainObject(operation.block) ? operation.block.id : undefined);
   if (!target) {
     return;
   }
@@ -286,13 +324,22 @@ function attachComponentState(
   result.component = {
     id: target,
     exists: found !== undefined,
-    type: found ? found.type : null,
+    type: found?.type ?? null,
   };
 }
 
+function validOperation(
+  schema: JsonRecord,
+  value: unknown,
+  issues: JsonRecord[],
+): value is Operation {
+  issues.push(...schemaIssues(schema, value, 'OPERATION_INVALID'));
+  return issues.length === 0;
+}
+
 function executeSingleBatchOperation(
-  original: JsonRecord,
-  op: JsonRecord,
+  original: DraftPage,
+  op: PendingOperation,
   {
     index,
     operationSchema,
@@ -304,19 +351,19 @@ function executeSingleBatchOperation(
     index: number;
     operationSchema: JsonRecord;
     states: ReadonlyMap<string, string>;
-    records: Record<string, JsonRecord | null | undefined>;
+    records: Records;
     summaryEnabled: boolean;
-    evaluation?: TemporalEvaluation;
+    evaluation?: unknown;
   },
-): { document: JsonRecord; result: JsonRecord } {
+): { document: DraftPage; result: OperationOutcome } {
   let document = original;
-  const result: JsonRecord = { id: op.id, status: 'failed', issues: [], adjustments: [] };
-  const invalid = schemaIssues(operationSchema, op, 'OPERATION_INVALID');
-  const deps = (op.dependsOn ?? []) as string[];
-  if (invalid.length > 0) {
-    result.issues = invalid;
+  const result: OperationOutcome = { id: op.id, status: 'failed', issues: [], adjustments: [] };
+  if (!validOperation(operationSchema, op, result.issues)) {
+    result.status = 'failed';
   } else if (
-    deps.some((dep): boolean => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')
+    (op.dependsOn ?? []).some(
+      (dep): boolean => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged',
+    )
   ) {
     result.status = 'skipped';
     result.issues = [{ code: 'DEPENDENCY_NOT_SUCCEEDED', path: '/dependsOn' }];
@@ -330,15 +377,12 @@ function executeSingleBatchOperation(
     result.issues = issues;
     if (candidate !== null && issues.length === 0) {
       const priorTypes = new Map(
-        walkAllPageComponents(document).map((c): [string, string] => [
-          c.id as string,
-          c.type as string,
-        ]),
+        walkAllPageComponents(document).map((c): [string, string] => [c.id, c.type]),
       );
       const newTables = new Set(
         walkAllPageComponents(candidate)
           .filter((c): boolean => c.type === 'table' && priorTypes.get(c.id) !== 'table')
-          .map((c): string => c.id as string),
+          .map((c): string => c.id),
       );
       addQueryTablePagination(candidate, newTables);
       const errors = validatePageDocument(candidate, evaluation);
@@ -360,9 +404,9 @@ function executeSingleBatchOperation(
 }
 
 function untrackedScopeChanged(
-  baseline: JsonRecord,
-  document: JsonRecord,
-  scopeAnnotations?: Record<string, JsonRecord>,
+  baseline: DraftPage,
+  document: DraftPage,
+  scopeAnnotations?: JsonRecord,
 ): boolean {
   const changed =
     !deepEqual(dataLocations(baseline), dataLocations(document)) ||
@@ -371,25 +415,25 @@ function untrackedScopeChanged(
     return false;
   }
   const tracked = scopeAnnotations ?? {};
-  return (baseline.sections as JsonRecord[]).some((section): boolean =>
-    (section.components as JsonRecord[]).some((comp): boolean => {
+  return baseline.sections.some((section): boolean =>
+    section.components.some((comp): boolean => {
       const id = String(comp.id);
       return (
         (id.startsWith('structure-scope-') ||
           id.startsWith('result-scope-') ||
           id.startsWith('scope-')) &&
-        !(id in tracked)
+        !Object.hasOwn(tracked, id)
       );
     }),
   );
 }
 
 function finishEdit(
-  value: JsonRecord,
-  baseline: JsonRecord,
-  scopeAnnotations: Record<string, JsonRecord> | undefined,
-  evaluation?: TemporalEvaluation,
-): JsonRecord {
+  value: CandidateResult,
+  baseline: DraftPage,
+  scopeAnnotations: JsonRecord | undefined,
+  evaluation?: unknown,
+): CandidateResult {
   if (value.document === null) {
     return value;
   }
@@ -416,14 +460,14 @@ function finishEdit(
 export function editCandidate(
   baseline: unknown,
   request: unknown,
-  records: Record<string, JsonRecord | null | undefined>,
+  records: Records,
   options: {
     summaryEnabled?: boolean;
-    scopeAnnotations?: Record<string, JsonRecord>;
-    evaluation?: TemporalEvaluation;
+    scopeAnnotations?: JsonRecord;
+    evaluation?: unknown;
     multislot?: boolean;
   } = {},
-): JsonRecord {
+): CandidateResult {
   const normalized = normalizePageDocument(baseline, options.evaluation);
   if (!normalized.ok) {
     return {
@@ -436,18 +480,19 @@ export function editCandidate(
       })),
     };
   }
-  const invalid = batchRequestIssue(request);
-  if (invalid) {
-    return invalid;
+  const batch = parseBatch(request);
+  if ('invalid' in batch) {
+    return batch.invalid;
   }
-  const operationSchema = options.multislot
-    ? MULTISLOT_EDIT.properties.operations.items
-    : EDIT_RESULT_SCHEMA.properties.operations.items;
+  const operationSchema =
+    options.multislot === true
+      ? MULTISLOT_EDIT.properties.operations.items
+      : EDIT_RESULT_SCHEMA.properties.operations.items;
   const original = normalized.document;
   let document = clone(original);
-  const results: JsonRecord[] = [];
+  const results: OperationOutcome[] = [];
   const states = new Map<string, string>();
-  const operations = (request as JsonRecord).operations as JsonRecord[];
+  const { operations } = batch;
   for (let index = 0; index < operations.length; index++) {
     const step = executeSingleBatchOperation(document, operations[index], {
       index,
@@ -464,7 +509,7 @@ export function editCandidate(
   const changed = !deepEqual(document, original);
   const anyFailed = results.some((r): boolean => r.status === 'failed' || r.status === 'skipped');
   const allFailed = results.every((r): boolean => r.status === 'failed' || r.status === 'skipped');
-  let status;
+  let status: CandidateResult['status'];
   if (changed) {
     if (anyFailed) {
       status = 'partial';
@@ -484,16 +529,11 @@ export function editCandidate(
       issues: [{ code: 'EDIT_RESULT_INVALID', path: '' }],
     };
   }
-  const batchValue: JsonRecord = {
+  const batchValue: CandidateResult = {
     status,
     document: changed ? document : null,
     operations: results,
     issues: [],
   };
-  return finishEdit(
-    batchValue,
-    baseline as JsonRecord,
-    options.scopeAnnotations,
-    options.evaluation,
-  );
+  return finishEdit(batchValue, original, options.scopeAnnotations, options.evaluation);
 }

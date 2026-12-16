@@ -1,10 +1,11 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { loadServerComponent } from './server-component';
-import { setRowCellFallbacks, type Row } from '@metriccanvas/page/internal';
+import { setRowCellFallbacks, type FieldValue, type Row } from '@metriccanvas/page/internal';
 import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-data';
 import { fieldLabel, fieldValue, resolveField } from '../src/shared/component-data';
-import { formatRowFieldValue } from '../src/shared/formatting/field-presentation';
+import { resolveComponentValue } from '../src/shared/component-value';
+import { formatRowFieldValue, rowFieldRawValue } from '../src/shared/formatting/field-presentation';
 import { barOption } from '../src/components/bar-chart/options';
 import { categoryBreakdownView } from '../src/components/category-breakdown/rows';
 import { lineOption } from '../src/components/line-chart/options';
@@ -47,6 +48,29 @@ const data: MetricDataSlots = {
 };
 
 describe('component named data slots', (): void => {
+  it.each(['constructor', 'toString', '__proto__'])(
+    '缺失的 %s 不读取原型，显式零值和布尔值原样展示',
+    (field): void => {
+      const rows: Row[] = [{}, { [field]: 0 }, { [field]: false }];
+      const slots: MainDataSlots = {
+        main: {
+          fields: { [field]: { type: 'number', role: 'measure' } },
+          snapshot: { status: 'ready', rows },
+        },
+      };
+      const resolved = resolveField({ field, missingText: '未知' }, slots);
+      const component = resolveComponentValue({ valueField: field }, slots);
+      expect(rows.map((_, index): FieldValue | undefined => fieldValue(field, slots, index))).toStrictEqual([undefined, 0, false]);
+      expect(rows.map((row): FieldValue | undefined => component.read(row))).toStrictEqual([undefined, 0, false]);
+      expect(rows.map((row): FieldValue | undefined => rowFieldRawValue(row, field))).toStrictEqual([undefined, 0, false]);
+      expect(rows.map((row): string => formatRowFieldValue(row, resolved))).toStrictEqual([
+        '未知',
+        '0',
+        'false',
+      ]);
+    },
+  );
+
   it('字符串绑定固定解析到 main 槽', (): void => {
     expect(resolveField('actual', data)).toMatchObject({
       data: 'main',

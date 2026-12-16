@@ -2,6 +2,7 @@ import { hasRatioSuffix } from '../../shared/formatting/display-unit';
 import type { DisplayDictionaries } from '../../shared/formatting/display-dictionary';
 import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
 import {
+  ownEntry,
   rowCellFallback,
   type CategoryBreakdownProps,
   type ColorRule,
@@ -58,7 +59,7 @@ function columnValue(
   unit?: string,
   displayDictionaries?: DisplayDictionaries,
 ): string {
-  const value = row[resolved.field];
+  const value = ownEntry(row, resolved.field);
   if (value == null && rowCellFallback(row, resolved.field) !== undefined) {
     return formatRowFieldValue(row, resolved, { displayDictionaries });
   }
@@ -116,7 +117,7 @@ export function categoryBreakdownView(
           ? {
               valueColors: columns.map(
                 ({ colorRule, resolved }): ValueColor =>
-                  colorRule && valueColor(row[resolved.field], colorRule, resolved.format),
+                  colorRule && valueColor(ownEntry(row, resolved.field), colorRule, resolved.format),
               ),
             }
           : {}),

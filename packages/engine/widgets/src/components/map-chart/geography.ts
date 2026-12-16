@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   fieldName,
   IOC_REGION_LEVELS,
   type IocOrganizationLevel,
@@ -144,7 +145,7 @@ export function mapRows(
       binding != null && input != null
         ? organizationEntries(input, props.map, binding.level, organization)
         : { host: undefined, page: undefined };
-    const placement = resolvePlacement(entries.host, entries.page, props.nameMap?.[name], name);
+    const placement = resolvePlacement(entries.host, entries.page, ownEntry(props.nameMap, name), name);
     const displayName = organizationDisplayName(organizationNames, organization);
     if (displayName) {
       displayNames.set(row, displayName);

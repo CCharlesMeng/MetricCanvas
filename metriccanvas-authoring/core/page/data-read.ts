@@ -1,14 +1,10 @@
 /** Explicit, no-I/O reading facets over existing product scan facts. */
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
-import {
-  affectedSourceIds,
-  conditionSourceIds,
-} from '../../../packages/page/src/query/data-source-references';
-import type { DataUse, Json } from './analysis-types';
+import { dependencyGraph, graphSource } from './data-scope';
+import { ownValue, recordOf, type DataUse, type Json } from './analysis-types';
 import { scanPageData } from './data-scan';
 import {
   configReading,
-  isObjectRecord,
   contractReading,
   sampleReading,
   fieldContractItems,
@@ -88,58 +84,13 @@ function trustedUse(page: Json, use: DataUse): boolean {
     .slice(marker + 6)
     .replaceAll('~1', '/')
     .replaceAll('~0', '~');
-  return Boolean(
-    data &&
-      typeof data === 'object' &&
-      !Array.isArray(data) &&
-      typeof (data as Record<string, unknown>)[slot] === 'string' &&
-      (data as Record<string, unknown>)[slot] === use.source,
-  );
+  const source = ownValue(recordOf(data), slot);
+  return typeof source === 'string' && source === use.source;
 }
 function selectedUses(page: Json, uses: DataUse[], at: string): DataUse[] {
   return uses.filter((use): boolean => within(use.path, at) && trustedUse(page, use));
 }
 
-function graphQuery(query: unknown): boolean {
-  const bindings = isObjectRecord(query) ? query.resultBindings : undefined;
-  return Boolean(query && (!bindings || Array.isArray(bindings)));
-}
-
-function graphSource(definition: unknown): boolean {
-  if (!isObjectRecord(definition)) {
-    return false;
-  }
-  const source = definition.source;
-  if (!isObjectRecord(source) || typeof source.type !== 'string') {
-    return false;
-  }
-  if (definition.compute !== undefined && !Array.isArray(definition.compute)) {
-    return false;
-  }
-  if (source.type === 'query') {
-    return graphQuery(source.query);
-  }
-  if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
-    return Boolean(
-      source.members &&
-        Object.values(source.members).every(
-          (member: unknown): boolean =>
-            !!member &&
-            typeof member === 'object' &&
-            'source' in member &&
-            typeof member.source === 'string',
-        ),
-    );
-  }
-  return true;
-}
-function graphSources(page: Json): Json {
-  return Object.fromEntries(
-    Object.entries(page.dataSources ?? {}).filter(([, definition]): boolean =>
-      graphSource(definition),
-    ),
-  );
-}
 function sourceIds(page: Json, uses: DataUse[], selected: DataReadLocation): string[] {
   const slots: unknown = selected.component.data;
   const direct = Object.values(
@@ -151,9 +102,8 @@ function sourceIds(page: Json, uses: DataUse[], selected: DataReadLocation): str
       typeof use.source === 'string' && use.source ? [use.source] : [],
     ),
   ];
-  const ids = seeds.flatMap((id): string[] => [
-    ...conditionSourceIds({ dataSources: graphSources(page) }, id),
-  ]);
+  const graph = dependencyGraph(page);
+  const ids = seeds.flatMap((id): string[] => [...graph.conditions(id)]);
   return [...new Set([...seeds, ...ids])];
 }
 function fieldItems(
@@ -165,14 +115,14 @@ function fieldItems(
 ): Json[] {
   const selected = options.source === undefined ? ids : [options.source];
   const items = selected.flatMap((source): Json[] =>
-    Object.entries(scan.sources[source]?.fields ?? {}).flatMap(([field, contract]): Json[] => {
+    Object.entries(ownValue(scan.sources, source)?.fields ?? {}).flatMap(([field, contract]): Json[] => {
       if (options.fields && !options.fields.includes(field)) {
         return [];
       }
       return fieldContractItems(
         source,
         field,
-        fieldLocation(source, field, page.dataSources?.[source]),
+        fieldLocation(source, field, recordOf(ownValue(recordOf(page.dataSources), source))),
         contractReading(contract, schema),
       );
     }),
@@ -193,7 +143,7 @@ interface BindingItem {
   kind: string;
 }
 
-function bindingItems(uses: DataUse[], fields: string[] | undefined): Json[] {
+function bindingItems(uses: DataUse[], fields: string[] | undefined): BindingItem[] {
   return uses
     .filter((use): boolean => !fields || fields.includes(use.field ?? ''))
     .map(
@@ -237,13 +187,11 @@ function validateFacet(options: DataReadOptions): void {
 }
 function bindingGaps(scan: ReturnType<typeof scanPageData>, at: string): Json[] {
   return scan.diagnostics
-    .filter(
-      (diagnostic): boolean => typeof diagnostic.path === 'string' && within(diagnostic.path, at),
-    )
-    .map((diagnostic): { type: unknown; at: string } => ({
-      type: diagnostic.type,
-      at: diagnostic.path,
-    }));
+    .flatMap((diagnostic): Array<{ type: string; at: string }> =>
+      typeof diagnostic.path === 'string' && within(diagnostic.path, at)
+        ? [{ type: diagnostic.type, at: diagnostic.path }]
+        : [],
+    );
 }
 function pageMetadata(page: Json): Json {
   const keys = ['id', 'schemaVersion', 'layout'];
@@ -257,7 +205,7 @@ function pageMetadata(page: Json): Json {
 }
 function sourceItems(scan: ReturnType<typeof scanPageData>, ids: string[]): Json[] {
   return ids.map((id): { status?: string; kind: string; id: string; type: string } => {
-    const type: unknown = scan.sources[id]?.source?.type;
+    const type: unknown = recordOf(ownValue(scan.sources, id)?.source).type;
     const known = typeof type === 'string' && type.length > 0 && type.length <= 40;
     return {
       kind: 'source',
@@ -291,7 +239,7 @@ function readBase(
       source: item.id,
     }));
   const graphGaps = ids
-    .filter((id): boolean => !graphSource(page.dataSources?.[id]))
+    .filter((id): boolean => !graphSource(ownValue(recordOf(page.dataSources), id)))
     .map((source): { type: string; source: string } => ({
       type: 'UNRESOLVED_SOURCE_GRAPH',
       source,
@@ -344,7 +292,7 @@ export function readPageData(page: Json, schema: Json, options: DataReadOptions)
         ...base,
         items: consumerItems(
           scan.uses.filter((use): boolean => trustedUse(page, use)),
-          [...affectedSourceIds(graphSources(page), ids)],
+          [...dependencyGraph(page).affected(ids)],
           locations,
         ),
       };

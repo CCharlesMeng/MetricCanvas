@@ -29,6 +29,7 @@ import {
   restoreCellFallbacks,
   type TableComponent,
   tablePinnedSlots,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import type {
   DimensionValuesSnapshot,
@@ -430,7 +431,7 @@ export class SurfaceComponentBindings {
     row: Row,
   ): void {
     const lifecycle = this.deps.getLifecycleState();
-    const clicked = 'field' in action ? row[fieldName(action.field)] : action.value;
+    const clicked = 'field' in action ? ownEntry(row, fieldName(action.field)) : action.value;
     const target = lifecycle.declarations.find(
       (declaration): boolean => declaration.id === action.writeFilter,
     );

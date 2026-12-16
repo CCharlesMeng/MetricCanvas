@@ -1,4 +1,4 @@
-import { fieldName, isIocRegionDeptLevel, type MapChartProps } from '@metriccanvas/page/internal';
+import { ownEntry, fieldName, isIocRegionDeptLevel, type MapChartProps } from '@metriccanvas/page/internal';
 import {
   type GeographyInput,
   type mapRows,
@@ -72,7 +72,7 @@ function childExtent(
 ): MapFocus | undefined {
   const bounds = emptyBounds();
   for (const [row, placement] of locations.placements) {
-    if (row[parentField] !== parent) {
+    if (ownEntry(row, parentField) !== parent) {
       continue;
     }
     const point = placement.point;
@@ -93,7 +93,7 @@ function selectedPlacement(
   const binding = organizationBinding(props);
   if (binding?.level === selection.level) {
     for (const [row, placement] of locations.placements) {
-      if (row[binding.field] === selection.value) {
+      if (ownEntry(row, binding.field) === selection.value) {
         return placement;
       }
     }
@@ -104,7 +104,7 @@ function selectedPlacement(
     selection.level,
     selection.value,
   );
-  return resolvePlacement(host, page, props.nameMap?.[selection.value], selection.value);
+  return resolvePlacement(host, page, ownEntry(props.nameMap, selection.value), selection.value);
 }
 
 export function automaticMapFocus(

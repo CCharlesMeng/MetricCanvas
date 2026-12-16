@@ -8,7 +8,7 @@
   } from '../../shared/formatting/field-presentation';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
-  import { formatUiMessage, type RankingCardProps, type Row } from '@metriccanvas/page/internal';
+  import { ownEntry, formatUiMessage, type RankingCardProps, type Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldLabel, resolveField, slotRows } from '../../shared/component-data';
   import { useUiMessages } from '../../shared/contexts/locale-context';
@@ -49,7 +49,7 @@
     {/each}
   {:else}
   {#each rows as row, index (index)}
-    {@const changePolarity = valuePolarity(change ? row[change.field] : undefined)}
+    {@const changePolarity = valuePolarity(change ? ownEntry(row, change.field) : undefined)}
     <li class="ranking-item">
       <span
         aria-label={formatUiMessage(ui.rankAria, index + 1)}

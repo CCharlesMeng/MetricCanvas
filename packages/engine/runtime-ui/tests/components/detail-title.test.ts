@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { detailTitle } from '../../src/surface/detail-title';
 
 describe('detail titles', (): void => {
+  it('does not render inherited row members as detail fields', (): void => {
+    const detail = { surface: 'modal' as const, fields: [], titleField: '__proto__' };
+    expect(detailTitle(detail, {})).toBe('—');
+    expect(detailTitle(detail, { ['__proto__']: false })).toBe('false');
+  });
+
   it('joins row fields and literal text in declaration order, preserving zero and false', (): void => {
     expect(
       detailTitle(

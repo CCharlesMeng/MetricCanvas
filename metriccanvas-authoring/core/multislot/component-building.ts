@@ -1,3 +1,16 @@
+import type {
+  Component,
+  ComponentProps,
+  DataBlock,
+  DataSource,
+  MetricChange,
+  PagedJoin,
+  RankingDetail,
+  RecordList,
+  ResultRecord,
+  Sources,
+  TextBlock,
+} from './model';
 import {
   ASSEMBLED_COMPONENT_TYPES,
   orderedPairDimensions,
@@ -10,6 +23,9 @@ import {
   bindingKeys,
   clone,
   deepEqual,
+  initialRows,
+  ownValue,
+  queryField,
   PageBuildingIssue,
   StructureError,
   type JsonRecord,
@@ -44,7 +60,7 @@ function selectCandidate(
   if (unit.pinnedComponent !== null) {
     const pinnedCandidate = candidates.find((item): boolean => item.pinned);
     if (!pinnedCandidate || !pinnedCandidate.ok) {
-      const reasons = pinnedCandidate ? pinnedCandidate.reasons : [];
+      const reasons = pinnedCandidate?.reasons ?? [];
       throw new PageBuildingIssue(
         'PINNED_COMPONENT_REJECTED',
         `/units/${unitIndex}/pinnedComponent`,
@@ -115,8 +131,8 @@ function buildRankingDetailProps(
     valueField,
     variant: 'report',
     ...(badgeEntries.length > 0 ? { badgeFields: badgeEntries.map(([id]): string => id) } : {}),
-    ...(descEntry ? { descriptionField: descEntry[0] } : {}),
-    ...(changeEntry ? { changeField: changeEntry[0] } : {}),
+    ...(descEntry !== undefined ? { descriptionField: descEntry[0] } : {}),
+    ...(changeEntry !== undefined ? { changeField: changeEntry[0] } : {}),
   };
 }
 
@@ -193,7 +209,7 @@ export function buildDataComponent(
   unit: DataUnitInput,
   execution: ExecutionEvidence,
   unitIndex: number,
-): JsonRecord {
+): Component {
   const rowCount = execution.totalCount !== null ? execution.totalCount : execution.rows.length;
   const candidates = recommendComponents(unit.fields, {
     rowCount,
@@ -247,7 +263,7 @@ export function fieldId(fields: Record<string, JsonRecord>, reference: string): 
 }
 
 export function selectMetricRow(
-  block: JsonRecord,
+  block: DataBlock,
   fields: Record<string, JsonRecord>,
   rows: JsonRecord[],
   count: number | null,
@@ -255,14 +271,14 @@ export function selectMetricRow(
   if (count === null || count !== rows.length) {
     throw new StructureError('STRUCTURE_ROW_SELECTION_UNVERIFIED', '/match');
   }
-  const match = block.match as JsonRecord | undefined;
-  const matchId = match ? fieldId(fields, match.field) : null;
+  const match = block.match;
+  const matchId = match !== undefined ? fieldId(fields, match.field) : null;
   if (matchId !== null && fields[matchId].role !== 'dimension') {
     throw new StructureError('STRUCTURE_ROW_SELECTION_UNVERIFIED', '/match/field');
   }
   const selected =
-    match && matchId !== null
-      ? rows.filter((row): boolean => row[fields[matchId].queryField ?? matchId] === match.equals)
+    match !== undefined && matchId !== null
+      ? rows.filter((row): boolean => row[queryField(fields[matchId], matchId)] === match.equals)
       : rows;
   if (selected.length !== 1) {
     throw new StructureError('STRUCTURE_ROW_SELECTION_AMBIGUOUS', '/match');
@@ -270,13 +286,13 @@ export function selectMetricRow(
   return { matchId, rows: selected };
 }
 
-function pagedTableComponent(block: JsonRecord, source: JsonRecord, keys: string[]): JsonRecord {
+function pagedTableComponent(block: DataBlock, source: PagedJoin, keys: string[]): Component {
   if (block.component !== 'table') {
     throw new StructureError('STRUCTURE_COMPONENT_INVALID');
   }
-  const sortable = new Set<string>(source.source.ordering.sortableFields ?? []);
+  const sortable = new Set<string>(source.ordering.sortableFields ?? []);
   const props: JsonRecord = {
-    rowKey: source.source.rowKey,
+    rowKey: source.rowKey,
     pagination: { mode: 'query' },
     columns: keys.map((field): { field: string; sortable: boolean } => ({
       field,
@@ -324,8 +340,8 @@ const WIDTH_SPANS: Readonly<Record<string, number>> = {
   'two-thirds': 8,
 };
 
-export function componentSpan(block: JsonRecord, pattern: string, componentType: string): number {
-  const recipe = PATTERNS.patterns[pattern];
+export function componentSpan(block: DataBlock, pattern: string, componentType: string): number {
+  const recipe = ownValue(PATTERNS.patterns, pattern) ?? PATTERNS.patterns.custom;
   let fallback: number;
   if (block.presentation?.kind === 'metric-summary') {
     fallback = PATTERNS.presentations['metric-summary'].metricSpan;
@@ -343,17 +359,17 @@ export function componentSpan(block: JsonRecord, pattern: string, componentType:
 }
 
 export function componentRows(
-  source: JsonRecord,
-  evidence?: JsonRecord | null,
+  source: DataSource,
+  evidence?: ResultRecord | null,
 ): { rows: JsonRecord[]; count: number | null } {
-  if (evidence) {
+  if (evidence != null) {
     return { rows: evidence.rows, count: evidence.totalCount };
   }
   const raw = source.source;
-  const initial = raw.type === 'inline' ? raw : (raw.initial ?? {});
-  const rows: JsonRecord[] = initial.rows ?? [];
+  const initial = initialRows(raw);
+  const rows = initial?.rows ?? [];
   let count: number | null;
-  if ('totalCount' in initial) {
+  if (initial?.totalCount !== undefined) {
     count = initial.totalCount;
   } else if (raw.type === 'inline') {
     count = rows.length;
@@ -374,7 +390,7 @@ const PURPOSE_INTENTS: Readonly<Record<string, string>> = {
 };
 
 export function purposeIntent(purpose?: string): string {
-  return (purpose && PURPOSE_INTENTS[purpose]) || 'detail';
+  return purpose === undefined ? 'detail' : (ownValue(PURPOSE_INTENTS, purpose) ?? 'detail');
 }
 
 const PRESENTATION_COMPONENTS: Readonly<Record<string, string>> = {
@@ -411,11 +427,11 @@ function requireChangeField(
 function buildSummaryBinding(
   key: string,
   fields: Record<string, JsonRecord>,
-  match: JsonRecord | undefined,
+  match: DataBlock['match'],
   matchId: string | null,
 ): JsonRecord {
   const value: JsonRecord = { data: 'main', field: key };
-  if (match) {
+  if (match !== undefined) {
     value.match = { field: matchId, equals: match.equals };
   }
   if (fields[key].defaultFormat) {
@@ -425,7 +441,7 @@ function buildSummaryBinding(
 }
 
 function verifyAndBuildChange(
-  change: JsonRecord,
+  change: MetricChange,
   {
     metricIndex,
     changeIndex,
@@ -444,7 +460,7 @@ function verifyAndBuildChange(
     allowed: ReadonlySet<string>;
     consumed: Set<string>;
     relations: readonly JsonRecord[];
-    match: JsonRecord | undefined;
+    match: DataBlock['match'];
     matchId: string | null;
   },
 ): JsonRecord {
@@ -462,7 +478,7 @@ function verifyAndBuildChange(
         (match !== undefined &&
           matchId !== null &&
           deepEqual(rel.match, {
-            field: fields[matchId].queryField ?? matchId,
+            field: queryField(fields[matchId], matchId),
             equals: match.equals,
           }))),
   );
@@ -477,22 +493,24 @@ function verifyAndBuildChange(
 }
 
 export function presentMetricSummary(
-  block: JsonRecord,
-  source: JsonRecord,
-  component: JsonRecord,
+  block: DataBlock,
+  source: DataSource,
+  component: Component,
   relations: readonly JsonRecord[],
   matchId: string | null,
-): JsonRecord {
-  const fields: Record<string, JsonRecord> = source.fields;
-  const match = block.match as JsonRecord | undefined;
-  const allowed = new Set<string>(
-    (block.fields as string[]).map((ref): string => fieldId(fields, ref)),
-  );
+): Component {
+  const presentation = block.presentation;
+  if (presentation?.kind !== 'metric-summary') {
+    throw new StructureError('STRUCTURE_PRESENTATION_UNSUPPORTED', '/presentation');
+  }
+  const fields = source.fields;
+  const match = block.match;
+  const allowed = new Set<string>(block.fields.map((ref): string => fieldId(fields, ref)));
   const consumed = new Set<string>();
   const metrics: JsonRecord[] = [];
 
-  for (let mi = 0; mi < block.presentation.metrics.length; mi++) {
-    const item = block.presentation.metrics[mi];
+  for (let mi = 0; mi < presentation.metrics.length; mi++) {
+    const item = presentation.metrics[mi];
     const primary = fieldId(fields, item.field);
     if (!allowed.has(primary) || fields[primary].role !== 'measure' || consumed.has(primary)) {
       throw new StructureError('STRUCTURE_PRIMARY_FIELD_INVALID');
@@ -502,7 +520,7 @@ export function presentMetricSummary(
       label: item.label ?? fields[primary].label ?? primary,
       valueField: buildSummaryBinding(primary, fields, match, matchId),
     };
-    const rawChanges = (item.changes ?? []) as JsonRecord[];
+    const rawChanges = item.changes ?? [];
     if (rawChanges.length > 0) {
       row.changes = rawChanges.map(
         (ch, ci): JsonRecord =>
@@ -524,14 +542,14 @@ export function presentMetricSummary(
   if (consumed.size !== allowed.size) {
     throw new StructureError('STRUCTURE_PRESENTATION_FIELDS_UNUSED');
   }
-  const recipe = PATTERNS.presentations[block.presentation.kind];
+  const recipe = PATTERNS.presentations[presentation.kind];
   const result = clone(component);
-  result.props = { variant: block.presentation.variant ?? recipe.variant, rows: metrics };
+  result.props = { variant: presentation.variant ?? recipe.variant, rows: metrics };
   if (
     !(
       metrics.length === 1 &&
       metrics[0].label === block.title &&
-      !('label' in block.presentation.metrics[0])
+      !('label' in presentation.metrics[0])
     )
   ) {
     result.props.title = block.title;
@@ -539,9 +557,9 @@ export function presentMetricSummary(
   return result;
 }
 
-function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRecord): void {
+function applyRecordListColumns(p: RecordList, source: DataSource, props: ComponentProps): void {
   const displayed = new Set<string>();
-  for (const column of props.columns as JsonRecord[]) {
+  for (const column of props.columns ?? []) {
     for (const [slot, field] of bindingKeys(column.field)) {
       if (slot === 'main') {
         displayed.add(field);
@@ -549,7 +567,7 @@ function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRe
     }
   }
   const overrides = new Map<string, JsonRecord>();
-  for (const column of (p.columns ?? []) as JsonRecord[]) {
+  for (const column of p.columns ?? []) {
     const key = fieldId(source.fields, column.field);
     if (!displayed.has(key) || overrides.has(key)) {
       throw new StructureError('STRUCTURE_COLUMN_REFERENCE_INVALID', '/presentation/columns');
@@ -557,7 +575,7 @@ function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRe
     const { field: _ignored, ...rest } = column;
     overrides.set(key, rest);
   }
-  for (const column of props.columns as JsonRecord[]) {
+  for (const column of props.columns ?? []) {
     const mainKeys = bindingKeys(column.field)
       .filter(([slot]): boolean => slot === 'main')
       .map(([, field]): string => field);
@@ -576,19 +594,21 @@ function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRe
   }
 }
 
-function applyRecordListPresentation(p: JsonRecord, source: JsonRecord, props: JsonRecord): void {
+function applyRecordListPresentation(
+  p: RecordList,
+  source: DataSource,
+  props: ComponentProps,
+): void {
   if (p.density === 'compact') {
     props.variant = 'reportCompact';
   }
   if ('subtitle' in p) {
     props.subtitle = p.subtitle;
   }
-  if ('toolbar' in p) {
+  if (p.toolbar !== undefined) {
     const toolbar = clone(p.toolbar);
-    if ('search' in toolbar) {
-      toolbar.search.fields = (toolbar.search.fields as string[]).map((f): string =>
-        fieldId(source.fields, f),
-      );
+    if (toolbar.search !== undefined) {
+      toolbar.search.fields = toolbar.search.fields.map((f): string => fieldId(source.fields, f));
     }
     props.toolbar = toolbar;
   }
@@ -596,29 +616,29 @@ function applyRecordListPresentation(p: JsonRecord, source: JsonRecord, props: J
 }
 
 function applyRankingDetailPresentation(
-  p: JsonRecord,
-  source: JsonRecord,
+  p: RankingDetail,
+  source: DataSource,
   props: JsonRecord,
 ): void {
   if ('variant' in p) {
     props.variant = p.variant;
   }
   for (const key of ['nameField', 'valueField', 'changeField', 'descriptionField'] as const) {
-    if (key in p) {
+    if (p[key] !== undefined) {
       props[key] = fieldId(source.fields, p[key]);
     }
   }
   if (Array.isArray(p.badgeFields)) {
-    props.badgeFields = (p.badgeFields as string[]).map((f): string => fieldId(source.fields, f));
+    props.badgeFields = p.badgeFields.map((f): string => fieldId(source.fields, f));
   }
 }
 
 export function applyPresentation(
-  block: JsonRecord,
-  source: JsonRecord,
-  component: JsonRecord,
-): JsonRecord {
-  const p = block.presentation as JsonRecord | undefined;
+  block: DataBlock,
+  source: DataSource,
+  component: Component,
+): Component {
+  const p = block.presentation;
   if (!p) {
     return component;
   }
@@ -674,7 +694,7 @@ function resolvePurposeComponent(
 }
 
 function resolveRuleChartComponent(
-  block: JsonRecord,
+  block: DataBlock,
   {
     fields,
     rows,
@@ -691,7 +711,7 @@ function resolveRuleChartComponent(
 ): string {
   const purpose = typeof block.purpose === 'string' ? block.purpose : undefined;
   const requested = typeof block.component === 'string' ? block.component : undefined;
-  if (requested) {
+  if (requested !== undefined && requested.length > 0) {
     if (purpose === 'trend' && requested === 'pieChart') {
       adjustments?.push({
         code: 'CHART_TYPE_RULE_ENFORCED',
@@ -705,7 +725,10 @@ function resolveRuleChartComponent(
     }
     return requested;
   }
-  if (block.presentation?.kind && block.presentation.kind in PRESENTATION_COMPONENTS) {
+  if (
+    block.presentation !== undefined &&
+    Object.hasOwn(PRESENTATION_COMPONENTS, block.presentation.kind)
+  ) {
     return PRESENTATION_COMPONENTS[block.presentation.kind];
   }
   const candidates = recommendComponents(fields, {
@@ -718,15 +741,15 @@ function resolveRuleChartComponent(
     candidates.filter((c): boolean => c.ok).map((c): string => c.componentType),
   );
   const byPurpose = resolvePurposeComponent(purpose, fields, okTypes, count === rows.length);
-  if (byPurpose) {
+  if (byPurpose !== null) {
     return byPurpose;
   }
   return candidates.find((c): boolean => c.recommended)?.componentType ?? 'table';
 }
 
 export function buildSingleSourceBlock(
-  block: JsonRecord,
-  sources: Record<string, JsonRecord>,
+  block: DataBlock,
+  sources: Sources,
   pattern: string,
   {
     relations,
@@ -735,18 +758,18 @@ export function buildSingleSourceBlock(
     blockPath,
   }: {
     relations: readonly JsonRecord[];
-    evidence?: JsonRecord | null;
+    evidence?: ResultRecord | null;
     adjustments?: JsonRecord[];
     blockPath?: string;
   },
-): JsonRecord {
-  const source = sources[block.source];
+): Component {
+  const source = ownValue(sources, block.source);
   if (!source) {
     throw new StructureError('STRUCTURE_SOURCE_NOT_FOUND', '/source', undefined, {
       candidates: Object.keys(sources),
     });
   }
-  const keys = (block.fields as string[]).map((name): string => fieldId(source.fields, name));
+  const keys = block.fields.map((name): string => fieldId(source.fields, name));
   if (new Set(keys).size !== keys.length) {
     throw new StructureError('STRUCTURE_DUPLICATE_FIELD');
   }
@@ -762,10 +785,10 @@ export function buildSingleSourceBlock(
     blockPath,
   });
   if (source.source.type === 'pagedJoin') {
-    return pagedTableComponent({ ...block, component: componentType }, source, keys);
+    return pagedTableComponent({ ...block, component: componentType }, source.source, keys);
   }
-  const match = block.match as JsonRecord | undefined;
-  if (match && componentType !== 'metricCard') {
+  const match = block.match;
+  if (match !== undefined && componentType !== 'metricCard') {
     throw new StructureError('STRUCTURE_MATCH_UNSUPPORTED', '/match');
   }
   let matchId: string | null = null;
@@ -776,7 +799,7 @@ export function buildSingleSourceBlock(
     count = 1;
   }
   validateChartEvidence(componentType, fields, rows, count);
-  let component: JsonRecord;
+  let component: Component;
   try {
     component = buildDataComponent(
       {
@@ -798,8 +821,8 @@ export function buildSingleSourceBlock(
   component.id = block.id;
   if (block.presentation?.kind === 'metric-summary') {
     component = presentMetricSummary(block, source, component, relations, matchId);
-  } else if (match) {
-    for (const row of component.props.rows as JsonRecord[]) {
+  } else if (match !== undefined) {
+    for (const row of component.props.rows ?? []) {
       row.valueField = {
         data: 'main',
         field: row.valueField,
@@ -812,7 +835,7 @@ export function buildSingleSourceBlock(
   return component;
 }
 
-export function blockTextComponent(block: JsonRecord): JsonRecord {
+export function blockTextComponent(block: TextBlock): Component {
   const props: JsonRecord = { body: block.body };
   if ('title' in block) {
     props.title = block.title;

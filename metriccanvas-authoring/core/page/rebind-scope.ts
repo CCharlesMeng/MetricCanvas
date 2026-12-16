@@ -1,8 +1,29 @@
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
-import { issue, type Json, type AnalysisIssue } from './analysis-types';
+import {
+  issue,
+  recordOf,
+  isList,
+  isRecord,
+  type SourceDeclaration,
+  type BoundRecord,
+  type AttributedScope,
+  type Json,
+  type AnalysisIssue,
+} from './analysis-types';
 
-function mappedDimensions(dimensions: unknown, fields: Json): string[] | undefined {
-  if (!Array.isArray(dimensions)) {
+interface DeclaredScope {
+  groupBy: string[];
+  time: Json | null;
+}
+
+interface QueryScope extends DeclaredScope {
+  aggregate: unknown;
+  fixedFilters: unknown;
+  fixedMetrics: unknown;
+}
+
+function mappedDimensions(dimensions: unknown, fields: Record<string, Json>): string[] | undefined {
+  if (!isList(dimensions)) {
     return undefined;
   }
   const result: string[] = [];
@@ -29,31 +50,32 @@ function normalizedTime(time: Json | null | undefined): Json | null {
   };
 }
 
-function queryScope(source: Json): Json | undefined {
-  const query = source.source?.query;
-  const leaves = query?.body?.dsl_list;
-  if (query?.language !== 'dqe' || !Array.isArray(leaves) || leaves.length !== 1) {
+function queryScope(source: SourceDeclaration): QueryScope | undefined {
+  const query = recordOf(source.source.query);
+  const leaves = recordOf(query.body).dsl_list;
+  if (query?.language !== 'dqe' || !isList(leaves) || leaves.length !== 1) {
     return undefined;
   }
-  const leaf = leaves[0];
+  const leaf = recordOf(leaves[0]);
   const groupBy = mappedDimensions(leaf.output_dims, source.fields);
   if (!groupBy) {
     return undefined;
   }
-  const time = leaf.filter?.time;
-  if (time && (typeof time.start !== 'string' || typeof time.end !== 'string')) {
+  const filter = recordOf(leaf.filter);
+  const time = filter.time;
+  if (time != null && (!isRecord(time) || typeof time.start !== 'string' || typeof time.end !== 'string')) {
     return undefined;
   }
   return {
     groupBy,
     time: time ? normalizedTime({ ...time, granularity: time.period }) : null,
     aggregate: time?.is_aggregate ?? null,
-    fixedFilters: leaf.filter?.dims ?? [],
-    fixedMetrics: leaf.filter?.metrics ?? [],
+    fixedFilters: filter.dims ?? [],
+    fixedMetrics: filter.metrics ?? [],
   };
 }
 
-function declaredScope(record: Json, fieldMap: Record<string, string>): Json | undefined {
+function declaredScope(record: BoundRecord, fieldMap: Record<string, string>): DeclaredScope | undefined {
   const scope = record.request;
   if (
     !scope ||
@@ -70,8 +92,11 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
   const inverse = new Map(
     Object.entries(fieldMap).map(([before, after]): [string, string] => [after, before]),
   );
-  const groupBy = output.map((id): string | undefined => inverse.get(id));
-  if (groupBy.some((id): id is undefined => id === undefined)) {
+  const groupBy = output.flatMap((id): string[] => {
+    const original = inverse.get(id);
+    return original === undefined ? [] : [original];
+  });
+  if (groupBy.length !== output.length) {
     return undefined;
   }
   return { groupBy: groupBy.sort(), time: normalizedTime(scope.time) };
@@ -79,8 +104,8 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
 
 /** Inline scope must be an attributed fact; observable query scope can never be overridden. */
 export function rebindScopeIssues(
-  before: Json,
-  record: Json,
+  before: SourceDeclaration,
+  record: BoundRecord,
   {
     fieldMap,
     baselineScope,
@@ -88,7 +113,7 @@ export function rebindScopeIssues(
     sourceId,
   }: {
     fieldMap: Record<string, string>;
-    baselineScope: Json | undefined;
+    baselineScope: AttributedScope | undefined;
     documentSha256: string;
     sourceId: string;
   },
@@ -149,10 +174,10 @@ export function rebindScopeIssues(
 }
 
 function replacementScopeIssues(
-  before: Json | undefined,
-  query: Json,
-  declared: Json,
-  record: Json,
+  before: QueryScope | undefined,
+  query: QueryScope,
+  declared: DeclaredScope,
+  record: BoundRecord,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
   const inverse = new Map(
@@ -199,11 +224,11 @@ function replacementScopeIssues(
   return issues;
 }
 
-function fixedFilterIssues(before: Json | undefined, after: Json): AnalysisIssue[] {
+function fixedFilterIssues(before: QueryScope | undefined, after: QueryScope): AnalysisIssue[] {
   if (!before) {
     return [];
   }
-  return ['fixedFilters', 'fixedMetrics']
+  return (['fixedFilters', 'fixedMetrics'] as const)
     .filter((key): boolean => canonicalizeJson(before[key]) !== canonicalizeJson(after[key]))
     .map(
       (key): AnalysisIssue =>

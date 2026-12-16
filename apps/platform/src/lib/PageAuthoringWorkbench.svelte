@@ -40,6 +40,7 @@
     buildWorkbenchCoordinator,
     mountWorkbenchSession,
   } from './workbench/session/mount-workbench';
+  import { getWorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
   import { WorkbenchStore } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();
@@ -73,6 +74,7 @@
       buildWorkbenchCoordinator({ taskUrl, readRuntimeConfig, authoringPort, readSavedDraft }),
   );
   const store = new WorkbenchStore(coordinator, {
+    confirmations: getWorkbenchConfirmations(),
     settingsOpen: untrack((): boolean => taskUrl?.searchParams.get('info') === '1'),
   });
   const recordManager = createAssetManagement(

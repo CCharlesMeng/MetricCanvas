@@ -1,3 +1,4 @@
+import { WorkbenchConfirmations } from './workbench-confirmations.svelte';
 import type { PageDocument } from '@metriccanvas/page';
 import type { DialogueMountContext } from '../dialogue/port';
 import type { createWorkingCopyAgent, WorkingAgentState } from './ai-bridge/working-copy-agent';
@@ -156,6 +157,9 @@ export function readSelectedFieldRows(
  * 替代 `PageAuthoringWorkbench.svelte` 中散落的 `$state` 与 40+ getter/setter 回调袋子。
  */
 export class WorkbenchStore {
+  readonly confirmations: WorkbenchConfirmations;
+  confirmationsClosed = false;
+  directPublishing = false;
   readonly coordinator: ReturnType<typeof createAuthoringCoordinator>;
 
   authoring = $state.raw<AuthoringSnapshot>(INITIAL_AUTHORING_SNAPSHOT);
@@ -255,11 +259,17 @@ export class WorkbenchStore {
 
   constructor(
     coordinator: ReturnType<typeof createAuthoringCoordinator>,
-    options?: { settingsOpen?: boolean },
+    options?: { settingsOpen?: boolean; confirmations?: WorkbenchConfirmations },
   ) {
     this.coordinator = coordinator;
+    this.confirmations = options?.confirmations ?? new WorkbenchConfirmations();
     this.authoring = coordinator.snapshot();
     this.settingsOpen = options?.settingsOpen ?? false;
+  }
+
+  closeConfirmations(): void {
+    this.confirmationsClosed = true;
+    this.confirmations.cancel(this);
   }
 
   relocateSelection(): void {

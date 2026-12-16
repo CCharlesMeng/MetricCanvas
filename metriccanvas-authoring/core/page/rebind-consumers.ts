@@ -1,15 +1,21 @@
-import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
+import { walkPageComponents } from '../../../packages/page/src/components/component-walk';
 import { tableAlignedSlots, tablePinnedSlots } from '../../../packages/page/src/table/table-pinned';
-import type { TableComponent } from '../../../packages/page/src/page';
-import { issue, type Json, type AnalysisIssue, type AnalysisReport } from './analysis-types';
+import type { Page } from '../../../packages/page/src/page';
+import {
+  issue,
+  ownValue,
+  type BoundRecord,
+  type Json,
+  type AnalysisIssue,
+  type AnalysisReport,
+} from './analysis-types';
 
-export function consumerRowKeys(document: Json, sourceId: string): string[] {
+export function consumerRowKeys(document: Page, sourceId: string): string[] {
   const keys = new Set<string>();
-  walkDocumentComponents(document, (value): void => {
-    const component = value as Json;
+  walkPageComponents(document, (component): void => {
     if (
       component.type === 'table' &&
-      tableAlignedSlots(component as TableComponent).some(([, id]): boolean => id === sourceId) &&
+      tableAlignedSlots(component).some(([, id]): boolean => id === sourceId) &&
       typeof component.props?.rowKey === 'string'
     ) {
       keys.add(component.props.rowKey);
@@ -19,13 +25,12 @@ export function consumerRowKeys(document: Json, sourceId: string): string[] {
 }
 
 export function pinnedConsumerIssues(
-  document: Json,
+  document: Page,
   sourceId: string,
-  record: Json,
+  record: BoundRecord,
 ): AnalysisIssue[] {
   const locations: string[] = [];
-  walkDocumentComponents(document, (value, path): void => {
-    const component = value as Json;
+  walkPageComponents(document, (component, path): void => {
     if (
       component.type === 'table' &&
       tablePinnedSlots(component.props).some((slot): boolean => component.data?.[slot] === sourceId)
@@ -51,11 +56,14 @@ export function pinnedConsumerIssues(
       );
 }
 
-export function nestedConsumerIssues(document: Json, sourceId: string): AnalysisIssue[] {
+export function nestedConsumerIssues(document: Page, sourceId: string): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
-  walkDocumentComponents(document, (value, path): void => {
-    const component = value as Json;
-    if (component.props?.rowExpansion?.data?.source === sourceId) {
+  walkPageComponents(document, (component, path): void => {
+    if (
+      component.type === 'table' &&
+      component.props.rowExpansion?.data.type === 'query' &&
+      component.props.rowExpansion.data.source === sourceId
+    ) {
       issues.push(
         issue(
           'REBIND_CONTEXT_UNSUPPORTED',
@@ -69,9 +77,9 @@ export function nestedConsumerIssues(document: Json, sourceId: string): Analysis
 }
 
 export function rowKeyIssues(
-  document: Json,
+  document: Page,
   sourceId: string,
-  record: Json,
+  record: BoundRecord,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
   const fields = consumerRowKeys(document, sourceId);
@@ -89,17 +97,18 @@ export function rowKeyIssues(
   }
   const issues: AnalysisIssue[] = [];
   for (const field of fields) {
-    issues.push(...oneRowKeyIssues(field, record, fieldMap));
+    issues.push(...oneRowKeyIssues(field, record, fieldMap, record.rows));
   }
   return issues;
 }
 
 function oneRowKeyIssues(
   field: string,
-  record: Json,
+  record: BoundRecord,
   fieldMap: Record<string, string>,
+  rows: Json[],
 ): AnalysisIssue[] {
-  const definition = record.source.fields[fieldMap[field]];
+  const definition = ownValue(record.source.fields, fieldMap[field]);
   if (!definition) {
     return [
       issue(
@@ -109,10 +118,10 @@ function oneRowKeyIssues(
       ),
     ];
   }
-  const key = definition.queryField ?? fieldMap[field];
+  const key = typeof definition.queryField === 'string' ? definition.queryField : fieldMap[field];
   const seen = new Set<string>();
-  for (const [i, row] of record.rows.entries()) {
-    const value = row?.[key];
+  for (const [i, row] of rows.entries()) {
+    const value = ownValue(row, key);
     const encoded = JSON.stringify(value);
     if (!validRowKey(value)) {
       return [

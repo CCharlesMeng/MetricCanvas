@@ -74,7 +74,7 @@ export function alignTableRows(data: NamedDataSlots, rowKey?: string): AlignedTa
     }
     const rows = new Map<FieldValue, Row>();
     for (const row of value.snapshot.rows) {
-      const key = row[rowKey];
+      const key = ownEntry(row, rowKey);
       if (key != null && !rows.has(key)) {
         rows.set(key, row);
       }
@@ -83,7 +83,7 @@ export function alignTableRows(data: NamedDataSlots, rowKey?: string): AlignedTa
   }
 
   return mainRows.map((main): { main: Row; bySlot: { [k: string]: Row | undefined } } => {
-    const key = main[rowKey];
+    const key = ownEntry(main, rowKey);
     return {
       main,
       bySlot: Object.fromEntries(
@@ -104,7 +104,7 @@ export function alignedFieldValue(
   row: AlignedTableRow,
 ): FieldValue | undefined {
   const resolved = resolveField(binding, data);
-  return row.bySlot[resolved.data]?.[resolved.field];
+  return ownEntry(ownEntry(row.bySlot, resolved.data), resolved.field);
 }
 
 interface TableRowProjection {
@@ -164,7 +164,7 @@ function projectByMemberPinnedRow(
   const activeRows: Row[] = [];
   let anyLoading = false;
   for (const name of slots) {
-    const slot = data[name];
+    const slot = ownEntry(data, name);
     if (!slot || slot.sourceStatus === 'error') {
       return undefined;
     }
@@ -295,7 +295,7 @@ function projectPinnedRow(
 ): AlignedTableRow | undefined {
   const bySlot: Record<string, Row | undefined> = Object.create(null);
   for (const name of slots) {
-    const slot = data[name];
+    const slot = ownEntry(data, name);
     if (!slot || slot.sourceStatus === 'error') {
       return undefined;
     }
@@ -313,7 +313,7 @@ function projectPinnedRow(
     bySlot[name] = snapshot.rows[0];
   }
   const main = bySlot[primary];
-  if (!main && data[primary]?.sourceStatus !== 'loading') {
+  if (!main && ownEntry(data, primary)?.sourceStatus !== 'loading') {
     return undefined;
   }
   return { main: main ?? {}, bySlot, kind: 'pinnedTop' };
@@ -379,7 +379,7 @@ export function alignedFallback(
   row: AlignedTableRow,
 ): ReturnType<typeof rowCellFallback> {
   const resolved = resolveField(binding, data);
-  return rowCellFallback(row.bySlot[resolved.data], resolved.field);
+  return rowCellFallback(ownEntry(row.bySlot, resolved.data), resolved.field);
 }
 /** A pending field is distinct from an absent business value. */
 export function alignedCellLoading(
@@ -391,7 +391,7 @@ export function alignedCellLoading(
   if (row.kind === 'pinnedTop' && resolved.data === 'main') {
     return row.pinnedPending === true;
   }
-  const slot = data[resolved.data];
+  const slot = ownEntry(data, resolved.data);
   if (!slot || alignedFieldValue(binding, data, row) != null) {
     return false;
   }
@@ -431,11 +431,12 @@ export function alignedCellText(
       : String(fallback.raw);
   }
   const value = alignedFieldValue(binding, data, row);
+  const slot = ownEntry(data, resolved.data);
   if (
     value == null &&
-    (data[resolved.data]?.sourceStatus === 'loading' ||
-      data[resolved.data]?.sourceStatus === 'error' ||
-      data[resolved.data]?.progress?.pendingFields.includes(resolved.field))
+    (slot?.sourceStatus === 'loading' ||
+      slot?.sourceStatus === 'error' ||
+      slot?.progress?.pendingFields.includes(resolved.field))
   ) {
     return DEFAULT_NULL_TEXT;
   }
@@ -452,7 +453,7 @@ export function alignedCellText(
     displayUnit: unit,
     absoluteDisplayLimit,
     locale,
-    displayDictionaries: data[resolved.data]?.displayDictionaries,
+    displayDictionaries: slot?.displayDictionaries,
   });
   return appendDisplayUnit(text, value, unit, resolved.format, locale);
 }
@@ -473,7 +474,7 @@ export function alignedCellArrow(
   }
   if (
     isDictionaryValueFormat(resolved.format) &&
-    lookupDisplayDictionary(data[resolved.data]?.displayDictionaries, resolved.format.id, value) !==
+    lookupDisplayDictionary(ownEntry(data, resolved.data)?.displayDictionaries, resolved.format.id, value) !==
       undefined
   ) {
     return '';

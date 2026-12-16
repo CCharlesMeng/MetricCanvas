@@ -1,5 +1,6 @@
 import { Ajv, type AnySchemaObject, type ErrorObject, type ValidateFunction } from 'ajv';
 import { unescapePointer } from '../json-pointer';
+import { ownEntry } from '../own-entry';
 import { pageSchema } from '../schema';
 import { jsonRecord } from './helpers';
 import { hasDiscreteUnionBranch } from './schema-diagnostic-context';
@@ -1032,8 +1033,9 @@ function narrowConditionValue(value: unknown, path: string): ErrorObject[] | und
     return undefined;
   }
   const op = typeof record.op === 'string' ? record.op : undefined;
-  if (op !== undefined && op in CONDITION_OP_OFFSET) {
-    return validateBranch(conditionBranches[refOffset + CONDITION_OP_OFFSET[op]], record, path);
+  const offset = op === undefined ? undefined : ownEntry(CONDITION_OP_OFFSET, op);
+  if (offset !== undefined) {
+    return validateBranch(conditionBranches[refOffset + offset], record, path);
   }
   if (op !== undefined) {
     return [

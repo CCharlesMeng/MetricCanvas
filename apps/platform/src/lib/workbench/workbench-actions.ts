@@ -158,14 +158,37 @@ export async function redoWorkbenchEdit(store: WorkbenchStore): Promise<void> {
 }
 
 export async function directPublishWorkbench(store: WorkbenchStore): Promise<void> {
-  if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) {
+  if (store.directPublishing || store.confirmationsClosed) {
     return;
   }
-  store.saveError = '';
+  const scope = store.coordinator.scope();
+  const revision = store.baseRevisionId;
+  store.directPublishing = true;
   try {
+    const accepted = await store.confirmations.request(
+      store,
+      'publish',
+      '发布当前页面？后续保存编辑会将当前记录改为草稿。',
+    );
+    if (
+      !accepted ||
+      store.confirmationsClosed ||
+      scope !== store.coordinator.scope() ||
+      revision !== store.baseRevisionId ||
+      store.authoring.dirty ||
+      store.saveBlocked ||
+      store.authoring.sync?.phase === 'saving'
+    ) {
+      return;
+    }
+    store.saveError = '';
     await store.coordinator.publish();
   } catch (error) {
-    store.saveError = errorText(error);
+    if (!store.confirmationsClosed && scope === store.coordinator.scope()) {
+      store.saveError = errorText(error);
+    }
+  } finally {
+    store.directPublishing = false;
   }
 }
 

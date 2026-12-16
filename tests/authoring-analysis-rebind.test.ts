@@ -134,6 +134,25 @@ function rebind(input: unknown): TestReceipt<ReturnType<typeof rebindPageSource>
 }
 
 describe('report core and exact baseline identity', (): void => {
+  it('checks gap references even when a matched use has valid evidence', (): void => {
+    const entry = {
+      use: { path: '/x', field: 'f' },
+      matching: 'matched',
+      metricName: 'sales',
+      reason: 'source matches',
+      evidence: [{ from: 1, to: 1, quote: 'sales' }],
+      execution: 'not-run',
+    };
+    const draft = { formatVersion: 1, entries: [entry], gaps: [] };
+    const check = (missing: unknown): string[] =>
+      checkAnalysis({ ...draft, entries: [{ ...entry, missing }] }, draft, 'sales');
+    expect(check([])).toEqual([]);
+    expect(check(['g'])).toEqual(['entries/0: missing gap g']);
+    expect(check('g')).toEqual(['entries/0: missing must be an array']);
+    expect(check({})).toEqual(['entries/0: missing must be an array']);
+    expect(check([' '])).toEqual(['entries/0: invalid gap id']);
+  });
+
   it('preserves the frozen draft bytes and full ordered legacy rejection list', (): void => {
     const pageText = readFileSync(parity.page, 'utf8');
     const page: KnowledgeDemo = JSON.parse(pageText);
@@ -178,6 +197,19 @@ describe('report core and exact baseline identity', (): void => {
         (file): boolean => file.startsWith('tools/') || file.includes('packages/engine/'),
       ),
     ).toBe(false);
+  });
+
+  it('keeps declared fields on incomplete sources without inheriting prototype fields', (): void => {
+    const document = ordinaryPage();
+    const { fields } = document.dataSources.sales;
+    const columns = document.sections[0].components[0].props.columns;
+    columns.push({ field: 'constructor', width: 180 });
+    const dataSources = { ...document.dataSources, sales: { fields } };
+    const scan = scanPageData({ ...document, dataSources }, pageSchema);
+    expect(scan.sources.sales.fields).toEqual(fields);
+    expect(scan.diagnostics).toContainEqual(
+      expect.objectContaining({ type: 'UNKNOWN_FIELD', source: 'sales', field: 'constructor' }),
+    );
   });
 
   it('keeps stable semantic uses across component and column reorder, with current pointers', (): void => {
@@ -484,6 +516,7 @@ describe('atomic ordinary source replacement', (): void => {
     }
     if (kind === 'period') {
       record.request.time.end = '2026-12';
+      assert.isNotNull(input.report.dataRequests[0].time);
       input.report.dataRequests[0].time.end = '2026-12';
       record.source.source.query.body.dsl_list[0].filter.time.end = '2026-12';
     }

@@ -4,6 +4,7 @@
  * 确定性产出 100% 合规且零 `source.initial` 的页面 `dataSources.<id>` 契约，
  * 其 `data.sources` 可直接喂给 `page.bind`。
  */
+import { isList, isRecord } from './analysis-types';
 import type { TypedError } from '../../../packages/page/src/errors';
 import { parsePage } from '../../../packages/page/src/validate';
 import { versionPolicy } from '../../../packages/page/src/version';
@@ -49,10 +50,6 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2})?/;
 const PERCENT_RATE_RE = /(?:率|占比|比例)$/;
 const SIGNED_RATE_RE = /(?:同比|环比|增速|增长率|变动率)/;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function unwrapSingleDsl(
   rawDsl: Record<string, unknown>,
   adjustments: PageAdjustment[],
@@ -90,17 +87,17 @@ function collectDeclaredFields(
     seen.add(name);
     result.push({ queryField: name, inferredRole: role });
   };
-  if (Array.isArray(dsl.output_dims)) {
+  if (isList(dsl.output_dims)) {
     for (const dim of dsl.output_dims) {
       push(dim, 'dimension');
     }
   }
-  if (Array.isArray(dsl.output_metrics)) {
+  if (isList(dsl.output_metrics)) {
     for (const metric of dsl.output_metrics) {
       push(metric, 'measure');
     }
   }
-  if (Array.isArray(dsl.output_fields)) {
+  if (isList(dsl.output_fields)) {
     for (const field of dsl.output_fields) {
       const inferredType = inferSampleValueType(field, sampleRows);
       push(field, inferredType === 'number' ? 'measure' : 'dimension');
@@ -154,7 +151,7 @@ function slugifyFieldId(
   counters: { dim: number; metric: number; detail: number },
   hintId?: string,
 ): string {
-  let raw;
+  let raw: string | undefined;
   if (typeof hintId === 'string' && VALID_ID_RE.test(hintId)) {
     raw = hintId;
   } else if (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)) {
@@ -234,7 +231,7 @@ function buildFieldContract(
   if (defaultFormat) {
     contract.defaultFormat = defaultFormat;
   }
-  let nullable;
+  let nullable: boolean | undefined;
   if (hint?.nullable !== undefined) {
     nullable = hint.nullable;
   } else if (sampleRows.length > 0 && hasNullInSample(item.queryField, sampleRows)) {
@@ -364,7 +361,7 @@ function validateConstructedSource(
           },
         }
       : undefined;
-  let pagination;
+  let pagination: { mode: 'query' } | { mode: 'local'; pageSize: number } | undefined;
   if (paginationMode === 'query') {
     pagination = { mode: 'query' };
   } else if (paginationMode === 'local') {
@@ -410,7 +407,7 @@ function buildFieldsAndMap(
   fieldHints: Record<string, FieldHint> | undefined,
   sampleRows: readonly Record<string, unknown>[],
 ): { fields: Record<string, unknown>; fieldMap: Record<string, string> } {
-  const fields: Record<string, unknown> = {};
+  const fields = new Map<string, Record<string, unknown>>();
   const fieldMap = new Map<string, string>();
   const usedIds = new Set<string>();
   const counters = { dim: 0, metric: 0, detail: 0 };
@@ -425,10 +422,10 @@ function buildFieldsAndMap(
       counters,
       hint?.id,
     );
-    fields[fieldId] = buildFieldContract(item, hint, sampleRows);
+    fields.set(fieldId, buildFieldContract(item, hint, sampleRows));
     fieldMap.set(item.queryField, fieldId);
   }
-  return { fields, fieldMap: Object.fromEntries(fieldMap) };
+  return { fields: Object.fromEntries(fields), fieldMap: Object.fromEntries(fieldMap) };
 }
 
 function assembleQueryDataSource(

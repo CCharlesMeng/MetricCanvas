@@ -183,6 +183,15 @@ describe('field-binding-default-main', (): void => {
       });
     });
 
+    it('uses only declared slots and fields when a binding shadows a built-in key', (): void => {
+      const binding = { data: 'constructor', field: '__proto__' };
+      expect(resolveField(binding, {}).definition).toBeUndefined();
+      expect(resolveField('constructor', { main: { fields: {} } }).definition).toBeUndefined();
+      const definition = document().dataSources['binding-samples'].fields.change;
+      const slots = { constructor: { fields: { ['__proto__']: definition } } };
+      expect(resolveField(binding, slots).definition).toBe(definition);
+    });
+
     it('resolves omitted and explicit main identically, including direct typed callers', (): void => {
       const slots = {
         main: document().dataSources['binding-samples'],

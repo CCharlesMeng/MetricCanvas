@@ -414,7 +414,7 @@
     );
   }
   function changeRegion(values: string[]): void {
-    let next = { ...shown.dims };
+    const next = { ...shown.dims };
     const valid = groups(values, next['业务类型'] ?? []);
     next['协同小组'] = (next['协同小组'] ?? []).filter((v): boolean => valid.includes(v));
     commit({ region: values, dims: next }, '区域更新；只校验依赖的协同小组，保留产业/行业等无关条件');
@@ -436,7 +436,7 @@
     return values.join('、');
   }
   function dimension(label: string, value: string[]): void {
-    let next = { ...shown.dims, [label]: value };
+    const next = { ...shown.dims, [label]: value };
     if (label === '产业') {
       const valid = value.flatMap((x): string[] => {
         if (x === '计算') {

@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   fieldName,
   tableColumnLeaves,
   type FieldDefinition,
@@ -104,7 +105,7 @@ function appendHeaderCell(
   rows[rowIndex].push({
     kind: 'field',
     key: `field:${path}:${fieldName(node.field)}`,
-    title: node.title ?? fields[fieldName(node.field)]?.label ?? fieldName(node.field),
+    title: node.title ?? ownEntry(fields, fieldName(node.field))?.label ?? fieldName(node.field),
     colspan: 1,
     rowspan: rows.length - rowIndex,
     column: node,

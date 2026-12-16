@@ -5,7 +5,7 @@
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
   import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
-  import type { FieldTextProps } from '@metriccanvas/page/internal';
+  import { ownEntry, type FieldTextProps } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { fieldRow, resolveField, semanticHtmlFieldPresentation } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
@@ -25,7 +25,7 @@
 
   const resolved = $derived(resolveField(props.field, data));
   const row = $derived(fieldRow(props.field, data));
-  const value = $derived(row?.[resolved.field]);
+  const value = $derived(ownEntry(row, resolved.field));
   const semantic = $derived(semanticHtmlFieldPresentation(resolved, value));
 </script>
 

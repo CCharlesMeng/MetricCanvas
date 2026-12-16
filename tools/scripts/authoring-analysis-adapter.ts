@@ -7,19 +7,36 @@ import { rebindPageSource } from '../../metriccanvas-authoring/core/page/source-
 import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 import {
   issue,
+  isRecord,
+  type AnalysisDocument,
   type AnalysisInput,
   type AnalysisIssue,
   type AnalysisReport,
   type Json,
 } from '../../metriccanvas-authoring/core/page/analysis-types';
 
+import type { AnalysisPayload, checkAnalysisInput } from '../../metriccanvas-authoring/core/page/extension-input';
+import type { Page } from '../../packages/page/src/page';
+
+type CheckedOperation = Exclude<ReturnType<typeof checkAnalysisInput>, { diagnostics: AnalysisIssue[] }>;
+
 export function rawSha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
+// parsePage already validated the full page. Keep raw grouped declarations for round trips.
+function hasDocumentFields(document: Json): document is AnalysisDocument {
+  return typeof document.id === 'string' && isRecord(document.dataSources) &&
+    Object.values(document.dataSources).every((definition): boolean =>
+      isRecord(definition) && isRecord(definition.fields) && isRecord(definition.source),
+    );
+}
+
 /** Byte hashing and parsing are adapters, kept out of the page-domain pure modules. */
-export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issues: Json[] } {
-  let document: Json;
+export function prepareAnalysisInput(input: AnalysisPayload):
+  | { issues: Json[] }
+  | { issues: []; value: AnalysisInput; page: Page } {
+  let document: unknown;
   try {
     document = JSON.parse(input.documentJson);
   } catch {
@@ -33,7 +50,7 @@ export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issu
       ],
     };
   }
-  if (!document || typeof document !== 'object' || Array.isArray(document)) {
+  if (!isRecord(document)) {
     return {
       issues: [
         issue('ANALYSIS_DOCUMENT_INVALID', '/documentJson', 'A complete page object is required'),
@@ -89,10 +106,14 @@ export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issu
   }
   const parsed = parsePage(document, { evaluation: input.evaluation });
   if (!parsed.ok) {
-    return { issues: parsed.errors };
+    return { issues: parsed.errors.map((error): Json => ({ ...error })) };
+  }
+  if (!hasDocumentFields(document)) {
+    return { issues: [issue('ANALYSIS_DOCUMENT_INVALID', '/documentJson', 'A complete page object is required')] };
   }
   return {
     issues: [],
+    page: parsed.page,
     value: {
       ...input,
       document,
@@ -104,7 +125,7 @@ export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issu
         schemaSerialization: 'JSON.stringify(product-page-schema)',
         materialSha256: input.materialText === undefined ? null : rawSha256(input.materialText),
       },
-    } as AnalysisInput,
+    },
   };
 }
 
@@ -113,14 +134,14 @@ type AnalysisResult =
   | { status: 'error' | 'ok'; data: ReturnType<typeof rebindPageSource>; diagnostics: Json[] }
   | { status: 'error' | 'partial' | 'ok'; data: AnalysisReport; diagnostics: Json[] };
 
-export function invokeAnalysisOperation(operation: string, input: Json): AnalysisResult {
-  const prepared = prepareAnalysisInput(input);
-  if (!prepared.value) {
+export function invokeAnalysisOperation(checked: CheckedOperation): AnalysisResult {
+  const prepared = prepareAnalysisInput(checked.input);
+  if (!('value' in prepared)) {
     return { status: 'error', data: {}, diagnostics: prepared.issues };
   }
   try {
-    if (operation === 'page.rebind') {
-      const data = rebindPageSource(prepared.value as Parameters<typeof rebindPageSource>[0]);
+    if (checked.operation === 'page.rebind') {
+      const data = rebindPageSource({ ...checked.input, ...prepared.value, page: prepared.page });
       return { status: data.issues.length > 0 ? 'error' : 'ok', data, diagnostics: data.issues };
     }
     const { report, issues } = analyzePageData(prepared.value);

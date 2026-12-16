@@ -253,25 +253,55 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     coordinator.dispose();
   });
 
-  it('directPublishWorkbench 保留原生 confirm 保护：取消时不发布，确认后调用发布并捕获失败', async (): Promise<void> => {
+  it('发布确认期间工作范围变化或工作台关闭均取消发布', async (): Promise<void> => {
+    const { store, coordinator, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+    const publish = vi.spyOn(coordinator, 'publish').mockResolvedValue(undefined);
+    const pending = directPublishWorkbench(store);
+    await coordinator.load(revision.pageId, { refreshCurrent: true });
+    requireFixtureValue(store.confirmations.pending, '旧版本发布确认').answer(true);
+    await pending;
+    expect(publish).not.toHaveBeenCalled();
+    const next = directPublishWorkbench(store);
+    store.closeConfirmations();
+    await next;
+    expect(store.confirmations.pending).toBeNull();
+    expect(publish).not.toHaveBeenCalled();
+    unsubscribe();
+    coordinator.dispose();
+  });
+
+  it('directPublishWorkbench 使用工作台对话框：取消时不发布，确认后调用发布并捕获失败', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
     const publishSpy = vi.spyOn(coordinator, 'publish').mockResolvedValue(undefined);
-    const confirmMock = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
-    vi.stubGlobal('window', { confirm: confirmMock });
-
-    await directPublishWorkbench(store);
-    expect(confirmMock).toHaveBeenCalledWith('发布当前页面？后续保存编辑会将当前记录改为草稿。');
+    const confirmMock = vi.spyOn(store.confirmations, 'request');
+    const cancelled = directPublishWorkbench(store);
+    expect(confirmMock).toHaveBeenCalledWith(store, 'publish', '发布当前页面？后续保存编辑会将当前记录改为草稿。');
+    const request = requireFixtureValue(store.confirmations.pending, '发布确认');
+    expect(request.message).toBe('发布当前页面？后续保存编辑会将当前记录改为草稿。');
+    request.answer(false);
+    await cancelled;
     expect(publishSpy).not.toHaveBeenCalled();
 
     store.saveError = '旧错误';
+    const submitted = directPublishWorkbench(store);
     await directPublishWorkbench(store);
+    expect(confirmMock).toHaveBeenCalledTimes(2);
+    request.answer(true);
+    const second = requireFixtureValue(store.confirmations.pending, '第二次发布确认');
+    expect(second).not.toBe(request);
+    second.answer(true);
+    second.answer(true);
+    await submitted;
     expect(publishSpy).toHaveBeenCalledTimes(1);
     expect(store.saveError).toBe('');
 
-    confirmMock.mockReturnValueOnce(true);
     publishSpy.mockRejectedValueOnce(new Error('发布失败'));
-    await directPublishWorkbench(store);
+    const failed = directPublishWorkbench(store);
+    requireFixtureValue(store.confirmations.pending, '发布确认').answer(true);
+    await failed;
+    expect(publishSpy).toHaveBeenCalledTimes(2);
     expect(store.saveError).toBe('发布失败');
 
     unsubscribe();

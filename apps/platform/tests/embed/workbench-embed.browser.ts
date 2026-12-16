@@ -323,6 +323,50 @@ test.afterAll(async (): Promise<void> => {
   await Promise.all([cdnServer?.close(), portalServer?.close()]);
 });
 
+test('embedded cancel and discard stay scoped to this instance and resolve on teardown', async ({
+  page,
+}): Promise<void> => {
+  await installAssetApiMock(page);
+  await page.goto(`${portalServer.origin}/om/apps/ioc/studio?loader=esm`);
+  await expect(page.getByTestId('global-rail')).toBeVisible();
+  await page.evaluate((): Promise<boolean> =>
+    (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.navigateWorkbench(
+      '/create?page=om-dashboard&resource=metadata-1',
+    ),
+  );
+  const title = page.getByLabel('页面标题', { exact: true });
+  await expect(title).toBeEditable();
+  const canLeave = (): Promise<boolean> =>
+    page.evaluate((): Promise<boolean> =>
+      (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.canLeaveWorkbench(),
+    );
+  await title.focus();
+  expect(await canLeave()).toBe(true);
+  await title.fill('待确认工作副本');
+  const cancelled = canLeave();
+  const dialog = page.getByRole('dialog', { name: '离开当前页面' });
+  await expect(dialog).toBeVisible();
+  expect(await canLeave()).toBe(false);
+  await page.keyboard.press('Escape');
+  expect(await cancelled).toBe(false);
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue('待确认工作副本');
+  await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
+  await title.fill('放弃这个版本');
+  const accepted = canLeave();
+  await dialog.getByRole('button', { name: '放弃修改并离开' }).click();
+  expect(await accepted).toBe(true);
+  await expect(page).toHaveURL(/om\/apps\/ioc\/studio/);
+  const pending = canLeave();
+  await expect(dialog).toBeVisible();
+  await page.evaluate((): void =>
+    (window as unknown as { __omSubAppBridge: QiankunOmBridge }).__omSubAppBridge.leaveOmSubApp(),
+  );
+  expect(await pending).toBe(false);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('global-rail')).toHaveCount(0);
+});
+
 test('qiankun sub-app remotely loads ESM workbench SDK, preserves portal router/title, hot-updates OM runtime, and cleans up on qiankun unmount', async ({
   page,
 }): Promise<void> => {

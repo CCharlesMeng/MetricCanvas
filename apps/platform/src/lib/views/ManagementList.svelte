@@ -27,8 +27,8 @@
   let total = $state(0);
   let keyword = $state('');
   const initialRoute = resolvePlatformRoute(initial, services.navigation.base).route;
-  let pageNo = $state(initialRoute.kind === 'management' ? initialRoute.page : 1);
-  let status = $state(initialRoute.kind === 'management' ? initialRoute.state : '');
+  const pageNo = initialRoute.kind === 'management' ? initialRoute.page : 1;
+  const status = initialRoute.kind === 'management' ? initialRoute.state : '';
   let list: HTMLElement;
   let request = 0;
   const controller = new AbortController();

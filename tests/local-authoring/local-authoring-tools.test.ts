@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { gzipSync } from 'node:zlib';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { assert, afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requiredFixture } from '../fixtures/required-fixture';
 import {
   scanPageData,
@@ -1141,6 +1141,7 @@ describe('local-authoring-row-expansion', (): void => {
       const scan = scanPageData(page, schema);
       expect(parsePage(page).ok).toBe(true);
       expect(scan.diagnostics).toEqual([]);
+      assert.isDefined(scan.sources['overview-na'].fields);
       expect(scan.sources['overview-na'].fields['na-customer-count']).toMatchObject({
         queryField: 'NA客户数',
         role: 'measure',

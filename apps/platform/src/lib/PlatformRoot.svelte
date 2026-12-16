@@ -10,8 +10,11 @@
   import PageReading from './views/PageReading.svelte';
   import PageInfoView from './views/PageInfoView.svelte';
   import PageAuthoringWorkbench from './PageAuthoringWorkbench.svelte';
+  import WorkbenchConfirmationDialog from './workbench/WorkbenchConfirmationDialog.svelte';
+  import { setWorkbenchConfirmations, WorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
   type LabModule = { default: import('svelte').Component };
   let { services }: { services: PlatformServices } = $props();
+  setWorkbenchConfirmations(new WorkbenchConfirmations());
   untrack((): PlatformServices => setContext(PLATFORM_CONTEXT, services));
   let url = $state(untrack((): URL => services.navigation.current()));
   let active = $state(untrack((): boolean => services.session.isActive()));
@@ -140,6 +143,7 @@
 <PlatformFrame {path}>
   {#if !active}<p role="alert">身份或服务目标已变化，请重新打开平台。原恢复记录已保留。</p>
   {:else}
+    <WorkbenchConfirmationDialog />
     {#if workError}<p role="alert">{workError} 原恢复记录已保留。</p>{/if}
     {#if creating &&
         services.dialogueSessions &&

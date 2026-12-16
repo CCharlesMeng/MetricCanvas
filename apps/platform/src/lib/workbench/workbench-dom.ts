@@ -6,7 +6,7 @@ export type WorkbenchScrollStore = Pick<WorkbenchStore, 'workbenchElement' | 'se
 
 export function flushWorkbenchActiveInput(
   store: WorkbenchDomStore,
-  options: { trackFlushing?: boolean; blur?: boolean } = {},
+  options: { trackFlushing?: boolean; blur?: boolean | 'restore' } = {},
 ): void {
   if (typeof document === 'undefined') {
     return;
@@ -25,6 +25,15 @@ export function flushWorkbenchActiveInput(
     store.flushingInput = true;
   }
   try {
+    if (options.blur === 'restore') {
+      // Commit the browser's change before taking a scope snapshot. Keep the
+      // trigger focused so Dialog can return to it when the user cancels.
+      input.blur();
+      if (input.isConnected && document.activeElement === document.body) {
+        input.focus({ preventScroll: true });
+      }
+      return;
+    }
     input.dispatchEvent(new Event('change', { bubbles: true }));
     if (options.blur) {
       input.blur();

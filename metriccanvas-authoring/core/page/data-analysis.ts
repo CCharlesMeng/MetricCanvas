@@ -1,4 +1,4 @@
-import type { DataUse, Json } from './analysis-types';
+import { isList, recordOf, ownValue, type DataUse, type Json } from './analysis-types';
 import { useFieldContract, type scanPageData } from './data-scan';
 
 export interface DocumentBlock {
@@ -39,12 +39,19 @@ interface DraftGap {
   paths: string[];
 }
 
+interface DraftReport extends Json {
+  entries: DraftEntry[];
+  gaps: DraftGap[];
+  mdSha256: string;
+  pageSha256: string;
+  schemaSha256: string;
+}
 interface DraftEntry {
   use: DataUse;
   fieldContract: Json | null;
-  matching: 'unresolved';
-  execution: 'not-run';
-  evidence: never[];
+  matching: string;
+  execution: string;
+  evidence: Array<{ from: number; to: number; quote: string }>;
   candidates: Omit<DocumentBlock, 'text'>[];
   omittedMatches: number;
   conditions: unknown;
@@ -55,7 +62,7 @@ export function draftDataAnalysis(
   scan: ReturnType<typeof scanPageData>,
   blocks: DocumentBlock[],
   identity: { pageSha256: string; mdSha256: string; schemaSha256: string },
-): Json {
+): DraftReport {
   const gaps = new Map<string, DraftGap>();
   const entries = scan.uses
     .filter((use): string | undefined => use.field)
@@ -87,7 +94,7 @@ export function draftDataAnalysis(
           }),
         ),
         omittedMatches: candidates.omittedMatches,
-        conditions: scan.sources[use.source ?? '']?.source ?? null,
+        conditions: ownValue(scan.sources, use.source ?? '')?.source ?? null,
         missing: [group],
       };
     });
@@ -144,16 +151,22 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
   ) {
     errors.push('Input identity mismatch; rerun analysis');
   }
-  if (!Array.isArray(report.entries) || !Array.isArray(report.gaps)) {
+  const gaps = report.gaps;
+  if (!isList(report.entries) || !isList(gaps) || !isList(draft.entries)) {
     return [...errors, 'entries/gaps must be arrays'];
   }
   const originals = new Map<string, Json>(
-    draft.entries.map((e: Json): [string, Json] => [`${e.use.path}:${e.use.field}`, e]),
+    draft.entries.map((value): [string, Json] => {
+      const use = recordOf(recordOf(value).use);
+      return [`${use.path}:${use.field}`, use];
+    }),
   );
   const expected = new Set(originals.keys());
   const seen = new Set<string>();
-  report.entries.forEach((entry: Json, i: number): void => {
-    const key = `${entry.use?.path}:${entry.use?.field}`;
+  report.entries.forEach((value, i): void => {
+    const entry = recordOf(value);
+    const use = recordOf(entry.use);
+    const key = `${use.path}:${use.field}`;
     seen.add(key);
     if (!expected.has(key)) {
       errors.push(`entries/${i}: unknown data use`);
@@ -166,11 +179,14 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
       'kind',
       'recordListField',
     ]) {
-      if (entry.use?.[prop] !== originals.get(key)?.use[prop]) {
+      if (use[prop] !== originals.get(key)?.[prop]) {
         errors.push(`entries/${i}: changed use identity ${prop}`);
       }
     }
-    if (!['unresolved', 'matched', 'ambiguous', 'not-found', 'conflict'].includes(entry.matching)) {
+    if (
+      typeof entry.matching !== 'string' ||
+      !['unresolved', 'matched', 'ambiguous', 'not-found', 'conflict'].includes(entry.matching)
+    ) {
       errors.push(`entries/${i}: invalid matching state`);
     }
     if (entry.execution !== 'not-run') {
@@ -179,7 +195,7 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
       );
     }
     checkEntryEvidence(entry, i, md, errors);
-    checkEntryGaps(entry, i, report.gaps, errors);
+    checkEntryGaps(entry, i, gaps, errors);
   });
   if (seen.size !== report.entries.length) {
     errors.push('Duplicate data uses');
@@ -197,8 +213,8 @@ function checkEntryEvidence(entry: Json, i: number, md: string, errors: string[]
     errors.push(`entries/${i}: evidence must be an array`);
     return;
   }
-  entry.evidence.forEach((e: Json, j: number): void =>
-    checkEvidence(e, md.split('\n'), errors, `entries/${i}/evidence/${j}`),
+  entry.evidence.forEach((e: unknown, j: number): void =>
+    checkEvidence(recordOf(e), md.split('\n'), errors, `entries/${i}/evidence/${j}`),
   );
   if (
     entry.matching === 'matched' &&
@@ -212,14 +228,26 @@ function checkEntryEvidence(entry: Json, i: number, md: string, errors: string[]
   }
 }
 
-function checkEntryGaps(entry: Json, i: number, gaps: Json[], errors: string[]): void {
+function checkEntryGaps(entry: Json, i: number, gaps: unknown[], errors: string[]): void {
   if (entry.matching !== 'matched' && (!Array.isArray(entry.missing) || !entry.missing.length)) {
     errors.push(`entries/${i}: unresolved use needs a gap`);
   }
-  for (const gap of entry.missing ?? []) {
+  const missing = entry.missing ?? [];
+  if (!isList(missing)) {
+    errors.push(`entries/${i}: missing must be an array`);
+    return;
+  }
+  for (const gap of missing) {
+    if (typeof gap !== 'string' || !gap.trim()) {
+      errors.push(`entries/${i}: invalid gap id`);
+      continue;
+    }
     if (
       !gaps.some(
-        (g: Json): boolean | undefined => g.id === gap && g.paths?.includes(entry.use.path),
+        (value): boolean => {
+          const item = recordOf(value);
+          return item.id === gap && isList(item.paths) && item.paths.includes(recordOf(entry.use).path);
+        },
       )
     ) {
       errors.push(`entries/${i}: missing gap ${gap}`);

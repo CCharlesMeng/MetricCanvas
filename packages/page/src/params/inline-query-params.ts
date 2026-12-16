@@ -1,5 +1,6 @@
-export const record = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
+export function record(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
 /** Last sending boundary also protects callers that bypass Page validation. */
 export function assertNoQueryParamReferences(value: unknown): void {
   if (Array.isArray(value)) {

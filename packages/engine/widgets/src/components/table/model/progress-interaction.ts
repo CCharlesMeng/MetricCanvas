@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   type Condition,
   conditionLeaves,
   type NavigationTarget,
@@ -24,7 +25,7 @@ export interface TableProgressContext {
 }
 
 function isRowFieldPending(row: Row, field: string, pending: ReadonlySet<string>): boolean {
-  return row[field] == null && pending.has(field);
+  return ownEntry(row, field) == null && pending.has(field);
 }
 
 function conditionDependsOnPendingRowField(

@@ -1,20 +1,68 @@
 /** Read-only authoring analysis. Explicit document/Schema inputs; no files, hashes or execution. */
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
-import type { AiSummaryRelatedDataDefinition } from '../../../packages/page/src/page-types';
 import type { StaticFieldBinding } from '../../../packages/page/src/fields/field';
 import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
-import type { DataUse, Json } from './analysis-types';
+import {
+  isList,
+  isRecord,
+  recordOf,
+  ownValue,
+  type DataUse,
+  type Json,
+  type SourceProjection,
+} from './analysis-types';
 
 export type { DataUse } from './analysis-types';
 type ScanContext = Omit<DataUse, 'path' | 'kind'> & { presentationOnly?: true };
 const pointerToken = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
-function at(schema: Json, pointer: string): Json {
-  return pointer
+interface SchemaNode extends Json {
+  $ref?: string;
+  definitions?: Record<string, SchemaNode>;
+  properties?: Record<string, SchemaNode>;
+  additionalProperties?: SchemaNode | boolean;
+  items?: SchemaNode;
+  required?: string[];
+  enum?: unknown[];
+  anyOf?: SchemaNode[];
+  oneOf?: SchemaNode[];
+  allOf?: SchemaNode[];
+}
+
+interface ScanDiagnostic extends Json {
+  type: string;
+  path?: string;
+}
+
+export interface PageInput {
+  id?: unknown;
+  sections?: unknown;
+  filters?: unknown;
+  params?: unknown;
+  dataSources?: unknown;
+  iocHeader?: unknown;
+  meta?: unknown;
+}
+
+function readToken(value: unknown, key: string): unknown {
+  if (isList(value)) {
+    return Object.hasOwn(value, key) ? value[Number(key)] : undefined;
+  }
+  return isRecord(value) ? ownValue(value, key) : undefined;
+}
+
+function at(schema: SchemaNode, pointer: string): SchemaNode | undefined {
+  const node = pointer
     .slice(2)
     .split('/')
-    .reduce((value, key): Json => value?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], schema);
+    .reduce<unknown>((value, key): unknown =>
+      readToken(value, key.replaceAll('~1', '/').replaceAll('~0', '~')), schema);
+  return isRecord(node) ? node : undefined;
 }
+function isFieldBinding(value: unknown): value is Exclude<StaticFieldBinding, string> {
+  return isRecord(value) && typeof value.field === 'string';
+}
+
 function bindingUses(value: unknown, path: string, context: ScanContext): DataUse[] {
   if (typeof value === 'string') {
     return [
@@ -39,8 +87,8 @@ function bindingUses(value: unknown, path: string, context: ScanContext): DataUs
       bindingUses(item, `${path}/byFilter/cases/${pointerToken(key)}`, context),
     );
   }
-  if ('field' in value && typeof value.field === 'string') {
-    const binding = value as Exclude<StaticFieldBinding, string>;
+  if (isFieldBinding(value)) {
+    const binding = value;
     const main = {
       ...context,
       path,
@@ -65,7 +113,7 @@ function bindingUses(value: unknown, path: string, context: ScanContext): DataUs
 }
 
 interface SchemaVisit {
-  root: Json;
+  root: SchemaNode;
   path: string;
   context: ScanContext;
   uses: DataUse[];
@@ -77,7 +125,7 @@ interface NestedVisit extends SchemaVisit {
 
 const fieldRefs = new Set(['fieldBinding', 'staticFieldBinding', 'fieldReference']);
 /** Follow actual product Schema references, not a parallel per-component field list. */
-function visitSchema(value: unknown, node: Json, visit: SchemaVisit & { depth?: number }): void {
+function visitSchema(value: unknown, node: SchemaNode | undefined, visit: SchemaVisit & { depth?: number }): void {
   const { root, path, context, uses, depth = 0 } = visit;
   if (value === undefined || !node || depth > 80) {
     return;
@@ -101,8 +149,8 @@ function visitSchema(value: unknown, node: Json, visit: SchemaVisit & { depth?: 
     visitReference(value, node.$ref, { ...visit, depth });
     return;
   }
-  for (const key of ['anyOf', 'oneOf', 'allOf']) {
-    const branches: readonly Json[] = node[key] ?? [];
+  for (const key of ['anyOf', 'oneOf', 'allOf'] as const) {
+    const branches: readonly SchemaNode[] = node[key] ?? [];
     for (const branch of branches) {
       visitSchema(value, branch, { ...visit, depth: depth + 1 });
     }
@@ -145,17 +193,22 @@ function visitReference(
     'source' in value &&
     typeof value.source === 'string'
   ) {
-    const { source, fields } = value as AiSummaryRelatedDataDefinition;
-    (fields ?? []).forEach((field, i): number =>
-      uses.push({
-        ...context,
-        path: `${path}/fields/${i}/field`,
-        kind: 'related-data',
-        source,
-        field: field.field,
-        label: field.term ?? context.label,
-      }),
-    );
+    const { source } = value;
+    const fields = recordOf(value).fields;
+    if (isList(fields)) {
+      fields.forEach((field, i): void => {
+        if (isRecord(field) && typeof field.field === 'string') {
+          uses.push({
+            ...context,
+            path: `${path}/fields/${i}/field`,
+            kind: 'related-data',
+            source,
+            field: field.field,
+            label: typeof field.term === 'string' ? field.term : context.label,
+          });
+        }
+      });
+    }
     return;
   }
   visitSchema(value, at(root, reference), {
@@ -169,7 +222,7 @@ function visitReference(
 
 function visitProperties(
   value: unknown,
-  node: Json,
+  node: SchemaNode,
   { root, path, context, uses, depth }: NestedVisit,
 ): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -184,8 +237,8 @@ function visitProperties(
     label = context.label;
   }
   for (const [key, item] of Object.entries(value)) {
-    const child: Json | undefined =
-      node.properties?.[key] ??
+    const child: SchemaNode | undefined =
+      ownValue(node.properties, key) ??
       (typeof node.additionalProperties === 'object' ? node.additionalProperties : undefined);
     if (child) {
       visitSchema(item, child, {
@@ -222,7 +275,7 @@ function auxiliaryFieldUses(
       ...context,
       path,
       kind: 'condition-or-row-field',
-      slot: value.data ?? 'main',
+      slot: typeof value.data === 'string' ? value.data : 'main',
       field: value.field,
     });
   }
@@ -270,6 +323,9 @@ function auxiliaryUses(value: unknown, path: string, context: ScanContext, uses:
     value.forEach((v: unknown, i): void => auxiliaryUses(v, `${path}/${i}`, context, uses));
     return;
   }
+  if (!isRecord(value)) {
+    return;
+  }
   auxiliaryFieldUses(value, path, context, uses);
   auxiliaryControlUses(value, path, context, uses);
   for (const [key, item] of Object.entries(value)) {
@@ -290,10 +346,10 @@ function inputBindingUse(binding: Json, path: string, context: ScanContext): Dat
       field: binding.field,
     };
   }
-  if (binding?.source === 'filter') {
+  if (binding?.source === 'filter' && typeof binding.id === 'string') {
     return { ...context, path, kind: 'filter-reference', declaration: { filterId: binding.id } };
   }
-  if (binding?.source === 'param') {
+  if (binding?.source === 'param' && typeof binding.id === 'string') {
     return { ...context, path, kind: 'param-reference', declaration: { paramId: binding.id } };
   }
   if (binding?.source === 'selection') {
@@ -301,7 +357,7 @@ function inputBindingUse(binding: Json, path: string, context: ScanContext): Dat
   }
   return undefined;
 }
-function navigationBranch(node: Json, root: Json): string | undefined {
+function navigationBranch(node: SchemaNode, root: SchemaNode): string | undefined {
   const branch = node.$ref ? at(root, node.$ref) : node;
   const source = branch?.properties?.source;
   const role = source?.const ?? (source?.enum?.length === 1 ? source.enum[0] : undefined);
@@ -309,12 +365,12 @@ function navigationBranch(node: Json, root: Json): string | undefined {
   if (role === 'row' && required.includes('field')) {
     return role;
   }
-  return ['param', 'filter'].includes(role) && required.includes('id') ? role : undefined;
+  return (role === 'param' || role === 'filter') && required.includes('id') ? role : undefined;
 }
-function navigationBindingNode(node: Json, root: Json): boolean {
+function navigationBindingNode(node: SchemaNode, root: SchemaNode): boolean {
   const branches = node.anyOf ?? node.oneOf ?? [];
   const roles = new Set(
-    branches.map((branch: Json): string | undefined => navigationBranch(branch, root)),
+    branches.map((branch): string | undefined => navigationBranch(branch, root)),
   );
   return roles.size === 3 && roles.has('row') && roles.has('param') && roles.has('filter');
 }
@@ -333,7 +389,7 @@ function validNavigationBinding(value: unknown): value is Record<string, unknown
 }
 function navigationSchemaUse(
   value: unknown,
-  node: Json,
+  node: SchemaNode,
   { root, path, context, uses }: SchemaVisit,
 ): boolean {
   if (context.presentationOnly || !navigationBindingNode(node, root)) {
@@ -354,18 +410,21 @@ function rowInputUses(
   path: string,
   context: ScanContext,
   uses: DataUse[],
-  diagnostics: Json[],
+  diagnostics: ScanDiagnostic[],
 ): void {
-  for (const [id, binding] of Object.entries(input.bindings ?? {}) as Array<[string, Json]>) {
+  for (const [id, binding] of Object.entries(recordOf(input.bindings))) {
     const location = `${path}/bindings/${pointerToken(id)}`;
-    const use = inputBindingUse(binding, location, context);
+    const use = inputBindingUse(recordOf(binding), location, context);
     if (use) {
       uses.push(use);
     } else {
       diagnostics.push({ path: location, type: 'INVALID_ROW_EXPANSION_BINDING' });
     }
   }
-  for (const [index, id] of (Array.isArray(input.filters) ? input.filters : []).entries()) {
+  for (const [index, id] of (isList(input.filters) ? input.filters : []).entries()) {
+    if (typeof id !== 'string') {
+      continue;
+    }
     uses.push({
       ...context,
       path: `${path}/filters/${index}`,
@@ -380,7 +439,7 @@ function rowExpansionContext(
   path: string,
   context: ScanContext,
   uses: DataUse[],
-  diagnostics: Json[],
+  diagnostics: ScanDiagnostic[],
 ): ScanContext | undefined {
   if (input?.type === 'query' && typeof input.source === 'string') {
     uses.push({
@@ -406,44 +465,44 @@ function rowExpansionContext(
 }
 
 function scanHierarchySelection(
-  selection: Json,
+  selection: unknown,
   path: string,
   context: ScanContext,
   uses: DataUse[],
-  diagnostics: Json[],
+  diagnostics: ScanDiagnostic[],
 ): void {
-  if (!selection) {
+  if (!isRecord(selection)) {
     return;
   }
   uses.push({
     ...context,
     path: `${path}/filter`,
     kind: 'filter-reference',
-    declaration: { filterId: selection.filter },
+    declaration: { filterId: typeof selection.filter === 'string' ? selection.filter : undefined },
   });
   uses.push({
     ...context,
     path: `${path}/parentField`,
     kind: 'field',
     slot: 'main',
-    field: selection.parentField,
+    field: typeof selection.parentField === 'string' ? selection.parentField : undefined,
   });
   const lookup = selection.parentLookup;
-  if (!lookup) {
+  if (!isRecord(lookup)) {
     return;
   }
   uses.push({
     ...context,
     path: `${path}/parentLookup/source`,
     kind: 'row-lookup-source',
-    source: lookup.source,
+    source: typeof lookup.source === 'string' ? lookup.source : undefined,
   });
   uses.push({
     ...context,
     path: `${path}/parentLookup/field`,
     kind: 'field',
-    source: lookup.source,
-    field: lookup.field,
+    source: typeof lookup.source === 'string' ? lookup.source : undefined,
+    field: typeof lookup.field === 'string' ? lookup.field : undefined,
   });
   rowInputUses(lookup, `${path}/parentLookup`, context, uses, diagnostics);
 }
@@ -455,18 +514,18 @@ function scanRowExpansion(
     context,
     uses,
     diagnostics,
-  }: { schema: Json; context: ScanContext; uses: DataUse[]; diagnostics: Json[] },
+  }: { schema: SchemaNode; context: ScanContext; uses: DataUse[]; diagnostics: ScanDiagnostic[] },
 ): void {
-  const expansion = component.props?.rowExpansion;
-  if (component.type !== 'table' || !expansion) {
+  const expansion = recordOf(component.props).rowExpansion;
+  if (component.type !== 'table' || !isRecord(expansion)) {
     return;
   }
   const location = `${path}/props/rowExpansion`;
   scanHierarchySelection(expansion.selection, `${location}/selection`, context, uses, diagnostics);
   const child = rowExpansionContext(
-    expansion.data,
+    recordOf(expansion.data),
     `${location}/data`,
-    { ...context, source: component.data?.main },
+    { ...context, source: slotSource(component, 'main') },
     uses,
     diagnostics,
   );
@@ -487,7 +546,12 @@ function scanRowExpansion(
   auxiliaryUses(expansion.table, `${location}/table`, child, uses);
 }
 
-function resolveComponentUses(component: Json, uses: DataUse[], diagnostics: Json[]): void {
+function slotSource(component: Json, slot: string): string | undefined {
+  const source = ownValue(recordOf(component.data), slot);
+  return typeof source === 'string' ? source : undefined;
+}
+
+function resolveComponentUses(component: Json, uses: DataUse[], diagnostics: ScanDiagnostic[]): void {
   for (const use of uses) {
     if (use.kind === 'invalid-navigation-binding') {
       diagnostics.push({ path: use.path, type: 'INVALID_NAVIGATION_BINDING' });
@@ -496,7 +560,7 @@ function resolveComponentUses(component: Json, uses: DataUse[], diagnostics: Jso
       diagnostics.push({ path: use.path, type: 'INVALID_FIELD_BINDING' });
     }
     if (use.slot && !use.source) {
-      use.source = component.data?.[use.slot];
+      use.source = slotSource(component, use.slot);
     }
     if (use.field && !use.source) {
       diagnostics.push({ path: use.path, type: 'UNRESOLVED_DATA_SLOT', slot: use.slot });
@@ -507,16 +571,17 @@ function resolveComponentUses(component: Json, uses: DataUse[], diagnostics: Jso
 function scanComponent(
   component: Json,
   path: string,
-  schema: Json,
+  schema: SchemaNode,
   uses: DataUse[],
-  diagnostics: Json[],
+  diagnostics: ScanDiagnostic[],
 ): void {
+  const props = recordOf(component.props);
   const context = {
     componentId: String(component.id ?? ''),
     componentType: String(component.type ?? ''),
     label:
-      typeof component.props?.title === 'string'
-        ? component.props.title
+      typeof props.title === 'string'
+        ? props.title
         : String(component.id ?? ''),
   };
   const definition = componentDefinition(component, schema);
@@ -544,19 +609,31 @@ function scanComponent(
   resolveComponentUses(component, uses.slice(before), diagnostics);
 }
 
-export function useFieldContract(use: DataUse, sources: Json): Json | undefined {
-  const fields: Record<string, Json> | undefined = sources[use.source ?? '']?.fields;
-  return (use.recordListField ? fields?.[use.recordListField]?.items?.fields : fields)?.[
-    use.field ?? ''
-  ];
+export function useFieldContract(
+  use: DataUse,
+  sources: Record<string, SourceProjection>,
+): Json | undefined {
+  const fields = ownValue(sources, use.source ?? '')?.fields;
+  if (!use.recordListField) {
+    return ownValue(fields, use.field ?? '');
+  }
+  const items = ownValue(fields, use.recordListField)?.items;
+  const nested = ownValue(recordOf(recordOf(items).fields), use.field ?? '');
+  return isRecord(nested) ? nested : undefined;
 }
 
 export function scanPageData(
-  page: Json,
+  page: PageInput,
   schema: Json,
-): { uses: DataUse[]; diagnostics: Json[]; sources: Json; filters: unknown; params: unknown } {
+): {
+  uses: DataUse[];
+  diagnostics: ScanDiagnostic[];
+  sources: Record<string, SourceProjection>;
+  filters: unknown;
+  params: unknown;
+} {
   const uses: DataUse[] = [];
-  const diagnostics: Json[] = [];
+  const diagnostics: ScanDiagnostic[] = [];
   if (!Array.isArray(page.sections)) {
     diagnostics.push({ path: '/sections', type: 'INVALID_PAGE_SHAPE' });
   }
@@ -566,7 +643,7 @@ export function scanPageData(
     label: String(page.id ?? ''),
   };
   sourceCandidateUses(page, pageContext, uses);
-  for (const key of ['iocHeader', 'meta']) {
+  for (const key of ['iocHeader', 'meta'] as const) {
     auxiliaryUses(page[key], `/${key}`, pageContext, uses);
   }
   (Array.isArray(page.sections) ? page.sections : []).forEach((section: Json, i: number): void => {
@@ -577,7 +654,7 @@ export function scanPageData(
   walkDocumentComponents(page, (component, path): void =>
     scanComponent(component, path, schema, uses, diagnostics),
   );
-  const projection = projectDataSources(page.dataSources ?? {});
+  const projection = projectDataSources(recordOf(page.dataSources));
   const sources = projection.sources;
   diagnostics.push(...projection.diagnostics);
   const expanded = uses.flatMap((use): DataUse[] =>
@@ -607,26 +684,44 @@ export function scanPageData(
   };
 }
 
-export function projectDataSources(dataSources: Json): { sources: Json; diagnostics: Json[] } {
+function projectedSource(value: unknown): SourceProjection {
+  const declaration = recordOf(value);
+  const fields = declaration.fields;
+  if (!isRecord(fields)) {
+    return { ...declaration, fields: undefined };
+  }
+  const definitions = Object.entries(fields).filter(
+    (entry): entry is [string, Json] => isRecord(entry[1]),
+  );
+  return { ...declaration, fields: Object.fromEntries(definitions) };
+}
+
+export function projectDataSources(dataSources: Json): {
+  sources: Record<string, SourceProjection>;
+  diagnostics: ScanDiagnostic[];
+} {
   const declarations = Object.fromEntries(
     Object.entries(dataSources).map(
-      ([id, source]): [string, { fields: unknown; source: unknown; compute: unknown }] => [
-        id,
-        {
-          fields: source?.fields,
-          source:
-            source?.source?.type === 'inline' ? { type: 'inline' } : withoutRows(source?.source),
-          compute: source?.compute,
-        },
-      ],
+      ([id, value]): [string, Json] => {
+        const source = recordOf(value);
+        return [id, {
+          fields: source.fields,
+          source: recordOf(source.source).type === 'inline' ? { type: 'inline' } : withoutRows(source.source),
+          compute: source.compute,
+        }];
+      },
     ),
   );
   const projected = materializePageDocument({ dataSources: declarations });
-  return { sources: (projected.document as Json).dataSources, diagnostics: projected.errors };
+  const entries = Object.entries(recordOf(recordOf(projected.document).dataSources));
+  const sources = Object.fromEntries(
+    entries.map(([id, value]): [string, SourceProjection] => [id, projectedSource(value)]),
+  );
+  return { sources, diagnostics: projected.errors.map((error): ScanDiagnostic => ({ ...error })) };
 }
 
-function relatedSourceFields(use: DataUse, sources: Json): DataUse[] {
-  const fields: Record<string, Json> = sources[use.source ?? '']?.fields ?? {};
+function relatedSourceFields(use: DataUse, sources: Record<string, SourceProjection>): DataUse[] {
+  const fields: Record<string, Json> = ownValue(sources, use.source ?? '')?.fields ?? {};
   return [
     use,
     ...Object.entries<{ role?: string; label?: string }>(fields)
@@ -656,16 +751,16 @@ function withoutRows(value: unknown): unknown {
   );
 }
 
-function componentDefinition(component: Json, schema: Json): Json | undefined {
-  return Object.values<Json>(schema.definitions).find(
+function componentDefinition(component: Json, schema: SchemaNode): SchemaNode | undefined {
+  return Object.values(schema.definitions ?? {}).find(
     (node): boolean =>
       Boolean(node.properties?.id) &&
       Boolean(node.properties?.props) &&
       node.properties?.type?.const === component.type,
-  ) as Json | undefined;
+  );
 }
 function componentLocalProps(component: Json): Json {
-  const local = { ...component, props: { ...component.props } };
+  const local = { ...component, props: { ...recordOf(component.props) } };
   // Each nested component and row context is scanned by its own owner.
   for (const key of ['components', 'tabs', 'rowExpansion']) {
     delete local.props[key];
@@ -699,31 +794,30 @@ export function scanPresentationBindings(
       .split('/')
       .slice(1)
       .map((token): string => token.replaceAll('~1', '/').replaceAll('~0', '~'));
-    const binding = tokens.reduce(
-      (value, key): Json => value?.[key],
-      local,
-    ) as unknown as StaticFieldBinding;
-    bindings.set(use.path, { path: use.path, binding });
+    const binding = tokens.reduce<unknown>(readToken, local);
+    if (typeof binding === 'string' || isFieldBinding(binding)) {
+      bindings.set(use.path, { path: use.path, binding });
+    }
   }
   return [...bindings.values()];
 }
 
 /** Candidate mappings are data uses even when the control itself has no data slot. */
-function sourceCandidateUses(page: Json, context: ScanContext, uses: DataUse[]): void {
-  for (const [index, filter] of (Array.isArray(page.filters) ? page.filters : []).entries()) {
-    const spec = filter.candidates;
-    if (!spec) {
+function sourceCandidateUses(page: PageInput, context: ScanContext, uses: DataUse[]): void {
+  for (const [index, filter] of (isList(page.filters) ? page.filters : []).entries()) {
+    if (!isRecord(filter) || !isRecord(filter.candidates)) {
       continue;
     }
+    const spec = filter.candidates;
     for (const key of ['valueField', 'labelField', 'parentField']) {
       if (typeof spec[key] === 'string') {
         uses.push({
           ...context,
           path: `/filters/${index}/candidates/${key}`,
           kind: 'field',
-          source: spec.dataSource,
+          source: typeof spec.dataSource === 'string' ? spec.dataSource : undefined,
           field: spec[key],
-          label: filter.label ?? context.label,
+          label: typeof filter.label === 'string' ? filter.label : context.label,
         });
       }
     }

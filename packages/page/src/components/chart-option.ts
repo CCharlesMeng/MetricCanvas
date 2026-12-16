@@ -5,8 +5,9 @@ import type { JsonObject } from '../query/query-primitives';
 
 export const chartOptionTypes = ['barChart', 'lineChart', 'pieChart'] as const;
 export type ExtensibleChartType = (typeof chartOptionTypes)[number];
-export const isExtensibleChart = (type: unknown): type is ExtensibleChartType =>
-  chartOptionTypes.some((candidate): boolean => candidate === type);
+export function isExtensibleChart(type: unknown): type is ExtensibleChartType {
+  return chartOptionTypes.some((candidate): boolean => candidate === type);
+}
 
 const roots = new Set([
   'color',

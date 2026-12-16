@@ -1,3 +1,4 @@
+import { ownEntry } from '../own-entry';
 import { isEnglishLocale } from './locale';
 
 /**
@@ -176,8 +177,8 @@ export function localizeEngineErrorMessage(message: string, locale?: string): st
     return message;
   }
   const trimmed = message.trim();
-  const exact = ENGINE_ERROR_EXACT_EN[trimmed];
-  if (exact) {
+  const exact = ownEntry(ENGINE_ERROR_EXACT_EN, trimmed);
+  if (exact !== undefined) {
     return exact;
   }
   for (const entry of ENGINE_ERROR_PATTERNS_EN) {

@@ -163,7 +163,8 @@ describe('progressive table hyperlink navigation', (): void => {
     } as unknown as TableComponent;
     const navigateTarget = vi.fn();
     const targetHref = vi.fn(
-      (target, row: Row): string => `${target.href}?project-id=${String(row['project-id'] ?? '')}`,
+      (target: { href: string }, row: Row): string =>
+        `${target.href}?project-id=${String(row['project-id'] ?? '')}`,
     );
     const snapshots = new Map<string, DataSnapshot>([['projects', options.mainSnapshot]]);
     if (options.extraSnapshot) {

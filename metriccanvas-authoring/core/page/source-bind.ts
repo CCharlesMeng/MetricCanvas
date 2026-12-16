@@ -3,6 +3,7 @@
  * 将 `results.normalize.v2` 产出的 `data.sources` 确定性绑定到页面文档中的模板数据源，
  * 在保留有效查询绑定与排序/分页声明的同时，对失效引用产出精准的 `BIND_ALIGNMENT_REQUIRED` 诊断。
  */
+import { isRecord } from './analysis-types';
 import type { TypedError } from '../../../packages/page/src/errors';
 import {
   lintPageTables,
@@ -54,10 +55,6 @@ interface PendingPreservation {
 }
 
 const GROUPED_FIELD_BUCKETS = ['dimensions', 'measures', 'details'] as const;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function encodePointerSegment(part: string | number): string {
   return String(part).replaceAll('~', '~0').replaceAll('/', '~1');
@@ -272,7 +269,7 @@ function preserveResultBindings(
   const encId = encodePointerSegment(ctx.templateId);
   const kept: unknown[] = [];
   for (let index = 0; index < oldQuery.resultBindings.length; index++) {
-    const rawBinding = oldQuery.resultBindings[index];
+    const rawBinding: unknown = oldQuery.resultBindings[index];
     if (!isRecord(rawBinding)) {
       continue;
     }
@@ -325,7 +322,7 @@ function collectOrderingMismatches(
   const issues: Array<Record<string, unknown>> = [];
   if (Array.isArray(ordering.default)) {
     for (let i = 0; i < ordering.default.length; i++) {
-      const item = ordering.default[i];
+      const item: unknown = ordering.default[i];
       if (!isRecord(item) || typeof item.field !== 'string') {
         continue;
       }
@@ -344,7 +341,7 @@ function collectOrderingMismatches(
   }
   if (Array.isArray(ordering.sortableFields)) {
     for (let i = 0; i < ordering.sortableFields.length; i++) {
-      const field = ordering.sortableFields[i];
+      const field: unknown = ordering.sortableFields[i];
       if (typeof field !== 'string' || ctx.fieldSets.fieldKeys.has(field)) {
         continue;
       }
@@ -394,7 +391,7 @@ function preservePagination(
   }
   const encId = encodePointerSegment(ctx.templateId);
   const pagination = ctx.oldSource.pagination;
-  let fieldRef;
+  let fieldRef: string | null;
   if (typeof pagination.field === 'string') {
     fieldRef = pagination.field;
   } else if (typeof pagination.cursorField === 'string') {

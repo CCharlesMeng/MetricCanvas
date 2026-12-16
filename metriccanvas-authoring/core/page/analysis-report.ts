@@ -5,6 +5,13 @@ import { identifyDataUses } from './use-identity';
 import { resultAssociationIssues, resultReference, requestScope } from './result-association';
 import {
   issue,
+  ownValue,
+  type AnalysisRequest,
+  type AnalysisRequirement,
+  type AnalysisResultReference,
+  type AnalysisIndexes,
+  type ResultRecord,
+  type SourceProjection,
   type Json,
   type AnalysisIssue,
   type AnalysisInput,
@@ -13,13 +20,13 @@ import {
   type StableDataUse,
 } from './analysis-types';
 
-function keyed(
-  items: Json[],
-  key: string,
+function keyed<K extends string, T extends Record<K, string>>(
+  items: T[],
+  key: K,
   path: string,
   issues: AnalysisIssue[],
-): Map<string, Json> {
-  const index = new Map<string, Json>();
+): Map<string, T> {
+  const index = new Map<string, T>();
   for (const [i, item] of items.entries()) {
     if (index.has(item[key])) {
       issues.push(
@@ -63,7 +70,7 @@ function priorIssues(input: AnalysisInput, uses: StableDataUse[]): AnalysisIssue
 }
 
 function useIdentity(use: StableDataUse): Json {
-  const keys = [
+  const keys: Array<keyof StableDataUse> = [
     'useId',
     'componentId',
     'componentType',
@@ -79,7 +86,7 @@ function useIdentity(use: StableDataUse): Json {
   return Object.fromEntries(
     keys
       .filter((key): boolean => Object.hasOwn(use, key))
-      .map((key): [string, unknown] => [key, (use as unknown as Json)[key]]),
+      .map((key): [string, unknown] => [key, use[key]]),
   );
 }
 
@@ -87,8 +94,8 @@ function linkIdentityIssues(
   link: AnalysisLink,
   location: string,
   use: StableDataUse | undefined,
-  requirements: Map<string, Json>,
-  units: Map<string, Json>,
+  requirements: Map<string, AnalysisRequirement>,
+  units: Map<string, AnalysisRequest>,
 ): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
   if (!requirements.has(link.requirementId)) {
@@ -124,15 +131,15 @@ function linkIdentityIssues(
 function fieldIssues(
   use: StableDataUse,
   link: AnalysisLink,
-  sources: Json,
-  record: Json,
+  sources: Record<string, SourceProjection>,
+  record: ResultRecord,
   location: string,
 ): AnalysisIssue[] {
   const output: Record<string, Json> | undefined = record.source
     ? projectDataSources({ result: record.source }).sources.result.fields
     : {};
   const before = useFieldContract(use, sources);
-  const after = output?.[link.outputField];
+  const after = ownValue(output, link.outputField);
   if (!before || !after) {
     return [
       issue(
@@ -164,12 +171,12 @@ function linkedResultIssues(
     input,
     sources,
     location,
-  }: { unit: Json; input: AnalysisInput; sources: Json; location: string },
+  }: { unit: AnalysisRequest; input: AnalysisInput; sources: Record<string, SourceProjection>; location: string },
 ): AnalysisIssue[] {
   if (!link.resultRef) {
     return [];
   }
-  const record = input.resultRecords?.[link.resultRef];
+  const record = ownValue(input.resultRecords, link.resultRef);
   const issues = resultAssociationIssues(record, input.context, `${location}/resultRef`);
   if (issues.length > 0 || !record) {
     return issues;
@@ -184,7 +191,7 @@ function linkedResultIssues(
     );
   }
   if (
-    canonicalizeJson(requestScope(record.request ?? {})) !== canonicalizeJson(requestScope(unit))
+    canonicalizeJson(requestScope(record.request)) !== canonicalizeJson(requestScope(unit))
   ) {
     issues.push(
       issue(
@@ -200,7 +207,7 @@ function linkedResultIssues(
 function associationIssues(
   input: AnalysisInput,
   uses: StableDataUse[],
-  sources: Json,
+  sources: Record<string, SourceProjection>,
 ): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
   const requirements = keyed(input.requirements ?? [], 'id', '/requirements', issues);
@@ -227,8 +234,8 @@ function associationIssues(
   return issues;
 }
 
-function reverseIndexes(links: AnalysisLink[]): Json {
-  const indexes: Json = {
+function reverseIndexes(links: AnalysisLink[]): AnalysisIndexes {
+  const indexes: AnalysisIndexes = {
     byRequirement: Object.create(null),
     byDataRequest: Object.create(null),
     byResult: Object.create(null),
@@ -240,8 +247,8 @@ function reverseIndexes(links: AnalysisLink[]): Json {
       ['byDataRequest', 'dataRequestId'],
       ['byResult', 'resultRef'],
       ['byUse', 'useId'],
-    ]) {
-      const id = link[key as keyof AnalysisLink];
+    ] as const) {
+      const id = link[key];
       if (id) {
         (indexes[name][id] ??= []).push(i);
       }
@@ -272,7 +279,7 @@ function coverageGaps(input: AnalysisInput, uses: StableDataUse[]): Json[] {
       requirementId: requirement.id,
     }));
   const evidenceGaps = links
-    .filter((link): boolean => !link.resultRef || !input.resultRecords?.[link.resultRef])
+    .filter((link): boolean => !link.resultRef || !ownValue(input.resultRecords, link.resultRef))
     .map((link): { code: string; useId: string; dataRequestId: string } => ({
       code: 'ANALYSIS_EXECUTION_EVIDENCE_MISSING',
       useId: link.useId,
@@ -301,9 +308,10 @@ export function analyzePageData(input: AnalysisInput): {
   const references = [
     ...new Set(links.flatMap((link): string[] => (link.resultRef ? [link.resultRef] : []))),
   ];
-  const records = references.flatMap((ref): Json[] =>
-    input.resultRecords?.[ref] ? [resultReference(input.resultRecords[ref])] : [],
-  );
+  const records = references.flatMap((ref): AnalysisResultReference[] => {
+    const record = ownValue(input.resultRecords, ref);
+    return record ? [resultReference(record)] : [];
+  });
   return {
     issues,
     report: {

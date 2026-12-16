@@ -45,7 +45,7 @@
     simple: '',
   });
   let visible = $state(true);
-  let heading = $derived(size === 'large' && showTitle ? title || titles[type] : '');
+  const heading = $derived(size === 'large' && showTitle ? title || titles[type] : '');
 
   function dismiss(): void {
     visible = false;

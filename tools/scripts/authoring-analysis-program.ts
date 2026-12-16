@@ -1,5 +1,5 @@
 import { checkTemporalEvaluation } from '../../metriccanvas-authoring/core/page/evaluation-context';
-import { analysisInputIssues } from '../../metriccanvas-authoring/core/page/extension-input';
+import { checkAnalysisInput } from '../../metriccanvas-authoring/core/page/extension-input';
 import { invokeAnalysisOperation } from './authoring-analysis-adapter';
 
 type AnalysisReceipt = ReturnType<typeof invokeAnalysisOperation | typeof checkTemporalEvaluation>;
@@ -11,9 +11,9 @@ export function runAnalysisOperation(operation: string, input: unknown): Analysi
       return checked;
     }
   }
-  const diagnostics = analysisInputIssues(operation, input);
-  if (diagnostics.length > 0) {
-    return { status: 'error', data: {}, diagnostics };
+  const checked = checkAnalysisInput(operation, input);
+  if ('diagnostics' in checked) {
+    return { status: 'error', data: {}, diagnostics: checked.diagnostics };
   }
-  return invokeAnalysisOperation(operation, input as Record<string, unknown>);
+  return invokeAnalysisOperation(checked);
 }

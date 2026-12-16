@@ -4,6 +4,7 @@ import type { DqeEffectiveQuery } from '../src/query/query-primitives';
 import { parsePage, validate } from '../src/validate';
 import { requiredMinorVersion } from '../src/version';
 import columnEnumPage from '../fixtures/contract-valid/table-column-enums.json';
+import { tableHeaders, tablePredicates, type TablePredicate } from '../src/table/query-view';
 import { stableRowQuery } from '../src/table/expansion';
 import { type EffectiveQuery } from '../src/query';
 
@@ -341,6 +342,29 @@ describe('table-toolbar', (): void => {
       expect(result.errors.some((error): boolean => error.message.includes('独占'))).toBe(true);
     }
   });
+});
+
+describe('table header filters', (): void => {
+  it.each([
+    { mode: 'isNull', predicates: [{ field: '__proto__', op: 'isNull' }] },
+    { mode: 'select', predicates: [{ field: '__proto__', op: 'in', values: [0, 'a'] }] },
+    { mode: 'dateRange', predicates: [{ field: '__proto__', op: 'dateRange', to: '2026-01' }] },
+    {
+      mode: 'numberRange',
+      predicates: [
+        { field: '__proto__', op: 'gte', value: 0 },
+        { field: '__proto__', op: 'lte', value: 5 },
+      ],
+    },
+  ] satisfies Array<{ mode: string; predicates: TablePredicate[] }>)(
+    'round-trips $mode on a field named __proto__',
+    ({ predicates }): void => {
+      const headers = tableHeaders(predicates);
+      expect(Object.hasOwn(headers, '__proto__')).toBe(true);
+      expect(Object.getPrototypeOf(headers)).toBe(Object.prototype);
+      expect(tablePredicates(headers)).toEqual(predicates);
+    },
+  );
 });
 
 describe('table-column-enums', (): void => {

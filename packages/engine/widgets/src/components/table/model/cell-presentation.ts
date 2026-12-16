@@ -1,4 +1,5 @@
 import {
+  ownEntry,
   type DataWarning,
   type FieldBinding,
   type FieldValue,
@@ -75,7 +76,7 @@ export function formatTableCell(
 
 function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
   const resolved = resolveField(binding, data);
-  const slot = data[resolved.data];
+  const slot = ownEntry(data, resolved.data);
   const { format } = resolved;
   if (!slot || !format || resolved.definition?.role === 'detail') {
     return;
@@ -92,7 +93,7 @@ function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
   seen.add(key);
   warned.set(snapshot, seen);
   const count = snapshot.rows.filter((row): boolean => {
-    const value = row[resolved.field];
+    const value = ownEntry(row, resolved.field);
     return hasDisplayValue(value) && !compatibleTableFormat(value, format);
   }).length;
   if (!count) {

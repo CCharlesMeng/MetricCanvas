@@ -487,6 +487,146 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
     expect(okQueryPaged.status).toBe('ok');
   });
 
+  it.each([
+    { fields: ['region', 'amount'], status: 'ok' },
+    { fields: ['region'], status: 'error' },
+  ])('checks omitted main slots when extending with $fields', ({ fields, status }): void => {
+    const payload = makeMultislotComposePayload();
+    const columns = [{ field: 'region' }, { field: { field: 'amount' }, width: 185 }];
+    const baseline = {
+      id: 'extend-implicit-main',
+      schemaVersion: versionPolicy.current,
+      layout: 'dashboard',
+      dataSources: { current: payload.resultRecords.current.source },
+      sections: [
+        {
+          id: 'main',
+          components: [
+            {
+              id: 'comparison',
+              type: 'table',
+              data: { main: 'current' },
+              layout: { span: 12 },
+              props: { title: '期间对比', columns },
+            },
+          ],
+        },
+      ],
+    };
+    const edited = runMultislotOperation('page.edit.v2', {
+      baseline,
+      request: {
+        operations: [
+          {
+            id: 'extend',
+            type: 'extend_multislot_table',
+            componentId: 'comparison',
+            block: { ...payload.request.sections[0].blocks[0], fields },
+            resultRefs: { main: 'current', prior: 'prior' },
+          },
+        ],
+      },
+      resultRecords: payload.resultRecords,
+    });
+    expect(edited.status).toBe(status);
+    if (status === 'ok') {
+      expect(edited.data.document).toHaveProperty('sections.0.components.0.props.columns', [
+        ...columns,
+        expect.objectContaining({ field: { data: 'prior', field: 'amount' } }),
+      ]);
+    } else {
+      expect(edited.data.document).toBeNull();
+      expect(edited.diagnostics).toContainEqual(
+        expect.objectContaining({ code: 'TABLE_SLOT_CONFIGURATION_INVALID' }),
+      );
+    }
+  });
+
+  it.each([
+    { mainStatus: 'pending', priorRef: 'prior', status: 'error' },
+    { mainStatus: 'ready', priorRef: 'prior', status: 'error' },
+    { mainStatus: 'ready', priorRef: 'current', status: 'ok' },
+  ])(
+    'keeps same-source evidence consistent for $mainStatus and $priorRef',
+    ({ mainStatus, priorRef, status }): void => {
+      const payload = makeMultislotComposePayload();
+      payload.resultRecords.current.status = mainStatus;
+      const block = {
+        ...payload.request.sections[0].blocks[0],
+        tableSlots: { prior: { source: 'current', fields: ['amount'] } },
+      };
+      const edited = runMultislotOperation('page.edit.v2', {
+        baseline: { ...makeInlineBaseline(), schemaVersion: versionPolicy.current },
+        request: {
+          operations: [
+            {
+              id: 'add',
+              type: 'add_multislot_table',
+              sectionId: 'main',
+              block,
+              resultRefs: { main: 'current', prior: priorRef },
+            },
+          ],
+        },
+        resultRecords: payload.resultRecords,
+      });
+      expect(edited.status).toBe(status);
+      if (status === 'error') {
+        expect(edited.data.document).toBeNull();
+        expect(edited.diagnostics).toContainEqual(
+          expect.objectContaining({
+            code: 'DATA_SOURCE_CONFLICT',
+            path: '/operations/0/resultRefs/prior',
+          }),
+        );
+      }
+    },
+  );
+
+  it.each([
+    { noteId: 'manual', body: '保留原文', values: [1], refresh: false },
+    { noteId: 'manual', body: '保留原文', values: null, refresh: false },
+    { noteId: 'comparison', body: undefined, values: ['a'], refresh: false },
+    { noteId: 'manual', body: '保留原文', values: ['a'], refresh: true },
+  ])(
+    'checks scope note on $noteId with $values before removing any component',
+    ({ noteId, body, values, refresh }): void => {
+      const { current } = makeMultislotComposePayload().resultRecords;
+      const { initial: _initial, ...source } = current.source.source;
+      const member = {
+        sourceId: 'current',
+        source: { ...current.source, source },
+        request: {
+          businessDomain: '销售',
+          groupBy: ['region'],
+          filters: [{ dimension: 'region', values }],
+        },
+      };
+      const members = values === null ? null : { comparison: member };
+      const edited = runMultislotOperation('page.edit.v2', {
+        ...MULTISLOT_SELF_TESTS[1].input,
+        scopeAnnotations: { [noteId]: { body, members } },
+      });
+      expect(edited.status).toBe('ok');
+      const expected = refresh
+        ? '数据口径：\n销售；未指定 至 未指定；未指定粒度；按region；region=a'
+        : '保留原文';
+      expect(edited.data.document).toMatchObject({
+        sections: [
+          { id: 'header' },
+          { components: [{ id: 'manual', props: { body: expected } }, { id: 'comparison' }] },
+        ],
+      });
+      if (refresh) {
+        expect(edited.data.scopeAnnotations).toMatchObject({ manual: { body: expected, members } });
+      } else {
+        expect(edited.data.adjustments).toContainEqual(
+          expect.objectContaining({ code: 'SCOPE_NOTE_REVIEW_REQUIRED' }),
+        );
+      }
+    },
+  );
+
   it('extends an existing table while preserving manual column overrides and layout span', (): void => {
     const payload = makeMultislotComposePayload();
     const composed = runMultislotOperation('page.compose.v2', payload);

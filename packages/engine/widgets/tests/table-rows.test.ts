@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import { resolveField, semanticHtmlFieldPresentation } from '../src/shared/component-data';
-import { alignTableRows, alignedFieldValue } from '../src/components/table/model/rows';
+import { mergeSpans } from '../src/components/table/model/presentation';
+import { alignTableRows, alignedFieldValue, alignedCellLoading } from '../src/components/table/model/rows';
 import type { FieldValue } from '@metriccanvas/page/internal';
 
 const fields = {
@@ -9,6 +10,32 @@ const fields = {
 } as const;
 
 describe('表格多数据槽行对齐', (): void => {
+  it.each(['constructor', 'toString', '__proto__'])(
+    '缺失的 %s 保持待加载且不参与合并或跨槽对齐，显式零键可对齐',
+    (field): void => {
+      const data: NamedDataSlots = {
+        main: {
+          fields: { [field]: { type: 'number', role: 'measure' } },
+          snapshot: { status: 'ready', rows: [{}, {}, { [field]: 0 }] },
+          progress: { pendingFields: [field] },
+        },
+        prior: {
+          fields: {
+            [field]: { type: 'number', role: 'measure' },
+            value: { type: 'number', role: 'measure' },
+          },
+          snapshot: { status: 'ready', rows: [{ value: 1 }, { [field]: 0, value: 2 }] },
+        },
+      };
+      const rows = alignTableRows(data, field);
+      expect(alignedFieldValue(field, data, rows[0])).toBeUndefined();
+      expect(alignedCellLoading(field, data, rows[0])).toBe(true);
+      expect(alignedCellLoading(field, data, rows[2])).toBe(false);
+      expect(mergeSpans(rows, field)).toEqual([1, 1, 1]);
+      expect(rows.map((row): FieldValue | undefined => row.bySlot.prior?.value)).toStrictEqual([undefined, undefined, 2]);
+    },
+  );
+
   it('保持主数据槽顺序，并按 rowKey 读取其他数据槽字段', (): void => {
     const data: NamedDataSlots = {
       main: {

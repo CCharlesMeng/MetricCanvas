@@ -1,4 +1,8 @@
-import { clone, isPlainObject, isSchemaValid, type JsonRecord } from './shared';
+import type { BLOCK_SCHEMA, COMPOSE_SCHEMA, SECTION_SCHEMA } from './contracts';
+import { clone, isList, isPlainObject, isSchemaValid, type JsonRecord } from './shared';
+
+type BlockSchema = (typeof BLOCK_SCHEMA.oneOf)[number];
+type StyleSchema = NonNullable<BlockSchema['properties']['presentation']>['oneOf'][number];
 
 function applyOptionalRule(
   target: JsonRecord,
@@ -21,11 +25,11 @@ function applyOptionalRule(
 
 function normalizePresentationColumns(
   columns: unknown,
-  styleProps: JsonRecord,
+  styleProps: StyleSchema['properties'],
   blockPath: string,
   adjustments: JsonRecord[],
 ): void {
-  if (!Array.isArray(columns) || !('columns' in styleProps)) {
+  if (!isList(columns) || styleProps.columns === undefined) {
     return;
   }
   const colProps = styleProps.columns.items.properties;
@@ -42,21 +46,22 @@ function normalizePresentationColumns(
 
 function normalizeBlockPresentation(
   block: JsonRecord,
-  variant: JsonRecord,
+  variant: BlockSchema,
   blockPath: string,
   adjustments: JsonRecord[],
 ): void {
   const presentation = block.presentation;
-  if (isPlainObject(presentation) && 'presentation' in variant.properties) {
-    const styles: JsonRecord[] = variant.properties.presentation.oneOf;
+  if (isPlainObject(presentation) && variant.properties.presentation !== undefined) {
+    const styles = variant.properties.presentation.oneOf;
     const style = styles.find(
       (item): boolean => item.properties?.kind?.const === presentation.kind,
     );
-    if (style) {
+    if (style !== undefined) {
       for (const key of ['variant', 'density', 'horizontal', 'stacked'] as const) {
-        if (key in style.properties) {
+        const rule = style.properties[key];
+        if (rule !== undefined) {
           applyOptionalRule(presentation, key, {
-            rule: style.properties[key],
+            rule,
             path: `${blockPath}/presentation`,
             adjustments,
           });
@@ -74,7 +79,7 @@ function normalizeBlockPresentation(
 function normalizeBlock(
   bi: number,
   block: unknown,
-  variants: JsonRecord[],
+  variants: BlockSchema[],
   sectionPath: string,
   adjustments: JsonRecord[],
 ): void {
@@ -87,9 +92,10 @@ function normalizeBlock(
     return;
   }
   for (const key of ['width', 'purpose', 'bodyFormat', 'variant'] as const) {
-    if (key in variant.properties) {
+    const rule = variant.properties[key];
+    if (rule !== undefined) {
       applyOptionalRule(block, key, {
-        rule: variant.properties[key],
+        rule,
         path: blockPath,
         adjustments,
       });
@@ -101,7 +107,10 @@ function normalizeBlock(
     block.component !== undefined &&
     !block.match
   ) {
-    if (!isSchemaValid(variant.properties.component, block.component)) {
+    if (
+      variant.properties.component !== undefined &&
+      !isSchemaValid(variant.properties.component, block.component)
+    ) {
       block.component = 'table';
       adjustments.push({ code: 'COMPONENT_FALLBACK_TABLE', path: `${blockPath}/component` });
     }
@@ -112,8 +121,8 @@ function normalizeBlock(
 function normalizeSection(
   si: number,
   section: unknown,
-  sectionSchema: JsonRecord,
-  variants: JsonRecord[],
+  sectionSchema: typeof SECTION_SCHEMA,
+  variants: BlockSchema[],
   adjustments: JsonRecord[],
 ): void {
   if (!isPlainObject(section)) {
@@ -142,7 +151,7 @@ function normalizeSection(
       adjustments.push({ code: 'OPTIONAL_NULL_OMITTED', path: `${path}/${key}` });
     }
   }
-  if (Array.isArray(section.blocks)) {
+  if (isList(section.blocks)) {
     for (let bi = 0; bi < section.blocks.length; bi++) {
       normalizeBlock(bi, section.blocks[bi], variants, path, adjustments);
     }
@@ -151,9 +160,9 @@ function normalizeSection(
 
 export function normalizeCompose(
   request: unknown,
-  schema: JsonRecord,
-): { value: JsonRecord; adjustments: JsonRecord[] } {
-  const value = clone(request) as JsonRecord;
+  schema: typeof COMPOSE_SCHEMA,
+): { value: unknown; adjustments: JsonRecord[] } {
+  const value = clone(request);
   const adjustments: JsonRecord[] = [];
   if (!isPlainObject(value)) {
     return { value, adjustments };
@@ -165,8 +174,8 @@ export function normalizeCompose(
     defaultValue: 'report',
   });
   const sectionSchema = schema.properties.sections.items;
-  const variants: JsonRecord[] = sectionSchema.properties.blocks.items.oneOf;
-  if (Array.isArray(value.sections)) {
+  const variants: BlockSchema[] = sectionSchema.properties.blocks.items.oneOf;
+  if (isList(value.sections)) {
     for (let si = 0; si < value.sections.length; si++) {
       normalizeSection(si, value.sections[si], sectionSchema, variants, adjustments);
     }
@@ -174,9 +183,10 @@ export function normalizeCompose(
   return { value, adjustments };
 }
 
-export function composeEnvelope(schema: JsonRecord): JsonRecord {
+export function composeEnvelope(schema: typeof COMPOSE_SCHEMA): JsonRecord {
   const value = clone(schema);
-  value.properties.sections.items.properties.blocks.items = {
+  const blocks: JsonRecord = value.properties.sections.items.properties.blocks;
+  blocks.items = {
     type: 'object',
     properties: { id: clone(schema.properties.sections.items.properties.id) },
     required: ['id'],
@@ -186,11 +196,11 @@ export function composeEnvelope(schema: JsonRecord): JsonRecord {
 
 export function normalizeEdit(
   request: unknown,
-  composeSchema: JsonRecord,
-): { value: JsonRecord; adjustments: JsonRecord[] } {
-  const value = clone(request) as JsonRecord;
+  composeSchema: typeof COMPOSE_SCHEMA,
+): { value: unknown; adjustments: JsonRecord[] } {
+  const value = clone(request);
   const adjustments: JsonRecord[] = [];
-  if (!isPlainObject(value) || !Array.isArray(value.operations)) {
+  if (!isPlainObject(value) || !isList(value.operations)) {
     return { value, adjustments };
   }
   for (let index = 0; index < value.operations.length; index++) {
@@ -202,11 +212,9 @@ export function normalizeEdit(
     ) {
       continue;
     }
-    const { value: normalized, adjustments: changes } = normalizeCompose(
-      { sections: [{ pattern: 'custom', blocks: [op.block] }] },
-      composeSchema,
-    );
-    op.block = normalized.sections[0].blocks[0];
+    const changes: JsonRecord[] = [];
+    const variants = composeSchema.properties.sections.items.properties.blocks.items.oneOf;
+    normalizeBlock(0, op.block, variants, '/sections/0', changes);
     if (!('purpose' in op.block)) {
       op.block.purpose = 'reconciliation';
       changes.push({ code: 'PRESENTATION_DEFAULTED', path: '/sections/0/blocks/0/purpose' });

@@ -22,7 +22,7 @@
     $props();
   let selected = $state<string | undefined>(untrack((): string | undefined => initialTab));
   const activeId = $derived(resolveActiveTab(tabs, activeTab ?? selected, defaultTab));
-  let visited = $state<Record<string, boolean>>({});
+  const visited = $state<Record<string, boolean>>({});
   $effect((): void => {
     if (activeId && !visited[activeId]) {
       visited[activeId] = true;

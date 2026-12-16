@@ -1,3 +1,12 @@
+import type {
+  Component,
+  DataSource,
+  DraftPage,
+  PagedJoin,
+  QuerySource,
+  Section,
+  Sources,
+} from './model';
 import {
   componentCatalog,
   type ComponentCatalogEntry,
@@ -6,6 +15,7 @@ import { ANALYSIS_INTENT_MAP } from './contracts';
 import {
   clone,
   isPlainObject,
+  ownValue,
   walkAllPageComponents,
   walkSectionComponents,
   type JsonRecord,
@@ -40,7 +50,9 @@ export const AUTHORING_CAPABILITIES: Readonly<Record<string, AuthoringCapability
 };
 
 function checkCapabilityCoverage(): void {
-  const renderable = new Set<string>(componentCatalog.map((entry): typeof entry.type => entry.type));
+  const renderable = new Set<string>(
+    componentCatalog.map((entry): typeof entry.type => entry.type),
+  );
   const declared = new Set<string>(Object.keys(AUTHORING_CAPABILITIES));
   const undeclared = [...renderable].filter((name): boolean => !declared.has(name)).sort();
   if (undeclared.length > 0) {
@@ -194,7 +206,9 @@ export function isTimeDimension(fieldId: string, field: JsonRecord): boolean {
 
 function rowFieldValue(row: JsonRecord, fieldId: string, field: JsonRecord): unknown {
   const qf = typeof field.queryField === 'string' ? field.queryField : undefined;
-  return qf && qf in row ? row[qf] : row[fieldId];
+  return qf !== undefined && qf.length > 0 && Object.hasOwn(row, qf)
+    ? row[qf]
+    : ownValue(row, fieldId);
 }
 
 function labelVisualWeight(text: string): number {
@@ -208,7 +222,8 @@ function labelVisualWeight(text: string): number {
 export function orderedPairDimensions(
   dimensions: Array<readonly [string, JsonRecord]>,
 ): [readonly [string, JsonRecord], readonly [string, JsonRecord]] {
-  const axis = dimensions.find(([id, field]): boolean => isTimeDimension(id, field)) ?? dimensions[0];
+  const axis =
+    dimensions.find(([id, field]): boolean => isTimeDimension(id, field)) ?? dimensions[0];
   const series = dimensions.find(([id]): boolean => id !== axis[0]) ?? dimensions[1];
   return [axis, series];
 }
@@ -298,12 +313,14 @@ function resultShape(
   rowCount: number | null,
   rows?: readonly JsonRecord[],
 ): ResultShape {
-  const scalarEntries = Object.entries(fields).filter(([, field]): boolean => field.role !== 'detail');
+  const scalarEntries = Object.entries(fields).filter(
+    ([, field]): boolean => field.role !== 'detail',
+  );
   const dimensions = scalarEntries.filter(([, field]): boolean => field.role === 'dimension');
   const measures = scalarEntries.filter(([, field]): boolean => field.role === 'measure');
   let categoryCount: number | null = null;
   let seriesCount: number | null = null;
-  if (rows && rows.length > 0) {
+  if (rows !== undefined && rows.length > 0) {
     if (dimensions.length === 1) {
       categoryCount = distinctFieldCount(dimensions[0][0], dimensions[0][1], rows);
     } else if (dimensions.length === 2) {
@@ -444,12 +461,12 @@ export function resolveVisualizationIntent(intent: string | null): string | null
   if (!normalized) {
     return null;
   }
-  const mapped = ANALYSIS_INTENT_MAP[normalized];
-  if (mapped) {
+  const mapped = ownValue(ANALYSIS_INTENT_MAP, normalized);
+  if (mapped !== undefined && mapped.length > 0) {
     return mapped;
   }
   const lowered = normalized.toLowerCase();
-  if (lowered in INTENT_KEYWORDS) {
+  if (Object.hasOwn(INTENT_KEYWORDS, lowered)) {
     return lowered;
   }
   for (const [target, tokens] of INTENT_PHRASE_PRIORITY) {
@@ -506,7 +523,11 @@ function candidateScore(
   const vizIntent = resolveVisualizationIntent(intent);
   if (vizIntent !== null) {
     const catalogText = [entry.purpose, ...entry.chooseWhen].join('；');
-    if ((INTENT_KEYWORDS[vizIntent] ?? []).some((keyword): boolean => catalogText.includes(keyword))) {
+    if (
+      (ownValue(INTENT_KEYWORDS, vizIntent) ?? []).some((keyword): boolean =>
+        catalogText.includes(keyword),
+      )
+    ) {
       score += 10;
     }
   }
@@ -534,19 +555,21 @@ export function recommendComponents(
   },
 ): ComponentCandidate[] {
   const shape = resultShape(fields, options.rowCount, options.rows);
-  const evaluated = componentCatalog.map((entry, index): ComponentCandidate & { entry: ComponentCatalogEntry; index: number } => {
-    const reasons = hardGateReasons(entry, shape);
-    return {
-      entry,
-      index,
-      componentType: entry.type,
-      defaultSpan: entry.defaultSpan,
-      ok: reasons.length === 0,
-      pinned: entry.type === options.pinned,
-      recommended: false,
-      reasons,
-    };
-  });
+  const evaluated = componentCatalog.map(
+    (entry, index): ComponentCandidate & { entry: ComponentCatalogEntry; index: number } => {
+      const reasons = hardGateReasons(entry, shape);
+      return {
+        entry,
+        index,
+        componentType: entry.type,
+        defaultSpan: entry.defaultSpan,
+        ok: reasons.length === 0,
+        pinned: entry.type === options.pinned,
+        recommended: false,
+        reasons,
+      };
+    },
+  );
   const allowed = evaluated.filter((item): boolean => item.ok);
   const rejected = evaluated.filter((item): boolean => !item.ok);
   allowed.sort((a, b): number => {
@@ -557,10 +580,12 @@ export function recommendComponents(
   });
   const pinnedBlocked = options.pinned !== null && !allowed.some((item): boolean => item.pinned);
   const recommendedType = pinnedBlocked || allowed.length === 0 ? null : allowed[0].componentType;
-  return [...allowed, ...rejected].map(({ entry: _entry, index: _index, ...item }): ComponentCandidate => ({
-    ...item,
-    recommended: item.componentType === recommendedType,
-  }));
+  return [...allowed, ...rejected].map(
+    ({ entry: _entry, index: _index, ...item }): ComponentCandidate => ({
+      ...item,
+      recommended: item.componentType === recommendedType,
+    }),
+  );
 }
 
 export function componentDefaultSpan(componentType: string): number {
@@ -598,8 +623,13 @@ function fillRowSpans(row: readonly number[], columnCount: number): number[] {
   const spans = exact.map((value): number => Math.max(1, Math.trunc(value)));
   const leftover = columnCount - spans.reduce((sum, value): number => sum + value, 0);
   const byRemainder = exact
-    .map((value, index): { index: number; remainder: number } => ({ index, remainder: value - Math.trunc(value) }))
-    .sort((a, b): number => (b.remainder !== a.remainder ? b.remainder - a.remainder : a.index - b.index))
+    .map((value, index): { index: number; remainder: number } => ({
+      index,
+      remainder: value - Math.trunc(value),
+    }))
+    .sort((a, b): number =>
+      b.remainder !== a.remainder ? b.remainder - a.remainder : a.index - b.index,
+    )
     .map((item): number => item.index);
   for (let given = 0; given < leftover; given++) {
     const idx = byRemainder[given % byRemainder.length];
@@ -644,7 +674,7 @@ export function packMetricCardRowSpans(count: number): number[] {
 }
 
 function flushDefaultWidthRow(
-  row: JsonRecord[],
+  row: readonly Component[],
   pinned: ReadonlySet<string>,
   packIncompleteReportRow: boolean,
   adjustments?: JsonRecord[],
@@ -653,7 +683,7 @@ function flushDefaultWidthRow(
   if (row.length === 0) {
     return;
   }
-  const currentSpans = row.map((component): number => component.layout.span as number);
+  const currentSpans = row.map((component): number => component.layout.span);
   const used = currentSpans.reduce((sum, v): number => sum + v, 0);
   if (row.some((component): boolean => pinned.has(component.id))) {
     if (!packIncompleteReportRow || used >= SECTION_COLUMN_COUNT) {
@@ -681,16 +711,16 @@ function flushDefaultWidthRow(
 }
 
 function packComponentRows(
-  items: readonly JsonRecord[],
+  items: readonly Component[],
   pinned: ReadonlySet<string>,
   isReport: boolean,
   adjustments?: JsonRecord[],
   sectionIndex?: number,
 ): void {
-  let row: JsonRecord[] = [];
+  let row: Component[] = [];
   let used = 0;
   for (const component of items) {
-    const span = component.layout.span as number;
+    const span = component.layout.span;
     if (used + span > SECTION_COLUMN_COUNT) {
       flushDefaultWidthRow(row, pinned, isReport, adjustments, sectionIndex);
       row = [];
@@ -703,22 +733,22 @@ function packComponentRows(
 }
 
 export function packDefaultWidths(
-  components: JsonRecord[],
-  blocks: JsonRecord[],
+  components: Component[],
+  blocks: Array<{ id: string }>,
   options: { layout?: string; adjustments?: JsonRecord[]; sectionIndex?: number } = {},
 ): void {
   const pinned = new Set(
-    blocks.filter((block): boolean => 'width' in block).map((block): string => block.id as string),
+    blocks.filter((block): boolean => 'width' in block).map((block): string => block.id),
   );
   if (options.layout !== 'report') {
     packComponentRows(components, pinned, false);
     return;
   }
-  const isFreeCard = (c: JsonRecord): boolean => c.type === 'metricCard' && !pinned.has(c.id);
+  const isFreeCard = (c: Component): boolean => c.type === 'metricCard' && !pinned.has(c.id);
   let idx = 0;
   while (idx < components.length) {
     if (isFreeCard(components[idx])) {
-      const run: JsonRecord[] = [];
+      const run: Component[] = [];
       while (idx < components.length && isFreeCard(components[idx])) {
         run.push(components[idx++]);
       }
@@ -728,7 +758,7 @@ export function packDefaultWidths(
       }
       continue;
     }
-    const nonCardRun: JsonRecord[] = [];
+    const nonCardRun: Component[] = [];
     while (idx < components.length && !isFreeCard(components[idx])) {
       nonCardRun.push(components[idx++]);
     }
@@ -736,23 +766,23 @@ export function packDefaultWidths(
   }
 }
 
-function appendSectionTransitionImpacts(sections: JsonRecord[], impacts: string[]): void {
+function appendSectionTransitionImpacts(sections: Section[], impacts: string[]): void {
   for (let index = 0; index < sections.length; index++) {
     const section = sections[index];
     const prefix = `/sections/${index}`;
-    if (section.title) {
+    if (section.title !== undefined && section.title !== '') {
       impacts.push(`${prefix}: 分区标题仍由分区呈现，不转抄为组件标题。`);
     }
     if (section.columnTracks) {
       impacts.push(`${prefix}: 自定义轨道比例和组件 span 保留，实际像素宽度随可用宽度改变。`);
     }
-    if ((section.components as JsonRecord[]).some((comp): boolean => comp.layout?.layer === 'backdrop')) {
+    if (section.components.some((comp): boolean => comp.layout?.layer === 'backdrop')) {
       impacts.push(`${prefix}: 铺底与安全区沿用统一运行时，窄屏铺底回到内容流；不删除或改序组件。`);
     }
   }
 }
 
-export function layoutTransitionImpacts(page: JsonRecord, target: string): string[] {
+export function layoutTransitionImpacts(page: DraftPage, target: string): string[] {
   if (page.layout === target) {
     return [];
   }
@@ -777,28 +807,30 @@ export function layoutTransitionImpacts(page: JsonRecord, target: string): strin
   return impacts;
 }
 
-function countSourceReferences(page: JsonRecord): Map<string, number> {
+function countSourceReferences(page: DraftPage): Map<string, number> {
   const counts = new Map<string, number>();
-  const bump = (sourceId: string): Map<string, number> => counts.set(sourceId, (counts.get(sourceId) ?? 0) + 1);
+  const bump = (sourceId: string): Map<string, number> =>
+    counts.set(sourceId, (counts.get(sourceId) ?? 0) + 1);
   for (const component of walkAllPageComponents(page)) {
-    for (const sourceId of Object.values((component.data ?? {}) as Record<string, string>)) {
+    for (const sourceId of Object.values(component.data ?? {})) {
       bump(sourceId);
     }
     if (component.type === 'aiSummary') {
-      for (const value of Object.values(
-        (component.props?.relatedData ?? {}) as Record<string, JsonRecord>,
-      )) {
+      for (const value of Object.values(component.props?.relatedData ?? {})) {
         bump(value.source);
       }
     }
   }
-  for (const source of Object.values((page.dataSources ?? {}) as Record<string, JsonRecord>)) {
+  for (const source of Object.values(page.dataSources)) {
     for (const op of source.compute ?? []) {
-      if (op.op === 'joinAggregate') {
+      if (op.op === 'joinAggregate' && op.source !== undefined) {
         bump(op.source);
       }
     }
-    for (const binding of source.source?.query?.resultBindings ?? []) {
+    if (source.source.type !== 'query') {
+      continue;
+    }
+    for (const binding of source.source.query.resultBindings ?? []) {
       bump(binding.source);
     }
   }
@@ -809,10 +841,10 @@ function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
-function firstWindowPageSize(source: JsonRecord): { order: JsonRecord; limit: number } | null {
-  const initial = source.initial ?? {};
-  const rows: unknown[] = initial.rows ?? [];
-  const total = initial.totalCount;
+function firstWindowPageSize(source: QuerySource): { order: JsonRecord; limit: number } | null {
+  const initial = source.initial;
+  const rows: unknown[] = initial?.rows ?? [];
+  const total = initial?.totalCount;
   if (rows.length === 0 || !isPositiveInteger(total) || total <= rows.length) {
     return null;
   }
@@ -828,15 +860,15 @@ function firstWindowPageSize(source: JsonRecord): { order: JsonRecord; limit: nu
 }
 
 function tryMaterializeQueryPagination(
-  component: JsonRecord,
-  dataSource: JsonRecord,
+  component: Component,
+  dataSource: DataSource,
   refCount: number,
 ): void {
   const source = dataSource.source;
   if (
     refCount !== 1 ||
     source.type !== 'query' ||
-    dataSource.compute ||
+    dataSource.compute !== undefined ||
     source.resultScope === 'complete'
   ) {
     return;
@@ -846,14 +878,18 @@ function tryMaterializeQueryPagination(
     return;
   }
   source.query = clone(source.query);
-  source.query.body.dsl_list[0].order = { ...window.order, offset: 0, limit: window.limit };
+  const item = source.query.body?.dsl_list?.[0];
+  if (item === undefined) {
+    return;
+  }
+  item.order = { ...window.order, offset: 0, limit: window.limit };
   component.props.pagination = { mode: 'query' };
 }
 
 export function addQueryTablePagination(
-  page: JsonRecord,
+  page: DraftPage,
   componentIds?: ReadonlySet<string>,
-): JsonRecord {
+): DraftPage {
   const references = countSourceReferences(page);
   for (const component of walkSectionComponents(page)) {
     if (component.type !== 'table' || 'pagination' in (component.props ?? {})) {
@@ -862,8 +898,14 @@ export function addQueryTablePagination(
     if (componentIds !== undefined && !componentIds.has(component.id)) {
       continue;
     }
-    const sourceId: string = component.data.main;
-    const dataSource = page.dataSources[sourceId];
+    const sourceId = component.data?.main;
+    if (sourceId === undefined) {
+      continue;
+    }
+    const dataSource = ownValue(page.dataSources, sourceId);
+    if (dataSource === undefined) {
+      continue;
+    }
     const source = dataSource.source;
     if (source.type === 'pagedJoin') {
       component.props.pagination = { mode: 'query' };
@@ -875,45 +917,43 @@ export function addQueryTablePagination(
   return page;
 }
 
-export function buildPagedJoin(
-  sources: Record<string, JsonRecord>,
-  specification: JsonRecord,
-): JsonRecord {
+export function buildPagedJoin(sources: Sources, specification: PagedJoin): DataSource {
   const source = clone(specification);
-  const fields: Record<string, JsonRecord> = {};
-  for (const [field, projection] of Object.entries(
-    source.projection as Record<string, JsonRecord>,
-  )) {
-    const member = source.members[projection.member];
-    const definition = clone(sources[member.source].fields[projection.field]);
+  const fields = new Map<string, JsonRecord>();
+  for (const [field, projection] of Object.entries(source.projection)) {
+    const member = ownValue(source.members, projection.member);
+    const input = member && ownValue(sources, member.source);
+    const fieldDefinition = input && ownValue(input.fields, projection.field);
+    if (fieldDefinition === undefined) {
+      throw new Error('Invalid paged join projection');
+    }
+    const definition = clone(fieldDefinition);
     delete definition.queryField;
     if (projection.member !== source.domainMember) {
       definition.nullable = true;
     }
-    fields[field] = definition;
+    fields.set(field, definition);
   }
-  if (source.ordinalField) {
-    fields[source.ordinalField] = {
+  if (source.ordinalField !== undefined && source.ordinalField.length > 0) {
+    fields.set(source.ordinalField, {
       type: 'number',
       role: 'measure',
       nullable: false,
       label: '序号',
-    };
+    });
   }
-  return { fields, source };
+  return { fields: Object.fromEntries(fields), source };
 }
 
-export function referencedDefinitions(
-  sources: Record<string, JsonRecord>,
-  root: string,
-): Record<string, JsonRecord> {
+export function referencedDefinitions(sources: Sources, root: string): Sources {
   const ids = new Set<string>([root]);
+  const raw = ownValue(sources, root)?.source;
   for (const member of Object.values(
-    (sources[root]?.source?.members ?? {}) as Record<string, JsonRecord>,
+    raw?.type === 'pagedJoin' || raw?.type === 'pagedUnion' ? raw.members : {},
   )) {
     ids.add(member.source);
   }
   return Object.fromEntries(
-    Array.from(ids, (key): [string, JsonRecord] => [key, clone(sources[key])]),
+    Array.from(ids, (key): [string, DataSource] => [key, clone(sources[key])]),
   );
 }

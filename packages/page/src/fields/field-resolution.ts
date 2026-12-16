@@ -1,4 +1,5 @@
 /** Shared scalar binding resolution and trusted presentation defaults; no I/O. */
+import { ownEntry } from '../own-entry';
 import {
   fieldSlot,
   fieldName,
@@ -31,7 +32,7 @@ export function resolveField(binding: FieldBinding, data: FieldResolutionSlots):
   const resolvedBinding = staticFieldBinding(binding);
   const dataName = fieldSlot(resolvedBinding);
   const field = fieldName(resolvedBinding);
-  const definition = data[dataName]?.fields[field];
+  const definition = ownEntry(ownEntry(data, dataName)?.fields, field);
   return {
     data: dataName,
     field,

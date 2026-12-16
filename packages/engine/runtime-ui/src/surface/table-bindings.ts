@@ -18,6 +18,7 @@ import {
   type TableComponent,
   tableColumnNavigation,
   tablePinnedSlots,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import type {
   DisplaySnapshot,
@@ -338,7 +339,7 @@ export class SurfaceTableBindings {
         declaration?.type === 'dimension'
           ? hierarchyLevelOf(declaration, write.level)?.id
           : undefined;
-      const expected = 'field' in write ? row[fieldName(write.field)] : write.value;
+      const expected = 'field' in write ? ownEntry(row, fieldName(write.field)) : write.value;
       return (
         current?.type === 'dimension' &&
         (level === undefined || current.level === level) &&
@@ -373,7 +374,7 @@ export class SurfaceTableBindings {
     const updates: Array<readonly [string, FilterValue | null]> = [];
     for (const [filterId, write] of Object.entries(column.selection.writes)) {
       const declaration = declarations.find((candidate): boolean => candidate.id === filterId);
-      const raw = 'field' in write ? row[fieldName(write.field)] : write.value;
+      const raw = 'field' in write ? ownEntry(row, fieldName(write.field)) : write.value;
       if (declaration?.type !== 'dimension' || raw == null) {
         return;
       }
