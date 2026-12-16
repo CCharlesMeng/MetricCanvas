@@ -13,6 +13,7 @@ import {
   type Row,
   type TextLink,
   usesIocRegion,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import type {
   DimensionValuesSnapshots,
@@ -414,9 +415,9 @@ export class IocNavigationController {
       this.selectRegionFromMap(
         declaration,
         IOC_REGION_LEVELS.office,
-        row[fieldName(props.codeField)],
+        ownEntry(row, fieldName(props.codeField)),
         {
-          value: row[fieldName(props.parentField)],
+          value: ownEntry(row, fieldName(props.parentField)),
         },
       );
       return true;

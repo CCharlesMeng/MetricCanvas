@@ -14,6 +14,7 @@ import {
   type Page,
   type EffectiveQuery,
   type TabSelections,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import type {
   PageDataSnapshots,
@@ -163,7 +164,7 @@ function selectSnapshot(snapshot: DataSnapshot, fields: string[]): DataSnapshot 
   return {
     ...snapshot,
     rows: snapshot.rows.map((row): Row =>
-      Object.fromEntries(fields.map((field): [string, Row[string]] => [field, row[field] ?? null])),
+      Object.fromEntries(fields.map((field): [string, Row[string]] => [field, ownEntry(row, field) ?? null])),
     ),
   };
 }

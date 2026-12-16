@@ -52,6 +52,15 @@ const props = {
 };
 
 describe('地图层级下钻', (): void => {
+  it('ignores inherited map codes and drills on explicitly supplied zero', (): void => {
+    const fields = { ...props, codeField: 'constructor' };
+    expect(resolveMapClick(fields, region, undefined, {})).toEqual({ kind: 'ignore' });
+    expect(resolveMapClick(fields, region, undefined, { constructor: 0 })).toMatchObject({
+      kind: 'drill',
+      value: { values: ['0'] },
+    });
+  });
+
   it('缺省停在第一级,底图按 levelMaps 切换', (): void => {
     expect(currentHierarchyLevelId(region, undefined)).toBe('geo');
     expect(resolveMapBasemap(props, region, undefined)).toBe('world');

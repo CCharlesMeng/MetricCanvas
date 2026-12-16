@@ -70,6 +70,13 @@ const page: Page = {
 };
 
 describe('IOC F4/F7 表格状态', (): void => {
+  it('matches only own text when the search field shadows a built-in method', (): void => {
+    const filters: FilterValues = new Map([['search', { type: 'search', query: 'function' }]]);
+    const fields = { toString: page.dataSources.customers.fields.name };
+    const match = { toString: 'function' };
+    expect(applySearchFilters([{}, match], filters, fields)).toEqual([match]);
+  });
+
   it('全页搜索复位所有 Tab 下的本地页码，同时保留排序和列头筛选', (): void => {
     const before = { 'table-A': view, 'table-B': { ...view, pageIndex: 1 } };
     const next: FilterValues = new Map([['search', { type: 'search', query: '第21行' }]]);

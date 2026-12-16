@@ -8,6 +8,7 @@ import {
   type Row,
   resolvePageCompatibility,
   type TableComponent,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import {
   createFilterState,
@@ -55,7 +56,7 @@ function componentTitle(component: Component): string | undefined {
 }
 
 function detailValue(row: Row, reference: FieldReference): string {
-  return formatValue(row[fieldName(reference)]);
+  return formatValue(ownEntry(row, fieldName(reference)));
 }
 
 function isOutsideDialogBounds(dialog: HTMLDialogElement, event: MouseEvent): boolean {

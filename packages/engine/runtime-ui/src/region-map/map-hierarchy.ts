@@ -7,6 +7,7 @@ import {
   type FilterDeclaration,
   type MapChartProps,
   type Row,
+  ownEntry,
 } from '@metriccanvas/page/internal';
 import type {
   DimensionFilterValue,
@@ -59,7 +60,7 @@ export function resolveMapBasemap(
     return props.map;
   }
   const levelId = currentHierarchyLevelId(declaration, value);
-  return props.levelMaps?.[levelId] ?? props.map;
+  return ownEntry(props.levelMaps, levelId) ?? props.map;
 }
 
 export function filterMapRows(
@@ -76,20 +77,20 @@ export function filterMapRows(
   const selected = value?.type === 'dimension' ? value.values : [];
 
   return rows.filter((row): boolean => {
-    if (levelField && String(row[levelField] ?? '') !== levelId) {
+    if (levelField && String(ownEntry(row, levelField) ?? '') !== levelId) {
       return false;
     }
     if (selected.length === 0) {
       return true;
     }
-    const code = codeField ? String(row[codeField] ?? '') : '';
+    const code = codeField ? String(ownEntry(row, codeField) ?? '') : '';
     if (levelId === firstLevel) {
       return code !== '' && selected.includes(code);
     }
     if (!parentField) {
       return code === '' || selected.includes(code);
     }
-    const parent = String(row[parentField] ?? '');
+    const parent = String(ownEntry(row, parentField) ?? '');
     return selected.includes(parent) || (code !== '' && selected.includes(code));
   });
 }
@@ -122,7 +123,7 @@ export function resolveMapClick(
   if (!next) {
     return { kind: 'navigate' };
   }
-  const code = row[fieldName(props.codeField ?? props.nameField)];
+  const code = ownEntry(row, fieldName(props.codeField ?? props.nameField));
   if (code == null) {
     return { kind: 'ignore' };
   }

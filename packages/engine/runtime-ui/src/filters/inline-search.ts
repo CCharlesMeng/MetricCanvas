@@ -1,4 +1,4 @@
-import type { FieldDefinition, Row } from '@metriccanvas/page/internal';
+import { ownEntry, type FieldDefinition, type Row } from '@metriccanvas/page/internal';
 import type { FilterValues, SearchFilterValue } from '../../../runtime/src';
 
 /**
@@ -23,7 +23,7 @@ export function applySearchFilters(
   return rows.filter((row): boolean =>
     queries.every((query): boolean =>
       stringFields.some((fieldId): boolean =>
-        String(row[fieldId] ?? '')
+        String(ownEntry(row, fieldId) ?? '')
           .toLowerCase()
           .includes(query),
       ),
