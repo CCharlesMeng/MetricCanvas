@@ -539,10 +539,10 @@
       "alignedWith": {
         "productContractVersion": "1.0.0-rc.4",
         "productManifest": "contract-snapshot/manifest.json",
-        "productManifestSha256": "b09ccdd637e628106ef501c35b560c8d00e30254d934a31875f06057812914c7",
+        "productManifestSha256": "04f43d25d2ff20111a814f06dee5bb2ac3f6cbc92399f44a9247213f49125901",
         "authoringContractVersion": "0.3.1",
         "authoringManifest": "contracts/manifest.json",
-        "authoringManifestSha256": "42fa5c940e7cf2d99f64fad3ddbf92807427951f73f133970c05d32c88429932",
+        "authoringManifestSha256": "69c670b966d8a8ddfc3a17d20009887346bcb3504027b86a65633dfa5286919c",
         "pageSchemaVersion": "6.152",
         "platformProtocolVersion": "2.0"
       }

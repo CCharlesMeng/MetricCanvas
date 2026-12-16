@@ -12,20 +12,18 @@ function componentPaths(document: Json): Map<string, string[]> {
 }
 
 function semanticUseId(use: DataUse): string {
-  return (
-    'use:' +
-    [
-      use.componentId,
-      use.componentType,
-      use.source ?? '',
-      use.slot ?? '',
-      use.field ?? '',
-      use.recordListField ?? '',
-      use.kind,
-    ]
-      .map(encodeURIComponent)
-      .join(':')
-  );
+  const identity = [
+    use.componentId,
+    use.componentType,
+    use.source ?? '',
+    use.slot ?? '',
+    use.field ?? '',
+    use.recordListField ?? '',
+    use.kind,
+  ]
+    .map(encodeURIComponent)
+    .join(':');
+  return `use:${identity}`;
 }
 
 function pointerRole(use: DataUse, paths: Map<string, string[]>): string {

@@ -244,10 +244,12 @@ function populateJoinColumns(
 function buildJoinedSourceSpec(
   rowKey: string,
   joinKey: { field: string; queryField: string },
-  acc: JoinAccumulator,
-  defaultSort: string,
-  pageSize: number,
-  isRecords: boolean,
+  {
+    acc,
+    defaultSort,
+    pageSize,
+    isRecords,
+  }: { acc: JoinAccumulator; defaultSort: string; pageSize: number; isRecords: boolean },
 ): Record<string, unknown> {
   const supplementMember: Record<string, unknown> = {
     source: 'supplement-source',
@@ -308,14 +310,12 @@ function scaffoldPagedJoin(
 
   const searchField = intent.searchField ?? cols[0].field;
   const pageSize = intent.pageSize ?? 10;
-  const joinedSource = buildJoinedSourceSpec(
-    rowKey,
-    joinKey,
+  const joinedSource = buildJoinedSourceSpec(rowKey, joinKey, {
     acc,
     defaultSort,
     pageSize,
     isRecords,
-  );
+  });
 
   return {
     schemaVersion: versionPolicy.current,
@@ -351,7 +351,9 @@ function scaffoldPagedJoin(
               fit: 'content',
               pagination: { mode: 'query' },
               rowNumber: { title: '序号', width: 60, fixed: 'left' },
-              columns: cols.map((col): Record<string, unknown> => buildTableColumn(col, acc.sortableAllowed)),
+              columns: cols.map(
+                (col): Record<string, unknown> => buildTableColumn(col, acc.sortableAllowed),
+              ),
               toolbar: {
                 search: { fields: [searchField], placeholder: '输入关键词搜索' },
                 export: { format: 'xlsx' },

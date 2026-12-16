@@ -235,7 +235,8 @@ export function deepEqual(left: unknown, right: unknown): boolean {
   }
   if (Array.isArray(left) && Array.isArray(right)) {
     return (
-      left.length === right.length && left.every((item, index): boolean => deepEqual(item, right[index]))
+      left.length === right.length &&
+      left.every((item, index): boolean => deepEqual(item, right[index]))
     );
   }
   if (isPlainObject(left) && isPlainObject(right)) {
@@ -243,7 +244,9 @@ export function deepEqual(left: unknown, right: unknown): boolean {
     const rightKeys = Object.keys(right).filter((key): boolean => right[key] !== undefined);
     return (
       leftKeys.length === rightKeys.length &&
-      leftKeys.every((key): boolean => Object.hasOwn(right, key) && deepEqual(left[key], right[key]))
+      leftKeys.every(
+        (key): boolean => Object.hasOwn(right, key) && deepEqual(left[key], right[key]),
+      )
     );
   }
   return false;
@@ -554,11 +557,19 @@ export function normalizePageDocument(
 function collectGroupFields(
   group: JsonRecord,
   groupName: string,
-  role: string,
-  basePath: string,
-  fields: Record<string, JsonRecord>,
-  paths: Record<string, string>,
-  issues: PageContractIssue[],
+  {
+    role,
+    basePath,
+    fields,
+    paths,
+    issues,
+  }: {
+    role: string;
+    basePath: string;
+    fields: Record<string, JsonRecord>;
+    paths: Record<string, string>;
+    issues: PageContractIssue[];
+  },
 ): void {
   for (const [fieldId, rawDef] of Object.entries(group)) {
     if (!isPlainObject(rawDef)) {
@@ -599,7 +610,13 @@ export function resolvedFields(
     ] as const) {
       const group = rawFields[groupName];
       if (isPlainObject(group)) {
-        collectGroupFields(group, groupName, role, basePath, fields, paths, issues);
+        collectGroupFields(group, groupName, {
+          role,
+          basePath,
+          fields,
+          paths,
+          issues,
+        });
       }
     }
     return { fields, paths, issues };

@@ -143,24 +143,28 @@ function fieldIssues(
     ];
   }
   const incompatible = ['type', 'role', 'unit', 'currency'].filter(
-    (key): boolean => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
+    (key): boolean =>
+      canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
   );
-  return incompatible.map((key): AnalysisIssue =>
-    issue(
-      'ANALYSIS_FIELD_CONTRACT_MISMATCH',
-      `${location}/outputField`,
-      `Explicit field contracts differ at ${key}; no semantic equivalence was inferred`,
-    ),
+  return incompatible.map(
+    (key): AnalysisIssue =>
+      issue(
+        'ANALYSIS_FIELD_CONTRACT_MISMATCH',
+        `${location}/outputField`,
+        `Explicit field contracts differ at ${key}; no semantic equivalence was inferred`,
+      ),
   );
 }
 
 function linkedResultIssues(
   link: AnalysisLink,
   use: StableDataUse,
-  unit: Json,
-  input: AnalysisInput,
-  sources: Json,
-  location: string,
+  {
+    unit,
+    input,
+    sources,
+    location,
+  }: { unit: Json; input: AnalysisInput; sources: Json; location: string },
 ): AnalysisIssue[] {
   if (!link.resultRef) {
     return [];
@@ -217,7 +221,7 @@ function associationIssues(
     issues.push(...invalid);
     const unit = units.get(link.dataRequestId);
     if (!invalid.length && use && unit) {
-      issues.push(...linkedResultIssues(link, use, unit, input, sources, path));
+      issues.push(...linkedResultIssues(link, use, { unit, input, sources, location: path }));
     }
   }
   return issues;
@@ -249,10 +253,20 @@ function reverseIndexes(links: AnalysisLink[]): Json {
 function coverageGaps(input: AnalysisInput, uses: StableDataUse[]): Json[] {
   const links = input.links ?? [];
   const useGaps = uses
-    .filter((use): boolean | '' | undefined => use.field && !links.some((link): boolean => link.useId === use.useId))
-    .map((use): { code: string; useId: string; path: string } => ({ code: 'ANALYSIS_USE_UNMAPPED', useId: use.useId, path: use.path }));
+    .filter(
+      (use): boolean | '' | undefined =>
+        use.field && !links.some((link): boolean => link.useId === use.useId),
+    )
+    .map((use): { code: string; useId: string; path: string } => ({
+      code: 'ANALYSIS_USE_UNMAPPED',
+      useId: use.useId,
+      path: use.path,
+    }));
   const requirementGaps = (input.requirements ?? [])
-    .filter((requirement): boolean => !links.some((link): boolean => link.requirementId === requirement.id))
+    .filter(
+      (requirement): boolean =>
+        !links.some((link): boolean => link.requirementId === requirement.id),
+    )
     .map((requirement): { code: string; requirementId: string } => ({
       code: 'ANALYSIS_REQUIREMENT_UNMAPPED',
       requirementId: requirement.id,
@@ -314,7 +328,9 @@ export function analyzePageData(input: AnalysisInput): {
         ],
         sourceIds: Object.keys(reading.sources),
         useIds: identified.uses
-          .filter((use): boolean => reading.uses.some((original): boolean => use.pointers.includes(original.path)))
+          .filter((use): boolean =>
+            reading.uses.some((original): boolean => use.pointers.includes(original.path)),
+          )
           .map((use): string => use.useId),
         note: 'Reading scope only; association coverage and diagnostics always include the complete document',
       },

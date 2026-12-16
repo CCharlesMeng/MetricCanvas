@@ -35,7 +35,10 @@ export function scopeNotes(requests: JsonRecord[]): string[] {
       request.businessDomain,
       [...(request.groupBy as string[])].sort(),
       [...(request.filters as JsonRecord[])]
-        .map((filter): readonly [string, string[]] => [filter.dimension, [...(filter.values as string[])].sort()] as const)
+        .map(
+          (filter): readonly [string, string[]] =>
+            [filter.dimension, [...(filter.values as string[])].sort()] as const,
+        )
         .sort((a, b): number => String(a[0]).localeCompare(String(b[0]))),
       time.start ?? null,
       time.end ?? null,
@@ -101,13 +104,23 @@ function collectValidNoteGroups(
 function placeRefreshedNoteGroups(
   document: JsonRecord,
   noteId: string,
-  originSection: JsonRecord,
-  textComponent: JsonRecord,
-  position: number,
-  groups: Map<string, JsonRecord>,
-  components: Map<string, { section: JsonRecord; component: JsonRecord }>,
-  retained: Record<string, JsonRecord>,
-  adjustments: JsonRecord[],
+  {
+    originSection,
+    textComponent,
+    position,
+    groups,
+    components,
+    retained,
+    adjustments,
+  }: {
+    originSection: JsonRecord;
+    textComponent: JsonRecord;
+    position: number;
+    groups: Map<string, JsonRecord>;
+    components: Map<string, { section: JsonRecord; component: JsonRecord }>;
+    retained: Record<string, JsonRecord>;
+    adjustments: JsonRecord[];
+  },
 ): void {
   for (const [sectionId, members] of groups.entries()) {
     const targetSection = (document.sections as JsonRecord[]).find(
@@ -125,7 +138,9 @@ function placeRefreshedNoteGroups(
       adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections' });
       continue;
     }
-    const body = scopeBody(Object.values(members).map((item: JsonRecord): JsonRecord => item.request));
+    const body = scopeBody(
+      Object.values(members).map((item: JsonRecord): JsonRecord => item.request),
+    );
     const mergedKey = Object.keys(retained).find(
       (key): boolean =>
         retained[key].body === body &&
@@ -164,17 +179,15 @@ export function refreshScopeAnnotations(
     }
     const groups = collectValidNoteGroups(document, note, components, adjustments);
     section.components.splice(position, 1);
-    placeRefreshedNoteGroups(
-      document,
-      noteId,
-      section,
-      text,
+    placeRefreshedNoteGroups(document, noteId, {
+      originSection: section,
+      textComponent: text,
       position,
       groups,
       components,
       retained,
       adjustments,
-    );
+    });
   }
   return { retained, adjustments };
 }

@@ -10,8 +10,8 @@ export interface StructureContext {
 }
 interface Node<T> {
   schema: JsonSchema;
-  check(value: unknown, path: string, context: StructureContext): ContractIssue[];
   readonly valueType?: T;
+  check(value: unknown, path: string, context: StructureContext): ContractIssue[];
 }
 type Value<N> = N extends Node<infer T> ? T : never;
 const issue = (path: string, code = 'STRUCTURE_ERROR'): ContractIssue[] => [{ code, path }];
@@ -177,7 +177,10 @@ const page: Node<Record<string, unknown>> = {
     if (context.validatePageStructure?.(value)) {
       return [];
     }
-    return issue(path, context.validatePageStructure ? 'PAGE_STRUCTURE_ERROR' : 'PAGE_VALIDATOR_REQUIRED');
+    return issue(
+      path,
+      context.validatePageStructure ? 'PAGE_STRUCTURE_ERROR' : 'PAGE_VALIDATOR_REQUIRED',
+    );
   },
 };
 const candidate = named(

@@ -70,7 +70,9 @@ function sourceIssues(before: Json | undefined, record: Json | undefined): Analy
     queries.some(
       (query): boolean =>
         query.language !== 'dqe' ||
-        Boolean(query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy),
+        Boolean(
+          query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy,
+        ),
     )
   ) {
     return [
@@ -148,9 +150,13 @@ function oneFieldIssues(
     ];
   }
   return ['type', 'role', 'unit', 'currency', 'nullable']
-    .filter((key): boolean => canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null))
-    .map((key): AnalysisIssue =>
-      issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
+    .filter(
+      (key): boolean =>
+        canonicalizeJson(before[key] ?? null) !== canonicalizeJson(after[key] ?? null),
+    )
+    .map(
+      (key): AnalysisIssue =>
+        issue('REBIND_FIELD_CONTRACT_MISMATCH', path, `Replacement changes preserved ${key}`),
     );
 }
 
@@ -159,14 +165,16 @@ function bindingIssues(before: Json, after: Json): AnalysisIssue[] {
   const newQuery = after.source.query;
   const issues = ['filterBindings', 'paramBindings', 'resultBindings']
     .filter(
-      (key): boolean => canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
+      (key): boolean =>
+        canonicalizeJson(oldQuery[key] ?? null) !== canonicalizeJson(newQuery[key] ?? null),
     )
-    .map((key): AnalysisIssue =>
-      issue(
-        'REBIND_BINDING_MISMATCH',
-        `/resultRef/${key}`,
-        'Replacing a source cannot silently change its filter, parameter or result dependencies',
-      ),
+    .map(
+      (key): AnalysisIssue =>
+        issue(
+          'REBIND_BINDING_MISMATCH',
+          `/resultRef/${key}`,
+          'Replacing a source cannot silently change its filter, parameter or result dependencies',
+        ),
     );
   if (
     canonicalizeJson(before.source.resultScope ?? null) !==
@@ -240,12 +248,13 @@ function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[
         !['inline', 'query'].includes(document.dataSources[id].source.type) ||
         document.dataSources[id].compute?.length,
     )
-    .map((id): AnalysisIssue =>
-      issue(
-        'REBIND_DEPENDENT_UNSUPPORTED',
-        `/dataSources/${id}`,
-        'A paged/member/computed consumer requires its own materialized contract evidence; the complete closure is not ignored',
-      ),
+    .map(
+      (id): AnalysisIssue =>
+        issue(
+          'REBIND_DEPENDENT_UNSUPPORTED',
+          `/dataSources/${id}`,
+          'A paged/member/computed consumer requires its own materialized contract evidence; the complete closure is not ignored',
+        ),
     );
 }
 
@@ -306,14 +315,12 @@ export function rebindPageSource(input: RebindInput): {
   const issues = [
     ...fieldMapIssues(normalizedBefore, normalizedRecord.source, input.fieldMap),
     ...bindingIssues(before, record.source),
-    ...rebindScopeIssues(
-      normalizedBefore,
-      normalizedRecord,
-      input.fieldMap,
-      input.baselineScope,
-      input.baseline.documentSha256,
-      input.sourceId,
-    ),
+    ...rebindScopeIssues(normalizedBefore, normalizedRecord, {
+      fieldMap: input.fieldMap,
+      baselineScope: input.baselineScope,
+      documentSha256: input.baseline.documentSha256,
+      sourceId: input.sourceId,
+    }),
     ...rowKeyIssues(input.document, input.sourceId, normalizedRecord, input.fieldMap),
     ...pinnedConsumerIssues(input.document, input.sourceId, normalizedRecord),
     ...mappedConsumerIssues(rebuilt.report, input.sourceId, input.resultRef, input.fieldMap),

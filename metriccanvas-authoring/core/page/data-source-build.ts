@@ -314,36 +314,45 @@ function applyPaginationToDsl(
 function validateConstructedSource(
   dataSourceId: string,
   dataSource: Record<string, unknown>,
-  fields: Record<string, unknown>,
-  paginationMode: 'none' | 'local' | 'query',
-  filterBindings: Record<string, unknown> | undefined,
-  paramBindings: Record<string, unknown> | undefined,
+  {
+    fields,
+    paginationMode,
+    filterBindings,
+    paramBindings,
+  }: {
+    fields: Record<string, unknown>;
+    paginationMode: 'none' | 'local' | 'query';
+    filterBindings: Record<string, unknown> | undefined;
+    paramBindings: Record<string, unknown> | undefined;
+  },
 ): TypedError[] {
   const firstField = Object.keys(fields)[0];
   if (!firstField) {
     return [];
   }
-  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]): Record<string, unknown> => {
-    const target = isRecord(binding) ? binding.target : undefined;
-    if (target === 'time') {
-      return {
-        id,
-        type: 'timeRange',
-        display: 'period',
-        precision: 'month',
-        label: id,
-        required: true,
-        default: { mode: 'month' },
-      };
-    }
-    if (target === 'boolean') {
-      return { id, type: 'boolean', label: id, default: false };
-    }
-    if (target === 'numberRange') {
-      return { id, type: 'numberRange', label: id };
-    }
-    return { id, type: 'dimension', dimension: id, label: id };
-  });
+  const syntheticFilters = Object.entries(filterBindings ?? {}).map(
+    ([id, binding]): Record<string, unknown> => {
+      const target = isRecord(binding) ? binding.target : undefined;
+      if (target === 'time') {
+        return {
+          id,
+          type: 'timeRange',
+          display: 'period',
+          precision: 'month',
+          label: id,
+          required: true,
+          default: { mode: 'month' },
+        };
+      }
+      if (target === 'boolean') {
+        return { id, type: 'boolean', label: id, default: false };
+      }
+      if (target === 'numberRange') {
+        return { id, type: 'numberRange', label: id };
+      }
+      return { id, type: 'dimension', dimension: id, label: id };
+    },
+  );
   const syntheticParams =
     paramBindings && Object.keys(paramBindings).length > 0
       ? {
@@ -391,7 +400,9 @@ function validateConstructedSource(
   const parsed = parsePage(syntheticPage);
   return parsed.ok
     ? []
-    : parsed.errors.filter((error): boolean => error.path.startsWith(`/dataSources/${dataSourceId}`));
+    : parsed.errors.filter((error): boolean =>
+        error.path.startsWith(`/dataSources/${dataSourceId}`),
+      );
 }
 
 function buildFieldsAndMap(
@@ -497,14 +508,12 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
   );
   const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);
 
-  const validationErrors = validateConstructedSource(
-    input.dataSourceId,
-    dataSource,
+  const validationErrors = validateConstructedSource(input.dataSourceId, dataSource, {
     fields,
     paginationMode,
-    input.filterBindings,
-    input.paramBindings,
-  );
+    filterBindings: input.filterBindings,
+    paramBindings: input.paramBindings,
+  });
   if (validationErrors.length > 0) {
     return {
       status: 'error',

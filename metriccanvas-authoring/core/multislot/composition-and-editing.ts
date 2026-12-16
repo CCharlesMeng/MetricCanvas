@@ -40,7 +40,9 @@ function insertOrMoveSection(
     }
   }
   const position =
-    before === undefined ? sections.length : sections.findIndex((sec): boolean => sec.id === before);
+    before === undefined
+      ? sections.length
+      : sections.findIndex((sec): boolean => sec.id === before);
   if (
     before !== undefined &&
     (sections[position].components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
@@ -59,7 +61,9 @@ function buildAddedSection(candidate: JsonRecord, op: JsonRecord): JsonRecord {
     components: [],
   };
   const occupied = new Set(
-    sections.flatMap((sec): string[] => (sec.components as JsonRecord[]).map((c): string => c.id as string)),
+    sections.flatMap((sec): string[] =>
+      (sec.components as JsonRecord[]).map((c): string => c.id as string),
+    ),
   );
   for (const block of op.blocks as JsonRecord[]) {
     if (occupied.has(block.id)) {
@@ -100,14 +104,20 @@ export function editSection(
     Object.assign(target, clone(op.changes));
   } else if (kind === 'remove_section') {
     const requested = new Set<string>(op.componentIds);
-    const actual = new Set<string>((target.components as JsonRecord[]).map((c): string => c.id as string));
+    const actual = new Set<string>(
+      (target.components as JsonRecord[]).map((c): string => c.id as string),
+    );
     if (requested.size !== actual.size || [...requested].some((id): boolean => !actual.has(id))) {
       throw new StructureError('SECTION_COMPONENTS_CHANGED');
     }
     sections.splice(sections.indexOf(target), 1);
   } else {
     const block: JsonRecord = op.block;
-    if (sections.some((sec): boolean => (sec.components as JsonRecord[]).some((c): boolean => c.id === block.id))) {
+    if (
+      sections.some((sec): boolean =>
+        (sec.components as JsonRecord[]).some((c): boolean => c.id === block.id),
+      )
+    ) {
       throw new StructureError('COMPONENT_ID_CONFLICT');
     }
     target.components.push(blockComponent(block, candidate.dataSources, 'custom', options));
@@ -283,19 +293,30 @@ function attachComponentState(
 function executeSingleBatchOperation(
   document: JsonRecord,
   op: JsonRecord,
-  index: number,
-  operationSchema: JsonRecord,
-  states: ReadonlyMap<string, string>,
-  records: Record<string, JsonRecord | null | undefined>,
-  summaryEnabled: boolean,
-  evaluation?: TemporalEvaluation,
+  {
+    index,
+    operationSchema,
+    states,
+    records,
+    summaryEnabled,
+    evaluation,
+  }: {
+    index: number;
+    operationSchema: JsonRecord;
+    states: ReadonlyMap<string, string>;
+    records: Record<string, JsonRecord | null | undefined>;
+    summaryEnabled: boolean;
+    evaluation?: TemporalEvaluation;
+  },
 ): { document: JsonRecord; result: JsonRecord } {
   const result: JsonRecord = { id: op.id, status: 'failed', issues: [], adjustments: [] };
   const invalid = schemaIssues(operationSchema, op, 'OPERATION_INVALID');
   const deps = (op.dependsOn ?? []) as string[];
   if (invalid.length > 0) {
     result.issues = invalid;
-  } else if (deps.some((dep): boolean => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')) {
+  } else if (
+    deps.some((dep): boolean => states.get(dep) !== 'applied' && states.get(dep) !== 'unchanged')
+  ) {
     result.status = 'skipped';
     result.issues = [{ code: 'DEPENDENCY_NOT_SUCCEEDED', path: '/dependsOn' }];
   } else {
@@ -308,7 +329,10 @@ function executeSingleBatchOperation(
     result.issues = issues;
     if (candidate !== null && issues.length === 0) {
       const priorTypes = new Map(
-        walkAllPageComponents(document).map((c): [string, string] => [c.id as string, c.type as string]),
+        walkAllPageComponents(document).map((c): [string, string] => [
+          c.id as string,
+          c.type as string,
+        ]),
       );
       const newTables = new Set(
         walkAllPageComponents(candidate)
@@ -405,7 +429,10 @@ export function editCandidate(
       status: 'invalid_baseline',
       document: null,
       operations: [],
-      issues: normalized.errors.map((e): { code: string; path: string } => ({ code: 'BASELINE_INVALID', path: e.path })),
+      issues: normalized.errors.map((e): { code: string; path: string } => ({
+        code: 'BASELINE_INVALID',
+        path: e.path,
+      })),
     };
   }
   const invalid = batchRequestIssue(request);
@@ -421,16 +448,14 @@ export function editCandidate(
   const states = new Map<string, string>();
   const operations = (request as JsonRecord).operations as JsonRecord[];
   for (let index = 0; index < operations.length; index++) {
-    const step = executeSingleBatchOperation(
-      document,
-      operations[index],
+    const step = executeSingleBatchOperation(document, operations[index], {
       index,
       operationSchema,
       states,
       records,
-      options.summaryEnabled ?? false,
-      options.evaluation,
-    );
+      summaryEnabled: options.summaryEnabled ?? false,
+      evaluation: options.evaluation,
+    });
     document = step.document;
     results.push(step.result);
     states.set(operations[index].id, step.result.status);

@@ -70,12 +70,14 @@ export function draftDataAnalysis(
         matching: 'unresolved',
         execution: 'not-run',
         evidence: [],
-        candidates: candidates.blocks.map((b): Omit<DocumentBlock, 'text'> => ({
-          id: b.id,
-          heading: b.heading,
-          from: b.from,
-          to: b.to,
-        })),
+        candidates: candidates.blocks.map(
+          (b): Omit<DocumentBlock, 'text'> => ({
+            id: b.id,
+            heading: b.heading,
+            from: b.from,
+            to: b.to,
+          }),
+        ),
         omittedMatches: candidates.omittedMatches,
         conditions: scan.sources[use.source ?? '']?.source ?? null,
         missing: [group],
@@ -131,7 +133,7 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
     return [...errors, 'entries/gaps must be arrays'];
   }
   const originals = new Map<string, Json>(
-    draft.entries.map((e: Json): (string | Json)[] => [`${e.use.path}:${e.use.field}`, e]),
+    draft.entries.map((e: Json): [string, Json] => [`${e.use.path}:${e.use.field}`, e]),
   );
   const expected = new Set(originals.keys());
   const seen = new Set<string>();
@@ -200,7 +202,11 @@ function checkEntryGaps(entry: Json, i: number, gaps: Json[], errors: string[]):
     errors.push(`entries/${i}: unresolved use needs a gap`);
   }
   for (const gap of entry.missing ?? []) {
-    if (!gaps.some((g: Json): boolean | undefined => g.id === gap && g.paths?.includes(entry.use.path))) {
+    if (
+      !gaps.some(
+        (g: Json): boolean | undefined => g.id === gap && g.paths?.includes(entry.use.path),
+      )
+    ) {
       errors.push(`entries/${i}: missing gap ${gap}`);
     }
   }

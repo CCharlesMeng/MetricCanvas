@@ -1,3 +1,4 @@
+import type { AnalysisIssue } from './analysis-types';
 import {
   temporalEvaluationIssue,
   type TemporalEvaluation,
@@ -32,7 +33,10 @@ function requiresEvaluation(operation: string, input: Record<string, any>): bool
   });
 }
 
-export function evaluationContextIssue(operation: string, input: Record<string, any>): { code: string; path: string; message: string } | undefined {
+export function evaluationContextIssue(
+  operation: string,
+  input: Record<string, any>,
+): { code: string; path: string; message: string } | undefined {
   if (input.evaluation !== undefined) {
     const message = temporalEvaluationIssue(input.evaluation);
     return message
@@ -52,7 +56,7 @@ export function evaluationContextIssue(operation: string, input: Record<string, 
 type TemporalEvaluationResult = {
   status: 'error' | 'ok';
   data: { ok: boolean };
-  diagnostics: { code: string; path: string; message: string }[];
+  diagnostics: AnalysisIssue[];
 };
 
 /** Program-only check for non-page operations; not registered as a public operation. */

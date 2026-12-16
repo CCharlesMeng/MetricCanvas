@@ -3,10 +3,12 @@ import { clone, isPlainObject, isSchemaValid, type JsonRecord } from './shared';
 function applyOptionalRule(
   target: JsonRecord,
   key: string,
-  rule: JsonRecord,
-  path: string,
-  adjustments: JsonRecord[],
-  defaultValue?: unknown,
+  {
+    rule,
+    path,
+    adjustments,
+    defaultValue,
+  }: { rule: JsonRecord; path: string; adjustments: JsonRecord[]; defaultValue?: unknown },
 ): void {
   if (key in target && !isSchemaValid(rule, target[key])) {
     delete target[key];
@@ -33,8 +35,8 @@ function normalizePresentationColumns(
       continue;
     }
     const colPath = `${blockPath}/presentation/columns/${ci}`;
-    applyOptionalRule(col, 'align', colProps.align, colPath, adjustments);
-    applyOptionalRule(col, 'visual', colProps.visual, colPath, adjustments);
+    applyOptionalRule(col, 'align', { rule: colProps.align, path: colPath, adjustments });
+    applyOptionalRule(col, 'visual', { rule: colProps.visual, path: colPath, adjustments });
   }
 }
 
@@ -47,17 +49,17 @@ function normalizeBlockPresentation(
   const presentation = block.presentation;
   if (isPlainObject(presentation) && 'presentation' in variant.properties) {
     const styles: JsonRecord[] = variant.properties.presentation.oneOf;
-    const style = styles.find((item): boolean => item.properties?.kind?.const === presentation.kind);
+    const style = styles.find(
+      (item): boolean => item.properties?.kind?.const === presentation.kind,
+    );
     if (style) {
       for (const key of ['variant', 'density', 'horizontal', 'stacked'] as const) {
         if (key in style.properties) {
-          applyOptionalRule(
-            presentation,
-            key,
-            style.properties[key],
-            `${blockPath}/presentation`,
+          applyOptionalRule(presentation, key, {
+            rule: style.properties[key],
+            path: `${blockPath}/presentation`,
             adjustments,
-          );
+          });
         }
       }
       normalizePresentationColumns(presentation.columns, style.properties, blockPath, adjustments);
@@ -86,7 +88,11 @@ function normalizeBlock(
   }
   for (const key of ['width', 'purpose', 'bodyFormat', 'variant'] as const) {
     if (key in variant.properties) {
-      applyOptionalRule(block, key, variant.properties[key], blockPath, adjustments);
+      applyOptionalRule(block, key, {
+        rule: variant.properties[key],
+        path: blockPath,
+        adjustments,
+      });
     }
   }
   if (
@@ -118,22 +124,18 @@ function normalizeSection(
     section.pattern = 'custom';
     adjustments.push({ code: 'PRESENTATION_DEFAULTED', path: `${path}/pattern` });
   }
-  applyOptionalRule(
-    section,
-    'pattern',
-    sectionSchema.properties.pattern,
+  applyOptionalRule(section, 'pattern', {
+    rule: sectionSchema.properties.pattern,
     path,
     adjustments,
-    'custom',
-  );
-  applyOptionalRule(
-    section,
-    'container',
-    sectionSchema.properties.container,
+    defaultValue: 'custom',
+  });
+  applyOptionalRule(section, 'container', {
+    rule: sectionSchema.properties.container,
     path,
     adjustments,
-    'panel',
-  );
+    defaultValue: 'panel',
+  });
   for (const key of ['title', 'businessQuestion', 'businessObject', 'distinctFrom'] as const) {
     if (key in section && section[key] === null) {
       delete section[key];
@@ -156,7 +158,12 @@ export function normalizeCompose(
   if (!isPlainObject(value)) {
     return { value, adjustments };
   }
-  applyOptionalRule(value, 'layout', schema.properties.layout, '', adjustments, 'report');
+  applyOptionalRule(value, 'layout', {
+    rule: schema.properties.layout,
+    path: '',
+    adjustments,
+    defaultValue: 'report',
+  });
   const sectionSchema = schema.properties.sections.items;
   const variants: JsonRecord[] = sectionSchema.properties.blocks.items.oneOf;
   if (Array.isArray(value.sections)) {

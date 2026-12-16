@@ -213,10 +213,17 @@ function selectedDimensionList(unit: Record<string, unknown>): string[] {
 function checkSingleMetricCompatibility(
   metricName: string,
   selectedDimensions: string[],
-  surface: SemanticSurface,
-  policy: QueryValidationPolicy,
-  warnings: Array<Record<string, unknown>>,
-  unitIndex: number,
+  {
+    surface,
+    policy,
+    warnings,
+    unitIndex,
+  }: {
+    surface: SemanticSurface;
+    policy: QueryValidationPolicy;
+    warnings: Array<Record<string, unknown>>;
+    unitIndex: number;
+  },
 ): void {
   const declaration = surface.metric(metricName);
   if (!declaration) {
@@ -258,14 +265,12 @@ function checkMetricDimensionCompatibility(
   for (const metric of metrics) {
     if (isRecord(metric) && metric.kind === 'metric') {
       const name = String(metric.name ?? '');
-      checkSingleMetricCompatibility(
-        name,
-        selectedDimensions,
+      checkSingleMetricCompatibility(name, selectedDimensions, {
         surface,
         policy,
         warnings,
         unitIndex,
-      );
+      });
     }
   }
 }
@@ -288,14 +293,16 @@ function deriveFormulaTraces(
     );
   }
   const metricNames = [...new Set(dataContext.metricEntries.map((entry): string => entry.name))];
-  return formulas.map((metric): { question: string; expression: string; referencedMetrics: string[] } => {
-    const expression = String(metric.expression);
-    return {
-      question,
-      expression,
-      referencedMetrics: metricNames.filter((name): boolean => expression.includes(name)),
-    };
-  });
+  return formulas.map(
+    (metric): { question: string; expression: string; referencedMetrics: string[] } => {
+      const expression = String(metric.expression);
+      return {
+        question,
+        expression,
+        referencedMetrics: metricNames.filter((name): boolean => expression.includes(name)),
+      };
+    },
+  );
 }
 
 function componentTitle(
@@ -447,10 +454,17 @@ function checkUnitTimeGranularity(
 function checkFilterValues(
   declaration: SemanticDimension,
   values: unknown[],
-  unitIndex: number,
-  filterIndex: number,
-  policy: QueryValidationPolicy,
-  warnings: Array<Record<string, unknown>>,
+  {
+    unitIndex,
+    filterIndex,
+    policy,
+    warnings,
+  }: {
+    unitIndex: number;
+    filterIndex: number;
+    policy: QueryValidationPolicy;
+    warnings: Array<Record<string, unknown>>;
+  },
 ): void {
   if (!declaration.values) {
     return;
@@ -504,7 +518,7 @@ function buildDimensionFilters(
       );
     }
     const values = Array.isArray(rawFilter.values) ? [...rawFilter.values] : [];
-    checkFilterValues(declaration, values, unitIndex, fi, policy, warnings);
+    checkFilterValues(declaration, values, { unitIndex, filterIndex: fi, policy, warnings });
     result.push({ dim_name: declaration.name, dim_value_list: values });
   }
   return result;
@@ -540,7 +554,11 @@ function buildQueryBody(
     dsl_list: [
       {
         output_dims: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
-        output_metrics: metrics.filter(isRecord).map((metric): string | { formula: string; alias: string } => outputMetric(metric, surface)),
+        output_metrics: metrics
+          .filter(isRecord)
+          .map((metric): string | { formula: string; alias: string } =>
+            outputMetric(metric, surface),
+          ),
         filter: {
           ...(time === null
             ? {}
@@ -582,11 +600,19 @@ function scopeOf(unit: Record<string, unknown>, surface: SemanticSurface): UnitS
 function deriveSingleUnit(
   unit: Record<string, unknown>,
   index: number,
-  question: string,
-  seenDataSourceIds: Set<string>,
-  dataContext: DataContext,
-  policy: QueryValidationPolicy,
-  warnings: Array<Record<string, unknown>>,
+  {
+    question,
+    seenDataSourceIds,
+    dataContext,
+    policy,
+    warnings,
+  }: {
+    question: string;
+    seenDataSourceIds: Set<string>;
+    dataContext: DataContext;
+    policy: QueryValidationPolicy;
+    warnings: Array<Record<string, unknown>>;
+  },
 ): ExecutableUnit {
   const dataSourceId = optionalString(unit.dataSourceId) || `unit-${index + 1}`;
   if (seenDataSourceIds.has(dataSourceId)) {
@@ -642,15 +668,13 @@ export function deriveExecutableUnits(
     const rawUnit = rawUnits[index];
     if (isRecord(rawUnit)) {
       units.push(
-        deriveSingleUnit(
-          rawUnit,
-          index,
+        deriveSingleUnit(rawUnit, index, {
           question,
           seenDataSourceIds,
           dataContext,
           policy,
           warnings,
-        ),
+        }),
       );
     }
   }

@@ -26,9 +26,11 @@ function makeIssue(
   code: string,
   path: string,
   message: string,
-  stage: FailureStage = 'generation',
-  candidates: readonly string[] = [],
-  retrySafe = false,
+  {
+    stage = 'generation',
+    candidates = [],
+    retrySafe = false,
+  }: { stage?: FailureStage; candidates?: readonly string[]; retrySafe?: boolean } = {},
 ): QueryDataIssue {
   return {
     code,
@@ -68,8 +70,12 @@ export function validateQuerySpec<T>(spec: T): {
   return {
     normalized,
     invalid: errorResult(
-      issues.map((item): QueryDataIssue =>
-        makeIssue(item.code, item.path, item.message, 'generation', item.candidates),
+      issues.map(
+        (item): QueryDataIssue =>
+          makeIssue(item.code, item.path, item.message, {
+            stage: 'generation',
+            candidates: item.candidates,
+          }),
       ),
     ),
   };
@@ -85,7 +91,10 @@ function parseSnapshotContext(
       return {
         context: null,
         error: errorResult(
-          issues.map((item): QueryDataIssue => makeIssue(item.code, item.path, item.message, 'discovery')),
+          issues.map(
+            (item): QueryDataIssue =>
+              makeIssue(item.code, item.path, item.message, { stage: 'discovery' }),
+          ),
         ),
       };
     }
@@ -94,7 +103,7 @@ function parseSnapshotContext(
     if (cause instanceof DataContextError) {
       return {
         context: null,
-        error: errorResult([makeIssue(cause.code, '', cause.message, 'discovery')]),
+        error: errorResult([makeIssue(cause.code, '', cause.message, { stage: 'discovery' })]),
       };
     }
     throw cause;
@@ -117,7 +126,9 @@ export function prepareQueryData(
   }
   if (!context || !isRecord(normalized) || !isRecord(snapshot)) {
     return errorResult([
-      makeIssue('DATA_CONTEXT_UNPARSEABLE', '', 'parsed data context is empty', 'discovery'),
+      makeIssue('DATA_CONTEXT_UNPARSEABLE', '', 'parsed data context is empty', {
+        stage: 'discovery',
+      }),
     ]);
   }
 
@@ -128,7 +139,7 @@ export function prepareQueryData(
         'DATA_CONTEXT_VERSION_CHANGED',
         '/dataContextVersion',
         `discovery data context version ${pythonReprString(expected)} does not match current version ${pythonReprString(context.version)}`,
-        'discovery',
+        { stage: 'discovery' },
       ),
     ]);
   }
@@ -140,7 +151,12 @@ export function prepareQueryData(
   } catch (cause) {
     if (cause instanceof PageBuildingIssue) {
       return errorResult(
-        [makeIssue(cause.code, cause.path, cause.message, 'generation', cause.candidates)],
+        [
+          makeIssue(cause.code, cause.path, cause.message, {
+            stage: 'generation',
+            candidates: cause.candidates,
+          }),
+        ],
         ['discovery'],
       );
     }
@@ -219,7 +235,7 @@ export function finalizeQueryData(
           'RESULT_EVIDENCE_MISSING',
           '/executions',
           'one execution is required for each unit',
-          'presentation',
+          { stage: 'presentation' },
         ),
       ],
       queried.completedStages,
@@ -239,7 +255,7 @@ export function finalizeQueryData(
       } catch (cause) {
         if (cause instanceof SourceMappingError) {
           return errorResult(
-            [makeIssue(cause.code, `/units/${index}`, cause.code, 'presentation')],
+            [makeIssue(cause.code, `/units/${index}`, cause.code, { stage: 'presentation' })],
             ['discovery', 'generation', 'execution'],
           );
         }

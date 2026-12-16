@@ -1,10 +1,10 @@
 import type { DataUse } from './data-scan';
 export type Json = Record<string, any>;
-export interface AnalysisIssue {
+export type AnalysisIssue = {
   code: string;
   path: string;
   message: string;
-}
+};
 export interface BaselineIdentity {
   documentSha256: string;
   source: 'file' | 'working-copy';

@@ -1,6 +1,10 @@
-export const within = (path: string, parent: string): boolean =>
-  path === parent || path.startsWith(`${parent}/`);
-export const encode = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
+export function within(path: string, parent: string): boolean {
+  return path === parent || path.startsWith(`${parent}/`);
+}
+
+export function encode(key: string): string {
+  return key.replaceAll('~', '~0').replaceAll('/', '~1');
+}
 
 /** The scan expands query field groups. Locations must still address the input document. */
 export function fieldLocation(
