@@ -74,7 +74,7 @@ export interface ConformanceCase {
   case: string;
   base: string;
   expect: RegExp;
-  mutate(document: Doc): void;
+  mutate: (document: Doc) => void;
 }
 
 export interface InvariantDefinition {

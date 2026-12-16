@@ -1,7 +1,7 @@
 import { lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-type Stats = { written: number; unchanged: number; removed: number };
+interface Stats { written: number; unchanged: number; removed: number }
 const stats: Stats = { written: 0, unchanged: 0, removed: 0 };
 export const getOutputSyncStats = (): Stats => ({ ...stats });
 

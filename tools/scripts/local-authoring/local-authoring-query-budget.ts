@@ -4,7 +4,9 @@ import type { KnowledgeQuery, QueryResult } from './local-authoring-query-types'
 export const FIND_BYTES = 1024;
 export const SHOW_BYTES = 2048;
 export const RESOLVE_BYTES = 8192;
-export const jsonBytes = (value: unknown): number => Buffer.byteLength(JSON.stringify(value)) + 1;
+export function jsonBytes(value: unknown): number {
+  return Buffer.byteLength(JSON.stringify(value)) + 1;
+}
 
 /** Cursor binds the exact request and result; a changed package/source cannot reuse it. */
 export function queryPage(
@@ -53,11 +55,11 @@ function cursorStart(cursor: string | undefined, signature: string): number {
   if (!cursor) {
     return 0;
   }
-  const match = /^([a-f0-9]{16}):(0|[1-9]\d*)$/.exec(cursor);
-  if (!match || match[1] !== signature) {
+  const match = /^(?<signature>[a-f0-9]{16}):(?<offset>0|[1-9]\d*)$/.exec(cursor);
+  if (!match?.groups || match.groups.signature !== signature) {
     throw new TypeError('Stale or mismatched query cursor; repeat the initial query');
   }
-  const offset = Number(match[2]);
+  const offset = Number(match.groups.offset);
   if (!Number.isSafeInteger(offset)) {
     throw new TypeError('Invalid cursor offset');
   }

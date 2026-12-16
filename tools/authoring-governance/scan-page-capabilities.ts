@@ -10,7 +10,7 @@ interface ScannedPageDoc {
 
 interface CapabilitySpec {
   minor: number;
-  usedAt(document: unknown): string[];
+  usedAt: (document: unknown) => string[];
 }
 
 export interface PageCapabilityScanResult {
@@ -32,7 +32,7 @@ function sectionIdsOf(document: unknown): string[] {
     return [];
   }
   const ids: string[] = [];
-  for (const section of sections) {
+  for (const section of sections as unknown[]) {
     const id = (section as { id?: unknown } | null)?.id;
     if (typeof id === 'string' && id.length > 0) {
       ids.push(id);
@@ -72,7 +72,7 @@ function recordCapabilityHits(
   docs: ScannedPageDoc[],
   registry: Record<string, CapabilitySpec>,
 ): Record<string, string[]> {
-  const hits: Record<string, string[]> = {};
+  const hits: Record<string, string[]> = Object.create(null);
   for (const [capability, spec] of Object.entries(registry)) {
     const matched = docs.filter((doc): boolean => spec.usedAt(doc.document).length > 0).map((doc): string => doc.id);
     if (matched.length > 0) {
@@ -83,7 +83,7 @@ function recordCapabilityHits(
 }
 
 function collectPageSections(groups: ScannedPageDoc[][]): Record<string, string[]> {
-  const sections: Record<string, string[]> = {};
+  const sections: Record<string, string[]> = Object.create(null);
   for (const docs of groups) {
     for (const doc of docs) {
       sections[doc.id] = doc.sections;

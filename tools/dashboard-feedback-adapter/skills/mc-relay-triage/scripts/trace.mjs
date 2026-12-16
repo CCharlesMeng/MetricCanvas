@@ -2,11 +2,17 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export function hash(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
 const alias = (id) => hash(id).slice(0, 20);
-export const present = (x) => typeof x === 'string' && x.trim().length > 0;
+export function present(x) {
+  return typeof x === 'string' && x.trim().length > 0;
+}
 export function check(ok, message) {
-  if (!ok) throw new Error(message);
+  if (!ok) {
+    throw new Error(message);
+  }
 }
 function bytes(path) {
   const stat = lstatSync(path);
@@ -58,7 +64,7 @@ function ratings(m) {
   return names.map((name) => {
     const verdict = details[name];
     check(['通过', '不通过'].includes(verdict), '缺项或判定值未知');
-    return { name, verdict, hasExplanation: present(details[name + '分析结果']) };
+    return { name, verdict, hasExplanation: present(details[`${name}分析结果`]) };
   });
 }
 const allowed = new Set([
@@ -90,17 +96,25 @@ function inspect(o) {
     'PATCH_INVALID',
     'no_rule',
   ].filter((x) => output.includes(x));
-  const visibleOk = output.match(/"ok"\s*:\s*(true|false)/)?.[1];
-  const row = { idx: o.idx, tool, truncated: (input + output).includes('...[+'), flags, visibleOk };
+  const visibleOk = output.match(/"ok"\s*:\s*(?<ok>true|false)/)?.groups?.ok;
+  const row = {
+    idx: o.idx,
+    tool,
+    truncated: `${input}${output}`.includes('...[+'),
+    flags,
+    visibleOk,
+  };
   if (tool === 'mc_bind_data') {
     for (const key of ['total', 'okCount', 'failedCount']) {
-      const n = output.match(new RegExp('"' + key + '"\\s*:\\s*(\\d+)'))?.[1];
-      if (n) row[key] = Number(n);
+      const n = output.match(new RegExp(`"${key}"\\s*:\\s*(?<count>\\d+)`))?.groups?.count;
+      if (n) {
+        row[key] = Number(n);
+      }
     }
   }
   if (tool === 'preview_local_page' && visibleOk === 'true') {
-    row.sha256 = output.match(/"sha256"\s*:\s*"([a-f0-9]{64})"/)?.[1];
-    row.bytes = Number(output.match(/"bytes"\s*:\s*(\d+)/)?.[1]) || undefined;
+    row.sha256 = output.match(/"sha256"\s*:\s*"(?<hash>[a-f0-9]{64})"/)?.groups?.hash;
+    row.bytes = Number(output.match(/"bytes"\s*:\s*(?<bytes>\d+)/)?.groups?.bytes) || undefined;
   }
   return row;
 }
@@ -133,32 +147,32 @@ export function manual(audit) {
     kind: verdict === '通过' ? 'success' : 'unknown',
     proof: 'hint',
     status: verdict === '通过' ? 'pass' : 'fail',
-    expected: name + '通过',
-    actual: '原评分记录为' + verdict,
-    evidence: '评分代号 ' + audit.scoreAlias + '，判定条件明细中的' + name + '，未独立重评',
+    expected: `${name}通过`,
+    actual: `原评分记录为${verdict}`,
+    evidence: `评分代号 ${audit.scoreAlias}，判定条件明细中的${name}，未独立重评`,
   }));
   for (const o of timeline.filter((o) => o.flags.includes('HTTP_419'))) {
     events.push({
       kind: 'dependency-error',
       proof: 'hint',
-      expected: o.tool + ' 返回成功',
+      expected: `${o.tool} 返回成功`,
       actual: 'HTTP_419',
-      evidence: '工具观察 #' + o.idx + '，仅证实本次调用报错，原因待核',
+      evidence: `工具观察 #${o.idx}，仅证实本次调用报错，原因待核`,
     });
   }
   return {
     format: 'dashboard-manual/1',
     source: 'manual',
-    batchId: 'pair-' + audit.traceAlias + '-' + audit.scoreAlias,
-    taskId: 'trace-' + audit.traceAlias,
-    runId: 'run-' + audit.traceAlias,
-    sessionId: 'session-' + audit.sessionAlias,
+    batchId: `pair-${audit.traceAlias}-${audit.scoreAlias}`,
+    taskId: `trace-${audit.traceAlias}`,
+    runId: `run-${audit.traceAlias}`,
+    sessionId: `session-${audit.sessionAlias}`,
     status: 'unknown',
     outcome: 'unknown',
     releaseId: 'unknown',
     messages: [],
     events,
-    actual: '原评测得分 ' + audit.score + '，尚未复核产物。工具调用 ' + audit.tools + ' 次',
+    actual: `原评测得分 ${audit.score}，尚未复核产物。工具调用 ${audit.tools} 次`,
   };
 }
 function preview(value) {
@@ -168,7 +182,7 @@ function preview(value) {
 export function loadCase(dir) {
   check(lstatSync(dir).isDirectory(), '需要普通目录');
   const names = readdirSync(dir);
-  const load = (name) => read(join(dir, name + '.json'));
+  const load = (name) => read(join(dir, `${name}.json`));
   const g = load('score');
   const t = load('trace');
   const selected = names.includes('selection.json') ? load('selection').scoreId : undefined;

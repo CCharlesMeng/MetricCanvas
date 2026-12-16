@@ -1,3 +1,4 @@
+import type { KnowledgeSchema } from './local-authoring-knowledge-core';
 import type {
   KnowledgeQuery,
   KnowledgeRule,
@@ -14,11 +15,9 @@ export function rulesForOwners(model: QueryKnowledge, owners: string[]): QueryRe
 export function componentSchemaOwner(model: QueryKnowledge, type: string): string | undefined {
   // Resolve through the component slot. Unrelated definitions can use the same
   // discriminator (for example a pie legend also has type:"table").
-  const definitions: Record<string, { properties?: {
-    components?: { items?: { oneOf?: Array<{ $ref?: string }> } };
-    type?: { const?: unknown };
-  } }> = model.schema.definitions ?? {};
-  const branches = definitions.section?.properties?.components?.items?.oneOf ?? [];
+  const definitions: Record<string, KnowledgeSchema> = model.schema.definitions ?? {};
+  const slot = definitions.section?.properties?.components?.items;
+  const branches = Array.isArray(slot) ? [] : slot?.oneOf ?? [];
   return branches
     .map((branch: { $ref?: string }): string | undefined => branch.$ref?.replace(/^#\/definitions\//, ''))
     .find(
@@ -38,7 +37,7 @@ export function findRules(model: QueryKnowledge, options: KnowledgeQuery): Query
 }
 
 export function showRule(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
-  const rule = (model.ruleBindings ?? []).find((rule): boolean => `rule:${rule.id}` === options.id);
+  const rule = (model.ruleBindings ?? []).find((candidate): boolean => `rule:${candidate.id}` === options.id);
   if (!rule) {
     throw new TypeError(`Unknown rule: ${options.id}`);
   }

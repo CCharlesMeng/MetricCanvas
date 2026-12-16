@@ -1,6 +1,6 @@
+import type { KnowledgeSchema as Schema } from './local-authoring-knowledge-core';
 import type { QueryKnowledge } from './local-authoring-query-types';
 
-type Schema = Record<string, any>;
 interface Location {
   pointer: string;
   schema: Schema;
@@ -100,7 +100,7 @@ function schemaLocation(model: QueryKnowledge, pointer: string, owners: string[]
   if (!record(schema)) {
     throw new TypeError(`Not a schema object: ${pointer}`);
   }
-  const definition = /^#\/(?:definitions|\$defs)\/([^/]+)$/u.exec(pointer)?.[1];
+  const definition = /^#\/(?:definitions|\$defs)\/(?<name>[^/]+)$/u.exec(pointer)?.groups?.name;
   const nextOwners = definition ? [...new Set([...owners, untoken(definition)])] : owners;
   return { pointer, schema, owners: nextOwners };
 }
@@ -117,13 +117,13 @@ function resource(node: Location): DocumentContextCandidate {
   };
 }
 
-function candidates(surfaces: Surface[]): DocumentContextCandidate[] {
-  const entries = surfaces.flatMap((surface): DocumentContextCandidate[] => surface.nodes.map(resource));
+function candidates(variants: Surface[]): DocumentContextCandidate[] {
+  const entries = variants.flatMap((surface): DocumentContextCandidate[] => surface.nodes.map(resource));
   return [...new Map(entries.map((entry): [string, DocumentContextCandidate] => [entry.id, entry])).values()];
 }
 
 function combinations(left: Surface[], right: Surface[]): Surface[] {
-  return left.flatMap((a): { nodes: Location[] }[] => right.map((b): { nodes: Location[] } => ({ nodes: [...a.nodes, ...b.nodes] })));
+  return left.flatMap((a): Surface[] => right.map((b): Surface => ({ nodes: [...a.nodes, ...b.nodes] })));
 }
 
 /** Expand only schema wrappers at this document position, never data or query contents. */
@@ -337,13 +337,13 @@ function expand(model: QueryKnowledge, node: Location, frame: Frame): Expansion 
   if (evidence.length === 1) {
     return { surfaces: evidence };
   }
-  const possible = filtered.length ? filtered : all;
+  const possible = filtered.length > 0 ? filtered : all;
   return {
     surfaces: [],
     problem: {
       status: evidence.length > 1 ? 'ambiguous' : 'needs-context',
       contextAt: frame.at,
-      reason: filtered.length
+      reason: filtered.length > 0
         ? 'Union branch needs distinguishing context'
         : 'No branch matches the declared type or discriminator',
       candidates: candidates(possible),
@@ -357,13 +357,13 @@ function expand(model: QueryKnowledge, node: Location, frame: Frame): Expansion 
 
 function objectChildren(node: Location, key: string): Location[] {
   const schema = node.schema;
-  if (Object.hasOwn(schema.properties ?? {}, key)) {
+  if (schema.properties && Object.hasOwn(schema.properties, key)) {
     return [child(node, 'properties', key, schema.properties[key])];
   }
   const patterns = Object.entries(schema.patternProperties ?? {}).filter(([pattern]): boolean =>
     new RegExp(pattern).test(key),
   );
-  if (patterns.length) {
+  if (patterns.length > 0) {
     return patterns.map(([pattern, value]): Location =>
       child(node, 'patternProperties', pattern, value as Schema),
     );
@@ -386,7 +386,9 @@ function navigationChildren(node: Location, key: string, value: unknown): Locati
   }
   const items: unknown = node.schema.items;
   if (Array.isArray(items)) {
-    return items[Number(key)] ? [child(node, 'items', key, items[Number(key)])] : [];
+    const index = Number(key);
+    const item: unknown = Number.isSafeInteger(index) && Object.hasOwn(items, index) ? items[index] : undefined;
+    return record(item) ? [child(node, 'items', key, item)] : [];
   }
   if (!record(items)) {
     return [];

@@ -10,7 +10,7 @@ import type {
 } from './local-authoring-query-types';
 import type { ExampleGuide } from './local-authoring-example-guides';
 
-type Manifest = { schemaVersion: string; files: Array<{ file: string; sha256: string }> };
+interface Manifest { schemaVersion: string; files: Array<{ file: string; sha256: string }> }
 const HELP = {
   commands: [
     'resolve --document target.json --at binding-pointer --aspect numeric-format|signed-number|time-format|display-unit [--cursor returned-cursor]',
@@ -33,10 +33,10 @@ const HELP = {
 };
 
 function readModel(root: string): { model: QueryKnowledge; manifest: Manifest } {
-  const file = 'references/authoring-knowledge/model.json';
   const manifest: Manifest = JSON.parse(
     readFileSync(path.join(root, 'references/knowledge.json'), 'utf8'),
   );
+  const file = 'references/authoring-knowledge/model.json';
   const content = readFileSync(path.join(root, file), 'utf8');
   if (manifest.files.find((item): boolean => item.file === file)?.sha256 !== digest(content)) {
     throw new Error('Knowledge hash mismatch; replace the complete Skill');
@@ -95,7 +95,7 @@ function options(args: string[]): CliQuery {
     'aspect',
   ];
   const value: Record<string, string> = {};
-  if (args.length % 2) {
+  if (args.length % 2 !== 0) {
     throw new TypeError('Options require --name value pairs');
   }
   for (let i = 0; i < args.length; i += 2) {
@@ -202,9 +202,9 @@ function runQuery(
   manifest: Manifest,
   model: QueryKnowledge,
   command: 'find' | 'show' | 'resolve',
-  options: CliQuery,
+  query: CliQuery,
 ): unknown {
-  const { document, ...selection } = options;
+  const { document, ...selection } = query;
   const context = {
     readGuide: (guide: ExampleGuide): string => loadGuide(root, manifest, guide),
     ...(document !== undefined ? { document: targetDocument(document) } : {}),

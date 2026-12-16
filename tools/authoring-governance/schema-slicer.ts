@@ -132,7 +132,8 @@ function collectComponentSliceDefs(definitions: Record<string, unknown>): Map<st
     if (!compType) {
       continue;
     }
-    const extras = (COMPONENT_EXTRA_DEFS[compType] ?? []).filter((d): boolean => d in definitions);
+    const candidates = Object.hasOwn(COMPONENT_EXTRA_DEFS, compType) ? COMPONENT_EXTRA_DEFS[compType] : [];
+    const extras = candidates.filter((d): boolean => Object.hasOwn(definitions, d));
     byComponent.set(compType, [defName, ...extras]);
   }
   return byComponent;
@@ -188,12 +189,12 @@ function rewriteCrossSliceRefs(
   defOwner: ReadonlyMap<string, string>,
 ): unknown {
   if (Array.isArray(node)) {
-    return node.map((item): unknown => rewriteCrossSliceRefs(item, currentSlice, defOwner));
+    return node.map((item: unknown): unknown => rewriteCrossSliceRefs(item, currentSlice, defOwner));
   }
   if (!isRecord(node)) {
     return node;
   }
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const [key, value] of Object.entries(node)) {
     if (key === '$ref' && typeof value === 'string' && value.startsWith(DEF_REF_PREFIX)) {
       const defName = value.slice(DEF_REF_PREFIX.length);
@@ -214,7 +215,7 @@ function stripClosedSetAnnotations(node: unknown): unknown {
   if (!isRecord(node)) {
     return node;
   }
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const [key, value] of Object.entries(node)) {
     if (key === 'x-metriccanvas-closed-set') {
       continue;

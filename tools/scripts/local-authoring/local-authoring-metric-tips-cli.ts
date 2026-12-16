@@ -9,9 +9,9 @@ import { pageCapabilities, versionPolicy } from '../../../packages/page/src/vers
 import { indexMetricDirectory, planMetricTips } from './local-authoring-metric-tips';
 
 type Catalog = ReturnType<typeof indexMetricDirectory>;
-type PageInput = { path: string; directory: string };
-type Candidate = { path: string; document: Record<string, unknown> };
-type PageReport = { report: Record<string, unknown>; output?: Candidate };
+interface PageInput { path: string; directory: string }
+interface Candidate { path: string; document: Record<string, unknown> }
+interface PageReport { report: Record<string, unknown>; output?: Candidate }
 const hash = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 const minimumMinor = pageCapabilities['metric-card-row-definition-tip'].minor;
 
@@ -153,7 +153,7 @@ function run(args: string[]): { usage: string; output: string } | { catalogSha25
   }
   return {
     catalogSha256: bytes ? hash(bytes) : undefined,
-    pages: results.map(({ report, output }): { candidate?: string | undefined } => ({
+    pages: results.map(({ report, output }): { candidate?: string } => ({
       ...report,
       ...(out && output ? { candidate: join(out, output.path) } : {}),
     })),
@@ -165,7 +165,7 @@ export function runMetricTipsCli(args: string[]): number {
     process.stdout.write(`${JSON.stringify(run(args), null, 2)}\n`);
     return 0;
   } catch (error) {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     return 2;
   }
 }

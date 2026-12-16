@@ -12,8 +12,8 @@ export function runAnalysisOperation(operation: string, input: unknown): Analysi
     }
   }
   const diagnostics = analysisInputIssues(operation, input);
-  if (diagnostics.length) {
+  if (diagnostics.length > 0) {
     return { status: 'error', data: {}, diagnostics };
   }
-  return invokeAnalysisOperation(operation, input as Record<string, any>);
+  return invokeAnalysisOperation(operation, input as Record<string, unknown>);
 }

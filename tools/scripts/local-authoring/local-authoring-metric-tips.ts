@@ -3,17 +3,17 @@ import { fieldBindingLeaves, fieldName, fieldSlot } from '../../../packages/page
 import type { MetricCardProps, MetricCardRow } from '../../../packages/page/src/page';
 
 type DocumentObject = Record<string, unknown>;
-type QueryKey = { queryField: string; schemaId?: string; dimensions?: Record<string, string[]> };
-type CatalogEntry = { code: string; source: string; query: QueryKey };
+interface QueryKey { queryField: string; schemaId?: string; dimensions?: Record<string, string[]> }
+interface CatalogEntry { code: string; source: string; query: QueryKey }
 type MetricCatalog = ReadonlyMap<string, readonly CatalogEntry[]>;
-type MetricRequest = {
+interface MetricRequest {
   dataSource: string;
   field: string;
   queryField: string;
   schemaId?: string;
   dimensions: Record<string, string[]>;
-};
-type BoundMetric = { request: MetricRequest; contract: DocumentObject };
+}
+interface BoundMetric { request: MetricRequest; contract: DocumentObject }
 
 function isList(value: unknown): value is unknown[] {
   return Array.isArray(value);
@@ -61,10 +61,10 @@ function catalogEntries(value: unknown, index: number): CatalogEntry[] {
   ) {
     throw new TypeError(`metrics[${index}] 需提供 code、source 和非空 queries 数组`);
   }
-  return queries.map((value: unknown, queryIndex): CatalogEntry => ({
+  return queries.map((rawQuery: unknown, queryIndex): CatalogEntry => ({
     code,
     source,
-    query: catalogQuery(value, `metrics[${index}].queries[${queryIndex}]`),
+    query: catalogQuery(rawQuery, `metrics[${index}].queries[${queryIndex}]`),
   }));
 }
 
@@ -96,7 +96,7 @@ function catalogDimensions(value: unknown, path: string): Record<string, string[
         !name.trim() ||
         !isList(values) ||
         !values.length ||
-        !values.every((value: unknown): value is string => typeof value === 'string')
+        !values.every((part: unknown): part is string => typeof part === 'string')
       ) {
         throw new TypeError(`${path}.dimensions.${name} 需为非空字符串数组`);
       }
@@ -144,18 +144,19 @@ function fixedDimensions(item: DocumentObject, query: DocumentObject): Record<st
 function dimensionValues(dimension: DocumentObject | undefined): string[] | undefined {
   if (
     !dimension ||
-    Object.keys(dimension).some((key): boolean => key !== 'dim_name' && key !== 'dim_value_list')
+    Object.keys(dimension).some((property): boolean => property !== 'dim_name' && property !== 'dim_value_list')
   ) {
-    return;
+    return undefined;
   }
   const values = dimension.dim_value_list;
   if (
     isList(values) &&
-    values.length &&
+    values.length > 0 &&
     values.every((value: unknown): value is string => typeof value === 'string')
   ) {
     return values;
   }
+  return undefined;
 }
 
 function measureField(
@@ -178,15 +179,15 @@ function singleMetricQuery(
     query.queryModes ||
     query.timeModes
   ) {
-    return;
+    return undefined;
   }
   const items = record(query.body)?.dsl_list;
   if (!isList(items) || items.length !== 1) {
-    return;
+    return undefined;
   }
   const item = record(items[0]);
   if (!item || (item.schema_id !== undefined && typeof item.schema_id !== 'string')) {
-    return;
+    return undefined;
   }
   return { query, item, schemaId: item.schema_id };
 }
@@ -198,11 +199,11 @@ function sourceMetricRequest(
 ): BoundMetric | undefined {
   const contract = measureField(source, field);
   if (!contract || typeof contract.queryField !== 'string') {
-    return;
+    return undefined;
   }
   const metric = singleMetricQuery(source);
   if (!metric) {
-    return;
+    return undefined;
   }
   const { queryField } = contract;
   const { item, query, schemaId } = metric;
@@ -212,7 +213,7 @@ function sourceMetricRequest(
     !outputs.includes(queryField) ||
     outputs.some((output: unknown): boolean => record(output)?.alias === queryField)
   ) {
-    return;
+    return undefined;
   }
   return {
     request: {
@@ -362,10 +363,10 @@ export function planMetricTips(
       cards.push({ ...at, status: 'existing', code: props.tipCode });
       return;
     }
-    const rows = (['rows', 'secondaryRows'] as const).flatMap((key): RowPlan[] =>
-      (props[key] ?? []).map(
+    const rows = (['rows', 'secondaryRows'] as const).flatMap((group): RowPlan[] =>
+      (props[group] ?? []).map(
         (row, index): RowPlan =>
-          planRow(candidate, card, row, `${at.path}/${key}/${index}`, catalog),
+          planRow(candidate, card, row, `${at.path}/${group}/${index}`, catalog),
       ),
     );
     changes += rows.filter(

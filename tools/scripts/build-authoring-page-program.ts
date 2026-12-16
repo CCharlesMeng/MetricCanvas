@@ -36,40 +36,39 @@ export async function authoringPageProgramOutputs(root: string): Promise<Map<str
   );
   outputs.set(
     'version-policy.json',
-    JSON.stringify(
+    `${JSON.stringify(
       { current: versionPolicy.current, readableVersions: supportedVersions(versionPolicy) },
       null,
       2,
-    ) + '\n',
+    )}\n`,
   );
   outputs.set(
     'schema.authoring.report.json',
-    JSON.stringify(
+    `${JSON.stringify(
       deriveProfileAuthoringSchema(pageSchema, versionPolicy.current, 'report'),
       null,
       2,
-    ) + '\n',
+    )}\n`,
   );
   outputs.set(
     'schema.authoring.dashboard.json',
-    JSON.stringify(
+    `${JSON.stringify(
       deriveProfileAuthoringSchema(pageSchema, versionPolicy.current, 'dashboard'),
       null,
       2,
-    ) + '\n',
+    )}\n`,
   );
   outputs.set(
     'operations.json',
-    JSON.stringify(
+    `${JSON.stringify(
       { ...OPERATIONS, ...EXTENSION_OPERATIONS, ...PRESENTATION_OPERATIONS },
       null,
       2,
-    ) + '\n',
+    )}\n`,
   );
   outputs.set(
     'self-tests.json',
-    JSON.stringify([...SELF_TESTS, ...extensionSelfTests(), ...PRESENTATION_SELF_TESTS], null, 2) +
-      '\n',
+    `${JSON.stringify([...SELF_TESTS, ...extensionSelfTests(), ...PRESENTATION_SELF_TESTS], null, 2)}\n`,
   );
   outputs.set('governance-operations.json', `${JSON.stringify(GOVERNANCE_OPERATIONS, null, 2)}\n`);
   outputs.set('governance-self-tests.json', `${JSON.stringify(GOVERNANCE_SELF_TESTS, null, 2)}\n`);

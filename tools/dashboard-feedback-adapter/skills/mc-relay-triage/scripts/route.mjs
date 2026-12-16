@@ -78,9 +78,11 @@ const needs = {
 };
 const cleanId = (x) => present(x) && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(x);
 const known = (x) =>
-  present(x) && !/^(unknown|null|none|n\/a|待核|未知|未测|待补)$/i.test(x.trim());
+  present(x) && !/^(?:unknown|null|none|n\/a|待核|未知|未测|待补)$/i.test(x.trim());
 function summary(value) {
-  if (value === undefined) return '';
+  if (value === undefined) {
+    return '';
+  }
   check(typeof value === 'string' && value.length <= 300, '摘要必须是 300 字以内的文本');
   check(
     !/[\r\n\x00]|https?:|[\w.-]+@|\b1[3-9]\d{9}\b|bearer\s|(?:token|cookie|secret|password|api[_-]?key)\s*[:=]/i.test(
@@ -116,55 +118,81 @@ function facts(row) {
   };
 }
 function compatible(probe, tool) {
-  if (probe === 'tool-replay') return tool.startsWith('mc_');
-  if (probe === 'content-read')
+  if (probe === 'tool-replay') {
+    return tool.startsWith('mc_');
+  }
+  if (probe === 'content-read') {
     return ['mc_load_golden_example', 'mc_read_knowledge'].includes(tool);
+  }
   return true;
 }
 function gaps(r, audit, compare) {
   const missing = [];
-  if (!known(r.version)) missing.push('实际复验版本');
+  if (!known(r.version)) {
+    missing.push('实际复验版本');
+  }
   const observation = audit.timeline.find((o) => o.idx === r.idx);
-  if (!observation) missing.push('有效工具序号');
-  else if (!compatible(r.probe, observation.tool)) missing.push('与验证方式对应的工具记录');
-  if (r.refs.filter(known).length < 2) missing.push('至少两份独立依据的代号');
-  if (!known(r.expected) || !known(r.actual) || r.actual === r.expected)
+  if (!observation) {
+    missing.push('有效工具序号');
+  } else if (!compatible(r.probe, observation.tool)) {
+    missing.push('与验证方式对应的工具记录');
+  }
+  if (r.refs.filter(known).length < 2) {
+    missing.push('至少两份独立依据的代号');
+  }
+  if (!known(r.expected) || !known(r.actual) || r.actual === r.expected) {
     missing.push('可区分的预期和实际');
-  if (!known(r.control) || r.control !== r[compare]) missing.push('符合该验证方式的独立对照');
+  }
+  if (!known(r.control) || r.control !== r[compare]) {
+    missing.push('符合该验证方式的独立对照');
+  }
   return missing;
 }
 function assess(row, audit) {
   const f = facts(row);
   const [owner, asset, compare, experiment, action, acceptance] = probes[f.probe];
   const missing = gaps(f, audit, compare);
-  if (missing.length) return { ...f, owner: 'pending', missing, experiment };
+  if (missing.length) {
+    return { ...f, owner: 'pending', missing, experiment };
+  }
   const id = hash(JSON.stringify([audit.traceAlias, audit.scoreAlias, f.issue, asset])).slice(
     0,
     20,
   );
-  return { ...f, id, owner, asset, experiment, action, acceptance };
+  return {
+    ...f,
+    id,
+    owner,
+    asset,
+    experiment,
+    action,
+    acceptance,
+  };
 }
 function observations(audit) {
   const hints = [];
   for (const row of audit.timeline) {
-    if (row.flags.includes('HTTP_419'))
+    if (row.flags.includes('HTTP_419')) {
       hints.push({
         idx: row.idx,
         tool: row.tool,
         request: 'HTTP_419，核查同权限独立请求和网关回执，不能推断限流或责任',
       });
-    if (row.failedCount > 0)
+    }
+    if (row.failedCount > 0) {
       hints.push({
         idx: row.idx,
         tool: row.tool,
         request: '绑定失败，取逐项诊断和送入工具的实际参数',
       });
-    if (row.flags.includes('no_rule'))
+    }
+    if (row.flags.includes('no_rule')) {
       hints.push({
         idx: row.idx,
         tool: row.tool,
         request: '读取被拒，核实该资源是否必要且已获授权',
       });
+    }
   }
   return hints;
 }
@@ -172,7 +200,9 @@ function nextChecks(audit, failures) {
   const tasks = [];
   const suggest = (side, when, request) => {
     const indices = audit.timeline.filter(when).map((o) => o.idx);
-    if (indices.length) tasks.push({ side, indices, request });
+    if (indices.length) {
+      tasks.push({ side, indices, request });
+    }
   };
   suggest(
     'Relay',

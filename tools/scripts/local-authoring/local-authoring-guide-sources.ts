@@ -9,12 +9,12 @@ import {
   type ExampleGuideIndex,
 } from './local-authoring-example-guides';
 import { referenceProjection } from './local-authoring-projection';
-import { KnowledgePartCache } from './local-authoring-generation-cache';
+import type { KnowledgePartCache } from './local-authoring-generation-cache';
 
-type SerializedGuides = {
+interface SerializedGuides {
   byPageId: Array<[string, ExampleGuide[]]>;
   references: Array<[string, string]>;
-};
+}
 
 async function readmes(root: string, directory = 'pages'): Promise<Array<[string, string]>> {
   const entries = await readdir(path.join(root, directory), { withFileTypes: true });

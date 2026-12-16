@@ -41,11 +41,11 @@ async function validationSession(): Promise<void> {
     }
     const receipt = runAuthoringPageOperation('page.validate', message.request.input);
     process.stdout.write(
-      JSON.stringify({
+      `${JSON.stringify({
         sequence: message.sequence,
         returncode: receipt.status === 'error' ? 2 : 0,
         receipt,
-      }) + '\n',
+      })}\n`,
     );
   }
 }
@@ -55,7 +55,8 @@ try {
     await validationSession();
   } else {
     const chunks: Buffer[] = [];
-    for await (const chunk of process.stdin) {
+    const input: AsyncIterable<Buffer | string> = process.stdin;
+    for await (const chunk of input) {
       chunks.push(Buffer.from(chunk));
     }
     const result = runRequest(JSON.parse(Buffer.concat(chunks).toString('utf8')));

@@ -387,8 +387,15 @@ export function checkCapabilityMatrix(repoRoot, governanceRoot) {
   const entries = loadCapabilityEntries(governanceRoot, violations);
   const seen = new Set();
 
+  const context = {
+    governanceRoot,
+    liveCaps,
+    scan,
+    seen,
+    violations,
+  };
   for (const entry of entries) {
-    validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations);
+    validateMatrixEntry(entry, context);
   }
   let implicitSchemaOnly = 0;
   for (const cap of liveCaps) {
@@ -398,7 +405,11 @@ export function checkCapabilityMatrix(repoRoot, governanceRoot) {
     const minor = scan.capabilityMinors?.[cap] ?? 0;
     if (minor >= NEW_CAPABILITY_RATCHET_MINOR) {
       violations.push(
-        `CAPABILITY_UNREGISTERED_NEW(${cap}@6.${minor}): 新能力必须登记到 tools/authoring-governance/capabilities/*.json 并补入 L1 黄金示例与 Skill 治理卡（随后运行 pnpm sync && pnpm governance:check）`,
+        [
+          `CAPABILITY_UNREGISTERED_NEW(${cap}@6.${minor}):`,
+          '新能力必须登记到 tools/authoring-governance/capabilities/*.json 并补入 L1 黄金示例与 Skill',
+          '治理卡（随后运行 pnpm sync && pnpm governance:check）',
+        ].join(' '),
       );
     } else {
       implicitSchemaOnly += 1;
@@ -420,7 +431,11 @@ function validateGovernedDoc(governanceRoot, entry, required, minor, violations)
   if (!docRel) {
     if (required) {
       violations.push(
-        `CAPABILITY_NEW_MISSING_GOVERNED_DOC(${entry.capability}@6.${minor}): 新能力必须声明 governedDoc（或 componentCard）及非空 docKeywords，确保 Skill 治理卡已同步说明该能力并运行 pnpm sync`,
+        [
+          `CAPABILITY_NEW_MISSING_GOVERNED_DOC(${entry.capability}@6.${minor}):`,
+          '新能力必须声明 governedDoc（或 componentCard）及非空 docKeywords，确保',
+          'Skill 治理卡已同步说明该能力并运行 pnpm sync',
+        ].join(' '),
       );
     }
     return;
@@ -453,14 +468,18 @@ function validateNewCapabilityRatchet(governanceRoot, entry, scan, violations) {
     const reason = typeof entry.reason === 'string' ? entry.reason.trim() : '';
     if (reason.length < 8) {
       violations.push(
-        `CAPABILITY_NEW_MISSING_L1_OR_REASON(${entry.capability}@6.${minor}): 新能力默认须补入 tools/authoring-governance/{dashboard,report}/examples/golden-*.json 并标记 L1-*；确属非 L1 例外时须填写 reason（>=8 字）说明原因`,
+        [
+          `CAPABILITY_NEW_MISSING_L1_OR_REASON(${entry.capability}@6.${minor}):`,
+          '新能力默认须补入 tools/authoring-governance/{dashboard,report}/examples/golden-*.json 并标记 L1-*；确属非',
+          'L1 例外时须填写 reason（>=8 字）说明原因',
+        ].join(' '),
       );
     }
   }
   validateGovernedDoc(governanceRoot, entry, isNew, minor, violations);
 }
 
-function validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations) {
+function validateMatrixEntry(entry, { governanceRoot, liveCaps, scan, seen, violations }) {
   if (!liveCaps.has(entry.capability)) {
     violations.push(`CAPABILITY_UNKNOWN: ${entry.capability}`);
   }

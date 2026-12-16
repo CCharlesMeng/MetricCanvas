@@ -118,7 +118,7 @@ function textItems(model: QueryKnowledge, source: ContractSource): QueryResult[]
 }
 
 function structureItems(model: QueryKnowledge, entry: ContractBinding): QueryResult[] {
-  return entry.structures.map((pointer): { enum?: unknown[] | undefined; kind: string; items: QueryResult[] } => {
+  return entry.structures.map((pointer): { enum?: unknown[]; kind: string; items: QueryResult[] } => {
     const shape = showSchema(model, { id: `schema:${pointer}`, select: 'shape' });
     const items = shape.items as QueryResult[];
     const values = items.filter((item): boolean => item.kind === 'enum').map((item): unknown => item.value);
@@ -126,7 +126,7 @@ function structureItems(model: QueryKnowledge, entry: ContractBinding): QueryRes
       ...shape,
       kind: 'structure',
       items: items.filter((item): boolean => item.kind !== 'enum'),
-      ...(values.length ? { enum: values } : {}),
+      ...(values.length > 0 ? { enum: values } : {}),
     };
   });
 }
@@ -230,9 +230,9 @@ export function resolveDocumentContract(
     throw new TypeError('resolve requires --at and --aspect');
   }
   const entries = model.contracts ?? [];
-  if (!entries.some((entry): boolean => entry.aspect === options.aspect)) {
+  if (!entries.some((candidate): boolean => candidate.aspect === options.aspect)) {
     throw new TypeError(
-      `Unknown contract aspect: ${options.aspect}; available: ${entries.map((entry): string => entry.aspect).join(', ')}`,
+      `Unknown contract aspect: ${options.aspect}; available: ${entries.map((candidate): string => candidate.aspect).join(', ')}`,
     );
   }
   const context = resolveDocumentContext(model, document, options.at);

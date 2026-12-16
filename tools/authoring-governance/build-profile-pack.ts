@@ -97,7 +97,7 @@ function collectRelativeFiles(dir: string, root: string, out: string[]): void {
 }
 
 function buildContentIndex(contentDir: string): Record<string, Record<string, string>> {
-  const index: Record<string, Record<string, string>> = {};
+  const index: Record<string, Record<string, string>> = Object.create(null);
   const files: string[] = [];
   collectRelativeFiles(contentDir, contentDir, files);
   for (const rel of files.sort()) {
@@ -106,12 +106,12 @@ function buildContentIndex(contentDir: string): Record<string, Record<string, st
     }
     const [topic, ...rest] = rel.split('/');
     if (!topic || rest.length === 0) {
-      index.root ??= {};
+      index.root ??= Object.create(null);
       index.root[rel.replace(/\.[^.]+$/, '')] = rel;
       continue;
     }
     const key = rest.join('/').replace(/\.[^.]+$/, '');
-    index[topic] ??= {};
+    index[topic] ??= Object.create(null);
     index[topic][key] = rel;
   }
   return index;
@@ -187,7 +187,7 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
   }
   for (const key of ARRAY_BRANCH_KEYS) {
     if (Array.isArray(raw[key])) {
-      out[key] = raw[key].map((item): Record<string, unknown> => preserveSchemaNode(item));
+      out[key] = raw[key].map((item: unknown): Record<string, unknown> => preserveSchemaNode(item));
     }
   }
   return out;
@@ -222,7 +222,7 @@ function buildInterface(
   interfaceVersion: string,
 ): Record<string, unknown> {
   const registry = allOperationDescriptors();
-  const operations: Record<string, unknown> = {};
+  const operations: Record<string, unknown> = Object.create(null);
   for (const opName of PROFILE_OPERATION_NAMES[profile]) {
     const desc = registry[opName] as Record<string, unknown> | undefined;
     if (!desc) {
@@ -592,11 +592,7 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '  "format": "metriccanvas-mc-request/1",',
     '  "requestId": "step-5-validate",',
     '  "input": {',
-    '    "document": { "schemaVersion": "' +
-      versionPolicy.current +
-      '", "id": "demo-page", "layout": "' +
-      layoutName +
-      '", "...": "..." },',
+    `    "document": { "schemaVersion": "${versionPolicy.current}", "id": "demo-page", "layout": "${layoutName}", "...": "..." },`,
     `    "expectedLayout": "${layoutName}",`,
     '    "evaluation": { "instant": "2026-09-02T00:00:00Z", "timeZone": "Asia/Shanghai" }',
     '  }',
@@ -693,7 +689,7 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
 
   const contentFiles: string[] = [];
   collectRelativeFiles(contentDir, contentDir, contentFiles);
-  const contentDigests: Record<string, string> = {};
+  const contentDigests: Record<string, string> = Object.create(null);
   for (const rel of contentFiles.sort()) {
     contentDigests[rel] = sha256(readFileSync(join(contentDir, rel)));
   }
@@ -808,7 +804,7 @@ export function buildProfilePack(
 
   const files: string[] = [];
   collectRelativeFiles(outputDir, outputDir, files);
-  const digests: Record<string, string> = {};
+  const digests: Record<string, string> = Object.create(null);
   let totalBytes = 0;
   let contentBytes = 0;
   for (const rel of files.sort()) {

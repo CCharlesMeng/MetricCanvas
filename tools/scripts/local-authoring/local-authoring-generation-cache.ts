@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { digest } from './local-authoring-knowledge-core';
 
-type Stats = { hits: number; misses: number; corrupt: number; disabled: number };
+interface Stats { hits: number; misses: number; corrupt: number; disabled: number }
 const stats: Stats = { hits: 0, misses: 0, corrupt: 0, disabled: 0 };
 export const getKnowledgeCacheStats = (): Stats => ({ ...stats });
 export const generationCacheEnabled = (): boolean =>

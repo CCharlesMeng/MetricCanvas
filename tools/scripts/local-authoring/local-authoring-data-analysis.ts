@@ -6,9 +6,12 @@ export {
 } from '../../../metriccanvas-authoring/core/page/data-scan';
 export type { DataUse } from '../../../metriccanvas-authoring/core/page/data-scan';
 
-type Json = Record<string, any>;
-export const hashBytes = (content: string): string => createHash('sha256').update(content).digest('hex');
-export const pointerToken = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
+export function hashBytes(content: string): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+export function pointerToken(key: string): string {
+  return key.replaceAll('~', '~0').replaceAll('/', '~1');
+}
 import { draftDataAnalysis } from '../../../metriccanvas-authoring/core/page/data-analysis';
 import type { DocumentBlock } from '../../../metriccanvas-authoring/core/page/data-analysis';
 export { findBlocks, checkAnalysis } from '../../../metriccanvas-authoring/core/page/data-analysis';
@@ -53,7 +56,12 @@ export function markdownBlocks(content: string): DocumentBlock[] {
     .filter((b): string => b.text.trim());
 }
 
-export function draftAnalysis(page: Json, schema: Json, pageHash: string, md: string): Json {
+export function draftAnalysis(
+  page: Parameters<typeof scanPageData>[0],
+  schema: Parameters<typeof scanPageData>[1],
+  pageHash: string,
+  md: string,
+): ReturnType<typeof draftDataAnalysis> {
   return draftDataAnalysis(scanPageData(page, schema), markdownBlocks(md), {
     pageSha256: pageHash,
     mdSha256: hashBytes(md),

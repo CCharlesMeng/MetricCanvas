@@ -250,10 +250,10 @@ function buildGuide(
   entry: Declaration,
   page: PageIdentity,
 ): { guide: ExampleGuide; content: string } {
-  const content =
-    distributableText(section.text.replace(marker, ''))
-      .replace(/\n{3,}/g, '\n\n')
-      .trim() + '\n';
+  const body = distributableText(section.text.replace(marker, ''))
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const content = `${body}\n`;
   const reference = `references/example-guides/${entry.page}/${entry.task}.md`;
   const fields = guideFields(content);
   if (
@@ -299,19 +299,19 @@ function readmeDeclarations(readmes: Map<string, string>): GuideDeclaration[] {
   const ids = new Set<string>();
   for (const [file, text] of [...readmes].sort(([left], [right]): number => left.localeCompare(right))) {
     const visible = declarationsText(text);
-    const declared = [...visible.matchAll(/^[ \t]*<!--[ \t]*example-guide\b/gm)].length;
+    const markerCount = [...visible.matchAll(/^[ \t]*<!--[ \t]*example-guide\b/gm)].length;
     const parsed = [...visible.matchAll(marker)].length;
-    if (declared !== parsed) {
+    if (markerCount !== parsed) {
       throw new Error(`Malformed example-guide marker: ${file}`);
     }
     for (const section of sections(text)) {
-      for (const declaration of sectionDeclarations(file, section)) {
-        const id = `guide:${declaration.entry.page}:${declaration.entry.task}`;
+      for (const declared of sectionDeclarations(file, section)) {
+        const id = `guide:${declared.entry.page}:${declared.entry.task}`;
         if (ids.has(id)) {
           throw new Error(`Duplicate example-guide association: ${id}`);
         }
         ids.add(id);
-        result.push(declaration);
+        result.push(declared);
       }
     }
   }
@@ -320,7 +320,7 @@ function readmeDeclarations(readmes: Map<string, string>): GuideDeclaration[] {
 
 /** Discover only explicitly declared pages before loading JSON; this is the same parser as generation. */
 export function declaredExampleGuidePages(readmes: Map<string, string>): string[] {
-  return [...new Set(readmeDeclarations(readmes).map((declaration): string => declaration.entry.page))];
+  return [...new Set(readmeDeclarations(readmes).map((declared): string => declared.entry.page))];
 }
 
 /** README text remains the sole prose source. Unmarked legacy sections are deliberately ignored. */

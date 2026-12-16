@@ -222,9 +222,9 @@ function assembleInvariants(): InvariantDefinition[] {
   const emitted = new Set<string>();
   for (const key of CANONICAL_INVARIANT_ORDER) {
     if (key === COLUMN_INVARIANT_SLOT) {
-      for (const item of columnInvariants) {
-        ordered.push(item);
-        emitted.add(item.id);
+      for (const invariant of columnInvariants) {
+        ordered.push(invariant);
+        emitted.add(invariant.id);
       }
       continue;
     }

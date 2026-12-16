@@ -235,7 +235,7 @@ function branchesAt(schema: Schema, key: string): unknown[] {
 }
 
 /** 反例投影只回答“哪个位置违反了哪条不变式”；完整向量留在契约夹具。 */
-type Issue = { type: string; message: string; paths: string[] };
+interface Issue { type: string; message: string; paths: string[] }
 function errorExcerpt(
   vector: ErrorVector,
   source: string,
@@ -528,7 +528,7 @@ function keepParams(owner: JsonObject, key: string, params: Set<string>): void {
   const kept = list.filter(
     (item): boolean => isObject(item) && typeof item.id === 'string' && params.has(item.id),
   );
-  if (kept.length) {
+  if (kept.length > 0) {
     owner[key] = kept;
   } else {
     delete owner[key];
@@ -590,7 +590,7 @@ function standaloneExample(
   });
   delete candidate.meta;
   pruneUnusedParams(candidate);
-  if (!isObject(candidate.dataSources) || validate(candidate).length) {
+  if (!isObject(candidate.dataSources) || validate(candidate).length > 0) {
     return undefined;
   }
   // 每步都需完整校验，保留语义依赖；不以删除错误字段强行通过。
@@ -628,7 +628,7 @@ function componentPointer(value: unknown, type: string, pointer = '#'): string |
 }
 
 type BranchMatch = (pointer: string, value: unknown) => boolean;
-type BranchCoverage = { schemaPointer: string; module: string; file?: string; pointer?: string };
+interface BranchCoverage { schemaPointer: string; module: string; file?: string; pointer?: string }
 const branchMatchers = new WeakMap<JsonObject, BranchMatch>();
 /** All witnesses in one export share the same immutable schema and compiled checks. */
 function branchMatcher(schema: JsonObject): BranchMatch {
@@ -710,7 +710,7 @@ export function branchWitnesses(
     }
     visit('#', JSON.parse(content), '#');
   }
-  return branches.map((n): { file?: string | undefined; pointer?: string | undefined; schemaPointer: string; module: string } => ({
+  return branches.map((n): { file?: string; pointer?: string; schemaPointer: string; module: string } => ({
     schemaPointer: n.pointer,
     module: n.module,
     ...evidence.get(n.pointer),
@@ -856,7 +856,7 @@ function componentExamples(
   const parents = fixture.top.filter(
     (item): boolean => item.type !== type && components(item).some((child): boolean => child.type === type),
   );
-  return [...direct, ...parents].flatMap((item): { page: ExamplePage; source: string }[] => {
+  return [...direct, ...parents].flatMap((item): Array<{ page: ExamplePage; source: string }> => {
     const clone = structuredClone(item);
     if (variant !== undefined) {
       for (const nested of components(clone)) {
@@ -958,7 +958,7 @@ function referenceGaps(
   examples: ExampleCoverage[];
   branches: DocumentedBranch[];
 } {
-  const missingEnums = nodes.flatMap((n): { pointer: string; value: unknown }[] =>
+  const missingEnums = nodes.flatMap((n): Array<{ pointer: string; value: unknown }> =>
     (n.schema.enum ?? [])
       .filter((v: unknown): boolean => !enumNote(map, n.pointer, v))
       .map((v: unknown): { pointer: string; value: unknown } => ({ pointer: n.pointer, value: v })),
@@ -984,7 +984,7 @@ function referenceGaps(
   return semanticGaps;
 }
 
-type ReferenceNodeSummary = {
+interface ReferenceNodeSummary {
   enum: unknown[] | undefined;
   const: unknown;
   ref: string | undefined;
@@ -992,7 +992,7 @@ type ReferenceNodeSummary = {
   path: string;
   module: string;
   required: string;
-};
+}
 
 export async function buildPageReference(
   root: string,
@@ -1126,7 +1126,7 @@ function renderEnum(node: ReferenceNode, map: ReferenceMap): string {
   const s = node.schema;
   let body = '';
   const values = enumValues(s);
-  if (values.length) {
+  if (values.length > 0) {
     body += '| 允许值 | 解释与适用条件 |\n|---|---|\n';
     for (const value of values) {
       const fallback =
@@ -1185,7 +1185,7 @@ async function renderModules({
       file,
     );
     const prefix = file.startsWith('components/') ? '../' : '';
-    body += '\n\n' + metadata.replace('SCHEMA_LINK', prefix + 'schema.json');
+    body += `\n\n${metadata.replace('SCHEMA_LINK', `${prefix}schema.json`)}`;
     body += '## 结构与分支（生成）\n\n';
     body += renderStructure(file, prefix, nodes, map);
     body += renderRules(module, prefix, rules);
@@ -1214,7 +1214,7 @@ async function renderModules({
     output.set(file, body);
   }
 }
-type NegativeWitness = { file: string; reason: string; rule: string; source: string };
+interface NegativeWitness { file: string; reason: string; rule: string; source: string }
 interface WitnessInputs {
   map: ReferenceMap;
   branchCoverage: BranchCoverage[];
@@ -1314,14 +1314,14 @@ export function stableGeneratedExample(document: unknown): JsonObject {
   }
   const floor = requiredMinorVersion(document);
   const version = supportedVersions().find(
-    (version): boolean => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+    (supported): boolean => supported.startsWith('6.') && Number(supported.split('.')[1]) >= floor,
   );
   if (!version) {
     throw new Error(`No supported generated example version for minor ${floor}`);
   }
   const example = { ...document, schemaVersion: version };
   const errors = validate(example);
-  if (errors.length) {
+  if (errors.length > 0) {
     throw new Error(`Generated example capability floor invalid: ${JSON.stringify(errors)}`);
   }
   return example;

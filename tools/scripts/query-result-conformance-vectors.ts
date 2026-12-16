@@ -1,16 +1,16 @@
 import pageWindow from '../../packages/page/fixtures/contract-valid/query-result-page-window-page.json';
 
-type Vector = { name: string; input: unknown; expected: { ok: boolean; path?: string } };
-type WindowOrder = { limit?: number; offset?: number };
-type Binding = {
+interface Vector { name: string; input: unknown; expected: { ok: boolean; path?: string } }
+interface WindowOrder { limit?: number; offset?: number }
+interface Binding {
   source: string;
   field: string;
   target: string;
   queryField: string;
   maxValues: number;
   where?: unknown;
-};
-type CascadeSource<Bindings> = {
+}
+interface CascadeSource<Bindings> {
   source: {
     resultScope?: string;
     query: {
@@ -20,22 +20,22 @@ type CascadeSource<Bindings> = {
   };
   fields: Record<string, { unit?: string }>;
   compute: Array<{ columns: Array<{ valueField?: string }> }>;
-};
-type CascadeFixture = {
+}
+interface CascadeFixture {
   schemaVersion: string;
   dataSources: {
     'project-efficiency-bottom5': CascadeSource<Binding[] | undefined>;
     'project-efficiency-bottom5-stages': CascadeSource<Binding[]>;
   };
-};
-type WindowComponent = {
+}
+interface WindowComponent {
   type: string;
   data?: { main?: string };
   id?: string;
   layout?: { span: number };
   props?: object;
-};
-type WindowFixture = {
+}
+interface WindowFixture {
   schemaVersion: string;
   dataSources: {
     projects: {
@@ -46,7 +46,7 @@ type WindowFixture = {
     };
   };
   sections: Array<{ components: WindowComponent[] }>;
-};
+}
 
 /** Shared protocol vectors, exported for authoring and tested by both validators. */
 export function queryResultCases(base: unknown): Vector[] {

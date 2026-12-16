@@ -99,7 +99,7 @@ async function addStaticProductOutputs(outputs: OutputMap): Promise<void> {
 }
 
 async function addMapRegions(outputs: OutputMap): Promise<void> {
-  const maps: Record<string, { regions: string[]; source: { file: string; sha256: string } }> = {};
+  const maps: Record<string, { regions: string[]; source: { file: string; sha256: string } }> = Object.create(null);
   for (const name of ['china', 'world']) {
     const file = `packages/engine/widgets/src/components/map-chart/maps/${name}.json`;
     const content = await readFile(path.join(repoRoot, file), 'utf8');
@@ -146,7 +146,7 @@ async function loadValidatedFixtures(outputs: OutputMap): Promise<Map<string, un
     const content = await readFile(file, 'utf8');
     const document: unknown = JSON.parse(content);
     const errors = validate(document);
-    if (errors.length) {
+    if (errors.length > 0) {
       throw Error(JSON.stringify(errors));
     }
     outputs.set(`page/conformance/valid/${name}.json`, content);

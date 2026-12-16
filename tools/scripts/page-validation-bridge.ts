@@ -10,7 +10,8 @@ if (process.argv.includes('--version')) {
 } else {
   try {
     const chunks: Buffer[] = [];
-    for await (const chunk of process.stdin) {
+    const input: AsyncIterable<Buffer | string> = process.stdin;
+    for await (const chunk of input) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
     const request: {
@@ -30,8 +31,7 @@ if (process.argv.includes('--version')) {
           ? fileNameErrors(request.fileName, parsed.page)
           : parsed.errors;
       process.stdout.write(
-        JSON.stringify({ ok: errors.length === 0, schemaVersion: versionPolicy.current, errors }) +
-          '\n',
+        `${JSON.stringify({ ok: errors.length === 0, schemaVersion: versionPolicy.current, errors })}\n`,
       );
     }
   } catch {

@@ -20,8 +20,8 @@ import {
 } from './local-authoring-build-cache';
 import { validateReferenceLinks } from '../page-reference';
 
-type LocalModule = { path: string; namespace: string; sideEffects: boolean };
-type LocalSource = { contents: string; resolveDir: string; loader: 'json' | 'ts' | 'js' };
+interface LocalModule { path: string; namespace: string; sideEffects: boolean }
+interface LocalSource { contents: string; resolveDir: string; loader: 'json' | 'ts' | 'js' }
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
@@ -175,7 +175,7 @@ function stableModulePlugin(
           kind: args.kind,
           pluginData: { physicalResolution: true },
         });
-        if (resolved.errors.length || resolved.external) {
+        if (resolved.errors.length > 0 || resolved.external) {
           return resolved;
         }
         const physical = await realpath(resolved.path);
@@ -209,10 +209,11 @@ function stableModulePlugin(
 }
 
 async function dependencyLicense(
-  folder: string,
+  startFolder: string,
   files: Set<string>,
   inputDigests: Map<string, string>,
 ): Promise<[string, string] | undefined> {
+  let folder = startFolder;
   while (folder !== path.dirname(folder)) {
     const metadataFile = path.join(folder, 'package.json');
     const packageText = await readFile(metadataFile, 'utf8').catch((): undefined => undefined);
@@ -261,15 +262,12 @@ async function bundledLicenses(
       licenses.set(...license);
     }
   }
-  return (
-    (
-      '# Bundled dependency licenses\n\n' +
-      [...licenses]
-        .sort(([a], [b]): number => a.localeCompare(b))
-        .map(([name, text]): string => `## ${name}\n\n${text.trim()}\n`)
-        .join('\n')
-    ).trimEnd() + '\n'
-  );
+  const sections = [...licenses]
+    .sort(([a], [b]): number => a.localeCompare(b))
+    .map(([name, text]): string => `## ${name}\n\n${text.trim()}\n`)
+    .join('\n');
+  const body = `# Bundled dependency licenses\n\n${sections}`;
+  return `${body.trimEnd()}\n`;
 }
 
 async function buildLocalValidator(
@@ -311,9 +309,7 @@ async function buildLocalValidator(
   for (const item of result.outputFiles) {
     outputs.set(
       path.relative(buildRoot, item.path).split(path.sep).join('/'),
-      '// Generated product validator; Node.js >=22; do not edit.\n' +
-        item.text.replace(/^[ \t]+$/gm, '').trimEnd() +
-        '\n',
+      `// Generated product validator; Node.js >=22; do not edit.\n${item.text.replace(/^[ \t]+$/gm, '').trimEnd()}\n`,
     );
   }
   const files = new Set(sourceFiles.values());
@@ -353,7 +349,7 @@ function stableExampleVersion(document: unknown, originalVersion: unknown): stri
       : 0;
   const floor = Math.max(declared, requiredMinorVersion(document));
   const version = supportedVersions().find(
-    (version): boolean => version.startsWith('6.') && Number(version.split('.')[1]) >= floor,
+    (supported): boolean => supported.startsWith('6.') && Number(supported.split('.')[1]) >= floor,
   );
   if (!version) {
     throw new Error(`No supported example version for required minor ${floor}`);
@@ -400,7 +396,7 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
             schemaVersion: stableExampleVersion(normalized.document, parsed.schemaVersion),
           };
           const errors = validate(document);
-          if (errors.length) {
+          if (errors.length > 0) {
             throw new Error(`Invalid current Skill example ${relative}: ${JSON.stringify(errors)}`);
           }
           return [relative, `${JSON.stringify(document, null, 2)}\n`];

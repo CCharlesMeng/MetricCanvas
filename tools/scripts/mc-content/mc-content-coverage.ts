@@ -7,14 +7,14 @@ import { validateReferenceLinks } from '../page-reference';
 
 type Outputs = Map<string, string>;
 type ContentIndex = Record<string, Record<string, string>>;
-type ToolContract = { inputSchema: unknown };
-type ContentInventory = {
+interface ToolContract { inputSchema: unknown }
+interface ContentInventory {
   tools: Record<string, ToolContract>;
   componentCatalog: ReadonlyArray<{ type: string }>;
   authoringCapabilities: object;
-};
-type KnowledgeSources = { modules: Record<string, unknown>; authoringTopics: object };
-type Ownership = {
+}
+interface KnowledgeSources { modules: Record<string, unknown>; authoringTopics: object }
+interface Ownership {
   sourceFiles: string[];
   paragraphs: Array<{
     source: string;
@@ -23,7 +23,7 @@ type Ownership = {
     skillRetains: unknown;
     mcKeys: string[];
   }>;
-};
+}
 const required = (condition: unknown, message: string): void => {
   if (!condition) {
     throw new Error(`MC coverage: ${message}`);
@@ -58,48 +58,7 @@ export function checkMcCoverage(
   }
   const index: ContentIndex = JSON.parse(coverageText(outputs, 'index.json'));
   const model = decodeKnowledge(coverageText(outputs, 'references/authoring-knowledge/model.json'));
-  const entries: object[] = [];
-  for (const file of product.keys()) {
-    if (file.startsWith('page/reference/')) {
-      const target = `references/page-metadata/${file.slice('page/reference/'.length)}`;
-      requireIndexed(
-        outputs,
-        index.reference,
-        file.slice('page/reference/'.length).replace(/\.(json|md)$/, ''),
-        target,
-      );
-      entries.push({
-        source: `product:${file}`,
-        target,
-        scope: 'current normalized reference; frozen vectors remain separate',
-      });
-    } else {
-      requireIndexed(
-        outputs,
-        index.product,
-        file.replace(/\.(json|md)$/, ''),
-        `product-contracts/${file}`,
-      );
-      entries.push({
-        source: `product:${file}`,
-        target: `product-contracts/${file}`,
-        scope: 'exact product contract',
-      });
-    }
-  }
-  for (const file of authoring.keys()) {
-    requireIndexed(
-      outputs,
-      index.authoring,
-      file.replace(/\.(json|md|ts)$/, ''),
-      `authoring-contracts/${file}`,
-    );
-    entries.push({
-      source: `authoring:${file}`,
-      target: `authoring-contracts/${file}`,
-      scope: 'authoring contract; not all are model inputs',
-    });
-  }
+  const entries = checkContractSources(outputs, index, product, authoring);
   checkKnowledge(outputs, index, model, map);
   required(
     outputs.get('protocols/page-schema.json') === product.get('page/schema.json'),
@@ -164,6 +123,57 @@ export function checkMcCoverage(
       'file-links',
     ],
   };
+}
+
+function checkContractSources(
+  outputs: Outputs,
+  index: ContentIndex,
+  product: Outputs,
+  authoring: Outputs,
+): object[] {
+  const entries: object[] = [];
+  for (const file of product.keys()) {
+    if (file.startsWith('page/reference/')) {
+      const target = `references/page-metadata/${file.slice('page/reference/'.length)}`;
+      requireIndexed(
+        outputs,
+        index.reference,
+        file.slice('page/reference/'.length).replace(/\.(?:json|md)$/, ''),
+        target,
+      );
+      entries.push({
+        source: `product:${file}`,
+        target,
+        scope: 'current normalized reference; frozen vectors remain separate',
+      });
+    } else {
+      requireIndexed(
+        outputs,
+        index.product,
+        file.replace(/\.(?:json|md)$/, ''),
+        `product-contracts/${file}`,
+      );
+      entries.push({
+        source: `product:${file}`,
+        target: `product-contracts/${file}`,
+        scope: 'exact product contract',
+      });
+    }
+  }
+  for (const file of authoring.keys()) {
+    requireIndexed(
+      outputs,
+      index.authoring,
+      file.replace(/\.(?:json|md|ts)$/, ''),
+      `authoring-contracts/${file}`,
+    );
+    entries.push({
+      source: `authoring:${file}`,
+      target: `authoring-contracts/${file}`,
+      scope: 'authoring contract; not all are model inputs',
+    });
+  }
+  return entries;
 }
 
 function requireIndexed(

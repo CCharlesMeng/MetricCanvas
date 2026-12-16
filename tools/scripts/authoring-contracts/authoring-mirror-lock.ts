@@ -73,7 +73,7 @@ export function buildAuthoringMirrorsLock(
   identity: MirrorLockIdentity,
   trees: Readonly<Record<string, ReadonlyMap<string, string>>>,
 ): string {
-  const mirrors: Record<string, MirrorTreeEntry> = {};
+  const mirrors: Record<string, MirrorTreeEntry> = Object.create(null);
   for (const mirrorPath of Object.keys(trees).sort(compareCodepoints)) {
     const { fileCount, treeSha256 } = computeTreeFingerprint(trees[mirrorPath]);
     mirrors[mirrorPath] = {

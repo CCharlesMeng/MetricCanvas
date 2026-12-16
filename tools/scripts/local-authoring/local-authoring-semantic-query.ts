@@ -56,7 +56,7 @@ export function findSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
     .filter((match): boolean => match.matched)
     .sort((left, right): number => right.titleScore - left.titleScore || right.score - left.score);
   const sections = new Set<string>();
-  const items = matches.flatMap(({ passage, preview }): { id: string; focus: string; owner: string; title: string; preview: string }[] => {
+  const items = matches.flatMap(({ passage, preview }): Array<{ id: string; focus: string; owner: string; title: string; preview: string }> => {
     const section = `semantic:${passage.module}:${passage.section}`;
     if (sections.has(section)) {
       return [];
@@ -101,21 +101,20 @@ function exampleModules(model: QueryKnowledge, id: string | undefined): Set<stri
   );
 }
 
-type PassageMatch = {
+interface PassageMatch {
   passage: KnowledgePassage;
   matched: boolean;
   score: number;
   titleScore: number;
   preview: string;
-};
+}
 
 function semanticMatch(model: QueryKnowledge, passage: KnowledgePassage, terms: string[]): PassageMatch {
   const original = passageText(model, passage);
   const body = original.replace(/^#+[^\n]*(?:\n|$)/, '').trim();
   const searchable = `${passage.title}\n${body}`.toLocaleLowerCase();
-  const score =
-    terms.filter((term): boolean => body.toLocaleLowerCase().includes(term)).length * 2 +
-    Number(body.length > 0);
+  const bodyMatches = terms.filter((term): boolean => body.toLocaleLowerCase().includes(term)).length;
+  const score = (bodyMatches * 2) + Number(body.length > 0);
   const titleScore = terms.filter((term): boolean =>
     passage.title.toLocaleLowerCase().includes(term),
   ).length;
@@ -156,7 +155,7 @@ export function showSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
     id: options.id,
     kind: 'semantic',
     select: 'text',
-    items: selected.flatMap((passage): { text: string; start: number; end: number; length: number; id: string }[] =>
+    items: selected.flatMap((passage): Array<{ text: string; start: number; end: number; length: number; id: string }> =>
       textWindows(passageText(model, passage)).map((window): { text: string; start: number; end: number; length: number; id: string } => ({
         id: passage.id,
         ...window,

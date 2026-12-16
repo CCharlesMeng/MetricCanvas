@@ -13,7 +13,9 @@ import {
   type Json,
 } from '../../metriccanvas-authoring/core/page/analysis-types';
 
-export const rawSha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
+export function rawSha256(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
 
 /** Byte hashing and parsing are adapters, kept out of the page-domain pure modules. */
 export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issues: Json[] } {
@@ -119,13 +121,13 @@ export function invokeAnalysisOperation(operation: string, input: Json): Analysi
   try {
     if (operation === 'page.rebind') {
       const data = rebindPageSource(prepared.value as Parameters<typeof rebindPageSource>[0]);
-      return { status: data.issues.length ? 'error' : 'ok', data, diagnostics: data.issues };
+      return { status: data.issues.length > 0 ? 'error' : 'ok', data, diagnostics: data.issues };
     }
     const { report, issues } = analyzePageData(prepared.value);
     let status: 'error' | 'partial' | 'ok';
-    if (issues.length) {
+    if (issues.length > 0) {
       status = 'error';
-    } else if (report.gaps.length || report.diagnostics.length) {
+    } else if (report.gaps.length > 0 || report.diagnostics.length > 0) {
       status = 'partial';
     } else {
       status = 'ok';

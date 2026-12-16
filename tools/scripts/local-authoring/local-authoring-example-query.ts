@@ -18,7 +18,7 @@ import type {
   QueryResult,
 } from './local-authoring-query-types';
 
-type Json = Record<string, any>;
+type Json = Record<string, unknown>;
 const exampleSelections = [
   'card',
   'outline',
@@ -50,7 +50,7 @@ function assertExampleOptions(options: KnowledgeQuery, command: 'find' | 'show')
   const unsupported = Object.keys(options).filter(
     (key): boolean => options[key as keyof KnowledgeQuery] !== undefined && !allowed.includes(key),
   );
-  if (unsupported.length) {
+  if (unsupported.length > 0) {
     throw new TypeError(`Unsupported example ${command} option: ${unsupported.join(', ')}`);
   }
   if (options.kind !== undefined && options.kind !== 'example') {
@@ -58,7 +58,7 @@ function assertExampleOptions(options: KnowledgeQuery, command: 'find' | 'show')
   }
 }
 
-function completePage(value: unknown): value is Json {
+function completePage(value: unknown): value is Json & { id: string } {
   const page = record(value);
   return (
     typeof page.id === 'string' &&
@@ -88,7 +88,7 @@ function indexExample(file: string, content: string): KnowledgeExample | undefin
     id: `example:${name}`,
     file: `references/page-metadata/${file}`,
     pageId: document.id,
-    title: String(document.meta?.title ?? document.id),
+    title: String(record(document.meta).title ?? document.id),
     layout: String(document.layout ?? 'report'),
     bytes: Buffer.byteLength(content),
     sha256: digest(content),
@@ -386,7 +386,8 @@ function fieldDependency(page: Json, slots: Json, use: FieldUse): QueryResult {
 }
 
 function filterDependency(page: Json, id: string): QueryResult {
-  const index: number = (page.filters ?? []).findIndex((filter: Json): boolean => filter.id === id);
+  const filters = Array.isArray(page.filters) ? page.filters : [];
+  const index = filters.findIndex((filter: unknown): boolean => record(filter).id === id);
   return index < 0
     ? { kind: 'filter', role: 'runtime', id, missing: true }
     : { kind: 'filter', role: 'runtime', id, at: `/filters/${index}` };
@@ -410,7 +411,7 @@ function runtimeDependencies(page: Json, sourceId: string): QueryResult[] {
       kind: 'source',
       role: 'runtime',
       id: sourceId,
-      type: source.source.type,
+      type: record(source.source).type,
       at: `/dataSources/${encode(sourceId)}/source`,
     },
     ...filterIds.map((id): QueryResult => filterDependency(page, id)),
@@ -437,7 +438,7 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
 
 function ancestorDependencies(page: Json, at: string): QueryResult[] {
   const parts = at.slice(1).split('/');
-  return parts.flatMap((_, index): { kind: string; role: string; at: string }[] => {
+  return parts.flatMap((_, index): Array<{ kind: string; role: string; at: string }> => {
     const path = `/${parts.slice(0, index + 1).join('/')}`;
     const ancestor = record(valueAt(page, path));
     return Object.hasOwn(ancestor, 'visibleWhen')
