@@ -612,9 +612,11 @@ describe('row-expansion', (): void => {
             return result(query);
           },
         },
-        filters,
-        new Map(),
-        (): void => {},
+        {
+          filters,
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       controller.toggle(rows[0]);
       controller.toggle(rows[1]);
@@ -674,9 +676,11 @@ describe('row-expansion', (): void => {
             return new Promise((finish): number => pending.push({ query, signal, finish }));
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       controller.toggle(rows[0]);
       await flush();
@@ -715,9 +719,11 @@ describe('row-expansion', (): void => {
             return result(query);
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       // Valid instance identity with a missing bound input must not query.
       const binding = requiredFixture(table.props.rowExpansion, 'row expansion').data;
@@ -766,9 +772,11 @@ describe('row-expansion', (): void => {
             throw Error('unexpected');
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       local.toggle(duplicate);
       const duplicateChild = requiredFixture(local.get(duplicate), 'duplicate child row');
@@ -789,9 +797,11 @@ describe('row-expansion', (): void => {
             return new Promise((finish): number => pending.push({ query, finish }));
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       const parents = Array.from({ length: 6 }, (_, i): { 'customer-id': string } => ({
         'customer-id': `C${i}`,
@@ -832,9 +842,11 @@ describe('row-expansion', (): void => {
             return result(query);
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       try {
         control.toggle(rows[0]);
@@ -879,9 +891,11 @@ describe('row-expansion', (): void => {
             return result(query);
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       try {
         control.toggle(rows[0]);
@@ -920,9 +934,11 @@ describe('row-expansion', (): void => {
             return result(query);
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       const contexts = [
         {
@@ -982,9 +998,11 @@ describe('row-expansion', (): void => {
             return { rows: [], totalCount: 0 };
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       try {
         control.toggle(rows[0]);
@@ -1027,9 +1045,11 @@ describe('row-expansion', (): void => {
             return result(query);
           },
         },
-        new Map(),
-        new Map(),
-        (): void => {},
+        {
+          filters: new Map(),
+          params: new Map(),
+          changed: (): void => {},
+        },
       );
       try {
         for (const row of parents) {

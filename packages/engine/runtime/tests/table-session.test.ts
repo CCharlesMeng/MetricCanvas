@@ -679,9 +679,11 @@ describe('child-row-key-optional', (): void => {
       page,
       table,
       createKeylessChildPreview().dataGateway,
-      filters,
-      params,
-      (): void => {},
+      {
+        filters,
+        params,
+        changed: (): void => {},
+      },
     );
     const row = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
     controller.sync([row], { filters, params }, { status: 'unrestricted', identity: 'empty' });

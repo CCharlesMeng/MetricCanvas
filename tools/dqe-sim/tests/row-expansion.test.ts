@@ -40,9 +40,11 @@ it('executes the registered query page through the real gateway and Sim with iso
     parsed.page,
     table,
     gateway,
-    new Map(),
-    new Map(),
-    (): void => {},
+    {
+      filters: new Map(),
+      params: new Map(),
+      changed: (): void => {},
+    },
   );
   const row = (id: string): Row => ({ 'customer-id': id });
   const ids = (id: string): 'error' | 'loading' | 'empty' | FieldValue[] | undefined => {

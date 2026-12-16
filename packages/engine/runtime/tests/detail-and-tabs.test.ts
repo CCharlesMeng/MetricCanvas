@@ -423,9 +423,11 @@ describe('tab-activation', (): void => {
     const snapshots = await prepareExportSnapshots(
       page,
       gateway,
-      new Map(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: new Map(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     expect(snapshots.get('revenue-data')?.status).toBe('ready');
     expect(snapshots.has('summary-data')).toBe(false);
@@ -578,9 +580,11 @@ describe('report-export', (): void => {
     const result = await prepareExportSnapshots(
       page,
       gateway,
-      frozen,
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: frozen,
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     const snapshot = result.get('sales');
     expect(snapshot?.status === 'ready' && snapshot.rows.length).toBe(53);
@@ -624,9 +628,11 @@ describe('report-export', (): void => {
         prepareExportSnapshots(
           page,
           gateway,
-          stream.captureQueries(),
-          initialFilterValues(page.filters ?? []),
-          new AbortController().signal,
+          {
+            queries: stream.captureQueries(),
+            filters: initialFilterValues(page.filters ?? []),
+            signal: new AbortController().signal,
+          },
         ),
       ).rejects.toMatchObject({ code: expected });
       unsubscribe();
@@ -690,10 +696,12 @@ describe('report-export', (): void => {
         const result = await prepareExportSnapshots(
           page,
           gateway,
-          new Map(),
-          initialFilterValues(page.filters ?? []),
-          new AbortController().signal,
-          { pageRevisionId: 'revision-for-export' },
+          {
+            queries: new Map(),
+            filters: initialFilterValues(page.filters ?? []),
+            signal: new AbortController().signal,
+            diagnosticBase: { pageRevisionId: 'revision-for-export' },
+          },
         );
         const snapshot = result.get('sales');
         expect(snapshot?.status).toBe('ready');
@@ -779,9 +787,11 @@ describe('report-export', (): void => {
       const result = await prepareExportSnapshots(
         page,
         gateway,
-        new Map(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
+        {
+          queries: new Map(),
+          filters: initialFilterValues(page.filters ?? []),
+          signal: new AbortController().signal,
+        },
       );
       expect(result.get('sales')?.status).toBe('ready');
       expect(warning).toHaveBeenCalledTimes(1);
@@ -832,9 +842,11 @@ describe('report-export', (): void => {
     const result = await prepareExportSnapshots(
       page,
       gateway,
-      stream.captureQueries(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: stream.captureQueries(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     expect(result.get('sales')).toMatchObject({
       status: 'ready',
@@ -917,9 +929,11 @@ describe('report-export', (): void => {
       prepareExportSnapshots(
         page,
         gateway,
-        stream.captureQueries(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
+        {
+          queries: stream.captureQueries(),
+          filters: initialFilterValues(page.filters ?? []),
+          signal: new AbortController().signal,
+        },
       ),
     ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
     source.resultScope = 'complete';
@@ -928,9 +942,11 @@ describe('report-export', (): void => {
         await prepareExportSnapshots(
           page,
           gateway,
-          stream.captureQueries(),
-          initialFilterValues(page.filters ?? []),
-          new AbortController().signal,
+          {
+            queries: stream.captureQueries(),
+            filters: initialFilterValues(page.filters ?? []),
+            signal: new AbortController().signal,
+          },
         )
       ).get('sales'),
     ).toMatchObject({ status: 'ready' });
@@ -966,9 +982,11 @@ describe('report-export', (): void => {
     const result = await prepareExportSnapshots(
       page,
       gateway,
-      stream.captureQueries(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
+      {
+        queries: stream.captureQueries(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+      },
     );
     expect(result.get('sales')).toMatchObject({ status: 'ready', rows: expect.any(Array) });
     const snapshot = result.get('sales');
@@ -984,15 +1002,14 @@ describe('report-export', (): void => {
     return prepareExportSnapshots(
       page,
       gateway,
-      new Map(),
-      initialFilterValues(page.filters ?? []),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { allowPartial: true },
+      {
+        queries: new Map(),
+        filters: initialFilterValues(page.filters ?? []),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { allowPartial: true },
+      },
     );
   }
   it('downloads healthy sources even when another source fails', async (): Promise<void> => {
@@ -1052,9 +1069,11 @@ describe('report-export', (): void => {
       prepareExportSnapshots(
         page,
         gateway,
-        new Map(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
+        {
+          queries: new Map(),
+          filters: initialFilterValues(page.filters ?? []),
+          signal: new AbortController().signal,
+        },
       ),
     ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
   });

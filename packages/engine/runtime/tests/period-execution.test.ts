@@ -158,7 +158,11 @@ describe('period-execution', (): void => {
       ],
     ]);
     vi.setSystemTime(new Date(2026, 10, 1));
-    await prepareExportSnapshots(p, g, new Map(), conditions, new AbortController().signal);
+    await prepareExportSnapshots(p, g, {
+      queries: new Map(),
+      filters: conditions,
+      signal: new AbortController().signal,
+    });
     const query = g.fetchData.mock.calls.find(([q]): boolean =>
       q.filterValues.some((v): v is Extract<typeof v, { target: 'time' }> => v.target === 'time'),
     )?.[0];
@@ -276,30 +280,28 @@ describe('period-comparison', (): void => {
     const snapshots = await prepareExportSnapshots(
       page,
       preview.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now },
+      },
     );
     expect(snapshots.get('comparison')).toMatchObject({ status: 'ready', totalCount: 8 });
     const failed = createPeriodComparisonPreview('error');
     const result = await prepareExportSnapshots(
       page,
       failed.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now, allowPartial: true },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now, allowPartial: true },
+      },
     );
     expect(result.get('comparison')?.status).toBe('error');
   });
@@ -432,15 +434,14 @@ describe('period-comparison-query-page', (): void => {
     const result = await prepareExportSnapshots(
       page,
       preview.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now },
+      },
     );
     expect(result.get('comparison')).toMatchObject({ status: 'ready', totalCount: 23 });
     const snapshot = result.get('comparison');
@@ -453,15 +454,14 @@ describe('period-comparison-query-page', (): void => {
     const incomplete = await prepareExportSnapshots(
       page,
       failed.dataGateway,
-      new Map(),
-      conditions(),
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      undefined,
-      { displayInputs: comparisonInputs, now, allowPartial: true },
+      {
+        queries: new Map(),
+        filters: conditions(),
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        options: { displayInputs: comparisonInputs, now, allowPartial: true },
+      },
     );
     expect(incomplete.get('comparison')?.status).toBe('error');
   });

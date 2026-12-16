@@ -177,9 +177,11 @@ describe('query-result-where paged development page', (): void => {
       const exported = await prepareExportSnapshots(
         scenarioPage,
         gateway,
-        captured,
-        new Map(),
-        new AbortController().signal,
+        {
+          queries: captured,
+          filters: new Map(),
+          signal: new AbortController().signal,
+        },
       );
       expect(exported.get('projects')).toMatchObject({
         status: 'ready',

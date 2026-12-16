@@ -76,11 +76,13 @@
         contextPage,
         component,
         contextGateway,
-        expansionContext.filters,
-        expansionContext.params,
-        (): number => revision++,
-        expansionContext.displaySnapshot,
-        expansionContext.filterRevision,
+        {
+          filters: expansionContext.filters,
+          params: expansionContext.params,
+          changed: (): number => revision++,
+          displaySnapshot: expansionContext.displaySnapshot,
+          filterRevision: expansionContext.filterRevision,
+        },
       ),
     );
     controller = next;

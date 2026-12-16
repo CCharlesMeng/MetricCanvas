@@ -176,21 +176,23 @@ interface RowExpansionController {
   dispose: () => void;
 }
 
+interface RowExpansionContext {
+  filters: FilterValues;
+  params: PageParamValues;
+  changed: () => void;
+  displaySnapshot?: DisplaySnapshot;
+  filterRevision?: number;
+}
+
 /** Each parent owns an isolated query session; successful folds can be resumed. */
 export function createRowExpansionController(
   page: Page,
   parent: TableComponent,
   gateway: DataGateway,
-  initialFilters: FilterValues,
-  initialParams: PageParamValues,
-  changed: () => void,
-  initialDisplay?: DisplaySnapshot,
-  initialRevision?: number,
+  initial: RowExpansionContext,
 ): RowExpansionController {
-  let filters = initialFilters;
-  let params = initialParams;
-  let displaySnapshot = initialDisplay;
-  let filterRevision = initialRevision;
+  const { changed } = initial;
+  let { filters, params, displaySnapshot, filterRevision } = initial;
   let selection: HierarchySelection | undefined;
   let presentationKey = JSON.stringify([displaySnapshot, filterRevision]);
   const instances = new Map<string, RowTableInstance>();

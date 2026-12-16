@@ -291,9 +291,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      filters,
-      new Map(),
-      (): void => {},
+      {
+        filters,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       control.sync(
@@ -362,9 +364,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       sim.gateway,
-      selected,
-      new Map(),
-      (): void => {},
+      {
+        filters: selected,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       control.sync([parent], { filters: selected, params: new Map() }, receipt, parent);
@@ -445,9 +449,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      filters,
-      new Map(),
-      (): void => {},
+      {
+        filters,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     const context = { filters, params: new Map() };
     try {
@@ -515,9 +521,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      filters,
-      new Map(),
-      (): void => {},
+      {
+        filters,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       control.sync(
@@ -570,9 +578,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       sim.gateway,
-      selected,
-      new Map(),
-      (): void => {},
+      {
+        filters: selected,
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     const first = {
       status: 'selected' as const,
@@ -625,9 +635,11 @@ describe('hierarchy-selection', (): void => {
       page,
       table,
       gateway,
-      new Map(),
-      new Map(),
-      (): void => {},
+      {
+        filters: new Map(),
+        params: new Map(),
+        changed: (): void => {},
+      },
     );
     try {
       await expect

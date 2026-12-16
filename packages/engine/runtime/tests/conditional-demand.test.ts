@@ -306,9 +306,11 @@ describe('conditional-query-demand', (): void => {
     await prepareExportSnapshots(
       page,
       gateway(requests),
-      captured,
-      input.filters,
-      new AbortController().signal,
+      {
+        queries: captured,
+        filters: input.filters,
+        signal: new AbortController().signal,
+      },
     );
     expect(requests).toHaveLength(2);
     expect(
@@ -704,11 +706,12 @@ describe('conditional-compute-demand', (): void => {
     const snapshots = await prepareExportSnapshots(
       page,
       port,
-      captured,
-      conditions,
-      new AbortController().signal,
-      undefined,
-      2026,
+      {
+        queries: captured,
+        filters: conditions,
+        signal: new AbortController().signal,
+        currentYear: 2026,
+      },
     );
     expect(snapshots.get('trend')).toMatchObject({ status: 'ready' });
     expect(outputs(requests)).not.toContain('change-quarter');
@@ -754,14 +757,14 @@ describe('conditional-compute-demand', (): void => {
     const snapshots = await prepareExportSnapshots(
       tablePage,
       port,
-      new Map(),
-      conditions,
-      new AbortController().signal,
-      undefined,
-      2026,
-      [],
-      undefined,
-      program,
+      {
+        queries: new Map(),
+        filters: conditions,
+        signal: new AbortController().signal,
+        currentYear: 2026,
+        completeSources: [],
+        sharedProgram: program,
+      },
     );
     expect(snapshots.get('trend')).toMatchObject({ status: 'ready' });
     expect(outputs(requests)).not.toContain('change-quarter');

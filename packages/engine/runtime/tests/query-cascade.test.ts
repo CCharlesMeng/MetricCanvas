@@ -101,15 +101,14 @@ describe('query-cascade', (): void => {
             throw Object.assign(new Error('unavailable'), { code: 'DQE_FORBIDDEN' });
           },
         },
-        new Map(),
-        new Map(),
-        new AbortController().signal,
-        undefined,
-        2026,
-        [],
-        undefined,
-        undefined,
-        { allowPartial: true },
+        {
+          queries: new Map(),
+          filters: new Map(),
+          signal: new AbortController().signal,
+          currentYear: 2026,
+          completeSources: [],
+          options: { allowPartial: true },
+        },
       );
       expect(calls).toEqual([base]);
       expect(result.get(base)?.status).toBe('error');
@@ -275,7 +274,7 @@ describe('query-cascade', (): void => {
         },
       };
       await expect(
-        prepareExportSnapshots(p, gateway, queries, new Map(), controller.signal),
+        prepareExportSnapshots(p, gateway, { queries, filters: new Map(), signal: controller.signal }),
       ).rejects.toThrow();
       expect(ids).toEqual([base]);
     });
@@ -439,9 +438,11 @@ describe('query-cascade', (): void => {
       const result = await prepareExportSnapshots(
         p,
         gateway,
-        queries,
-        new Map(),
-        new AbortController().signal,
+        {
+          queries,
+          filters: new Map(),
+          signal: new AbortController().signal,
+        },
       );
       expect(received.map((c): string => c.id)).toEqual([base, detail]);
       expect(received[0].query.pagination).toBeUndefined();
@@ -674,9 +675,11 @@ describe('query-result-where', (): void => {
       const exported = await prepareExportSnapshots(
         p,
         gateway,
-        queries,
-        new Map(),
-        new AbortController().signal,
+        {
+          queries,
+          filters: new Map(),
+          signal: new AbortController().signal,
+        },
       );
       expect(received.find((c): boolean => c.id === 'details-high')?.query.filterValues).toEqual([
         { target: 'dimension', queryField: '项目编号', values: ['FRESH-H'] },

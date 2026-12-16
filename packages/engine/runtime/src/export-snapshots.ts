@@ -35,19 +35,16 @@ export class ExportViewError extends Error {
     this.name = 'ExportViewError';
   }
 }
-/** A thin complete-read adapter. Existing callers may supply captured ordinary queries. */
-export async function prepareExportSnapshots(
-  page: Page,
-  gateway: DataGateway,
-  queries: ReadonlyMap<string, EffectiveQuery>,
-  filters: FilterValues,
-  signal: AbortSignal,
-  diagnosticBase?: QueryDiagnosticContext,
-  currentYear = new Date().getFullYear(),
-  completeSources: readonly string[] = [],
-  views?: ReadonlyMap<string, TableQueryView>,
-  sharedProgram?: SourceProgram,
-  options: {
+interface ExportSnapshotRequest {
+  queries: ReadonlyMap<string, EffectiveQuery>;
+  filters: FilterValues;
+  signal: AbortSignal;
+  diagnosticBase?: QueryDiagnosticContext;
+  currentYear?: number;
+  completeSources?: readonly string[];
+  views?: ReadonlyMap<string, TableQueryView>;
+  sharedProgram?: SourceProgram;
+  options?: {
     ordinaryQueryBatchSize?: number;
     completeReadMaxRows?: number;
     allowPartial?: boolean;
@@ -56,7 +53,24 @@ export async function prepareExportSnapshots(
     now?: Date;
     pinnedViews?: ReadonlyMap<string, TableQueryView>;
     pause?: () => Promise<void> | undefined;
-  } = {},
+  };
+}
+
+/** A thin complete-read adapter. Existing callers may supply captured ordinary queries. */
+export async function prepareExportSnapshots(
+  page: Page,
+  gateway: DataGateway,
+  {
+    queries,
+    filters,
+    signal,
+    diagnosticBase,
+    currentYear = new Date().getFullYear(),
+    completeSources = [],
+    views,
+    sharedProgram,
+    options = {},
+  }: ExportSnapshotRequest,
 ): Promise<Map<string, DataSnapshot>> {
   const program =
     sharedProgram ?? createSourceProgram(page, { gateway, diagnostics: diagnosticBase });

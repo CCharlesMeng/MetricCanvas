@@ -186,9 +186,11 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     page,
     table,
     gateway,
-    filters,
-    new Map(),
-    (): void => {},
+    {
+      filters,
+      params: new Map(),
+      changed: (): void => {},
+    },
   );
   try {
     const snapshot = await parentSnapshot(page, gateway);
