@@ -302,10 +302,15 @@ async function executeLoadBody(
 ): Promise<void> {
   const refreshCurrent = optionsForLoad.refreshCurrent === true;
   const assets = host.options.port.assets;
-  const resourceId =
-    optionsForLoad.resourceId === undefined && assets && !host.options.localTaskId
-      ? (await assets.resolve(pageId, signal)).resourceId
-      : optionsForLoad.resourceId;
+  let resourceId = optionsForLoad.resourceId;
+  let resolveError: unknown;
+  if (resourceId === undefined && assets && !host.options.localTaskId) {
+    try {
+      resourceId = (await assets.resolve(pageId, signal)).resourceId;
+    } catch (cause) {
+      resolveError = cause;
+    }
+  }
   if (outdatedLoad(host, signal, expected)) {
     return;
   }
@@ -330,6 +335,9 @@ async function executeLoadBody(
       await host.attachSync(stored);
       return;
     }
+  }
+  if (resolveError !== undefined) {
+    throw resolveError;
   }
   if (optionsForLoad.localOnly) {
     return;

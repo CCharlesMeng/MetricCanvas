@@ -110,4 +110,9 @@ it('validates a deployment-provided access path while preserving its page identi
   expect(validateInfo({ ...info, accessPath: '/reports/monthly?pageId=p' })).toBe('');
   expect(validateInfo({ ...info, accessPath: '/reports/monthly' })).toContain('页面 ID');
   expect(validateInfo({ ...info, accessPath: 'https://other.test/?pageId=p' })).not.toBe('');
+  expect(validateInfo({ ...info, accessPath: '/' })).not.toBe('');
+  expect(validateInfo({ ...info, accessPath: '/?pageId=p' })).not.toBe('');
+  expect(validateInfo({ ...info, accessPath: '///?pageId=p' })).not.toBe('');
+  expect(validateInfo({ ...info, accessPath: '/reports/../secret?pageId=p' })).not.toBe('');
+  expect(validateInfo({ ...info, accessPath: '/reports/monthly ?pageId=p' })).not.toBe('');
 });

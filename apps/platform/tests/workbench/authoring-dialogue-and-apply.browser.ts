@@ -42,6 +42,8 @@ test('workbench mounts dialogue region cleanly alongside manual canvas authoring
   await page.goto(`/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`);
   await expect(page.getByLabel('分析会话')).toBeVisible();
   await expect(page.getByLabel('页面画布')).toBeVisible();
+  await expect(page.getByLabel('检查器')).toBeHidden();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await expect(page.getByLabel('检查器')).toBeVisible();
   await expect(page.getByTestId('chat-unavailable')).toContainText('公共 Chat 暂不可用');
   const titleInput = page.getByLabel('页面标题');

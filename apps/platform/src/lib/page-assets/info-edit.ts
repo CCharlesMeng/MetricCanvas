@@ -17,14 +17,22 @@ export function validateInfo(record: PageInfoRecord): string {
   if (record.accessPath === undefined) {
     return '';
   }
+  const rawPath = record.accessPath;
+  if (!rawPath || rawPath !== rawPath.trim() || /\s/.test(rawPath)) {
+    return '请填写以 / 开头且包含具体路径的站内访问路径，不能包含空白字符。';
+  }
   try {
-    const url = new URL(record.accessPath, 'https://page.invalid');
+    const url = new URL(rawPath, 'https://page.invalid');
+    const pathBody = url.pathname.replace(/^\/+|\/+$/g, '');
+    const hasParentSegment = /(?:^|\/)\.{1,2}(?:\/|$)/.test(rawPath.split(/[?#]/, 1)[0]);
     if (
       url.origin !== 'https://page.invalid' ||
-      !record.accessPath.startsWith('/') ||
-      record.accessPath.startsWith('//')
+      !rawPath.startsWith('/') ||
+      rawPath.startsWith('//') ||
+      !pathBody ||
+      hasParentSegment
     ) {
-      return '请填写以 / 开始的站内访问路径。';
+      return '请填写以 / 开头且包含具体路径的站内访问路径，例如 /reports/monthly?pageId=页面ID。';
     }
     const ids = [...url.searchParams.getAll('pageId'), ...url.searchParams.getAll('page')];
     if (ids.length !== 1 || ids[0] !== record.pageId) {

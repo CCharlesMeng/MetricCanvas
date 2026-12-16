@@ -181,6 +181,8 @@ export async function directPublishWorkbench(store: WorkbenchStore): Promise<voi
     ) {
       return;
     }
+    store.silentAutoSave = false;
+    store.autoSavedLabel = '';
     store.saveError = '';
     await store.coordinator.publish();
   } catch (error) {
@@ -235,6 +237,8 @@ export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string): 
 }
 
 export async function executeWorkbenchSaveRevision(store: WorkbenchStore): Promise<void> {
+  store.silentAutoSave = false;
+  store.autoSavedLabel = '';
   if (store.cloudAgent) {
     await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;

@@ -59,9 +59,11 @@
       <Input
         label="可访问路径"
         value={value.accessPath}
+        placeholder={`/path/to/page?pageId=${value.pageId}`}
         {disabled}
         oninput={(text): void => field('accessPath', text)}
       />
+      <p class="field-hint">请填写以 / 开头且包含具体路径的站内地址，并保留当前页面 ID（如 /reports/monthly?pageId={value.pageId}）。</p>
     </div>
   {/if}
 </div>
@@ -78,5 +80,11 @@
   }
   .field-option {
     margin-top: 8px;
+  }
+  .field-hint {
+    margin: 6px 0 0;
+    font-size: var(--tv-font-size-sm, 12px);
+    color: var(--tv-color-text-weaken, #808080);
+    line-height: 1.5;
   }
 </style>

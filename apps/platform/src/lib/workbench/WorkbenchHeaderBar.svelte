@@ -26,7 +26,8 @@
     loading,
     settingsOpen,
     chatCollapsed = false,
-    inspectorCollapsed = false,
+    inspectorCollapsed = true,
+    autoSavedLabel = '',
     publishDisabled = true,
     publishTooltip = '发布页面',
     onExitPreview,
@@ -61,6 +62,7 @@
     settingsOpen: boolean;
     chatCollapsed?: boolean;
     inspectorCollapsed?: boolean;
+    autoSavedLabel?: string;
     publishDisabled?: boolean;
     publishTooltip?: string;
     onExitPreview: () => void;
@@ -128,6 +130,11 @@
             {#if pageModel.transient}临时预览{:else if authoring.dirty}未保存{:else}已保存{/if}
           </Tag>
         </span>
+        {#if autoSavedLabel && !authoring.dirty}
+          <span class="auto-save-hint" data-testid="workbench-autosave-hint" aria-live="polite">
+            {autoSavedLabel}
+          </span>
+        {/if}
         {#if pageModel.adHocFormulas.length > 0}
           <!-- 临时指标与已定义指标视觉可区分(ADR-0036、#67):文档含现场
                生成的 formula 口径时,结果区常驻警示徽标。 -->
@@ -270,5 +277,10 @@
     height: 16px;
     background: var(--border);
     flex: none;
+  }
+  .auto-save-hint {
+    font-size: var(--tv-font-size-sm, 12px);
+    color: var(--tv-color-text-weaken, #808080);
+    white-space: nowrap;
   }
 </style>

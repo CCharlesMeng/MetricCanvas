@@ -6,6 +6,7 @@ import {
   workTaskKey,
 } from '../../integration/routes';
 import {
+  AuthoringStorageConflict,
   createIndexedAuthoringStorage,
   type AuthoringStorage,
   type StorageScope,
@@ -122,18 +123,18 @@ function reconcileLocalTaskBinding(
   base: string,
 ): void {
   // A saved local task may have gained its page/resource after its original deep link was issued.
+  // When a different page is explicitly opened or applied on the same task, accept the new binding
+  // without carrying over the previous page's resourceId.
   const saved = parseTaskAddress(existingUrl, origin, base).route;
-  const bindings = [
-    ['page', saved.pageId, requested.pageId],
-    ['resource', saved.resourceId, requested.resourceId],
-  ] as const;
-  for (const [name, stored, incoming] of bindings) {
-    if (stored && incoming && stored !== incoming) {
-      throw Error('任务与页面地址不一致，原工作已保留。');
+  if (!requested.pageId && saved.pageId) {
+    url.searchParams.set('page', saved.pageId);
+    if (!requested.resourceId && saved.resourceId) {
+      url.searchParams.set('resource', saved.resourceId);
     }
-    if (stored && !incoming) {
-      url.searchParams.set(name, stored);
-    }
+    return;
+  }
+  if (requested.pageId && saved.pageId === requested.pageId && !requested.resourceId && saved.resourceId) {
+    url.searchParams.set('resource', saved.resourceId);
   }
 }
 
@@ -181,20 +182,44 @@ class WorkSessionController {
     signal?.throwIfAborted();
   }
 
+  private async reloadLatestState(): Promise<boolean> {
+    const record = await this.storage.read(this.scope);
+    if (this.disposed) {
+      return false;
+    }
+    if (!record) {
+      this.version = 0;
+      return true;
+    }
+    this.version = record.version;
+    try {
+      this.state = validateAndMigrateSessionState(record.value, this.origin, this.base);
+    } catch {
+      // Keep current valid in-memory state when storage holds a corrupt record so explicit recovery can overwrite.
+    }
+    return true;
+  }
+
   private async runProtectedChange(change: () => void, signal?: AbortSignal): Promise<void> {
     this.check(signal);
     const before = this.snapshot();
-    try {
-      change();
-      this.version = await this.storage.write(this.scope, this.version, this.snapshot());
-    } catch (error) {
-      this.state = before;
-      throw error;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        change();
+        this.version = await this.storage.write(this.scope, this.version, this.snapshot());
+        if (!this.disposed) {
+          this.emit();
+        }
+        this.check(signal);
+        return;
+      } catch (error) {
+        this.state = structuredClone(before);
+        if (error instanceof AuthoringStorageConflict && attempt < 2 && (await this.reloadLatestState())) {
+          continue;
+        }
+        throw error;
+      }
     }
-    if (!this.disposed) {
-      this.emit();
-    }
-    this.check(signal);
   }
 
   private protect(change: () => void, signal?: AbortSignal): Promise<void> {
@@ -297,26 +322,63 @@ class WorkSessionController {
     return target.pathname + target.search;
   }
 
+  async reset(): Promise<void> {
+    const record = await this.storage.read(this.scope);
+    if (this.disposed) {
+      return;
+    }
+    this.version = record?.version ?? 0;
+    const clean: WorkSessionState = {
+      format: 1,
+      current: null,
+      tasks: [],
+      directory: platformPath(this.base, '/manage'),
+      scroll: 0,
+      focus: null,
+    };
+    this.version = await this.storage.write(this.scope, this.version, structuredClone(clean));
+    if (!this.disposed) {
+      this.state = clean;
+      this.emit();
+    }
+  }
+
   async bind(taskUrl: URL, pageId: string, resourceId?: string): Promise<string | undefined> {
     const { url, route } = parseTaskAddress(taskUrl, this.origin, this.base);
     const key = workTaskKey(route);
     if (!key) {
       return;
     }
+    const pageChanged = route.pageId !== null && route.pageId !== pageId;
     url.searchParams.set('page', pageId);
     if (resourceId) {
       url.searchParams.set('resource', resourceId);
+    } else if (pageChanged) {
+      url.searchParams.delete('resource');
     }
     url.searchParams.delete('info');
-    const canonical = parseTaskAddress(url, this.origin, this.base).url;
-    const target = canonical.pathname + canonical.search;
-    if (this.state.tasks.find((task): boolean => task.key === key)?.url === target) {
+    const canonical = parseTaskAddress(url, this.origin, this.base);
+    const target = canonical.url.pathname + canonical.url.search;
+    const nextKey = workTaskKey(canonical.route) ?? key;
+    if (nextKey === key && this.state.tasks.find((task): boolean => task.key === key)?.url === target) {
       return target;
     }
     await this.protect((): void => {
-      const task = this.state.tasks.find((item): boolean => item.key === key);
-      if (task) {
-        task.url = target;
+      if (nextKey === key) {
+        const task = this.state.tasks.find((item): boolean => item.key === key);
+        if (task) {
+          task.url = target;
+        }
+        return;
+      }
+      const existingNext = this.state.tasks.find((item): boolean => item.key === nextKey);
+      if (existingNext) {
+        existingNext.url = target;
+      } else {
+        this.state.tasks.push({ key: nextKey, url: target });
+      }
+      if (this.state.current === key) {
+        this.state.current = nextKey;
       }
     });
     return target;
@@ -363,6 +425,7 @@ type WorkSession = Pick<
   | 'canMutate'
   | 'subscribe'
   | 'restore'
+  | 'reset'
   | 'open'
   | 'bind'
   | 'rememberDirectory'
@@ -379,6 +442,7 @@ export function createWorkSession(options: WorkSessionOptions): WorkSession {
     canMutate: (asset: { pageId: string; resourceId: string }): boolean => controller.canMutate(asset),
     subscribe: (listener: (value: WorkSessionState) => void): () => void => controller.subscribe(listener),
     restore: (): Promise<void> => controller.restore(),
+    reset: (): Promise<void> => controller.reset(),
     open: (input: URL, signal?: AbortSignal): Promise<string> => controller.open(input, signal),
     bind: (taskUrl: URL, pageId: string, resourceId?: string): Promise<string | undefined> =>
       controller.bind(taskUrl, pageId, resourceId),

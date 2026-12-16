@@ -216,6 +216,11 @@ function flushDelayedWrite(state: AssetMockState): void {
 }
 
 async function selectFirstComponentTitle(inspector: Locator): Promise<Locator> {
+  await expect(inspector.page().getByTestId('workbench')).toBeVisible();
+  const expandButton = inspector.page().getByRole('button', { name: '展开配置栏', exact: true });
+  if (await expandButton.isVisible()) {
+    await expandButton.click();
+  }
   const titleInput = inspector.getByLabel('组件标题');
   if (await titleInput.isVisible()) {
     return titleInput;
@@ -306,6 +311,7 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
   ).toBe(false);
   await page.getByRole('button', { name: '关闭抽屉', exact: true }).click();
 
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   const inspector = page.getByRole('complementary', { name: '检查器' });
   const titleInput = await selectFirstComponentTitle(inspector);
   await titleInput.fill('修改后的标题');
@@ -458,7 +464,7 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await expect(page.getByRole('alert')).toContainText('身份或服务目标已变化');
 
   await page.goto(`${origin}/metrics/?page=asset-test&resource=metadata-1`);
-  await expect(inspector).toBeVisible();
+  await expect(page.getByTestId('workbench')).toBeVisible();
   await expect(
     page.getByText(/原保存结果未确认|保存结果未确认|已停止重发|恢复的原保存需要核实/).first(),
   ).toBeVisible();

@@ -30,6 +30,18 @@
   const creating = $derived(route.kind === 'create');
   const key = $derived(platformRouteKey(route));
   const createRouteKey = $derived(route.kind === 'create' ? key : null);
+  function formatWorkErrorNotice(message: string): string {
+    return /原(?:恢复)?记录已保留|原工作已保留/.test(message) ? message : `${message} 原恢复记录已保留。`;
+  }
+  async function recoverWorkSession(): Promise<void> {
+    try {
+      await services.workSession.reset();
+      workError = '';
+      restored = true;
+    } catch (error) {
+      workError = formatAssetViewError(error, 'session-open');
+    }
+  }
   onMount((): (() => void) => {
     const stopWork = services.workSession.subscribe((value): void => {
       work = value;
@@ -76,7 +88,12 @@
         next.searchParams.delete('new');
         next.searchParams.sort();
       }
-      if (currentRoute.pageId && !currentRoute.resourceId && !currentRoute.taskId) {
+      if (
+        currentRoute.pageId &&
+        !currentRoute.resourceId &&
+        !currentRoute.taskId &&
+        !currentRoute.sessionId
+      ) {
         const asset = await services.pageAssets.resolve(currentRoute.pageId, controller.signal);
         controller.signal.throwIfAborted();
         next.searchParams.set('resource', asset.resourceId);
@@ -106,6 +123,11 @@
       controller.abort();
       opening = false;
     };
+  });
+  $effect((): void => {
+    if (restored && route.kind !== 'create' && workError) {
+      workError = '';
+    }
   });
   $effect((): void => {
     if (!services.embedded) {
@@ -144,7 +166,14 @@
   {#if !active}<p role="alert">身份或服务目标已变化，请重新打开平台。原恢复记录已保留。</p>
   {:else}
     <WorkbenchConfirmationDialog />
-    {#if workError}<p role="alert">{workError} 原恢复记录已保留。</p>{/if}
+    {#if workError}
+      <div class="work-error-banner" role="alert">
+        <span>{formatWorkErrorNotice(workError)}</span>
+        {#if !restored}
+          <ToolAction onclick={recoverWorkSession}>重置会话记录并继续</ToolAction>
+        {/if}
+      </div>
+    {/if}
     {#if creating &&
         services.dialogueSessions &&
         (opening || workError) &&
@@ -174,7 +203,7 @@
     {/if}
     {#key key}
       {#if DevView}<DevView/>
-      {:else if creating}{#if !restored}<p role="status">正在恢复工作会话…</p>{/if}
+      {:else if creating}{#if !restored && !workError}<p role="status">正在恢复工作会话…</p>{/if}
       {:else if route.kind === 'management'}<ManagementList/>
       {:else if route.kind === 'settings'}<PageInfoView pageId={route.pageId} resourceId={route.resourceId}/>
       {:else if route.kind === 'reading'}<PageReading pageId={route.pageId} resourceId={route.resourceId}/>
@@ -185,6 +214,16 @@
 </PlatformFrame>
 
 <style>
+  .work-error-banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    color: var(--down-strong, #bf0a1c);
+    background: var(--tv-color-error-bg-light, #fce3e1);
+    font-size: 13px;
+  }
   .empty-workbench { padding: 24px; max-width: 900px; margin: auto; font-size: 14px }
   .empty-workbench h1 { font-size: 20px; line-height: 28px; font-weight: 600 }
   .empty-workbench p { color: #595959; line-height: 1.6 }
