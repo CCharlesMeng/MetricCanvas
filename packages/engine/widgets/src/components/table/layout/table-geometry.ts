@@ -25,12 +25,12 @@ export function tableGeometry(
       throw new TypeError('Table geometry requires a document window.');
     }
     const win = view;
-    let frame = 0;
+    let frame: number | undefined;
     const observed = new Set<Element>();
     const resize = new ResizeObserver(schedule);
 
     function measure(): void {
-      frame = 0;
+      frame = undefined;
       root.style.setProperty('--table-viewport-width', `${scroll.clientWidth}px`);
       let top = 0;
       const rows = table.querySelectorAll<HTMLTableRowElement>(':scope > thead > tr');
@@ -97,7 +97,7 @@ export function tableGeometry(
       reconcileResizeTargets(resize, observed, targets);
     }
     function schedule(): void {
-      if (!frame) {
+      if (frame === undefined) {
         frame = win.requestAnimationFrame(measure);
       }
     }
@@ -109,7 +109,7 @@ export function tableGeometry(
       resize.disconnect();
       mutation.disconnect();
       scroll.removeEventListener('scroll', schedule);
-      if (frame) {
+      if (frame !== undefined) {
         win.cancelAnimationFrame(frame);
       }
       root.classList.remove('scrolled-left', 'scrolled-right', 'fixed-overflow');
