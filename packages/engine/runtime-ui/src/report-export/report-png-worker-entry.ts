@@ -27,29 +27,30 @@ function postWorkerError(id: number, cause: unknown): void {
   });
 }
 
-function encodeSingleBitmap(data: Extract<PngWorkerRequest, { kind: 'single' }>): void {
-  const { width: w, height: h } = data.bitmap;
-  validatePngSize(w, h);
-  const canvas = new OffscreenCanvas(w, h);
+async function encodeSingleBitmap(
+  data: Extract<PngWorkerRequest, { kind: 'single' }>,
+): Promise<void> {
+  let canvas: OffscreenCanvas | undefined;
   try {
-    const context = requireContext(canvas);
-    context.drawImage(data.bitmap, 0, 0);
+    try {
+      const { width: w, height: h } = data.bitmap;
+      validatePngSize(w, h);
+      canvas = new OffscreenCanvas(w, h);
+      requireContext(canvas).drawImage(data.bitmap, 0, 0);
+    } finally {
+      data.bitmap.close();
+    }
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    assertPngByteLimit(blob.size);
+    port.postMessage({ id: data.id, kind: 'file', blob });
+  } catch (cause) {
+    postWorkerError(data.id, cause);
   } finally {
-    data.bitmap.close();
-  }
-  void canvas
-    .convertToBlob({ type: 'image/png' })
-    .then((blob): void => {
-      assertPngByteLimit(blob.size);
-      port.postMessage({ id: data.id, kind: 'file', blob });
-    })
-    .catch((cause: unknown): void => {
-      postWorkerError(data.id, cause);
-    })
-    .finally((): void => {
+    if (canvas) {
       canvas.width = 0;
       canvas.height = 0;
-    });
+    }
+  }
 }
 
 function appendBitmap(data: Extract<PngWorkerRequest, { kind: 'bitmap' }>): void {
@@ -78,7 +79,7 @@ function appendBitmap(data: Extract<PngWorkerRequest, { kind: 'bitmap' }>): void
 port.onmessage = ({ data }): void => {
   try {
     if (data.kind === 'single') {
-      encodeSingleBitmap(data);
+      void encodeSingleBitmap(data);
       return;
     }
     if (data.kind === 'start') {

@@ -1,5 +1,7 @@
+import { runInNewContext } from 'node:vm';
 import { crc32, inflateSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { reportPngWorkerSource } from '../src/report-export/report-png-worker-source';
 import { createPngEncoder, validatePngSize } from '../src/report-export/report-png-encoder';
 import { reportExportFilename } from '../src/report-export/report-export-context';
 
@@ -83,4 +85,56 @@ describe('单张流式PNG', (): void => {
       '导出报告.png',
     );
   });
+});
+
+describe('单张 PNG Worker 的资源释放', (): void => {
+  it.each(['size', 'canvas', 'context', 'draw', 'encode'])(
+    'releases the transferred bitmap and any canvas after %s failure',
+    async (stage): Promise<void> => {
+      const close = vi.fn();
+      const reply = vi.fn();
+      const canvases: Array<{ width: number; height: number }> = [];
+      class OffscreenCanvas {
+        constructor(public width: number, public height: number) {
+          if (stage === 'canvas') {
+            throw Error(stage);
+          }
+          canvases.push(this);
+        }
+
+        getContext(): { drawImage: () => void } | null {
+          return stage === 'context' ? null : {
+            drawImage: (): void => {
+              if (stage === 'draw') {
+                throw Error(stage);
+              }
+            },
+          };
+        }
+
+        convertToBlob(): Promise<Blob> {
+          return Promise.reject(Error(stage));
+        }
+      }
+      const worker = {
+        OffscreenCanvas,
+        postMessage: reply,
+        onmessage: (_event: unknown): void => {
+          throw Error('PNG worker did not register');
+        },
+      };
+      runInNewContext(reportPngWorkerSource, worker);
+      const bitmap = { width: stage === 'size' ? 0 : 4, height: 3, close };
+      worker.onmessage({ data: { id: 12, kind: 'single', bitmap } });
+      await vi.waitFor((): void => {
+        expect(reply).toHaveBeenCalledWith(expect.objectContaining({ id: 12, kind: 'error' }));
+      });
+      expect(reply).toHaveBeenCalledTimes(1);
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(canvases).toHaveLength(stage === 'size' || stage === 'canvas' ? 0 : 1);
+      for (const canvas of canvases) {
+        expect([canvas.width, canvas.height]).toEqual([0, 0]);
+      }
+    },
+  );
 });
