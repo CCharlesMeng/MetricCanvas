@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { requiredOutput } from '../authoring-contracts/output-map';
+import { outputJson as json, requiredOutput, sha256 as hash } from '../authoring-contracts/output-map';
 import {
   pageCapabilities,
   supportedVersions,
@@ -27,8 +26,6 @@ type ContractSnapshot = Parameters<typeof addMcKnowledge>[3] & {
   patterns: unknown;
   publicSources: string[];
 };
-const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
-const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 
 export async function copyTree(root: string, prefix = ''): Promise<Outputs> {
   const outputs: Outputs = new Map();

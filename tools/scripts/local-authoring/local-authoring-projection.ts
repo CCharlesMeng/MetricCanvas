@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
 import { readdir, readFile, realpath } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { build, type Plugin, type ResolveResult } from 'esbuild';
-import { requiredOutput } from '../authoring-contracts/output-map';
+import { outputJson as json, requiredOutput, sha256 as hash } from '../authoring-contracts/output-map';
 import { upgradeTableCandidateSearch } from '../../../packages/page/src/table/candidate-search';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import { normalizePageDocument, validate } from '../../../packages/page/src/validate';
@@ -23,8 +22,6 @@ import { validateReferenceLinks } from '../page-reference';
 interface LocalModule { path: string; namespace: string; sideEffects: boolean }
 interface LocalSource { contents: string; resolveDir: string; loader: 'json' | 'ts' | 'js' }
 
-const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
-const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 function projectReferenceIndex(raw: string, includeErrors: boolean): string {
   const index: {

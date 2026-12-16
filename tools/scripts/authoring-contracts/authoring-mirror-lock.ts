@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { requiredOutput } from './output-map';
+import { requiredOutput, sha256 } from './output-map';
 
 export const MIRROR_LOCK_FILE = 'contracts/authoring-mirrors.lock.json';
 
@@ -28,10 +27,6 @@ export interface AuthoringMirrorsLock {
   productContractVersion: string;
   pageSchemaVersion: string;
   mirrors: Record<string, MirrorTreeEntry>;
-}
-
-function sha256(content: string | Buffer): string {
-  return createHash('sha256').update(content).digest('hex');
 }
 
 function compareCodepoints(left: string, right: string): number {
