@@ -464,7 +464,7 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await expect(page.getByRole('alert')).toContainText('身份或服务目标已变化');
 
   await page.goto(`${origin}/metrics/?page=asset-test&resource=metadata-1`);
-  await expect(inspector).toBeVisible();
+  await expect(page.getByTestId('workbench')).toBeVisible();
   await expect(
     page.getByText(/原保存结果未确认|保存结果未确认|已停止重发|恢复的原保存需要核实/).first(),
   ).toBeVisible();
