@@ -250,7 +250,10 @@ export function formatViolation(violation) {
     return `[forbidden-src-artifact] ${violation.path}: verification/evidence artifacts must not be tracked under src/`;
   }
   if (violation.rule === 'forbidden-legacy-browser-mjs') {
-    return `[forbidden-legacy-browser-mjs] ${violation.path}: legacy *-browser.mjs scripts are frozen repo-wide; write new browser tests as Playwright *.browser.ts`;
+    return [
+      `[forbidden-legacy-browser-mjs] ${violation.path}: legacy *-browser.mjs scripts are frozen repo-wide;`,
+      'write new browser tests as Playwright *.browser.ts',
+    ].join(' ');
   }
   return `[forbidden-evidence-path] ${violation.path}: files under ${EVIDENCE_PREFIX} are disallowed except docs/evidence/README.md`;
 }

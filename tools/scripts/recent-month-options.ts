@@ -1,5 +1,9 @@
-type ChoiceOption = { value: string; label: string };
 import { pathToFileURL } from 'node:url';
+
+interface ChoiceOption {
+  value: string;
+  label: string;
+}
 
 /** Authoring-only calendar list. The caller supplies the business-local month. */
 export function recentMonthOptions(anchor: string): ChoiceOption[] {
@@ -8,7 +12,8 @@ export function recentMonthOptions(anchor: string): ChoiceOption[] {
   }
   const year = Number(anchor.slice(0, 4));
   const month = Number(anchor.slice(5));
-  const end = year * 12 + month - 1;
+  const yearStart = year * 12;
+  const end = yearStart + month - 1;
   if (year < 1 || end - 11 < 12) {
     throw new Error('月份锚点必须能覆盖此前完整的十二个月');
   }

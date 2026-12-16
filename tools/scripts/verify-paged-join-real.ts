@@ -1,5 +1,6 @@
 /** Run only with an already verified business PageDocument and trusted real transport config. */
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { resolvePageParams } from '../../packages/page/src';
 import {
   isPagedJoinQuery,
@@ -54,7 +55,7 @@ function joinTarget(): JoinTarget {
   if (!file) {
     throw Error('请传入已验真的 6.22 业务页面文件');
   }
-  const resolution = resolvePageParams(JSON.parse(readFileSync(file, 'utf8')));
+  const resolution = resolvePageParams(JSON.parse(readFileSync(resolve(file), 'utf8')));
   if (!resolution.ok) {
     throw Error('页面或参数不合法');
   }
@@ -142,7 +143,7 @@ function referenceRows(definition: JoinDefinition, indexes: Map<string, MemberIn
     }
   }
   return [...domain.keys()].map((key): Row => {
-    const row: Row = {};
+    const row: Row = Object.create(null);
     for (const [field, projection] of Object.entries(definition.projection)) {
       row[field] = indexes.get(projection.member)?.get(key)?.[projection.field] ?? null;
     }
@@ -180,7 +181,7 @@ function acceptanceCases({ page, id, definition }: JoinTarget, completeRows: Row
       .map((r): Row[string] => r[other])
       .filter((v): v is number => typeof v === 'number')
       .sort((a, b): number => a - b);
-    if (values.length) {
+    if (values.length > 0) {
       cases.push({
         name: 'cross-source-filter',
         view: {
@@ -198,7 +199,7 @@ async function checkCase(
   { target: { id, definition }, program, conditions, completeRows }: Verification,
   item: JoinCase,
 ): Promise<{ case: string; rows: number; totalCount: number | undefined; passed: true }> {
-  const sort = [...(item.view.sort.length ? item.view.sort : definition.ordering.default)];
+  const sort = [...(item.view.sort.length > 0 ? item.view.sort : definition.ordering.default)];
   if (!sort.some((rule): boolean => rule.field === definition.rowKey)) {
     sort.push({ field: definition.rowKey, direction: 'asc' });
   }

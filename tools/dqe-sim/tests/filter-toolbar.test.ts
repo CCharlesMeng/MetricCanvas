@@ -5,7 +5,10 @@ import { type DimensionQuery, requiredFixture } from './required-fixture';
 
 it('combines the actual toolbar page metric, region and channel predicates for trend and total', (): void => {
   const page = structuredClone(filtersControlsExclusionsAndVisibilityFixture);
-  type DimensionInput = { id: string; dimension: string };
+  interface DimensionInput {
+    id: string;
+    dimension: string;
+  }
   const byId = (id: string): DimensionInput => {
     const filter = requiredFixture(
       page.filters.find((entry): boolean => entry.id === id),

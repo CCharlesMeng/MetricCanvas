@@ -356,7 +356,8 @@ function monthIndex(value: string): number | undefined {
   if (month < 1 || month > 12) {
     return undefined;
   }
-  return Number(match.groups.year) * 12 + month - 1;
+  const yearStart = Number(match.groups.year) * 12;
+  return yearStart + month - 1;
 }
 
 function dayBuckets(start: string, end: string): { labels: string[] } | { reason: string } {
@@ -374,9 +375,10 @@ function dayBuckets(start: string, end: string): { labels: string[] } | { reason
     return { reason: `时间范围超过语义面上限 ${MAX_TIME_BUCKETS} 个时间桶` };
   }
   return {
-    labels: Array.from({ length: count }, (_, offset): string =>
-      new Date(startTime + offset * dayMs).toISOString().slice(0, 10),
-    ),
+    labels: Array.from({ length: count }, (_, offset): string => {
+      const elapsed = offset * dayMs;
+      return new Date(startTime + elapsed).toISOString().slice(0, 10);
+    }),
   };
 }
 
@@ -463,7 +465,8 @@ function aggregateMetric(
     metric.additivity === '不可加'
       ? Math.round(sum(perCoordinate) / perCoordinate.length)
       : sum(perCoordinate);
-  return scaled / 10 ** metric.valueRange.decimals;
+  const scale = 10 ** metric.valueRange.decimals;
+  return scaled / scale;
 }
 
 /**

@@ -132,7 +132,7 @@ describe('设计稿自定义名称与对象内置属性重名', (): void => {
 
   it('未收录的类名按原文计数并保留在 JSON 中', (): void => {
     const artifact = extractFixture('<div class="__proto__ constructor constructor toString"></div>');
-    const saved = JSON.parse(serialize(artifact));
+    const saved: DesignFactArtifact = JSON.parse(serialize(artifact));
     expect(saved.stats.computedByToken).toEqual({ ['__proto__']: 1, constructor: 2, toString: 1 });
     expect(saved.stats.unlistedUtilities).toBe(4);
     expect(Object.getOwnPropertyDescriptor(saved.themeResolution.unresolved, '__proto__')?.value).toMatchObject({
@@ -308,13 +308,17 @@ const committedArtifacts = DEFAULT_SOURCES.map(
   }),
 );
 
+function countMeasured(node: DesignFactArtifact['nodes'][number]): number {
+  return node.literals.filter((literal): boolean => literal.fontMeasured === true).length;
+}
+
 describe('已入库产物的自洽性(不需要设计稿)', (): void => {
   /**
    * R3 要判的就是这条:设计稿的字重闭集只有 {400, 500}。实现里出现的 600 / 700
    * 在稿里零命中,这条断言把这个事实锁住——闭集变了必须是设计稿真的变了。
    */
   it('两份稿的字重闭集恰为 {400, 500},600 / 700 零命中', (): void => {
-    const weights: Record<string, number> = {};
+    const weights: Record<string, number> = Object.create(null);
     for (const { artifact } of committedArtifacts) {
       for (const [value, count] of Object.entries(
         artifact.themeResolution.byProperty['font-weight'] ?? {},
@@ -355,11 +359,7 @@ describe('已入库产物的自洽性(不需要设计稿)', (): void => {
         expect(stats.malformed).toBe(artifact.parseWarnings.length);
         expect(stats.classTokens).toBe(stats.literals + stats.computed + stats.malformed);
         expect(stats.fontMeasured).toBe(
-          nodes.reduce(
-            (sum, node): number =>
-              sum + node.literals.filter((literal): boolean => literal.fontMeasured === true).length,
-            0,
-          ),
+          nodes.reduce((sum, node): number => sum + countMeasured(node), 0),
         );
         expect(stats.distinctNodeNames).toBe(Object.keys(artifact.nodeNameIndex).length);
       });
@@ -417,10 +417,10 @@ describe('已入库产物的自洽性(不需要设计稿)', (): void => {
         const stats = artifact.stats;
         expect(stats.themeResolved + stats.themeUnresolved).toBe(stats.computed);
 
-        const expected: Record<string, Record<string, number>> = {};
+        const expected: Record<string, Record<string, number>> = Object.create(null);
         for (const entry of Object.values(artifact.themeResolution.resolved)) {
           for (const [property, value] of Object.entries(entry.declarations)) {
-            expected[property] ??= {};
+            expected[property] ??= Object.create(null);
             const values = expected[property];
             values[value] = (values[value] ?? 0) + entry.occurrences;
           }

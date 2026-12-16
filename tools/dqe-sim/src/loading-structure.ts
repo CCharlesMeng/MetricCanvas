@@ -1,6 +1,7 @@
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import galleryRows from '../fixtures/loading-structure-gallery.json';
 import type { DqeSimItemResult } from './execute';
+import { isWindowInteger } from './page-window';
 import { sortDqeRows } from './sort';
 
 type Row = Record<string, unknown>;
@@ -85,7 +86,7 @@ function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
     !isRecord(filter) ||
     !isInputArray(filter.dims) ||
     !isInputArray(filter.metrics) ||
-    filter.metrics.length ||
+    filter.metrics.length > 0 ||
     filter.time !== undefined
   ) {
     return undefined;
@@ -108,15 +109,10 @@ function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
 function queryWindow(order: Row, count: number): { offset: number; limit: number } | undefined {
   const offset = order.offset ?? 0;
   const limit = order.limit ?? (count || 1);
-  if (
-    !Number.isSafeInteger(offset) ||
-    Number(offset) < 0 ||
-    !Number.isSafeInteger(limit) ||
-    Number(limit) < 1
-  ) {
+  if (!isWindowInteger(offset, 0) || !isWindowInteger(limit, 1)) {
     return undefined;
   }
-  return { offset: Number(offset), limit: Number(limit) };
+  return { offset, limit };
 }
 
 /** Dedicated signatures keep the review gallery isolated from other Sim scenarios. */

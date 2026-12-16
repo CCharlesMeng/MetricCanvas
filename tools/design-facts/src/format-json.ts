@@ -33,8 +33,8 @@ function write(value: Json, indent: string): string {
     if (hasOnlyScalars(value)) {
       return `[${value.map((item): string => JSON.stringify(item)).join(', ')}]`;
     }
-    const inner = `${indent}  `;
-    return `[\n${value.map((item): string => inner + write(item, inner)).join(',\n')}\n${indent}]`;
+    const itemIndent = `${indent}  `;
+    return `[\n${value.map((item): string => `${itemIndent}${write(item, itemIndent)}`).join(',\n')}\n${indent}]`;
   }
 
   const entries = Object.entries(value).filter(([, item]): boolean => item !== undefined);

@@ -128,6 +128,7 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
   // Temporary visual testing: only the loading demo opts into this delay.
   const loadingDemoDelayMs = Number(process.env.DQE_LOADING_DEMO_DELAY_MS ?? 0);
   if (
+    Number.isFinite(loadingDemoDelayMs) &&
     loadingDemoDelayMs > 0 &&
     parsed.value.dsl_list.some(
       (item): boolean => isRecord(item) && item.schema_id === 'MC_LOADING_STRUCTURE_DEMO',

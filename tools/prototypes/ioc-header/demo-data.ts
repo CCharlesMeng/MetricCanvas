@@ -61,7 +61,7 @@ export function entityAt(i: number): Entity {
   return {
     id: `PRJ-2026-${String(i + 1).padStart(6, '0')}`,
     name: `商业客户算力平台升级项目 ${i + 1}`,
-    tags: i % 2 ? ['一般项目', '方案阶段', '计算'] : ['重点项目', '验证阶段', '计算'],
+    tags: i % 2 !== 0 ? ['一般项目', '方案阶段', '计算'] : ['重点项目', '验证阶段', '计算'],
   };
 }
 export const tagTone: Record<string, string> = {

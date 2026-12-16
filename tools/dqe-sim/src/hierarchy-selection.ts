@@ -1,6 +1,7 @@
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/table-hierarchy-selection.json';
 import type { DqeSimItemResult } from './execute';
+import { fixtureWindow } from './page-window';
 import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
@@ -13,7 +14,8 @@ function value(item: RecordValue, field: string): string | undefined {
     ? String(predicate.dim_value_list[0])
     : undefined;
 }
-function matching(rows: RecordValue[], item: RecordValue): RecordValue[] {
+function matching(source: RecordValue[], item: RecordValue): RecordValue[] {
+  let rows = source;
   if (!isRecord(item.filter) || !isInputArray(item.filter.dims)) {
     throw Error('filter');
   }
@@ -100,8 +102,11 @@ export function executeHierarchySelection(input: unknown): DqeSimItemResult | un
     if (!sorted) {
       throw Error('sort');
     }
-    const offset = Number(input.order.offset ?? 0);
-    const limit = Number(input.order.limit ?? rows.length);
+    const page = fixtureWindow(input.order, rows.length);
+    if (!page) {
+      throw Error('pagination');
+    }
+    const { offset, limit } = page;
     const data = sorted
       .slice(offset, offset + limit)
       .map((row): { [k: string]: unknown } =>

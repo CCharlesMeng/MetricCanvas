@@ -182,8 +182,8 @@ function executeLocalDemo(item: unknown): DqeSimItemResult | undefined {
   }
 }
 
-export function executeDqeItem(item: unknown): DqeSimItemResult {
-  item = iocNameFilterItem(item);
+export function executeDqeItem(input: unknown): DqeSimItemResult {
+  const item = iocNameFilterItem(input);
   if (
     isRecord(item) &&
     isRecord(item.order) &&
@@ -308,7 +308,7 @@ function activityLevelResult(
       .map((row): [string, JsonRecord] => [row.客户级别 as string, row]),
   );
   const unknown = levels.find((level): boolean => !rows.has(level));
-  if (unknown) {
+  if (unknown !== undefined) {
     return unsupported(`不支持的客户级别:${unknown}`);
   }
 
@@ -762,13 +762,13 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
 }
 
 function inspectionDetailRows(office: string, top100: boolean, cutoff: string): JsonRecord[] {
-  const progressRows = top100
+  const inspectionRows = top100
     ? customerActivityInspectionFixture.top100Rows
     : customerActivityInspectionFixture.nonTopRows;
-  const progress = progressRows.find((row): boolean => row.代表处 === office);
+  const progress = inspectionRows.find((row): boolean => row.代表处 === office);
   const year = cutoff === '2024-01-01' ? '2023' : '2025';
   const countField = cutoff === '2024-01-01' ? '无公司考察客户数' : '当年未公司考察客户数';
-  const count = typeof progress?.[countField] === 'number' ? Number(progress[countField]) : 0;
+  const count = typeof progress?.[countField] === 'number' ? progress[countField] : 0;
   return Array.from(
     { length: count },
     (
@@ -955,12 +955,16 @@ function progressRows(key: CustomerActivityKey): JsonRecord[] {
   const activityOffset = customerActivityKeys.indexOf(key) * 7;
   return customerActivityOffices.map(
     (office, index): { [x: string]: string | number; 'representative-office': string } => {
-      const naTotal = 1320 + ((index * 37 + activityOffset) % 780);
-      const naMissing = 180 + ((index * 29 + activityOffset) % 540);
-      const naYearMissing = 90 + ((index * 17 + activityOffset) % 320);
-      const topTotal = 640 + ((index * 23 + activityOffset) % 480);
-      const topMissing = 80 + ((index * 19 + activityOffset) % 260);
-      const topYearMissing = 40 + ((index * 13 + activityOffset) % 180);
+      const variation = (step: number, range: number): number => {
+        const base = index * step;
+        return (base + activityOffset) % range;
+      };
+      const naTotal = 1320 + variation(37, 780);
+      const naMissing = 180 + variation(29, 540);
+      const naYearMissing = 90 + variation(17, 320);
+      const topTotal = 640 + variation(23, 480);
+      const topMissing = 80 + variation(19, 260);
+      const topYearMissing = 40 + variation(13, 180);
       return {
         'representative-office': office,
         [`${key}-na-total`]: naTotal,
@@ -984,7 +988,7 @@ function detailRows(
   office: string,
   scope: string,
 ): JsonRecord[] {
-  type InspectionRow = {
+  interface InspectionRow {
     [x: string]: string | number;
     'customer-name': string;
     'customer-level': string;
@@ -995,7 +999,7 @@ function detailRows(
     'last-inspection': string;
     'last-visit': string;
     'last-summit': string;
-  };
+  }
   return Array.from({ length: 153 }, (_, index): InspectionRow => {
     const sequence = index + 1;
     return {
@@ -1033,13 +1037,13 @@ function customerActivityFilters(
     if (entry.dim_name !== 'representative-office' && entry.dim_name !== 'customer-scope') {
       return { error: unsupported(`不支持的维度筛选:${entry.dim_name}`) };
     }
-    const dimensionValues = stringArray(entry.dim_value_list);
-    if (!dimensionValues || dimensionValues.length === 0) {
+    const selected = stringArray(entry.dim_value_list);
+    if (!selected || selected.length === 0) {
       return {
         error: unsupported(`维度筛选 ${entry.dim_name} 必须是非空字符串数组`),
       };
     }
-    values[entry.dim_name] = dimensionValues;
+    values[entry.dim_name] = selected;
   }
   return { values };
 }

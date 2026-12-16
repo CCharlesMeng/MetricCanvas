@@ -114,7 +114,7 @@ function run(command, args, cwd, log) {
 /** 按明确 Git 树建立隔离源码矩阵，原工作区及其锁文件完全不动。 */
 function sourceWorkspace(directory, logs) {
   mkdirSync(directory, { recursive: true });
-  const archive = directory + '.tar';
+  const archive = `${directory}.tar`;
   execFileSync('git', ['archive', '--format=tar', '--output', archive, sourceTree], { cwd: root });
   execFileSync('tar', ['-xf', archive, '-C', directory]);
   rmSync(archive);

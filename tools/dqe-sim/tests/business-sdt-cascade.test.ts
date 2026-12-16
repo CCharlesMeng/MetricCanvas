@@ -77,10 +77,10 @@ it.each([fixture, october])(
   },
 );
 
-type SdtExchange = {
+interface SdtExchange {
   request: { dsl_list: Array<Record<string, unknown>> };
   response: unknown;
-};
+}
 
 function assertStageResults(
   exchanges: SdtExchange[],

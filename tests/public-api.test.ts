@@ -4,9 +4,15 @@ import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { artifacts, exportedNames, productReleaseGroup, renderSnapshot } from '../tools/package-build/surface';
+import {
+  artifacts,
+  checkModuleDeclaration,
+  exportedNames,
+  productReleaseGroup,
+  renderSnapshot,
+} from '../tools/package-build/surface';
 
-/**
+/*
  * 六个交付物的公开面快照门禁(ADR-0071)。
  *
  * 交付物一旦发布，主入口与每个子路径导出的名字就是对外承诺。此前 `page` 主入口
@@ -53,6 +59,22 @@ describe('公开入口的递归展开', (): void => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+it('内部模块也须具备同名声明，并逐个声明导出的值', (): void => {
+  const dir = mkdtempSync(resolve(tmpdir(), 'mc-module-declaration-'));
+  try {
+    const file = resolve(dir, 'registry.js');
+    const declaration = resolve(dir, 'registry.d.ts');
+    writeFileSync(file, "export const registry = {}; export * from 'external';");
+    expect((): void => checkModuleDeclaration(file)).toThrow('Missing declaration');
+    writeFileSync(declaration, "export type registry = {}; export * from 'external';");
+    expect((): void => checkModuleDeclaration(file)).toThrow('missing value exports: registry');
+    writeFileSync(declaration, "export declare const registry: {}; export * from 'external';");
+    expect((): void => checkModuleDeclaration(file)).not.toThrow();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe('六个交付物的公开面', (): void => {
@@ -117,7 +139,7 @@ describe('六个交付物的公开面', (): void => {
       const visit = (node: ts.Node): void => {
         if (
           (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-          node.moduleSpecifier &&
+          node.moduleSpecifier !== undefined &&
           ts.isStringLiteral(node.moduleSpecifier)
         ) {
           specifiers.push(node.moduleSpecifier.text);

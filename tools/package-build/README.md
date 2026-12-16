@@ -15,7 +15,7 @@
 - 使用 [Svelte 官方打包工具](https://svelte.dev/docs/kit/packaging) 与 vitePreprocess 生成同批 JS、组件和声明。声明不带指向未发布源码的 source map。
 - `files: ["dist"]` 收窄产物；仓内校验 CLI、测试、构建暂存副本不发布。prepack 自动执行 build，避免代码与声明陈旧。
 
-`pnpm packages:check` 实际打包六个交付物，检查 tarball 的全部入口、运行导出、声明导出、相对引用、文件范围，并用标准 Svelte 编译器编译全部组件。该门禁已接入 CI。
+`pnpm packages:check` 实际打包六个交付物，检查 tarball 的全部入口、运行导出、声明导出、相对引用、文件范围，并用标准 Svelte 编译器编译全部组件。五个库包的每个 JS 模块都须带同名声明文件，并覆盖显式导出的运行值。内部模块转发外部依赖的星号导出不展开，公开入口仍递归核对。Embed 使用独立分块，沿用入口和分块检查。该门禁已接入 CI。
 
 Embed 的逐文件体积、ES/global 入口、分块闭合与浏览器接入执行[固定分发基线](../../docs/agents/embed-distribution.md)。`build` 和 `prepack` 自动运行 `check:dist`，CI 产品构建后显式复核同一门禁。
 

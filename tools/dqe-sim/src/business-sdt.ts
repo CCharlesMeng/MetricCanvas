@@ -82,7 +82,7 @@ function sdtRequest(value: RecordValue): SdtRequest | undefined {
     normalizeMonth(value.filter.time.end) !== fixture.month ||
     !isInputArray(value.filter.dims) ||
     !isInputArray(value.filter.metrics) ||
-    value.filter.metrics.length ||
+    value.filter.metrics.length > 0 ||
     !isRecord(value.order)
   ) {
     return undefined;
@@ -96,7 +96,7 @@ function projectResult(
   scenario: string,
 ): DqeSimItemResult {
   if (
-    dims.length ||
+    dims.length > 0 ||
     order.order_by_field !== 'SDT成员决策时长' ||
     !['asc', 'desc'].includes(String(order.type)) ||
     order.limit !== 5 ||
@@ -129,7 +129,7 @@ function stageResult(
     dim.dim_name !== '商务编号' ||
     !isInputArray(dim.dim_value_list) ||
     !dim.dim_value_list.length ||
-    Object.keys(order).length
+    Object.keys(order).length > 0
   ) {
     return reject();
   }

@@ -15,12 +15,12 @@ export function readCloudIocDevConfig(
   app: 'playground' | 'platform',
 ): CloudIocDevConfig | undefined {
   if (config.command !== 'serve' || config.isPreview || process.platform !== 'win32') {
-    return;
+    return undefined;
   }
   const prefix = `${app.toUpperCase()}_CLOUDIOC`;
   const env = loadEnv(config.mode, appRoot, `${app.toUpperCase()}_`);
   if (env[prefix] !== 'true') {
-    return;
+    return undefined;
   }
   const readHeader = (suffix: string, required: boolean): string => {
     const key = `${prefix}_${suffix}`;

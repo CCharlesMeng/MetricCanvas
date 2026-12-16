@@ -3,6 +3,7 @@ import {
   readDemoFilter,
   unsupportedDemoFilter,
 } from '../fixtures/demo-filter.mjs';
+import { fixtureWindow } from './page-window';
 import { sortDqeRows } from './sort';
 import type { DqeSimItemResult } from './execute';
 type RecordValue = Record<string, unknown>;
@@ -59,20 +60,16 @@ function summaryRows(filter: DemoFilter): RecordValue[] {
   return mode === 'multiple' ? [row, { ...row }] : [row];
 }
 function result(rows: RecordValue[], item: RecordValue, failed = false): DqeSimItemResult {
-  const order = item.order as { offset?: number; limit?: number } | undefined;
+  const page = fixtureWindow(item.order ?? {}, rows.length);
   const fields = [item.output_dims, item.output_metrics].flatMap((value): string[] =>
     Array.isArray(value) ? value.map(String) : [],
   );
   const sorted = sortDqeRows(rows, item.order, fields, (a, b): number => a.localeCompare(b));
-  failed ||= sorted === undefined;
-  let ordered = sorted ?? [];
-  const offset = order?.offset ?? 0;
-  const limit = order?.limit ?? rows.length;
-  ordered = ordered.slice(offset, offset + limit);
+  const valid = !failed && sorted !== undefined && page !== undefined;
   return {
-    code: failed ? 'DQE_SIM_UNSUPPORTED_QUERY' : 'SUCCESS',
-    data: failed ? [] : ordered,
-    total_count: failed ? 0 : rows.length,
+    code: valid ? 'SUCCESS' : 'DQE_SIM_UNSUPPORTED_QUERY',
+    data: valid ? sorted.slice(page.offset, page.offset + page.limit) : [],
+    total_count: valid ? rows.length : 0,
     dqe: {
       columns: [],
       orders: [],
@@ -169,14 +166,19 @@ function executeUnionPinnedDemo(item: RecordValue): DqeSimItemResult | undefined
     return unsupportedDemoFilter();
   }
   if (metrics.includes('商务决策次数_合表')) {
-    const filtered = filterUnionDemoRows(unionBizRows, filter);
+    const businessRows = filterUnionDemoRows(unionBizRows, filter);
     if (!dims.length) {
       return result(
-        summarizeUnionDemo(filtered, '商务决策次数_合表', '商务有效次数_合表', '商务有效占比_合表'),
+        summarizeUnionDemo(
+          businessRows,
+          '商务决策次数_合表',
+          '商务有效次数_合表',
+          '商务有效占比_合表',
+        ),
         item,
       );
     }
-    return result(filtered, item);
+    return result(businessRows, item);
   }
   const filtered = filterUnionDemoRows(unionContractRows, filter);
   if (!dims.length) {

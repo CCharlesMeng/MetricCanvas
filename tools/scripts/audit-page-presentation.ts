@@ -1,9 +1,9 @@
-import type { ValueFormat } from '../../packages/page/src/fields/field';
-import { resolveComponentValue } from '../../packages/engine/widgets/src/shared/component-value';
 /** Offline presentation audit. Never executes queries or prints result rows. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { ValueFormat } from '../../packages/page/src/fields/field';
+import { resolveComponentValue } from '../../packages/engine/widgets/src/shared/component-value';
 import { parsePage } from '../../packages/page/src/index';
 import { walkPageComponents } from '../../packages/page/src/components/component-walk';
 import { type MainDataSlots } from '../../packages/engine/widgets/src/shared/component-data';
@@ -15,12 +15,16 @@ import {
   type AxisField,
 } from '../../packages/engine/widgets/src/shared/charts/chart-axis-presentation';
 
-type Finding = { code: string; path: string; detail?: string };
-type Axis = {
+interface Finding {
+  code: string;
+  path: string;
+  detail?: string;
+}
+interface Axis {
   type?: string;
   name?: string;
   axisLabel?: { show?: boolean; formatter?: (value: number) => string };
-};
+}
 
 /** Accept a page or one unambiguous previewJson inside a delivery envelope. */
 export function extractPreview(input: unknown): unknown {
@@ -63,7 +67,12 @@ interface ChartAudit {
 }
 
 type PresentationAudit =
-  | { valid: boolean; errors: ReturnType<typeof parsePage>['errors']; findings: never[]; charts: never[] }
+  | {
+      valid: boolean;
+      errors: ReturnType<typeof parsePage>['errors'];
+      findings: never[];
+      charts: never[];
+    }
   | { valid: boolean; errors: never[]; findings: Finding[]; charts: ChartAudit[] };
 
 export function auditPresentation(input: unknown): PresentationAudit {
@@ -103,8 +112,9 @@ export function auditPresentation(input: unknown): PresentationAudit {
     const data: MainDataSlots = {
       main: { fields: source.fields, snapshot: { status: 'ready', rows: [] } },
     };
-    const fields = component.props.series.map((series): ReturnType<typeof resolveComponentValue> =>
-      resolveComponentValue(series, data, component.props.emptyBehavior),
+    const fields = component.props.series.map(
+      (series): ReturnType<typeof resolveComponentValue> =>
+        resolveComponentValue(series, data, component.props.emptyBehavior),
     );
     const formats = fields.map((field): ValueFormat | undefined => field.format);
     fields.forEach((field, index): void => {
@@ -149,10 +159,9 @@ export function auditPresentation(input: unknown): PresentationAudit {
       const axis = axisList[axisIndex];
       const hidden = axis?.axisLabel?.show === false;
       const groupFormats = group.map((field): ValueFormat | undefined => field.format);
-      const common =
-        groupFormats[0] && groupFormats.every((format): boolean => format === groupFormats[0])
-          ? groupFormats[0]
-          : undefined;
+      const common = groupFormats.every((format): boolean => format === groupFormats[0])
+        ? groupFormats[0]
+        : undefined;
       const expected = numericAxisPresentation(group);
       if (new Set(groupFormats).size > 1) {
         findings.push({
@@ -161,14 +170,16 @@ export function auditPresentation(input: unknown): PresentationAudit {
           detail: `axis=${axisIndex}; formats=${JSON.stringify(groupFormats)}`,
         });
       }
-      const probes = [0, -10000, 10000, 100000000].map((value): { value: number; expected: string; actual: string | null } => ({
-        value,
-        expected: expected.axisLabel.formatter(value),
-        actual: axis?.axisLabel?.formatter ? axis.axisLabel.formatter(value) : null,
-      }));
+      const probes = [0, -10000, 10000, 100000000].map(
+        (value): { value: number; expected: string; actual: string | null } => ({
+          value,
+          expected: expected.axisLabel.formatter(value),
+          actual: axis?.axisLabel?.formatter?.(value) ?? null,
+        }),
+      );
       if (
         !hidden &&
-        common &&
+        common !== undefined &&
         common !== 'number' &&
         probes.some((probe): boolean => probe.actual !== probe.expected)
       ) {
@@ -192,9 +203,13 @@ export function auditPresentation(input: unknown): PresentationAudit {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const result = auditPresentation(JSON.parse(readFileSync(process.argv[2], 'utf8')));
+    const input = process.argv[2];
+    if (!input) {
+      throw new Error('Expected a page file path');
+    }
+    const result = auditPresentation(JSON.parse(readFileSync(resolve(input), 'utf8')));
     console.log(JSON.stringify(result, null, 2));
-    process.exitCode = !result.valid || result.findings.length ? 1 : 0;
+    process.exitCode = !result.valid || result.findings.length > 0 ? 1 : 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 2;

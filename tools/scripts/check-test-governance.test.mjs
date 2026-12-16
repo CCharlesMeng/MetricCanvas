@@ -133,7 +133,7 @@ describe('tightenTestHealthDebt', () => {
       const ledgerFile = join(dir, LEDGER_PATH);
       writeFileSync(
         ledgerFile,
-        JSON.stringify(
+        `${JSON.stringify(
           {
             format: 'metriccanvas-test-health-ledger/1',
             debt: {
@@ -143,7 +143,7 @@ describe('tightenTestHealthDebt', () => {
           },
           null,
           2,
-        ) + '\n',
+        )}\n`,
       );
       const first = tightenTestHealthDebt(dir);
       assert.equal(first.changed, true);

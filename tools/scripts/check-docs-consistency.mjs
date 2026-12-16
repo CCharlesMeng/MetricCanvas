@@ -265,7 +265,8 @@ function isCanonicalCurrentContext(text) {
   return CURRENT_VERSION_CUE_RE.test(text) && !HISTORICAL_VERSION_GUARD_RE.test(text);
 }
 
-function collectVersionMatchesOnLine(line, regex, versionBounds, filePath, lineNumber, out, seen) {
+function collectVersionMatchesOnLine(line, regex, lineNumber, context) {
+  const { versionBounds, filePath, out, seen } = context;
   for (const match of line.matchAll(regex)) {
     const found = match[1];
     if (found === versionBounds.current) {
@@ -292,7 +293,7 @@ export function findVersionDriftViolations(filePath, content, versionBounds) {
     return [];
   }
   const violations = [];
-  const seen = new Set();
+  const context = { versionBounds, filePath, out: violations, seen: new Set() };
   let fenceMarker = null;
   let fenceFollowsCurrentCue = false;
   let lastProseLine = '';
@@ -308,15 +309,7 @@ export function findVersionDriftViolations(filePath, content, versionBounds) {
     }
     if (fence.inFence) {
       if (fenceFollowsCurrentCue || isCanonicalCurrentContext(line)) {
-        collectVersionMatchesOnLine(
-          line,
-          SCHEMA_VERSION_LITERAL_RE,
-          versionBounds,
-          filePath,
-          idx + 1,
-          violations,
-          seen,
-        );
+        collectVersionMatchesOnLine(line, SCHEMA_VERSION_LITERAL_RE, idx + 1, context);
       }
       continue;
     }
@@ -325,26 +318,10 @@ export function findVersionDriftViolations(filePath, content, versionBounds) {
       lastProseLine = line;
     }
     if (!HISTORICAL_VERSION_GUARD_RE.test(line)) {
-      collectVersionMatchesOnLine(
-        line,
-        CURRENT_VERSION_PROSE_RE,
-        versionBounds,
-        filePath,
-        idx + 1,
-        violations,
-        seen,
-      );
+      collectVersionMatchesOnLine(line, CURRENT_VERSION_PROSE_RE, idx + 1, context);
     }
     if (isCanonicalCurrentContext(line)) {
-      collectVersionMatchesOnLine(
-        line,
-        SCHEMA_VERSION_LITERAL_RE,
-        versionBounds,
-        filePath,
-        idx + 1,
-        violations,
-        seen,
-      );
+      collectVersionMatchesOnLine(line, SCHEMA_VERSION_LITERAL_RE, idx + 1, context);
     }
   }
   return violations;
@@ -532,11 +509,16 @@ export function formatViolation(violation) {
   if (violation.rule === 'nav-url-rule-undefined') {
     return `[nav-url-rule-undefined] ${violation.path}:${violation.line}: test title references undefined rule "${violation.id}"`;
   }
-  return `[schema-version-drift] ${violation.path}:${violation.line}: found "${violation.found}", expected current schemaVersion "${violation.expected}" -> ${violation.excerpt}`;
+  const { path, line, found, expected, excerpt } = violation;
+  return `[schema-version-drift] ${path}:${line}: found "${found}", expected current schemaVersion "${expected}" -> ${excerpt}`;
 }
 
 export function formatDocsConsistencyReport(result) {
-  const header = `Docs consistency: checked ${result.checkedFiles} active docs (schemaVersion ${result.expectedSchemaVersion}, ${result.prohibitedTerms.length} legacy terms), ${result.violations.length} violation(s).`;
+  const header = [
+    `Docs consistency: checked ${result.checkedFiles} active docs`,
+    `(schemaVersion ${result.expectedSchemaVersion}, ${result.prohibitedTerms.length} legacy terms),`,
+    `${result.violations.length} violation(s).`,
+  ].join(' ');
   if (result.ok) {
     return header;
   }

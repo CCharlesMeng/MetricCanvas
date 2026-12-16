@@ -40,6 +40,12 @@ export function unsupportedDemoFilter() {
     retDesc: '演示查询筛选格式无效',
     data: [],
     total_count: 0,
-    dqe: { columns: [], orders: [], limit: -1, offset: -1, sql: null },
+    dqe: {
+      columns: [],
+      orders: [],
+      limit: -1,
+      offset: -1,
+      sql: null,
+    },
   };
 }

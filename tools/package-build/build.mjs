@@ -34,25 +34,25 @@ async function specifierFor(value, originalFile) {
     return value;
   }
   if (/\.svg(?:\?inline)?$/.test(value)) {
-    return value.replace(/\?inline$/, '') + '.js';
+    return `${value.replace(/\?inline$/, '')}.js`;
   }
   if (value.endsWith('.json')) {
-    return value + '.js';
+    return `${value}.js`;
   }
   if (value.endsWith('.svelte') || value.endsWith('.js')) {
     return value;
   }
   if (value.endsWith('.ts')) {
-    return value.slice(0, -3) + '.js';
+    return `${value.slice(0, -3)}.js`;
   }
   for (const suffix of ['.ts', '/index.ts']) {
     if (
-      await stat(resolve(dirname(originalFile), value + suffix)).then(
+      await stat(resolve(dirname(originalFile), `${value}${suffix}`)).then(
         (s) => s.isFile(),
         () => false,
       )
     ) {
-      return value + suffix.replace(/\.ts$/, '.js');
+      return `${value}${suffix.replace(/\.ts$/, '.js')}`;
     }
   }
   throw new Error(`Unresolved relative import ${value} in ${relative(root, originalFile)}`);

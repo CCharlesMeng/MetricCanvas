@@ -1,6 +1,7 @@
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/table-row-expansion.json';
 import type { DqeSimItemResult } from './execute';
+import { isWindowInteger } from './page-window';
 import { sortDqeRows } from './sort';
 
 const dimensions = ['row_customer', 'row_order_id', 'row_product'];
@@ -50,7 +51,7 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
   }
   return {
     code: 'SUCCESS',
-    data: rows.slice(Number(order.offset), Number(order.offset) + Number(order.limit)),
+    data: rows.slice(order.offset, order.offset + order.limit),
     total_count: rows.length,
     dqe: {
       columns: [
@@ -65,8 +66,8 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
         { id: 'row_amount', caption: 'row_amount', data_type: 'NUMBER', type: 'metric' },
       ],
       orders: [],
-      limit: Number(order.limit),
-      offset: Number(order.offset),
+      limit: order.limit,
+      offset: order.offset,
       sql: null,
     },
   };
@@ -79,7 +80,7 @@ function parentCustomer(filter: unknown): unknown {
     !isInputArray(filter.dims) ||
     filter.dims.length !== 1 ||
     !isInputArray(filter.metrics) ||
-    filter.metrics.length
+    filter.metrics.length > 0
   ) {
     return undefined;
   }
@@ -97,11 +98,8 @@ function parentCustomer(filter: unknown): unknown {
   return parent.dim_value_list[0];
 }
 
-function validExpansionWindow(order: Record<string, unknown>): boolean {
-  return (
-    Number.isSafeInteger(order.offset) &&
-    Number(order.offset) >= 0 &&
-    Number.isSafeInteger(order.limit) &&
-    Number(order.limit) >= 1
-  );
+function validExpansionWindow(
+  order: Record<string, unknown>,
+): order is { offset: number; limit: number } {
+  return isWindowInteger(order.offset, 0) && isWindowInteger(order.limit, 1);
 }

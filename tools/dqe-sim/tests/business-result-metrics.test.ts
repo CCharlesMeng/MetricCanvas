@@ -37,13 +37,13 @@ afterAll(async (): Promise<void> => {
   await new Promise<void>((resolve): typeof server => server.close((): void => resolve()));
 });
 
-type Setup = {
+interface Setup {
   program: ReturnType<typeof createSourceProgram>;
   conditions: ReturnType<typeof initialFilterValues>;
   requests: JsonObject[];
   read: (roots: string[]) => Promise<void>;
   rows: (id: string) => Row[];
-};
+}
 
 function setup(): Setup {
   const requests: JsonObject[] = [];
