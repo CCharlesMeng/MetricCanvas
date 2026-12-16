@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { setOwnEntry } from '../own-entry';
 import type { CellFallbacks } from '../components/cell-fallback';
 import type { TypedError } from '../errors';
@@ -257,8 +258,4 @@ function schemaError(path: string, message: string): TypedError {
 
 function fieldContractError(path: string, message: string): TypedError {
   return { type: 'FIELD_CONTRACT_ERROR', path, message };
-}
-
-function escapePointer(value: string): string {
-  return value.replaceAll('~', '~0').replaceAll('/', '~1');
 }

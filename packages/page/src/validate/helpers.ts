@@ -1,4 +1,5 @@
 import type { ErrorObject } from 'ajv';
+import { escapePointer } from '../json-pointer';
 import { walkDocumentComponents } from '../components/component-walk';
 import type { TypedError } from '../errors';
 import type { FilterDeclaration } from '../filters/filter';
@@ -64,10 +65,6 @@ export function typedError(
   details?: TypedErrorDetails,
 ): TypedError {
   return withDetails({ type, path, message }, details);
-}
-
-export function escapePointer(segment: string): string {
-  return segment.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
 export function jsonRecord(value: unknown): Record<string, unknown> | undefined {

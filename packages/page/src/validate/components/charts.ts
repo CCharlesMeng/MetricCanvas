@@ -1,3 +1,4 @@
+import { escapePointer } from '../../json-pointer';
 import { checkBarAverage } from '../../components/bar-average';
 import { barForecastBoundaryIssues } from '../../components/bar-forecast-boundary';
 import { valueSourceBinding, type ComponentValueSource } from '../../components/component-value';
@@ -17,7 +18,7 @@ import {
   type BindingCheck,
   type ComponentValidationContext,
 } from '../bindings';
-import { escapePointer, schemaError } from '../helpers';
+import { schemaError } from '../helpers';
 
 const CARTESIAN_MATCH_HINT = '长表多系列请使用 props.seriesField 或数据源 compute.pivot';
 const PIE_MATCH_HINT = '请通过查询筛选或数据源 compute 过滤行集';

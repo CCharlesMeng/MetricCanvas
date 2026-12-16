@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { extractPartsTemplate, isPartsObject, type PartsTemplateInfo } from './parts-template';
 import { looksLikeHtml } from './semantic-html-guard';
 
@@ -30,10 +31,6 @@ export interface LocalizableVisitCallbacks {
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-export function escapePointer(segment: string): string {
-  return segment.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
 export function emitTextValue(

@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { walkComponents } from '../components/component-walk';
 import type { TypedError } from '../errors';
 import type { Page } from '../page';
@@ -7,7 +8,7 @@ import {
   type DataSource,
   type DataSourceRowFilterRule,
 } from '../query/data-source';
-import { escapePointer, schemaError } from './helpers';
+import { schemaError } from './helpers';
 
 export const BUILTIN_IOC_NAMED_SET_IDS = ['region-dept', 'rep-office'] as const;
 export type BuiltinIocNamedSetId = (typeof BUILTIN_IOC_NAMED_SET_IDS)[number];

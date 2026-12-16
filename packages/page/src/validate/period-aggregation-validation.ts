@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import type { Page } from '../page';
 import type { QueryDataSource } from '../query/data-source';
 import type { TypedError } from '../errors';
@@ -96,7 +97,7 @@ function sourceErrors(
   aggregation: Aggregation,
 ): TypedError[] {
   const query = source.source.query;
-  const path = `/dataSources/${id.replaceAll('~', '~0').replaceAll('/', '~1')}/source/query/periodAggregation`;
+  const path = `/dataSources/${escapePointer(id)}/source/query/periodAggregation`;
   if (!query.body || query.timeModes || query.queryModes) {
     return [issue(path, '期间聚合首版只支持普通指标查询，不与模式查询叠加')];
   }

@@ -1,3 +1,4 @@
+import { escapePointer, unescapePointer } from '../json-pointer';
 import type { Component, ReportHeaderComponent } from '../page-types';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import { ordinaryQuery } from '../period/time-mode';
@@ -12,7 +13,7 @@ import {
 } from '../query';
 import { canonicalizeJson } from '../canonical-json';
 import { dqeRecord } from '../query/dqe-object';
-import { record, pointer } from './inline-query-params';
+import { record } from './inline-query-params';
 import { resolvePageParams, type ParamResolutionIssue } from './resolve-page-params';
 import type { GroupedPageParams, PageParamValue, TextValue } from './page-param';
 import type { PageDocument } from '../page-document';
@@ -122,7 +123,7 @@ function walkText(value: unknown, path: string, visit: (text: string, path: stri
   } else if (record(value)) {
     for (const [key, child] of Object.entries(value)) {
       if (!structuralTextKeys.has(key)) {
-        walkText(child, `${path}/${pointer(key)}`, visit);
+        walkText(child, `${path}/${escapePointer(key)}`, visit);
       }
     }
   }
@@ -571,7 +572,7 @@ function originalQueryError(
       canonicalizeJson(restoreOriginalBody(next.query, selected, id)) !==
       canonicalizeJson(ordinaryQuery(previous.query).body)
     ) {
-      return fail('原值回填与已验证查询不等价', `/dataSources/${pointer(id)}`);
+      return fail('原值回填与已验证查询不等价', `/dataSources/${escapePointer(id)}`);
     }
   }
 }
@@ -584,7 +585,7 @@ function replaceExistingValue(root: unknown, path: string, value: unknown): bool
   const keys = path.slice(1).split('/');
   let target = root;
   for (const [index, segment] of keys.entries()) {
-    const key = segment.replaceAll('~1', '/').replaceAll('~0', '~');
+    const key = unescapePointer(segment);
     if (!target || typeof target !== 'object' || !Object.hasOwn(target, key)) {
       return false;
     }

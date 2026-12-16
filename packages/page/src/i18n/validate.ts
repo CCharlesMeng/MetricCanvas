@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import type { TypedError } from '../errors';
 import type { PageI18n, PageLocaleBundle } from '../schema/i18n';
 import { validatePartsTemplateTranslation } from './parts-template';
@@ -6,10 +7,6 @@ import { walkLocalizableTexts } from './traverse';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function escapePointer(segment: string): string {
-  return segment.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
 function schemaError(path: string, message: string): TypedError {

@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { computeOutputFields, type ComputeOperator } from '../compute';
 import { isInlineDataSource, type DataSource, type QueryDataSource } from '../query/data-source';
 import { isObjectDqeItem, objectOutputFields } from '../query/dqe-object';
@@ -20,7 +21,7 @@ import {
 } from '../query/result-field-contract';
 import { ordinaryQuery } from '../period/time-mode';
 import { objectQueryErrors } from './validate-object-query';
-import { dqeMetricNames, escapePointer, schemaError, stringArray, typedError } from './helpers';
+import { dqeMetricNames, schemaError, stringArray, typedError } from './helpers';
 
 export function inlineRowErrors(dataSource: DataSource, sourcePath: string): TypedError[] {
   if (!isInlineDataSource(dataSource)) {

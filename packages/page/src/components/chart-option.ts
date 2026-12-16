@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { walkDocumentComponents } from './component-walk';
 import type { TypedError } from '../errors';
 import type { JsonObject } from '../query/query-primitives';
@@ -72,7 +73,6 @@ const forbidden = new Set([
   'optionToContent',
   'renderItem',
 ]);
-const pointer = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const issue = (path: string, message: string): TypedError => ({
@@ -126,7 +126,7 @@ function jsonErrors(
     if (Array.isArray(value) && key === 'length') {
       continue;
     }
-    const at = `${path}/${pointer(key)}`;
+    const at = `${path}/${escapePointer(key)}`;
     if (descriptor.get || descriptor.set) {
       errors.push(issue(at, 'ECharts 配置不接受访问器属性'));
     } else {
@@ -265,7 +265,7 @@ function validateOptionTree(value: unknown, at: string, errors: TypedError[]): v
     return;
   }
   for (const [key, child] of Object.entries(value)) {
-    const childPath = `${at}/${pointer(key)}`;
+    const childPath = `${at}/${escapePointer(key)}`;
     validateOptionEntry(key, child, childPath, errors);
     validateOptionTree(child, childPath, errors);
   }
@@ -310,7 +310,7 @@ export function chartOptionErrorsFor(
   for (const key of Object.keys(option)) {
     if (!roots.has(key)) {
       errors.push(
-        issue(`${path}/${pointer(key)}`, `不支持的 ECharts 根入口：${key}；只开放呈现扩展`),
+        issue(`${path}/${escapePointer(key)}`, `不支持的 ECharts 根入口：${key}；只开放呈现扩展`),
       );
     }
   }

@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { aiSummaryErrors } from '../components/ai-summary';
 import { walkComponents } from '../components/component-walk';
 import { isInlineDataSource, isQueryDataSource } from '../query/data-source';
@@ -25,7 +26,7 @@ import {
   filterDependsOnErrors,
   hiddenHierarchyPickerErrors,
 } from './filters';
-import { escapePointer, schemaError } from './helpers';
+import { schemaError } from './helpers';
 import {
   detailViewErrors,
   queryPaginationErrors,

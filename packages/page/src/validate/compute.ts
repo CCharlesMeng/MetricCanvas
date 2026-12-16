@@ -1,8 +1,9 @@
+import { escapePointer } from '../json-pointer';
 import type { ComputeOperator } from '../compute';
 import type { DataSource } from '../query/data-source';
 import type { TypedError } from '../errors';
 import type { FieldDefinition } from '../fields/field';
-import { escapePointer, schemaError, typedError } from './helpers';
+import { schemaError, typedError } from './helpers';
 
 interface ComputeContext {
   fields: Record<string, FieldDefinition>;

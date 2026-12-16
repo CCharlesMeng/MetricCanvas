@@ -1,7 +1,7 @@
+import { escapePointer } from '../json-pointer';
 import {
   emitTextValue,
   emitUnit,
-  escapePointer,
   isRecord,
   type LocalizableVisitCallbacks,
   visitActions,

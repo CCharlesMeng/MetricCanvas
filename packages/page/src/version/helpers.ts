@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { walkDocumentComponents } from '../components/component-walk';
 import { collectFilterTextValueReferences } from '../filters/filter-text-value';
 import { collectTextValueReferences } from '../params/page-param';
@@ -40,10 +41,6 @@ export function nonEmptyArray(value: unknown): boolean {
 
 export function props(component: Json): Json | undefined {
   return record(component.props);
-}
-
-export function escapePointer(segment: string): string {
-  return segment.replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
 export function dataSourcePaths(

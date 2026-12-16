@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { ordinaryQuery } from '../query/query-selection';
 import { dqeRecord, type ObjectTimeFormat, objectDateBoundary } from '../query/dqe-object';
 import type { TypedError } from '../errors';
@@ -146,7 +147,7 @@ function visitReferences(
   for (const [key, child] of Object.entries(value)) {
     visitReferences(
       child,
-      `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`,
+      `${path}/${escapePointer(key)}`,
       allowed,
       errors,
     );

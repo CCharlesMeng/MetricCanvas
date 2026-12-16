@@ -1,3 +1,4 @@
+import { unescapePointer } from './json-pointer';
 /**
  * Pure derivation of the strict authoring JSON Schema (`pageAuthoringSchema`)
  * from the runtime-compatible `pageSchema` (Zod single source of truth).
@@ -27,7 +28,7 @@ function refDefinitionName(ref: unknown): string | undefined {
   if (raw.includes('/')) {
     return undefined;
   }
-  return raw.replaceAll('~1', '/').replaceAll('~0', '~');
+  return unescapePointer(raw);
 }
 
 function isDeprecatedNode(

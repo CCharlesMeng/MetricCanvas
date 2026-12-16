@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import {
   tableHeaderParamReferences,
   tableHeaderParamDeclarationErrors,
@@ -391,8 +392,4 @@ export function matchesParamDeclaration(
 
 function schemaError(path: string, message: string): TypedError {
   return { type: 'SCHEMA_ERROR', path, message };
-}
-
-function escapePointer(segment: string): string {
-  return segment.replaceAll('~', '~0').replaceAll('/', '~1');
 }

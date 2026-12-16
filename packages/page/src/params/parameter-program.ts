@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import {
   extractPageParams,
@@ -113,7 +114,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
             'hierarchyFilter',
           ].includes(key)
         ) {
-          visit(v, `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
+          visit(v, `${path}/${escapePointer(key)}`);
         }
       }
     }

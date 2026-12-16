@@ -1,8 +1,9 @@
+import { escapePointer } from '../../json-pointer';
 import { hasAiSummaryBody } from '../../components/ai-summary';
 import { resolveDataSourceFields } from '../../query/data-source';
 import type { Component } from '../../page';
 import type { ComponentValidationContext } from '../bindings';
-import { escapePointer, schemaError } from '../helpers';
+import { schemaError } from '../helpers';
 
 function checkAiSummaryRelatedEntry(
   ctx: ComponentValidationContext,

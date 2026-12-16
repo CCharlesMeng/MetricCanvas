@@ -1,8 +1,9 @@
+import { escapePointer } from '../../json-pointer';
 import { chartConstantErrors } from '../chart-value-validation';
 import type { TypedError } from '../../errors';
 import type { Component, Page } from '../../page';
 import type { ComponentValidationContext } from '../bindings';
-import { escapePointer, schemaError } from '../helpers';
+import { schemaError } from '../helpers';
 import {
   validateCategoryBreakdown,
   validateFieldText,

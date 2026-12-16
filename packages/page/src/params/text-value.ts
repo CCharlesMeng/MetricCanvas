@@ -1,3 +1,4 @@
+import { escapePointer, unescapePointer } from '../json-pointer';
 import { setOwnEntry } from '../own-entry';
 import { headerDeclarations } from '../ioc/header-binding';
 import { chartOptionScopes } from '../components/chart-option';
@@ -114,7 +115,7 @@ export function applyResolvedTextPaths<T>(page: T, entries: readonly ResolvedTex
     const segments = entry.path
       .slice(1)
       .split('/')
-      .map((seg): string => seg.replaceAll('~1', '/').replaceAll('~0', '~'));
+      .map((seg): string => unescapePointer(seg));
     projected = replaceAtPointer(projected, segments, 0, entry.value);
   }
   return projected as T;
@@ -184,7 +185,7 @@ function resolveTexts(
   function visitObject(obj: Record<string, unknown>, path: string): Record<string, unknown> {
     const next: Record<string, unknown> = {};
     for (const [key, child] of Object.entries(obj)) {
-      const escaped = key.replaceAll('~', '~0').replaceAll('/', '~1');
+      const escaped = escapePointer(key);
       const item = visit(child, `${path}/${escaped}`);
       if (item !== ABSENT) {
         setOwnEntry(next, key, item);

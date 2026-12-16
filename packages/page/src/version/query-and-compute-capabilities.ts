@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import { walkDocumentComponents } from '../components/component-walk';
 import { dqeRecord, isObjectDqeItem } from '../query/dqe-object';
 import { periodCapabilityPaths, quarterQueryCapabilityPaths } from '../period/period-capability';
@@ -9,7 +10,6 @@ import { hasNumericDimensionMeasure } from '../query/query-output-measures';
 import {
   arrayValue,
   dataSourcePaths,
-  escapePointer,
   filterPaths,
   has,
   nonEmptyArray,

@@ -1,3 +1,4 @@
+import { escapePointer } from '../json-pointer';
 import type { TimeMode } from '../filters/filter-types';
 import { isObjectDqeItem, objectOutputFields } from '../query/dqe-object';
 import { fieldSelectionIds } from '../fields/field-selection';
@@ -62,7 +63,7 @@ function caseErrors(selection: QueryModes, path: string): TypedError[] {
     }
   }
   for (const [key, leaf] of Object.entries(selection.cases)) {
-    const location = `${path}/cases/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+    const location = `${path}/cases/${escapePointer(key)}`;
     if (Object.hasOwn(leaf.filterBindings, selection.filterId)) {
       errors.push(issue(location, '查询模式选择器不能同时作为该case的DQE谓词'));
     }

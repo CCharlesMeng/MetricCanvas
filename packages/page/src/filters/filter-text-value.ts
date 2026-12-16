@@ -1,3 +1,4 @@
+import { escapePointer, unescapePointer } from '../json-pointer';
 import { chartOptionScopes } from '../components/chart-option';
 import type { TypedError } from '../errors';
 import type { DimensionFilterDeclaration, FilterDeclaration } from './filter';
@@ -124,7 +125,7 @@ export function collectFilterTextValueReferences(document: unknown): FilterTextV
       value.forEach((child: unknown, index): void => visit(child, `${path}/${index}`));
     } else if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) {
-        visit(child, `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);
+        visit(child, `${path}/${escapePointer(key)}`);
       }
     }
   }
@@ -201,7 +202,7 @@ export function applyFilterTextValues<T>(
     const keys = (composition?.path ?? path)
       .slice(1)
       .split('/')
-      .map((key): string => key.replaceAll('~1', '/').replaceAll('~0', '~'));
+      .map((key): string => unescapePointer(key));
     projected = replace(projected, keys, text);
   }
   return projected as T;

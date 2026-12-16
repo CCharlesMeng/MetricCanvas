@@ -1,3 +1,4 @@
+import { escapePointer, unescapePointer } from '../json-pointer';
 import { fieldSlot, type FieldBinding } from '../fields/field';
 import type { TableColumn, TableColumnNode } from '../page-types';
 import { walkDocumentComponents } from '../components/component-walk';
@@ -78,7 +79,7 @@ function documentValueAt(document: unknown, path: string): unknown {
     .slice(1)
     .reduce<unknown>(
       (node, key): unknown =>
-        record(node)?.[key.replaceAll('~1', '/').replaceAll('~0', '~')] ??
+        record(node)?.[unescapePointer(key)] ??
         (Array.isArray(node) ? node[Number(key)] : undefined),
       document,
     );
@@ -89,7 +90,7 @@ export function columnSelectionLevelPaths(document: unknown): string[] {
       ([id, write]): string[] =>
         record(write)?.level === undefined
           ? []
-          : [`${path}/writes/${id.replaceAll('~', '~0').replaceAll('/', '~1')}/level`],
+          : [`${path}/writes/${escapePointer(id)}/level`],
     ),
   );
 }
