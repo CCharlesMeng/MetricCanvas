@@ -1,5 +1,5 @@
-import { DqeGatewayError } from '@metriccanvas/data-execution/dqe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DqeGatewayError } from '@metriccanvas/data-execution/dqe';
 
 type RuntimeModule = typeof import('@metriccanvas/data-execution/runtime');
 type DebugWarn = RuntimeModule['debugWarn'];

@@ -1,7 +1,7 @@
-import { it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { it, expect } from 'vitest';
 import { compile } from 'svelte/compiler';
 import { build } from 'esbuild';
 import { render } from 'svelte/server';

@@ -1,6 +1,6 @@
+import { z } from 'zod';
 import { conditionZ, visibilityShape } from '../condition';
 import { navigationTargetZ } from '../navigation';
-import { z } from 'zod';
 import { componentIdZ, idZ, componentLayoutZ, nonEmptyTextValueZ, textValueZ } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 

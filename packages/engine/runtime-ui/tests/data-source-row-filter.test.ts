@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import {
   cloneValueSets,
   filterDataSourceRows,
@@ -14,7 +15,6 @@ import {
   type Row,
   type TableComponent,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it } from 'vitest';
 import type { DimensionValuesSnapshot } from '../../runtime/src';
 import { exportComponentData } from '../src/export/export-render-state';
 import {

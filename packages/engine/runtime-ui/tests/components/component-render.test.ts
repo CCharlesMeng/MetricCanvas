@@ -1,5 +1,5 @@
-import { type Component, isDataComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
+import { type Component, isDataComponent } from '@metriccanvas/page/internal';
 import {
   COMPONENT_HOST_POLICIES,
   type ComponentHostPolicyMap,

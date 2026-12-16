@@ -480,77 +480,77 @@ describe('surface/page-lifecycle', (): void => {
 });
 
 function groupedFilterDocument(): unknown {
-    const base = validInlineDocument();
-    return {
-      ...base,
-      filters: [
-        {
-          id: 'metric',
-          type: 'dimension',
-          dimension: 'region',
-          label: '指标',
-          default: ['revenue'],
-        },
-      ],
-      dataSources: {
-        sales: {
-          fields: {
-            amount: {
-              type: 'number',
-              role: 'measure',
-              nullable: false,
-              label: '金额',
-              queryField: 'amount',
-            },
+  const base = validInlineDocument();
+  return {
+    ...base,
+    filters: [
+      {
+        id: 'metric',
+        type: 'dimension',
+        dimension: 'region',
+        label: '指标',
+        default: ['revenue'],
+      },
+    ],
+    dataSources: {
+      sales: {
+        fields: {
+          amount: {
+            type: 'number',
+            role: 'measure',
+            nullable: false,
+            label: '金额',
+            queryField: 'amount',
           },
-          source: {
-            type: 'query',
-            query: {
-              language: 'dqe',
-              filterBindings: {
-                metric: { target: 'dimension', queryField: 'region' },
-              },
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: [],
-                    output_metrics: ['amount'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
+        },
+        source: {
+          type: 'query',
+          query: {
+            language: 'dqe',
+            filterBindings: {
+              metric: { target: 'dimension', queryField: 'region' },
+            },
+            body: {
+              dsl_list: [
+                {
+                  output_dims: [],
+                  output_metrics: ['amount'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
+              ],
             },
           },
         },
       },
-      sectionGroups: [
-        { id: 'a', label: 'A', sectionIds: ['sec-1'] },
-        { id: 'b', label: 'B', sectionIds: ['sec-2'] },
-      ],
-      sections: [
-        {
-          id: 'sec-1',
-          components: [
-            {
-              id: 'fg-1',
-              type: 'filterGroup',
-              layout: { span: 6 },
-              props: {
-                filterId: 'metric',
-                options: [
-                  { label: '收入', value: 'revenue' },
-                  { label: '订单', value: 'orders' },
-                ],
-              },
+    },
+    sectionGroups: [
+      { id: 'a', label: 'A', sectionIds: ['sec-1'] },
+      { id: 'b', label: 'B', sectionIds: ['sec-2'] },
+    ],
+    sections: [
+      {
+        id: 'sec-1',
+        components: [
+          {
+            id: 'fg-1',
+            type: 'filterGroup',
+            layout: { span: 6 },
+            props: {
+              filterId: 'metric',
+              options: [
+                { label: '收入', value: 'revenue' },
+                { label: '订单', value: 'orders' },
+              ],
             },
-            ...base.sections[0].components,
-          ],
-        },
-        {
-          id: 'sec-2',
-          components: [{ ...base.sections[0].components[0], id: 'tbl-2' }],
-        },
-      ],
-    };
+          },
+          ...base.sections[0].components,
+        ],
+      },
+      {
+        id: 'sec-2',
+        components: [{ ...base.sections[0].components[0], id: 'tbl-2' }],
+      },
+    ],
+  };
 }

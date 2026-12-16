@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { onDestroy, untrack, setContext, getContext } from 'svelte';
   import { filterDataSourceSnapshot } from '@metriccanvas/data-execution/runtime';
   import { projectSnapshotRows, setOwnEntry } from '@metriccanvas/page/internal';
-  import { onDestroy, untrack, setContext, getContext } from 'svelte';
   import { compilePresentation } from '../../../runtime/src/internal';
   import {
     DISPLAY_DICTIONARIES_CONTEXT,

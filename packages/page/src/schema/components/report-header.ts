@@ -1,5 +1,5 @@
-import { visibilityShape } from '../condition';
 import { z } from 'zod';
+import { visibilityShape } from '../condition';
 import { idZ, componentIdZ, componentLayoutZ, nonEmptyTextValueZ, textValueZ } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 

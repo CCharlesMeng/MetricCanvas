@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
 import { pageFilesById } from '../../../../../tools/scripts/page-files.mjs';
 import { iocHeaderDeclaration, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
 import type { DimensionValuesSnapshot } from '../../../runtime/src';

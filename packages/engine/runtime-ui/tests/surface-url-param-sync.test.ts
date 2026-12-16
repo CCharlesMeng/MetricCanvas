@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page';
 import {
   derivePageCapabilities,
@@ -5,7 +6,6 @@ import {
   type NavigationTarget,
   type PageParamValue,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
 import { createFilterState } from '../../runtime/src';
 import type { OfficeNavigationInput } from '../src/ioc-header/office-navigation';
 import { decideFilterSearch } from '../src/surface/filter-search-policy';

@@ -1,6 +1,6 @@
+import { describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page';
 import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
 import { ExportViewError, type PageSnapshotStream } from '../../runtime/src';
 import { createExportController, type ExportTaskState } from '../src/export/task-lifecycle';
 import {

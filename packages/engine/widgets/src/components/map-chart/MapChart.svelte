@@ -1,8 +1,8 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { getContext } from 'svelte';
   import { automaticMapFocus, type OrganizationSelection } from './auto-focus';
   import { resolveComponentValue } from '../../shared/component-value';
-  import { getContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   import type { MapChartProps, Row } from '@metriccanvas/page/internal';

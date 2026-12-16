@@ -1,5 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { setContext, untrack } from 'svelte';
   import { REGION_MAP_CONTEXT, type MapViewport, type RegionMapContext } from '../region-map';
   import { compilePresentation } from '../../../runtime/src/internal';
   import { PRESENTATION_CONTEXT } from '../surface/context-keys';
@@ -22,7 +23,6 @@
   import { resolvedIocHeader } from '../ioc-header/model';
   import { placeHeaderFilterRows, selectHeaderFilters } from '../ioc-header/filter-groups';
   import { visibleFilterDeclarations } from '../filters/filter-bar';
-  import { setContext, untrack } from 'svelte';
   import { projectFieldSelections, type Component } from '@metriccanvas/page/internal';
   import { headerPeriod } from '../report-date-header';
   import {

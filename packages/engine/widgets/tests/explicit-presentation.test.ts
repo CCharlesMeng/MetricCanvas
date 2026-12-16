@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { init } from 'echarts';
 import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-data';
 import {
   type ValueColor,
@@ -10,7 +11,6 @@ import { barOption } from '../src/components/bar-chart/options';
 import { lineOption } from '../src/components/line-chart/options';
 import { CHART_FONT_FAMILY, withChartTextStyle } from '../src/shared/charts/chart-option';
 import { cartesianFrame, pointValueLabel } from '../src/shared/charts/chart-presentation';
-import { init } from 'echarts';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 import type { FieldValue } from '@metriccanvas/page/internal';
 

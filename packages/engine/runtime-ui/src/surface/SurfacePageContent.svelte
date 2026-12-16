@@ -1,5 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import { setContext } from 'svelte';
   import type { Page } from '@metriccanvas/page';
   import {
     type Component,
@@ -7,7 +8,6 @@
     formatUiMessage,
     resolvePageCompatibility,
   } from '@metriccanvas/page/internal';
-  import { setContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import ComponentRenderer from '../component-dispatch/ComponentRenderer.svelte';
   import type { RuntimeSurfaceProps } from '../composition-types';

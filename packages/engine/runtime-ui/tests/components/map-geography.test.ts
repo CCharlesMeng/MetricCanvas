@@ -1,5 +1,5 @@
-import { automaticMapFocus } from '../../../widgets/src/components/map-chart/auto-focus';
 import { describe, it, expect } from 'vitest';
+import { automaticMapFocus } from '../../../widgets/src/components/map-chart/auto-focus';
 import { mapGeographyZ } from '../../../../page/src/schema/map-geography';
 import { hasRegionMapRouting, resolveRegionMapViewport, selectedViewport } from '../../src/region-map';
 import { mapRows, resolvePlacement } from '../../../widgets/src/components/map-chart/geography';

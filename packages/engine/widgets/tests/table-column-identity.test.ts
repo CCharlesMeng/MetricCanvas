@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import {
   type FieldValue,
   type TableProps,
@@ -7,7 +8,6 @@ import {
   resolveDataSourceFields,
   type FieldBinding,
 } from '@metriccanvas/page/internal';
-import { describe, expect, it } from 'vitest';
 import { buildTableColumnLayout } from '../src/components/table/header/columns';
 import { alignTableRows, alignedFieldValue } from '../src/components/table/model/rows';
 import type { NamedDataSlots } from '../src/shared/component-data';

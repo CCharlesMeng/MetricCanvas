@@ -1,5 +1,5 @@
-import { interactionShape } from './condition';
 import { z } from 'zod';
+import { interactionShape } from './condition';
 import { fieldNameZ, idZ } from './primitives';
 
 export const navigationBindingZ = z.discriminatedUnion('source', [

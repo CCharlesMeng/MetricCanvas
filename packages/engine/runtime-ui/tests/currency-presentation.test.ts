@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import {
   type Page,
@@ -10,7 +11,6 @@ import { initialFilterValues } from '../../runtime/src/filter-state';
 import { createTableController } from '../src/table/controller';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
-import ExcelJS from 'exceljs';
 import { type FixtureBatch, requiredFixture } from '../../runtime/tests/required-fixture';
 
 type CurrencyRow = {

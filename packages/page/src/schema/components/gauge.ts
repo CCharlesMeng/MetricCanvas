@@ -1,6 +1,6 @@
+import { z } from 'zod';
 import { fieldValueSourceZ, constantValueSourceZ, chartEmptyBehaviorZ } from '../chart-value';
 import { visibilityShape } from '../condition';
-import { z } from 'zod';
 import {
   componentIdZ,
   componentLayoutZ,

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { crc32, inflateSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
 import { createPngEncoder, validatePngSize } from '../src/report-export/report-png-encoder';
 import { reportExportFilename } from '../src/report-export/report-export-context';
 

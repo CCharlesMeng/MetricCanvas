@@ -1,3 +1,5 @@
+import ExcelJS from 'exceljs';
+import { expect, it } from 'vitest';
 import {
   createSourceProgram,
   initialFilterValues,
@@ -15,8 +17,6 @@ import {
   type TableComponent,
   tableLeafColumns,
 } from '@metriccanvas/page/internal';
-import ExcelJS from 'exceljs';
-import { expect, it } from 'vitest';
 import fixture from '../../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { executeTableEnhancements } from '../../../../../tools/dqe-sim/src/table-enhancements';
 import {

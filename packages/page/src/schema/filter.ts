@@ -1,5 +1,5 @@
-import { interactionShape, visibilityShape } from './condition';
 import { z } from 'zod';
+import { interactionShape, visibilityShape } from './condition';
 import { fieldNameZ, idZ, textValueZ } from './primitives';
 const interaction = {
   hint: textValueZ.optional(),

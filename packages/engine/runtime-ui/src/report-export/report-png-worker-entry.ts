@@ -43,13 +43,36 @@ function encodeSingleBitmap(data: Extract<PngWorkerRequest, { kind: 'single' }>)
       assertPngByteLimit(blob.size);
       port.postMessage({ id: data.id, kind: 'file', blob });
     })
-    .catch((cause): void => {
+    .catch((cause: unknown): void => {
       postWorkerError(data.id, cause);
     })
     .finally((): void => {
       canvas.width = 0;
       canvas.height = 0;
     });
+}
+
+function appendBitmap(data: Extract<PngWorkerRequest, { kind: 'bitmap' }>): void {
+  try {
+    if (!encoder || data.top !== encoder.rows || data.bitmap.width !== width) {
+      throw Error('图片像素块顺序或宽度无效');
+    }
+    // Read at most 32 RGBA rows, independent of the report's full height.
+    const canvas = new OffscreenCanvas(width, Math.min(32, data.bitmap.height));
+    try {
+      const context = requireContext(canvas, true);
+      for (let top = 0; top < data.bitmap.height; top += canvas.height) {
+        const count = Math.min(canvas.height, data.bitmap.height - top);
+        context.drawImage(data.bitmap, 0, top, width, count, 0, 0, width, count);
+        encoder.push(context.getImageData(0, 0, width, count).data, count);
+      }
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } finally {
+    data.bitmap.close();
+  }
 }
 
 port.onmessage = ({ data }): void => {
@@ -65,26 +88,7 @@ port.onmessage = ({ data }): void => {
       width = data.width;
       encoder = createPngEncoder(width, data.height);
     } else if (data.kind === 'bitmap') {
-      try {
-        if (!encoder || data.top !== encoder.rows || data.bitmap.width !== width) {
-          throw Error('图片像素块顺序或宽度无效');
-        }
-        // Read at most 32 RGBA rows, independent of the report's full height.
-        const canvas = new OffscreenCanvas(width, Math.min(32, data.bitmap.height));
-        try {
-          const context = requireContext(canvas, true);
-          for (let top = 0; top < data.bitmap.height; top += canvas.height) {
-            const count = Math.min(canvas.height, data.bitmap.height - top);
-            context.drawImage(data.bitmap, 0, top, width, count, 0, 0, width, count);
-            encoder.push(context.getImageData(0, 0, width, count).data, count);
-          }
-        } finally {
-          canvas.width = 0;
-          canvas.height = 0;
-        }
-      } finally {
-        data.bitmap.close();
-      }
+      appendBitmap(data);
     } else {
       if (!encoder) {
         throw Error('图片任务未初始化');

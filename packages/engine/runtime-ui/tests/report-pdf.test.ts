@@ -1,5 +1,5 @@
-import { reportExportScale } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
+import { reportExportScale } from '@metriccanvas/page/internal';
 import {
   reportExportButtons,
   reportExportFilename,

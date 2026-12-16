@@ -7,6 +7,7 @@
    * `registry.ts` 在编译期约束;新增 `Component['type']` 未登记时
    * `pnpm check` 直接失败。本身零状态:数据槽、宿主态与交互回调全部由统一运行时传入。
    */
+  import { getContext, type Snippet } from 'svelte';
   import {
     tabChildren,
     type Component,
@@ -15,7 +16,6 @@
     type TabContainerComponent,
   } from '@metriccanvas/page/internal';
   import { Button } from '@metriccanvas/ui';
-  import { getContext, type Snippet } from 'svelte';
   import type { PageDataSnapshots } from '../../../runtime/src';
   import {
     CompositeCard,
