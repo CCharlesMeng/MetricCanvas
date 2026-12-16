@@ -23,7 +23,7 @@ import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v31';
+export const RULESET_VERSION = 'r10-v32';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
