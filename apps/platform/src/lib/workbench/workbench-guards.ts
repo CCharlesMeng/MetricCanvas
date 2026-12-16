@@ -13,6 +13,7 @@ export interface WorkbenchGuardContext {
   store: WorkbenchStore;
   taskUrl?: URL;
   services: PlatformServices;
+  getActive?: () => boolean;
 }
 
 export function hasUnsavedWorkbenchWork(
@@ -85,6 +86,9 @@ function createLeaveGuard(
 
   return (destination): boolean | Promise<boolean> => {
     if (isDisposed()) {
+      return true;
+    }
+    if (destination !== undefined && ctx.getActive && !ctx.getActive()) {
       return true;
     }
     if (checking || store.confirmationsClosed || store.confirmations.pending !== null) {

@@ -15,6 +15,7 @@
   import { usePlatformServices } from '../integration/services';
   import type { AssetSummary } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
+  import { formatManagementDate } from './management-date';
 
   const services = usePlatformServices();
   const { pageAssets } = services;
@@ -97,11 +98,10 @@
             list.scrollTop,
             (document.activeElement as HTMLElement)?.dataset.assetFocus ?? null,
           );
-          return true;
         } catch (cause) {
-          error = formatAssetViewError(cause, 'directory');
-          return false;
+          console.warn('[MetricCanvas][management] 记录目录浏览位置失败，已跳过并继续跳转：', cause);
         }
+        return true;
       },
       (): false => false,
     );
@@ -112,24 +112,7 @@
     };
   });
 
-  function displayDate(value: string): string {
-    if (!value) {
-      return '—';
-    }
-    const date = new Date(value);
-    return Number.isNaN(date.valueOf())
-      ? value
-      : new Intl.DateTimeFormat('zh-CN', {
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        })
-          .format(date)
-          .replaceAll('/', '-');
-  }
+  const displayDate = formatManagementDate;
 
   async function load(): Promise<void> {
     const id = ++request;

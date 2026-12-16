@@ -50,6 +50,7 @@ test('workbench selects components, edits properties, previews working vs saved 
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
   );
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
 
   const orderItems = page.locator('[data-order-component]');
   await expect(orderItems.first()).toBeVisible();
@@ -116,6 +117,7 @@ test('workbench supports multi-step undo and redo with button states', async ({
   const redoButton = page.getByRole('button', { name: '重做下一步', exact: true });
   await expect(undoButton).toBeDisabled();
   await expect(redoButton).toBeDisabled();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
 
   const orderItems = page.locator('[data-order-component]');
   await expect(orderItems.first()).toBeVisible();
@@ -177,6 +179,7 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
   );
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await page.locator('[data-order-component="region-tokens-bar-chart"]').click();
 
   const styleCollapse = page.getByRole('button', { name: '样式', exact: true });

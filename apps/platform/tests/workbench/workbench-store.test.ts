@@ -24,7 +24,15 @@ import {
   dispatchWorkbenchAuthoringIntent,
   readWorkbenchSavedPreview,
 } from '../../src/lib/workbench/workbench-actions';
-import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
+import {
+  CHAT_WIDTH_DEFAULT,
+  CHAT_WIDTH_MAX,
+  CHAT_WIDTH_MIN,
+  WorkbenchStore,
+} from '../../src/lib/workbench/workbench-store.svelte';
+import { startWorkbenchAutoSave } from '../../src/lib/workbench/workbench-autosave';
+import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
+import { buildWorkbenchNotices } from '../../src/lib/workbench/workbench-notices';
 import documentFixture from './fixtures/document-edit.json';
 import { requireFixtureValue } from '../support/require-fixture-value';
 
@@ -59,7 +67,12 @@ function setupStore(options?: { settingsOpen?: boolean }): StoreFixture {
     capabilities: confirmedPageAssetCapabilities,
     getLatest: vi.fn(async (): Promise<PageRevision> => revision),
     getRevision: vi.fn(async (): Promise<PageRevision> => revision),
-    saveRevision: vi.fn(async (): Promise<PageRevision> => fixtureRevision('r2', 2, true)),
+    saveRevision: vi.fn(
+      async (_pageId, input): Promise<PageRevision> => ({
+        ...fixtureRevision('r2', 2, true),
+        document: structuredClone(input.document) as PageRevision['document'],
+      }),
+    ),
   };
   const coordinator = createAuthoringCoordinator({
     port,
@@ -154,15 +167,25 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     expect(store.previewRef).toBeNull();
 
     expect(store.chatCollapsed).toBe(false);
-    expect(store.inspectorCollapsed).toBe(false);
+    expect(store.inspectorCollapsed).toBe(true);
+    expect(store.chatWidth).toBe(CHAT_WIDTH_DEFAULT);
+    store.setChatWidth(560, 1400);
+    expect(store.chatWidth).toBe(560);
+    store.setChatWidth(999, 1400);
+    expect(store.chatWidth).toBe(CHAT_WIDTH_MAX);
+    store.setChatWidth(100, 1400);
+    expect(store.chatWidth).toBe(CHAT_WIDTH_MIN);
+    store.resetChatWidth();
+    expect(store.chatWidth).toBe(CHAT_WIDTH_DEFAULT);
+
     store.toggleChatPanel();
     store.toggleInspectorPanel();
     expect(store.chatCollapsed).toBe(true);
-    expect(store.inspectorCollapsed).toBe(true);
+    expect(store.inspectorCollapsed).toBe(false);
     store.toggleChatPanel();
     store.toggleInspectorPanel();
     expect(store.chatCollapsed).toBe(false);
-    expect(store.inspectorCollapsed).toBe(false);
+    expect(store.inspectorCollapsed).toBe(true);
 
     expect(store.mobilePanel).toBeNull();
     store.toggleMobilePanel('chat');
@@ -469,5 +492,54 @@ describe('工作台工作副本与保存状态', (): void => {
     expect(store.currentDraft).toBe(original);
     unsubscribe();
     coordinator.dispose();
+  });
+
+  it('每 30s 静默自动保存未保存修改，且不弹出保存成功横幅', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { coordinator, store, revision, port, unsubscribe } = setupStore();
+      await coordinator.load(revision.pageId);
+      const stop = startWorkbenchAutoSave({
+        store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        now: (): Date => new Date(2026, 11, 16, 17, 52, 0),
+      });
+
+      // Clean document: advancing 30s does not trigger save.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).not.toHaveBeenCalled();
+
+      // Edit title -> dirty -> 30s triggers silent auto-save.
+      commitWorkbenchPageTitle(store, '自动保存标题');
+      expect(store.authoring.dirty).toBe(true);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).toHaveBeenCalledTimes(1);
+      expect(store.authoring.dirty).toBe(false);
+      expect(store.silentAutoSave).toBe(true);
+      expect(store.autoSavedLabel).toBe('已自动保存 17:52');
+
+      // Banner is suppressed during silent auto-save.
+      const suppressed = buildWorkbenchNotices({
+        authoring: store.authoring,
+        saveNotice: store.saveNotice,
+        saveError: '',
+        editError: '',
+        suppressSavedNotice: store.silentAutoSave,
+      });
+      expect(suppressed).toEqual([]);
+
+      // Manual save resets silent mode so explicit save feedback still renders.
+      commitWorkbenchPageTitle(store, '手动保存标题');
+      await executeWorkbenchSaveRevision(store);
+      expect(store.silentAutoSave).toBe(false);
+      expect(store.autoSavedLabel).toBe('');
+
+      stop();
+      unsubscribe();
+      coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

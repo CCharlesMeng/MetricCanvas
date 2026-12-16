@@ -25,6 +25,7 @@ import { previewParameterPage } from '../publishing/preview-parameter-page';
 import { type AuthoringPort, createAuthoringCoordinator } from './authoring-coordinator';
 import { createIndexedAuthoringStorage } from './authoring-storage';
 import type { DurableAuthoringState, StableSavePort } from './authoring-sync';
+import { startWorkbenchAutoSave } from '../workbench-autosave';
 import { registerWorkbenchGuards } from '../workbench-guards';
 import { setupWorkbenchDialogueAndListeners } from '../workbench-listeners';
 import { registerWorkbenchShortcuts } from '../workbench-shortcut-bindings';
@@ -307,6 +308,13 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
     setupRecoveryAndSync(ctx, lifetime);
     setupInstanceAndPublication(ctx, lifetime);
     setupWorkbenchDialogueAndListeners(ctx, lifetime, readRuntimeIdentity(ctx.services.session.readConfig));
+    lifetime.defer(
+      startWorkbenchAutoSave({
+        store: ctx.store,
+        stableSavePort: ctx.stableSavePort,
+        isDisposed: lifetime.isDisposed,
+      }),
+    );
     lifetime.defer(registerWorkbenchShortcuts(ctx, lifetime.isDisposed));
   });
 }

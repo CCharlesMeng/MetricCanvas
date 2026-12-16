@@ -21,6 +21,7 @@
     saveNotice,
     saveError,
     editError,
+    suppressSavedNotice = false,
     manageHref,
     onCheckRecovery,
     onPreviewRecovery,
@@ -36,6 +37,7 @@
     saveNotice: string;
     saveError: string;
     editError: string;
+    suppressSavedNotice?: boolean;
     manageHref: string;
     onCheckRecovery: () => void;
     onPreviewRecovery: (ref: DraftRef) => void;
@@ -49,6 +51,7 @@
       saveError,
       editError,
       stableSaveDelivery,
+      suppressSavedNotice,
     }),
   );
 </script>

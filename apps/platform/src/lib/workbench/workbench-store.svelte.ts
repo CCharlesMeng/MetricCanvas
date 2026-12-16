@@ -156,6 +156,18 @@ export function readSelectedFieldRows(
  * Svelte 5 响应式工作台状态容器：集中持有会话快照、弹窗/预览/选区状态与派生投影，
  * 替代 `PageAuthoringWorkbench.svelte` 中散落的 `$state` 与 40+ getter/setter 回调袋子。
  */
+export const CHAT_WIDTH_DEFAULT = 400;
+export const CHAT_WIDTH_MIN = 280;
+export const CHAT_WIDTH_MAX = 720;
+
+export function clampChatWidth(width: number, containerWidth?: number): number {
+  const dynamicMax =
+    containerWidth && containerWidth > CHAT_WIDTH_MIN
+      ? Math.max(CHAT_WIDTH_MIN, Math.min(CHAT_WIDTH_MAX, Math.floor(containerWidth * 0.6)))
+      : CHAT_WIDTH_MAX;
+  return Math.round(Math.min(dynamicMax, Math.max(CHAT_WIDTH_MIN, width)));
+}
+
 export class WorkbenchStore {
   readonly confirmations: WorkbenchConfirmations;
   confirmationsClosed = false;
@@ -197,8 +209,11 @@ export class WorkbenchStore {
   historyOpen = $state(false);
   settingsOpen = $state(false);
   chatCollapsed = $state(false);
-  inspectorCollapsed = $state(false);
+  chatWidth = $state(CHAT_WIDTH_DEFAULT);
+  inspectorCollapsed = $state(true);
   mobilePanel = $state<'chat' | 'inspector' | null>(null);
+  silentAutoSave = $state(false);
+  autoSavedLabel = $state('');
 
   previewRef = $state.raw<DraftRef | null>(null);
   savedPreviewTitle = $state('');
@@ -305,6 +320,14 @@ export class WorkbenchStore {
 
   toggleChatPanel(): void {
     this.chatCollapsed = !this.chatCollapsed;
+  }
+
+  setChatWidth(width: number, containerWidth?: number): void {
+    this.chatWidth = clampChatWidth(width, containerWidth ?? this.workbenchElement?.clientWidth);
+  }
+
+  resetChatWidth(): void {
+    this.chatWidth = CHAT_WIDTH_DEFAULT;
   }
 
   toggleInspectorPanel(): void {

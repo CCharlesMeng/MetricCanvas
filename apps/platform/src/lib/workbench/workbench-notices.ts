@@ -54,6 +54,7 @@ export interface WorkbenchNoticeInput {
   saveError: string;
   editError: string;
   stableSaveDelivery?: StableSavePort['delivery'];
+  suppressSavedNotice?: boolean;
 }
 
 export type WorkbenchErrorScene = 'load' | 'save' | 'edit';
@@ -289,6 +290,7 @@ function buildSyncFailureNotice(
 function buildSyncNotice(
   authoring: AuthoringSnapshot,
   stableSaveDelivery?: StableSavePort['delivery'],
+  suppressSavedNotice = false,
 ): WorkbenchNotice | null {
   const sync = authoring.sync;
   if (!sync) {
@@ -312,6 +314,9 @@ function buildSyncNotice(
   }
   if (!authoring.dirty && sync.lastSaved) {
     const published = sync.lastSaved.revision?.isDraft === false;
+    if (!published && suppressSavedNotice) {
+      return null;
+    }
     return {
       id: published ? 'sync-published' : 'sync-saved',
       type: 'success',
@@ -327,6 +332,7 @@ function buildDirectSaveNotice(
   authoring: AuthoringSnapshot,
   saveNotice: string,
   hasSyncNotice: boolean,
+  suppressSavedNotice = false,
 ): WorkbenchNotice | null {
   const save = authoring.save;
   if (save?.status === 'unknown' && !hasSyncNotice) {
@@ -353,7 +359,7 @@ function buildDirectSaveNotice(
       action: actionForError(raw, 'save', { label: '重试保存', kind: 'save', primary: true }),
     };
   }
-  if (saveNotice && !hasSyncNotice) {
+  if (saveNotice && !hasSyncNotice && !suppressSavedNotice) {
     return {
       id: 'direct-save-success',
       type: 'success',
@@ -424,11 +430,17 @@ function buildEditErrorNotice(editError: string, hasUnsavedWork: boolean): Workb
 
 export function buildWorkbenchNotices(input: WorkbenchNoticeInput): WorkbenchNotice[] {
   const notices: WorkbenchNotice[] = [];
-  const syncNotice = buildSyncNotice(input.authoring, input.stableSaveDelivery);
+  const suppressSaved = input.suppressSavedNotice === true;
+  const syncNotice = buildSyncNotice(input.authoring, input.stableSaveDelivery, suppressSaved);
   if (syncNotice) {
     notices.push(syncNotice);
   }
-  const directSaveNotice = buildDirectSaveNotice(input.authoring, input.saveNotice, syncNotice !== null);
+  const directSaveNotice = buildDirectSaveNotice(
+    input.authoring,
+    input.saveNotice,
+    syncNotice !== null,
+    suppressSaved,
+  );
   if (directSaveNotice) {
     notices.push(directSaveNotice);
   }

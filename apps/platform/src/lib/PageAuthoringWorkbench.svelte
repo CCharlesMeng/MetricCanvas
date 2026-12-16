@@ -203,6 +203,53 @@
       store.toggleChatPanel();
     }
   }
+  let resizingChat = $state(false);
+  let resizeStartX = 0;
+  let resizeStartWidth = 0;
+
+  function beginChatResize(event: PointerEvent): void {
+    if (event.button !== 0 || isNarrowViewport() || store.chatCollapsed) {
+      return;
+    }
+    const target = event.currentTarget as HTMLElement;
+    target.setPointerCapture(event.pointerId);
+    resizingChat = true;
+    resizeStartX = event.clientX;
+    resizeStartWidth = store.chatWidth;
+    event.preventDefault();
+  }
+
+  function moveChatResize(event: PointerEvent): void {
+    if (!resizingChat) {
+      return;
+    }
+    store.setChatWidth(resizeStartWidth + (event.clientX - resizeStartX));
+  }
+
+  function endChatResize(event: PointerEvent): void {
+    if (!resizingChat) {
+      return;
+    }
+    const target = event.currentTarget as HTMLElement;
+    if (target.hasPointerCapture(event.pointerId)) {
+      target.releasePointerCapture(event.pointerId);
+    }
+    resizingChat = false;
+  }
+
+  function handleChatResizeKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      store.setChatWidth(store.chatWidth + 20);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      store.setChatWidth(store.chatWidth - 20);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      store.resetChatWidth();
+    }
+  }
+
   function handleToggleInspectorPanel(): void {
     if (isNarrowViewport()) {
       store.toggleMobilePanel('inspector');
@@ -220,8 +267,10 @@
   class:reading={store.previewOpen}
   class:chat-collapsed={store.chatCollapsed}
   class:inspector-collapsed={store.inspectorCollapsed}
+  class:resizing-chat={resizingChat}
   class:mobile-chat={store.mobilePanel === 'chat'}
   class:mobile-inspector={store.mobilePanel === 'inspector'}
+  style:--analysis-rail-w={`${store.chatWidth}px`}
   data-testid="workbench"
 >
   <WorkbenchHeaderBar
@@ -235,6 +284,7 @@
     settingsOpen={store.settingsOpen}
     chatCollapsed={store.chatCollapsed}
     inspectorCollapsed={store.inspectorCollapsed}
+    autoSavedLabel={store.autoSavedLabel}
     {publishDisabled}
     {publishTooltip}
     onExitPreview={(): void => store.exitPreview()}
@@ -267,6 +317,21 @@
         context={store.dialogueContext}
         onCollapse={(): void => { store.chatCollapsed = true; store.closeMobilePanel(); }}
        />{/if}
+    {#if !store.chatCollapsed && !store.previewOpen}
+      <button
+        type="button"
+        class="chat-resizer"
+        aria-label="调整对话栏宽度"
+        title="拖动调整对话栏宽度，双击重置"
+        data-testid="chat-resizer"
+        onpointerdown={beginChatResize}
+        onpointermove={moveChatResize}
+        onpointerup={endChatResize}
+        onpointercancel={endChatResize}
+        ondblclick={(): void => store.resetChatWidth()}
+        onkeydown={handleChatResizeKey}
+      ></button>
+    {/if}
   </aside>
 
   <main class="canvas" aria-label="页面画布" data-testid="workbench-track">
@@ -303,7 +368,8 @@
       languageState={store.languageState} language={store.language} cloudState={store.cloudState}
       authoring={store.authoring} stableSaveDelivery={stableSavePort.delivery}
       saveNotice={store.saveNotice} saveError={store.saveError}
-      editError={store.editError} manageHref={resolve('/manage')}
+      editError={store.editError} suppressSavedNotice={store.silentAutoSave}
+      manageHref={resolve('/manage')}
       onCheckRecovery={(): Promise<void> | undefined => store.languageRecovery?.check((taskUrl ?? services.navigation.current()).searchParams.get('page'))}
       onPreviewRecovery={(ref): void => store.openRecoveryPreview(ref)}
       onNoticeAction={(kind): void =>
@@ -398,8 +464,48 @@
   .workbench.inspector-collapsed:not(.reading) .inspector-track { display: none; }
   .workbench.chat-collapsed.inspector-collapsed:not(.reading) { grid-template-columns: 0px minmax(0, 1fr) 0px; }
   .chat {
+    position: relative;
     grid-column: 1; grid-row: 2; display: flex; flex-direction: column;
     min-width: 0; min-height: 0; color: var(--text); background: var(--surface); border-right: 1px solid var(--line);
+  }
+  .chat-resizer {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    bottom: 0;
+    width: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    z-index: 10;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .chat-resizer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 2px;
+    background: transparent;
+    transition: background 0.15s ease;
+  }
+  .chat-resizer:hover::after,
+  .chat-resizer:focus-visible::after,
+  .workbench.resizing-chat .chat-resizer::after {
+    background: var(--info, #1476ff);
+  }
+  .chat-resizer:focus-visible {
+    outline: none;
+  }
+  .workbench.resizing-chat {
+    user-select: none;
+    cursor: col-resize;
+  }
+  .workbench.resizing-chat .chat > :not(.chat-resizer),
+  .workbench.resizing-chat .canvas {
+    pointer-events: none;
   }
   .canvas {
     grid-column: 2; grid-row: 2; display: flex; flex-direction: column;
@@ -416,6 +522,7 @@
   @container platform (max-width: 760px) {
     .workbench { grid-template-columns: minmax(0, 1fr); }
     .chat, .inspector-track { display: none; }
+    .chat-resizer { display: none; }
     .canvas { grid-column: 1; }
     .mobile-drawer-backdrop {
       display: block;

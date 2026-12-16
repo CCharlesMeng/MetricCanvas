@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatManagementDate } from '../src/lib/views/management-date';
 import {
   formatStructuredJson,
   selectRevisionComparison,
@@ -51,5 +52,16 @@ describe('历史管理界面的修订比较', (): void => {
     expect(formatStructuredJson({ z: [{ b: 2, a: 1 }], a: 'first' })).toBe(
       '{\n  "a": "first",\n  "z": [\n    {\n      "a": 1,\n      "b": 2\n    }\n  ]\n}',
     );
+  });
+});
+
+describe('页面管理列表时间格式化（UTC+8）', (): void => {
+  it('对无时区后缀与 UTC 时间统一按 +8h（Asia/Shanghai）展示', (): void => {
+    expect(formatManagementDate('')).toBe('—');
+    expect(formatManagementDate('2026-12-16 10:05:00')).toBe('2026-12-16 18:05');
+    expect(formatManagementDate('2026-12-16T10:05:00')).toBe('2026-12-16 18:05');
+    expect(formatManagementDate('2026-12-16T16:00:00Z')).toBe('2026-12-17 00:00');
+    expect(formatManagementDate('2026-12-16T18:05:00+08:00')).toBe('2026-12-16 18:05');
+    expect(formatManagementDate('invalid-time')).toBe('invalid-time');
   });
 });

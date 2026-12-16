@@ -176,6 +176,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
 
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await page.locator('[data-order-component]').first().click();
 
   const titleInput = page.getByLabel('组件标题');
@@ -189,6 +190,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   );
   await page.reload();
   await page.getByLabel('嵌入工作台', { exact: true }).check();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await page.locator('[data-order-component]').first().click();
   await expect(page.getByLabel('组件标题')).toHaveValue('离线受保护标题');
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
@@ -210,6 +212,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   await peer.goto('/dialogue');
   await peer.getByLabel('嵌入工作台', { exact: true }).check();
   await peer.getByRole('button', { name: 'draft-a', exact: true }).click();
+  await peer.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await peer.locator('[data-order-component]').first().click();
   await expect(peer.getByLabel('组件标题')).not.toHaveValue('离线受保护标题');
   await peer.close();
@@ -227,6 +230,7 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
   await page.getByLabel('嵌入工作台', { exact: true }).check();
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   await page.locator('[data-order-component]').first().click();
   const titleInput = page.getByLabel('组件标题');
   await titleInput.fill('待损坏本地记录');

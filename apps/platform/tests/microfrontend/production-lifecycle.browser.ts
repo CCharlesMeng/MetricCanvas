@@ -306,6 +306,7 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
   ).toBe(false);
   await page.getByRole('button', { name: '关闭抽屉', exact: true }).click();
 
+  await page.getByRole('button', { name: '展开配置栏', exact: true }).click();
   const inspector = page.getByRole('complementary', { name: '检查器' });
   const titleInput = await selectFirstComponentTitle(inspector);
   await titleInput.fill('修改后的标题');

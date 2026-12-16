@@ -3,9 +3,10 @@ import {
   createWorkSession,
   type WorkSessionState,
 } from '../../src/lib/workbench/session/work-session';
-import type {
-  AuthoringStorage,
-  StorageScope,
+import {
+  AuthoringStorageConflict,
+  type AuthoringStorage,
+  type StorageScope,
 } from '../../src/lib/workbench/session/authoring-storage';
 const scope: StorageScope = {
   actorId: 'a',
@@ -267,5 +268,100 @@ describe('route recovery and redirect convergence', (): void => {
       scroll: 100,
       focus: 'r',
     });
+  });
+
+  it('accepts applying a different page on an existing local task without stale resource mismatch', async (): Promise<void> => {
+    const port = storage();
+    const session = createWorkSession({
+      scope,
+      storage: port,
+      base: '',
+      origin: 'https://portal.test',
+    });
+    await session.restore();
+    const task = await session.open(url('/create?new=1'));
+    const boundA = await session.bind(url(task), 'page-a', 'res-a');
+    expect(boundA).toContain('page=page-a');
+    expect(boundA).toContain('resource=res-a');
+
+    // Applying a brand new preview page clears stale resourceId and allows reopening cleanly.
+    const boundB = await session.bind(url(boundA!), 'page-b');
+    expect(boundB).toContain('page=page-b');
+    expect(boundB).not.toContain('resource=');
+    expect(await session.open(url(boundB!))).toBe(boundB);
+
+    // Even if an incoming URL arrives with a newer pageId before bind completes, open accepts it.
+    const nextUrl = url(boundA!);
+    nextUrl.searchParams.set('page', 'page-c');
+    nextUrl.searchParams.delete('resource');
+    const openedC = await session.open(nextUrl);
+    expect(url(openedC).searchParams.get('page')).toBe('page-c');
+    expect(url(openedC).searchParams.get('resource')).toBeNull();
+  });
+
+  it('binding a page-identity task to a different page does not corrupt stored task keys', async (): Promise<void> => {
+    const port = storage();
+    const session = createWorkSession({
+      scope,
+      storage: port,
+      base: '',
+      origin: 'https://portal.test',
+    });
+    await session.restore();
+    const first = await session.open(url('/create?page=page-a&resource=res-a'));
+    const next = await session.bind(url(first), 'page-b');
+    expect(next).toBe('/create?page=page-b');
+
+    const reopened = createWorkSession({
+      scope,
+      storage: port,
+      base: '',
+      origin: 'https://portal.test',
+    });
+    await expect(reopened.restore()).resolves.toBeUndefined();
+    expect(reopened.snapshot().current).toBe(JSON.stringify(['page-b', null]));
+  });
+
+  it('retries automatically on AuthoringStorageConflict from another tab during rememberDirectory', async (): Promise<void> => {
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        return structuredClone(records.get(JSON.stringify(key)) ?? null);
+      },
+      async write(key, version, value): Promise<number> {
+        const id = JSON.stringify(key);
+        if ((records.get(id)?.version ?? 0) !== version) {
+          throw new AuthoringStorageConflict();
+        }
+        records.set(id, { version: version + 1, value: structuredClone(value) });
+        return version + 1;
+      },
+    };
+    const tabA = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    const tabB = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    await tabA.restore();
+    await tabB.restore();
+    await tabA.open(url('/create?page=p1&resource=r1'));
+    // tabB still holds version 0 while storage is at version 1; rememberDirectory should reconcile & succeed.
+    await expect(tabB.rememberDirectory(url('/manage?page=2'), 120, 'r1')).resolves.toBeUndefined();
+    expect(tabB.snapshot().directory).toBe('/manage?page=2');
+  });
+
+  it('reset clears a corrupted stored record so the user can recover', async (): Promise<void> => {
+    const port = storage();
+    await port.write(scope, 0, {
+      format: 1,
+      current: 'broken',
+      tasks: [{ key: 'broken', url: '/create?page=p1&resource=r1' }],
+      directory: '/manage',
+      scroll: 0,
+      focus: null,
+    });
+    const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    await expect(session.restore()).rejects.toThrow('原记录已保留');
+    await session.reset();
+    expect(session.snapshot().tasks).toEqual([]);
+    const reopened = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    await expect(reopened.restore()).resolves.toBeUndefined();
   });
 });
