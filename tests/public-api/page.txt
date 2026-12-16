@@ -594,6 +594,7 @@ objectDateBoundary
 objectOutputFields
 ordinaryQuery
 overriddenFilterIds
+ownEntry
 pageAuthoringSchema
 pageCapabilities
 pageI18nErrors
@@ -680,6 +681,7 @@ setObjectFieldValues
 setObjectPeriod
 setObjectPeriodType
 setObjectTimeRange
+setOwnEntry
 setRowCellFallbacks
 snapshotCellFallbacks
 sourceCandidateErrors
