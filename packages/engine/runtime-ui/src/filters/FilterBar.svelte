@@ -1,42 +1,30 @@
 <svelte:options css="injected" />
-<script module lang="ts">import type { PeriodRange } from '@metriccanvas/page/internal';
-</script>
 <script lang="ts">
+  import { getContext } from 'svelte';
   import {
+    appliedAmountRange,
     finalizationMonthLimit,
     formatUiMessage,
     localizeEngineErrorMessage,
     monthFinalizationName,
     resolvedFinalizationDate,
+    resolveRelativeTime,
     rollingFinalizationName,
+    selectedCase,
+    timeAvailabilityIssue,
+    timeFilterBoundaryError,
+    type FilterDeclaration,
+    type NumberRangeValue,
+    type PeriodMode,
+    type PeriodRange,
+    type TimeRangeValue,
   } from '@metriccanvas/page/internal';
-  import { getContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
-  const readLocale = useRuntimeLocale();
-  const readUi = useUiMessages();
-  const locale = $derived(readLocale());
-  const ui = $derived(readUi());
   import { SOURCE_FILTER_CONTEXT, type SourceFilterReader } from '../dashboard/source-filter-context';
-  const sourceFilters = getContext<SourceFilterReader | undefined>(SOURCE_FILTER_CONTEXT);
   import FilterConfirmation from './FilterConfirmation.svelte';
   import type { PendingPeriodChoice } from './pending-period-mode';
   import { PRESENTATION_CONTEXT, type PresentationReader } from '../surface/context-keys';
-  const presentation = getContext<PresentationReader | undefined>(PRESENTATION_CONTEXT);
-  import { selectedCase, appliedAmountRange } from '@metriccanvas/page/internal';
   import { candidateScopeKey } from '../../../runtime/src/internal';
-  /**
-   * 筛选栏:页面筛选器声明 → 对应控件的唯一分发点。
-   *
-   * 从 RuntimeView 抽出,使新增筛选器类型只改这一个文件加一个控件,
-   * 不再与组件分发、参数水合、表格交互挤在同一份源文件里。
-   * 本身零状态:当前值与候选值由运行时传入,变更只上抛。
-   */
-  import type {
-    FilterDeclaration,
-    PeriodMode,
-    NumberRangeValue,
-    TimeRangeValue,
-  } from '@metriccanvas/page/internal';
   import {
     dimensionValuesSnapshot,
     type DimensionValuesSnapshot,
@@ -46,11 +34,6 @@
   import DimensionFilter from './DimensionFilter.svelte';
   import HierarchyFilter from './HierarchyFilter.svelte';
   import { timeControlLimits, type TimeControlContext } from './time-controls';
-  import {
-    resolveRelativeTime,
-    timeAvailabilityIssue,
-    timeFilterBoundaryError,
-  } from '@metriccanvas/page/internal';
   import ModeTimeRangeFilter from './ModeTimeRangeFilter.svelte';
   import PeriodFilter from './PeriodFilter.svelte';
   import TimeRangeFilter from './TimeRangeFilter.svelte';
@@ -60,6 +43,20 @@
   import SearchFilter from './SearchFilter.svelte';
   import { dimensionValueOf } from './cascade';
   import { visibleFilterDeclarations } from './filter-bar';
+
+  /*
+   * 筛选栏:页面筛选器声明 → 对应控件的唯一分发点。
+   *
+   * 从 RuntimeView 抽出,使新增筛选器类型只改这一个文件加一个控件,
+   * 不再与组件分发、参数水合、表格交互挤在同一份源文件里。
+   * 本身零状态:当前值与候选值由运行时传入,变更只上抛。
+   */
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
+  const sourceFilters = getContext<SourceFilterReader | undefined>(SOURCE_FILTER_CONTEXT);
+  const presentation = getContext<PresentationReader | undefined>(PRESENTATION_CONTEXT);
 
   function closeInactiveMenus(node: HTMLElement): { destroy: () => void } {
     const observer = new MutationObserver((): void => {
