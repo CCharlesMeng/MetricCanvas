@@ -39,6 +39,29 @@ describe('structured-diagnostics', (): void => {
   }
 
   describe('机器可读结构化诊断字段 (TypedError)', (): void => {
+    it.each(['__proto__', 'constructor', 'toString'])(
+      'reports inherited names as unknown fields without losing diagnostics: %s',
+      (key): void => {
+        const document = { ...cloneDoc(queryDashboard), [key]: 1 };
+        expect(parsePage(document).errors).toMatchObject([
+          { code: 'UNKNOWN_FIELD', path: `/${key}` },
+        ]);
+      },
+    );
+
+    it.each(['__proto__', 'constructor', 'toString'])(
+      'reports inherited names as unsupported condition operators: %s',
+      (op): void => {
+        const document = cloneDoc(queryDashboard);
+        Object.assign(document.sections[0].components[0], {
+          visibleWhen: { filter: 'x', op, value: 'x' },
+        });
+        expect(parsePage(document).errors).toMatchObject([
+          { code: 'INVALID_DISCRIMINATOR', path: '/sections/0/components/0/visibleWhen/op' },
+        ]);
+      },
+    );
+
     it('覆盖 required / additionalProperties / enum / type / minItems / minimum / pattern 诊断字段', (): void => {
       const missingDoc = cloneDoc(inlineReport) as Record<string, unknown>;
       delete missingDoc.id;

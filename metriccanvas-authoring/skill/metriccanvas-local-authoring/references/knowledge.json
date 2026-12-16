@@ -1839,11 +1839,11 @@
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "96cc890b743e033d7106a8834914bcc59410a99ddc80f125e221f773bc9c6be9"
+      "sha256": "37473170df3282460f2b60fac43a663020e9aaa0195d3c81685e7da66a73e099"
     },
     {
-      "file": "scripts/local-authoring-cli-core-K52VOFW3.mjs",
-      "sha256": "df4581f7c7762bf3b501dc727041f20fcbb6af90193e1d283d7684d1232ee2ec"
+      "file": "scripts/local-authoring-cli-core-BY76NZQ7.mjs",
+      "sha256": "00227e6df0224bcdf070420cd8fcfbeb7c46d2a4f2eda9ae782c9acaa75b165f"
     },
     {
       "file": "scripts/THIRD-PARTY-LICENSES.md",
