@@ -203,9 +203,10 @@ function newFindings(
   }
   const available = new Map<string, number>();
   for (const old of prior) {
+    // Row-expansion private scopes already compare their own baseline.
     if (old.sourceId === undefined || !baseline.dataSources[old.sourceId]) {
       continue;
-    } // Row-expansion private scopes already compare their own baseline.
+    }
     const key = findingKey(old) + contractKey(baseline, old);
     available.set(key, (available.get(key) ?? 0) + 1);
   }

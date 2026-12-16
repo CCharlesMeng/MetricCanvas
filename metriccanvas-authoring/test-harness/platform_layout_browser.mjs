@@ -67,6 +67,18 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 let browser;
 const errors = [];
+async function assertNarrowSection(page) {
+  const sameSection = await page
+    .locator('[data-section-id="main"] .section-grid > .cell')
+    .evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().width));
+  if (sameSection.length > 1) {
+    assert.ok(
+      Math.max(...sameSection) - Math.min(...sameSection) < 2,
+      'narrow cells span full grid',
+    );
+  }
+}
+
 const measured = [];
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -81,7 +93,7 @@ try {
     'composed-report',
     'composed-dashboard',
   ]) {
-    const document = JSON.parse(await readFile(resolve(pages, name + '.json'), 'utf8'));
+    const document = JSON.parse(await readFile(resolve(pages, `${name}.json`), 'utf8'));
     for (const width of [1440, 640]) {
       const page = await browser.newPage({ viewport: { width: 1600, height: 1200 } });
       page.on('pageerror', (e) => errors.push(e.message));
@@ -89,7 +101,7 @@ try {
       await page.evaluate(
         ({ document, width }) => {
           document = structuredClone(document);
-          window.document.querySelector('#app').style.width = width + 'px';
+          window.document.querySelector('#app').style.width = `${width}px`;
           window.runtime = MetricCanvas.mount('#app', {
             document,
             dataGateway: MetricCanvas.createDqeGateway({ endpoint: location.origin + '/dqe' }),
@@ -146,22 +158,14 @@ try {
         assert.ok(Math.abs(geometry.width - width) < 1);
       } else if (width === 1440) {
         assert.ok(geometry.width < width);
-        assert.ok(Math.abs(geometry.left - (1600 - geometry.width) / 2) < 1);
+        assert.ok(Math.abs(geometry.left - ((1600 - geometry.width) / 2)) < 1);
       }
       if (width === 640) {
         assert.ok(
           geometry.cells.every((c) => c.right <= geometry.right + 1 && c.x >= geometry.left - 1),
           'cells remain inside narrow container',
         );
-        const sameSection = await page
-          .locator('[data-section-id="main"] .section-grid > .cell')
-          .evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().width));
-        if (sameSection.length > 1) {
-          assert.ok(
-            Math.max(...sameSection) - Math.min(...sameSection) < 2,
-            'narrow cells span full grid',
-          );
-        }
+        await assertNarrowSection(page);
       }
       if (name === 'backdrop-report') {
         assert.equal(geometry.backdropPosition, width === 640 ? 'static' : 'absolute');

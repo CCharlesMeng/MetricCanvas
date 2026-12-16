@@ -171,7 +171,7 @@ function linkedResultIssues(
   }
   const record = input.resultRecords?.[link.resultRef];
   const issues = resultAssociationIssues(record, input.context, `${location}/resultRef`);
-  if (issues.length || !record) {
+  if (issues.length > 0 || !record) {
     return issues;
   }
   if (record.resultRef !== link.resultRef) {
@@ -295,7 +295,7 @@ export function analyzePageData(input: AnalysisInput): {
     ...priorIssues(input, identified.uses),
     ...associationIssues(input, identified.uses, scan.sources),
   ];
-  const reading = input.componentIds?.length
+  const reading = input.componentIds != null && input.componentIds.length > 0
     ? scopePageData(input.document, scan, input.componentIds)
     : scan;
   const references = [

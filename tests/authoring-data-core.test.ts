@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildSync } from 'esbuild';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { timeIssue } from '../metriccanvas-authoring/core/data/time-range';
+import { issueDetails } from '../metriccanvas-authoring/core/data/types';
 import { scanPageData, projectDataSources } from '../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../metriccanvas-authoring/core/page/data-scope';
 import {
@@ -139,4 +141,15 @@ it('includes source-candidate outputs in complete scans and component reading cl
   expect(Object.keys(scope.sources)).toContain('organization-options');
   expect(Object.keys(scope.sources)).toContain('channel-options');
   expect(scope.diagnostics).toEqual([]);
+});
+
+it('uses declared time granularities and error guidance only', (): void => {
+  expect(timeIssue({ granularity: 'constructor', start: '2024', end: '2025' }, '/time')).toEqual({
+    code: 'TIME_GRANULARITY_UNSUPPORTED',
+    path: '/time/granularity',
+  });
+  expect(issueDetails('constructor')).toMatchObject({
+    action: 'correct_affected_input',
+    recoveryOwner: 'model',
+  });
 });

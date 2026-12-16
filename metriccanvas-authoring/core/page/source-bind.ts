@@ -157,7 +157,7 @@ function preserveFilterBindings(
     return;
   }
   const encId = encodePointerSegment(ctx.templateId);
-  const kept: Record<string, unknown> = {};
+  const kept = new Map<string, unknown>();
   for (const [filterId, rawBinding] of Object.entries(oldQuery.filterBindings)) {
     if (!isRecord(rawBinding)) {
       continue;
@@ -166,7 +166,7 @@ function preserveFilterBindings(
       (qf): boolean => !ctx.fieldSets.queryFields.has(qf),
     );
     if (missing.length === 0) {
-      kept[filterId] = structuredClone(rawBinding);
+      kept.set(filterId, structuredClone(rawBinding));
       continue;
     }
     const basePath = `/dataSources/${encId}/source/query/filterBindings/${encodePointerSegment(filterId)}`;
@@ -182,12 +182,12 @@ function preserveFilterBindings(
       );
     }
   }
-  if (Object.keys(kept).length > 0) {
-    nextQuery.filterBindings = kept;
+  if (kept.size > 0) {
+    nextQuery.filterBindings = Object.fromEntries(kept);
     adjustments.push({
       code: 'BINDING_PRESERVED',
       path: `/dataSources/${encId}/source/query/filterBindings`,
-      detail: `已保留 ${Object.keys(kept).length} 条有效 filterBindings`,
+      detail: `已保留 ${kept.size} 条有效 filterBindings`,
     });
   }
 }
@@ -203,14 +203,14 @@ function preserveParamBindings(
     return;
   }
   const encId = encodePointerSegment(ctx.templateId);
-  const kept: Record<string, unknown> = {};
+  const kept = new Map<string, unknown>();
   for (const [paramId, rawBinding] of Object.entries(oldQuery.paramBindings)) {
     if (!isRecord(rawBinding)) {
       continue;
     }
     const qf = typeof rawBinding.queryField === 'string' ? rawBinding.queryField : null;
     if (qf === null || ctx.fieldSets.queryFields.has(qf)) {
-      kept[paramId] = structuredClone(rawBinding);
+      kept.set(paramId, structuredClone(rawBinding));
       continue;
     }
     diagnostics.push(
@@ -223,12 +223,12 @@ function preserveParamBindings(
       ),
     );
   }
-  if (Object.keys(kept).length > 0) {
-    nextQuery.paramBindings = kept;
+  if (kept.size > 0) {
+    nextQuery.paramBindings = Object.fromEntries(kept);
     adjustments.push({
       code: 'BINDING_PRESERVED',
       path: `/dataSources/${encId}/source/query/paramBindings`,
-      detail: `已保留 ${Object.keys(kept).length} 条有效 paramBindings`,
+      detail: `已保留 ${kept.size} 条有效 paramBindings`,
     });
   }
 }

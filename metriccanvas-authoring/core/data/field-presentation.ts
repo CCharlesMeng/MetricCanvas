@@ -76,7 +76,7 @@ function emitPrecisionWarning(
     return;
   }
   const digits = Number(digitToken);
-  if (minimum > 0 && minimum < 0.5 * 10 ** -digits) {
+  if (minimum > 0 && minimum < 0.5 * (10 ** -digits)) {
     warnings.push({
       code: 'PRESENTATION_PRECISION_LIMIT',
       dataSourceId,
@@ -249,7 +249,8 @@ function buildDescriptorMap(
   if (!description || !Array.isArray(description.fields)) {
     return map;
   }
-  for (const item of description.fields) {
+  const fields: unknown[] = description.fields;
+  for (const item of fields) {
     if (isRecord(item) && typeof item.queryField === 'string') {
       map.set(item.queryField, item);
     }

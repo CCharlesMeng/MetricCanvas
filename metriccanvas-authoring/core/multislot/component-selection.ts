@@ -413,8 +413,7 @@ function checkChartDataFeatures(
 }
 
 function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): string[] {
-  const reading = entry.authoringShape;
-  const dataShape = entry.dataShape;
+  const { authoringShape: reading, dataShape } = entry;
   if (!reading.bindsData) {
     return [`数据形状「${dataShape}」不消费页面数据源，不能承载取数单元结果`];
   }
@@ -663,15 +662,15 @@ function flushDefaultWidthRow(
     if (row.every((component): boolean => component.type === 'metricCard')) {
       return;
     }
-    const spans = packSectionSpans(currentSpans);
+    const packedSpans = packSectionSpans(currentSpans);
     for (let i = 0; i < row.length; i++) {
-      row[i].layout.span = spans[i];
+      row[i].layout.span = packedSpans[i];
     }
     adjustments?.push({
       code: 'INCOMPLETE_ROW_PACKED',
       path: sectionIndex !== undefined ? `/sections/${sectionIndex}` : '/sections',
       from: currentSpans,
-      to: spans,
+      to: packedSpans,
     });
     return;
   }
@@ -914,9 +913,7 @@ export function referencedDefinitions(
   )) {
     ids.add(member.source);
   }
-  const out: Record<string, JsonRecord> = {};
-  for (const key of ids) {
-    out[key] = clone(sources[key]);
-  }
-  return out;
+  return Object.fromEntries(
+    Array.from(ids, (key): [string, JsonRecord] => [key, clone(sources[key])]),
+  );
 }

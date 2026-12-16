@@ -35,7 +35,7 @@ try {
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.evaluate(
       ({ document, width }) => {
-        window.document.querySelector('#app').style.width = width + 'px';
+        window.document.querySelector('#app').style.width = `${width}px`;
         window.runtime = MetricCanvas.mount('#app', {
           document,
           dataGateway: {

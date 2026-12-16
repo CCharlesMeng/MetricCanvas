@@ -196,7 +196,7 @@ export function issueDetails(
   path = '',
   stage: FailureStage = 'generation',
 ): Record<string, unknown> {
-  const known = GUIDANCE[code];
+  const known = Object.hasOwn(GUIDANCE, code) ? GUIDANCE[code] : undefined;
   if (known) {
     return {
       code,

@@ -50,13 +50,13 @@ function selectedLocation(
     throw new TypeError('Select exactly one --at or unique --component');
   }
   if (options.component !== undefined) {
-    const matches = locations.filter((location): boolean => location.id === options.component);
-    if (matches.length !== 1) {
+    const componentMatches = locations.filter((location): boolean => location.id === options.component);
+    if (componentMatches.length !== 1) {
       throw new TypeError(
         'Component id is missing or ambiguous; use the component directory and an exact --at',
       );
     }
-    return matches[0];
+    return componentMatches[0];
   }
   const at = options.at;
   if (at === undefined) {
@@ -177,14 +177,14 @@ function fieldItems(
   }
   return items;
 }
-type BindingItem = {
-  recordListField?: string | undefined;
-  field?: string | undefined;
-  slot?: string | undefined;
-  source?: string | undefined;
+interface BindingItem {
+  recordListField?: string;
+  field?: string;
+  slot?: string;
+  source?: string;
   at: string;
   kind: string;
-};
+}
 
 function bindingItems(uses: DataUse[], fields: string[] | undefined): Json[] {
   return uses
@@ -249,7 +249,7 @@ function pageMetadata(page: Json): Json {
   };
 }
 function sourceItems(scan: ReturnType<typeof scanPageData>, ids: string[]): Json[] {
-  return ids.map((id): { status?: string | undefined; kind: string; id: string; type: string } => {
+  return ids.map((id): { status?: string; kind: string; id: string; type: string } => {
     const type = scan.sources[id]?.source?.type;
     const known = typeof type === 'string' && type.length > 0 && type.length <= 40;
     return {

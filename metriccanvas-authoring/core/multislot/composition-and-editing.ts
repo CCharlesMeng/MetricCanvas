@@ -291,7 +291,7 @@ function attachComponentState(
 }
 
 function executeSingleBatchOperation(
-  document: JsonRecord,
+  original: JsonRecord,
   op: JsonRecord,
   {
     index,
@@ -309,6 +309,7 @@ function executeSingleBatchOperation(
     evaluation?: TemporalEvaluation;
   },
 ): { document: JsonRecord; result: JsonRecord } {
+  let document = original;
   const result: JsonRecord = { id: op.id, status: 'failed', issues: [], adjustments: [] };
   const invalid = schemaIssues(operationSchema, op, 'OPERATION_INVALID');
   const deps = (op.dependsOn ?? []) as string[];

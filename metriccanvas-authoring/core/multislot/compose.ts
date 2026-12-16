@@ -67,7 +67,7 @@ function validationDiagnostics(
     (
       issue,
     ): {
-      blockId?: string | undefined;
+      blockId?: string;
       code: string;
       path: string;
       message: string;

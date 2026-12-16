@@ -42,16 +42,16 @@ function selectCandidate(
   unitIndex: number,
 ): ComponentCandidate {
   if (unit.pinnedComponent !== null) {
-    const selected = candidates.find((item): boolean => item.pinned);
-    if (!selected || !selected.ok) {
-      const reasons = selected ? selected.reasons : [];
+    const pinnedCandidate = candidates.find((item): boolean => item.pinned);
+    if (!pinnedCandidate || !pinnedCandidate.ok) {
+      const reasons = pinnedCandidate ? pinnedCandidate.reasons : [];
       throw new PageBuildingIssue(
         'PINNED_COMPONENT_REJECTED',
         `/units/${unitIndex}/pinnedComponent`,
         `pinned component ${unit.pinnedComponent} failed the capability gate: ${reasons.join('; ')}`,
       );
     }
-    return selected;
+    return pinnedCandidate;
   }
   const selected = candidates.find((item): boolean => item.recommended);
   if (!selected) {
@@ -750,10 +750,9 @@ export function buildSingleSourceBlock(
   if (new Set(keys).size !== keys.length) {
     throw new StructureError('STRUCTURE_DUPLICATE_FIELD');
   }
-  const fields: Record<string, JsonRecord> = {};
-  for (const key of keys) {
-    fields[key] = clone(source.fields[key]);
-  }
+  const fields = Object.fromEntries(
+    keys.map((key): [string, JsonRecord] => [key, clone(source.fields[key])]),
+  );
   let { rows, count } = componentRows(source, evidence);
   const componentType = resolveRuleChartComponent(block, {
     fields,

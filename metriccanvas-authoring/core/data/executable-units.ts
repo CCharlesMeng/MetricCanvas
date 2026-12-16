@@ -119,7 +119,7 @@ function checkAmbiguousSelections(
   unitIndex: number,
 ): void {
   const checks: Array<[string, ReadonlyMap<string, string[]>, string]> = [];
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (let mi = 0; mi < metrics.length; mi++) {
     const m = metrics[mi];
     if (isRecord(m) && m.kind === 'metric') {
@@ -131,7 +131,7 @@ function checkAmbiguousSelections(
       ]);
     }
   }
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
   for (let di = 0; di < groupBy.length; di++) {
     checks.push([
       String(groupBy[di]),
@@ -139,7 +139,7 @@ function checkAmbiguousSelections(
       `/units/${unitIndex}/groupBy/${di}`,
     ]);
   }
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   for (let fi = 0; fi < filters.length; fi++) {
     const f = filters[fi];
     if (isRecord(f)) {
@@ -174,7 +174,7 @@ function applyDeclaredMeasureFallbacks(
     return surface;
   }
   const metrics = new Map(surface.metricsByName);
-  const rawMetrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const rawMetrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (const selected of rawMetrics) {
     if (!isRecord(selected) || selected.kind !== 'metric') {
       continue;
@@ -205,7 +205,7 @@ function applyDeclaredMeasureFallbacks(
 
 function selectedDimensionList(unit: Record<string, unknown>): string[] {
   const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy.map(String) : [];
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   const filterDims = filters.filter(isRecord).map((f): string => String(f.dimension));
   return [...groupBy, ...filterDims];
 }
@@ -261,7 +261,7 @@ function checkMetricDimensionCompatibility(
   if (selectedDimensions.length === 0) {
     return;
   }
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (const metric of metrics) {
     if (isRecord(metric) && metric.kind === 'metric') {
       const name = String(metric.name ?? '');
@@ -281,7 +281,7 @@ function deriveFormulaTraces(
   question: string,
   unitIndex: number,
 ): FormulaTrace[] {
-  const rawMetrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const rawMetrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   const formulas = rawMetrics.filter(
     (m): m is Record<string, unknown> => isRecord(m) && m.kind === 'formula',
   );
@@ -324,7 +324,7 @@ function buildDimensionField(
   granularity: string | null,
 ): FieldContract {
   const canonicalName = declaration.name;
-  let fieldType;
+  let fieldType: string;
   if (declaration.isTime && granularity === 'day') {
     fieldType = 'date';
   } else if (declaration.isTime) {
@@ -390,7 +390,7 @@ function buildFieldContracts(
   let fieldNumber = 0;
   const time = isRecord(unit.time) ? unit.time : null;
   const granularity = time === null ? null : String(time.granularity);
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
   for (let di = 0; di < groupBy.length; di++) {
     const name = String(groupBy[di]);
     const declaration = surface.dimension(name);
@@ -405,7 +405,7 @@ function buildFieldContracts(
     fieldNumber += 1;
     fields[`field-${fieldNumber}`] = buildDimensionField(declaration, granularity);
   }
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   for (let mi = 0; mi < metrics.length; mi++) {
     const metric = metrics[mi];
     if (!isRecord(metric)) {
@@ -493,7 +493,7 @@ function buildDimensionFilters(
   policy: QueryValidationPolicy,
   warnings: Array<Record<string, unknown>>,
 ): Array<Record<string, unknown>> {
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   const result: Array<Record<string, unknown>> = [];
   for (let fi = 0; fi < filters.length; fi++) {
     const rawFilter = filters[fi];
@@ -548,8 +548,8 @@ function buildQueryBody(
   const time = isRecord(unit.time) ? unit.time : null;
   checkUnitTimeGranularity(time, surface, unitIndex, policy, warnings);
   const dimensionFilters = buildDimensionFilters(unit, surface, unitIndex, policy, warnings);
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
-  const metrics = Array.isArray(unit.metrics) ? unit.metrics : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const metrics: unknown[] = Array.isArray(unit.metrics) ? unit.metrics : [];
   return {
     dsl_list: [
       {
@@ -583,8 +583,8 @@ function scopeOf(unit: Record<string, unknown>, surface: SemanticSurface): UnitS
   const timeRange =
     time === null ? '不限定时间范围' : `${String(time.start)} ~ ${String(time.end)}`;
   const granularity = time === null ? '未指定' : String(time.granularity);
-  const groupBy = Array.isArray(unit.groupBy) ? unit.groupBy : [];
-  const filters = Array.isArray(unit.filters) ? unit.filters : [];
+  const groupBy: unknown[] = Array.isArray(unit.groupBy) ? unit.groupBy : [];
+  const filters: unknown[] = Array.isArray(unit.filters) ? unit.filters : [];
   return {
     businessDomain: surface.businessDomain,
     groupBy: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
@@ -662,7 +662,7 @@ export function deriveExecutableUnits(
 ): ExecutableUnit[] {
   const question = String(spec.question ?? '').trim();
   const seenDataSourceIds = new Set<string>();
-  const rawUnits = Array.isArray(spec.units) ? spec.units : [];
+  const rawUnits: unknown[] = Array.isArray(spec.units) ? spec.units : [];
   const units: ExecutableUnit[] = [];
   for (let index = 0; index < rawUnits.length; index++) {
     const rawUnit = rawUnits[index];

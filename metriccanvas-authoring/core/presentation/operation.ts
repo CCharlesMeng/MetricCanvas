@@ -48,7 +48,7 @@ export function runPresentationOperation(input: Record<string, unknown>): Presen
     rawValuePaths: intent?.rawValuePaths,
   });
   return {
-    status: data.findings.length ? ('partial' as const) : ('ok' as const),
+    status: data.findings.length > 0 ? ('partial' as const) : ('ok' as const),
     data,
     diagnostics: data.findings,
   };

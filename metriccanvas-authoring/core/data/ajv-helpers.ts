@@ -1,8 +1,8 @@
 import { Ajv, type ErrorObject, type ValidateFunction } from 'ajv';
 
-const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const ISO_DATETIME_RE =
-  /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/;
+const ISO_DATE_RE = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
+const ISO_TIME_RE =
+  /^[Tt](?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2})(?:\.\d+)?(?:[Zz]|[+-](?<offset>\d{2}:\d{2}))$/;
 
 const DAYS_IN_MONTH = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -28,35 +28,33 @@ export function isValidCalendarDate(year: number, month: number, day: number): b
 }
 
 export function isValidIsoDate(value: string): boolean {
-  const match = ISO_DATE_RE.exec(value);
+  const match = ISO_DATE_RE.exec(value)?.groups;
   if (!match) {
     return false;
   }
-  return isValidCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]));
+  return isValidCalendarDate(Number(match.year), Number(match.month), Number(match.day));
 }
 
-function isValidOffset(offsetHour?: string, offsetMinute?: string): boolean {
-  if (offsetHour === undefined || offsetMinute === undefined) {
+function isValidOffset(offset?: string): boolean {
+  if (offset === undefined) {
     return true;
   }
+  const [offsetHour, offsetMinute] = offset.split(':');
   return Number(offsetHour) <= 23 && Number(offsetMinute) <= 59;
 }
 
 export function isValidIsoDateTime(value: string): boolean {
-  const match = ISO_DATETIME_RE.exec(value);
-  if (!match) {
+  const match = ISO_TIME_RE.exec(value.slice(10))?.groups;
+  if (!match || !isValidIsoDate(value.slice(0, 10))) {
     return false;
   }
-  if (!isValidCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) {
-    return false;
-  }
-  const hour = Number(match[4]);
-  const minute = Number(match[5]);
-  const second = Number(match[6]);
+  const hour = Number(match.hour);
+  const minute = Number(match.minute);
+  const second = Number(match.second);
   if (hour > 23 || minute > 59 || second > 60) {
     return false;
   }
-  return isValidOffset(match[7], match[8]);
+  return isValidOffset(match.offset);
 }
 
 export function stripSchemaMeta<T extends Record<string, unknown>>(

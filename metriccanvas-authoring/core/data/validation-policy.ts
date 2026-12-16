@@ -78,7 +78,7 @@ export function normalizeRequest<T>(request: T): {
     return { value, changes };
   }
   for (let index = 0; index < items.length; index++) {
-    const item = items[index];
+    const item: unknown = items[index];
     if (isRecord(item)) {
       normalizeUnitTime(item, listKey, index, changes);
     }
@@ -125,7 +125,8 @@ function relaxOptionalGovernance(
 
 function visitSchemaNode(node: unknown, strict: boolean): void {
   if (Array.isArray(node)) {
-    for (const child of node) {
+    const children: unknown[] = node;
+    for (const child of children) {
       visitSchemaNode(child, strict);
     }
     return;
@@ -187,16 +188,17 @@ export function governanceWarnings(
   if (isRecord(snapshot.metadataCoverage)) {
     warnings.push({ code: 'DATA_CONTEXT_PARTIAL', ...structuredClone(snapshot.metadataCoverage) });
   }
-  const environments = Array.isArray(snapshot.executionEnvironments)
+  const environments: unknown[] = Array.isArray(snapshot.executionEnvironments)
     ? snapshot.executionEnvironments
     : [];
   for (const env of environments) {
-    const schemas = isRecord(env) && Array.isArray(env.schemas) ? env.schemas : [];
+    const schemas: unknown[] = isRecord(env) && Array.isArray(env.schemas) ? env.schemas : [];
     for (const schema of schemas) {
       if (!isRecord(schema) || !Array.isArray(schema.metrics)) {
         continue;
       }
-      for (const metric of schema.metrics) {
+      const metrics: unknown[] = schema.metrics;
+      for (const metric of metrics) {
         if (isRecord(metric)) {
           collectMetricGovernanceWarnings(String(schema.name), metric, warnings);
         }

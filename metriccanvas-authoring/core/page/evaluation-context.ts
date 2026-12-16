@@ -5,21 +5,27 @@ import {
 } from '../../../packages/page/src/period/temporal-evaluation';
 
 /** Only operations reaching date-sensitive product rules require a business clock. */
-function requiresEvaluation(operation: string, input: Record<string, any>): boolean {
+function requiresEvaluation(operation: string, input: Record<string, unknown>): boolean {
   if (operation === 'page.scan') {
     return false;
   }
-  const filters = input.document?.filters;
+  const document = input.document;
+  if (!document || typeof document !== 'object' || !('filters' in document)) {
+    return false;
+  }
+  const filters = document.filters;
   if (!Array.isArray(filters)) {
     return false;
   }
-  return filters.some((filter): boolean => {
-    if (!filter || typeof filter !== 'object') {
+  return filters.some((filter: unknown): boolean => {
+    if (!filter || typeof filter !== 'object' || !('type' in filter)) {
       return false;
     }
     if (
       filter.type === 'timePoint' &&
+      'default' in filter &&
       filter.default !== undefined &&
+      'disableFuture' in filter &&
       filter.disableFuture === true
     ) {
       return true;
@@ -28,14 +34,14 @@ function requiresEvaluation(operation: string, input: Record<string, any>): bool
     return (
       resolving &&
       (filter.type === 'timePoint' || filter.type === 'timeRange') &&
-      filter.disableFuture !== false
+      (!('disableFuture' in filter) || filter.disableFuture !== false)
     );
   });
 }
 
 export function evaluationContextIssue(
   operation: string,
-  input: Record<string, any>,
+  input: Record<string, unknown>,
 ): { code: string; path: string; message: string } | undefined {
   if (input.evaluation !== undefined) {
     const message = temporalEvaluationIssue(input.evaluation);
@@ -53,11 +59,11 @@ export function evaluationContextIssue(
     : undefined;
 }
 
-type TemporalEvaluationResult = {
+interface TemporalEvaluationResult {
   status: 'error' | 'ok';
   data: { ok: boolean };
   diagnostics: AnalysisIssue[];
-};
+}
 
 /** Program-only check for non-page operations; not registered as a public operation. */
 export function checkTemporalEvaluation(evaluation: unknown): TemporalEvaluationResult {

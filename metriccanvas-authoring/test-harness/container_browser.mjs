@@ -23,10 +23,10 @@ const server = createServer(async (req, res) => {
     }
     requests.push(JSON.parse(body));
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-    res.write('data: ' + JSON.stringify({ event: 'generate', content: '地域经营稳定，' }) + '\n\n');
+    res.write(`data: ${JSON.stringify({ event: 'generate', content: '地域经营稳定，' })}\n\n`);
     setTimeout(() => {
       res.write(
-        'data: ' + JSON.stringify({ event: 'generate', content: '上海市金额为 42。' }) + '\n\n',
+        `data: ${JSON.stringify({ event: 'generate', content: '上海市金额为 42。' })}\n\n`,
       );
       res.end('data: {"event":"finish"}\n\n');
     }, 400);

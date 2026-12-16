@@ -229,7 +229,7 @@ function impact(document: Json, schema: Json, sourceId: string): Json {
         .map((use): string => use.componentId),
     ),
   ];
-  const scoped = componentIds.length ? scopePageData(document, scan, componentIds) : undefined;
+  const scoped = componentIds.length > 0 ? scopePageData(document, scan, componentIds) : undefined;
   const closure = scoped ?? scan;
   return {
     sourceIds: Object.keys(closure.sources),
@@ -258,13 +258,13 @@ function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[
     );
 }
 
-type RebindFailure = {
+interface RebindFailure {
   document: null;
   issues: Json[];
   impact: Json;
   execution: 'not-run';
   saveStatus: 'not_requested';
-};
+}
 
 /** Atomic controlled replacement: one source/field mapping, no JSON patch or re-composition. */
 export function rebindPageSource(input: RebindInput): {
@@ -299,14 +299,14 @@ export function rebindPageSource(input: RebindInput): {
       ),
     );
   }
-  const failed = (issues: Array<Json>, affected: Json = {}): RebindFailure => ({
+  const failed = (failures: Array<Json>, affectedItems: Json = {}): RebindFailure => ({
     document: null,
-    issues,
-    impact: affected,
+    issues: failures,
+    impact: affectedItems,
     execution: 'not-run' as const,
     saveStatus: 'not_requested' as const,
   });
-  if (preliminary.length || !record) {
+  if (preliminary.length > 0 || !record) {
     return failed(preliminary);
   }
   const affected = impact(input.document, input.schema, input.sourceId);
@@ -325,7 +325,7 @@ export function rebindPageSource(input: RebindInput): {
     ...pinnedConsumerIssues(input.document, input.sourceId, normalizedRecord),
     ...mappedConsumerIssues(rebuilt.report, input.sourceId, input.resultRef, input.fieldMap),
   ];
-  if (issues.length) {
+  if (issues.length > 0) {
     return failed(issues, affected);
   }
   const document = structuredClone(input.document);

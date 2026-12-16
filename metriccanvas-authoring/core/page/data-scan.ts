@@ -704,7 +704,7 @@ export function scanPresentationBindings(
   };
   visitSchema(local, definition, { root: schema, path, context, uses });
   const bindings = new Map<string, { path: string; binding: StaticFieldBinding }>();
-  for (const use of uses.filter((use): boolean => use.kind === 'field')) {
+  for (const use of uses.filter((fieldUse): boolean => fieldUse.kind === 'field')) {
     const tokens = use.path
       .slice(path.length)
       .split('/')

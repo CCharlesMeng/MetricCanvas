@@ -238,8 +238,8 @@ function applyLegacyNormalization(
 }
 
 type LintDiagnostic = {
-  fixOptions?: string[] | undefined;
-  relatedPaths?: string[] | undefined;
+  fixOptions?: string[];
+  relatedPaths?: string[];
   code: string;
   path: string;
   message: string;

@@ -159,7 +159,7 @@ function slugifyFieldId(
     raw = hintId;
   } else if (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)) {
     raw = queryField
-      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .replace(/(?<lower>[a-z0-9])(?<upper>[A-Z])/g, '$<lower>-$<upper>')
       .replaceAll('_', '-')
       .toLowerCase();
   } else {
@@ -411,11 +411,13 @@ function buildFieldsAndMap(
   sampleRows: readonly Record<string, unknown>[],
 ): { fields: Record<string, unknown>; fieldMap: Record<string, string> } {
   const fields: Record<string, unknown> = {};
-  const fieldMap: Record<string, string> = {};
+  const fieldMap = new Map<string, string>();
   const usedIds = new Set<string>();
   const counters = { dim: 0, metric: 0, detail: 0 };
   for (const item of declared) {
-    const hint = fieldHints?.[item.queryField];
+    const hint = fieldHints && Object.hasOwn(fieldHints, item.queryField)
+      ? fieldHints[item.queryField]
+      : undefined;
     const fieldId = slugifyFieldId(
       item.queryField,
       hint?.role ?? item.inferredRole,
@@ -424,9 +426,9 @@ function buildFieldsAndMap(
       hint?.id,
     );
     fields[fieldId] = buildFieldContract(item, hint, sampleRows);
-    fieldMap[item.queryField] = fieldId;
+    fieldMap.set(item.queryField, fieldId);
   }
-  return { fields, fieldMap };
+  return { fields, fieldMap: Object.fromEntries(fieldMap) };
 }
 
 function assembleQueryDataSource(
