@@ -75,7 +75,7 @@ export function registerWorkbenchShortcuts(
   isDisposed: () => boolean,
 ): () => void {
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (isDisposed()) {
+    if (isDisposed() || ctx.store.confirmations.pending !== null) {
       return;
     }
     const action = resolveWorkbenchShortcut(

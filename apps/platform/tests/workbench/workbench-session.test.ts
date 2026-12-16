@@ -367,26 +367,45 @@ it('恢复草稿必须指定正整数版本，校验失败不得启动写入或�
   coordinator.dispose();
 });
 
+async function answerLeave(store: WorkbenchStore, accepted: boolean): Promise<void> {
+  await vi.waitFor((): void => {
+    expect(store.confirmations.pending?.kind).toBe('leave');
+  });
+  const request = requireFixtureValue(store.confirmations.pending, '离开确认');
+  expect(request.message).toBe('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
+  request.answer(accepted);
+  expect(store.confirmations.pending).toBeNull();
+}
+
 describe('workbench-session 挂载、离开保护与对称清理', (): void => {
-  it('未保存修改离开保护保留原生 confirm：无目标与保护失败时遵循确认/取消，保护成功时不弹窗', async (): Promise<void> => {
-    const { confirm } = createWindowStub();
+  it('未保存修改离开保护使用工作台对话框：无目标与保护失败时遵循确认/取消，保护成功时不弹窗', async (): Promise<void> => {
+    const { confirm: nativeConfirm } = createWindowStub();
     const fixture = createMountFixture();
     const cleanup = mountWorkbenchSession(fixture.ctx);
     await loadAndWaitForSync(fixture);
 
     const guard = fixture.guards[0].guard;
-    expect(await guard(undefined)).toBe(true);
+    const confirm = vi.spyOn(fixture.store.confirmations, 'request');
+    expect(guard(undefined)).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
 
     makeDirtyDraft(fixture.store);
-    confirm.mockReturnValueOnce(false);
-    expect(await guard(undefined)).toBe(false);
+    const cancelled = guard(undefined);
+    await answerLeave(fixture.store, false);
+    expect(await cancelled).toBe(false);
+    await vi.waitFor((): void => {
+      expect(fixture.coordinator.snapshot().dirty).toBe(true);
+      expect(fixture.store.displayTitle).toBe('已修改标题');
+    });
     expect(confirm).toHaveBeenCalledWith(
+      fixture.store,
+      'leave',
       '当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？',
     );
 
-    confirm.mockReturnValueOnce(true);
-    expect(await guard(undefined)).toBe(true);
+    const accepted = guard(undefined);
+    await answerLeave(fixture.store, true);
+    expect(await accepted).toBe(true);
 
     const protectSpy = vi.spyOn(fixture.coordinator, 'protect');
     protectSpy.mockResolvedValueOnce(true);
@@ -395,15 +414,18 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     expect(confirm).toHaveBeenCalledTimes(2);
 
     protectSpy.mockResolvedValueOnce(false);
-    confirm.mockReturnValueOnce(false);
-    expect(await guard(new URL('https://portal.test/manage'))).toBe(false);
+    const stay = guard(new URL('https://portal.test/manage'));
+    await answerLeave(fixture.store, false);
+    expect(await stay).toBe(false);
     expect(protectSpy).toHaveBeenCalledTimes(2);
     expect(confirm).toHaveBeenCalledTimes(3);
 
     protectSpy.mockResolvedValueOnce(false);
-    confirm.mockReturnValueOnce(true);
-    expect(await guard(new URL('https://portal.test/manage'))).toBe(true);
+    const leave = guard(new URL('https://portal.test/manage'));
+    await answerLeave(fixture.store, true);
+    expect(await leave).toBe(true);
     expect(confirm).toHaveBeenCalledTimes(4);
+    expect(nativeConfirm).not.toHaveBeenCalled();
 
     cleanup();
   });
@@ -415,22 +437,71 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       const cleanup = mountWorkbenchSession(fixture.ctx);
       await loadAndWaitForSync(fixture);
 
-      expect(await env.navigation.canLeave()).toBe(true);
+      expect(env.navigation.canLeave()).toBe(true);
 
       makeDirtyDraft(fixture.store);
       vi.spyOn(fixture.coordinator, 'protect').mockResolvedValue(false);
-      env.confirm.mockReturnValueOnce(false).mockReturnValueOnce(false);
-      expect(await env.navigation.canLeave()).toBe(false);
-      expect(await env.navigation.navigate('/manage')).toBe(false);
+      const external = env.navigation.canLeave();
+      await answerLeave(fixture.store, false);
+      expect(await external).toBe(false);
+      const stay = env.navigation.navigate('/manage');
+      await answerLeave(fixture.store, false);
+      expect(await stay).toBe(false);
       expect(env.navigation.current().pathname).toBe('/create');
 
-      env.confirm.mockReturnValueOnce(true);
-      expect(await env.navigation.navigate('/manage')).toBe(true);
+      const leave = env.navigation.navigate('/manage');
+      await answerLeave(fixture.store, true);
+      expect(await leave).toBe(true);
+      expect(env.confirm).not.toHaveBeenCalled();
       expect(env.navigation.current().pathname).toBe('/manage');
 
       cleanup();
       env.navigation.destroy();
     }
+  });
+
+  it('离开确认拒绝重入，卸载或身份失效后旧请求不能操作新工作台', async (): Promise<void> => {
+    const { windowStub } = createWindowStub();
+    for (const invalidate of [false, true]) {
+      const fixture = createMountFixture();
+      const cleanup = mountWorkbenchSession(fixture.ctx);
+      await loadAndWaitForSync(fixture);
+      makeDirtyDraft(fixture.store);
+      const { guard } = fixture.guards[0];
+      const leaving = guard();
+      const pending = requireFixtureValue(fixture.store.confirmations.pending, '离开确认');
+      expect(guard()).toBe(false);
+      expect(guard(new URL('https://portal.test/manage'))).toBe(false);
+      expect(fixture.store.confirmations.pending).toBe(pending);
+      const save = vi.spyOn(fixture.coordinator, 'save');
+      dispatchKeydown(windowStub, { key: 's', metaKey: true });
+      expect(save).not.toHaveBeenCalled();
+      if (invalidate) {
+        fixture.triggerInvalidate();
+      } else {
+        cleanup();
+      }
+      expect(await leaving).toBe(false);
+      expect(fixture.store.confirmations.pending).toBeNull();
+      pending.answer(true);
+      cleanup();
+      expect(fixture.guards).toHaveLength(0);
+    }
+  });
+
+  it('保护尚未完成时销毁工作台，拒绝晚到的导航和确认框', async (): Promise<void> => {
+    createWindowStub();
+    const fixture = createMountFixture();
+    const cleanup = mountWorkbenchSession(fixture.ctx);
+    await loadAndWaitForSync(fixture);
+    makeDirtyDraft(fixture.store);
+    vi.spyOn(fixture.coordinator, 'protect').mockResolvedValue(false);
+    const { guard } = fixture.guards[0];
+    const leaving = guard(new URL('https://portal.test/manage'));
+    expect(guard()).toBe(false);
+    cleanup();
+    expect(await leaving).toBe(false);
+    expect(fixture.store.confirmations.pending).toBeNull();
   });
 
   it('云端代理锁定期间阻止跳离其他页面并提示，允许同一会话页地址同步', async (): Promise<void> => {

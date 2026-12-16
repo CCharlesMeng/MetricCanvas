@@ -95,14 +95,28 @@ function buildProductionHostHtml(adapterMode: boolean): string {
   return `<!doctype html><title>Portal title</title><style>html,body{height:100%;margin:0}#container{height:850px}</style>
 <header id="portal">Test portal</header><div id="container"></div><script src="/qiankun.js"></script><script>
 window.events=[];window.subscribers=new Set();window.config={dqeEndpoint:'',pageMetadataBaseUrl:'/fixture-assets',authToken:'fixture',operatorId:'test-user',workspaceId:'test-workspace'};
-window.go=async(path)=>{if(window.guard && !await window.guard())return false;history.pushState({},'',path);return true;};
+let approved;
+function commitRoute(path){
+ approved=new URL(path,location.href).href;
+ history.pushState({},'',path);
+}
+window.go=async(path)=>{if(window.guard && !await window.guard())return false;commitRoute(path);return true;};
 window.adapterCounters={open:0,closed:0};
 window.testDeploymentProps={routeBase:'/metrics',readConfig:()=>window.config,subscribeConfig:fn=>{subscribers.add(fn);return()=>subscribers.delete(fn)},onEvent:event=>events.push(event),registerLeaveGuard:fn=>{window.guard=fn;return()=>{window.guard=undefined}}};
 qiankun.registerMicroApps([{name:'metriccanvas',entry:'/release/index.html',container:'#container',activeRule:location=>location.pathname==='/metrics'||location.pathname.startsWith('/metrics/'),props:${qiankunProps}}]);
 window.addEventListener('single-spa:before-routing-event',event=>{
  const before=new URL(event.detail.oldUrl),after=new URL(event.detail.newUrl);
  const inside=url=>url.pathname==='/metrics'||url.pathname.startsWith('/metrics/');
- if(inside(before)&&!inside(after)&&window.guard&&window.guard()===false)event.detail.cancelNavigation();
+ const allowed=approved===after.href;
+ approved=undefined;
+ if(!inside(before)||inside(after)||allowed||!window.guard)return;
+ const check=window.guard;
+ const decision=check();
+ if(decision===true)return;
+ event.detail.cancelNavigation();
+ if(decision!==false)decision.then(accepted=>{
+   if(accepted&&location.href===before.href&&window.guard===check)commitRoute(after.href);
+ });
 });
 qiankun.start({prefetch:false,sandbox:true});</script>`;
 }
@@ -334,12 +348,21 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
   await expect.poll((): number => state.writes).toBe(2);
 
-  page.on('dialog', (dialog): Promise<void> => dialog.dismiss());
-  await page.getByRole('link', { name: '页面管理', exact: true }).click();
+  const manage = page.getByRole('link', { name: '页面管理', exact: true });
+  await manage.click();
   await expect(page).toHaveURL(/\/metrics\/manage$/);
-  expect(
-    await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside')),
-  ).toBe(false);
+  const leaving = page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside'));
+  const dialog = page.getByRole('dialog', { name: '离开当前页面' });
+  await expect(dialog).toContainText('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
+  await dialog.getByRole('button', { name: '取消' }).click();
+  expect(await leaving).toBe(false);
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/metrics\/manage$/);
+  await page.evaluate((): void => history.pushState({}, '', '/outside'));
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/metrics\/manage$/);
   flushDelayedWrite(state);
 
   await page.getByRole('link', { name: '创作', exact: true }).click();
@@ -410,6 +433,10 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await expect.poll((): number => state.writes).toBe(3);
   const crossingUrl = page.url();
   await page.goBack();
+  const leaveDialog = page.getByRole('dialog', { name: '离开当前页面' });
+  await expect(leaveDialog).toBeVisible();
+  await leaveDialog.getByRole('button', { name: '取消' }).click();
+  await expect(leaveDialog).toHaveCount(0);
   await expect(page).toHaveURL(crossingUrl);
   flushDelayedWrite(state);
   await expect(inspector).toBeVisible();

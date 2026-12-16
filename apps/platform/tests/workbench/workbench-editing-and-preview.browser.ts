@@ -471,3 +471,73 @@ test('数据配置只在当前工作副本显示已加载的试跑预览', async
   await refresh.click();
   await expect(loaded).toBeVisible();
 });
+
+test('direct publish requires an explicit decision and restores focus after cancellation', async ({
+  page,
+}): Promise<void> => {
+  const record = buildAssetRecord(canvasFixture, { isDraft: true });
+  const writes: AssetWriteEvent[] = [];
+  await injectRuntimeConfig(page, createTestIdentity('publish-confirm'));
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
+  await page.goto(`/create?page=${record.page_id}&resource=${record.page_metadata_id}`);
+  const publish = page.getByRole('button', { name: '发布', exact: true });
+  const dialog = page.getByRole('dialog', { name: '发布当前页面', exact: true });
+  await publish.click();
+  await expect(dialog).toContainText('发布当前页面？后续保存编辑会将当前记录改为草稿。');
+  await dialog.getByRole('button', { name: '取消' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(publish).toBeFocused();
+  await publish.click();
+  await page.keyboard.press('Escape');
+  await expect(publish).toBeFocused();
+  expect(writes).toHaveLength(0);
+  await publish.click();
+  await dialog.getByRole('button', { name: '确认发布' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll((): number => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({ method: 'PUT', isDraft: false, baseRevisionId: record.revision_id });
+});
+
+test('failed local protection preserves edits and unload guard until explicit leave', async ({
+  page,
+}): Promise<void> => {
+  const record = buildAssetRecord(canvasFixture, { isDraft: true });
+  await injectRuntimeConfig(page, createTestIdentity('leave-confirm'));
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record] });
+  await page.goto(`/create?page=${record.page_id}&resource=${record.page_metadata_id}`);
+  const title = page.getByLabel('页面标题', { exact: true });
+  await expect(title).toBeEditable();
+  await page.evaluate((): void => {
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (
+      this: IDBDatabase,
+      ...args: Parameters<IDBDatabase['transaction']>
+    ): IDBTransaction {
+      if (this.name === 'metriccanvas-authoring' && args[1] === 'readwrite') {
+        throw new DOMException('Storage unavailable', 'QuotaExceededError');
+      }
+      return original.apply(this, args);
+    };
+  });
+  await title.fill('尚未保存的版本');
+  await title.press('Tab');
+  await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
+  const leave = page.getByRole('button', { name: '返回页面管理', exact: true });
+  const dialog = page.getByRole('dialog', { name: '离开当前页面', exact: true });
+  await leave.click();
+  await expect(dialog).toContainText('当前页面有尚未保存的修改，离开后这些修改将会丢失，确定离开吗？');
+  await dialog.getByRole('button', { name: '取消' }).click();
+  await expect(leave).toBeFocused();
+  await expect(title).toHaveValue('尚未保存的版本');
+  await expect(page).toHaveURL(/\/create\?/);
+  expect(await page.evaluate((): boolean =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+  )).toBe(false);
+  await expect(dialog).toHaveCount(0);
+  await leave.click();
+  await dialog.getByRole('button', { name: '放弃修改并离开' }).click();
+  await expect(page).toHaveURL(/\/manage/);
+  await expect(dialog).toHaveCount(0);
+});

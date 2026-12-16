@@ -61,31 +61,44 @@ function createLeaveGuard(
 ): (destination?: URL) => boolean | Promise<boolean> {
   const { store } = ctx;
   const { coordinator } = store;
+  let checking = false;
+
+  async function checkUnsaved(protect: boolean): Promise<boolean> {
+    const scope = coordinator.scope();
+    checking = true;
+    try {
+      if (protect) {
+        const protectedWork = await coordinator.protect();
+        if (store.confirmationsClosed || coordinator.scope() !== scope) {
+          return false;
+        }
+        if (protectedWork) {
+          return true;
+        }
+      }
+      const accepted = await store.confirmations.request(store, 'leave', UNSAVED_LEAVE_CONFIRM_MESSAGE);
+      return accepted && !store.confirmationsClosed && coordinator.scope() === scope;
+    } finally {
+      checking = false;
+    }
+  }
+
   return (destination): boolean | Promise<boolean> => {
     if (isDisposed()) {
       return true;
     }
-    if (!destination) {
-      return !hasUnsavedWorkbenchWork(coordinator) || window.confirm(UNSAVED_LEAVE_CONFIRM_MESSAGE);
+    if (checking || store.confirmationsClosed || store.confirmations.pending !== null) {
+      return false;
     }
-    if (!canNavigateDuringCloudAgent(ctx, destination)) {
+    if (destination !== undefined && !canNavigateDuringCloudAgent(ctx, destination)) {
       store.editError = CLOUD_NAVIGATION_NOTICE;
       return false;
     }
-    flushWorkbenchActiveInput(store, { blur: true });
+    flushWorkbenchActiveInput(store, { blur: 'restore' });
     if (!hasUnsavedWorkbenchWork(coordinator)) {
       return true;
     }
-    return (async (): Promise<boolean> => {
-      const protectedWork = await coordinator.protect();
-      if (isDisposed()) {
-        return true;
-      }
-      if (protectedWork) {
-        return true;
-      }
-      return window.confirm(UNSAVED_LEAVE_CONFIRM_MESSAGE);
-    })();
+    return checkUnsaved(destination !== undefined);
   };
 }
 
@@ -95,6 +108,7 @@ export function registerWorkbenchGuards(
 ): void {
   const { store, services, taskUrl } = ctx;
   const { coordinator } = store;
+  defer((): void => store.closeConfirmations());
   const stopWork = services.workSession.register(
     taskUrl?.href ?? crypto.randomUUID(),
     (): ReturnType<typeof readWorkSessionStatus> => readWorkSessionStatus(coordinator, taskUrl),
@@ -102,6 +116,7 @@ export function registerWorkbenchGuards(
   defer(stopWork);
   const stopInvalidation = services.session.onInvalidate((): void => {
     if (!isDisposed()) {
+      store.closeConfirmations();
       coordinator.dispose();
     }
   });
