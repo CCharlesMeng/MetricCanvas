@@ -112,21 +112,21 @@ export function tablePredicates(filters: TableHeaderFilters): TablePredicate[] {
   });
 }
 export function tableHeaders(predicates: readonly TablePredicate[]): TableHeaderFilters {
-  const result: Record<string, TableHeaderFilters[string]> = {};
+  const headers = new Map<string, TableHeaderFilters[string]>();
   for (const p of predicates) {
     if (p.op === 'isNull') {
-      result[p.field] = { mode: 'isNull' };
+      headers.set(p.field, { mode: 'isNull' });
     } else if (p.op === 'in') {
-      result[p.field] = { mode: 'select', values: [...p.values] };
+      headers.set(p.field, { mode: 'select', values: [...p.values] });
     } else if (p.op === 'dateRange') {
-      result[p.field] = { mode: 'dateRange', from: p.from ?? '', to: p.to ?? '' };
+      headers.set(p.field, { mode: 'dateRange', from: p.from ?? '', to: p.to ?? '' });
     } else {
-      const old = result[p.field];
-      result[p.field] = {
+      const old = headers.get(p.field);
+      headers.set(p.field, {
         ...(old?.mode === 'numberRange' ? old : { mode: 'numberRange' as const }),
         [p.op === 'gte' ? 'from' : 'to']: p.value,
-      };
+      });
     }
   }
-  return result;
+  return Object.fromEntries(headers);
 }

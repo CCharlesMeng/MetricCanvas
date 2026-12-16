@@ -13,6 +13,7 @@ import childTablePage from '../fixtures/contract-valid/table-child-keyless.json'
 import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { validate } from '../src';
+import { localizeEngineErrorMessage } from '../src/internal';
 import { ERROR_TYPES } from '../src/errors';
 import {
   lintPageTables,
@@ -601,6 +602,13 @@ describe('structured-diagnostics', (): void => {
 });
 
 describe('error-types', (): void => {
+  it.each(['constructor', '__proto__', 'toString', ' constructor '])(
+    'returns the original error message for an inherited key %s',
+    (message): void => {
+      expect(localizeEngineErrorMessage(message, 'en-US')).toBe(message);
+    },
+  );
+
   describe('ERROR_TYPES 闭集与字段契约错误分类', (): void => {
     it('ERROR_TYPES 闭集完整且与跨语言契约快照一致', (): void => {
       const contractPath = resolve(
