@@ -20,7 +20,7 @@
 
   const group = getCollapse();
   const id = $props.id();
-  let open = $derived(group.isOpen(name));
+  const open = $derived(group.isOpen(name));
 </script>
 
 <div class="mc-ui-collapse-item" class:compact={group.compact}>

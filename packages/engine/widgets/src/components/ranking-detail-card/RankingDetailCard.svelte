@@ -32,7 +32,7 @@
   const rows = $derived(buildRankingDetailRows(data, props));
 
   let root = $state<HTMLElement | null>(null);
-  let rowElements = $state<HTMLElement[]>([]);
+  const rowElements = $state<HTMLElement[]>([]);
   let alignment: RowAlignmentHandle | undefined;
 
   function alignedRows(): HTMLElement[] {
