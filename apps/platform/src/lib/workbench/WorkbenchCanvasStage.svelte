@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Alert } from '@metriccanvas/ui';
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { MetricCanvas, type AuthoringIntent } from '@metriccanvas/metric-canvas';
   import type { PageDocument } from '@metriccanvas/page';
@@ -94,7 +95,7 @@
         <button onclick={onCloseParameterInstance}>关闭运行预览</button>
       </p>
       {#if instanceState.error}
-        <p role="alert">{instanceState.error}</p>
+        <Alert type="error" compact role="alert">{instanceState.error}</Alert>
       {:else if instanceState.loading}
         <p role="status">正在读取运行产物…</p>
       {:else if instanceState.document}

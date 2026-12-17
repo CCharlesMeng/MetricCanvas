@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Select, Textarea } from '@metriccanvas/ui';
+  import { Alert, Select, Textarea } from '@metriccanvas/ui';
   import type { Condition } from '../../page-bridge';
   import PrimaryAction from '../../PrimaryAction.svelte';
   import ToolAction from '../../ToolAction.svelte';
@@ -95,7 +95,7 @@
   <p>保留原有 Condition 协议。支持已有权限、页面事实、行条件及组合条件；应用时仍执行页面校验。</p>
   <Textarea label="条件 JSON" value={raw} disabled={busy} oninput={(next): string => (raw = next)}/>
 {/if}
-{#if error}<p role="alert">{error}</p>{/if}
+{#if error}<Alert type="error" compact role="alert">{error}</Alert>{/if}
 <div><ToolAction disabled={busy} onclick={onclose}>取消</ToolAction>
 <PrimaryAction disabled={busy || (mode === 'basic' && !choiceId)} onclick={apply}>应用条件</PrimaryAction></div>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { Alert } from '@metriccanvas/ui';
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { createInjectedDqeGateway } from '../../runtime-config';
   const fallbackDataGateway = createInjectedDqeGateway();
@@ -121,7 +122,7 @@
     <p role={issue.severity === 'blocking' ? 'alert' : 'status'}>{issue.severity === 'blocking' ? '阻断' : '提示'}：{issue.message} {issue.path ?? ''}</p>
   {/each}
   <button disabled={busy} onclick={preview}>预览当前候选</button>
-  {#if inputError}<p role="alert">{inputError}</p>{/if}
+  {#if inputError}<Alert type="error" compact role="alert">{inputError}</Alert>{/if}
   {#if view.preview}<div aria-label="候选执行预览"><RuntimeView
     {aiSummary}
     displayInputs={runtime?.displayInputs}

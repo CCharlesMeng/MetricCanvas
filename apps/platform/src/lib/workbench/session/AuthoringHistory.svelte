@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { Alert } from '@metriccanvas/ui';
   import ToolAction from '../../ToolAction.svelte';
   import type { DraftRef } from './authoring-coordinator';
   import type { RevisionHistoryPage, RevisionHistoryEntry } from './authoring-history';
@@ -89,7 +90,7 @@
     <strong>页面历史</strong>
     <span class="hint">恢复会生成新的草稿版本，保留原有历史与已发布版本。</span>
   </div>
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error}<Alert type="error" compact role="alert">{error}</Alert>{/if}
   {#if notice}<p class="notice" role="status">{notice}</p>{/if}
   {#each entries as entry (entry.ref.revisionId)}
     <div class="entry">
@@ -127,5 +128,4 @@
   .entry-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .entry-title { color: var(--tv-color-text, #191919); font-weight: 500; }
   .entry-meta { color: var(--tv-color-text-weaken, #808080); font-size: 12px; }
-  [role='alert'] { margin: 0; font-size: 12px; color: var(--down-strong, #bf0a1c); }
 </style>
