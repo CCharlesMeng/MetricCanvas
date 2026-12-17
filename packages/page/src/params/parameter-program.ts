@@ -25,7 +25,11 @@ export type ParameterProgramRequest =
       textReplacements?: Record<string, TextValue>;
     };
 
-type TextSlot = { id: string; path: string; candidates: string[] };
+interface TextSlot {
+  id: string;
+  path: string;
+  candidates: string[];
+}
 type ParameterProgramResult =
   | Extract<ResolvePageParamsResult, { ok: false }>
   | (Omit<Extract<ResolvePageParamsResult, { ok: true }>, 'effectiveInputs'> & {
@@ -36,6 +40,19 @@ type ParameterProgramResult =
         selectedIds: string[];
       })
   | (PageParamExtraction & { textSlots: TextSlot[] });
+
+function originalValueTerms(original: PageParamValue): string[] {
+  if (typeof original === 'string') {
+    return [original];
+  }
+  if (Array.isArray(original)) {
+    return original;
+  }
+  if (typeof original === 'object') {
+    return [original.start, original.end];
+  }
+  return [];
+}
 
 /** Trusted serializable program interface; no renderer, I/O, storage or model channel. */
 export function runPageParameterProgram(request: ParameterProgramRequest): ParameterProgramResult {
@@ -77,25 +94,20 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
   const visit = (value: unknown, path: string): void => {
     if (typeof value === 'string') {
       const candidates = extraction.candidates
-        .filter((c): boolean => {
-          const original = c.originalValue;
-          let terms: string[] = [];
-          if (typeof original === 'string') {
-            terms = [original];
-          } else if (Array.isArray(original)) {
-            terms = original;
-          } else if (typeof original === 'object') {
-            terms = [original.start, original.end];
-          }
-          return terms.some((term): boolean => value.includes(term));
-        })
+        .filter((c): boolean =>
+          originalValueTerms(c.originalValue).some((term): boolean => value.includes(term)),
+        )
         .map((c): string => c.id);
       if (candidates.length > 0) {
         textSlots.push({ id: `text-${textSlots.length + 1}`, path, candidates });
       }
-    } else if (Array.isArray(value)) {
+      return;
+    }
+    if (Array.isArray(value)) {
       value.forEach((v: unknown, i): void => visit(v, `${path}/${i}`));
-    } else if (value && typeof value === 'object') {
+      return;
+    }
+    if (value && typeof value === 'object') {
       for (const [key, v] of Object.entries(value)) {
         if (
           ![

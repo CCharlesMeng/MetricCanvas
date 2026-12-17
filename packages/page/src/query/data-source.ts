@@ -86,7 +86,7 @@ export function isQueryDataSource(dataSource: DataSource): dataSource is QueryDa
 }
 
 export function dataSourceRowFilter(
-  dataSource: DataSource | undefined,
+  dataSource?: DataSource,
 ): readonly DataSourceRowFilterRule[] | undefined {
   if (!dataSource || (!isInlineDataSource(dataSource) && !isQueryDataSource(dataSource))) {
     return undefined;
@@ -94,7 +94,7 @@ export function dataSourceRowFilter(
   return dataSource.rowFilter?.length ? dataSource.rowFilter : undefined;
 }
 
-export function hasRowFilter(dataSource: DataSource | undefined): boolean {
+export function hasRowFilter(dataSource?: DataSource): boolean {
   return Boolean(dataSourceRowFilter(dataSource));
 }
 
@@ -147,7 +147,7 @@ export function isPagedJoinDataSource(source: DataSource): source is PagedJoinDa
 
 /** Windowed sources reuse member definitions without publishing member reads. */
 export function isCombinedDataSource(
-  source: DataSource | undefined,
+  source?: DataSource,
 ): source is PagedJoinDataSource | PagedUnionDataSource {
   return source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion';
 }

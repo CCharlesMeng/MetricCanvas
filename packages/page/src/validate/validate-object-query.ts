@@ -15,6 +15,29 @@ const issue = (path: string, message: string): TypedError => ({
   path,
   message,
 });
+function isIncompleteObjectTimeBinding(
+  binding: NonNullable<DqeQueryDefinition['filterBindings']>[string],
+): boolean {
+  if (binding.target !== 'time' || isObjectPeriodBinding(binding)) {
+    return false;
+  }
+  return !binding.queryField || !binding.valueFormat;
+}
+
+function hasValidObjectOutputFields(item: JsonObject, fields: readonly string[]): boolean {
+  if (!Array.isArray(item.output_fields) || !fields.length) {
+    return false;
+  }
+  if (fields.length !== item.output_fields.length) {
+    return false;
+  }
+  return !fields.some((field): boolean => !field.trim()) && new Set(fields).size === fields.length;
+}
+
+function isPlainObjectValue(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function objectQueryErrors(query: DqeQueryDefinition, path: string): TypedError[] {
   const item = ordinaryQuery(query).body.dsl_list[0];
   if (!isObjectDqeItem(item)) {
@@ -22,11 +45,7 @@ export function objectQueryErrors(query: DqeQueryDefinition, path: string): Type
   }
   const errors = objectShapeErrors(item, `${path}/body/dsl_list/0`);
   for (const [id, binding] of Object.entries(query.filterBindings ?? {})) {
-    if (
-      binding.target === 'time' &&
-      !isObjectPeriodBinding(binding) &&
-      (!binding.queryField || !binding.valueFormat)
-    ) {
+    if (isIncompleteObjectTimeBinding(binding)) {
       errors.push(
         issue(
           `${path}/filterBindings/${id}`,
@@ -70,13 +89,7 @@ function objectShapeErrors(item: JsonObject, path: string): TypedError[] {
     errors.push(issue(`${path}/object_type`, 'object 查询必须声明 object_type'));
   }
   const fields = objectOutputFields(item);
-  if (
-    !Array.isArray(item.output_fields) ||
-    !fields.length ||
-    fields.length !== item.output_fields.length ||
-    fields.some((field): boolean => !field.trim()) ||
-    new Set(fields).size !== fields.length
-  ) {
+  if (!hasValidObjectOutputFields(item, fields)) {
     errors.push(issue(`${path}/output_fields`, 'output_fields 必须是非空、不重复的字段名称数组'));
   }
   if (item.output_dims !== undefined || item.output_metrics !== undefined) {
@@ -88,10 +101,7 @@ function objectShapeErrors(item: JsonObject, path: string): TypedError[] {
 function objectFilterErrors(item: JsonObject, path: string): TypedError[] {
   const errors: TypedError[] = [];
   const filter = dqeRecord(item.filter);
-  if (
-    item.filter !== undefined &&
-    (typeof item.filter !== 'object' || item.filter === null || Array.isArray(item.filter))
-  ) {
+  if (item.filter !== undefined && !isPlainObjectValue(item.filter)) {
     errors.push(issue(`${path}/filter`, 'object filter 必须是对象'));
   }
   if (filter.dims !== undefined || filter.metrics !== undefined || filter.time !== undefined) {

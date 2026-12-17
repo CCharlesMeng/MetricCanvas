@@ -128,15 +128,43 @@ function checkParent(
   }
 }
 
+function hasInteractiveColumnFeature(
+  column: ReturnType<typeof rowExpansionColumns>[number],
+): boolean {
+  return (
+    Boolean(column.selection || column.link || column.navigate) ||
+    Boolean(column.openDetail || column.filterable)
+  );
+}
+
+function isSupportedChildQuerySource(childSource?: DataSource): boolean {
+  if (childSource?.source.type !== 'query' || childSource.source.resultScope === 'complete') {
+    return false;
+  }
+  return !childSource.compute?.length && queryResultDependencies(childSource).length === 0;
+}
+
+function isValidExpansionFilter(declaration?: NonNullable<Page['filters']>[number]): boolean {
+  if (!declaration || declaration.visible !== false) {
+    return false;
+  }
+  if (!['dimension', 'timeRange', 'timePoint'].includes(declaration.type)) {
+    return false;
+  }
+  return declaration.type !== 'dimension' || !declaration.hierarchy;
+}
+
+function isValidRowKeyField(
+  field?: ReturnType<typeof resolveDataSourceFields>[string],
+): boolean {
+  return Boolean(
+    field && field.role === 'dimension' && ['string', 'number'].includes(field.type),
+  );
+}
+
 function checkReadOnlyColumns({ expansion, path, errors }: ExpansionScope): void {
   for (const column of rowExpansionColumns(expansion.table.columns)) {
-    if (
-      column.selection ||
-      column.link ||
-      column.navigate ||
-      column.openDetail ||
-      column.filterable
-    ) {
+    if (hasInteractiveColumnFeature(column)) {
       errors.push(
         error(
           `${path}/table/columns`,
@@ -182,12 +210,7 @@ function checkChildData(
       }
       owners.set(input.source, path);
       const childSource = page.dataSources[input.source];
-      if (
-        childSource?.source.type !== 'query' ||
-        childSource.source.resultScope === 'complete' ||
-        childSource.compute?.length ||
-        queryResultDependencies(childSource).length > 0
-      ) {
+      if (!isSupportedChildQuerySource(childSource)) {
         errors.push(
           error(
             `${path}/data/source`,
@@ -213,12 +236,7 @@ function checkChildData(
         }
         inputs.set(id, input.source);
         const declaration = page.filters?.find((filter): boolean => filter.id === id);
-        if (
-          !declaration ||
-          declaration.visible !== false ||
-          !['dimension', 'timeRange', 'timePoint'].includes(declaration.type) ||
-          (declaration.type === 'dimension' && declaration.hierarchy)
-        ) {
+        if (!isValidExpansionFilter(declaration)) {
           errors.push(
             error(
               `${path}/data/filters`,
@@ -242,14 +260,18 @@ function checkChildData(
           ) {
             errors.push(error(`${path}/data/bindings`, '父行输入必须绑定已声明的标量维度字段'));
           }
-        } else if (binding.source === 'filter') {
+          continue;
+        }
+        if (binding.source === 'filter') {
           if (
             !page.filters?.some((filter): boolean => filter.id === binding.id) ||
             input.filters.includes(binding.id)
           ) {
             errors.push(error(`${path}/data/bindings`, '来源筛选不存在或引用了子表格私有输入'));
           }
-        } else if (missingExpansionParam(page, binding)) {
+          continue;
+        }
+        if (missingExpansionParam(page, binding)) {
           errors.push(error(`${path}/data/bindings`, '来源页面参数不存在'));
         }
       }
@@ -266,10 +288,7 @@ function checkProjectedScope(
     const childFields = resolveDataSourceFields(scope.page.dataSources[scope.table.data.main]);
     const childKey =
       expansion.table.rowKey === undefined ? undefined : childFields[expansion.table.rowKey];
-    if (
-      expansion.table.rowKey !== undefined &&
-      (!childKey || childKey.role !== 'dimension' || !['string', 'number'].includes(childKey.type))
-    ) {
+    if (expansion.table.rowKey !== undefined && !isValidRowKeyField(childKey)) {
       errors.push(error(`${path}/table/rowKey`, '子表格要求稳定的 string/number 维度行键'));
     }
     if (expansion.data.type === 'query') {

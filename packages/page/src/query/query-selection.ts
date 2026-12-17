@@ -31,7 +31,7 @@ function rejected(message: string): Error {
 }
 function selectedKey(
   query: DqeQueryDefinition,
-  value: QuerySelectorValue | undefined,
+  value?: QuerySelectorValue,
 ): string | undefined {
   if (query.queryModes) {
     return value?.type === 'dimension' && value.values?.length === 1 ? value.values[0] : undefined;

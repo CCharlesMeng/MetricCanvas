@@ -6,6 +6,13 @@ import type { DimensionFilterDeclaration } from '../filters/filter';
 import type { TypedError } from '../errors';
 import { walkPageComponents } from '../components/component-walk';
 
+function hasConflictingDashboardToolbar(page: Page, base: string): boolean {
+  if (base !== '/iocHeader' || page.layout !== 'dashboard') {
+    return false;
+  }
+  return page.dashboardToolbar !== undefined && page.dashboardToolbar !== 'hidden';
+}
+
 /** Root placement is validated once for every serialized consumer. */
 export function iocHeaderErrors(page: Page): TypedError[] {
   const header = iocHeaderDeclaration(page);
@@ -18,12 +25,7 @@ export function iocHeaderErrors(page: Page): TypedError[] {
   const issue = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const identity = header.identity;
-  if (
-    base === '/iocHeader' &&
-    page.layout === 'dashboard' &&
-    page.dashboardToolbar !== undefined &&
-    page.dashboardToolbar !== 'hidden'
-  ) {
+  if (hasConflictingDashboardToolbar(page, base)) {
     issue('/dashboardToolbar', 'IOC 看板必须显式关闭通用工具栏');
   }
   for (const key of ['tags', 'facts'] as const) {

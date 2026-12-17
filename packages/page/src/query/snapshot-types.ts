@@ -1,10 +1,7 @@
+// Pure leaf type definitions shared by `snapshot.ts`, `cell-fallback.ts`,
+// `query-rows.ts`, and `data-source.ts`.
 import type { FieldValue, QueryFieldDefinition } from '../fields/field';
 import type { QueryError } from './query-error';
-
-/*
- * Pure leaf type definitions shared by `snapshot.ts`, `cell-fallback.ts`,
- * `query-rows.ts`, and `data-source.ts`.
- */
 
 export type Row = Record<string, FieldValue>;
 

@@ -84,25 +84,25 @@ function resolveNaturalPeriod(
   precision: 'month' | 'date',
 ): PeriodRange {
   const patterns = {
-    year: /^(\d{4})$/,
-    quarter: /^(\d{4})-Q([1-4])$/,
-    month: /^(\d{4})-(0[1-9]|1[0-2])$/,
+    year: /^(?<year>\d{4})$/,
+    quarter: /^(?<year>\d{4})-Q(?<part>[1-4])$/,
+    month: /^(?<year>\d{4})-(?<part>0[1-9]|1[0-2])$/,
   };
   const match = patterns[mode].exec(value);
-  if (!match || Number(match[1]) < 1 || Number(match[1]) > 9999) {
+  const year = Number(match?.groups?.year);
+  if (!match?.groups || year < 1 || year > 9999) {
     throw new Error('期间选择不合法');
   }
-  const year = Number(match[1]);
   let start: number;
   let end: number;
   if (mode === 'year') {
     start = 1;
     end = 12;
   } else if (mode === 'quarter') {
-    start = ((Number(match[2]) - 1) * 3) + 1;
+    start = ((Number(match.groups.part) - 1) * 3) + 1;
     end = start + 2;
   } else {
-    start = Number(match[2]);
+    start = Number(match.groups.part);
     end = start;
   }
   const from = `${yearText(year)}-${pad(start)}`;

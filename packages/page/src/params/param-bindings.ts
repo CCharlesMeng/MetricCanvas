@@ -77,16 +77,22 @@ function queryBindingErrors(
     }
   }
   for (const [filterId, binding] of Object.entries(query.filterBindings ?? {})) {
-    initializedBindingErrors(sourceId, filterId, binding, filters.get(filterId), {
-      owners,
-      consumers,
-      error,
-    });
+    initializedBindingErrors(
+      sourceId,
+      filterId,
+      binding,
+      {
+        owners,
+        consumers,
+        error,
+      },
+      filters.get(filterId),
+    );
   }
 }
 
 interface TimeBindingStatus {
-  declaration: PageParamDeclaration | undefined;
+  declaration?: PageParamDeclaration;
   duplicate: boolean;
 }
 
@@ -112,7 +118,7 @@ function timeParamErrors(
       error(path, 'object 时间参数必须声明 queryField 和 valueFormat');
     }
   } else {
-    timeBodyErrors(query, declaration, path, error);
+    timeBodyErrors(query, path, error, declaration);
   }
   if (declaration?.granularity && !timeWindowCompatible(declaration.granularity, binding.window)) {
     error(path, '时间窗口单位与参数精度不相容');
@@ -128,9 +134,9 @@ function timeParamErrors(
 
 function timeBodyErrors(
   query: DqeQueryDefinition,
-  declaration: PageParamDeclaration | undefined,
   path: string,
   error: ErrorReporter,
+  declaration?: PageParamDeclaration,
 ): void {
   const filter = ordinaryQuery(query).body.dsl_list[0].filter;
   const time =
@@ -200,31 +206,49 @@ interface InitializedFilterUsage {
   error: ErrorReporter;
 }
 
+function hasMismatchedDimensionInitialBinding(
+  binding: NonNullable<DqeQueryDefinition['filterBindings']>[string],
+  owners: ReadonlyMap<string, string>,
+  declaration?: FilterDeclaration,
+): boolean {
+  if (declaration?.type !== 'dimension' || !declaration.initialParam) {
+    return false;
+  }
+  return (
+    binding.target !== 'dimension' ||
+    owners.get(initialQueryField(declaration, binding)) !== declaration.initialParam
+  );
+}
+
+function isInitializedTimeFilterBinding(
+  binding: NonNullable<DqeQueryDefinition['filterBindings']>[string],
+  declaration?: FilterDeclaration,
+): boolean {
+  if (declaration?.type !== 'timePoint' && declaration?.type !== 'timeRange') {
+    return false;
+  }
+  if (!declaration.initialParam) {
+    return false;
+  }
+  return binding.target === 'timePoint' || binding.target === 'time';
+}
+
 function initializedBindingErrors(
   sourceId: string,
   filterId: string,
   binding: NonNullable<DqeQueryDefinition['filterBindings']>[string],
-  declaration: FilterDeclaration | undefined,
   { owners, consumers, error }: InitializedFilterUsage,
+  declaration?: FilterDeclaration,
 ): void {
   // Hierarchy initial values must land on the explicitly bound default level.
-  if (
-    declaration?.type === 'dimension' &&
-    declaration.initialParam &&
-    (binding.target !== 'dimension' ||
-      owners.get(initialQueryField(declaration, binding)) !== declaration.initialParam)
-  ) {
+  if (hasMismatchedDimensionInitialBinding(binding, owners, declaration)) {
     error(
       `/dataSources/${escapePointer(sourceId)}/source/query/filterBindings/${escapePointer(filterId)}`,
       '参数初始化筛选的每个查询目标都必须显式绑定同一参数',
     );
   }
   // Time-point values have no separate paramBindings target.
-  if (
-    (declaration?.type === 'timePoint' || declaration?.type === 'timeRange') &&
-    declaration.initialParam &&
-    (binding.target === 'timePoint' || binding.target === 'time')
-  ) {
+  if (isInitializedTimeFilterBinding(binding, declaration)) {
     consumers.add(filterId);
   }
 }
@@ -256,23 +280,26 @@ function initialFilterErrors(
     }
     return;
   }
-  timeInitialErrors(filter, declaration, path, error);
+  timeInitialErrors(filter, path, error, declaration);
 }
 
 function timeInitialErrors(
   filter: Extract<FilterDeclaration, { type: 'timePoint' | 'timeRange' }>,
-  declaration: PageParamDeclaration | undefined,
   path: string,
   error: ErrorReporter,
+  declaration?: PageParamDeclaration,
 ): void {
   if (declaration?.type !== 'timeRange' || !declaration.required) {
     error(path, '时间点筛选初值必须引用必需的 times 参数');
-  } else if (
-    declaration.granularity !==
-    (filter.type === 'timePoint' ? filter.granularity : (filter.precision ?? 'date'))
-  ) {
+    return;
+  }
+  const expectedGranularity =
+    filter.type === 'timePoint' ? filter.granularity : (filter.precision ?? 'date');
+  if (declaration.granularity !== expectedGranularity) {
     error(path, '时间点筛选初值的参数精度必须与筛选器一致');
-  } else if (
+    return;
+  }
+  if (
     filter.type === 'timePoint' &&
     isRange(declaration.value) &&
     declaration.value.start !== declaration.value.end

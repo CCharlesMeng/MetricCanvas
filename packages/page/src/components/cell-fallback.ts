@@ -20,7 +20,7 @@ export function setRowCellFallbacks(row: Row, cells: RowCellFallbacks): void {
   }
 }
 export function rowCellFallback(
-  row: Row | undefined,
+  row: Partial<Record<'value', Row>>['value'],
   field: string,
 ): ScalarDisplayFallback | undefined {
   return row && ownEntry(evidence.get(row), field);
@@ -54,7 +54,7 @@ export function copyRowFallbacks(source: Row, target: Row): Row {
   return target;
 }
 export function copyFieldFallback(
-  source: Row | undefined,
+  source: Partial<Record<'value', Row>>['value'],
   from: string,
   target: Row,
   to: string,

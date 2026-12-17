@@ -118,17 +118,22 @@ function timeBoundaryExtensionErrors(
   }
 }
 
+function hasInvalidCandidateWindowShape(
+  filter: NonNullable<Page['filters']>[number],
+): boolean {
+  if (filter.type !== 'dimension' || !filter.candidateWindow) {
+    return false;
+  }
+  return Boolean(filter.options || filter.hierarchy);
+}
+
 export function timeExtensionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = queryBudgetErrors(page);
   const fail: TimeFilterFailFn = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   for (const [i, filter] of (page.filters ?? []).entries()) {
     const path = `/filters/${i}`;
-    if (
-      filter.type === 'dimension' &&
-      filter.candidateWindow &&
-      (filter.options || filter.hierarchy)
-    ) {
+    if (hasInvalidCandidateWindowShape(filter)) {
       fail(path, '月份窗口仅用于动态平面年月维度');
     }
     if (filter.type !== 'timeRange' && filter.type !== 'timePoint') {

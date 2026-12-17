@@ -1,3 +1,4 @@
+// Pure leaf type definitions shared by `condition.ts` and `period-facts.ts`.
 import type {
   AppliedPeriodSelection,
   FilterDeclaration,
@@ -5,10 +6,6 @@ import type {
   TimeRangeValue,
 } from './filters/filter-types';
 import type { ConditionScalar } from './schema/condition';
-
-/*
- * Pure leaf type definitions shared by `condition.ts` and `period-facts.ts`.
- */
 
 export type ConditionValue = ConditionScalar | null | ConditionScalar[];
 export type ConditionInput =

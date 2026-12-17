@@ -36,6 +36,20 @@ export function pagedUnionErrors(page: Page): TypedError[] {
   }
   return errors;
 }
+function isValidUnionIdentityField(field?: FieldDefinition): boolean {
+  if (!field || field.type !== 'string') {
+    return false;
+  }
+  return field.role === 'dimension' && field.nullable === false;
+}
+
+function isValidUnionMemberKeyField(key?: QueryDataSource['fields'][string]): boolean {
+  if (!key || !hasQueryFieldMapping(key) || key.role !== 'dimension') {
+    return false;
+  }
+  return ['string', 'number'].includes(key.type) && key.nullable === false;
+}
+
 function identityErrors(data: PagedUnionDataSource, path: string, fail: Fail): void {
   const { rowKey, sourceField } = data.source;
   if (Object.keys(data.source.members).length < 2) {
@@ -46,12 +60,7 @@ function identityErrors(data: PagedUnionDataSource, path: string, fail: Fail): v
   }
   for (const id of [rowKey, sourceField]) {
     const field = data.fields[id];
-    if (
-      !field ||
-      field.type !== 'string' ||
-      field.role !== 'dimension' ||
-      field.nullable !== false
-    ) {
+    if (!isValidUnionIdentityField(field)) {
       fail(`${path}/fields/${escapePointer(id)}`, '合并行键与来源标识必须声明为非空 string 维度');
     }
   }
@@ -83,10 +92,10 @@ function memberErrors(
     }
     projectionErrors(
       data.fields[field],
-      member.projection[field],
       input,
       `${path}/projection/${escapePointer(field)}`,
       fail,
+      member.projection[field],
     );
   }
   for (const field of Object.keys(member.projection)) {
@@ -116,10 +125,10 @@ function hasWindow(value: unknown): boolean {
 }
 function projectionErrors(
   output: FieldDefinition,
-  projection: PagedUnionMember['projection'][string] | undefined,
   input: QueryDataSource,
   path: string,
   fail: Fail,
+  projection?: PagedUnionMember['projection'][string],
 ): void {
   if (!projection) {
     fail(path, '每个来源必须显式声明字段、常量或 null 投影');
@@ -193,13 +202,7 @@ function memberInputErrors(
   fields.forEach((id, index): void => {
     const key = ref.fields[id];
     const keyPath = 'rowKeyFields' in member ? `rowKeyFields/${index}` : 'rowKey';
-    if (
-      !key ||
-      !hasQueryFieldMapping(key) ||
-      key.role !== 'dimension' ||
-      !['string', 'number'].includes(key.type) ||
-      key.nullable !== false
-    ) {
+    if (!isValidUnionMemberKeyField(key)) {
       fail(`${path}/${keyPath}`, '来源内行键必须是非空 string/number 原始维度');
     }
   });
@@ -225,14 +228,18 @@ function initialIdentityErrors(
       identity && Object.hasOwn(data.source.members, identity[0])
         ? data.source.members[identity[0]]
         : undefined;
+    if (!identity || !member) {
+      fail(`${path}/source/initial/rows`, '初始合并行键必须编码已声明来源及正确类型的来源内键');
+      continue;
+    }
     if (
-      !identity ||
-      !member ||
       row[data.source.sourceField] !== identity[0] ||
       !initialKeyMatches(page, member, identity[1])
     ) {
       fail(`${path}/source/initial/rows`, '初始合并行键必须编码已声明来源及正确类型的来源内键');
-    } else if (!('rowKey' in member)) {
+      continue;
+    }
+    if (!('rowKey' in member)) {
       const key = JSON.stringify(identity);
       const label = 'rowKeyFields' in member ? '组合行键' : 'UUID行键';
       if (seen.has(key)) {

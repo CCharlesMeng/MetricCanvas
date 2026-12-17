@@ -58,6 +58,119 @@ import { parsePage as __m_parsePage_4 } from '../src';
 import { migrateURLNavigation } from '../../../tools/scripts/migrate-url-navigation';
 import { requiredFixture } from './fixtures/required-fixture';
 
+const COMPATIBILITY_PROFILES = [
+  [
+    '5.4',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: true,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: true,
+    },
+  ],
+  [
+    '6.5',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: true,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: true,
+    },
+  ],
+  [
+    '6.13',
+    {
+      legacyReportHeaderPeriod: true,
+      legacyCandidateSearch: true,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: true,
+    },
+  ],
+  [
+    '6.14',
+    {
+      legacyReportHeaderPeriod: true,
+      legacyCandidateSearch: true,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: true,
+    },
+  ],
+  [
+    '6.15',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: true,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: true,
+    },
+  ],
+  [
+    '6.111',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: true,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: false,
+    },
+  ],
+  [
+    '6.112',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: false,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: false,
+      legacyDefaultHeader: false,
+    },
+  ],
+  [
+    '6.123',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: false,
+      unrestrictedFilterClear: false,
+      independentExclusionCandidates: false,
+      nativePreparation: true,
+      legacyDefaultHeader: false,
+    },
+  ],
+  [
+    '6.124',
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: false,
+      unrestrictedFilterClear: true,
+      independentExclusionCandidates: false,
+      nativePreparation: true,
+      legacyDefaultHeader: false,
+    },
+  ],
+  [
+    pageVersionPolicy.current,
+    {
+      legacyReportHeaderPeriod: false,
+      legacyCandidateSearch: false,
+      unrestrictedFilterClear: true,
+      independentExclusionCandidates: true,
+      nativePreparation: true,
+      legacyDefaultHeader: false,
+    },
+  ],
+] as const;
+
 describe('normalize-acl', (): void => {
   function minimalPage(overrides: Partial<Page> = {}): Page {
     return {
@@ -81,126 +194,18 @@ describe('normalize-acl', (): void => {
   }
 
   describe('normalize ACL: resolvePageCompatibility', (): void => {
-    it.each([
-      [
-        '5.4',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: true,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: true,
-        },
-      ],
-      [
-        '6.5',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: true,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: true,
-        },
-      ],
-      [
-        '6.13',
-        {
-          legacyReportHeaderPeriod: true,
-          legacyCandidateSearch: true,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: true,
-        },
-      ],
-      [
-        '6.14',
-        {
-          legacyReportHeaderPeriod: true,
-          legacyCandidateSearch: true,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: true,
-        },
-      ],
-      [
-        '6.15',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: true,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: true,
-        },
-      ],
-      [
-        '6.111',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: true,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: false,
-        },
-      ],
-      [
-        '6.112',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: false,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: false,
-          legacyDefaultHeader: false,
-        },
-      ],
-      [
-        '6.123',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: false,
-          unrestrictedFilterClear: false,
-          independentExclusionCandidates: false,
-          nativePreparation: true,
-          legacyDefaultHeader: false,
-        },
-      ],
-      [
-        '6.124',
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: false,
-          unrestrictedFilterClear: true,
-          independentExclusionCandidates: false,
-          nativePreparation: true,
-          legacyDefaultHeader: false,
-        },
-      ],
-      [
-        pageVersionPolicy.current,
-        {
-          legacyReportHeaderPeriod: false,
-          legacyCandidateSearch: false,
-          unrestrictedFilterClear: true,
-          independentExclusionCandidates: true,
-          nativePreparation: true,
-          legacyDefaultHeader: false,
-        },
-      ],
-    ])('computes compatibility profile for schemaVersion %s', (schemaVersion, expected): void => {
-      const page = minimalPage({ schemaVersion, layout: undefined });
-      const compat = resolvePageCompatibility(page);
-      expect(compat).toMatchObject({
-        layout: 'report',
-        ...expected,
-      });
-      expect(usesLegacyReportHeaderPeriod(schemaVersion)).toBe(expected.legacyReportHeaderPeriod);
-    });
+    it.each(COMPATIBILITY_PROFILES)(
+      'computes compatibility profile for schemaVersion %s',
+      (schemaVersion, expected): void => {
+        const page = minimalPage({ schemaVersion, layout: undefined });
+        const compat = resolvePageCompatibility(page);
+        expect(compat).toMatchObject({
+          layout: 'report',
+          ...expected,
+        });
+        expect(usesLegacyReportHeaderPeriod(schemaVersion)).toBe(expected.legacyReportHeaderPeriod);
+      },
+    );
   });
 
   describe('normalize ACL: resolveDashboardHeaderConfig', (): void => {
@@ -1282,7 +1287,7 @@ describe('navigate', (): void => {
       });
       const result = parsePage(doc);
       expect(result.ok).toBe(false);
-      expect(result.errors.some((e): boolean => e.path.endsWith('/query/code' + suffix))).toBe(
+      expect(result.errors.some((e): boolean => e.path.endsWith(`/query/code${suffix}`))).toBe(
         true,
       );
     });

@@ -130,7 +130,9 @@ describe('ioc-header', (): void => {
       }
       const mutations: Array<(d: HeaderMutationDoc) => void> = [
         (d): string => (d.dashboardToolbar = 'visible'),
-        (d): {} => (d.iocHeader = {}),
+        (d): void => {
+          d.iocHeader = {};
+        },
         (d): number => requiredFixture(d.iocHeader.filterIds, 'filterIds').push('missing'),
         (d): number => requiredFixture(d.iocHeader.filterIds, 'filterIds').push('region'),
         (d): boolean => (d.filters[1].visible = false),
@@ -777,7 +779,7 @@ describe('ioc-header-title-navigation', (): void => {
         op: 'eq',
         value: true,
       };
-      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(
+      expect(errors(bad).some((error): boolean => error.path.startsWith(`${at}/enabledWhen`))).toBe(
         true,
       );
       requiredFixture(identity(bad).titleNavigate, 'titleNavigate').enabledWhen = {
@@ -785,7 +787,7 @@ describe('ioc-header-title-navigation', (): void => {
         op: 'eq',
         value: 'P001',
       };
-      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(
+      expect(errors(bad).some((error): boolean => error.path.startsWith(`${at}/enabledWhen`))).toBe(
         true,
       );
     });

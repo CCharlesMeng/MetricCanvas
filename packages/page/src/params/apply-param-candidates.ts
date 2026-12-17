@@ -97,6 +97,7 @@ function selectionError(
   ) {
     return fail('选择包含未知或重复参数');
   }
+  return undefined;
 }
 
 function initializeDocument(
@@ -114,14 +115,19 @@ function initializeDocument(
   if (selected.length > 0 && (!document.params || Array.isArray(document.params))) {
     document.params = { query: {} };
   }
+  return undefined;
 }
 
 function walkText(value: unknown, path: string, visit: (text: string, path: string) => void): void {
   if (typeof value === 'string') {
     visit(value, path);
-  } else if (Array.isArray(value)) {
+    return;
+  }
+  if (Array.isArray(value)) {
     value.forEach((child: unknown, index): void => walkText(child, `${path}/${index}`, visit));
-  } else if (record(value)) {
+    return;
+  }
+  if (record(value)) {
     for (const [key, child] of Object.entries(value)) {
       if (!structuralTextKeys.has(key)) {
         walkText(child, `${path}/${escapePointer(key)}`, visit);
@@ -145,6 +151,11 @@ function replaceText(
       return fail('只能替换现有文本槽位', path);
     }
   }
+  return undefined;
+}
+
+function isTimeRangeParamObject(value: unknown): value is { start: string; end: string } {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function declareCandidate(
@@ -160,12 +171,10 @@ function declareCandidate(
   if (candidate.declaration.type === 'dimension') {
     return declareDimension(document, candidate, queryParams, values);
   }
-  if (
-    candidate.declaration.type !== 'timeRange' ||
-    !candidate.declaration.granularity ||
-    typeof candidate.originalValue !== 'object' ||
-    Array.isArray(candidate.originalValue)
-  ) {
+  if (candidate.declaration.type !== 'timeRange' || !candidate.declaration.granularity) {
+    return fail('分组参数不支持此提取类型');
+  }
+  if (!isTimeRangeParamObject(candidate.originalValue)) {
     return fail('分组参数不支持此提取类型');
   }
   if (!queryParams.times?.some((t): boolean => t.id === candidate.id)) {
@@ -181,6 +190,7 @@ function declareCandidate(
     delete existing.end;
   }
   values[candidate.id] = { start: candidate.originalValue.start, end: candidate.originalValue.end };
+  return undefined;
 }
 
 function declareDimension(
@@ -214,6 +224,7 @@ function declareDimension(
   values[candidate.id] = Array.isArray(candidate.originalValue)
     ? [...candidate.originalValue]
     : [String(candidate.originalValue)];
+  return undefined;
 }
 
 function applyCandidate(
@@ -245,6 +256,7 @@ function applyCandidate(
       return issue;
     }
   }
+  return undefined;
 }
 
 function availableId(base: string, occupied: ReadonlySet<string>): string {
@@ -254,6 +266,18 @@ function availableId(base: string, occupied: ReadonlySet<string>): string {
     id = `${base}-${suffix++}`;
   }
   return id;
+}
+
+function extractFixedPeriodMode(
+  filter: NonNullable<PageDocument['filters']>[number],
+): 'year' | 'quarter' | 'month' | undefined {
+  if (filter.type !== 'timeRange' || filter.display !== 'period') {
+    return undefined;
+  }
+  if (!isPeriodSelection(filter.default) || filter.default.mode === 'last12Months') {
+    return undefined;
+  }
+  return filter.default.mode;
 }
 
 function configureDateFilter(
@@ -292,13 +316,11 @@ function configureDateFilter(
     if (filter?.type !== 'timeRange' && filter?.type !== 'timePoint') {
       return fail('日期筛选类型不匹配');
     }
-    if (
-      filter.type === 'timeRange' &&
-      filter.display === 'period' &&
-      isPeriodSelection(filter.default) &&
-      filter.default.mode !== 'last12Months'
-    ) {
-      filter.initialMode = filter.default.mode;
+    if (filter.type === 'timeRange') {
+      const initialMode = extractFixedPeriodMode(filter);
+      if (initialMode) {
+        filter.initialMode = initialMode;
+      }
     }
     delete filter.default;
     filter.initialParam = candidate.id;
@@ -332,6 +354,16 @@ function ensureReportHeader(document: PageDocument, dateFilterId: string): Heade
   return header;
 }
 
+function matchesOriginalAsOfCaption(
+  value: unknown,
+  original: { start: string; end: string },
+): boolean {
+  return (
+    typeof value === 'string' &&
+    (value === original.start || value === `${original.start} 至 ${original.end}`)
+  );
+}
+
 function placeDateFilter(
   document: PageDocument,
   candidate: ParameterCandidate,
@@ -342,11 +374,7 @@ function placeDateFilter(
   // Placement does not own authored text; replace only matching literal date captions.
   const original = candidate.originalValue as { start: string; end: string };
   const value = header.props.asOf?.value;
-  if (
-    !header.props.asOf ||
-    (typeof value === 'string' &&
-      (value === original.start || value === `${original.start} 至 ${original.end}`))
-  ) {
+  if (!header.props.asOf || matchesOriginalAsOfCaption(value, original)) {
     header.props.asOf = {
       label: header.props.asOf?.label ?? '当前期间',
       value: { filter: dateFilterId, format: 'period' } as unknown as string,
@@ -383,6 +411,7 @@ function bindDimensionLocation(
     delete filter.default;
     filter.initialParam = candidate.id;
   }
+  return undefined;
 }
 
 function bindDateLocation(
@@ -428,6 +457,7 @@ function bindDateLocation(
     };
   };
   (source.query.filterBindings ??= {})[dateFilterId] = dateBinding();
+  return undefined;
 }
 
 function originalStrings(candidate: ParameterCandidate): string[] {
@@ -532,6 +562,17 @@ function restoreOriginalBody(
   return body;
 }
 
+function isDirectTimeRangeLocation(
+  candidate: ParameterCandidate,
+  location: Location,
+  id: string,
+): boolean {
+  if (candidate.declaration.type !== 'timeRange' || location.dataSourceId !== id) {
+    return false;
+  }
+  return !location.filterId && !location.datePredicate;
+}
+
 function restoreOriginalTimes(
   filter: Record<string, unknown>,
   selected: ParameterCandidate[],
@@ -539,12 +580,7 @@ function restoreOriginalTimes(
 ): void {
   for (const candidate of selected) {
     for (const location of candidate.locations) {
-      if (
-        candidate.declaration.type !== 'timeRange' ||
-        location.dataSourceId !== id ||
-        location.filterId ||
-        location.datePredicate
-      ) {
+      if (!isDirectTimeRangeLocation(candidate, location, id)) {
         continue;
       }
       const original = candidate.originalValue as { start: string; end: string };
@@ -576,6 +612,7 @@ function originalQueryError(
       return fail('原值回填与已验证查询不等价', `/dataSources/${escapePointer(id)}`);
     }
   }
+  return undefined;
 }
 
 /** Selections refer to the extracted document. A stale pointer must never create new fields. */

@@ -6,10 +6,10 @@ export type ColumnTarget = {
   expanded?: boolean;
 };
 type Node = Record<string, unknown> & { children?: Node[] };
-type ColumnProps = {
+interface ColumnProps {
   columns?: Node[];
   rowExpansion?: { table: { columns: Node[] } };
-};
+}
 /** Declaration indices are never indices in a visibility projection. */
 export function columnEditTarget(props: ColumnProps, target: ColumnTarget): Node | undefined {
   let nodes = target.expanded ? props.rowExpansion?.table?.columns : props.columns;

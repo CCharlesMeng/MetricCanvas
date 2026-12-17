@@ -44,8 +44,8 @@ function editDistanceAtMostTwo(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > 2) {
     return 3;
   }
-  const prev = Array.from({ length: b.length + 1 }, (_, index): number => index);
-  const curr = new Array<number>(b.length + 1);
+  let prev = Array.from({ length: b.length + 1 }, (_, index): number => index);
+  let curr = new Array<number>(b.length + 1);
   for (let i = 1; i <= a.length; i++) {
     curr[0] = i;
     let rowMin = i;
@@ -59,9 +59,7 @@ function editDistanceAtMostTwo(a: string, b: string): number {
     if (rowMin > 2) {
       return 3;
     }
-    for (let j = 0; j <= b.length; j++) {
-      prev[j] = curr[j];
-    }
+    [prev, curr] = [curr, prev];
   }
   return prev[b.length];
 }

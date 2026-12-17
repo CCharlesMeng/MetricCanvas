@@ -133,6 +133,37 @@ interface DependencyValidation {
   error: ErrorReporter;
 }
 
+function isCompatibleUnionKey(local?: FieldDefinition, foreign?: FieldDefinition): boolean {
+  if (!local || !foreign || local.role !== 'dimension') {
+    return false;
+  }
+  if (
+    foreign.role !== 'dimension' ||
+    !['string', 'number', 'boolean', 'date', 'datetime'].includes(local.type)
+  ) {
+    return false;
+  }
+  return compatible(local, foreign);
+}
+
+function isCompatibleJoinKey(a?: FieldDefinition, b?: FieldDefinition): boolean {
+  if (!a || !b) {
+    return false;
+  }
+  return a.role === 'dimension' && b.role === 'dimension' && compatible(a, b);
+}
+
+function isCompatibleJoinMeasure(input?: FieldDefinition, output?: FieldDefinition): boolean {
+  if (!input || !output || input.role !== 'measure') {
+    return false;
+  }
+  return ['number', 'money'].includes(input.type) && compatible(input, output);
+}
+
+function isCollapsibleMeasureField(field?: FieldDefinition): boolean {
+  return Boolean(field && field.role === 'measure' && field.collapsible === true);
+}
+
 function unionErrors(
   page: Page,
   source: DataSource,
@@ -154,14 +185,7 @@ function unionErrors(
     for (const key of op.keys) {
       const local = source.fields[key];
       const foreign = dependency.fields[key];
-      if (
-        !local ||
-        !foreign ||
-        local.role !== 'dimension' ||
-        foreign.role !== 'dimension' ||
-        !['string', 'number', 'boolean', 'date', 'datetime'].includes(local.type) ||
-        !compatible(local, foreign)
-      ) {
+      if (!isCompatibleUnionKey(local, foreign)) {
         error(reference, `并集键必须引用同名且类型、单位相容的标量维度:${key}`);
       }
     }
@@ -234,14 +258,7 @@ function joinKeyErrors(
   for (const [index, key] of keys.entries()) {
     const a = source.fields[key.local];
     const b = dependency.fields[key.foreign];
-    if (
-      !available.has(key.local) ||
-      !a ||
-      !b ||
-      a.role !== 'dimension' ||
-      b.role !== 'dimension' ||
-      !compatible(a, b)
-    ) {
+    if (!available.has(key.local) || !isCompatibleJoinKey(a, b)) {
       error(`${path}/keys/${index}`, '组合键必须引用可用且类型、单位相容的维度字段');
     }
     if (local.has(key.local) || foreign.has(key.foreign)) {
@@ -262,22 +279,13 @@ function joinValueErrors(
   for (const [index, value] of values.entries()) {
     const input = dependency.fields[value.field];
     const output = source.fields[value.output];
-    if (
-      !input ||
-      !output ||
-      input.role !== 'measure' ||
-      !['number', 'money'].includes(input.type) ||
-      !compatible(input, output)
-    ) {
+    if (!isCompatibleJoinMeasure(input, output)) {
       error(`${path}/values/${index}`, '关联度量与产出字段必须为相同类型、单位、币种的数值度量');
     }
     if (output?.nullable === false) {
       error(`${path}/values/${index}/output`, '缺关联行产出 null，字段必须允许为空');
     }
-    if (
-      value.aggregate === 'sum' &&
-      (!input || input.role !== 'measure' || input.collapsible !== true)
-    ) {
+    if (value.aggregate === 'sum' && !isCollapsibleMeasureField(input)) {
       error(`${path}/values/${index}/aggregate`, 'sum 要求依赖字段显式声明 collapsible: true');
     }
   }

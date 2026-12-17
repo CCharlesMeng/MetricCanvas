@@ -5,6 +5,44 @@ import { hasQueryFieldMapping } from '../fields/field';
 import { isPagedJoinQuery } from '../query/paged-join-view';
 type ErrorReporter = (path: string, message: string) => void;
 
+function isValidNotApplicableFilter(
+  source: PagedJoinSource,
+  name: string,
+  id: string,
+  filters: ReadonlySet<string>,
+  consumed: ReadonlySet<string>,
+): boolean {
+  if (!source.records || name === source.domainMember) {
+    return false;
+  }
+  return filters.has(id) && !consumed.has(id);
+}
+
+function hasUnsupportedQueryRecordBudget(records?: PagedJoinSource['records']): boolean {
+  if (!records) {
+    return false;
+  }
+  return (
+    records.batchSize !== undefined ||
+    records.maxRows !== undefined ||
+    records.timeFilters !== undefined
+  );
+}
+
+function isDomainRawTimeProjection(
+  domainMember: string,
+  projection?: PagedJoinSource['projection'][string],
+  input?: Page['dataSources'][string]['fields'][string],
+): boolean {
+  if (!projection || projection.member !== domainMember) {
+    return false;
+  }
+  if (!input || !hasQueryFieldMapping(input)) {
+    return false;
+  }
+  return ['string', 'date', 'datetime'].includes(input.type);
+}
+
 export function recordFilterIds(source: PagedJoinSource, name: string): string[] {
   return Object.entries(source.records?.timeFilters ?? {})
     .filter(([, binding]): boolean => source.projection[binding.field]?.member === name)
@@ -42,7 +80,7 @@ export function memberFilterErrors(
     }
   }
   for (const id of excluded) {
-    if (!source.records || !filters.has(id) || consumed.has(id) || name === source.domainMember) {
+    if (!isValidNotApplicableFilter(source, name, id, filters, consumed)) {
       error(`${path}/notApplicableFilters`, '不适用筛选须来自记录模式的其他成员，且不能同时消费');
     }
   }
@@ -83,12 +121,7 @@ function queryPaginationErrors(
   if (source.fallback) {
     error(`${path}/source/fallback`, '查询分页不能声明完整关联回退');
   }
-  if (
-    records &&
-    (records.batchSize !== undefined ||
-      records.maxRows !== undefined ||
-      records.timeFilters !== undefined)
-  ) {
+  if (hasUnsupportedQueryRecordBudget(records)) {
     error(
       `${path}/source/records`,
       '查询分页的批次只在 pagination 声明，不支持完整读取预算或本地时间筛选',
@@ -135,13 +168,7 @@ function recordTimeFilterErrors(
     if (filter?.type !== 'timeRange' || filter.precision === 'datetime') {
       error(location, '记录时间筛选必须引用日或月精度的 timeRange 筛选器');
     }
-    if (
-      !projection ||
-      projection.member !== source.domainMember ||
-      !input ||
-      !hasQueryFieldMapping(input) ||
-      !['string', 'date', 'datetime'].includes(input.type)
-    ) {
+    if (!isDomainRawTimeProjection(source.domainMember, projection, input)) {
       error(location, '本地时间筛选必须引用主表的原始时间字段');
     }
     const domain = source.members[source.domainMember];

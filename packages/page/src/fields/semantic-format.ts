@@ -31,13 +31,13 @@ const unitFormats: Readonly<Record<string, ValueFormatPreset>> = {
   条: 'messages-adaptive',
 };
 
-function signedAdaptivePercent(preset: ValueFormatPreset | undefined): ValueFormatPreset {
+function signedAdaptivePercent(preset?: ValueFormatPreset): ValueFormatPreset {
   return preset?.endsWith('-signed') ? 'percent-adaptive-signed' : 'percent-adaptive';
 }
 
 /** Only declared currency and units select a policy; labels and field ids carry no semantics. */
 export function semanticValueFormat(
-  definition: ResolvedFieldDefinition | undefined,
+  definition?: ResolvedFieldDefinition,
 ): ValueFormatPreset | undefined {
   if (!definition || definition.role !== 'measure') {
     return undefined;

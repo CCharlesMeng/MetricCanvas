@@ -24,6 +24,7 @@ export function aiSummarySourceReferences(
   if (props.relatedDataSource) {
     return { key: 'relatedDataSource', ids: props.relatedDataSource };
   }
+  return undefined;
 }
 
 /** 显式来源优先；section 只推导实际组件数据槽，不递归其他摘要或查询上游。 */
@@ -93,12 +94,7 @@ export function aiSummaryErrors(page: Page): TypedError[] {
     if (!props.promptTemplate?.trim()) {
       error(`${path}/props/promptTemplate`, '动态生成需要非空业务提示词');
     }
-    if (
-      !aiSummarySourceReferences(props) &&
-      !props.relatedData &&
-      !props.relatedSections &&
-      !props.scope
-    ) {
+    if (!hasAiSummaryScope(props)) {
       error(
         `${path}/props`,
         '动态生成需要 relatedDataSources 或 relatedSections 或 scope（旧声明仍可读取）',
@@ -106,9 +102,17 @@ export function aiSummaryErrors(page: Page): TypedError[] {
     }
     containerScopeErrors(page, component.id, props, path, error);
     sourceErrors(page, props, path, error);
-    sectionErrors(page, props.relatedSections, path, error);
+    sectionErrors(page, path, error, props.relatedSections);
   });
   return errors;
+}
+
+function hasExplicitAiSummaryData(props: AiSummaryProps): boolean {
+  return Boolean(aiSummarySourceReferences(props) || props.relatedData);
+}
+
+function hasAiSummaryScope(props: AiSummaryProps): boolean {
+  return hasExplicitAiSummaryData(props) || Boolean(props.relatedSections || props.scope);
 }
 
 function containerScopeErrors(
@@ -156,9 +160,9 @@ function sourceErrors(page: Page, props: AiSummaryProps, path: string, error: Er
 }
 function sectionErrors(
   page: Page,
-  ids: string[] | undefined,
   path: string,
   error: ErrorReporter,
+  ids?: string[],
 ): void {
   if (!ids) {
     return;

@@ -117,6 +117,29 @@ function headerFilterErrors(
   }
 }
 
+function hasDateFilterInitialValue(filter: DateFilter): boolean {
+  if (filter.default !== undefined || filter.initialParam || filter.availability?.initial) {
+    return true;
+  }
+  return filter.type === 'timeRange' && filter.display === 'modes';
+}
+
+function isExplicitMonthRangeFilter(filter: DateFilter): filter is RangeFilter {
+  return (
+    filter.type === 'timeRange' && filter.display !== 'period' && filter.precision === 'month'
+  );
+}
+
+function hasInvalidMonthRangeDefault(filter: DateFilter): boolean {
+  if (!isExplicitMonthRangeFilter(filter) || filter.default === undefined) {
+    return false;
+  }
+  if (isFinalizationDefault(filter.default)) {
+    return false;
+  }
+  return typeof filter.default === 'string' || !('from' in filter.default);
+}
+
 function dateDeclarationErrors(
   page: Page,
   filter: DateFilter,
@@ -126,23 +149,10 @@ function dateDeclarationErrors(
   if (filter.type === 'timeRange') {
     periodDeclarationErrors(page, filter, path, error);
   }
-  if (
-    filter.required &&
-    filter.default === undefined &&
-    !filter.initialParam &&
-    !filter.availability?.initial &&
-    !(filter.type === 'timeRange' && filter.display === 'modes')
-  ) {
+  if (filter.required && !hasDateFilterInitialValue(filter)) {
     error(path, '必需日期筛选器需要 default 或 initialParam 初值');
   }
-  if (
-    filter.type === 'timeRange' &&
-    filter.display !== 'period' &&
-    filter.precision === 'month' &&
-    filter.default !== undefined &&
-    !isFinalizationDefault(filter.default) &&
-    (typeof filter.default === 'string' || !('from' in filter.default))
-  ) {
+  if (hasInvalidMonthRangeDefault(filter)) {
     error(`${path}/default`, '月份范围使用显式 YYYY-MM 起止值');
   }
 }
@@ -200,6 +210,10 @@ function queryTimeConfig(query: DqeQueryDefinition): Record<string, unknown> | u
   return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined;
 }
 
+function isDatetimeRangeFilter(declaration?: FilterDeclaration): boolean {
+  return declaration?.type === 'timeRange' && declaration.precision === 'datetime';
+}
+
 function queryDateFilterErrors(
   query: DqeQueryDefinition,
   path: string,
@@ -218,30 +232,19 @@ function queryDateFilterErrors(
     }
     const declaration = filters.get(filterId);
     const isObject = isObjectDqeItem(ordinaryQuery(query).body.dsl_list[0]);
-    if (
-      binding.queryField &&
-      !isObject &&
-      declaration?.type === 'timeRange' &&
-      declaration.precision === 'datetime'
-    ) {
+    if (binding.queryField && !isObject && isDatetimeRangeFilter(declaration)) {
       error(`${path}/${filterId}`, '字段时间绑定仅支持日或月精度筛选');
     }
     if (binding.queryField || isObject) {
-      objectDateFilterErrors(
-        binding,
-        filters.get(filterId),
-        `${path}/${filterId}`,
-        error,
-        isObject,
-      );
+      objectDateFilterErrors(binding, `${path}/${filterId}`, error, isObject, declaration);
     } else {
-      boundDateFilterErrors(
+      boundDateFilterErrors({
         binding,
-        filters.get(filterId),
-        queryTimeConfig(query),
-        `${path}/${filterId}`,
+        declaration,
+        config: queryTimeConfig(query),
+        path: `${path}/${filterId}`,
         error,
-      );
+      });
     }
   }
 }
@@ -250,19 +253,29 @@ function hasFixedTime(config: Record<string, unknown>): boolean {
   return 'start' in config || 'end' in config || 'param' in config;
 }
 
-function boundDateFilterErrors(
-  binding: TimeBinding,
-  declaration: FilterDeclaration | undefined,
-  config: Record<string, unknown> | undefined,
-  path: string,
-  error: ErrorReporter,
-): void {
+function hasConflictingPeriodConfig(config?: Record<string, unknown>): boolean {
+  if (!config) {
+    return false;
+  }
+  return 'period' in config || 'window' in config || hasFixedTime(config);
+}
+
+interface BoundDateFilterInput {
+  readonly binding: TimeBinding;
+  readonly declaration?: FilterDeclaration;
+  readonly config?: Record<string, unknown>;
+  readonly path: string;
+  readonly error: ErrorReporter;
+}
+
+function boundDateFilterErrors(input: BoundDateFilterInput): void {
+  const { binding, declaration, config, path, error } = input;
   // Dedicated comparison validation owns day-level cutoffs.
   if (binding.periodComparison) {
     return;
   }
   if (binding.periodPolicy) {
-    periodPolicyErrors(binding, declaration, config, path, error);
+    periodPolicyErrors(input);
     return;
   }
   if (declaration?.type === 'timeRange' && declaration.display === 'period') {
@@ -274,7 +287,7 @@ function boundDateFilterErrors(
     }
   }
   if (binding.window && declaration?.type === 'timePoint') {
-    windowBindingErrors(binding.window, declaration, config, path, error);
+    windowBindingErrors(binding.window, declaration, path, error, config);
   } else if (
     declaration?.type === 'timeRange' &&
     declaration.precision === 'month' &&
@@ -284,13 +297,8 @@ function boundDateFilterErrors(
   }
 }
 
-function periodPolicyErrors(
-  binding: TimeBinding,
-  declaration: FilterDeclaration | undefined,
-  config: Record<string, unknown> | undefined,
-  path: string,
-  error: ErrorReporter,
-): void {
+function periodPolicyErrors(input: BoundDateFilterInput): void {
+  const { binding, declaration, config, path, error } = input;
   if (declaration?.type !== 'timeRange' || declaration.display !== 'period') {
     error(path, '期间策略只能消费 display=period 的期间选择');
   }
@@ -300,7 +308,7 @@ function periodPolicyErrors(
   if (!config) {
     error(path, '期间策略需要保留显式 filter.time 配置');
   }
-  if (config && ('period' in config || 'window' in config || hasFixedTime(config))) {
+  if (hasConflictingPeriodConfig(config)) {
     error(path, '期间策略独占 period/start/end，查询体不能重复声明时间来源');
   }
 }
@@ -308,9 +316,9 @@ function periodPolicyErrors(
 function windowBindingErrors(
   window: NonNullable<TimeBinding['window']>,
   declaration: Extract<DateFilter, { type: 'timePoint' }>,
-  config: Record<string, unknown> | undefined,
   path: string,
   error: ErrorReporter,
+  config?: Record<string, unknown>,
 ): void {
   if (!timeWindowCompatible(declaration.granularity, window)) {
     error(path, '时间窗口单位与筛选器精度不相容');
@@ -339,13 +347,13 @@ function periodModeErrors(filter: RangeFilter, path: string, error: ErrorReporte
 
 function objectDateFilterErrors(
   binding: TimeBinding,
-  declaration: FilterDeclaration | undefined,
   path: string,
   error: ErrorReporter,
   isObject: boolean,
+  declaration?: FilterDeclaration,
 ): void {
   if (isObjectPeriodBinding(binding) || (isObject && isObjectPeriodRangeBinding(binding))) {
-    objectPeriodErrors(binding, declaration, path, error);
+    objectPeriodErrors(binding, path, error, declaration);
     return;
   }
   if (binding.periodPolicy) {
@@ -362,9 +370,9 @@ function objectDateFilterErrors(
 
 function objectPeriodErrors(
   binding: TimeBinding,
-  declaration: FilterDeclaration | undefined,
   path: string,
   error: ErrorReporter,
+  declaration?: FilterDeclaration,
 ): void {
   if (declaration?.type !== 'timeRange' || declaration.display !== 'period') {
     error(path, '对象账期绑定必须消费 display=period；自定义日期范围须声明 queryField/valueFormat');

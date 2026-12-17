@@ -269,13 +269,33 @@ function validCalendarDateComponents(
   year: number,
   month: number,
   day: number,
-  hour: number | undefined,
-  minute: number | undefined,
+  hour?: number,
+  minute?: number,
 ): boolean {
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInGregorianMonth(year, month)) {
+  if (year < 1 || month < 1 || month > 12) {
+    return false;
+  }
+  if (day < 1 || day > daysInGregorianMonth(year, month)) {
     return false;
   }
   return hour === undefined || (hour <= 23 && minute !== undefined && minute <= 59);
+}
+
+function detectCalendarPrecision(
+  datetimeMatch: RegExpExecArray | null,
+  dateMatch: RegExpExecArray | null,
+  monthMatch: RegExpExecArray | null,
+): TimeRangePrecision | undefined {
+  if (datetimeMatch) {
+    return 'datetime';
+  }
+  if (dateMatch) {
+    return 'date';
+  }
+  if (monthMatch) {
+    return 'month';
+  }
+  return undefined;
 }
 
 function parseCalendarValue(
@@ -288,21 +308,13 @@ function parseCalendarValue(
   const monthMatch = /^(\d{4})-(\d{2})$/.exec(value);
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const datetimeMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  let precision: 'datetime' | 'date' | 'month' | undefined;
-  if (datetimeMatch) {
-    precision = 'datetime';
-  } else if (dateMatch) {
-    precision = 'date';
-  } else if (monthMatch) {
-    precision = 'month';
-  }
+  const precision = detectCalendarPrecision(datetimeMatch, dateMatch, monthMatch);
   const match = datetimeMatch ?? dateMatch ?? monthMatch;
 
-  if (
-    !match ||
-    !precision ||
-    (requiredPrecision !== undefined && precision !== requiredPrecision)
-  ) {
+  if (!match || !precision) {
+    return { valid: false, reason: 'format', precision };
+  }
+  if (requiredPrecision !== undefined && precision !== requiredPrecision) {
     return { valid: false, reason: 'format', precision };
   }
 
@@ -317,6 +329,19 @@ function parseCalendarValue(
   return { valid: true, precision };
 }
 
+function expectedCalendarFormat(precision?: TimeRangePrecision): string {
+  switch (precision) {
+    case 'month':
+      return 'YYYY-MM';
+    case 'datetime':
+      return 'YYYY-MM-DDTHH:mm';
+    case 'date':
+      return 'YYYY-MM-DD';
+    default:
+      return 'YYYY-MM-DD 或 YYYY-MM-DDTHH:mm';
+  }
+}
+
 function calendarValueMessage(
   field: 'from' | 'to',
   parsed: Exclude<ParsedCalendarValue, { valid: true }>,
@@ -325,15 +350,7 @@ function calendarValueMessage(
   if (parsed.reason === 'calendar') {
     return `时间范围 ${field} 不是有效的公历${parsed.precision === 'datetime' ? '日期时间' : '日期'}`;
   }
-  let expected = 'YYYY-MM-DD 或 YYYY-MM-DDTHH:mm';
-  if (precision === 'month') {
-    expected = 'YYYY-MM';
-  } else if (precision === 'datetime') {
-    expected = 'YYYY-MM-DDTHH:mm';
-  } else if (precision === 'date') {
-    expected = 'YYYY-MM-DD';
-  }
-  return `时间范围 ${field} 须为 ${expected} 格式`;
+  return `时间范围 ${field} 须为 ${expectedCalendarFormat(precision)} 格式`;
 }
 
 export function daysInGregorianMonth(year: number, month: number): number {

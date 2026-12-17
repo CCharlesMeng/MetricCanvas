@@ -53,7 +53,7 @@ export function normalizeTableSelectView(
 export function selectValueErrors(
   column: TableColumn,
   values: readonly (string | number)[],
-  type: string | undefined,
+  type?: string,
 ): number[] {
   return values.flatMap((value, index): number[] => {
     const matches =

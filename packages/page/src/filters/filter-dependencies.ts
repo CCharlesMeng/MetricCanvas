@@ -24,12 +24,13 @@ export function filterExecutionDependencies(filter: FilterDeclaration): string[]
 }
 export function matchingDimensionDefault(
   filter: DimensionFilterDeclaration,
-  selected: readonly string[] | undefined,
+  selected?: readonly string[],
 ): string[] | undefined {
   const condition = filter.defaultWhen;
   if (condition && selected?.some((value): boolean => condition.values.includes(value))) {
     return filter.default;
   }
+  return undefined;
 }
 export function dimensionSelectionIssue(
   filter: DimensionFilterDeclaration,
