@@ -1,7 +1,6 @@
 import type {
   DataSnapshot,
   EffectiveQuery,
-  Page,
   TableQueryView,
   TabSelections,
 } from '@metriccanvas/page/internal';
@@ -62,10 +61,7 @@ export type SourceProgram = {
 };
 
 /** All execution policies are owned here; adapters own publication and lifecycle. */
-export function createCoreSourceProgram(
-  _page: Page,
-  config: CoreSourceProgramConfig,
-): SourceProgram {
+export function createCoreSourceProgram(config: CoreSourceProgramConfig): SourceProgram {
   const state = initializeProgramState(config);
   const ownsCandidateSession = config.ownsCandidateSession === true;
   const program: SourceProgram = {

@@ -15,7 +15,7 @@ export { defaultSourceView, type SourceProgram, type SourceRead, type SourceUpda
 export function createSourceProgram(page: Page, config: SourceProgramConfig): SourceProgram {
   const candidateSession =
     config.candidateSession ?? createSourceCandidateSession(page, config.gateway, config);
-  return createCoreSourceProgram(page, {
+  return createCoreSourceProgram({
     ...config,
     candidateSession,
     ownsCandidateSession: !config.candidateSession,

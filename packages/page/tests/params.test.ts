@@ -14,6 +14,7 @@ import {
 import { resolveTextValues, validationResolution } from '../src/params/text-value';
 import { validate as validatePageInput } from '../src/validate';
 import {
+  canonicalizeJson,
   parsePage,
   validate as __m_validate_2,
   normalizePageDocument,
@@ -1338,5 +1339,46 @@ describe('migrate-param-bindings', (): void => {
   );
   it('rejects optional legacy query bindings instead of silently changing their semantics', (): void => {
     expect(migrateParamBindings(dimensionPage).ok).toBe(false);
+  });
+});
+
+describe('apply-param-candidates legacy layoutForm compatibility', (): void => {
+  it('does not insert reportHeader when extracting date params from a legacy layoutForm dashboard page', (): void => {
+    const legacyDashboard = structuredClone(tokenPage) as unknown as Record<string, unknown> & {
+      layout?: string;
+      layoutForm?: string;
+      sections: Array<{ components: Array<{ type: string }> }>;
+    };
+    delete legacyDashboard.layout;
+    legacyDashboard.layoutForm = 'dashboard';
+    const beforeSnapshot = JSON.stringify(legacyDashboard);
+
+    const extracted = extractPageParams(legacyDashboard, {
+      baseline: 'legacy-dashboard-r1',
+      timeIdentities: Object.fromEntries(
+        Object.keys(tokenPage.dataSources).map((id): [string, string] => [
+          id,
+          'tokens-business-period',
+        ]),
+      ),
+    });
+    expect(extracted.ok).toBe(true);
+    if (!extracted.ok) {
+      throw Error(JSON.stringify(extracted.issues));
+    }
+    const dateCandidate = requiredFixture(
+      extracted.candidates.find((c): boolean => c.declaration.type === 'timeRange'),
+      '日期参数候选',
+    );
+    const applied = applyPageParamSelection(extracted, [dateCandidate.id]);
+    expect(applied.ok).toBe(true);
+    if (!applied.ok) {
+      throw Error(JSON.stringify(applied.issues));
+    }
+    const components = applied.document.sections.flatMap((section) => section.components);
+    expect(components.some((component): boolean => component.type === 'reportHeader')).toBe(false);
+    expect((applied.document as unknown as Record<string, unknown>).layoutForm).toBe('dashboard');
+    expect(JSON.stringify(legacyDashboard)).toBe(beforeSnapshot);
+    expect(canonicalizeJson(extracted.source)).toBe(extracted.sourceKey);
   });
 });

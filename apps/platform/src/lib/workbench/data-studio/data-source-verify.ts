@@ -1,4 +1,8 @@
-import { initializePageParams, orchestrate, type DataGateway } from '@metriccanvas/engine';
+import {
+  initializePageParams,
+  previewPageDataSource,
+  type DataGateway,
+} from '@metriccanvas/engine';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { parsePage, resolvePageParams, type PageDocument } from '@metriccanvas/page';
 import { classifyPlatformError, serializePlatformError } from '../../page-assets/error-guidance';
@@ -13,61 +17,46 @@ export type FieldVerificationResult =
   | { ok: false; message: string; suggestFormula?: boolean };
 
 /**
- * Runs a single dataSource through the real runtime orchestrator + DataGateway
- * and returns up to `maxRows` preview rows.
+ * Runs a single target dataSource through the explicit-root preview executor
+ * and returns up to `maxRows` preview rows without executing unrelated page sources.
  */
-export function executeDataSourcePreview(
+export async function executeDataSourcePreview(
   doc: PageDocument,
   targetId: string,
   dataGateway: DataGateway,
   signal: AbortSignal,
   maxRows = 10,
 ): Promise<PreviewExecutionResult> {
+  if (signal.aborted) {
+    throw new Error('试跑已取消');
+  }
   const resolved = resolvePageParams(doc);
   const parsed = parsePage(
     doc,
     resolved.ok ? { textValues: { values: resolved.effectiveInputs } } : undefined,
   );
   if (!parsed.ok) {
-    return Promise.reject(new Error(parsed.errors[0]?.message ?? '数据配置校验未通过'));
+    throw new Error(parsed.errors[0]?.message ?? '数据配置校验未通过');
   }
   const page = resolved.ok
     ? initializePageParams(parsed.page, resolved.effectiveInputs)
     : parsed.page;
-  return new Promise((resolve, reject): void => {
-    let stop = (): void => {};
-    let settled = false;
-    const finish = (cb: () => void): void => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      signal.removeEventListener('abort', abort);
-      queueMicrotask((): void => {
-        stop();
-        cb();
-      });
-    };
-    const abort = (): void => finish((): void => reject(new Error('试跑已取消')));
-    signal.addEventListener('abort', abort, { once: true });
-    stop = orchestrate(page, dataGateway).subscribe((snapshots): void => {
-      const snap = snapshots.get(targetId);
-      if (!snap || snap.status === 'loading') {
-        return;
-      }
-      if (snap.status === 'error') {
-        const err =
-          snap.error.code === 'UNKNOWN'
-            ? new Error(snap.error.message)
-            : new DqeGatewayError(snap.error.code, snap.error.message);
-        finish((): void => reject(err));
-      } else if (snap.status === 'ready') {
-        finish((): void => resolve({ rows: snap.rows.slice(0, maxRows) as Record<string, unknown>[] }));
-      } else {
-        finish((): void => resolve({ rows: [] }));
-      }
-    });
+  const result = await previewPageDataSource({
+    page,
+    targetSourceId: targetId,
+    gateway: dataGateway,
+    signal,
+    maxRows,
   });
+  if (signal.aborted || (result.status === 'error' && result.error.code === 'DQE_CANCELLED')) {
+    throw new Error('试跑已取消');
+  }
+  if (result.status === 'error') {
+    throw result.error.code === 'UNKNOWN'
+      ? new Error(result.error.message)
+      : new DqeGatewayError(result.error.code, result.error.message);
+  }
+  return { rows: result.rows };
 }
 
 function classifyFieldVerifyFailure(

@@ -1,5 +1,10 @@
 export { createPageDataExecutor } from './execute';
 export type { PageDataExecutor } from './execute';
+export {
+  previewPageDataSource,
+  type PageDataSourcePreviewRequest,
+  type PageDataSourcePreviewResult,
+} from './preview';
 export type {
   DataGateway,
   FilterCandidate,

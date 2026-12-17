@@ -1,3 +1,4 @@
+import { canonicalizeJson } from '../canonical-json';
 import { escapePointer } from '../json-pointer';
 import { memberFilterErrors, recordJoinErrors } from './validate-record-join';
 import {
@@ -366,7 +367,7 @@ export function initialErrors(
   if (
     initial.view.pageIndex !== 0 ||
     initial.view.pageSize !== source.pagination.pageSize ||
-    JSON.stringify(initial.view.sort) !== JSON.stringify(source.ordering.default) ||
+    canonicalizeJson(initial.view.sort) !== canonicalizeJson(source.ordering.default) ||
     initial.view.predicates.length > 0 ||
     initial.view.search?.query.trim()
   ) {
