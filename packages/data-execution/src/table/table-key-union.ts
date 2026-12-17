@@ -45,7 +45,7 @@ function isUniqueKeyJoin(join: JoinAggregateOperator, key: string): boolean {
   );
 }
 
-function periodGuard(source: DataSource, condition: Condition | undefined): condition is Condition {
+function periodGuard(source: DataSource, condition?: Condition): condition is Condition {
   if (source.source.type !== 'query' || !condition || !('filter' in condition)) {
     return false;
   }
@@ -53,7 +53,10 @@ function periodGuard(source: DataSource, condition: Condition | undefined): cond
     return false;
   }
   const query = source.source.query;
-  if (!query.body || query.queryModes != null || query.timeModes != null || query.periodAggregation != null) {
+  if (!query.body || query.queryModes != null) {
+    return false;
+  }
+  if (query.timeModes != null || query.periodAggregation != null) {
     return false;
   }
   const binding = query.filterBindings?.[condition.filter];

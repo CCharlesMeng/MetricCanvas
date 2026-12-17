@@ -184,6 +184,10 @@ describe('query-paged supplement empty association keys', (): void => {
               }));
               result.totalCount = 1001;
               break;
+            default: {
+              const exhaustive: never = fault;
+              throw new Error(String(exhaustive));
+            }
           }
         }
         return result;

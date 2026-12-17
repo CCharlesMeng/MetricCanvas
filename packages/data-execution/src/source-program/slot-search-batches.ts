@@ -45,8 +45,8 @@ function checkedBatch(
   snapshot: DataSnapshot,
   offset: number,
   limit: number,
-  expected: number | undefined,
   budget: SearchBudget,
+  expected?: number,
 ): { rows: Row[]; total: number } {
   if (snapshot.status === 'error') {
     return searchFailure(snapshot.error.message, snapshot.error.code);
@@ -94,7 +94,7 @@ export async function readSearchBatches(
       budget.signal,
     );
     budget.signal.throwIfAborted();
-    const batch = checkedBatch(snapshot, rows.length, limit, expected, budget);
+    const batch = checkedBatch(snapshot, rows.length, limit, budget, expected);
     expected = batch.total;
     charge(budget, batch.rows);
     rows.push(...batch.rows);

@@ -44,9 +44,9 @@ interface FrozenContext {
 export interface SourceCandidateSession {
   gateway: RuntimeDataGateway;
   native: ReturnType<typeof createNativeIocPreparation>;
-  capture(context: FrozenContext): { gateway: RuntimeDataGateway; signal: AbortSignal };
-  invalidate(request: FilterCandidatesRequest): void;
-  dispose(): void;
+  capture: (context: FrozenContext) => { gateway: RuntimeDataGateway; signal: AbortSignal };
+  invalidate: (request: FilterCandidatesRequest) => void;
+  dispose: () => void;
 }
 
 /** A page instance owns both its prepared sources and the candidate receipts derived from them. */
@@ -67,7 +67,7 @@ export function createSourceCandidateSession(
     (filter): DimensionFilterDeclaration['candidates'] => filter.candidates,
   );
   const validSources = !hasPageCandidates || sourceCandidateErrors(page).length === 0;
-  let active = permissionScope(page, undefined);
+  let active = permissionScope(page);
   let disposed = false;
 
   const session: SourceCandidateSession = {
@@ -185,9 +185,9 @@ function freezeContext(context: Context): FrozenContext {
 
 function permissionScope(
   page: Page,
-  revision: string | undefined,
+  revision?: string,
 ): {
-  revision: string | undefined;
+  revision?: string;
   controller: AbortController;
   pool: ReturnType<typeof createCandidateRequestPool>;
   readWindow: ReturnType<typeof createSourceCandidateWindowReader>;
@@ -271,7 +271,7 @@ async function readCompleteCandidates(
       kind: 'values' as const,
       candidates: projectSourceCandidates(
         filter,
-        completeRows(snapshot, page.dataSources[sourceId].source.type === 'inline'),
+        completeRows(page.dataSources[sourceId].source.type === 'inline', snapshot),
       ),
     };
   } catch (cause) {
@@ -347,7 +347,7 @@ function usesLegacyCandidateDependency(page: Page, conditions: FilterValues): bo
   );
 }
 
-function completeRows(snapshot: DataSnapshot | undefined, inline: boolean): Row[] {
+function completeRows(inline: boolean, snapshot?: DataSnapshot): Row[] {
   if (snapshot?.status === 'error') {
     throw Object.assign(new Error(snapshot.error.message), snapshot.error);
   }
@@ -413,7 +413,10 @@ function constraintSelection(
       }
       break;
     }
+    default:
+      break;
   }
+  return undefined;
 }
 
 /** Deduplicate only after the complete read; conflicting identities never pick an arbitrary label/parent. */
@@ -531,7 +534,7 @@ function scalar(value: unknown): string | undefined {
   ) {
     return String(value);
   }
-  fail('DQE_ROW_CONTRACT_ERROR', '候选输出必须是有限标量');
+  throw Object.assign(new Error('候选输出必须是有限标量'), { code: 'DQE_ROW_CONTRACT_ERROR' });
 }
 function validateParents(nodes: ReadonlyMap<string, FilterCandidate>): void {
   const complete = new Set<string>();

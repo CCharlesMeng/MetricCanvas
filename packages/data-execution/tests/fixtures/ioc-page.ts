@@ -23,6 +23,13 @@ export type OfficePage = Page & {
   };
 };
 
+function hasSchemaVersion(value: unknown): value is { schemaVersion: string } {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  return 'schemaVersion' in value && typeof value.schemaVersion === 'string';
+}
+
 // Compatibility cases exercise the original metadata, including its declared version.
 export function iocPage(text: string): Page {
   const raw: unknown = JSON.parse(text);
@@ -30,12 +37,7 @@ export function iocPage(text: string): Page {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  if (
-    !raw ||
-    typeof raw !== 'object' ||
-    !('schemaVersion' in raw) ||
-    typeof raw.schemaVersion !== 'string'
-  ) {
+  if (!hasSchemaVersion(raw)) {
     throw Error('缺少页面版本');
   }
   const page = { ...parsed.page, schemaVersion: raw.schemaVersion };
@@ -46,14 +48,11 @@ export function iocPage(text: string): Page {
 }
 
 function assertOfficePage(page: Page): asserts page is OfficePage {
+  if (page.filters?.[0]?.type !== 'dimension' || page.filters[1]?.type !== 'boolean') {
+    throw Error('代表处测试缺少筛选或查询绑定');
+  }
   const source = page.dataSources.offices;
-  if (
-    page.filters?.[0]?.type !== 'dimension' ||
-    page.filters[1]?.type !== 'boolean' ||
-    !source ||
-    !isQueryDataSource(source) ||
-    !source.source.query.filterBindings
-  ) {
+  if (!source || !isQueryDataSource(source) || !source.source.query.filterBindings) {
     throw Error('代表处测试缺少筛选或查询绑定');
   }
 }

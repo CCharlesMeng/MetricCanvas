@@ -19,7 +19,7 @@ async function read(
   mode: string,
   records = false,
 ): Promise<{
-  snapshot: DataSnapshot | undefined;
+  snapshot?: DataSnapshot;
   calls: EffectiveQuery[];
   logs: unknown[][];
 }> {

@@ -4,8 +4,8 @@ import { rawSnapshot } from '../snapshots';
 /** Keep the same missing-data evidence on a screen page and the combined export. */
 export function joinWarningSnapshot(
   rows: readonly Row[],
-  total: number | undefined,
   warnings: DataWarning[],
+  total?: number,
 ): DataSnapshot {
   return { ...rawSnapshot(rows, total), ...(warnings.length > 0 ? { warnings } : {}) };
 }
@@ -13,7 +13,7 @@ export function joinWarningSnapshot(
 /** Counts describe discarded result rows, including separate batches and export pages. */
 export function mergeJoinWarnings(
   target: DataWarning[],
-  incoming: readonly DataWarning[] | undefined,
+  incoming?: readonly DataWarning[],
 ): void {
   for (const warning of incoming ?? []) {
     const previous = target.find(

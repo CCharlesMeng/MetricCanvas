@@ -14,6 +14,7 @@ export async function finalizationStorageKey(scope: string): Promise<string | un
     );
   } catch {
     /* Browser storage and crypto are optional. */
+    return undefined;
   }
 }
 
@@ -34,7 +35,15 @@ export function readStoredFinalizations(
     return dateEntries(entry.dates);
   } catch {
     /* Treat inaccessible or malformed entries as misses. */
+    return undefined;
   }
+}
+
+function isNamedDatePair(pair: unknown): pair is [string, unknown] {
+  if (!Array.isArray(pair) || pair.length !== 2) {
+    return false;
+  }
+  return typeof pair[0] === 'string' && Boolean(pair[0].trim());
 }
 
 function dateEntries(value: unknown): ReadonlyMap<string, string> | undefined {
@@ -44,12 +53,7 @@ function dateEntries(value: unknown): ReadonlyMap<string, string> | undefined {
   const dates = new Map<string, string>();
   const pairs: readonly unknown[] = value;
   for (const pair of pairs) {
-    if (
-      !Array.isArray(pair) ||
-      pair.length !== 2 ||
-      typeof pair[0] !== 'string' ||
-      !pair[0].trim()
-    ) {
+    if (!isNamedDatePair(pair)) {
       return undefined;
     }
     const date = finalizationDate(pair[1]);

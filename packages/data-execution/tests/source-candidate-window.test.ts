@@ -189,7 +189,11 @@ it('reuses a passed upstream check within the same page context and rechecks sco
   const context = {
     now: new Date(2026, 10, 16),
     filterRevision: (): number => revision,
-    displayInputs: (): { permissionRevision: string; permissions: {}; values: {} } => ({
+    displayInputs: (): {
+      permissionRevision: string;
+      permissions: Record<string, never>;
+      values: Record<string, never>;
+    } => ({
       permissionRevision,
       permissions: {},
       values: {},
@@ -245,6 +249,7 @@ it('keeps business selection verification independent of the open menu and rejec
         return update;
       }
     }
+    return undefined;
   }
   try {
     expect((await read('甲云服务25'))?.snapshot.status).toBe('ready');
@@ -482,7 +487,11 @@ it('cancels the previous permission scope and prevents its late window from bein
     page,
     { fetchData },
     {
-      displayInputs: (): { permissionRevision: string; permissions: {}; values: {} } => ({
+      displayInputs: (): {
+      permissionRevision: string;
+      permissions: Record<string, never>;
+      values: Record<string, never>;
+    } => ({
         permissionRevision,
         permissions: {},
         values: {},

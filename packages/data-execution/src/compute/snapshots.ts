@@ -94,14 +94,19 @@ function collectDependencies(
     const unionMember = unionSources.has(dependency);
     const resultSnapshot = visit(dependency);
     const input = unionMember
-      ? pivotUnionInput(definition, raw.get(dependency), resultSnapshot, allowZeroTotal)
+      ? pivotUnionInput({
+          source: definition,
+          raw: raw.get(dependency),
+          result: resultSnapshot,
+          allowZeroTotal,
+        })
       : resultSnapshot;
-    const snapshot = completeDependency(
-      definition,
-      input,
-      scalar || unionMember,
-      !scalar && allowZeroTotal,
-    );
+    const snapshot = completeDependency({
+      source: definition,
+      snapshot: input,
+      requireCompleteCount: scalar || unionMember,
+      allowZeroTotal: !scalar && allowZeroTotal,
+    });
     if ('warnings' in snapshot) {
       result.warnings.push(
         ...(snapshot.warnings ?? []).filter(
@@ -109,21 +114,30 @@ function collectDependencies(
         ),
       );
     }
-    if (snapshot.status === 'error') {
-      result.state = snapshot;
-    } else if (snapshot.status === 'loading' && result.state?.status !== 'error') {
-      result.state = snapshot;
-    } else if (snapshot.status === 'ready') {
-      result.rows.set(dependency, snapshot.rows);
-    } else if (snapshot.status === 'empty') {
-      result.rows.set(dependency, []);
+    switch (snapshot.status) {
+      case 'error':
+        result.state = snapshot;
+        break;
+      case 'loading':
+        if (result.state?.status !== 'error') {
+          result.state = snapshot;
+        }
+        break;
+      case 'ready':
+        result.rows.set(dependency, snapshot.rows);
+        break;
+      case 'empty':
+        result.rows.set(dependency, []);
+        break;
+      default:
+        break;
     }
   }
   return result;
 }
 
 interface ComputationOptions {
-  context: ComputationContext | undefined;
+  context?: ComputationContext;
   allowZeroTotal: boolean;
 }
 
@@ -148,7 +162,7 @@ function computeSnapshot(
   }
   const checked = checkOrdinaryRange(source, snapshot, undefined, undefined, {
     allowZeroTotal:
-      canRenderZeroTotal(source) || (allowZeroTotal && hasZeroTotalRows(source, snapshot)),
+      canRenderZeroTotal(source) || (allowZeroTotal && hasZeroTotalRows(snapshot, source)),
   });
   if (checked.status === 'error') {
     return checked;
@@ -221,20 +235,22 @@ function validateComputedJoin(source: DataSource, rows: DataRow[]): void {
   }
 }
 
-function restoreSnapshot(snapshot: DataSnapshot | undefined): DataSnapshot | undefined {
+function restoreSnapshot(snapshot?: DataSnapshot): DataSnapshot | undefined {
   if (snapshot?.status === 'ready') {
     restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
   }
   return snapshot;
 }
 
+interface PivotUnionInput {
+  source?: DataSource;
+  raw?: DataSnapshot;
+  result: DataSnapshot;
+  allowZeroTotal: boolean;
+}
+
 /** A pivot changes grain. Validate its service count against the original rows first. */
-function pivotUnionInput(
-  source: DataSource | undefined,
-  raw: DataSnapshot | undefined,
-  result: DataSnapshot,
-  allowZeroTotal: boolean,
-): DataSnapshot {
+function pivotUnionInput({ source, raw, result, allowZeroTotal }: PivotUnionInput): DataSnapshot {
   if (source?.compute?.length !== 1 || source.compute[0].op !== 'pivot') {
     return result;
   }
@@ -244,7 +260,7 @@ function pivotUnionInput(
   if (result.status !== 'ready' && result.status !== 'empty') {
     return result;
   }
-  if (raw.totalCount !== raw.rows.length && !(allowZeroTotal && hasZeroTotalRows(source, raw))) {
+  if (raw.totalCount !== raw.rows.length && !(allowZeroTotal && hasZeroTotalRows(raw, source))) {
     return {
       status: 'error',
       error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '完整透视来源与 totalCount 不一致' },
@@ -253,21 +269,33 @@ function pivotUnionInput(
   return { ...result, totalCount: result.status === 'ready' ? result.rows.length : 0 };
 }
 
+interface CompleteDependencyInput {
+  source?: DataSource;
+  snapshot: DataSnapshot;
+  requireCompleteCount: boolean;
+  allowZeroTotal: boolean;
+}
+
+function hasCompleteCountMismatch(snapshot: DataSnapshot): boolean {
+  if (snapshot.status !== 'ready' && snapshot.status !== 'empty') {
+    return false;
+  }
+  if (snapshot.totalCount === undefined) {
+    return false;
+  }
+  const rowCount = snapshot.status === 'ready' ? snapshot.rows.length : 0;
+  return snapshot.totalCount !== rowCount;
+}
+
 /** Screen computation may consume zero-total rows without rewriting the upstream receipt. */
-function completeDependency(
-  source: DataSource | undefined,
-  snapshot: DataSnapshot,
-  requireCompleteCount: boolean,
-  allowZeroTotal: boolean,
-): DataSnapshot {
-  const provisional = allowZeroTotal && hasZeroTotalRows(source, snapshot);
-  if (
-    !provisional &&
-    requireCompleteCount &&
-    (snapshot.status === 'ready' || snapshot.status === 'empty') &&
-    snapshot.totalCount !== undefined &&
-    snapshot.totalCount !== (snapshot.status === 'ready' ? snapshot.rows.length : 0)
-  ) {
+function completeDependency({
+  source,
+  snapshot,
+  requireCompleteCount,
+  allowZeroTotal,
+}: CompleteDependencyInput): DataSnapshot {
+  const provisional = allowZeroTotal && hasZeroTotalRows(snapshot, source);
+  if (!provisional && requireCompleteCount && hasCompleteCountMismatch(snapshot)) {
     return {
       status: 'error',
       error: {
@@ -281,15 +309,14 @@ function completeDependency(
     : snapshot;
 }
 
-function hasZeroTotalRows(source: DataSource | undefined, snapshot: DataSnapshot): boolean {
-  return (
-    source?.source.type === 'query' &&
-    source.source.resultScope === 'complete' &&
-    declaredPaginationLimit(source.source.query) === undefined &&
-    snapshot.status === 'ready' &&
-    snapshot.rows.length > 0 &&
-    snapshot.totalCount === 0
-  );
+function hasZeroTotalRows(snapshot: DataSnapshot, source?: DataSource): boolean {
+  if (source?.source.type !== 'query' || source.source.resultScope !== 'complete') {
+    return false;
+  }
+  if (declaredPaginationLimit(source.source.query) !== undefined) {
+    return false;
+  }
+  return snapshot.status === 'ready' && snapshot.rows.length > 0 && snapshot.totalCount === 0;
 }
 
 function canRenderZeroTotal(source: DataSource): boolean {

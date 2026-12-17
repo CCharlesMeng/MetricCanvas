@@ -20,7 +20,7 @@ import { fixtureValue } from '../fixtures/required';
 function pageForSort(
   direction: 'asc' | 'desc',
   defaults: boolean,
-  nullable: boolean | undefined,
+  nullable?: boolean,
 ): Page {
   const parsed = parsePage(document);
   if (!parsed.ok) {

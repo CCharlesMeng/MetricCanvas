@@ -191,7 +191,7 @@ it.each([undefined, 0, 2])(
     await expect(
       objectColumnCandidates(
         candidateRequest(),
-        async (): Promise<{ rows: Array<{ stage: string }>; totalCount: number | undefined }> => ({
+        async (): Promise<{ rows: Array<{ stage: string }>; totalCount?: number }> => ({
           rows: [{ stage: '初审' }],
           totalCount,
         }),

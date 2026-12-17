@@ -30,7 +30,7 @@ function page(): Page {
   }
   return result.page;
 }
-function rows(snapshot: DataSnapshot | undefined): Row[] {
+function rows(snapshot?: DataSnapshot): Row[] {
   if (snapshot?.status !== 'ready') {
     throw Error(JSON.stringify(snapshot));
   }

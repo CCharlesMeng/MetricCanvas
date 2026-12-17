@@ -13,6 +13,30 @@ export function candidateView(view: TableQueryView, field: string): TableQueryVi
 export function candidateKey(value: string | number): string {
   return JSON.stringify([typeof value, value]);
 }
+function isValidCandidateItem(candidate: ColumnCandidate | undefined): boolean {
+  if (!candidate || typeof candidate.label !== 'string') {
+    return false;
+  }
+  if (typeof candidate.value === 'string') {
+    return true;
+  }
+  return typeof candidate.value === 'number' && Number.isFinite(candidate.value);
+}
+
+function isValidCandidatePageWindow(
+  page: Extract<ColumnCandidatesPage, { kind: 'values' }>,
+  offset: number,
+  limit: number,
+): boolean {
+  if (!Number.isSafeInteger(page.totalCount) || page.totalCount < 0) {
+    return false;
+  }
+  if (page.candidates.length > limit || offset + page.candidates.length > page.totalCount) {
+    return false;
+  }
+  return page.candidates.length === Math.min(limit, Math.max(0, page.totalCount - offset));
+}
+
 export function validateCandidatePage(
   page: ColumnCandidatesPage,
   offset: number,
@@ -23,31 +47,12 @@ export function validateCandidatePage(
   }
   if (
     !Array.isArray(page.candidates) ||
-    page.candidates.some(
-      (c): boolean =>
-        !c ||
-        !['string', 'number'].includes(typeof c.value) ||
-        (typeof c.value === 'number' && !Number.isFinite(c.value)) ||
-        typeof c.label !== 'string',
-    )
+    page.candidates.some((c): boolean => !isValidCandidateItem(c))
   ) {
     throw Object.assign(new Error('候选值字段契约不匹配'), { code: 'DQE_ROW_CONTRACT_ERROR' });
   }
   const keys = new Set(page.candidates.map((c): string => candidateKey(c.value)));
-  if (
-    !Number.isSafeInteger(page.totalCount) ||
-    page.totalCount < 0 ||
-    page.candidates.length > limit ||
-    offset + page.candidates.length > page.totalCount ||
-    keys.size !== page.candidates.length ||
-    page.candidates.length !== Math.min(limit, Math.max(0, page.totalCount - offset)) ||
-    page.candidates.some(
-      (c): boolean =>
-        !['string', 'number'].includes(typeof c.value) ||
-        (typeof c.value === 'number' && !Number.isFinite(c.value)) ||
-        typeof c.label !== 'string',
-    )
-  ) {
+  if (!isValidCandidatePageWindow(page, offset, limit) || keys.size !== page.candidates.length) {
     throw Object.assign(new Error('候选值分页缺少完整性证明'), { code: 'DQE_ROW_CONTRACT_ERROR' });
   }
   return page;

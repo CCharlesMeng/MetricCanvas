@@ -231,8 +231,8 @@ function requiresDimensionValidation(filter: DimensionFilter): boolean {
 }
 
 function filterRequiresValidation(
-  filter: FilterDeclaration | undefined,
   localOptions: ReadonlyMap<string, readonly string[]>,
+  filter?: FilterDeclaration,
 ): boolean {
   if (!filter) {
     return false;
@@ -254,7 +254,7 @@ function filterRequiresValidation(
 
 function requiresSourceValidation(model: ValidatorModel, sourceId: string): boolean {
   return collectFilterIds(model, sourceId).some((id): boolean =>
-    filterRequiresValidation(model.byId.get(id), model.localOptions),
+    filterRequiresValidation(model.localOptions, model.byId.get(id)),
   );
 }
 
@@ -383,7 +383,7 @@ async function verifySingleFilter(
   }
 }
 
-type CandidateValidator = {
+interface CandidateValidator {
   trusted: (sourceId: string, values: FilterValues) => boolean;
   verify: (
     sourceId: string,
@@ -392,7 +392,7 @@ type CandidateValidator = {
     extraIds?: readonly string[],
   ) => Promise<void>;
   requires: (sourceId: string) => boolean;
-};
+}
 
 /** Execution consumers share this fail-closed boundary, including seeded/initial receipts. */
 export function createCandidateValidator(
@@ -489,7 +489,7 @@ function validateGlobalRegionNames(
 
 function needsCandidateReceipt(
   filter: Extract<FilterDeclaration, { type: 'dimension' }>,
-  selected: FilterValue | undefined,
+  selected?: FilterValue,
 ): boolean {
   return (
     filter.candidates != null ||

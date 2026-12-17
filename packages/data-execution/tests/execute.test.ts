@@ -8,7 +8,7 @@ import { createFilterState } from '../../engine/runtime/src/filter-state';
 import type { QueryDiagnosticContext } from '../src/ports';
 import { fixtureValue, fixtureDocument } from './fixtures/required';
 
-function primarySourceId(context: QueryDiagnosticContext | undefined): string {
+function primarySourceId(context?: QueryDiagnosticContext): string {
   return fixtureValue(context?.dataSourceIds?.[0]);
 }
 

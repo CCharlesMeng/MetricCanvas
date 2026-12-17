@@ -56,6 +56,8 @@ export function resolveQueryResultInputs(
       case 'ready':
         values.push(result.value);
         break;
+      default:
+        break;
     }
   }
   // Continue all bindings: the last error wins, ahead of empty and waiting.
@@ -131,8 +133,8 @@ function resolveBinding(
 function selectBindingRows(
   binding: QueryResultBinding,
   snapshot: Extract<DataSnapshot, { status: 'ready' | 'empty' }>,
-  upstream: DataSource | undefined,
-  windowLimit: number | undefined,
+  upstream?: DataSource,
+  windowLimit?: number,
 ): SelectedRows {
   const rows = snapshot.status === 'ready' ? snapshot.rows : [];
   const query = upstream?.source.type === 'query' ? upstream.source : undefined;
@@ -156,7 +158,7 @@ function selectBindingRows(
 function collectInputValues(
   rows: Row[],
   field: string,
-  fieldType: FieldDefinition['type'] | undefined,
+  fieldType?: FieldDefinition['type'],
 ): { unique: Map<string, string | number>; invalid: boolean } {
   const unique = new Map<string, string | number>();
   for (const row of rows) {
@@ -171,12 +173,16 @@ function collectInputValues(
 
 function validInputValue(
   value: unknown,
-  fieldType: FieldDefinition['type'] | undefined,
+  fieldType?: FieldDefinition['type'],
 ): value is string | number {
-  return (
-    (typeof value === 'string' || typeof value === 'number') &&
-    (fieldType === undefined || typeof value === fieldType) &&
-    !(typeof value === 'string' && !value.trim()) &&
-    !(typeof value === 'number' && !Number.isFinite(value))
-  );
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return false;
+  }
+  if (fieldType !== undefined && typeof value !== fieldType) {
+    return false;
+  }
+  if (typeof value === 'string') {
+    return Boolean(value.trim());
+  }
+  return Number.isFinite(value);
 }

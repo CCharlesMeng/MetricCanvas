@@ -48,7 +48,7 @@ describe('Node metadata program', (): void => {
 
   it('calls HTTP DQE twice in order, passes trusted headers, and emits only complete metadata', async (): Promise<void> => {
     const calls: Array<{
-      headers: string | undefined;
+      headers?: string;
       item: JsonObject;
     }> = [];
     const server = createServer(async (req, res): Promise<void> => {

@@ -39,7 +39,7 @@ interface SourceFieldRef {
   queryField?: string;
 }
 
-export function pinnedPlanHasFilters(plan: PinnedSourcePlan | undefined): boolean {
+export function pinnedPlanHasFilters(plan?: PinnedSourcePlan): boolean {
   if (!plan) {
     return false;
   }
@@ -56,7 +56,7 @@ export function pinnedPlanHasFilters(plan: PinnedSourcePlan | undefined): boolea
 
 export function applyPinnedQueryOverrides(
   query: EffectiveQuery,
-  plan: PinnedSourcePlan | undefined,
+  plan?: PinnedSourcePlan,
 ): EffectiveQuery {
   if (!plan || plan.kind === 'pruned') {
     return query;
@@ -80,13 +80,13 @@ export function applyPinnedQueryOverrides(
   return query;
 }
 
-function fieldQueryName(def: FieldDefinition | undefined): string | undefined {
+function fieldQueryName(def?: FieldDefinition): string | undefined {
   return def != null && hasQueryFieldMapping(def) ? def.queryField : undefined;
 }
 
 function matchPinnedField(
   pinnedFields: QueryDataSource['fields'],
-  ref: SourceFieldRef | undefined,
+  ref?: SourceFieldRef,
 ): string | undefined {
   if (!ref) {
     return undefined;
@@ -326,7 +326,7 @@ function buildPinnedPlan(
 
 interface PinnedViewContext {
   conditions: FilterValues;
-  mainView: TableQueryView | undefined;
+  mainView?: TableQueryView;
   sources?: ReadonlyMap<string, DataSource>;
 }
 
@@ -429,7 +429,7 @@ function resolveDirectPinnedPlan(
 
 function lookupSource(
   page: Page,
-  id: string | undefined,
+  id?: string,
   sources?: ReadonlyMap<string, DataSource>,
 ): DataSource | undefined {
   if (!id) {

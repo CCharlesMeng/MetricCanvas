@@ -52,6 +52,7 @@ export function conditionalProjection(
   if (component.type === 'barChart' || component.type === 'lineChart') {
     return chartPresentation(page, component, context);
   }
+  return undefined;
 }
 
 function hasConditionalFields(component: Component): boolean {
@@ -252,8 +253,8 @@ function collectRequiredFields(component: Component, required: Map<string, Set<s
 
 /** Frozen exports keep captured predicates/windows and apply the same metric projection. */
 export function projectCapturedQuery(
-  query: EffectiveQuery | undefined,
   source: QueryDataSource,
+  query?: EffectiveQuery,
 ): EffectiveQuery | undefined {
   if (
     !query ||

@@ -42,8 +42,8 @@ export function candidateContextKey(
   const ids = collectDependencyIds(declaration, declarations, filterDependencies);
   let scope: {
     window: NonNullable<DimensionFilterDeclaration['candidateWindow']>;
-    context: string | undefined;
-    fact: ReturnType<typeof periodFact> | undefined;
+    context?: string;
+    fact?: ReturnType<typeof periodFact>;
     month: string;
   } | null = null;
   if (declaration.candidateWindow) {
@@ -220,7 +220,7 @@ export function filterCandidatesRequest(
     ),
   };
 }
-function candidateNodeKey(level: string | undefined, value: string): string {
+function candidateNodeKey(value: string, level?: string): string {
   return JSON.stringify([level ?? null, value]);
 }
 
@@ -239,7 +239,7 @@ function hasValidParentChain(
   const seen = new Set<string>();
   let current: FilterCandidate | undefined = start;
   while (current) {
-    const id = candidateNodeKey(current.level, current.value);
+    const id = candidateNodeKey(current.value, current.level);
     if (seen.has(id)) {
       return false;
     }
@@ -250,7 +250,7 @@ function hasValidParentChain(
     if (!levels?.includes(current.parent.level)) {
       return false;
     }
-    current = nodes.get(candidateNodeKey(current.parent.level, current.parent.value));
+    current = nodes.get(candidateNodeKey(current.parent.value, current.parent.level));
     if (!current) {
       return false;
     }
@@ -271,7 +271,7 @@ export function validFilterCandidates(
     if (!isValidCandidateNode(node, levels)) {
       return false;
     }
-    const id = candidateNodeKey(node.level, node.value);
+    const id = candidateNodeKey(node.value, node.level);
     if (nodes.has(id)) {
       return false;
     }

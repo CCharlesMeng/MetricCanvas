@@ -93,13 +93,19 @@ export async function exportPagedJoin(
       throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '组合导出执行失败');
     }
     mergeJoinWarnings(warnings, snapshot.warnings);
-    expected = appendExportChunk(plan, snapshot, expected, !!result.viewCorrection, {
-      keys,
-      rows,
-      maxRows,
-    });
+    expected = appendExportChunk(
+      plan,
+      snapshot,
+      !!result.viewCorrection,
+      {
+        keys,
+        rows,
+        maxRows,
+      },
+      expected,
+    );
     if (rows.length === expected) {
-      return { snapshot: joinWarningSnapshot(rows, expected, warnings) };
+      return { snapshot: joinWarningSnapshot(rows, warnings, expected) };
     }
   }
 }
@@ -123,12 +129,15 @@ interface ExportBuffer {
 function appendExportChunk(
   plan: PagedJoinPlan,
   snapshot: Extract<DataSnapshot, { status: 'ready' | 'empty' }>,
-  expected: number | undefined,
   corrected: boolean,
   { keys, rows, maxRows }: ExportBuffer,
+  expected?: number,
 ): number {
   const total = snapshot.totalCount;
-  if (total === undefined || (expected !== undefined && expected !== total) || corrected) {
+  if (total === undefined || corrected) {
+    throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '组合导出总数或窗口发生变化');
+  }
+  if (expected !== undefined && expected !== total) {
     throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '组合导出总数或窗口发生变化');
   }
   assertCompleteRowLimit(total, maxRows);

@@ -34,7 +34,7 @@ function numericBounds(left: Bounds<number>, right: Bounds<number>): Bounds<numb
   }
   return { ...(Number.isFinite(from) ? { from } : {}), ...(Number.isFinite(to) ? { to } : {}) };
 }
-function merge(previous: Predicate | undefined, value: Predicate): Predicate | undefined {
+function merge(value: Predicate, previous?: Predicate): Predicate | undefined {
   if (!previous) {
     return value;
   }
@@ -114,7 +114,7 @@ function intersectPredicates(
     if (candidate.target === 'dimension' && !candidate.values.length) {
       continue;
     }
-    const value = merge(merged.get(key(candidate)), structuredClone(candidate));
+    const value = merge(structuredClone(candidate), merged.get(key(candidate)));
     if (!value) {
       return undefined;
     }

@@ -38,7 +38,7 @@ function quarterBinding(bindings: Bindings): Extract<Bindings[string], { target:
   }
   return binding;
 }
-function quarterTime(body: DqeRequestBody | undefined): JsonObject {
+function quarterTime(body?: DqeRequestBody): JsonObject {
   const filter = fixtureValue(body).dsl_list[0].filter;
   if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
     throw Error('缺少查询条件');

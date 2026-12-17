@@ -565,6 +565,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
             return update.snapshot;
           }
         }
+        return undefined;
       };
       await readSummary({
         predicates: [{ field: 'rep-office-name', op: 'in', values: ['天津代表处'] }],

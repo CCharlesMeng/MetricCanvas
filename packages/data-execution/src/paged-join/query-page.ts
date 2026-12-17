@@ -40,7 +40,7 @@ function readyRows(snapshot: DataSnapshot): Row[] {
 interface PageExecution {
   runner: QueryRunner;
   scope: string;
-  signal: AbortSignal | undefined;
+  signal?: AbortSignal;
 }
 
 async function runPageQuery(
@@ -92,6 +92,19 @@ function selectionQuery(plan: PagedJoinPlan, selection: string, pageIndex: numbe
   return query;
 }
 
+function isCompletePageWindow(
+  rowCount: number,
+  pageSize: number,
+  pageIndex: number,
+  total?: number,
+): total is number {
+  if (total === undefined || !Number.isSafeInteger(total) || total < 0) {
+    return false;
+  }
+  const expectedCount = Math.min(pageSize, Math.max(0, total - (pageIndex * pageSize)));
+  return rowCount === expectedCount;
+}
+
 export async function selectPage(
   plan: PagedJoinPlan,
   runner: QueryRunner,
@@ -117,13 +130,7 @@ export async function selectPage(
   }
   const rows = readyRows(snapshot);
   const total = 'totalCount' in snapshot ? snapshot.totalCount : undefined;
-  if (
-    total === undefined ||
-    !Number.isSafeInteger(total) ||
-    total < 0 ||
-    rows.length !==
-      Math.min(plan.view.pageSize, Math.max(0, total - (pageIndex * plan.view.pageSize)))
-  ) {
+  if (!isCompletePageWindow(rows.length, plan.view.pageSize, pageIndex, total)) {
     throw rowFailure('当前页没有完整窗口或准确总数');
   }
   validateRecordRows(rows, joinMember(plan.members, selection).fields);
@@ -263,8 +270,8 @@ export async function executeQueryPagedJoin(
   return {
     snapshot: joinWarningSnapshot(
       ordinalRows(plan, rows, selected.pageIndex * plan.view.pageSize),
-      selected.total,
       warnings,
+      selected.total,
     ),
     ...(selected.pageIndex === plan.view.pageIndex
       ? {}

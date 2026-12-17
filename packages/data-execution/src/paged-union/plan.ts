@@ -106,12 +106,10 @@ export function compileUnion(
   if (!view.sort.length) {
     view.sort = structuredClone(data.source.ordering.default);
   }
-  if (
-    !Number.isSafeInteger(view.pageIndex) ||
-    view.pageIndex < 0 ||
-    view.pageSize < 1 ||
-    view.pageSize > 1000
-  ) {
+  if (!Number.isSafeInteger(view.pageIndex) || view.pageIndex < 0) {
+    throw unionError('合并分页范围无效', 'DQE_QUERY_REJECTED');
+  }
+  if (view.pageSize < 1 || view.pageSize > 1000) {
     throw unionError('合并分页范围无效', 'DQE_QUERY_REJECTED');
   }
   for (const sort of view.sort) {
