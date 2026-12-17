@@ -8,7 +8,7 @@
   import type { GridColumn, GridSort } from '../../types';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     rows,
     columns,
     rowKey,
@@ -82,7 +82,7 @@
         </thead>
         <tbody>
           {#if loading}
-            {#each Array(10) as _}
+            {#each Array.from({ length: 10 }) as _row}
               <tr class="mc-ui-grid-body__row" aria-hidden="true">
                 {#each columns as column}
                   <td

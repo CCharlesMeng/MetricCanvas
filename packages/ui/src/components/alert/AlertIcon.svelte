@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   // OpenTiny TinyVue 3.32.0 icon paths (MIT).
-  let { type }: { type: 'info' | 'success' | 'warning' | 'error' | 'simple' } = $props();
+  const { type }: { type: 'info' | 'success' | 'warning' | 'error' | 'simple' } = $props();
   const marks = {
     info: 'M7.93 5.71c-.47 0-.87-.39-.87-.87s.4-.84.87-.84.85.38.85.86-.38.85-.85.85Zm-.6 6.79c-.28 0-.5-.22-.5-.5s.22-.5.5-.5h.3v-4h-.08c-.25 0-.45-.18-.49-.41V7c0-.28.22-.5.49-.5h1.08v5h.3c.28 0 .5.22.5.5s-.22.5-.5.5h-1.6Z',
     success:

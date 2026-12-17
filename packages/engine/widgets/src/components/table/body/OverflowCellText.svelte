@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { overflowTooltip } from './overflow-tooltip';
-  let { text, enabled }: { text: string; enabled: boolean } = $props();
+  const { text, enabled }: { text: string; enabled: boolean } = $props();
   const tooltipId = $props.id();
 </script>
 

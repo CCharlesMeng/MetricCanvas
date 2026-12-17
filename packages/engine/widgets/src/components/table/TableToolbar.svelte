@@ -15,7 +15,7 @@
   const readUi = useUiMessages();
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  let {
+  const {
     toolbar,
     draft = '',
     option,
@@ -64,10 +64,9 @@
   $effect((): void => {
     const nextOption = selected?.value;
     const nextDraft = draft;
-    if (
-      (previousOption !== undefined && nextOption !== previousOption) ||
-      (lastInputDraft !== undefined && nextDraft !== lastInputDraft)
-    ) {
+    const optionChanged = previousOption !== undefined && nextOption !== previousOption;
+    const draftChanged = lastInputDraft !== undefined && nextDraft !== lastInputDraft;
+    if (optionChanged || draftChanged) {
       search.cancel();
       lastInputDraft = undefined;
     }

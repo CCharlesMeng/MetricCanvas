@@ -19,7 +19,7 @@ export interface SemanticHtmlDocument {
 
 export interface SemanticDataPresentation {
   text: string;
-  tone: ValuePolarity | undefined;
+  tone?: ValuePolarity;
 }
 
 export type SemanticHtmlParseResult =
@@ -109,7 +109,11 @@ function handleDataTag(
   tagEnd: number,
   opening: RegExpMatchArray,
 ): { ok: true; nextCursor: number } | { ok: false; error: string } {
-  if (opening[2] !== undefined || opening[3] !== undefined || opening[4] === '/') {
+  if (
+    opening.groups?.doubleQuoted !== undefined ||
+    opening.groups?.singleQuoted !== undefined ||
+    opening.groups?.selfClose === '/'
+  ) {
     return { ok: false, error: 'data 不允许属性或自闭合' };
   }
   const contentStart = tagEnd + 1;
@@ -138,11 +142,14 @@ function handleOpeningElement(
   token: string,
   opening: RegExpMatchArray,
 ): string | undefined {
-  const tagName = opening[1];
+  const tagName = opening.groups?.tag ?? '';
   if (!isSemanticHtmlTag(tagName)) {
     return `HTML 标签不受支持:${tagName}`;
   }
-  const classes = (opening[2] ?? opening[3] ?? '').trim().split(/\s+/u).filter(Boolean);
+  const classes = (opening.groups?.doubleQuoted ?? opening.groups?.singleQuoted ?? '')
+    .trim()
+    .split(/\s+/u)
+    .filter(Boolean);
   const unsupportedClass = classes.find((className): boolean => !allowedClasses.has(className));
   if (unsupportedClass) {
     return `HTML 语义类不受支持:${unsupportedClass}`;
@@ -158,7 +165,7 @@ function handleOpeningElement(
     children: [],
   };
   currentChildren(state).push(node);
-  const selfClosing = opening[4] === '/';
+  const selfClosing = opening.groups?.selfClose === '/';
   if (tagName === 'br') {
     if (!selfClosing && token !== '<br>') {
       return 'br 只能写成 <br> 或 <br/>';
@@ -184,20 +191,22 @@ function parseNextTag(
     return { ok: false, error: 'HTML 标签未闭合' };
   }
   const token = state.source.slice(tagStart, tagEnd + 1);
-  const closing = token.match(/^<\/([a-z][a-z0-9]*)\s*>$/u);
+  const closing = token.match(/^<\/(?<tag>[a-z][a-z0-9]*)\s*>$/u);
   if (closing) {
-    const error = handleClosingTag(state, token, closing[1]);
-    return error ? { ok: false, error } : { ok: true, nextCursor: tagEnd + 1 };
+    const closingError = handleClosingTag(state, token, closing.groups?.tag ?? '');
+    return closingError ? { ok: false, error: closingError } : { ok: true, nextCursor: tagEnd + 1 };
   }
-  const opening = token.match(/^<([a-z][a-z0-9]*)(?:\s+class=(?:"([^"]*)"|'([^']*)'))?\s*(\/?)>$/u);
+  const opening = token.match(
+    /^<(?<tag>[a-z][a-z0-9]*)(?:\s+class=(?:"(?<doubleQuoted>[^"]*)"|'(?<singleQuoted>[^']*)'))?\s*(?<selfClose>\/?)>$/u,
+  );
   if (!opening) {
     return { ok: false, error: `HTML 标签或属性不受支持:${token}` };
   }
-  if (opening[1] === 'data') {
+  if (opening.groups?.tag === 'data') {
     return handleDataTag(state, tagEnd, opening);
   }
-  const error = handleOpeningElement(state, token, opening);
-  return error ? { ok: false, error } : { ok: true, nextCursor: tagEnd + 1 };
+  const elementError = handleOpeningElement(state, token, opening);
+  return elementError ? { ok: false, error: elementError } : { ok: true, nextCursor: tagEnd + 1 };
 }
 
 /**

@@ -6,7 +6,7 @@
     shimmer?: boolean;
   }
 
-  let { width = '100%', inline = false, shimmer = false }: Props = $props();
+  const { width = '100%', inline = false, shimmer = false }: Props = $props();
 </script>
 
 <span class="skeleton" class:inline class:shimmer style:width aria-hidden="true"></span>

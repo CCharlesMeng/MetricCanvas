@@ -50,9 +50,13 @@ await MetricCanvas.ready;
         onEvent(event) {
           if (event.type === 'ready') {
             showReady();
-          } else if (event.type === 'invalid') {
+            return;
+          }
+          if (event.type === 'invalid') {
             showError(`页面文档校验失败：${event.errors.length} 个错误`);
-          } else if (event.type === 'configuration-error') {
+            return;
+          }
+          if (event.type === 'configuration-error') {
             showError(`统一运行时接入配置错误：${event.code}`);
           }
         },

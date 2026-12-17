@@ -29,7 +29,7 @@
     onaction?: (action: NonNullable<MetricCardRow['action']>) => void;
   }
 
-  let {
+  const {
     data,
     props,
     loading = false,
@@ -54,16 +54,18 @@
       props.variant === 'compactStack',
   );
   const hasSecondaryPanel = $derived(Boolean(props.secondaryRows || props.secondaryTitle));
+  function shouldHideDuplicateSingleTitle(): boolean {
+    if (props.variant || hasSecondaryPanel || props.rows.length !== 1) {
+      return false;
+    }
+    const title = props.title?.trim();
+    if (!title || props.rows[0].label.trim() !== title) {
+      return false;
+    }
+    return !rowAccessory && !rowDefinitionTip;
+  }
   const defaultCardRows = $derived.by((): MetricCardRow[] => {
-    if (
-      !props.variant &&
-      !hasSecondaryPanel &&
-      props.rows.length === 1 &&
-      props.title?.trim() &&
-      props.rows[0].label.trim() === props.title.trim() &&
-      !rowAccessory &&
-      !rowDefinitionTip
-    ) {
+    if (shouldHideDuplicateSingleTitle()) {
       return [{ ...props.rows[0], label: '' }];
     }
     return props.rows;

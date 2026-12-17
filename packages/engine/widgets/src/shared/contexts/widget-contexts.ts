@@ -8,9 +8,9 @@ export const TABLE_EXPORT_ALLOWED = Symbol('metriccanvas.tableExportAllowed');
 export const TABLE_EXPAND_CONTEXT = Symbol('table-expand');
 
 export interface TableExpandControl {
-  available(anchor: HTMLElement): boolean;
-  expanded(anchor: HTMLElement): boolean;
-  toggle(anchor: HTMLElement): void;
+  available: (anchor: HTMLElement) => boolean;
+  expanded: (anchor: HTMLElement) => boolean;
+  toggle: (anchor: HTMLElement) => void;
 }
 
 // Device presentation follows the host viewport; SSR and static rendering default to PC.

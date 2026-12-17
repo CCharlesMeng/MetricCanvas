@@ -422,11 +422,11 @@ function createKeyOfficePriorityGateway(observe, state = 'ready') {
 }
 function priorityValue(item, field) {
   const fields = {
-    '\u5730\u533A\u90E8': item.region,
-    '\u4EE3\u8868\u5904': item.office,
-    '\u91CD\u70B9\u56FD\u4EE3': item.key,
-    '\u5BA2\u6237\u7EA7\u522B': item.customer,
-    '\u6570\u636E\u6708\u4EFD': '202604',
+    地区部: item.region,
+    代表处: item.office,
+    重点国代: item.key,
+    客户级别: item.customer,
+    数据月份: '202604',
   };
   return fields[field];
 }

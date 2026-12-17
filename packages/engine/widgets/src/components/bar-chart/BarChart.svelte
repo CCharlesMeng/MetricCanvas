@@ -27,7 +27,7 @@
     onbarclick?: (context: { row: Row }) => void;
   }
 
-  let { data, props, onbarclick, diagnostic }: Props = $props();
+  const { data, props, onbarclick, diagnostic }: Props = $props();
 
   /* 形态色板从绘图容器的计算样式读(见 shared/chart-palette.ts)。 */
   let chartContainer = $state<HTMLDivElement>();
@@ -47,7 +47,7 @@
   );
   type LegendProjection = (
     option: EChartsOption,
-    selection: Record<string, boolean> | undefined,
+    selection?: Record<string, boolean>,
   ) => EChartsOption;
   const projectLegend = $derived.by((): LegendProjection | undefined => {
     void readLocale();
@@ -89,9 +89,9 @@
   );
   function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
     if (grouped) {
-      const row = grouped.series[seriesIndex]?.rows[dataIndex];
-      if (row) {
-        onbarclick?.({ row });
+      const groupedRow = grouped.series[seriesIndex]?.rows[dataIndex];
+      if (groupedRow) {
+        onbarclick?.({ row: groupedRow });
       }
       return;
     }

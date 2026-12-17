@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   // Copied from OpenTiny OS Theme 3.32.0 Switch reference implementation.
-  let {
+  const {
     value = false,
     onchange,
     disabled = false,

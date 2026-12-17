@@ -24,7 +24,7 @@
     onaction?: (action: NonNullable<MetricCardRow['action']>) => void;
   }
 
-  let {
+  const {
     data,
     props,
     loading = false,

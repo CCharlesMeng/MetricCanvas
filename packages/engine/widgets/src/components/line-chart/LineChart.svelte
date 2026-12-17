@@ -20,7 +20,7 @@
     onpointclick?: (context: { row: Row }) => void;
   }
 
-  let { data, props, onpointclick, diagnostic }: Props = $props();
+  const { data, props, onpointclick, diagnostic }: Props = $props();
 
   /* 形态色板从绘图容器的计算样式读(见 shared/chart-palette.ts)。 */
   let chartContainer = $state<HTMLDivElement>();

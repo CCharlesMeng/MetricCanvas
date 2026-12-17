@@ -29,8 +29,16 @@
     initial = { ...content, schemaVersion: '6.5', layout };
   }
   // The edit is validated by validDocument before it can replace the current page.
-  type PendingComponent = { id: string; type: string; props?: object; layout?: object };
-  type PendingSection = { id: string; components: PendingComponent[] };
+  interface PendingComponent {
+    id: string;
+    type: string;
+    props?: object;
+    layout?: object;
+  }
+  interface PendingSection {
+    id: string;
+    components: PendingComponent[];
+  }
   let current = $state.raw(validDocument(initial));
   let selected = $state<AuthoringComponentLocator>();
   let enabled = $state(true);

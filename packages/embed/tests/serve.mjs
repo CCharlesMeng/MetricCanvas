@@ -111,10 +111,10 @@ createServer(async (request, response) => {
   }
 }).listen(Number(process.env.MC_EMBED_EXAMPLE_PORT ?? 4175), '127.0.0.1', () => {
   const origin = `http://127.0.0.1:${process.env.MC_EMBED_EXAMPLE_PORT ?? 4175}`;
-  console.log(`嵌入示例内容服务已启动：${origin}（Ctrl+C 停止）`);
-  console.log(`  DQE 端点：${origin}${DQE_EXECUTE_PATH}`);
+  process.stdout.write(`嵌入示例内容服务已启动：${origin}（Ctrl+C 停止）\n`);
+  process.stdout.write(`  DQE 端点：${origin}${DQE_EXECUTE_PATH}\n`);
   for (const id of pageIds()) {
-    console.log(`  页面：${origin}/pages/${id}`);
+    process.stdout.write(`  页面：${origin}/pages/${id}\n`);
   }
 });
 

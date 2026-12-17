@@ -56,20 +56,19 @@ export function withSelectedOptions(
   return [...applied, ...nodes.filter((node): boolean => !selected.has(node.value))];
 }
 
+function isNodeSelectable(node: SelectionNode, policy: TreeSelection): boolean {
+  if (node.disabled || node.selectable === false) {
+    return false;
+  }
+  return policy !== 'leaf' || !node.children?.length;
+}
+
 export function selectableValues(node: SelectionNode, policy: TreeSelection): string[] {
-  const own =
-    !node.disabled && node.selectable !== false && (policy !== 'leaf' || !node.children?.length)
-      ? [node.value]
-      : [];
+  const own = isNodeSelectable(node, policy) ? [node.value] : [];
   return [
     ...own,
     ...flattenNodes(node.children ?? [])
-      .filter(
-        (child): boolean =>
-          !child.disabled &&
-          child.selectable !== false &&
-          (policy !== 'leaf' || !child.children?.length),
-      )
+      .filter((child): boolean => isNodeSelectable(child, policy))
       .map((child): string => child.value),
   ];
 }
@@ -98,11 +97,7 @@ export function toggleSelection(
   policy: TreeSelection,
 ): string[] {
   if (!multiple) {
-    return node.disabled ||
-      node.selectable === false ||
-      (policy === 'leaf' && !!node.children?.length)
-      ? [...value]
-      : [node.value];
+    return !isNodeSelectable(node, policy) ? [...value] : [node.value];
   }
   const state = selectionState(node, value, policy);
   return state.checked

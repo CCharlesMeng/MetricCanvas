@@ -23,7 +23,7 @@
     onrowclick?: (row: Row) => void;
   }
 
-  let { data, props, onrowclick }: Props = $props();
+  const { data, props, onrowclick }: Props = $props();
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
   const rows = $derived(slotRows(data.main));
 
@@ -36,7 +36,7 @@
 <ol class:static-export={staticExport}
   class="ranking-card">
   {#if loading}
-    {#each Array(3) as _}
+    {#each Array.from({ length: 3 }) as _row}
       <li class="ranking-item" aria-hidden="true">
         <span class="rank">
           <Skeleton width="18px" />

@@ -30,7 +30,7 @@
     onaction?: (action: NonNullable<MetricCardRow['action']>) => void;
   }
 
-  let {
+  const {
     rows,
     data,
     loading = false,

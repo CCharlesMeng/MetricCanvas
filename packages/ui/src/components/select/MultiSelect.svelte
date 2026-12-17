@@ -6,7 +6,7 @@
   import type { UiOption } from '../../types';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     label,
     value,
     options,

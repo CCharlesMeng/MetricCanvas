@@ -45,7 +45,7 @@
     onback?: () => void;
   }
 
-  let { data, props, map, viewport, selection, geography, onregionclick, onback }: Props = $props();
+  const { data, props, map, viewport, selection, geography, onregionclick, onback }: Props = $props();
   const readLocale = useRuntimeLocale();
   const locale = $derived(readLocale());
   const readUi = useUiMessages();
@@ -123,7 +123,10 @@
     props.legend && mapScale ? mapLegendLevels(props.legend.bands, mapScale) : undefined,
   );
 
-  type SummaryField = { label: string; value: string };
+  interface SummaryField {
+    label: string;
+    value: string;
+  }
   const pinnedSummary = $derived.by((): { title: string; fields: SummaryField[] } | undefined => {
     const declaration = props.pinnedSummary;
     if (!declaration) {
@@ -175,7 +178,10 @@
     const y = px('--mc-backdrop-safe-y');
     const width = px('--mc-backdrop-safe-w');
     const height = px('--mc-backdrop-safe-h');
-    if (x === undefined || y === undefined || width === undefined || height === undefined) {
+    if (x === undefined || y === undefined) {
+      return undefined;
+    }
+    if (width === undefined || height === undefined) {
       return undefined;
     }
     return { x, y, width, height };

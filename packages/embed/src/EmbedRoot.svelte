@@ -4,7 +4,7 @@
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import type { ReportDownloadOptions, RuntimeInput, RuntimeEvent } from './types';
 
-  let {
+  const {
     initialInput,
     onEvent,
   }: {

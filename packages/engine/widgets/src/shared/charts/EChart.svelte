@@ -77,10 +77,10 @@
     (target as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL] = chart;
   }
 
-  function nextChartOption(option: EChartsOption, staticExport: boolean): EChartsOption {
-    const styled = withChartTextStyle(option);
-    const base = staticExport ? exportOption(styled) : styled;
-    return !staticExport && prefersReducedMotion() ? { ...base, animation: false } : base;
+  function nextChartOption(chartOption: EChartsOption, forStaticExport: boolean): EChartsOption {
+    const styled = withChartTextStyle(chartOption);
+    const base = forStaticExport ? exportOption(styled) : styled;
+    return !forStaticExport && prefersReducedMotion() ? { ...base, animation: false } : base;
   }
 
   function dispose(): void {
@@ -115,8 +115,8 @@
     return entries.map((item): SeriesOption => ({ ...item, animation: false }));
   }
 
-  function exportOption(option: EChartsOption): EChartsOption {
-    const series = exportSeries(option.series);
+  function exportOption(chartOption: EChartsOption): EChartsOption {
+    const series = exportSeries(chartOption.series);
     const fit = (axis: XAXisComponentOption): XAXisComponentOption =>
       axis.type === 'category'
         ? {
@@ -132,11 +132,13 @@
           }
         : axis;
     let xAxis: XAXisComponentOption | XAXisComponentOption[] | undefined;
-    if (option.xAxis !== undefined) {
-      xAxis = Array.isArray(option.xAxis) ? option.xAxis.map(fit) : fit(option.xAxis);
+    if (chartOption.xAxis !== undefined) {
+      xAxis = Array.isArray(chartOption.xAxis)
+        ? chartOption.xAxis.map(fit)
+        : fit(chartOption.xAxis);
     }
     return {
-      ...option,
+      ...chartOption,
       dataZoom: [],
       animation: false,
       ...(series ? { series } : {}),
@@ -145,17 +147,17 @@
   }
   function apply(el: HTMLDivElement, value: EChartsOption, markersOnly = false): void {
     stage = 'layout';
-    const option = copyChartOption(projectLegend?.(value, legendSelection) ?? value);
-    if (markersOnly && instance && Array.isArray(option.series)) {
+    const chartOption = copyChartOption(projectLegend?.(value, legendSelection) ?? value);
+    if (markersOnly && instance && Array.isArray(chartOption.series)) {
       stage = 'apply';
-      instance.setOption({ series: option.series.map(markerPatch) });
+      instance.setOption({ series: chartOption.series.map(markerPatch) });
       return;
     }
     const frame = cartesian
-      ? cartesianFrame(option, el.clientWidth, expandForLabels, el.clientHeight)
-      : { option, minHeight: undefined };
+      ? cartesianFrame(chartOption, el.clientWidth, expandForLabels, el.clientHeight)
+      : { option: chartOption, minHeight: undefined };
     minHeight = frame.minHeight;
-    const final = nextChartOption(frame.option, staticExport);
+    const chartConfig = nextChartOption(frame.option, staticExport);
     stage = 'init';
     if (!instance) {
       instance = echarts.init(
@@ -180,13 +182,13 @@
       );
     }
     stage = 'apply';
-    instance.setOption(final, { notMerge: staticExport || updateMode === 'replace' });
+    instance.setOption(chartConfig, { notMerge: staticExport || updateMode === 'replace' });
     paintedSize = { width: el.clientWidth, height: el.clientHeight };
     if (staticExport && !el.dataset.exportChartError) {
       el.dataset.exportChartReady = 'true';
     }
   }
-  function canPaint(el: HTMLDivElement | undefined): el is HTMLDivElement {
+  function canPaint(el?: HTMLDivElement): el is HTMLDivElement {
     return (
       !stopped &&
       !!el &&
@@ -222,23 +224,33 @@
   }
   function handlePaintFailure(cause: unknown, active: ChartSource, el: HTMLDivElement): void {
     dispose();
+    let activeCause = cause;
     if (mode === 'extended' && active.base) {
       mode = 'base';
       markFailure();
       el.dataset.chartRenderMode = 'degraded';
-      logChartFailure(active, stage, cause, true, active.failure?.path);
+      logChartFailure(active, stage, activeCause, true, active.failure?.path);
       try {
         apply(el, active.base);
         return;
       } catch (baseCause) {
-        cause = baseCause;
+        activeCause = baseCause;
         dispose();
       }
     }
     mode = 'failed';
     el.dataset.chartRenderMode = 'failed';
     markFailure();
-    logChartFailure(active, stage, cause, false, active.failure?.path);
+    logChartFailure(active, stage, activeCause, false, active.failure?.path);
+  }
+  function hasRenderableBox(target: HTMLDivElement): boolean {
+    return target.clientWidth > 0 && target.clientHeight > 0;
+  }
+  function hasUnchangedExportSize(target: HTMLDivElement): boolean {
+    if (!staticExport || !instance || !paintedSize) {
+      return false;
+    }
+    return paintedSize.width === target.clientWidth && paintedSize.height === target.clientHeight;
   }
   function paint(markersOnly = false): void {
     if (!canPaint(container) || !current) {
@@ -269,16 +281,10 @@
       resizeFrame = requestAnimationFrame((): void => {
         resizeFrame = undefined;
         // 同行表格放大时容器会暂时隐藏，恢复尺寸后再调整图表。
-        if (stopped || mode === 'failed' || el.clientWidth === 0 || el.clientHeight === 0) {
+        if (stopped || mode === 'failed' || !hasRenderableBox(el)) {
           return;
         }
-        if (
-          staticExport &&
-          instance &&
-          paintedSize &&
-          paintedSize.width === el.clientWidth &&
-          paintedSize.height === el.clientHeight
-        ) {
+        if (hasUnchangedExportSize(el)) {
           return;
         }
         // Repaint the selected mode: resizing never re-enables a failed extension.

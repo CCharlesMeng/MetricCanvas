@@ -18,7 +18,7 @@
   import { classifyAuthoringClick, isAuthoringMovableComponent } from './interaction-routing';
   import type { AuthoringComponentLocator, AuthoringOptions } from './types';
 
-  let {
+  const {
     section,
     authoring,
     componentContent,
@@ -351,12 +351,11 @@
   }
 
   function moveSelected(delta: number): void {
-    if (
-      !authoring ||
-      !selectedComponent ||
-      selectedIndex + delta < 0 ||
-      selectedIndex + delta >= section.components.length
-    ) {
+    if (!authoring || !selectedComponent) {
+      return;
+    }
+    const targetIndex = selectedIndex + delta;
+    if (targetIndex < 0 || targetIndex >= section.components.length) {
       return;
     }
     authoring.onintent({
@@ -382,7 +381,9 @@
         const bounds = node.getBoundingClientRect();
         if (event.clientY < bounds.top + 56) {
           node.scrollTop -= 18;
-        } else if (event.clientY > bounds.bottom - 56) {
+          return;
+        }
+        if (event.clientY > bounds.bottom - 56) {
           node.scrollTop += 18;
         }
         return;

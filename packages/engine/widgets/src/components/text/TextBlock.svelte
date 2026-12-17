@@ -22,7 +22,7 @@
     loading?: boolean;
   }
 
-  let { props, links = [], loading = false }: Props = $props();
+  const { props, links = [], loading = false }: Props = $props();
 </script>
 
 <div

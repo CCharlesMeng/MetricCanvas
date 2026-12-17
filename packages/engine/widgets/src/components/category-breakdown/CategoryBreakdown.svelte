@@ -32,7 +32,7 @@
     columnPresentation?: readonly CategoryColumnPresentation[];
   }
 
-  let { data, props, paletteOverride, swatchDomain, columnPresentation }: Props = $props();
+  const { data, props, paletteOverride, swatchDomain, columnPresentation }: Props = $props();
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
 
   /* 类别配色从自身容器的计算样式读(与饼图同一个装置,见 shared/chart-palette.ts)。
@@ -70,10 +70,10 @@
     </thead>
     <tbody>
       {#if loading}
-        {#each Array(3) as _}
+        {#each Array.from({ length: 3 }) as _row}
           <tr aria-hidden="true">
             <th class="category"><Skeleton width="68%" /></th>
-            {#each view.columns as _}
+            {#each view.columns as _column}
               <td class="measure"><Skeleton width="48px" /></td>
             {/each}
           </tr>

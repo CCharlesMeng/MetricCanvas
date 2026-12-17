@@ -15,7 +15,7 @@
    * `inline`:以行内流呈现(根与段落 display:inline,段落间以空格衔接)。
    * 调用方通过该展示属性声明意图,不得用选择器穿透本组件内部 DOM(ADR-0029)。
    */
-  let {
+  const {
     source,
     inline = false,
     toneWeight = 'emphasized',

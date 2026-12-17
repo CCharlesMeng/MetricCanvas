@@ -3,7 +3,7 @@
   import { useUiMessages } from '../../../shared/contexts/locale-context';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     values,
     selected,
     all = false,

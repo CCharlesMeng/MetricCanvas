@@ -64,6 +64,8 @@ function exportHandler({ signal, ...request }) {
           finish('模拟接口失败');
           reject(new Error('模拟导出接口调用失败'));
           break;
+        default:
+          break;
       }
     };
   });

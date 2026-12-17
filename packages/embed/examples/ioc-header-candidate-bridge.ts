@@ -125,19 +125,19 @@ export function normalizeIocRegionCandidates(
   candidates: readonly FilterCandidate[],
 ): FilterCandidate[] {
   const globals = candidates.filter((candidate): boolean => candidate.label === '全球');
-  const canonical = (level: string | undefined, value: string): string =>
+  const canonical = (value: string, level?: string): string =>
     globals.some((candidate): boolean => candidate.level === level && candidate.value === value)
       ? '全球'
       : value;
   return candidates.map(
     (candidate): FilterCandidate => ({
       ...candidate,
-      value: canonical(candidate.level, candidate.value),
+      value: canonical(candidate.value, candidate.level),
       ...(candidate.parent
         ? {
             parent: {
               ...candidate.parent,
-              value: canonical(candidate.parent.level, candidate.parent.value),
+              value: canonical(candidate.parent.value, candidate.parent.level),
             },
           }
         : {}),

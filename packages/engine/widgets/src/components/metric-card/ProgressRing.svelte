@@ -8,7 +8,7 @@
   import { progressRingOption } from './ring-options';
 
   interface Props {
-    value: number | undefined;
+    value?: number;
     loading?: boolean;
     shimmer: boolean;
     missingText?: string;
@@ -20,7 +20,7 @@
   const readLocale = useRuntimeLocale();
   const locale = $derived(readLocale());
   const readUi = useUiMessages();
-  let { value, loading = false, shimmer, ringPercent, label, missingText, format = 'percent-adaptive' }: Props = $props();
+  const { value, loading = false, shimmer, ringPercent, label, missingText, format = 'percent-adaptive' }: Props = $props();
   const effectiveLabel = $derived(label ?? readUi().completionRate);
   const formatted = $derived(formatValue(value, format, missingText, { displayUnit: '%', locale }));
   const display = $derived(formatted.endsWith('%') || !hasDisplayValue(value) ? formatted : `${formatted}%`);

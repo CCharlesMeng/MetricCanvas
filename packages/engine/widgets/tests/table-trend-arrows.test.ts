@@ -11,7 +11,7 @@ const data: NamedDataSlots = {
     snapshot: { status: 'ready', rows: [] },
   },
 };
-function row(value: FieldValue | undefined): AlignedTableRow {
+function row(value?: FieldValue): AlignedTableRow {
   const main: Row = value === undefined ? {} : { value };
   return { main, bySlot: { main } };
 }

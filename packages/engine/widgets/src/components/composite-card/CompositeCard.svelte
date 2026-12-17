@@ -41,7 +41,7 @@
     children: Snippet<[number]>;
   }
 
-  let { title, titleIcon, variant, spans, itemIds, toolbar, minHeights, dividers, children }: Props =
+  const { title, titleIcon, variant, spans, itemIds, toolbar, minHeights, dividers, children }: Props =
     $props();
 
   const contentOffset = $derived(toolbar?.count ?? 0);

@@ -18,7 +18,7 @@
     children: Snippet<[string]>;
   }
 
-  let { title, variant, tabs, defaultTab, initialTab, activeTab, onselect, children }: Props =
+  const { title, variant, tabs, defaultTab, initialTab, activeTab, onselect, children }: Props =
     $props();
   let selected = $state<string | undefined>(untrack((): string | undefined => initialTab));
   const activeId = $derived(resolveActiveTab(tabs, activeTab ?? selected, defaultTab));

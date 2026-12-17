@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Theme from '../../shared/Theme.svelte';
-  let {
+  const {
     children,
     variant = 'default',
     disabled = false,

@@ -5,12 +5,12 @@ import { loadServerModule } from './server-component';
 import type TableComponent from '../src/components/table/Table.svelte';
 import { placeholderOptionsLast } from '../src/components/table/model/view-state';
 
-let Table: Component<ComponentProps<typeof TableComponent>>;
+let tableWidget: Component<ComponentProps<typeof TableComponent>>;
 beforeAll(async (): Promise<void> => {
-  const module = await loadServerModule<{ default: typeof Table }>({
+  const module = await loadServerModule<{ default: typeof tableWidget }>({
     component: '../src/components/table/Table.svelte',
   });
-  Table = module.default;
+  tableWidget = module.default;
 });
 
 function props(): ComponentProps<typeof TableComponent> {
@@ -28,7 +28,7 @@ function props(): ComponentProps<typeof TableComponent> {
 
 function optionLabels(input: ComponentProps<typeof TableComponent>): string[] {
   return [
-    ...render(Table, { props: input }).body.matchAll(/<label\b[^>]*>(?<content>[\s\S]*?)<\/label>/g),
+    ...render(tableWidget, { props: input }).body.matchAll(/<label\b[^>]*>(?<content>[\s\S]*?)<\/label>/g),
   ].map((match): string => (match.groups?.content ?? '').replace(/<[^>]+>/g, '').trim());
 }
 

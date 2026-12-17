@@ -21,11 +21,11 @@ const column: TableColumn = {
   colorRule: { mode: 'sign', positive: 'green', negative: 'red' },
   arrowRule: { mode: 'sign', positive: 'up', negative: 'down' },
 };
-function row(value: FieldValue | undefined): AlignedTableRow {
+function row(value?: FieldValue): AlignedTableRow {
   const main: Row = value === undefined ? {} : { value };
   return { main, bySlot: { main } };
 }
-function text(value: FieldValue | undefined, target = column): string {
+function text(value?: FieldValue, target = column): string {
   return alignedCellText(target.field, data, row(value), {
     enumValues: target.enumValues,
     unit: target.unit,

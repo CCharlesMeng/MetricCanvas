@@ -23,7 +23,7 @@ function arithmeticMean(values: Array<number | undefined>): number | null {
 export function resolveBarSeriesValue(
   series: BarChartProps['series'][number],
   data: MainDataSlots,
-  emptyBehavior?: BarChartProps['emptyBehavior'],
+  emptyBehavior?: NonNullable<BarChartProps['emptyBehavior']>,
 ): ResolvedComponentValue {
   const field = resolveComponentValue(series, data, emptyBehavior);
   if (!('aggregate' in series) || series.aggregate !== 'avg') {

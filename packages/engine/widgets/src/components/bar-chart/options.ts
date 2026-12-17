@@ -66,6 +66,55 @@ export function barDisplayRows(data: MainDataSlots, order: BarChartProps['order'
   return order ? sortTableRows(rows, [order]) : rows;
 }
 
+function buildGroupedBarModel(
+  data: MainDataSlots,
+  props: BarChartProps,
+  grouped: GroupedChartRows,
+): {
+  categories: string[];
+  declaredEntries: BarSeriesEntry[];
+  seriesEntries: BarSeriesEntry[];
+  order: number[];
+  legendData: string[];
+  showLegend: boolean;
+} {
+  const template = props.series[0];
+  if (!template) {
+    return {
+      categories: grouped.categories,
+      declaredEntries: [],
+      seriesEntries: [],
+      order: [],
+      legendData: [],
+      showLegend: false,
+    };
+  }
+  const field = resolveBarSeriesValue(template, data, props.emptyBehavior);
+  const declaredEntries: BarSeriesEntry[] = grouped.series.map(
+    (item, idx): GroupedBarEntry => ({
+      series: { ...template, label: item.name },
+      originalIndex: idx,
+      roleIndex: undefined,
+      field,
+      values: item.rows.map((row): number | undefined =>
+        row ? finiteNumber(field.read(row)) : undefined,
+      ),
+    }),
+  );
+  const order = declaredEntries.map((_, idx): number => idx);
+  const legendData = declaredEntries.map((entry): string =>
+    seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
+  );
+  return {
+    categories: grouped.categories,
+    declaredEntries,
+    seriesEntries: declaredEntries,
+    order,
+    legendData,
+    showLegend: declaredEntries.length > 0,
+  };
+}
+
 function buildBarModel(
   data: MainDataSlots,
   props: BarChartProps,
@@ -80,41 +129,7 @@ function buildBarModel(
   showLegend: boolean;
 } {
   if (grouped) {
-    const template = props.series[0];
-    if (!template) {
-      return {
-        categories: grouped.categories,
-        declaredEntries: [],
-        seriesEntries: [],
-        order: [],
-        legendData: [],
-        showLegend: false,
-      };
-    }
-    const field = resolveBarSeriesValue(template, data, props.emptyBehavior);
-    const declaredEntries: BarSeriesEntry[] = grouped.series.map(
-      (item, idx): GroupedBarEntry => ({
-        series: { ...template, label: item.name },
-        originalIndex: idx,
-        roleIndex: undefined,
-        field,
-        values: item.rows.map((row): number | undefined =>
-          row ? finiteNumber(field.read(row)) : undefined,
-        ),
-      }),
-    );
-    const order = declaredEntries.map((_, idx): number => idx);
-    const legendData = declaredEntries.map((entry): string =>
-      seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
-    );
-    return {
-      categories: grouped.categories,
-      declaredEntries,
-      seriesEntries: declaredEntries,
-      order,
-      legendData,
-      showLegend: declaredEntries.length > 0,
-    };
+    return buildGroupedBarModel(data, props, grouped);
   }
   const categories = barCategories(data, props, rows);
   const declaredEntries: BarSeriesEntry[] = props.series.map(

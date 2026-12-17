@@ -10,7 +10,7 @@
   const readUi = useUiMessages();
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  let {
+  const {
     field,
     snapshot,
     selected,
