@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { RelayEvalCase } from './cases';
 import { type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
 import { iocChecks } from './ioc-static.mjs';
+import { requireValue } from './require-value';
 
 export interface TraceEvent {
   timestamp: string;
@@ -231,6 +232,22 @@ function walkComponents(node: unknown, out: JsonObj[]): void {
   }
 }
 
+function collectStringIds(items: readonly unknown[], seen: Set<string>): void {
+  for (const id of items) {
+    if (typeof id === 'string') {
+      seen.add(id);
+    }
+  }
+}
+
+function collectFilterRowIds(rows: readonly unknown[], seen: Set<string>): void {
+  for (const row of rows) {
+    if (isObj(row) && Array.isArray(row.filterIds)) {
+      collectStringIds(row.filterIds, seen);
+    }
+  }
+}
+
 function collectHeaderFilterInfo(components: readonly JsonObj[]): {
   headerFilterIds: string[];
   hasFilterRows: boolean;
@@ -243,23 +260,11 @@ function collectHeaderFilterInfo(components: readonly JsonObj[]): {
     }
     const props = comp.props;
     if (Array.isArray(props.filterIds)) {
-      for (const id of props.filterIds) {
-        if (typeof id === 'string') {
-          seen.add(id);
-        }
-      }
+      collectStringIds(props.filterIds, seen);
     }
     if (Array.isArray(props.filterRows) && props.filterRows.length > 0) {
       hasFilterRows = true;
-      for (const row of props.filterRows) {
-        if (isObj(row) && Array.isArray(row.filterIds)) {
-          for (const id of row.filterIds) {
-            if (typeof id === 'string') {
-              seen.add(id);
-            }
-          }
-        }
-      }
+      collectFilterRowIds(props.filterRows, seen);
     }
   }
   return { headerFilterIds: [...seen], hasFilterRows };
@@ -276,11 +281,11 @@ function collectCandidateDsIds(doc: JsonObj): Set<string> {
   return ids;
 }
 
-function hasQueryPagination(obj: JsonObj | undefined): boolean {
+function hasQueryPagination(obj?: JsonObj): boolean {
   return Boolean(obj && isObj(obj.pagination) && obj.pagination.mode === 'query');
 }
 
-function firstDslEntry(query: JsonObj | undefined): JsonObj | undefined {
+function firstDslEntry(query?: JsonObj): JsonObj | undefined {
   const body = query && isObj(query.body) ? query.body : undefined;
   const dslList = body && Array.isArray(body.dsl_list) ? body.dsl_list : [];
   return isObj(dslList[0]) ? dslList[0] : undefined;
@@ -928,27 +933,17 @@ function appendTaskResults(lines: string[], packs: PackEvalSummary[]) {
   for (const p of packs) {
     const result =
       p.evaluation ??
-      summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId).evaluation!;
+      requireValue(
+        `pack evaluation for ${p.packLabel}`,
+        summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId).evaluation,
+      );
     lines.push(
       '',
-      p.packLabel +
-        ' · 任务通过 ' +
-        result.passed +
-        '/' +
-        result.started +
-        ' · 失败 ' +
-        result.failed +
-        ' · ' +
-        result.recommendation,
-      '实检 Schema ' +
-        result.schema.numerator +
-        '/' +
-        result.schema.denominator +
-        ' · 待补 ' +
-        (result.gaps.join(', ') || '无'),
+      `${p.packLabel} · 任务通过 ${result.passed}/${result.started} · 失败 ${result.failed} · ${result.recommendation}`,
+      `实检 Schema ${result.schema.numerator}/${result.schema.denominator} · 待补 ${result.gaps.join(', ') || '无'}`,
     );
     for (const r of result.runs) {
-      lines.push('- ' + r.caseId + ' ' + r.status + ' ' + [...r.failed, ...r.gaps].join(', '));
+      lines.push(`- ${r.caseId} ${r.status} ${[...r.failed, ...r.gaps].join(', ')}`);
     }
   }
 }

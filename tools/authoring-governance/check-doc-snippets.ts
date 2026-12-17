@@ -560,14 +560,14 @@ if (isMain) {
     : resolve(fileURLToPath(import.meta.url), '..');
   const result = checkAllDocSnippets(governanceRoot);
   if (result.violations.length > 0) {
-    console.error(`DOC_SNIPPETS_CHECK_FAILED:\n${result.violations.join('\n')}`);
+    process.stderr.write(`DOC_SNIPPETS_CHECK_FAILED:\n${result.violations.join('\n')}\n`);
     process.exit(1);
   }
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       status: 'ok',
       checkedValid: result.checkedValid,
       checkedInvalid: result.checkedInvalid,
-    }),
+    })}\n`,
   );
 }

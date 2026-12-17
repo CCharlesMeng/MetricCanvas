@@ -39,7 +39,7 @@ export interface RebindInput extends AnalysisInput {
   evaluation?: TemporalEvaluation;
 }
 
-function sourceIssues(before: SourceDeclaration | undefined, record: ResultRecord | undefined): AnalysisIssue[] {
+function sourceIssues(before?: SourceDeclaration, record?: ResultRecord): AnalysisIssue[] {
   if (!before || !record?.source) {
     return [
       issue(
@@ -133,8 +133,8 @@ function fieldMapIssues(
 function oneFieldIssues(
   id: string,
   before: Json,
-  after: Json | undefined,
-  mapped: string | undefined,
+  after?: Json,
+  mapped?: string,
 ): AnalysisIssue[] {
   const path = `/fieldMap/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`;
   if (!mapped || !after) {
@@ -289,7 +289,7 @@ export function rebindPageSource(input: RebindInput): {
   saveStatus: 'not_requested';
 } {
   const before = ownValue(input.document.dataSources, input.sourceId);
-  const record = ownValue(input.resultRecords, input.resultRef);
+  const record = ownValue(input.resultRecords ?? null, input.resultRef);
   const rebuilt = analyzePageData({
     ...input,
     requirements: input.report.requirements,
@@ -300,7 +300,7 @@ export function rebindPageSource(input: RebindInput): {
   const preliminary = [
     ...rebuilt.issues,
     ...sourceIssues(before, record),
-    ...resultAssociationIssues(record, input.context, '/resultRef'),
+    ...resultAssociationIssues('/resultRef', record, input.context),
     ...nestedConsumerIssues(input.page, input.sourceId),
     ...dependentSourceIssues(input.page, input.sourceId),
   ];

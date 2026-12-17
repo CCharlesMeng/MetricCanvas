@@ -99,9 +99,9 @@ function hasScaledUnitMarker(unitName: string): boolean {
 function hasProviderConflict(
   fmt: unknown,
   unitName: string,
-  descriptor: Record<string, unknown> | undefined,
   percent: boolean,
   profile: PresentationProfile,
+  descriptor?: Record<string, unknown>,
 ): boolean {
   if (!descriptor || fmt !== descriptor.defaultFormat) {
     return false;
@@ -131,10 +131,10 @@ function magnitudeFormat(stats: MagnitudeStats): string {
 
 function chooseFormat(
   unitName: string,
-  descriptor: Record<string, unknown> | undefined,
   complete: boolean,
   stats: MagnitudeStats,
   profile: PresentationProfile,
+  descriptor?: Record<string, unknown>,
 ): string {
   if (isPercentPoints(unitName, descriptor)) {
     return presentationPolicy.percentFormat;
@@ -198,8 +198,8 @@ function chooseFieldPresentation(
     execution: DqeExecutionResult;
     key: string;
     field: FieldContract;
-    descriptor: Record<string, unknown> | undefined;
-    warnings: Array<Record<string, unknown>> | undefined;
+    descriptor?: Record<string, unknown>;
+    warnings?: Array<Record<string, unknown>>;
     profile: PresentationProfile;
   },
 ): boolean {
@@ -212,16 +212,16 @@ function chooseFieldPresentation(
   const conflict = hasProviderConflict(
     fmt,
     unitName,
-    descriptor,
     isPercentPoints(unitName, descriptor),
     profile,
+    descriptor,
   );
   if (fmt && !conflict) {
     emitPrecisionWarning(unit.dataSourceId, key, field, stats.minimum, warnings);
     return false;
   }
   const complete = execution.totalCount !== null && execution.totalCount === execution.rows.length;
-  const selected = chooseFormat(unitName, descriptor, complete, stats, profile);
+  const selected = chooseFormat(unitName, complete, stats, profile, descriptor);
   if (conflict) {
     emitAdjustedWarning(unit.dataSourceId, key, {
       fromFormat: fmt,

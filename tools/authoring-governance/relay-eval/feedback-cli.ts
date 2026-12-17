@@ -15,8 +15,12 @@ try {
   const group = history.filter(
     (b): boolean => b.source === batch.source && b.combinationId === batch.combinationId,
   );
-  console.log(JSON.stringify({ batchId: batch.batchId, duplicate, ...analyze(group) }, null, 2));
+  process.stdout.write(
+    `${JSON.stringify({ batchId: batch.batchId, duplicate, ...analyze(group) }, null, 2)}\n`,
+  );
 } catch (error) {
-  console.error('Import rejected:', error instanceof Error ? error.message : 'invalid feedback');
+  process.stderr.write(
+    `Import rejected: ${error instanceof Error ? error.message : 'invalid feedback'}\n`,
+  );
   process.exitCode = 2;
 }

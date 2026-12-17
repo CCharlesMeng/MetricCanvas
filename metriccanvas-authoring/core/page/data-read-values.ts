@@ -184,7 +184,7 @@ interface DeclaredRows {
   origin: string;
 }
 
-function initialRows(definition: Json, limit: number | undefined): DeclaredRows | undefined {
+function initialRows(definition: Json, limit?: number): DeclaredRows | undefined {
   const source = own(definition.source);
   const rows: unknown = own(source.initial).rows;
   if (!Array.isArray(rows)) {
@@ -216,7 +216,7 @@ function initialRows(definition: Json, limit: number | undefined): DeclaredRows 
   return { rows: mapped, origin: 'source-initial' };
 }
 
-function existingRows(definition: Json, limit: number | undefined): DeclaredRows | undefined {
+function existingRows(definition: Json, limit?: number): DeclaredRows | undefined {
   const source = own(definition.source);
   if (source.type === 'inline' && Array.isArray(source.rows)) {
     return { rows: source.rows, origin: 'declared-inline' };

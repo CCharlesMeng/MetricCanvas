@@ -15,6 +15,7 @@ import { RELAY_EVAL_CASES, type RelayEvalCase } from './cases';
 import { IOC_REAL_BENCHMARK } from './ioc-real-suite';
 import { type PackTarget, runLiveEval } from './live-runner';
 import { replayFile } from './replay';
+import { requireValue } from './require-value';
 import { renderComparisonReport } from './score';
 import { runScriptedEval, type ScriptedPackReport } from './scripted-runner';
 
@@ -80,7 +81,7 @@ const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => voi
   },
 };
 
-function applyCliFlag(state: CliArgs, flag: string, value: string | undefined): boolean {
+function applyCliFlag(state: CliArgs, flag: string, value?: string): boolean {
   if (flag === '--archive') {
     state.archive = true;
     return false;
@@ -106,7 +107,7 @@ function parseCliArgs(argv: string[]): CliArgs {
     archive: false,
   };
   for (let i = 0; i < argv.length; i++) {
-    if (applyCliFlag(state, argv[i]!, argv[i + 1])) {
+    if (applyCliFlag(state, requireValue(`CLI flag at index ${i}`, argv[i]), argv[i + 1])) {
       i += 1;
     }
   }
@@ -170,7 +171,8 @@ async function main(): Promise<void> {
   const gate = argv.includes('--gate');
   const replayIndex = argv.indexOf('--replay');
   if (replayIndex >= 0) {
-    return replayFile(argv[replayIndex + 1]!, gate);
+    replayFile(requireValue('replay file path', argv[replayIndex + 1]), gate);
+    return;
   }
   const args = parseCliArgs(argv);
   const runId = basename(args.outputDir);

@@ -364,6 +364,10 @@ function verifyMapRows(
   }
 }
 
+function isNumericMeasureField(field: JsonRecord): boolean {
+  return (field.type === 'number' || field.type === 'money') && field.role === 'measure';
+}
+
 function addMapChart(page: DraftPage, op: Edit<'add_map_chart'>): unknown[] {
   const section = targetSectionForNewComponent(page, op);
   if (section.container === 'plain' || section.container === 'card') {
@@ -375,11 +379,7 @@ function addMapChart(page: DraftPage, op: Edit<'add_map_chart'>): unknown[] {
   if (!nameField || nameField.type !== 'string' || nameField.role !== 'dimension') {
     throw new EditFailure('GEOGRAPHIC_NAME_FIELD_REQUIRED', '/nameField');
   }
-  if (
-    !valueField ||
-    (valueField.type !== 'number' && valueField.type !== 'money') ||
-    valueField.role !== 'measure'
-  ) {
+  if (!valueField || !isNumericMeasureField(valueField)) {
     throw new EditFailure('MAP_MEASURE_FIELD_REQUIRED', '/valueField');
   }
   const mapDef = ownValue(MAP_REGIONS, op.map);

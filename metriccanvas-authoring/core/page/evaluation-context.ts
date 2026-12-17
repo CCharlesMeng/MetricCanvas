@@ -4,6 +4,13 @@ import {
   type TemporalEvaluation,
 } from '../../../packages/page/src/period/temporal-evaluation';
 
+function isDisabledFutureTimePoint(filter: object & { type: unknown }): boolean {
+  if (filter.type !== 'timePoint' || !('default' in filter) || filter.default === undefined) {
+    return false;
+  }
+  return 'disableFuture' in filter && filter.disableFuture === true;
+}
+
 /** Only operations reaching date-sensitive product rules require a business clock. */
 function requiresEvaluation(operation: string, input: Record<string, unknown>): boolean {
   if (operation === 'page.scan') {
@@ -21,13 +28,7 @@ function requiresEvaluation(operation: string, input: Record<string, unknown>): 
     if (!filter || typeof filter !== 'object' || !('type' in filter)) {
       return false;
     }
-    if (
-      filter.type === 'timePoint' &&
-      'default' in filter &&
-      filter.default !== undefined &&
-      'disableFuture' in filter &&
-      filter.disableFuture === true
-    ) {
+    if (isDisabledFutureTimePoint(filter)) {
       return true;
     }
     const resolving = operation === 'page.parameters' && input.action !== 'extract';

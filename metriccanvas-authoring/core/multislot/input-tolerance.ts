@@ -76,6 +76,13 @@ function normalizeBlockPresentation(
   }
 }
 
+function hasFallbackableComponent(block: JsonRecord): boolean {
+  if (block.type !== 'data' || Boolean(block.match)) {
+    return false;
+  }
+  return 'component' in block && block.component !== undefined;
+}
+
 function normalizeBlock(
   bi: number,
   block: unknown,
@@ -102,18 +109,12 @@ function normalizeBlock(
     }
   }
   if (
-    block.type === 'data' &&
-    'component' in block &&
-    block.component !== undefined &&
-    !block.match
+    hasFallbackableComponent(block) &&
+    variant.properties.component !== undefined &&
+    !isSchemaValid(variant.properties.component, block.component)
   ) {
-    if (
-      variant.properties.component !== undefined &&
-      !isSchemaValid(variant.properties.component, block.component)
-    ) {
-      block.component = 'table';
-      adjustments.push({ code: 'COMPONENT_FALLBACK_TABLE', path: `${blockPath}/component` });
-    }
+    block.component = 'table';
+    adjustments.push({ code: 'COMPONENT_FALLBACK_TABLE', path: `${blockPath}/component` });
   }
   normalizeBlockPresentation(block, variant, blockPath, adjustments);
 }
