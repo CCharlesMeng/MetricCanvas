@@ -33,7 +33,7 @@ it('publishes selected rows and each validated batch without completing the exec
   }
   source.pagination.batchSize = 5;
   source.projection['contract-amount'].onMissing = 'zero';
-  page.dataSources['pjod-projects'].fields['completion'] = {
+  page.dataSources['pjod-projects'].fields.completion = {
     type: 'number',
     role: 'measure',
     nullable: true,
@@ -87,7 +87,7 @@ it('publishes selected rows and each validated batch without completing the exec
   expect(finished).toBe(false);
   expect(progress[0].snapshot.rows[0]['project-name']).toBe('测试项目1');
   expect(progress[0].snapshot.rows[0]['contract-amount']).toBeNull();
-  expect(progress[0].snapshot.rows[0]['completion']).toBeNull();
+  expect(progress[0].snapshot.rows[0].completion).toBeNull();
   expect(fixtureValue(progress.at(-1)).snapshot.rows[0]['contract-amount']).toBe(1000);
   expect(fixtureValue(progress.at(-1)).snapshot.rows[5]['contract-amount']).toBeNull();
   release();

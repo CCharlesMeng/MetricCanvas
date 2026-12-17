@@ -21,11 +21,16 @@ export function listenForApplyPage(options: {
   onpreview(previewJson: unknown): void | Promise<void>;
   onerror(message: string): void;
   captureIdentity(): string;
+  shouldAccept?(event: Event): boolean;
 }): () => void {
   const identity = options.captureIdentity();
   let disposed = false;
   const listener = (event: Event): void => {
-    if (disposed || identity !== options.captureIdentity()) {
+    if (
+      disposed ||
+      (options.shouldAccept && !options.shouldAccept(event)) ||
+      identity !== options.captureIdentity()
+    ) {
       return;
     }
     const detail = (event as CustomEvent<unknown>).detail;

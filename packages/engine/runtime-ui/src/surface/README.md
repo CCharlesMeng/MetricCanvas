@@ -7,10 +7,16 @@
 ## 入口与模块清单
 
 - `../RuntimeSurface.svelte`、`SurfacePageContent.svelte`、`SurfaceStatusView.svelte`、`SurfaceDetailModal.svelte`：顶层交互面、页面内容与布局形态分发、状态回退视图与详情弹窗/抽屉。
-- `page-lifecycle.ts`、`page-document-init.ts`、`locale-gateway.ts`：校验页面版本号与文档结构、本地化文本、解析不可变 `PageParamValues`，并在挂载面边界统一注入 `locale` 透传数据网关。
+- `page-lifecycle.ts`、`active-page-session.ts`、`lifecycle-session-input.ts`、`lifecycle-table-actions.ts`、`page-document-init.ts`、`locale-gateway.ts`：
+  - `page-lifecycle.ts` 作为薄协调器对接 `../RuntimeSurface.svelte`，维护生命周期快照并委托各子模块执行。
+  - `active-page-session.ts` 管理单次运行会话的身份令牌（`isCurrent`）、`AbortController`、数据网关链与幂等资源回收（先断旧会话再取消请求，不销毁外部借用的共享状态）。
+  - `lifecycle-session-input.ts` 处理等价地址复用、纯呈现文档热更新执行、全流程会话启动、展示输入订阅与认证失效清理。
+  - `lifecycle-table-actions.ts` 负责表格控制器初始化、表格快照同步、分区组/页签协调与指标行动作派发。
+  - `page-document-init.ts`、`locale-gateway.ts` 负责页面版本号与文档结构校验、本地化文本、解析不可变 `PageParamValues`，并在挂载面边界统一注入 `locale` 透传数据网关。
 - [initial-state](initial-state/README.md) 读取页签输入，校验筛选初值，组合默认值与准备结果，并处理迟到的期间事实。
-- `session-context.ts` 定义准备和绑定共用的本次运行上下文与页面会话接口。
-- `session-runtime-binding.ts` 绑定 `createFilterState`、`orchestrate`、`createTableController` 与候选加载会话，管理屏幕保留数据，并区分初始化、系统补值、修订号刷新与用户提交四类筛选同步触发源。
+- `session-context.ts` 定义准备和绑定共用的本次运行上下文与收窄后的 `SessionBindingHost`（只读状态端口 + 明确动作端口）。
+- `session-runtime-binding.ts` 绑定 `createFilterState`、`orchestrate` 与候选加载会话，管理屏幕保留数据，区分初始化、系统补值、修订号刷新与用户提交四类筛选同步触发源，并将已计算的筛选差异集合直接传给表格控制器做单遍对账，避免未受影响本地表触发冗余全表捕获。
+- `document-hot-patch.ts` 判定文档变更是否属于纯呈现热更新，复用 `@metriccanvas/page/internal` 的 `tabChildren` 计算页签语义签名。
 - `filter-search-policy.ts`：纯决策策略模块（不依赖 Svelte），通过 `decideFilterSearch` 统一决定不同触发源的地址写回范围与 `filter-change` 事件负载，并提供 `urlHasDeclaredFilterKeys` 键存在性判定。
 - `url-param-sync.ts`：执行器角色，初始化读取 URL 筛选参数，委托 `filter-search-policy.ts` 将已提交筛选与 Tab 选择回写至浏览器地址栏并派发事件。
 - `../url-search.ts`、`../filters/filter-changes.ts`、`../header-shared-adapt.ts`：上级目录共享支撑模块，分别负责页面 URL 键归属与外部参数保留、通用筛选快照差异计算 `changedFilters`，以及跨页共享页头筛选适配与候选对账。
@@ -35,5 +41,5 @@
 
 ## 验证与页面试验场样例
 
-- 单测：`packages/engine/runtime-ui/tests/surface-filter-search-policy.test.ts`、`packages/engine/runtime-ui/tests/surface-url-param-sync.test.ts`、`packages/engine/runtime-ui/tests/surface-page-lifecycle.test.ts`、`packages/engine/runtime-ui/tests/url-search.test.ts`、`packages/engine/runtime-ui/tests/header-shared-state.test.ts`、`packages/engine/runtime-ui/tests/surface-document-hot-patch.test.ts`、`packages/engine/runtime-ui/tests/runtime-surface-build.test.ts`、`packages/engine/runtime-ui/tests/surface-detail-modal-controller.test.ts`、`packages/engine/runtime-ui/tests/surface-export-controller.test.ts`、`packages/engine/runtime-ui/tests/surface-ioc-navigation-controller.test.ts`
+- 单测：`packages/engine/runtime-ui/tests/surface-filter-search-policy.test.ts`、`packages/engine/runtime-ui/tests/surface-url-param-sync.test.ts`、`packages/engine/runtime-ui/tests/surface-page-lifecycle.test.ts`、`packages/engine/runtime-ui/tests/p14-filter-export-consistency.test.ts`、`packages/engine/runtime-ui/tests/url-search.test.ts`、`packages/engine/runtime-ui/tests/header-shared-state.test.ts`、`packages/engine/runtime-ui/tests/surface-document-hot-patch.test.ts`、`packages/engine/runtime-ui/tests/runtime-surface-build.test.ts`、`packages/engine/runtime-ui/tests/surface-detail-modal-controller.test.ts`、`packages/engine/runtime-ui/tests/surface-export-controller.test.ts`、`packages/engine/runtime-ui/tests/surface-ioc-navigation-controller.test.ts`
 - 页面样例：`/pages/ioc-header-demo`、`/pages/table-detail-overlay`、`/pages/report-pdf-export`

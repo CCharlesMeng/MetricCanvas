@@ -501,6 +501,7 @@ independentExclusionFilterIds
 initialFilterTextValues
 initialModeRange
 initialTabSelections
+initializePageParams
 initializeQueryParams
 iocHeaderDeclaration
 iocHeaderFilterIds
@@ -670,6 +671,7 @@ rowExpansionQuerySources
 rowKinds
 runPageParameterProgram
 sectionBackdrop
+seedPageParamFilters
 selectQuery
 selectQuerySource
 selectTimeQuery

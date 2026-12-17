@@ -20,6 +20,8 @@ MetricDefinition
 MetricDefinitionsGateway
 OperationMapRegionAdapter
 PageDataExecutor
+PageDataSourcePreviewRequest
+PageDataSourcePreviewResult
 QueryDiagnosticContext
 RuntimeDataGateway
 SortOrder
@@ -27,6 +29,7 @@ SortOrders
 ValueSet
 ValueSets
 createPageDataExecutor
+previewPageDataSource
 withOperationMapRegion
 
 ## ./runtime

@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, Page, Row } from '@metriccanvas/page/internal';
+import type { DataSnapshot, DisplayInputsSnapshot, Page, Row } from '@metriccanvas/page/internal';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import distinctFixture from '../../page/fixtures/contract-valid/data-source-distinct.json';
 import pagedJoinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
@@ -795,4 +795,73 @@ describe('computed source publication after a suspended read', (): void => {
       }
     },
   );
+
+  it('freezes clock, displayInputs, and filterRevision once per captureQueries and initialSnapshots call', (): void => {
+    const base = ordinaryPage();
+    const firstComponent = base.sections[0].components[0];
+    if (firstComponent.type !== 'table') {
+      throw new Error('Expected table component in fixture');
+    }
+    const multiSourcePage: Page = {
+      ...base,
+      dataSources: {
+        ...base.dataSources,
+        salesB: structuredClone(base.dataSources.sales),
+      },
+      sections: [
+        {
+          ...base.sections[0],
+          components: [
+            firstComponent,
+            {
+              ...firstComponent,
+              id: 'sales-table-b',
+              data: { main: 'salesB' },
+            },
+          ],
+        },
+      ],
+    };
+    let tick = 0;
+    const clock = vi.fn((): Date => new Date(Date.UTC(2026, 11, 15, 0, 0, tick++)));
+    const displayInputs = vi.fn((): DisplayInputsSnapshot => ({
+      permissionRevision: String(tick + 1),
+      permissions: {},
+      values: {},
+    }));
+    const filterRevision = vi.fn((): number => tick + 1);
+    const program = createSourceProgram(multiSourcePage, {
+      gateway: { fetchData: vi.fn<DataGateway['fetchData']>() },
+      clock,
+      displayInputs,
+      filterRevision,
+    });
+    try {
+      clock.mockClear();
+      displayInputs.mockClear();
+      filterRevision.mockClear();
+
+      const conditions = initialFilterValues(multiSourcePage.filters ?? []);
+      const queries = program.captureQueries(conditions, new Map(), new Map());
+      expect([...queries.keys()].sort()).toEqual(['sales', 'salesB']);
+      expect(clock).toHaveBeenCalledTimes(1);
+      expect(displayInputs).toHaveBeenCalledTimes(1);
+      expect(filterRevision).toHaveBeenCalledTimes(1);
+
+      clock.mockClear();
+      displayInputs.mockClear();
+      filterRevision.mockClear();
+
+      const initial = program.initialSnapshots({
+        roots: ['sales', 'salesB'],
+        conditions,
+      });
+      expect([...initial.keys()].sort()).toEqual(['sales', 'salesB']);
+      expect(clock).toHaveBeenCalledTimes(1);
+      expect(displayInputs).toHaveBeenCalledTimes(1);
+      expect(filterRevision).toHaveBeenCalledTimes(1);
+    } finally {
+      program.dispose();
+    }
+  });
 });

@@ -1006,3 +1006,78 @@ describe('数据源试跑失败归因', (): void => {
     expect(formatDataPreviewError(new Error('列不存在'))).toContain('列不存在');
   });
 });
+
+describe('货币金额字段 currency 采集与改写契约', (): void => {
+  it('采集页面字段元数据时保留 currency，写入 money 字段带 CNY/USD 通过校验并强制 role=measure，缺币种显式拒绝', (): void => {
+    const metricDraft = requireDataDraft(createCanvasAuthoringDraft(reportFixture));
+    const detailsRaw: Record<string, unknown> = JSON.parse(
+      readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'),
+    );
+    const objectDraft = requireDataDraft(createCanvasAuthoringDraft(detailsRaw));
+
+    // 1. Metric table: money without currency -> rejected without mutating draft.
+    const metricMissing = addMetricToDataSource(metricDraft, 'sales', {
+      queryField: '合同金额',
+      label: '合同金额',
+      type: 'money',
+      role: 'measure',
+    });
+    expect(metricMissing).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('币种'),
+    });
+
+    // 2. Metric table: money with CNY -> valid PageDocument & preserved by extractPageDataContext.
+    const metricCny = requireDataDraft(
+      addMetricToDataSource(metricDraft, 'sales', {
+        queryField: '合同金额',
+        label: '合同金额',
+        type: 'money',
+        role: 'measure',
+        currency: 'CNY',
+      }),
+    );
+    expect(validate(metricCny.pageDocument)).toEqual([]);
+    const extracted = extractPageDataContext(metricCny.pageDocument);
+    expect(findCatalogCandidate(extracted.metrics ?? [], '合同金额')).toMatchObject({
+      type: 'money',
+      role: 'measure',
+      currency: 'CNY',
+    });
+
+    // 3. Object table: money without currency -> rejected.
+    const objMissing = addObjectFieldToDataSource(objectDraft, 'decision-details', {
+      queryField: '签约额',
+      label: '签约额',
+      type: 'money',
+    });
+    expect(objMissing).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('币种'),
+    });
+
+    // 4. Object table: money with USD forces role='measure' even if role was 'dimension' or omitted.
+    const objUsd = requireDataDraft(
+      addObjectFieldToDataSource(objectDraft, 'decision-details', {
+        queryField: '签约额',
+        label: '签约额',
+        type: 'money',
+        role: 'dimension',
+        currency: 'USD',
+      }),
+    );
+    expect(validate(objUsd.pageDocument)).toEqual([]);
+    const objectFields = (
+      (objUsd.pageDocument.dataSources as Record<string, { fields: Record<string, Record<string, unknown>> }>)
+        ['decision-details'].fields
+    );
+    const addedMoneyField = Object.values(objectFields).find(
+      (field): boolean => field.queryField === '签约额',
+    );
+    expect(addedMoneyField).toMatchObject({
+      type: 'money',
+      role: 'measure',
+      currency: 'USD',
+    });
+  });
+});

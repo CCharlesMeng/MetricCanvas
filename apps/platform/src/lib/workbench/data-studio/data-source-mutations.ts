@@ -196,6 +196,34 @@ function clearOrderIfRemoved(dsl: Record<string, unknown>, removedQueryField: st
   }
 }
 
+function validMoneyCurrency(value: unknown): 'CNY' | 'USD' | null {
+  return value === 'CNY' || value === 'USD' ? value : null;
+}
+
+function buildFieldContractFromCandidate(
+  candidate: DataContextFieldCandidate,
+  queryField: string,
+  fieldType: NonNullable<DataContextFieldCandidate['type']>,
+  fallbackRole: 'dimension' | 'measure',
+): { ok: true; field: Record<string, unknown> } | { ok: false; message: string } {
+  const currency = fieldType === 'money' ? validMoneyCurrency(candidate.currency) : null;
+  if (fieldType === 'money' && !currency) {
+    return { ok: false, message: '货币金额字段必须显式声明币种（CNY 或 USD）。' };
+  }
+  return {
+    ok: true,
+    field: {
+      type: fieldType,
+      role: fieldType === 'money' ? 'measure' : fallbackRole,
+      nullable: true,
+      queryField,
+      label: candidate.label?.trim() || queryField,
+      ...(currency ? { currency } : {}),
+      ...(candidate.defaultFormat ? { defaultFormat: candidate.defaultFormat } : {}),
+    },
+  };
+}
+
 /** Adds a metric to a metric table dataSource and declares its minimal field contract. */
 export function addMetricToDataSource(
   draft: CanvasAuthoringDraft,
@@ -205,6 +233,15 @@ export function addMetricToDataSource(
   const queryField = candidate.queryField.trim();
   if (!queryField) {
     return { ok: false, message: '请输入指标名称。' };
+  }
+  const built = buildFieldContractFromCandidate(
+    candidate,
+    queryField,
+    candidate.type === 'money' ? 'money' : 'number',
+    'measure',
+  );
+  if (!built.ok) {
+    return built;
   }
   const next = cloneDocument(draft);
   const ctx = resolveEditableDsl(next, dataSourceId);
@@ -221,14 +258,7 @@ export function addMetricToDataSource(
 
   const fields = asObject(ctx.ds.fields) ?? {};
   const fieldId = generateFieldId(fields, queryField, 'metric');
-  fields[fieldId] = {
-    type: candidate.type === 'money' ? 'money' : 'number',
-    role: 'measure',
-    nullable: true,
-    queryField,
-    label: candidate.label?.trim() || queryField,
-    ...(candidate.defaultFormat ? { defaultFormat: candidate.defaultFormat } : {}),
-  };
+  fields[fieldId] = built.field;
   ctx.ds.fields = fields;
   return projectCanvasDraft(next);
 }
@@ -353,6 +383,15 @@ export function addObjectFieldToDataSource(
   if (!queryField) {
     return { ok: false, message: '请输入明细列名称。' };
   }
+  const built = buildFieldContractFromCandidate(
+    candidate,
+    queryField,
+    candidate.type ?? 'string',
+    candidate.role ?? 'dimension',
+  );
+  if (!built.ok) {
+    return built;
+  }
   const next = cloneDocument(draft);
   const ctx = resolveEditableDsl(next, dataSourceId);
   if (!ctx || !ctx.isObject) {
@@ -368,13 +407,7 @@ export function addObjectFieldToDataSource(
 
   const fields = asObject(ctx.ds.fields) ?? {};
   const fieldId = generateFieldId(fields, queryField, 'col');
-  fields[fieldId] = {
-    type: candidate.type ?? 'string',
-    role: candidate.role ?? 'dimension',
-    nullable: true,
-    queryField,
-    label: candidate.label?.trim() || queryField,
-  };
+  fields[fieldId] = built.field;
   ctx.ds.fields = fields;
   return projectCanvasDraft(next);
 }

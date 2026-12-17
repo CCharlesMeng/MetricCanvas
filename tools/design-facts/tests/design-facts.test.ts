@@ -208,7 +208,7 @@ describe('节点层级与引用', (): void => {
       '<div class="[content:a>b]" data-node-id="1:1"><span>x</span></div>',
     );
     expect(elements).toHaveLength(2);
-    expect(elements[0].attributes['class']).toBe('[content:a>b]');
+    expect(elements[0].attributes.class).toBe('[content:a>b]');
   });
 
   it('img / link 是 void 元素,不吞掉后续兄弟节点', (): void => {

@@ -380,6 +380,90 @@ test('allows intentional same-layer widget composition such as PieChart composin
   assert.equal(findings.size, 0);
 });
 
+test('forbids runtime-ui from importing upper or peer assembly layers such as platform, embed, metric-canvas, or data-gateway', () => {
+  const caller = `${view}leak.ts`;
+  const typeCaller = `${view}type-leak.ts`;
+  const manifests = [
+    ['packages/embed/package.json', manifest('@metriccanvas/embed', { '.': './src/index.ts' })],
+    [
+      'packages/metric-canvas/package.json',
+      manifest('@metriccanvas/metric-canvas', { '.': './src/index.ts' }),
+    ],
+    [
+      'packages/engine/package.json',
+      manifest('@metriccanvas/engine', {
+        './data-gateway': './data-gateway/src/index.ts',
+        './runtime': './runtime/src/index.ts',
+        './widgets': './widgets/src/index.ts',
+      }),
+    ],
+    ['packages/page/package.json', manifest('@metriccanvas/page', { '.': './src/index.ts' })],
+    [
+      'packages/data-execution/package.json',
+      manifest('@metriccanvas/data-execution', { '.': './src/index.ts' }),
+    ],
+    ['packages/ui/package.json', manifest('@metriccanvas/ui', { '.': './src/index.ts' })],
+    [`${embed}index.ts`, 'export const mount = () => {};'],
+    ['packages/metric-canvas/src/index.ts', 'export const Canvas = {};'],
+    ['packages/engine/data-gateway/src/index.ts', 'export type Gateway = { id: string };'],
+    ['apps/platform/src/entry.ts', 'export const platformBoot = () => {};'],
+    [`${runtime}index.ts`, 'export const run = () => {};'],
+    [`${widgets}index.ts`, 'export const Widget = {};'],
+    [`${ui}index.ts`, 'export const Button = {};'],
+    [`${exec}index.ts`, 'export const fetchRows = () => [];'],
+    [`${page}index.ts`, 'export const pageVersion = 1;'],
+  ];
+
+  const findings = [
+    ...scan([
+      ...manifests,
+      [
+        caller,
+        [
+          "import { mount } from '@metriccanvas/embed';",
+          "import { Canvas } from '@metriccanvas/metric-canvas';",
+          "import { platformBoot } from '../../../../apps/platform/src/entry';",
+          'export const refs = [mount, Canvas, platformBoot];',
+        ].join('\n'),
+      ],
+      [typeCaller, "export type { Gateway } from '@metriccanvas/engine/data-gateway';"],
+    ]).values(),
+  ];
+
+  for (const [from, target] of [
+    [caller, `${embed}index.ts`],
+    [caller, 'packages/metric-canvas/src/index.ts'],
+    [caller, 'apps/platform/src/entry.ts'],
+    [typeCaller, 'packages/engine/data-gateway/src/index.ts'],
+  ]) {
+    assert.ok(
+      findings.some(
+        (item) =>
+          item.rule === 'runtime-ui boundary' && item.path.join('|') === [from, target].join('|'),
+      ),
+      `expected runtime-ui boundary finding for ${from} -> ${target}`,
+    );
+  }
+
+  assert.equal(
+    scan([
+      ...manifests,
+      [
+        `${view}valid.ts`,
+        [
+          "import { run } from '@metriccanvas/engine/runtime';",
+          "import { Widget } from '@metriccanvas/engine/widgets';",
+          "import { Button } from '@metriccanvas/ui';",
+          "import { fetchRows } from '@metriccanvas/data-execution';",
+          "import { pageVersion } from '@metriccanvas/page';",
+          'export const ok = [run, Widget, Button, fetchRows, pageVersion];',
+        ].join('\n'),
+      ],
+    ]).size,
+    0,
+  );
+});
+
 test('architecture guide lists every direct layer dependency and distinguishes type-only links', () => {
   const { graph, allImports } = dependencyGraph(workingTree());
   const aliases = new Map([

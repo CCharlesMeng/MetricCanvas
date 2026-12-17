@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   createWorkSession,
   type WorkSessionState,
-} from '../../src/lib/workbench/session/work-session';
+} from '../../src/lib/integration/work-session';
 import {
   AuthoringStorageConflict,
   type AuthoringStorage,
@@ -363,5 +363,174 @@ describe('route recovery and redirect convergence', (): void => {
     expect(session.snapshot().tasks).toEqual([]);
     const reopened = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
     await expect(reopened.restore()).resolves.toBeUndefined();
+  });
+
+  it('写盘成功后即使信号已取消或观察者抛错也不回滚内存状态，且不阻断其他观察者', async (): Promise<void> => {
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    const abortController = new AbortController();
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        return structuredClone(records.get(JSON.stringify(key)) ?? null);
+      },
+      async write(key, version, value): Promise<number> {
+        records.set(JSON.stringify(key), { version: version + 1, value: structuredClone(value) });
+        // Abort after storage write has already committed.
+        abortController.abort();
+        return version + 1;
+      },
+    };
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    await session.restore();
+
+    let callCount = 0;
+    const observed: Array<string | null> = [];
+    session.subscribe((): void => {
+      callCount += 1;
+      if (callCount > 1) {
+        throw new Error('observer boom');
+      }
+    });
+    session.subscribe((value): void => {
+      observed.push(value.current);
+    });
+
+    await expect(
+      session.open(url('/create?page=committed&resource=res-1'), abortController.signal),
+    ).resolves.toBe('/create?page=committed&resource=res-1');
+    const expectedKey = JSON.stringify(['committed', 'res-1']);
+    expect(session.snapshot().current).toBe(expectedKey);
+    expect(observed.at(-1)).toBe(expectedKey);
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it('并发冲突重试遇到损坏存储记录时直接抛错中止，绝不覆盖损坏记录', async (): Promise<void> => {
+    const corrupted: WorkSessionState = {
+      format: 1,
+      current: 'corrupted-key',
+      tasks: [{ key: 'corrupted-key', url: '/create?page=p1&resource=r1' }],
+      directory: '/manage',
+      scroll: 0,
+      focus: null,
+    };
+    let stored = { version: 5, value: structuredClone(corrupted) };
+    let writeCalls = 0;
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(): Promise<{ version: number; value: WorkSessionState } | null> {
+        return structuredClone(stored);
+      },
+      async write(_key, expected, value): Promise<number> {
+        writeCalls += 1;
+        if (expected !== stored.version) {
+          throw new AuthoringStorageConflict();
+        }
+        stored = { version: expected + 1, value: structuredClone(value) };
+        return stored.version;
+      },
+    };
+    const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    await expect(session.open(url('/create?page=p2&resource=r2'))).rejects.toThrow('原记录已保留');
+    expect(writeCalls).toBe(1);
+    expect(stored).toEqual({ version: 5, value: corrupted });
+    expect(session.snapshot().tasks).toEqual([]);
+  });
+
+  it('换页重绑时清理旧任务键且不残留幽灵任务，open 冲突重试每次从不可变初始 URL 克隆', async (): Promise<void> => {
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    let failOnce = false;
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        return structuredClone(records.get(JSON.stringify(key)) ?? null);
+      },
+      async write(key, version, value): Promise<number> {
+        const id = JSON.stringify(key);
+        if (failOnce) {
+          failOnce = false;
+          // Simulate concurrent tab updating the same local task to a different page before conflict retry.
+          const current = records.get(id);
+          if (current) {
+            const mutated = structuredClone(current.value);
+            mutated.tasks[0].url = '/create?page=page-fresh&resource=res-fresh&task=t-1';
+            records.set(id, { version: current.version + 1, value: mutated });
+          }
+          throw new AuthoringStorageConflict();
+        }
+        if ((records.get(id)?.version ?? 0) !== version) {
+          throw new AuthoringStorageConflict();
+        }
+        records.set(id, { version: version + 1, value: structuredClone(value) });
+        return version + 1;
+      },
+    };
+    const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    await session.restore();
+
+    // 1. Rebinding a page-identity task removes old key from tasks (no ghost workbench).
+    const first = await session.open(url('/create?page=page-a&resource=res-a'));
+    await session.bind(url(first), 'page-b');
+    expect(session.snapshot().tasks).toEqual([
+      { key: JSON.stringify(['page-b', null]), url: '/create?page=page-b' },
+    ]);
+
+    // 2. open() retry clones from immutable initial URL instead of carrying attempt 0 mutations.
+    await session.reset();
+    await session.open(url('/create?task=t-1&page=page-old&resource=res-old'));
+    failOnce = true;
+    const reopened = await session.open(url('/create?task=t-1'));
+    expect(url(reopened).searchParams.get('page')).toBe('page-fresh');
+    expect(url(reopened).searchParams.get('resource')).toBe('res-fresh');
+  });
+
+  it('serializes concurrent bind() calls so subscribers observe the rebound URL before bind resolves', async (): Promise<void> => {
+    let releaseSecondWrite: () => void = (): void => {};
+    let writes = 0;
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        const record = records.get(JSON.stringify(key));
+        return record ? { version: record.version, value: structuredClone(record.value) } : null;
+      },
+      async write(key, version, value): Promise<number> {
+        writes += 1;
+        if (writes === 2) {
+          await new Promise<void>((resolve): void => {
+            releaseSecondWrite = resolve;
+          });
+        }
+        const id = JSON.stringify(key);
+        if ((records.get(id)?.version ?? 0) !== version) {
+          throw new AuthoringStorageConflict();
+        }
+        records.set(id, { version: version + 1, value: structuredClone(value) });
+        return version + 1;
+      },
+    };
+    const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    let observed = session.snapshot();
+    session.subscribe((value): void => {
+      observed = value;
+    });
+    await session.restore();
+    const opened = await session.open(url('/create?task=t-race'));
+
+    let secondResolved = false;
+    const firstBind = session.bind(url(opened), 'window-preview');
+    const secondBind = session.bind(url(opened), 'window-preview').then((address): string | undefined => {
+      secondResolved = true;
+      return address;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    // Uncommitted bind must neither leak to snapshot() nor allow a concurrent bind() to short-circuit.
+    expect(session.snapshot().tasks[0]?.url).toBe('/create?task=t-race');
+    expect(secondResolved).toBe(false);
+
+    releaseSecondWrite();
+    const [firstAddress, secondAddress] = await Promise.all([firstBind, secondBind]);
+    expect(firstAddress).toBe('/create?page=window-preview&task=t-race');
+    expect(secondAddress).toBe('/create?page=window-preview&task=t-race');
+    expect(observed.tasks[0]?.url).toBe('/create?page=window-preview&task=t-race');
+    expect(writes).toBe(2);
   });
 });

@@ -586,7 +586,7 @@ test('v31 G.OBJ.05 covers each TS call once across the actual Biome and R10 chec
     writeFileSync(join(cwd, file), source);
     const result = spawnSync(
       join(root, 'node_modules/.bin/biome'),
-      ['lint', '--error-on-warnings', '--reporter=json', file],
+      ['lint', '--reporter=json', file],
       {
         cwd,
         encoding: 'utf8',

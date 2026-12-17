@@ -67,6 +67,7 @@ export interface IocRegionSession {
     previous: FilterValues,
     values: FilterValues,
     state: RuntimeFilterState,
+    changed?: ReadonlySet<string>,
   ) => void;
   handleCandidates: (
     next: DimensionValuesSnapshots,
@@ -231,8 +232,9 @@ export class IocNavigationController {
 
     return {
       waiting: (): boolean => regionDefault.waiting(),
-      reconcileInitialization: (previous, values, state): void => {
-        regionDefault.cancel(primed, changedFilters(previous, values).has(IOC_REGION_FILTER_ID));
+      reconcileInitialization: (previous, values, state, changed): void => {
+        const diff = changed ?? changedFilters(previous, values);
+        regionDefault.cancel(primed, diff.has(IOC_REGION_FILTER_ID));
         if (!state.preparation().has(IOC_REGION_FILTER_ID)) {
           this.setRegionURLIssue('');
         }

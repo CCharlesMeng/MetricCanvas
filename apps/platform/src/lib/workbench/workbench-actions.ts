@@ -236,17 +236,47 @@ export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string): 
   applyWorkbenchDocumentEdit(store, editPageTitle(draft, value));
 }
 
-export async function executeWorkbenchSaveRevision(store: WorkbenchStore): Promise<void> {
-  store.silentAutoSave = false;
-  store.autoSavedLabel = '';
+export function isWorkbenchCloudAgentBusy(store: WorkbenchStore): boolean {
+  const phase = store.cloudState?.phase;
+  return phase === 'preparing' || phase === 'running' || phase === 'unknown';
+}
+
+export function isWorkbenchSaveGateBlocked(store: WorkbenchStore): boolean {
+  return (
+    !store.currentDocument ||
+    !store.pageModel ||
+    store.saveBlocked ||
+    store.savePending ||
+    store.loading ||
+    store.directPublishing ||
+    store.authoring.languageLocked ||
+    store.authoring.sync?.phase === 'saving' ||
+    isWorkbenchCloudAgentBusy(store)
+  );
+}
+
+export async function executeWorkbenchSaveRevision(
+  store: WorkbenchStore,
+  options?: { requireDirty?: boolean },
+): Promise<void> {
   if (store.cloudAgent) {
+    if (store.saveBlocked || isWorkbenchCloudAgentBusy(store)) {
+      return;
+    }
+    store.silentAutoSave = false;
+    store.autoSavedLabel = '';
     await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;
   }
-  if (!store.currentDocument || !store.pageModel || store.saveBlocked) {
+  if (isWorkbenchSaveGateBlocked(store)) {
     return;
   }
   flushWorkbenchActiveInput(store);
+  if (options?.requireDirty && !store.authoring.dirty) {
+    return;
+  }
+  store.silentAutoSave = false;
+  store.autoSavedLabel = '';
   store.saveError = '';
   await store.coordinator.save();
 }

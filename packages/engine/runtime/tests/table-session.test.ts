@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, describe } from 'vitest';
-import { createTableSession } from '../src/table/session';
+import { createTableSession } from '../src/table/table-session';
 import { normalizeHeaderDraft, createTableController } from '../../runtime-ui/src/table/controller';
 import { type Page, parsePage } from '@metriccanvas/page';
 import {

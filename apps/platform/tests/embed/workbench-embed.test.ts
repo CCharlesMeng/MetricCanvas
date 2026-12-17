@@ -261,6 +261,89 @@ describe('host runtime bindings and hot updates', (): void => {
     expect(services.runtime.hostCanExport).toBe(true);
     session.destroy();
   });
+
+  it('preserves class-instance dataGateway prototype methods, this binding, private fields and abort signals when merged with filterCandidates', async (): Promise<void> => {
+    vi.stubGlobal('location', { origin: 'https://om.host.test' });
+    class ClassBasedGateway implements RuntimeDataGateway {
+      readonly #secretPrefix: string;
+      readonly tag: string;
+      lastAborted = false;
+
+      constructor(prefix: string, tag: string) {
+        this.#secretPrefix = prefix;
+        this.tag = tag;
+      }
+
+      async fetchData(
+        _query: Parameters<RuntimeDataGateway['fetchData']>[0],
+        _ctx?: Parameters<RuntimeDataGateway['fetchData']>[1],
+        signal?: AbortSignal,
+      ): Promise<{ rows: Array<{ value: string }>; totalCount: number }> {
+        this.lastAborted = Boolean(signal?.aborted);
+        return { rows: [{ value: `${this.#secretPrefix}:${this.tag}` }], totalCount: 1 };
+      }
+
+      async fetchMetricDefinitions(codes: string[]): Promise<never[]> {
+        void this.#secretPrefix;
+        void codes;
+        return [];
+      }
+    }
+
+    const session = createPlatformSession({
+      readConfig: (): {
+        pageMetadataBaseUrl: string;
+        authToken: string;
+        operatorId: string;
+        workspaceId: string;
+      } => ({
+        pageMetadataBaseUrl: 'https://om.host.test/pages',
+        authToken: 'token-1',
+        operatorId: 'user-1',
+        workspaceId: 'ws-1',
+      }),
+    });
+    const classGateway = new ClassBasedGateway('om-secret', 'prod');
+    const fetchFilterCandidates = vi.fn(
+      async (): Promise<{ kind: 'values'; candidates: Array<{ value: string; label: string }> }> => ({
+        kind: 'values',
+        candidates: [{ value: 'cn', label: '中国区' }],
+      }),
+    );
+
+    const services = createPlatformServices(session, stubNavigation(), {
+      embedded: true,
+      filterCandidates: { fetchFilterCandidates },
+      runtime: { dataGateway: classGateway },
+    });
+
+    expect(services.dataGateway).toBeInstanceOf(ClassBasedGateway);
+    const controller = new AbortController();
+    controller.abort();
+    const data = await services.dataGateway.fetchData(
+      {} as Parameters<RuntimeDataGateway['fetchData']>[0],
+      undefined,
+      controller.signal,
+    );
+    expect(data).toEqual({ rows: [{ value: 'om-secret:prod' }], totalCount: 1 });
+    expect(classGateway.lastAborted).toBe(true);
+    expect(await services.dataGateway.fetchMetricDefinitions?.(['m1'])).toEqual([]);
+
+    const candidates = await services.dataGateway.fetchFilterCandidates?.(
+      {
+        filterId: 'region',
+        dimension: 'region',
+        constraints: { dimensions: {}, times: {} },
+      },
+      { signal: new AbortController().signal },
+    );
+    expect(candidates).toEqual({
+      kind: 'values',
+      candidates: [{ value: 'cn', label: '中国区' }],
+    });
+    expect(fetchFilterCandidates).toHaveBeenCalledTimes(1);
+    session.destroy();
+  });
 });
 
 describe('workbench embed stylesheet acquisition', (): void => {

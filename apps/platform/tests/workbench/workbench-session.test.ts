@@ -17,13 +17,14 @@ import {
   createAuthoringCoordinator,
 } from '../../src/lib/workbench/session/authoring-coordinator';
 import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
+import { DRAFT_SAVED_EVENT, type SavedDraft } from '../../src/lib/dialogue/port';
+import { APPLY_PAGE_EVENT } from '../../src/lib/workbench/ai-bridge/apply-page';
 import {
-  CLOUD_NAVIGATION_NOTICE,
-  flushWorkbenchActiveInput,
   mountWorkbenchSession,
-  scrollComponentIntoView,
   type WorkbenchMountContext,
-} from '../../src/lib/workbench/session/mount-workbench';
+} from '../../src/lib/workbench/mount-workbench';
+import { flushWorkbenchActiveInput, scrollComponentIntoView } from '../../src/lib/workbench/workbench-dom';
+import { CLOUD_NAVIGATION_NOTICE } from '../../src/lib/workbench/workbench-guards';
 import { manageWorkbenchPageRecord } from '../../src/lib/workbench/workbench-actions';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
@@ -171,11 +172,17 @@ function createMountFixture(options?: {
   taskUrl?: URL;
   active?: boolean;
   saveRevision?: AuthoringPort['saveRevision'];
+  eventTarget?: EventTarget;
+  readSavedDraft?: AuthoringPort['readSavedDraft'];
 }): MountFixture {
   const revision = fixtureRevision();
   let saveCount = 0;
   const port: AuthoringPort = {
-    capabilities: confirmedPageAssetCapabilities,
+    capabilities: {
+      ...confirmedPageAssetCapabilities,
+      exactDraftRead: Boolean(options?.readSavedDraft),
+    },
+    readSavedDraft: options?.readSavedDraft,
     getLatest: vi.fn(async (): Promise<PageRevision> => revision),
     getRevision: vi.fn(async (): Promise<PageRevision> => revision),
     saveRevision:
@@ -187,6 +194,7 @@ function createMountFixture(options?: {
   };
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
+    localTaskId: options?.taskUrl?.searchParams.get('task') ?? undefined,
     port,
     identity: (): { actorId: string; workspaceId: string } => ({
       actorId: 'tester',
@@ -230,6 +238,7 @@ function createMountFixture(options?: {
   const services = {
     embedded: false,
     navigation,
+    eventTarget: options?.eventTarget ?? new EventTarget(),
     session: {
       readConfig: (): {
         pageMetadataBaseUrl: string;
@@ -766,5 +775,144 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     scrollComponentIntoView(storeLike, 'c2');
     await tick();
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('同窗双实例并存时定向预览隔离另一实例，拒绝模糊 window 广播并按容器焦点隔离快捷键', async (): Promise<void> => {
+    const { windowStub } = createWindowStub();
+    const targetA = new EventTarget();
+    const targetB = new EventTarget();
+    const fixtureA = createMountFixture({
+      taskUrl: new URL('https://portal.test/create?task=t-a'),
+      eventTarget: targetA,
+    });
+    const fixtureB = createMountFixture({
+      taskUrl: new URL('https://portal.test/create?task=t-b'),
+      eventTarget: targetB,
+    });
+
+    const nodeInsideA = { id: 'node-a' };
+    const nodeInsideB = { id: 'node-b' };
+    fixtureA.store.workbenchElement = {
+      contains: (node: unknown): boolean => node === nodeInsideA,
+    } as unknown as HTMLDivElement;
+    fixtureB.store.workbenchElement = {
+      contains: (node: unknown): boolean => node === nodeInsideB,
+    } as unknown as HTMLDivElement;
+
+    const cleanupA = mountWorkbenchSession(fixtureA.ctx);
+    const cleanupB = mountWorkbenchSession(fixtureB.ctx);
+    try {
+      await loadAndWaitForSync(fixtureA);
+      await loadAndWaitForSync(fixtureB);
+
+      const docBOriginal = structuredClone(fixtureB.store.currentDocument);
+      const previewDocA = structuredClone(fixtureA.revision.document);
+      previewDocA.meta = { title: '仅实例 A 预览标题' };
+
+      // 1. Targeted apply-page on instance A updates A only; B working copy, dirty and saves stay untouched.
+      targetA.dispatchEvent(
+        new CustomEvent(APPLY_PAGE_EVENT, { detail: { previewJson: previewDocA } }),
+      );
+      await vi.waitFor((): void => {
+        expect(fixtureA.store.displayTitle).toBe('仅实例 A 预览标题');
+        expect(fixtureA.store.loading).toBe(false);
+        expect(fixtureA.store.authoring.sync).not.toBeNull();
+      });
+      expect(fixtureB.store.currentDocument).toEqual(docBOriginal);
+      expect(fixtureB.store.authoring.dirty).toBe(false);
+      expect(fixtureB.port.saveRevision).not.toHaveBeenCalled();
+
+      // 2. Ambiguous window broadcast with 2 active instances is refused with console.warn.
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+      const broadcastDoc = structuredClone(fixtureB.revision.document);
+      broadcastDoc.meta = { title: '模糊广播标题' };
+      windowStub.dispatchEvent(
+        new CustomEvent(APPLY_PAGE_EVENT, { detail: { previewJson: broadcastDoc } }),
+      );
+      await Promise.resolve();
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(fixtureA.store.displayTitle).toBe('仅实例 A 预览标题');
+      expect(fixtureB.store.currentDocument).toEqual(docBOriginal);
+      expect(fixtureB.store.authoring.dirty).toBe(false);
+
+      // 3. Shortcut Cmd+S runs only for the instance whose container holds focus.
+      makeDirtyDraft(fixtureA.store);
+      makeDirtyDraft(fixtureB.store);
+      const saveA = vi.spyOn(fixtureA.coordinator, 'save').mockResolvedValue(null);
+      const saveB = vi.spyOn(fixtureB.coordinator, 'save').mockResolvedValue(null);
+
+      vi.stubGlobal('document', { activeElement: null });
+      dispatchKeydown(windowStub, { key: 's', metaKey: true });
+      await Promise.resolve();
+      expect(saveA).not.toHaveBeenCalled();
+      expect(saveB).not.toHaveBeenCalled();
+
+      vi.stubGlobal('document', { activeElement: nodeInsideA });
+      dispatchKeydown(windowStub, { key: 's', metaKey: true });
+      await vi.waitFor((): void => {
+        expect(saveA).toHaveBeenCalledTimes(1);
+      });
+      expect(saveB).not.toHaveBeenCalled();
+    } finally {
+      cleanupA();
+      cleanupB();
+    }
+  });
+
+  it('单实例多任务下后台隐藏工作台不接收草稿事件，也不触发后台 30s 自动保存', async (): Promise<void> => {
+    const { windowStub } = createWindowStub();
+    const draftDoc = structuredClone(documentFixture) as unknown as SavedDraft['document'];
+    draftDoc.meta = { title: '草稿事件新标题' };
+    const savedDraft: SavedDraft = {
+      draftId: 'draft-active-1',
+      ref: { pageId: String(draftDoc.id), resourceId: 'res-session-1', revisionId: 'r9' },
+      document: draftDoc,
+      revisionNumber: 9,
+      isDraft: true,
+    };
+    const readActive = vi.fn(async (): Promise<SavedDraft> => savedDraft);
+    const readHidden = vi.fn(async (): Promise<SavedDraft> => savedDraft);
+
+    const activeTask = createMountFixture({
+      taskUrl: new URL('https://portal.test/create?task=t-active'),
+      active: true,
+      readSavedDraft: readActive,
+    });
+    const hiddenTask = createMountFixture({
+      taskUrl: new URL('https://portal.test/create?task=t-hidden'),
+      active: false,
+      readSavedDraft: readHidden,
+    });
+
+    vi.useFakeTimers();
+    const cleanupActive = mountWorkbenchSession(activeTask.ctx);
+    const cleanupHidden = mountWorkbenchSession(hiddenTask.ctx);
+    try {
+      await activeTask.coordinator.load(activeTask.revision.pageId);
+      await hiddenTask.coordinator.load(hiddenTask.revision.pageId);
+      await vi.advanceTimersByTimeAsync(10);
+
+      // Make hidden task dirty; dispatch saved-draft event on window -> only active task reads & accepts it.
+      makeDirtyDraft(hiddenTask.store);
+      windowStub.dispatchEvent(
+        new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: 'draft-active-1' } }),
+      );
+      await vi.advanceTimersByTimeAsync(10);
+      expect(readActive).toHaveBeenCalledTimes(1);
+      expect(readHidden).not.toHaveBeenCalled();
+      expect(activeTask.store.displayTitle).toBe('草稿事件新标题');
+      expect(hiddenTask.store.saveError).toBe('');
+      expect(hiddenTask.store.displayTitle).toBe('已修改标题');
+
+      // Advance 30s: hidden task must not auto-save even though dirty.
+      const hiddenSaveSpy = vi.spyOn(hiddenTask.coordinator, 'save');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(hiddenSaveSpy).not.toHaveBeenCalled();
+      expect(hiddenTask.port.saveRevision).not.toHaveBeenCalled();
+    } finally {
+      cleanupActive();
+      cleanupHidden();
+      vi.useRealTimers();
+    }
   });
 });

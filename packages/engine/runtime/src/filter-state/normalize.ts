@@ -154,7 +154,10 @@ export function applyLinkedDefaults(
   }
 }
 
-export function sameFilterValue(a: FilterValue | undefined, b: FilterValue | null): boolean {
+export function sameFilterValue(
+  a: FilterValue | undefined,
+  b: FilterValue | null | undefined,
+): boolean {
   if (!a || !b) {
     return !a && !b;
   }
@@ -170,6 +173,29 @@ export function sameFilterValue(a: FilterValue | undefined, b: FilterValue | nul
     );
   }
   return sameScalarValue(a, b);
+}
+
+/** 比较两份筛选值集合是否语义等价（复用 sameFilterValue，不依赖属性序列化顺序）。 */
+export function sameFilterValues(left: FilterValues, right: FilterValues): boolean {
+  const keys = new Set([...left.keys(), ...right.keys()]);
+  for (const id of keys) {
+    if (!sameFilterValue(left.get(id), right.get(id))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** 返回两份筛选值集合之间发生语义变化的筛选器 ID 集合。 */
+export function diffFilterValueIds(previous: FilterValues, next: FilterValues): Set<string> {
+  const changed = new Set<string>();
+  const keys = new Set([...previous.keys(), ...next.keys()]);
+  for (const id of keys) {
+    if (!sameFilterValue(previous.get(id), next.get(id))) {
+      changed.add(id);
+    }
+  }
+  return changed;
 }
 
 export function matchesDeclaration(value: FilterValue, declaration: FilterDeclaration): boolean {

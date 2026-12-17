@@ -13,7 +13,12 @@ import { clearRemovedSamePageHeaderSlots } from '../../header-shared-state';
 import { officeNavigationTarget } from '../../ioc-header/office-navigation';
 import { classifyRuntimeError } from '../../runtime-errors';
 import type { RuntimeViewEvent } from '../../types';
-import type { SessionBindingHost, SessionRunContext } from '../session-context';
+import {
+  type SessionBindingHost,
+  type SessionRunContext,
+  sessionCapabilities,
+  sessionPage,
+} from '../session-context';
 import { readInitialFilterURL } from '../url-param-sync';
 import { initialFilterInputIssue, localFilterInitializationIssue } from './filter-input';
 
@@ -38,17 +43,15 @@ function publishFilterError(
 
 function failTimeInitialization(
   host: SessionBindingHost,
-  mySession: number,
-  signal: AbortSignal,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
+  ctx: SessionRunContext,
   cause?: unknown,
 ): void {
-  if (!host.isSessionCurrent(mySession) || signal.aborted) {
+  if (!ctx.session.isCurrent() || ctx.session.signal.aborted) {
     return;
   }
   publishFilterError(
     host,
-    emit,
+    ctx.session.emit,
     classifyRuntimeError(cause, '/filters', '时间默认值或可信初始期间不符合声明精度和边界'),
   );
 }
@@ -59,15 +62,16 @@ function resolveSharedInitialFilters(
   urlResult: ReturnType<typeof readInitialFilterURL>,
   localOptions: ReadonlyMap<string, readonly string[]>,
 ): { values: Map<string, FilterValue>; seededIds: Set<string> } {
-  const { loaded, bootstrap } = ctx;
+  const loaded = sessionPage(ctx);
+  const { bootstrap } = ctx;
   const { fromURL, rollingInputs, pendingRegion } = urlResult;
   const explicitURLIds = new Set<string>([
     ...fromURL.keys(),
     ...(pendingRegion ? [IOC_REGION_FILTER_ID] : []),
   ]);
-  host.setSessionExplicitURLFilterIds?.(explicitURLIds);
-  const sharedState = host.getHeaderSharedState?.();
-  if (!sharedState || bootstrap != null) {
+  host.updateExplicitURLFilterIds(explicitURLIds, 'replace');
+  const sharedState = host.getHeaderSharedState();
+  if (bootstrap != null) {
     return { values: new Map<string, FilterValue>(), seededIds: new Set<string>() };
   }
   if (ctx.previousPageId === loaded.id) {
@@ -94,7 +98,10 @@ export async function prepareSessionFilters(
   ctx: SessionRunContext,
   paramDeclarations: NonNullable<Page['params']>,
 ): Promise<PreparedSessionFilters | undefined> {
-  const { loaded, search, bootstrap, capabilities, textBindings, signal, mySession, emit } = ctx;
+  const loaded = sessionPage(ctx);
+  const capabilities = sessionCapabilities(ctx);
+  const { search, bootstrap, session } = ctx;
+  const emit = session.emit;
   const clock = host.getState().candidateClock;
   const inputMessage = initialFilterInputIssue(loaded, search, clock);
   if (inputMessage) {
@@ -135,10 +142,10 @@ export async function prepareSessionFilters(
   const displaySnapshot = host.getDisplaySnapshot();
   const preparation = createFinalizationPreparation(
     loaded,
-    host.getActiveGateway(),
+    session.gateway,
     explicit,
     clock,
-    signal,
+    session.signal,
     displaySnapshot,
     rollingInputs,
   );
@@ -158,7 +165,7 @@ export async function prepareSessionFilters(
       explicit,
     );
   } catch (cause) {
-    failTimeInitialization(host, mySession, signal, emit, cause);
+    failTimeInitialization(host, ctx, cause);
     return undefined;
   }
   const immediateFilters = new Map([...fromDeclarations, ...preparation.immediate]);
@@ -168,10 +175,10 @@ export async function prepareSessionFilters(
     initialPeriodModes: preparation.periodModes,
     preparingFilters: [...preparation.unresolved],
   });
-  host.createSessionTableController(loaded);
+  host.initTableController(loaded);
   if (!officeRedirect) {
     const readyPage = periodFactPage(
-      filterTextPage(loaded, textBindings, immediateFilters, preparation.unresolved),
+      filterTextPage(loaded, session.textBindings, immediateFilters, preparation.unresolved),
       displaySnapshot,
       0,
     );
@@ -203,7 +210,7 @@ async function resolveInitialNavigation(
     const finalizationDates = await (redirect != null && preparation.unresolved.size
       ? preparation.resolve()
       : preparation.initialDates());
-    if (!host.isSessionCurrent(ctx.mySession) || host.isAuthInvalidated()) {
+    if (!ctx.session.isCurrent()) {
       return undefined;
     }
     const restored = finalizationDates ? preparation.values(finalizationDates) : [];
@@ -211,7 +218,7 @@ async function resolveInitialNavigation(
     if (redirect) {
       host.iocNav.navigateOffice(redirect, initialFilters, {
         replace: true,
-        sourcePageId: ctx.loaded.id,
+        sourcePageId: sessionPage(ctx).id,
       });
       return undefined;
     }
@@ -226,7 +233,7 @@ async function resolveInitialNavigation(
       sharedSeededIds: seed.sharedSeededIds,
     };
   } catch (cause) {
-    failTimeInitialization(host, ctx.mySession, ctx.signal, ctx.emit, cause);
+    failTimeInitialization(host, ctx, cause);
     return undefined;
   }
 }

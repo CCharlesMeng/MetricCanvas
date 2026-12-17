@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import iocHeaderPage from '../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
-import { validate } from '@metriccanvas/page';
+import { supportedVersions, validate } from '@metriccanvas/page';
 import documentFixture from './fixtures/document-edit.json';
 import {
   type CanvasAuthoringDraft,
@@ -11,6 +11,7 @@ import {
   editPageTitle,
   locatorOfComponent,
   readCanvasComponentProps,
+  restoreCanvasAuthoringDraft,
   moveComponent,
   unitOfDataSource,
 } from '../../src/lib/workbench/editing/document-edit';
@@ -406,4 +407,64 @@ it('edits IOC identity title through props and rejects a partial-width Header at
   expect(componentAt(changed.draft.pageDocument, 0).props).not.toHaveProperty('title');
   expect(editComponent(changed.draft, locator, { span: 6 })).toMatchObject({ ok: false });
   expect((componentAt(changed.draft.pageDocument, 0).layout as { span: number }).span).toBe(12);
+});
+
+it('preserves dynamic TextValue section titles (param ref, filter ref, and parts composition) across draft projection and restore', (): void => {
+  const base = assembled();
+  const cases = [
+    {
+      title: { param: 'region-name' },
+      params: [{ id: 'region-name', type: 'string', required: true, default: '华东区' }],
+      filters: undefined,
+    },
+    {
+      title: { filter: 'region-filter' },
+      params: undefined,
+      filters: [{ id: 'region-filter', type: 'dimension', dimension: 'region', label: '区域' }],
+    },
+    {
+      title: { parts: ['重点区域：', { param: 'region-name' }, ' / ', { filter: 'region-filter' }] },
+      params: [{ id: 'region-name', type: 'string', required: true, default: '华东区' }],
+      filters: [{ id: 'region-filter', type: 'dimension', dimension: 'region', label: '区域' }],
+    },
+  ] as const;
+
+  for (const scenario of cases) {
+    const doc = structuredClone(base);
+    doc.schemaVersion = supportedVersions().at(-1);
+    if (scenario.params) {
+      doc.params = structuredClone(scenario.params);
+    }
+    if (scenario.filters) {
+      doc.filters = structuredClone(scenario.filters);
+    }
+    (doc.sections as Array<Record<string, unknown>>)[0].title = structuredClone(scenario.title);
+
+    const created = createCanvasAuthoringDraft(doc);
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      throw Error(created.message);
+    }
+    expect(created.draft.authoringSections[0].title).toEqual(scenario.title);
+    expect((created.draft.pageDocument.sections as Array<Record<string, unknown>>)[0].title).toEqual(
+      scenario.title,
+    );
+
+    // Editing another part of the page keeps the dynamic section.title intact and valid.
+    const edited = editPageTitle(created.draft, '带动态分区标题的页面');
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) {
+      throw Error(edited.message);
+    }
+    expect(edited.draft.authoringSections[0].title).toEqual(scenario.title);
+
+    // Persisted draft restores cleanly via canonicalizeJson parity check.
+    const restored = restoreCanvasAuthoringDraft(structuredClone(edited.draft));
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) {
+      throw Error(restored.message);
+    }
+    expect(restored.draft.authoringSections[0].title).toEqual(scenario.title);
+    expect(validate(restored.draft.pageDocument)).toEqual([]);
+  }
 });

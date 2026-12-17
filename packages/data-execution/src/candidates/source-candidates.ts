@@ -246,7 +246,7 @@ async function readCompleteCandidates(
 ): Promise<{ kind: 'values'; candidates: FilterCandidate[] }> {
   const page = session.native.page;
   const sourceId = candidateSource(filter).dataSource;
-  const program = createCoreSourceProgram(page, {
+  const program = createCoreSourceProgram({
     gateway,
     candidateSession: session,
     diagnostics: { sourceCandidates: { filterId: filter.id, kind: 'complete', reason } },

@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "5c178d6429fb93a6bf2c1d815c265b684c2b5143",
+  "sourceCommit": "368aefbcae48f6adfd5278da6e8fa2d67542f78d",
   "snapshot": "HEAD",
-  "inventorySha256": "29c539cccd2feefff83338e6a3c42ee5e1cb54cc6d871132b33113da743658ea",
+  "inventorySha256": "f5eb0abd944c1ca97ec2bceb0a10f6c4caf700005d5248fa06493be9e0f57152",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -408,20 +408,6 @@
       "qualifiedName": "DiscoveryTasks.require_query",
       "line": 130,
       "selfCC": 24
-    },
-    {
-      "file": "packages/engine/runtime/src/navigate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "navigationHref",
-      "line": 7,
-      "selfCC": 24
-    },
-    {
-      "file": "packages/engine/runtime/src/navigate.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "filterPart",
-      "line": 34,
-      "selfCC": 17
     }
   ],
   "subtreeViolations": []

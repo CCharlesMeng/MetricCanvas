@@ -25,8 +25,8 @@ import {
   preferConfirmedRevision,
   refOf,
   resolveDurableFormat,
+  sameCanonicalJson,
   type SaveOutcome,
-  stableSerialize,
   validateAcceptedSaveRevision,
 } from './coordinator-helpers';
 
@@ -392,7 +392,7 @@ export async function runCoordinatorPreview(
   signal?: AbortSignal,
 ): Promise<PageRevision> {
   const revision = await host.options.port.getRevision(ref.pageId, ref.revisionId, signal, ref.resourceId);
-  if (stableSerialize(refOf(revision)) !== stableSerialize(ref) || revision.document.id !== ref.pageId) {
+  if (!sameCanonicalJson(refOf(revision), ref) || revision.document.id !== ref.pageId) {
     throw new Error('RESPONSE_MISMATCH：预览引用不匹配。');
   }
   const parsed = normalizePageDocument(revision.document);

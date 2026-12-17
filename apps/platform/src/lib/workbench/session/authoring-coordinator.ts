@@ -19,9 +19,9 @@ import {
   type OperationContext,
   parsePreviewDraftInput,
   refOf,
+  sameCanonicalJson,
   samePagePreviousDraft,
   type SaveOutcome,
-  stableSerialize,
 } from './coordinator-helpers';
 import {
   type CoordinatorIoHost,
@@ -97,6 +97,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   languageLease: symbol | null = null;
   preparation: symbol | null = null;
   private flushing = false;
+  private unmodifiedPreview = false;
   owner: string | null = null;
   syncConfig: SyncConfig | null = null;
   sync: ReturnType<typeof createAuthoringSync> | null = null;
@@ -182,6 +183,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   patchState(patch: Partial<AuthoringSnapshot>): void {
+    if (patch.dirty === false) {
+      this.unmodifiedPreview = false;
+    }
     this.state = { ...this.state, ...patch };
   }
 
@@ -285,6 +289,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       throw new Error(parsed.message);
     }
     this.owner = this.identityKey();
+    this.unmodifiedPreview = false;
     this.change(parsed.draft);
     this.state = { ...this.state, ref, dirty: false, save: null };
   }
@@ -305,11 +310,15 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
         this.emit();
         return;
       }
+      const nextDirty = value.dirty ?? value.pending > 0;
+      if (!nextDirty) {
+        this.unmodifiedPreview = false;
+      }
       this.state = {
         ...this.state,
         sync: value,
         ref: value.base,
-        dirty: value.dirty ?? value.pending > 0,
+        dirty: nextDirty,
         languageLocked: !!this.preparation || !!this.languageLease || value.phase === 'unknown',
       };
       this.emit();
@@ -429,7 +438,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       return false;
     }
     this.owner ??= this.identityKey();
-    const changed = stableSerialize(this.state.draft?.pageDocument) !== stableSerialize(draft.pageDocument);
+    this.unmodifiedPreview = false;
+    const changed = !sameCanonicalJson(this.state.draft?.pageDocument, draft.pageDocument);
     this.change(draft);
     if (changed || forceOperation) {
       this.state = { ...this.state, dirty: true };
@@ -461,11 +471,15 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     ) {
       throw new Error('当前有未完成操作或身份已变化，暂不能应用页面文档。');
     }
+    if (this.state.dirty && !this.unmodifiedPreview) {
+      throw new Error('工作副本有未保存修改，保留当前页面，请先保存后再应用页面文档。');
+    }
     const draft = parsePreviewDraftInput(previewJson);
     this.sync?.dispose();
     this.sync = null;
     this.owner = this.identityKey();
     this.change(draft);
+    this.unmodifiedPreview = true;
     this.state = {
       ...this.state,
       ref: null,
@@ -475,7 +489,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     };
     this.emit();
     if (this.syncConfig) {
-      void this.attachSync().then(async (): Promise<void> => {
+      void this.attachSync(undefined, true).then(async (): Promise<void> => {
         await this.sync?.enqueue(draft, '应用页面工作副本', this.retainDimensionValues, { forceOperation: true });
       });
     }
@@ -527,6 +541,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     }
     const previousDraft = samePagePreviousDraft(this.state.draft, parsed.draft, newPage);
     this.owner = this.identityKey();
+    this.unmodifiedPreview = false;
     this.change(parsed.draft);
     this.state = { ...this.state, ref: structuredClone(draft.ref), dirty: false, save: null };
     void this.attachSync(undefined, true, receipt, previousDraft);
@@ -555,6 +570,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       return;
     }
     if (draft) {
+      this.unmodifiedPreview = false;
       this.change(draft);
       this.emit();
     }

@@ -8,6 +8,7 @@ const allowedLayers = new Map([
   ['runtime', ['runtime', 'data-execution', 'page']],
   ['data-gateway', ['data-gateway', 'runtime', 'data-execution', 'page']],
   ['widgets', ['widgets', 'ui', 'page', 'data-execution']],
+  ['runtime-ui', ['runtime-ui', 'runtime', 'widgets', 'ui', 'data-execution', 'page']],
   [
     'application-runtime',
     ['application-runtime', 'data-gateway', 'runtime', 'data-execution', 'page'],

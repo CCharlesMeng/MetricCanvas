@@ -501,7 +501,7 @@ describe('conditional-query-demand', (): void => {
     dsl.output_metrics = ['sales', { metric_name: 'rate', formula: 'sales / target' }];
     expect(presentationQuerySources(page, context(filters, page)).get('trend')).toEqual(source);
     dsl.output_metrics = metrics;
-    requiredFixture(source.source.query.filterBindings, 'filter bindings')['period'] = {
+    requiredFixture(source.source.query.filterBindings, 'filter bindings').period = {
       target: 'time',
       periodComparison: { kind: 'previousYear' },
     };

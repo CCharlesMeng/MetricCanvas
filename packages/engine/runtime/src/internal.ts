@@ -7,6 +7,7 @@ export { candidateScopeKey } from './dimension-values';
 export { withExportPermission } from './display-inputs';
 export { prepareExportSnapshots } from './export-snapshots';
 export { requestsRollingFinalization } from './filter-state';
+export { diffFilterValueIds, sameFilterValues } from './filter-state/normalize';
 export { filterInputIssue } from './navigation-inputs';
 export {
   compilePresentation,
@@ -16,18 +17,29 @@ export {
   resolvePresentationRow,
 } from './presentation';
 export {
+  type ColumnCandidatesSnapshot,
+  createColumnCandidatesSession,
+} from './table/column-candidates/column-candidate-session';
+export {
   type IdleSchedule,
   scheduleCandidateIdle,
 } from './table/column-candidates/preload';
-export {
-  type ColumnCandidatesSnapshot,
-  createColumnCandidatesSession,
-} from './table/column-candidates/session';
 export {
   createRowExpansionController,
   type RowTableInstance,
   singleExpandableParent,
 } from './table/expansion';
+export {
+  isTableSourceFilterAffected,
+  type PageTableFilterResetOptions,
+  type PageTableFilterResetPlan,
+  pinnedFilterKey,
+  pinnedFollowSourceIds,
+  resolvePageTableFilterReset,
+  resolveTableFilterReset,
+  type TableFilterResetAction,
+  type TableFilterResetDecision,
+} from './table/filter-reset-policy';
 export {
   createHierarchySelectionSession,
   type HierarchyContext,
@@ -36,4 +48,4 @@ export {
   resolveHierarchySelection,
   rowExpansionFilters,
 } from './table/hierarchy-selection';
-export { createTableSession, type TableSession } from './table/session';
+export { createTableSession, type TableSession } from './table/table-session';

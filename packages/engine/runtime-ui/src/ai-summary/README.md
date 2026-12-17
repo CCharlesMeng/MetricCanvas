@@ -1,40 +1,48 @@
-# AI Summary
+# AI 总结子域（`runtime-ui/ai-summary`）
 
-Report 专用摘要 Module。从 `AiSummary.svelte` 看页面生命周期，从 `runtime/session.ts` 看后台任务生命周期；接入云宝只改 `adapters/yunbao-assistant.ts`。
+报表布局形态专用 AI 总结组件子域。负责关联数据范围装配、后台生成任务会话（节流、并发、去重、缓存与订阅方异常隔离）、受控语义 HTML 容错渲染与独立云宝适配器入口；不持有页面筛选或查询编排状态。云宝接入开发直接见下方[云宝助手开发交接](#云宝助手开发交接)。
 
-云宝接入开发请直接阅读下方的[云宝助手开发交接](#云宝助手开发交接)。
+## 子域边界与权威入口
 
 ```text
 ai-summary/
 ├─ index.ts                    # 引擎内部统一入口
 ├─ AiSummary.svelte            # 组件入口：非空 body 直接展示 / 无正文时订阅生成任务
-├─ types.ts                    # 生成 Interface、上下文与共享结果状态
+├─ types.ts                    # 生成接口、上下文与共享结果状态
 ├─ runtime/
-│  ├─ input.ts                 # 页面上下文、范围与提示词、确定性输入键
-│  └─ session.ts               # 节流、并发、去重、缓存、后台完成
+│  ├─ input.ts                 # 页面上下文、关联数据范围与提示词、确定性输入键
+│  └─ session.ts               # 应用级后台任务会话（节流、并发、去重、缓存、观察者隔离与页面失效）
 ├─ view/
-│  ├─ AiSummaryView.svelte     # 加载、正文、错误和重试
-│  └─ content.ts               # HTML 校验、文字降级、导出正文
+│  ├─ AiSummaryView.svelte     # 加载、正文、错误和重试呈现
+│  └─ content.ts               # 受控语义 HTML 校验、可读文字降级、导出正文
 └─ adapters/
-   └─ yunbao-assistant.ts       # 唯一云宝实现，当前为本地 Mock
+   └─ yunbao-assistant.ts      # 唯一云宝适配器入口，当前为本地 Mock
 ```
+
+- **权威入口**：包内常规消费者从 `index.ts` 引用；集成应用从 `@metriccanvas/engine/ui` 导入类型与能力，云宝适配器从 `@metriccanvas/engine/ui/ai-summary/yunbao-assistant` 单独导入。`runtime/session.ts` 因同时被 `../surface/page-lifecycle.ts` 在鉴权失效时调用 `invalidateAiSummaryPage` 而保留现路径，内部统一由 `AiSummary.svelte` 与 `index.ts` 消费。
+
+## 关键不变量
+
+1. **严禁反向耦合 `surface/`**：`ai-summary/` 禁止导入 `../surface/**`；运行时读取能力经 `AI_SUMMARY_RUNTIME_CONTEXT` 注入，导出捕获经 `../export/export-render-state.ts` 的 `SUMMARY_EXPORT_CAPTURE` 协作。
+2. **观察者异常隔离与状态单向性**：`runtime/session.ts` 的 `publish` 与 `watch` 对每个订阅方回调独立 `try/catch` 隔离；`complete(entry, snapshot)` 位于 `generate()` 业务异常捕获之外，只有生成失败或 `summaryContent` 内容判定失败才会置为 `error`，绝不因订阅方抛错将已成功的摘要反转为错误态。
+3. **跨挂载后台保留与样式隔离**：组件卸载只退订不取消在途任务；`AiSummary.svelte` 与 `view/AiSummaryView.svelte` 保留 `<svelte:options css="injected" />`。
 
 ## 引用与接入
 
 页面无需 mode。非空 body 直接渲染，摘要不取数、不调用 generate，也不随时间切换重新生成；缺少 body、空字符串或纯空白时，才使用 promptTemplate 与 relatedDataSources/relatedSections 生成。当前不要求 initial 或 inputKey；这些字段只保留历史读取兼容。
 
-模块外的引擎代码从 index.ts 引用，不直接定位内部文件。集成应用沿用 @metriccanvas/engine/ui 的类型与公开能力；云宝从 @metriccanvas/engine/ui/ai-summary/yunbao-assistant 单独导入。Adapter 不从主入口自动加载，替换实现仍通过 generate(question, contextInfo): Promise<string> 注入。
+模块外的引擎代码优先从 `index.ts` 引用。Adapter 不从主入口自动加载，替换实现仍通过 `generate(question, contextInfo): Promise<string>` 注入。
 
-runtime/input 收集当前可见区域的数据源与实际查询，等待关联查询退出 loading 后组装完整输入。runtime/session 持有应用会话；AiSummary 卸载只退订，已经启动的任务继续完成并缓存。任务不能放回组件的局部生命周期。
+`runtime/input.ts` 收集当前可见区域的数据源与生效查询，等待关联查询退出 loading 后组装完整输入。`runtime/session.ts` 持有应用会话；`AiSummary.svelte` 卸载只退订，已启动任务继续完成并缓存，任务不得放回组件局部生命周期。
 
-view/content 是组件容错的唯一实现，生成结果和后端正文共用。View 统一使用 widgets/shared/ReportSummary.svelte：默认 `layered` 复用页面级三层报告摘要外观，显式 `reportInline` 复用 `ReportSummary` 的 `inline` 模式（无图标、与页面级一致的语义 HTML 段落/配色与换行渲染逻辑）。页面 Schema 与范围校验继续归 page 包，不在这里重复定义。
+`view/content.ts` 是组件容错的唯一实现，生成结果和后端正文共用。视图层统一复用 `ReportSummary`（默认 `layered`，显式 `reportInline` 走内联模式）。页面元数据 Schema 与范围校验继续归 `packages/page`，不在这里重复定义。
 
-## 验证入口
+## 关键测试与验证入口
 
-- 页面：/pages/report-ai-summary（正文优先、双区域、时间切换、文字降级和导出）
-- 输入与任务：runtime-ui/tests/ai-summary-input.test.ts、ai-summary-tasks.test.ts
-- 浏览器：embed/tests/browser/report-ai-summary.spec.ts，含 SDT 宽窄外观对比
-- 产品协议：docs/page-metadata/components/aiSummary.md
+- 单测：`packages/engine/runtime-ui/tests/ai-summary-input.test.ts`、`packages/engine/runtime-ui/tests/ai-summary-regions.test.ts`、`packages/engine/runtime-ui/tests/ai-summary-tasks.test.ts`
+- 页面样例：`/pages/report-ai-summary`
+- 浏览器：`apps/playground/tests/report/ai-summary-regions.browser.ts`
+- 产品协议：`docs/page-metadata/components/aiSummary.md`
 
 ## 云宝助手开发交接
 

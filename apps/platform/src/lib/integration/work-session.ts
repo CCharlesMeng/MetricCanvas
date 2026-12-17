@@ -4,13 +4,13 @@ import {
   type PlatformRoute,
   resolvePlatformRoute,
   workTaskKey,
-} from '../../integration/routes';
+} from './routes';
 import {
   AuthoringStorageConflict,
   createIndexedAuthoringStorage,
   type AuthoringStorage,
   type StorageScope,
-} from './authoring-storage';
+} from '../workbench/session/authoring-storage';
 
 export interface WorkTask {
   key: string;
@@ -35,7 +35,22 @@ export interface WorkSessionOptions {
 
 type RuntimeReader = () => { pageId: string | null; resourceId: string | null; busy: boolean };
 
-function parseSessionUrl(value: string | URL, origin: string, base: string): ReturnType<typeof resolvePlatformRoute> {
+function createEmptySessionState(base: string): WorkSessionState {
+  return {
+    format: 1,
+    current: null,
+    tasks: [],
+    directory: platformPath(base, '/manage'),
+    scroll: 0,
+    focus: null,
+  };
+}
+
+function parseSessionUrl(
+  value: string | URL,
+  origin: string,
+  base: string,
+): ReturnType<typeof resolvePlatformRoute> {
   const input = new URL(value, origin);
   if (input.origin !== origin) {
     throw Error('工作任务目标无效。');
@@ -138,6 +153,36 @@ function reconcileLocalTaskBinding(
   }
 }
 
+function applyTaskRebind(
+  state: WorkSessionState,
+  key: string,
+  nextKey: string,
+  target: string,
+): void {
+  if (nextKey === key) {
+    const task = state.tasks.find((item): boolean => item.key === key);
+    if (task) {
+      task.url = target;
+    }
+    return;
+  }
+  const oldIndex = state.tasks.findIndex((item): boolean => item.key === key);
+  const existingNext = state.tasks.find((item): boolean => item.key === nextKey);
+  if (existingNext) {
+    existingNext.url = target;
+    if (oldIndex >= 0) {
+      state.tasks.splice(oldIndex, 1);
+    }
+  } else if (oldIndex >= 0) {
+    state.tasks[oldIndex] = { key: nextKey, url: target };
+  } else {
+    state.tasks.push({ key: nextKey, url: target });
+  }
+  if (state.current === key) {
+    state.current = nextKey;
+  }
+}
+
 class WorkSessionController {
   private readonly scope: StorageScope;
   private readonly base: string;
@@ -155,14 +200,7 @@ class WorkSessionController {
     this.base = options.base;
     this.origin = options.origin;
     this.storage = options.storage ?? createIndexedAuthoringStorage<WorkSessionState>();
-    this.state = {
-      format: 1,
-      current: null,
-      tasks: [],
-      directory: platformPath(options.base, '/manage'),
-      scroll: 0,
-      focus: null,
-    };
+    this.state = createEmptySessionState(options.base);
   }
 
   snapshot(): WorkSessionState {
@@ -170,8 +208,12 @@ class WorkSessionController {
   }
 
   private emit(): void {
-    for (const listener of this.listeners) {
-      listener(this.snapshot());
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(this.snapshot());
+      } catch (error) {
+        console.error('[MetricCanvas][WORK_SESSION_LISTENER_ERROR]', error);
+      }
     }
   }
 
@@ -182,50 +224,108 @@ class WorkSessionController {
     signal?.throwIfAborted();
   }
 
-  private async reloadLatestState(): Promise<boolean> {
+  private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.serial.then(operation);
+    this.serial = result.catch((): void => {});
+    return result;
+  }
+
+  private async reloadLatestState(signal?: AbortSignal): Promise<boolean> {
+    this.check(signal);
     const record = await this.storage.read(this.scope);
     if (this.disposed) {
       return false;
     }
     if (!record) {
       this.version = 0;
+      this.state = createEmptySessionState(this.base);
       return true;
     }
-    this.version = record.version;
     try {
-      this.state = validateAndMigrateSessionState(record.value, this.origin, this.base);
-    } catch {
-      // Keep current valid in-memory state when storage holds a corrupt record so explicit recovery can overwrite.
+      const validated = validateAndMigrateSessionState(record.value, this.origin, this.base);
+      this.version = record.version;
+      this.state = validated;
+      return true;
+    } catch (cause) {
+      throw new Error('工作会话恢复记录无效或迁移未成功，原记录已保留。', { cause });
     }
-    return true;
   }
 
-  private async runProtectedChange(change: () => void, signal?: AbortSignal): Promise<void> {
-    this.check(signal);
-    const before = this.snapshot();
+  private async runProtectedChange(
+    change: (draft: WorkSessionState) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
     for (let attempt = 0; attempt < 3; attempt++) {
+      this.check(signal);
+      const next = this.snapshot();
+      let nextVersion: number;
       try {
-        change();
-        this.version = await this.storage.write(this.scope, this.version, this.snapshot());
-        if (!this.disposed) {
-          this.emit();
-        }
-        this.check(signal);
-        return;
+        change(next);
+        nextVersion = await this.storage.write(this.scope, this.version, structuredClone(next));
       } catch (error) {
-        this.state = structuredClone(before);
-        if (error instanceof AuthoringStorageConflict && attempt < 2 && (await this.reloadLatestState())) {
-          continue;
+        if (error instanceof AuthoringStorageConflict && attempt < 2) {
+          if (await this.reloadLatestState(signal)) {
+            continue;
+          }
         }
         throw error;
       }
+      this.state = next;
+      this.version = nextVersion;
+      if (!this.disposed) {
+        this.emit();
+      }
+      return;
     }
   }
 
-  private protect(change: () => void, signal?: AbortSignal): Promise<void> {
-    const result = this.serial.then((): Promise<void> => this.runProtectedChange(change, signal));
-    this.serial = result.catch((): void => {});
-    return result;
+  private protect(change: (draft: WorkSessionState) => void, signal?: AbortSignal): Promise<void> {
+    return this.enqueue((): Promise<void> => this.runProtectedChange(change, signal));
+  }
+
+  private async runRestore(): Promise<void> {
+    if (this.disposed) {
+      return;
+    }
+    const record = await this.storage.read(this.scope);
+    if (this.disposed) {
+      return;
+    }
+    if (record) {
+      // Validate the whole record before migrating any URL. Invalid records remain untouched.
+      try {
+        const migrated = validateAndMigrateSessionState(record.value, this.origin, this.base);
+        let nextVersion = record.version;
+        if (JSON.stringify(migrated) !== JSON.stringify(record.value)) {
+          nextVersion = await this.storage.write(this.scope, nextVersion, migrated);
+        }
+        this.version = nextVersion;
+        if (this.disposed) {
+          return;
+        }
+        this.state = migrated;
+      } catch (cause) {
+        throw new Error('工作会话恢复记录无效或迁移未成功，原记录已保留。', { cause });
+      }
+    }
+    this.emit();
+  }
+
+  private async runReset(): Promise<void> {
+    if (this.disposed) {
+      return;
+    }
+    const record = await this.storage.read(this.scope);
+    if (this.disposed) {
+      return;
+    }
+    const expectedVersion = record?.version ?? 0;
+    const clean = createEmptySessionState(this.base);
+    this.version = await this.storage.write(this.scope, expectedVersion, structuredClone(clean));
+    if (!this.disposed) {
+      this.state = clean;
+      this.emit();
+    }
   }
 
   register(key: string, read: RuntimeReader): () => void {
@@ -256,28 +356,8 @@ class WorkSessionController {
     };
   }
 
-  async restore(): Promise<void> {
-    const record = await this.storage.read(this.scope);
-    if (this.disposed) {
-      return;
-    }
-    if (record) {
-      // Validate the whole record before migrating any URL. Invalid records remain untouched.
-      try {
-        const migrated = validateAndMigrateSessionState(record.value, this.origin, this.base);
-        this.version = record.version;
-        if (JSON.stringify(migrated) !== JSON.stringify(record.value)) {
-          this.version = await this.storage.write(this.scope, this.version, migrated);
-        }
-        if (this.disposed) {
-          return;
-        }
-        this.state = migrated;
-      } catch (cause) {
-        throw new Error('工作会话恢复记录无效或迁移未成功，原记录已保留。', { cause });
-      }
-    }
-    this.emit();
+  restore(): Promise<void> {
+    return this.enqueue((): Promise<void> => this.runRestore());
   }
 
   async open(input: URL, signal?: AbortSignal): Promise<string> {
@@ -296,25 +376,26 @@ class WorkSessionController {
     }
     const showPageInfo = route.showPageInfo;
     url.searchParams.delete('info');
-    await this.protect((): void => {
-      const existing = this.state.tasks.find((task): boolean => task.key === key);
+    const initialHref = url.href;
+    await this.protect((draft): void => {
+      const attemptUrl = new URL(initialHref);
+      const existing = draft.tasks.find((task): boolean => task.key === key);
       if (existing && route.taskId) {
-        reconcileLocalTaskBinding(existing.url, route, url, this.origin, this.base);
+        reconcileLocalTaskBinding(existing.url, route, attemptUrl, this.origin, this.base);
       }
-      const canonical = parseTaskAddress(url, this.origin, this.base).url;
+      const canonical = parseTaskAddress(attemptUrl, this.origin, this.base).url;
       const address = canonical.pathname + canonical.search;
       if (existing) {
         existing.url = address;
       } else {
-        this.state.tasks.push({ key, url: address });
+        draft.tasks.push({ key, url: address });
       }
-      this.state.current = key;
+      draft.current = key;
     }, signal);
-    const target = parseTaskAddress(
-      this.state.tasks.find((task): boolean => task.key === key)!.url,
-      this.origin,
-      this.base,
-    ).url;
+    const storedUrl =
+      this.state.tasks.find((task): boolean => task.key === key)?.url ??
+      `${url.pathname}${url.search}`;
+    const target = parseTaskAddress(storedUrl, this.origin, this.base).url;
     if (showPageInfo) {
       target.searchParams.set('info', '1');
     }
@@ -322,25 +403,8 @@ class WorkSessionController {
     return target.pathname + target.search;
   }
 
-  async reset(): Promise<void> {
-    const record = await this.storage.read(this.scope);
-    if (this.disposed) {
-      return;
-    }
-    this.version = record?.version ?? 0;
-    const clean: WorkSessionState = {
-      format: 1,
-      current: null,
-      tasks: [],
-      directory: platformPath(this.base, '/manage'),
-      scroll: 0,
-      focus: null,
-    };
-    this.version = await this.storage.write(this.scope, this.version, structuredClone(clean));
-    if (!this.disposed) {
-      this.state = clean;
-      this.emit();
-    }
+  reset(): Promise<void> {
+    return this.enqueue((): Promise<void> => this.runReset());
   }
 
   async bind(taskUrl: URL, pageId: string, resourceId?: string): Promise<string | undefined> {
@@ -360,28 +424,18 @@ class WorkSessionController {
     const canonical = parseTaskAddress(url, this.origin, this.base);
     const target = canonical.url.pathname + canonical.url.search;
     const nextKey = workTaskKey(canonical.route) ?? key;
-    if (nextKey === key && this.state.tasks.find((task): boolean => task.key === key)?.url === target) {
+    return this.enqueue(async (): Promise<string> => {
+      if (
+        nextKey === key &&
+        this.state.tasks.find((task): boolean => task.key === key)?.url === target
+      ) {
+        return target;
+      }
+      await this.runProtectedChange((draft): void => {
+        applyTaskRebind(draft, key, nextKey, target);
+      });
       return target;
-    }
-    await this.protect((): void => {
-      if (nextKey === key) {
-        const task = this.state.tasks.find((item): boolean => item.key === key);
-        if (task) {
-          task.url = target;
-        }
-        return;
-      }
-      const existingNext = this.state.tasks.find((item): boolean => item.key === nextKey);
-      if (existingNext) {
-        existingNext.url = target;
-      } else {
-        this.state.tasks.push({ key: nextKey, url: target });
-      }
-      if (this.state.current === key) {
-        this.state.current = nextKey;
-      }
     });
-    return target;
   }
 
   async rememberDirectory(input: URL, scroll = 0, focus: string | null = null): Promise<void> {
@@ -389,24 +443,24 @@ class WorkSessionController {
     if (route.kind !== 'management') {
       throw Error('目录返回目标无效。');
     }
-    await this.protect((): void => {
-      this.state.directory = url.pathname + url.search;
-      this.state.scroll = Math.max(0, scroll);
-      this.state.focus = focus;
+    await this.protect((draft): void => {
+      draft.directory = url.pathname + url.search;
+      draft.scroll = Math.max(0, scroll);
+      draft.focus = focus;
     });
   }
 
   async forgetAsset(asset: { pageId: string; resourceId: string }): Promise<void> {
-    await this.protect((): void => {
-      this.state.tasks = this.state.tasks.filter((task): boolean => {
+    await this.protect((draft): void => {
+      draft.tasks = draft.tasks.filter((task): boolean => {
         const { route } = parseTaskAddress(task.url, this.origin, this.base);
         return (
           route.pageId !== asset.pageId ||
           (!!route.resourceId && route.resourceId !== asset.resourceId)
         );
       });
-      if (!this.state.tasks.some((task): boolean => task.key === this.state.current)) {
-        this.state.current = null;
+      if (!draft.tasks.some((task): boolean => task.key === draft.current)) {
+        draft.current = null;
       }
     });
   }
@@ -448,7 +502,8 @@ export function createWorkSession(options: WorkSessionOptions): WorkSession {
       controller.bind(taskUrl, pageId, resourceId),
     rememberDirectory: (input: URL, scroll?: number, focus?: string | null): Promise<void> =>
       controller.rememberDirectory(input, scroll, focus),
-    forgetAsset: (asset: { pageId: string; resourceId: string }): Promise<void> => controller.forgetAsset(asset),
+    forgetAsset: (asset: { pageId: string; resourceId: string }): Promise<void> =>
+      controller.forgetAsset(asset),
     dispose: (): void => controller.dispose(),
   };
 }

@@ -153,6 +153,18 @@ export async function mountWorkbench(
       }
       return instance.navigation.canLeave();
     },
+    applyPage(detail: { pageId: string } | { previewJson: unknown }): void {
+      if (destroyed) {
+        throw Error('MetricCanvas 工作台实例已销毁，不能再应用页面通知。');
+      }
+      instance.applyPage(detail);
+    },
+    notifySavedDraft(draftId: string): void {
+      if (destroyed) {
+        throw Error('MetricCanvas 工作台实例已销毁，不能再接收草稿通知。');
+      }
+      instance.notifySavedDraft(draftId);
+    },
     destroy(): Promise<void> {
       if (teardownPromise) {
         return teardownPromise;

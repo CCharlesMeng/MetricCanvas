@@ -226,3 +226,42 @@ export function initialLifecycleSnapshot(): SurfaceLifecycleSnapshot {
     fetchMetricDefinitions: undefined,
   };
 }
+
+export function newSessionResetPatch(): Partial<SurfaceLifecycleSnapshot> {
+  return {
+    filterRevision: 0,
+    initializing: true,
+    pageState: { phase: 'loading' },
+    snapshots: new Map(),
+    blockedFilters: [],
+    confirmationFilters: [],
+    preparingFilters: [],
+    filterValues: new Map(),
+    resolvedFinalizationDates: undefined,
+    initialPeriodModes: new Map(),
+    chosenPendingPeriods: new Map(),
+    dimensionCandidates: new Map(),
+    tableViews: {},
+    selectedGroup: undefined,
+    tablePageSizes: {},
+    appliedTableHeaderFilters: {},
+  };
+}
+
+export function clearedAuthPatch(): Partial<SurfaceLifecycleSnapshot> {
+  return {
+    snapshots: new Map(),
+    dimensionCandidates: new Map(),
+    filterValues: new Map(),
+    pageParams: new Map(),
+    tableViews: {},
+    appliedTableHeaderFilters: {},
+    tablePageSizes: {},
+    sourceSnapshot: undefined,
+    declarations: [],
+    blockedFilters: [],
+    confirmationFilters: [],
+    tabSelections: {},
+    initialTabs: new Map(),
+  };
+}
