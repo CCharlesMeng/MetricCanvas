@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import PrimaryAction from '../PrimaryAction.svelte';
-  import { Dialog, Tag } from '@metriccanvas/ui';
+  import { Alert, Dialog, Tag } from '@metriccanvas/ui';
   import ToolAction from '../ToolAction.svelte';
   import { usePlatformServices } from '../integration/services';
   import type { AssetRef, DraftHistoryEntry, PageRevision } from '../page-assets/contract';
@@ -97,7 +97,7 @@
 </script>
 <section class="asset-info" aria-label="页面信息">
   <div class="heading"><h3>页面信息</h3><ToolAction icon="refresh" iconOnly ariaLabel="刷新页面信息" disabled={loading || busy} onclick={read}/></div>
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error}<Alert type="error" compact role="alert">{error}</Alert>{/if}
   {#if loading}<p role="status">正在读取页面信息…</p>{:else if revision}
     <dl>
       <dt>当前版本</dt><dd>R{revision.revisionNumber}</dd>
@@ -114,7 +114,7 @@
           void readHistory();
         }
       }}><summary>页面历史</summary>
-      {#if historyLoading}<p role="status">正在读取历史…</p>{:else if historyError}<p role="alert">{historyError}</p><ToolAction onclick={readHistory}>重试</ToolAction>
+      {#if historyLoading}<p role="status">正在读取历史…</p>{:else if historyError}<Alert type="error" compact role="alert">{historyError}</Alert><ToolAction onclick={readHistory}>重试</ToolAction>
       {:else if historyLoaded && !history.length}
         <p>暂无草稿历史。</p>
       {:else}
@@ -174,5 +174,4 @@
   .hint { font-size: 12px; color: #808080 }
   .history-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0 }
   .remove { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid #f0f0f0; padding-top: 12px }
-  [role=alert] { color: #f23030 }
 </style>

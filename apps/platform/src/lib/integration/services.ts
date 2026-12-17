@@ -1,4 +1,5 @@
 import { getContext } from 'svelte';
+import { createPlatformToast, type PlatformToast } from '../toast/toast-store.svelte';
 import { createDialogueSessions } from '../dialogue/sessions';
 import { createPageInfoPort } from '../page-assets/info';
 import type {
@@ -116,7 +117,10 @@ export function createPlatformServices(
     options.runtime,
   );
   const eventTarget = options.eventTarget ?? options.container ?? new EventTarget();
+  const toast = createPlatformToast();
+  session.onInvalidate((): void => toast.clear());
   return {
+    toast,
     workSession,
     ...assets,
     session,
@@ -147,6 +151,7 @@ export function createPlatformServices(
 }
 type RuntimeStore = ReturnType<typeof createRuntimeBindingsStore>;
 export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
+  toast: PlatformToast;
   session: ReturnType<typeof createPlatformSession>;
   workSession: ReturnType<typeof createWorkSession>;
   navigation: PlatformNavigation;

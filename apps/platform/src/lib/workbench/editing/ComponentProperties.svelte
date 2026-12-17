@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Input, Select, Switch, Textarea } from '@metriccanvas/ui';
+  import { Alert, Input, Select, Switch, Textarea } from '@metriccanvas/ui';
   import ConditionProperties from './ConditionProperties.svelte';
   import type { ConditionFilter } from './condition-editor';
   import type { PropertyControl, PropertyEdit } from './property-edit';
@@ -175,7 +175,7 @@
         </div>
       {/if}
     {/each}
-    {#if conditionError}<p class="err" role="alert">{conditionError}</p>{/if}
+    {#if conditionError}<Alert type="error" compact role="alert">{conditionError}</Alert>{/if}
   </section>
 {/if}
 
@@ -204,11 +204,6 @@
   }
   small {
     color: var(--tv-color-text-weaken, #808080);
-    font-size: var(--tv-font-size-sm, 12px);
-  }
-  .err {
-    margin: 0;
-    color: var(--tv-color-error-icon, #f23030);
     font-size: var(--tv-font-size-sm, 12px);
   }
   .advanced-json {

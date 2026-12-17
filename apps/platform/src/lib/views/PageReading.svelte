@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { Alert } from '@metriccanvas/ui';
   import type { Page } from '@metriccanvas/page';
   import { createReadingRuntimeNavigation } from '../integration/reading-navigation';
   import { createHref } from '../integration/routes';
@@ -92,7 +93,7 @@
   {/if}
 </ReadingHeader>
 <div class="reading-content" class:dashboard-layout={isDashboard}>
-{#if error}<p role="alert">{error}</p>{/if}
+{#if error}<Alert type="error" role="alert">{error}</Alert>{/if}
 {#if loading}<p role="status">正在读取页面…</p>{:else if revision}
   {@const currentRevision = revision}
   {#key currentRevision.revisionId}
@@ -113,7 +114,6 @@
   .edit-link { display: inline-flex; align-items: center; min-height: 28px; font-size: 14px; color: #1476ff; text-decoration: none }
   .edit-link:hover { text-decoration: underline }
   .edit-link:focus-visible { outline: 2px solid #1476ff; outline-offset: 2px }
-  [role=alert] { color: #f23030 }
   @media(max-width:700px) {
     .reading-content { padding: 16px }
     .reading-content.dashboard-layout { padding: 0 }

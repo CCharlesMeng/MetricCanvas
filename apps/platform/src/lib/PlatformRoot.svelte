@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, setContext, untrack } from 'svelte';
+  import { Alert } from '@metriccanvas/ui';
   import PrimaryAction from './PrimaryAction.svelte';
   import { createHref, platformRouteKey, resolvePlatformRoute } from './integration/routes';
   import ToolAction from './ToolAction.svelte';
@@ -11,6 +12,7 @@
   import PageInfoView from './views/PageInfoView.svelte';
   import PageAuthoringWorkbench from './PageAuthoringWorkbench.svelte';
   import WorkbenchConfirmationDialog from './workbench/WorkbenchConfirmationDialog.svelte';
+  import ToastViewport from './toast/ToastViewport.svelte';
   import { setWorkbenchConfirmations, WorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
   interface LabModule {
     default: import('svelte').Component;
@@ -196,7 +198,8 @@
   });
 </script>
 <PlatformFrame {path}>
-  {#if !active}<p role="alert">身份或服务目标已变化，请重新打开平台。原恢复记录已保留。</p>
+  <ToastViewport toast={services.toast} />
+  {#if !active}<div class="route-alert"><Alert type="error" role="alert">身份或服务目标已变化，请重新打开平台。原恢复记录已保留。</Alert></div>
   {:else}
     <WorkbenchConfirmationDialog />
     {#if workError}
@@ -240,8 +243,8 @@
       {:else if route.kind === 'management'}<ManagementList/>
       {:else if route.kind === 'settings'}<PageInfoView pageId={route.pageId} resourceId={route.resourceId}/>
       {:else if route.kind === 'reading'}<PageReading pageId={route.pageId} resourceId={route.resourceId}/>
-      {:else if route.kind === 'invalid'}<p role="alert">{route.message}</p>
-      {:else}<p role="alert">页面不存在。</p>{/if}
+      {:else if route.kind === 'invalid'}<div class="route-alert"><Alert type="error" role="alert">{route.message}</Alert></div>
+      {:else}<div class="route-alert"><Alert type="error" role="alert">页面不存在。</Alert></div>{/if}
     {/key}
   {/if}
 </PlatformFrame>
@@ -257,6 +260,7 @@
     background: var(--tv-color-error-bg-light, #fce3e1);
     font-size: 13px;
   }
+  .route-alert { padding: 24px; max-width: 720px; margin: 0 auto }
   .empty-workbench { padding: 24px; max-width: 900px; margin: auto; font-size: 14px }
   .empty-workbench h1 { font-size: 20px; line-height: 28px; font-weight: 600 }
   .empty-workbench p { color: #595959; line-height: 1.6 }

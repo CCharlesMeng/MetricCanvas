@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Button } from '@metriccanvas/ui';
+  import { Alert, Button } from '@metriccanvas/ui';
   import PrimaryAction from '../PrimaryAction.svelte';
   import ToolAction from '../ToolAction.svelte';
   import PageInfoForm from './PageInfoForm.svelte';
+  import { createHref } from '../integration/routes';
   import { usePlatformServices } from '../integration/services';
   import type { PageInfoRecord } from '../integration/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
@@ -43,20 +44,30 @@
     if (!value || !original || busy) {
       return;
     }
-    error = validateInfo(value);
-    if (error) {
+    const validationError = validateInfo(value);
+    if (validationError) {
+      services.toast.error(validationError);
       return;
     }
     if (!services.workSession.canMutate(original)) {
-      error = '当前页面仍有未保存或正在执行的工作，请先在工作台处理。';
+      const target = { pageId: original.pageId, resourceId: original.resourceId };
+      services.toast.warning('当前页面仍有未保存或正在执行的工作，请先在工作台处理。', {
+        action: {
+          label: '去工作台',
+          onclick: (): void => {
+            void services.navigation.navigate(createHref(services.navigation.base, target));
+          },
+        },
+      });
       return;
     }
     busy = true;
     try {
       await services.pageInfo.update(original, infoChanges(original, value, replace));
+      services.toast.success('页面信息已保存。');
       await services.navigation.navigate(services.workSession.snapshot().directory);
     } catch (cause) {
-      error = formatAssetViewError(cause, 'info-save');
+      services.toast.error(formatAssetViewError(cause, 'info-save'));
     } finally {
       busy = false;
     }
@@ -76,7 +87,7 @@
     disabled={busy}
     onclick={(): Promise<boolean> => services.navigation.navigate(services.workSession.snapshot().directory)}
   >取消</Button></div></form>{/if}
-{#if error}<p role="alert">{error}</p>{/if}</section>
+{#if error}<Alert type="error" role="alert">{error}</Alert>{/if}</section>
 <style>
   .info-view {
     box-sizing: border-box;
@@ -92,5 +103,4 @@
   h1 { font-size: 20px; margin: 0 }
   form { box-sizing: border-box; flex: 1; width: 100%; background: #fff; border-radius: 8px; padding: 24px }
   .actions { display: flex; gap: 12px; margin-top: 24px }
-  [role=alert] { color: #f23030 }
 </style>
