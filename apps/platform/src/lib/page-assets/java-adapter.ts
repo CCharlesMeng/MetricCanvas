@@ -200,6 +200,16 @@ function optionalWirePageUrl(pageUrl: string | null | undefined): { page_url?: s
   return pageUrl === undefined ? {} : { page_url: pageUrl };
 }
 
+function resolvePageUrl(
+  raw: unknown,
+  fallback?: SaveReceiptFallback,
+): { pageUrl?: string | null } {
+  if (typeof raw === 'string' || raw === null) {
+    return { pageUrl: raw };
+  }
+  return optionalPageUrl(fallback?.pageUrl);
+}
+
 function buildSaveFallback(command: SavePageRevision): SaveReceiptFallback {
   return {
     document: command.document as PageDocument,
@@ -612,11 +622,7 @@ function revisionOf(
     ...resolveDraftFlag(payload.is_draft, fallback),
     resourceId,
     pageId,
-    ...(typeof payload.page_url === 'string' || payload.page_url === null
-      ? { pageUrl: payload.page_url }
-      : fallback?.pageUrl !== undefined
-        ? { pageUrl: fallback.pageUrl }
-        : {}),
+    ...resolvePageUrl(payload.page_url, fallback),
     revisionId,
     revisionNumber: providerRevisionNumber(payload),
     document,
