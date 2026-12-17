@@ -42,14 +42,14 @@ beforeAll(async (): Promise<void> => {
 });
 afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-type TemporalReceipt = {
+interface TemporalReceipt {
   status: 'ok' | 'error' | 'partial';
   diagnostics: Array<{ path: string }>;
   data: {
     resolvedPage: { filters: Array<{ default: { from: string; to: string } }> };
     issues?: Array<{ path: string }>;
   };
-};
+}
 type BoundaryDocument =
   typeof import('../packages/page/fixtures/contract-valid/time-point-no-future.json');
 

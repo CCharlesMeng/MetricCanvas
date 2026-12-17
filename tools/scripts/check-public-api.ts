@@ -78,14 +78,14 @@ function main(argv = process.argv.slice(2)): void {
       result.updated.length > 0
         ? `updated ${result.updated.length} snapshot(s): ${result.updated.join(', ')}`
         : 'all snapshots already current';
-    console.log(`Public API sync: checked ${result.checked} packages, ${detail}.`);
+    process.stdout.write(`Public API sync: checked ${result.checked} packages, ${detail}.\n`);
   } else if (result.ok) {
-    console.log(`Public API check: clean (${result.checked} packages).`);
+    process.stdout.write(`Public API check: clean (${result.checked} packages).\n`);
   }
 
   if (!result.ok) {
     for (const issue of result.issues) {
-      console.error(`  - ${issue}`);
+      process.stderr.write(`  - ${issue}\n`);
     }
     process.exitCode = 1;
   }

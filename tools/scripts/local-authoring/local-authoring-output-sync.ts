@@ -22,7 +22,7 @@ export async function writeChangedFile(file: string, content: string): Promise<v
     return;
   }
   await mkdir(path.dirname(file), { recursive: true });
-  const temporary = file + `.${process.pid}.tmp`;
+  const temporary = `${file}.${process.pid}.tmp`;
   await writeFile(temporary, content, 'utf8');
   await rename(temporary, file);
   stats.written++;
@@ -46,12 +46,10 @@ async function generatedFiles(root: string, prefix = ''): Promise<string[]> {
 }
 
 function safeRelative(file: string): void {
-  if (
-    !file ||
-    file.includes('\\') ||
-    path.posix.isAbsolute(file) ||
-    file.split('/').some((part): part is '' | '..' => part === '..' || part === '')
-  ) {
+  if (!file || file.includes('\\') || path.posix.isAbsolute(file)) {
+    throw new Error(`Invalid generated output path: ${file}`);
+  }
+  if (file.split('/').some((part): part is '' | '..' => part === '..' || part === '')) {
     throw new Error(`Invalid generated output path: ${file}`);
   }
 }

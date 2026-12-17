@@ -75,14 +75,16 @@ function joinTarget(): JoinTarget {
   return { page, id, definition: source.source };
 }
 
+function writeStdoutLine(message: string): void {
+  process.stdout.write(`${message}\n`);
+}
+
 function trustedHeaders(): Record<string, string> {
   const headers: unknown = JSON.parse(process.env.METRICCANVAS_DQE_HEADERS ?? '{}');
-  if (
-    !headers ||
-    typeof headers !== 'object' ||
-    Array.isArray(headers) ||
-    Object.values(headers).some((v: unknown): boolean => typeof v !== 'string')
-  ) {
+  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) {
+    throw Error('可信请求头配置不合法');
+  }
+  if (Object.values(headers).some((v: unknown): boolean => typeof v !== 'string')) {
     throw Error('可信请求头配置不合法');
   }
   return headers as Record<string, string>;
@@ -121,7 +123,10 @@ function indexMembers(
     const index = new Map<string | number, Row>();
     for (const row of rows) {
       const key = row[member.key.field];
-      if ((typeof key !== 'string' && typeof key !== 'number') || key === '' || index.has(key)) {
+      if (typeof key !== 'string' && typeof key !== 'number') {
+        throw Error('真实成员粒度或业务键不合法');
+      }
+      if (key === '' || index.has(key)) {
         throw Error('真实成员粒度或业务键不合法');
       }
       index.set(key, row);
@@ -171,12 +176,9 @@ function acceptanceCases({ page, id, definition }: JoinTarget, completeRows: Row
       ['number', 'money'].includes(page.dataSources[id].fields[field].type),
   );
   // Only a full join can filter and sort across members in one view.
-  if (
-    !isPagedJoinQuery(definition) &&
-    other &&
-    definition.fallback &&
-    completeRows.length <= definition.fallback.maxRows
-  ) {
+  const canFallback =
+    definition.fallback !== undefined && completeRows.length <= definition.fallback.maxRows;
+  if (!isPagedJoinQuery(definition) && other && canFallback) {
     const values = completeRows
       .map((r): Row[string] => r[other])
       .filter((v): v is number => typeof v === 'number')
@@ -198,7 +200,7 @@ function acceptanceCases({ page, id, definition }: JoinTarget, completeRows: Row
 async function checkCase(
   { target: { id, definition }, program, conditions, completeRows }: Verification,
   item: JoinCase,
-): Promise<{ case: string; rows: number; totalCount: number | undefined; passed: true }> {
+): Promise<{ case: string; rows: number; totalCount?: number; passed: true }> {
   const sort = [...(item.view.sort.length > 0 ? item.view.sort : definition.ordering.default)];
   if (!sort.some((rule): boolean => rule.field === definition.rowKey)) {
     sort.push({ field: definition.rowKey, direction: 'asc' });
@@ -247,7 +249,7 @@ async function checkCase(
 async function main(): Promise<void> {
   const endpoint = process.env.METRICCANVAS_DQE_ENDPOINT;
   if (!endpoint || !URL.canParse(endpoint)) {
-    console.log(JSON.stringify({ status: 'NOT_RUN', reason: 'NO_TRUSTED_REAL_DQE_ENDPOINT' }));
+    writeStdoutLine(JSON.stringify({ status: 'NOT_RUN', reason: 'NO_TRUSTED_REAL_DQE_ENDPOINT' }));
     process.exitCode = 2;
     return;
   }
@@ -265,7 +267,7 @@ async function main(): Promise<void> {
     for (const item of acceptanceCases(target, completeRows)) {
       results.push(await checkCase(verification, item));
     }
-    console.log(
+    writeStdoutLine(
       JSON.stringify(
         {
           status: 'PASS',
@@ -289,7 +291,7 @@ async function main(): Promise<void> {
 try {
   await main();
 } catch {
-  console.log(
+  writeStdoutLine(
     JSON.stringify({
       status: 'FAIL',
       reason: 'REAL_ACCEPTANCE_FAILED_CHECK_TRANSPORT_CONTRACT_AND_DATA_DOMAIN',

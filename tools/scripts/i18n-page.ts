@@ -80,8 +80,11 @@ function walkDirectory(dir: string, out: string[]): void {
 function readGlossaryFile(filePath: string, locale: string): Record<string, string> {
   const raw = JSON.parse(readFileSync(filePath, 'utf8')) as Record<string, unknown>;
   const locales = raw.locales as Record<string, Record<string, string>> | undefined;
-  if (locales && typeof locales === 'object' && Object.hasOwn(locales, locale) && locales[locale]) {
-    return { ...locales[locale] };
+  if (locales && typeof locales === 'object' && Object.hasOwn(locales, locale)) {
+    const localeEntries = locales[locale];
+    if (localeEntries) {
+      return { ...localeEntries };
+    }
   }
   const flat: Record<string, string> = Object.create(null);
   for (const [k, v] of Object.entries(raw)) {

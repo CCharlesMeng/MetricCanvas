@@ -62,7 +62,7 @@ function upgradeCandidate(
   page: Record<string, unknown>,
   input: PageInput,
   document: Record<string, unknown>,
-  catalog: Catalog | undefined,
+  catalog?: Catalog,
 ): PageReport {
   const upgraded = upgradePageDocument(document);
   if (!upgraded.ok) {

@@ -439,10 +439,10 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
 function ancestorDependencies(page: Json, at: string): QueryResult[] {
   const parts = at.slice(1).split('/');
   return parts.flatMap((_, index): Array<{ kind: string; role: string; at: string }> => {
-    const path = `/${parts.slice(0, index + 1).join('/')}`;
-    const ancestor = record(valueAt(page, path));
+    const ancestorPath = `/${parts.slice(0, index + 1).join('/')}`;
+    const ancestor = record(valueAt(page, ancestorPath));
     return Object.hasOwn(ancestor, 'visibleWhen')
-      ? [{ kind: 'condition', role: 'runtime', at: `${path}/visibleWhen` }]
+      ? [{ kind: 'condition', role: 'runtime', at: `${ancestorPath}/visibleWhen` }]
       : [];
   });
 }
@@ -510,7 +510,7 @@ function expectations(entry: KnowledgeExample): QueryResult {
 function exampleContext(
   model: QueryKnowledge,
   entry: KnowledgeExample,
-  at: string | undefined,
+  at?: string,
 ): QueryResult {
   if (!at) {
     return {};

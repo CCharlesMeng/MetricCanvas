@@ -48,27 +48,38 @@ interface WindowFixture {
   sections: Array<{ components: WindowComponent[] }>;
 }
 
-/** Shared protocol vectors, exported for authoring and tested by both validators. */
-export function queryResultCases(base: unknown): Vector[] {
-  const main = 'project-efficiency-bottom5';
-  const detail = `${main}-stages`;
-  if (
-    !base ||
-    typeof base !== 'object' ||
-    !('dataSources' in base) ||
-    !base.dataSources ||
-    typeof base.dataSources !== 'object' ||
-    !Object.hasOwn(base.dataSources, main) ||
-    !Object.hasOwn(base.dataSources, detail)
-  ) {
-    throw new TypeError('Expected the query cascade fixture with both participating sources');
+const MAIN_SOURCE = 'project-efficiency-bottom5' as const;
+const DETAIL_SOURCE = 'project-efficiency-bottom5-stages' as const;
+
+function hasCascadeSources(base: unknown): boolean {
+  if (!base || typeof base !== 'object' || !('dataSources' in base)) {
+    return false;
   }
+  const { dataSources } = base;
+  if (!dataSources || typeof dataSources !== 'object') {
+    return false;
+  }
+  return Object.hasOwn(dataSources, MAIN_SOURCE) && Object.hasOwn(dataSources, DETAIL_SOURCE);
+}
+
+function makeCascadeVector(
+  base: unknown,
+  name: string,
+  change: (page: CascadeFixture) => void,
+  path?: string,
+): Vector {
+  const input = structuredClone(base) as CascadeFixture;
+  change(input);
+  return { name, input, expected: { ok: path === undefined, ...(path ? { path } : {}) } };
+}
+
+function buildCascadeBindingCases(base: unknown): Vector[] {
+  const main = MAIN_SOURCE;
+  const detail = DETAIL_SOURCE;
   const cases: Vector[] = [];
-  function add(name: string, change: (page: CascadeFixture) => void, path?: string): void {
-    const input = structuredClone(base) as CascadeFixture;
-    change(input);
-    cases.push({ name, input, expected: { ok: path === undefined, ...(path ? { path } : {}) } });
-  }
+  const add = (name: string, change: (page: CascadeFixture) => void, path?: string): void => {
+    cases.push(makeCascadeVector(base, name, change, path));
+  };
   const bindingPath = `/dataSources/${detail}/source/query/resultBindings`;
   add('phased-query-and-compute', (): void => {});
   add(
@@ -181,23 +192,33 @@ export function queryResultCases(base: unknown): Vector[] {
     },
     bindingPath,
   );
+  return cases;
+}
+
+function buildCascadeWhereCases(base: unknown): Vector[] {
+  const detail = DETAIL_SOURCE;
+  const cases: Vector[] = [];
+  const bindingPath = `/dataSources/${detail}/source/query/resultBindings`;
   const wherePath = `${bindingPath}/0/where`;
-  function whereCase(
+  const whereCase = (
     name: string,
     where: unknown,
     path?: string,
     change?: (p: CascadeFixture) => void,
-  ): void {
-    add(
-      name,
-      (p): void => {
-        p.schemaVersion = '6.19';
-        p.dataSources[detail].source.query.resultBindings[0].where = where;
-        change?.(p);
-      },
-      path,
+  ): void => {
+    cases.push(
+      makeCascadeVector(
+        base,
+        name,
+        (p): void => {
+          p.schemaVersion = '6.19';
+          p.dataSources[detail].source.query.resultBindings[0].where = where;
+          change?.(p);
+        },
+        path,
+      ),
     );
-  }
+  };
   whereCase('where-measure', { field: 'decision-time', op: 'gt', value: 1 });
   whereCase('where-nested', {
     all: [
@@ -254,11 +275,16 @@ export function queryResultCases(base: unknown): Vector[] {
     { field: 'commerce-id', op: 'in', values: Array.from({ length: 1001 }, (): string => 'A') },
     bindingPath,
   );
-  function windowCase(name: string, change: (page: WindowFixture) => void, path?: string): void {
+  return cases;
+}
+
+function buildPageWindowCases(): Vector[] {
+  const cases: Vector[] = [];
+  const windowCase = (name: string, change: (page: WindowFixture) => void, path?: string): void => {
     const input: WindowFixture = structuredClone(pageWindow);
     change(input);
     cases.push({ name, input, expected: { ok: path === undefined, ...(path ? { path } : {}) } });
-  }
+  };
   windowCase('page-window', (): void => {});
   windowCase(
     'page-window-old-version',
@@ -305,4 +331,16 @@ export function queryResultCases(base: unknown): Vector[] {
     });
   });
   return cases;
+}
+
+/** Shared protocol vectors, exported for authoring and tested by both validators. */
+export function queryResultCases(base: unknown): Vector[] {
+  if (!hasCascadeSources(base)) {
+    throw new TypeError('Expected the query cascade fixture with both participating sources');
+  }
+  return [
+    ...buildCascadeBindingCases(base),
+    ...buildCascadeWhereCases(base),
+    ...buildPageWindowCases(),
+  ];
 }

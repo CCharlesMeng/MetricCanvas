@@ -186,7 +186,9 @@ function verifiedPage(
   if (!page) {
     throw new Error(`Unknown example-guide page: ${entry.page}`);
   }
-  const routes = [...section.text.matchAll(/\/pages\/([a-zA-Z0-9_-]+)/g)].map((match): string => match[1]);
+  const routes = [...section.text.matchAll(/\/pages\/(?<pageId>[a-zA-Z0-9_-]+)/g)].map(
+    (match): string => match.groups?.pageId ?? '',
+  );
   if (!routes.includes(entry.page)) {
     throw new Error(`Missing example-guide route: /pages/${entry.page}`);
   }
@@ -209,7 +211,7 @@ function summary(text: string): string {
 /** Preserve the source target as text: repository-relative and localhost links are not install links. */
 function distributableText(text: string): string {
   return text.replace(
-    /\[([^\]]+)\]\(([^)]+)\)/g,
+    /\[(?<label>[^\]]+)\]\((?<target>[^)]+)\)/g,
     (_match, label: string, target: string): string => `${label}（原入口：\`${target}\`）`,
   );
 }
@@ -224,15 +226,15 @@ function guideFields(content: string): Record<ExampleGuideRole, ExampleGuideFiel
   let active: ExampleGuideRole | undefined;
   for (const paragraph of content.matchAll(/[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g)) {
     const match = paragraph[0].match(
-      /^\s*(?:\*\*)?(复用用途|参考对象|移植边界|可观察预期与环境|可观察预期)(?:\*\*)?[：:]\s*([^]*)$/,
+      /^\s*(?:\*\*)?(?<role>复用用途|参考对象|移植边界|可观察预期与环境|可观察预期)(?:\*\*)?[：:]\s*(?<bodyText>[^]*)$/,
     );
     if (match) {
-      active = roles[match[1]];
+      active = roles[match.groups?.role ?? ''];
     }
     if (!active) {
       continue;
     }
-    const value = match ? match[2] : paragraph[0];
+    const value = match ? (match.groups?.bodyText ?? '') : paragraph[0];
     if (!value.trim()) {
       continue;
     }
@@ -242,6 +244,16 @@ function guideFields(content: string): Record<ExampleGuideRole, ExampleGuideFiel
     field.passages.push({ start: paragraph.index, end: paragraph.index + paragraph[0].length });
   }
   return result;
+}
+
+function isGuideIncomplete(
+  entry: Declaration,
+  fields: Record<ExampleGuideRole, ExampleGuideField>,
+): boolean {
+  if (!entry.verified.length || !entry.components.length) {
+    return true;
+  }
+  return Object.values(fields).some((field): boolean => field.status === 'not-provided');
 }
 
 function buildGuide(
@@ -256,12 +268,7 @@ function buildGuide(
   const content = `${body}\n`;
   const reference = `references/example-guides/${entry.page}/${entry.task}.md`;
   const fields = guideFields(content);
-  if (
-    entry.lifecycle === 'recommended' &&
-    (!entry.verified.length ||
-      !entry.components.length ||
-      Object.values(fields).some((field): boolean => field.status === 'not-provided'))
-  ) {
+  if (entry.lifecycle === 'recommended' && isGuideIncomplete(entry, fields)) {
     throw new Error(`Incomplete recommended example-guide: ${entry.page}:${entry.task}`);
   }
   return {

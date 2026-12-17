@@ -109,6 +109,10 @@ function options(args: string[]): CliQuery {
   return validatedOptions(value);
 }
 
+function isValidQueryLimit(limit: number): boolean {
+  return Number.isInteger(limit) && limit >= 1 && limit <= 30;
+}
+
 function validatedOptions(value: Record<string, string>): CliQuery {
   if (
     value.kind &&
@@ -117,7 +121,7 @@ function validatedOptions(value: Record<string, string>): CliQuery {
     throw new TypeError('Unknown kind');
   }
   const limit = value.limit === undefined ? undefined : Number(value.limit);
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 30)) {
+  if (limit !== undefined && !isValidQueryLimit(limit)) {
     throw new TypeError('limit must be 1..30');
   }
   return { ...value, kind: value.kind as KnowledgeQuery['kind'], limit };
@@ -142,6 +146,13 @@ function queryOptions(command: 'find' | 'show' | 'resolve', rest: string[]): Cli
   return value;
 }
 
+function isLegacyShowArgs(rest: string[]): boolean {
+  if (!rest.length || rest.length % 2 !== 0) {
+    return false;
+  }
+  return !rest.some((arg, i): boolean => i % 2 === 0 && !['--topic', '--pointer'].includes(arg));
+}
+
 function legacy(model: QueryKnowledge, command: string, rest: string[]): unknown {
   if (command === 'list' && rest.length === 2 && rest[0] === '--module') {
     if (!Object.hasOwn(model.modules, rest[1])) {
@@ -151,12 +162,7 @@ function legacy(model: QueryKnowledge, command: string, rest: string[]): unknown
       .filter(([, topic]): boolean => topic.module === rest[1])
       .map(([id, t]): { id: string; title: string; dependencies: string[] } => ({ id, title: t.title, dependencies: t.dependencies }));
   }
-  if (
-    command !== 'show' ||
-    !rest.length ||
-    rest.length % 2 ||
-    rest.some((arg, i): boolean => i % 2 === 0 && !['--topic', '--pointer'].includes(arg))
-  ) {
+  if (command !== 'show' || !isLegacyShowArgs(rest)) {
     throw new TypeError('Use --help for knowledge queries');
   }
   const values = (flag: string): string[] => rest.filter((_, i): boolean => i % 2 === 1 && rest[i - 1] === flag);
@@ -228,11 +234,11 @@ function targetDocument(file: string): unknown {
 
 export function runKnowledgeCli(args: string[]): number {
   try {
-    console.log(JSON.stringify(run(args)));
+    process.stdout.write(`${JSON.stringify(run(args))}\n`);
     return 0;
   } catch (error) {
-    console.error(
-      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+    process.stderr.write(
+      `${JSON.stringify({ error: error instanceof Error ? error.message : String(error) })}\n`,
     );
     return error instanceof TypeError || /Unknown (?:topic|schema pointer)/.test(String(error))
       ? 1

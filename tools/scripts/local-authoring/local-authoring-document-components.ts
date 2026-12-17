@@ -46,8 +46,8 @@ const literal = (value: unknown): string | undefined =>
 const encode = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function short(value: string): string;
-function short(value: string | undefined): string | undefined;
-function short(value: string | undefined): string | undefined {
+function short(value?: string): string | undefined;
+function short(value?: string): string | undefined {
   if (value === undefined) {
     return undefined;
   }
@@ -56,7 +56,7 @@ function short(value: string | undefined): string | undefined {
   return prefix.length === text.length ? text : `${prefix}…`;
 }
 
-function scopePointer(at: string | undefined): string {
+function scopePointer(at?: string): string {
   const scope = at ?? '';
   if (scope !== '' && (!scope.startsWith('/') || /~(?![01])/u.test(scope))) {
     throw new TypeError('Component scope requires a JSON Pointer');

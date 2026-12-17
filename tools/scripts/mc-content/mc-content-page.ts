@@ -11,15 +11,15 @@ export function main(args: string[]): number {
     if (!file || args.length !== 1) {
       throw new Error('Usage: node inspect-page.mjs <page.json|--stdin>');
     }
-    console.log(
-      JSON.stringify(
+    process.stdout.write(
+      `${JSON.stringify(
         inspectSchema(JSON.parse(readFileSync(file === '--stdin' ? 0 : file, 'utf8'))),
-      ),
+      )}\n`,
     );
     return 0;
   } catch (error) {
-    console.error(
-      JSON.stringify({ code: 'PAGE_INSPECTION_INPUT_INVALID', message: String(error) }),
+    process.stderr.write(
+      `${JSON.stringify({ code: 'PAGE_INSPECTION_INPUT_INVALID', message: String(error) })}\n`,
     );
     return 2;
   }

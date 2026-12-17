@@ -2,7 +2,13 @@ import type { AnalysisReport } from '../metriccanvas-authoring/core/page/analysi
 import { rawSha256 } from '../tools/scripts/authoring-analysis-adapter';
 import { runAnalysisOperation } from '../tools/scripts/authoring-analysis-program';
 
-type SalesField = { type: string; role: string; queryField: string; nullable: boolean };
+interface SalesField {
+  [key: string]: string | boolean;
+  type: string;
+  role: string;
+  queryField: string;
+  nullable: boolean;
+}
 interface SalesQuery {
   language: string;
   body: {
@@ -33,7 +39,8 @@ interface SalesSource {
 type SalesColumn =
   | { field: string; width: number }
   | { field: { data: string; field: string; format: string }; width?: undefined };
-type SalesPage = {
+interface SalesPage {
+  [key: string]: unknown;
   schemaVersion: string;
   id: string;
   layout: string;
@@ -50,7 +57,7 @@ type SalesPage = {
       props: { rowKey: string; columns: SalesColumn[] };
     }>;
   }>;
-};
+}
 
 export function ordinaryPage(): SalesPage {
   const fields = {
@@ -152,7 +159,11 @@ interface SalesContext {
   dataContextVersion: string;
   validationPolicy: string;
 }
-type SalesRow = { 区域编码: string; 成交额: number };
+interface SalesRow {
+  [key: string]: string | number;
+  区域编码: string;
+  成交额: number;
+}
 type SalesRecord = SalesContext & {
   resultRef: string;
   status: string;

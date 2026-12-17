@@ -84,7 +84,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   }
   const input = JSON.parse(await readFile(inputPath, 'utf8'));
   const urls = JSON.parse(await readFile(urlsPath, 'utf8'));
-  await writeFile(outputPath, JSON.stringify(migrateURLNavigation(input, urls), null, 2) + '\n', {
+  await writeFile(outputPath, `${JSON.stringify(migrateURLNavigation(input, urls), null, 2)}\n`, {
     flag: 'wx',
   });
 }

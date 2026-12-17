@@ -7,6 +7,37 @@ interface ChartFilter {
   operator?: string;
 }
 
+interface ChartFilterEnvelope {
+  dims?: ChartFilter[];
+  metrics?: unknown[];
+  time?: unknown;
+}
+
+interface ValidChartFilter {
+  dims: ChartFilter[];
+  metrics: unknown[];
+}
+
+function isValidChartFilter(filter: ChartFilterEnvelope | undefined): filter is ValidChartFilter {
+  if (!filter || !Array.isArray(filter.dims) || filter.time !== undefined) {
+    return false;
+  }
+  return Array.isArray(filter.metrics) && filter.metrics.length === 0;
+}
+
+function isValidChartDimension(
+  dimension: ChartFilter | undefined,
+  filterableDims: readonly string[],
+): dimension is ChartFilter {
+  if (!dimension || !filterableDims.includes(dimension.dim_name)) {
+    return false;
+  }
+  if (!Array.isArray(dimension.dim_value_list) || dimension.operator !== undefined) {
+    return false;
+  }
+  return !dimension.dim_value_list.some((v: unknown): boolean => typeof v !== 'string');
+}
+
 /** Fixed synthetic data; unknown predicates fail instead of silently broadening. */
 export function executeChartLocalFilter(input: unknown): DqeSimItemResult | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -33,21 +64,8 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
       sql: null,
     },
   });
-  const filter = item.filter as
-    | {
-        dims?: ChartFilter[];
-        metrics?: unknown[];
-        time?: unknown;
-      }
-    | undefined;
-  if (
-    !filter ||
-    !Array.isArray(filter.dims) ||
-    !Array.isArray(filter.metrics) ||
-    filter.metrics.length > 0 ||
-    filter.time !== undefined ||
-    JSON.stringify(item.order) !== '{}'
-  ) {
+  const filter = item.filter as ChartFilterEnvelope | undefined;
+  if (!isValidChartFilter(filter) || JSON.stringify(item.order) !== '{}') {
     return result(false, []);
   }
   const rows = filteredChartRows(fixture, filter.dims);
@@ -71,13 +89,7 @@ function filteredChartRows(
 ): Array<Record<string, unknown>> | undefined {
   let rows: Array<Record<string, unknown>> = fixture.rows;
   for (const dimension of dimensions) {
-    if (
-      !dimension ||
-      !fixture.filterableDims.includes(dimension.dim_name) ||
-      !Array.isArray(dimension.dim_value_list) ||
-      dimension.dim_value_list.some((v: unknown): boolean => typeof v !== 'string') ||
-      dimension.operator !== undefined
-    ) {
+    if (!isValidChartDimension(dimension, fixture.filterableDims)) {
       return undefined;
     }
     if (dimension.dim_value_list.length > 0) {

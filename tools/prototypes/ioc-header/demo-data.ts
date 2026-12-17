@@ -56,7 +56,11 @@ export const actionChoices = [
   ['apply', '查询/应用'],
   ['search', '全页搜索（能力边界）'],
 ];
-export type Entity = { id: string; name: string; tags: string[] };
+export interface Entity {
+  id: string;
+  name: string;
+  tags: string[];
+}
 export function entityAt(i: number): Entity {
   return {
     id: `PRJ-2026-${String(i + 1).padStart(6, '0')}`,

@@ -115,8 +115,8 @@ function decodeArbitraryValue(raw: string): string {
   let out = '';
   let urlDepth = 0;
   for (let i = 0; i < decoded.length; i += 1) {
-    const char = decoded[i];
-    if (char === '\\' && decoded[i + 1] === '_') {
+    const ch = decoded[i];
+    if (ch === '\\' && decoded[i + 1] === '_') {
       out += '_';
       i += 1;
       continue;
@@ -127,12 +127,12 @@ function decodeArbitraryValue(raw: string): string {
       i += 3;
       continue;
     }
-    if (char === ')' && urlDepth > 0) {
+    if (ch === ')' && urlDepth > 0) {
       urlDepth -= 1;
       out += ')';
       continue;
     }
-    out += char === '_' && urlDepth === 0 ? ' ' : char;
+    out += ch === '_' && urlDepth === 0 ? ' ' : ch;
   }
   return out;
 }

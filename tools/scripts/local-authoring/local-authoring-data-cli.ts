@@ -123,7 +123,8 @@ function readMarkdown(command: string, opt: Record<string, string[]>): unknown {
     };
   }
   const limit = Number(opt['--limit']?.[0] ?? 5);
-  if (!Number.isInteger(limit) || limit < 1 || limit > 30 || !opt['--search']?.length) {
+  const validLimit = Number.isInteger(limit) && limit >= 1 && limit <= 30;
+  if (!validLimit || !opt['--search']?.length) {
     throw new TypeError('find requires --search and limit 1..30');
   }
   return { mdSha256: hashBytes(text), ...findBlocks(blocks, opt['--search'], limit) };
@@ -304,11 +305,11 @@ export function runAnalyzeDataCli(args: string[]): number {
   const previousExitCode = process.exitCode;
   process.exitCode = 0;
   try {
-    console.log(JSON.stringify(run(args)));
+    process.stdout.write(`${JSON.stringify(run(args))}\n`);
     exitCode = Number(process.exitCode ?? 0);
   } catch (error) {
-    console.error(
-      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+    process.stderr.write(
+      `${JSON.stringify({ error: error instanceof Error ? error.message : String(error) })}\n`,
     );
     exitCode = 2;
   } finally {

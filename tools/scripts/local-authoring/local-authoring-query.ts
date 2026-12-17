@@ -61,16 +61,17 @@ function documentQuery(
     : findDocumentSchema(model, options, document);
 }
 
+function isValidLimit(limit: number): boolean {
+  return Number.isInteger(limit) && limit >= 1 && limit <= 30;
+}
+
 function validateQuery(
   command: 'find' | 'show' | 'resolve',
   options: KnowledgeQuery,
   hasDocument: boolean,
 ): void {
   validateExampleScope(command, options, hasDocument);
-  if (
-    options.limit !== undefined &&
-    (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 30)
-  ) {
+  if (options.limit !== undefined && !isValidLimit(options.limit)) {
     throw new TypeError('limit must be 1..30');
   }
   const allowed = new Set([
@@ -115,7 +116,7 @@ function validateExampleScope(
   }
 }
 
-function resourceKind(id: string | undefined): string {
+function resourceKind(id?: string): string {
   const kind = id?.split(':')[0];
   if (!kind || !['schema', 'example', 'semantic', 'rule', 'guide'].includes(kind)) {
     throw new TypeError('show requires a returned resource id');
@@ -191,10 +192,7 @@ function resolveQuery(
       throw new TypeError(`${key} must be a string`);
     }
   }
-  if (
-    options.limit !== undefined &&
-    (!Number.isInteger(options.limit) || options.limit < 1 || options.limit > 30)
-  ) {
+  if (options.limit !== undefined && !isValidLimit(options.limit)) {
     throw new TypeError('limit must be 1..30');
   }
   const result = resolveDocumentContract(model, options, context.document);

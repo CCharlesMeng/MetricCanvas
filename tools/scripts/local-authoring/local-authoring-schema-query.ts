@@ -67,7 +67,7 @@ function schemaAt(model: QueryKnowledge, pointer: string): Schema {
   return value as Schema;
 }
 
-function resourcePointer(id: string | undefined): string {
+function resourcePointer(id?: string): string {
   if (!id?.startsWith('schema:')) {
     throw new TypeError('Expected --id schema:<Schema Pointer>');
   }
@@ -296,7 +296,7 @@ export function findSchema(model: QueryKnowledge, options: KnowledgeQuery): Quer
 function locatedResource(
   model: QueryKnowledge,
   pointer: string,
-  owner: string | undefined,
+  owner?: string,
 ): LocatedNode {
   const schema = schemaAt(model, pointer);
   if (owner) {
@@ -365,7 +365,7 @@ function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
     required: (node.schema.required ?? []).includes(propertyName(child.pointer)),
     ...nodeSummary(child.schema),
   }));
-  const branches = branchChildren(node).map((child): { kind: string; id: string; operator: string | undefined } => ({
+  const branches = branchChildren(node).map((child): { kind: string; id: string; operator?: string } => ({
     kind: 'branch',
     id: schemaId(child.pointer),
     operator: child.pointer.split('/').at(-2),
@@ -375,7 +375,7 @@ function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
     kind: 'reference',
     id: schemaId(child.pointer),
   }));
-  const nested = otherChildren(node).map((child): { kind: string; id: string; name: string | undefined } => ({
+  const nested = otherChildren(node).map((child): { kind: string; id: string; name?: string } => ({
     kind: 'nested',
     id: schemaId(child.pointer),
     name: child.pointer.split('/').at(-1),

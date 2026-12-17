@@ -5,17 +5,23 @@ import { runAnalysisOperation } from '../authoring-analysis-program';
 import { runPresentationOperation } from '../../../metriccanvas-authoring/core/presentation/operation';
 import { rawSha256 } from '../authoring-analysis-adapter';
 
+const ASSOCIATE_OPERATIONS = new Set(['page.analyze', 'page.rebind', 'page.presentation']);
+
+function isValidAssociateArgs(args: string[]): boolean {
+  if (args.length !== 5) {
+    return false;
+  }
+  const [operation, pageFlag, page, inputFlag, inputFile] = args;
+  const validFlags = pageFlag === '--page' && inputFlag === '--input';
+  return ASSOCIATE_OPERATIONS.has(operation) && validFlags && Boolean(page && inputFile);
+}
+
 /** Local file wrapper, bundled by the same product builder; stdout candidates only. */
 export function runAssociateDataCli(args: string[]): number {
-  const [operation, pageFlag, page, inputFlag, inputFile] = args;
-  if (
-    !['page.analyze', 'page.rebind', 'page.presentation'].includes(operation) ||
-    pageFlag !== '--page' ||
-    inputFlag !== '--input' ||
-    !page ||
-    !inputFile ||
-    args.length !== 5
-  ) {
+  const operation = args[0];
+  const page = args[2];
+  const inputFile = args[4];
+  if (!isValidAssociateArgs(args)) {
     process.stderr.write(
       'Usage: node cli.mjs associate page.analyze|page.rebind|page.presentation --page page.json --input association.json\n',
     );

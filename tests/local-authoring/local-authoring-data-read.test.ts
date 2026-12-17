@@ -24,10 +24,11 @@ interface NavigationTable {
   data: { main: string };
   props: { columns: { 4: { navigate: { query: Record<string, QuerySource> } } } };
 }
-type NavigationInput = {
+interface NavigationInput {
+  [key: string]: unknown;
   dataSources: Record<string, { source: object }>;
   sections: { 7: { components: object[] & { 1: NavigationTable } } };
-};
+}
 
 interface ReadItem extends Record<string, unknown> {
   kind?: string;

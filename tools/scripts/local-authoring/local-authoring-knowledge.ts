@@ -47,7 +47,7 @@ function semanticSections(text: string): string[] {
 export function validateSemanticHeadings(
   file: string,
   sections: string[],
-  registered: string[] | undefined,
+  registered?: string[],
 ): void {
   const actual = sections.slice(1).map((section): string => section.split('\n')[0].replace(/^## /, ''));
   if (!registered || JSON.stringify(actual) !== JSON.stringify(registered)) {

@@ -59,15 +59,13 @@ interface PagePattern {
   kind: string;
   source: { pageId: PatternSource['pageId']; sha256: string };
   layout: PatternSource['layout'];
-  iocHeader:
-    | {
-        hasIdentity: boolean;
-        filterCount: number;
-        presentation: HeaderDeclaration['presentation'];
-        readOnly: HeaderDeclaration['readOnly'];
-      }
-    | undefined;
-  legacyHeader: string | undefined;
+  iocHeader?: {
+    hasIdentity: boolean;
+    filterCount: number;
+    presentation: HeaderDeclaration['presentation'];
+    readOnly: HeaderDeclaration['readOnly'];
+  };
+  legacyHeader?: string;
   filters: PatternFilter[];
   sections: PatternSection[];
 }
