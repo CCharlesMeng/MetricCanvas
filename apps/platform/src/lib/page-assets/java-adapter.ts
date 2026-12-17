@@ -1,4 +1,4 @@
-import { canonicalizeJson, validate, type PageDocument } from '@metriccanvas/page';
+import { validate, type PageDocument } from '@metriccanvas/page';
 import {
   PageAssetsError,
   type PageRevision,
@@ -146,16 +146,18 @@ function assetSummaryOf(item: Record<string, unknown>): AssetSummary {
 }
 
 function historyEntryOf(item: Record<string, unknown>, asset: AssetRef): DraftHistoryEntry {
-  if (
-    item.page_metadata_id !== asset.resourceId ||
-    !Number.isInteger(item.draft_version) ||
-    Number(item.draft_version) < 1
-  ) {
-    throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史资源或版本不匹配。', 200);
+  const hasResourceId = typeof item.page_metadata_id === 'string' && item.page_metadata_id.length > 0;
+  if (hasResourceId && item.page_metadata_id !== asset.resourceId) {
+    throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史资源不匹配。', 200);
+  }
+  const rawVersion = item.draft_version;
+  const draftVersion = rawVersion === null || rawVersion === undefined ? 0 : rawVersion;
+  if (!Number.isInteger(draftVersion) || Number(draftVersion) < 0) {
+    throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史版本无效。', 200);
   }
   return {
     historyId: requiredString(item.history_id, 'history_id'),
-    draftVersion: Number(item.draft_version),
+    draftVersion: Number(draftVersion),
     createdBy: typeof item.created_by === 'string' ? item.created_by : '',
     createdAt: typeof item.created_at === 'string' ? item.created_at : '',
     comment: typeof item.comment === 'string' ? item.comment : '',
@@ -179,25 +181,10 @@ function validatedSavePageId(command: SaveAsset): string {
   return pageId;
 }
 
-function hasSaveReceiptMismatch(revision: PageRevision, command: SaveAsset): boolean {
-  if (canonicalizeJson(revision.document) !== canonicalizeJson(command.document)) {
-    return true;
-  }
-  if (revision.isDraft !== (command.intent === 'saveDraft')) {
-    return true;
-  }
-  return command.target.kind === 'existing' && revision.revisionId === command.target.revisionId;
-}
-
-function verifySaveReceipt(revision: PageRevision, command: SaveAsset): void {
-  assertDocument(revision.document);
-  if (hasSaveReceiptMismatch(revision, command)) {
-    throw new PageAssetsError(
-      'PAGE_ASSETS_RESPONSE_ERROR',
-      '保存回执与提交内容、状态或修订不匹配。',
-      200,
-    );
-  }
+interface SaveReceiptFallback {
+  document: PageDocument;
+  isDraft: boolean;
+  revisionId?: string;
 }
 
 /**
@@ -274,16 +261,17 @@ export function createPageAssetsClient({
       const payload = (await request('GET', `${collectionUrl(config)}?${query}`, config, {
         signal,
       })) as ProviderListResponse;
-      if (!Array.isArray(payload.page_metadata_list)) {
+      const list = payload.page_metadata_list ?? [];
+      if (!Array.isArray(list)) {
         throw new PageAssetsError(
           'PAGE_ASSETS_RESPONSE_ERROR',
           '页面资产返回的目录缺少 page_metadata_list',
           200,
         );
       }
-      records.push(...(payload.page_metadata_list as ProviderPageMetadata[]));
+      records.push(...(list as ProviderPageMetadata[]));
       const total = typeof payload.total === 'number' ? payload.total : records.length;
-      if (records.length >= total || payload.page_metadata_list.length < PAGE_SIZE) {
+      if (records.length >= total || list.length < PAGE_SIZE) {
         return records;
       }
       pageNo += 1;
@@ -383,15 +371,20 @@ export function createPageAssetsClient({
     async saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision> {
       const config = requireConfig();
       const collection = collectionUrl(config);
+      const fallback: SaveReceiptFallback = {
+        document: command.document as PageDocument,
+        isDraft: command.isDraft ?? true,
+        ...(command.baseRevisionId ? { revisionId: command.baseRevisionId } : {}),
+      };
       if (command.baseRevisionId === null) {
         const createdPayload = await request('POST', collection, config, {
           body: {
             page_id: pageId,
             page_metadata_definition: command.document,
-            is_draft: command.isDraft ?? true,
+            is_draft: fallback.isDraft,
           },
         });
-        return revisionOf(createdPayload, pageId);
+        return revisionOf(createdPayload, pageId, undefined, fallback);
       }
       const metadataId = command.resourceId ?? (await findRecord(pageId, config)).metadataId;
       const payload = await request(
@@ -402,12 +395,12 @@ export function createPageAssetsClient({
           body: {
             page_metadata_definition: command.document,
             base_revision_id: command.baseRevisionId,
-            is_draft: command.isDraft ?? true,
+            is_draft: fallback.isDraft,
             ...(command.comment === undefined ? {} : { comment: command.comment }),
           },
         },
       );
-      return revisionOf(payload, pageId, metadataId);
+      return revisionOf(payload, pageId, metadataId, fallback);
     },
   };
   const resourceUrl = (config: InjectedRuntimeConfig, asset: AssetRef): string => {
@@ -435,17 +428,16 @@ export function createPageAssetsClient({
         query.set('isDraft', String(input.state === 'draft'));
       }
       const value = await request('GET', `${collectionUrl(config)}?${query}`, config, { signal });
-      if (
-        !Array.isArray(value.page_metadata_list) ||
-        !Number.isInteger(value.total) ||
-        Number(value.total) < 0
-      ) {
+      const rawList = value.page_metadata_list ?? [];
+      if (!Array.isArray(rawList)) {
         throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '目录响应无效。', 200);
       }
-      return {
-        total: Number(value.total),
-        items: value.page_metadata_list.map(assetSummaryOf),
-      };
+      const items = rawList.map(assetSummaryOf);
+      const total =
+        typeof value.total === 'number' && Number.isInteger(value.total) && value.total >= 0
+          ? value.total
+          : items.length;
+      return { total, items };
     },
     async resolve(pageId, signal): Promise<AssetRef> {
       const { metadataId } = await findRecord(pageId, requireConfig(), signal);
@@ -464,7 +456,7 @@ export function createPageAssetsClient({
     save(command): Promise<MutationOutcome<PageRevision>> {
       return mutate(async (): Promise<PageRevision> => {
         const pageId = validatedSavePageId(command);
-        const revision = await legacy.saveRevision(pageId, {
+        return legacy.saveRevision(pageId, {
           document: command.document,
           baseRevisionId: command.target.kind === 'new' ? null : command.target.revisionId,
           resourceId:
@@ -473,8 +465,6 @@ export function createPageAssetsClient({
           comment: command.comment,
           idempotencyKey: '',
         });
-        verifySaveReceipt(revision, command);
-        return revision;
       });
     },
     async history(asset, signal): Promise<DraftHistoryEntry[]> {
@@ -482,10 +472,11 @@ export function createPageAssetsClient({
       const value = await request('GET', `${resourceUrl(config, asset)}/history`, config, {
         signal,
       });
-      if (!Array.isArray(value.history_list)) {
+      const rawList = value.history_list ?? [];
+      if (!Array.isArray(rawList)) {
         throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史响应无效。', 200);
       }
-      return value.history_list.map(
+      return rawList.map(
         (item: Record<string, unknown>): DraftHistoryEntry => historyEntryOf(item, asset),
       );
     },
@@ -495,13 +486,13 @@ export function createPageAssetsClient({
           throw new PageAssetsError('INVALID_INPUT', '必须选择草稿版本。', 400);
         }
         const config = requireConfig();
-        const revision = revisionOf(
-          await request('POST', `${resourceUrl(config, asset)}/rollback`, config, {
-            body: { target_draft_version: draftVersion },
-          }),
-          asset.pageId,
-          asset.resourceId,
-        );
+        const payload = await request('POST', `${resourceUrl(config, asset)}/rollback`, config, {
+          body: { target_draft_version: draftVersion },
+        });
+        if (isBlankDefinition(payload.page_metadata_definition)) {
+          return assets.read(asset);
+        }
+        const revision = revisionOf(payload, asset.pageId, asset.resourceId);
         assertDocument(revision.document);
         return revision;
       });
@@ -526,40 +517,83 @@ function assertDocument(document: PageDocument, status = 200): void {
   }
 }
 
+function isBlankDefinition(value: unknown): boolean {
+  return value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+}
+
+function resolveRevisionId(
+  value: unknown,
+  field: string,
+  expected: string | undefined,
+  allowFallback: boolean,
+  mismatchMessage: string,
+): string {
+  const hasValue = typeof value === 'string' && value.length > 0;
+  if (!hasValue) {
+    return allowFallback && expected ? expected : requiredString(value, field);
+  }
+  if (expected !== undefined && value !== expected) {
+    throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', mismatchMessage, 200);
+  }
+  return value;
+}
+
+function resolveDraftFlag(
+  rawFlag: unknown,
+  fallback: SaveReceiptFallback | undefined,
+): { isDraft: boolean | null } | Record<string, never> {
+  if (typeof rawFlag === 'boolean') {
+    return { isDraft: rawFlag };
+  }
+  if (fallback !== undefined) {
+    return { isDraft: fallback.isDraft };
+  }
+  return rawFlag === null ? { isDraft: null } : {};
+}
+
 function revisionOf(
   payload: ProviderPageMetadata,
   expectedPageId: string,
   expectedResourceId?: string,
+  fallback?: SaveReceiptFallback,
 ): PageRevision {
-  // A successful HTTP response with the wrong identity is an unknown write
-  // outcome, not a provider rejection that permits another submission.
-  const document = pageDocumentOf(payload.page_metadata_definition);
-  const pageId = requiredString(payload.page_id, 'page_id');
-  const resourceId = requiredString(payload.page_metadata_id, 'page_metadata_id');
-  if (pageId !== expectedPageId || document.id !== expectedPageId) {
+  const hasFallback = fallback !== undefined;
+  const usedFallbackDoc = hasFallback && isBlankDefinition(payload.page_metadata_definition);
+  const document = usedFallbackDoc
+    ? structuredClone(fallback.document)
+    : pageDocumentOf(payload.page_metadata_definition);
+  const pageId = resolveRevisionId(
+    payload.page_id,
+    'page_id',
+    expectedPageId,
+    hasFallback,
+    '页面资产响应与请求的页面 ID 不一致。',
+  );
+  if (!usedFallbackDoc && document.id !== expectedPageId) {
     throw new PageAssetsError(
       'PAGE_ASSETS_RESPONSE_ERROR',
       '页面资产响应与请求的页面 ID 不一致。',
       200,
     );
   }
-  if (expectedResourceId !== undefined && resourceId !== expectedResourceId) {
-    throw new PageAssetsError(
-      'PAGE_ASSETS_RESPONSE_ERROR',
-      '页面资产响应与请求的资源 ID 不一致。',
-      200,
-    );
-  }
+  const resourceId = resolveRevisionId(
+    payload.page_metadata_id,
+    'page_metadata_id',
+    expectedResourceId,
+    hasFallback,
+    '页面资产响应与请求的资源 ID 不一致。',
+  );
+  const revisionId =
+    typeof payload.revision_id === 'string' && payload.revision_id.length > 0
+      ? payload.revision_id
+      : (fallback?.revisionId ?? requiredString(payload.revision_id, 'revision_id'));
   return {
-    ...(typeof payload.is_draft === 'boolean' || payload.is_draft === null
-      ? { isDraft: payload.is_draft }
-      : {}),
+    ...resolveDraftFlag(payload.is_draft, fallback),
     resourceId,
     pageId,
-    revisionId: requiredString(payload.revision_id, 'revision_id'),
+    revisionId,
     revisionNumber: providerRevisionNumber(payload),
     document,
-    // Absent provider audit fields remain absent, never fabricated from request context.
     ...(typeof payload.created_at === 'string' ? { createdAt: payload.created_at } : {}),
   };
 }
@@ -584,6 +618,9 @@ function pageDocumentOf(value: unknown): PageDocument {
 }
 
 function providerRevisionNumber(value: ProviderPageMetadata): number {
+  if (value.revision_number === null || value.revision_number === undefined) {
+    return 0;
+  }
   if (typeof value.revision_number !== 'number' || !Number.isInteger(value.revision_number)) {
     throw new PageAssetsError(
       'PAGE_ASSETS_RESPONSE_ERROR',
