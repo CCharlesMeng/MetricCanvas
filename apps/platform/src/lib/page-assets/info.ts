@@ -13,14 +13,12 @@ export function revisionInfo(revision: PageRevision): PageInfoRecord {
     title: typeof title === 'string' ? title : revision.pageId,
     titleIsBound: typeof title === 'object' && title !== null,
     description: revision.document.meta?.description ?? '',
+    accessPath: revision.pageUrl ?? '',
     documentJson: canonicalizeJson(revision.document),
   };
 }
 
 function changedDocument(revision: PageRevision, changes: PageInfoChanges): PageDocument {
-  if (changes.accessPath !== undefined) {
-    throw Error('CAPABILITY_UNAVAILABLE：请由接入项目提供访问路径维护接口。');
-  }
   if (changes.title !== undefined && !changes.title.trim()) {
     throw Error('请填写页面标题。');
   }
@@ -38,7 +36,7 @@ function changedDocument(revision: PageRevision, changes: PageInfoChanges): Page
   return document;
 }
 
-/** Existing confirmed Java writes support title/description; path mapping is deployment-owned. */
+/** Reads and writes title/description (in document.meta) and pageUrl via PageAssets. */
 export function createPageInfoPort(assets: PageAssets): PageInfoPort {
   return {
     async read(target, signal): Promise<PageInfoRecord> {
@@ -51,7 +49,10 @@ export function createPageInfoPort(assets: PageAssets): PageInfoPort {
       }
       requireRevisionIdentity(revision);
       const document = changedDocument(revision, changes);
-      if (canonicalizeJson(document) === canonicalizeJson(revision.document)) {
+      const documentChanged = canonicalizeJson(document) !== canonicalizeJson(revision.document);
+      const pageUrlChanged =
+        changes.accessPath !== undefined && changes.accessPath !== (revision.pageUrl ?? '');
+      if (!documentChanged && !pageUrlChanged) {
         return revisionInfo(revision);
       }
       const result = await assets.save({
@@ -59,6 +60,7 @@ export function createPageInfoPort(assets: PageAssets): PageInfoPort {
         document,
         intent: revision.isDraft === false ? 'publish' : 'saveDraft',
         comment: '修改页面基本信息',
+        ...(pageUrlChanged ? { pageUrl: changes.accessPath } : {}),
       });
       if (result.status !== 'confirmed') {
         throw Error(result.message);

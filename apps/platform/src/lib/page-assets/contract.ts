@@ -4,6 +4,7 @@ export interface PageRevision {
   isDraft?: boolean | null;
   resourceId?: string;
   pageId: string;
+  pageUrl?: string | null;
   revisionId: string;
   revisionNumber: number;
   document: PageDocument;
@@ -25,6 +26,7 @@ export interface SavePageRevision {
   /** Ordinary saves create/update drafts; publication must be explicit. */
   isDraft?: boolean;
   comment?: string;
+  pageUrl?: string | null;
   resourceId?: string;
   baseRevisionId: string | null;
   document: PageDocument | Record<string, unknown>;
@@ -51,6 +53,7 @@ export interface AssetRef {
 }
 export type AssetState = 'draft' | 'published' | 'unknown';
 export interface AssetSummary extends AssetRef {
+  pageUrl?: string | null;
   revisionId: string;
   revisionNumber: number;
   state: AssetState;
@@ -78,6 +81,7 @@ export interface SaveAsset {
   document: PageDocument;
   intent: 'saveDraft' | 'publish';
   comment?: string;
+  pageUrl?: string | null;
 }
 export interface PageAssets {
   list: (
