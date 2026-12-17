@@ -67,7 +67,7 @@ function isGlobalDimensionSelection(value?: { type: string; values?: readonly st
 
 /** IOC global selection is presentation state; it never narrows an execution scope. */
 export function isUnrestrictedIocRegion(
-  page: Page | undefined,
+  page: Page | null,
   filterId: string,
   value?: { type: string; values?: readonly string[] },
 ): boolean {

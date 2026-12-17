@@ -21,7 +21,7 @@ function candidateValues(
   const overridden = overriddenFilterIds(declarations, values);
   return new Map(
     [...values].filter(
-      ([id, value]): boolean => !overridden.has(id) && !isUnrestrictedIocRegion(page, id, value),
+      ([id, value]): boolean => !overridden.has(id) && !isUnrestrictedIocRegion(page ?? null, id, value),
     ),
   );
 }

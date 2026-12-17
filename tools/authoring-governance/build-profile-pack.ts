@@ -827,6 +827,7 @@ function bundleProfileCli(repoRoot: string, profile: AuthoringProfile, toolsDir:
       platform: 'node',
       format: 'esm',
       target: 'node22',
+      charset: 'utf8',
       minify: true,
       legalComments: 'none',
       alias: { zod: zodShim.entry },

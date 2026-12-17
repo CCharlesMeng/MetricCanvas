@@ -5,7 +5,7 @@ export interface TabLabel {
 
 export function resolveActiveTab(
   tabs: readonly TabLabel[],
-  activeId: string | undefined,
+  activeId?: string,
   defaultTab?: string,
 ): string | undefined {
   if (tabs.length === 0) {

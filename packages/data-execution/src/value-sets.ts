@@ -97,19 +97,19 @@ export function filterDataSourceRows(
 
 /** Filter a ready snapshot by dataSource.rowFilter while keeping totalCount and cell fallbacks consistent. */
 export function filterDataSourceSnapshot(
-  source: DataSource | undefined,
+  source: DataSource | null,
   snapshot: DataSnapshot,
   sets?: ValueSets,
 ): DataSnapshot {
   if (snapshot.status !== 'ready') {
     return snapshot;
   }
-  const rules = dataSourceRowFilter(source);
+  const rules = dataSourceRowFilter(source ?? undefined);
   if (!rules || !sets || !rules.some((rule): boolean => Object.hasOwn(sets, rule.in))) {
     return snapshot;
   }
   restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
-  const rows = filterDataSourceRows(source ?? null, snapshot.rows, sets);
+  const rows = filterDataSourceRows(source, snapshot.rows, sets);
   if (rows.length === 0) {
     return { status: 'empty', totalCount: 0 };
   }
@@ -154,7 +154,7 @@ function collectSnapshotScalarValues(
 
 /** Freeze value sets (evaluating predicate functions against current snapshot values) so export stays deterministic. */
 export function freezeValueSets(
-  sets: ValueSets | undefined,
+  sets: ValueSets | null,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): ValueSets | undefined {
   if (!sets) {

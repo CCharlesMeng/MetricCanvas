@@ -99,7 +99,7 @@ export function tableWorkbookCell(
   }
   if (isDictionaryValueFormat(resolved.format)) {
     const mapped = lookupDisplayDictionary(
-      data[resolved.data]?.displayDictionaries,
+      data[resolved.data]?.displayDictionaries ?? null,
       resolved.format.id,
       value,
     );

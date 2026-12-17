@@ -259,11 +259,11 @@ export class SurfaceTableBindings {
     }
     const lifecycle = this.deps.getLifecycleState();
     if (pagination.mode === 'local') {
-      const totalCount =
+      const localTotalCount =
         snapshot.status === 'ready' ? this.filteredTableRows(component, snapshot).length : 0;
       return {
         pageSize: lifecycle.tablePageSizes[component.id] ?? pagination.pageSize,
-        totalCount,
+        totalCount: localTotalCount,
       };
     }
     const pageSize =

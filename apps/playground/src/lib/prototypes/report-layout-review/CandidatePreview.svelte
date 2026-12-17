@@ -43,7 +43,14 @@
 <div class="sample" class:composition-proposal={id === 'C4-A' || id === 'C4-B'} data-sample={id}>
   {#if id === 'C1-A'}
     <h3>服务组本期概况</h3>
-    <div class="two-columns">{#each objectData as object (object.title)}<MetricCard data={object} props={objectProps(object.title)} />{/each}</div>
+    <div class="two-columns">
+      {#each objectData as object (object.title)}
+        <MetricCard
+          data={{ main: object.main, compare: object.compare }}
+          props={objectProps(object.title)}
+        />
+      {/each}
+    </div>
   {:else if id === 'C1-B'}
     <h3>服务组指标对照</h3><div class="matrix-colors"><Table data={matrixData} props={matrixProps} view={tableView} interactive={false} /></div>
     <p class="color-note">仅变化值着色：时长下降绿、上升红；工单量增加绿、减少红，仅表示增减。</p>

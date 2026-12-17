@@ -487,8 +487,11 @@ export function alignedCellArrow(
   }
   if (
     isDictionaryValueFormat(resolved.format) &&
-    lookupDisplayDictionary(ownEntry(data, resolved.data)?.displayDictionaries, resolved.format.id, value) !==
-      undefined
+    lookupDisplayDictionary(
+      ownEntry(data, resolved.data)?.displayDictionaries ?? null,
+      resolved.format.id,
+      value,
+    ) !== undefined
   ) {
     return '';
   }

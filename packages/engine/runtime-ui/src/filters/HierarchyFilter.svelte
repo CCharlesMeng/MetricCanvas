@@ -18,7 +18,7 @@
 
   interface Props {
     label?: string;
-    selection?: DimensionSelectionExtension['selection'];
+    selection?: NonNullable<DimensionSelectionExtension['selection']>;
     structural?: boolean;
     searchable?: boolean;
     treeSelection?: import('@metriccanvas/ui').TreeSelection;

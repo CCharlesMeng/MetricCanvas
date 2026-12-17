@@ -50,7 +50,7 @@ function formatFallbackDisplay(
   displayDictionaries?: DisplayDictionaries,
 ): string {
   if (isDictionaryValueFormat(format)) {
-    return lookupDisplayDictionary(displayDictionaries, format.id, raw) ?? String(raw);
+    return lookupDisplayDictionary(displayDictionaries ?? null, format.id, raw) ?? String(raw);
   }
   return String(raw);
 }

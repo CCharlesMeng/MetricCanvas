@@ -220,15 +220,15 @@ export class IocNavigationController {
     const value = this.deps.getFilterValues().get(declaration.id);
     const candidates = this.deps.sourceFilterCandidates(declaration);
     if (isIocRegionFilterId(declaration.id) && usesIocRegion(page)) {
-      const target = resolveIocRegionBackTarget(declaration, value, candidates);
-      if (!target) {
+      const regionTarget = resolveIocRegionBackTarget(declaration, value, candidates);
+      if (!regionTarget) {
         return undefined;
       }
       return (): void => {
         if (!this.editableMapPage()) {
           return;
         }
-        this.selectHeaderDimension(declaration, target.values, target.level);
+        this.selectHeaderDimension(declaration, regionTarget.values, regionTarget.level);
       };
     }
     const target = resolveHierarchyBackTarget(declaration, value, candidates);

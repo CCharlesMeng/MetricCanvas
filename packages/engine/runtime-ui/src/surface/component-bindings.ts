@@ -288,7 +288,7 @@ export class SurfaceComponentBindings {
     if (dataSourceValueSetsPending(page, source, hostValueSets, regionCandidates)) {
       return { status: 'loading' };
     }
-    return filterDataSourceSnapshot(source, raw, mergeValueSets(hostValueSets, regionCandidates));
+    return filterDataSourceSnapshot(source ?? null, raw, mergeValueSets(hostValueSets, regionCandidates));
   }
 
   private tableMainSnapshot(

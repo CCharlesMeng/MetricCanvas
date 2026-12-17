@@ -708,7 +708,7 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
   };
   const calls: string[] = [];
   let failBizSum = false;
-  const gateway: RuntimeDataGateway = {
+  const mergedGateway: RuntimeDataGateway = {
     async fetchData(query, context): Promise<DataGatewayResult> {
       const id = context?.dataSourceIds?.[0] ?? '';
       calls.push(id);
@@ -768,7 +768,7 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
   };
 
   let latest: PageDataSnapshots | undefined;
-  const stream = orchestrate(page, gateway);
+  const stream = orchestrate(page, mergedGateway);
   const stop = stream.subscribe((next): void => {
     latest = next;
   });
@@ -811,7 +811,7 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
       queries: stream.captureQueries(),
       views: stream.captureViews(),
       program: stream.getSourceProgram(),
-      gateway,
+      gateway: mergedGateway,
       controller: new AbortController(),
       state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
     });
@@ -834,7 +834,7 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
         component,
         queries: stream.captureQueries(),
         views: stream.captureViews(),
-        gateway,
+        gateway: mergedGateway,
         controller: new AbortController(),
         state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
       }),
@@ -969,10 +969,10 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
     { region: '华南', amount: 250 },
   ];
   const calls: string[] = [];
-  const gateway = createLocalPinnedFollowGateway(allRows, calls);
+  const localGateway = createLocalPinnedFollowGateway(allRows, calls);
 
   let latest: PageDataSnapshots | undefined;
-  const stream = orchestrate(page, gateway);
+  const stream = orchestrate(page, localGateway);
   const stop = stream.subscribe((next): void => {
     latest = next;
   });
@@ -1011,7 +1011,7 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
       queries: stream.captureQueries(),
       views: stream.captureViews(),
       program: stream.getSourceProgram(),
-      gateway,
+      gateway: localGateway,
       controller: new AbortController(),
       state: {
         currentYear: 2026,

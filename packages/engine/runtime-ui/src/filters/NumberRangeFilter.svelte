@@ -12,7 +12,7 @@
       currency: 'CNY' | 'USD';
       label: string;
       scale: number;
-      presets?: NumberRangeFilterDeclaration['presets'];
+      presets?: NonNullable<NumberRangeFilterDeclaration['presets']>;
     };
     label?: string;
     from?: number;

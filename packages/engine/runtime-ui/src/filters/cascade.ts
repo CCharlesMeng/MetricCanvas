@@ -33,7 +33,7 @@ export function cascadeConstraints(
   if (
     current?.type !== 'dimension' ||
     current.values.length === 0 ||
-    isUnrestrictedIocRegion(page, upstream.id, current)
+    isUnrestrictedIocRegion(page ?? null, upstream.id, current)
   ) {
     return undefined;
   }

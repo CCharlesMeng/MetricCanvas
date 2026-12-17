@@ -122,7 +122,7 @@ export function composeEffectiveQuery(
     validateBindingValue({ declaration, value, values, now: binding.now });
     if (
       unrestrictedDimension(value, declaration) ||
-      isUnrestrictedIocRegion(binding.page, filterId, value)
+      isUnrestrictedIocRegion(binding.page ?? null, filterId, value)
     ) {
       continue;
     }

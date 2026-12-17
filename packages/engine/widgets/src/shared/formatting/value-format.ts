@@ -64,7 +64,7 @@ export function formatValue(
   }
   if (isDictionaryValueFormat(effectiveFormat)) {
     return (
-      lookupDisplayDictionary(context.displayDictionaries, effectiveFormat.id, value) ??
+      lookupDisplayDictionary(context.displayDictionaries ?? null, effectiveFormat.id, value) ??
       String(value)
     );
   }

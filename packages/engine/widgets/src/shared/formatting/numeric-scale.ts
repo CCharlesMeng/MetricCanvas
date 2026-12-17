@@ -188,7 +188,7 @@ function fixedLocaleScale(
 
 /** Select a scale independently from rendering text, so an axis can freeze it for every tick. */
 export function numericScale(
-  format: ValueFormat | undefined,
+  format: ValueFormat | null,
   magnitude: number,
   unit = '',
   mobile = false,

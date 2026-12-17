@@ -154,9 +154,9 @@ export async function prepareTableExport(input: TableExportInput): Promise<Named
         );
       }
     }
-    const displayDictionaries = freezeDisplayDictionaries(state.displayDictionaries, snapshots);
-    const sortOrders = freezeSortOrders(state.sortOrders, snapshots);
-    const valueSets = freezeValueSets(state.valueSets, snapshots);
+    const displayDictionaries = freezeDisplayDictionaries(state.displayDictionaries ?? null, snapshots);
+    const sortOrders = freezeSortOrders(state.sortOrders ?? null, snapshots);
+    const valueSets = freezeValueSets(state.valueSets ?? null, snapshots);
     return exportComponentData(
       {
         ...state,
@@ -179,7 +179,7 @@ const MISSING_DETAIL_RESULTS = '详情表格缺少完整结果';
 interface DetailExportSlot {
   fields: ReturnType<typeof resolveDataSourceFields>;
   snapshot: ReturnType<typeof detailSnapshot>;
-  displayDictionaries?: ReturnType<typeof freezeDisplayDictionaries>;
+  displayDictionaries?: NonNullable<ReturnType<typeof freezeDisplayDictionaries>>;
 }
 
 function isCompleteDetailSnapshot(
@@ -203,8 +203,8 @@ export function detailExportData(
   displayDictionaries?: DisplayDictionaries,
   valueSets?: ValueSets,
 ): NamedDataSlots & { main: NonNullable<NamedDataSlots['main']> } {
-  const frozen = freezeDisplayDictionaries(displayDictionaries, snapshots);
-  const frozenSets = freezeValueSets(valueSets, snapshots);
+  const frozen = freezeDisplayDictionaries(displayDictionaries ?? null, snapshots);
+  const frozenSets = freezeValueSets(valueSets ?? null, snapshots);
   const data = Object.fromEntries(
     Object.entries(component.data).map(([slot, id]): [string, DetailExportSlot] => {
       const snapshot = snapshots.get(id);
@@ -219,7 +219,7 @@ export function detailExportData(
       ) {
         throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '详情表格缺少完整性证明');
       }
-      const filtered = filterDataSourceSnapshot(source, snapshot, frozenSets);
+      const filtered = filterDataSourceSnapshot(source ?? null, snapshot, frozenSets);
       const ready =
         filtered.status === 'ready' || filtered.status === 'empty'
           ? filtered

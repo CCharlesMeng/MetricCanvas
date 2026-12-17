@@ -154,7 +154,7 @@
   }
   function resolvedSnapshot(id: string): DataSnapshot {
     return filterDataSourceSnapshot(
-      page.dataSources[id],
+      page.dataSources[id] ?? null,
       snapshots.get(id) ?? { status: 'loading' },
       readValueSets?.(),
     );

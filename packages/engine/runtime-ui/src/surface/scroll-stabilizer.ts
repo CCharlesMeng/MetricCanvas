@@ -405,9 +405,9 @@ class ScrollStabilizeSession {
     if (typeof requestAnimationFrame === 'function') {
       this.rafId = requestAnimationFrame((): void => {
         this.rafId = undefined;
-        const force = this.pendingForceAlign;
+        const align = this.pendingForceAlign;
         this.pendingForceAlign = false;
-        this.reconcile(force);
+        this.reconcile(align);
       });
       return;
     }

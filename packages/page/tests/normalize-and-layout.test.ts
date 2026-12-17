@@ -1354,8 +1354,18 @@ describe('navigate', (): void => {
     expect((): Record<string, unknown> => migrateURLNavigation(old, {})).toThrow('部署 URL 映射');
     const next = migrateURLNavigation(old, { target: '../target.html' });
     expect(next.schemaVersion).toBe('6.0');
-    expect(next.sections[0].components[0].props.links).toEqual([
-      { label: '目标', href: '../target.html' },
+    expect(next.sections).toEqual([
+      {
+        id: 'main',
+        components: [
+          {
+            id: 'text',
+            type: 'text',
+            layout: { span: 12 },
+            props: { links: [{ label: '目标', href: '../target.html' }] },
+          },
+        ],
+      },
     ]);
     expect(old.schemaVersion).toBe('5.4');
   });

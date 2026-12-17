@@ -366,7 +366,7 @@ function resolvedMapDisplayNames(
   const merged = new Map<Row, string>(locations.displayNames);
   for (const row of rows) {
     const mapped = lookupDisplayDictionary(
-      dictionaries,
+      dictionaries ?? null,
       name.format.id,
       rowFieldRawValue(row, name.field),
     );

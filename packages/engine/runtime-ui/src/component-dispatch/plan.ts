@@ -376,7 +376,7 @@ interface MapChartPlan {
     data: MainDataSlots;
     props: ComponentOfType<'mapChart'>['props'];
     map: RenderEntry['map'];
-    onback?: RenderEntry['onmapback'];
+    onback?: NonNullable<RenderEntry['onmapback']>;
     onregionclick: ReturnType<typeof rowClickAdapter>;
   };
 }

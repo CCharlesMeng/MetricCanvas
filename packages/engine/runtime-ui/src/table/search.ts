@@ -21,7 +21,7 @@ export function applyTableSearch(
   rows: readonly Row[],
   component: TableComponent,
   query?: string,
-  committed?: TableQueryView['search'],
+  committed?: NonNullable<TableQueryView['search']>,
 ): Row[] {
   const search = committed ?? tableSearchValue(component.props.toolbar?.search, query ?? '');
   return searchTableRows(rows, search?.fields ?? [], search?.query, search?.match);

@@ -33,7 +33,7 @@
     candidates: DimensionValuesSnapshot;
     value: string[];
     display?: 'select' | 'tabs' | 'tree' | 'search';
-    selection?: DimensionSelectionExtension['selection'];
+    selection?: NonNullable<DimensionSelectionExtension['selection']>;
     searchable?: boolean;
     treeSelection?: TreeSelection;
     explicitParents?: boolean;

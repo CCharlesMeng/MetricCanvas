@@ -86,7 +86,7 @@ function collectSnapshotValues(
 
 /** Freeze sort orders (evaluating functions against current snapshot values) so export stays deterministic. */
 export function freezeSortOrders(
-  orders: SortOrders | undefined,
+  orders: SortOrders | null,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): SortOrders | undefined {
   if (!orders) {
