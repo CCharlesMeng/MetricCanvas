@@ -71,7 +71,13 @@
 
   const coordinator = untrack(
     (): ReturnType<typeof buildWorkbenchCoordinator> =>
-      buildWorkbenchCoordinator({ taskUrl, readRuntimeConfig, authoringPort, readSavedDraft }),
+      buildWorkbenchCoordinator({
+        taskUrl,
+        readRuntimeConfig,
+        isSessionActive: services.session.isActive,
+        authoringPort,
+        readSavedDraft,
+      }),
   );
   const store = new WorkbenchStore(coordinator, {
     confirmations: getWorkbenchConfirmations(),
@@ -83,6 +89,7 @@
     undefined,
     services.session.readConfig,
     services.workSession.canMutate,
+    services.session.isActive,
   );
 
   // Coordinator owns the working copy; UI only projects snapshots and forwards intents.

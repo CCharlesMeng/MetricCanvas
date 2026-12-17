@@ -90,6 +90,7 @@ export interface SyncSnapshot {
   pending: number;
   protection: 'pending' | 'protected' | 'failed';
   phase: 'idle' | 'saving' | 'unavailable' | 'unknown' | 'rejected' | 'storage-failed' | 'identity-changed';
+  code?: string;
   message: string;
   base: DraftRef | null;
   lastSaved: StrongSaved | null;
@@ -159,6 +160,7 @@ export function createInitialSyncStatus(state: DurableAuthoringState, durable: b
     pending: state.queue.length,
     protection: durable ? 'protected' : 'pending',
     phase: restoredOutcome?.status === 'rejected' ? 'rejected' : 'idle',
+    ...(restoredOutcome?.status === 'rejected' ? { code: restoredOutcome.code } : {}),
     message: restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
     base: state.base,
     lastSaved: null,

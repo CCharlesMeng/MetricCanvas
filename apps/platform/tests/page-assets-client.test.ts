@@ -594,7 +594,7 @@ describe('页面资产读取与写入回执', (): void => {
       readConfig.mockReturnValueOnce(null);
       expect(await pageAssets.save(existing)).toMatchObject({
         status: 'rejected',
-        code: 'UNAUTHENTICATED',
+        code: 'CONFIG_UNAVAILABLE',
       });
       expect(read).not.toHaveBeenCalled();
       read.mockRejectedValueOnce(new Error('记录不可用'));

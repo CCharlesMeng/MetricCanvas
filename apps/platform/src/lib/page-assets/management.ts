@@ -7,7 +7,7 @@ import {
 } from '../workbench/session/authoring-storage';
 import { createCanvasAuthoringDraft } from '../workbench/editing/document-edit';
 import type { DurableAuthoringState } from '../workbench/session/authoring-sync';
-import { readPageAssetsRuntimeConfig } from '../runtime-config';
+import { MISSING_RUNTIME_CONFIG_MESSAGE, readPageAssetsRuntimeConfig } from '../runtime-config';
 
 export interface ActionRecord {
   status: 'sending' | 'confirmed' | 'rejected' | 'unknown';
@@ -53,6 +53,14 @@ type ActionPreparation =
   | { scope: StorageScope; actionScope: StorageScope }
   | Extract<MutationOutcome<never>, { status: 'rejected' }>;
 
+function missingIdentityOutcome(
+  isSessionActive: () => boolean,
+): Extract<MutationOutcome<never>, { status: 'rejected' }> {
+  return isSessionActive()
+    ? { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE }
+    : { status: 'rejected', code: 'IDENTITY_CHANGED', message: '身份或服务目标已变化，未发送操作。' };
+}
+
 /** Persist before destructive writes. Reopening never replays an uncertain action. */
 export function createAssetManagement(
   assets: PageAssets,
@@ -60,6 +68,7 @@ export function createAssetManagement(
   drafts: AuthoringStorage<DurableAuthoringState> = createIndexedAuthoringStorage(),
   readConfig = readPageAssetsRuntimeConfig,
   checkWork?: (asset: AssetRef) => boolean,
+  isSessionActive: () => boolean = (): boolean => true,
 ): AssetManagement {
   let busy = false;
 
@@ -69,7 +78,7 @@ export function createAssetManagement(
     }
     const identity = readConfig();
     if (!identity) {
-      return { status: 'rejected', code: 'UNAUTHENTICATED', message: '身份配置不可用。' };
+      return missingIdentityOutcome(isSessionActive);
     }
     const scope = {
       serviceTarget: JSON.stringify([identity.pageMetadataBaseUrl, identity.dqeEndpoint]),

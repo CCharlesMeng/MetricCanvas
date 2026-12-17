@@ -297,9 +297,9 @@ describe('workbench-notices product rules', (): void => {
       }),
     ).toEqual([]);
 
-    // Clicking save surfaces a clear UNAUTHENTICATED rejection with a refresh action.
+    // Clicking save surfaces a clear CONFIG_UNAVAILABLE rejection (not a fake 401) with a refresh action.
     const outcome = await coordinator.save();
-    expect(outcome).toMatchObject({ status: 'rejected', code: 'UNAUTHENTICATED' });
+    expect(outcome).toMatchObject({ status: 'rejected', code: 'CONFIG_UNAVAILABLE' });
     const afterSave = buildWorkbenchNotices({
       authoring: coordinator.snapshot(),
       saveNotice: '',
@@ -307,8 +307,31 @@ describe('workbench-notices product rules', (): void => {
       editError: '',
     });
     expect(afterSave).toHaveLength(1);
+    expect(afterSave[0].message).toContain('readConfig');
+    expect(afterSave[0].message).not.toContain('401');
+    expect(afterSave[0].message).not.toContain('登录状态已失效');
     expect(afterSave[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
     coordinator.dispose();
+
+    // When the session itself was invalidated, save reports IDENTITY_CHANGED without fabricating 401.
+    const invalidatedCoordinator = createAuthoringCoordinator({
+      port,
+      manualSave: true,
+      identity: (): { actorId: string; workspaceId: string } => ({ actorId: '', workspaceId: '' }),
+      isSessionActive: (): boolean => false,
+    });
+    invalidatedCoordinator.applyPreview(doc);
+    const invalidatedOutcome = await invalidatedCoordinator.save();
+    expect(invalidatedOutcome).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
+    const invalidatedNotices = buildWorkbenchNotices({
+      authoring: invalidatedCoordinator.snapshot(),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(invalidatedNotices[0].message).toContain('已变更');
+    expect(invalidatedNotices[0].message).not.toContain('401');
+    invalidatedCoordinator.dispose();
   });
 
   it('never misclassifies HTTP 500 or incidental 401 digits as login failure, and provides reload action on load errors', async (): Promise<void> => {
@@ -468,6 +491,30 @@ describe('workbench-notices product rules', (): void => {
         'directory',
       ),
     ).toContain('HTTP 500');
+
+    // Sync rejected notice preserves structured code and only attaches (401) for real HTTP 401 / DQE_AUTH_REQUIRED.
+    const syncConfigMissing = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        sync: {
+          pending: 1,
+          protection: 'protected',
+          phase: 'rejected',
+          code: 'CONFIG_UNAVAILABLE',
+          message: '配置未就绪',
+          base: null,
+          lastSaved: null,
+        },
+      }),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(syncConfigMissing[0].message).toContain('readConfig');
+    expect(syncConfigMissing[0].message).not.toContain('401');
+    expect(humanizeWorkbenchMessage('UNAUTHENTICATED：需要重新登录', 'fallback')).not.toContain('401');
+    expect(
+      humanizeWorkbenchMessage('UNAUTHENTICATED：需要登录后才能访问页面资产(401)', 'fallback'),
+    ).toContain('（401）');
   });
 });
 
