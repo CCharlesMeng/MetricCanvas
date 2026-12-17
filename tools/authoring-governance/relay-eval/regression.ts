@@ -26,6 +26,21 @@ function isConfirmedCorrectionReview(
   return review.reason === 'correction' && review.reviewer.trim().length > 0;
 }
 
+export interface RegressionDraftResult {
+  batchId: string;
+  taskId: string;
+  review: { reason: string; reviewer: string };
+  caseId: string;
+  workItems: string[];
+  before: string;
+  after: string;
+  result: Record<string, unknown>;
+}
+
+function isRecordObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 // Caller selects sanitized local documents; attachment names and commands are never taken from feedback.
 export function regressionDraft(
   batch: Feedback,
@@ -33,8 +48,16 @@ export function regressionDraft(
   before: string,
   after: string,
   review: { reason: string; reviewer: string },
-  python = 'python3',
-) {
+  python?: string,
+): RegressionDraftResult;
+export function regressionDraft(
+  batch: Feedback,
+  taskId: string,
+  before: string,
+  after: string,
+  ...tail: [{ reason: string; reviewer: string }, string?]
+): RegressionDraftResult {
+  const [review, python = 'python3'] = tail;
   const task = batch.tasks.find((t): boolean => t.taskId === taskId);
   if (!task || !isConfirmedCorrectionReview(review, task)) {
     throw new Error('Requires confirmed correction');
@@ -57,14 +80,18 @@ export function regressionDraft(
     '--prompt',
     task.goal,
   ];
-  const result = JSON.parse(
+  const parsedResult: unknown = JSON.parse(
     execFileSync(python, args, {
       encoding: 'utf8',
       timeout: 15000,
       env: { PATH: process.env.PATH },
     }),
   );
-  if (!result.diffSummary?.length) {
+  if (
+    !isRecordObject(parsedResult) ||
+    !Array.isArray(parsedResult.diffSummary) ||
+    parsedResult.diffSummary.length === 0
+  ) {
     throw new Error('Missing change');
   }
   return {
@@ -75,6 +102,6 @@ export function regressionDraft(
     workItems: items.map((item): string => item.workItemId),
     before: fingerprint(before),
     after: fingerprint(after),
-    result,
+    result: parsedResult,
   };
 }

@@ -90,7 +90,9 @@ function collectRelativeFiles(dir: string, root: string, out: string[]): void {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
       collectRelativeFiles(abs, root, out);
-    } else if (entry.isFile()) {
+      continue;
+    }
+    if (entry.isFile()) {
       out.push(relative(root, abs).replaceAll('\\', '/'));
     }
   }
@@ -153,6 +155,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function preserveAdditionalProperties(
+  raw: Record<string, unknown>,
+  out: Record<string, unknown>,
+): void {
+  if (typeof raw.additionalProperties === 'boolean') {
+    out.additionalProperties = raw.additionalProperties;
+    return;
+  }
+  if (isRecord(raw.additionalProperties)) {
+    out.additionalProperties = preserveSchemaNode(raw.additionalProperties);
+  }
+}
+
 function preserveSchemaNode(raw: unknown): Record<string, unknown> {
   if (!isRecord(raw)) {
     return {};
@@ -170,11 +185,7 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
       out[key] = structuredClone(raw[key]);
     }
   }
-  if (typeof raw.additionalProperties === 'boolean') {
-    out.additionalProperties = raw.additionalProperties;
-  } else if (isRecord(raw.additionalProperties)) {
-    out.additionalProperties = preserveSchemaNode(raw.additionalProperties);
-  }
+  preserveAdditionalProperties(raw, out);
   if (isRecord(raw.properties)) {
     out.properties = Object.fromEntries(
       Object.entries(raw.properties).map(([k, v]): [string, Record<string, unknown>] => [k, preserveSchemaNode(v)]),
@@ -392,32 +403,37 @@ function renderOperatorTable(ops: readonly string[]): string[] {
   return [...header, ...rows];
 }
 
-function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): string {
-  const isDash = profile === 'dashboard';
-  const ops = PROFILE_OPERATION_NAMES[profile];
-  const layoutName = isDash ? 'dashboard' : 'report';
-  const profileLabel = isDash ? 'Dashboard 看板/报表' : 'Report 分析报告';
-  const assemblyStep = isDash
-    ? [
-        '### 阶段 4：页面装配与确定性收敛（Dashboard）',
-        '',
-        '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
-        '- **自由 DQE 零 `initial` 构造数据源（`dataSource.build`）**：若无标准 `DataContext`，直接把单条 DQE `dsl` 与可选 `sampleRows` 传给 `dataSource.build`，确定性产出不含 `source.initial` 的合规 `data.sources` 与分页提示 `tableHints`。',
-        '- **确定性接数（`page.bind`）**：将 `dataSource.build` 或 `results.normalize.v2` 返回的 `data.sources` 与模板文档直接传给 `page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` 与 `query`（Dashboard 档位默认省略 `source.initial`，由运行时实时查数）并列出待对齐组件字段与候选键。',
-        '- **创作期容错归一（`page.normalize`）**：对编辑后的工作副本调用 `page.normalize`（`{ document }`），自动清理可选 `null`、补齐缺省 `layout: { span: 12 }`、包装单对象 `defaultSort` 并返回透明 `adjustments[]` 与联动校验结果。',
-      ]
-    : [
-        '### 阶段 4：页面装配与确定性收敛（Report）',
-        '',
-        '- 调用 `page.compose.v2`（首次装配）或 `page.edit.v2`（增量编辑），把阶段 3 产出的 `sources` 与执行结果整理为 `resultRecords` 传入，确定性产出带冻结采集快照的报告文档。',
-        '- 克隆黄金报告或局部手改草稿时，可直接用 `page.bind` 将 `results.normalize.v2` 产出的 `sources` 确定性绑定进页面数据源，再用 `page.normalize` 统一清洗可选 `null` 与默认结构并查看 `adjustments[]`。',
-      ];
+function buildToolsGuideAssemblyStep(profile: AuthoringProfile): string[] {
+  if (profile === 'dashboard') {
+    return [
+      '### 阶段 4：页面装配与确定性收敛（Dashboard）',
+      '',
+      '- 优先按 `mc-content.md` 克隆最接近的黄金示例（`content.read(topic="examples", key="...")`），或对多源联表调用 `table.scaffold` 生成零告警基线。',
+      [
+        '- **自由 DQE 零 `initial` 构造数据源（`dataSource.build`）**：若无标准 `DataContext`，直接把单条 DQE `dsl` ',
+        '与可选 `sampleRows` 传给 `dataSource.build`，确定性产出不含 `source.initial` 的合规 `data.sources` 与分页提示 `tableHints`。',
+      ].join(''),
+      [
+        '- **确定性接数（`page.bind`）**：将 `dataSource.build` 或 `results.normalize.v2` 返回的 `data.sources` 与模板文档直接传给 ',
+        '`page.bind`（`{ document, sources, sourceMap?, preserveBindings: true }`），确定性合并 `fields` 与 `query`',
+        '（Dashboard 档位默认省略 `source.initial`，由运行时实时查数）并列出待对齐组件字段与候选键。',
+      ].join(''),
+      [
+        '- **创作期容错归一（`page.normalize`）**：对编辑后的工作副本调用 `page.normalize`（`{ document }`），',
+        '自动清理可选 `null`、补齐缺省 `layout: { span: 12 }`、包装单对象 `defaultSort` 并返回透明 `adjustments[]` 与联动校验结果。',
+      ].join(''),
+    ];
+  }
+  return [
+    '### 阶段 4：页面装配与确定性收敛（Report）',
+    '',
+    '- 调用 `page.compose.v2`（首次装配）或 `page.edit.v2`（增量编辑），把阶段 3 产出的 `sources` 与执行结果整理为 `resultRecords` 传入，确定性产出带冻结采集快照的报告文档。',
+    '- 克隆黄金报告或局部手改草稿时，可直接用 `page.bind` 将 `results.normalize.v2` 产出的 `sources` 确定性绑定进页面数据源，再用 `page.normalize` 统一清洗可选 `null` 与默认结构并查看 `adjustments[]`。',
+  ];
+}
 
-  const lines = [
-    `# MC 纯 JS 产品工具实战手册（${profileLabel} · Interface ${interfaceVersion} · Schema ${versionPolicy.current}）`,
-    '',
-    '固定离线入口：`node mc-tools/cli.mjs <command>`（100% 纯 Node.js 22+ 零外部依赖、零 Python、零网络副作用）。',
-    '',
+function buildToolsGuideCommandSection(): string[] {
+  return [
     '## 1. 进程命令、退出码与标准信封',
     '',
     '- `node mc-tools/cli.mjs check-release`：校验四项文件集合与全量 SHA-256（正常退出码 `0`）',
@@ -444,7 +460,10 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '| :--- | :--- | :--- | :--- |',
     '| 列全量或单主题目录 | `{ "topic": "index" }` 或 `{ "topic": "index", "key": "schemas" }` | `data.topics` | 返回 `topic -> { key: relPath }` 映射 |',
     '| 列某主题下全部键 | `{ "topic": "components" }`（省略 `key`） | `data.keys` | 返回该主题下排序后的全部可用 `key[]` |',
-    '| 读取 Markdown 知识卡 | `{ "topic": "components", "key": "table" }`（`workflows`/`patterns`/`components`/`specs`） | `data.content` | 返回完整 UTF-8 Markdown 文本（`truncated: false`） |',
+    [
+      '| 读取 Markdown 知识卡 | `{ "topic": "components", "key": "table" }`',
+      '（`workflows`/`patterns`/`components`/`specs`） | `data.content` | 返回完整 UTF-8 Markdown 文本（`truncated: false`） |',
+    ].join(''),
     '| 读取 JSON 协议/样例 | `{ "topic": "schemas", "key": "spec" }`（`schemas`/`examples`/`protocols`/`root`） | `data.json` | 返回已解析 JSON 对象（无 `data.content`） |',
     '',
     '常用工具入参真源查询：',
@@ -452,6 +471,11 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '- `results.normalize.v2` `executions[]` 双形态契约：`content.read({ "topic": "schemas", "key": "executions" })` → `data.json`',
     '- 单组件完整 Schema 分片：`content.read({ "topic": "schemas", "key": "components/table" })` → `data.json`',
     '',
+  ];
+}
+
+function buildToolsGuidePrepareAndExecuteSection(): string[] {
+  return [
     '## 3. 端到端链路实战样例（取数 → 归一 → 装配 → 校验）',
     '',
     '### 阶段 1：`query.prepare`（页面构建规格 → DQE 查询定义）',
@@ -514,6 +538,11 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '',
     '依次执行 `units[i].query.body`，保持结果数组 `executions` 与 `spec.units` 的位置 1:1 对应。',
     '',
+  ];
+}
+
+function buildToolsGuideNormalizeSection(): string[] {
+  return [
     '### 阶段 3：`results.normalize.v2`（真实结果 → 页面数据源契约）',
     '',
     '`executions[]` 支持以下两种单项形态（详见 `content.read(topic="schemas", key="executions")`）：',
@@ -582,7 +611,66 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '}',
     '```',
     '',
-    ...assemblyStep,
+  ];
+}
+
+function buildToolsGuideTroubleshootingSection(): string[] {
+  return [
+    '## 5. 常见报错快速排查',
+    '',
+    '- **读取 `schemas/*` / `examples/*` / `catalog` 返回里找不到 `data.content`**：`.json` 主题统一返回 `data.json`，只有 `.md` 主题返回 `data.content`。',
+    [
+      '- **`INPUT_INVALID`（`query.prepare` / `results.normalize.v2`）**：优先读 `content.read(topic="schemas", key="spec")` ',
+      '核对 `units[].intent`、`units[].pinnedComponent` 封闭枚举与 `time` 格式；`results.normalize.v2` 核对 `executions[]` 与 `spec.units[]` 数量一致且字段键匹配。',
+    ].join(''),
+    [
+      '- **`DATA_CONTEXT_SCHEMA_ERROR`**：`dataContext` 须由上层平台发现阶段注入完整快照',
+      '（含 `formatVersion: "1.1"`、`id`、`version`、`generatedAt`、`source` 与 `executionEnvironments[]`）。',
+    ].join(''),
+    [
+      '- **`EVALUATION_CONTEXT_REQUIRED`（`page.validate` / `page.project`）**：页面含 `disableFuture` ',
+      '或相对时间约束，调用时必须补充 `evaluation: { instant, timeZone }`（IANA 时区如 `Asia/Shanghai`）。',
+    ].join(''),
+    [
+      '- **`FILTER_DIMS_INVALID` / `FILTER_METRICS_INVALID`（`dataSource.build` / `page.validate`）**：DQE `filter.dims[]` ',
+      '必须用 `dim_name` + `dim_value_list`（数组，严禁 `name`/`values`）；`filter.metrics[]` 必须用 `metric_name` + `metric_value_list`（数组，严禁标量）。',
+      '错误键名会被 DQE 静默忽略拉回未过滤全量，若已用错 DSL 调过 DQE 必须修正后重新取数。',
+    ].join(''),
+    [
+      '- **`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`（`page.validate`）**：非层级可见维度筛选器既无 `options`/`candidates` ',
+      '又未被带 `props.options` 的 `filterGroup` 认领时，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（永久灰骨架）。',
+      '图表卡内切换应放 `compositeCard` 的 `filterGroup`（显式 `props.options`）并移出 `iocHeader.props.filterIds`。',
+    ].join(''),
+    [
+      '- **`GROUPED_QUERY_FIELDS_FORBIDDEN`（`page.validate`）**：数据源 `fields` 必须使用平铺字典 ',
+      '`{ "<fieldId>": { type, role, label, queryField } }`，禁止写成 `{ dimensions, measures }` 分组结构。',
+    ].join(''),
+    [
+      '- **`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`（`page.lint`）**：查询分页、`pagedJoin` 或 `pagedUnion` 表格禁止写 ',
+      '`table.props.defaultSort`，须把默认排序放到数据源 `ordering.default`。',
+    ].join(''),
+    [
+      '- **`PRESENTATION_TOKENS_SCALE_CONFLICT`（`page.presentation`）**：字段单位 `unit` 与展示格式 `format` 冲突',
+      '（例如非 Tokens 单位使用了 `compact-million-1` 等专用格式），核对 `specs/formats-and-conditions.md`。',
+    ].join(''),
+    '',
+  ];
+}
+
+function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): string {
+  const isDash = profile === 'dashboard';
+  const ops = PROFILE_OPERATION_NAMES[profile];
+  const layoutName = isDash ? 'dashboard' : 'report';
+  const profileLabel = isDash ? 'Dashboard 看板/报表' : 'Report 分析报告';
+  const lines = [
+    `# MC 纯 JS 产品工具实战手册（${profileLabel} · Interface ${interfaceVersion} · Schema ${versionPolicy.current}）`,
+    '',
+    '固定离线入口：`node mc-tools/cli.mjs <command>`（100% 纯 Node.js 22+ 零外部依赖、零 Python、零网络副作用）。',
+    '',
+    ...buildToolsGuideCommandSection(),
+    ...buildToolsGuidePrepareAndExecuteSection(),
+    ...buildToolsGuideNormalizeSection(),
+    ...buildToolsGuideAssemblyStep(profile),
     '',
     '### 阶段 5：交付前双门禁（`page.validate` + `page.lint`）',
     '',
@@ -612,18 +700,7 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '',
     ...renderOperatorTable(ops),
     '',
-    '## 5. 常见报错快速排查',
-    '',
-    '- **读取 `schemas/*` / `examples/*` / `catalog` 返回里找不到 `data.content`**：`.json` 主题统一返回 `data.json`，只有 `.md` 主题返回 `data.content`。',
-    '- **`INPUT_INVALID`（`query.prepare` / `results.normalize.v2`）**：优先读 `content.read(topic="schemas", key="spec")` 核对 `units[].intent`、`units[].pinnedComponent` 封闭枚举与 `time` 格式；`results.normalize.v2` 核对 `executions[]` 与 `spec.units[]` 数量一致且字段键匹配。',
-    '- **`DATA_CONTEXT_SCHEMA_ERROR`**：`dataContext` 须由上层平台发现阶段注入完整快照（含 `formatVersion: "1.1"`、`id`、`version`、`generatedAt`、`source` 与 `executionEnvironments[]`）。',
-    '- **`EVALUATION_CONTEXT_REQUIRED`（`page.validate` / `page.project`）**：页面含 `disableFuture` 或相对时间约束，调用时必须补充 `evaluation: { instant, timeZone }`（IANA 时区如 `Asia/Shanghai`）。',
-    '- **`FILTER_DIMS_INVALID` / `FILTER_METRICS_INVALID`（`dataSource.build` / `page.validate`）**：DQE `filter.dims[]` 必须用 `dim_name` + `dim_value_list`（数组，严禁 `name`/`values`）；`filter.metrics[]` 必须用 `metric_name` + `metric_value_list`（数组，严禁标量）。错误键名会被 DQE 静默忽略拉回未过滤全量，若已用错 DSL 调过 DQE 必须修正后重新取数。',
-    '- **`UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES`（`page.validate`）**：非层级可见维度筛选器既无 `options`/`candidates` 又未被带 `props.options` 的 `filterGroup` 认领时，运行时可信门禁会将其标为 `BLOCKED` 导致依赖查询 0 请求（永久灰骨架）。图表卡内切换应放 `compositeCard` 的 `filterGroup`（显式 `props.options`）并移出 `iocHeader.props.filterIds`。',
-    '- **`GROUPED_QUERY_FIELDS_FORBIDDEN`（`page.validate`）**：数据源 `fields` 必须使用平铺字典 `{ "<fieldId>": { type, role, label, queryField } }`，禁止写成 `{ dimensions, measures }` 分组结构。',
-    '- **`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`（`page.lint`）**：查询分页、`pagedJoin` 或 `pagedUnion` 表格禁止写 `table.props.defaultSort`，须把默认排序放到数据源 `ordering.default`。',
-    '- **`PRESENTATION_TOKENS_SCALE_CONFLICT`（`page.presentation`）**：字段单位 `unit` 与展示格式 `format` 冲突（例如非 Tokens 单位使用了 `compact-million-1` 等专用格式），核对 `specs/formats-and-conditions.md`。',
-    '',
+    ...buildToolsGuideTroubleshootingSection(),
   ];
   return lines.join('\n');
 }
@@ -636,7 +713,9 @@ function sanitizeExportedMarkdown(dir: string): void {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
       sanitizeExportedMarkdown(abs);
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      continue;
+    }
+    if (entry.isFile() && entry.name.endsWith('.md')) {
       const raw = readFileSync(abs, 'utf8');
       const cleaned = stripDocSnippetAnnotations(raw)
         .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
@@ -656,7 +735,9 @@ function compactExportedJson(dir: string): void {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
       compactExportedJson(abs);
-    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      continue;
+    }
+    if (entry.isFile() && entry.name.endsWith('.json')) {
       const compact = `${JSON.stringify(JSON.parse(readFileSync(abs, 'utf8')))}\n`;
       writeFileSync(abs, compact);
     }

@@ -97,6 +97,47 @@ function buildDimensionBinding(
   return result;
 }
 
+function applyTimeModeDimensionBinding(
+  source: QuerySource,
+  filterId: string,
+  next?: JsonRecord,
+): void {
+  const cases = source.query.timeModes?.cases;
+  if (!cases) {
+    return;
+  }
+  for (const leaf of Object.values(cases)) {
+    if (next !== undefined) {
+      leaf.filterBindings ??= {};
+      writeEntry(leaf.filterBindings, filterId, clone(next));
+      continue;
+    }
+    if (leaf.filterBindings !== undefined) {
+      delete leaf.filterBindings[filterId];
+    }
+  }
+  delete source.initial;
+}
+
+function applyFlatDimensionBinding(
+  query: QuerySource['query'],
+  filterId: string,
+  next?: JsonRecord,
+): void {
+  if (next !== undefined) {
+    query.filterBindings ??= {};
+    writeEntry(query.filterBindings, filterId, next);
+    return;
+  }
+  if (query.filterBindings === undefined || !Object.hasOwn(query.filterBindings, filterId)) {
+    return;
+  }
+  delete query.filterBindings[filterId];
+  if (Object.keys(query.filterBindings).length === 0) {
+    delete query.filterBindings;
+  }
+}
+
 function applyDesiredDimensionBindings(
   page: DraftPage,
   filterId: string,
@@ -109,29 +150,10 @@ function applyDesiredDimensionBindings(
     const query = source.source.query;
     const next = desired.get(sourceId);
     if (query.timeModes !== undefined) {
-      for (const leaf of Object.values(query.timeModes.cases)) {
-        if (next !== undefined) {
-          leaf.filterBindings ??= {};
-          writeEntry(leaf.filterBindings, filterId, clone(next));
-        } else if (leaf.filterBindings !== undefined) {
-          delete leaf.filterBindings[filterId];
-        }
-      }
-      delete source.source.initial;
+      applyTimeModeDimensionBinding(source.source, filterId, next);
       continue;
     }
-    if (next !== undefined) {
-      query.filterBindings ??= {};
-      writeEntry(query.filterBindings, filterId, next);
-    } else if (
-      query.filterBindings !== undefined &&
-      Object.hasOwn(query.filterBindings, filterId)
-    ) {
-      delete query.filterBindings[filterId];
-      if (Object.keys(query.filterBindings).length === 0) {
-        delete query.filterBindings;
-      }
-    }
+    applyFlatDimensionBinding(query, filterId, next);
   }
 }
 
@@ -307,15 +329,12 @@ function setReportHeaderFilters(
   return [];
 }
 
-function validateOneDateBinding(
+function validateDateTargetConstraint(
+  target: unknown,
   declaration: JsonRecord,
   binding: DateBinding,
-  source?: DataSource,
-): JsonRecord {
-  if (!source || source.source.type !== 'query') {
-    throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/bindings');
-  }
-  const target: string = binding.target;
+  source: DataSource,
+): void {
   if (target === 'timePoint') {
     if (declaration.type !== 'timePoint' || !binding.queryField || binding.window) {
       throw new EditFailure('DATE_BINDING_INVALID', '/bindings');
@@ -328,11 +347,26 @@ function validateOneDateBinding(
     ) {
       throw new EditFailure('FILTER_QUERY_FIELD_UNVERIFIED', '/bindings');
     }
-  } else if (declaration.type === 'timePoint' && !binding.window) {
+    return;
+  }
+  if (declaration.type === 'timePoint' && !binding.window) {
     throw new EditFailure('DATE_WINDOW_REQUIRED', '/bindings');
-  } else if (declaration.type === 'timeRange' && binding.window) {
+  }
+  if (declaration.type === 'timeRange' && binding.window) {
     throw new EditFailure('DATE_RANGE_WINDOW_CONFLICT', '/bindings');
   }
+}
+
+function validateOneDateBinding(
+  declaration: JsonRecord,
+  binding: DateBinding,
+  source?: DataSource,
+): JsonRecord {
+  if (!source || source.source.type !== 'query') {
+    throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/bindings');
+  }
+  const target: string = binding.target;
+  validateDateTargetConstraint(target, declaration, binding, source);
   if (target === 'time' && binding.queryField !== undefined && binding.queryField.length > 0) {
     throw new EditFailure('DATE_BINDING_INVALID', '/bindings');
   }
@@ -349,7 +383,9 @@ function writeTimeModeDateBindings(
     if (binding !== undefined) {
       leaf.filterBindings ??= {};
       writeEntry(leaf.filterBindings, filterId, clone(binding));
-    } else if (leaf.filterBindings !== undefined) {
+      continue;
+    }
+    if (leaf.filterBindings !== undefined) {
       delete leaf.filterBindings[filterId];
     }
   }
@@ -370,6 +406,25 @@ function stripBoundRawTimeFilters(rawFilter: unknown, binding: JsonRecord): void
   }
 }
 
+function applyOrDeleteFlatDateBinding(
+  source: QuerySource,
+  filterId: string,
+  binding?: JsonRecord,
+): void {
+  const query = source.query;
+  if (binding !== undefined) {
+    query.filterBindings ??= {};
+    writeEntry(query.filterBindings, filterId, binding);
+    stripBoundRawTimeFilters(query.body?.dsl_list?.[0]?.filter ?? {}, binding);
+    delete source.initial;
+    return;
+  }
+  if (query.filterBindings !== undefined && Object.hasOwn(query.filterBindings, filterId)) {
+    delete query.filterBindings[filterId];
+    delete source.initial;
+  }
+}
+
 function writeDateBindingToSource(
   source: QuerySource,
   filterId: string,
@@ -381,15 +436,7 @@ function writeDateBindingToSource(
     delete source.initial;
     return;
   }
-  if (binding !== undefined) {
-    query.filterBindings ??= {};
-    writeEntry(query.filterBindings, filterId, binding);
-    stripBoundRawTimeFilters(query.body?.dsl_list?.[0]?.filter ?? {}, binding);
-    delete source.initial;
-  } else if (query.filterBindings !== undefined && Object.hasOwn(query.filterBindings, filterId)) {
-    delete query.filterBindings[filterId];
-    delete source.initial;
-  }
+  applyOrDeleteFlatDateBinding(source, filterId, binding);
   if (query.filterBindings !== undefined && Object.keys(query.filterBindings).length === 0) {
     delete query.filterBindings;
   }
@@ -420,6 +467,20 @@ function applyDateBindings(
   }
 }
 
+function isDirectParamConsumer(node: JsonRecord, paramId: string): boolean {
+  if (
+    node.param === paramId ||
+    node.initialParam === paramId ||
+    node.sectionGroupParam === paramId
+  ) {
+    return true;
+  }
+  if (node.source === 'param' && node.id === paramId) {
+    return true;
+  }
+  return isPlainObject(node.paramBindings) && paramId in node.paramBindings;
+}
+
 function nodeConsumesParam(node: unknown, paramId: string): boolean {
   if (isList(node)) {
     return node.some((item): boolean => nodeConsumesParam(item, paramId));
@@ -427,13 +488,7 @@ function nodeConsumesParam(node: unknown, paramId: string): boolean {
   if (!isPlainObject(node)) {
     return false;
   }
-  if (
-    node.param === paramId ||
-    node.initialParam === paramId ||
-    node.sectionGroupParam === paramId ||
-    (node.source === 'param' && node.id === paramId) ||
-    (isPlainObject(node.paramBindings) && paramId in node.paramBindings)
-  ) {
+  if (isDirectParamConsumer(node, paramId)) {
     return true;
   }
   return Object.entries(node).some(

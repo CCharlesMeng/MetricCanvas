@@ -326,7 +326,11 @@ export function collectUntrustedDimensionBlockingErrors(document: unknown): DqeG
       type: 'SEMANTIC_ERROR',
       code: 'UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES',
       path: `/filters/${idx}`,
-      message: `维度筛选器 "${id}"（dimension: "${String(raw.dimension ?? '')}"）既未声明 options / candidates，也未被带 props.options 的 filterGroup 认领，但被查询或组件 visibleWhen 依赖。运行时可信候选门禁会将其标为 BLOCKED，导致所有依赖它的图表/查询彻底不发 DQE 请求（永久灰骨架）！`,
+      message: [
+        `维度筛选器 "${id}"（dimension: "${String(raw.dimension ?? '')}"）既未声明 options / candidates，`,
+        '也未被带 props.options 的 filterGroup 认领，但被查询或组件 visibleWhen 依赖。',
+        '运行时可信候选门禁会将其标为 BLOCKED，导致所有依赖它的图表/查询彻底不发 DQE 请求（永久灰骨架）！',
+      ].join(''),
       fixOptions: [
         `若 "${id}" 是图表卡内切换（如中国区/海外、商务/合同），请从 iocHeader.props.filterIds 移除，改在对应 compositeCard 内放 filterGroup 并显式声明 props.options`,
         `若 "${id}" 是页头动态维度筛选，请配置独立候选数据源 candidates: { dataSource, valueField, labelField }（或显式静态 options）`,
@@ -361,7 +365,10 @@ export function collectGroupedFieldsAuthoringErrors(document: unknown): DqeGuard
       path: `/dataSources/${encodedId}/fields`,
       message: `数据源 "${dsId}" 的 fields 误写成了 { dimensions, measures } 分组结构；创作态统一要求平铺字典结构 { "<fieldId>": { type, role, label, queryField } }。`,
       fixOptions: [
-        '将 fields 改为平铺结构，例如：{"rep-office": {"type":"string","role":"dimension","label":"代表处","queryField":"代表处"}, "norm-rate": {"type":"number","role":"measure","label":"规范率","queryField":"商务申请规范率"}}',
+        [
+          '将 fields 改为平铺结构，例如：{"rep-office": {"type":"string","role":"dimension","label":"代表处","queryField":"代表处"}, ',
+          '"norm-rate": {"type":"number","role":"measure","label":"规范率","queryField":"商务申请规范率"}}',
+        ].join(''),
       ],
     });
   }

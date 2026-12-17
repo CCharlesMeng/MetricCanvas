@@ -761,11 +761,11 @@ if (isMain) {
 
   const result = syncComponentReferences(repoRoot, governanceRoot, { checkOnly });
   if (result.oversized.length > 0) {
-    console.error(`COMPONENT_CARD_OVERSIZED:\n${result.oversized.join('\n')}`);
+    process.stderr.write(`COMPONENT_CARD_OVERSIZED:\n${result.oversized.join('\n')}\n`);
     process.exit(1);
   }
   if (checkOnly && result.drifted.length > 0) {
-    console.error(`COMPONENT_REFERENCE_DRIFT:\n${result.drifted.join('\n')}`);
+    process.stderr.write(`COMPONENT_REFERENCE_DRIFT:\n${result.drifted.join('\n')}\n`);
     process.exit(1);
   }
   process.stdout.write(`${JSON.stringify({ status: 'ok', checkOnly, ...result })}\n`);

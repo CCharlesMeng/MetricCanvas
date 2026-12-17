@@ -290,14 +290,19 @@ export function escapePointer(part: unknown): string {
   return String(part).replaceAll('~', '~0').replaceAll('/', '~1');
 }
 
+const INLINE_IGNORED_META_KEYS = new Set(['$defs', 'definitions', '$schema', '$id']);
+
 function removeSchemaMeta(value: unknown): void {
   if (isList(value)) {
     value.forEach(removeSchemaMeta);
-  } else if (isPlainObject(value)) {
-    delete value.$schema;
-    delete value.$id;
-    Object.values(value).forEach(removeSchemaMeta);
+    return;
   }
+  if (!isPlainObject(value)) {
+    return;
+  }
+  delete value.$schema;
+  delete value.$id;
+  Object.values(value).forEach(removeSchemaMeta);
 }
 
 export function stripSchemaMeta<T>(value: T): T {
@@ -342,7 +347,7 @@ export function inlineLocalRefs(
   }
   const out = new Map<string, unknown>();
   for (const [key, item] of Object.entries(value)) {
-    if (key !== '$defs' && key !== 'definitions' && key !== '$schema' && key !== '$id') {
+    if (!INLINE_IGNORED_META_KEYS.has(key)) {
       out.set(key, inlineLocalRefs(item, root, visiting));
     }
   }
@@ -438,7 +443,9 @@ function appendExpected(issue: JsonRecord, error: ErrorObject): void {
   if (error.keyword === 'required' && Array.isArray(error.schema) && isPlainObject(error.data)) {
     const data = error.data;
     issue.expected = error.schema.filter((key: string): boolean => !(key in data)).slice(0, 20);
-  } else if (EXPECTED_SCHEMA_KEYWORDS.has(error.keyword)) {
+    return;
+  }
+  if (EXPECTED_SCHEMA_KEYWORDS.has(error.keyword)) {
     issue.expected = clone(error.schema);
   }
 }
@@ -482,14 +489,17 @@ function walkComponentTree(component: Component, out: Component[]): void {
     for (const child of props.components ?? []) {
       walkComponentTree(child, out);
     }
-  } else if (component.type === 'tabContainer') {
-    for (const tab of props.tabs ?? []) {
-      if (tab.component !== undefined) {
-        walkComponentTree(tab.component, out);
-      }
-      for (const child of tab.components ?? []) {
-        walkComponentTree(child, out);
-      }
+    return;
+  }
+  if (component.type !== 'tabContainer') {
+    return;
+  }
+  for (const tab of props.tabs ?? []) {
+    if (tab.component !== undefined) {
+      walkComponentTree(tab.component, out);
+    }
+    for (const child of tab.components ?? []) {
+      walkComponentTree(child, out);
     }
   }
 }

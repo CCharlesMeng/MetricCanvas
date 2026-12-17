@@ -104,6 +104,24 @@ function declaredScope(record: BoundRecord, fieldMap: Record<string, string>): D
   return { groupBy: groupBy.sort(), time: normalizedTime(scope.time) };
 }
 
+function resolveAttributedBaselineScope(
+  baselineScope: AttributedScope | null,
+  documentSha256: string,
+  sourceId: string,
+): { groupBy: string[]; time: ReturnType<typeof normalizedTime> } | undefined {
+  if (!baselineScope) {
+    return undefined;
+  }
+  const origin = baselineScope.provenance;
+  if (origin?.documentSha256 !== documentSha256 || origin?.sourceId !== sourceId) {
+    return undefined;
+  }
+  if (typeof origin.reference !== 'string' || !origin.reference.trim()) {
+    return undefined;
+  }
+  return { groupBy: [...baselineScope.groupBy].sort(), time: normalizedTime(baselineScope.time) };
+}
+
 /** Inline scope must be an attributed fact; observable query scope can never be overridden. */
 export function rebindScopeIssues(
   before: SourceDeclaration,
@@ -122,15 +140,7 @@ export function rebindScopeIssues(
 ): AnalysisIssue[] {
   const observed = queryScope(before);
   const after = declaredScope(record, fieldMap);
-  const origin = baselineScope?.provenance;
-  const supplied =
-    baselineScope &&
-    origin?.documentSha256 === documentSha256 &&
-    origin?.sourceId === sourceId &&
-    typeof origin.reference === 'string' &&
-    origin.reference.trim()
-      ? { groupBy: [...baselineScope.groupBy].sort(), time: normalizedTime(baselineScope.time) }
-      : undefined;
+  const supplied = resolveAttributedBaselineScope(baselineScope ?? null, documentSha256, sourceId);
   if (!after || (!observed && !supplied)) {
     return [
       issue(

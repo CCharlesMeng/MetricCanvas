@@ -42,6 +42,168 @@ export interface RelayEvalCase {
 
 const SCHEMA_VERSION = `${PAGE_SCHEMA_MAJOR}.${CURRENT_MINOR}`;
 
+function buildCase02DataSources(): Record<string, unknown> {
+  return {
+    'kpi-summary': {
+      fields: {
+        'signed-amount': {
+          type: 'money',
+          role: 'measure',
+          currency: 'CNY',
+          unit: '元',
+          label: '签约金额',
+          defaultFormat: 'cny-adaptive',
+          queryField: '签约金额',
+        },
+        'compliance-rate': {
+          type: 'number',
+          role: 'measure',
+          unit: '%',
+          label: '商务申请规范率',
+          defaultFormat: 'percent-1',
+          queryField: '商务申请规范率',
+        },
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
+          },
+          body: {
+            dsl_list: [
+              {
+                output_dims: [],
+                output_metrics: ['签约金额', '商务申请规范率'],
+                filter: { dims: [], metrics: [] },
+              },
+            ],
+          },
+        },
+      },
+    },
+    'office-detail': {
+      fields: {
+        'office-name': {
+          type: 'string',
+          role: 'dimension',
+          nullable: false,
+          label: '代表处',
+          queryField: '代表处',
+        },
+        'signed-amount': {
+          type: 'money',
+          role: 'measure',
+          currency: 'CNY',
+          unit: '元',
+          label: '签约金额',
+          defaultFormat: 'cny-adaptive',
+          queryField: '签约金额',
+        },
+        'compliance-rate': {
+          type: 'number',
+          role: 'measure',
+          unit: '%',
+          label: '商务申请规范率',
+          defaultFormat: 'percent-1',
+          queryField: '商务申请规范率',
+        },
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
+          },
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['代表处'],
+                output_metrics: ['签约金额', '商务申请规范率'],
+                filter: { dims: [], metrics: [] },
+                order: { order_by_field: '签约金额', type: 'desc' },
+              },
+            ],
+          },
+        },
+      },
+    },
+  };
+}
+
+function buildCase02Sections(): unknown[] {
+  return [
+    {
+      id: 'header-sec',
+      container: 'plain',
+      components: [
+        {
+          id: 'page-header',
+          type: 'iocHeader',
+          layout: { span: 12 },
+          props: {
+            identity: { title: '商务规范监控看板' },
+            filterIds: ['period'],
+            presentation: { layout: 'inline', collapse: 'none' },
+          },
+        },
+      ],
+    },
+    {
+      id: 'kpi-sec',
+      title: '核心指标',
+      container: 'plain',
+      components: [
+        {
+          id: 'kpi-signed',
+          type: 'metricCard',
+          layout: { span: 6 },
+          data: { main: 'kpi-summary' },
+          props: {
+            title: '签约金额',
+            rows: [{ valueField: 'signed-amount', label: '签约金额' }],
+          },
+        },
+        {
+          id: 'kpi-rate',
+          type: 'metricCard',
+          layout: { span: 6 },
+          data: { main: 'kpi-summary' },
+          props: {
+            title: '商务申请规范率',
+            rows: [{ valueField: 'compliance-rate', label: '商务申请规范率' }],
+          },
+        },
+      ],
+    },
+    {
+      id: 'detail-sec',
+      title: '代表处明细',
+      container: 'card',
+      components: [
+        {
+          id: 'office-table',
+          type: 'table',
+          layout: { span: 12 },
+          data: { main: 'office-detail' },
+          props: {
+            rowKey: 'office-name',
+            columns: [
+              { field: 'office-name', title: '代表处' },
+              { field: 'signed-amount', title: '签约金额', sortable: true },
+              { field: 'compliance-rate', title: '商务申请规范率', sortable: true },
+            ],
+          },
+        },
+      ],
+    },
+  ];
+}
+
 function buildCase02SeedPage(): Record<string, unknown> {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -62,162 +224,8 @@ function buildCase02SeedPage(): Record<string, unknown> {
         default: { mode: 'month' },
       },
     ],
-    dataSources: {
-      'kpi-summary': {
-        fields: {
-          'signed-amount': {
-            type: 'money',
-            role: 'measure',
-            currency: 'CNY',
-            unit: '元',
-            label: '签约金额',
-            defaultFormat: 'cny-adaptive',
-            queryField: '签约金额',
-          },
-          'compliance-rate': {
-            type: 'number',
-            role: 'measure',
-            unit: '%',
-            label: '商务申请规范率',
-            defaultFormat: 'percent-1',
-            queryField: '商务申请规范率',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['签约金额', '商务申请规范率'],
-                  filter: { dims: [], metrics: [] },
-                },
-              ],
-            },
-          },
-        },
-      },
-      'office-detail': {
-        fields: {
-          'office-name': {
-            type: 'string',
-            role: 'dimension',
-            nullable: false,
-            label: '代表处',
-            queryField: '代表处',
-          },
-          'signed-amount': {
-            type: 'money',
-            role: 'measure',
-            currency: 'CNY',
-            unit: '元',
-            label: '签约金额',
-            defaultFormat: 'cny-adaptive',
-            queryField: '签约金额',
-          },
-          'compliance-rate': {
-            type: 'number',
-            role: 'measure',
-            unit: '%',
-            label: '商务申请规范率',
-            defaultFormat: 'percent-1',
-            queryField: '商务申请规范率',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['代表处'],
-                  output_metrics: ['签约金额', '商务申请规范率'],
-                  filter: { dims: [], metrics: [] },
-                  order: { order_by_field: '签约金额', type: 'desc' },
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-    sections: [
-      {
-        id: 'header-sec',
-        container: 'plain',
-        components: [
-          {
-            id: 'page-header',
-            type: 'iocHeader',
-            layout: { span: 12 },
-            props: {
-              identity: { title: '商务规范监控看板' },
-              filterIds: ['period'],
-              presentation: { layout: 'inline', collapse: 'none' },
-            },
-          },
-        ],
-      },
-      {
-        id: 'kpi-sec',
-        title: '核心指标',
-        container: 'plain',
-        components: [
-          {
-            id: 'kpi-signed',
-            type: 'metricCard',
-            layout: { span: 6 },
-            data: { main: 'kpi-summary' },
-            props: {
-              title: '签约金额',
-              rows: [{ valueField: 'signed-amount', label: '签约金额' }],
-            },
-          },
-          {
-            id: 'kpi-rate',
-            type: 'metricCard',
-            layout: { span: 6 },
-            data: { main: 'kpi-summary' },
-            props: {
-              title: '商务申请规范率',
-              rows: [{ valueField: 'compliance-rate', label: '商务申请规范率' }],
-            },
-          },
-        ],
-      },
-      {
-        id: 'detail-sec',
-        title: '代表处明细',
-        container: 'card',
-        components: [
-          {
-            id: 'office-table',
-            type: 'table',
-            layout: { span: 12 },
-            data: { main: 'office-detail' },
-            props: {
-              rowKey: 'office-name',
-              columns: [
-                { field: 'office-name', title: '代表处' },
-                { field: 'signed-amount', title: '签约金额', sortable: true },
-                { field: 'compliance-rate', title: '商务申请规范率', sortable: true },
-              ],
-            },
-          },
-        ],
-      },
-    ],
+    dataSources: buildCase02DataSources(),
+    sections: buildCase02Sections(),
     i18n: {
       defaultLocale: 'zh-CN',
       locales: {
@@ -246,7 +254,11 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
       '请新建一个「全球云服务商务经营总览」Dashboard 页面（layout: "dashboard"），满足以下业务与排版要求：',
       '1. 页头使用 iocHeader，筛选栏必须**紧跟标题同行展示、禁止整体折行到标题下方**：',
       '   - 前两个格固定放「区域（region）」与「统计期间（stat-month）」，其后紧跟「云服务类型（cloud-service）」和「仅看重点国代（key-only）」布尔开关（开启时按「是否重点国代」等于 "是" 过滤）；',
-      '   - 「区域」与「云服务类型」两个维度筛选器都必须通过独立无过滤 DQE 候选源（candidates）动态拉取全量可选项，开启搜索（searchable: true）、多选（selection.mode: "multiple"），并分别配置明确的 emptyLabel（如「全部区域」「全部云服务」），避免并排下拉全显示“全部”。',
+      [
+        '   - 「区域」与「云服务类型」两个维度筛选器都必须通过独立无过滤 DQE 候选源（candidates）',
+        '动态拉取全量可选项，开启搜索（searchable: true）、多选（selection.mode: "multiple"），',
+        '并分别配置明确的 emptyLabel（如「全部区域」「全部云服务」），避免并排下拉全显示“全部”。',
+      ].join(''),
       '2. 正文 3 个业务分区，**所有内容模块（指标卡、左右两张图表、下方明细表）都必须拥有白色卡片底**（图表分区禁止裸露在灰底上）：',
       '   - 核心 KPI 区：3 张 metricCard（签约金额用人民币自适应格式、商务申请规范率、超期审批单数），绑定总览查询源；',
       '   - 趋势与分布区：左侧月度趋势 lineChart（签约金额 + 商务申请规范率），右侧区域排行 barChart（按签约金额对比各区域），两张图表各自拥有独立白底卡片；',
@@ -382,9 +394,17 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
     mode: 'edit',
     userPrompt: [
       '请基于当前目录下的存量页面 input-page.json 进行精准增量修改（禁止丢弃已有分区、数据源和 i18n 键），满足以下需求：',
-      '1. 新增页头维度筛选器「业务域（biz-domain）」：必须通过新增独立无过滤 DQE 候选数据源 biz-domain-options（推荐用 dataSource.build + page.bind）配置动态 candidates，开启 searchable: true 与多选（selection.mode: "multiple"），并挂入页头 iocHeader。',
+      [
+        '1. 新增页头维度筛选器「业务域（biz-domain）」：必须通过新增独立无过滤 DQE 候选数据源 ',
+        'biz-domain-options（推荐用 dataSource.build + page.bind）配置动态 candidates，',
+        '开启 searchable: true 与多选（selection.mode: "multiple"），并挂入页头 iocHeader。',
+      ].join(''),
       '2. 将「biz-domain」同时绑定到已有 kpi-summary 和 office-detail 两个数据源的 source.query.filterBindings（DQE 字段名：业务域）。',
-      '3. 在 detail-sec 分区中新增一个卡片内筛选组件 filterGroup（分段按钮），绑定新筛选器 scope-mode（可选项：全部 "all"、重点国代 "key-rep"，默认 "all"），并将 scope-mode 绑定到 office-detail 的 filterBindings（DQE 字段名：国代范围）。',
+      [
+        '3. 在 detail-sec 分区中新增一个卡片内筛选组件 filterGroup（分段按钮），绑定新筛选器 ',
+        'scope-mode（可选项：全部 "all"、重点国代 "key-rep"，默认 "all"），',
+        '并将 scope-mode 绑定到 office-detail 的 filterBindings（DQE 字段名：国代范围）。',
+      ].join(''),
       '4. 在 detail-sec 中新增一条口径提示文本组件（text），配置 visibleWhen 使其仅在 scope-mode 等于 "key-rep" 时显示（提示文案：当前仅统计重点国代口径）。',
       '5. 不得写入任何 source.initial。',
     ].join('\n'),

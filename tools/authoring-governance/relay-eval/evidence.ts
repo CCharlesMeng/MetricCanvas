@@ -51,10 +51,12 @@ export function check(
   outcome?: boolean | Observation,
   evidence = checkId,
 ): Check {
-  const observation: Observation =
-    typeof outcome === 'boolean'
-      ? { status: outcome ? 'pass' : 'fail', evidence }
-      : (outcome ?? { status: 'not-run', evidence: '' });
+  let observation: Observation;
+  if (typeof outcome === 'boolean') {
+    observation = { status: outcome ? 'pass' : 'fail', evidence };
+  } else {
+    observation = outcome ?? { status: 'not-run', evidence: '' };
+  }
   const status =
     observation.status === 'pass' && !observation.evidence?.trim() ? 'blocked' : observation.status;
   return {
@@ -101,11 +103,57 @@ export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
   };
 }
 
-function ratio(numerator: number, denominator: number): { numerator: number; denominator: number; rate: number | null } {
+interface RatioMetric {
+  numerator: number;
+  denominator: number;
+  rate: number | null;
+}
+
+interface JudgedAttempt extends Attempt {
+  status: Status;
+  failed: string[];
+  gaps: string[];
+  firstError?: Check;
+  graderVersion: string;
+}
+
+interface DimensionCoverage {
+  dimension: Dimension;
+  hard: RatioMetric;
+  soft: RatioMetric;
+  score: number | null;
+}
+
+export interface EvaluationReport {
+  plan: Plan;
+  graderVersion: string;
+  runs: JudgedAttempt[];
+  started: number;
+  planned: number;
+  missing: number;
+  passed: number;
+  failed: number;
+  gaps: string[];
+  exitCode: 0 | 1 | 2;
+  recommendation: string;
+  coverage: RatioMetric;
+  delivery: RatioMetric;
+  schema: RatioMetric;
+  decidable: RatioMetric;
+  task: RatioMetric;
+  passAt1: RatioMetric;
+  passAll3: RatioMetric & { missingCases: number };
+  dimensions: DimensionCoverage[];
+  soft: RatioMetric;
+  standard: string;
+  industrial: string;
+}
+
+function ratio(numerator: number, denominator: number): RatioMetric {
   return { numerator, denominator, rate: denominator ? numerator / denominator : null };
 }
 
-function judge(run: Attempt) {
+function judge(run: Attempt): JudgedAttempt {
   const required = run.checks.filter((c): boolean => c.required);
   const failed = required.filter((c): boolean => c.status === 'fail');
   const gaps = required.filter(
@@ -154,7 +202,7 @@ function hasIndependentAttemptSlot(
   return !sessions.has(run.sessionId) && !slots.has(slot);
 }
 
-function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
+function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]): JudgedAttempt[] {
   const runs = new Map<string, Attempt>();
   const sessions = new Set<string>();
   const slots = new Set<string>();
@@ -181,8 +229,13 @@ function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
   return Array.from(runs.values(), judge);
 }
 
-function passThree(plan: Plan, runs: ReturnType<typeof uniqueAttempts>) {
-  const groups = plan.caseIds.map((id) => runs.filter((r): boolean => r.caseId === id && r.trial <= 3));
+function passThree(
+  plan: Plan,
+  runs: ReturnType<typeof uniqueAttempts>,
+): RatioMetric & { missingCases: number } {
+  const groups = plan.caseIds.map((id): JudgedAttempt[] =>
+    runs.filter((r): boolean => r.caseId === id && r.trial <= 3),
+  );
   const complete = groups.filter((g): boolean => g.length === 3);
   const metric = ratio(
     complete.filter((g): boolean => g.every((r): boolean => r.status === 'pass')).length,
@@ -195,9 +248,9 @@ function passThree(plan: Plan, runs: ReturnType<typeof uniqueAttempts>) {
   };
 }
 
-function coverage(plan: Plan, runs: Attempt[]) {
+function coverage(plan: Plan, runs: Attempt[]): DimensionCoverage[] {
   const dimensions: Dimension[] = ['analysis', 'visual', 'stability'];
-  return dimensions.map((dimension) => {
+  return dimensions.map((dimension): DimensionCoverage => {
     const hard = runs.flatMap((r): Check[] =>
       r.checks.filter((c): boolean => c.dimension === dimension && c.required),
     );
@@ -241,7 +294,7 @@ function planGaps(plan: Plan): string[] {
   return gaps;
 }
 
-export function evaluate(plan: Plan, input: Attempt[]) {
+export function evaluate(plan: Plan, input: Attempt[]): EvaluationReport {
   const gaps = planGaps(plan);
   const runs = uniqueAttempts(plan, input, gaps);
   const started = runs.length;
@@ -332,12 +385,9 @@ export function compareEvaluations(a: Evaluation, b: Evaluation): string[] {
     return ['incomparable'];
   }
   const previous = new Map(
-    a.runs.map((r): [string, 'fail' | 'not-run' | 'blocked' | 'pass'] => [
-      `${r.caseId}/${r.trial}`,
-      r.status,
-    ]),
+    a.runs.map((r): [string, Status] => [`${r.caseId}/${r.trial}`, r.status]),
   );
-  return b.runs.map((r) => {
+  return b.runs.map((r): string => {
     const old = previous.get(`${r.caseId}/${r.trial}`);
     if (!old) {
       return 'new';

@@ -3,7 +3,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import type { RelayEvalCase } from './cases';
-import { type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
+import { type Attempt, type Evaluation, evaluate, type Observation, type Plan, relayRun } from './evidence';
 import { iocChecks } from './ioc-static.mjs';
 import { requireValue } from './require-value';
 
@@ -101,6 +101,10 @@ type JsonObj = Record<string, unknown>;
 
 function isObj(v: unknown): v is JsonObj {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function asArray(v: unknown): readonly unknown[] {
+  return Array.isArray(v) ? v : [];
 }
 
 export function parseTraceFile(tracePath: string): TraceEvent[] {
@@ -209,7 +213,7 @@ function walkComponents(node: unknown, out: JsonObj[]): void {
     return;
   }
   if (Array.isArray(node)) {
-    for (const item of node) {
+    for (const item of asArray(node)) {
       walkComponents(item, out);
     }
     return;
@@ -243,7 +247,7 @@ function collectStringIds(items: readonly unknown[], seen: Set<string>): void {
 function collectFilterRowIds(rows: readonly unknown[], seen: Set<string>): void {
   for (const row of rows) {
     if (isObj(row) && Array.isArray(row.filterIds)) {
-      collectStringIds(row.filterIds, seen);
+      collectStringIds(asArray(row.filterIds), seen);
     }
   }
 }
@@ -260,11 +264,12 @@ function collectHeaderFilterInfo(components: readonly JsonObj[]): {
     }
     const props = comp.props;
     if (Array.isArray(props.filterIds)) {
-      collectStringIds(props.filterIds, seen);
+      collectStringIds(asArray(props.filterIds), seen);
     }
-    if (Array.isArray(props.filterRows) && props.filterRows.length > 0) {
+    const filterRows = asArray(props.filterRows);
+    if (filterRows.length > 0) {
       hasFilterRows = true;
-      collectFilterRowIds(props.filterRows, seen);
+      collectFilterRowIds(filterRows, seen);
     }
   }
   return { headerFilterIds: [...seen], hasFilterRows };
@@ -272,8 +277,7 @@ function collectHeaderFilterInfo(components: readonly JsonObj[]): {
 
 function collectCandidateDsIds(doc: JsonObj): Set<string> {
   const ids = new Set<string>();
-  const filters = Array.isArray(doc.filters) ? doc.filters : [];
-  for (const f of filters) {
+  for (const f of asArray(doc.filters)) {
     if (isObj(f) && isObj(f.candidates) && typeof f.candidates.dataSource === 'string') {
       ids.add(f.candidates.dataSource);
     }
@@ -287,7 +291,7 @@ function hasQueryPagination(obj?: JsonObj): boolean {
 
 function firstDslEntry(query?: JsonObj): JsonObj | undefined {
   const body = query && isObj(query.body) ? query.body : undefined;
-  const dslList = body && Array.isArray(body.dsl_list) ? body.dsl_list : [];
+  const dslList = body ? asArray(body.dsl_list) : [];
   return isObj(dslList[0]) ? dslList[0] : undefined;
 }
 
@@ -369,13 +373,13 @@ function hasObjectKeyDeep(node: unknown, targetKey: string): boolean {
     return false;
   }
   if (Array.isArray(node)) {
-    return node.some((item) => hasObjectKeyDeep(item, targetKey));
+    return asArray(node).some((item): boolean => hasObjectKeyDeep(item, targetKey));
   }
   const obj = node as JsonObj;
   if (targetKey in obj && obj[targetKey] !== undefined) {
     return true;
   }
-  return Object.values(obj).some((val) => hasObjectKeyDeep(val, targetKey));
+  return Object.values(obj).some((val): boolean => hasObjectKeyDeep(val, targetKey));
 }
 
 function collectFilterFeatures(doc: JsonObj): {
@@ -384,12 +388,11 @@ function collectFilterFeatures(doc: JsonObj): {
   multiSelectCount: number;
   unitFilterIds: Set<string>;
 } {
-  const filters = Array.isArray(doc.filters) ? doc.filters : [];
   let dynamicCount = 0;
   let searchableCount = 0;
   let multiSelectCount = 0;
   const unitFilterIds = new Set<string>();
-  for (const f of filters) {
+  for (const f of asArray(doc.filters)) {
     if (!isObj(f)) {
       continue;
     }
@@ -418,7 +421,7 @@ function evaluateStructureCaseChecks(
 ): void {
   if (req.requireQueryPagination) {
     const tableQueryPaged = components.some(
-      (c) =>
+      (c): boolean =>
         c.type === 'table' &&
         isObj(c.props) &&
         isObj(c.props.pagination) &&
@@ -431,27 +434,29 @@ function evaluateStructureCaseChecks(
   }
   if (req.minMetricCards) {
     checks.minMetricCards =
-      components.filter((c) => c.type === 'metricCard').length >= req.minMetricCards;
+      components.filter((c): boolean => c.type === 'metricCard').length >= req.minMetricCards;
   }
   if (req.minCharts) {
-    const charts = components.filter((c) => typeof c.type === 'string' && c.type.endsWith('Chart'));
+    const charts = components.filter(
+      (c): boolean => typeof c.type === 'string' && c.type.endsWith('Chart'),
+    );
     checks.minCharts = charts.length >= req.minCharts;
   }
   if (req.minTables) {
-    checks.minTables = components.filter((c) => c.type === 'table').length >= req.minTables;
+    checks.minTables = components.filter((c): boolean => c.type === 'table').length >= req.minTables;
   }
   if (req.preservedDataSources) {
     const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
-    checks.preservedDataSources = req.preservedDataSources.every((id) => id in dsMap);
+    checks.preservedDataSources = req.preservedDataSources.every((id): boolean => id in dsMap);
   }
   if (req.preservedSectionIds) {
     const secIds = new Set(
-      (Array.isArray(doc.sections) ? doc.sections : [])
+      asArray(doc.sections)
         .filter(isObj)
-        .map((s) => s.id)
+        .map((s): unknown => s.id)
         .filter((id): id is string => typeof id === 'string'),
     );
-    checks.preservedSectionIds = req.preservedSectionIds.every((id) => secIds.has(id));
+    checks.preservedSectionIds = req.preservedSectionIds.every((id): boolean => secIds.has(id));
   }
 }
 
@@ -464,7 +469,7 @@ function collectQueryFieldsFromSource(ds: JsonObj, out: Set<string>): void {
     }
   }
   const body = isObj(ds.source) && isObj(ds.source.query) ? ds.source.query.body : undefined;
-  const dslList = isObj(body) && Array.isArray(body.dsl_list) ? body.dsl_list : [];
+  const dslList = isObj(body) ? asArray(body.dsl_list) : [];
   for (const item of dslList) {
     if (!isObj(item)) {
       continue;
@@ -473,7 +478,7 @@ function collectQueryFieldsFromSource(ds: JsonObj, out: Set<string>): void {
       if (!Array.isArray(item[key])) {
         continue;
       }
-      for (const name of item[key]) {
+      for (const name of asArray(item[key])) {
         if (typeof name === 'string') {
           out.add(name);
         }
@@ -509,14 +514,13 @@ function collectTextNoticeContent(components: readonly JsonObj[]): string {
 }
 
 function hasFilterType(doc: JsonObj, filterType: string): boolean {
-  const filters = Array.isArray(doc.filters) ? doc.filters : [];
-  return filters.some((f) => isObj(f) && f.type === filterType);
+  return asArray(doc.filters).some((f): boolean => isObj(f) && f.type === filterType);
 }
 
 function hasDataSourceType(doc: JsonObj, sourceType: string): boolean {
   const dsMap = isObj(doc.dataSources) ? doc.dataSources : {};
   return Object.values(dsMap).some(
-    (ds) => isObj(ds) && isObj(ds.source) && ds.source.type === sourceType,
+    (ds): boolean => isObj(ds) && isObj(ds.source) && ds.source.type === sourceType,
   );
 }
 
@@ -537,11 +541,13 @@ function evaluateMetricFidelityChecks(
   }
   if (req.requiredNoticeKeywords && req.requiredNoticeKeywords.length > 0) {
     const noticeText = collectTextNoticeContent(components);
-    checks.noticeKeywords = req.requiredNoticeKeywords.every((kw) => noticeText.includes(kw));
+    checks.noticeKeywords = req.requiredNoticeKeywords.every((kw): boolean =>
+      noticeText.includes(kw),
+    );
   }
   if (req.requiredQueryFields && req.requiredQueryFields.length > 0) {
     const present = collectDocumentQueryFields(doc);
-    checks.requiredQueryFields = req.requiredQueryFields.every((f) => present.has(f));
+    checks.requiredQueryFields = req.requiredQueryFields.every((f): boolean => present.has(f));
   }
 }
 
@@ -556,33 +562,41 @@ const CRITICAL_WARNING_CODES = new Set([
 ]);
 
 function collectPrimaryHeaderIds(props: JsonObj): string[] {
-  const filterIds = Array.isArray(props.filterIds)
-    ? props.filterIds.filter((x): x is string => typeof x === 'string')
-    : [];
-  const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
+  const filterIds = asArray(props.filterIds).filter((x): x is string => typeof x === 'string');
+  const rows = asArray(props.filterRows);
   const moved = new Set<string>();
   for (const r of rows) {
     if (!isObj(r) || !Array.isArray(r.filterIds)) {
       continue;
     }
-    for (const id of r.filterIds) {
+    for (const id of asArray(r.filterIds)) {
       if (typeof id === 'string') {
         moved.add(id);
       }
     }
   }
-  return filterIds.filter((id) => !moved.has(id));
+  return filterIds.filter((id): boolean => !moved.has(id));
+}
+
+function isKeyRepBooleanFilter(
+  id: string,
+  def: JsonObj,
+  consumedInBindings: ReadonlySet<string>,
+): boolean {
+  if (def.type !== 'boolean') {
+    return false;
+  }
+  const label = typeof def.label === 'string' ? def.label : '';
+  return (
+    label.includes('重点国代') ||
+    /key[-_]?rep|key[-_]?only/i.test(id) ||
+    consumedInBindings.has(id)
+  );
 }
 
 function headerSlotRank(id: string, def: JsonObj, consumedInBindings: ReadonlySet<string>): number {
   const t = typeof def.type === 'string' ? def.type : '';
-  const label = typeof def.label === 'string' ? def.label : '';
-  if (
-    t === 'boolean' &&
-    (label.includes('重点国代') ||
-      /key[-_]?rep|key[-_]?only/i.test(id) ||
-      consumedInBindings.has(id))
-  ) {
+  if (isKeyRepBooleanFilter(id, def, consumedInBindings)) {
     return 0;
   }
   if (t === 'timeRange' || t === 'timePoint') {
@@ -596,7 +610,7 @@ function checkStrictHeaderOrder(
   components: readonly JsonObj[],
   consumedInBindings: ReadonlySet<string>,
 ): boolean {
-  const hdr = components.find((c) => c.type === 'iocHeader');
+  const hdr = components.find((c): boolean => c.type === 'iocHeader');
   if (!hdr || !isObj(hdr.props)) {
     return false;
   }
@@ -605,7 +619,7 @@ function checkStrictHeaderOrder(
     return false;
   }
   const fMap = new Map<string, JsonObj>();
-  for (const f of Array.isArray(doc.filters) ? doc.filters : []) {
+  for (const f of asArray(doc.filters)) {
     if (isObj(f) && typeof f.id === 'string') {
       fMap.set(f.id, f);
     }
@@ -625,15 +639,15 @@ function checkStrictHeaderOrder(
   return true;
 }
 
-function evaluateCaseChecks(
-  caseDef: RelayEvalCase,
-  doc: JsonObj,
-  components: readonly JsonObj[],
-  dsInfo: ReturnType<typeof inspectDataSources>,
-  filterFeat: ReturnType<typeof collectFilterFeatures>,
-  _hasFilterRows: boolean,
-  efficiency: EfficiencyMetrics,
-): Record<string, boolean> {
+function evaluateCaseChecks(params: {
+  caseDef: RelayEvalCase;
+  doc: JsonObj;
+  components: readonly JsonObj[];
+  dsInfo: ReturnType<typeof inspectDataSources>;
+  filterFeat: ReturnType<typeof collectFilterFeatures>;
+  efficiency: EfficiencyMetrics;
+}): Record<string, boolean> {
+  const { caseDef, doc, components, dsInfo, filterFeat, efficiency } = params;
   const req = caseDef.requirements;
   const checks: Record<string, boolean> = iocChecks(caseDef.id, doc, components);
   checks.minDynamicCandidates = filterFeat.dynamicCount >= req.minDynamicCandidateFilters;
@@ -647,7 +661,7 @@ function evaluateCaseChecks(
     checks.multiSelect = filterFeat.multiSelectCount >= 1;
   }
   if (req.requireFilterGroup) {
-    checks.filterGroup = components.some((c) => c.type === 'filterGroup');
+    checks.filterGroup = components.some((c): boolean => c.type === 'filterGroup');
   }
   if (req.requireVisibleWhen) {
     checks.visibleWhen = hasObjectKeyDeep(doc.sections, 'visibleWhen');
@@ -656,31 +670,40 @@ function evaluateCaseChecks(
     checks.usedPagePatch = efficiency.usedPagePatch;
   }
   if (req.requiredComponents && req.requiredComponents.length > 0) {
-    const present = new Set(components.map((c) => String(c.type)));
-    checks.requiredComponents = req.requiredComponents.every((t) => present.has(t));
+    const present = new Set(components.map((c): string => String(c.type)));
+    checks.requiredComponents = req.requiredComponents.every((t): boolean => present.has(t));
   }
   evaluateStructureCaseChecks(req, doc, components, dsInfo, checks);
   evaluateMetricFidelityChecks(req, doc, components, checks);
   return checks;
 }
 
-function computeQualityScore(
-  validation: ValidationSummary,
-  noInitial: boolean,
-  noInline: boolean,
-  headerLinkageRate: number,
-  dynamicCount: number,
-  minDynamic: number,
-  caseChecks: Record<string, boolean>,
-): number {
+function computeQualityScore(params: {
+  validation: ValidationSummary;
+  withoutInitial: boolean;
+  withoutInline: boolean;
+  headerLinkageRate: number;
+  dynamicCount: number;
+  minDynamic: number;
+  caseChecks: Record<string, boolean>;
+}): number {
+  const {
+    validation,
+    withoutInitial,
+    withoutInline,
+    headerLinkageRate,
+    dynamicCount,
+    minDynamic,
+    caseChecks,
+  } = params;
   let score = 0;
   if (validation.valid && validation.errorCount === 0) {
     score += 25;
   }
-  if (noInitial) {
+  if (withoutInitial) {
     score += 10;
   }
-  if (noInline) {
+  if (withoutInline) {
     score += 5;
   }
   score += Math.round(headerLinkageRate * 25);
@@ -689,11 +712,49 @@ function computeQualityScore(
   const checkVals = Object.values(caseChecks);
   const checkRate = checkVals.length > 0 ? checkVals.filter(Boolean).length / checkVals.length : 1;
   score += Math.round(checkRate * 15);
-  const criticalWarnings = validation.warningCodes.filter((c) =>
+  const criticalWarnings = validation.warningCodes.filter((c): boolean =>
     CRITICAL_WARNING_CODES.has(c),
   ).length;
   score -= criticalWarnings * 8;
   return Math.max(0, Math.min(100, score));
+}
+
+function emptyScoreResult(params: {
+  caseDef: RelayEvalCase;
+  packLabel: string;
+  validation: ValidationSummary;
+  efficiency: EfficiencyMetrics;
+  conversationId?: string;
+}): CaseEvalResult {
+  const { caseDef, packLabel, validation, efficiency, conversationId } = params;
+  return {
+    caseId: caseDef.id,
+    caseTitle: caseDef.title,
+    packLabel,
+    conversationId,
+    quality: {
+      outputPresent: false,
+      schemaValid: false,
+      errorCount: Math.max(1, validation.errorCount),
+      warningCount: validation.warningCount,
+      errorCodes: validation.errorCodes.length > 0 ? validation.errorCodes : ['OUTPUT_MISSING'],
+      warningCodes: validation.warningCodes,
+      noInitial: false,
+      noInline: false,
+      dataSourceCount: 0,
+      headerFilterCount: 0,
+      headerLinkedCount: 0,
+      headerLinkageRate: 0,
+      dynamicCandidateFilterCount: 0,
+      searchableFilterCount: 0,
+      multiSelectFilterCount: 0,
+      hasFilterRows: false,
+      querySourceFilterBindingAvg: 0,
+      caseChecks: {},
+      qualityScore: 0,
+    },
+    efficiency,
+  };
 }
 
 export function scoreCaseOutput(params: {
@@ -706,34 +767,13 @@ export function scoreCaseOutput(params: {
 }): CaseEvalResult {
   const { caseDef, packLabel, pageDoc, validation, efficiency, conversationId } = params;
   if (!pageDoc) {
-    return {
-      caseId: caseDef.id,
-      caseTitle: caseDef.title,
+    return emptyScoreResult({
+      caseDef,
       packLabel,
-      conversationId,
-      quality: {
-        outputPresent: false,
-        schemaValid: false,
-        errorCount: Math.max(1, validation.errorCount),
-        warningCount: validation.warningCount,
-        errorCodes: validation.errorCodes.length > 0 ? validation.errorCodes : ['OUTPUT_MISSING'],
-        warningCodes: validation.warningCodes,
-        noInitial: false,
-        noInline: false,
-        dataSourceCount: 0,
-        headerFilterCount: 0,
-        headerLinkedCount: 0,
-        headerLinkageRate: 0,
-        dynamicCandidateFilterCount: 0,
-        searchableFilterCount: 0,
-        multiSelectFilterCount: 0,
-        hasFilterRows: false,
-        querySourceFilterBindingAvg: 0,
-        caseChecks: {},
-        qualityScore: 0,
-      },
+      validation,
       efficiency,
-    };
+      conversationId,
+    });
   }
 
   const components: JsonObj[] = [];
@@ -741,35 +781,34 @@ export function scoreCaseOutput(params: {
   const { headerFilterIds, hasFilterRows } = collectHeaderFilterInfo(components);
   const dsInfo = inspectDataSources(pageDoc);
   const filterFeat = collectFilterFeatures(pageDoc);
-  const hasNoConsumerWarning = new Set(validation.warningCodes).has(
+  const hasMissingConsumerWarning = new Set(validation.warningCodes).has(
     'IOC_HEADER_FILTER_NO_CONSUMER',
   );
   const headerLinkedCount = headerFilterIds.filter(
-    (id) => dsInfo.consumedInBindings.has(id) || filterFeat.unitFilterIds.has(id),
+    (id): boolean => dsInfo.consumedInBindings.has(id) || filterFeat.unitFilterIds.has(id),
   ).length;
   const rawRate = headerFilterIds.length > 0 ? headerLinkedCount / headerFilterIds.length : 0;
-  const headerLinkageRate = hasNoConsumerWarning
+  const headerLinkageRate = hasMissingConsumerWarning
     ? Math.min(rawRate, 0.75)
     : Math.round(rawRate * 100) / 100;
 
-  const caseChecks = evaluateCaseChecks(
+  const caseChecks = evaluateCaseChecks({
     caseDef,
-    pageDoc,
+    doc: pageDoc,
     components,
     dsInfo,
     filterFeat,
-    hasFilterRows,
     efficiency,
-  );
-  const qualityScore = computeQualityScore(
+  });
+  const qualityScore = computeQualityScore({
     validation,
-    dsInfo.noInitial,
-    dsInfo.noInline,
+    withoutInitial: dsInfo.noInitial,
+    withoutInline: dsInfo.noInline,
     headerLinkageRate,
-    filterFeat.dynamicCount,
-    caseDef.requirements.minDynamicCandidateFilters,
+    dynamicCount: filterFeat.dynamicCount,
+    minDynamic: caseDef.requirements.minDynamicCandidateFilters,
     caseChecks,
-  );
+  });
 
   return {
     caseId: caseDef.id,
@@ -814,10 +853,10 @@ export function summarizePackResults(
       source: 'relay',
       model: 'unspecified',
       releaseId,
-      caseIds: cases.map((c) => c.caseId),
+      caseIds: cases.map((c): string => c.caseId),
       repeats: 1,
     },
-    cases.map((c) => {
+    cases.map((c): Attempt => {
       const run = relayRun(c, c.trial ?? 1);
       if (plan && plan.repeats > 1 && !c.conversationId) {
         run.checks.push({
@@ -833,19 +872,24 @@ export function summarizePackResults(
   );
   const n = Math.max(1, cases.length);
   const avgQualityScore =
-    Math.round((cases.reduce((s, c) => s + c.quality.qualityScore, 0) / n) * 10) / 10;
-  const passRate = Math.round((cases.filter((c) => c.quality.schemaValid).length / n) * 1000) / 10;
+    Math.round((cases.reduce((s, c): number => s + c.quality.qualityScore, 0) / n) * 10) / 10;
+  const passRate =
+    Math.round((cases.filter((c): boolean => c.quality.schemaValid).length / n) * 1000) / 10;
   const avgHeaderLinkageRate =
-    Math.round((cases.reduce((s, c) => s + c.quality.headerLinkageRate, 0) / n) * 1000) / 10;
+    Math.round((cases.reduce((s, c): number => s + c.quality.headerLinkageRate, 0) / n) * 1000) /
+    10;
   const totalDynamicCandidates = cases.reduce(
-    (s, c) => s + c.quality.dynamicCandidateFilterCount,
+    (s, c): number => s + c.quality.dynamicCandidateFilterCount,
     0,
   );
-  const totalToolCalls = cases.reduce((s, c) => s + c.efficiency.totalToolCalls, 0);
-  const totalValidateFailures = cases.reduce((s, c) => s + c.efficiency.validateFailures, 0);
-  const totalContentReads = cases.reduce((s, c) => s + c.efficiency.contentReadCalls, 0);
+  const totalToolCalls = cases.reduce((s, c): number => s + c.efficiency.totalToolCalls, 0);
+  const totalValidateFailures = cases.reduce(
+    (s, c): number => s + c.efficiency.validateFailures,
+    0,
+  );
+  const totalContentReads = cases.reduce((s, c): number => s + c.efficiency.contentReadCalls, 0);
   const avgWallClockSec =
-    Math.round((cases.reduce((s, c) => s + c.efficiency.wallClockSec, 0) / n) * 10) / 10;
+    Math.round((cases.reduce((s, c): number => s + c.efficiency.wallClockSec, 0) / n) * 10) / 10;
 
   return {
     packLabel,
@@ -882,9 +926,18 @@ export function renderComparisonReport(params: {
   ];
 
   for (const p of params.packs) {
-    lines.push(
-      `| \`${p.packLabel}\` | **${p.avgQualityScore}** | ${p.passRate}% | ${p.avgHeaderLinkageRate}% | ${p.totalDynamicCandidates} | ${p.totalToolCalls} | ${p.totalValidateFailures} | ${p.totalContentReads} | ${p.avgWallClockSec} |`,
-    );
+    const summaryCells = [
+      `\`${p.packLabel}\``,
+      `**${p.avgQualityScore}**`,
+      `${p.passRate}%`,
+      `${p.avgHeaderLinkageRate}%`,
+      String(p.totalDynamicCandidates),
+      String(p.totalToolCalls),
+      String(p.totalValidateFailures),
+      String(p.totalContentReads),
+      String(p.avgWallClockSec),
+    ];
+    lines.push(`| ${summaryCells.join(' | ')} |`);
   }
 
   appendTaskResults(lines, params.packs);
@@ -899,9 +952,20 @@ export function renderComparisonReport(params: {
       const q = c.quality;
       const e = c.efficiency;
       const warnStr = q.warningCodes.length > 0 ? q.warningCodes.join(', ') : '-';
-      lines.push(
-        `| \`${c.caseId}\` | \`${p.packLabel}\` | ${q.qualityScore} | ${q.schemaValid ? 'PASS' : 'FAIL'}/${q.errorCount}/${q.warningCount} | ${q.noInitial && q.noInline ? 'YES' : 'NO'} | ${q.dynamicCandidateFilterCount} | ${q.headerLinkedCount}/${q.headerFilterCount} | ${q.querySourceFilterBindingAvg} | ${e.totalToolCalls} (${e.contentReadCalls}/${e.validateFailures}) | ${e.wallClockSec} | ${warnStr} |`,
-      );
+      const detailCells = [
+        `\`${c.caseId}\``,
+        `\`${p.packLabel}\``,
+        String(q.qualityScore),
+        `${q.schemaValid ? 'PASS' : 'FAIL'}/${q.errorCount}/${q.warningCount}`,
+        q.noInitial && q.noInline ? 'YES' : 'NO',
+        String(q.dynamicCandidateFilterCount),
+        `${q.headerLinkedCount}/${q.headerFilterCount}`,
+        String(q.querySourceFilterBindingAvg),
+        `${e.totalToolCalls} (${e.contentReadCalls}/${e.validateFailures})`,
+        String(e.wallClockSec),
+        warnStr,
+      ];
+      lines.push(`| ${detailCells.join(' | ')} |`);
     }
   }
 
@@ -912,8 +976,8 @@ export function renderComparisonReport(params: {
         ? `[${c.packLabel}/${c.caseId}](conversation://${c.conversationId})`
         : `${c.packLabel}/${c.caseId}`;
       const failedChecks = Object.entries(c.quality.caseChecks)
-        .filter(([, ok]) => !ok)
-        .map(([k]) => k);
+        .filter(([, ok]): boolean => !ok)
+        .map(([k]): string => k);
       let detail: string;
       if (failedChecks.length > 0) {
         detail = `未满足项: \`${failedChecks.join(', ')}\``;
@@ -929,7 +993,7 @@ export function renderComparisonReport(params: {
   return `${lines.join('\n')}\n`;
 }
 
-function appendTaskResults(lines: string[], packs: PackEvalSummary[]) {
+function appendTaskResults(lines: string[], packs: PackEvalSummary[]): void {
   for (const p of packs) {
     const result =
       p.evaluation ??

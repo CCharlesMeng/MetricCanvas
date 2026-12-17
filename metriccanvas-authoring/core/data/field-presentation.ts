@@ -301,7 +301,10 @@ export function applyFieldPresentation(
     });
     const group = scaleGroup(field);
     const fmt = field.defaultFormat;
-    if (selected && group && fmt !== undefined && fmt in SCALE_ORDER) {
+    if (!selected || !group || fmt === undefined) {
+      continue;
+    }
+    if (fmt in SCALE_ORDER) {
       const list = chosen.get(group) ?? [];
       list.push(key);
       chosen.set(group, list);

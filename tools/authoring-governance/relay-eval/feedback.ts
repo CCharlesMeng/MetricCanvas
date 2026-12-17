@@ -24,12 +24,26 @@ export interface Feedback {
   evidence: Record<string, string>;
 }
 const files = ['tasks', 'runs', 'turns', 'checks'] as const;
-export const sha256 = (data: string): string => createHash('sha256').update(data).digest('hex');
+export function sha256(data: string): string {
+  return createHash('sha256').update(data).digest('hex');
+}
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
-const forbidden =
-  /https?:\/\/|(?:^|\s)(?:10|127|192\.168)\.\d+\.|\b\S+@\S+\.\w+|\b1[3-9]\d{9}\b|\b(?:bearer\s+|sk-|ghp_|github_pat_)|(?:password|api[_-]?key|token|cookie|secret)\s*[:=]/i;
-const restrictedKey =
-  /^(?:.*rows|initial|document|password|secret|credentials?|authorization|cookie|api[_-]?key|access[_-]?token|token|raw.*|private[_-]?key|systemPrompt|__proto__|constructor|prototype)$/i;
+const FORBIDDEN_PATTERNS = [
+  /https?:\/\/|(?:^|\s)(?:10|127|192\.168)\.\d+\./i,
+  /\b\S+@\S+\.\w+|\b1[3-9]\d{9}\b|\b(?:bearer\s+|sk-|ghp_|github_pat_)/i,
+  /(?:password|api[_-]?key|token|cookie|secret)\s*[:=]/i,
+];
+const RESTRICTED_KEY_PATTERNS = [
+  /^(?:.*rows|initial|document|password|secret|credentials?|authorization|cookie)$/i,
+  /^(?:api[_-]?key|access[_-]?token|token|raw.*|private[_-]?key|systemPrompt)$/i,
+  /^(?:__proto__|constructor|prototype)$/i,
+];
+function isForbiddenText(text: string): boolean {
+  return FORBIDDEN_PATTERNS.some((pattern): boolean => pattern.test(text));
+}
+function isRestrictedKey(key: string): boolean {
+  return RESTRICTED_KEY_PATTERNS.some((pattern): boolean => pattern.test(key));
+}
 function ensure(condition: unknown, reason: string): asserts condition {
   if (!condition) {
     throw new Error(reason);
@@ -39,16 +53,52 @@ function ensure(condition: unknown, reason: string): asserts condition {
 function scrub(value: unknown, depth = 0): void {
   ensure(depth < 24, 'excessive nesting');
   if (typeof value === 'string') {
-    ensure(!forbidden.test(value.normalize('NFKC')) && !value.includes('\0'), 'sensitive content');
-  } else if (value && typeof value === 'object') {
-    for (const [key, child] of Object.entries(value)) {
-      ensure(!restrictedKey.test(key) && !forbidden.test(key), 'restricted field');
-      scrub(child, depth + 1);
-    }
+    ensure(!isForbiddenText(value.normalize('NFKC')) && !value.includes('\0'), 'sensitive content');
+    return;
+  }
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    ensure(!isRestrictedKey(key) && !isForbiddenText(key), 'restricted field');
+    scrub(child, depth + 1);
   }
 }
-function parsed(text: string) {
-  let value: ReturnType<typeof JSON.parse>;
+interface ParsedManifest extends Record<string, unknown> {
+  format?: unknown;
+  redacted?: unknown;
+  files?: Record<string, string>;
+  batchId: string;
+  source: string;
+  combinationId?: string;
+  supersedes?: string;
+}
+
+interface ManualPayload extends Record<string, unknown> {
+  format?: unknown;
+  batchId: string;
+  combinationId?: string;
+  supersedes?: string;
+  taskId?: string;
+  runId?: string;
+  messages?: string[];
+  events?: RecordRow[];
+  source?: unknown;
+  sessionId?: string;
+  releaseId?: string;
+  status?: string;
+  goal?: string;
+  expected?: string;
+  actual?: string;
+  outcome?: string;
+  reason?: string;
+  userId?: string;
+  change?: string;
+  issueId?: string;
+}
+
+function parsed(text: string): Record<string, unknown> {
+  let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
@@ -56,7 +106,7 @@ function parsed(text: string) {
   }
   scrub(value);
   ensure(value && typeof value === 'object' && !Array.isArray(value), 'expected object');
-  return value;
+  return value as Record<string, unknown>;
 }
 
 function safeText(path: string): string {
@@ -90,16 +140,17 @@ function attachments(root: string, hashes: Record<string, string>): Record<strin
 
 function standard(root: string): Feedback {
   ensure(lstatSync(root).isDirectory(), 'invalid batch root');
-  const manifest = parsed(safeText(join(root, 'manifest.json')));
+  const manifest = parsed(safeText(join(root, 'manifest.json'))) as ParsedManifest;
   ensure(manifest.format === 'dashboard-feedback/1', 'unknown format');
   ensure(
     manifest.redacted === true && manifest.files && typeof manifest.files === 'object',
     'redaction or digest missing',
   );
-  const evidence = attachments(root, manifest.files);
+  const manifestFiles = manifest.files as Record<string, string>;
+  const evidence = attachments(root, manifestFiles);
   const allowed = new Set([...files.map((f): string => `${f}.jsonl`), ...Object.keys(evidence)]);
   ensure(
-    Object.keys(manifest.files).every((path): boolean => allowed.has(path)),
+    Object.keys(manifestFiles).every((path): boolean => allowed.has(path)),
     'unexpected attachment',
   );
   ensure(
@@ -111,11 +162,11 @@ function standard(root: string): Feedback {
   const read = (file: string): RecordRow[] => {
     const name = `${file}.jsonl`;
     const text = safeText(join(root, name));
-    ensure(sha256(text) === manifest.files[name], `digest mismatch: ${name}`);
+    ensure(sha256(text) === manifestFiles[name], `digest mismatch: ${name}`);
     return text
       .split(/\r?\n/)
       .filter((line): string => line.trim())
-      .map(parsed);
+      .map((line): RecordRow => parsed(line) as RecordRow);
   };
   const { batchId, source, combinationId, supersedes } = manifest;
   return {
@@ -132,7 +183,7 @@ function standard(root: string): Feedback {
 }
 
 export function manual(text: string): Feedback {
-  const m = parsed(text);
+  const m = parsed(text) as ManualPayload;
   ensure(m.format === 'dashboard-manual/1', 'unknown manual format');
   const { batchId, combinationId, supersedes } = m;
   const taskId = m.taskId ?? batchId;
@@ -143,9 +194,9 @@ export function manual(text: string): Feedback {
     'invalid dialogue',
   );
   ensure(Array.isArray(m.events ?? []), 'invalid events');
-  const task = manualTask(m, taskId);
-  const turns = messages.map((message, i) => ({ runId, turnId: String(i + 1), message }));
-  const checks = (m.events ?? []).map((event: RecordRow, i: number) => ({
+  const task = manualTask(m as RecordRow, taskId);
+  const turns = messages.map((message, i): RecordRow => ({ runId, turnId: String(i + 1), message }));
+  const checks = (m.events ?? []).map((event: RecordRow, i: number): RecordRow => ({
     ...event,
     runId,
     checkId: `event-${i + 1}`,
@@ -256,7 +307,7 @@ function validateReferences(batch: Feedback): void {
 }
 
 function canonical(value: unknown): string {
-  return JSON.stringify(value, (_, v) =>
+  return JSON.stringify(value, (_key: string, v: unknown): unknown =>
     v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]): number => a.localeCompare(b)))
       : v,
@@ -282,6 +333,24 @@ function detectConflict(history: Feedback[], batch: Feedback): void {
   }
 }
 
+function readLedgerFeedback(text: string): Feedback {
+  const raw = parsed(text);
+  return {
+    batchId: typeof raw.batchId === 'string' ? raw.batchId : '',
+    source: typeof raw.source === 'string' ? raw.source : '',
+    ...(typeof raw.combinationId === 'string' ? { combinationId: raw.combinationId } : {}),
+    ...(typeof raw.supersedes === 'string' ? { supersedes: raw.supersedes } : {}),
+    tasks: Array.isArray(raw.tasks) ? (raw.tasks as RecordRow[]) : [],
+    runs: Array.isArray(raw.runs) ? (raw.runs as RecordRow[]) : [],
+    turns: Array.isArray(raw.turns) ? (raw.turns as RecordRow[]) : [],
+    checks: Array.isArray(raw.checks) ? (raw.checks as RecordRow[]) : [],
+    evidence:
+      raw.evidence && typeof raw.evidence === 'object' && !Array.isArray(raw.evidence)
+        ? (raw.evidence as Record<string, string>)
+        : {},
+  };
+}
+
 export function importFeedback(path: string, ledger: string): { batch: Feedback; duplicate: boolean } {
   const batch = lstatSync(path).isDirectory() ? standard(path) : manual(safeText(path));
   validate(batch);
@@ -292,7 +361,7 @@ export function importFeedback(path: string, ledger: string): { batch: Feedback;
   try {
     const history: Feedback[] = readdirSync(ledger)
       .filter((n): boolean => /^[a-f0-9]{64}\.json$/.test(n))
-      .map((n) => parsed(safeText(join(ledger, n))));
+      .map((n): Feedback => readLedgerFeedback(safeText(join(ledger, n))));
     const existing = history.find((b): boolean => b.batchId === batch.batchId);
     if (existing) {
       ensure(canonical(existing) === canonical(batch), 'batch conflict');
@@ -309,7 +378,7 @@ export function importFeedback(path: string, ledger: string): { batch: Feedback;
   }
 }
 
-function manualTask(m: RecordRow, taskId: string) {
+function manualTask(m: RecordRow, taskId: string): RecordRow {
   return {
     taskId,
     goal: m.goal ?? '',

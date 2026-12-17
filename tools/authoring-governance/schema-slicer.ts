@@ -323,6 +323,100 @@ function buildSpecToolSchema(
   };
 }
 
+function canonicalExecutionDefinition(): Record<string, unknown> {
+  return {
+    type: 'object',
+    description: '规范形态：由调用方整理为标准化 rows / totalCount / capturedAt。',
+    additionalProperties: false,
+    required: ['rows'],
+    properties: {
+      rows: {
+        type: 'array',
+        items: { type: 'object' },
+        description: '查询返回的结果行数组，键为 DQE 输出字段名。',
+      },
+      totalCount: {
+        type: ['integer', 'null'],
+        minimum: 0,
+        description: '完整匹配总行数；未知时传 null。',
+      },
+      capturedAt: {
+        type: ['string', 'null'],
+        description: 'ISO-8601 采集时间戳；未知时传 null。',
+      },
+    },
+  };
+}
+
+function rawDqeExecutionDefinition(): Record<string, unknown> {
+  return {
+    type: 'object',
+    description:
+      'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键；禁止与 rows/totalCount 混传。',
+    additionalProperties: true,
+    required: ['data'],
+    not: { anyOf: [{ required: ['rows'] }, { required: ['totalCount'] }] },
+    properties: {
+      code: {
+        type: 'string',
+        description: 'DQE 单项执行状态码，成功时为 "SUCCESS"；非 SUCCESS 将被显式拒绝。',
+      },
+      retDesc: {
+        type: ['string', 'null'],
+        description: 'DQE 错误或提示描述，可选。',
+      },
+      data: {
+        type: 'array',
+        items: { type: 'object' },
+        description: 'DQE 原始数据行数组。',
+      },
+      total_count: {
+        type: ['integer', 'null'],
+        minimum: 0,
+        description: 'DQE 原始总行数，可选。',
+      },
+      dqe: {
+        type: ['object', 'null'],
+        description: 'DQE 执行元信息（如 SQL、耗时、回显维度/指标等），可选。',
+      },
+      capturedAt: {
+        type: ['string', 'null'],
+        description: '可选 ISO-8601 采集时间戳。',
+      },
+    },
+  };
+}
+
+function executionsToolExamples(): unknown[] {
+  return [
+    [
+      {
+        rows: [
+          { 区域: '华东', Tokens请求量: 125000 },
+          { 区域: '华南', Tokens请求量: 98400 },
+        ],
+        totalCount: 2,
+        capturedAt: '2026-09-02T00:00:01.000Z',
+      },
+    ],
+    [
+      {
+        code: 'SUCCESS',
+        data: [
+          { 区域: '华东', Tokens请求量: 125000 },
+          { 区域: '华南', Tokens请求量: 98400 },
+        ],
+        total_count: 2,
+        dqe: {
+          output_dims: ['区域'],
+          output_metrics: ['Tokens请求量'],
+          cost_ms: 42,
+        },
+      },
+    ],
+  ];
+}
+
 function buildExecutionsToolSchema(profile: AuthoringProfile): Record<string, unknown> {
   return {
     format: 'metriccanvas-tool-schema/1',
@@ -338,92 +432,10 @@ function buildExecutionsToolSchema(profile: AuthoringProfile): Record<string, un
       oneOf: [{ $ref: '#/$defs/canonicalExecution' }, { $ref: '#/$defs/rawDqeExecution' }],
     },
     $defs: {
-      canonicalExecution: {
-        type: 'object',
-        description: '规范形态：由调用方整理为标准化 rows / totalCount / capturedAt。',
-        additionalProperties: false,
-        required: ['rows'],
-        properties: {
-          rows: {
-            type: 'array',
-            items: { type: 'object' },
-            description: '查询返回的结果行数组，键为 DQE 输出字段名。',
-          },
-          totalCount: {
-            type: ['integer', 'null'],
-            minimum: 0,
-            description: '完整匹配总行数；未知时传 null。',
-          },
-          capturedAt: {
-            type: ['string', 'null'],
-            description: 'ISO-8601 采集时间戳；未知时传 null。',
-          },
-        },
-      },
-      rawDqeExecution: {
-        type: 'object',
-        description:
-          'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键；禁止与 rows/totalCount 混传。',
-        additionalProperties: true,
-        required: ['data'],
-        not: { anyOf: [{ required: ['rows'] }, { required: ['totalCount'] }] },
-        properties: {
-          code: {
-            type: 'string',
-            description: 'DQE 单项执行状态码，成功时为 "SUCCESS"；非 SUCCESS 将被显式拒绝。',
-          },
-          retDesc: {
-            type: ['string', 'null'],
-            description: 'DQE 错误或提示描述，可选。',
-          },
-          data: {
-            type: 'array',
-            items: { type: 'object' },
-            description: 'DQE 原始数据行数组。',
-          },
-          total_count: {
-            type: ['integer', 'null'],
-            minimum: 0,
-            description: 'DQE 原始总行数，可选。',
-          },
-          dqe: {
-            type: ['object', 'null'],
-            description: 'DQE 执行元信息（如 SQL、耗时、回显维度/指标等），可选。',
-          },
-          capturedAt: {
-            type: ['string', 'null'],
-            description: '可选 ISO-8601 采集时间戳。',
-          },
-        },
-      },
+      canonicalExecution: canonicalExecutionDefinition(),
+      rawDqeExecution: rawDqeExecutionDefinition(),
     },
-    examples: [
-      [
-        {
-          rows: [
-            { 区域: '华东', Tokens请求量: 125000 },
-            { 区域: '华南', Tokens请求量: 98400 },
-          ],
-          totalCount: 2,
-          capturedAt: '2026-09-02T00:00:01.000Z',
-        },
-      ],
-      [
-        {
-          code: 'SUCCESS',
-          data: [
-            { 区域: '华东', Tokens请求量: 125000 },
-            { 区域: '华南', Tokens请求量: 98400 },
-          ],
-          total_count: 2,
-          dqe: {
-            output_dims: ['区域'],
-            output_metrics: ['Tokens请求量'],
-            cost_ms: 42,
-          },
-        },
-      ],
-    ],
+    examples: executionsToolExamples(),
   };
 }
 
@@ -449,26 +461,28 @@ export function writeProfileSchemaSlices(
   const { sliceDefs, defOwner } = assignDefinitionsToSlices(definitions);
   const componentTypes = [...collectComponentSliceDefs(definitions).keys()].sort();
 
-  let maxSliceBytes = 0;
-  let totalBytes = 0;
-  let sliceCount = 0;
-  const advisories: string[] = [];
+  const stats = {
+    sliceCount: 0,
+    totalBytes: 0,
+    maxSliceBytes: 0,
+    advisories: [] as string[],
+  };
 
   const emitSlice = (sliceKey: string, payload: Record<string, unknown>): void => {
     const serialized = `${canonicalizeJson(payload)}\n`;
     const byteLen = Buffer.byteLength(serialized, 'utf8');
     if (byteLen > ADVISORY_SCHEMA_SLICE_BYTES) {
-      advisories.push(
+      stats.advisories.push(
         `SCHEMA_SLICE_SIZE_ADVISORY(${profile}:${sliceKey}): ${byteLen} > ${ADVISORY_SCHEMA_SLICE_BYTES}`,
       );
     }
     const targetPath = join(contentDir, 'schemas', `${sliceKey}.json`);
     mkdirSync(dirname(targetPath), { recursive: true });
     writeFileSync(targetPath, serialized);
-    sliceCount += 1;
-    totalBytes += byteLen;
-    if (byteLen > maxSliceBytes) {
-      maxSliceBytes = byteLen;
+    stats.sliceCount += 1;
+    stats.totalBytes += byteLen;
+    if (byteLen > stats.maxSliceBytes) {
+      stats.maxSliceBytes = byteLen;
     }
   };
 
@@ -508,11 +522,11 @@ export function writeProfileSchemaSlices(
   }
 
   return {
-    sliceCount,
-    maxSliceBytes,
-    totalBytes,
+    sliceCount: stats.sliceCount,
+    maxSliceBytes: stats.maxSliceBytes,
+    totalBytes: stats.totalBytes,
     coveredRootProps: Object.keys(rootProps).length,
     coveredDefinitions: defOwner.size,
-    advisories,
+    advisories: stats.advisories,
   };
 }

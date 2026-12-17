@@ -305,16 +305,19 @@ function runPageLint(input: Record<string, unknown>): OperationReceipt {
   };
 }
 
+function isValidTableScaffoldInput(kind: unknown, pageId: unknown, title: unknown): boolean {
+  if (typeof kind !== 'string' || !VALID_SCAFFOLD_KINDS.has(kind as TableScaffoldKind)) {
+    return false;
+  }
+  if (typeof pageId !== 'string' || !pageId.trim()) {
+    return false;
+  }
+  return typeof title === 'string' && Boolean(title.trim());
+}
+
 function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
   const { kind, pageId, title } = input;
-  if (
-    typeof kind !== 'string' ||
-    !VALID_SCAFFOLD_KINDS.has(kind as TableScaffoldKind) ||
-    typeof pageId !== 'string' ||
-    !pageId.trim() ||
-    typeof title !== 'string' ||
-    !title.trim()
-  ) {
+  if (!isValidTableScaffoldInput(kind, pageId, title)) {
     return {
       status: 'error',
       data: {},
@@ -322,8 +325,10 @@ function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
         {
           code: 'INVALID_REQUEST',
           path: '/',
-          message:
-            'kind must be one of multi-metric-paged-join | multi-metric-record-join | multi-object-paged-union | pinned-summary, and pageId/title must be non-empty strings',
+          message: [
+            'kind must be one of multi-metric-paged-join | multi-metric-record-join | ',
+            'multi-object-paged-union | pinned-summary, and pageId/title must be non-empty strings',
+          ].join(''),
         },
       ],
     };

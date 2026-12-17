@@ -24,9 +24,7 @@ export async function runPackModel(pack, task, transport, limit = 6) {
   const messages = [
     {
       role: 'system',
-      content:
-        guides.join('\n') +
-        '\nReply with JSON {operation,input} or {document}. No save or publish.',
+      content: `${guides.join('\n')}\nReply with JSON {operation,input} or {document}. No save or publish.`,
     },
     {
       role: 'user',

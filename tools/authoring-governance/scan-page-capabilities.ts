@@ -50,7 +50,9 @@ function collectJsonFiles(rootDir: string, prefix = ''): string[] {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       files.push(...collectJsonFiles(join(rootDir, entry.name), rel));
-    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      continue;
+    }
+    if (entry.isFile() && entry.name.endsWith('.json')) {
       files.push(rel);
     }
   }

@@ -29,6 +29,165 @@ export const ALL_DASHBOARD_COMPONENTS = [
   'button',
 ] as const;
 
+function buildBench06DataSources(): Record<string, unknown> {
+  return {
+    'ops-kpi': {
+      fields: {
+        'online-rate': {
+          type: 'number',
+          role: 'measure',
+          unit: '%',
+          label: '站点在线率',
+          defaultFormat: 'percent-1',
+          queryField: '站点在线率',
+        },
+        'alarm-count': {
+          type: 'number',
+          role: 'measure',
+          unit: '次',
+          label: '重大告警数',
+          defaultFormat: 'number-0',
+          queryField: '重大告警数',
+        },
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
+          },
+          body: {
+            dsl_list: [
+              {
+                output_dims: [],
+                output_metrics: ['站点在线率', '重大告警数'],
+                filter: { dims: [], metrics: [] },
+              },
+            ],
+          },
+        },
+      },
+    },
+    'site-list': {
+      fields: {
+        'site-name': {
+          type: 'string',
+          role: 'dimension',
+          nullable: false,
+          label: '站点名称',
+          queryField: '站点名称',
+        },
+        'online-rate': {
+          type: 'number',
+          role: 'measure',
+          unit: '%',
+          label: '站点在线率',
+          defaultFormat: 'percent-1',
+          queryField: '站点在线率',
+        },
+        'alarm-count': {
+          type: 'number',
+          role: 'measure',
+          unit: '次',
+          label: '重大告警数',
+          defaultFormat: 'number-0',
+          queryField: '重大告警数',
+        },
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
+          },
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['站点名称'],
+                output_metrics: ['站点在线率', '重大告警数'],
+                filter: { dims: [], metrics: [] },
+                order: { order_by_field: '重大告警数', type: 'desc' },
+              },
+            ],
+          },
+        },
+      },
+    },
+  };
+}
+
+function buildBench06Sections(): unknown[] {
+  return [
+    {
+      id: 'header-sec',
+      container: 'plain',
+      components: [
+        {
+          id: 'ops-header',
+          type: 'iocHeader',
+          layout: { span: 12 },
+          props: {
+            identity: { title: '能源站点运维监控看板' },
+            filterIds: ['period'],
+            presentation: { layout: 'inline', collapse: 'none' },
+          },
+        },
+      ],
+    },
+    {
+      id: 'kpi-sec',
+      container: 'plain',
+      components: [
+        {
+          id: 'kpi-online',
+          type: 'metricCard',
+          layout: { span: 6 },
+          data: { main: 'ops-kpi' },
+          props: {
+            title: '站点在线率',
+            rows: [{ valueField: 'online-rate', label: '站点在线率' }],
+          },
+        },
+        {
+          id: 'kpi-alarm',
+          type: 'metricCard',
+          layout: { span: 6 },
+          data: { main: 'ops-kpi' },
+          props: {
+            title: '重大告警数',
+            rows: [{ valueField: 'alarm-count', label: '重大告警数' }],
+          },
+        },
+      ],
+    },
+    {
+      id: 'site-table-sec',
+      container: 'card',
+      components: [
+        {
+          id: 'site-table',
+          type: 'table',
+          layout: { span: 12 },
+          data: { main: 'site-list' },
+          props: {
+            title: '站点运维明细',
+            rowKey: 'site-name',
+            columns: [
+              { field: 'site-name', title: '站点名称' },
+              { field: 'online-rate', title: '站点在线率', sortable: true },
+              { field: 'alarm-count', title: '重大告警数', sortable: true },
+            ],
+          },
+        },
+      ],
+    },
+  ];
+}
+
 function buildBench06SeedPage(): Record<string, unknown> {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -49,159 +208,8 @@ function buildBench06SeedPage(): Record<string, unknown> {
         default: { mode: 'month' },
       },
     ],
-    dataSources: {
-      'ops-kpi': {
-        fields: {
-          'online-rate': {
-            type: 'number',
-            role: 'measure',
-            unit: '%',
-            label: '站点在线率',
-            defaultFormat: 'percent-1',
-            queryField: '站点在线率',
-          },
-          'alarm-count': {
-            type: 'number',
-            role: 'measure',
-            unit: '次',
-            label: '重大告警数',
-            defaultFormat: 'number-0',
-            queryField: '重大告警数',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['站点在线率', '重大告警数'],
-                  filter: { dims: [], metrics: [] },
-                },
-              ],
-            },
-          },
-        },
-      },
-      'site-list': {
-        fields: {
-          'site-name': {
-            type: 'string',
-            role: 'dimension',
-            nullable: false,
-            label: '站点名称',
-            queryField: '站点名称',
-          },
-          'online-rate': {
-            type: 'number',
-            role: 'measure',
-            unit: '%',
-            label: '站点在线率',
-            defaultFormat: 'percent-1',
-            queryField: '站点在线率',
-          },
-          'alarm-count': {
-            type: 'number',
-            role: 'measure',
-            unit: '次',
-            label: '重大告警数',
-            defaultFormat: 'number-0',
-            queryField: '重大告警数',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              period: { target: 'time', queryField: '统计月份', valueFormat: 'iso' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['站点名称'],
-                  output_metrics: ['站点在线率', '重大告警数'],
-                  filter: { dims: [], metrics: [] },
-                  order: { order_by_field: '重大告警数', type: 'desc' },
-                },
-              ],
-            },
-          },
-        },
-      },
-    },
-    sections: [
-      {
-        id: 'header-sec',
-        container: 'plain',
-        components: [
-          {
-            id: 'ops-header',
-            type: 'iocHeader',
-            layout: { span: 12 },
-            props: {
-              identity: { title: '能源站点运维监控看板' },
-              filterIds: ['period'],
-              presentation: { layout: 'inline', collapse: 'none' },
-            },
-          },
-        ],
-      },
-      {
-        id: 'kpi-sec',
-        container: 'plain',
-        components: [
-          {
-            id: 'kpi-online',
-            type: 'metricCard',
-            layout: { span: 6 },
-            data: { main: 'ops-kpi' },
-            props: {
-              title: '站点在线率',
-              rows: [{ valueField: 'online-rate', label: '站点在线率' }],
-            },
-          },
-          {
-            id: 'kpi-alarm',
-            type: 'metricCard',
-            layout: { span: 6 },
-            data: { main: 'ops-kpi' },
-            props: {
-              title: '重大告警数',
-              rows: [{ valueField: 'alarm-count', label: '重大告警数' }],
-            },
-          },
-        ],
-      },
-      {
-        id: 'site-table-sec',
-        container: 'card',
-        components: [
-          {
-            id: 'site-table',
-            type: 'table',
-            layout: { span: 12 },
-            data: { main: 'site-list' },
-            props: {
-              title: '站点运维明细',
-              rowKey: 'site-name',
-              columns: [
-                { field: 'site-name', title: '站点名称' },
-                { field: 'online-rate', title: '站点在线率', sortable: true },
-                { field: 'alarm-count', title: '重大告警数', sortable: true },
-              ],
-            },
-          },
-        ],
-      },
-    ],
+    dataSources: buildBench06DataSources(),
+    sections: buildBench06Sections(),
   };
 }
 
@@ -535,7 +543,11 @@ export const DASHBOARD_FULL_BENCHMARK: readonly RelayEvalCase[] = [
       '1. 接收 URL 传入的客户名称参数（customer-name），页头支持自动返回上级页面，并在页头标题/上下文中体现当前客户，页头包含「统计期间（按月）」筛选。',
       '2. 顶部 2 张核心指标卡（年度消费额、工单满意度），点击第 1 张卡片自动切到下方「消费趋势与对比」页签，点击第 2 张卡片自动切到下方「工单明细」页签。',
       '3. 下方使用多页签容器（tabContainer）：',
-      '   - 页签 1（消费趋势与对比）：内嵌一张组合卡片（compositeCard），卡片工具栏配一个卡内筛选切换（filterGroup，在「全量云服务 / 核心自研服务」间切换），下方展示各云服务消费额柱状图，并画一条 500 万元的目标基线；当切到「核心自研服务」时展示一行条件提示文本（visibleWhen）。',
+      [
+        '   - 页签 1（消费趋势与对比）：内嵌一张组合卡片（compositeCard），卡片工具栏配一个卡内筛选切换',
+        '（filterGroup，在「全量云服务 / 核心自研服务」间切换），下方展示各云服务消费额柱状图，',
+        '并画一条 500 万元的目标基线；当切到「核心自研服务」时展示一行条件提示文本（visibleWhen）。',
+      ].join(''),
       '   - 页签 2（工单明细）：展示该客户的工单明细表（工单号、服务类型、响应时长、满意度）。',
       '4. 零静态初始数据，所有查询正确绑定 URL 客户参数及筛选条件。',
     ].join('\n'),

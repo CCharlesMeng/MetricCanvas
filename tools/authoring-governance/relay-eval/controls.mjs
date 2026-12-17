@@ -1,3 +1,14 @@
+function buildAreaFilter() {
+  return {
+    type: 'dimension',
+    id: 'area',
+    dimension: 'region-dept-name',
+    label: '区域',
+    default: ['华东'],
+    options: ['华东', '其他'].map((value) => ({ value, label: value })),
+  };
+}
+
 // Only the script arm receives these reference-based controls.
 export function opportunityPage(seed, negative = false) {
   const doc = structuredClone(seed);
@@ -7,14 +18,7 @@ export function opportunityPage(seed, negative = false) {
   ids.splice(0, 2, 'key-office', 'mtime');
   const bindings = source.query.filterBindings;
   bindings['key-office'] = { target: 'boolean', queryField: 'is_key_office', whenTrue: ['是'] };
-  const region = {
-    type: 'dimension',
-    id: 'area',
-    dimension: 'region-dept-name',
-    label: '区域',
-    default: ['华东'],
-    options: ['华东', '其他'].map((value) => ({ value, label: value })),
-  };
+  const region = buildAreaFilter();
   ids[ids.indexOf('region')] = 'area';
   delete bindings.region;
   bindings.area = { target: 'dimension', queryField: 'region_dept_name' };
@@ -22,7 +26,7 @@ export function opportunityPage(seed, negative = false) {
   for (const f of doc.filters) {
     delete f.dependsOn;
     if (f.type === 'dimension') {
-      f.emptyLabel = '全部' + f.label;
+      f.emptyLabel = `全部${f.label}`;
     }
     if (f.type === 'dimension' && !f.options) {
       f.options = [{ value: 'sample', label: '示例' }];

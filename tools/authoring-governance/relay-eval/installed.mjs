@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parsePage, versionPolicy } from '../../../packages/page/src/index.ts';
 
-export const digest = (value) => createHash('sha256').update(value).digest('hex');
+export function digest(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
 function cli(path, args, input) {
@@ -17,7 +19,7 @@ function cli(path, args, input) {
     cwd: resolve(path, '..'),
   });
   if (![0, 2].includes(proc.status)) {
-    throw new Error('Pack command failed: ' + args.join(' '));
+    throw new Error(`Pack command failed: ${args.join(' ')}`);
   }
   return JSON.parse(proc.stdout);
 }
@@ -61,7 +63,7 @@ export function installed(packDir, installedDir) {
     dirty: manifest.sourceWorktreeDirty,
   };
   const invoke = (op, input) => {
-    const requestId = 'edd-' + op;
+    const requestId = `edd-${op}`;
     const response = cli(profiles.dashboard.executable, ['invoke', op], {
       format: 'metriccanvas-mc-request/1',
       requestId,
@@ -72,7 +74,7 @@ export function installed(packDir, installedDir) {
       response.requestId !== requestId ||
       !Array.isArray(response.diagnostics)
     ) {
-      throw new Error('Envelope mismatch: ' + op);
+      throw new Error(`Envelope mismatch: ${op}`);
     }
     return response;
   };
@@ -80,25 +82,25 @@ export function installed(packDir, installedDir) {
 }
 
 function documentKeys(root) {
-  const text =
-    readFileSync(join(root, 'mc-content.md'), 'utf8') +
-    '\n' +
-    readFileSync(join(root, 'mc-tools.md'), 'utf8');
+  const text = `${readFileSync(join(root, 'mc-content.md'), 'utf8')}\n${readFileSync(join(root, 'mc-tools.md'), 'utf8')}`;
   const result = [];
-  for (const [, topic, key] of text.matchAll(
-    /`(schemas|patterns|components|specs|workflows|examples)\/([\w/-]+)(?:\.md)?`/g,
+  for (const match of text.matchAll(
+    /`(?<topic>schemas|patterns|components|specs|workflows|examples)\/(?<key>[\w/-]+)(?:\.md)?`/g,
   )) {
-    result.push([topic, key]);
+    result.push([match.groups.topic, match.groups.key]);
   }
-  for (const [, topic, key] of text.matchAll(/"topic":\s*"(\w+)",\s*"key":\s*"([\w/-]+)"/g)) {
-    if (topic !== 'index') {
-      result.push([topic, key]);
+  for (const match of text.matchAll(/"topic":\s*"(?<topic>\w+)",\s*"key":\s*"(?<key>[\w/-]+)"/g)) {
+    if (match.groups.topic !== 'index') {
+      result.push([match.groups.topic, match.groups.key]);
     }
   }
-  for (const [, key] of text.split('# MC 纯 JS')[0].matchAll(/`([a-z][a-z0-9-]+-[a-z0-9-]+)`/g)) {
+  for (const match of text.split('# MC 纯 JS')[0].matchAll(/`(?<key>[a-z][a-z0-9-]+-[a-z0-9-]+)`/g)) {
+    const key = match.groups.key;
     if (key.startsWith('golden-')) {
       result.push(['examples', key]);
-    } else if (
+      continue;
+    }
+    if (
       [
         'filters-and-params',
         'formats-and-conditions',
@@ -107,7 +109,9 @@ function documentKeys(root) {
       ].includes(key)
     ) {
       result.push(['specs', key]);
-    } else if (!['check-release', 'self-test'].includes(key)) {
+      continue;
+    }
+    if (!['check-release', 'self-test'].includes(key)) {
       result.push(['patterns', key]);
     }
   }

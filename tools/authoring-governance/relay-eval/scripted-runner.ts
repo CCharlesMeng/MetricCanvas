@@ -81,7 +81,9 @@ function scanCardSizes(contentDir: string): { maxBytes: number; overLimit: strin
       const abs = join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(abs);
-      } else if (entry.isFile() && entry.name.endsWith('.md')) {
+        continue;
+      }
+      if (entry.isFile() && entry.name.endsWith('.md')) {
         const size = statSync(abs).size;
         if (size > maxBytes) {
           maxBytes = size;
@@ -96,9 +98,13 @@ function scanCardSizes(contentDir: string): { maxBytes: number; overLimit: strin
   return { maxBytes, overLimit };
 }
 
+function asArray(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
 function extractWarningCodes(parsed: Record<string, unknown>): string[] {
   const data = (parsed.data ?? {}) as Record<string, unknown>;
-  const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+  const warnings = asArray(data.warnings);
   const codes: string[] = [];
   for (const w of warnings) {
     if (w && typeof w === 'object' && typeof (w as Record<string, unknown>).code === 'string') {
@@ -110,8 +116,8 @@ function extractWarningCodes(parsed: Record<string, unknown>): string[] {
 
 function extractErrorCodes(parsed: Record<string, unknown>): string[] {
   const data = (parsed.data ?? {}) as Record<string, unknown>;
-  const errors = Array.isArray(data.errors) ? data.errors : [];
-  const diagnostics = Array.isArray(parsed.diagnostics) ? parsed.diagnostics : [];
+  const errors = asArray(data.errors);
+  const diagnostics = asArray(parsed.diagnostics);
   const codes: string[] = [];
   for (const item of [...errors, ...diagnostics]) {
     if (
@@ -286,9 +292,9 @@ export function runScriptedEval(packLabel: string, packPath: string): ScriptedPa
     const cliPath = join(workDir, 'mc-tools/cli.mjs');
     const cr = runCli(cliPath, ['check-release']);
     const st = runCli(cliPath, ['self-test']);
-    const checks = Array.isArray(st.parsed.checks) ? st.parsed.checks : [];
+    const checks = asArray(st.parsed.checks);
     const passedChecks = checks.filter(
-      (c) => c && typeof c === 'object' && (c as Record<string, unknown>).passed,
+      (c): boolean => Boolean(c && typeof c === 'object' && (c as Record<string, unknown>).passed),
     ).length;
     const { maxBytes, overLimit } = scanCardSizes(join(workDir, 'mc-content'));
     const probes = runOperatorProbes(cliPath);
