@@ -91,18 +91,16 @@ export interface DictionaryValueFormat {
 }
 export type ValueFormat = ValueFormatPreset | TimeValueFormat | DictionaryValueFormat;
 
-export function isTimeValueFormat(format: ValueFormat | undefined): format is TimeValueFormat {
+export function isTimeValueFormat(format?: ValueFormat): format is TimeValueFormat {
   return typeof format === 'object' && format !== null && format.type === 'time';
 }
 
-export function isDictionaryValueFormat(
-  format: ValueFormat | undefined,
-): format is DictionaryValueFormat {
+export function isDictionaryValueFormat(format?: ValueFormat): format is DictionaryValueFormat {
   return typeof format === 'object' && format !== null && format.type === 'dictionary';
 }
 
 /** 金额格式的静态货币语义；展示、选择投影与校验共用。 */
-export function moneyFormatCurrency(format: ValueFormat | undefined): 'CNY' | 'USD' | undefined {
+export function moneyFormatCurrency(format?: ValueFormat): 'CNY' | 'USD' | undefined {
   switch (format) {
     case 'cny-adaptive':
     case 'cny-adaptive-trimmed':
@@ -117,7 +115,7 @@ export function moneyFormatCurrency(format: ValueFormat | undefined): 'CNY' | 'U
 }
 
 export function moneyFormatMatchesCurrency(
-  format: ValueFormat | undefined,
+  format: Partial<Record<'value', ValueFormat>>['value'],
   currency: 'CNY' | 'USD',
 ): boolean {
   const expected = moneyFormatCurrency(format);

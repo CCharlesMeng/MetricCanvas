@@ -15,11 +15,11 @@ const regionDeptPageUrl =
   '/pages/business-result-metrics?region=华东地区部&region.level=region-dept';
 const regionDepts = ['华东地区部', '华北地区部', '华南地区部'];
 
-type Query = {
+interface Query {
   output_dims: string[];
   output_metrics: string[];
   filter: { time?: { period: string; start?: string } };
-};
+}
 
 function gate(blocked: boolean): { ready: Promise<void>; release: () => void } {
   let release = (): void => {};

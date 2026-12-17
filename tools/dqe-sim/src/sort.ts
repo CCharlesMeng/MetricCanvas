@@ -18,11 +18,10 @@ export function sortDqeRows<T extends Row>(
   if (order.order_by_field === undefined && order.type === undefined) {
     return [...rows];
   }
-  if (
-    typeof order.order_by_field !== 'string' ||
-    !fields.includes(order.order_by_field) ||
-    (order.type !== 'asc' && order.type !== 'desc')
-  ) {
+  if (typeof order.order_by_field !== 'string' || !fields.includes(order.order_by_field)) {
+    return undefined;
+  }
+  if (order.type !== 'asc' && order.type !== 'desc') {
     return undefined;
   }
   const field = order.order_by_field;

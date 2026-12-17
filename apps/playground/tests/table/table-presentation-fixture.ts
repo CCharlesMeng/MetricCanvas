@@ -12,7 +12,7 @@ interface PresentationSection {
 /** Each test module owns its copy of the shared table example. */
 export function readTablePresentation(): {
   id: string;
-  section(id: string): PresentationSection;
+  section: (id: string) => PresentationSection;
 } {
   const fixture: { id: string; sections: PresentationSection[] } = JSON.parse(
     readFileSync(

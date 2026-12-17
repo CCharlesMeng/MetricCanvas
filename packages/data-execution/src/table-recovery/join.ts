@@ -30,6 +30,13 @@ import {
   type RecoveryContext,
 } from './read';
 
+function bypassesRecovery(plan: PagedJoinPlan, progress?: ScreenProgressSink): boolean {
+  if (plan.strategy === 'queryPage' || plan.strategy === 'autoPage') {
+    return true;
+  }
+  return progress != null && Boolean(plan.selection);
+}
+
 export function readRecoverableJoin(
   plan: PagedJoinPlan,
   runner: QueryRunner,
@@ -48,11 +55,7 @@ export function readRecoverableJoin(
     maxResultRows?: number;
   } = {},
 ): Promise<ReturnType<typeof recoveryView>> {
-  if (
-    plan.strategy === 'queryPage' ||
-    plan.strategy === 'autoPage' ||
-    (progress != null && plan.selection)
-  ) {
+  if (bypassesRecovery(plan, progress)) {
     return complete
       ? exportPagedJoin(plan, runner, scope, {
           signal,

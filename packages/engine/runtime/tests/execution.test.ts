@@ -622,7 +622,6 @@ describe('dialect-neutrality', (): void => {
    * 哪种协议。language 与查询体按数据源分支原样透传,分页页大小只经查询
    * 定义自述的协议中立能力读取,编排层源码不出现协议方言词汇。
    */
-
   function pagedQueryPage(order: unknown): Page {
     return {
       schemaVersion: '6.5',

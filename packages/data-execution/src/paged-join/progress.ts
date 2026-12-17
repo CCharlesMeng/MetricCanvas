@@ -7,7 +7,7 @@ type Key = string | number;
 export interface SelectedRows {
   rows: Row[];
   keys: Key[];
-  total: number | undefined;
+  total?: number;
   pageIndex: number;
 }
 
@@ -18,9 +18,9 @@ export function createJoinProgress(
   notify?: ScreenProgressSink,
 ): {
   members: Map<string, Map<Key, Row>>;
-  accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]): void;
-  fail(id: string, cause: unknown): void;
-  finish(): void;
+  accept: (id: string, rows: Map<Key, Row>, keys: readonly Key[]) => void;
+  fail: (id: string, cause: unknown) => void;
+  finish: () => void;
 } {
   const members = new Map<string, Map<Key, Row>>();
   const resolved = new Map<string, Set<Key>>();
@@ -77,8 +77,8 @@ export function createJoinProgress(
     notify(
       progressSnapshot(
         ordinalRows(plan, rows, selected.pageIndex * plan.view.pageSize),
-        selected.total,
         pending,
+        selected.total,
         correction,
       ),
     );

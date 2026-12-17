@@ -15,11 +15,14 @@ export type PlatformRoute =
   | { kind: 'not-found'; path: string }
   | { kind: 'invalid'; path: string; message: string };
 
+function hasUnsafeRouteBaseChars(base: string): boolean {
+  return /[?#\\]/.test(base) || base.includes('//');
+}
+
 export function normalizeRouteBase(base: string): string {
   if (
     !base.startsWith('/') ||
-    /[?#\\]/.test(base) ||
-    base.includes('//') ||
+    hasUnsafeRouteBaseChars(base) ||
     /%|(?:^|\/)\.{1,2}(?:\/|$)/.test(base)
   ) {
     throw Error('routeBase 必须是绝对路径前缀。');
@@ -33,26 +36,31 @@ export function platformPath(base: string, path: string, params?: { pageId: stri
   return `${base}${path.replace('[pageId]', encodeURIComponent(params?.pageId ?? ''))}`;
 }
 
-type RouteResult = { url: URL; route: PlatformRoute };
+interface RouteResult {
+  url: URL;
+  route: PlatformRoute;
+}
 const invalid = (url: URL, path: string): RouteResult => ({
   url,
   route: { kind: 'invalid', path, message: '页面地址参数无效，请检查页面、资源、任务或会话身份。' },
 });
 function invalidIdentity(query: URLSearchParams, names: string[]): boolean {
-  return names.some(
-    (name): boolean => query.getAll(name).length > 1 || (query.has(name) && !query.get(name)!.trim()),
-  );
+  return names.some((name): boolean => {
+    const raw = query.get(name);
+    return query.getAll(name).length > 1 || (raw !== null && !raw.trim());
+  });
 }
 function createRoute(url: URL, original: URL): RouteResult {
   const query = url.searchParams;
   if (invalidIdentity(query, ['page', 'pageId', 'resource', 'task', 'sessionId', 'new', 'info'])) {
     return invalid(original, CREATE_PATH);
   }
-  if (query.has('pageId')) {
-    if (query.has('page') && query.get('page') !== query.get('pageId')) {
+  const legacyPageId = query.get('pageId');
+  if (legacyPageId !== null) {
+    if (query.has('page') && query.get('page') !== legacyPageId) {
       return invalid(original, CREATE_PATH);
     }
-    query.set('page', query.get('pageId')!);
+    query.set('page', legacyPageId);
     query.delete('pageId');
   }
   const pageId = query.get('page');
@@ -148,10 +156,12 @@ export function resolvePlatformRoute(input: URL, base: string): RouteResult {
   if (path === '/' || path === '/ask') {
     path = CREATE_PATH;
   }
-  const detail = /^\/manage\/pages\/([^/]+)(\/edit|\/settings)?$/.exec(path);
-  if (detail?.[2] === '/edit') {
+  const detail = /^\/manage\/pages\/(?<pageId>[^/]+)(?<action>\/edit|\/settings)?$/.exec(path);
+  const detailPageId = detail?.groups?.pageId;
+  const detailAction = detail?.groups?.action;
+  if (detailPageId && detailAction === '/edit') {
     try {
-      const id = decodeURIComponent(detail[1]);
+      const id = decodeURIComponent(detailPageId);
       if (!id.trim()) {
         return invalid(original, path);
       }
@@ -169,8 +179,8 @@ export function resolvePlatformRoute(input: URL, base: string): RouteResult {
   if (path === '/manage') {
     return managementRoute(url, original);
   }
-  if (detail) {
-    return detailRoute(url, original, detail[1], detail[2] === '/settings');
+  if (detailPageId) {
+    return detailRoute(url, original, detailPageId, detailAction === '/settings');
   }
   return { url, route: { kind: 'not-found', path } };
 }
@@ -206,12 +216,12 @@ export function createHref(
     query.set('info', '1');
   }
   query.sort();
-  return platformPath(base, CREATE_PATH) + (query.size ? `?${query}` : '');
+  return `${platformPath(base, CREATE_PATH)}${query.size ? `?${query}` : ''}`;
 }
 
 export function workTaskKey(route: Extract<PlatformRoute, { kind: 'create' }>): string | null {
   if (route.sessionId) {
-    return 'session:' + route.sessionId;
+    return `session:${route.sessionId}`;
   }
   if (route.taskId) {
     return `new:${route.taskId}`;
@@ -238,21 +248,16 @@ export function managementHref(base: string, page: number, state: string = ''): 
   if (state) {
     query.set('state', state);
   }
-  return platformPath(base, '/manage') + `?${query}`;
+  return `${platformPath(base, '/manage')}?${query}`;
 }
 export function readingHref(base: string, pageId: string, resourceId: string): string {
-  return (
-    platformPath(base, '/manage/pages/[pageId]', { pageId }) +
-    `?${new URLSearchParams({ resource: resourceId })}`
-  );
+  const path = platformPath(base, '/manage/pages/[pageId]', { pageId });
+  return `${path}?${new URLSearchParams({ resource: resourceId })}`;
 }
 
 export function settingsHref(base: string, pageId: string, resourceId: string): string {
-  return (
-    platformPath(base, '/manage/pages/[pageId]/settings', { pageId }) +
-    '?' +
-    new URLSearchParams({ resource: resourceId })
-  );
+  const path = platformPath(base, '/manage/pages/[pageId]/settings', { pageId });
+  return `${path}?${new URLSearchParams({ resource: resourceId })}`;
 }
 
 /** Stable identity of platform-owned route fields, ignoring unknown host query parameters. */

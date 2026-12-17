@@ -33,8 +33,8 @@ export function resolvedIocHeader(header: IocHeaderDeclaration): ResolvedIocHead
     }),
     facts: (identity?.facts ?? []).flatMap((fact): Array<{ id: string; kind: typeof fact.kind; label: string; value: string }> => {
       const value = text(fact.value);
-      const label = text(fact.label);
-      return value && label ? [{ id: fact.id, kind: fact.kind, label, value }] : [];
+      const factLabel = text(fact.label);
+      return value && factLabel ? [{ id: fact.id, kind: fact.kind, label: factLabel, value }] : [];
     }),
     layout: header.presentation?.layout ?? 'stacked',
     density: header.presentation?.density ?? 'normal',

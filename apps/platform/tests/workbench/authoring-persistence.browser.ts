@@ -8,29 +8,34 @@ import {
   loadPlaygroundPageRecord,
 } from './workbench-test-harness';
 
-async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
-  let rev = 1;
-  const savedByOp = new Map<string, Record<string, unknown>>();
-  const docFor = (
-    revisionId: string,
-    body: string,
-  ): {
-    schemaVersion: string;
-    layout: string;
+interface FixtureSaveCommand {
+  context: { operationId: string };
+  base: Record<string, unknown> | null;
+  pageId: string;
+  document: Record<string, unknown>;
+}
+
+function buildAuthoringFixtureDoc(
+  revisionId: string,
+  body: string,
+): {
+  schemaVersion: string;
+  layout: string;
+  id: string;
+  dataSources: Record<string, never>;
+  sections: Array<{
     id: string;
-    dataSources: Record<string, never>;
-    sections: Array<{
+    title: string;
+    container: string;
+    components: Array<{
       id: string;
-      title: string;
-      container: string;
-      components: Array<{
-        id: string;
-        type: string;
-        layout: { span: number };
-        props: { title: string; body: string };
-      }>;
+      type: string;
+      layout: { span: number };
+      props: { title: string; body: string };
     }>;
-  } => ({
+  }>;
+} {
+  return {
     schemaVersion: '6.5',
     layout: 'report',
     id: 'fixture-page',
@@ -45,33 +50,71 @@ async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
         ],
       },
     ],
-  });
+  };
+}
+
+function buildSavedReceipt(cmd: FixtureSaveCommand, revisionNumber: number): Record<string, unknown> {
+  const hash = createHash('sha256').update(JSON.stringify(cmd.document)).digest('hex');
+  return {
+    status: 'saved',
+    operationId: cmd.context.operationId,
+    ref: {
+      pageId: cmd.pageId,
+      revisionId: `rev-saved-${revisionNumber}`,
+      resourceId: (cmd.base?.resourceId as string | undefined) ?? 'fixture-resource',
+    },
+    base: cmd.base,
+    contentHash: hash,
+    canonicalization: 'fixture-json/1',
+    revisionNumber,
+  };
+}
+
+function buildRevisionsPageResponse(cursor: string | null): Record<string, unknown> {
+  const snapshot = {
+    pageId: 'fixture-page',
+    resourceId: 'fixture-resource',
+    revisionId: 'draft-a',
+  };
+  if (cursor === null) {
+    return {
+      snapshot,
+      revisions: [
+        { ref: snapshot, revisionNumber: 3, description: '最近草稿', origin: 'relay' },
+        {
+          ref: { pageId: 'fixture-page', resourceId: 'fixture-resource', revisionId: 'old-1' },
+          revisionNumber: 2,
+          description: '上一修订',
+          origin: 'manual',
+        },
+      ],
+      nextCursor: 'page-2',
+    };
+  }
+  return {
+    snapshot,
+    revisions: [
+      {
+        ref: { pageId: 'fixture-page', resourceId: 'fixture-resource', revisionId: 'old-2' },
+        revisionNumber: 1,
+        description: '更早修订',
+        origin: 'manual',
+      },
+    ],
+    nextCursor: null,
+  };
+}
+
+async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
+  let rev = 1;
+  const savedByOp = new Map<string, Record<string, unknown>>();
 
   await page.route('**/__fixtures/authoring/**', async (route): Promise<void> => {
     const endpoint = new URL(route.request().url()).pathname.split('/').at(-1);
     const body = route.request().postDataJSON() as Record<string, unknown>;
     if (endpoint === 'save') {
-      const cmd = body.command as {
-        context: { operationId: string };
-        base: Record<string, unknown> | null;
-        pageId: string;
-        document: Record<string, unknown>;
-      };
-      const hash = createHash('sha256').update(JSON.stringify(cmd.document)).digest('hex');
-      const revisionNumber = ++rev;
-      const saved = {
-        status: 'saved',
-        operationId: cmd.context.operationId,
-        ref: {
-          pageId: cmd.pageId,
-          revisionId: `rev-saved-${revisionNumber}`,
-          resourceId: (cmd.base?.resourceId as string | undefined) ?? 'fixture-resource',
-        },
-        base: cmd.base,
-        contentHash: hash,
-        canonicalization: 'fixture-json/1',
-        revisionNumber,
-      };
+      const cmd = body.command as FixtureSaveCommand;
+      const saved = buildSavedReceipt(cmd, ++rev);
       savedByOp.set(cmd.context.operationId, saved);
       if (body.mode === 'lost-ack') {
         await route.fulfill({ status: 500, json: { error: 'lost-ack' } });
@@ -92,49 +135,7 @@ async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
       return;
     }
     if (endpoint === 'list-revisions') {
-      const cursor = (body.cursor as string | null) ?? null;
-      const snapshot = {
-        pageId: 'fixture-page',
-        resourceId: 'fixture-resource',
-        revisionId: 'draft-a',
-      };
-      await route.fulfill({
-        json:
-          cursor === null
-            ? {
-                snapshot,
-                revisions: [
-                  { ref: snapshot, revisionNumber: 3, description: '最近草稿', origin: 'relay' },
-                  {
-                    ref: {
-                      pageId: 'fixture-page',
-                      resourceId: 'fixture-resource',
-                      revisionId: 'old-1',
-                    },
-                    revisionNumber: 2,
-                    description: '上一修订',
-                    origin: 'manual',
-                  },
-                ],
-                nextCursor: 'page-2',
-              }
-            : {
-                snapshot,
-                revisions: [
-                  {
-                    ref: {
-                      pageId: 'fixture-page',
-                      resourceId: 'fixture-resource',
-                      revisionId: 'old-2',
-                    },
-                    revisionNumber: 1,
-                    description: '更早修订',
-                    origin: 'manual',
-                  },
-                ],
-                nextCursor: null,
-              },
-      });
+      await route.fulfill({ json: buildRevisionsPageResponse((body.cursor as string | null) ?? null) });
       return;
     }
     if (endpoint === 'read-revision') {
@@ -146,7 +147,7 @@ async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
           revisionId: revId,
           revisionNumber: revId === 'old-2' ? 1 : 2,
           isDraft: true,
-          document: docFor(revId, `历史正文 ${revId}`),
+          document: buildAuthoringFixtureDoc(revId, `历史正文 ${revId}`),
         },
       });
       return;

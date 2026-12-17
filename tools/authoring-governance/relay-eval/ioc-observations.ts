@@ -72,7 +72,7 @@ export function gradeFacts(caseId: string, reference: Facts, observed: Facts, ev
         key,
         dimension,
         known ? isDeepStrictEqual(actual, expected) : undefined,
-        evidence + '#' + key,
+        `${evidence}#${key}`,
       ),
       capability,
       expected,

@@ -39,7 +39,7 @@ describe('default Embed address replacement', (): void => {
     const replaceSearch = vi.fn();
     const back = vi.fn();
     const navigate = vi.fn();
-    const navigation = browserNavigation({ replaceSearch, back, navigate }, windowFixture());
+    const navigation = browserNavigation(windowFixture(), { replaceSearch, back, navigate });
     expect(navigation.replaceSearch).toBe(replaceSearch);
     expect(navigation.back).toBe(back);
     expect(navigation.navigate).toBe(navigate); // floor-allow: 用户确认移除严格模式（2026-12-14）
@@ -47,7 +47,7 @@ describe('default Embed address replacement', (): void => {
 
   it('retains history state, replaces once and does not synthesize browser events', (): void => {
     const browser = windowFixture();
-    const navigation = browserNavigation(undefined, browser);
+    const navigation = browserNavigation(browser);
     navigation.replaceSearch?.('account=A');
     expect(browser.history.replaceState).toHaveBeenCalledExactlyOnceWith({ navigationId: 7 }, '', 'https://example.test/page?account=A#section');
     navigation.replaceSearch?.('account=A');
@@ -58,7 +58,7 @@ describe('default Embed address replacement', (): void => {
     const browser = windowFixture(
       'https://example.test/page?mtime=month:2026-12&region-dept=%E5%85%A8%E7%90%83&assistantOpen=true',
     );
-    const navigation = browserNavigation(undefined, browser);
+    const navigation = browserNavigation(browser);
     expect(
       sameBrowserURL(
         'https://example.test/page?mtime=month:2026-12&region-dept=%E5%85%A8%E7%90%83&assistantOpen=true',
@@ -75,7 +75,7 @@ describe('default Embed address replacement', (): void => {
     const browser = windowFixture(
       'https://example.test/page?mtime=month:2026-12&region-dept=CN&assistantOpen=true',
     );
-    const navigation = browserNavigation(undefined, browser);
+    const navigation = browserNavigation(browser);
     navigation.replaceSearch?.('mtime=month%3A2026-11', {
       managedKeys: ['mtime', 'region-dept'],
     });

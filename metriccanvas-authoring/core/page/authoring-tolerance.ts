@@ -234,13 +234,14 @@ function applyLegacyNormalization(
   return tryMigrateLegacyRootIocHeader(current, adjustments);
 }
 
-type LintDiagnostic = {
+interface LintDiagnostic {
+  [key: string]: unknown;
   fixOptions?: string[];
   relatedPaths?: string[];
   code: string;
   path: string;
   message: string;
-};
+}
 
 export function formatLintDiagnostics(
   warnings: readonly TableLintFinding[],

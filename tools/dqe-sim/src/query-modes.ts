@@ -57,12 +57,10 @@ export function executeQueryModes(value: unknown): DqeSimItemResult | undefined 
   if (!summary && JSON.stringify(value.output_dims) !== '["月份"]') {
     return result(false, []);
   }
-  if (
-    !isRecord(value.filter) ||
-    JSON.stringify(value.filter.metrics) !== '[]' ||
-    value.filter.time !== undefined ||
-    JSON.stringify(value.order) !== '{}'
-  ) {
+  if (!isRecord(value.filter) || JSON.stringify(value.order) !== '{}') {
+    return result(false, []);
+  }
+  if (JSON.stringify(value.filter.metrics) !== '[]' || value.filter.time !== undefined) {
     return result(false, []);
   }
   const rows = narrowedRows(table, value.filter.dims);

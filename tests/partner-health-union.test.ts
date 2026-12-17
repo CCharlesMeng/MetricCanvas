@@ -17,6 +17,8 @@ import {
 import {
   createSourceProgram,
   initialFilterValues,
+  resetDebugWarningSink,
+  setDebugWarningSink,
   type SourceUpdate,
   computedSnapshots,
   resolveQueryResultInputs,
@@ -62,7 +64,7 @@ describe('partner-health-union', (): void => {
   }
   const page = parsed.page;
 
-  async function readScores(grain: string, state = 'ready'): Promise<{ table: TableComponent; sourceId: string; snapshot: DataSnapshot | undefined }> {
+  async function readScores(grain: string, state = 'ready'): Promise<{ table: TableComponent; sourceId: string; snapshot?: DataSnapshot }> {
     const table = flattenPageComponents(page).find(
       (c): boolean => c.id === `${grain}-table`,
     ) as TableComponent;
@@ -667,7 +669,7 @@ describe('partner-health-overview', (): void => {
   const page = parsed.page;
 
   interface OverviewResult {
-    snapshot: DataSnapshot | undefined;
+    snapshot?: DataSnapshot;
     requests: Array<{ sourceId: string; body: unknown }>;
     updates: Map<string, SourceUpdate>;
   }
@@ -1037,17 +1039,25 @@ describe('partner-health-zero-total', (): void => {
   }
   const page = parsed.page;
 
+  let warnSpy: ReturnType<typeof vi.fn<(...args: unknown[]) => void>>;
+
   beforeEach((): void => {
-    vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    warnSpy = vi.fn<(...args: unknown[]) => void>();
+    setDebugWarningSink((message, ...details): void => {
+      warnSpy(message, ...details);
+    });
     vi.spyOn(console, 'error').mockImplementation((): void => {});
   });
-  afterEach((): typeof vi => vi.restoreAllMocks());
+  afterEach((): void => {
+    resetDebugWarningSink();
+    vi.restoreAllMocks();
+  });
 
   async function readScores(
     grain: string,
     state: string,
     purpose: SourceRead['purpose'] = 'screen',
-  ): Promise<{ snapshot: DataSnapshot | undefined; updates: Map<string, SourceUpdate> }> {
+  ): Promise<{ snapshot?: DataSnapshot; updates: Map<string, SourceUpdate> }> {
     const root = `health-scores-${grain}`;
     const program = createSourceProgram(page, {
       gateway: createPartnerHealthUnionPreview(state).dataGateway,
@@ -1067,7 +1077,7 @@ describe('partner-health-zero-total', (): void => {
     }
   }
 
-  function rows(snapshot: DataSnapshot | undefined): Row[] {
+  function rows(snapshot?: DataSnapshot): Row[] {
     expect(snapshot?.status).toBe('ready');
     if (snapshot?.status !== 'ready') {
       throw Error(JSON.stringify(snapshot));
@@ -1090,7 +1100,7 @@ describe('partner-health-zero-total', (): void => {
       const source = actual.updates.get(`perception-willingness-score-${grain}`);
       expect(source?.raw).toMatchObject({ status: 'ready', totalCount: 0 });
       expect(source?.initial).toBeUndefined();
-      expect(console.warn).toHaveBeenCalledWith(
+      expect(warnSpy).toHaveBeenCalledWith(
         expect.stringContaining('TOTAL_COUNT_MISMATCH'),
         expect.objectContaining({ totalCount: 0, completeness: 'unverified' }),
       );

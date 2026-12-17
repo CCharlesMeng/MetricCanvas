@@ -94,23 +94,18 @@ function freezeCandidateRequest(
 function candidateSource(page: Page, request: ColumnCandidatesRead): DataSource | undefined {
   const offset = request.offset ?? 0;
   const limit = request.pageSize ?? 50;
-  if (
-    !Number.isSafeInteger(offset) ||
-    offset < 0 ||
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    limit > 1000
-  ) {
+  if (!Number.isSafeInteger(offset) || offset < 0) {
+    throw new Error('候选分页范围不合法');
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
     throw new Error('候选分页范围不合法');
   }
   const source = page.dataSources[request.sourceId];
   const field = source?.fields[request.field];
-  if (
-    !source ||
-    !field ||
-    field.role !== 'dimension' ||
-    !['string', 'number', 'date', 'datetime'].includes(field.type)
-  ) {
+  if (!source || !field) {
+    return undefined;
+  }
+  if (field.role !== 'dimension' || !['string', 'number', 'date', 'datetime'].includes(field.type)) {
     return undefined;
   }
   return source;
@@ -332,7 +327,10 @@ async function searchCandidates(
   query: EffectiveQuery,
   { runner, scope, signal, slotSearch: reader }: CandidateExecution,
 ): Promise<ColumnCandidatesPage | undefined> {
-  if (!reader || !view.search?.data || view.search.data === 'main' || !view.search.query.trim()) {
+  if (!reader || !view.search?.data) {
+    return undefined;
+  }
+  if (view.search.data === 'main' || !view.search.query.trim()) {
     return undefined;
   }
   const base = {
@@ -367,6 +365,13 @@ async function searchCandidates(
   );
 }
 
+function hasIncompleteEvidenceCount(rawRows: number, evidence?: DataSnapshot): boolean {
+  if (!evidence || !('totalCount' in evidence) || evidence.totalCount === undefined) {
+    return false;
+  }
+  return evidence.totalCount !== rawRows;
+}
+
 async function localCandidates(
   page: Page,
   { request, view }: CandidateView,
@@ -382,7 +387,7 @@ async function localCandidates(
   const seeds = new Map(request.seeds);
   seeds.delete(request.sourceId);
   // Compute dependencies must retain their own captured snapshots and windows.
-  let final: DataSnapshot | undefined;
+  let finalSnapshot: DataSnapshot | undefined;
   let evidence: DataSnapshot | undefined;
   for await (const update of read({
     roots: [request.sourceId],
@@ -397,26 +402,23 @@ async function localCandidates(
     background: request.preload,
   })) {
     if (update.sourceId === request.sourceId) {
-      final = update.snapshot;
+      finalSnapshot = update.snapshot;
       evidence = update.raw;
     }
   }
   signal?.throwIfAborted();
-  if (!final || final.status === 'loading') {
+  if (!finalSnapshot || finalSnapshot.status === 'loading') {
     return { kind: 'unavailable' };
   }
-  if (final.status === 'error') {
-    throw Object.assign(new Error(final.error.message), { code: final.error.code });
+  if (finalSnapshot.status === 'error') {
+    throw Object.assign(new Error(finalSnapshot.error.message), { code: finalSnapshot.error.code });
   }
   const rows =
-    final.status === 'ready' ? filterDataSourceRows(source, final.rows, request.valueSets) : [];
+    finalSnapshot.status === 'ready'
+      ? filterDataSourceRows(source, finalSnapshot.rows, request.valueSets)
+      : [];
   const rawRows = evidence?.status === 'ready' ? evidence.rows.length : 0;
-  if (
-    evidence != null &&
-    'totalCount' in evidence &&
-    evidence.totalCount !== undefined &&
-    evidence.totalCount !== rawRows
-  ) {
+  if (hasIncompleteEvidenceCount(rawRows, evidence)) {
     return { kind: 'unavailable' };
   }
   return localColumnCandidates(

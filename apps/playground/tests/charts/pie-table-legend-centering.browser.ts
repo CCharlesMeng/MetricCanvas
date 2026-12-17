@@ -12,7 +12,7 @@ type PieGeometry = {
 } | null;
 
 async function measurePie(chart: Locator, position: 'left' | 'right'): Promise<PieGeometry> {
-  return chart.evaluate((card, position): PieGeometry => {
+  return chart.evaluate((card, legendPosition): PieGeometry => {
     const plot = card.querySelector<HTMLElement>('[_echarts_instance_]');
     if (!plot) {
       throw Error('缺少图表容器');
@@ -46,7 +46,7 @@ async function measurePie(chart: Locator, position: 'left' | 'right'): Promise<P
     let gap: number;
     if (stacked) {
       gap = legend.top - (centerY + sector.r);
-    } else if (position === 'right') {
+    } else if (legendPosition === 'right') {
       gap = legend.left - (centerX + sector.r);
     } else {
       gap = centerX - sector.r - legend.right;
@@ -116,10 +116,10 @@ test('centers the visible ring and legend with either side and stacks on narrow 
 });
 
 interface SectorReader {
-  getModel(): {
-    getSeriesByIndex(index: number): {
-      getData(): {
-        getItemLayout(index: number): {
+  getModel: () => {
+    getSeriesByIndex: (index: number) => {
+      getData: () => {
+        getItemLayout: (index: number) => {
           cx: number;
           cy: number;
           r: number;
@@ -130,5 +130,5 @@ interface SectorReader {
       };
     };
   };
-  getZr(): { animation: { isFinished(): boolean } };
+  getZr: () => { animation: { isFinished: () => boolean } };
 }

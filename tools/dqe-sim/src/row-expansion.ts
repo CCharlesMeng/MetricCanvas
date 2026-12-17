@@ -74,28 +74,24 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
 }
 
 function parentCustomer(filter: unknown): unknown {
-  if (
-    !isRecord(filter) ||
-    filter.time !== undefined ||
-    !isInputArray(filter.dims) ||
-    filter.dims.length !== 1 ||
-    !isInputArray(filter.metrics) ||
-    filter.metrics.length > 0
-  ) {
+  if (!isRecord(filter) || filter.time !== undefined) {
+    return undefined;
+  }
+  if (!isInputArray(filter.dims) || filter.dims.length !== 1) {
+    return undefined;
+  }
+  if (!isInputArray(filter.metrics) || filter.metrics.length > 0) {
     return undefined;
   }
   const parent: unknown = filter.dims[0];
-  if (
-    !isRecord(parent) ||
-    parent.dim_name !== 'row_customer' ||
-    parent.operator !== undefined ||
-    !isInputArray(parent.dim_value_list) ||
-    parent.dim_value_list.length !== 1 ||
-    !['C01', 'C02', 'C03'].includes(String(parent.dim_value_list[0]))
-  ) {
+  if (!isRecord(parent) || parent.dim_name !== 'row_customer' || parent.operator !== undefined) {
     return undefined;
   }
-  return parent.dim_value_list[0];
+  const values = parent.dim_value_list;
+  if (!isInputArray(values) || values.length !== 1) {
+    return undefined;
+  }
+  return ['C01', 'C02', 'C03'].includes(String(values[0])) ? values[0] : undefined;
 }
 
 function validExpansionWindow(

@@ -22,7 +22,7 @@ export function queryPage(
       .sort(([left], [right]): number => left.localeCompare(right)),
   );
   const signature = digest(JSON.stringify({ command, query, result, revision })).slice(0, 16);
-  const start = cursorStart(options.cursor, signature);
+  const start = cursorStart(signature, options.cursor);
   const selected = expandableValue(result, budget);
   if (!Array.isArray(selected.items)) {
     return boundedObject(selected, budget);
@@ -34,12 +34,10 @@ export function queryPage(
 }
 
 function expandableValue(result: QueryResult, budget: number): QueryResult {
-  if (
-    jsonBytes(result) <= budget ||
-    !result.value ||
-    typeof result.value !== 'object' ||
-    typeof result.at !== 'string'
-  ) {
+  if (jsonBytes(result) <= budget || typeof result.at !== 'string') {
+    return result;
+  }
+  if (!result.value || typeof result.value !== 'object') {
     return result;
   }
   const { value, ...metadata } = result;
@@ -51,7 +49,7 @@ function expandableValue(result: QueryResult, budget: number): QueryResult {
   return { ...metadata, status: 'needs-expand', complete: false, items };
 }
 
-function cursorStart(cursor: string | undefined, signature: string): number {
+function cursorStart(signature: string, cursor?: string): number {
   if (!cursor) {
     return 0;
   }

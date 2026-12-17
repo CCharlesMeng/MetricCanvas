@@ -126,6 +126,6 @@ export function logChartFailure(
   if (degraded) {
     debugWarn(`[MetricCanvas][${code}] 自定义图表配置失败，回退基础配置`, details);
   } else {
-    console.error(`[MetricCanvas][${code}] 图表绘制失败`, details);
+    debugWarn(`[MetricCanvas][${code}] 图表绘制失败`, details);
   }
 }

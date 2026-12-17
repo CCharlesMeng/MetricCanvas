@@ -112,21 +112,43 @@ export function draftDataAnalysis(
   };
 }
 
+function hasValidEvidenceRange(
+  evidence: Record<string, unknown>,
+  maxLine: number,
+): evidence is Record<string, unknown> & { from: number; to: number } {
+  if (typeof evidence.from !== 'number' || typeof evidence.to !== 'number') {
+    return false;
+  }
+  if (!Number.isInteger(evidence.from) || !Number.isInteger(evidence.to)) {
+    return false;
+  }
+  return evidence.from >= 1 && evidence.to >= evidence.from && evidence.to <= maxLine;
+}
+
+function matchesAnalysisIdentity(report: Json, draft: Json): boolean {
+  if (report.formatVersion !== 1 || report.pageSha256 !== draft.pageSha256) {
+    return false;
+  }
+  return report.mdSha256 === draft.mdSha256 && report.schemaSha256 === draft.schemaSha256;
+}
+
+function hasNonEmptyText(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function hasMatchedEvidenceDetails(entry: Json, evidenceCount: number): boolean {
+  return (
+    evidenceCount > 0 && hasNonEmptyText(entry.reason) && hasNonEmptyText(entry.metricName)
+  );
+}
+
 function checkEvidence(
   evidence: Record<string, unknown>,
   lines: string[],
   errors: string[],
   location: string,
 ): void {
-  if (
-    typeof evidence.from !== 'number' ||
-    typeof evidence.to !== 'number' ||
-    !Number.isInteger(evidence.from) ||
-    !Number.isInteger(evidence.to) ||
-    evidence.from < 1 ||
-    evidence.to < evidence.from ||
-    evidence.to > lines.length
-  ) {
+  if (!hasValidEvidenceRange(evidence, lines.length)) {
     errors.push(`${location}: invalid evidence range`);
     return;
   }
@@ -143,12 +165,7 @@ function checkEvidence(
 }
 export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
   const errors: string[] = [];
-  if (
-    report.formatVersion !== 1 ||
-    report.pageSha256 !== draft.pageSha256 ||
-    report.mdSha256 !== draft.mdSha256 ||
-    report.schemaSha256 !== draft.schemaSha256
-  ) {
+  if (!matchesAnalysisIdentity(report, draft)) {
     errors.push('Input identity mismatch; rerun analysis');
   }
   const gaps = report.gaps;
@@ -216,14 +233,7 @@ function checkEntryEvidence(entry: Json, i: number, md: string, errors: string[]
   entry.evidence.forEach((e: unknown, j: number): void =>
     checkEvidence(recordOf(e), md.split('\n'), errors, `entries/${i}/evidence/${j}`),
   );
-  if (
-    entry.matching === 'matched' &&
-    (!entry.evidence.length ||
-      typeof entry.reason !== 'string' ||
-      !entry.reason.trim() ||
-      typeof entry.metricName !== 'string' ||
-      !entry.metricName.trim())
-  ) {
+  if (entry.matching === 'matched' && !hasMatchedEvidenceDetails(entry, entry.evidence.length)) {
     errors.push(`entries/${i}: matched requires metricName, evidence and reasoning`);
   }
 }

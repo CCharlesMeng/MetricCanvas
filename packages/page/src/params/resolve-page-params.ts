@@ -45,25 +45,38 @@ export type ResolvePageParamsResult =
     }
   | { ok: false; issues: ParamResolutionIssue[] };
 
+function assignGroupedParamToDocument(
+  groups: NonNullable<Exclude<PageDocument['params'], readonly unknown[]>>,
+  declarationId: string,
+  value: PageParamValue,
+): void {
+  const dimension = groups.query?.dimensions?.find((d): boolean => d.id === declarationId);
+  if (dimension && Array.isArray(value)) {
+    dimension.dim_value_list = [...value];
+    return;
+  }
+  const time = groups.query?.times?.find((t): boolean => t.id === declarationId);
+  if (time && typeof value === 'object' && !Array.isArray(value)) {
+    time.start = value.start;
+    time.end = value.end;
+    return;
+  }
+  const scalar = groups.display?.find((s): boolean => s.id === declarationId);
+  if (scalar && typeof value !== 'object') {
+    scalar.value = value;
+  }
+}
+
 function assignResolvedParamToDocument(
   document: PageDocument,
   declaration: ReturnType<typeof pageParamDeclarations>[number],
   value: PageParamValue,
 ): void {
   if (document.params && !Array.isArray(document.params)) {
-    const groups = document.params;
-    const dimension = groups.query?.dimensions?.find((d): boolean => d.id === declaration.id);
-    const time = groups.query?.times?.find((t): boolean => t.id === declaration.id);
-    const scalar = groups.display?.find((s): boolean => s.id === declaration.id);
-    if (dimension && Array.isArray(value)) {
-      dimension.dim_value_list = [...value];
-    } else if (time && typeof value === 'object' && !Array.isArray(value)) {
-      time.start = value.start;
-      time.end = value.end;
-    } else if (scalar && typeof value !== 'object') {
-      scalar.value = value;
-    }
-  } else if (Array.isArray(document.params) && ['6.5', '6.6'].includes(document.schemaVersion)) {
+    assignGroupedParamToDocument(document.params, declaration.id, value);
+    return;
+  }
+  if (Array.isArray(document.params) && ['6.5', '6.6'].includes(document.schemaVersion)) {
     delete declaration.default;
     declaration.value = structuredClone(value);
   }

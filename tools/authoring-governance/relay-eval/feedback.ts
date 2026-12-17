@@ -136,7 +136,7 @@ export function manual(text: string): Feedback {
   ensure(m.format === 'dashboard-manual/1', 'unknown manual format');
   const { batchId, combinationId, supersedes } = m;
   const taskId = m.taskId ?? batchId;
-  const runId = m.runId ?? batchId + '-run';
+  const runId = m.runId ?? `${batchId}-run`;
   const messages: string[] = m.messages ?? [];
   ensure(
     Array.isArray(messages) && messages.every((v): boolean => typeof v === 'string'),
@@ -148,7 +148,7 @@ export function manual(text: string): Feedback {
   const checks = (m.events ?? []).map((event: RecordRow, i: number) => ({
     ...event,
     runId,
-    checkId: 'event-' + (i + 1),
+    checkId: `event-${i + 1}`,
   }));
   const batch = {
     batchId,

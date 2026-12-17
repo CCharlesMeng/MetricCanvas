@@ -35,6 +35,7 @@ function requiredStatus(status: unknown): AuthRequiredEvent['status'] | undefine
   if (status === 401 || status === 403 || status === 419) {
     return status;
   }
+  return undefined;
 }
 
 function cancelled(): Error {
@@ -70,7 +71,7 @@ async function abortable<T>(
 export function createAuthRequiredGateway(
   base: RuntimeDataGateway,
   observe: (event: AuthRequiredEvent) => void,
-): { gateway: RuntimeDataGateway; dispose(): void } {
+): { gateway: RuntimeDataGateway; dispose: () => void } {
   const lifetime = new AbortController();
   function receiveStatus(value: unknown): void {
     const status = requiredStatus(value);
@@ -168,11 +169,14 @@ export function createAuthRequiredGateway(
 
 /** Application observers cannot interrupt cleanup or create unhandled rejections. */
 export function notifyAuthRequired(
-  callback: ((event: AuthRequiredEvent) => void) | undefined,
-  event: AuthRequiredEvent,
+  callback?: (event: AuthRequiredEvent) => void,
+  event?: AuthRequiredEvent,
 ): void {
+  if (!callback || !event) {
+    return;
+  }
   try {
-    void Promise.resolve(callback?.({ ...event })).catch((): void => {});
+    void Promise.resolve(callback({ ...event })).catch((): void => {});
   } catch {
     /* Application callback failure does not revive a terminated page. */
   }

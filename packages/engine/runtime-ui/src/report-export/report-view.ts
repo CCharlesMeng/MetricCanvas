@@ -15,8 +15,8 @@ interface ReportView {
   signal: AbortSignal;
 }
 interface ProgressiveExportView {
-  totalMountSteps(): number;
-  setMountedSteps(steps: number): void;
+  totalMountSteps: () => number;
+  setMountedSteps: (steps: number) => void;
 }
 
 interface ReportViewInput {

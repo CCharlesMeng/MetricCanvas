@@ -59,9 +59,19 @@ function bindingErrors(
   if (binding.source === 'filter') {
     return filterBindingErrors(page, binding, path);
   }
-  return validRowBinding(page, component, binding.field)
+  return validRowBinding(page, binding.field, component)
     ? []
     : [error(`${path}/field`, `当前行缺少可传参的标量字段:${binding.field}`)];
+}
+
+function isValidSingleFilterPart(
+  filter: NonNullable<Page['filters']>[number],
+  part: string,
+): boolean {
+  if (part === 'value') {
+    return true;
+  }
+  return part === 'level' && filter.type === 'dimension' && Boolean(filter.hierarchy);
 }
 
 function filterBindingErrors(
@@ -69,7 +79,7 @@ function filterBindingErrors(
   binding: Extract<NavigationBinding, { source: 'filter' }>,
   path: string,
 ): TypedError[] {
-  const filter = page.filters?.find((filter): boolean => filter.id === binding.id);
+  const filter = page.filters?.find((candidate): boolean => candidate.id === binding.id);
   if (!filter) {
     return [error(`${path}/id`, `未声明的筛选器:${binding.id}`)];
   }
@@ -85,16 +95,15 @@ function filterBindingErrors(
     if (parts.includes(part)) {
       return [];
     }
-  } else if (
-    part === 'value' ||
-    (part === 'level' && filter.type === 'dimension' && filter.hierarchy)
-  ) {
+    return [error(`${path}/part`, `筛选器 ${binding.id} 不支持分量 ${part}`)];
+  }
+  if (isValidSingleFilterPart(filter, part)) {
     return [];
   }
   return [error(`${path}/part`, `筛选器 ${binding.id} 不支持分量 ${part}`)];
 }
 
-function validRowBinding(page: Page, component: Component | undefined, fieldName: string): boolean {
+function validRowBinding(page: Page, fieldName: string, component?: Component): boolean {
   if (!component) {
     return false;
   }

@@ -55,7 +55,10 @@ function validateRegistration(
   aspect: string,
   entry: ContractRegistration,
 ): void {
-  if (!entry.owners.length || !entry.targets.length || !entry.scope || !entry.semantics.length) {
+  if (!entry.owners.length || !entry.targets.length) {
+    throw new Error(`Incomplete contract: ${aspect}`);
+  }
+  if (!entry.scope || !entry.semantics.length) {
     throw new Error(`Incomplete contract: ${aspect}`);
   }
   if (!['registered', 'partial'].includes(entry.coverage)) {
@@ -100,14 +103,15 @@ function applies(entry: ContractBinding, context: DocumentContext): boolean {
   );
 }
 
-type ContractExcerpt = {
+interface ContractExcerpt {
+  [key: string]: string | number;
   text: string;
   start: number;
   end: number;
   length: number;
   kind: string;
   source: string;
-};
+}
 
 function textItems(model: QueryKnowledge, source: ContractSource): QueryResult[] {
   const text = model.modules[source.module]?.semantics[source.section];

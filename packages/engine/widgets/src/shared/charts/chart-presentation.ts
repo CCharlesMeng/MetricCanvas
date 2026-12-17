@@ -10,31 +10,31 @@ import { finiteNumber } from '../formatting/value-format';
 import { CHART_FONT_FAMILY, formatChartNumber, formatterValue } from './chart-option';
 import { format } from './echarts-runtime';
 
-type CategoryAxisLabel = {
+interface CategoryAxisLabel {
   margin?: number;
   rotate?: number;
   interval?: number;
   hideOverlap?: boolean;
   showMinLabel?: boolean;
   showMaxLabel?: boolean;
-};
+}
 
-type PointValueLabel = {
+interface PointValueLabel {
   show: boolean;
   position: 'top';
   distance: number;
   color: string;
   fontSize: number;
   formatter: (params: unknown) => string;
-};
+}
 
-type ValueLabelPosition = {
+interface ValueLabelPosition {
   hideOverlap: boolean;
   verticalAlign: 'middle';
   align: 'center';
   x: number;
   y: number;
-};
+}
 
 export function categoryLabelOption(
   labels?: CategoryLabels,
@@ -112,18 +112,16 @@ export function cartesianFrame(
   width: number,
   expand: boolean,
   height = 0,
-): { option: EChartsOption; minHeight: number | undefined } {
+): { option: EChartsOption; minHeight?: number } {
   const grid = first(option.grid) ?? {};
   const { legend, legendHeight } = resolveLegendFrame(option, width);
   const numericAxes = [...array(option.xAxis), ...array(option.yAxis)].filter(
     (axis): boolean => axis.type !== 'category',
   );
   const axisNameSpace = numericAxes.some((axis): string | undefined => axis.name) ? 20 : 0;
-  let topGap = 8;
+  let topGap = legendHeight > 0 ? 12 : 8;
   if (expand) {
     topGap = 24;
-  } else if (legendHeight > 0) {
-    topGap = 12;
   }
   const top = Math.max(number(grid.top, height), legendHeight + axisNameSpace + topGap);
   const labelSpace = categoryLabelSpace(option);
@@ -184,10 +182,10 @@ function legendItemName(item: unknown): string | undefined {
   if (typeof item === 'string') {
     return item;
   }
-  if (item && typeof item === 'object' && 'name' in item && typeof item.name === 'string') {
-    return item.name;
+  if (!item || typeof item !== 'object') {
+    return undefined;
   }
-  return undefined;
+  return 'name' in item && typeof item.name === 'string' ? item.name : undefined;
 }
 
 function legendNames(option: EChartsOption, legend: LegendComponentOption): string[] {
@@ -259,13 +257,13 @@ function number(value: unknown, size: number): number {
     ? (parseFloat(value) * size) / 100
     : 0;
 }
-function array<T>(value: T | T[] | undefined): T[] {
+function array<T>(value?: T | T[]): T[] {
   if (value === undefined) {
     return [];
   }
   return Array.isArray(value) ? value : [value];
 }
-function first<T>(value: T | T[] | undefined): T | undefined {
+function first<T>(value?: T | T[]): T | undefined {
   return array(value)[0];
 }
 

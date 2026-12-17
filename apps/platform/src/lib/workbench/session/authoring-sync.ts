@@ -62,7 +62,7 @@ export interface AuthoringSyncOptions {
   online?: boolean;
   retryDelays?: readonly number[];
   history?: HistoryController;
-  identity(): Pick<StorageScope, 'actorId' | 'workspaceId'>;
+  identity: () => Pick<StorageScope, 'actorId' | 'workspaceId'>;
 }
 
 interface EnqueueOptions {
@@ -209,36 +209,41 @@ class AuthoringSyncController {
   }
 
   private canPump(): boolean {
-    return !this.running && !this.disposed && this.durable && this.state.queue.length > 0 && this.online;
+    if (this.running || this.disposed || !this.durable) {
+      return false;
+    }
+    return this.state.queue.length > 0 && this.online;
   }
 
   private canContinue(): boolean {
-    return (
-      !this.disposed && this.durable && this.online && this.state.queue.length > 0 && this.identityMatches()
-    );
+    if (this.disposed || !this.durable || !this.online) {
+      return false;
+    }
+    return this.state.queue.length > 0 && this.identityMatches();
   }
 
   private shouldPumpAgain(): boolean {
-    return (
-      !this.disposed &&
-      this.durable &&
-      this.online &&
-      this.state.queue.length > 0 &&
-      !this.state.queue[0].outcome &&
-      this.identityMatches() &&
-      this.supportsStableDelivery()
-    );
+    if (!this.canContinue()) {
+      return false;
+    }
+    return !this.state.queue[0].outcome && this.supportsStableDelivery();
   }
 
   private retryAvailable(): boolean {
-    return !this.disposed && !this.running && this.online && this.identityMatches();
+    if (this.disposed || this.running) {
+      return false;
+    }
+    return this.online && this.identityMatches();
   }
 
   private canScheduleAutomaticRetry(): boolean {
     if (this.options.manualSave || this.options.port.delivery === 'single') {
       return false;
     }
-    if (this.timer || this.disposed || this.running || !this.online || !this.durable || this.retryBlocked) {
+    if (this.timer || this.disposed || this.running) {
+      return false;
+    }
+    if (!this.online || !this.durable || this.retryBlocked) {
       return false;
     }
     if (!this.options.port.stableSave || !this.state.queue.length) {

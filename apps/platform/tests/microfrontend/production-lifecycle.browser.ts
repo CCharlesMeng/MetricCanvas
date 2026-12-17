@@ -490,10 +490,10 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
       const q = (
         window as unknown as {
           qiankun: {
-            loadMicroApp(
+            loadMicroApp: (
               app: Record<string, unknown>,
               opts: Record<string, unknown>,
-            ): { mountPromise: Promise<unknown> };
+            ) => { mountPromise: Promise<unknown> };
           };
         }
       ).qiankun;

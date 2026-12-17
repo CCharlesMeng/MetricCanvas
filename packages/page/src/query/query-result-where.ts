@@ -79,6 +79,10 @@ function matchNumericComparison(
       return value < bound;
     case 'lte':
       return value <= bound;
+    default: {
+      const exhaustive: never = op;
+      throw new Error(`未处理的数值比较算子: ${String(exhaustive)}`);
+    }
   }
 }
 
@@ -107,6 +111,8 @@ function matchWhereLeaf(row: Row, node: WhereLeaf): boolean {
     case 'lt':
     case 'lte':
       return matchNumericComparison(node.op, value, node.value);
+    default:
+      return false;
   }
 }
 

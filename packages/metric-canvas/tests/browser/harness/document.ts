@@ -79,10 +79,11 @@ export function validDocument(raw: unknown): PageDocument {
   return parsed.document;
 }
 
-type RegionRow = {
+interface RegionRow {
+  [key: string]: string | number;
   region: string;
   gmv: number;
-};
+}
 
 export function gateway(onfetch: () => void): RuntimeDataGateway {
   return {

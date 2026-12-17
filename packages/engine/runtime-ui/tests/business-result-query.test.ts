@@ -146,8 +146,8 @@ it('renders the supplied business page with selection policies and only the matc
         )
         .filter((metric): boolean => typeof metric === 'string' && metric.includes('变化'));
       expect(changes).toEqual([`净商务折扣（原价）${label}变化`]);
-      for (const query of requests.filter((query): boolean =>
-        query.body.dsl_list.some(
+      for (const query of requests.filter((candidate): boolean =>
+        candidate.body.dsl_list.some(
           (item): number | false => Array.isArray(item.output_metrics) && item.output_metrics.length,
         ),
       )) {
@@ -287,6 +287,130 @@ it.each(periodCases)(
   },
 );
 
+function buildScopedSummaryConditions(
+  page: Page,
+  mode: (typeof periodCases)[number]['mode'],
+  value: string,
+): ReturnType<typeof conditionsFor> {
+  const conditions = conditionsFor(page);
+  conditions.set('region', {
+    type: 'dimension',
+    dimension: 'region-dept-code',
+    level: 'region-dept',
+    values: ['华东地区部'],
+  });
+  conditions.set('customer-class', {
+    type: 'dimension',
+    dimension: 'customer-class',
+    values: ['核心NA'],
+  });
+  conditions.set('business-type', {
+    type: 'dimension',
+    dimension: 'sub-business-type',
+    level: 'sub-business-type',
+    values: ['SUB_SERVICE_TYPE_PUBLIC_REGION'],
+  });
+  conditions.set('cloud-service', {
+    type: 'dimension',
+    dimension: 'cloud-service',
+    values: ['ModelArts'],
+  });
+  conditions.set('key-national-only', { type: 'boolean', value: true });
+  conditions.set('mtime', {
+    type: 'timeRange',
+    ...resolvePeriodSelection({ mode, value }, now, periodPrecision(page)),
+  });
+  return conditions;
+}
+
+function createScopedSummaryGateway(requests: EffectiveQuery[]): RuntimeDataGateway {
+  return {
+    ...syntheticGateway(requests),
+    async fetchFilterCandidates(request): Promise<FixtureValues | HierarchyValues> {
+      if (request.filterId === 'key-national-only') {
+        return { kind: 'values', candidates: [{ value: '上海代表处', label: '上海代表处' }] };
+      }
+      return {
+        kind: 'values',
+        candidates: [
+          { value: '全球', label: '全球', level: 'geo' },
+          {
+            value: '华东地区部',
+            label: '华东地区部',
+            level: 'region-dept',
+            parent: { level: 'geo', value: '全球' },
+          },
+          {
+            value: '上海代表处',
+            label: '上海代表处',
+            level: 'office',
+            parent: { level: 'region-dept', value: '华东地区部' },
+          },
+        ],
+      };
+    },
+  };
+}
+
+function assertTableSummaryBindings(page: Page): void {
+  for (const component of page.sections.flatMap((section): Component[] => section.components)) {
+    if (component.type !== 'table') {
+      continue;
+    }
+    expect([
+      component.data.summary,
+      component.data.commercial,
+      component.data.contract,
+      component.data.discount,
+    ]).toEqual(summarySources);
+    expect(component.props.pinnedTop).toEqual({
+      data: 'summary',
+      additionalData: ['commercial', 'contract', 'discount'],
+    });
+    const discountColumns = tableColumnLeaves(component.props.columns).filter(
+      (column): boolean | undefined => mainColumnField(column.field)?.startsWith('net-discount'),
+    );
+    expect(discountColumns).toHaveLength(4);
+    for (const column of discountColumns) {
+      expect(column.pinnedTop).toEqual({
+        field: { data: 'discount', field: mainColumnField(column.field) },
+      });
+    }
+  }
+}
+
+function assertScopedSummaryRequests(requests: readonly EffectiveQuery[], label: string): void {
+  expect(requests).toHaveLength(5);
+  expect(requests.flatMap(queryMetrics).filter((metric): boolean => metric.includes('变化'))).toEqual([
+    `净商务折扣（原价）${label}变化`,
+  ]);
+  for (const query of requests) {
+    const commonFilters = [
+      expect.objectContaining({ target: 'time' }),
+      { target: 'dimension', queryField: '地区部', values: ['华东地区部'] },
+      { target: 'dimension', queryField: '客户级别', values: ['核心NA'] },
+      { target: 'dimension', queryField: '代表处', values: ['上海代表处'] },
+    ];
+    const discountFilters = [
+      {
+        target: 'dimension',
+        queryField: '子业务类型编码',
+        values: ['SUB_SERVICE_TYPE_PUBLIC_REGION'],
+      },
+      { target: 'dimension', queryField: '云服务', values: ['ModelArts'], operator: '!=' },
+    ];
+    const expected = queryMetrics(query).every((metric): boolean => metric.startsWith(discountMetric))
+      ? [...commonFilters, ...discountFilters]
+      : commonFilters;
+    expect(query.filterValues).toHaveLength(expected.length);
+    expect(query.filterValues).toEqual(expect.arrayContaining(expected));
+    const item = query.body.dsl_list[0];
+    expect(item.output_dims).toEqual([]);
+    expect(item.order).toEqual({});
+    expect(item.filter).toMatchObject({ time: { is_aggregate: true } });
+  }
+}
+
 it.each(periodCases)(
   'shares $mode scoped aggregate rows and applies the discount filters to discount queries',
   async ({ mode, value, label }): Promise<void> => {
@@ -295,88 +419,12 @@ it.each(periodCases)(
       throw Error(JSON.stringify(parsed.errors));
     }
     const { page } = parsed;
-    const conditions = conditionsFor(page);
-    conditions.set('region', {
-      type: 'dimension',
-      dimension: 'region-dept-code',
-      level: 'region-dept',
-      values: ['华东地区部'],
-    });
-    conditions.set('customer-class', {
-      type: 'dimension',
-      dimension: 'customer-class',
-      values: ['核心NA'],
-    });
-    conditions.set('business-type', {
-      type: 'dimension',
-      dimension: 'sub-business-type',
-      level: 'sub-business-type',
-      values: ['SUB_SERVICE_TYPE_PUBLIC_REGION'],
-    });
-    conditions.set('cloud-service', {
-      type: 'dimension',
-      dimension: 'cloud-service',
-      values: ['ModelArts'],
-    });
-    conditions.set('key-national-only', { type: 'boolean', value: true });
-    conditions.set('mtime', {
-      type: 'timeRange',
-      ...resolvePeriodSelection({ mode, value }, now, periodPrecision(page)),
-    });
+    const conditions = buildScopedSummaryConditions(page, mode, value);
     const requests: EffectiveQuery[] = [];
-    const gateway: RuntimeDataGateway = {
-      ...syntheticGateway(requests),
-      async fetchFilterCandidates(request): Promise<FixtureValues | HierarchyValues> {
-        if (request.filterId === 'key-national-only') {
-          return { kind: 'values', candidates: [{ value: '上海代表处', label: '上海代表处' }] };
-        }
-        return {
-          kind: 'values',
-          candidates: [
-            { value: '全球', label: '全球', level: 'geo' },
-            {
-              value: '华东地区部',
-              label: '华东地区部',
-              level: 'region-dept',
-              parent: { level: 'geo', value: '全球' },
-            },
-            {
-              value: '上海代表处',
-              label: '上海代表处',
-              level: 'office',
-              parent: { level: 'region-dept', value: '华东地区部' },
-            },
-          ],
-        };
-      },
-    };
-    const program = createSourceProgram(page, { gateway, now });
+    const program = createSourceProgram(page, { gateway: createScopedSummaryGateway(requests), now });
     const summaries = new Map<string, DataSnapshot>();
     try {
-      for (const component of page.sections.flatMap((section): Component[] => section.components)) {
-        if (component.type !== 'table') {
-          continue;
-        }
-        expect([
-          component.data.summary,
-          component.data.commercial,
-          component.data.contract,
-          component.data.discount,
-        ]).toEqual(summarySources);
-        expect(component.props.pinnedTop).toEqual({
-          data: 'summary',
-          additionalData: ['commercial', 'contract', 'discount'],
-        });
-        const discountColumns = tableColumnLeaves(component.props.columns).filter((column): boolean | undefined =>
-          mainColumnField(column.field)?.startsWith('net-discount'),
-        );
-        expect(discountColumns).toHaveLength(4);
-        for (const column of discountColumns) {
-          expect(column.pinnedTop).toEqual({
-            field: { data: 'discount', field: mainColumnField(column.field) },
-          });
-        }
-      }
+      assertTableSummaryBindings(page);
       for await (const update of program.read({
         roots: summarySources,
         presentation: page,
@@ -397,35 +445,7 @@ it.each(periodCases)(
           },
         ],
       });
-      expect(requests).toHaveLength(5);
-      expect(requests.flatMap(queryMetrics).filter((metric): boolean => metric.includes('变化'))).toEqual([
-        `净商务折扣（原价）${label}变化`,
-      ]);
-      for (const query of requests) {
-        const commonFilters = [
-          expect.objectContaining({ target: 'time' }),
-          { target: 'dimension', queryField: '地区部', values: ['华东地区部'] },
-          { target: 'dimension', queryField: '客户级别', values: ['核心NA'] },
-          { target: 'dimension', queryField: '代表处', values: ['上海代表处'] },
-        ];
-        const discountFilters = [
-          {
-            target: 'dimension',
-            queryField: '子业务类型编码',
-            values: ['SUB_SERVICE_TYPE_PUBLIC_REGION'],
-          },
-          { target: 'dimension', queryField: '云服务', values: ['ModelArts'], operator: '!=' },
-        ];
-        const expected = queryMetrics(query).every((metric): boolean => metric.startsWith(discountMetric))
-          ? [...commonFilters, ...discountFilters]
-          : commonFilters;
-        expect(query.filterValues).toHaveLength(expected.length);
-        expect(query.filterValues).toEqual(expect.arrayContaining(expected));
-        const item = query.body.dsl_list[0];
-        expect(item.output_dims).toEqual([]);
-        expect(item.order).toEqual({});
-        expect(item.filter).toMatchObject({ time: { is_aggregate: true } });
-      }
+      assertScopedSummaryRequests(requests, label);
     } finally {
       program.dispose();
     }

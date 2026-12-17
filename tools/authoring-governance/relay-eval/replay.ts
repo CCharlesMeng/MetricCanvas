@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Attempt, check, evaluate, type Plan, type Status } from './evidence';
+import { requireValue } from './require-value';
 import { type PackEvalSummary, scoreCaseOutput, summarizePackResults } from './score';
 import type { ScriptedPackReport } from './scripted-runner';
 
@@ -46,10 +47,10 @@ interface Relay {
 }
 function platformRun(r: PlatformRun): Attempt {
   const trial = r.repeat ?? 1;
-  const runId = r.id + '/' + trial;
+  const runId = `${r.id}/${trial}`;
   const status =
     r.status === 'pass' || r.status === 'blocked' || r.status === 'not-run' ? r.status : 'fail';
-  const checks = [check('platform', 'stability', { status, evidence: runId + '/status' })];
+  const checks = [check('platform', 'stability', { status, evidence: `${runId}/status` })];
   const dims = {
     analysisAndInsights: 'analysis',
     visualizationPresentation: 'visual',
@@ -57,7 +58,7 @@ function platformRun(r: PlatformRun): Attempt {
   } as const;
   for (const [key, dim] of Object.entries(dims)) {
     checks.push(
-      check(key, dim, r.dimensionChecks?.[key]?.passed, runId + '/dimensionChecks/' + key),
+      check(key, dim, r.dimensionChecks?.[key]?.passed, `${runId}/dimensionChecks/${key}`),
     );
   }
   // A successful main-flow check need not even require a document (e.g. clarification).
@@ -92,7 +93,7 @@ function miniArm(arm: Arm, driver: string, batchId: string): ReturnType<typeof e
   }));
   return evaluate(
     {
-      batchId: batchId + '/' + arm.arm,
+      batchId: `${batchId}/${arm.arm}`,
       source: 'mini-relay',
       model: driver,
       caseIds: runs.map((r): string => r.caseId),
@@ -129,7 +130,12 @@ export function replay(
       ratings,
     }));
     const { plan } = input;
-    return [summarizePackResults(plan.batchId, batchId, samples, plan.releaseId, plan).evaluation!];
+    return [
+      requireValue(
+        'frozen outputs evaluation',
+        summarizePackResults(plan.batchId, batchId, samples, plan.releaseId, plan).evaluation,
+      ),
+    ];
   }
   if (Array.isArray(input)) {
     return input.map((p): ReturnType<typeof evaluate> =>
@@ -138,7 +144,7 @@ export function replay(
           source: 'pack-probe',
           model: 'script',
           releaseId: p.releaseId,
-          batchId: batchId + '/' + p.packLabel,
+          batchId: `${batchId}/${p.packLabel}`,
           caseIds: p.probes.map((c): string => c.name),
           repeats: 1,
         },
@@ -161,7 +167,7 @@ export function replay(
   if ('packs' in input) {
     return input.packs.map((p) => {
       const plan = {
-        batchId: input.runId + '/' + p.packLabel,
+        batchId: `${input.runId}/${p.packLabel}`,
         source: 'relay',
         model: input.model,
         caseIds: p.cases.map((c): string => c.caseId),
@@ -172,7 +178,10 @@ export function replay(
       if (input.plan?.releaseId && input.plan.releaseId !== p.releaseId) {
         throw new Error('Release mismatch');
       }
-      return summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId, plan).evaluation!;
+      return requireValue(
+        'pack evaluation',
+        summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId, plan).evaluation,
+      );
     });
   }
   if (!input.cases || !input.eddScorecard) {
@@ -199,7 +208,7 @@ export function replayFile(path: string, gate: boolean): void {
   } else {
     exitCode = 0;
   }
-  process.stdout.write(JSON.stringify({ exitCode, reports }, null, 2) + '\n');
+  process.stdout.write(`${JSON.stringify({ exitCode, reports }, null, 2)}\n`);
   if (gate) {
     process.exitCode = exitCode;
   }

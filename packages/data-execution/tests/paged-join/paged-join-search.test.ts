@@ -17,7 +17,7 @@ const now = new Date('2026-11-11T00:00:00+08:00');
 async function read(
   patch: Partial<TableQueryView> = {},
   complete = false,
-): Promise<{ snapshot: DataSnapshot | undefined; calls: EffectiveQuery[] }> {
+): Promise<{ snapshot?: DataSnapshot; calls: EffectiveQuery[] }> {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));

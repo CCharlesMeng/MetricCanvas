@@ -15,8 +15,15 @@ const modules = import.meta.glob<{ default: unknown }>([
 ]);
 
 interface StaticPageRepository extends PageRepository {
-  has(pageId: string): boolean;
-  list(): Promise<PlaygroundPageEntry[]>;
+  has: (pageId: string) => boolean;
+  list: () => Promise<PlaygroundPageEntry[]>;
+}
+
+function hasStringId(value: unknown): value is { id: string } {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  return 'id' in value && typeof value.id === 'string';
 }
 
 function createJsonPageRepository(
@@ -33,13 +40,7 @@ function createJsonPageRepository(
         throw new Error(`页面不存在:${pageId}`);
       }
       const raw = (await loader()).default;
-      if (
-        typeof raw === 'object' &&
-        raw !== null &&
-        'id' in raw &&
-        typeof raw.id === 'string' &&
-        raw.id !== pageId
-      ) {
+      if (hasStringId(raw) && raw.id !== pageId) {
         throw new Error(`页面文件名与 ID 不一致: ${path} / ${raw.id}`);
       }
       const normalized = normalizePageDocument(raw);

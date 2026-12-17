@@ -8,7 +8,10 @@ import { type MissingVariants, responsiveFixtures, responsiveQueryContracts } fr
 const componentsDir = new URL('../src/components/', import.meta.url);
 const componentsPath = fileURLToPath(componentsDir);
 
-type ComponentSource = { file: string; source: string };
+interface ComponentSource {
+  file: string;
+  source: string;
+}
 
 function componentSources(): ComponentSource[] {
   return readdirSync(componentsDir, { withFileTypes: true }).flatMap((entry): ComponentSource[] => {
@@ -53,8 +56,10 @@ describe('Page Component 响应式架构契约', (): void => {
     const discovered: string[] = [];
     for (const { file, source } of componentSources()) {
       const queryPattern =
-        /\/\*\s*responsive-contract:\s*([a-z0-9-]+)\s*\*\/[\s\S]{0,120}?@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm;
-      const declaredQueries = [...source.matchAll(queryPattern)].map((match): string => match[1]);
+        /\/\*\s*responsive-contract:\s*(?<contract>[a-z0-9-]+)\s*\*\/[\s\S]{0,120}?@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm;
+      const declaredQueries = [...source.matchAll(queryPattern)].map(
+        (match): string => match.groups?.contract ?? '',
+      );
       const sizeQueries = [
         ...source.matchAll(/@container\s*(?:[^({]+)?\([^)]*(?:max-|min-)?width\s*:[^)]+\)/gm),
       ];

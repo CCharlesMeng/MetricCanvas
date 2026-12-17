@@ -28,7 +28,10 @@ export function createCandidatePreload(input: {
   let running: { field: string } | undefined;
 
   function sync(): void {
-    if (!visible || disposed || scheduled !== undefined || running !== undefined) {
+    if (!visible || disposed) {
+      return;
+    }
+    if (scheduled !== undefined || running !== undefined) {
       return;
     }
     if (!input.fields().some(input.needed)) {

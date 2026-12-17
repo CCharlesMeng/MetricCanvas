@@ -105,14 +105,23 @@ function schemaMinor(version: string): number {
   return minor;
 }
 
+function isCurrentCleanV6Page(original: JsonObject & { schemaVersion: string }): boolean {
+  if (!String(original.schemaVersion).startsWith('6.')) {
+    return false;
+  }
+  return !original.iocHeader && !original.dashboardToolbar && validate(original).length === 0;
+}
+
+function hasVariantProp(component: object): component is { props: { variant: unknown } } {
+  if (!('props' in component) || !component.props || typeof component.props !== 'object') {
+    return false;
+  }
+  return 'variant' in component.props;
+}
+
 function expectProjectedExample(content: string, actual: string, file: string): void {
   const original: JsonObject & { schemaVersion: string } = JSON.parse(content);
-  if (
-    String(original.schemaVersion).startsWith('6.') &&
-    !original.iocHeader &&
-    !original.dashboardToolbar &&
-    validate(original).length === 0
-  ) {
+  if (isCurrentCleanV6Page(original)) {
     expect(actual, file).toBe(content);
     return;
   }
@@ -161,12 +170,7 @@ function expectExampleComponent(
   }
   expect(component.type).toBe(example.type);
   if (example.variant !== undefined) {
-    if (
-      !('props' in component) ||
-      !component.props ||
-      typeof component.props !== 'object' ||
-      !('variant' in component.props)
-    ) {
+    if (!hasVariantProp(component)) {
       throw new Error(example.file);
     }
     expect(component.props.variant).toBe(example.variant);
@@ -299,14 +303,19 @@ describe('页面参考手册生成与分发', (): void => {
           JSON.parse(content);
         expect(
           validate(vector.input).map(
-            ({ type, path }): Pick<ReturnType<typeof validate>[number], 'type' | 'path'> => ({
+            ({ type, path: issuePath }): Pick<ReturnType<typeof validate>[number], 'type' | 'path'> => ({
               type,
-              path,
+              path: issuePath,
             }),
           ),
           file,
         ).toEqual(
-          vector.expected.map(({ type, path }: { type: string; path: string }): { type: string; path: string } => ({ type, path })),
+          vector.expected.map(
+            ({ type, path: issuePath }: { type: string; path: string }): { type: string; path: string } => ({
+              type,
+              path: issuePath,
+            }),
+          ),
         );
         const excerpt: { fullInput: string; expected: Array<{ paths: string[] }> } =
           JSON.parse(

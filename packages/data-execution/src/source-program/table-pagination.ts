@@ -39,12 +39,10 @@ export function automaticQueryTableSources(page: Page): Set<string> {
       }
       const id = component.data.main;
       const source = page.dataSources[id];
-      if (
-        references.get(id) !== 1 ||
-        source?.source.type !== 'query' ||
-        (source.compute?.length ?? 0) > 0 ||
-        source.source.resultScope === 'complete'
-      ) {
+      if (references.get(id) !== 1 || source?.source.type !== 'query') {
+        return [];
+      }
+      if ((source.compute?.length ?? 0) > 0 || source.source.resultScope === 'complete') {
         return [];
       }
       if (!isFirstQueryWindow(source.source.query)) {
@@ -58,11 +56,12 @@ export function automaticQueryTableSources(page: Page): Set<string> {
 /** Infer once from an actual first window; later short pages cannot resize it. */
 export function automaticQueryPageSize(
   source: QueryDataSource,
-  snapshot: DataSnapshot | undefined,
+  snapshot?: DataSnapshot,
 ): number | undefined {
+  if (snapshot?.status !== 'ready' || snapshot.rows.length === 0) {
+    return undefined;
+  }
   if (
-    snapshot?.status !== 'ready' ||
-    snapshot.rows.length === 0 ||
     snapshot.totalCount === undefined ||
     !Number.isSafeInteger(snapshot.totalCount) ||
     snapshot.totalCount <= snapshot.rows.length

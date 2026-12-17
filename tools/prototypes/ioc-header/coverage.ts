@@ -1,10 +1,10 @@
 // Every feature has an explicit prototype claim; this is not a product acceptance matrix.
-export type Coverage = {
+export interface Coverage {
   scene: string;
   status: '交互样例' | '契约草案' | '集成边界';
   note: string;
   steps: string;
-};
+}
 const rows: [string, string, Coverage['status'], string, string][] = [
   [
     'H01',

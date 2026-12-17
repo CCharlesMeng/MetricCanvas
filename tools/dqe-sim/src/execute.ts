@@ -180,15 +180,19 @@ function executeLocalDemo(item: unknown): DqeSimItemResult | undefined {
       return result;
     }
   }
+  return undefined;
+}
+
+function hasUnsupportedOrderField(item: unknown): boolean {
+  if (!isRecord(item) || !isRecord(item.order)) {
+    return false;
+  }
+  return item.order.by !== undefined || item.order.orderByField !== undefined;
 }
 
 export function executeDqeItem(input: unknown): DqeSimItemResult {
   const item = iocNameFilterItem(input);
-  if (
-    isRecord(item) &&
-    isRecord(item.order) &&
-    (item.order.by !== undefined || item.order.orderByField !== undefined)
-  ) {
+  if (hasUnsupportedOrderField(item)) {
     return unsupported('DQE 不支持 order.by/orderByField；请使用 order_by_field/type');
   }
   const demo = executeLocalDemo(item);
@@ -505,21 +509,30 @@ function reportOffice(dims: unknown): string | undefined {
     : undefined;
 }
 
+function isValidMonthText(value: unknown): value is string {
+  return typeof value === 'string' && /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(value);
+}
+
+function isValidOfficeReportTime(
+  time: unknown,
+  expected: FlowAnalysisQueryFixture['time'],
+): time is { start: string; end: string } {
+  if (!isRecord(time) || !isValidMonthText(time.start) || !isValidMonthText(time.end)) {
+    return false;
+  }
+  if (time.start > time.end) {
+    return false;
+  }
+  return matchesTime(time, { ...expected, start: time.start, end: time.end });
+}
+
 function officeReport(
   item: JsonRecord,
   query: FlowAnalysisQueryFixture,
   office: string,
   time: unknown,
 ): DqeSimItemResult {
-  const month = (v: unknown): v is string =>
-    typeof v === 'string' && /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(v);
-  if (
-    !isRecord(time) ||
-    !month(time.start) ||
-    !month(time.end) ||
-    time.start > time.end ||
-    !matchesTime(time, { ...query.time, start: time.start, end: time.end })
-  ) {
+  if (!isValidOfficeReportTime(time, query.time)) {
     return unsupported('参数报告要求有效且有序的月份范围，并保留既有聚合粒度');
   }
   if (query.order ? !equalJson(item.order, query.order) : !validOrder(item.order)) {
@@ -601,9 +614,9 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
     return unsupported(metricFiltered.error);
   }
   const rows = metricFiltered.rows;
-  const projected = rows.map((row): { [k: string]: {} | null } =>
+  const projected = rows.map((row): JsonRecord =>
     Object.fromEntries(
-      [...fixture.output_dims, ...fixture.output_metrics].map((field): [string, {} | null] => [
+      [...fixture.output_dims, ...fixture.output_metrics].map((field): [string, unknown] => [
         field,
         row[field] ?? null,
       ]),
@@ -1142,13 +1155,12 @@ function salesFields(item: JsonRecord): { dimensions: string[]; metrics: string[
   });
   const supportedDimensions = new Set(['mtime', 'region', 'channel', 'city']);
   const supportedMetrics = new Set(['gmv', 'order-count']);
-  if (
-    !dimensions ||
-    !metrics ||
-    rawMetrics?.length !== metrics.length ||
-    dimensions.some((field): boolean => !supportedDimensions.has(field)) ||
-    metrics.some((field): boolean => !supportedMetrics.has(field))
-  ) {
+  if (!dimensions || !metrics || rawMetrics?.length !== metrics.length) {
+    return undefined;
+  }
+  const hasInvalidDimension = dimensions.some((field): boolean => !supportedDimensions.has(field));
+  const hasInvalidMetric = metrics.some((field): boolean => !supportedMetrics.has(field));
+  if (hasInvalidDimension || hasInvalidMetric) {
     return undefined;
   }
   return { dimensions, metrics };

@@ -32,7 +32,7 @@ function searchPredicate(input: unknown): ((row: RecordValue) => boolean) | unde
     typeof row[field] === 'string' && values.includes(row[field]);
 }
 
-function pageWindow(order: RecordValue): { offset: number; end: number | undefined } | undefined {
+function pageWindow(order: RecordValue): { offset: number; end?: number } | undefined {
   const offset = order.offset ?? 0;
   const limit = order.limit;
   if (!isWindowInteger(offset, 0)) {
@@ -68,13 +68,12 @@ export function executeTableSearchOptions(input: unknown): DqeSimItemResult | un
       sql: null,
     },
   });
-  if (
-    !isRecord(input.filter) ||
-    !isInputArray(input.filter.dims) ||
-    (input.filter.metrics !== undefined && JSON.stringify(input.filter.metrics) !== '[]') ||
-    input.filter.time !== undefined ||
-    !isRecord(input.order)
-  ) {
+  if (!isRecord(input.filter) || !isInputArray(input.filter.dims) || !isRecord(input.order)) {
+    return result(false, []);
+  }
+  const hasUnexpectedMetrics =
+    input.filter.metrics !== undefined && JSON.stringify(input.filter.metrics) !== '[]';
+  if (hasUnexpectedMetrics || input.filter.time !== undefined) {
     return result(false, []);
   }
   const window = pageWindow(input.order);

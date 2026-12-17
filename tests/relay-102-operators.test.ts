@@ -236,6 +236,95 @@ describe('Track B3: content.read explicit 4-branch oneOf outputSchema', (): void
   });
 });
 
+function buildNormalizeFullDoc(): Record<string, unknown> {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'normalize-full-test',
+    layout: 'dashboard',
+    dataSources: {
+      sales: {
+        fields: {
+          region: { type: 'string', role: 'dimension', unit: null },
+          amount: {
+            type: 'number',
+            role: 'measure',
+            nullable: true,
+            defaultFormat: null,
+          },
+        },
+        source: {
+          type: 'inline',
+          rows: [
+            { region: '华东', amount: 100 },
+            { region: '华南', amount: null },
+          ],
+        },
+      },
+      queried: {
+        fields: {
+          region: { queryField: '区域', type: 'string', role: 'dimension' },
+          calls: { queryField: 'Tokens请求量', type: 'number', role: 'measure', nullable: true },
+        },
+        source: {
+          type: 'query',
+          resultScope: 'complete',
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: ['区域'],
+                  output_metrics: ['Tokens请求量'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+          },
+          initial: {
+            capturedAt: '2026-09-02T00:00:01.000Z',
+            totalCount: null,
+            rows: [{ 区域: '华东', Tokens请求量: null }],
+          },
+        },
+      },
+    },
+    sections: [
+      {
+        id: 's1',
+        components: [
+          {
+            id: 'hdr',
+            type: 'iocHeader',
+            props: {
+              identity: { title: '运营总览' },
+              back: 'none',
+              note: null,
+            },
+          },
+          {
+            id: 'tbl',
+            type: 'table',
+            data: { main: 'sales' },
+            props: {
+              title: null,
+              defaultSort: { field: 'amount', direction: 'desc' },
+              columns: [
+                {
+                  field: 'region',
+                  title: '区域',
+                  enumValues: [{ value: '华东', label: '华东大区' }],
+                },
+                { field: 'amount', title: '金额' },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 describe('Track B4: page.normalize authoring tolerance operator', (): void => {
   it('registers page.normalize and page.bind in GOVERNANCE_OPERATIONS and passes all GOVERNANCE_SELF_TESTS', (): void => {
     expect(Object.keys(GOVERNANCE_OPERATIONS)).toEqual([
@@ -257,92 +346,7 @@ describe('Track B4: page.normalize authoring tolerance operator', (): void => {
   });
 
   it('cleans optional nulls, defaults top-level layout, wraps defaultSort, normalizes iocHeader back, and preserves data rows/enumValues', (): void => {
-    const rawDoc = {
-      schemaVersion: versionPolicy.current,
-      id: 'normalize-full-test',
-      layout: 'dashboard',
-      dataSources: {
-        sales: {
-          fields: {
-            region: { type: 'string', role: 'dimension', unit: null },
-            amount: {
-              type: 'number',
-              role: 'measure',
-              nullable: true,
-              defaultFormat: null,
-            },
-          },
-          source: {
-            type: 'inline',
-            rows: [
-              { region: '华东', amount: 100 },
-              { region: '华南', amount: null },
-            ],
-          },
-        },
-        queried: {
-          fields: {
-            region: { queryField: '区域', type: 'string', role: 'dimension' },
-            calls: { queryField: 'Tokens请求量', type: 'number', role: 'measure', nullable: true },
-          },
-          source: {
-            type: 'query',
-            resultScope: 'complete',
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['区域'],
-                    output_metrics: ['Tokens请求量'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-            },
-            initial: {
-              capturedAt: '2026-09-02T00:00:01.000Z',
-              totalCount: null,
-              rows: [{ 区域: '华东', Tokens请求量: null }],
-            },
-          },
-        },
-      },
-      sections: [
-        {
-          id: 's1',
-          components: [
-            {
-              id: 'hdr',
-              type: 'iocHeader',
-              props: {
-                identity: { title: '运营总览' },
-                back: 'none',
-                note: null,
-              },
-            },
-            {
-              id: 'tbl',
-              type: 'table',
-              data: { main: 'sales' },
-              props: {
-                title: null,
-                defaultSort: { field: 'amount', direction: 'desc' },
-                columns: [
-                  {
-                    field: 'region',
-                    title: '区域',
-                    enumValues: [{ value: '华东', label: '华东大区' }],
-                  },
-                  { field: 'amount', title: '金额' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    };
+    const rawDoc = buildNormalizeFullDoc();
 
     const snapshot = structuredClone(rawDoc);
     const receipt = runGovernanceOperation('page.normalize', { document: rawDoc });
@@ -433,6 +437,188 @@ describe('Track B4: page.normalize authoring tolerance operator', (): void => {
 const staleBindingDiagnosticTitle =
   'reports BIND_ALIGNMENT_REQUIRED with candidates for stale filterBindings, ordering, and component field bindings without silently stuffing invalid entries';
 
+function buildRegionQueryDataSource(options?: {
+  withResultScope?: boolean;
+  withLabels?: boolean;
+  queryExtras?: Record<string, unknown>;
+}): Record<string, unknown> {
+  const withLabels = options?.withLabels ?? false;
+  return {
+    fields: {
+      'field-1': {
+        queryField: '区域',
+        type: 'string',
+        role: 'dimension',
+        ...(withLabels ? { label: '区域' } : {}),
+      },
+      'field-2': {
+        queryField: 'Tokens请求量',
+        type: 'number',
+        role: 'measure',
+        ...(withLabels ? { label: 'Tokens请求量' } : {}),
+      },
+    },
+    source: {
+      type: 'query',
+      ...(options?.withResultScope ? { resultScope: 'complete' } : {}),
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: ['区域'],
+              output_metrics: ['Tokens请求量'],
+              filter: { dims: [], metrics: [] },
+              order: {},
+            },
+          ],
+        },
+        ...(options?.queryExtras ?? {}),
+      },
+    },
+  };
+}
+
+function buildRegionTableSection(sourceId: string): Record<string, unknown>[] {
+  return [
+    {
+      id: 's1',
+      components: [
+        {
+          id: 'tbl1',
+          type: 'table',
+          layout: { span: 12 },
+          data: { main: sourceId },
+          props: {
+            columns: [
+              { field: 'field-1', title: '区域' },
+              { field: 'field-2', title: '请求量' },
+            ],
+          },
+        },
+      ],
+    },
+  ];
+}
+
+function buildBindPreserveTemplate(): Record<string, unknown> {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'bind-preserve-ok',
+    layout: 'dashboard',
+    filters: [{ id: 'region-filter', type: 'dimension', label: '区域', dimension: 'region' }],
+    params: [{ id: 'region-param', type: 'dimension', required: false }],
+    dataSources: {
+      'template-ds': buildRegionQueryDataSource({
+        withResultScope: true,
+        queryExtras: {
+          filterBindings: { 'region-filter': { target: 'dimension', queryField: '区域' } },
+        },
+      }),
+      'param-ds': buildRegionQueryDataSource({
+        withResultScope: true,
+        queryExtras: {
+          paramBindings: { 'region-param': { target: 'dimension', queryField: '区域' } },
+        },
+      }),
+    },
+    sections: buildRegionTableSection('template-ds'),
+  };
+}
+
+function buildStaleBindingTemplate(): Record<string, unknown> {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'bind-alignment-required',
+    layout: 'dashboard',
+    filters: [{ id: 'dept_filter', type: 'dimension', label: '部门' }],
+    dataSources: {
+      sales: {
+        fields: {
+          old_dept: { queryField: '部门', type: 'string', role: 'dimension' },
+          old_revenue: { queryField: '旧营收', type: 'number', role: 'measure' },
+        },
+        source: {
+          type: 'query',
+          ordering: {
+            default: [{ field: 'old_revenue', direction: 'desc' }],
+            sortableFields: ['old_revenue'],
+            nulls: 'last',
+          },
+          query: {
+            language: 'dqe',
+            body: {
+              dsl_list: [
+                {
+                  output_dims: ['部门'],
+                  output_metrics: ['旧营收'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
+              ],
+            },
+            filterBindings: {
+              dept_filter: { target: 'dimension', queryField: '部门' },
+            },
+          },
+        },
+      },
+    },
+    sections: [
+      {
+        id: 's1',
+        components: [
+          {
+            id: 'tbl1',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'sales' },
+            props: {
+              columns: [
+                { field: 'old_dept', title: '部门' },
+                { field: 'old_revenue', title: '营收' },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function buildResultBindingsTemplate(): Record<string, unknown> {
+  return {
+    schemaVersion: versionPolicy.current,
+    id: 'bind-result-bindings',
+    layout: 'dashboard',
+    dataSources: {
+      upstream: buildRegionQueryDataSource({ withResultScope: true }),
+      downstream: buildRegionQueryDataSource({
+        withResultScope: true,
+        queryExtras: {
+          resultBindings: [
+            {
+              source: 'upstream',
+              field: 'field-1',
+              target: 'dimension',
+              queryField: '区域',
+              maxValues: 50,
+            },
+            {
+              source: 'upstream',
+              field: 'field-1',
+              target: 'dimension',
+              queryField: '已失效维度',
+              maxValues: 50,
+            },
+          ],
+        },
+      }),
+    },
+    sections: buildRegionTableSection('downstream'),
+  };
+}
+
 describe('Track B5: page.bind deterministic data source binding', (): void => {
   it('binds results.normalize.v2 output via sourceMap, preserves valid bindings, and keeps inputs immutable', (): void => {
     const rawNormalizeInput = {
@@ -452,87 +638,7 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
     const normalized = runDataOperation('results.normalize.v2', rawNormalizeInput);
     expect(normalized.status).toBe('ok');
     const sources = normalized.data.sources as Record<string, unknown>;
-
-    const templateDoc = {
-      schemaVersion: versionPolicy.current,
-      id: 'bind-preserve-ok',
-      layout: 'dashboard',
-      filters: [{ id: 'region-filter', type: 'dimension', label: '区域', dimension: 'region' }],
-      params: [{ id: 'region-param', type: 'dimension', required: false }],
-      dataSources: {
-        'template-ds': {
-          fields: {
-            'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-            'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'query',
-            resultScope: 'complete',
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['区域'],
-                    output_metrics: ['Tokens请求量'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-              filterBindings: {
-                'region-filter': { target: 'dimension', queryField: '区域' },
-              },
-            },
-          },
-        },
-        'param-ds': {
-          fields: {
-            'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-            'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'query',
-            resultScope: 'complete',
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['区域'],
-                    output_metrics: ['Tokens请求量'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-              paramBindings: {
-                'region-param': { target: 'dimension', queryField: '区域' },
-              },
-            },
-          },
-        },
-      },
-      sections: [
-        {
-          id: 's1',
-          components: [
-            {
-              id: 'tbl1',
-              type: 'table',
-              layout: { span: 12 },
-              data: { main: 'template-ds' },
-              props: {
-                columns: [
-                  { field: 'field-1', title: '区域' },
-                  { field: 'field-2', title: '请求量' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    };
+    const templateDoc = buildBindPreserveTemplate();
 
     const docSnapshot = structuredClone(templateDoc);
     const sourcesSnapshot = structuredClone(sources);
@@ -582,93 +688,8 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
   });
 
   it(staleBindingDiagnosticTitle, (): void => {
-    const templateDoc = {
-      schemaVersion: versionPolicy.current,
-      id: 'bind-alignment-required',
-      layout: 'dashboard',
-      filters: [{ id: 'dept_filter', type: 'dimension', label: '部门' }],
-      dataSources: {
-        sales: {
-          fields: {
-            old_dept: { queryField: '部门', type: 'string', role: 'dimension' },
-            old_revenue: { queryField: '旧营收', type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'query',
-            ordering: {
-              default: [{ field: 'old_revenue', direction: 'desc' }],
-              sortableFields: ['old_revenue'],
-              nulls: 'last',
-            },
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['部门'],
-                    output_metrics: ['旧营收'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-              filterBindings: {
-                dept_filter: { target: 'dimension', queryField: '部门' },
-              },
-            },
-          },
-        },
-      },
-      sections: [
-        {
-          id: 's1',
-          components: [
-            {
-              id: 'tbl1',
-              type: 'table',
-              layout: { span: 12 },
-              data: { main: 'sales' },
-              props: {
-                columns: [
-                  { field: 'old_dept', title: '部门' },
-                  { field: 'old_revenue', title: '营收' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    };
-
-    const incomingSources = {
-      sales: {
-        fields: {
-          'field-1': { queryField: '区域', type: 'string', role: 'dimension', label: '区域' },
-          'field-2': {
-            queryField: 'Tokens请求量',
-            type: 'number',
-            role: 'measure',
-            label: 'Tokens请求量',
-          },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['区域'],
-                  output_metrics: ['Tokens请求量'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-    };
+    const templateDoc = buildStaleBindingTemplate();
+    const incomingSources = { sales: buildRegionQueryDataSource({ withLabels: true }) };
 
     const bound = runGovernanceOperation('page.bind', {
       document: templateDoc,
@@ -721,78 +742,16 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
       layout: 'dashboard',
       filters: [{ id: 'dept-filter', type: 'dimension', label: '部门', dimension: 'dept' }],
       dataSources: {
-        sales: {
-          fields: {
-            'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-            'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
+        sales: buildRegionQueryDataSource({
+          withResultScope: true,
+          queryExtras: {
+            filterBindings: { 'dept-filter': { target: 'dimension', queryField: '部门' } },
           },
-          source: {
-            type: 'query',
-            resultScope: 'complete',
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['区域'],
-                    output_metrics: ['Tokens请求量'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-              filterBindings: {
-                'dept-filter': { target: 'dimension', queryField: '部门' },
-              },
-            },
-          },
-        },
+        }),
       },
-      sections: [
-        {
-          id: 's1',
-          components: [
-            {
-              id: 'tbl1',
-              type: 'table',
-              layout: { span: 12 },
-              data: { main: 'sales' },
-              props: {
-                columns: [
-                  { field: 'field-1', title: '区域' },
-                  { field: 'field-2', title: '请求量' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
+      sections: buildRegionTableSection('sales'),
     };
-
-    const incomingSources = {
-      sales: {
-        fields: {
-          'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-          'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['区域'],
-                  output_metrics: ['Tokens请求量'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-    };
+    const incomingSources = { sales: buildRegionQueryDataSource() };
 
     const bound = runGovernanceOperation('page.bind', {
       document: templateDoc,
@@ -813,119 +772,8 @@ describe('Track B5: page.bind deterministic data source binding', (): void => {
   });
 
   it('preserves valid resultBindings, reports stale resultBindings & unmapped sourceMap as partial/BIND_ALIGNMENT_REQUIRED', (): void => {
-    const templateDoc = {
-      schemaVersion: versionPolicy.current,
-      id: 'bind-result-bindings',
-      layout: 'dashboard',
-      dataSources: {
-        upstream: {
-          fields: {
-            'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-            'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'query',
-            resultScope: 'complete',
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['区域'],
-                    output_metrics: ['Tokens请求量'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-            },
-          },
-        },
-        downstream: {
-          fields: {
-            'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-            'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'query',
-            resultScope: 'complete',
-            query: {
-              language: 'dqe',
-              body: {
-                dsl_list: [
-                  {
-                    output_dims: ['区域'],
-                    output_metrics: ['Tokens请求量'],
-                    filter: { dims: [], metrics: [] },
-                    order: {},
-                  },
-                ],
-              },
-              resultBindings: [
-                {
-                  source: 'upstream',
-                  field: 'field-1',
-                  target: 'dimension',
-                  queryField: '区域',
-                  maxValues: 50,
-                },
-                {
-                  source: 'upstream',
-                  field: 'field-1',
-                  target: 'dimension',
-                  queryField: '已失效维度',
-                  maxValues: 50,
-                },
-              ],
-            },
-          },
-        },
-      },
-      sections: [
-        {
-          id: 's1',
-          components: [
-            {
-              id: 'tbl1',
-              type: 'table',
-              layout: { span: 12 },
-              data: { main: 'downstream' },
-              props: {
-                columns: [
-                  { field: 'field-1', title: '区域' },
-                  { field: 'field-2', title: '请求量' },
-                ],
-              },
-            },
-          ],
-        },
-      ],
-    };
-
-    const incomingSources = {
-      downstream: {
-        fields: {
-          'field-1': { queryField: '区域', type: 'string', role: 'dimension' },
-          'field-2': { queryField: 'Tokens请求量', type: 'number', role: 'measure' },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['区域'],
-                  output_metrics: ['Tokens请求量'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-    };
+    const templateDoc = buildResultBindingsTemplate();
+    const incomingSources = { downstream: buildRegionQueryDataSource() };
 
     const bound = runGovernanceOperation('page.bind', {
       document: templateDoc,

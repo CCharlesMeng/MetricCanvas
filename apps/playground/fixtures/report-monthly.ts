@@ -39,7 +39,8 @@ function monthOffset(month: string, offset: number): string {
   return date.toISOString().slice(0, 7);
 }
 
-type RegionRow = {
+interface RegionRow {
+  [key: string]: string | number;
   region: string;
   revenue: number;
   target: number;
@@ -47,7 +48,7 @@ type RegionRow = {
   profit: number;
   margin: number;
   achievement: number;
-};
+}
 
 function regionRows(month: string): RegionRow[] {
   const offset = ((Number(month.slice(0, 4)) - 2026) * 12) + Number(month.slice(5, 7)) - 10;

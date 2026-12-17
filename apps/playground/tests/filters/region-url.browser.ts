@@ -152,6 +152,18 @@ for (const scenario of [
 
 test('最后空值被拒绝，未知候选阻断业务查询及导出', async ({ page }): Promise<void> => {
   const warnings: string[] = [];
+  await page.exposeFunction('__recordRegionUrlWarning', (text: string): void => {
+    warnings.push(text);
+  });
+  await page.addInitScript((): void => {
+    window.addEventListener('metriccanvas:debug-warning', (event): void => {
+      const detail = (event as CustomEvent<{ message: string; details: unknown[] }>).detail;
+      const parts = [detail.message, ...detail.details.map((item): string => String(item))];
+      (
+        window as typeof window & { __recordRegionUrlWarning?: (text: string) => void }
+      ).__recordRegionUrlWarning?.(parts.join(' '));
+    });
+  });
   page.on('console', (message): void => {
     if (message.type() === 'warning') {
       warnings.push(message.text());

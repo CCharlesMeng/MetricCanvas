@@ -22,7 +22,7 @@ export interface MapLegendLevel {
  * 回退覆盖整个地图 frame。返回完整 style 字符串，避免 Svelte 模板再复制
  * 四个几何字段的有效性判断。
  */
-export function mapLegendFrameStyle(projection: MapProjectionRect | undefined): string | undefined {
+export function mapLegendFrameStyle(projection?: MapProjectionRect): string | undefined {
   if (!projection || projection.width <= 0 || projection.height <= 0) {
     return undefined;
   }
@@ -46,7 +46,7 @@ export function mapLegendLevels(
 ): MapLegendLevel[] {
   const ascending = [...bands].sort((left, right): number => left.from - right.from);
   const descending = ascending
-    .map((band, index): { to?: number | undefined; label: string; from: number } => {
+    .map((band, index): { to?: number; label: string; from: number } => {
       const upper = ascending[index + 1]?.from;
       return {
         label: band.label,

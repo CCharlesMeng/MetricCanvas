@@ -25,10 +25,7 @@ export function hasNumericDimensionMeasure(value: unknown): boolean {
   );
 }
 
-function branchDimensionMeasure(
-  fields: JsonRecord | undefined,
-  query: JsonRecord | undefined,
-): boolean {
+function branchDimensionMeasure(fields?: JsonRecord, query?: JsonRecord): boolean {
   for (const leaf of Object.values(record(record(query?.queryModes)?.cases) ?? {})) {
     const branch = record(leaf);
     const outputs = dimensionOutputs(branch);
@@ -46,7 +43,7 @@ function branchDimensionMeasure(
   return false;
 }
 
-function dimensionOutputs(query: JsonRecord | undefined): Set<string> {
+function dimensionOutputs(query?: JsonRecord): Set<string> {
   const leaves = [
     query,
     ...Object.values(record(record(query?.queryModes)?.cases) ?? {}),
@@ -78,7 +75,7 @@ function dimensionNames(item: unknown): string[] {
     .flatMap((name): string[] => (typeof period === 'string' ? [name, `${name}(${period})`] : [name]));
 }
 
-function measureFields(fields: JsonRecord | undefined): JsonRecord[] {
+function measureFields(fields?: JsonRecord): JsonRecord[] {
   if (!fields) {
     return [];
   }

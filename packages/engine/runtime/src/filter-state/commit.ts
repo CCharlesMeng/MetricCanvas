@@ -90,7 +90,7 @@ function normalizeIntentChanges(
   ctx: FilterStoreContext,
   intent: FilterIntent,
   { changes, trusted, normalized }: CommitDraft,
-  { now, facts }: { now: Date; facts: DisplayInputsSnapshot | undefined },
+  { now, facts }: { now: Date; facts?: DisplayInputsSnapshot },
   issues: Array<CommitIssue>,
 ): void {
   const editing = isEditIntent(intent);
@@ -107,7 +107,7 @@ function normalizeIntentChanges(
       next != null && declaration != null
         ? timeAvailabilityIssue(declaration, next, facts, ctx.revision)
         : undefined;
-    if (!validCommitValue(ctx, id, next, { availability, trusted, invalid })) {
+    if (!validCommitValue(ctx, id, { availability, trusted, invalid }, next)) {
       issues.push({
         filterId: id,
         code: 'INVALID_FILTER_INTENT',
@@ -122,8 +122,8 @@ function normalizeIntentChanges(
 function validCommitValue(
   ctx: FilterStoreContext,
   id: string,
-  next: FilterValue | null | undefined,
   { availability, trusted, invalid }: { availability: unknown; trusted: boolean; invalid: unknown },
+  next?: FilterValue | null,
 ): next is FilterValue | null {
   return !(
     availability ||
@@ -192,11 +192,10 @@ function clearChangedDimensionReceipts(
   for (const id of changed) {
     const before = ctx.current.get(id);
     const after = normalized.get(id);
-    if (
-      before?.type === 'dimension' &&
-      after?.type === 'dimension' &&
-      (before.dimension !== after.dimension || before.level !== after.level)
-    ) {
+    if (before?.type !== 'dimension' || after?.type !== 'dimension') {
+      continue;
+    }
+    if (before.dimension !== after.dimension || before.level !== after.level) {
       ctx.receipts.delete(id);
     }
   }

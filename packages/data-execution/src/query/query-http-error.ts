@@ -11,7 +11,7 @@ export function observeQueryHttpError(
   };
 }
 
-export function reportQueryHttpError(signal: AbortSignal | undefined, status: number): void {
+export function reportQueryHttpError(status: number, signal?: AbortSignal): void {
   if (signal != null && !signal.aborted) {
     observers.get(signal)?.(status);
   }

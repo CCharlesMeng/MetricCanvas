@@ -32,7 +32,7 @@ function dataShape(component: Component, data: NamedDataSlots): string {
   ]);
 }
 
-function frozenTable(table: TableRenderBinding | undefined): TablePresentation | undefined {
+function frozenTable(table?: TableRenderBinding): TablePresentation | undefined {
   if (!table) {
     return undefined;
   }
@@ -56,17 +56,17 @@ function evictOldest<T>(entries: Map<string, T>): void {
   }
 }
 
-export type RetainedScreenData = {
+export interface RetainedScreenData {
   clear: () => void;
-  forget(componentId: string): void;
-  select(page: Page, gateway: object | undefined, revision: string | undefined): void;
-  read(
+  forget: (componentId: string) => void;
+  select: (page: Page, gateway?: object, revision?: string) => void;
+  read: (
     component: Component,
     data: NamedDataSlots,
     snapshot: DataSnapshot,
     table?: TableRenderBinding,
-  ): ScreenData;
-};
+  ) => ScreenData;
+}
 
 /** Display receipts only. Never seed query execution, computations, candidates or exports. */
 export function createRetainedScreenData(): RetainedScreenData {
@@ -82,7 +82,7 @@ export function createRetainedScreenData(): RetainedScreenData {
     forget(componentId: string): void {
       current.delete(componentId);
     },
-    select(page: Page, gateway: object | undefined, revision: string | undefined): void {
+    select(page: Page, gateway?: object, revision?: string): void {
       if (gateway !== owner) {
         clear();
         owner = gateway;

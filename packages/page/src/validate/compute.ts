@@ -95,6 +95,13 @@ function fieldCurrency(field: FieldDefinition): unknown {
   return 'currency' in field ? field.currency : undefined;
 }
 
+function hasIncompatibleSumField(field?: FieldDefinition, target?: FieldDefinition): boolean {
+  if (!field || !target) {
+    return false;
+  }
+  return field.type !== target.type || fieldUnit(field) !== fieldUnit(target);
+}
+
 const computeOperatorValidators: {
   [Op in ComputeOperator['op']]: ComputeOperatorValidator<Op>;
 } = {
@@ -174,11 +181,7 @@ const computeOperatorValidators: {
     }
     for (const fieldId of operator.fields) {
       const field = ctx.fields[fieldId];
-      if (
-        field &&
-        target &&
-        (field.type !== target.type || fieldUnit(field) !== fieldUnit(target))
-      ) {
+      if (hasIncompatibleSumField(field, target)) {
         ctx.errors.push(schemaError(path, '字段合计必须保持相同类型和单位'));
       }
     }

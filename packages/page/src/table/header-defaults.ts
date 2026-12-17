@@ -57,6 +57,18 @@ const issue = (path: string, message: string): TypedError => ({
   path,
   message,
 });
+function isMissingRemoteQueryField(
+  page: Page,
+  table: TableComponent,
+  field: string,
+  source?: Page['dataSources'][string],
+): boolean {
+  if (source?.source.type !== 'query' || !tableDefaultsRemote(page, table)) {
+    return false;
+  }
+  return !source.fields[field] || !hasQueryFieldMapping(source.fields[field]);
+}
+
 function columnDefaultErrors(
   page: Page,
   table: TableComponent,
@@ -79,11 +91,7 @@ function columnDefaultErrors(
   const source = page.dataSources[table.data.main];
   const definition = source && resolveDataSourceFields(source)[field];
   const errors: TypedError[] = tableHeaderColumnParamErrors(page, table, column, path);
-  if (
-    source?.source.type === 'query' &&
-    tableDefaultsRemote(page, table) &&
-    (!source.fields[field] || !hasQueryFieldMapping(source.fields[field]))
-  ) {
+  if (isMissingRemoteQueryField(page, table, field, source)) {
     errors.push(issue(target, '远程默认筛选字段必须具有 queryField 映射'));
   }
   if (
@@ -92,7 +100,7 @@ function columnDefaultErrors(
     errors.push(issue(target, '默认筛选原始值不得重复'));
   }
   values.forEach((value, index): void => {
-    if (!defaultTypeMatches(definition?.type, value)) {
+    if (!defaultTypeMatches(value, definition?.type)) {
       errors.push(issue(`${target}/${index}`, '默认筛选值必须符合字段原始类型'));
     }
     if (column.enumValues && !column.enumValues.some((option): boolean => option.value === value)) {
@@ -101,7 +109,7 @@ function columnDefaultErrors(
   });
   return errors;
 }
-function defaultTypeMatches(type: string | undefined, value: string | number): boolean {
+function defaultTypeMatches(value: string | number, type?: string): boolean {
   if (type === 'number' || type === 'money') {
     return typeof value === 'number' && Number.isFinite(value);
   }

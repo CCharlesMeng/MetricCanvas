@@ -29,7 +29,7 @@ export function iocHeaderFilterIds(header: IocHeaderDeclaration): string[] {
 type RegionProps = NonNullable<Extract<IocHeaderControl, { type: 'regionFilter' }>['props']>;
 
 export function iocOfficeNavigation(
-  header: IocHeaderDeclaration | undefined,
+  header?: IocHeaderDeclaration,
 ): RegionProps['officeNavigate'] {
   const region = header?.components?.find(
     (control): control is Extract<IocHeaderControl, { type: 'regionFilter' }> =>

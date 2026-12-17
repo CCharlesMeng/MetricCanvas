@@ -17,7 +17,11 @@ import { type DataGateway } from '../src/ports';
 import { prepareExportSnapshots } from '../src/export-snapshots';
 import reportDocument from '../../../page/fixtures/contract-valid/report-date-filters-page.json';
 import { initializePageParams, resolvePageParams } from '../src/page-params';
-import type { FilterValues } from '@metriccanvas/data-execution/runtime';
+import {
+  resetDebugWarningSink,
+  setDebugWarningSink,
+  type FilterValues,
+} from '@metriccanvas/data-execution/runtime';
 import { requiredFixture } from './required-fixture';
 
 interface CategoryPage {
@@ -527,7 +531,11 @@ describe('tab-activation', (): void => {
 });
 
 describe('report-export', (): void => {
-  type Entry = { entry: string; amount: number };
+  interface Entry {
+    [key: string]: string | number;
+    entry: string;
+    amount: number;
+  }
   interface EntryPage {
     rows: Entry[];
     totalCount: number;
@@ -691,7 +699,10 @@ describe('report-export', (): void => {
           };
         },
       };
-      const warning = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+      const warning = vi.fn();
+      setDebugWarningSink((message, ...details): void => {
+        warning(message, ...details);
+      });
       try {
         const result = await prepareExportSnapshots(
           page,
@@ -749,7 +760,7 @@ describe('report-export', (): void => {
         expect(JSON.stringify(warning.mock.calls)).not.toContain('private-entry');
         expect(JSON.stringify(warning.mock.calls)).not.toContain('filterValues');
       } finally {
-        warning.mockRestore();
+        resetDebugWarningSink();
       }
     },
   );
@@ -777,7 +788,10 @@ describe('report-export', (): void => {
         ],
       },
     });
-    const warning = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warning = vi.fn();
+    setDebugWarningSink((message, ...details): void => {
+      warning(message, ...details);
+    });
     try {
       const gateway: DataGateway = {
         async fetchData(): Promise<EntryPage> {
@@ -815,7 +829,7 @@ describe('report-export', (): void => {
         }),
       ]);
     } finally {
-      warning.mockRestore();
+      resetDebugWarningSink();
     }
   });
   it('ignores embedded first-screen rows and fetches partial unpaged results to completion', async (): Promise<void> => {

@@ -1,11 +1,7 @@
 import { test, expect } from '@playwright/test';
 test('global Region retains other filters and key-office precedence', async ({ page }, info): Promise<void> => {
   await page.goto(
-    '/pages/filters-key-office?region.level=geo&region=' +
-      encodeURIComponent('全球') +
-      '&mtime=2026-04&customer-category=' +
-      encodeURIComponent('战略') +
-      '#kop-results',
+    `/pages/filters-key-office?region.level=geo&region=${encodeURIComponent('全球')}&mtime=2026-04&customer-category=${encodeURIComponent('战略')}#kop-results`,
   );
   const section = page.locator('[data-section-id="kop-results"]');
   const rows = section.locator('tbody tr:not(:has(.empty-row))');

@@ -147,8 +147,8 @@ function normalizeExportSnapshotError(cause: unknown, signal: AbortSignal): unkn
 }
 
 function exportFreshness(
-  program: SourceProgram | undefined,
-  views: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView> | undefined,
+  program?: SourceProgram,
+  views?: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView>,
 ): 'reuse' | 'refresh' {
   const materialized = [...(views?.values() ?? [])].some(
     (view): string | false | undefined => view.search?.data && view.search.data !== 'main' && view.search.query.trim(),

@@ -35,9 +35,13 @@ export function parseColorList(raw: string): string[] {
     const character = raw[index];
     if (character === '(') {
       depth += 1;
-    } else if (character === ')') {
+      continue;
+    }
+    if (character === ')') {
       depth = Math.max(0, depth - 1);
-    } else if (character === ',' && depth === 0) {
+      continue;
+    }
+    if (character === ',' && depth === 0) {
       colors.push(raw.slice(start, index));
       start = index + 1;
     }
@@ -51,12 +55,16 @@ export function colorListOrUndefined(colors: ColorList): ColorList | undefined {
   return colors.length > 0 ? colors : undefined;
 }
 
+interface PaletteSource {
+  palette?: ColorList;
+}
+
 /**
  * 元素的计算样式 → 有序色列。属性缺席或为空即 `undefined`。
  * 自定义属性靠继承可读,所以任何落在页面内容里的元素都是合法读取锚点。
  */
 export function readColorList(
-  element: Element | null | undefined,
+  element: Parameters<typeof readCustomProperty>[0],
   property: string,
 ): ColorList | undefined {
   return colorListOrUndefined(parseColorList(readCustomProperty(element, property)));
@@ -88,7 +96,7 @@ export function categoryDomain(values: Iterable<unknown>): string[] {
  * 那会让两个不同类别撞色,比缺色更难查。
  */
 export function categoricalColor(
-  palette: ColorList | undefined,
+  palette: PaletteSource['palette'],
   category: unknown,
   domain: readonly string[],
 ): string | undefined {
@@ -100,7 +108,7 @@ export function categoricalColor(
 }
 
 /** 按档位序号取色:柱状图 role 档位、折线系列序号一类没有类别域的场景。 */
-export function serialColor(palette: ColorList | undefined, index: number): string | undefined {
+export function serialColor(palette: PaletteSource['palette'], index: number): string | undefined {
   if (!palette || palette.length === 0 || index < 0) {
     return undefined;
   }

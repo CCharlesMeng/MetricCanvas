@@ -143,7 +143,7 @@ interface BindingItem {
   kind: string;
 }
 
-function bindingItems(uses: DataUse[], fields: string[] | undefined): BindingItem[] {
+function bindingItems(uses: DataUse[], fields?: string[]): BindingItem[] {
   return uses
     .filter((use): boolean => !fields || fields.includes(use.field ?? ''))
     .map(

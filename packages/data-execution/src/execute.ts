@@ -9,7 +9,7 @@ import { initialQuerySourceIds } from './query/source-scope';
 import { initialTableViews, remoteHeaderDefaultSources } from './table/table-defaults';
 
 export interface PageDataExecutor {
-  execute(metadata: PageDocument): Promise<PageDocument>;
+  execute: (metadata: PageDocument) => Promise<PageDocument>;
 }
 /** One-shot adapter: fresh reads, raw ordinary initial, final combination initial. */
 export function createPageDataExecutor(config: {

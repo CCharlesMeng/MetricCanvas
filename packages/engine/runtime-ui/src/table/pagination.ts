@@ -2,7 +2,7 @@ import type { DataSnapshot, TableComponent } from '@metriccanvas/page/internal';
 /** The orchestrator owns query windows; complete snapshots may be sliced locally. */
 export function tablePagination(
   component: TableComponent,
-  snapshot: DataSnapshot | undefined,
+  snapshot?: DataSnapshot,
   queryPageSize?: number,
 ): TableComponent['props']['pagination'] {
   if (component.props.pagination) {

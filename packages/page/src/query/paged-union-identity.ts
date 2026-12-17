@@ -16,10 +16,7 @@ export function validGeneratedUnionKey(value: unknown): boolean {
   );
 }
 
-export function validUnionKeyPart(
-  value: unknown,
-  type: FieldDefinition['type'] | undefined,
-): boolean {
+export function validUnionKeyPart(value: unknown, type?: FieldDefinition['type']): boolean {
   if (typeof value !== type) {
     return false;
   }

@@ -38,14 +38,21 @@ export function initialFilterTextValues(
   return values;
 }
 
+function isExplicitTimeRangeDefault(value: unknown): value is { from: string; to: string } {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  return 'from' in value && 'to' in value;
+}
+
 function initialFilterTextValue(filter: FilterDeclaration): PageParamValue | undefined {
   switch (filter.type) {
     case 'timeRange': {
       const range = filter.default;
-      if (range && typeof range === 'object' && 'from' in range && 'to' in range) {
+      if (isExplicitTimeRangeDefault(range)) {
         return { start: range.from, end: range.to };
       }
-      break;
+      return undefined;
     }
     case 'numberRange':
       return filter.default && numberRangeTextDefault(filter.default);
@@ -57,6 +64,10 @@ function initialFilterTextValue(filter: FilterDeclaration): PageParamValue | und
       return typeof filter.default === 'string' ? filter.default : undefined;
     case 'search':
       return filter.default?.trim() ? filter.default : undefined;
+    default: {
+      const exhaustive: never = filter;
+      throw new Error(`未处理的筛选器类型: ${String(exhaustive)}`);
+    }
   }
 }
 
@@ -73,6 +84,7 @@ function plainDimensionTextDefault(filter: DimensionFilterDeclaration): string[]
   if (!filter.defaultWhen && filter.default?.length) {
     return filter.default;
   }
+  return undefined;
 }
 
 function applyConditionalTextDefault(

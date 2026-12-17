@@ -4,11 +4,11 @@ import { expect, test } from '@playwright/test';
 import type FullFixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
 
 interface WorkbookReader {
-  xlsx: { readFile(path: string): Promise<WorkbookReader> };
+  xlsx: { readFile: (path: string) => Promise<WorkbookReader> };
   worksheets: Array<{
     rowCount: number;
     views: unknown[];
-    getCell(address: string): { isMerged: boolean; value: unknown };
+    getCell: (address: string) => { isMerged: boolean; value: unknown };
   }>;
 }
 
@@ -48,9 +48,9 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
   page.on('pageerror', (error): number => errors.push(error.message));
   page.on('worker', (worker): number => workers.push(worker.url()));
   await page.goto('/examples/inline.html');
-  await page.evaluate((document): void => {
+  await page.evaluate((pageDocument): void => {
     window.runtime.destroy();
-    window.runtime = MetricCanvas.mount('#dashboard', { document });
+    window.runtime = MetricCanvas.mount('#dashboard', { document: pageDocument });
   }, document);
   await expect(page.getByRole('cell', { name: rows[0].name, exact: true })).toBeVisible();
   const downloaded = page.waitForEvent('download');

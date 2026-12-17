@@ -151,14 +151,14 @@ function checkRecoveryBudget(
 function checkRecoveryCount(
   context: RecoveryContext,
   sourceId: string,
-  total: number | undefined,
-  expected: number | undefined,
+  total?: number,
+  expected?: number,
 ): void {
   if (!validTotal(total) || (expected !== undefined && total !== expected)) {
     warn(context, sourceId, '上游总数不可确认，结果可能有缺项');
   }
 }
-function validTotal(total: number | undefined): total is number {
+function validTotal(total?: number): total is number {
   return total !== undefined && Number.isSafeInteger(total) && total >= 0;
 }
 function recoveryLimit(): Error {

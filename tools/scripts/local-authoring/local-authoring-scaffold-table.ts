@@ -29,7 +29,10 @@ function parseIntent(args: string[]): TableScaffoldIntent | undefined {
   const kind = readFlag(args, '--kind') as TableScaffoldKind | undefined;
   const pageId = readFlag(args, '--page-id');
   const title = readFlag(args, '--title');
-  if (!kind || !VALID_KINDS.has(kind) || !pageId || !title) {
+  if (!kind || !VALID_KINDS.has(kind)) {
+    return undefined;
+  }
+  if (!pageId || !title) {
     return undefined;
   }
   return { kind, pageId, title };
@@ -37,14 +40,17 @@ function parseIntent(args: string[]): TableScaffoldIntent | undefined {
 
 export function runScaffoldTableCli(args: string[]): number {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(
-      'Usage: node scaffold-table.mjs (--intent <intent.json> | --kind <multi-metric-paged-join|multi-metric-record-join|multi-object-paged-union|pinned-summary> --page-id <id> --title <title>) [--output <file.json>] [--force]',
-    );
+    const usageText = [
+      'Usage: node scaffold-table.mjs',
+      '(--intent <intent.json> | --kind <multi-metric-paged-join|multi-metric-record-join|multi-object-paged-union|pinned-summary>',
+      '--page-id <id> --title <title>) [--output <file.json>] [--force]',
+    ].join(' ');
+    process.stdout.write(`${usageText}\n`);
     return 0;
   }
   const intent = parseIntent(args);
   if (!intent || !VALID_KINDS.has(intent.kind)) {
-    console.error('Invalid or missing scaffold intent. Run with --help for usage.');
+    process.stderr.write('Invalid or missing scaffold intent. Run with --help for usage.\n');
     return 2;
   }
   const document = scaffoldTablePage(intent);
@@ -53,13 +59,13 @@ export function runScaffoldTableCli(args: string[]): number {
   if (outputPath) {
     const abs = resolve(outputPath);
     if (existsSync(abs) && !args.includes('--force')) {
-      console.error(`Refusing to overwrite existing file without --force: ${abs}`);
+      process.stderr.write(`Refusing to overwrite existing file without --force: ${abs}\n`);
       return 2;
     }
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
-    console.log(
-      JSON.stringify({
+    process.stdout.write(
+      `${JSON.stringify({
         ok: lint.ok,
         output: abs,
         kind: intent.kind,
@@ -67,17 +73,17 @@ export function runScaffoldTableCli(args: string[]): number {
         schemaVersion: versionPolicy.current,
         warnings: lint.warnings,
         runtimePreconditions: lint.runtimePreconditions,
-      }),
+      })}\n`,
     );
     return lint.ok ? 0 : 1;
   }
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       ok: lint.ok,
       document,
       warnings: lint.warnings,
       runtimePreconditions: lint.runtimePreconditions,
-    }),
+    })}\n`,
   );
   return lint.ok ? 0 : 1;
 }

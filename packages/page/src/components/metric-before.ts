@@ -90,16 +90,19 @@ export function metricBeforeErrors(document: unknown): TypedError[] {
   return errors;
 }
 
+function isAbsentBeforeText(text: unknown): boolean {
+  return text === undefined || (typeof text === 'string' && !text.trim());
+}
+
 /** 可选文本参数缺席时释放整个连接声明；仅作用于物化副本。 */
 export function removeAbsentMetricBefore(document: unknown): void {
   walkDocumentComponents(document, (component): void => {
     const layout = object(component.layout);
+    if (component.type !== 'metricCard' || layout.before === undefined) {
+      return;
+    }
     const before = object(layout.before);
-    if (
-      component.type === 'metricCard' &&
-      layout.before !== undefined &&
-      (before.text === undefined || (typeof before.text === 'string' && !before.text.trim()))
-    ) {
+    if (isAbsentBeforeText(before.text)) {
       delete layout.before;
     }
   });

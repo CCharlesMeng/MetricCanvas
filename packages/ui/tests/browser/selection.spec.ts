@@ -155,16 +155,16 @@ test('clear replaces the selected single and open multi arrow on the first hover
     await expect(arrow).toHaveCSS('visibility', 'visible');
     await control.evaluate((element): void => {
       delete element.dataset.suffixVisibility;
-      const arrow = element.querySelector('.selection-arrow');
+      const arrowEl = element.querySelector('.selection-arrow');
       const clear = element.querySelector('.selection-clear');
-      if (!arrow || !clear) {
+      if (!arrowEl || !clear) {
         throw new Error('Expected arrow and clear controls');
       }
       element.addEventListener(
         'pointerenter',
         (): void => {
           requestAnimationFrame((): void => {
-            element.dataset.suffixVisibility = `${getComputedStyle(arrow).visibility}/${getComputedStyle(clear).visibility}`;
+            element.dataset.suffixVisibility = `${getComputedStyle(arrowEl).visibility}/${getComputedStyle(clear).visibility}`;
           });
         },
         { once: true },
@@ -189,11 +189,11 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
     await control.locator('.selection-input').evaluate((el): number => el.getBoundingClientRect().height),
   ).toBe(32);
   const boxes = await control.evaluate((el): { icon: number; input: number } => {
-    const arrow = el.querySelector('.selection-arrow svg');
-    if (!arrow) {
+    const arrowSvg = el.querySelector('.selection-arrow svg');
+    if (!arrowSvg) {
       throw new Error('Missing selection arrow');
     }
-    const a = arrow.getBoundingClientRect();
+    const a = arrowSvg.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { icon: a.y + (a.height / 2), input: r.y + (r.height / 2) };
   });

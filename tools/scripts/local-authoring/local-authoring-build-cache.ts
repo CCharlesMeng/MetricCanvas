@@ -78,6 +78,7 @@ function nodePathLocation(file: string): string | undefined {
     }
     return `node-path/${index}/${slash(relative)}`;
   }
+  return undefined;
 }
 
 function physical(root: string, value: string): string {
@@ -380,12 +381,10 @@ async function recordBuild(
 }
 
 async function validRecord(root: string, record: CacheRecord, identity: string): Promise<boolean> {
-  if (
-    record.format !== 1 ||
-    record.identity !== identity ||
-    !record.files.length ||
-    !record.outputs.length
-  ) {
+  if (record.format !== 1 || record.identity !== identity) {
+    return false;
+  }
+  if (!record.files.length || !record.outputs.length) {
     return false;
   }
   if (digest(JSON.stringify(record.outputs)) !== record.outputDigest) {

@@ -26,7 +26,7 @@ interface TableCapabilityContext {
   props: JsonObject;
   sourceId: string;
   source: JsonObject;
-  sourceType: string | undefined;
+  sourceType?: string;
 }
 
 const TIME_FIELD_SUFFIXES = ['(day)', '(week)', '(month)', '(m)', '(quarter)', '(year)'];
@@ -74,7 +74,7 @@ function visitRawColumns(
   });
 }
 
-function isRemoteTablePagination(props: JsonObject, sourceType: string | undefined): boolean {
+function isRemoteTablePagination(props: JsonObject, sourceType?: string): boolean {
   const pagMode = isRecord(props.pagination) ? asString(props.pagination.mode) : undefined;
   return pagMode === 'query' || sourceType === 'pagedJoin' || sourceType === 'pagedUnion';
 }

@@ -54,14 +54,14 @@ type DimensionFilter = Extract<EffectiveQuery['filterValues'][number], { target:
 interface PinnedResult {
   rows: Row[];
   totalCount: number;
-  cellFallbacks: CellFallbacks | undefined;
+  cellFallbacks?: CellFallbacks;
 }
 
 function gateway(calls: string[]): {
-  fetchData(
+  fetchData: (
     query: EffectiveQuery,
     context?: { dataSourceIds?: readonly string[] },
-  ): Promise<PinnedResult>;
+  ) => Promise<PinnedResult>;
 } {
   return {
     async fetchData(
@@ -468,7 +468,7 @@ function unionPinnedPageDoc(): PageDocument {
 
 async function waitFor<T>(
   read: () => T | undefined,
-  predicate: (value: T | undefined) => boolean,
+  predicate: (value?: T) => boolean,
 ): Promise<T> {
   for (let i = 0; i < 60; i++) {
     const value = read();
@@ -481,12 +481,26 @@ async function waitFor<T>(
 }
 
 type SummaryValue = Record<string, number | string | null>;
-type PinnedSlot<T, S extends 'ready' | 'empty'> = {
+interface PinnedSlot<T, S extends 'ready' | 'empty'> {
   fields: Page['dataSources'][string]['fields'];
   sourceStatus: S;
   snapshot: { status: 'ready'; rows: T[]; totalCount: number };
-};
-type PinnedSlots = {
+}
+interface PinnedSlots {
+  [key: string]:
+    | PinnedSlot<SummaryValue, 'ready' | 'empty'>
+    | PinnedSlot<
+        {
+          'row-id': string;
+          'source-id': string;
+          approver: string;
+          bizType: string;
+          total: number;
+          valid: number;
+          rate: number;
+        },
+        'ready'
+      >;
   main: PinnedSlot<
     {
       'row-id': string;
@@ -501,42 +515,19 @@ type PinnedSlots = {
   >;
   'biz-summary': PinnedSlot<SummaryValue, 'ready' | 'empty'>;
   'contract-summary': PinnedSlot<SummaryValue, 'ready' | 'empty'>;
-};
+}
 
-it('preserves a pinned total whose field name matches an inherited property', (): void => {
-  const slot = {
-    fields: { ['__proto__']: { type: 'number' as const, role: 'measure' as const } },
-    sourceStatus: 'ready' as const,
-    snapshot: { status: 'ready' as const, rows: [{ ['__proto__']: 12 }] },
-  };
-  const rows = projectTableRows(
-    { main: slot, summary: slot },
-    {
-      pinnedTop: { byMember: { member: 'summary' } },
-      columns: [{ field: '__proto__', title: '总数', pinnedTop: { sum: true } }],
-    },
-  );
-  expect(rows[0].kind).toBe('pinnedTop');
-  expect(Object.hasOwn(rows[0].main, '__proto__')).toBe(true);
-  expect(rows[0].main).toHaveProperty(['__proto__'], 12);
-});
-
-it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {
-  const parsed = parsePage(unionPinnedPageDoc());
-  if (!parsed.ok) {
-    throw Error(JSON.stringify(parsed.errors));
-  }
-  const component = parsed.page.sections[0].components[0] as TableComponent;
-  const columns = tableLeafColumns(component.props.columns);
-  const makeSlots = (
-    bizRows: Record<string, number | string | null>[],
-    contractRows: Record<string, number | string | null>[],
-  ): PinnedSlots => ({
+function makeUnionPinnedSlots(
+  page: Page,
+  bizRows: SummaryValue[],
+  contractRows: SummaryValue[],
+): PinnedSlots {
+  return {
     main: {
-      fields: parsed.page.dataSources.merged.fields,
-      sourceStatus: 'ready' as const,
+      fields: page.dataSources.merged.fields,
+      sourceStatus: 'ready',
       snapshot: {
-        status: 'ready' as const,
+        status: 'ready',
         rows: [
           {
             'row-id': 'r1',
@@ -552,67 +543,24 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
       },
     },
     'biz-summary': {
-      fields: parsed.page.dataSources['biz-sum'].fields,
-      sourceStatus: bizRows.length > 0 ? ('ready' as const) : ('empty' as const),
-      snapshot: { status: 'ready' as const, rows: bizRows, totalCount: bizRows.length },
+      fields: page.dataSources['biz-sum'].fields,
+      sourceStatus: bizRows.length > 0 ? 'ready' : 'empty',
+      snapshot: { status: 'ready', rows: bizRows, totalCount: bizRows.length },
     },
     'contract-summary': {
-      fields: parsed.page.dataSources['contract-sum'].fields,
-      sourceStatus: contractRows.length > 0 ? ('ready' as const) : ('empty' as const),
-      snapshot: { status: 'ready' as const, rows: contractRows, totalCount: contractRows.length },
+      fields: page.dataSources['contract-sum'].fields,
+      sourceStatus: contractRows.length > 0 ? 'ready' : 'empty',
+      snapshot: { status: 'ready', rows: contractRows, totalCount: contractRows.length },
     },
-  });
-
-  // Both active: sum = 100+200 = 300, valid = 80+40 = 120, weighted ratio = 120/300 = 0.40
-  const both = makeSlots([{ total: 100, valid: 80 }], [{ total: 200, valid: 40 }]);
-  const bothRows = projectTableRows(both, component.props);
-  expect(bothRows).toHaveLength(2);
-  expect(bothRows[0].kind).toBe('pinnedTop');
-  const totalCol = tableRowColumn(columns[2] as TableColumn, bothRows[0], both);
-  const rateCol = tableRowColumn(columns[4] as TableColumn, bothRows[0], both);
-  expect(totalCol.link).toBe(false);
-  expect(
-    alignedCellText(tableRowColumn(columns[0], bothRows[0], both).field, both, bothRows[0]),
-  ).toBe('合计');
-  expect(alignedCellText(totalCol.field, both, bothRows[0])).toBe('300');
-  expect(alignedCellText(rateCol.field, both, bothRows[0])).toBe('0.4');
-
-  // Single member pruned (contract empty): sum = 100, ratio = 80/100 = 0.8
-  const onlyBiz = makeSlots([{ total: 100, valid: 80 }], []);
-  const singleRows = projectTableRows(onlyBiz, component.props);
-  expect(singleRows).toHaveLength(2);
-  expect(
-    alignedCellText(
-      tableRowColumn(columns[2], singleRows[0], onlyBiz).field,
-      onlyBiz,
-      singleRows[0],
-    ),
-  ).toBe('100');
-  expect(
-    alignedCellText(
-      tableRowColumn(columns[4], singleRows[0], onlyBiz).field,
-      onlyBiz,
-      singleRows[0],
-    ),
-  ).toBe('0.8');
-
-  // Percent-formatted ratio column scales 0..1 ratio to 0..100 MetricCanvas percent scale (120/300 -> 40%)
-  const percentRateColumn: TableColumn = {
-    ...(columns[4] as TableColumn),
-    field: { data: 'main', field: 'rate', format: 'percent-1' },
   };
-  const percentRows = projectTableRows(both, {
-    ...component.props,
-    columns: component.props.columns.map((col, index): TableColumnNode => (index === 4 ? percentRateColumn : col)),
-  });
-  expect(
-    alignedCellText(
-      tableRowColumn(percentRateColumn, percentRows[0], both).field,
-      both,
-      percentRows[0],
-    ),
-  ).toBe('40%');
+}
 
+function assertByMemberEdgeStates(
+  component: TableComponent,
+  columns: readonly TableColumn[],
+  both: PinnedSlots,
+  makeSlots: (bizRows: SummaryValue[], contractRows: SummaryValue[]) => PinnedSlots,
+): void {
   // Zero denominator -> '—' (and not loading even if data.main is still loading)
   const zeroDen = {
     ...makeSlots([{ total: 0, valid: 0 }], []),
@@ -689,6 +637,87 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
       fbRows[0],
     ),
   ).toBe('N/A');
+}
+
+it('preserves a pinned total whose field name matches an inherited property', (): void => {
+  const slot = {
+    fields: { ['__proto__']: { type: 'number' as const, role: 'measure' as const } },
+    sourceStatus: 'ready' as const,
+    snapshot: { status: 'ready' as const, rows: [{ ['__proto__']: 12 }] },
+  };
+  const rows = projectTableRows(
+    { main: slot, summary: slot },
+    {
+      pinnedTop: { byMember: { member: 'summary' } },
+      columns: [{ field: '__proto__', title: '总数', pinnedTop: { sum: true } }],
+    },
+  );
+  expect(rows[0].kind).toBe('pinnedTop');
+  expect(Object.hasOwn(rows[0].main, '__proto__')).toBe(true);
+  expect(rows[0].main).toHaveProperty(['__proto__'], 12);
+});
+
+it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {
+  const parsed = parsePage(unionPinnedPageDoc());
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
+  const component = parsed.page.sections[0].components[0] as TableComponent;
+  const columns = tableLeafColumns(component.props.columns);
+  const makeSlots = (bizRows: SummaryValue[], contractRows: SummaryValue[]): PinnedSlots =>
+    makeUnionPinnedSlots(parsed.page, bizRows, contractRows);
+
+  // Both active: sum = 100+200 = 300, valid = 80+40 = 120, weighted ratio = 120/300 = 0.40
+  const both = makeSlots([{ total: 100, valid: 80 }], [{ total: 200, valid: 40 }]);
+  const bothRows = projectTableRows(both, component.props);
+  expect(bothRows).toHaveLength(2);
+  expect(bothRows[0].kind).toBe('pinnedTop');
+  const totalCol = tableRowColumn(columns[2] as TableColumn, bothRows[0], both);
+  const rateCol = tableRowColumn(columns[4] as TableColumn, bothRows[0], both);
+  expect(totalCol.link).toBe(false);
+  expect(
+    alignedCellText(tableRowColumn(columns[0], bothRows[0], both).field, both, bothRows[0]),
+  ).toBe('合计');
+  expect(alignedCellText(totalCol.field, both, bothRows[0])).toBe('300');
+  expect(alignedCellText(rateCol.field, both, bothRows[0])).toBe('0.4');
+
+  // Single member pruned (contract empty): sum = 100, ratio = 80/100 = 0.8
+  const onlyBiz = makeSlots([{ total: 100, valid: 80 }], []);
+  const singleRows = projectTableRows(onlyBiz, component.props);
+  expect(singleRows).toHaveLength(2);
+  expect(
+    alignedCellText(
+      tableRowColumn(columns[2], singleRows[0], onlyBiz).field,
+      onlyBiz,
+      singleRows[0],
+    ),
+  ).toBe('100');
+  expect(
+    alignedCellText(
+      tableRowColumn(columns[4], singleRows[0], onlyBiz).field,
+      onlyBiz,
+      singleRows[0],
+    ),
+  ).toBe('0.8');
+
+  // Percent-formatted ratio column scales 0..1 ratio to 0..100 MetricCanvas percent scale (120/300 -> 40%)
+  const percentRateColumn: TableColumn = {
+    ...(columns[4] as TableColumn),
+    field: { data: 'main', field: 'rate', format: 'percent-1' },
+  };
+  const percentRows = projectTableRows(both, {
+    ...component.props,
+    columns: component.props.columns.map((col, index): TableColumnNode => (index === 4 ? percentRateColumn : col)),
+  });
+  expect(
+    alignedCellText(
+      tableRowColumn(percentRateColumn, percentRows[0], both).field,
+      both,
+      percentRows[0],
+    ),
+  ).toBe('40%');
+
+  assertByMemberEdgeStates(component, columns, both, makeSlots);
 
   // Excel export matches computed byMember sum & ratio
   const bytes = await encodeTableWorkbook(component, both, new AbortController().signal);
@@ -857,8 +886,8 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
   }
 });
 
-it('syncs local ordinary table header filters to pinnedTop summary without refetching main and exports matching totals', async (): Promise<void> => {
-  const doc = {
+function buildLocalPinnedFollowPageDoc(): Record<string, unknown> {
+  return {
     schemaVersion: versionPolicy.current,
     id: 'local-table-pinned-follow',
     meta: { title: '本地分页表联动合计' },
@@ -940,23 +969,18 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
       },
     ],
   };
-  const parsed = parsePage(doc);
-  if (!parsed.ok) {
-    throw Error(JSON.stringify(parsed.errors));
-  }
-  const page = parsed.page;
-  const component = page.sections[0].components[0] as TableComponent;
-  const allRows = [
-    { region: '华东', amount: 100 },
-    { region: '华南', amount: 250 },
-  ];
-  const calls: string[] = [];
-  const gateway: RuntimeDataGateway = {
+}
+
+function createLocalPinnedFollowGateway(
+  allRows: ReadonlyArray<{ region: string; amount: number }>,
+  calls: string[],
+): RuntimeDataGateway {
+  return {
     async fetchData(query, context): Promise<DataGatewayResult> {
       const id = context?.dataSourceIds?.[0] ?? '';
       calls.push(id);
       if (id === 'items') {
-        return { rows: allRows, totalCount: allRows.length };
+        return { rows: [...allRows], totalCount: allRows.length };
       }
       const filter = query.filterValues.find(
         (v): boolean => v.target === 'dimension' && v.queryField === 'region_name',
@@ -973,6 +997,21 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
       };
     },
   };
+}
+
+it('syncs local ordinary table header filters to pinnedTop summary without refetching main and exports matching totals', async (): Promise<void> => {
+  const parsed = parsePage(buildLocalPinnedFollowPageDoc());
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
+  const page = parsed.page;
+  const component = page.sections[0].components[0] as TableComponent;
+  const allRows = [
+    { region: '华东', amount: 100 },
+    { region: '华南', amount: 250 },
+  ];
+  const calls: string[] = [];
+  const gateway = createLocalPinnedFollowGateway(allRows, calls);
 
   let latest: PageDataSnapshots | undefined;
   const stream = orchestrate(page, gateway);

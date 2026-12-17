@@ -147,8 +147,8 @@ test('classic global entry resolves beside its own URL and exposes the same publ
       const original = MetricCanvas;
       const script = document.createElement('script');
       script.src = url;
-      const loaded = new Promise<void>((resolve): void => {
-        script.onload = (): void => resolve();
+      const loaded = new Promise<void>((onLoad): void => {
+        script.onload = (): void => onLoad();
       });
       document.head.append(script);
       await loaded;
@@ -192,8 +192,8 @@ test('global ready rejects when a required chunk cannot be loaded', async ({ pag
   const rejected = await page.evaluate(async (url): Promise<boolean> => {
     const script = document.createElement('script');
     script.src = url;
-    const loaded = new Promise<void>((resolve): void => {
-      script.onload = (): void => resolve();
+    const loaded = new Promise<void>((onLoad): void => {
+      script.onload = (): void => onLoad();
     });
     document.head.append(script);
     await loaded;

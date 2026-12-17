@@ -30,7 +30,7 @@ export function chartAxisField(
   return { format: field.format, unit: field.unit, displayUnit, magnitude };
 }
 
-function inferredUnit(format: ValueFormat | undefined, english: boolean): string | undefined {
+function inferredUnit(english: boolean, format?: ValueFormat): string | undefined {
   if (typeof format !== 'string') {
     return undefined;
   }
@@ -70,10 +70,7 @@ function joinScaleUnit(prefix: string, unit = ''): string {
   return unit.startsWith(prefix) ? unit : `${prefix}${unit}`;
 }
 
-function englishAxisUnit(
-  scale: NumericScale,
-  unit: string | undefined,
-): string | undefined {
+function englishAxisUnit(scale: NumericScale, unit?: string): string | undefined {
   if (scale.prefix) {
     return `${scale.prefix}${scale.unit}`;
   }
@@ -83,7 +80,7 @@ function englishAxisUnit(
 function chineseAxisUnit(
   field: AxisField,
   scale: NumericScale,
-  unit: string | undefined,
+  unit?: string,
 ): string | undefined {
   const format = typeof field.format === 'string' ? field.format : '';
   if (format.startsWith('compact-')) {
@@ -103,8 +100,8 @@ function chineseAxisUnit(
 
 function axisUnit(
   field: AxisField,
-  scale: NumericScale | undefined,
   locale: string,
+  scale?: NumericScale,
 ): string | undefined {
   if (field.displayUnit === '') {
     return undefined;
@@ -112,7 +109,7 @@ function axisUnit(
   const english = isEnglishLocale(locale);
   const rawUnit = field.displayUnit ?? field.unit;
   const localizedRaw = rawUnit ? localizeDisplayUnit(rawUnit, locale) : undefined;
-  const unit = localizedRaw || inferredUnit(field.format, english);
+  const unit = localizedRaw || inferredUnit(english, field.format);
   if (!scale) {
     return unit;
   }
@@ -126,7 +123,10 @@ function percentAxisText(value: number, format: string, locale: string): string 
   if (!format.startsWith('percent-adaptive')) {
     return formatValue(
       value,
-      format.replace(/^percent-([012])(-signed)?$/, 'number-$1-ungrouped$2') as ValueFormat,
+      format.replace(
+        /^percent-(?<digits>[012])(?<signed>-signed)?$/,
+        'number-$<digits>-ungrouped$<signed>',
+      ) as ValueFormat,
       undefined,
       { locale },
     );
@@ -149,9 +149,9 @@ function percentAxisText(value: number, format: string, locale: string): string 
 
 function axisNumber(
   value: number,
-  format: ValueFormat | undefined,
-  scale: NumericScale | undefined,
   locale: string,
+  format?: ValueFormat,
+  scale?: NumericScale,
 ): string {
   if (scale) {
     const digits =
@@ -179,13 +179,13 @@ function yoyAxisText(value: number, locale: string): string {
   return rounded > 0 && text !== '0' ? `+${text}` : text;
 }
 
-type NumericAxisPresentation = {
-  name: string | undefined;
+interface NumericAxisPresentation {
+  name?: string;
   nameLocation: 'end';
   nameRotate: number;
   nameGap: number;
   axisLabel: { formatter: (value: number) => string };
-};
+}
 
 /** Percent units follow each tick; other units belong to the axis heading. */
 export function numericAxisPresentation(fields: AxisField[], locale?: string): NumericAxisPresentation {
@@ -198,6 +198,7 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string): N
   const units = fields.map((field): string | undefined =>
     axisUnit(
       { ...field, format },
+      activeLocale,
       numericScale(
         format,
         magnitude,
@@ -205,7 +206,6 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string): N
         mobilePresentation(),
         activeLocale,
       ),
-      activeLocale,
     ),
   );
   const sameUnit = units.every((unit): boolean => unit === units[0]);
@@ -213,8 +213,8 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string): N
     sameUnit &&
     fields.every(
       (field): boolean =>
-        (field.unit ?? field.displayUnit ?? inferredUnit(field.format, english)) ===
-        (sourceUnit ?? inferredUnit(fields[0]?.format, english)),
+        (field.unit ?? field.displayUnit ?? inferredUnit(english, field.format)) ===
+        (sourceUnit ?? inferredUnit(english, fields[0]?.format)),
     );
   const name = compatible ? units[0] : undefined;
   const percent = name === '%';
@@ -226,7 +226,7 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string): N
     nameGap: 22,
     axisLabel: {
       formatter: (value: number): string =>
-        `${axisNumber(value, compatible ? format : undefined, compatible ? scale : undefined, activeLocale)}${percent ? '%' : ''}`,
+        `${axisNumber(value, activeLocale, compatible ? format : undefined, compatible ? scale : undefined)}${percent ? '%' : ''}`,
     },
   };
 }

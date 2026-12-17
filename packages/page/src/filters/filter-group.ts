@@ -44,7 +44,7 @@ export const FILTER_GROUP_FIXED_FORBIDDEN_KEYS = [
   'candidates',
 ] as const;
 
-function conflictingFixedFilterKeys(filter: FilterDeclaration | undefined): string[] {
+function conflictingFixedFilterKeys(filter?: FilterDeclaration): string[] {
   if (!filter || filter.type !== 'dimension') {
     return [];
   }
@@ -52,7 +52,7 @@ function conflictingFixedFilterKeys(filter: FilterDeclaration | undefined): stri
 }
 
 function isIndependentDimension(
-  filter: FilterDeclaration | undefined,
+  filter?: FilterDeclaration,
 ): filter is Extract<FilterDeclaration, { type: 'dimension' }> {
   if (!filter || filter.type !== 'dimension') {
     return false;
@@ -119,16 +119,22 @@ export function filterGroupErrors(page: Page): TypedError[] {
   return errors;
 }
 
+const LEGACY_CHART_FILTER_TYPES = new Set(['barChart', 'lineChart', 'pieChart', 'mapChart']);
+
+function hasObsoleteChartFilter(component: Record<string, unknown>): boolean {
+  if (!LEGACY_CHART_FILTER_TYPES.has(String(component.type))) {
+    return false;
+  }
+  return Boolean(
+    component.props && typeof component.props === 'object' && 'filter' in component.props,
+  );
+}
+
 /** Old declarations are rejected with a migration hint, never silently reinterpreted. */
 export function obsoleteChartFilterErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
   walkDocumentComponents(document, (component, path): void => {
-    if (
-      ['barChart', 'lineChart', 'pieChart', 'mapChart'].includes(String(component.type)) &&
-      component.props &&
-      typeof component.props === 'object' &&
-      'filter' in component.props
-    ) {
+    if (hasObsoleteChartFilter(component)) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${path}/props/filter`,

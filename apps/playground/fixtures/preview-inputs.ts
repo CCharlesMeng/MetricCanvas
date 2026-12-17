@@ -89,7 +89,7 @@ const exactInputs = new Map([
 ]);
 
 /** Fixture routing belongs to preview adapters; directory discovery has no registrations. */
-export function pageExternalInputs(id: string | undefined): string | undefined {
+export function pageExternalInputs(id?: string): string | undefined {
   if (!id) {
     return undefined;
   }
@@ -114,7 +114,7 @@ export function pageExternalInputs(id: string | undefined): string | undefined {
 
 /** Synthetic record volume is owned by the preview fixture, not the page route. */
 export function rejectionPreviewRowCount(
-  id: string | undefined,
+  id?: string,
   mode: 'page' | 'catalog' = 'page',
 ): number | undefined {
   if (id === 'record-join-batch-timeout') {
@@ -128,7 +128,7 @@ export function rejectionPreviewRowCount(
 
 /** Slow synthetic batches demonstrate timeout renewal without calling a real service. */
 export function rejectionPreviewDelay(
-  id: string | undefined,
+  id?: string,
   params = new URLSearchParams(),
 ): number | undefined {
   if (id !== 'record-join-batch-timeout') {

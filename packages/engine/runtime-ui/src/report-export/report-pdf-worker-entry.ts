@@ -5,7 +5,7 @@ import type { PdfDocumentSpec, PdfWorkerReply, PdfWorkerRequest } from './report
 // This entry is bundled into an inline classic Worker for npm and single-file HTML consumers.
 const port = globalThis as unknown as {
   onmessage: (event: MessageEvent<PdfWorkerRequest>) => void;
-  postMessage(message: PdfWorkerReply, transfer?: Transferable[]): void;
+  postMessage: (message: PdfWorkerReply, transfer?: Transferable[]) => void;
 };
 let pdf: jsPDF | undefined;
 let spec: PdfDocumentSpec | undefined;
@@ -26,6 +26,19 @@ function handleStart(next: PdfDocumentSpec): void {
   reuseNativePng(pdf);
 }
 
+function isInvalidPdfSlice(
+  height: number,
+  slicePage: number,
+  current: number,
+  donePages: number,
+  pageCount: number,
+): boolean {
+  if (height < 1 || donePages >= pageCount) {
+    return true;
+  }
+  return slicePage < current || slicePage > current + 1 || slicePage > pageCount;
+}
+
 async function handleBitmap(data: Extract<PdfWorkerRequest, { kind: 'bitmap' }>): Promise<void> {
   try {
     if (!pdf || !spec) {
@@ -36,11 +49,7 @@ async function handleBitmap(data: Extract<PdfWorkerRequest, { kind: 'bitmap' }>)
       for (const slice of data.slices) {
         canvas.height = slice.sourceBottom - slice.sourceTop;
         if (
-          canvas.height < 1 ||
-          completed >= spec.pageCount ||
-          slice.page < currentPage ||
-          slice.page > currentPage + 1 ||
-          slice.page > spec.pageCount
+          isInvalidPdfSlice(canvas.height, slice.page, currentPage, completed, spec.pageCount)
         ) {
           throw Error('PDF 切片尺寸或顺序无效');
         }

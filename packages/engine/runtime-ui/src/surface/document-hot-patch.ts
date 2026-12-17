@@ -34,21 +34,21 @@ export interface DocumentHotPatchResult {
   textBindings: readonly FilterTextValueUsage[];
   initialTabs: ReadonlyMap<string, string>;
   tabSelections: Record<string, string>;
-  selectedGroup: string | undefined;
+  selectedGroup?: string;
   semanticSignature: string;
 }
 
 export interface DocumentHotPatchInput {
   state: SurfaceLifecycleSnapshot;
-  prevInput: SessionInput | undefined;
+  prevInput?: SessionInput;
   nextInput: SessionInput;
-  prevNavigation: RuntimeNavigation | undefined;
-  nextNavigation: RuntimeNavigation | undefined;
+  prevNavigation?: RuntimeNavigation;
+  nextNavigation?: RuntimeNavigation;
   authInvalidated: boolean;
-  declarationPage: Page | undefined;
+  declarationPage?: Page;
   filterState: RuntimeFilterState | null;
   stream: PageSnapshotStream | null;
-  activeSemanticSignature: string | undefined;
+  activeSemanticSignature?: string;
   sessionSearch?: string;
   hasSessionSearch?: boolean;
 }
@@ -61,7 +61,7 @@ type HeaderSignature = NullableFields<IocHeaderDeclaration, 'readOnly' | 'filter
   filterRows: string[][] | null;
 };
 
-function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined): HeaderSignature | null {
+function iocHeaderSemanticSignature(header?: IocHeaderDeclaration): HeaderSignature | null {
   if (!header) {
     return null;
   }
@@ -179,7 +179,7 @@ function tablePropsSemanticSignature(component: TableComponent): TableSignature 
 
 interface SeriesSignature {
   visibleWhen: Condition | null;
-  field: FieldBinding | null | undefined;
+  field?: FieldBinding | null;
 }
 
 type SeriesChart = Extract<Component, { type: 'barChart' | 'lineChart' }>;
@@ -214,7 +214,7 @@ interface MetricChangeSignature {
 
 interface MetricRowSignature {
   valueField: FieldBinding;
-  changes: MetricChangeSignature[] | undefined;
+  changes?: MetricChangeSignature[];
 }
 
 type MetricCard = Extract<Component, { type: 'metricCard' }>;
@@ -421,8 +421,8 @@ function reconcileHotPatchTabSelections(
 
 function reconcileHotPatchSelectedGroup(
   loaded: Page,
-  current: string | undefined,
-  fallback: string | undefined,
+  current?: string,
+  fallback?: string,
 ): string | undefined {
   if (!loaded.sectionGroups?.length) {
     return undefined;

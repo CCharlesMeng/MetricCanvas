@@ -69,8 +69,12 @@ export function pieValueTotal(rows: readonly Row[], value: ResolvedComponentValu
   return rows.reduce((sum, row): number => sum + (finiteNumber(value.read(row)) ?? 0), 0);
 }
 
+interface OptionalPieValue {
+  value?: FieldValue;
+}
+
 /** 百分数使用 0–100 刻度；零合计或非有限合计不产生有效占比。 */
-export function piePercentage(value: FieldValue | undefined, total: number): number | null {
+export function piePercentage(value: OptionalPieValue['value'], total: number): number | null {
   const numeric = finiteNumber(value);
   if (numeric === undefined || !Number.isFinite(total) || total <= 0) {
     return null;
@@ -85,7 +89,7 @@ interface ProjectedColumn {
   sourceField?: string;
   missingText?: string;
   format?: ValueFormat;
-  read(row: Row): FieldValue | undefined;
+  read: (row: Row) => FieldValue | undefined;
 }
 
 function projectedDefinition(
@@ -151,20 +155,20 @@ function projectLegendRow(
 
 interface LegendFieldColumn {
   label: string;
-  field: { data: string; field: string; missingText: string | undefined; format: ValueFormat | undefined };
+  field: { data: string; field: string; missingText?: string; format?: ValueFormat };
 }
 
-type LegendColumnPresentation = {
+interface LegendColumnPresentation {
   unit: LegendColumn['unit'];
   align: LegendColumn['align'];
   colorRule?: ColorRule;
-};
+}
 
-type PieLegendData = {
+interface PieLegendData {
   data: MainDataSlots;
   props: CategoryBreakdownProps;
-  columnPresentation: LegendColumnPresentation[] | undefined;
-};
+  columnPresentation?: LegendColumnPresentation[];
+}
 
 /** Reuse the existing borderless table, with private projection fields closed inside this view. */
 export function pieLegendData(data: MainDataSlots, props: PieChartProps): PieLegendData {

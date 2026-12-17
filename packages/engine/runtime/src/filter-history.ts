@@ -12,19 +12,19 @@ export interface LastFilterRequest extends LastFilterContext {
   filterValues: Record<string, import('./filter-state').FilterValue>;
 }
 export interface LastFilterPort {
-  recordLastFilters(request: LastFilterRequest, signal?: AbortSignal): Promise<unknown>;
+  recordLastFilters: (request: LastFilterRequest, signal?: AbortSignal) => Promise<unknown>;
 }
-export type LastFilterStatus = {
+export interface LastFilterStatus {
   clientSequence: number;
   status: 'recorded' | 'failed' | 'unavailable';
-};
+}
 
 /** 每个身份/工作区/metadata/client实例一条序列；服务端仍须裁决跨实例并发。 */
 export function createLastFilterRecorder(
   context: LastFilterContext,
   port?: LastFilterPort,
   onStatus?: (status: LastFilterStatus) => void,
-): { record(values: FilterValues): void; dispose(): void } {
+): { record: (values: FilterValues) => void; dispose: () => void } {
   if (
     [context.actorId, context.workspaceId, context.targetMetadata, context.clientId].some(
       (v): boolean => typeof v !== 'string' || !v,

@@ -1,10 +1,7 @@
+// Pure leaf type definitions for page parameters and text values.
+// Re-exported by `page-param.ts`.
 import type { ValueFormatPreset } from '../fields/field';
 import type { TimeParamGranularity } from '../period/time-param';
-
-/*
- * Pure leaf type definitions for page parameters and text values.
- * Re-exported by `page-param.ts`.
- */
 
 export type PageParamType = 'string' | 'number' | 'boolean' | 'dimension' | 'time' | 'timeRange';
 export type PageParamValue = string | number | boolean | string[] | TimeRangeParamValue;
@@ -99,7 +96,7 @@ const QUERY_PARAM_PATH_PREFIX = '/params/query/';
 
 /** 只归一化运行态声明；保存文档维持原来的分层结构。 */
 export function pageParamDeclarations(
-  params: readonly PageParamDeclaration[] | GroupedPageParams | undefined,
+  params?: readonly PageParamDeclaration[] | GroupedPageParams,
 ): PageParamDeclaration[] {
   if (!params) {
     return [];

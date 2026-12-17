@@ -8,17 +8,19 @@ import type {
 import type { PreviewFilterGateway } from './gateway-types';
 import fixture from '../../../tools/dqe-sim/fixtures/table-hierarchy-selection.json';
 
-type ParentRow = {
+interface ParentRow {
+  [key: string]: string | number;
   'row-id': number;
   'region-id': string;
   'region-name': string;
   amount: number;
-};
-type ChildRow = {
+}
+interface ChildRow {
+  [key: string]: string | number;
   'office-id': string;
   'office-name': string;
   amount: number;
-};
+}
 
 const parents = fixture.parents.map(
   (row): ParentRow => ({

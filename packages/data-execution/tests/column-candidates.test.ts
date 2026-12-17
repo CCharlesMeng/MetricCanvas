@@ -552,7 +552,11 @@ it('isolates cached column candidates across trusted display context revisions',
   let revision = 'one';
   let calls = 0;
   const program = createSourceProgram(page, {
-    displayInputs: (): { permissionRevision: string; permissions: {}; values: {} } => ({
+    displayInputs: (): {
+      permissionRevision: string;
+      permissions: Record<string, never>;
+      values: Record<string, never>;
+    } => ({
       permissionRevision: revision,
       permissions: {},
       values: {},

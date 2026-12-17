@@ -26,9 +26,13 @@ export interface MapTooltipRow {
   value: string;
 }
 
+interface OptionalTooltipRow {
+  row?: Row;
+}
+
 /** 数据行 → tooltip 的「标签 + 取值」序列;缺失取值走 `formatValue` 的空值文本。 */
 export function mapTooltipRows(
-  row: Row | undefined,
+  row: OptionalTooltipRow['row'],
   fields: readonly MapTooltipField[],
   locale?: string,
 ): MapTooltipRow[] {
@@ -67,7 +71,7 @@ type TooltipComparison = NonNullable<
 >;
 interface TooltipMetrics {
   metric: ReturnType<typeof resolveTooltipMetric>;
-  comparison: ReturnType<typeof resolveTooltipMetric> | undefined;
+  comparison?: ReturnType<typeof resolveTooltipMetric>;
 }
 const changeColors = { mode: 'sign', positive: 'green', negative: 'red' } as const;
 
@@ -88,20 +92,18 @@ export function groupedMapTooltip(
     const heading = `<div data-map-tooltip-heading style="font-size:18px;line-height:26px;font-weight:400;margin-bottom:6px;color:#192f43">${escapeText(
       title,
     )}</div>`;
-    return (
-      heading +
-      rows
-        .map(
-          ({ metric, comparison }): string =>
-            `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(
-              metric,
-              row,
-              false,
-              activeLocale,
-            )}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
-        )
-        .join('')
-    );
+    const body = rows
+      .map(
+        ({ metric, comparison }): string =>
+          `<div data-map-tooltip-row style="min-height:24px;white-space:nowrap">${groupedMetricMarkup(
+            metric,
+            row,
+            false,
+            activeLocale,
+          )}${comparison ? groupedMetricMarkup(comparison, row, true, activeLocale) : ''}</div>`,
+      )
+      .join('');
+    return `${heading}${body}`;
   };
 }
 

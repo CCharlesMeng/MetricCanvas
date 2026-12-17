@@ -3,14 +3,14 @@ import type { DialogueAgentPort, DialoguePageRequest, DialoguePageInput } from '
 import type { PageRevision } from '../../page-assets/contract';
 import type { createAuthoringCoordinator } from '../session/authoring-coordinator';
 
-type WorkingCopyAgent = {
+interface WorkingCopyAgent {
   snapshot: () => WorkingAgentState;
-  subscribe(listener: (value: WorkingAgentState) => void): () => void;
-  start(question: string, intent?: DialoguePageRequest['intent']): Promise<void>;
-  applyPreview(value: unknown): Promise<void>;
-  applyPage(pageId: string): Promise<void>;
-  dispose(): void;
-};
+  subscribe: (listener: (value: WorkingAgentState) => void) => () => void;
+  start: (question: string, intent?: DialoguePageRequest['intent']) => Promise<void>;
+  applyPreview: (value: unknown) => Promise<void>;
+  applyPage: (pageId: string) => Promise<void>;
+  dispose: () => void;
+}
 
 type Coordinator = ReturnType<typeof createAuthoringCoordinator>;
 type Lease = ReturnType<Coordinator['beginLanguage']>;
@@ -33,16 +33,16 @@ export function createWorkingCopyAgent(options: {
   coordinator: Coordinator;
   port: DialogueAgentPort;
   sessionId: string;
-  flushInput(): void;
-  beforeStart?(): Promise<void>;
-  readPage(pageId: string, signal: AbortSignal): Promise<PageRevision>;
+  flushInput: () => void;
+  beforeStart?: () => Promise<void>;
+  readPage: (pageId: string, signal: AbortSignal) => Promise<PageRevision>;
 }): WorkingCopyAgent {
   let state: WorkingAgentState = { phase: 'idle', message: '' };
   let disposed = false;
   let starting = false;
   let active: { lease: Lease; controller: AbortController; requestId: string } | null = null;
   let updates: Promise<void> = Promise.resolve();
-  const listeners = new Set<(state: WorkingAgentState) => void>();
+  const listeners = new Set<(value: WorkingAgentState) => void>();
 
   function emit(phase: WorkingAgentState['phase'], message: string): void {
     state = { phase, message };
@@ -143,7 +143,10 @@ export function createWorkingCopyAgent(options: {
       };
     },
     async start(question: string, intent: DialoguePageRequest['intent'] = 'adjust'): Promise<void> {
-      if (disposed || starting || active || !question.trim()) {
+      if (disposed || starting || active) {
+        return;
+      }
+      if (!question.trim()) {
         return;
       }
       starting = true;

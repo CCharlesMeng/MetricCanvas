@@ -23,17 +23,22 @@ function rawString(page: Page, sourceId: string, field: string): boolean {
     'queryField' in definition
   );
 }
+function isHiddenFlatDimensionFilter(filter?: NonNullable<Page['filters']>[number]): boolean {
+  if (!filter || filter.type !== 'dimension') {
+    return false;
+  }
+  return !filter.hierarchy && filter.visible === false;
+}
+
 function completeQuery(page: Page, id: string, allowDistinct = false): boolean {
   const source = page.dataSources[id];
-  const hasUnsupportedCompute = source?.compute?.some(
+  if (source?.source.type !== 'query' || source.source.resultScope !== 'complete') {
+    return false;
+  }
+  const hasUnsupportedCompute = source.compute?.some(
     (op): boolean => !allowDistinct || op.op !== 'distinct',
   );
-  if (
-    source?.source.type !== 'query' ||
-    source.source.resultScope !== 'complete' ||
-    hasUnsupportedCompute ||
-    queryResultDependencies(source).length > 0
-  ) {
+  if (hasUnsupportedCompute || queryResultDependencies(source).length > 0) {
     return false;
   }
   return queryLeaves(source.source.query).every((q): boolean => {
@@ -115,7 +120,7 @@ function lookupInputErrors(
     errors.push(issue(`${path}/filters`, '定位输入必须专属当前模板'));
   }
   inputs.set(id, lookup.source);
-  if (!f || f.type !== 'dimension' || f.hierarchy || f.visible !== false) {
+  if (!isHiddenFlatDimensionFilter(f)) {
     errors.push(issue(`${path}/filters`, '定位私有输入必须是隐藏非层级 dimension'));
   }
   if (!sourceFilterIds(source).includes(id)) {
@@ -189,9 +194,9 @@ function standardRegionHierarchy(
 }
 function validHierarchyLevels(
   page: Page,
-  filter: NonNullable<Page['filters']>[number] | undefined,
   parent: string,
   child: string,
+  filter?: NonNullable<Page['filters']>[number],
 ): boolean {
   if (!filter || filter.type !== 'dimension') {
     return false;
@@ -211,7 +216,7 @@ function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
   const { page, table, path, expansion, selection: s } = context;
   const errors: TypedError[] = [];
   const f = page.filters?.find((candidate): boolean => candidate.id === s.filter);
-  if (!validHierarchyLevels(page, f, s.parentLevel, s.childLevel)) {
+  if (!validHierarchyLevels(page, s.parentLevel, s.childLevel, f)) {
     errors.push(
       issue(
         `${path}/selection/filter`,
@@ -266,7 +271,7 @@ function childSelectionErrors(context: SelectionContext): TypedError[] {
     for (const id of input.filters) {
       if (input.bindings[id]?.source === 'selection') {
         const f = page.filters?.find((candidate): boolean => candidate.id === id);
-        if (!f || f.type !== 'dimension' || f.hierarchy || f.visible !== false) {
+        if (!isHiddenFlatDimensionFilter(f)) {
           errors.push(issue(`${path}/data/bindings`, 'selection 只能绑定隐藏非层级 dimension'));
         }
       }

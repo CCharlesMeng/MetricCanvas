@@ -22,7 +22,7 @@ if (!normalizedTarget.ok) {
 }
 const document = normalizedTarget.document;
 interface NavigationFixture {
-  pages: { load: Mock<() => Promise<typeof document>>; has(id: string): boolean };
+  pages: { load: Mock<() => Promise<typeof document>>; has: (id: string) => boolean };
   visit: Mock;
   navigation: ReturnType<typeof createPlaygroundNavigation>;
 }

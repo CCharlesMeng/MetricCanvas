@@ -33,10 +33,10 @@ import type { SessionInput, SurfaceLifecycleSnapshot } from './types';
 import type { UrlParamSyncController } from './url-param-sync';
 
 export interface SessionInputMatchContext {
-  readonly appliedInput: SessionInput | undefined;
-  readonly appliedNavigation: RuntimeNavigation | undefined;
+  readonly appliedInput?: SessionInput;
+  readonly appliedNavigation?: RuntimeNavigation;
   readonly authInvalidated: boolean;
-  readonly session: ActivePageSession | undefined;
+  readonly session?: ActivePageSession;
   readonly urlSync: UrlParamSyncController;
   readonly getDocumentSignature: () => string | undefined;
   readonly setDocumentSignature: (signature: string) => void;
@@ -64,8 +64,8 @@ function isSameDocument(
 }
 
 function resolveActivePageForSearch(
-  session: ActivePageSession | undefined,
   document: unknown,
+  session?: ActivePageSession,
 ): Page | undefined {
   if (session?.declarationPage) {
     return session.declarationPage;
@@ -78,7 +78,7 @@ function isSameSessionTransport(
   ctx: SessionInputMatchContext,
   prev: SessionInput,
   next: SessionInput,
-  adapter: RuntimeNavigation | undefined,
+  adapter?: RuntimeNavigation,
 ): boolean {
   return (
     !ctx.authInvalidated &&
@@ -97,7 +97,7 @@ function isSameSessionTransport(
 export function matchEquivalentSessionSearch(
   ctx: SessionInputMatchContext,
   next: SessionInput,
-  adapter: RuntimeNavigation | undefined,
+  adapter?: RuntimeNavigation,
 ): { kind: 'keep' } | { kind: 'sync-host-search'; page: Page } | { kind: 'restart' } {
   const prev = ctx.appliedInput;
   if (!prev || !isSameSessionTransport(ctx, prev, next, adapter)) {
@@ -111,7 +111,7 @@ export function matchEquivalentSessionSearch(
   ) {
     return { kind: 'keep' };
   }
-  const page = resolveActivePageForSearch(ctx.session, next.document);
+  const page = resolveActivePageForSearch(next.document, ctx.session);
   if (!page) {
     return { kind: 'restart' };
   }
@@ -136,8 +136,8 @@ export function executeDocumentHotPatch(
   ports: HotPatchExecutionPorts,
   patch: DocumentHotPatchResult,
   next: SessionInput,
-  adapter: RuntimeNavigation | undefined,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
+  adapter?: RuntimeNavigation,
+  emit?: (event: RuntimeViewEvent) => void,
 ): void {
   const { session, urlSync } = ports;
   const state = ports.getState();
@@ -188,7 +188,7 @@ export function executeDocumentHotPatch(
 export interface SessionInputAbsorbPorts {
   readonly deps: Pick<PageLifecycleDeps, 'urlSync' | 'getDisplaySnapshot' | 'closeDetail'>;
   readonly authInvalidated: boolean;
-  readonly session: ActivePageSession | undefined;
+  readonly session?: ActivePageSession;
   readonly getState: () => SurfaceLifecycleSnapshot;
   readonly publish: (patch: Partial<SurfaceLifecycleSnapshot>) => void;
   readonly syncPresentation: (page: Page) => void;
@@ -196,16 +196,16 @@ export interface SessionInputAbsorbPorts {
 
 /** 跟踪已应用输入与文档签名，判定新输入可等价复用、纯呈现热更新，还是必须重启会话。 */
 export class SessionInputTracker {
-  appliedInput: SessionInput | undefined;
-  private documentSignature: string | undefined;
-  private navigation: RuntimeNavigation | undefined;
+  appliedInput?: SessionInput;
+  private documentSignature?: string;
+  private navigation?: RuntimeNavigation;
 
   resetForDispose(): void {
     this.documentSignature = undefined;
     this.navigation = undefined;
   }
 
-  recordRestart(next: SessionInput, adapter: RuntimeNavigation | undefined): void {
+  recordRestart(next: SessionInput, adapter?: RuntimeNavigation): void {
     this.appliedInput = next;
     this.documentSignature = undefined;
     this.navigation = adapter;
@@ -214,8 +214,8 @@ export class SessionInputTracker {
   tryAbsorb(
     ports: SessionInputAbsorbPorts,
     next: SessionInput,
-    adapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
+    adapter?: RuntimeNavigation,
+    emit?: (event: RuntimeViewEvent) => void,
   ): boolean {
     const matchCtx: SessionInputMatchContext = {
       appliedInput: this.appliedInput,
@@ -283,7 +283,7 @@ export class SessionInputTracker {
 export function publishParseFailure(
   outcome: Extract<ParseDocumentOutcome, { ok: false }>,
   publish: (patch: Partial<SurfaceLifecycleSnapshot>) => void,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
+  emit?: (event: RuntimeViewEvent) => void,
 ): void {
   if (outcome.phase === 'version-error') {
     publish({ pageState: { phase: 'version-error', error: outcome.error } });
@@ -373,12 +373,12 @@ export async function executePageSession(input: ExecutePageSessionInput): Promis
 }
 
 export function bindDisplayInputs(
-  source: DisplayInputs | undefined,
   callbacks: {
     isAuthInvalidated: () => boolean;
     onClear: () => void;
     onSnapshot: (snapshot: DisplaySnapshot) => void;
   },
+  source?: DisplayInputs,
 ): () => void {
   if (!source) {
     callbacks.onClear();

@@ -191,7 +191,11 @@ const REGION_DEPTS = [
 ] as const;
 
 type DepartmentName = (typeof REGION_DEPTS)[number][0];
-type DepartmentRow = { 'region-name': DepartmentName; 'support-rate': number };
+interface DepartmentRow {
+  [key: string]: DepartmentName | number;
+  'region-name': DepartmentName;
+  'support-rate': number;
+}
 
 const regionDeptData: MainDataSlots = {
   main: {

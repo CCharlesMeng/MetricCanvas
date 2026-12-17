@@ -47,16 +47,17 @@ function queryMembers(query: EffectiveQuery): MemberId[] {
   return selected;
 }
 
+function isValidWindowOffset(offset: number): boolean {
+  return Number.isSafeInteger(offset) && offset >= 0;
+}
+
+function isValidWindowLimit(limit: number): boolean {
+  return Number.isSafeInteger(limit) && limit >= 1 && limit <= 200;
+}
+
 function queryWindow(query: EffectiveQuery): { offset: number; limit: number } {
   const window = query.pagination;
-  if (
-    !window ||
-    !Number.isSafeInteger(window.offset) ||
-    window.offset < 0 ||
-    !Number.isSafeInteger(window.limit) ||
-    window.limit < 1 ||
-    window.limit > 200
-  ) {
+  if (!window || !isValidWindowOffset(window.offset) || !isValidWindowLimit(window.limit)) {
     throw previewError('DQE_QUERY_REJECTED', '合成查询分页窗口无效');
   }
   return window;

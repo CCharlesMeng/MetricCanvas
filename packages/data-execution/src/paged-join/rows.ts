@@ -52,7 +52,12 @@ export function memberRows(
     if (result.status === 'ready') {
       restoreCellFallbacks(rows, result.cellFallbacks);
     }
-    assertMemberRange(rows.length, total, plan.source.source.fallback?.maxRows ?? 1000, window);
+    assertMemberRange({
+      count: rows.length,
+      total,
+      maxRows: plan.source.source.fallback?.maxRows ?? 1000,
+      window,
+    });
     const usable = withoutEmptySupplementKeys(plan, id, rows, warnings);
     const validation = validateContractRows(
       usable,
@@ -134,17 +139,23 @@ export function ordinalRows(plan: PagedJoinPlan, rows: Row[], offset: number): R
     : rows;
 }
 
-function assertMemberRange(
-  count: number,
-  total: number | undefined,
-  maxRows: number,
-  window?: { offset: number; limit: number },
-): void {
+interface MemberRangeCheck {
+  count: number;
+  total?: number;
+  maxRows: number;
+  window?: { offset: number; limit: number };
+}
+
+function exceedsRowLimit(count: number, maxRows: number, total?: number): boolean {
+  return count > maxRows || (total !== undefined && total > maxRows);
+}
+
+function assertMemberRange({ count, total, maxRows, window }: MemberRangeCheck): void {
   const facts = `返回 ${count} 行，totalCount=${total}，maxRows=${maxRows}`;
   if (total !== undefined && (!Number.isSafeInteger(total) || total < count)) {
     throw rowFailure(`查询返回的总行数不正确。请检查上游返回的总行数。\n数量检查：${facts}`);
   }
-  if (!window && (count > maxRows || (total !== undefined && total > maxRows))) {
+  if (!window && exceedsRowLimit(count, maxRows, total)) {
     throw Object.assign(
       new Error(`需要合并的数据超过本页允许的 ${maxRows} 行。请缩小筛选范围。\n数量检查：${facts}`),
       { code: 'DQE_QUERY_REJECTED' },

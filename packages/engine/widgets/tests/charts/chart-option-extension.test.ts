@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { EChartsOption } from 'echarts';
 import scene from '../../../../page/fixtures/contract-valid/chart-echarts-option-page.json';
 import {
   type Component,
@@ -16,6 +17,10 @@ import {
   mergeChartOption,
   logChartFailure,
 } from '../../src/shared/charts/chart-option-extension';
+import {
+  resetDebugWarningSink,
+  setDebugWarningSink,
+} from '../../src/shared/contexts/debug-warnings';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function parsed(): { components: Component[]; data: MainDataSlots } {
@@ -107,13 +112,17 @@ describe('ECharts 呈现合并', (): void => {
       stage: 'validate',
       path: `${diagnostic.path}/series/0/data`,
     });
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
-    logChartFailure(source, 'apply', cause, true);
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('CHART_OPTION_DEGRADED'),
-      expect.objectContaining({ ...diagnostic, stage: 'apply', cause }),
-    );
-    warn.mockRestore();
+    const warn = vi.fn();
+    setDebugWarningSink(warn);
+    try {
+      logChartFailure(source, 'apply', cause, true);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('CHART_OPTION_DEGRADED'),
+        expect.objectContaining({ ...diagnostic, stage: 'apply', cause }),
+      );
+    } finally {
+      resetDebugWarningSink();
+    }
   });
   it('饼图扇区与点击共享有效行，保留真实零和重复类别身份', (): void => {
     const { components, data } = parsed();
@@ -152,7 +161,7 @@ it('merge-stage exceptions remain recoverable values rather than escaping the pa
     },
   });
   const result = chartSource(
-    (): {} => base,
+    (): EChartsOption => base,
     { series: [{}], echartsOption: { color: ['red'] } },
     { componentId: 'fault', componentType: 'lineChart', path: '/props/echartsOption' },
   );

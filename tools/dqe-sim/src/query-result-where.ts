@@ -33,13 +33,13 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
     return undefined;
   }
   const main = kind === 'projects';
+  if (!isRecord(value.filter) || !fixtureTime(value.filter.time) || !isRecord(value.order)) {
+    return reject();
+  }
   if (
-    !isRecord(value.filter) ||
-    !fixtureTime(value.filter.time) ||
     !isInputArray(value.filter.dims) ||
     !isInputArray(value.filter.metrics) ||
-    value.filter.metrics.length > 0 ||
-    !isRecord(value.order)
+    value.filter.metrics.length > 0
   ) {
     return reject();
   }
@@ -86,15 +86,30 @@ function validProjectWindow(order: RecordValue, main: boolean): order is Project
   }
   const limit = order.limit;
   const offset = order.offset ?? 0;
-  if (
-    (limit !== undefined && !isWindowInteger(limit, 1)) ||
-    !isWindowInteger(offset, 0) ||
-    (order.offset !== undefined && limit === undefined) ||
-    (!main && (limit !== undefined || order.offset !== undefined))
-  ) {
+  if ((limit !== undefined && !isWindowInteger(limit, 1)) || !isWindowInteger(offset, 0)) {
+    return false;
+  }
+  if (order.offset !== undefined && limit === undefined) {
+    return false;
+  }
+  if (!main && (limit !== undefined || order.offset !== undefined)) {
     return false;
   }
   return true;
+}
+
+function extractProjectIds(dims: unknown[]): unknown[] | undefined {
+  if (dims.length !== 1) {
+    return undefined;
+  }
+  const dim = dims[0];
+  if (!isRecord(dim) || dim.dim_name !== '项目编号' || 'operator' in dim) {
+    return undefined;
+  }
+  if (!isInputArray(dim.dim_value_list) || dim.dim_value_list.length === 0) {
+    return undefined;
+  }
+  return dim.dim_value_list;
 }
 
 function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefined {
@@ -104,18 +119,10 @@ function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefi
     }
     return fixture.projects;
   }
-  const dim = dims[0];
-  if (
-    dims.length !== 1 ||
-    !isRecord(dim) ||
-    dim.dim_name !== '项目编号' ||
-    !isInputArray(dim.dim_value_list) ||
-    !dim.dim_value_list.length ||
-    'operator' in dim
-  ) {
+  const ids = extractProjectIds(dims);
+  if (!ids) {
     return undefined;
   }
-  const ids = dim.dim_value_list;
   if (!ids.every((id): boolean => fixture.projects.some((row): boolean => row.项目编号 === id))) {
     return undefined;
   }

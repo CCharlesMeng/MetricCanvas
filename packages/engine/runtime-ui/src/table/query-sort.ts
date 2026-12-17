@@ -9,8 +9,8 @@ import type { FilterValues } from '../../../runtime/src';
 
 /** Initial direction reflects the selected query, without changing execution or snapshot reuse. */
 export function declaredQuerySort(
-  source: DataSource | undefined,
-  conditions: FilterValues,
+  source?: DataSource,
+  conditions: FilterValues = new Map(),
 ): TableSortRule[] {
   if (!source || source.source.type !== 'query') {
     return [];

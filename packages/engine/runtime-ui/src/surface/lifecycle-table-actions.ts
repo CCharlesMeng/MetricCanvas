@@ -23,7 +23,7 @@ interface TableHierarchyInputs {
   filters: FilterValues;
   params: PageParamValues;
   blocked: string[];
-  displaySnapshot: DisplaySnapshot | undefined;
+  displaySnapshot?: DisplaySnapshot;
   filterRevision: number;
 }
 
@@ -63,10 +63,10 @@ export function initSessionTableController(input: {
 }
 
 export function syncSessionTableState(
-  session: ActivePageSession | undefined,
   state: SurfaceLifecycleSnapshot,
   loaded: Page,
   publish: (patch: Partial<SurfaceLifecycleSnapshot>) => void,
+  session?: ActivePageSession,
 ): void {
   const tableController = session?.tableController;
   if (!tableController) {
@@ -85,7 +85,7 @@ export function activePageSections(
   page: Page,
   sections: Page['sections'],
   presentation: PresentationResult | null,
-  selectedGroup: string | undefined,
+  selectedGroup?: string,
 ): Page['sections'] {
   const sectionGroups = page.sectionGroups?.filter(
     (group): boolean => presentation?.groups.get(group.id)?.eligible !== false,
@@ -115,9 +115,10 @@ export function selectTabFromMetricAction(input: {
   selectTab: (componentId: string, tabId: string) => void;
 }): void {
   const { state, presentation, sourceId, componentId, tabId } = input;
+  if (state.initializing || state.pageState.phase !== 'ready') {
+    return;
+  }
   if (
-    state.initializing ||
-    state.pageState.phase !== 'ready' ||
     presentation?.component(sourceId).enabled === false ||
     presentation?.component(componentId).enabled === false
   ) {
@@ -143,7 +144,7 @@ export function selectTabFromMetricAction(input: {
 export function dispatchMetricRowAction(input: {
   state: SurfaceLifecycleSnapshot;
   presentation: PresentationResult | null;
-  tableController: ReturnType<typeof createTableController> | undefined;
+  tableController?: ReturnType<typeof createTableController>;
   sourceId: string;
   action: MetricRowAction;
   selectTabFromMetric: (sourceId: string, componentId: string, tabId: string) => void;

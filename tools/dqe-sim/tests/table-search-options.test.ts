@@ -6,6 +6,14 @@ import { composeEffectiveQuery } from '../../../packages/data-execution/src/quer
 import { parsePage } from '../../../packages/page/src/validate';
 import { requiredFixture } from './required-fixture';
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasDimensionFilterList(filter: unknown): filter is { dims: unknown[] } {
+  return isPlainObject(filter) && Array.isArray(filter.dims);
+}
+
 it('encodes contains, preserves same-field AND, filters before pagination and keeps the source immutable', (): void => {
   const parsed = parsePage(
     JSON.parse(
@@ -65,12 +73,7 @@ it('encodes contains, preserves same-field AND, filters before pagination and ke
     data: [{ search_demo_code: 'A%_' }],
   });
   const malformed = structuredClone(item);
-  if (
-    !malformed.filter ||
-    typeof malformed.filter !== 'object' ||
-    Array.isArray(malformed.filter) ||
-    !Array.isArray(malformed.filter.dims)
-  ) {
+  if (!hasDimensionFilterList(malformed.filter)) {
     throw new Error('Expected dimension predicates on this query');
   }
   malformed.filter.dims.push({ dim_name: 'unknown', dim_value_list: ['x'] });

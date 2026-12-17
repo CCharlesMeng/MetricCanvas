@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator } from '@playwright/test';
 import { requiredBox, requireFixture } from '../fixture-values';
 
-type HeaderGeometry = {
+interface HeaderGeometry {
   rightAligned: boolean;
   separateRow: boolean;
   sameRow: boolean;
   gap: number;
   headingGap: number;
   rowTitleGap: number;
-};
+}
 
 for (const [pageId, expectedGap, query] of [
   ['charts-presentation-and-series', 0, '?section=page-header-section,vis-charts'],

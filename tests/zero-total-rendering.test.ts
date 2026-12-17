@@ -1,4 +1,8 @@
-import type { SourceUpdate } from '../packages/data-execution/src/runtime';
+import {
+  resetDebugWarningSink,
+  setDebugWarningSink,
+  type SourceUpdate,
+} from '../packages/data-execution/src/runtime';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createZeroTotalPreview } from '../apps/playground/fixtures/zero-total-gateway';
@@ -53,38 +57,44 @@ async function read(
 
 describe('零总数但有返回行：显示并告警', (): void => {
   it('保留零值、负值和原始总数，不丢行、不造initial，并输出组件位置', async (): Promise<void> => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
-    const updates = await read();
-    expect(updates.at(-1)?.snapshot).toEqual(ready);
-    expect(updates.at(-1)?.initial).toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain('TOTAL_COUNT_MISMATCH');
-    expect(warn.mock.calls[0]?.[1]).toMatchObject({
-      pageId: 'query-execution-and-objects',
-      dataSourceIds: ['qztd-zero'],
-      rowCount: 2,
-      totalCount: 0,
-      completeness: 'unverified',
-      dataSourcePath: '/dataSources/qztd-zero',
-      components: expect.arrayContaining([
-        {
-          componentId: 'qztd-zero-table',
-          componentType: 'table',
-          componentTitle: '主查询：总数0，实际2行',
-          componentPath: '/sections/9/components/0',
-          sectionId: 'qztd-counts',
-          sectionTitle: '合成数据：总数异常不阻断显示',
-          bindingPath: '/sections/9/components/0/data/main',
-          boundSourceId: 'qztd-zero',
-          relation: 'direct',
-        },
-      ]),
+    const warn = vi.fn();
+    setDebugWarningSink((message, ...details): void => {
+      warn(message, ...details);
     });
-    expect(warn.mock.calls[0]?.[1]).not.toHaveProperty('rows');
+    try {
+      const updates = await read();
+      expect(updates.at(-1)?.snapshot).toEqual(ready);
+      expect(updates.at(-1)?.initial).toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toContain('TOTAL_COUNT_MISMATCH');
+      expect(warn.mock.calls[0]?.[1]).toMatchObject({
+        pageId: 'query-execution-and-objects',
+        dataSourceIds: ['qztd-zero'],
+        rowCount: 2,
+        totalCount: 0,
+        completeness: 'unverified',
+        dataSourcePath: '/dataSources/qztd-zero',
+        components: expect.arrayContaining([
+          {
+            componentId: 'qztd-zero-table',
+            componentType: 'table',
+            componentTitle: '主查询：总数0，实际2行',
+            componentPath: '/sections/9/components/0',
+            sectionId: 'qztd-counts',
+            sectionTitle: '合成数据：总数异常不阻断显示',
+            bindingPath: '/sections/9/components/0/data/main',
+            boundSourceId: 'qztd-zero',
+            relation: 'direct',
+          },
+        ]),
+      });
+      expect(warn.mock.calls[0]?.[1]).not.toHaveProperty('rows');
+    } finally {
+      resetDebugWarningSink();
+    }
   });
 
   it('辅助槽总数为零不把已成功的整表投影为空', async (): Promise<void> => {
-    vi.spyOn(console, 'warn').mockImplementation((): void => {});
     const updates = await read('screen', ['normal', 'qztd-zero']);
     const slots = new Map(
       updates.map((update): [string, DataSnapshot] => [update.sourceId === 'normal' ? 'main' : 'aux', update.snapshot]),
@@ -94,12 +104,19 @@ describe('零总数但有返回行：显示并告警', (): void => {
   });
 
   it('总数与返回行均为零是正常空结果，不告警', async (): Promise<void> => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
-    expect((await read('screen', ['empty'])).at(-1)?.snapshot).toEqual({
-      status: 'empty',
-      totalCount: 0,
+    const warn = vi.fn();
+    setDebugWarningSink((message, ...details): void => {
+      warn(message, ...details);
     });
-    expect(warn).not.toHaveBeenCalled();
+    try {
+      expect((await read('screen', ['empty'])).at(-1)?.snapshot).toEqual({
+        status: 'empty',
+        totalCount: 0,
+      });
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      resetDebugWarningSink();
+    }
   });
 
   it('完整导出仍拒绝矛盾总数', async (): Promise<void> => {

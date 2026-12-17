@@ -52,6 +52,13 @@ function matches(row: Row, item: JsonObject): boolean {
   );
 }
 
+function shouldTruncateCandidatePage(state: string, offset: number, limit: number): boolean {
+  if (limit <= 20) {
+    return false;
+  }
+  return state === 'truncated' || (state === 'late-truncated' && offset === 200);
+}
+
 function receipt(item: JsonObject, state: string): JsonObject {
   if (!Array.isArray(item.output_metrics) || !item.output_metrics.length) {
     throw Error('模拟 DQE 要求至少一个 output_metrics');
@@ -62,7 +69,7 @@ function receipt(item: JsonObject, state: string): JsonObject {
   const source = state === 'over-limit' || state === 'raised-limit' ? overLimitRows : rows;
   const selected = source.filter((row): boolean => matches(row, item));
   const data = selected.slice(offset, offset + limit);
-  if (limit > 20 && (state === 'truncated' || (state === 'late-truncated' && offset === 200))) {
+  if (shouldTruncateCandidatePage(state, offset, limit)) {
     data.pop();
   }
   return { code: 'SUCCESS', data, total_count: selected.length };

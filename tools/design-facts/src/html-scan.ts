@@ -52,18 +52,18 @@ export type ScannedElement = {
 function findTagEnd(html: string, from: number): number {
   let quote: string | null = null;
   for (let i = from; i < html.length; i += 1) {
-    const char = html[i];
+    const ch = html[i];
     if (quote !== null) {
-      if (char === quote) {
+      if (ch === quote) {
         quote = null;
       }
       continue;
     }
-    if (char === '"' || char === "'") {
-      quote = char;
+    if (ch === '"' || ch === "'") {
+      quote = ch;
       continue;
     }
-    if (char === '>') {
+    if (ch === '>') {
       return i;
     }
   }
@@ -204,6 +204,13 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 const ENTITY_PATTERN = /&(?:#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/g;
 
+function isInvalidCodePoint(point: number): boolean {
+  if (point === 0 || point > 0x10ffff) {
+    return true;
+  }
+  return point >= 0xd800 && point <= 0xdfff;
+}
+
 export function decodeEntities(raw: string): string {
   return raw.replace(ENTITY_PATTERN, (whole: string): string => {
     const body = whole.slice(1, -1);
@@ -211,7 +218,7 @@ export function decodeEntities(raw: string): string {
       const hex = body[1] === 'x' || body[1] === 'X';
       const point = hex ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
       // Preserve malformed references verbatim, just like unknown named entities.
-      if (point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) {
+      if (isInvalidCodePoint(point)) {
         return whole;
       }
       return String.fromCodePoint(point);

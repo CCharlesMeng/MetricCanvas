@@ -35,11 +35,10 @@ export function tableSources(block: TableBlock): Record<string, string> {
 
 function keyContract(source: DataSource, key: string, expectedType: string | null): string {
   const field = ownValue(source.fields, key);
-  if (
-    !field ||
-    field.role !== 'dimension' ||
-    (field.type !== 'string' && field.type !== 'number')
-  ) {
+  if (!field || field.role !== 'dimension') {
+    throw new StructureError('TABLE_SLOT_KEY_INVALID', '/rowKey');
+  }
+  if (field.type !== 'string' && field.type !== 'number') {
     throw new StructureError('TABLE_SLOT_KEY_INVALID', '/rowKey');
   }
   if (expectedType !== null && field.type !== expectedType) {
@@ -128,12 +127,10 @@ function checkQueryWindow(
   }
   const order = isPlainObject(item.order) ? item.order : {};
   const limit = order.limit;
-  if (
-    typeof limit !== 'number' ||
-    !Number.isInteger(limit) ||
-    limit <= 0 ||
-    (order.offset ?? 0) !== 0
-  ) {
+  if (typeof limit !== 'number' || !Number.isInteger(limit)) {
+    throw new StructureError('TABLE_SLOT_PAGINATION_UNVERIFIED', '/pagination');
+  }
+  if (limit <= 0 || (order.offset ?? 0) !== 0) {
     throw new StructureError('TABLE_SLOT_PAGINATION_UNVERIFIED', '/pagination');
   }
   if (record.rows.length > limit || (!complete && record.rows.length !== limit)) {
@@ -156,6 +153,13 @@ function checkPaginationEvidence(block: TableBlock, sources: Sources, records: R
   }
 }
 
+function isIncompleteAuxiliarySlot(source: DataSource, complete: boolean): boolean {
+  if (!complete) {
+    return true;
+  }
+  return source.source.type !== 'query' || source.source.resultScope !== 'complete';
+}
+
 function validatedSlots(
   block: TableBlock,
   sources: Sources,
@@ -170,10 +174,7 @@ function validatedSlots(
     expectedType = keyContract(source, block.rowKey, expectedType);
     keys.set(slot, extractSlotKeys(source, record, block.rowKey));
     const complete = record.totalCount !== null && record.rows.length === record.totalCount;
-    if (
-      slot !== 'main' &&
-      (!complete || source.source.type !== 'query' || source.source.resultScope !== 'complete')
-    ) {
+    if (slot !== 'main' && isIncompleteAuxiliarySlot(source, complete)) {
       throw new StructureError('TABLE_SLOT_INCOMPLETE', `/tableSlots/${slot}`);
     }
   }

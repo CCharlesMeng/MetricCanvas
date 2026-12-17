@@ -125,7 +125,7 @@ function createBrowserEnv(
   const entries: Array<{ url: string; state: unknown }> = [{ url: location.href, state: null }];
   let position = 0;
   const history = {
-    get state(): {} | null {
+    get state(): unknown {
       return entries[position]?.state ?? null;
     },
     replaceState(state: unknown, _unused: string, target: string | URL): void {
@@ -152,7 +152,7 @@ function createBrowserEnv(
   return { navigation, windowStub, confirm };
 }
 
-type MountFixture = {
+interface MountFixture {
   ctx: WorkbenchMountContext;
   store: WorkbenchStore;
   coordinator: ReturnType<typeof createAuthoringCoordinator>;
@@ -165,7 +165,7 @@ type MountFixture = {
   workSessionUnregister: Mock;
   setActive: (next: boolean) => void;
   triggerInvalidate: () => void;
-};
+}
 
 function createMountFixture(options?: {
   navigation?: PlatformNavigation;

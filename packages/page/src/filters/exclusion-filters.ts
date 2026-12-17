@@ -36,13 +36,10 @@ export function independentExclusionFilterIds(page: Page): Set<string> {
   );
 }
 function retainsExclusion(filter: FilterDeclaration): boolean {
-  if (
-    filter.type !== 'dimension' ||
-    filter.selection?.required ||
-    filter.hierarchy ||
-    filter.display === 'tree' ||
-    filter.options
-  ) {
+  if (filter.type !== 'dimension' || filter.selection?.required || filter.options) {
+    return false;
+  }
+  if (filter.hierarchy || filter.display === 'tree') {
     return false;
   }
   if (filter.clearOnChangeOf?.length || filter.candidateContext?.reconcile === 'intersection') {
@@ -69,7 +66,7 @@ export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
   const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
   return withDefaults.flatMap((filter): Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> => {
     const driver = byId.get(filter.defaultWhen.filter);
-    const message = conditionalDefaultIssue(filter, driver, exclusions, privateIds);
+    const message = conditionalDefaultIssue(filter, exclusions, privateIds, driver);
     return message
       ? [{ type: 'SCHEMA_ERROR', path: `/filters/${filters.indexOf(filter)}/defaultWhen`, message }]
       : [];
@@ -78,9 +75,9 @@ export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
 
 function conditionalDefaultIssue(
   filter: ConditionalExclusionFilter,
-  driver: FilterDeclaration | undefined,
   exclusions: ReadonlySet<string>,
   privateIds: ReadonlySet<string>,
+  driver?: FilterDeclaration,
 ): string | undefined {
   if (!exclusions.has(filter.id) || filter.selection?.mode !== 'multiple') {
     return '联动默认值仅用于可选的动态多选排除条件';
@@ -102,4 +99,5 @@ function conditionalDefaultIssue(
   if (privateIds.has(filter.id) || privateIds.has(driver.id)) {
     return '联动默认值须使用页级公共筛选器';
   }
+  return undefined;
 }

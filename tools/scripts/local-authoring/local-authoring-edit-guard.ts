@@ -62,29 +62,35 @@ async function checkSnapshot(folderArg: string): Promise<SnapshotReceipt> {
   return { ok: true, folder, file: manifest.file, sha256: actual };
 }
 
+function writeStdoutJson(payload: unknown): void {
+  process.stdout.write(`${JSON.stringify(payload)}\n`);
+}
+
+function writeStderrJson(payload: unknown): void {
+  process.stderr.write(`${JSON.stringify(payload)}\n`);
+}
+
 export async function runSnapshotCli(args: string[]): Promise<number> {
   try {
     if (args.length === 1 && args[0] === '--help') {
-      console.log(
-        JSON.stringify({
-          usage: SNAPSHOT_USAGE,
-          defaultOutput: 'A unique directory in the system temporary directory',
-          output: 'JSON with folder, file and sha256; input bytes are preserved without parsing',
-        }),
-      );
+      writeStdoutJson({
+        usage: SNAPSHOT_USAGE,
+        defaultOutput: 'A unique directory in the system temporary directory',
+        output: 'JSON with folder, file and sha256; input bytes are preserved without parsing',
+      });
       return 0;
     }
     if (args.length === 2 && args[0] === '--check') {
-      console.log(JSON.stringify(await checkSnapshot(args[1])));
+      writeStdoutJson(await checkSnapshot(args[1]));
       return 0;
     }
     if ((args.length === 1 || args.length === 2) && !args[0].startsWith('--')) {
-      console.log(JSON.stringify(await capturePageSnapshot(args[0], args[1])));
+      writeStdoutJson(await capturePageSnapshot(args[0], args[1]));
       return 0;
     }
     throw new Error(SNAPSHOT_USAGE);
   } catch (error) {
-    console.error(JSON.stringify({ ok: false, message: String(error) }));
+    writeStderrJson({ ok: false, message: String(error) });
     return 1;
   }
 }
@@ -146,16 +152,15 @@ function validateFinishOptions(map: Record<string, string>, allow: string[]): Fi
 
 const encodePointer = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
+function isNonNullObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
 function changedPaths(before: unknown, after: unknown, at = ''): string[] {
   if (before === after) {
     return [];
   }
-  if (
-    before === null ||
-    after === null ||
-    typeof before !== 'object' ||
-    typeof after !== 'object'
-  ) {
+  if (!isNonNullObject(before) || !isNonNullObject(after)) {
     return [at];
   }
   if (Array.isArray(before) !== Array.isArray(after)) {
@@ -215,13 +220,13 @@ export async function runFinishEditCli(
 ): Promise<number> {
   try {
     if (args.length === 1 && args[0] === '--help') {
-      console.log(
-        JSON.stringify({
-          usage: FINISH_USAGE,
-          output:
-            'One receipt: frozen candidate, allowed-scope comparison and full page validation. Does not write the target or establish business/runtime acceptance.',
-        }),
-      );
+      writeStdoutJson({
+        usage: FINISH_USAGE,
+        output: [
+          'One receipt: frozen candidate, allowed-scope comparison and full page validation.',
+          'Does not write the target or establish business/runtime acceptance.',
+        ].join(' '),
+      });
       return 0;
     }
     const opts = parseFinishOptions(args);
@@ -243,23 +248,21 @@ export async function runFinishEditCli(
       Boolean(validation.receipt.ok) &&
       snapshotIntact &&
       currentMatchesSnapshot;
-    console.log(
-      JSON.stringify({
-        ok,
-        status: ok ? 'static-verified' : 'rejected',
-        baselineSha256: digest(baseline),
-        snapshot,
-        scope,
-        validation,
-        snapshotIntact,
-        currentMatchesSnapshot,
-        intent: 'not-assessed',
-        runtime: 'not-assessed',
-      }),
-    );
+    writeStdoutJson({
+      ok,
+      status: ok ? 'static-verified' : 'rejected',
+      baselineSha256: digest(baseline),
+      snapshot,
+      scope,
+      validation,
+      snapshotIntact,
+      currentMatchesSnapshot,
+      intent: 'not-assessed',
+      runtime: 'not-assessed',
+    });
     return ok ? 0 : 1;
   } catch (error) {
-    console.error(JSON.stringify({ ok: false, status: 'call-error', error: String(error) }));
+    writeStderrJson({ ok: false, status: 'call-error', error: String(error) });
     return 2;
   }
 }

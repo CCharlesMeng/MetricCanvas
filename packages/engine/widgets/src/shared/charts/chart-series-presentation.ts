@@ -83,7 +83,7 @@ export function reconcileChartSeries(
   };
 }
 
-function asAxisArray<T>(value: T | T[] | undefined): T[] {
+function asAxisArray<T>(value?: T | T[]): T[] {
   if (value === undefined) {
     return [];
   }

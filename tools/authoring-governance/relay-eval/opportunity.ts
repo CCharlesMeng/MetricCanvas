@@ -1,3 +1,5 @@
+import { requireValue } from './require-value';
+
 // Synthetic observations. One amount unit is CNY 10,000. IDs break equal odds deterministically.
 export const opportunities = [
   ['A', '华东', 499, 98],
@@ -71,7 +73,7 @@ export function replayGoal(
   index: number,
   previous: State,
   driver: Driver,
-  prompt: string = goals[index]!,
+  prompt: string = requireValue(`goal at index ${index}`, goals[index]),
 ): GoalTransition {
   const state = driver({ ...previous }, prompt);
   if (!state || typeof state === 'string') {
@@ -91,7 +93,7 @@ export function replayGoal(
     ids === expected[index] &&
     state.region === '华东' &&
     state.minimum === (index === 1 || index === 2 ? 500 : undefined) &&
-    Boolean(state.descending) === index >= 2;
+    Boolean(state.descending) === (index >= 2);
   return {
     index,
     prompt,

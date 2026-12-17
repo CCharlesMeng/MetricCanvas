@@ -1155,7 +1155,7 @@ describe('query-numeric-tolerance', (): void => {
         '1,000',
         '12%',
       ];
-      const input = values.map((value): { 数值: {} | null } => ({ 数值: value }));
+      const input = values.map((value): { 数值: unknown } => ({ 数值: value }));
       const result = normalizeQueryRows(input, { value: field });
       expect(result.ok).toBe(true);
       if (!result.ok) {

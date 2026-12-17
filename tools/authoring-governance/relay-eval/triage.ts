@@ -1,5 +1,6 @@
 import type { Feedback, RecordRow } from './feedback';
 import { sha256 } from './feedback';
+import { requireValue } from './require-value';
 
 const rules: Record<string, [string, string, string]> = {
   'missing-key': ['content', '提供同包目录、键和读取结果', '同一键与自然语言检索均可用'],
@@ -160,7 +161,10 @@ type Deviation = Summary['issues'][number];
 function draft(batch: Feedback, task: RecordRow, row: Deviation) {
   const issueId = row.issueId || task.issueId || task.taskId;
   const workItemId = sha256(JSON.stringify([issueId, row.owner]));
-  const run = batch.runs.find((r): boolean => r.runId === row.runId)!;
+  const run = requireValue(
+    `run ${row.runId}`,
+    batch.runs.find((r): boolean => r.runId === row.runId),
+  );
   return {
     issueId,
     workItemId,

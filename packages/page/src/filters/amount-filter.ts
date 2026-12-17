@@ -9,10 +9,7 @@ import { engineUiMessages } from '../i18n/builtin-glossary';
 import type { FilterDeclaration, NumberRangeFilterDeclaration, NumberRangeValue } from './filter';
 import type { DqeFilterBinding, DqeQueryDefinition } from '../query/query-primitives';
 
-function isInvalidBound(
-  value: number | undefined,
-  declaration: NumberRangeFilterDeclaration,
-): boolean {
+function isInvalidBound(declaration: NumberRangeFilterDeclaration, value?: number): boolean {
   if (value === undefined) {
     return false;
   }
@@ -43,7 +40,7 @@ export function numberRangeIssue(
   declaration: NumberRangeFilterDeclaration,
   range: NumberRangeValue,
 ): string | undefined {
-  if ([range.from, range.to].some((value): boolean => isInvalidBound(value, declaration))) {
+  if ([range.from, range.to].some((value): boolean => isInvalidBound(declaration, value))) {
     return '数值范围不符合有限数字或声明上下限';
   }
   if (hasInvalidOrder(declaration, range)) {
@@ -93,13 +90,18 @@ export function exhaustiveCases(
     options.every((value): boolean => Object.hasOwn(cases, value))
   );
 }
+function isSingleCaseKey(
+  cases: Record<string, unknown>,
+  selected: unknown,
+): selected is [string] {
+  if (!Array.isArray(selected) || selected.length !== 1) {
+    return false;
+  }
+  return typeof selected[0] === 'string' && Object.hasOwn(cases, selected[0]);
+}
+
 export function selectedCase<T>(cases: Record<string, T>, selected: unknown): T {
-  if (
-    !Array.isArray(selected) ||
-    selected.length !== 1 ||
-    typeof selected[0] !== 'string' ||
-    !Object.hasOwn(cases, selected[0])
-  ) {
+  if (!isSingleCaseKey(cases, selected)) {
     throw Object.assign(new Error('字段或单位选择未通过封闭枚举校验'), {
       code: 'DQE_QUERY_REJECTED',
     });

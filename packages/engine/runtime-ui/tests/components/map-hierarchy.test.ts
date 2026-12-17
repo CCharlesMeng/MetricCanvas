@@ -136,12 +136,25 @@ describe('地图层级下钻', (): void => {
     ).toEqual({ kind: 'navigate' });
   });
 
-  it('IOC region 返回目标：全球/未选隐藏，地区部回全球，代表处优先回所属地区部并受候选权限约束', (): void => {
-    const iocRegion = {
-      ...region,
-      treeSelection: 'level' as const,
-      selection: { mode: 'single' as const },
-    };
+  const iocRegion = {
+    ...region,
+    treeSelection: 'level' as const,
+    selection: { mode: 'single' as const },
+  };
+  const officeSelection = {
+    type: 'dimension' as const,
+    dimension: 'rep-office-code',
+    level: 'office',
+    values: ['O01'],
+  };
+  const deptSelection = {
+    type: 'dimension' as const,
+    dimension: 'region-dept-code',
+    level: 'region-dept',
+    values: ['R01'],
+  };
+
+  it('IOC region 返回目标：全球/未选隐藏，地区部回全球，代表处回所属地区部', (): void => {
     const fullCandidates = {
       status: 'ready' as const,
       candidates: [
@@ -176,23 +189,17 @@ describe('地图层级下钻', (): void => {
         fullCandidates,
       ),
     ).toBeUndefined();
+    expect(resolveIocRegionBackTarget(iocRegion, deptSelection, fullCandidates)).toEqual({
+      values: ['全球'],
+      level: 'geo',
+    });
+    expect(resolveIocRegionBackTarget(iocRegion, officeSelection, fullCandidates)).toEqual({
+      values: ['R01'],
+      level: 'region-dept',
+    });
+  });
 
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        fullCandidates,
-      ),
-    ).toEqual({ values: ['全球'], level: 'geo' });
-
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        fullCandidates,
-      ),
-    ).toEqual({ values: ['R01'], level: 'region-dept' });
-
+  it('IOC region 返回目标受候选权限与就绪状态约束', (): void => {
     // 地区部权限用户（无全球权限）：代表处仍可回到所属地区部，回到地区部后不可再返回
     const deptOnlyCandidates = {
       status: 'ready' as const,
@@ -207,20 +214,11 @@ describe('地图层级下钻', (): void => {
         },
       ],
     };
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        deptOnlyCandidates,
-      ),
-    ).toEqual({ values: ['R01'], level: 'region-dept' });
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        deptOnlyCandidates,
-      ),
-    ).toBeUndefined();
+    expect(resolveIocRegionBackTarget(iocRegion, officeSelection, deptOnlyCandidates)).toEqual({
+      values: ['R01'],
+      level: 'region-dept',
+    });
+    expect(resolveIocRegionBackTarget(iocRegion, deptSelection, deptOnlyCandidates)).toBeUndefined();
 
     // 代表处无合法父节点但有全球权限时回退全球
     const orphanWithGlobal = {
@@ -236,13 +234,10 @@ describe('地图层级下钻', (): void => {
         },
       ],
     };
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        orphanWithGlobal,
-      ),
-    ).toEqual({ values: ['全球'], level: 'geo' });
+    expect(resolveIocRegionBackTarget(iocRegion, officeSelection, orphanWithGlobal)).toEqual({
+      values: ['全球'],
+      level: 'geo',
+    });
 
     // 父节点与全球均不可选（或候选未就绪）时隐藏返回按钮
     const officeOnly = {
@@ -257,22 +252,11 @@ describe('地图层级下钻', (): void => {
         },
       ],
     };
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        officeOnly,
-      ),
-    ).toBeUndefined();
-    expect(
-      resolveIocRegionBackTarget(
-        iocRegion,
-        { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        { status: 'loading' },
-      ),
-    ).toBeUndefined();
+    expect(resolveIocRegionBackTarget(iocRegion, officeSelection, officeOnly)).toBeUndefined();
+    expect(resolveIocRegionBackTarget(iocRegion, officeSelection, { status: 'loading' })).toBeUndefined();
+  });
 
-    // 两级无 geo 声明：非必填可清空回到顶层，必填则不可清空
+  it('两级无 geo 声明时按是否必填决定是否可清空回顶层', (): void => {
     const twoLevelRegion = {
       ...iocRegion,
       defaultLevel: 'region-dept',
@@ -290,17 +274,14 @@ describe('地图层级下钻', (): void => {
         },
       ],
     };
-    expect(
-      resolveIocRegionBackTarget(
-        twoLevelRegion,
-        { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        twoLevelCandidates,
-      ),
-    ).toEqual({ values: [], level: 'region-dept' });
+    expect(resolveIocRegionBackTarget(twoLevelRegion, deptSelection, twoLevelCandidates)).toEqual({
+      values: [],
+      level: 'region-dept',
+    });
     expect(
       resolveIocRegionBackTarget(
         { ...twoLevelRegion, selection: { mode: 'single', required: true } },
-        { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
+        deptSelection,
         twoLevelCandidates,
       ),
     ).toBeUndefined();

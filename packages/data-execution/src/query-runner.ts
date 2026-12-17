@@ -77,8 +77,8 @@ function publishProgress(request: Request, candidates: readonly ColumnCandidate[
 }
 
 function validateFinalProgress(
-  progress: readonly ColumnCandidate[] | undefined,
   page: ColumnCandidatesPage,
+  progress?: readonly ColumnCandidate[],
 ): void {
   if (!progress) {
     return;
@@ -138,6 +138,10 @@ function runnerCacheKey(
     ...(diagnostics.locale ? { locale: diagnostics.locale } : {}),
     ...(candidates ? { candidates: { ...candidates, query: normalized } } : {}),
   })}`;
+}
+
+function isCacheableResult(result: Result): boolean {
+  return 'kind' in result || result.status === 'ready' || result.status === 'empty';
 }
 
 function remember(cache: Map<string, Result>, key: string, result: Result): void {
@@ -253,7 +257,7 @@ export function createQueryRunner({
       onProgress,
     )) ?? { kind: 'unavailable' as const };
     const validated = validateCandidatePage(page, candidates.offset, candidates.limit);
-    validateFinalProgress(request.progress, validated);
+    validateFinalProgress(validated, request.progress);
     return validated;
   }
   function pump(): void {
@@ -271,10 +275,7 @@ export function createQueryRunner({
       void execute(request)
         .then(
           (result): void => {
-            if (
-              !request.controller.signal.aborted &&
-              ('kind' in result || result.status === 'ready' || result.status === 'empty')
-            ) {
+            if (!request.controller.signal.aborted && isCacheableResult(result)) {
               remember(cache, request.key, result);
             }
             for (const consumer of [...request.consumers]) {

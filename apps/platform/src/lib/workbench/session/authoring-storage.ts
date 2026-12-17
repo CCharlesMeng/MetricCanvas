@@ -13,8 +13,8 @@ export interface StoredRecord<T> {
   value: T;
 }
 export interface AuthoringStorage<T> {
-  read(scope: StorageScope): Promise<StoredRecord<T> | null>;
-  write(scope: StorageScope, expectedVersion: number, value: T): Promise<number>;
+  read: (scope: StorageScope) => Promise<StoredRecord<T> | null>;
+  write: (scope: StorageScope, expectedVersion: number, value: T) => Promise<number>;
 }
 export class AuthoringStorageConflict extends Error {
   constructor() {

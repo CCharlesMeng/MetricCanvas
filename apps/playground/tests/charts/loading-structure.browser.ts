@@ -3,12 +3,13 @@ import { test, expect, type Locator } from '@playwright/test';
 import { sortDqeRows } from '../../../../tools/dqe-sim/src/sort';
 import { type DqeReceipt, requireFixture } from '../fixture-values';
 
-type ChartRow = {
+interface ChartRow {
+  [key: string]: string | number;
   chart_demo_region: string;
   chart_demo_category: string;
   chart_demo_orders: number;
   chart_demo_revenue: number;
-};
+}
 
 const fixture: import('@metriccanvas/page').PageDocument = JSON.parse(
   readFileSync(
@@ -34,13 +35,13 @@ const entryRows = ['CN', 'OVERSEAS'].flatMap((region, regionIndex): ChartRow[] =
     }),
   ),
 );
-type DemoItem = {
+interface DemoItem {
   schema_id?: string;
   output_dims: string[];
   output_metrics: string[];
   filter: { dims: Array<{ dim_name: string; dim_value_list: string[] }> };
   order: { offset?: number; limit?: number };
-};
+}
 const isLoadingItem = (item: DemoItem): boolean => item.schema_id === 'MC_LOADING_STRUCTURE_DEMO';
 // Deterministic UI receipts use the same gallery fixture; Sim query validation has separate coverage.
 function simulatedReceipt(item: DemoItem): DqeReceipt<Record<string, unknown>> {
@@ -80,18 +81,27 @@ function simulatedReceipt(item: DemoItem): DqeReceipt<Record<string, unknown>> {
   };
 }
 
-test('native components stay mounted through initial loading, filtering, pagination and tab activation', async ({
-  page,
-}, testInfo): Promise<void> => {
-  const errors: string[] = [];
-  page.on('pageerror', (error): number => errors.push(error.message));
+interface DqeGate {
+  hold: () => void;
+  release: () => void;
+}
+
+interface MountedLoadingNodes {
+  metricNode: Awaited<ReturnType<Locator['elementHandle']>>;
+  chartNode: Awaited<ReturnType<Locator['elementHandle']>>;
+  canvasNode: Awaited<ReturnType<Locator['elementHandle']>>;
+  headingNode: Awaited<ReturnType<Locator['elementHandle']>>;
+  pagerNode: Awaited<ReturnType<Locator['elementHandle']>>;
+}
+
+async function installHeldLoadingRoute(page: import('@playwright/test').Page): Promise<DqeGate> {
   let release: () => void = (): void => {};
-  let pending: Promise<void>;
-  function hold(): void {
+  let pending: Promise<void> = Promise.resolve();
+  const hold = (): void => {
     pending = new Promise<void>((resolve): void => {
       release = resolve;
     });
-  }
+  };
   hold();
   await page.route('**/dsl/execute', async (route): Promise<void> => {
     const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
@@ -102,11 +112,18 @@ test('native components stay mounted through initial loading, filtering, paginat
       json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) },
     });
   });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}?section=gallery-intro,lsd-body`);
-  const lsd = page.locator('[data-section-id="lsd-body"]');
-  const orders = lsd.locator('[data-tab-panel="orders"]');
+  return {
+    hold,
+    release: (): void => release(),
+  };
+}
+
+async function assertInitialLoadingState(
+  page: import('@playwright/test').Page,
+  orders: Locator,
+  gate: DqeGate,
+  testInfo: import('@playwright/test').TestInfo,
+): Promise<MountedLoadingNodes> {
   const metric = orders.locator('.metric-card');
   const chart = orders.locator('.bar-chart');
   const table = orders.locator('.table-widget');
@@ -144,7 +161,7 @@ test('native components stay mounted through initial loading, filtering, paginat
     fullPage: true,
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  release();
+  gate.release();
   await expect(table).toContainText('合成类别1');
   await expect(orders.locator('[aria-busy="true"]')).toHaveCount(0);
   expect(await metricNode.evaluate((node): boolean => node.isConnected)).toBe(true);
@@ -152,19 +169,31 @@ test('native components stay mounted through initial loading, filtering, paginat
   expect(await canvasNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   await expect(chart.locator('.echart')).toHaveCSS('filter', 'none');
   expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  return { metricNode, chartNode, canvasNode, headingNode, pagerNode };
+}
 
-  hold();
+async function assertPaginationAndFilterPersistence(
+  page: import('@playwright/test').Page,
+  orders: Locator,
+  nodes: MountedLoadingNodes,
+  gate: DqeGate,
+): Promise<void> {
+  const metric = orders.locator('.metric-card');
+  const chart = orders.locator('.bar-chart');
+  const table = orders.locator('.table-widget');
+
+  gate.hold();
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table).toHaveAttribute('aria-busy', 'true');
   await expect(table.locator('.skeleton-row')).toHaveCount(10);
   await expect(table.locator('tbody')).not.toContainText('合成类别1');
   await expect(table.locator('.loading-spinner')).toHaveCount(0);
-  expect(await pagerNode.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
-  release();
+  expect(await nodes.pagerNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await nodes.headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  gate.release();
   await expect(table).toContainText('合成类别3');
 
-  hold();
+  gate.hold();
   await page
     .getByRole('group', { name: '测试轮次', exact: true })
     .getByRole('button', { name: '第2轮', exact: true })
@@ -175,23 +204,33 @@ test('native components stay mounted through initial loading, filtering, paginat
   const metricValue = metric.locator('.row-value').first();
   await expect(metricValue.locator('.skeleton')).toBeVisible();
   await expect(metric.locator('.loading-spinner')).toHaveCount(0);
-  expect(await chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
-  release();
+  expect(await nodes.chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await nodes.headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  gate.release();
   await expect(table).toContainText('合成类别1');
   await expect(metricValue).toHaveText('20');
+}
 
-  hold();
+async function assertExpansionAndTabPersistence(
+  page: import('@playwright/test').Page,
+  lsd: Locator,
+  orders: Locator,
+  nodes: MountedLoadingNodes,
+  gate: DqeGate,
+  testInfo: import('@playwright/test').TestInfo,
+): Promise<void> {
+  const table = orders.locator('.table-widget');
+  gate.hold();
   await table.getByRole('button', { name: '展开子表格', exact: true }).first().click();
   const nested = table.locator('.table-widget');
   await expect(nested.getByRole('columnheader', { name: '子项类别', exact: true })).toBeVisible();
   await expect(nested.locator('.skeleton-row')).toHaveCount(10);
   const nestedHeading = await nested.locator('thead').elementHandle();
-  release();
+  gate.release();
   await expect(nested).toContainText('合成类别1');
   expect(await nestedHeading.evaluate((node): boolean => node.isConnected)).toBe(true);
 
-  hold();
+  gate.hold();
   await lsd.getByRole('tab', { name: '收入', exact: true }).click();
   const revenue = lsd.locator('[data-tab-panel="revenue"]');
   await expect(revenue.locator('.echart-frame')).toBeVisible();
@@ -201,13 +240,13 @@ test('native components stay mounted through initial loading, filtering, paginat
   await expect(revenue.locator('.echart-frame.loading')).toBeVisible();
   await expect(revenue.locator('.skeleton-row')).toHaveCount(10);
   const lineNode = await revenue.locator('.echart').elementHandle();
-  release();
+  gate.release();
   await expect(revenue.locator('[aria-busy="true"]')).toHaveCount(0);
   expect(await lineNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   expect(await regularHeading.evaluate((node): boolean => node.isConnected)).toBe(true);
   await lsd.getByRole('tab', { name: '订单', exact: true }).click();
-  expect(await chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
-  expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await nodes.chartNode.evaluate((node): boolean => node.isConnected)).toBe(true);
+  expect(await nodes.headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
@@ -216,6 +255,23 @@ test('native components stay mounted through initial loading, filtering, paginat
     path: testInfo.outputPath('mc-loading-structure-ready-narrow.png'),
     fullPage: true,
   });
+}
+
+test('native components stay mounted through initial loading, filtering, pagination and tab activation', async ({
+  page,
+}, testInfo): Promise<void> => {
+  const errors: string[] = [];
+  page.on('pageerror', (error): number => errors.push(error.message));
+  const gate = await installHeldLoadingRoute(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`/pages/${fixture.id}?section=gallery-intro,lsd-body`);
+  const lsd = page.locator('[data-section-id="lsd-body"]');
+  const orders = lsd.locator('[data-tab-panel="orders"]');
+
+  const nodes = await assertInitialLoadingState(page, orders, gate, testInfo);
+  await assertPaginationAndFilterPersistence(page, orders, nodes, gate);
+  await assertExpansionAndTabPersistence(page, lsd, orders, nodes, gate, testInfo);
   expect(errors).toEqual([]);
 });
 

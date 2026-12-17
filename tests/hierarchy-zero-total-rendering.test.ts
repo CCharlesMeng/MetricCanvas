@@ -11,6 +11,8 @@ import type {
 import {
   createSourceProgram,
   initialFilterValues,
+  resetDebugWarningSink,
+  setDebugWarningSink,
   type FilterValue,
 } from '../packages/data-execution/src/runtime';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
@@ -179,7 +181,10 @@ it('refuses a complete parent-child export of the displayed zero-total object re
 });
 
 it('renders an expanded child whose object receipt also reports zero total', async (): Promise<void> => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+  const warn = vi.fn();
+  setDebugWarningSink((message, ...details): void => {
+    warn(message, ...details);
+  });
   const { page, table, filters, gateway, controller } = fixture();
   const fetch = vi.spyOn(gateway, 'fetchData');
   const expansion = createRowExpansionController(
@@ -220,6 +225,7 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     });
     expect(fetch).toHaveBeenCalledTimes(count);
   } finally {
+    resetDebugWarningSink();
     expansion.dispose();
     controller.dispose();
   }

@@ -5,12 +5,13 @@ import { isWindowInteger } from './page-window';
 import { sortDqeRows } from './sort';
 
 type Row = Record<string, unknown>;
-type DemoRow = {
+interface DemoRow {
+  [key: string]: string | number;
   chart_demo_region: string;
   chart_demo_category: string;
   chart_demo_orders: number;
   chart_demo_revenue: number;
-};
+}
 const rows: Row[] = ['CN', 'OVERSEAS'].flatMap((region, regionIndex): DemoRow[] =>
   Array.from(
     { length: 4 },
@@ -57,18 +58,15 @@ function queryFixture(item: Row): (typeof fixtures)[number] | undefined {
 }
 
 function dimensionInput(dimension: unknown): { values: unknown[]; field: string } | undefined {
-  if (
-    !isRecord(dimension) ||
-    !['chart_demo_region', 'chart_demo_category', 'loading_demo_round'].includes(
-      String(dimension.dim_name),
-    ) ||
-    !isInputArray(dimension.dim_value_list) ||
-    dimension.operator !== undefined
-  ) {
+  if (!isRecord(dimension) || dimension.operator !== undefined) {
+    return undefined;
+  }
+  const field = String(dimension.dim_name);
+  const allowedFields = ['chart_demo_region', 'chart_demo_category', 'loading_demo_round'];
+  if (!allowedFields.includes(field) || !isInputArray(dimension.dim_value_list)) {
     return undefined;
   }
   const values = dimension.dim_value_list;
-  const field = String(dimension.dim_name);
   if (values.some((value): boolean => typeof value !== 'string')) {
     return undefined;
   }
@@ -82,13 +80,10 @@ function dimensionInput(dimension: unknown): { values: unknown[]; field: string 
 }
 
 function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
-  if (
-    !isRecord(filter) ||
-    !isInputArray(filter.dims) ||
-    !isInputArray(filter.metrics) ||
-    filter.metrics.length > 0 ||
-    filter.time !== undefined
-  ) {
+  if (!isRecord(filter) || filter.time !== undefined) {
+    return undefined;
+  }
+  if (!isInputArray(filter.dims) || !isInputArray(filter.metrics) || filter.metrics.length > 0) {
     return undefined;
   }
   let result = source;

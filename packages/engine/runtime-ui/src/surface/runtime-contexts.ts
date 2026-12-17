@@ -81,7 +81,7 @@ type RuntimeSourceFilter = SourceFilterBinding & {
   preparing: boolean;
 };
 type SummaryContext = NonNullable<ReturnType<AiSummaryRuntimeReader>> & {
-  pageRevision: string | undefined;
+  pageRevision?: string;
   locale: string;
 };
 

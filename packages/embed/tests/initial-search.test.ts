@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveInitialSearch } from '../src/browser-navigation/initial-search';
 
-const query = (explicit: string | undefined, search = '', hash = ''): URLSearchParams =>
-  new URLSearchParams(resolveInitialSearch(explicit, { search, hash }));
+const query = (explicit?: string, search = '', hash = ''): URLSearchParams =>
+  new URLSearchParams(resolveInitialSearch({ search, hash }, explicit));
 
 describe('embed URL input precedence', (): void => {
   it.each(['account-name=explicit', '?account-name=explicit'])(
@@ -15,16 +15,19 @@ describe('embed URL input precedence', (): void => {
   );
   it('an explicit empty string or question mark suppresses inheritance', (): void => {
     expect(
-      resolveInitialSearch('', {
-        search: '?account-name=outer',
-        hash: '#/detail?account-name=hash',
-      }),
+      resolveInitialSearch(
+        {
+          search: '?account-name=outer',
+          hash: '#/detail?account-name=hash',
+        },
+        '',
+      ),
     ).toBe('');
-    expect(resolveInitialSearch('?', { search: '?account-name=outer', hash: '' })).toBe('');
+    expect(resolveInitialSearch({ search: '?account-name=outer', hash: '' }, '?')).toBe('');
   });
   it('reads and decodes a browser query once', (): void => {
     expect(
-      query(undefined, '?account-name=' + encodeURIComponent('合成+账号&=%20')).get('account-name'),
+      query(undefined, `?account-name=${encodeURIComponent('合成+账号&=%20')}`).get('account-name'),
     ).toBe('合成+账号&=%20');
   });
   it.each(['#/detail?account-name=hash', '#!/detail?account-name=hash'])(
@@ -62,5 +65,5 @@ describe('embed URL input precedence', (): void => {
     );
   });
   it('returns empty input when the URL has no query', (): void =>
-    expect(resolveInitialSearch(undefined, { search: '', hash: '' })).toBe(''));
+    expect(resolveInitialSearch({ search: '', hash: '' })).toBe(''));
 });

@@ -14,7 +14,7 @@ const precisions = new WeakMap<CellObject, PrecisionStyle>();
 const fallbacks = new WeakMap<CellObject, string>();
 
 export function basicWorkbookNumberFormat(
-  format: ValueFormat | undefined,
+  format?: ValueFormat,
   value?: number,
 ): string | undefined {
   const options = basicNumberFormat(format);
@@ -24,8 +24,8 @@ export function basicWorkbookNumberFormat(
   if (options.digits === undefined && !options.grouped) {
     return options.signed ? '+General;General;0' : 'General';
   }
-  const scientific =
-    options.digits === undefined && value !== undefined && value !== 0 && Math.abs(value) < 1e-6;
+  const isTinyValue = value !== undefined && value !== 0 && Math.abs(value) < 1e-6;
+  const scientific = options.digits === undefined && isTinyValue;
   const digits = options.digits ?? 30;
   let base = '0.################E+00';
   if (!scientific) {
@@ -42,7 +42,10 @@ export function basicWorkbookNumberFormat(
 type FormattedCell = CellObject & { format: string };
 
 function hasFormat(cell: SheetData[number][number]): cell is FormattedCell {
-  return !!cell && typeof cell === 'object' && 'value' in cell && !!cell.format;
+  if (!cell || typeof cell !== 'object') {
+    return false;
+  }
+  return 'value' in cell && Boolean(cell.format);
 }
 
 function* formattedCells(
@@ -92,21 +95,26 @@ export function limitWorkbookFormats(
   return MAX_CUSTOM_NUMBER_FORMATS - formats.size;
 }
 
-export function registerWorkbookFallback(cell: CellObject, code: string | undefined): CellObject {
+export function registerWorkbookFallback(cell: CellObject, code?: string): CellObject {
   if (code) {
     fallbacks.set(cell, code);
   }
   return cell;
 }
 
+export interface WorkbookPrecisionSpec {
+  code: string;
+  digits?: number;
+  factor: number;
+  decorate: (code: string) => string;
+}
+
 /** Metadata stays outside the writer's public cell shape and follows the final physical worksheet. */
 export function registerWorkbookPrecision(
   cell: CellObject,
-  code: string,
-  digits: number | undefined,
-  factor: number,
-  decorate: (code: string) => string,
+  spec: WorkbookPrecisionSpec,
 ): CellObject {
+  const { code, digits, factor, decorate } = spec;
   if (digits === undefined) {
     return cell;
   }
@@ -126,7 +134,7 @@ interface PrecisionGroup {
 function columnName(index: number): string {
   let name = '';
   for (let value = index + 1; value > 0; value = Math.floor((value - 1) / 26)) {
-    name = String.fromCharCode(65 + ((value - 1) % 26)) + name;
+    name = `${String.fromCharCode(65 + ((value - 1) % 26))}${name}`;
   }
   return name;
 }
@@ -135,7 +143,7 @@ function precisionGroups(data: SheetData): PrecisionGroup[] {
   const groups = new Map<string, PrecisionGroup>();
   data.forEach((row, rowIndex): void =>
     row.forEach((cell, column): void => {
-      if (!cell || typeof cell !== 'object' || !('value' in cell) || !cell.format) {
+      if (!hasFormat(cell)) {
         return;
       }
       const precision = precisions.get(cell);
@@ -186,8 +194,8 @@ function appendElements(xml: string, tag: string, elements: string[], before: st
   }
   const pattern = new RegExp(`<${tag}\\b[^>]*(?:/>|>[\\s\\S]*?</${tag}>)`);
   const existing = pattern.exec(xml)?.[0];
-  const contents = existing?.match(/^[^>]*>([\s\S]*)<\/[^>]+>$/)?.[1] ?? '';
-  const count = Number(existing?.match(/count="(\d+)"/)?.[1] ?? 0) + elements.length;
+  const contents = existing?.match(/^[^>]*>(?<inner>[\s\S]*)<\/[^>]+>$/)?.groups?.inner ?? '';
+  const count = Number(existing?.match(/count="(?<count>\d+)"/)?.groups?.count ?? 0) + elements.length;
   const replacement = `<${tag} count="${count}">${contents}${elements.join('')}</${tag}>`;
   return existing
     ? xml.replace(existing, (): string => replacement)
@@ -216,7 +224,7 @@ function insertRules(xml: string, rules: string): string {
   if (offset < 0) {
     throw Error('Invalid workbook worksheet');
   }
-  return xml.slice(0, offset) + rules + xml.slice(offset);
+  return `${xml.slice(0, offset)}${rules}${xml.slice(offset)}`;
 }
 
 /** Native conditional number formats remove the decimal point and signed zero after edits too. */
@@ -241,10 +249,14 @@ export async function applyWorkbookPrecision(
   const formats = new Map<string, number>();
   const dxfs: string[] = [];
   const numberFormats: string[] = [];
-  const firstDxf = Number(styles.match(/<dxfs[^>]*count="(\d+)"/)?.[1] ?? 0);
+  const firstDxf = Number(styles.match(/<dxfs[^>]*count="(?<count>\d+)"/)?.groups?.count ?? 0);
   let numberId =
-    Math.max(163, ...[...styles.matchAll(/numFmtId="(\d+)"/g)].map((match): number => Number(match[1]))) +
-    1;
+    Math.max(
+      163,
+      ...[...styles.matchAll(/numFmtId="(?<id>\d+)"/g)].map((match): number =>
+        Number(match.groups?.id),
+      ),
+    ) + 1;
   const style = (format: string): number => {
     const existing = formats.get(format);
     if (existing !== undefined) {

@@ -200,11 +200,11 @@ export function bindCandidateGateway(
   );
 }
 
-type CandidateGatewaySession = {
+interface CandidateGatewaySession {
   gateway: RuntimeDataGateway;
   invalidate: (request: FilterCandidatesRequest) => void;
   dispose: () => void;
-};
+}
 
 /** Per runtime instance. Reuse receipts across UI and execution validation. */
 export function createCandidateGatewaySession(base: RuntimeDataGateway): CandidateGatewaySession {

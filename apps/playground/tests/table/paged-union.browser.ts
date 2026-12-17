@@ -94,6 +94,18 @@ test('table data recovery and missing keys warn only in console without page ban
   page,
 }): Promise<void> => {
   const warnings: string[] = [];
+  await page.exposeFunction('__recordPagedUnionWarning', (text: string): void => {
+    warnings.push(text);
+  });
+  await page.addInitScript((): void => {
+    window.addEventListener('metriccanvas:debug-warning', (event): void => {
+      const detail = (event as CustomEvent<{ message: string; details: unknown[] }>).detail;
+      const parts = [detail.message, ...detail.details.map((item): string => String(item))];
+      (
+        window as typeof window & { __recordPagedUnionWarning?: (text: string) => void }
+      ).__recordPagedUnionWarning?.(parts.join(' '));
+    });
+  });
   page.on('console', (msg): void => {
     if (msg.type() === 'warning') {
       warnings.push(msg.text());

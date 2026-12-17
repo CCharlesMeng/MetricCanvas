@@ -1,5 +1,13 @@
 export type DebugWarningSink = (message: string, ...details: unknown[]) => void;
 
+interface DebugWarningRecord {
+  readonly message: string;
+  readonly details: readonly unknown[];
+}
+
+const MAX_DIAGNOSTIC_BUFFER = 100;
+const diagnosticBuffer: DebugWarningRecord[] = [];
+
 type RuntimeImportMeta = ImportMeta & {
   env?: { DEV?: boolean; VITE_METRICCANVAS_DEBUG_WARNINGS?: string };
 };
@@ -27,7 +35,18 @@ export function debugWarn(message: string, ...details: unknown[]): void {
     customSink?.(message, ...details);
     return;
   }
-  if (runtimeWarningsEnabled) {
-    console.warn(message, ...details);
+  if (!runtimeWarningsEnabled) {
+    return;
+  }
+  diagnosticBuffer.push({ message, details });
+  if (diagnosticBuffer.length > MAX_DIAGNOSTIC_BUFFER) {
+    diagnosticBuffer.shift();
+  }
+  if (typeof globalThis.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+    globalThis.dispatchEvent(
+      new CustomEvent<DebugWarningRecord>('metriccanvas:debug-warning', {
+        detail: { message, details },
+      }),
+    );
   }
 }

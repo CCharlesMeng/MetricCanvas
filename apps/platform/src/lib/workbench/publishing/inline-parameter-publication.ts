@@ -29,7 +29,7 @@ export interface VerifiedParameterSource extends ExtractionContext {
 
 export interface ParameterSourcePort {
   /** Trusted program channel: return the exact final DQE-verified revision, not model-authored JSON. */
-  readVerifiedSource(expectedBaseline: string): Promise<VerifiedParameterSource>;
+  readVerifiedSource: (expectedBaseline: string) => Promise<VerifiedParameterSource>;
 }
 
 export interface InlinePublicationState {
@@ -44,20 +44,20 @@ export interface InlinePublicationState {
   previewResult: unknown;
 }
 
-export type InlineSaveReceipt = {
+export interface InlineSaveReceipt {
   status: 'queued' | 'unknown' | 'confirmed' | 'rejected';
   message?: string;
-};
+}
 
 export interface InlineParameterPublicationOptions extends ParameterSourcePort {
-  sourceKey(): string;
-  preview(document: PageDocument, signal: AbortSignal): Promise<unknown>;
+  sourceKey: () => string;
+  preview: (document: PageDocument, signal: AbortSignal) => Promise<unknown>;
   /** Existing durable single-write path owns persistence and authoritative receipts. */
-  save(
+  save: (
     document: PageDocument,
     sourceKey: string,
     selectedIds: readonly string[],
-  ): Promise<InlineSaveReceipt>;
+  ) => Promise<InlineSaveReceipt>;
 }
 
 function isPlainRecord(value: unknown): boolean {
@@ -214,12 +214,10 @@ class InlineParameterPublicationController {
   }
 
   async preview(): Promise<void> {
-    if (
-      this.submitted ||
-      !this.state.extraction ||
-      this.state.phase === 'busy' ||
-      this.state.phase === 'stale'
-    ) {
+    if (this.submitted || !this.state.extraction) {
+      return;
+    }
+    if (this.state.phase === 'busy' || this.state.phase === 'stale') {
       return;
     }
     if (!this.isCurrent()) {
@@ -271,12 +269,10 @@ class InlineParameterPublicationController {
   }
 
   async confirmAndPublish(): Promise<void> {
-    if (
-      this.submitted ||
-      this.state.phase !== 'review' ||
-      !this.state.document ||
-      !this.state.previewDocument
-    ) {
+    if (this.submitted || this.state.phase !== 'review') {
+      return;
+    }
+    if (!this.state.document || !this.state.previewDocument) {
       return;
     }
     if (!this.isCurrent()) {

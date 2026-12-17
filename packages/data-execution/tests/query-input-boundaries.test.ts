@@ -1,4 +1,4 @@
-import { type VitestUtils, type Mock, afterEach, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
   type QueryError,
@@ -11,10 +11,14 @@ import {
 } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/query-result-where-page.json';
 import { resolveQueryResultInputs } from '../src/query/query-result-inputs';
+import { resetDebugWarningSink, setDebugWarningSink } from '../src/debug-warnings';
 import { fetchComplete } from '../src/source-program/range-policy';
 import type { QueryRunner } from '../src/query-runner';
 
-afterEach((): VitestUtils => vi.restoreAllMocks());
+afterEach((): void => {
+  resetDebugWarningSink();
+  vi.restoreAllMocks();
+});
 
 function sources(): { input: QueryDataSource; upstream: QueryDataSource } {
   const parsed = parsePage(structuredClone(fixture));
@@ -146,7 +150,8 @@ function runner(): {
 it.each([false, true])(
   'preserves later-page failure handling with allowPartial=%s',
   async (allowPartial): Promise<void> => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warn = vi.fn();
+    setDebugWarningSink(warn);
     const source = runner();
     source.run
       .mockResolvedValueOnce({ status: 'ready', rows: [{ id: 'A' }, { id: 'B' }], totalCount: 3 })
@@ -178,7 +183,8 @@ it('checks cancellation after a response before using it or describing a source'
   const controller = new AbortController();
   const source = runner();
   const describe = vi.fn();
-  const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+  const warn = vi.fn();
+  setDebugWarningSink(warn);
   source.run.mockImplementation(async (): Promise<{ status: 'error'; error: QueryError }> => {
     controller.abort(Error('cancelled after read'));
     return forbidden;

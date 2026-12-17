@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
 
-type TextLayout = {
+interface TextLayout {
   width: number;
   clientWidth: number;
   scrollWidth: number;
   overflow: string;
   textOverflow: string;
   whiteSpace: string;
-};
+}
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,

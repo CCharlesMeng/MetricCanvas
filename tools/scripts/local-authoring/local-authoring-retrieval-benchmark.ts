@@ -61,7 +61,7 @@ const cases = scenarios.map(([task, topics, modules]): RetrievalCase => {
   const before = files.reduce((sum, file): number => sum + baseline(file).byteLength, 0);
   const result = topics.length
     ? execFileSync(process.execPath, [
-        root + 'scripts/cli.mjs',
+        `${root}scripts/cli.mjs`,
         'knowledge',
         'show',
         ...topics.flatMap((id): string[] => ['--topic', id]),
@@ -77,8 +77,8 @@ const cases = scenarios.map(([task, topics, modules]): RetrievalCase => {
     reduction: 1 - after / before,
   };
 });
-console.log(
-  JSON.stringify(
+process.stdout.write(
+  `${JSON.stringify(
     {
       measurement: 'deterministic reference retrieval only; not observed Agent requests',
       baselineCommit: base,
@@ -108,5 +108,5 @@ console.log(
     },
     null,
     2,
-  ),
+  )}\n`,
 );

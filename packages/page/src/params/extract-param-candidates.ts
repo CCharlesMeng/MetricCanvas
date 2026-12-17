@@ -288,13 +288,13 @@ function absoluteFilterPeriod(
   filter: DateFilter,
   granularity: 'month' | 'date',
 ): PeriodRange | undefined {
-  if (
-    filter.type !== 'timeRange' ||
-    filter.display !== 'period' ||
-    !isPeriodSelection(filter.default) ||
-    filter.default.mode === 'last12Months' ||
-    !filter.default.value
-  ) {
+  if (filter.type !== 'timeRange' || filter.display !== 'period') {
+    return undefined;
+  }
+  if (!isPeriodSelection(filter.default) || filter.default.mode === 'last12Months') {
+    return undefined;
+  }
+  if (!filter.default.value) {
     return undefined;
   }
   return resolvePeriodSelection(filter.default, new Date(2026, 0, 1), granularity);
@@ -331,7 +331,7 @@ function initialFilterValue(
 
 function consumesDateFilter(
   filter: DateFilter,
-  binding: NonNullable<DqeQueryDefinition['filterBindings']>[string] | undefined,
+  binding?: NonNullable<DqeQueryDefinition['filterBindings']>[string],
 ): boolean {
   if (!binding) {
     return false;

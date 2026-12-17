@@ -224,9 +224,9 @@ function recordLiteral(
   bump(stats.literalsByForm, declaration.form);
   bump(stats.literalsByCategory, declaration.category);
   bump(stats.literalsByProperty, declaration.property);
-  const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
-  if (url !== null) {
-    assetRefs.push(url[2]);
+  const url = /url\((?<quote>['"]?)(?<href>[^'")]+)\k<quote>\)/.exec(declaration.value);
+  if (url?.groups?.href !== undefined) {
+    assetRefs.push(url.groups.href);
   }
 }
 

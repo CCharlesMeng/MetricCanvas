@@ -107,13 +107,17 @@ function declarationName(statement: ts.Statement): string | undefined {
   if (
     ts.isFunctionDeclaration(statement) ||
     ts.isClassDeclaration(statement) ||
+    ts.isEnumDeclaration(statement)
+  ) {
+    return statement.name?.text;
+  }
+  if (
     ts.isInterfaceDeclaration(statement) ||
     ts.isTypeAliasDeclaration(statement) ||
-    ts.isEnumDeclaration(statement) ||
     ts.isModuleDeclaration(statement)
   ) {
     const { name } = statement;
-    return name !== undefined && ts.isIdentifier(name) ? name.text : undefined;
+    return ts.isIdentifier(name) ? name.text : undefined;
   }
   return undefined;
 }

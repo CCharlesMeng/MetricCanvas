@@ -11,6 +11,7 @@ import {
   type AuthoringStorage,
   type StorageScope,
 } from '../workbench/session/authoring-storage';
+import { emitPlatformDiagnostic } from '../platform-diagnostics';
 
 export interface WorkTask {
   key: string;
@@ -58,7 +59,10 @@ function parseSessionUrl(
   return resolvePlatformRoute(input, base);
 }
 
-type TaskAddress = { url: URL; route: Extract<PlatformRoute, { kind: 'create' }> };
+interface TaskAddress {
+  url: URL;
+  route: Extract<PlatformRoute, { kind: 'create' }>;
+}
 
 function parseTaskAddress(value: string | URL, origin: string, base: string): TaskAddress {
   const result = parseSessionUrl(value, origin, base);
@@ -69,14 +73,13 @@ function parseTaskAddress(value: string | URL, origin: string, base: string): Ta
 }
 
 function isValidWorkSessionEnvelope(value: WorkSessionState): boolean {
-  return (
-    value.format === 1 &&
-    Array.isArray(value.tasks) &&
-    typeof value.directory === 'string' &&
-    Number.isFinite(value.scroll) &&
-    value.scroll >= 0 &&
-    (value.focus === null || typeof value.focus === 'string')
-  );
+  if (value.format !== 1 || !Array.isArray(value.tasks) || typeof value.directory !== 'string') {
+    return false;
+  }
+  if (!Number.isFinite(value.scroll) || value.scroll < 0) {
+    return false;
+  }
+  return value.focus === null || typeof value.focus === 'string';
 }
 
 function migrateStoredTask(task: WorkTask, origin: string, base: string): WorkTask {
@@ -88,7 +91,7 @@ function migrateStoredTask(task: WorkTask, origin: string, base: string): WorkTa
     throw Error();
   }
   url.searchParams.delete('info');
-  return { key: task.key, url: url.pathname + url.search };
+  return { key: task.key, url: `${url.pathname}${url.search}` };
 }
 
 function validateAndMigrateSessionState(
@@ -109,7 +112,7 @@ function validateAndMigrateSessionState(
   return {
     ...structuredClone(value),
     tasks,
-    directory: directory.url.pathname + directory.url.search,
+    directory: `${directory.url.pathname}${directory.url.search}`,
   };
 }
 
@@ -127,7 +130,7 @@ function mergeQueryIntoTaskUrl(
     }
   }
   const canonical = parseTaskAddress(target, origin, base).url;
-  return canonical.pathname + canonical.search;
+  return `${canonical.pathname}${canonical.search}`;
 }
 
 function reconcileLocalTaskBinding(
@@ -148,8 +151,20 @@ function reconcileLocalTaskBinding(
     }
     return;
   }
-  if (requested.pageId && saved.pageId === requested.pageId && !requested.resourceId && saved.resourceId) {
+  const samePageMissingResource =
+    Boolean(requested.pageId) && saved.pageId === requested.pageId && !requested.resourceId;
+  if (samePageMissingResource && saved.resourceId) {
     url.searchParams.set('resource', saved.resourceId);
+  }
+}
+
+function updateBindResourceParam(url: URL, pageChanged: boolean, resourceId?: string): void {
+  if (resourceId) {
+    url.searchParams.set('resource', resourceId);
+    return;
+  }
+  if (pageChanged) {
+    url.searchParams.delete('resource');
   }
 }
 
@@ -208,11 +223,12 @@ class WorkSessionController {
   }
 
   private emit(): void {
-    for (const listener of [...this.listeners]) {
+    const snapshot = Array.from(this.listeners);
+    for (const listener of snapshot) {
       try {
         listener(this.snapshot());
       } catch (error) {
-        console.error('[MetricCanvas][WORK_SESSION_LISTENER_ERROR]', error);
+        emitPlatformDiagnostic('error', '[MetricCanvas][WORK_SESSION_LISTENER_ERROR]', error);
       }
     }
   }
@@ -372,7 +388,7 @@ class WorkSessionController {
       const current = this.state.tasks.find((task): boolean => task.key === this.state.current);
       return current
         ? mergeQueryIntoTaskUrl(current.url, url, this.origin, this.base)
-        : url.pathname + url.search;
+        : `${url.pathname}${url.search}`;
     }
     const showPageInfo = route.showPageInfo;
     url.searchParams.delete('info');
@@ -384,7 +400,7 @@ class WorkSessionController {
         reconcileLocalTaskBinding(existing.url, route, attemptUrl, this.origin, this.base);
       }
       const canonical = parseTaskAddress(attemptUrl, this.origin, this.base).url;
-      const address = canonical.pathname + canonical.search;
+      const address = `${canonical.pathname}${canonical.search}`;
       if (existing) {
         existing.url = address;
       } else {
@@ -400,7 +416,7 @@ class WorkSessionController {
       target.searchParams.set('info', '1');
     }
     target.searchParams.sort();
-    return target.pathname + target.search;
+    return `${target.pathname}${target.search}`;
   }
 
   reset(): Promise<void> {
@@ -411,18 +427,14 @@ class WorkSessionController {
     const { url, route } = parseTaskAddress(taskUrl, this.origin, this.base);
     const key = workTaskKey(route);
     if (!key) {
-      return;
+      return undefined;
     }
     const pageChanged = route.pageId !== null && route.pageId !== pageId;
     url.searchParams.set('page', pageId);
-    if (resourceId) {
-      url.searchParams.set('resource', resourceId);
-    } else if (pageChanged) {
-      url.searchParams.delete('resource');
-    }
+    updateBindResourceParam(url, pageChanged, resourceId);
     url.searchParams.delete('info');
     const canonical = parseTaskAddress(url, this.origin, this.base);
-    const target = canonical.url.pathname + canonical.url.search;
+    const target = `${canonical.url.pathname}${canonical.url.search}`;
     const nextKey = workTaskKey(canonical.route) ?? key;
     return this.enqueue(async (): Promise<string> => {
       if (
@@ -444,7 +456,7 @@ class WorkSessionController {
       throw Error('目录返回目标无效。');
     }
     await this.protect((draft): void => {
-      draft.directory = url.pathname + url.search;
+      draft.directory = `${url.pathname}${url.search}`;
       draft.scroll = Math.max(0, scroll);
       draft.focus = focus;
     });

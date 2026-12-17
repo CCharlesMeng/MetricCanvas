@@ -99,12 +99,12 @@ export interface ProgramState {
   defaults: Map<string, FilterValue>;
   batch: number;
   contextScope: string;
-  defaultConditions(id: string, values: FilterValues, reuse?: boolean): boolean;
-  overridesSource(id: string, values: FilterValues): boolean;
-  sourceReadScope(
+  defaultConditions: (id: string, values: FilterValues, reuse?: boolean) => boolean;
+  overridesSource: (id: string, values: FilterValues) => boolean;
+  sourceReadScope: (
     freshness: SourceRead['freshness'],
-    inputs: DisplayInputsSnapshot | undefined,
-  ): string;
+    inputs?: DisplayInputsSnapshot,
+  ) => string;
 }
 
 export type FrozenReadRequest = Omit<SourceRead, 'now' | 'signal'> & {
@@ -115,8 +115,8 @@ export type FrozenReadRequest = Omit<SourceRead, 'now' | 'signal'> & {
 export interface ReadContext {
   state: ProgramState;
   request: FrozenReadRequest;
-  frozenInputs: DisplayInputsSnapshot | undefined;
-  frozenRevision: number | undefined;
+  frozenInputs?: DisplayInputsSnapshot;
+  frozenRevision?: number;
   scope: string;
   execution: ReturnType<typeof candidateQueryRunner>;
   currentUnion: ReturnType<typeof candidateUnionReader>;

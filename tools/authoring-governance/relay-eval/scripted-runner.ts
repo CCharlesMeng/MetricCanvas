@@ -9,6 +9,15 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { extractTarGz } from '../relay-tar';
 import { RELAY_EVAL_CASES } from './cases';
+import { requireValue } from './require-value';
+
+function firstHeaderProps(doc: Record<string, unknown>, label: string): Record<string, unknown> {
+  const sections = doc.sections as Array<Record<string, unknown>>;
+  const firstSection = requireValue(`${label} first section`, sections[0]);
+  const components = firstSection.components as Array<Record<string, unknown>>;
+  const header = requireValue(`${label} header component`, components[0]);
+  return header.props as Record<string, unknown>;
+}
 
 export interface ScriptedProbeResult {
   name: string;
@@ -141,10 +150,7 @@ function runLayoutLintProbe(
     },
   );
   const lpSecs = layoutProbeDoc.sections as Array<Record<string, unknown>>;
-  const lpHdr = (lpSecs[0]!.components as Array<Record<string, unknown>>)[0]!.props as Record<
-    string,
-    unknown
-  >;
+  const lpHdr = firstHeaderProps(layoutProbeDoc, 'layoutProbeDoc');
   lpHdr.filterIds = ['period', 'dim-a', 'dim-b'];
   lpHdr.filterRows = [{ title: '筛选', filterIds: ['period', 'dim-a', 'dim-b'] }];
   lpSecs.push({
@@ -162,11 +168,7 @@ function runLayoutLintProbe(
     type: 'boolean',
     default: false,
   });
-  const boHdr = (
-    (badOrderDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
-      Record<string, unknown>
-    >
-  )[0]!.props as Record<string, unknown>;
+  const boHdr = firstHeaderProps(badOrderDoc, 'badOrderDoc');
   boHdr.filterIds = ['period', 'key-only'];
   const boRes = runCli(cliPath, ['invoke', 'page.lint'], { document: badOrderDoc });
   const boWarns = extractWarningCodes(boRes.parsed);
@@ -184,7 +186,10 @@ function runLayoutLintProbe(
 
 function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
   const probes: ScriptedProbeResult[] = [];
-  const seedPage = structuredClone(RELAY_EVAL_CASES[1]!.seedPage!) as Record<string, unknown>;
+  const editCase = requireValue('RELAY_EVAL_CASES[1]', RELAY_EVAL_CASES[1]);
+  const seedPage = structuredClone(
+    requireValue('RELAY_EVAL_CASES[1].seedPage', editCase.seedPage),
+  ) as Record<string, unknown>;
 
   const idxRes = runCli(cliPath, ['invoke', 'content.read'], { topic: 'specs', key: 'index' });
   probes.push({
@@ -233,7 +238,8 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
 
   const initialProbeDoc = structuredClone(seedPage) as Record<string, unknown>;
   const dsMap = initialProbeDoc.dataSources as Record<string, Record<string, unknown>>;
-  (dsMap['kpi-summary']!.source as Record<string, unknown>).initial = [{ 'signed-amount': 100 }];
+  const kpiSummary = requireValue('kpi-summary dataSource', dsMap['kpi-summary']);
+  (kpiSummary.source as Record<string, unknown>).initial = [{ 'signed-amount': 100 }];
   const initRes = runCli(cliPath, ['invoke', 'page.validate'], { document: initialProbeDoc });
   const initCodes = extractErrorCodes(initRes.parsed);
   probes.push({
@@ -250,11 +256,7 @@ function runOperatorProbes(cliPath: string): ScriptedProbeResult[] {
     type: 'dimension',
     dimension: 'ghost_dim',
   });
-  const headerProps = (
-    (deadFilterDoc.sections as Array<Record<string, unknown>>)[0]!.components as Array<
-      Record<string, unknown>
-    >
-  )[0]!.props as Record<string, unknown>;
+  const headerProps = firstHeaderProps(deadFilterDoc, 'deadFilterDoc');
   headerProps.filterIds = ['period', 'ghost-dim'];
   const ghostRes = runCli(cliPath, ['invoke', 'page.lint'], { document: deadFilterDoc });
   const ghostWarns = extractWarningCodes(ghostRes.parsed);

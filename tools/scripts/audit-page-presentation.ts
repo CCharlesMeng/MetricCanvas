@@ -55,8 +55,18 @@ interface AxisCheck {
   axisIndex: number;
   hidden: boolean;
   format: ValueFormat | null;
-  unit: { actual: string | undefined; expected: string | undefined };
+  unit: { actual?: string; expected?: string };
   probes: Array<{ value: number; expected: string; actual: string | null }>;
+}
+
+function hasAxisFormatMismatch(
+  probes: ReadonlyArray<{ expected: string; actual: string | null }>,
+  common?: ValueFormat,
+): boolean {
+  if (common === undefined || common === 'number') {
+    return false;
+  }
+  return probes.some((probe): boolean => probe.actual !== probe.expected);
 }
 
 interface ChartAudit {
@@ -177,12 +187,7 @@ export function auditPresentation(input: unknown): PresentationAudit {
           actual: axis?.axisLabel?.formatter?.(value) ?? null,
         }),
       );
-      if (
-        !hidden &&
-        common !== undefined &&
-        common !== 'number' &&
-        probes.some((probe): boolean => probe.actual !== probe.expected)
-      ) {
+      if (!hidden && hasAxisFormatMismatch(probes, common)) {
         findings.push({ code: 'AXIS_FORMAT_NOT_APPLIED', path, detail: `axis=${axisIndex}` });
       }
       if (!hidden && axis?.name !== expected.name) {
@@ -208,10 +213,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       throw new Error('Expected a page file path');
     }
     const result = auditPresentation(JSON.parse(readFileSync(resolve(input), 'utf8')));
-    console.log(JSON.stringify(result, null, 2));
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     process.exitCode = !result.valid || result.findings.length > 0 ? 1 : 0;
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 2;
   }
 }

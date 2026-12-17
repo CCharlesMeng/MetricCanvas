@@ -24,10 +24,7 @@ export function initialFilterInputIssue(
     : filterInputIssue(search, page.filters ?? [], clock, usesIocRegion(page));
 }
 
-function singleOptionSelected(
-  value: FilterValue | undefined,
-  options: readonly string[],
-): boolean {
+function singleOptionSelected(options: readonly string[], value?: FilterValue): boolean {
   return (
     value?.type === 'dimension' && value.values.length === 1 && options.includes(value.values[0])
   );
@@ -36,12 +33,12 @@ function singleOptionSelected(
 export function localFilterInitializationIssue(
   optionsById: ReadonlyMap<string, readonly string[]>,
   values: Map<string, FilterValue>,
-  bootstrap: ExecutionBootstrap | undefined,
-  strict: boolean,
+  bootstrap?: ExecutionBootstrap,
+  strict = false,
 ): TypedError | undefined {
   for (const [id, options] of optionsById) {
     const value = values.get(id);
-    if (value != null && !singleOptionSelected(value, options)) {
+    if (value != null && !singleOptionSelected(options, value)) {
       if (strict) {
         return {
           type: 'DATA_CONTEXT_ERROR',
@@ -51,7 +48,7 @@ export function localFilterInitializationIssue(
       }
       values.delete(id);
     }
-    if (bootstrap != null && !singleOptionSelected(bootstrap.filters.get(id), options)) {
+    if (bootstrap != null && !singleOptionSelected(options, bootstrap.filters.get(id))) {
       return {
         type: 'DATA_CONTEXT_ERROR',
         path: '/filters',
@@ -59,4 +56,5 @@ export function localFilterInitializationIssue(
       };
     }
   }
+  return undefined;
 }

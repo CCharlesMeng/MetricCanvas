@@ -30,25 +30,25 @@ export interface RuntimeReplaceSearchContext {
 export type { NavigationInputContract } from '../../runtime/src';
 export interface RuntimeNavigation {
   /** Integrating application may translate a logical page URL into its deployed route. */
-  resolveHref?(href: string): string;
+  resolveHref?: (href: string) => string;
   /** Trusted target declaration projection; never loads authorization candidates. */
-  resolveTargetInputs?(
+  resolveTargetInputs?: (
     href: string,
     options: { signal: AbortSignal },
-  ): NavigationInputContract | undefined | Promise<NavigationInputContract | undefined>;
+  ) => NavigationInputContract | undefined | Promise<NavigationInputContract | undefined>;
   /** Optional source metadata/label; does not gate IOC return. */
   returnContext?: {
     entryId: string;
     label?: string;
     /** @deprecated Ignored by the header; use navigation.back to override browser return. */
-    back?(): void;
+    back?: () => void;
   };
   /** Replace the current entry without feeding the change back into mount/update. */
-  replaceSearch?(search: string, context?: RuntimeReplaceSearchContext): void | Promise<void>;
+  replaceSearch?: (search: string, context?: RuntimeReplaceSearchContext) => void | Promise<void>;
   /** 返回 true 表示宿主已接管；否则保留浏览器导航。 */
-  navigate?(target: RuntimeNavigationTarget): boolean | void;
+  navigate?: (target: RuntimeNavigationTarget) => boolean | void;
   /** Overrides the IOC header's default browser history.back(); does not require returnContext. */
-  back?(): void;
+  back?: () => void;
 }
 
 export type RuntimeConfigurationErrorCode =

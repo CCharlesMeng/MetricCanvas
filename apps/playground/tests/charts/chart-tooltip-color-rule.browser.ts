@@ -7,9 +7,9 @@ const red = 'rgb(245, 34, 45)';
 
 async function hoverMonth(chart: Locator, month: string): Promise<Locator> {
   const plot = chart.locator('[_echarts_instance_]');
-  const x = await plot.evaluate((element, month): number => {
+  const x = await plot.evaluate((element, targetMonth): number => {
     const instance = (element as unknown as ChartHost)[Symbol.for('metriccanvas.echartInstance')];
-    return instance.convertToPixel({ xAxisIndex: 0 }, month);
+    return instance.convertToPixel({ xAxisIndex: 0 }, targetMonth);
   }, month);
   await plot.hover({ position: { x: x + 1, y: 105 } });
   const tooltip = chart.getByRole('tooltip');

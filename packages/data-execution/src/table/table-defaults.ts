@@ -59,11 +59,11 @@ export function defaultTableView(
     : structuredClone((table.props.defaultSort as TableSortRule[] | undefined) ?? base.sort);
   return { ...structuredClone(base), sort, predicates };
 }
-type InitialTableViews = {
+interface InitialTableViews {
   views: Map<string, TableQueryView>;
   defaults: Map<string, TableQueryView>;
   pending: Set<string>;
-};
+}
 
 /** Complete replacement preserves an explicitly restored empty view. */
 export function initialTableViews(

@@ -51,7 +51,7 @@ function setup(): {
   return { page, snapshots, runtime };
 }
 function summary(page: Page, id: string): AiSummaryComponent {
-  const component = flattenPageComponents(page).find((component): boolean => component.id === id);
+  const component = flattenPageComponents(page).find((item): boolean => item.id === id);
   if (component?.type !== 'aiSummary') {
     throw Error('Summary required');
   }
@@ -77,7 +77,7 @@ describe('frozen region inputs and execution demand', (): void => {
       id: 'full-region',
       sectionId: 'full-region',
     });
-    expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual(['usage']);
+    expect(input.contextInfo.dataSources.map((entry): string => entry.id)).toEqual(['usage']);
     expect(input.contextInfo.dataSources[0].result).toMatchObject({
       rows: [{ month: '2026-09', tokens: 42 }],
     });

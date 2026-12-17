@@ -318,6 +318,13 @@ function hasUnsupportedDetailColumn(columns: TableColumnNode[]): boolean {
   );
 }
 
+function hasOrderWindow(order: unknown): boolean {
+  if (!order || typeof order !== 'object') {
+    return false;
+  }
+  return 'limit' in order || 'offset' in order;
+}
+
 function checkDetailTable(
   page: Page,
   component: Extract<Component, { type: 'table' }>,
@@ -330,10 +337,7 @@ function checkDetailTable(
   const source = page.dataSources[component.data.main];
   if (source?.source.type === 'query') {
     const order = ordinaryQuery(source.source.query).body.dsl_list[0]?.order;
-    if (
-      source.source.resultScope !== 'complete' ||
-      (order && typeof order === 'object' && ('limit' in order || 'offset' in order))
-    ) {
+    if (source.source.resultScope !== 'complete' || hasOrderWindow(order)) {
       errors.push(schemaError(componentPath, '详情表格要求完整结果，不能本地处理查询窗口'));
     }
   }
@@ -415,7 +419,7 @@ function addSummaryReferences(
 
 function querySearchNeedsOwner(
   component: Extract<Component, { type: 'table' }>,
-  source: DataSource | undefined,
+  source?: DataSource,
 ): boolean {
   return (
     !!component.props.toolbar?.search &&
@@ -425,7 +429,7 @@ function querySearchNeedsOwner(
   );
 }
 
-function completeSource(source: DataSource | undefined): boolean {
+function completeSource(source?: DataSource): boolean {
   const localOrder =
     source?.source.type === 'query'
       ? ordinaryQuery(source.source.query).body.dsl_list[0]?.order
@@ -433,11 +437,7 @@ function completeSource(source: DataSource | undefined): boolean {
   return (
     source?.source.type === 'query' &&
     source.source.resultScope === 'complete' &&
-    !(
-      localOrder &&
-      typeof localOrder === 'object' &&
-      ('limit' in localOrder || 'offset' in localOrder)
-    )
+    !hasOrderWindow(localOrder)
   );
 }
 

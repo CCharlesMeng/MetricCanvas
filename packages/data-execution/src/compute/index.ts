@@ -132,6 +132,10 @@ function applyOperator(
       return grandTotal(operator, rows);
     case 'pivot':
       return pivot(operator, rows);
+    default: {
+      const exhaustive: never = operator;
+      throw new ComputationError(`未支持的计算算子: ${String(exhaustive)}`);
+    }
   }
 }
 

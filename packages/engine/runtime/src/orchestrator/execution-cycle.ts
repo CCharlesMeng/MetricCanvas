@@ -85,6 +85,19 @@ export function reconcileSessionDemand(ctx: OrchestratorSessionContext): Set<str
   return changed;
 }
 
+function isStaleSourceProgress(
+  ctx: OrchestratorSessionContext,
+  root: string,
+  controller: AbortController,
+  sourceId: string,
+  capturedToken?: number,
+): boolean {
+  if (ctx.disposed || controller.signal.aborted) {
+    return true;
+  }
+  return sourceId !== root || ctx.tokens.get(root) !== capturedToken;
+}
+
 async function fetchSourceRoot(
   ctx: OrchestratorSessionContext,
   root: string,
@@ -95,8 +108,8 @@ async function fetchSourceRoot(
     seeds,
     freshness,
   }: {
-    capturedToken: number | undefined;
-    generation: number | undefined;
+    capturedToken?: number;
+    generation?: number;
     seeds: Map<string, DataSnapshot>;
     freshness: 'refresh' | 'reuse';
   },
@@ -113,12 +126,7 @@ async function fetchSourceRoot(
       signal: controller.signal,
       freshness,
       onProgress(sourceId, value): void {
-        if (
-          ctx.disposed ||
-          controller.signal.aborted ||
-          sourceId !== root ||
-          ctx.tokens.get(root) !== capturedToken
-        ) {
+        if (isStaleSourceProgress(ctx, root, controller, sourceId, capturedToken)) {
           return;
         }
         if (value.viewCorrection != null && generation !== undefined) {

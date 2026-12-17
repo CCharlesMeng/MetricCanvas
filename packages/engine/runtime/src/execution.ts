@@ -10,6 +10,7 @@ import {
   parseRuntimePage,
   type DataSnapshot,
   type PageParamDeclaration,
+  type QueryError,
   type QueryScalarFieldDefinition,
   type QueryDataSourceFieldDefinition,
 } from '@metriccanvas/page/internal';
@@ -46,7 +47,7 @@ export interface ExecutionRequest {
   explicitInputs: Record<string, unknown>;
 }
 export interface ExecutionPort {
-  execute(request: ExecutionRequest, signal?: AbortSignal): Promise<unknown>;
+  execute: (request: ExecutionRequest, signal?: AbortSignal) => Promise<unknown>;
 }
 export class ExecutionError extends Error {
   constructor(
@@ -152,6 +153,32 @@ export function prepareExecution(
   };
 }
 
+const VALID_EXECUTION_STATUSES = new Set(['success', 'partial', 'error']);
+
+function matchesExecutionReceiptTarget(
+  request: ExecutionRequest,
+  response: Record<string, unknown>,
+): boolean {
+  if (
+    !VALID_EXECUTION_STATUSES.has(String(response.status)) ||
+    response.operationId !== request.operationId
+  ) {
+    return false;
+  }
+  return record(response.target) && canonicalizeJson(response.target) === canonicalizeJson(request.target);
+}
+
+function hasExecutionInitContext(response: Record<string, unknown>): response is ResponseContext {
+  if (!nonempty(response.executionId) || !nonempty(response.conditionKey)) {
+    return false;
+  }
+  return (
+    record(response.appliedInputs) &&
+    record(response.filterValues) &&
+    record(response.dataSources)
+  );
+}
+
 function assertResponseContext(
   request: ExecutionRequest,
   response: unknown,
@@ -168,21 +195,10 @@ function assertResponseContext(
     }
     throw new ExecutionError(code, '执行被拒绝');
   }
-  if (
-    !['success', 'partial', 'error'].includes(String(response.status)) ||
-    response.operationId !== request.operationId ||
-    !record(response.target) ||
-    canonicalizeJson(response.target) !== canonicalizeJson(request.target)
-  ) {
+  if (!matchesExecutionReceiptTarget(request, response)) {
     fail('执行回执不属于本次精确目标与操作');
   }
-  if (
-    !nonempty(response.executionId) ||
-    !nonempty(response.conditionKey) ||
-    !record(response.appliedInputs) ||
-    !record(response.filterValues) ||
-    !record(response.dataSources)
-  ) {
+  if (!hasExecutionInitContext(response)) {
     fail('执行回执缺少初始化上下文');
   }
 }
@@ -314,6 +330,10 @@ function executionSnapshots(
   return snapshots;
 }
 
+function isValidTotalCount(totalCount: unknown, rowCount: number): boolean {
+  return totalCount === undefined || (Number.isInteger(totalCount) && Number(totalCount) >= rowCount);
+}
+
 function assertSuccessfulRows(
   page: ExecutionPage,
   id: string,
@@ -322,8 +342,7 @@ function assertSuccessfulRows(
   if (
     !Array.isArray(item.rows) ||
     'error' in item ||
-    (item.totalCount !== undefined &&
-      (!Number.isInteger(item.totalCount) || Number(item.totalCount) < item.rows.length))
+    !isValidTotalCount(item.totalCount, item.rows.length)
   ) {
     fail('成功源必须有有效rows/totalCount且无error');
   }
@@ -375,12 +394,17 @@ function successfulSnapshot(
   };
 }
 
+function hasValidFailureError(
+  item: Record<string, unknown>,
+): item is { error: { code: QueryError['code'] } } {
+  if ('rows' in item || !record(item.error)) {
+    return false;
+  }
+  return isQueryErrorCode(item.error.code) || item.error.code === 'UNKNOWN';
+}
+
 function failedSnapshot(item: Record<string, unknown>): DataSnapshot {
-  if (
-    'rows' in item ||
-    !record(item.error) ||
-    (!isQueryErrorCode(item.error.code) && item.error.code !== 'UNKNOWN')
-  ) {
+  if (!hasValidFailureError(item)) {
     fail('失败源必须有已知错误且不能携带rows');
   }
   return {

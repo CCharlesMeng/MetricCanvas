@@ -146,7 +146,7 @@ function filterPreviewTime(
   predicate: Extract<EffectiveQuery['filterValues'][number], { target: 'time' }>,
 ): Row[] {
   const field = Object.entries(query.fieldMappings).find(
-    ([, field]): boolean => 'queryField' in field && field.queryField === predicate.queryField,
+    ([, mapping]): boolean => 'queryField' in mapping && mapping.queryField === predicate.queryField,
   )?.[0];
   if (!field || !predicate.valueFormat) {
     throw new Error('合成记录时间筛选要求字段和格式');

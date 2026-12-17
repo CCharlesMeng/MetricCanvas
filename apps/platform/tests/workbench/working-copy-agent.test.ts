@@ -32,13 +32,13 @@ const document: PageDocument = {
     },
   ],
 };
-type AgentFixture = {
+interface AgentFixture {
   revision: PageRevision;
   coordinator: ReturnType<typeof createAuthoringCoordinator>;
   getLatest: Mock<() => Promise<PageRevision>>;
   saveRevision: Mock<() => Promise<PageRevision>>;
   identity: { actorId: string; workspaceId: string };
-};
+}
 
 function fixture(): AgentFixture {
   const revision: PageRevision = {

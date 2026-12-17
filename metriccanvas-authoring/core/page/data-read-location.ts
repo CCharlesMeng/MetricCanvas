@@ -10,7 +10,7 @@ export function encode(key: string): string {
 export function fieldLocation(
   source: string,
   field: string,
-  definition: { fields?: Record<string, unknown>; source?: { type?: unknown } } | undefined,
+  definition?: { fields?: Record<string, unknown>; source?: { type?: unknown } },
 ): string {
   const base = `/dataSources/${encode(source)}/fields`;
   const fields = definition?.fields;

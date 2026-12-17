@@ -93,9 +93,9 @@ function useIdentity(use: StableDataUse): Json {
 function linkIdentityIssues(
   link: AnalysisLink,
   location: string,
-  use: StableDataUse | undefined,
   requirements: Map<string, AnalysisRequirement>,
   units: Map<string, AnalysisRequest>,
+  use?: StableDataUse,
 ): AnalysisIssue[] {
   const issues: AnalysisIssue[] = [];
   if (!requirements.has(link.requirementId)) {
@@ -139,7 +139,7 @@ function fieldIssues(
     ? projectDataSources({ result: record.source }).sources.result.fields
     : {};
   const before = useFieldContract(use, sources);
-  const after = ownValue(output, link.outputField);
+  const after = ownValue(output ?? null, link.outputField);
   if (!before || !after) {
     return [
       issue(
@@ -176,8 +176,8 @@ function linkedResultIssues(
   if (!link.resultRef) {
     return [];
   }
-  const record = ownValue(input.resultRecords, link.resultRef);
-  const issues = resultAssociationIssues(record, input.context, `${location}/resultRef`);
+  const record = ownValue(input.resultRecords ?? null, link.resultRef);
+  const issues = resultAssociationIssues(`${location}/resultRef`, record, input.context);
   if (issues.length > 0 || !record) {
     return issues;
   }
@@ -224,7 +224,7 @@ function associationIssues(
       );
     }
     seen.add(key);
-    const invalid = linkIdentityIssues(link, path, use, requirements, units);
+    const invalid = linkIdentityIssues(link, path, requirements, units, use);
     issues.push(...invalid);
     const unit = units.get(link.dataRequestId);
     if (!invalid.length && use && unit) {
@@ -279,7 +279,9 @@ function coverageGaps(input: AnalysisInput, uses: StableDataUse[]): Json[] {
       requirementId: requirement.id,
     }));
   const evidenceGaps = links
-    .filter((link): boolean => !link.resultRef || !ownValue(input.resultRecords, link.resultRef))
+    .filter(
+      (link): boolean => !link.resultRef || !ownValue(input.resultRecords ?? null, link.resultRef),
+    )
     .map((link): { code: string; useId: string; dataRequestId: string } => ({
       code: 'ANALYSIS_EXECUTION_EVIDENCE_MISSING',
       useId: link.useId,
@@ -309,7 +311,7 @@ export function analyzePageData(input: AnalysisInput): {
     ...new Set(links.flatMap((link): string[] => (link.resultRef ? [link.resultRef] : []))),
   ];
   const records = references.flatMap((ref): AnalysisResultReference[] => {
-    const record = ownValue(input.resultRecords, ref);
+    const record = ownValue(input.resultRecords ?? null, ref);
     return record ? [resultReference(record)] : [];
   });
   return {

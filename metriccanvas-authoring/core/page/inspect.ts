@@ -112,7 +112,7 @@ interface SourceCoverage {
   computeOperations: number;
 }
 
-function sourceCoverage(document: PageDocument | undefined): SourceCoverage[] {
+function sourceCoverage(document?: PageDocument): SourceCoverage[] {
   if (!document) {
     return [];
   }

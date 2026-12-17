@@ -36,7 +36,7 @@ export function literalWorkbookFormat(text: string): string {
   return clean ? `"${clean.replaceAll('"', '"\\""')}"` : '';
 }
 
-function localizedUnit(unit: string | undefined, locale?: string): string | undefined {
+function localizedUnit(unit?: string, locale?: string): string | undefined {
   if (!unit) {
     return undefined;
   }
@@ -54,7 +54,7 @@ function presentationSuffix(preset: string, displayUnit?: string, space = false)
   return ` ${unit}`;
 }
 
-function basicStyle(format: ValueFormat | undefined, value: number): NumberStyle {
+function basicStyle(value: number, format?: ValueFormat): NumberStyle {
   const preset = format ?? 'number';
   const code = basicWorkbookNumberFormat(preset, value);
   const options = basicNumberFormat(preset);
@@ -129,7 +129,7 @@ function scaledStyle(
 ): NumberStyle {
   if (!scalableDivisors.has(scale.divisor)) {
     const unit = rawScaleUnit(field, scale, displayUnit, locale);
-    return { ...basicStyle('number', value), suffix: unit ? ` ${unit}` : undefined };
+    return { ...basicStyle(value, 'number'), suffix: unit ? ` ${unit}` : undefined };
   }
   const decimals = scale.digits ? `.${'#'.repeat(scale.digits)}` : '';
   const commas = ','.repeat(Math.log10(scale.divisor) / 3);
@@ -146,8 +146,8 @@ function scaledStyle(
 }
 
 function ratioStyle(
-  format: ValueFormat | undefined,
   value: number,
+  format?: ValueFormat,
   locale?: string,
 ): NumberStyle | undefined {
   if (typeof format !== 'string') {
@@ -166,9 +166,9 @@ function ratioStyle(
       fallback: '0%',
     };
   }
-  const fixed = /^percent-([012])(-signed)?$/.exec(format);
-  if (fixed) {
-    return ratioDecimals(Number(fixed[1]), !!fixed[2], '0');
+  const fixed = /^percent-(?<digits>[012])(?<signed>-signed)?$/.exec(format);
+  if (fixed?.groups) {
+    return ratioDecimals(Number(fixed.groups.digits), Boolean(fixed.groups.signed), '0');
   }
   if (format === 'percent-raw') {
     return { code: 'General', suffix: '%', fallback: '0.00"%"' };
@@ -195,7 +195,7 @@ function numberStyle(
 ): NumberStyle {
   const { format } = field;
   const unit = localizedUnit(displayUnit, locale);
-  const ratio = ratioStyle(format, value, locale);
+  const ratio = ratioStyle(value, format, locale);
   if (ratio) {
     return {
       ...ratio,
@@ -206,7 +206,7 @@ function numberStyle(
   if (scale) {
     return scaledStyle(scale, field, value, displayUnit, locale);
   }
-  const style = basicStyle(format, value);
+  const style = basicStyle(value, format);
   return { ...style, suffix: presentationSuffix('', unit) };
 }
 
@@ -221,11 +221,11 @@ function decorateNumber(code: string, style: NumberStyle, arrow: string, after: 
 }
 
 interface NumericCellPresentation {
-  displayUnit: string | undefined;
+  displayUnit?: string;
   arrow: string;
   after: boolean;
-  absoluteDisplayLimit: number | undefined;
-  locale: string | undefined;
+  absoluteDisplayLimit?: number;
+  locale?: string;
 }
 
 export function numericWorkbookCell(
@@ -255,5 +255,10 @@ export function numericWorkbookCell(
     { value, type: Number, format: decorate(style.code) },
     style.fallback,
   );
-  return registerWorkbookPrecision(cell, style.code, style.digits, style.factor ?? 1, decorate);
+  return registerWorkbookPrecision(cell, {
+    code: style.code,
+    digits: style.digits,
+    factor: style.factor ?? 1,
+    decorate,
+  });
 }

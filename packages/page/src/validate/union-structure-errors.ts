@@ -856,6 +856,26 @@ function collapseSamePathUnionErrors(errors: ErrorObject[]): ErrorObject[] {
   });
 }
 
+function selectFieldFormatSchema(
+  format: unknown,
+):
+  | typeof fieldFormatStringSchema
+  | typeof fieldFormatTimeSchema
+  | typeof fieldFormatDictionarySchema
+  | undefined {
+  if (typeof format === 'string') {
+    return fieldFormatStringSchema;
+  }
+  const formatObj = jsonRecord(format);
+  if (formatObj?.type === 'time') {
+    return fieldFormatTimeSchema;
+  }
+  if (formatObj?.type === 'dictionary') {
+    return fieldFormatDictionarySchema;
+  }
+  return undefined;
+}
+
 function narrowStaticFieldFormat(
   record: Record<string, unknown>,
   basePath: string,
@@ -870,19 +890,7 @@ function narrowStaticFieldFormat(
     return errors;
   }
   const format = record.format;
-  const formatObj = jsonRecord(format);
-  let schema:
-    | typeof fieldFormatStringSchema
-    | typeof fieldFormatTimeSchema
-    | typeof fieldFormatDictionarySchema
-    | undefined;
-  if (typeof format === 'string') {
-    schema = fieldFormatStringSchema;
-  } else if (formatObj?.type === 'time') {
-    schema = fieldFormatTimeSchema;
-  } else if (formatObj?.type === 'dictionary') {
-    schema = fieldFormatDictionarySchema;
-  }
+  const schema = selectFieldFormatSchema(format);
   if (!schema) {
     return errors;
   }

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Feedback } from './feedback';
+import { requireValue } from './require-value';
 import { analyze } from './triage';
 
 const harness = fileURLToPath(
@@ -15,6 +16,16 @@ function fingerprint(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+function isConfirmedCorrectionReview(
+  review: { reason: string; reviewer: string },
+  task: { change?: unknown },
+): boolean {
+  if (task.change !== 'correction') {
+    return false;
+  }
+  return review.reason === 'correction' && review.reviewer.trim().length > 0;
+}
+
 // Caller selects sanitized local documents; attachment names and commands are never taken from feedback.
 export function regressionDraft(
   batch: Feedback,
@@ -25,19 +36,15 @@ export function regressionDraft(
   python = 'python3',
 ) {
   const task = batch.tasks.find((t): boolean => t.taskId === taskId);
-  if (
-    !task ||
-    review.reason !== 'correction' ||
-    !review.reviewer.trim() ||
-    task.change !== 'correction'
-  ) {
+  if (!task || !isConfirmedCorrectionReview(review, task)) {
     throw new Error('Requires confirmed correction');
   }
   const items = analyze([batch]).drafts.filter((d): boolean => d.taskId === taskId);
   if (!items.length) {
     throw new Error('Requires traceable issue');
   }
-  const caseId = `feedback-${items[0]!.workItemId.slice(0, 16)}`;
+  const firstItem = requireValue('traceable regression draft', items[0]);
+  const caseId = `feedback-${firstItem.workItemId.slice(0, 16)}`;
   const args = [
     '-B',
     harness,

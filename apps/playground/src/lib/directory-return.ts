@@ -6,7 +6,7 @@ export function isDirectoryHref(href: string): boolean {
   return (
     path === '/' ||
     path === '/files' ||
-    /^\/catalog\/(components|data|layouts)\/[^/?#]+$/.test(path ?? '')
+    /^\/catalog\/(?:components|data|layouts)\/[^/?#]+$/.test(path ?? '')
   );
 }
 

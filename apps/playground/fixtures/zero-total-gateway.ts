@@ -17,10 +17,10 @@ const candidates = [
     parent: { level: 'region-dept', value: '甲地区部' },
   },
 ];
-type ReplayItem = {
+interface ReplayItem {
   object_type: string;
   filter?: { fields?: Array<{ field_name: string; value_list: string[] }> };
-};
+}
 function replayResult(item: ReplayItem): {
   code: string;
   columns: null;

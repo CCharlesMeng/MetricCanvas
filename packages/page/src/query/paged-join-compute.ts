@@ -83,6 +83,10 @@ function computedColumnErrors(
   });
 }
 
+function isNumericMeasureField(field?: PagedJoinDataSource['fields'][string]): boolean {
+  return Boolean(field && field.role === 'measure' && ['number', 'money'].includes(field.type));
+}
+
 export function projectionMissingErrors(
   data: PagedJoinDataSource,
   path: string,
@@ -97,10 +101,7 @@ export function projectionMissingErrors(
     if (!isPagedJoinQuery(data.source) || data.source.records) {
       error(location, '投影缺记录策略只支持无 records 的查询分页分支');
     }
-    if (
-      projection.onMissing === 'zero' &&
-      (!field || field.role !== 'measure' || !['number', 'money'].includes(field.type))
-    ) {
+    if (projection.onMissing === 'zero' && !isNumericMeasureField(field)) {
       error(location, '仅数值度量可对缺记录补零');
     }
   }

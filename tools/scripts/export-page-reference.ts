@@ -14,4 +14,4 @@ const reference = new Map(
     .map(([file, content]): [string, string] => [file.slice(prefix.length), content]),
 );
 await syncGeneratedTree(path.join(productContractRoot, 'page/reference'), reference);
-console.log(`exported page reference (${reference.size} files)`);
+process.stdout.write(`exported page reference (${reference.size} files)\n`);

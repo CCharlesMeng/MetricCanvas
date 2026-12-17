@@ -19,6 +19,10 @@ import {
   alignedCellText,
   projectTableRows,
 } from '../../engine/widgets/src/components/table/model/rows';
+import {
+  resetDebugWarningSink,
+  setDebugWarningSink,
+} from '../../engine/widgets/src/shared/contexts/debug-warnings';
 
 const fields: Record<string, QueryDataSourceFieldDefinition> = {
   id: { queryField: 'id', type: 'string', role: 'dimension' },
@@ -61,7 +65,10 @@ describe('serializable table cell fallbacks', (): void => {
     expect(parsePage(document).ok).toBe(false);
   });
   it('aggregates format-only warnings by source and field, without values or repeated render logs', (): void => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warn = vi.fn();
+    setDebugWarningSink((message, ...details): void => {
+      warn(message, ...details);
+    });
     const snapshot = {
       status: 'ready' as const,
       rows: [{ name: 'private-a' }, { name: 'private-b' }],
@@ -87,7 +94,7 @@ describe('serializable table cell fallbacks', (): void => {
       );
       expect(JSON.stringify(warn.mock.calls)).not.toContain('private-a');
     } finally {
-      warn.mockRestore();
+      resetDebugWarningSink();
     }
   });
   it('drops stale row-index metadata when a view removes the original anomalous row', (): void => {

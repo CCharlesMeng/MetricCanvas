@@ -58,8 +58,8 @@ function pageInputs(input: SharedFilterInputs): {
 }
 interface SharedFilterBridge {
   snapshot: () => SharedFilterSnapshot;
-  initialSearch(input: SharedFilterInputs, search: string, bindings: SharedFilterBindings): string;
-  recordSearch(input: SharedFilterInputs, search: string, bindings: SharedFilterBindings): void;
+  initialSearch: (input: SharedFilterInputs, search: string, bindings: SharedFilterBindings) => string;
+  recordSearch: (input: SharedFilterInputs, search: string, bindings: SharedFilterBindings) => void;
 }
 
 /** Input must be public declarations from projectNavigationInputs, never detail-private filters. */

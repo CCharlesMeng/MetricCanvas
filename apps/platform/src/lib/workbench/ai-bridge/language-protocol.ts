@@ -54,15 +54,15 @@ export interface PrepareLanguageRequest {
 
 export interface LanguagePort {
   /** Trusted authenticated program channel: registers latest complete document, never model input. */
-  prepare?(request: PrepareLanguageRequest, signal: AbortSignal): Promise<AuthoringTurnBinding>;
+  prepare?: (request: PrepareLanguageRequest, signal: AbortSignal) => Promise<AuthoringTurnBinding>;
   /** Provider adapter must persist the original command before sending and authenticate each call. */
-  run(context: LanguageContext, prompt: string, signal: AbortSignal): Promise<LanguageResult>;
-  lookup(context: LanguageContext, signal: AbortSignal): Promise<LanguageResult>;
+  run: (context: LanguageContext, prompt: string, signal: AbortSignal) => Promise<LanguageResult>;
+  lookup: (context: LanguageContext, signal: AbortSignal) => Promise<LanguageResult>;
   /** Authenticated original integrity check precedes return; binding comes from trusted program output. */
-  read(
+  read: (
     draftId: string,
     signal: AbortSignal,
-  ): Promise<{ binding: LanguageContext; draft: SavedDraft }>;
+  ) => Promise<{ binding: LanguageContext; draft: SavedDraft }>;
 }
 
 export const unavailableLanguagePort: LanguagePort = {
@@ -104,10 +104,10 @@ export interface AuthoringLanguageOptions {
   port: LanguagePort;
   target: EventTarget;
   id?: () => string;
-  identity(): { actorId: string; workspaceId: string };
+  identity: () => { actorId: string; workspaceId: string };
   /** Synchronous flush of input captured before the lock. No asynchronous/new edits are admitted. */
-  flushPendingInput?(): void;
-  selection?(): { pageId: string; componentId: string } | null;
+  flushPendingInput?: () => void;
+  selection?: () => { pageId: string; componentId: string } | null;
 }
 
 export async function authoringDocumentHash(document: unknown): Promise<string> {
@@ -128,15 +128,13 @@ export function sameDraftRef(a: DraftRef | null, b: DraftRef | null): boolean {
 }
 
 export function sameLanguageBinding(a: LanguageContext, b: LanguageContext): boolean {
-  return (
-    a.actorId === b.actorId &&
-    a.workspaceId === b.workspaceId &&
-    a.runId === b.runId &&
-    canonicalizeJson(a.binding) === canonicalizeJson(b.binding) &&
-    a.operationId === b.operationId &&
-    a.retainDimensionValues === b.retainDimensionValues &&
-    sameDraftRef(a.base, b.base)
-  );
+  if (a.actorId !== b.actorId || a.workspaceId !== b.workspaceId || a.runId !== b.runId) {
+    return false;
+  }
+  if (a.operationId !== b.operationId || a.retainDimensionValues !== b.retainDimensionValues) {
+    return false;
+  }
+  return canonicalizeJson(a.binding) === canonicalizeJson(b.binding) && sameDraftRef(a.base, b.base);
 }
 
 export function formatLanguageError(error: unknown): string {
@@ -145,7 +143,7 @@ export function formatLanguageError(error: unknown): string {
 
 export function resolveSelectedComponentId(
   latest: PageRevision | null,
-  selection: { pageId: string; componentId: string } | null | undefined,
+  selection?: { pageId: string; componentId: string } | null,
 ): string | null {
   if (!latest || selection?.pageId !== latest.pageId) {
     return null;
@@ -218,13 +216,14 @@ export function assertPreparedContext(
   hash: string | null,
   selected: string | null,
 ): void {
-  const valid =
+  const bindingActive =
     validateAuthoringTurn(binding) &&
     binding.status === 'active' &&
-    binding.capabilityVersion === '1.0' &&
-    matchesPreparedRequest(binding, request, hash, selected) &&
-    matchesPreparedSource(binding, latest);
-  if (!valid) {
+    binding.capabilityVersion === '1.0';
+  if (!bindingActive) {
+    throw Error('RESPONSE_MISMATCH：本轮上下文绑定不匹配。');
+  }
+  if (!matchesPreparedRequest(binding, request, hash, selected) || !matchesPreparedSource(binding, latest)) {
     throw Error('RESPONSE_MISMATCH：本轮上下文绑定不匹配。');
   }
 }
@@ -252,13 +251,14 @@ export function validateLanguageDelivery(
   draftId: string,
   result: { binding: LanguageContext; draft: SavedDraft },
 ): SavedDraft {
-  const mismatch =
+  const identityMismatch =
     !sameLanguageBinding(result.binding, context) ||
     result.draft.draftId !== draftId ||
-    !hasValidDeliveryRef(result.draft, context) ||
-    validate(result.draft.document).length > 0 ||
-    result.draft.document.id !== result.draft.ref.pageId;
-  if (mismatch) {
+    !hasValidDeliveryRef(result.draft, context);
+  if (identityMismatch) {
+    throw Error('RESPONSE_MISMATCH：通知不属于当前可信操作，保留当前页面。');
+  }
+  if (validate(result.draft.document).length > 0 || result.draft.document.id !== result.draft.ref.pageId) {
     throw Error('RESPONSE_MISMATCH：通知不属于当前可信操作，保留当前页面。');
   }
   return result.draft;
@@ -276,7 +276,8 @@ export function syncWaitFailure(state: AuthoringSnapshot): string | null {
 }
 
 export function isSyncWaitSettled(state: AuthoringSnapshot): boolean {
-  const syncSettled =
-    !state.sync || (state.sync.protection === 'protected' && state.sync.pending === 0);
-  return !state.loading && !state.dirty && syncSettled && state.save?.status !== 'pending';
+  if (state.loading || state.dirty || state.save?.status === 'pending') {
+    return false;
+  }
+  return !state.sync || (state.sync.protection === 'protected' && state.sync.pending === 0);
 }

@@ -30,10 +30,14 @@ export function validateDataReadCommand(command: string, options: Record<string,
     throw new TypeError('Local reading options require --select');
   }
 }
+function isValidReadLimit(limit: number): boolean {
+  return Number.isInteger(limit) && limit >= 1 && limit <= 30;
+}
+
 export function dataReadOptions(options: Record<string, string[]>): DataReadOptions {
   const limitText = single(options, '--limit');
   const limit = limitText === undefined ? undefined : Number(limitText);
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 30)) {
+  if (limit !== undefined && !isValidReadLimit(limit)) {
     throw new TypeError('limit must be 1..30');
   }
   const fields = options['--field'] === undefined ? undefined : [...new Set(options['--field'])];

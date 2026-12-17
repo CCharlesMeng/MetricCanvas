@@ -41,7 +41,7 @@ function batchRows(
   result: Awaited<ReturnType<QueryRunner['run']>>,
   offset: number,
   limit: number,
-  expected: number | undefined,
+  expected?: number,
 ): { rows: Row[]; total: number } {
   if (result.status === 'error') {
     throw Object.assign(new Error(result.error.message), { code: result.error.code });

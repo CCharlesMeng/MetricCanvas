@@ -45,7 +45,7 @@ for (const shadowContainer of [false, true]) {
     await page.goto('/examples/inline.html');
     await expect(page.locator('[data-metriccanvas-runtime]')).toHaveCount(1);
     await page.evaluate(
-      ({ stickyDocument, shadowContainer }): void => {
+      ({ pageDocument, useShadowContainer }): void => {
         window.runtime.destroy();
         const publicHeader = document.createElement('header');
         publicHeader.dataset.publicHeader = '';
@@ -59,14 +59,14 @@ for (const shadowContainer of [false, true]) {
         }
         target.style.cssText =
           'position:fixed;inset:88px 24px 0;overflow:auto;border:2px solid black';
-        if (shadowContainer) {
+        if (useShadowContainer) {
           const shell = document.createElement('div');
           document.body.append(shell);
           shell.attachShadow({ mode: 'open' }).append(target);
         }
-        window.runtime = MetricCanvas.mount(target, { document: stickyDocument });
+        window.runtime = MetricCanvas.mount(target, { document: pageDocument });
       },
-      { stickyDocument, shadowContainer },
+      { pageDocument: stickyDocument, useShadowContainer: shadowContainer },
     );
     const header = page.locator('[data-ioc-header]');
     const headerTop = async (): Promise<number> =>

@@ -34,31 +34,31 @@ export {
   type SourceUpdate,
 };
 
-export type SourceProgram = {
-  prepareView(
+export interface SourceProgram {
+  prepareView: (
     id: string,
     conditions: FilterValues,
     view: TableQueryView,
     field?: string,
     previous?: TableQueryView,
-  ): TableQueryView;
-  readColumnCandidates(request: ColumnCandidatesRead): Promise<ColumnCandidatesPage>;
-  preparing(sourceId: string, conditions: FilterValues): boolean;
-  prepareInputs(sourceId: string, conditions: FilterValues): Promise<void>;
-  retryPreparation(sourceId: string, conditions: FilterValues): void;
-  initialSnapshots(
+  ) => TableQueryView;
+  readColumnCandidates: (request: ColumnCandidatesRead) => Promise<ColumnCandidatesPage>;
+  preparing: (sourceId: string, conditions: FilterValues) => boolean;
+  prepareInputs: (sourceId: string, conditions: FilterValues) => Promise<void>;
+  retryPreparation: (sourceId: string, conditions: FilterValues) => void;
+  initialSnapshots: (
     request: Pick<SourceRead, 'roots' | 'conditions' | 'views' | 'pinnedViews' | 'selections'>,
-  ): Map<string, DataSnapshot>;
-  captureQueries(
+  ) => Map<string, DataSnapshot>;
+  captureQueries: (
     conditions: FilterValues,
     views: ReadonlyMap<string, TableQueryView>,
     raw: ReadonlyMap<string, DataSnapshot>,
     selections?: TabSelections,
     pinnedViews?: ReadonlyMap<string, TableQueryView>,
-  ): ReadonlyMap<string, EffectiveQuery>;
-  read(input: SourceRead): AsyncGenerator<SourceUpdate>;
-  dispose(): void;
-};
+  ) => ReadonlyMap<string, EffectiveQuery>;
+  read: (input: SourceRead) => AsyncGenerator<SourceUpdate>;
+  dispose: () => void;
+}
 
 /** All execution policies are owned here; adapters own publication and lifecycle. */
 export function createCoreSourceProgram(config: CoreSourceProgramConfig): SourceProgram {

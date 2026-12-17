@@ -158,14 +158,18 @@ function stripQuestionMark(search: string): string {
   return search.startsWith('?') ? search.slice(1) : search;
 }
 
+function isPeriodDeclaration(declaration?: FilterDeclaration): boolean {
+  return declaration?.type === 'timeRange' && declaration.display === 'period';
+}
+
 function appendFilterValueURL(
   query: URLSearchParams,
   id: string,
   keys: Record<string, string>,
   value: FilterValue,
-  declaration: FilterDeclaration | undefined,
+  declaration?: FilterDeclaration,
 ): void {
-  const put = (part: string, item: string | number | boolean | undefined): void => {
+  const put = (part: string, item?: string | number | boolean): void => {
     if (item !== undefined && keys[part]) {
       query.append(keys[part], String(item));
     }
@@ -176,12 +180,7 @@ function appendFilterValueURL(
     query.set(`${id}.mode`, value.mode);
     query.set(keys.from, value.from);
     query.set(keys.to, value.to);
-  } else if (
-    value.type === 'timeRange' &&
-    value.selection &&
-    declaration?.type === 'timeRange' &&
-    declaration.display === 'period'
-  ) {
+  } else if (value.type === 'timeRange' && value.selection && isPeriodDeclaration(declaration)) {
     appendPeriodURL(value, put);
   } else if (value.type === 'timeRange' || value.type === 'numberRange') {
     put('from', value.from);
@@ -209,7 +208,8 @@ function appendDimensionURL(
   if (valueKey && !value.values.length && isConditionalDimension(declaration)) {
     query.append(valueKey, '');
   }
-  if ((!levelKey || value.values.length === 0) && value.level !== undefined && keys.level) {
+  const needsLevelParam = !levelKey || value.values.length === 0;
+  if (needsLevelParam && value.level !== undefined && keys.level) {
     query.append(keys.level, value.level);
   }
 }
@@ -243,7 +243,7 @@ function readFilterValue(
       const from = read('from');
       const to = read('to');
       if (!from || !to || validateCalendarTimeRange({ from, to }, declaration.precision).length) {
-        return;
+        return undefined;
       }
       return { type: 'timeRange', from, to };
     }
@@ -261,7 +261,7 @@ function readFilterValue(
     case 'boolean': {
       const raw = read('value');
       if (raw !== 'true' && raw !== 'false') {
-        return;
+        return undefined;
       }
       return { type: 'boolean', value: raw === 'true' };
     }
@@ -291,7 +291,7 @@ function readDimensionFilter(
   }
   const valueKey = keys.value;
   if (!valueKey) {
-    return;
+    return undefined;
   }
   const values = query.getAll(valueKey).filter((v): boolean => v !== '');
   if (
@@ -299,11 +299,11 @@ function readDimensionFilter(
     !(declaration.hierarchy && read('level')) &&
     !hasExplicitDimensionClear(declaration, query, valueKey)
   ) {
-    return;
+    return undefined;
   }
   const level = read('level') ?? declaration.defaultLevel ?? declaration.hierarchy?.[0]?.id;
   if (level && declaration.hierarchy && !declaration.hierarchy.some((l): boolean => l.id === level)) {
-    return;
+    return undefined;
   }
   return {
     type: 'dimension',
@@ -329,7 +329,7 @@ function readPointFilter(
       now,
     )
   ) {
-    return;
+    return undefined;
   }
   return { type: 'timePoint', granularity: declaration.granularity, value: raw };
 }
@@ -341,16 +341,16 @@ function readPeriodFilter(
 ): FilterValue | undefined {
   const raw = read('value');
   if (!raw) {
-    return;
+    return undefined;
   }
   const split = raw.indexOf(':');
   const selection =
     split < 0 ? { mode: raw } : { mode: raw.slice(0, split), value: raw.slice(split + 1) };
   if (!isPeriodSelection(selection)) {
-    return;
+    return undefined;
   }
   if (selection.mode !== 'last12Months' && selection.value === undefined) {
-    return;
+    return undefined;
   }
   try {
     const range = explicitPeriodRange(
@@ -360,7 +360,7 @@ function readPeriodFilter(
       declaration.precision === 'month' ? 'month' : 'date',
     );
     if (!range) {
-      return;
+      return undefined;
     }
     const value = { type: 'timeRange' as const, ...range };
     if (!timeFilterBoundaryError(declaration, value, now)) {
@@ -369,6 +369,19 @@ function readPeriodFilter(
   } catch {
     /* An invalid URL value does not replace a declared value. */
   }
+  return undefined;
+}
+
+function hasSingleModeParts(
+  query: URLSearchParams,
+  modeKey: string,
+  keys: ReturnType<typeof filterURLKeys>,
+): boolean {
+  return (
+    query.getAll(modeKey).length === 1 &&
+    query.getAll(keys.from).length === 1 &&
+    query.getAll(keys.to).length === 1
+  );
 }
 
 function readModeFilter(
@@ -377,19 +390,18 @@ function readModeFilter(
   keys: ReturnType<typeof filterURLKeys>,
   read: ReadURLPart,
 ): FilterValue | undefined {
-  const mode = query.get(`${declaration.id}.mode`);
+  const modeKey = `${declaration.id}.mode`;
+  const mode = query.get(modeKey);
   const from = read('from');
   const to = read('to');
   if (!mode && !from && !to) {
-    return;
+    return undefined;
+  }
+  if (!mode || !from || !to) {
+    throw new Error('模式URL须为合法完整mode/from/to');
   }
   if (
-    !mode ||
-    !from ||
-    !to ||
-    query.getAll(`${declaration.id}.mode`).length !== 1 ||
-    query.getAll(keys.from).length !== 1 ||
-    query.getAll(keys.to).length !== 1 ||
+    !hasSingleModeParts(query, modeKey, keys) ||
     modeRangeIssue(declaration, { mode: mode as TimeMode, from, to })
   ) {
     throw new Error('模式URL须为合法完整mode/from/to');
@@ -409,7 +421,7 @@ function explicitPeriodRange(
     return resolvePeriodSelection(selection, now, precision);
   }
   if (!from || !to) {
-    return;
+    return undefined;
   }
   const resolved = resolvePeriodSelection(
     { mode: 'last12Months', anchor: to.slice(0, 7) },
@@ -419,6 +431,7 @@ function explicitPeriodRange(
   if (resolved.from === from && resolved.to === to) {
     return resolved;
   }
+  return undefined;
 }
 
 function restoreMissingDates(

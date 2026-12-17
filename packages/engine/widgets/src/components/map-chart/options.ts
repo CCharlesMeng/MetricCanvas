@@ -57,7 +57,7 @@ export interface MapSafeArea {
 export interface MapProjectionRect extends MapSafeArea {}
 
 /** safeArea → 以其中心为中心、边长取短边的正方形投影；无正面积时回退。 */
-export function projectionRect(safeArea: MapSafeArea | undefined): MapProjectionRect | undefined {
+export function projectionRect(safeArea?: MapSafeArea): MapProjectionRect | undefined {
   if (!safeArea || safeArea.width <= 0 || safeArea.height <= 0) {
     return undefined;
   }
@@ -196,7 +196,7 @@ export function mapOption(
     ),
     // geo 组件承载底图(散点叠加需要 geo 坐标系),map 系列经 geoIndex 挂靠其上
     geo: mapGeo(props.map, projection),
-    visualMap: buildMapVisualMap(pieces, scale, lo, hi),
+    visualMap: buildMapVisualMap(lo, hi, pieces, scale),
     series: [
       {
         type: 'map',
@@ -336,7 +336,7 @@ function mapPointLabel(
     formatter: (params: unknown): string => {
       const name = itemName(params);
       const row = locations.points.get(name);
-      const displayName = mapDisplayName(locations, row, name);
+      const displayName = mapDisplayName(locations, name, row);
       const label = inlinePin ? `{pin|} ${displayName}` : displayName;
       if (!showValue) {
         return label;
@@ -379,8 +379,8 @@ function resolvedMapDisplayNames(
 
 function mapDisplayName(
   locations: ReturnType<typeof mapRows>,
-  row: Row | undefined,
   original: string,
+  row?: Row,
 ): string {
   return row ? (locations.displayNames.get(row) ?? original) : original;
 }
@@ -395,7 +395,7 @@ function mapTooltip(
   const hovered = (params: unknown): Row | undefined =>
     (isScatterItem(params) ? locations.points : locations.areas).get(itemName(params));
   const title = (row: Row): string =>
-    mapDisplayName(locations, row, String(rowFieldRawValue(row, nameField) ?? ''));
+    mapDisplayName(locations, String(rowFieldRawValue(row, nameField) ?? ''), row);
   if (props.tooltipRows) {
     const markup = groupedMapTooltip(props.tooltipRows, data, props.emptyBehavior, locale);
     return {
@@ -452,7 +452,7 @@ function mapTooltip(
 /** A resolved viewport is a rendering input, independent of the page and metric rows. */
 export function withMapViewport(
   option: EChartsOption,
-  viewport: MapFocus | undefined,
+  viewport?: MapFocus,
 ): EChartsOption {
   if (!viewport || !option.geo || Array.isArray(option.geo)) {
     return option;
@@ -497,10 +497,10 @@ function mapSeriesRows(
 }
 
 function buildMapVisualMap(
-  pieces: ReturnType<typeof mapLegendPieces> | undefined,
-  scale: readonly string[] | undefined,
   lo: number,
   hi: number,
+  pieces?: ReturnType<typeof mapLegendPieces>,
+  scale?: readonly string[],
 ): Record<string, unknown> {
   if (pieces) {
     return {

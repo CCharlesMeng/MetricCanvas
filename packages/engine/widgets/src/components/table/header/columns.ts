@@ -5,6 +5,7 @@ import {
   type FieldDefinition,
   type TableColumn,
   type TableColumnNode,
+  type TableProps,
 } from '@metriccanvas/page/internal';
 
 export type TableHeaderCell =
@@ -33,7 +34,7 @@ export interface TableColumnLayout {
  * 显式容器适配时，表头可换行；列少但标题长的窄容器也不能截断。
  */
 export function shouldWrapTableHeaders(
-  fit: 'content' | 'container' | undefined,
+  fit: TableProps['fit'],
   columnCount: number,
 ): boolean {
   return fit === 'container' && columnCount > 0;

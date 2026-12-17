@@ -124,8 +124,8 @@ function appendPredicate(
 function appendRange(
   item: JsonObject,
   name: string,
-  from: string | number | undefined,
-  to: string | number | undefined,
+  from?: string | number,
+  to?: string | number,
 ): void {
   if (from !== undefined) {
     appendField(item, name, [from], '>=');

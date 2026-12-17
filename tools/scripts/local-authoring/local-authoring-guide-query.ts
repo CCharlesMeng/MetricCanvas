@@ -77,7 +77,7 @@ export function findGuides(model: QueryKnowledge, options: KnowledgeQuery): Quer
   return { kind: 'guide', items };
 }
 
-function selectedGuide(model: QueryKnowledge, id: string | undefined): ExampleGuide {
+function selectedGuide(model: QueryKnowledge, id?: string): ExampleGuide {
   const guide = (model.examples ?? [])
     .flatMap((example): ExampleGuide[] => example.guides ?? [])
     .find((candidate): boolean => candidate.id === id);

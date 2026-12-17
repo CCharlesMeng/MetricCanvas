@@ -2,7 +2,7 @@ import { isEnglishLocale, type FieldValue, type ValueFormat } from '@metriccanva
 
 /** Compare raw numeric magnitudes before rounding or scaling; never promote fallback text. */
 export function absoluteDisplayText(
-  value: FieldValue | undefined,
+  value?: FieldValue,
   limit?: number,
 ): string | undefined {
   if (limit === undefined || typeof value !== 'number' || !Number.isFinite(value)) {

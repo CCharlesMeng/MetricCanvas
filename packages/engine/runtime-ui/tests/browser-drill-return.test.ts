@@ -20,7 +20,7 @@ interface DrillFixture {
   navigation: {
     currentEntry: Entry | null;
     entries: () => Entry[];
-    updateCurrentEntry(input: { state: unknown }): void;
+    updateCurrentEntry: (input: { state: unknown }) => void;
   };
   browser: DrillReturnBrowser;
   visit: Mock<(href: string) => Promise<void>>;
@@ -52,7 +52,7 @@ function fixture(): DrillFixture {
     navigation.currentEntry = row;
   });
   const tracker = createBrowserDrillReturn(
-    (url): string | undefined => /^\/pages\/([^/]+)$/.exec(url.pathname)?.[1],
+    (url): string | undefined => /^\/pages\/(?<pageId>[^/]+)$/.exec(url.pathname)?.groups?.pageId,
     browser,
   );
   return { rows, location, navigation, browser, visit, tracker };

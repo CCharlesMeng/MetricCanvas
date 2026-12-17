@@ -2,6 +2,7 @@ import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
 import { projectNavigationInputs, type NavigationInputContract } from '@metriccanvas/engine';
 import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
 import { platformPath } from './routes';
+import { emitPlatformDiagnostic } from '../platform-diagnostics';
 import type { PlatformServices } from './services';
 /** Page reading passes explicit URL inputs only; no view-state storage or restoration. */
 export function createReadingRuntimeNavigation(
@@ -11,19 +12,19 @@ export function createReadingRuntimeNavigation(
   function target(href: string): { url: URL; pageId: string } | undefined {
     const url = new URL(href, navigation.current());
     if (url.origin !== navigation.current().origin) {
-      return;
+      return undefined;
     }
-    const canonical = /^\/pages\/([^/]+)$/.exec(url.pathname);
+    const canonical = /^\/pages\/(?<pageId>[^/]+)$/.exec(url.pathname);
     const prefix = platformPath(navigation.base, '/manage/pages/');
     const id =
-      canonical?.[1] ??
+      canonical?.groups?.pageId ??
       (url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : undefined);
     if (!id || id.includes('/')) {
-      return;
+      return undefined;
     }
     const pageId = decodeURIComponent(id);
     if (!pageId.trim()) {
-      return;
+      return undefined;
     }
     return { url, pageId };
   }
@@ -41,12 +42,12 @@ export function createReadingRuntimeNavigation(
     async resolveTargetInputs(href, { signal }): Promise<NavigationInputContract | undefined> {
       const found = target(href);
       if (!found) {
-        return;
+        return undefined;
       }
       const ref = await pageAssets.resolve(found.pageId, signal);
       const revision = await pageAssets.read(ref, signal);
       if (signal.aborted || revision.pageId !== found.pageId) {
-        return;
+        return undefined;
       }
       const projection = projectNavigationInputs(revision.document);
       return projection.pageId === found.pageId ? projection : undefined;
@@ -57,7 +58,9 @@ export function createReadingRuntimeNavigation(
       }
       void navigation
         .navigate(resolveHref(href), { replaceState: replace })
-        .catch((error: unknown): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+        .catch((error: unknown): void =>
+          emitPlatformDiagnostic('warn', '[MetricCanvas][NAVIGATION_ERROR]', error),
+        );
       return true;
     },
     replaceSearch(search, context): void {

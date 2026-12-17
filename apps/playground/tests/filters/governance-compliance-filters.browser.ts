@@ -4,13 +4,18 @@ import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { prepareIocHeaderFilters } from '../../../../packages/embed/examples/ioc-header-candidate-bridge';
 
-type AxisPresentation = { name: string; nameLocation: string; nameRotate: number; tick: string };
+interface AxisPresentation {
+  name: string;
+  nameLocation: string;
+  nameRotate: number;
+  tick: string;
+}
 
-type QueryItem = {
+interface QueryItem {
   output_dims?: string[];
   output_metrics?: string[];
   filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> };
-};
+}
 const search =
   'mtime=month%3A2026-11&sdt-duration-site=国内&sdt-count-site=国内&biz-decision-site=国内&contract-decision-site=国内';
 const filters = [
@@ -132,7 +137,7 @@ test('specific department and office URLs hide controls and omit site predicates
     await expect(page.locator('[data-filter-group]')).toHaveCount(0);
     for (const query of items
       .slice(before)
-      .filter((query): number | undefined => query.output_metrics?.length)) {
+      .filter((item): number | undefined => item.output_metrics?.length)) {
       expect(query.filter?.dims?.some((dim): boolean => dim.dim_name === '国内或海外')).toBe(false);
     }
   }
@@ -286,7 +291,7 @@ test('all four charts put units above both numeric axes without repeating them o
           (
             name,
           ): {
-            name: typeof name | undefined;
+            name?: typeof name;
             nameLocation: string;
             nameRotate: number;
             tick: ReturnType<typeof expect.stringMatching>;

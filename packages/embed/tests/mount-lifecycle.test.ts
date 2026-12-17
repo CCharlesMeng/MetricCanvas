@@ -21,10 +21,10 @@ vi.mock(
 );
 
 type Root = Pick<RuntimeHandle, 'update' | 'downloadReport' | 'downloadReportPdf'>;
-type RenderOptions = {
+interface RenderOptions {
   target: Surface;
-  props: { initialInput: RuntimeInput; onEvent(event: RuntimeEvent): void };
-};
+  props: { initialInput: RuntimeInput; onEvent: (event: RuntimeEvent) => void };
+}
 const renderer = vi.mocked(
   render as unknown as (component: unknown, options: RenderOptions) => Root,
 );

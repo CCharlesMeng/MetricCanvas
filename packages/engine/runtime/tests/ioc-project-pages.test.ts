@@ -33,7 +33,9 @@ import { type FixtureBatch, type FixtureLevelValues, requiredFixture } from './r
 
 type CompositeProps = Extract<Component, { type: 'compositeCard' }>['props'];
 type CompositeChild = CompositeProps['components'][number];
-type ChildVariant = Extract<CompositeChild['props'], { variant?: string }>['variant'] | undefined;
+type ChildVariant =
+  | NonNullable<Extract<CompositeChild['props'], { variant?: string }>['variant']>
+  | null;
 type FieldTextVariant = Extract<Component, { type: 'fieldText' }>['props']['variant'];
 
 describe('ioc-project-overview', (): void => {
@@ -191,7 +193,7 @@ describe('ioc-project-overview', (): void => {
       ).toEqual(['opportunity', 'tieredManagement', 'review']);
       const childType = (child: CompositeChild): CompositeChild['type'] => child.type;
       const childVariant = (child: CompositeChild): ChildVariant =>
-        'variant' in child.props ? child.props.variant : undefined;
+        'variant' in child.props ? (child.props.variant ?? null) : null;
       expect(
         composites.map((component): CompositeChild['type'][] =>
           component.props.components.map(childType),
@@ -236,8 +238,8 @@ describe('ioc-project-overview', (): void => {
     }
 
     function requireNavigateAction(
-      actions: readonly Record<string, unknown>[] | undefined,
       label: string,
+      actions?: readonly Record<string, unknown>[],
     ): Parameters<typeof navigationHref>[0] {
       const action = actions?.[0];
       if (!action || !('navigate' in action) || !action.navigate) {
@@ -590,7 +592,7 @@ describe('ioc-project-overview', (): void => {
       const page = loadPage();
       const allComponents = page.sections.flatMap((section): Component[] => section.components);
       const map = findFirstByType(allComponents, 'mapChart', '缺少地图');
-      const mapNavigate = requireNavigateAction(map.props.actions, '缺少地图 navigate');
+      const mapNavigate = requireNavigateAction('缺少地图 navigate', map.props.actions);
 
       const instance = instantiate(page);
       const filters = createFilterState(initialFilterValues(instance.filters ?? []));
@@ -636,7 +638,7 @@ describe('ioc-project-overview', (): void => {
       if (!initiated || initiated.type !== 'table') {
         throw new Error('缺少 TOP 表');
       }
-      const topNavigate = requireNavigateAction(initiated.props.actions, '缺少 TOP navigate');
+      const topNavigate = requireNavigateAction('缺少 TOP navigate', initiated.props.actions);
       const topInitiated = page.dataSources['top-initiated'];
       const row =
         topInitiated?.source.type === 'query' ? (topInitiated.source.initial?.rows[0] ?? {}) : {};

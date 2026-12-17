@@ -238,7 +238,7 @@ export function shouldUseHorizontalBar(
   const [fieldId, field] = dimensions[0];
   const labels = rows
     .map((row): unknown => rowFieldValue(row, fieldId, field))
-    .filter((v): v is {} => v !== null && v !== undefined)
+    .filter((v): boolean => v !== null && v !== undefined)
     .map((v): string => String(v));
   if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) {
     return true;
@@ -346,7 +346,7 @@ function checkCountConstraint(
   dataShape: string,
   label: string,
   actual: number,
-  constraint: { min: number; max?: number } | undefined,
+  constraint?: { min: number; max?: number },
 ): void {
   if (!constraint) {
     return;
@@ -865,12 +865,10 @@ function tryMaterializeQueryPagination(
   refCount: number,
 ): void {
   const source = dataSource.source;
-  if (
-    refCount !== 1 ||
-    source.type !== 'query' ||
-    dataSource.compute !== undefined ||
-    source.resultScope === 'complete'
-  ) {
+  if (refCount !== 1 || dataSource.compute !== undefined) {
+    return;
+  }
+  if (source.type !== 'query' || source.resultScope === 'complete') {
     return;
   }
   const window = firstWindowPageSize(source);

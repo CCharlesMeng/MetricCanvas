@@ -24,12 +24,12 @@ import {
   unavailablePublicationPort,
 } from './publication-protocol';
 
-type ManualPublicationContext = {
+interface ManualPublicationContext {
   operationId: string;
   origin: { kind: 'manual' };
   actorId: string;
   workspaceId: string;
-};
+}
 type AuthoringPublication = Pick<
   AuthoringPublicationController,
   | 'snapshot'
@@ -419,7 +419,10 @@ class AuthoringPublicationController {
 
   async confirmAndPublish(): Promise<void> {
     const candidate = this.state.candidate;
-    if (!candidate || !this.state.preview || this.pending || this.busy) {
+    if (this.pending || this.busy) {
+      return;
+    }
+    if (!candidate || !this.state.preview) {
       return;
     }
     const expected = this.generation;

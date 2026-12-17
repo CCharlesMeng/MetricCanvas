@@ -5,12 +5,13 @@ import {
 
 /** Page identity is independent of query parameters; provenance belongs to browser entries. */
 export function playgroundPageIdentity(url: URL): string | undefined {
-  const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
-  if (!match) {
-    return;
+  const match = /^\/pages\/(?<pageId>[^/]+)$/.exec(url.pathname);
+  const pageId = match?.groups?.pageId;
+  if (!pageId) {
+    return undefined;
   }
   try {
-    return decodeURIComponent(match[1]);
+    return decodeURIComponent(pageId);
   } catch {
     return undefined;
   }

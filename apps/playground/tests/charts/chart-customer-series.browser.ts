@@ -4,15 +4,15 @@ import { expect, test, type Locator } from '@playwright/test';
 import { waitEChartSettled } from '../echart-helper';
 import { openSelection, closeSelection } from '../selection-actions';
 
-type CategoryState = {
+interface CategoryState {
   categories: string[];
   series: Array<{ name: string; values: Array<number | null> }>;
-};
+}
 
 declare global {
   interface Window {
-    captureCustomerQuery(query: unknown): void;
-    captureCustomerRuntime(event: unknown): void;
+    captureCustomerQuery: (query: unknown) => void;
+    captureCustomerRuntime: (event: unknown) => void;
   }
 }
 
@@ -152,9 +152,7 @@ test('URL restoration and query failures keep their real runtime states', async 
     });
   });
   await page.goto(
-    '/pages/ioc-header-controls-and-map?customer-category=' +
-      encodeURIComponent('战略') +
-      '#chart-customer-series',
+    `/pages/ioc-header-controls-and-map?customer-category=${encodeURIComponent('战略')}#chart-customer-series`,
   );
   const chart = page.locator('[data-component="chart-customer-series/sales-chart"] .echart');
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);

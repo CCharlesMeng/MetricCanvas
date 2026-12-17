@@ -21,13 +21,13 @@ it('the actual isolated content service starts and serves IOC region candidates 
       );
     expect(Object.keys(dictionary.dimensions).length).toBeGreaterThan(0);
     const reservation = createServer();
-    await new Promise<void>((resolve): Server => reservation.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((done): Server => reservation.listen(0, '127.0.0.1', done));
     const address = reservation.address();
     if (!address || typeof address === 'string') {
       throw Error('expected TCP port');
     }
-    await new Promise<void>((resolve, reject): Server =>
-      reservation.close((error): void => (error ? reject(error) : resolve())),
+    await new Promise<void>((done, reject): Server =>
+      reservation.close((error): void => (error ? reject(error) : done())),
     );
     const child = spawn(process.execPath, ['packages/embed/tests/serve.mjs'], {
       cwd: consumer,
@@ -36,14 +36,14 @@ it('the actual isolated content service starts and serves IOC region candidates 
     });
     processUnderTest = child;
     let output = '';
-    await new Promise<void>((resolve, reject): void => {
+    await new Promise<void>((done, reject): void => {
       const deadline = setTimeout(
         (): void => reject(Error(`Content service did not start: ${output}`)),
         10000,
       );
       const failed = (message: string): void => {
         clearTimeout(deadline);
-        reject(Error(message + output));
+        reject(Error(`${message}${output}`));
       };
       child.once('error', (error): void => failed(error.message));
       child.once('exit', (code): void => failed(`Content service exited ${code}: `));
@@ -52,7 +52,7 @@ it('the actual isolated content service starts and serves IOC region candidates 
         output += chunk;
         if (output.includes('DQE 端点')) {
           clearTimeout(deadline);
-          resolve();
+          done();
         }
       });
     });
@@ -69,8 +69,8 @@ it('the actual isolated content service starts and serves IOC region candidates 
   } finally {
     if (processUnderTest && processUnderTest.exitCode === null) {
       const child = processUnderTest;
-      const closed = new Promise<void>((resolve): void => {
-        child.once('exit', (): void => resolve());
+      const closed = new Promise<void>((done): void => {
+        child.once('exit', (): void => done());
       });
       child.kill();
       await closed;

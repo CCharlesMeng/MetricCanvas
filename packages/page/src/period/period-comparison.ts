@@ -50,7 +50,7 @@ export function resolvePeriodComparison(
 function comparisonEnd(
   from: string,
   end: string,
-  factId: string | undefined,
+  factId?: string,
   inputs?: DisplayInputsSnapshot,
   revision?: number,
 ): string {

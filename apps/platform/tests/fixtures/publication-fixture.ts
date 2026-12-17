@@ -25,9 +25,9 @@ interface PublicationFixture {
   identity: { actorId: string; workspaceId: string };
   ref: Candidate['ref']['source'];
   document: PageDocument;
-  setMode(value: string): void;
-  counts(): Record<'prepare' | 'revise' | 'publish' | 'human' | 'lookup' | 'release', number>;
-  advanceHead(): void;
+  setMode: (value: string) => void;
+  counts: () => Record<'prepare' | 'revise' | 'publish' | 'human' | 'lookup' | 'release', number>;
+  advanceHead: () => void;
 }
 
 const clone = <T>(v: T): T => structuredClone(v);

@@ -14,7 +14,7 @@ function state(filters: ReturnType<typeof choose>): {
   filters: ReturnType<typeof choose>;
   currentYear: number;
   tables: { 'region-office-table': TableViewState };
-  headerFilters: {};
+  headerFilters: Record<string, never>;
 } {
   const table: TableViewState = {
     pageIndex: 1,

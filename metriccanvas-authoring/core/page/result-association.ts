@@ -11,9 +11,9 @@ import { projectDataSources } from './data-scan';
 
 /** Only compare supplied provenance facts; authorization and actual record lookup belong to Relay. */
 export function resultAssociationIssues(
-  record: ResultRecord | undefined,
-  context: Json | undefined,
   path: string,
+  record?: ResultRecord,
+  context?: Json,
 ): AnalysisIssue[] {
   if (!record) {
     return [

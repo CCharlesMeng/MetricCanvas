@@ -54,12 +54,12 @@ type LegendSelection = Readonly<Record<string, boolean>>;
 interface BarSeriesEntry {
   series: BarChartProps['series'][number];
   originalIndex: number;
-  roleIndex: number | undefined;
+  roleIndex?: number;
   field: ResolvedComponentValue;
   values: Array<number | undefined>;
 }
 
-type GroupedBarEntry = BarSeriesEntry & { series: { label: string }; roleIndex: undefined };
+type GroupedBarEntry = BarSeriesEntry & { series: { label: string }; roleIndex?: undefined };
 
 export function barDisplayRows(data: MainDataSlots, order: BarChartProps['order']): readonly Row[] {
   const rows = slotRows(data.main);
@@ -70,7 +70,7 @@ function buildBarModel(
   data: MainDataSlots,
   props: BarChartProps,
   rows: readonly Row[],
-  grouped: GroupedChartRows | undefined,
+  grouped?: GroupedChartRows,
 ): {
   categories: string[];
   declaredEntries: BarSeriesEntry[];
@@ -146,7 +146,7 @@ function buildBarModel(
 
 interface BarSeriesRenderContext {
   props: BarChartProps;
-  palette: ColorList | undefined;
+  palette?: ColorList;
   grouped: boolean;
   reportForecast: boolean;
   topEntryByGroup: ReadonlyMap<string, BarSeriesEntry>;
@@ -154,9 +154,9 @@ interface BarSeriesRenderContext {
 }
 
 function barSeriesRoleColors(
-  roleIndex: number | undefined,
   reportForecast: boolean,
-  palette: ColorList | undefined,
+  roleIndex?: number,
+  palette?: ColorList,
 ): { roleColor?: string; forecastColor?: string } {
   if (roleIndex === undefined) {
     return {};
@@ -175,8 +175,8 @@ type BarItemStyle = NonNullable<BarSeriesOption['itemStyle']>;
 function buildBarItemStyle(
   entry: BarSeriesEntry,
   ctx: BarSeriesRenderContext,
-  roleColor: string | undefined,
-  forecastColor: string | undefined,
+  roleColor?: string,
+  forecastColor?: string,
 ): BarItemStyle {
   const { series, originalIndex } = entry;
   const isTopSeries =
@@ -212,14 +212,20 @@ function barLabelPosition(
   return value < 0 ? 'bottom' : 'top';
 }
 
-type PositionedBar = { value: number; label: { position: ReturnType<typeof barLabelPosition> } };
-type FloatingBar = { value: number; label: ReturnType<typeof floatingLabelStyle> };
+interface PositionedBar {
+  value: number;
+  label: { position: ReturnType<typeof barLabelPosition> };
+}
+interface FloatingBar {
+  value: number;
+  label: ReturnType<typeof floatingLabelStyle>;
+}
 
 function buildBarDisplayedValues(
   values: Array<number | undefined>,
   props: BarChartProps,
-  roleColor: string | undefined,
   segmentLabelFormatter: (params: unknown) => string,
+  roleColor?: string,
 ): unknown[] {
   if (props.showValueLabels) {
     return values.map((value): PositionedBar | null =>
@@ -248,7 +254,7 @@ function buildBarDisplayedValues(
 
 function segmentLabelColor(
   series: BarSeriesEntry['series'],
-  roleColor: string | undefined,
+  roleColor?: string,
 ): string | undefined {
   return series.role === 'forecast' ? roleColor : '#fff';
 }
@@ -256,8 +262,8 @@ function segmentLabelColor(
 function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext): BarSeriesOption {
   const { series, originalIndex, roleIndex, field, values } = entry;
   const { roleColor, forecastColor } = barSeriesRoleColors(
-    roleIndex,
     ctx.reportForecast,
+    roleIndex,
     ctx.palette,
   );
   const itemStyle = buildBarItemStyle(entry, ctx, roleColor, forecastColor);
@@ -271,8 +277,8 @@ function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext):
   const displayedValues = buildBarDisplayedValues(
     values,
     ctx.props,
-    roleColor,
     segmentLabelFormatter,
+    roleColor,
   );
   return {
     name: seriesDisplayName(series.label ?? field.label, series.unit),
@@ -450,7 +456,7 @@ export function barLegendProjection(
     rows,
     preGrouped,
   }: {
-    selection: LegendSelection | undefined;
+    selection?: LegendSelection;
     rows: readonly Row[];
     preGrouped?: GroupedChartRows;
   },
@@ -573,12 +579,12 @@ function stackLabelGroups(
 }
 
 /** Anchor outside the visible stack while retaining the net total, including deductions. */
-type StackTotalPoint = {
+interface StackTotalPoint {
   name: string;
   coord: Array<number | string>;
   value: number;
   label: { position: ReturnType<typeof barLabelPosition> };
-};
+}
 
 function stackTotalPoint(
   category: string,
@@ -690,7 +696,7 @@ type MixedSeries = {
   type: 'bar' | 'line';
   name: string;
   yAxisIndex: number;
-  itemStyle: { color: string | undefined };
+  itemStyle: { color?: string };
   symbol?: string;
   showSymbol?: true;
   showAllSymbol?: true;

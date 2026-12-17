@@ -51,14 +51,10 @@ function catalogEntries(value: unknown, index: number): CatalogEntry[] {
   const code = metric?.code;
   const source = metric?.source;
   const queries = metric?.queries;
-  if (
-    typeof code !== 'string' ||
-    !/^\S+$/.test(code) ||
-    typeof source !== 'string' ||
-    !source.trim() ||
-    !isList(queries) ||
-    !queries.length
-  ) {
+  if (typeof code !== 'string' || !/^\S+$/.test(code) || typeof source !== 'string') {
+    throw new TypeError(`metrics[${index}] 需提供 code、source 和非空 queries 数组`);
+  }
+  if (!source.trim() || !isList(queries) || !queries.length) {
     throw new TypeError(`metrics[${index}] 需提供 code、source 和非空 queries 数组`);
   }
   return queries.map((rawQuery: unknown, queryIndex): CatalogEntry => ({
@@ -72,11 +68,10 @@ function catalogQuery(value: unknown, path: string): QueryKey {
   const query = record(value);
   const queryField = query?.queryField;
   const schemaId = query?.schemaId;
-  if (
-    typeof queryField !== 'string' ||
-    !queryField.trim() ||
-    (schemaId !== undefined && (typeof schemaId !== 'string' || !schemaId.trim()))
-  ) {
+  if (typeof queryField !== 'string' || !queryField.trim()) {
+    throw new TypeError(`${path} 需提供 queryField，并可选填 schemaId`);
+  }
+  if (schemaId !== undefined && (typeof schemaId !== 'string' || !schemaId.trim())) {
     throw new TypeError(`${path} 需提供 queryField，并可选填 schemaId`);
   }
   if (query?.dimensions === undefined) {
@@ -92,12 +87,10 @@ function catalogDimensions(value: unknown, path: string): Record<string, string[
   }
   return Object.fromEntries(
     Object.entries(dimensions).map(([name, values]): [string, string[]] => {
-      if (
-        !name.trim() ||
-        !isList(values) ||
-        !values.length ||
-        !values.every((part: unknown): part is string => typeof part === 'string')
-      ) {
+      if (!name.trim() || !isList(values) || !values.length) {
+        throw new TypeError(`${path}.dimensions.${name} 需为非空字符串数组`);
+      }
+      if (!values.every((part: unknown): part is string => typeof part === 'string')) {
         throw new TypeError(`${path}.dimensions.${name} 需为非空字符串数组`);
       }
       return [name, values];
@@ -141,7 +134,7 @@ function fixedDimensions(item: DocumentObject, query: DocumentObject): Record<st
   return Object.fromEntries(fixed);
 }
 
-function dimensionValues(dimension: DocumentObject | undefined): string[] | undefined {
+function dimensionValues(dimension?: DocumentObject): string[] | undefined {
   if (
     !dimension ||
     Object.keys(dimension).some((property): boolean => property !== 'dim_name' && property !== 'dim_value_list')
@@ -160,8 +153,8 @@ function dimensionValues(dimension: DocumentObject | undefined): string[] | unde
 }
 
 function measureField(
-  source: DocumentObject | undefined,
   field: string,
+  source?: DocumentObject,
 ): DocumentObject | undefined {
   const fields = record(source?.fields);
   const flatField = record(fields?.[field]);
@@ -169,16 +162,14 @@ function measureField(
 }
 
 function singleMetricQuery(
-  source: DocumentObject | undefined,
-): { query: DocumentObject; item: DocumentObject; schemaId: string | undefined } | undefined {
+  source?: DocumentObject,
+): { query: DocumentObject; item: DocumentObject; schemaId?: string } | undefined {
   const definition = record(source?.source);
   const query = record(definition?.query);
-  if (
-    definition?.type !== 'query' ||
-    query?.language !== 'dqe' ||
-    query.queryModes ||
-    query.timeModes
-  ) {
+  if (definition?.type !== 'query' || query?.language !== 'dqe') {
+    return undefined;
+  }
+  if (query.queryModes || query.timeModes) {
     return undefined;
   }
   const items = record(query.body)?.dsl_list;
@@ -193,11 +184,11 @@ function singleMetricQuery(
 }
 
 function sourceMetricRequest(
-  source: DocumentObject | undefined,
   dataSource: string,
   field: string,
+  source?: DocumentObject,
 ): BoundMetric | undefined {
-  const contract = measureField(source, field);
+  const contract = measureField(field, source);
   if (!contract || typeof contract.queryField !== 'string') {
     return undefined;
   }
@@ -237,7 +228,7 @@ function rowRequests(
   return fieldBindingLeaves(row.valueField).map((binding): BoundMetric | undefined => {
     const sourceId = slots?.[fieldSlot(binding)];
     return typeof sourceId === 'string'
-      ? sourceMetricRequest(record(sources?.[sourceId]), sourceId, fieldName(binding))
+      ? sourceMetricRequest(sourceId, fieldName(binding), record(sources?.[sourceId]))
       : undefined;
   });
 }
@@ -315,7 +306,7 @@ function planRow(
   card: DocumentObject,
   row: MetricCardRow,
   path: string,
-  catalog: MetricCatalog | undefined,
+  catalog?: MetricCatalog,
 ): RowPlan {
   const at = { path: `${path}/showDefinition` };
   if (row.showDefinition !== undefined) {

@@ -46,20 +46,22 @@ export async function waitEChartSettled(chart: Locator): Promise<void> {
     .toBe(true);
 }
 
+type ConvertToPixelFn =
+  ((finder: { geoIndex: number }, point: ReadonlyArray<number | null>) => [number, number]) &
+  ((finder: { xAxisIndex: number }, index: number | string) => number) &
+  ((finder: { seriesIndex: number }, point: number[]) => [number, number]);
+
+interface ChartInstanceHandle<Options = unknown> {
+  getOption: () => Options;
+  getWidth: () => number;
+  dispatchAction: (action: { type: string; name: string }) => void;
+  convertToPixel: ConvertToPixelFn;
+}
+
 /** The browser exposes this handle on the chart element, never in the Playwright process. */
 export type ChartHost<Options = unknown, Extra = unknown> = Record<
   symbol,
-  Extra & {
-    getOption(): Options;
-    getWidth(): number;
-    dispatchAction(action: { type: string; name: string }): void;
-    convertToPixel(
-      finder: { geoIndex: number },
-      point: ReadonlyArray<number | null>,
-    ): [number, number];
-    convertToPixel(finder: { xAxisIndex: number }, index: number | string): number;
-    convertToPixel(finder: { seriesIndex: number }, point: number[]): [number, number];
-  }
+  Extra & ChartInstanceHandle<Options>
 >;
 
 export interface ChartAxes {
@@ -86,7 +88,7 @@ export interface MapOptions {
       label: {
         position: string;
         rich?: { metric?: Record<string, unknown> };
-        formatter(params: { name?: string }): string;
+        formatter: (params: { name?: string }) => string;
       };
       symbolOffset?: number[];
     },
@@ -94,10 +96,10 @@ export interface MapOptions {
 }
 
 export interface NumberOptions {
-  yAxis: Array<{ axisLabel: { formatter(value: unknown): string } }>;
+  yAxis: Array<{ axisLabel: { formatter: (value: unknown) => string } }>;
   series: Array<{
     data: Array<{ value: number }>;
-    label: { formatter(params: { value: unknown; dataIndex?: number }): string };
-    tooltip: { valueFormatter(value: unknown): string };
+    label: { formatter: (params: { value: unknown; dataIndex?: number }) => string };
+    tooltip: { valueFormatter: (value: unknown) => string };
   }>;
 }

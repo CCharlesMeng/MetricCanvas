@@ -181,12 +181,24 @@ function isIssue(issue: unknown): issue is ExpectedIssue {
     (issue.message === undefined || typeof issue.message === 'string')
   );
 }
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isOptional<T>(value: unknown, check: (entry: unknown) => entry is T): boolean {
+  return value === undefined || check(value);
+}
+
 function readVector(content: string, source: string): ErrorVector {
   const vector: unknown = JSON.parse(content);
   if (
     !isObject(vector) ||
     typeof vector.case !== 'string' ||
-    typeof vector.invariant !== 'string' ||
+    typeof vector.invariant !== 'string'
+  ) {
+    throw new Error(`Invalid conformance vector: ${source}`);
+  }
+  if (
     !Object.hasOwn(vector, 'input') ||
     !isList(vector.expected) ||
     !vector.expected.every(isIssue)
@@ -211,15 +223,16 @@ type Schema = JsonObject & {
 };
 
 function assertSchema(value: unknown, pointer: string): asserts value is Schema {
-  if (
-    !isObject(value) ||
-    (value.$ref !== undefined && typeof value.$ref !== 'string') ||
-    (value.description !== undefined && typeof value.description !== 'string') ||
-    (value.enum !== undefined && !isList(value.enum)) ||
-    (value.required !== undefined && !isStrings(value.required)) ||
-    (value.properties !== undefined && !isObject(value.properties)) ||
-    (value.patternProperties !== undefined && !isObject(value.patternProperties))
-  ) {
+  if (!isObject(value)) {
+    throw new Error(`Invalid reference schema: ${pointer}`);
+  }
+  if (!isOptional(value.$ref, isString) || !isOptional(value.description, isString)) {
+    throw new Error(`Invalid reference schema: ${pointer}`);
+  }
+  if (!isOptional(value.enum, isList) || !isOptional(value.required, isStrings)) {
+    throw new Error(`Invalid reference schema: ${pointer}`);
+  }
+  if (!isOptional(value.properties, isObject) || !isOptional(value.patternProperties, isObject)) {
     throw new Error(`Invalid reference schema: ${pointer}`);
   }
 }
@@ -772,14 +785,15 @@ function isDictionary<T>(
 }
 function readReferenceMap(text: string): ReferenceMap {
   const value: unknown = JSON.parse(text);
-  const isString = (entry: unknown): entry is string => typeof entry === 'string';
+  if (!isObject(value) || !isDictionary(value.modules, isReferenceModule)) {
+    throw new Error('Invalid reference map');
+  }
+  if (!isDictionary(value.fieldNotes, isString) || !isDictionary(value.enumNotes, isString)) {
+    throw new Error('Invalid reference map');
+  }
   if (
-    !isObject(value) ||
-    !isDictionary(value.modules, isReferenceModule) ||
-    !isDictionary(value.fieldNotes, isString) ||
-    !isDictionary(value.enumNotes, isString) ||
-    (value.branchExceptions !== undefined &&
-      !isDictionary(value.branchExceptions, isBranchException))
+    value.branchExceptions !== undefined &&
+    !isDictionary(value.branchExceptions, isBranchException)
   ) {
     throw new Error('Invalid reference map');
   }
@@ -806,7 +820,7 @@ function isRule(value: unknown): value is Rule {
     isStrings(value.invalid)
   );
 }
-function readRules(content: string | undefined): Rule[] {
+function readRules(content?: string): Rule[] {
   if (content === undefined) {
     return [];
   }
@@ -985,9 +999,9 @@ function referenceGaps(
 }
 
 interface ReferenceNodeSummary {
-  enum: unknown[] | undefined;
+  enum?: unknown[];
   const: unknown;
-  ref: string | undefined;
+  ref?: string;
   pointer: string;
   path: string;
   module: string;
@@ -1241,16 +1255,24 @@ function validateNegativeWitnesses({
     const vector = vectors.get(file);
 
     const rule = rules.find((r): boolean => r.id === exception.rule);
-    if (
-      !vector ||
-      !rule?.invalid.includes(exception.case) ||
-      vector.invariant !== exception.rule ||
-      !exception.reason.trim()
-    ) {
+    if (!vector || vector.invariant !== exception.rule) {
       throw new Error(`Invalid branch exception: ${pointer}`);
     }
-    const actual = validate(vector.input).map(({ type, path }): { type: typeof type; path: string } => ({ type, path }));
-    const expected = vector.expected.map(({ type, path }): { type: string; path: string | undefined } => ({ type, path }));
+    if (!rule?.invalid.includes(exception.case) || !exception.reason.trim()) {
+      throw new Error(`Invalid branch exception: ${pointer}`);
+    }
+    const actual = validate(vector.input).map(
+      ({ type, path: issuePath }): { type: typeof type; path: string } => ({
+        type,
+        path: issuePath,
+      }),
+    );
+    const expected = vector.expected.map(
+      ({ type, path: issuePath }): { type: string; path?: string } => ({
+        type,
+        path: issuePath,
+      }),
+    );
     if (!actual.length || json(actual) !== json(expected)) {
       throw new Error(`Stale branch rejection: ${pointer}`);
     }
@@ -1331,8 +1353,8 @@ export function stableGeneratedExample(document: unknown): JsonObject {
 export function validateReferenceLinks(outputs: Map<string, string>): void {
   for (const [file, text] of outputs) {
     if (file.endsWith('.md')) {
-      for (const match of text.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
-        const href = match[1];
+      for (const match of text.matchAll(/\[[^\]]*\]\((?<href>[^)]+)\)/g)) {
+        const href = match.groups?.href ?? '';
         if (/^(?:https?:|mailto:)/.test(href)) {
           continue;
         }

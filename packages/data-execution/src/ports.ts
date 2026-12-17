@@ -22,7 +22,7 @@ export interface QueryDiagnosticContext {
   /** 可选实例级语种，供后端数据网关透传 lang 请求头。 */
   locale?: string;
   /** 本次执行服务的页面数据源 id;生效查询去重后可能对应多个。 */
-  dataSourceIds?: readonly string[];
+  dataSourceIds?: string[];
   sourceCandidates?:
     | {
         filterId: string;
@@ -48,12 +48,12 @@ export interface QueryDiagnosticContext {
  */
 export interface DataGateway {
   /** Optional verified projection of the original query result; never a dimension dictionary. */
-  fetchColumnCandidates?(
+  fetchColumnCandidates?: (
     request: ColumnCandidatesQuery,
     diagnosticContext?: QueryDiagnosticContext,
     signal?: AbortSignal,
     onProgress?: ColumnCandidateProgress,
-  ): Promise<ColumnCandidatesPage>;
+  ) => Promise<ColumnCandidatesPage>;
   /**
    * 执行失败时,拒绝原因应携带稳定查询错误分类:错误对象的 `code`
    * 属性取 @metriccanvas/page 的 QueryErrorCode 封闭集(issue #51)。
@@ -66,11 +66,11 @@ export interface DataGateway {
    * 底层网络请求,并把中止后的拒绝归类为 DQE_CANCELLED(复用查询
    * 错误分类封闭集,不新造取消分类)。
    */
-  fetchData(
+  fetchData: (
     query: EffectiveQuery,
     diagnosticContext?: QueryDiagnosticContext,
     signal?: AbortSignal,
-  ): Promise<DataGatewayResult>;
+  ) => Promise<DataGatewayResult>;
 }
 
 /** 维度候选项:稳定筛选值参与查询与 URL 序列化,显示名只用于界面呈现。 */
@@ -109,10 +109,10 @@ export interface DimensionValuesRequest {
 }
 
 export interface DimensionValuesGateway {
-  fetchDimensionValues(
+  fetchDimensionValues: (
     dimension: string,
     options?: DimensionValuesRequest,
-  ): Promise<DimensionValuesResult>;
+  ) => Promise<DimensionValuesResult>;
 }
 
 /**
@@ -135,10 +135,10 @@ export interface MetricDefinition {
 }
 
 export interface MetricDefinitionsGateway {
-  fetchMetricDefinitions(
+  fetchMetricDefinitions: (
     metricCodes: string[],
     options?: { signal?: AbortSignal; locale?: string },
-  ): Promise<MetricDefinition[]>;
+  ) => Promise<MetricDefinition[]>;
 }
 
 /** Optional complete filter candidates, owned by the injected Adapter. No HTTP or identity secrets. */
@@ -175,10 +175,10 @@ export type FilterCandidatesResult =
   | { kind: 'values'; candidates: FilterCandidate[]; totalCount?: number }
   | { kind: 'unavailable' | 'denied' | 'unconfigured' };
 export interface FilterCandidatesGateway {
-  fetchFilterCandidates(
+  fetchFilterCandidates: (
     request: FilterCandidatesRequest,
     options: { signal: AbortSignal },
-  ): Promise<FilterCandidatesResult>;
+  ) => Promise<FilterCandidatesResult>;
 }
 
 /** Table result candidates preserve stable scalar types; page dimension dictionaries stay separate. */

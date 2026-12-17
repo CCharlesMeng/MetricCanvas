@@ -286,8 +286,8 @@ function addContractFiles(outputs: Outputs, graph: McBuildGraph): void {
       `authoring-contracts/${file}`,
       file.endsWith('.md')
         ? text.replace(
-            /\[([^\]]+)\]\((?:\.\.\/){2,}[^)]+\)/g,
-            '$1 (repository evidence; not an installed dependency)',
+            /\[(?<label>[^\]]+)\]\((?:\.\.\/){2,}[^)]+\)/g,
+            '$<label> (repository evidence; not an installed dependency)',
           )
         : text,
     );
@@ -302,8 +302,8 @@ async function addProtocolFiles(root: string, outputs: Outputs): Promise<void> {
       .replaceAll('./schema-metadata.schema.json', '../product-contracts/data-context/schema.json')
       .replaceAll('./examples/schema-metadata.example.json', 'data-context-example.json')
       .replace(
-        /\[([^\]]+)\]\(\.\/adr\/[^)]+\)/g,
-        '$1 (historical provenance; not an installed dependency)',
+        /\[(?<label>[^\]]+)\]\(\.\/adr\/[^)]+\)/g,
+        '$<label> (historical provenance; not an installed dependency)',
       ),
   );
   outputs.set(
@@ -376,9 +376,11 @@ export async function buildMcContentBundle(
   outputs.set(
     'examples/tool-calls.json',
     json(
-      [...requiredOutput(outputs, 'runtime/tool-examples.md').matchAll(/```json\n([\s\S]*?)\n```/g)].map(
-        (match): unknown => JSON.parse(match[1]),
-      ),
+      [
+        ...requiredOutput(outputs, 'runtime/tool-examples.md').matchAll(
+          /```json\n(?<json>[\s\S]*?)\n```/g,
+        ),
+      ].map((match): unknown => JSON.parse(match.groups?.json ?? '')),
     ),
   );
   const snapshot = json({

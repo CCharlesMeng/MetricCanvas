@@ -14,9 +14,12 @@ export function discardPreparingData(
   page: Page,
   pending: readonly string[],
   values: FilterValues,
-  program: SourceProgram | undefined,
-  retained: RetainedScreenData,
+  program?: SourceProgram,
+  retained?: RetainedScreenData,
 ): void {
+  if (!retained) {
+    return;
+  }
   function waiting(sourceId: string): boolean {
     return (
       !!program?.preparing(sourceId, values) ||

@@ -3,9 +3,22 @@ import type { CaseEvalResult } from './score';
 export const GRADER = 'dashboard-edd/1';
 export type Status = 'pass' | 'fail' | 'blocked' | 'not-run' | 'out-of-scope';
 export type Dimension = 'analysis' | 'visual' | 'stability';
-export type Observation = { status: Status; evidence: string; reason?: string };
-export type Check = Observation & { checkId: string; dimension: Dimension; required: boolean };
-export type Rating = { dimension: Dimension; score: number; reviewer: string; evidence: string };
+export interface Observation {
+  status: Status;
+  evidence: string;
+  reason?: string;
+}
+export interface Check extends Observation {
+  checkId: string;
+  dimension: Dimension;
+  required: boolean;
+}
+export interface Rating {
+  dimension: Dimension;
+  score: number;
+  reviewer: string;
+  evidence: string;
+}
 export interface Attempt {
   runId: string;
   sessionId: string;
@@ -35,7 +48,7 @@ export interface Plan {
 export function check(
   checkId: string,
   dimension: Dimension,
-  outcome: boolean | Observation | undefined,
+  outcome?: boolean | Observation,
   evidence = checkId,
 ): Check {
   const observation: Observation =
@@ -55,7 +68,7 @@ export function check(
 
 export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
   const q = sample.quality;
-  const id = sample.conversationId || sample.caseId + '/' + trial;
+  const id = sample.conversationId || `${sample.caseId}/${trial}`;
   const checks = [
     check('delivery', 'stability', q.outputPresent, 'quality.outputPresent'),
     check('schema', 'visual', q.outputPresent ? q.schemaValid : undefined, 'quality.schemaValid'),
@@ -73,7 +86,7 @@ export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
   }
   for (const [key, value] of entries) {
     const dim = /Field|numberRange|timePoint|notice/.test(key) ? 'analysis' : 'visual';
-    checks.push(check(key, dim, value, 'quality.caseChecks.' + key));
+    checks.push(check(key, dim, value, `quality.caseChecks.${key}`));
   }
   return {
     runId: id,
@@ -122,29 +135,43 @@ function judge(run: Attempt) {
   };
 }
 
+function isPlannedAttempt(plan: Plan, run: Attempt): boolean {
+  if (!plan.caseIds.includes(run.caseId) || !Number.isInteger(run.trial)) {
+    return false;
+  }
+  return run.trial >= 1 && run.trial <= plan.repeats;
+}
+
+function hasIndependentAttemptSlot(
+  run: Attempt,
+  slot: string,
+  sessions: ReadonlySet<string>,
+  slots: ReadonlySet<string>,
+): boolean {
+  if (!run.sessionId || !run.runId) {
+    return false;
+  }
+  return !sessions.has(run.sessionId) && !slots.has(slot);
+}
+
 function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
   const runs = new Map<string, Attempt>();
   const sessions = new Set<string>();
   const slots = new Set<string>();
   for (const run of input) {
-    const slot = run.caseId + '/' + run.trial;
+    const slot = `${run.caseId}/${run.trial}`;
     if (runs.has(run.runId)) {
       if (JSON.stringify(runs.get(run.runId)) !== JSON.stringify(run)) {
-        gaps.push('conflict:' + run.runId);
+        gaps.push(`conflict:${run.runId}`);
       }
       continue;
     }
-    if (
-      !plan.caseIds.includes(run.caseId) ||
-      !Number.isInteger(run.trial) ||
-      run.trial < 1 ||
-      run.trial > plan.repeats
-    ) {
-      gaps.push('unplanned:' + slot);
+    if (!isPlannedAttempt(plan, run)) {
+      gaps.push(`unplanned:${slot}`);
       continue;
     }
-    if (!run.sessionId || !run.runId || sessions.has(run.sessionId) || slots.has(slot)) {
-      gaps.push('not-independent:' + slot);
+    if (!hasIndependentAttemptSlot(run, slot, sessions, slots)) {
+      gaps.push(`not-independent:${slot}`);
       continue;
     }
     sessions.add(run.sessionId);
@@ -235,7 +262,7 @@ export function evaluate(plan: Plan, input: Attempt[]) {
   }
   for (const run of runs) {
     for (const key of run.gaps) {
-      gaps.push(run.runId + ':' + key);
+      gaps.push(`${run.runId}:${key}`);
     }
   }
   let exitCode: 0 | 1 | 2;
@@ -284,6 +311,16 @@ export function evaluate(plan: Plan, input: Attempt[]) {
 }
 export type Evaluation = ReturnType<typeof evaluate>;
 
+function hasComparableEvaluationPlans(a: Plan, b: Plan): boolean {
+  if (!a.releaseId || !b.releaseId || !a.contextHash) {
+    return false;
+  }
+  if (a.contextHash !== b.contextHash || a.source !== b.source) {
+    return false;
+  }
+  return a.model === b.model && a.repeats === b.repeats;
+}
+
 export function compareEvaluations(a: Evaluation, b: Evaluation): string[] {
   if (a.graderVersion !== b.graderVersion) {
     return ['incomparable'];
@@ -291,20 +328,17 @@ export function compareEvaluations(a: Evaluation, b: Evaluation): string[] {
   if (a.plan.batchId === b.plan.batchId) {
     return [JSON.stringify(a) === JSON.stringify(b) ? 'duplicate' : 'conflict'];
   }
-  if (
-    !a.plan.releaseId ||
-    !b.plan.releaseId ||
-    !a.plan.contextHash ||
-    a.plan.contextHash !== b.plan.contextHash ||
-    a.plan.source !== b.plan.source ||
-    a.plan.model !== b.plan.model ||
-    a.plan.repeats !== b.plan.repeats
-  ) {
+  if (!hasComparableEvaluationPlans(a.plan, b.plan)) {
     return ['incomparable'];
   }
-  const previous = new Map(a.runs.map((r): [string, 'fail' | 'not-run' | 'blocked' | 'pass'] => [r.caseId + '/' + r.trial, r.status]));
+  const previous = new Map(
+    a.runs.map((r): [string, 'fail' | 'not-run' | 'blocked' | 'pass'] => [
+      `${r.caseId}/${r.trial}`,
+      r.status,
+    ]),
+  );
   return b.runs.map((r) => {
-    const old = previous.get(r.caseId + '/' + r.trial);
+    const old = previous.get(`${r.caseId}/${r.trial}`);
     if (!old) {
       return 'new';
     }

@@ -21,11 +21,11 @@ interface Input extends Record<string, unknown> {
   expectedLayout?: 'report' | 'dashboard';
   target?: string;
 }
-export type AuthoringPageResult = {
+export interface AuthoringPageResult {
   status: 'ok' | 'partial' | 'error';
   data: object;
   diagnostics: object[];
-};
+}
 const ajv = new Ajv({ allErrors: true, strict: false });
 const validators = new Map(
   Object.entries(OPERATIONS).map(([operation, description]): [string, ValidateFunction<unknown>] => [
