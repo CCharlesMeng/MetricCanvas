@@ -335,7 +335,10 @@ function activityLevelResult(
 function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undefined {
   const dimensions = stringArray(item.output_dims);
   const metrics = stringArray(item.output_metrics);
-  if (!dimensions || dimensions.length !== 1 || !metrics || metrics.length !== 0) {
+  if (!dimensions || dimensions.length !== 1) {
+    return undefined;
+  }
+  if (!metrics || metrics.length !== 0) {
     return undefined;
   }
   const name = dimensions[0];
@@ -489,6 +492,13 @@ function reportFilter(
   return query.filter?.[key] ?? [];
 }
 
+function firstNonEmptyString(values: unknown): string | undefined {
+  if (!isInputArray(values) || values.length !== 1) {
+    return undefined;
+  }
+  return typeof values[0] === 'string' && values[0].length > 0 ? values[0] : undefined;
+}
+
 function reportOffice(dims: unknown): string | undefined {
   if (!isInputArray(dims) || dims.length !== 1 || !isRecord(dims[0])) {
     return undefined;
@@ -500,13 +510,7 @@ function reportOffice(dims: unknown): string | undefined {
   ) {
     return undefined;
   }
-  const values = dimension.dim_value_list;
-  return isInputArray(values) &&
-    values.length === 1 &&
-    typeof values[0] === 'string' &&
-    values[0].length > 0
-    ? values[0]
-    : undefined;
+  return firstNonEmptyString(dimension.dim_value_list);
 }
 
 function isValidMonthText(value: unknown): value is string {

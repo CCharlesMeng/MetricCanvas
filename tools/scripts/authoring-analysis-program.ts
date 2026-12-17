@@ -6,9 +6,9 @@ type AnalysisReceipt = ReturnType<typeof invokeAnalysisOperation | typeof checkT
 
 export function runAnalysisOperation(operation: string, input: unknown): AnalysisReceipt {
   if (input && typeof input === 'object' && 'evaluation' in input) {
-    const checked = checkTemporalEvaluation(input.evaluation);
-    if (checked.status === 'error') {
-      return checked;
+    const temporalCheck = checkTemporalEvaluation(input.evaluation);
+    if (temporalCheck.status === 'error') {
+      return temporalCheck;
     }
   }
   const checked = checkAnalysisInput(operation, input);

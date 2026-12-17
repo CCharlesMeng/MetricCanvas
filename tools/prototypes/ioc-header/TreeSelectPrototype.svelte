@@ -1,7 +1,11 @@
 <script lang="ts">
   import { popoverPosition, observePopover } from '../../../packages/ui/src/shared/popover';
-  export type TreeNode = { id: string; label: string; children: TreeNode[] };
-  let {
+  export interface TreeNode {
+    id: string;
+    label: string;
+    children: TreeNode[];
+  }
+  const {
     label,
     nodes,
     value,
@@ -42,6 +46,7 @@
     if (open) {
       return observePopover(trigger, place);
     }
+    return undefined;
   });
   $effect((): void => {
     if (open && disabled) {
@@ -115,7 +120,7 @@
     ></div
   >
   <div class="nodes"
-    >{#each nodes.filter((n): boolean => n.label.includes(search) || n.children.some((c): boolean => c.label.includes(search))) as n}
+    >{#each nodes.filter((groupNode): boolean => groupNode.label.includes(search) || groupNode.children.some((c): boolean => c.label.includes(search))) as n}
       <div class="parent"
         ><button
           class="chevron"

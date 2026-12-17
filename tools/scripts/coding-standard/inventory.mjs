@@ -116,9 +116,13 @@ function htmlBlocks(text, report, events) {
     if (name === 'template') {
       templates++;
       report('P.20', tag.index, 'template-block', 0);
-    } else if (name === '/template') {
+      continue;
+    }
+    if (name === '/template') {
       templates = Math.max(0, templates - 1);
-    } else if (!name.startsWith('/')) {
+      continue;
+    }
+    if (!name.startsWith('/')) {
       const fields = templates ? undefined : attributesOf(tag, events, report);
       if (RAW_TEXT.has(name)) {
         rawBody(text, tags, { name, start: tag.index, fields }, report);
@@ -263,7 +267,9 @@ function inlineCounts(hints) {
     if (row.detail === 'event-attribute') {
       totals.events++;
       totals.eventLines += row.lines;
-    } else if (row.detail === 'script-inline' || row.detail === 'module-inline') {
+      continue;
+    }
+    if (row.detail === 'script-inline' || row.detail === 'module-inline') {
       totals.scripts++;
       totals.scriptLines += row.lines;
     }

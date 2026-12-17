@@ -52,7 +52,9 @@ export function collectWorkspaceTestFiles(cwd = process.cwd(), relativeDir = '')
     const rel = normalizePath(relativeDir ? join(relativeDir, entry.name) : entry.name);
     if (entry.isDirectory()) {
       results.push(...collectWorkspaceTestFiles(cwd, rel));
-    } else if (entry.isFile() && isTestFile(rel)) {
+      continue;
+    }
+    if (entry.isFile() && isTestFile(rel)) {
       results.push(rel);
     }
   }
@@ -164,11 +166,11 @@ function splitDiffByFile(diffText) {
   const chunks = [];
   let current = null;
   for (const line of diffText.split(/\r?\n/)) {
-    const header = line.match(/^diff --git a\/(.+) b\/(.+)$/);
+    const header = line.match(/^diff --git a\/(?<oldPath>.+) b\/(?<newPath>.+)$/);
     if (header) {
       current = {
-        oldPath: normalizePath(header[1]),
-        newPath: normalizePath(header[2]),
+        oldPath: normalizePath(header.groups.oldPath),
+        newPath: normalizePath(header.groups.newPath),
         added: [],
         removed: [],
         isNew: false,
@@ -182,11 +184,17 @@ function splitDiffByFile(diffText) {
     }
     if (line === '--- /dev/null') {
       current.isNew = true;
-    } else if (line === '+++ /dev/null') {
+      continue;
+    }
+    if (line === '+++ /dev/null') {
       current.isDeleted = true;
-    } else if (line.startsWith('+') && !line.startsWith('+++ ')) {
+      continue;
+    }
+    if (line.startsWith('+') && !line.startsWith('+++ ')) {
       current.added.push(line.slice(1));
-    } else if (line.startsWith('-') && !line.startsWith('--- ')) {
+      continue;
+    }
+    if (line.startsWith('-') && !line.startsWith('--- ')) {
       current.removed.push(line.slice(1));
     }
   }
@@ -221,12 +229,10 @@ function inspectModifiedTestChunk(chunk, prodSrcChanged) {
       detail: 'PR diff adds waitForTimeout',
     });
   }
-  if (
-    !prodSrcChanged ||
-    chunk.isNew ||
-    chunk.isDeleted ||
-    ALLOW_ASSERTION_CHANGE_RE.test(addedText)
-  ) {
+  if (!prodSrcChanged || chunk.isNew || chunk.isDeleted) {
+    return violations;
+  }
+  if (ALLOW_ASSERTION_CHANGE_RE.test(addedText)) {
     return violations;
   }
   const removedStrict = countMatches(chunk.removed, STRICT_MATCHER_RE);
@@ -334,11 +340,10 @@ function main(argv = process.argv.slice(2)) {
   const { baseRef, writeDebt, requireBase } = parseCliArgs(argv);
   if (writeDebt) {
     const tightened = tightenTestHealthDebt(cwd);
-    console.log(
-      tightened.changed
-        ? `Test health ledger tightened (${tightened.removedCount} resolved entry(s) pruned).`
-        : 'Test health ledger already tight.',
-    );
+    const debtMessage = tightened.changed
+      ? `Test health ledger tightened (${tightened.removedCount} resolved entry(s) pruned).`
+      : 'Test health ledger already tight.';
+    process.stdout.write(`${debtMessage}\n`);
     return;
   }
   const ledger = JSON.parse(readFileSync(resolve(cwd, LEDGER_PATH), 'utf8'));
@@ -349,8 +354,8 @@ function main(argv = process.argv.slice(2)) {
   }));
   const staticResult = evaluateStaticTestRules(entries, ledger.debt ?? {});
   if (!baseRef && requireBase) {
-    console.error(
-      'Test governance: a diff audit is required but no base was given; pass --base <ref> or set METRICCANVAS_TEST_BASE (fetch the base commit first).',
+    process.stderr.write(
+      'Test governance: a diff audit is required but no base was given; pass --base <ref> or set METRICCANVAS_TEST_BASE (fetch the base commit first).\n',
     );
     process.exitCode = 2;
     return;
@@ -366,7 +371,7 @@ function main(argv = process.argv.slice(2)) {
       if (!(error instanceof GitBaseError)) {
         throw error;
       }
-      console.error(`Test governance: diff audit failed: ${error.message}`);
+      process.stderr.write(`Test governance: diff audit failed: ${error.message}\n`);
       process.exitCode = 2;
       return;
     }
@@ -375,18 +380,18 @@ function main(argv = process.argv.slice(2)) {
     auditNote = `Diff audit: audited ${range}, ${changed} changed file(s)${changed === 0 ? ' (empty diff)' : ''}.`;
   }
   const violations = [...staticResult.violations, ...diffResult.violations];
-  console.log(
-    `Test governance: checked ${staticResult.checkedFiles} test files, ${violations.length} violation(s).`,
+  process.stdout.write(
+    `Test governance: checked ${staticResult.checkedFiles} test files, ${violations.length} violation(s).\n`,
   );
-  console.log(auditNote);
+  process.stdout.write(`${auditNote}\n`);
   if (staticResult.staleDebt.length > 0) {
-    console.error(
-      `[advisory] ${staticResult.staleDebt.length} resolved test debt entry(s) in ${LEDGER_PATH}; run \`pnpm sync\` to tighten.`,
+    process.stderr.write(
+      `[advisory] ${staticResult.staleDebt.length} resolved test debt entry(s) in ${LEDGER_PATH}; run \`pnpm sync\` to tighten.\n`,
     );
   }
   if (violations.length > 0) {
     for (const item of violations) {
-      console.error(`  - [${item.rule}] ${item.path}: ${item.detail}`);
+      process.stderr.write(`  - [${item.rule}] ${item.path}: ${item.detail}\n`);
     }
     process.exitCode = 1;
   }

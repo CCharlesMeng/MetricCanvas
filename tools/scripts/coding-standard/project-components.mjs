@@ -119,6 +119,7 @@ function convert(path, options) {
       if (text.startsWith(first.getText(source), at.start)) {
         return { line: at.line, col: at.col, part: componentPart(ast, at.start) };
       }
+      return undefined;
     },
   };
 }
@@ -170,12 +171,10 @@ export function projectHost(options, components, contexts, result, display) {
       return true;
     }
     const actual = path.slice(0, -3);
-    if (
-      !components.size ||
-      !path.endsWith('.svelte.ts') ||
-      !fileExists(actual) ||
-      components.has(`${actual}.js`)
-    ) {
+    if (!components.size || !path.endsWith('.svelte.ts')) {
+      return false;
+    }
+    if (!fileExists(actual) || components.has(`${actual}.js`)) {
       return false;
     }
     const component = transform(actual, options);
@@ -256,10 +255,14 @@ export function componentImports(program, components, result, display) {
       const file = display(source.fileName);
       if (components.has(target) && program.getSourceFile(target)) {
         result.componentImports.push({ file, target: display(target) });
-      } else if (components.size && !target) {
+        continue;
+      }
+      if (components.size && !target) {
         // Wildcard declarations for *.svelte must not hide a missing real module.
         result.unresolved.push({ file, code: 'component-import' });
-      } else if (!target || program.getSourceFile(target)?.isDeclarationFile) {
+        continue;
+      }
+      if (!target || program.getSourceFile(target)?.isDeclarationFile) {
         result.declarationImports.push({ file, specifier: specifier.text });
       }
     }

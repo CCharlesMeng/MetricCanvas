@@ -28,6 +28,9 @@ export const RULESET_VERSION = 'r10-v32';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
+const isUnannotatedExportedFunction = (n) =>
+  ts.isFunctionDeclaration(n) && Boolean(n.body) && !n.type && isExported(n);
+
 const unwrap = (n) => (n && ts.isParenthesizedExpression(n) ? unwrap(n.expression) : n);
 const isExported = (n) => Boolean(ts.getModifiers(n)?.some((m) => m.kind === S.ExportKeyword));
 const isEquality = (n) =>
@@ -199,8 +202,7 @@ export const RULES = [
     level: 'hint',
     typedOnly: true,
     message: '直接导出的函数声明建议显式返回类型',
-    match: (n) =>
-      ts.isFunctionDeclaration(n) && n.body && !n.type && isExported(n) ? { at: n } : undefined,
+    match: (n) => (isUnannotatedExportedFunction(n) ? { at: n } : undefined),
   },
   ...SYNTAX_RULES,
 ];
@@ -648,14 +650,18 @@ export function parseArgs(argv) {
   return validateModes(opts);
 }
 
+function hasAnyOption(opts, keys) {
+  return keys.some((key) => Boolean(opts[key]));
+}
+
 function validateModes(opts) {
-  if (opts.full && (opts.base || opts.inventory || opts.project)) {
+  if (opts.full && hasAnyOption(opts, ['base', 'inventory', 'project'])) {
     throw new Error('--full 仅检查一棵树，不与基线、清单或项目合并');
   }
-  if (opts.inventory && (opts.project || opts.base || opts.mergeBase)) {
+  if (opts.inventory && hasAnyOption(opts, ['project', 'base', 'mergeBase'])) {
     throw new Error('--inventory 仅统计一棵树，不与项目或基线合并');
   }
-  if (opts.project && (opts.base || opts.head || opts.mergeBase)) {
+  if (opts.project && hasAnyOption(opts, ['base', 'head', 'mergeBase'])) {
     throw new Error('--project 仅检查当前工作树，不能与 Git 参数组合');
   }
   if (opts.mergeBase && !opts.base) {
@@ -690,30 +696,37 @@ export function reviewInventory(tree, paths = tree.keys()) {
   return { ruleset: RULESET_VERSION, counts: countBy(result.hints), ...result };
 }
 
+function writeLine(stream, message) {
+  stream.write(`${message}\n`);
+}
+
 function printGate(result, opts) {
   const fresh = result.hard;
   if (opts.json) {
-    return console.log(JSON.stringify(result, null, 2));
+    writeLine(process.stdout, JSON.stringify(result, null, 2));
+    return;
   }
   for (const r of fresh) {
-    console.log(describe(r));
+    writeLine(process.stdout, describe(r));
   }
   if (fresh.length) {
-    console.log(`\n规则说明与正反例：docs/agents/coding-standard-r10.md\n复跑：${RERUN}`);
+    writeLine(process.stdout, `\n规则说明与正反例：docs/agents/coding-standard-r10.md\n复跑：${RERUN}`);
   }
-  console.log(
+  writeLine(
+    process.stdout,
     `${fresh.length ? '失败' : '通过'} 规则集 ${RULESET_VERSION} 基线 ${result.base.slice(0, 9)}：新增硬规则 ${fresh.length}，新增提示 ${result.hints.length}（只报告）`,
   );
   if (opts.list) {
     for (const r of result.hints) {
-      console.log(`  hint ${describe(r)}`);
+      writeLine(process.stdout, `  hint ${describe(r)}`);
     }
   }
 }
 
 function reportTree(files, rows, opts) {
   const hard = rows.filter((r) => r.level === 'hard');
-  console.log(
+  writeLine(
+    process.stdout,
     JSON.stringify({
       ruleset: RULESET_VERSION,
       files,
@@ -723,12 +736,12 @@ function reportTree(files, rows, opts) {
   );
   if (opts.list) {
     for (const r of rows) {
-      console.log(describe(r));
+      writeLine(process.stdout, describe(r));
     }
   }
   if (opts.full && hard.length) {
     for (const row of hard) {
-      console.error(describe(row));
+      writeLine(process.stderr, describe(row));
     }
     return 1;
   }
@@ -752,11 +765,11 @@ export function projectCommands(files, includes = projectIncludes) {
     if (!includes(file).some((glob) => glob.includes('.svelte-kit/package-input'))) {
       return [fileURLToPath(import.meta.url), '--project', file];
     }
-    const match = /^packages\/([^/]+)\/tsconfig\.build\.json$/.exec(file);
+    const match = /^packages\/(?<pkg>[^/]+)\/tsconfig\.build\.json$/.exec(file);
     if (!match) {
       throw new Error(`无法准备 package-input: ${file}`);
     }
-    return [join(ROOT, 'tools/package-build/build.mjs'), match[1], '--check-project'];
+    return [join(ROOT, 'tools/package-build/build.mjs'), match.groups.pkg, '--check-project'];
   });
 }
 
@@ -766,7 +779,7 @@ function reviewProjects() {
   for (const args of commands) {
     execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
   }
-  console.log(`已检视 ${commands.length} 个项目`);
+  writeLine(process.stdout, `已检视 ${commands.length} 个项目`);
   return 0;
 }
 
@@ -784,7 +797,7 @@ export function run(argv) {
     throw new Error('空扫描范围');
   }
   if (opts.inventory) {
-    console.log(JSON.stringify(reviewInventory(head, headPaths), null, opts.json ? 2 : 0));
+    writeLine(process.stdout, JSON.stringify(reviewInventory(head, headPaths), null, opts.json ? 2 : 0));
     return 0;
   }
   const cache = new Map();
@@ -817,7 +830,7 @@ if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   try {
     process.exitCode = run(process.argv.slice(2));
   } catch (error) {
-    console.error(error.message);
+    writeLine(process.stderr, error.message);
     process.exitCode = 2;
   }
 }

@@ -8,7 +8,9 @@ it('shared execution owns pure policies and imports no presentation or encoding 
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(path);
-      } else if (path.endsWith('.ts')) {
+        continue;
+      }
+      if (path.endsWith('.ts')) {
         files.push(path);
       }
     }

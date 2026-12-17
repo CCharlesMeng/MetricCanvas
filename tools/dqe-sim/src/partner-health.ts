@@ -7,7 +7,10 @@ import { dqeDimensionConditions, dqeRecord } from '../../../packages/page/src/qu
 import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 
 type RecordValue = Record<string, unknown>;
-type Row = { region: string; value: number | string | null };
+interface Row {
+  region: string;
+  value: number | string | null;
+}
 const parsed = parsePage(document);
 if (!parsed.ok) {
   throw new Error('伙伴健康度 Mock 页面无效');

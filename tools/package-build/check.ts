@@ -20,8 +20,12 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'metriccanvas-pack-check-'));
 const results = [];
 
-// An object type alias keeps Object.values(entry) typed as string[].
-type ExportEntry = { types: string; default: string; svelte?: string; import?: string };
+interface ExportEntry {
+  types: string;
+  default: string;
+  svelte?: string;
+  import?: string;
+}
 interface Manifest {
   name: string;
   version: string;
@@ -100,7 +104,10 @@ try {
         entry.types.startsWith('./dist/') && entry.default.startsWith('./dist/'),
         `${name}${subpath} does not export dist`,
       );
-      for (const path of Object.values(entry)) {
+      const entryPaths = [entry.types, entry.default, entry.svelte, entry.import].filter(
+        (item): item is string => typeof item === 'string',
+      );
+      for (const path of entryPaths) {
         assert(existsSync(join(packageRoot, path)), `${name}${subpath} missing ${path}`);
       }
       const declarations = exportedNames(join(packageRoot, entry.types));
@@ -154,7 +161,9 @@ try {
         const compiled = compile(code, { filename: path, generate: 'client' });
         checkImports(compiled.js.code, path, packageRoot);
         components++;
-      } else if (name !== '@metriccanvas/embed') {
+        continue;
+      }
+      if (name !== '@metriccanvas/embed') {
         checkImports(code, path, packageRoot);
       }
     }
@@ -179,7 +188,7 @@ try {
       components,
     });
   }
-  console.log(JSON.stringify({ packages: results }, null, 2));
+  process.stdout.write(`${JSON.stringify({ packages: results }, null, 2)}\n`);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

@@ -35,12 +35,10 @@ function origin(node, ctx) {
     seen.add(current);
     const symbol = aliasTarget(ctx.checker.getSymbolAtLocation(current), ctx.checker);
     const d = symbol?.valueDeclaration;
-    if (
-      !d ||
-      !ts.isVariableDeclaration(d) ||
-      !d.initializer ||
-      !(d.parent.flags & ts.NodeFlags.Const)
-    ) {
+    if (!d || !ts.isVariableDeclaration(d) || !d.initializer) {
+      break;
+    }
+    if (!(d.parent.flags & ts.NodeFlags.Const)) {
       break;
     }
     current = ts.skipParentheses(d.initializer);
@@ -125,9 +123,10 @@ function objectCall(node, name, ctx) {
     return;
   }
   const assignment = node.parent;
+  if (!ts.isBinaryExpression(assignment) || assignment.operatorToken.kind !== S.EqualsToken) {
+    return;
+  }
   if (
-    ts.isBinaryExpression(assignment) &&
-    assignment.operatorToken.kind === S.EqualsToken &&
     ts.isPropertyAccessExpression(assignment.left) &&
     assignment.left.name.text === 'prototype'
   ) {
@@ -138,11 +137,17 @@ function objectCall(node, name, ctx) {
 function platformCall(node, name, ctx) {
   if (name === 'fetch') {
     ctx.effects.fetch(node.expression);
-  } else if (name === 'eval') {
+    return;
+  }
+  if (name === 'eval') {
     ctx.report('global-eval', node.expression);
-  } else if (DIALOGS.has(name)) {
+    return;
+  }
+  if (DIALOGS.has(name)) {
     ctx.report('native-dialog', node.expression, name);
-  } else if (TIMERS.has(name) && node.arguments.length) {
+    return;
+  }
+  if (TIMERS.has(name) && node.arguments.length) {
     const handler = node.arguments[0];
     if (ctx.checker.getTypeAtLocation(handler).flags & ts.TypeFlags.StringLike) {
       ctx.report('timer-string', handler, name);
@@ -227,6 +232,7 @@ function indirectPrototypeTarget(ref, ctx) {
       return target;
     }
   }
+  return undefined;
 }
 
 function indirectPrototypeCall(node, ctx) {
@@ -244,8 +250,10 @@ function indirectPrototypeCall(node, ctx) {
     ctx.checker.getNonNullableType(receiver),
     decl.name.text,
   );
+  if (!property?.declarations?.includes(decl)) {
+    return;
+  }
   if (
-    property?.declarations?.includes(decl) &&
     ts.isInterfaceDeclaration(owner) &&
     owner.name.text === 'Object' &&
     ctx.program.isSourceFileDefaultLibrary(decl.getSourceFile())
@@ -269,15 +277,26 @@ function standardCall(node, ctx) {
   const name = decl.name.text;
   if (owner === 'ObjectConstructor') {
     objectCall(node, name, ctx);
-  } else if (owner === 'Console' && ctx.product) {
+    return;
+  }
+  if (owner === 'Console' && ctx.product) {
     ctx.report('product-console', node.expression, name);
-  } else if (
+    return;
+  }
+  if (
     ts.isFunctionDeclaration(decl) ||
     owner === 'Window' ||
     owner === 'WindowOrWorkerGlobalScope'
   ) {
     platformCall(node, name, ctx);
   }
+}
+
+function isTopLevelScriptBinding(statement) {
+  if (ts.isFunctionDeclaration(statement)) {
+    return Boolean(statement.body);
+  }
+  return ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement);
 }
 
 function scriptBindings(source, ctx) {
@@ -292,11 +311,9 @@ function scriptBindings(source, ctx) {
       for (const d of statement.declarationList.declarations) {
         ctx.report('script-binding', d.name);
       }
-    } else if (
-      (ts.isFunctionDeclaration(statement) && statement.body) ||
-      ts.isClassDeclaration(statement) ||
-      ts.isEnumDeclaration(statement)
-    ) {
+      continue;
+    }
+    if (isTopLevelScriptBinding(statement)) {
       ctx.report('script-binding', statement.name);
     }
   }

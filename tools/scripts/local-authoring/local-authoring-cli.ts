@@ -46,12 +46,12 @@ const digest = (bytes: Uint8Array): string => createHash('sha256').update(bytes)
 async function runSnapshotOnly(args: string[]): Promise<number> {
   try {
     if (args.length === 1 && args[0] === '--help') {
-      console.log(
-        JSON.stringify({
+      process.stdout.write(
+        `${JSON.stringify({
           usage: SNAPSHOT_USAGE,
           defaultOutput: 'A unique directory in the system temporary directory',
           output: 'JSON with folder, file and sha256; input bytes are preserved without parsing',
-        }),
+        })}\n`,
       );
       return 0;
     }
@@ -70,7 +70,9 @@ async function runSnapshotOnly(args: string[]): Promise<number> {
       if (actual !== manifest.sha256) {
         throw new Error('Snapshot bytes changed after capture');
       }
-      console.log(JSON.stringify({ ok: true, folder, file: manifest.file, sha256: actual }));
+      process.stdout.write(
+        `${JSON.stringify({ ok: true, folder, file: manifest.file, sha256: actual })}\n`,
+      );
       return 0;
     }
     if ((args.length === 1 || args.length === 2) && !args[0].startsWith('--')) {
@@ -95,12 +97,12 @@ async function runSnapshotOnly(args: string[]): Promise<number> {
       );
       await chmod(target, 0o444);
       await chmod(path.join(folder, 'snapshot-manifest.txt'), 0o444);
-      console.log(JSON.stringify({ ok: true, folder, file: target, sha256 }));
+      process.stdout.write(`${JSON.stringify({ ok: true, folder, file: target, sha256 })}\n`);
       return 0;
     }
     throw new Error(SNAPSHOT_USAGE);
   } catch (error) {
-    console.error(JSON.stringify({ ok: false, message: String(error) }));
+    process.stderr.write(`${JSON.stringify({ ok: false, message: String(error) })}\n`);
     return 1;
   }
 }
@@ -111,7 +113,9 @@ function listRelativeFiles(dir: string, prefix = ''): string[] {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       out.push(...listRelativeFiles(path.join(dir, entry.name), rel));
-    } else if (entry.isFile()) {
+      continue;
+    }
+    if (entry.isFile()) {
       out.push(rel);
     }
   }
@@ -136,28 +140,30 @@ function runReadCli(args: string[]): number {
   const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const governedRoot = path.join(skillRoot, 'references', 'governed');
   if (args.length === 0 || (args.length === 1 && args[0] === '--list')) {
-    console.log(
-      JSON.stringify({ root: 'references/governed', files: listRelativeFiles(governedRoot) }),
+    process.stdout.write(
+      `${JSON.stringify({ root: 'references/governed', files: listRelativeFiles(governedRoot) })}\n`,
     );
     return 0;
   }
   if (args.length !== 1) {
-    console.error(JSON.stringify({ error: 'Usage: node cli.mjs read [<governed-key> | --list]' }));
+    process.stderr.write(
+      `${JSON.stringify({ error: 'Usage: node cli.mjs read [<governed-key> | --list]' })}\n`,
+    );
     return 2;
   }
   const target = resolveGovernedTarget(governedRoot, args[0]);
   if (!target) {
-    console.error(JSON.stringify({ error: `Unknown governed resource: ${args[0]}` }));
+    process.stderr.write(`${JSON.stringify({ error: `Unknown governed resource: ${args[0]}` })}\n`);
     return 1;
   }
   const content = readFileSync(target, 'utf8');
   const rel = path.relative(governedRoot, target).replaceAll('\\', '/');
-  console.log(
-    JSON.stringify(
+  process.stdout.write(
+    `${JSON.stringify(
       target.endsWith('.json')
         ? { file: `references/governed/${rel}`, json: JSON.parse(content) }
         : { file: `references/governed/${rel}`, content },
-    ),
+    )}\n`,
   );
   return 0;
 }
@@ -171,20 +177,22 @@ export async function inspectPageDocument(
   return core.inspectPageDocument(fileName, document, expectedLayout);
 }
 
+const HELP_COMMANDS = new Set(['--help', '-h', 'help']);
+
 export async function runLocalAuthoringCli(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
-  if (!command || command === '--help' || command === '-h' || command === 'help') {
-    console.log(JSON.stringify(CLI_HELP, null, 2));
+  if (!command || HELP_COMMANDS.has(command)) {
+    process.stdout.write(`${JSON.stringify(CLI_HELP, null, 2)}\n`);
     return 0;
   }
   if (command === '--version' && rest.length === 0) {
     const { versionPolicy } = await import('./local-authoring-cli-core');
-    console.log(
-      JSON.stringify({
+    process.stdout.write(
+      `${JSON.stringify({
         schemaVersion: versionPolicy.current,
         cli: 'metriccanvas-local-authoring',
         commands: ['knowledge', 'read', 'snapshot', ...CORE_COMMANDS].sort(),
-      }),
+      })}\n`,
     );
     return 0;
   }
@@ -201,7 +209,9 @@ export async function runLocalAuthoringCli(argv: string[]): Promise<number> {
     const core = await import('./local-authoring-cli-core');
     return core.runCoreCommand(command, rest);
   }
-  console.error(JSON.stringify({ error: `Unknown command: ${command}`, usage: CLI_HELP.usage }));
+  process.stderr.write(
+    `${JSON.stringify({ error: `Unknown command: ${command}`, usage: CLI_HELP.usage })}\n`,
+  );
   return 2;
 }
 

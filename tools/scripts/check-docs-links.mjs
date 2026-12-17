@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 
-const FENCE_RE = /^\s*(```|~~~)/;
-const MD_LINK_RE = /\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)/g;
+const FENCE_RE = /^\s*(?<marker>```|~~~)/;
+const MD_LINK_RE = /\[[^\]]*\]\((?<target>[^)#\s]+)(?:#[^)]*)?\)/g;
 const REPO_CODE_PATH_RE =
-  /`((?:packages|apps|tools|docs|contracts|pages|tests)\/[A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js|py|json|md|yaml))`/g;
-const LOCAL_SRC_FILE_RE = /`([A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js))`/g;
-const PNPM_CMD_RE = /`pnpm\s+([a-z][a-z0-9:_-]*)(?:\s|`)/g;
+  /`(?<ref>(?:packages|apps|tools|docs|contracts|pages|tests)\/[A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js|py|json|md|yaml))`/g;
+const LOCAL_SRC_FILE_RE = /`(?<ref>[A-Za-z0-9_.\-/]+\.(?:ts|svelte|mjs|js))`/g;
+const PNPM_CMD_RE = /`pnpm\s+(?<cmd>[a-z][a-z0-9:_-]*)(?:\s|`)/g;
 
 const MATERIALIZED_PREFIXES = [
   'contracts/metriccanvas/page/reference/',
@@ -59,9 +59,9 @@ function nextFence(current, line) {
     return { inFence: current !== null, marker: current, toggled: false };
   }
   if (current === null) {
-    return { inFence: true, marker: match[1], toggled: true };
+    return { inFence: true, marker: match.groups.marker, toggled: true };
   }
-  if (current === match[1]) {
+  if (current === match.groups.marker) {
     return { inFence: false, marker: null, toggled: true };
   }
   return { inFence: true, marker: current, toggled: false };
@@ -97,7 +97,7 @@ export function findBrokenLinkViolations(filePath, content, root) {
     }
 
     for (const match of line.matchAll(MD_LINK_RE)) {
-      const target = match[1].trim();
+      const target = match.groups.target.trim();
       if (shouldSkipLinkTarget(target)) {
         continue;
       }
@@ -132,7 +132,7 @@ function checkColocatedFileRefs({ docPath, docDir, root }, line, lineNumber, vio
   }
   const isBullet = BULLET_LINE_RE.test(line);
   for (const match of line.matchAll(LOCAL_SRC_FILE_RE)) {
-    const ref = match[1];
+    const ref = match.groups.ref;
     if (isTemplatePath(ref) || ref.startsWith('packages/') || ref.startsWith('apps/')) {
       continue;
     }
@@ -169,7 +169,7 @@ export function findStaleSourcePathViolations(filePath, content, root) {
     }
 
     for (const match of line.matchAll(REPO_CODE_PATH_RE)) {
-      const ref = match[1];
+      const ref = match.groups.ref;
       if (isTemplatePath(ref) || isMaterializedRepoPath(ref)) {
         continue;
       }
@@ -215,7 +215,7 @@ export function findUnknownCommandViolations(filePath, content, validScripts) {
     }
 
     for (const match of line.matchAll(PNPM_CMD_RE)) {
-      const cmd = match[1];
+      const cmd = match.groups.cmd;
       if (PNPM_BUILTINS.has(cmd) || validScripts.has(cmd)) {
         continue;
       }

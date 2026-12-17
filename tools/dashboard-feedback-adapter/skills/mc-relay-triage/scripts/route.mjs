@@ -134,7 +134,8 @@ function gaps(r, audit, compare) {
   const observation = audit.timeline.find((o) => o.idx === r.idx);
   if (!observation) {
     missing.push('有效工具序号');
-  } else if (!compatible(r.probe, observation.tool)) {
+  }
+  if (observation && !compatible(r.probe, observation.tool)) {
     missing.push('与验证方式对应的工具记录');
   }
   if (r.refs.filter(known).length < 2) {

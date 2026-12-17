@@ -177,7 +177,8 @@ describe('standalone deterministic authoring program', (): void => {
     expect(rejected.status).toBe('error');
     expect(rejected.diagnostics).toEqual(rejected.data.issues);
     expect(JSON.stringify(vector)).toBe(before);
-  }, 20_000); // Four cold standalone processes need a shared budget on constrained CI runners.
+    // Four cold standalone processes need a shared budget on constrained CI runners.
+  }, 20_000);
 
   it.each(SELF_TESTS)('ships executable fixed self-test $operation', (test): void => {
     expect(invoke(test.operation, test.input).status).toBe(test.expectedStatus);

@@ -176,13 +176,9 @@ function usage(node, ctx) {
   }
 }
 
-function manifest(directory, ctx) {
-  if (ctx.manifests.has(directory)) {
-    return ctx.manifests.get(directory);
-  }
+function resolveManifest(directory, ctx) {
   const path = join(directory, 'package.json');
   const text = ts.sys.readFile(path);
-  let item;
   if (text !== undefined) {
     const data = JSON.parse(text);
     const groups = [
@@ -191,14 +187,23 @@ function manifest(directory, ctx) {
       data.peerDependencies,
       data.optionalDependencies,
     ];
-    item = {
+    return {
       name: data.name,
       development: new Set(Object.keys(data.devDependencies ?? {})),
       dependencies: new Set(groups.flatMap((group) => Object.keys(group ?? {}))),
     };
-  } else if (directory !== ctx.root && dirname(directory) !== directory) {
-    item = manifest(dirname(directory), ctx);
   }
+  if (directory !== ctx.root && dirname(directory) !== directory) {
+    return manifest(dirname(directory), ctx);
+  }
+  return undefined;
+}
+
+function manifest(directory, ctx) {
+  if (ctx.manifests.has(directory)) {
+    return ctx.manifests.get(directory);
+  }
+  const item = resolveManifest(directory, ctx);
   ctx.manifests.set(directory, item);
   return item;
 }
@@ -243,7 +248,9 @@ function dynamicDependency(node, ctx) {
   const fn = node.expression;
   if (fn.kind === ts.SyntaxKind.ImportKeyword) {
     dependency(node.arguments[0], ctx);
-  } else if (ts.isIdentifier(fn) && fn.text === 'require') {
+    return;
+  }
+  if (ts.isIdentifier(fn) && fn.text === 'require') {
     const symbol = ctx.checker.getSymbolAtLocation(fn);
     if (symbol?.valueDeclaration?.getSourceFile().isDeclarationFile) {
       dependency(node.arguments[0], ctx);

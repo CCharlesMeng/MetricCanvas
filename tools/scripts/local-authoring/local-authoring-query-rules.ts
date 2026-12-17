@@ -12,6 +12,10 @@ export function rulesForOwners(model: QueryKnowledge, owners: string[]): QueryRe
     .map((rule): { id: string; description: string } => ({ id: `rule:${rule.id}`, description: rule.description }));
 }
 
+function isDefinedString(owner?: string): owner is string {
+  return Boolean(owner);
+}
+
 export function componentSchemaOwner(model: QueryKnowledge, type: string): string | undefined {
   // Resolve through the component slot. Unrelated definitions can use the same
   // discriminator (for example a pie legend also has type:"table").
@@ -20,8 +24,9 @@ export function componentSchemaOwner(model: QueryKnowledge, type: string): strin
   const branches = Array.isArray(slot) ? [] : slot?.oneOf ?? [];
   return branches
     .map((branch: { $ref?: string }): string | undefined => branch.$ref?.replace(/^#\/definitions\//, ''))
+    .filter(isDefinedString)
     .find(
-      (owner: string | undefined): boolean | '' | undefined => owner && definitions[owner]?.properties?.type?.const === type,
+      (owner: string): boolean => definitions[owner]?.properties?.type?.const === type,
     );
 }
 

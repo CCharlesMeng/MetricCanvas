@@ -354,7 +354,8 @@ describe('local-authoring-tools', (): void => {
       const content = encodeKnowledge(model);
       const envelope: { data: string } = JSON.parse(content);
       const compressed = Buffer.from(envelope.data, 'base64');
-      expect(compressed[9]).toBe(255); // RFC 1952 OS=unknown; Darwin=19 and Unix=3 must not leak into artifact hashes.
+      // RFC 1952 OS=unknown; Darwin=19 and Unix=3 must not leak into artifact hashes.
+      expect(compressed[9]).toBe(255);
       expect(compressed.readUInt32LE(4)).toBe(0);
       for (const os of [3, 19, 255]) {
         const legacy = Buffer.from(compressed);
@@ -815,11 +816,11 @@ describe('local-authoring-row-expansion', (): void => {
       };
     };
   }
-  type MutableCustomerPage = {
+  interface MutableCustomerPage {
     id: string;
     dataSources: { customers: MutableCustomerSource };
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
-  };
+  }
   interface AnalysisEntry {
     use: { field: string; recordListField?: string; path: string };
     fieldContract: unknown;

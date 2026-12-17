@@ -99,10 +99,7 @@ export function localNames(ast, additionalBindings) {
   return names;
 }
 
-function compare(left, right, operator, ctx) {
-  if (literal(left) && !literal(right)) {
-    ctx.report('literal-first', left.getStart(ctx.ast));
-  }
+function reportNanOrSelfComparison(left, right, operator, ctx) {
   if (nan(left) || nan(right)) {
     const target = nan(left) ? left : right;
     ctx.localNames ??= localNames(ctx.ast);
@@ -110,9 +107,18 @@ function compare(left, right, operator, ctx) {
     if (!ctx.localNames.has(name)) {
       ctx.report('nan-comparison', target.getStart(ctx.ast));
     }
-  } else if (ts.isIdentifier(left) && ts.isIdentifier(right) && left.text === right.text) {
+    return;
+  }
+  if (ts.isIdentifier(left) && ts.isIdentifier(right) && left.text === right.text) {
     ctx.report('self-comparison', operator.getStart(ctx.ast));
   }
+}
+
+function compare(left, right, operator, ctx) {
+  if (literal(left) && !literal(right)) {
+    ctx.report('literal-first', left.getStart(ctx.ast));
+  }
+  reportNanOrSelfComparison(left, right, operator, ctx);
   if (EQUAL.has(operator.kind) && (fractional(left) || fractional(right))) {
     ctx.report('float-equality', operator.getStart(ctx.ast));
   }
@@ -242,9 +248,13 @@ function binary(node, ctx) {
   const op = node.operatorToken;
   if (RELATIONS.has(op.kind)) {
     compare(left, right, op, ctx);
-  } else if (op.kind === S.PlusToken) {
+    return;
+  }
+  if (op.kind === S.PlusToken) {
     concat(left, right, op, ctx);
-  } else if (
+    return;
+  }
+  if (
     op.kind === S.AmpersandAmpersandToken &&
     ts.isIdentifier(left) &&
     ts.isPropertyAccessExpression(right)
@@ -290,8 +300,11 @@ export function expressionReview(node, ctx) {
   if (ts.isBinaryExpression(node)) {
     binary(node, ctx);
     grouping(node, ctx);
-  } else if (ts.isConditionalExpression(node)) {
+    return;
+  }
+  if (ts.isConditionalExpression(node)) {
     indirectTernary(node, ctx);
+    return;
   }
   if (ts.isForOfStatement(node) && !node.awaitModifier) {
     const iterable = ts.skipParentheses(node.expression);
@@ -322,6 +335,7 @@ function basicKind(type) {
   if (type.flags & F.NumberLike) {
     return 'number';
   }
+  return undefined;
 }
 
 function sameProperty(left, right, checker) {
@@ -374,7 +388,9 @@ function typedBinary(node, ctx) {
     if (type.isUnion() && type.types.some((item) => item.flags & F.Nullable)) {
       ctx.report('nullable-or', node.operatorToken);
     }
-  } else if (node.operatorToken.kind === S.PlusToken) {
+    return;
+  }
+  if (node.operatorToken.kind === S.PlusToken) {
     const a = basicKind(ctx.checker.getTypeAtLocation(node.left));
     const b = basicKind(ctx.checker.getTypeAtLocation(node.right));
     if (a && b && a !== b) {
@@ -392,6 +408,7 @@ function standard(symbol, ctx) {
   ) {
     return symbol.name;
   }
+  return undefined;
 }
 
 function conversion(node, ctx) {

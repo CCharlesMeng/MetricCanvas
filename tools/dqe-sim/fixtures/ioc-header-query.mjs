@@ -73,6 +73,13 @@ function scopeResult(item, { time, dims }) {
     ['ioc_header_count'],
   );
 }
+function isValidPeriodRange(pattern, time) {
+  if (!pattern || !pattern.test(time.start) || !pattern.test(time.end)) {
+    return false;
+  }
+  return time.start <= time.end;
+}
+
 /** Existing period-page demo: echo its two declared queries using the applied day/year grain. */
 function periodFilterFixture(item) {
   if (
@@ -90,7 +97,7 @@ function periodFilterFixture(item) {
   } else {
     pattern = undefined;
   }
-  if (!pattern || !pattern.test(time.start) || !pattern.test(time.end) || time.start > time.end) {
+  if (!isValidPeriodRange(pattern, time)) {
     return undefined;
   }
   if (item.filter.dims?.length || item.filter.metrics?.length) {

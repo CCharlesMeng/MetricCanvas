@@ -74,7 +74,7 @@ const cases = scenarios.map(([task, topics, modules]): RetrievalCase => {
     topics,
     baselineBytes: before,
     proposedRouteBytes: after,
-    reduction: 1 - after / before,
+    reduction: 1 - (after / before),
   };
 });
 process.stdout.write(

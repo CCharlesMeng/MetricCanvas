@@ -14,7 +14,7 @@ let playground: ChildProcess | undefined;
 let stopping = false;
 
 server.listen(port, host, (): void => {
-  console.log(`DQE Sim 已就绪:${endpoint}`);
+  process.stdout.write(`DQE Sim 已就绪:${endpoint}\n`);
   const invocation = playgroundInvocation();
   playground = spawn(invocation.command, invocation.args, {
     stdio: 'inherit',
@@ -22,14 +22,14 @@ server.listen(port, host, (): void => {
     env: process.env,
   });
   playground.once('error', (error): void => {
-    console.error(`页面试验场启动失败:${error.message}`);
+    process.stderr.write(`页面试验场启动失败:${error.message}\n`);
     shutdown('SIGTERM', 1);
   });
   playground.once('exit', (code, signal): void => {
     if (stopping) {
       return;
     }
-    console.log(`页面试验场已退出:${signal ?? code ?? 'unknown'}`);
+    process.stdout.write(`页面试验场已退出:${signal ?? code ?? 'unknown'}\n`);
     shutdown('SIGTERM', code ?? 1);
   });
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Throwaway multi-selection / hierarchical candidate panel, not a public UI API.
   import { popoverPosition, observePopover } from '../../../packages/ui/src/shared/popover';
-  let {
+  const {
     label,
     options,
     value,
@@ -41,6 +41,7 @@
     if (open) {
       return observePopover(trigger, place);
     }
+    return undefined;
   });
   $effect((): void => {
     if (disabled && open) {

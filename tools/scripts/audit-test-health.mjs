@@ -65,7 +65,9 @@ function walkFiles(cwd, relativeDir, predicate) {
     const rel = normalizePath(join(relativeDir, entry.name));
     if (entry.isDirectory()) {
       results.push(...walkFiles(cwd, rel, predicate));
-    } else if (entry.isFile() && predicate(rel)) {
+      continue;
+    }
+    if (entry.isFile() && predicate(rel)) {
       results.push(rel);
     }
   }
@@ -179,7 +181,7 @@ export function formatAuditSummary(audit) {
 function main(argv = process.argv.slice(2)) {
   const cwd = process.cwd();
   const audit = buildTestHealthAudit(cwd);
-  console.log(formatAuditSummary(audit));
+  process.stdout.write(`${formatAuditSummary(audit)}\n`);
   if (argv.includes('--write-ledger')) {
     const ledgerPath = resolve(cwd, LEDGER_PATH);
     const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8'));
@@ -190,7 +192,7 @@ function main(argv = process.argv.slice(2)) {
       snapshot: audit.snapshot,
     };
     writeFileSync(ledgerPath, `${JSON.stringify(updated, null, 2)}\n`);
-    console.log(`Updated ${LEDGER_PATH} at ${updated.lastAuditCommit}.`);
+    process.stdout.write(`Updated ${LEDGER_PATH} at ${updated.lastAuditCommit}.\n`);
   }
 }
 

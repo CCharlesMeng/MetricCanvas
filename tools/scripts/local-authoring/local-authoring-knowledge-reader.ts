@@ -22,10 +22,16 @@ const HELP = {
     'list --module id',
     'show --topic id [--topic id] [--pointer schema-pointer]',
   ],
-  output:
-    'JSON; find <=1024 bytes, new show <=2048 bytes, resolve <=8192 bytes; complete describes this selected view only; coverage is registered scope, never task acceptance; follow next and required dependencies',
-  continuation:
-    'If next is returned, repeat the same command and arguments with --cursor <next>; --next <next> is an equivalent alias. Use only one cursor option. A changed input or selection invalidates the cursor.',
+  output: [
+    'JSON; find <=1024 bytes, new show <=2048 bytes, resolve <=8192 bytes;',
+    'complete describes this selected view only; coverage is registered scope, never task acceptance;',
+    'follow next and required dependencies',
+  ].join(' '),
+  continuation: [
+    'If next is returned, repeat the same command and arguments with --cursor <next>;',
+    '--next <next> is an equivalent alias. Use only one cursor option.',
+    'A changed input or selection invalidates the cursor.',
+  ].join(' '),
   sideEffects: 'read-only; examples and protocol data remain inside the installed Skill',
   compatibility:
     'list and topic/pointer show retain their legacy output; normal authoring uses find and facet show',

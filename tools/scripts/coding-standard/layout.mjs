@@ -185,7 +185,9 @@ function parens(begin, end, ctx) {
   }
   if (open < begin - 1 && ctx.text[open] === '(') {
     ctx.report('parenthesis-space', open);
-  } else if (close > end && ctx.text[close] === ')') {
+    return;
+  }
+  if (close > end && ctx.text[close] === ')') {
     ctx.report('parenthesis-space', end);
   }
 }
@@ -225,9 +227,15 @@ function control(node, ctx) {
     if (ts.isBlock(node.thenStatement)) {
       joined(node.thenStatement, other, ctx);
     }
-  } else if (ts.isIterationStatement(node, false) && !ts.isBlock(node.statement)) {
-    ctx.report('control-braces', node.statement.getStart(ctx.ast));
-  } else if (ts.isCatchClause(node)) {
+    return;
+  }
+  if (ts.isIterationStatement(node, false)) {
+    if (!ts.isBlock(node.statement)) {
+      ctx.report('control-braces', node.statement.getStart(ctx.ast));
+    }
+    return;
+  }
+  if (ts.isCatchClause(node)) {
     joined(node.parent.tryBlock, node, ctx);
   }
 }
@@ -342,7 +350,9 @@ function functionNameSpace(node, ctx) {
     if (/(?:>|\?\.)[ \t]+$/.test(gap)) {
       ctx.report('call-name-space', open);
     }
-  } else if (/^[ \t]+$/.test(gap)) {
+    return;
+  }
+  if (/^[ \t]+$/.test(gap)) {
     ctx.report('call-name-space', open);
   }
 }
@@ -366,7 +376,9 @@ function arraySpace(node, items, ctx) {
   const last = items.end;
   if (/^[ \t]+$/.test(ctx.text.slice(open + 1, first))) {
     ctx.report('array-inner-space', open);
-  } else if (/^[ \t]+$/.test(ctx.text.slice(last, close))) {
+    return;
+  }
+  if (/^[ \t]+$/.test(ctx.text.slice(last, close))) {
     ctx.report('array-inner-space', close);
   }
 }
@@ -382,9 +394,13 @@ function listSpacing(node, items, ctx) {
   if (node.arguments || node.parameters) {
     functionNameSpace(node, ctx);
     methodBreak(node, ctx);
-  } else if (ts.isArrayLiteralExpression(node)) {
+    return;
+  }
+  if (ts.isArrayLiteralExpression(node)) {
     arraySpace(node, items, ctx);
-  } else if (ts.isObjectLiteralExpression(node)) {
+    return;
+  }
+  if (ts.isObjectLiteralExpression(node)) {
     const parent = node.parent;
     if (
       (ts.isReturnStatement(parent) || ts.isThrowStatement(parent)) &&
@@ -425,12 +441,10 @@ function trailingComma(node, items, ctx) {
   if ((ts.isSpreadElement(last) || ts.isSpreadAssignment(last)) && ts.isAssignmentTarget(node)) {
     return;
   }
-  if (
-    items.hasTrailingComma ||
-    last.dotDotDotToken ||
-    ts.isRestTypeNode(last) ||
-    ts.isOmittedExpression(last)
-  ) {
+  if (items.hasTrailingComma || last.dotDotDotToken) {
+    return;
+  }
+  if (ts.isRestTypeNode(last) || ts.isOmittedExpression(last)) {
     return;
   }
   // 函数签名可含返回类型和实现体，只检查参数列表紧接的右括号。
@@ -449,13 +463,10 @@ function property(node, ctx) {
   if (ts.isStringLiteral(key) && ts.isIdentifierText(key.text, ts.ScriptTarget.Latest)) {
     ctx.report('property-quotes', key.getStart(ctx.ast));
   }
-  if (
-    ts.isIdentifier(key) &&
-    key.text !== '__proto__' &&
-    ts.isIdentifier(node.initializer) &&
-    key.text === node.initializer.text
-  ) {
-    ctx.report('property-shorthand', key.getStart(ctx.ast));
+  if (ts.isIdentifier(key) && key.text !== '__proto__' && ts.isIdentifier(node.initializer)) {
+    if (key.text === node.initializer.text) {
+      ctx.report('property-shorthand', key.getStart(ctx.ast));
+    }
   }
 }
 
@@ -500,17 +511,19 @@ function types(node, ctx) {
   }
 }
 
+function isComplexElementType(t) {
+  if (ts.isUnionTypeNode(t) || ts.isIntersectionTypeNode(t)) {
+    return true;
+  }
+  return ts.isFunctionTypeNode(t) || ts.isTypeLiteralNode(t);
+}
+
 function complexArray(node, ctx) {
   let t = node.elementType;
   while (ts.isParenthesizedTypeNode(t)) {
     t = t.type;
   }
-  if (
-    ts.isUnionTypeNode(t) ||
-    ts.isIntersectionTypeNode(t) ||
-    ts.isFunctionTypeNode(t) ||
-    ts.isTypeLiteralNode(t)
-  ) {
+  if (isComplexElementType(t)) {
     ctx.report('complex-array', node.getStart(ctx.ast));
   }
 }
@@ -529,19 +542,27 @@ function regexp(node, ctx) {
   let firstGroup;
   let references = 0;
   for (let i = 1; i < raw.length; i++) {
-    const char = raw[i];
-    if (char === '\\') {
+    const ch = raw[i];
+    if (ch === '\\') {
       if (!inClass && /[1-9]/.test(raw[i + 1])) {
         references++;
       }
       i++;
-    } else if (char === '[') {
+      continue;
+    }
+    if (ch === '[') {
       inClass = true;
-    } else if (char === ']') {
+      continue;
+    }
+    if (ch === ']') {
       inClass = false;
-    } else if (!inClass && regexGroup(raw, i)) {
+      continue;
+    }
+    if (!inClass && regexGroup(raw, i)) {
       firstGroup ??= i;
-    } else if (!inClass && raw.startsWith('  ', i)) {
+      continue;
+    }
+    if (!inClass && raw.startsWith('  ', i)) {
       ctx.report('regex-space', start + i);
       i += /^ +/.exec(raw.slice(i))[0].length - 1;
     }
@@ -632,7 +653,9 @@ function statementEnd(node, declaration, ctx) {
     ) {
       ctx.report('separator-before-space', end);
     }
-  } else if (!(declaration && node.parent === ctx.ast)) {
+    return;
+  }
+  if (!(declaration && node.parent === ctx.ast)) {
     ctx.report('explicit-semicolon', end);
   }
 }
@@ -716,6 +739,13 @@ function lineReview(ctx) {
   }
 }
 
+function isMaskedLiteral(node) {
+  if (ts.isStringLiteralLike(node) || ts.isRegularExpressionLiteral(node)) {
+    return true;
+  }
+  return ts.isTemplateLiteralToken(node) || ts.isJsxText(node);
+}
+
 export function createReview(ast, directiveCovered, declaration, report) {
   const starts = ast.getLineStarts();
   const ctx = {
@@ -747,12 +777,7 @@ export function createReview(ast, directiveCovered, declaration, report) {
       if (terminated.has(node.kind)) {
         statementEnd(node, declaration, ctx);
       }
-      if (
-        ts.isStringLiteralLike(node) ||
-        ts.isRegularExpressionLiteral(node) ||
-        ts.isTemplateLiteralToken(node) ||
-        ts.isJsxText(node)
-      ) {
+      if (isMaskedLiteral(node)) {
         ctx.literals.push([node.getStart(ast), node.end]);
       }
     },

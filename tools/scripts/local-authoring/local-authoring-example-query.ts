@@ -152,7 +152,7 @@ function exampleCard(entry: KnowledgeExample): QueryResult {
   };
 }
 
-function titleMatchCount(entry: KnowledgeExample, query: string | undefined): number {
+function titleMatchCount(entry: KnowledgeExample, query?: string): number {
   const words = (query ?? '').toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const title = entry.title.toLocaleLowerCase();
   return words.filter((word): boolean => title.includes(word)).length;
@@ -169,7 +169,7 @@ export function findExamples(model: QueryKnowledge, options: KnowledgeQuery): Qu
   return { kind: 'example', items: items.map(exampleCard) };
 }
 
-function entryFor(model: QueryKnowledge, id: string | undefined): KnowledgeExample {
+function entryFor(model: QueryKnowledge, id?: string): KnowledgeExample {
   const entry = model.examples?.find((candidate): boolean => candidate.id === id);
   if (!entry) {
     throw new TypeError(`Unknown example: ${String(id)}`);

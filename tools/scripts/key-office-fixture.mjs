@@ -20,8 +20,8 @@ const target = resolve(root, 'packages/embed/tests/fixtures/key-office-filter.mj
 // esbuild hoists the three module-level constant arrays to var during bundling.
 // Restore only these known immutable bindings. Other declarations stay visible to R10.
 const fixture = result.outputFiles[0].text.replace(
-  /^var (IOC_KEY_OFFICE_FILTER_IDS|offices|priorityOffices) = \[/gm,
-  'const $1 = [',
+  /^var (?<name>IOC_KEY_OFFICE_FILTER_IDS|offices|priorityOffices) = \[/gm,
+  'const $<name> = [',
 );
 // Match the checked-in fixture, including quoted Unicode keys emitted as ASCII escapes.
 const quoted = fixture.replace(

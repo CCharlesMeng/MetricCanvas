@@ -37,7 +37,7 @@ const LOCAL_MCP_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
     /精确 Schema 字典分片（`topic: "schemas"`，通过 `data\.json` 读取，覆盖全部嵌套属性与工具入参）/g,
     '精确 Schema 字典分片（`schemas/*.json`，直接按路径读取，覆盖全部页面嵌套属性）',
   ],
-  [/`content\.read\(topic="schemas",\s*key="([^"]+)"\)`/g, '`schemas/$1.json`'],
+  [/`content\.read\(topic="schemas",\s*key="(?<key>[^"]+)"\)`/g, '`schemas/$<key>.json`'],
   [/通过 `content\.read` 读取/g, '直接读取 `examples/` 下'],
   [
     /，以及 `dataSource\.build` \/ `results\.normalize\.v2` 接数路径/g,
@@ -49,7 +49,13 @@ const LOCAL_MCP_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   ],
   [/`dataSource\.build` 与 `page\.validate` 均硬拦/g, '本地校验器均硬拦'],
   [
-    /1\.\s*\*\*自由 DQE（推荐）\*\*：`dataSource\.build` 产出零 `initial` 的 `data\.sources` 与 `tableHints`，交 `page\.bind` 合并。\n2\.\s*\*\*标准 `DataContext`\*\*：构造 `PageBuildSpec` 走 `query\.prepare` → 查数 → `results\.normalize\.v2` → `page\.bind`。/g,
+    new RegExp(
+      [
+        '1\\.\\s*\\*\\*自由 DQE（推荐）\\*\\*：`dataSource\\.build` 产出零 `initial` 的 `data\\.sources` 与 `tableHints`，交 `page\\.bind` 合并。\\n',
+        '2\\.\\s*\\*\\*标准 `DataContext`\\*\\*：构造 `PageBuildSpec` 走 `query\\.prepare` → 查数 → `results\\.normalize\\.v2` → `page\\.bind`。',
+      ].join(''),
+      'g',
+    ),
     '1. **自由 DQE**：按实际查询结果编写平铺 `fields`（含 `queryField`）与 `source.query`，写回后运行本地校验器。\n2. **已有指标说明或数据上下文**：按 `references/data-analysis.md` 扫描核对映射与绑定后写回页面。',
   ],
   [
@@ -78,7 +84,9 @@ async function listFiles(dir: string, prefix = ''): Promise<string[]> {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       files.push(...(await listFiles(path.join(dir, entry.name), rel)));
-    } else if (entry.isFile()) {
+      continue;
+    }
+    if (entry.isFile()) {
       files.push(rel);
     }
   }

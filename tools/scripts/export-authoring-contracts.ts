@@ -49,11 +49,11 @@ const interfaceOutputs = await buildInterfaceOutputs();
 
 if (verifyAll) {
   await materializeAndVerify(productOutputs, authoringOutputs, interfaceOutputs);
-  console.log(
-    [
+  process.stdout.write(
+    `${[
       `verified authoring contracts, locks and MC coverage (${productOutputs.size} product,`,
       `${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`,
-    ].join(' '),
+    ].join(' ')}\n`,
   );
 } else if (process.argv.includes('--mc-coverage')) {
   await mcContentOutputs(repoRoot, {
@@ -61,7 +61,7 @@ if (verifyAll) {
     authoring: authoringOutputs,
     lock: buildContractLock(productOutputs, authoringOutputs),
   });
-  console.log('MC source coverage current');
+  process.stdout.write('MC source coverage current\n');
 } else if (checkOnly) {
   await assertCurrent(productOutputs, authoringOutputs, interfaceOutputs);
 } else {
@@ -69,10 +69,9 @@ if (verifyAll) {
 }
 
 if (!process.argv.includes('--mc-coverage') && !verifyAll) {
-  console.log(
-    checkOnly
-      ? `authoring contract export current (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`
-      : `exported authoring contracts (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)`,
+  const modeLabel = checkOnly ? 'authoring contract export current' : 'exported authoring contracts';
+  process.stdout.write(
+    `${modeLabel} (${productOutputs.size} product, ${authoringOutputs.size} authoring, ${interfaceOutputs.size} interface files)\n`,
   );
 }
 

@@ -25,7 +25,7 @@ import { TAILWIND_BASIS, resolveUtility } from './tailwind-theme';
  */
 export const ARTIFACT_VERSION = '1.1.2';
 
-export type DesignFactNode = {
+export interface DesignFactNode {
   /** 文件内唯一引用键:有 `data-node-id` 时用它,否则用文档序 `@n`(此类节点不可作 `design_fact_source`) */
   ref: string;
   /** `data-node-name`,PATTARN-STYLE-4 要求的节点锚点;没有该属性时为 null */
@@ -52,7 +52,7 @@ export type DesignFactNode = {
   textLeaf?: true;
   /** `img@src` / `[background-image:url(...)]` 引用到的资源路径 */
   assetRefs?: string[];
-};
+}
 
 /**
  * 计算层 utility 按 Tailwind 默认主题解出来的值。
@@ -60,7 +60,7 @@ export type DesignFactNode = {
  * 这些值**不是设计稿里读到的**,所以单列在这里,不进 `nodes[].literals`。
  * 按节点查:拿 `nodes[].computed` 里的 token 到 `resolved` / `unresolved` 里查即得。
  */
-export type ThemeResolution = {
+export interface ThemeResolution {
   basis: typeof TAILWIND_BASIS;
   resolved: Record<
     string,
@@ -69,18 +69,18 @@ export type ThemeResolution = {
   unresolved: Record<string, { occurrences: number; family: string; reason: string }>;
   /** 已解声明的取值闭集:CSS 属性 → 值 → 出现次数。R3 那类"闭集只有 400/500"的判据直接读这里 */
   byProperty: Record<string, Record<string, number>>;
-};
+}
 
-export type ParseWarning = {
+export interface ParseWarning {
   code: string;
   /** 出问题的 token 原样 */
   token: string;
   nodeRef: string;
   /** 开标签的源文本原样切片,让被截断的字面量在 JSON 里仍然可读 */
   tagSource: string;
-};
+}
 
-export type DesignFactArtifact = {
+export interface DesignFactArtifact {
   artifact: 'design-facts';
   artifactVersion: string;
   generator: {
@@ -125,29 +125,50 @@ export type DesignFactArtifact = {
   /** nodeName → ref[]。名字不唯一(如 `text` 出现数百次),所以是数组 */
   nodeNameIndex: Record<string, string[]>;
   nodes: DesignFactNode[];
-};
+}
 
 const READING_NOTES: Record<string, string> = {
-  layer:
-    '分层判据只有一条,且是机械的:值有没有写在类名里。写了进 literals,没写进 computed。computed 里的 token(flex / justify-between / w-full 等)是「读不到具体值」的标记,不是值本身。其中一部分能按 Tailwind 默认主题解出定值(如 font-normal 是 400),那些解在 themeResolution 里单列——那是 Tailwind 的值,不是设计稿的值,所以不在 literals 里。',
+  layer: [
+    '分层判据只有一条,且是机械的:值有没有写在类名里。写了进 literals,没写进 computed。',
+    'computed 里的 token(flex / justify-between / w-full 等)是「读不到具体值」的标记,不是值本身。',
+    '其中一部分能按 Tailwind 默认主题解出定值(如 font-normal 是 400),那些解在 themeResolution 里单列',
+    '——那是 Tailwind 的值,不是设计稿的值,所以不在 literals 里。',
+  ].join(''),
   'literals[].raw':
     '源文件 token 的原样切片,HTML 实体未解码。这是可 rg 复现的那一环;要复现就检索它,不要检索 value。',
   'literals[].value':
     '解码后的 CSS 值:HTML 实体已还原,Tailwind 的 `_` 已还原为空格(url() 内部除外,否则资源名会被改坏)。',
-  'literals[].category':
-    'form 为 arbitrary-value 时是归并桶(size/position/color/fontSize/lineHeight/radius/opacity/background/other);form 为 arbitrary-property 时等于 CSS 属性名本身,不再归并。要按属性精确统计请用 stats.literalsByProperty。',
-  fontMeasured:
-    '标在文本叶节点(tag 为 span、有直接文本、无元素子节点)的 w / h 字面量上。Figma 给每个文本 span 都写了这串字在设计稿字体栈(HarmonyOS Sans SC)下的实测盒宽高——它是测量结果,不是排版意图,运行时字体不同就永远对不上。消费方应把它过滤掉;同一节点上的 text-[Npx] 与 leading-[Npx] 是排版设置,不带此标记,可以照用。',
-  citation:
-    'PATTERN-STYLE-4 的 design_fact_source 三件套 = source.path + nodes[].nodeName + literals[].raw。nodeName 为 null 的节点(body 与三层画布外壳)没有锚点,不能作来源;nodeName 重名时(text / row 1 / graph 等)用 nodeId 或 namePath 消歧。',
+  'literals[].category': [
+    'form 为 arbitrary-value 时是归并桶(size/position/color/fontSize/lineHeight/radius/opacity/background/other);',
+    'form 为 arbitrary-property 时等于 CSS 属性名本身,不再归并。要按属性精确统计请用 stats.literalsByProperty。',
+  ].join(''),
+  fontMeasured: [
+    '标在文本叶节点(tag 为 span、有直接文本、无元素子节点)的 w / h 字面量上。',
+    'Figma 给每个文本 span 都写了这串字在设计稿字体栈(HarmonyOS Sans SC)下的实测盒宽高——',
+    '它是测量结果,不是排版意图,运行时字体不同就永远对不上。消费方应把它过滤掉;',
+    '同一节点上的 text-[Npx] 与 leading-[Npx] 是排版设置,不带此标记,可以照用。',
+  ].join(''),
+  citation: [
+    'PATTERN-STYLE-4 的 design_fact_source 三件套 = source.path + nodes[].nodeName + literals[].raw。',
+    'nodeName 为 null 的节点(body 与三层画布外壳)没有锚点,不能作来源;',
+    'nodeName 重名时(text / row 1 / graph 等)用 nodeId 或 namePath 消歧。',
+  ].join(''),
   'missing assets':
     '稿内引用的 assets/ 目录整体不存在,assetReferences 里的路径无一命中。任何依赖图形本身的结论(图标形状、地图底图、分隔线画法、装饰件)都没有来源,只登记引用,不做还原。',
   'not extracted':
     '设计稿有 0 个 <style> 块、0 张外链样式表、0 个 style= 属性,CSS 规则确为 0,全部规则由 Tailwind CDN 在运行时生成。因此本产物只覆盖类名里的字面量。',
-  themeResolution:
-    '计算层 utility 按 Tailwind 默认主题解出来的值,单列在 themeResolution,**不是设计稿里读到的**——所以它不在 literals 里,别把两者混为一谈。按节点查:拿 nodes[].computed 里的 token 到 themeResolution.resolved / unresolved 里查。只解取值固定、且该值就是要比的那个量的 utility;凡是由布局算法分配尺寸与间距的(flex / flex-col / justify-between / items-* / block / inline-block / absolute / relative)一律不解,留在计算层,理由逐条记在 unresolved[].reason。themeResolution.byProperty 给出已解声明的取值闭集与次数。',
-  staleness:
-    '过期检测比对 source.sha256(设计稿原始字节的 sha256)与 artifactVersion(抽取语义版本)。设计稿变了、或抽取器语义变了而产物没重生成,pnpm design:facts:check 与 tools/design-facts 的测试都会失败;设计稿不在本机时哈希那条跳过,版本那条仍然生效。',
+  themeResolution: [
+    '计算层 utility 按 Tailwind 默认主题解出来的值,单列在 themeResolution,**不是设计稿里读到的**——',
+    '所以它不在 literals 里,别把两者混为一谈。按节点查:拿 nodes[].computed 里的 token 到 themeResolution.resolved / unresolved 里查。',
+    '只解取值固定、且该值就是要比的那个量的 utility;',
+    '凡是由布局算法分配尺寸与间距的(flex / flex-col / justify-between / items-* / block / inline-block / absolute / relative)',
+    '一律不解,留在计算层,理由逐条记在 unresolved[].reason。themeResolution.byProperty 给出已解声明的取值闭集与次数。',
+  ].join(''),
+  staleness: [
+    '过期检测比对 source.sha256(设计稿原始字节的 sha256)与 artifactVersion(抽取语义版本)。',
+    '设计稿变了、或抽取器语义变了而产物没重生成,pnpm design:facts:check 与 tools/design-facts 的测试都会失败;',
+    '设计稿不在本机时哈希那条跳过,版本那条仍然生效。',
+  ].join(''),
   'children reconstruction':
     '产物只存向上的 parentRef / path,不存 children。子节点按 parentRef 反查即得,nodes 保持文档序,同父节点的 siblingIndex 即为原始顺序。',
 };
@@ -165,7 +186,7 @@ function isFactBearing(element: ScannedElement): boolean {
   return 'class' in element.attributes || 'data-node-id' in element.attributes;
 }
 
-export type ExtractInput = {
+export interface ExtractInput {
   /** 仓库相对的 POSIX 路径,写进产物 */
   sourcePath: string;
   html: string;
@@ -174,7 +195,7 @@ export type ExtractInput = {
   generatedAt: string;
   command: string;
   packageName: string;
-};
+}
 
 interface FactPosition {
   ref: string;
@@ -392,7 +413,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     if (element.tag !== 'link') {
       continue;
     }
-    const href = element.attributes['href'];
+    const href = element.attributes.href;
     if (href !== undefined && !/^[a-z]+:/i.test(href)) {
       assetRefTotals.push(href);
     }

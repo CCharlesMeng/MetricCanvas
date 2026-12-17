@@ -661,10 +661,10 @@ test('v5 函数总行与有效语句行独立统计，扣除注释、空行和�
   const body = (n) => `function f() {\n${'  run();\n'.repeat(n)}}`;
   assert.deepEqual(review(body(50), 'function-code-lines'), []);
   assert.equal(review(body(51), 'function-code-lines')[0].detail, '51');
-  const long = (n) => `function f() {\n${'  // note\n'.repeat(n)}}`;
-  assert.deepEqual(review(long(98), 'function-lines'), []);
-  assert.equal(review(long(99), 'function-lines')[0].detail, '101');
-  assert.deepEqual(review(long(99), 'function-code-lines'), []);
+  const commented = (n) => `function f() {\n${'  // note\n'.repeat(n)}}`;
+  assert.deepEqual(review(commented(98), 'function-lines'), []);
+  assert.equal(review(commented(99), 'function-lines')[0].detail, '101');
+  assert.deepEqual(review(commented(99), 'function-code-lines'), []);
   const inner = `function outer() {\n${body(105)}\n}`;
   for (const id of ['function-lines', 'function-code-lines']) {
     assert.deepEqual(
