@@ -12,14 +12,14 @@
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
 
-  let {
+  const {
     detailState,
     displaySnapshot,
     filterRevision,
     controller,
   }: {
     detailState: DetailModalSnapshot;
-    displaySnapshot: DisplaySnapshot | undefined;
+    displaySnapshot?: DisplaySnapshot;
     filterRevision: number;
     controller: DetailModalController;
   } = $props();

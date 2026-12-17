@@ -69,7 +69,7 @@ function isOutsideDialogBounds(dialog: HTMLDialogElement, event: MouseEvent): bo
   );
 }
 
-export function detailHasTable(openDetail: OpenDetailState | undefined): boolean {
+export function detailHasTable(openDetail?: OpenDetailState): boolean {
   return openDetail?.view?.components.some((component): component is TableComponent => component.type === 'table') ?? false;
 }
 
@@ -81,20 +81,9 @@ export class DetailModalController {
     detailOrigin: undefined,
     detailGeneration: 0,
   };
-  private detailDispose: (() => void) | undefined;
-  private detailTrigger: HTMLElement | undefined;
-  private detailDialog: HTMLDialogElement | undefined;
-
-  constructor(private readonly deps: DetailModalDeps) {}
-
-  get snapshot(): DetailModalSnapshot {
-    return this.state;
-  }
-
-  private publish(patch: Partial<DetailModalSnapshot>): void {
-    this.state = { ...this.state, ...patch };
-    this.deps.onChange(this.state);
-  }
+  private detailDispose?: () => void;
+  private detailTrigger?: HTMLElement;
+  private detailDialog?: HTMLDialogElement;
 
   mountDetailDialog = (dialog: HTMLDialogElement): { destroy: () => void } => {
     this.detailDialog = dialog;
@@ -137,11 +126,40 @@ export class DetailModalController {
     const active = (panel.getRootNode() as Document | ShadowRoot).activeElement;
     const wrapsForward = !event.shiftKey && active === last;
     const wrapsBackward = event.shiftKey && active === first;
-    if (first && (wrapsForward || wrapsBackward || !panel.contains(active))) {
+    const needsFocusWrap = wrapsForward || wrapsBackward || !panel.contains(active);
+    if (first && needsFocusWrap) {
       event.preventDefault();
       (event.shiftKey ? last : first)?.focus();
     }
   };
+
+  closeDetail = (restoreFocus = true): void => {
+    this.detailDialog?.close();
+    const nextGeneration = this.state.detailGeneration + 1;
+    this.detailDispose?.();
+    this.detailDispose = undefined;
+    const triggerToFocus =
+      restoreFocus && this.detailTrigger?.isConnected ? this.detailTrigger : undefined;
+    this.detailTrigger = undefined;
+    this.publish({
+      detailGeneration: nextGeneration,
+      openDetail: undefined,
+      detailOrigin: undefined,
+      detailSnapshots: new Map(),
+    });
+    triggerToFocus?.focus();
+  };
+
+  constructor(private readonly deps: DetailModalDeps) {}
+
+  get snapshot(): DetailModalSnapshot {
+    return this.state;
+  }
+
+  private publish(patch: Partial<DetailModalSnapshot>): void {
+    this.state = { ...this.state, ...patch };
+    this.deps.onChange(this.state);
+  }
 
   resolveDetailTrigger(component: Component, trigger?: HTMLElement): HTMLElement | undefined {
     const surfaceRoot = this.deps.getSurfaceRoot();
@@ -161,23 +179,6 @@ export class DetailModalController {
       (root.activeElement instanceof HTMLElement ? root.activeElement : undefined)
     );
   }
-
-  closeDetail = (restoreFocus = true): void => {
-    this.detailDialog?.close();
-    const nextGeneration = this.state.detailGeneration + 1;
-    this.detailDispose?.();
-    this.detailDispose = undefined;
-    const triggerToFocus =
-      restoreFocus && this.detailTrigger?.isConnected ? this.detailTrigger : undefined;
-    this.detailTrigger = undefined;
-    this.publish({
-      detailGeneration: nextGeneration,
-      openDetail: undefined,
-      detailOrigin: undefined,
-      detailSnapshots: new Map(),
-    });
-    triggerToFocus?.focus();
-  };
 
   reconcileOrigin(): void {
     const { detailOrigin: origin, openDetail } = this.state;

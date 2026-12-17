@@ -100,7 +100,7 @@
     nested?: NestedComponentRender;
   }
 
-  let {
+  const {
     component: rootComponent,
     iocHeader: rootIocHeader,
     initialTabs,

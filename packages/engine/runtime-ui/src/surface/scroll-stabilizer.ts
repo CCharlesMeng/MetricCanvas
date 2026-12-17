@@ -76,18 +76,20 @@ function isHtmlElement(value: unknown): value is HTMLElement {
   );
 }
 
+function hasHtmlHost(root: unknown): root is { host: HTMLElement } {
+  if (typeof root !== 'object' || root === null) {
+    return false;
+  }
+  return 'host' in root && isHtmlElement((root as { host?: unknown }).host);
+}
+
 function parentAcrossShadow(node: Element): HTMLElement | null {
   if (node.parentElement) {
     return node.parentElement;
   }
   const root = node.getRootNode?.();
-  if (
-    root &&
-    typeof root === 'object' &&
-    'host' in root &&
-    isHtmlElement((root as { host?: unknown }).host)
-  ) {
-    return (root as { host: HTMLElement }).host;
+  if (hasHtmlHost(root)) {
+    return root.host;
   }
   return null;
 }
@@ -172,12 +174,10 @@ function measureStickyTopOffset(
       continue;
     }
     const stickyTop = Number.parseFloat(style.top);
-    let pinnedBottomOffset = 0;
-    if (Number.isFinite(stickyTop)) {
-      pinnedBottomOffset = Math.max(0, stickyTop) + rect.height;
-    } else if (rect.top <= viewportTop + 2) {
-      pinnedBottomOffset = rect.bottom - viewportTop;
-    }
+    const fallbackBottom = rect.top <= viewportTop + 2 ? rect.bottom - viewportTop : 0;
+    const pinnedBottomOffset = Number.isFinite(stickyTop)
+      ? Math.max(0, stickyTop) + rect.height
+      : fallbackBottom;
     if (pinnedBottomOffset > maxOccupied) {
       maxOccupied = pinnedBottomOffset;
     }
@@ -434,13 +434,15 @@ class ScrollStabilizeSession {
       this.lastDocTop === null ||
       Math.abs(m.docTop - this.lastDocTop) > DRIFT_TOLERANCE_PX ||
       Math.abs(m.maxScroll - this.lastMaxScroll) > DRIFT_TOLERANCE_PX;
-    if (
+    const shouldScroll =
       (layoutShifted || forceAlign) &&
-      Math.abs(m.targetScroll - m.currentScroll) > ALIGN_TOLERANCE_PX
-    ) {
+      Math.abs(m.targetScroll - m.currentScroll) > ALIGN_TOLERANCE_PX;
+    if (shouldScroll) {
       applyContainerScroll(m.scroller, m.element, m.targetScroll, 'auto');
       this.recordAndResetSettle(m);
-    } else if (layoutShifted) {
+      return;
+    }
+    if (layoutShifted) {
       this.recordAndResetSettle(m);
     }
   }

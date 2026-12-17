@@ -13,7 +13,7 @@
     ready: Snippet<[Extract<DataSnapshot, { status: 'ready' }>]>;
   }
 
-  let { snapshot, componentId, ready, notices = [], retained = false }: Props = $props();
+  const { snapshot, componentId, ready, notices = [], retained = false }: Props = $props();
   const renderable = $derived(displayDataSnapshot(snapshot));
 
   $effect((): void => {

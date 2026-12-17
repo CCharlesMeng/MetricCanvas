@@ -50,7 +50,7 @@ interface LifecycleHarness {
   scrollToTarget: Mock;
   getState: () => SurfaceLifecycleSnapshot;
   getPresentation: () => Presentation | null;
-  setDisplaySnapshot: (next: DisplaySnapshot | undefined) => void;
+  setDisplaySnapshot: (next?: DisplaySnapshot) => void;
 }
 
 export function createLifecycleHarness(
@@ -166,7 +166,7 @@ export function createLifecycleHarness(
     scrollToTarget,
     getState: (): SurfaceLifecycleSnapshot => lifecycleState,
     getPresentation: currentPresentation,
-    setDisplaySnapshot: (next: DisplaySnapshot | undefined): void => {
+    setDisplaySnapshot: (next?: DisplaySnapshot): void => {
       displaySnapshot = next;
     },
   };

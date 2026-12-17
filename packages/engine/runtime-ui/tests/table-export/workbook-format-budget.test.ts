@@ -75,7 +75,9 @@ it('shares formats across distinct amounts and ratios while keeping dashes, blan
     ]);
     expect(actual.getCell(3).numFmt).toContain('"%"');
   });
-  expect(sheet.getRow(602).values).toEqual([, , , , '—', , '–']);
+  expect(sheet.getRow(602).values).toEqual(
+    Object.assign(new Array<unknown>(7), { 4: '—', 6: '–' }),
+  );
   expect(sheet.getCell('C602').value).toBeNull();
   expect(sheet.getCell('C603').value).toBe(0);
   expect(sheet.getCell('C604').value).toBe('—');

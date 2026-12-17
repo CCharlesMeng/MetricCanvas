@@ -46,7 +46,7 @@ function collectLevelValues(
 
 /** Derive built-in region/office orders from the OM-ordered IOC region candidate tree. */
 export function deriveRegionSortOrders(
-  regionCandidates: DimensionValuesSnapshot | undefined,
+  regionCandidates?: DimensionValuesSnapshot,
 ): SortOrders | undefined {
   if (regionCandidates?.status !== 'ready') {
     return undefined;
@@ -69,8 +69,8 @@ export function deriveRegionSortOrders(
 
 /** Host-supplied sortOrders always win; built-in region candidate tree fills missing region orders. */
 export function mergeTableSortOrders(
-  hostSortOrders: SortOrders | undefined,
-  regionCandidates: DimensionValuesSnapshot | undefined,
+  hostSortOrders?: SortOrders,
+  regionCandidates?: DimensionValuesSnapshot,
 ): SortOrders | undefined {
   const derived = deriveRegionSortOrders(regionCandidates);
   if (!derived) {
@@ -102,8 +102,8 @@ export function tableBaselineSort(
 export function tableSortOrdersPending(
   page: Page,
   table: TableComponent,
-  hostSortOrders: SortOrders | undefined,
-  regionCandidates: DimensionValuesSnapshot | undefined,
+  hostSortOrders?: SortOrders,
+  regionCandidates?: DimensionValuesSnapshot,
 ): boolean {
   const rules = table.props.defaultSort;
   if (!rules || !hasOrderedDefaultSort(rules)) {

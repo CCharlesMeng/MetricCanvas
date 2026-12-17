@@ -86,11 +86,11 @@ export function resolveMetricScrollTarget(
 }
 
 export interface FilterTablePresentationGate {
-  component(id: string): { enabled: boolean };
+  component: (id: string) => { enabled: boolean };
 }
 
 export interface FilterTableProjector {
-  project(table: TableComponent): TableComponent;
+  project: (table: TableComponent) => TableComponent;
 }
 
 function hasSelectFilterColumn(columns: readonly TableColumn[], field: string): boolean {

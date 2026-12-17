@@ -15,7 +15,7 @@
     type PeriodRange,
     type AppliedPeriodSelection,
   } from '@metriccanvas/page/internal';
-  let {
+  const {
     label,
     precision = 'date',
     value,
@@ -55,7 +55,7 @@
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
   let error = $state('');
-  function commit(range: PeriodRange): void {
+  function commit(nextRange: PeriodRange): void {
     const raw =
       timeAvailabilityIssue(
         {
@@ -65,11 +65,11 @@
           max,
           blockedRanges: [...blockedRanges],
         },
-        { type: 'timeRange', ...range },
+        { type: 'timeRange', ...nextRange },
       ) ?? '';
     error = localizeEngineErrorMessage(raw, locale);
     if (!error) {
-      onchange(range);
+      onchange(nextRange);
     }
   }
   const modeLabels = $derived({
@@ -122,33 +122,35 @@
       anchor = `${selection.value.slice(0, 4)}-${String(Math.ceil(month / 3) === quarter ? month : ((quarter - 1) * 3) + 1).padStart(2, '0')}`;
     }
   });
-  function initialValueFor(mode: CalendarMode): string {
-    if (mode === 'month') {
+  function initialValueFor(targetMode: CalendarMode): string {
+    if (targetMode === 'month') {
       return anchor;
     }
     const year = anchor.slice(0, 4);
-    if (mode === 'year') {
+    if (targetMode === 'year') {
       return year;
     }
     const quarter = Math.ceil(Number(anchor.slice(5, 7)) / 3);
     return `${year}-Q${quarter}`;
   }
-  function modePending(mode: PeriodMode): boolean {
-    return mode === 'month' ? monthPending : mode === 'last12Months' && rollingPending;
+  function modePending(targetMode: PeriodMode): boolean {
+    return targetMode === 'month' ? monthPending : targetMode === 'last12Months' && rollingPending;
   }
-  function calendarModeValue(mode: CalendarMode): string {
-    const value = rememberedValues[mode] ?? initialValueFor(mode);
-    return mode === 'month' && finalizationMonth && value > finalizationMonth
+  function calendarModeValue(targetMode: CalendarMode): string {
+    const remembered = rememberedValues[targetMode] ?? initialValueFor(targetMode);
+    return targetMode === 'month' && finalizationMonth && remembered > finalizationMonth
       ? finalizationMonth
-      : value;
+      : remembered;
   }
-  const pickerMax = $derived(
-    mode === 'month' &&
-      finalizationMonth &&
-      (!max || calendarEndpoint(finalizationMonth, true) < calendarEndpoint(max, true))
-      ? finalizationMonth
-      : max,
-  );
+  const pickerMax = $derived.by((): string | undefined => {
+    if (mode !== 'month' || !finalizationMonth) {
+      return max;
+    }
+    if (!max || calendarEndpoint(finalizationMonth, true) < calendarEndpoint(max, true)) {
+      return finalizationMonth;
+    }
+    return max;
+  });
   function select(next: PeriodMode): void {
     if (modePending(next)) {
       if (next !== mode) {

@@ -237,7 +237,7 @@ describe('surface/page-lifecycle', (): void => {
     expect(view.selectedGroup).toBe(navSlice.selectedGroup);
   });
 
-  it('drops invalid lenient local filterGroup URL params before preparation and updates activePageSections on selectedGroup change', async (): Promise<void> => {
+  it('drops lenient local filterGroup params before preparation and updates activePageSections', async (): Promise<void> => {
     const h = createLifecycleHarness();
 
 
@@ -353,7 +353,7 @@ describe('surface/page-lifecycle', (): void => {
     }
   });
 
-  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async (): Promise<void> => {
+  it('forwards active locale via dataGateway and refetches query pages on hot-switch', async (): Promise<void> => {
     let activeLocale = 'zh-CN';
     const seenDataLocales: Array<string | undefined> = [];
     const seenCandidateLocales: Array<string | undefined> = [];

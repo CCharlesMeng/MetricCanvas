@@ -35,7 +35,7 @@
   import ComponentRenderer from '../component-dispatch/ComponentRenderer.svelte';
   import RuntimeSection from '../RuntimeSection.svelte';
   import type { NestedComponentRender, TableRenderBinding } from '../component-dispatch/component-render';
-  let {
+  const {
     state: inputState,
     width,
     padding,
@@ -185,11 +185,11 @@
           : undefined}
         data={exportComponentData(exportState, component)}
         snapshot={exportComponentSnapshot(exportState, component)}
-        filterGroupValue={(component): string | undefined => {
-          if (component.type !== 'filterGroup') {
+        filterGroupValue={(groupComponent): string | undefined => {
+          if (groupComponent.type !== 'filterGroup') {
             return undefined;
           }
-          const value = exportState.filters.get(component.props.filterId);
+          const value = exportState.filters.get(groupComponent.props.filterId);
           return value?.type === 'dimension' ? value.values[0] : undefined;
         }}
         pageSnapshots={exportState.snapshots}
@@ -198,9 +198,9 @@
         {nested}
         table={table(component)}
         summarySnapshot={component.type === 'aiSummary' ? exportState.summaries[component.id] : undefined}
-        headerPeriod={(header): string | undefined =>
+        headerPeriod={(reportHeader): string | undefined =>
           headerPeriod(
-            header.props,
+            reportHeader.props,
             exportState.page.filters ?? [],
             exportState.filters,
             compat.legacyReportHeaderPeriod,

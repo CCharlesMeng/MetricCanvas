@@ -13,7 +13,7 @@
   } from '@metriccanvas/page/internal';
   import { ReportHeader } from '../../../widgets/src';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
-  let {
+  const {
     props,
     period,
     controls,

@@ -98,11 +98,11 @@ describe('filter text presentation and export capture', (): void => {
     });
     state.write('period-filter', { type: 'timeRange', from: '2026-02', to: '2026-04' });
     function reportHeader(page: typeof shown): ReportHeaderComponent {
-      const header = page.sections[0].components[0];
-      if (header.type !== 'reportHeader') {
+      const candidate = page.sections[0].components[0];
+      if (candidate.type !== 'reportHeader') {
         throw Error('header');
       }
-      return header;
+      return candidate;
     }
     const header = reportHeader(shown);
     expect(header.props.asOf?.value).toBe('2026-02 至 2026-04');

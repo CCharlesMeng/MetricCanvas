@@ -28,7 +28,7 @@
     value: TimeRangeValue | null;
     onchange: (range: TimeRangeValue | null) => void;
   }
-  let {
+  const {
     label,
     min,
     max,

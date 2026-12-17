@@ -26,7 +26,7 @@ export interface DrillReturnBrowser {
   };
 }
 type PageIdentity = (url: URL) => string | undefined;
-type Visit = (href: string) => Promise<boolean | void>;
+type Visit = ((href: string) => Promise<boolean>) | ((href: string) => Promise<void>);
 const stateKey = '__metriccanvasDrillReturn';
 
 function object(value: unknown): Record<string, unknown> {
@@ -64,25 +64,30 @@ export interface BrowserDrillReturn {
   subscribe: (listener: () => void) => () => void;
 }
 
+function resolveBrowser(browser?: DrillReturnBrowser): DrillReturnBrowser | undefined {
+  return browser ?? (typeof window === 'undefined' ? undefined : window);
+}
+
 /** Unsupported/opaque history fails closed; hosts may supply their own validated returnContext instead. */
 export function createBrowserDrillReturn(
   pageIdentity: PageIdentity,
-  browser: DrillReturnBrowser | undefined = typeof window === 'undefined' ? undefined : window,
+  browser?: DrillReturnBrowser,
 ): BrowserDrillReturn {
+  const activeBrowser = resolveBrowser(browser);
   let revision = 0;
   function identity(href: string): string | undefined {
-    if (!browser) {
+    if (!activeBrowser) {
       return undefined;
     }
-    const url = new URL(href, browser.location.href);
-    if (url.origin !== new URL(browser.location.href).origin) {
+    const url = new URL(href, activeBrowser.location.href);
+    if (url.origin !== new URL(activeBrowser.location.href).origin) {
       return undefined;
     }
     return pageIdentity(url);
   }
   function valid(context: DrillReturnContext, pageId: string): boolean {
     const source = new URL(context.sourceHref);
-    const entry = browser?.navigation
+    const entry = activeBrowser?.navigation
       ?.entries()
       .find((value): boolean => value.key === context.sourceEntryKey);
     return (
@@ -93,7 +98,7 @@ export function createBrowserDrillReturn(
     );
   }
   function write(context?: DrillReturnContext): void {
-    const navigation = browser?.navigation;
+    const navigation = activeBrowser?.navigation;
     if (!navigation?.currentEntry) {
       return;
     }
@@ -115,11 +120,11 @@ export function createBrowserDrillReturn(
     navigation.updateCurrentEntry({ state });
   }
   function find(): DrillReturnContext | undefined {
-    const navigation = browser?.navigation;
-    if (!navigation?.currentEntry || !browser) {
+    const navigation = activeBrowser?.navigation;
+    if (!navigation?.currentEntry || !activeBrowser) {
       return undefined;
     }
-    const pageId = identity(browser.location.href);
+    const pageId = identity(activeBrowser.location.href);
     if (!pageId) {
       return undefined;
     }
@@ -144,14 +149,14 @@ export function createBrowserDrillReturn(
     }
   }
   function capture(href: string, sourcePageId?: string): DrillReturnContext | undefined {
-    if (!browser?.navigation || !sourcePageId) {
+    if (!activeBrowser?.navigation || !sourcePageId) {
       return undefined;
     }
     const targetPageId = identity(href);
     if (
       !targetPageId ||
       targetPageId === sourcePageId ||
-      identity(browser.location.href) !== sourcePageId
+      identity(activeBrowser.location.href) !== sourcePageId
     ) {
       return undefined;
     }
@@ -159,8 +164,8 @@ export function createBrowserDrillReturn(
     return {
       entryId: crypto.randomUUID(),
       targetPageId,
-      sourceHref: browser.location.href,
-      sourceEntryKey: browser.navigation.currentEntry?.key,
+      sourceHref: activeBrowser.location.href,
+      sourceEntryKey: activeBrowser.navigation.currentEntry?.key,
     };
   }
   function restore(context?: DrillReturnContext): void {
@@ -181,13 +186,16 @@ export function createBrowserDrillReturn(
     if (allowed === false || intent !== revision) {
       return false;
     }
-    if (browser && new URL(href, browser.location.href).href === browser.location.href) {
+    if (
+      activeBrowser &&
+      new URL(href, activeBrowser.location.href).href === activeBrowser.location.href
+    ) {
       restore(context);
     }
     return true;
   }
   function parent(context: DrillReturnContext): DrillReturnContext | undefined {
-    const entry = browser?.navigation
+    const entry = activeBrowser?.navigation
       ?.entries()
       .find((value): boolean => value.key === context.sourceEntryKey);
     return entry ? entryContext(entry) : undefined;
@@ -203,13 +211,13 @@ export function createBrowserDrillReturn(
     if (allowed === false || intent !== revision) {
       return false;
     }
-    if (browser?.location.href === context.sourceHref) {
+    if (activeBrowser?.location.href === context.sourceHref) {
       restore(inherited);
     }
     return true;
   }
   function subscribe(listener: () => void): () => void {
-    const navigation = browser?.navigation;
+    const navigation = activeBrowser?.navigation;
     let active = true;
     const notify = (): void =>
       queueMicrotask((): void => {
@@ -223,14 +231,21 @@ export function createBrowserDrillReturn(
       navigation?.removeEventListener?.('currententrychange', notify);
     };
   }
-  return { current, navigate, back, restore, subscribe };
+  return {
+    current,
+    navigate,
+    back,
+    restore,
+    subscribe,
+  };
 }
 /** history.replaceState replaces Navigation API state too; retain unrelated entry-owned data. */
 export function preserveNavigationEntry(
   action: () => void,
-  browser: DrillReturnBrowser | undefined = typeof window === 'undefined' ? undefined : window,
+  browser?: DrillReturnBrowser,
 ): void {
-  const navigation = browser?.navigation;
+  const activeBrowser = resolveBrowser(browser);
+  const navigation = activeBrowser?.navigation;
   let state: unknown;
   try {
     state = navigation?.currentEntry?.getState();

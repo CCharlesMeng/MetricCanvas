@@ -5,7 +5,7 @@
   import { installRowAlignment } from './row-alignment';
   import { metricBefore, type SectionLayoutItem } from './metric-connections';
 
-  let {
+  const {
     item,
     cell,
     contained = false,
@@ -19,6 +19,12 @@
   let box = $state<HTMLDivElement | null>(null);
   let grid = $state<HTMLDivElement | null>(null);
   let stacked = $state(false);
+  const indexedMembers = $derived(
+    item.members.map((member, position): { member: SectionLayoutItem['members'][number]; position: number } => ({
+      member,
+      position,
+    })),
+  );
   const columns = $derived(
     item.members
       .map(
@@ -68,20 +74,26 @@
 
 <div class="connection-row" class:contained data-metric-connection-row={item.id} style={`grid-column:span ${item.span}`} bind:this={box}>
   <div class="connection-grid" class:stacked style={`--connection-columns:${columns}`} bind:this={grid}>
-    {#each item.members as member, index (member.component.id)}
-      {@const before = index > 0 ? metricBefore(member.component) : undefined}
+    {#each indexedMembers as entry (entry.member.component.id)}
+      {@const before = entry.position > 0 ? metricBefore(entry.member.component) : undefined}
       {#if before}
         {#if onbeforeselect}
-          <button type="button" class="connector" data-metric-connector={member.component.id}
-            style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : index * 2}`}
-            title={before.text} aria-label={before.text} onclick={(): void => onbeforeselect?.(member.component, member.index)}>{before.text}</button>
+          <button
+            type="button"
+            class="connector"
+            data-metric-connector={entry.member.component.id}
+            style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : entry.position * 2}`}
+            title={before.text}
+            aria-label={before.text}
+            onclick={(): void => onbeforeselect?.(entry.member.component, entry.member.index)}
+          >{before.text}</button>
         {:else}
-          <span class="connector" data-metric-connector={member.component.id}
-            style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : index * 2}`}
+          <span class="connector" data-metric-connector={entry.member.component.id}
+            style={`--connector-gap:${before.gap ?? 8}px;grid-column:${stacked ? 1 : entry.position * 2}`}
             title={before.text} aria-label={before.text}>{before.text}</span>
         {/if}
       {/if}
-      {@render cell(member.component, member.index, String(stacked ? 1 : (index * 2) + 1))}
+      {@render cell(entry.member.component, entry.member.index, String(stacked ? 1 : (entry.position * 2) + 1))}
     {/each}
   </div>
 </div>

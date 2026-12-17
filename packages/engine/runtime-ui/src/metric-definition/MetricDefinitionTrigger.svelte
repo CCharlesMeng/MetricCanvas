@@ -7,7 +7,7 @@
   const readLocale = useRuntimeLocale();
   const text = $derived(metricDefinitionMessagesFor(readLocale()));
 
-  let { title, code, tips }: { title: string; code: string; tips: MetricDefinitionTips } = $props();
+  const { title, code, tips }: { title: string; code: string; tips: MetricDefinitionTips } = $props();
   let anchor = $state<HTMLButtonElement>();
 
   $effect((): () => void => {

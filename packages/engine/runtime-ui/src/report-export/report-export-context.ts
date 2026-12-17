@@ -7,7 +7,7 @@ export interface ReportExportContext {
   readonly active?: ReportExportButton;
   readonly error?: string;
   readonly message: string;
-  download(props: ReportHeaderProps, button: ReportExportButton): Promise<void>;
+  download: (props: ReportHeaderProps, button: ReportExportButton) => Promise<void>;
 }
 
 /** Compatibility ends here: every declared export renders the same direct-download button. */

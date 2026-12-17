@@ -162,7 +162,9 @@ function dispatchGaugeClick(
         : fieldRow(component.props.valueField, mainData);
     if (row) {
       onchartclick(row);
-    } else if (!component.data) {
+      return;
+    }
+    if (!component.data) {
       onchartclick({});
     }
   };
@@ -281,7 +283,7 @@ type FilterGroupPlan = DirectPlan<'filterGroup'> & {
   props: {
     source: ReturnType<NonNullable<ComponentDispatchRuntime['sourceFilters']>>;
     control: ComponentOfType<'filterGroup'>['props'];
-    value: string | undefined;
+    value?: string;
     label: string;
     exportMode: boolean;
     disabled: boolean;
@@ -293,12 +295,12 @@ type TabContainerPlan = DirectPlan<'tabContainer'> & {
   mode: 'export' | 'interactive';
   component: ComponentOfType<'tabContainer'>;
   containerProps: {
-    title: string | undefined;
+    title?: string;
     variant: ComponentOfType<'tabContainer'>['props']['variant'];
     tabs: Array<{ id: string; label: string; contentCount: number }>;
-    initialTab: string | undefined;
-    defaultTab: string | undefined;
-    activeTab: string | undefined;
+    initialTab?: string;
+    defaultTab?: string;
+    activeTab?: string;
     onselect: (id: string) => void;
   };
 };
@@ -307,13 +309,13 @@ type CompositeCardPlan = DirectPlan<'compositeCard'> & {
   component: ComponentOfType<'compositeCard'>;
   cardProps: {
     toolbar: ReturnType<typeof compositeFilterToolbar>;
-    title: string | undefined;
+    title?: string;
     titleIcon: ComponentOfType<'compositeCard'>['props']['titleIcon'];
     variant: ComponentOfType<'compositeCard'>['props']['variant'];
     spans: number[];
     itemIds: string[];
     minHeights: number[];
-    dividers: boolean | undefined;
+    dividers?: boolean;
   };
 };
 
@@ -327,7 +329,7 @@ interface ButtonPlan extends DirectPlan<'button'> {
 interface ReportHeaderPlan extends DirectPlan<'reportHeader'> {
   props: {
     props: ComponentOfType<'reportHeader'>['props'];
-    period: string | undefined;
+    period?: string;
     controls: ComponentDispatchRuntime['headerControls'];
     onback: ComponentDispatchRuntime['onback'];
     exportMode: boolean;
@@ -349,10 +351,10 @@ type ChartPlan<K extends ChartDiagnosticContext['componentType'], Event extends 
   { diagnostic: ChartDiagnosticContext } & Record<Event, ReturnType<typeof rowClickAdapter>>
 >;
 
-type MetricCardPlan = {
+interface MetricCardPlan {
   type: 'metricCard';
   host: WidgetHostEnvelope;
-  tipCode: string | undefined;
+  tipCode?: string;
   canShowDefinition: boolean;
   props: {
     loading: boolean;
@@ -363,9 +365,9 @@ type MetricCardPlan = {
     linkHref: RenderEntry['metricHref'];
     onaction: ReturnType<typeof dispatchMetricRowAction>;
   };
-};
+}
 
-type MapChartPlan = {
+interface MapChartPlan {
   type: 'mapChart';
   host: WidgetHostEnvelope;
   viewportEnabled: boolean;
@@ -374,10 +376,10 @@ type MapChartPlan = {
     data: MainDataSlots;
     props: ComponentOfType<'mapChart'>['props'];
     map: RenderEntry['map'];
-    onback: RenderEntry['onmapback'] | undefined;
+    onback?: RenderEntry['onmapback'];
     onregionclick: ReturnType<typeof rowClickAdapter>;
   };
-};
+}
 
 type AiSummaryPlan = DirectPlan<'aiSummary'> &
   (

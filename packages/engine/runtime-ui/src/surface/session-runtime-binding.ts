@@ -60,7 +60,7 @@ export function activateSessionFilterState(
   host: SessionBindingHost,
   ctx: SessionRunContext,
   prepared: PreparedSessionFilters,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
+  emit?: (event: RuntimeViewEvent) => void,
 ): RuntimeFilterState | undefined {
   const loaded = sessionPage(ctx);
   let state: RuntimeFilterState;
@@ -188,7 +188,7 @@ function createCandidateHandlers(
       state,
     );
     const sharedState = host.getHeaderSharedState();
-    enrichSharedRegionParentDept(sharedState, current.filterValues, next);
+    enrichSharedRegionParentDept(current.filterValues, next, sharedState);
     binding.systemSync.run((): void => {
       reconcileSharedHeaderCandidates({
         declarations: current.declarations,
@@ -208,19 +208,19 @@ function createCandidateHandlers(
         displaySnapshot: host.getDisplaySnapshot(),
         finalizationDates: prepared.finalizationDates,
       });
-      regionSession.handleCandidates(
+      regionSession.handleCandidates({
         next,
         state,
-        host.getState().filterValues,
-        current.declarations,
-        readFilterCandidateContext(host.getState(), host.getDisplaySnapshot()),
-        (): void => {
+        filterValues: host.getState().filterValues,
+        declarations: current.declarations,
+        candidateContext: readFilterCandidateContext(host.getState(), host.getDisplaySnapshot()),
+        reloadAllCandidates: (): void => {
           const loader = ctx.session.candidatesLoader;
           if (loader) {
             loadAll(loader, host.getState().filterValues);
           }
         },
-      );
+      });
     });
   };
   return { loadAll, receiveCandidates };
@@ -242,27 +242,27 @@ export function attachOrchestratorAndLoaders(
     systemSync: createSystemSyncScope(),
     systemAppliedIds: new Set<string>(prepared.sharedSeededIds),
   };
-  const regionSession = host.iocNav.createRegionSession(
+  const regionSession = host.iocNav.createRegionSession({
     loaded,
-    ctx.search,
-    prepared.initialFilters,
-    !!ctx.bootstrap,
-    prepared.pendingRegion,
-    prepared.preparation.pending,
-  );
+    search: ctx.search,
+    initialFilters: prepared.initialFilters,
+    restored: !!ctx.bootstrap,
+    pendingRegion: prepared.pendingRegion,
+    pendingPreparationIds: prepared.preparation.pending,
+  });
   const { loadAll, receiveCandidates } = createCandidateHandlers(binding, regionSession);
 
   subscribeFilterState(binding, regionSession, loadAll, receiveCandidates);
   const snapshot = host.getState();
-  const initializedSearch = initialSearchWithFinalization(
-    loaded,
-    snapshot.declarations,
-    snapshot.preparingFilters,
+  const initializedSearch = initialSearchWithFinalization({
+    page: loaded,
+    declarations: snapshot.declarations,
+    preparingFilters: snapshot.preparingFilters,
     state,
-    prepared.preparation,
-    ctx.search,
-    ctx.session.navigationAdapter,
-  );
+    preparation: prepared.preparation,
+    search: ctx.search,
+    navigationAdapter: ctx.session.navigationAdapter,
+  });
   host.urlSync.setSessionSearch(initializedSearch);
   host.syncTableState(loaded);
   if (capabilities.filters && binding.systemAppliedIds.size > 0) {
@@ -490,10 +490,9 @@ function snapshotsChanged(
       }
       continue;
     }
-    if (
-      (snap.status === 'empty' && prev.status === 'empty') ||
-      (snap.status === 'loading' && prev.status === 'loading')
-    ) {
+    const bothEmpty = snap.status === 'empty' && prev.status === 'empty';
+    const bothLoading = snap.status === 'loading' && prev.status === 'loading';
+    if (bothEmpty || bothLoading) {
       continue;
     }
     return true;

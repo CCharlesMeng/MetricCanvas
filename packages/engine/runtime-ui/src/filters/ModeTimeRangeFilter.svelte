@@ -26,7 +26,7 @@
     revision?: number;
     onchange: (value: TimeRangeValue) => void;
   }
-  let {
+  const {
     declaration,
     value,
     readOnly = false,
@@ -43,7 +43,7 @@
   let memory = $state<Record<string, TimeRangeValue>>({});
   let error = $state('');
   const mode = $derived(value?.mode ?? declaration.defaultMode);
-  const modeLabel = (id: TimeMode | undefined): string => {
+  const modeLabel = (id?: TimeMode): string => {
     if (!id) {
       return ui.modeDefaultUnavailable;
     }

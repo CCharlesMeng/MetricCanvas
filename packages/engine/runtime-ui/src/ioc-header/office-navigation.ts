@@ -16,7 +16,7 @@ import type { FilterValue } from '../../../runtime/src';
 
 export function officeNavigationTarget(
   page: Page,
-  region: FilterValue | undefined,
+  region?: FilterValue,
 ): NavigationTarget | undefined {
   if (
     region?.type !== 'dimension' ||

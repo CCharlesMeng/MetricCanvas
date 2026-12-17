@@ -41,15 +41,16 @@ export function summaryContent(source: string): Extract<AiSummarySnapshot, { sta
 export function summaryPlainText(source: string): string {
   return source
     .replace(/<!--[^]*?(?:-->|$)/gu, '')
-    .replace(/<(script|style|template|iframe|object)\b[^>]*>[^]*?(?:<\/\1\s*>|$)/giu, '')
+    .replace(/<(?<tag>script|style|template|iframe|object)\b[^>]*>[^]*?(?:<\/\k<tag>\s*>|$)/giu, '')
     .replace(/<\/?(?:p|div|section|article|h[1-6]|li|ul|ol|br)\b[^>]*>/giu, '\n')
     .replace(/<\/?[a-z][^>]*(?:>|$)/giu, '')
-    .replace(/&(amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);/giu, decodeEntity)
+    .replace(/&(?:amp|lt|gt|quot|apos|nbsp|#\d+|#x[\da-f]+);/giu, decodeEntity)
     .replace(/\n[ \t]*\n+/gu, '\n')
     .trim();
 }
 
-function decodeEntity(entity: string, name: string): string {
+function decodeEntity(entity: string): string {
+  const name = entity.slice(1, -1);
   const named: Record<string, string> = {
     amp: '&',
     lt: '<',

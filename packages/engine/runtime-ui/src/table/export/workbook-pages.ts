@@ -12,7 +12,10 @@ function pageEnd(sheet: WorkbookSheet, start: number, capacity: number): number 
   let boundary = start;
   for (let row = start; row < limit; row++) {
     for (const cell of sheet.data[row]) {
-      if (cell && typeof cell === 'object' && 'rowSpan' in cell && cell.rowSpan) {
+      if (!cell || typeof cell !== 'object') {
+        continue;
+      }
+      if ('rowSpan' in cell && cell.rowSpan) {
         mergedUntil = Math.max(mergedUntil, row + cell.rowSpan);
       }
     }

@@ -22,7 +22,9 @@ export async function createReportDocument(
     frame.addEventListener('load', (): void => resolve(), { once: true }),
   );
   frame.srcdoc =
-    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:white}*{box-sizing:border-box}</style></head><body></body></html>';
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>' +
+    'html,body{margin:0;padding:0;background:white}*{box-sizing:border-box}' +
+    '</style></head><body></body></html>';
   try {
     owner.body.append(frame);
     await abortable(loaded, signal);

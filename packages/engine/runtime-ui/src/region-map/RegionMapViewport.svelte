@@ -13,7 +13,7 @@
   } from './region-map';
 
   import type { GeographyInput } from '../../../widgets/src/internal';
-  let {
+  const {
     enabled,
     basemap,
     children,
@@ -52,9 +52,9 @@
       { basemap: activeBasemap, level, value },
       controller.signal,
     ).then(
-      (viewport): void => {
-        if (!controller.signal.aborted && viewport) {
-          applied = { ...current, viewport };
+      (resolvedViewport): void => {
+        if (!controller.signal.aborted && resolvedViewport) {
+          applied = { ...current, viewport: resolvedViewport };
         }
       },
       (): void => {

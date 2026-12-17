@@ -35,7 +35,7 @@ function collectEnabledLevelValues(
 
 /** Derive built-in region/office allow-lists from the enabled IOC region candidate tree. */
 export function deriveRegionValueSets(
-  regionCandidates: DimensionValuesSnapshot | undefined,
+  regionCandidates?: DimensionValuesSnapshot,
 ): ValueSets | undefined {
   if (regionCandidates?.status !== 'ready') {
     return undefined;
@@ -62,8 +62,8 @@ export function deriveRegionValueSets(
 
 /** Host-supplied valueSets always win; built-in IOC region candidate tree fills missing region sets. */
 export function mergeValueSets(
-  hostValueSets: ValueSets | undefined,
-  regionCandidates: DimensionValuesSnapshot | undefined,
+  hostValueSets?: ValueSets,
+  regionCandidates?: DimensionValuesSnapshot,
 ): ValueSets | undefined {
   const derived = deriveRegionValueSets(regionCandidates);
   if (!derived) {
@@ -78,9 +78,9 @@ export function mergeValueSets(
 /** Wait for the IOC region candidate tree before first paint when a rowFilter rule relies on it. */
 export function dataSourceValueSetsPending(
   page: Page,
-  source: DataSource | undefined,
-  hostValueSets: ValueSets | undefined,
-  regionCandidates: DimensionValuesSnapshot | undefined,
+  source?: DataSource,
+  hostValueSets?: ValueSets,
+  regionCandidates?: DimensionValuesSnapshot,
 ): boolean {
   const rules = dataSourceRowFilter(source);
   if (!rules) {

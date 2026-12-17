@@ -154,7 +154,8 @@ export async function withReportView<T>(
     await mountExportViewSteps(instance as ProgressiveExportView, target, signal);
     await abortable(prepareDom(target, signal, objectUrls), signal);
     signal.throwIfAborted();
-    clearTimeout(timer); // Host PDF encoding and saving are outside the engine's deadline.
+    // Host PDF encoding and saving are outside the engine's deadline.
+    clearTimeout(timer);
     return await abortable(consume({ target, signal }), signal);
   } finally {
     clearTimeout(timer);

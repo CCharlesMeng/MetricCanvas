@@ -138,6 +138,8 @@ async function readColumnCandidates(
   });
 }
 
+type ColumnCandidateReaderArgs = Parameters<Parameters<typeof createColumnCandidatesSession>[0]>;
+
 export function columnCandidateSession(
   ctx: TableControllerContext,
   table: TableComponent,
@@ -145,15 +147,17 @@ export function columnCandidateSession(
   let session = ctx.candidates.get(table.id);
   if (!session) {
     session = createColumnCandidatesSession(
-      (field, search, offset, signal, preload, onProgress): Promise<ColumnCandidatesPage> =>
-        readColumnCandidates(ctx, table, {
+      (...args: ColumnCandidateReaderArgs): Promise<ColumnCandidatesPage> => {
+        const [field, search, offset, signal, preload, onProgress] = args;
+        return readColumnCandidates(ctx, table, {
           field,
           search,
           offset,
           signal,
           preload,
           onProgress,
-        }),
+        });
+      },
       (field): string => buildColumnCandidateKey(ctx, table, field),
       ctx.changed,
       { fields: (): string[] => preloadTableFields(ctx, table) },

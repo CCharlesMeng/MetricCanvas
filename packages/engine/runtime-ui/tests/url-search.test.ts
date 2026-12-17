@@ -1,5 +1,5 @@
-import { resetDebugWarningSink, setDebugWarningSink } from '@metriccanvas/data-execution/runtime';
 import { describe, expect, it, vi } from 'vitest';
+import { resetDebugWarningSink, setDebugWarningSink } from '@metriccanvas/data-execution/runtime';
 import { parsePage, type Page } from '@metriccanvas/page';
 import fixture from '../../../../pages/capabilities/navigation/navigation-url-input-cleanup.json';
 import regionFixture from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
@@ -59,12 +59,13 @@ describe('page URL input cleanup', (): void => {
         urlParams: { value: 'dept' },
       },
     ];
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(
       pageURLSearch(
         aliased,
         'period=bad&start=2026-01-01&end=2026-02-01&department=x&dept=a&dept=b&tab.other=x',
       ),
-    ).toBe('period=bad&start=2026-01-01&end=2026-02-01&department=x&dept=a&dept=b&tab.other=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    ).toBe('period=bad&start=2026-01-01&end=2026-02-01&department=x&dept=a&dept=b&tab.other=x');
   });
 
   it('preserves IOC Region standard and compatibility keys together with unknown host keys', (): void => {
@@ -101,9 +102,10 @@ describe('page URL input cleanup', (): void => {
   });
 
   it('does not silently repair invalid values or duplicate single-value inputs', (): void => {
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(pageURLSearch(page, 'account=&account=B&active=invalid&view=missing&extra=x')).toBe(
       'account=&account=B&active=invalid&view=missing&extra=x',
-    ); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    );
   });
 
   it('NAV-URL-04 does not rewrite URL on initialization for unknown host keys by default and passes managedKeys on replace', (): void => {
@@ -113,7 +115,7 @@ describe('page URL input cleanup', (): void => {
     ).toBe('account=A&assistantOpen=true&drawer=1');
     expect(replaceSearch).not.toHaveBeenCalled();
 
-    replaceRuntimeSearch({ replaceSearch }, 'account=A&assistantOpen=true', page);
+    replaceRuntimeSearch('account=A&assistantOpen=true', { replaceSearch }, page);
     expect(replaceSearch).toHaveBeenCalledExactlyOnceWith('account=A&assistantOpen=true', {
       managedKeys: pageManagedURLKeys(page),
     });
@@ -134,22 +136,16 @@ describe('page URL input cleanup', (): void => {
       warning(message, ...details);
     });
     try {
-      replaceRuntimeSearch(
-        {
-          replaceSearch(): never {
-            throw Error('sync');
-          },
+      replaceRuntimeSearch('account=A', {
+        replaceSearch(): never {
+          throw Error('sync');
         },
-        'account=A',
-      );
-      replaceRuntimeSearch(
-        {
-          replaceSearch: async (): Promise<never> => {
-            throw Error('async');
-          },
+      });
+      replaceRuntimeSearch('account=A', {
+        replaceSearch: async (): Promise<never> => {
+          throw Error('async');
         },
-        'account=A',
-      );
+      });
       await Promise.resolve();
       expect(warning).toHaveBeenCalledTimes(2);
     } finally {
@@ -171,13 +167,14 @@ describe('page URL input cleanup', (): void => {
     expect(
       mergePreservedHostSearch(page, 'account=A&oldHost=1', '?account=IGNORED&assistantOpen=true'),
     ).toBe('account=A&assistantOpen=true');
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
     expect(
       mergePreservedHostSearch(
         page,
         'account=A&tenant=t1',
         '?account=IGNORED&tenant=t2&unlisted=drop',
       ),
-    ).toBe('account=A&tenant=t2&unlisted=drop'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    ).toBe('account=A&tenant=t2&unlisted=drop');
     expect(pageWatchedURLKeys(fixture)).toEqual(['account', 'active', 'tab.views', 'view']);
     expect(pageWatchedURLKeys(regionFixture)).toEqual(
       expect.arrayContaining(['region', 'region.level', 'region-dept', 'rep-office']),
