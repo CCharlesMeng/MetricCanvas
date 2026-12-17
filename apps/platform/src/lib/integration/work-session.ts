@@ -251,16 +251,18 @@ class WorkSessionController {
     }
   }
 
-  private async runProtectedChange(change: () => void, signal?: AbortSignal): Promise<void> {
+  private async runProtectedChange(
+    change: (draft: WorkSessionState) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
     for (let attempt = 0; attempt < 3; attempt++) {
       this.check(signal);
-      const before = this.snapshot();
+      const next = this.snapshot();
       let nextVersion: number;
       try {
-        change();
-        nextVersion = await this.storage.write(this.scope, this.version, this.snapshot());
+        change(next);
+        nextVersion = await this.storage.write(this.scope, this.version, structuredClone(next));
       } catch (error) {
-        this.state = before;
         if (error instanceof AuthoringStorageConflict && attempt < 2) {
           if (await this.reloadLatestState(signal)) {
             continue;
@@ -268,6 +270,7 @@ class WorkSessionController {
         }
         throw error;
       }
+      this.state = next;
       this.version = nextVersion;
       if (!this.disposed) {
         this.emit();
@@ -276,7 +279,7 @@ class WorkSessionController {
     }
   }
 
-  private protect(change: () => void, signal?: AbortSignal): Promise<void> {
+  private protect(change: (draft: WorkSessionState) => void, signal?: AbortSignal): Promise<void> {
     return this.enqueue((): Promise<void> => this.runProtectedChange(change, signal));
   }
 
@@ -374,9 +377,9 @@ class WorkSessionController {
     const showPageInfo = route.showPageInfo;
     url.searchParams.delete('info');
     const initialHref = url.href;
-    await this.protect((): void => {
+    await this.protect((draft): void => {
       const attemptUrl = new URL(initialHref);
-      const existing = this.state.tasks.find((task): boolean => task.key === key);
+      const existing = draft.tasks.find((task): boolean => task.key === key);
       if (existing && route.taskId) {
         reconcileLocalTaskBinding(existing.url, route, attemptUrl, this.origin, this.base);
       }
@@ -385,9 +388,9 @@ class WorkSessionController {
       if (existing) {
         existing.url = address;
       } else {
-        this.state.tasks.push({ key, url: address });
+        draft.tasks.push({ key, url: address });
       }
-      this.state.current = key;
+      draft.current = key;
     }, signal);
     const storedUrl =
       this.state.tasks.find((task): boolean => task.key === key)?.url ??
@@ -421,13 +424,18 @@ class WorkSessionController {
     const canonical = parseTaskAddress(url, this.origin, this.base);
     const target = canonical.url.pathname + canonical.url.search;
     const nextKey = workTaskKey(canonical.route) ?? key;
-    if (nextKey === key && this.state.tasks.find((task): boolean => task.key === key)?.url === target) {
+    return this.enqueue(async (): Promise<string> => {
+      if (
+        nextKey === key &&
+        this.state.tasks.find((task): boolean => task.key === key)?.url === target
+      ) {
+        return target;
+      }
+      await this.runProtectedChange((draft): void => {
+        applyTaskRebind(draft, key, nextKey, target);
+      });
       return target;
-    }
-    await this.protect((): void => {
-      applyTaskRebind(this.state, key, nextKey, target);
     });
-    return target;
   }
 
   async rememberDirectory(input: URL, scroll = 0, focus: string | null = null): Promise<void> {
@@ -435,24 +443,24 @@ class WorkSessionController {
     if (route.kind !== 'management') {
       throw Error('目录返回目标无效。');
     }
-    await this.protect((): void => {
-      this.state.directory = url.pathname + url.search;
-      this.state.scroll = Math.max(0, scroll);
-      this.state.focus = focus;
+    await this.protect((draft): void => {
+      draft.directory = url.pathname + url.search;
+      draft.scroll = Math.max(0, scroll);
+      draft.focus = focus;
     });
   }
 
   async forgetAsset(asset: { pageId: string; resourceId: string }): Promise<void> {
-    await this.protect((): void => {
-      this.state.tasks = this.state.tasks.filter((task): boolean => {
+    await this.protect((draft): void => {
+      draft.tasks = draft.tasks.filter((task): boolean => {
         const { route } = parseTaskAddress(task.url, this.origin, this.base);
         return (
           route.pageId !== asset.pageId ||
           (!!route.resourceId && route.resourceId !== asset.resourceId)
         );
       });
-      if (!this.state.tasks.some((task): boolean => task.key === this.state.current)) {
-        this.state.current = null;
+      if (!draft.tasks.some((task): boolean => task.key === draft.current)) {
+        draft.current = null;
       }
     });
   }
