@@ -30,7 +30,10 @@ function deferred(): { promise: Promise<string>; resolve: (text: string) => void
   });
   return { promise, resolve };
 }
-afterEach((): typeof vi => vi.useRealTimers());
+afterEach((): void => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('Report summary application tasks', (): void => {
   it('a discarded generation that never finishes does not occupy the next login session', async (): Promise<void> => {
@@ -232,6 +235,110 @@ describe('Report summary application tasks', (): void => {
     expect(state).toMatchObject({ status: 'ready', text: '<p>后端首屏正文</p>' });
     expect(generate).not.toHaveBeenCalled();
     session.dispose();
+  });
+
+  it('isolates a throwing subscriber during completion so sibling observers still receive ready and cached state stays ready', async (): Promise<void> => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const gate = deferred();
+    const generate = vi.fn((): Promise<string> => gate.promise);
+    const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
+    const received1: AiSummarySnapshot[] = [];
+    const received2: AiSummarySnapshot[] = [];
+
+    session.watch(input('shared-key'), (next): void => {
+      received1.push(next);
+      if (next.status === 'ready') {
+        throw new Error('subscriber-1 failed');
+      }
+    });
+    session.watch(input('shared-key'), (next): void => {
+      received2.push(next);
+    });
+
+    expect(received1).toEqual([{ status: 'loading' }]);
+    expect(received2).toEqual([{ status: 'loading' }]);
+
+    await vi.advanceTimersByTimeAsync(0);
+    gate.resolve('稳定生成结论');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(received2).toEqual([
+      { status: 'loading' },
+      { status: 'ready', format: 'text', text: '稳定生成结论' },
+    ]);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+
+    // Late observer must observe ready directly from cache, never an error flipped by observer 1.
+    const late: AiSummarySnapshot[] = [];
+    session.watch(input('shared-key'), (next): void => {
+      late.push(next);
+    });
+    expect(late).toEqual([{ status: 'ready', format: 'text', text: '稳定生成结论' }]);
+    expect(generate).toHaveBeenCalledTimes(1);
+    session.dispose();
+  });
+
+  it('isolates an error thrown on initial watch delivery and honors unsubscribe, retry, and dispose', async (): Promise<void> => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const generate = vi
+      .fn()
+      .mockResolvedValueOnce('   ')
+      .mockResolvedValueOnce('重试后有效正文');
+    const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
+    const received1: AiSummarySnapshot[] = [];
+    const received2: AiSummarySnapshot[] = [];
+
+    const stop1 = session.watch(input('retry-isolated'), (next): void => {
+      received1.push(next);
+      if (next.status === 'loading') {
+        throw new Error('initial watch failed');
+      }
+    });
+    session.watch(input('retry-isolated'), (next): void => {
+      received2.push(next);
+    });
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(received2.at(-1)).toMatchObject({
+      status: 'error',
+      error: { message: expect.stringContaining('没有返回正文') },
+    });
+
+    // Unsubscribing observer 1 stops future retry updates while observer 2 + a throwing sibling isolate cleanly.
+    stop1();
+    const retryEvents: AiSummarySnapshot[] = [];
+    session.watch(
+      input('retry-isolated'),
+      (next): void => {
+        if (next.status === 'ready') {
+          throw new Error('retry observer failed');
+        }
+      },
+      true,
+    );
+    session.watch(input('retry-isolated'), (next): void => {
+      retryEvents.push(next);
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(received1).toHaveLength(2);
+    expect(retryEvents).toEqual([
+      { status: 'loading' },
+      { status: 'ready', format: 'text', text: '重试后有效正文' },
+    ]);
+    expect(generate).toHaveBeenCalledTimes(2);
+
+    // Disposed session isolates throwing subscriber while reporting closed status.
+    session.dispose();
+    const closedSnapshots: AiSummarySnapshot[] = [];
+    session.watch(input('after-dispose'), (next): void => {
+      closedSnapshots.push(next);
+      throw new Error('closed observer failed');
+    });
+    expect(closedSnapshots).toEqual([{ status: 'error', error: { message: 'AI 总结会话已关闭' } }]);
   });
 });
 

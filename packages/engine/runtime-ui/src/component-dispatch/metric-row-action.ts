@@ -8,6 +8,7 @@ import {
   type Page,
   type TableColumn,
   type TableComponent,
+  tabChildren,
   tableColumnLeaves,
 } from '@metriccanvas/page/internal';
 
@@ -28,18 +29,6 @@ interface ComponentMatch {
   tabTarget?: { componentId: string; tabId: string };
 }
 
-function tabChildList(
-  tab: Extract<Component, { type: 'tabContainer' }>['props']['tabs'][number],
-): readonly Component[] {
-  if ('components' in tab && Array.isArray(tab.components)) {
-    return tab.components;
-  }
-  if ('component' in tab && tab.component) {
-    return [tab.component];
-  }
-  return [];
-}
-
 function findComponentMatch(component: Component, targetId: string): ComponentMatch | undefined {
   if (component.id === targetId) {
     return {};
@@ -55,8 +44,12 @@ function findComponentMatch(component: Component, targetId: string): ComponentMa
   }
   if (component.type === 'tabContainer') {
     for (const tab of component.props.tabs) {
-      for (const child of tabChildList(tab)) {
-        const match = findComponentMatch(child, targetId);
+      const children = tabChildren(tab);
+      if (!Array.isArray(children)) {
+        continue;
+      }
+      for (const child of children) {
+        const match = child && findComponentMatch(child, targetId);
         if (match) {
           return { tabTarget: match.tabTarget ?? { componentId: component.id, tabId: tab.id } };
         }
