@@ -6,7 +6,7 @@
     resolvePeriodSelection,
     type PeriodRange,
   } from '../../../packages/page/src/period/period-filter';
-  let {
+  const {
     value,
     onchange,
     readOnly = false,
@@ -21,7 +21,9 @@
   $effect((): void => {
     if (anchor) {
       remembered = anchor;
-    } else if (value.selection.mode === 'month') {
+      return;
+    }
+    if (value.selection.mode === 'month') {
       remembered = value.selection.value;
     }
   });

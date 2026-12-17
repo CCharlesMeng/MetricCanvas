@@ -110,6 +110,16 @@ function emptyExcerpt(node: unknown): Container {
   return isList(node) ? [] : {};
 }
 
+function resolveExcerptStep(childValue: unknown, previous: unknown, isLeaf: boolean): unknown {
+  if (isLeaf) {
+    return capExcerpt(childValue, EXCERPT_DEPTH);
+  }
+  if (!isObject(previous) && !isList(previous)) {
+    return emptyExcerpt(childValue);
+  }
+  return previous;
+}
+
 /** 只保留触发点的祖先链与命中节点，数组下标照原位保留。 */
 function excerptAt(document: unknown, pointers: string[]): unknown {
   const paths = pointers
@@ -128,12 +138,7 @@ function excerptAt(document: unknown, pointers: string[]): unknown {
         break;
       }
       const previous = member(target, token)?.value;
-      let next = previous;
-      if (index === tokens.length - 1) {
-        next = capExcerpt(child.value, EXCERPT_DEPTH);
-      } else if (!isObject(previous) && !isList(previous)) {
-        next = emptyExcerpt(child.value);
-      }
+      const next = resolveExcerptStep(child.value, previous, index === tokens.length - 1);
       // Define an own data property even when a JSON key is named __proto__.
       Object.defineProperty(target, token, {
         value: next,
@@ -556,7 +561,9 @@ function pruneUnusedParams(candidate: JsonObject): void {
   const groups = candidate.params;
   if (isList(groups)) {
     keepParams(candidate, 'params', params);
-  } else if (isObject(groups)) {
+    return;
+  }
+  if (isObject(groups)) {
     if (isObject(groups.query)) {
       keepParams(groups.query, 'dimensions', params);
       keepParams(groups.query, 'times', params);
@@ -715,7 +722,9 @@ export function branchWitnesses(
               item,
               `${location}/${escapePointer(name)}`,
             );
-          } else if (isObject(node.additionalProperties)) {
+            continue;
+          }
+          if (isObject(node.additionalProperties)) {
             visit(`${pointer}/additionalProperties`, item, `${location}/${escapePointer(name)}`);
           }
         }

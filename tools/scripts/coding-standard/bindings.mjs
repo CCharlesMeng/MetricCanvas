@@ -62,42 +62,56 @@ function typeSymbol(node, ctx) {
   return ctx.checker.getSymbolAtLocation(node.typeName);
 }
 
+function keyOfTarget(node) {
+  return node && ts.isTypeOperatorNode(node) && node.operator === S.KeyOfKeyword
+    ? node.type
+    : undefined;
+}
+
+function isEquivalentMappedAccess(node, item, keyTarget, ctx) {
+  const base = ctx.checker.getSymbolAtLocation(node.typeParameters[0].name);
+  const index = ctx.checker.getSymbolAtLocation(node.type.typeParameter.name);
+  if (!base || !index) {
+    return false;
+  }
+  return (
+    base === typeSymbol(keyTarget, ctx) &&
+    base === typeSymbol(item.objectType, ctx) &&
+    index === typeSymbol(item.indexType, ctx)
+  );
+}
+
 function mappedType(node, ctx) {
   const type = node.type;
   if (!ts.isMappedTypeNode(type) || type.nameType || node.typeParameters?.length !== 1) {
     return;
   }
   const utility = mappedModifier(type);
-  const key = type.typeParameter.constraint;
-  if (!utility || !key || !ts.isTypeOperatorNode(key) || key.operator !== S.KeyOfKeyword) {
+  const keyTarget = keyOfTarget(type.typeParameter.constraint);
+  if (!utility || !keyTarget) {
     return;
   }
   const item = type.type;
   if (!item || !ts.isIndexedAccessTypeNode(item)) {
     return;
   }
-  const base = ctx.checker.getSymbolAtLocation(node.typeParameters[0].name);
-  const index = ctx.checker.getSymbolAtLocation(type.typeParameter.name);
-  if (
-    base &&
-    index &&
-    base === typeSymbol(key.type, ctx) &&
-    base === typeSymbol(item.objectType, ctx) &&
-    index === typeSymbol(item.indexType, ctx)
-  ) {
+  if (isEquivalentMappedAccess(node, item, keyTarget, ctx)) {
     ctx.report('utility-equivalent', node.name, utility);
   }
+}
+
+function isThisBoundary(node) {
+  if (ts.isClassLike(node) || ts.isTypeNode(node)) {
+    return true;
+  }
+  return ts.isFunctionLike(node) && !ts.isArrowFunction(node);
 }
 
 function capturesThis(node) {
   if (node.kind === S.ThisKeyword) {
     return true;
   }
-  if (
-    ts.isClassLike(node) ||
-    ts.isTypeNode(node) ||
-    (ts.isFunctionLike(node) && !ts.isArrowFunction(node))
-  ) {
+  if (isThisBoundary(node)) {
     return false;
   }
   return ts.forEachChild(node, capturesThis);

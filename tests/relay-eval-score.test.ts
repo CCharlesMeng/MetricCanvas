@@ -1,8 +1,8 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lintPageTables } from '../packages/page/src/lint/table-linter';
 import { parsePage } from '../packages/page/src/validate';
+import { requiredFixture } from './fixtures/required-fixture';
 import {
   ALL_DASHBOARD_COMPONENTS,
   DASHBOARD_FULL_BENCHMARK,

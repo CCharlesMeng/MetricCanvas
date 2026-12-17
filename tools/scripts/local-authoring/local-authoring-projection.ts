@@ -42,7 +42,9 @@ function projectReferenceIndex(raw: string, includeErrors: boolean): string {
   for (const branch of index.branchCoverage) {
     if (!includeErrors) {
       delete branch.negativeWitness;
-    } else if (branch.negativeWitness) {
+      continue;
+    }
+    if (branch.negativeWitness) {
       delete branch.negativeWitness.source;
     }
   }
@@ -52,7 +54,10 @@ function projectReferenceIndex(raw: string, includeErrors: boolean): string {
 function projectReferenceMarkdown(file: string, content: string, includeErrors: boolean): string {
   let text = content.replace(/^- 源码\/验证定位：.*\n/gm, '');
   if (!includeErrors) {
-    text = text.replace(/\[[^\]]+\]\((?:\.\.\/)?errors\/([a-zA-Z0-9_.-]+)\.json\)/g, '`$1`');
+    text = text.replace(
+      /\[[^\]]+\]\((?:\.\.\/)?errors\/(?<codeId>[a-zA-Z0-9_.-]+)\.json\)/g,
+      '`$<codeId>`',
+    );
   }
   if (file === 'README.md') {
     text = text.replace(
@@ -96,7 +101,7 @@ export function localPageReference(
   const includeErrors = options.includeErrors ?? true;
   const outputs = new Map(reference);
   outputs.set('index.json', projectReferenceIndex(requiredOutput(outputs, 'index.json'), includeErrors));
-  for (const [file, content] of [...outputs]) {
+  for (const [file, content] of Array.from(outputs)) {
     if (file.startsWith('errors/') && file.endsWith('.json')) {
       if (!includeErrors) {
         outputs.delete(file);
@@ -106,7 +111,9 @@ export function localPageReference(
         excerpt.note = '仅含错误触发片段，不是完整页面；使用独立校验脚本验证实际文档。';
         outputs.set(file, json(excerpt));
       }
-    } else if (file.endsWith('.md')) {
+      continue;
+    }
+    if (file.endsWith('.md')) {
       outputs.set(file, projectReferenceMarkdown(file, content, includeErrors));
     }
   }
@@ -240,6 +247,7 @@ async function dependencyLicense(
     }
     folder = path.dirname(folder);
   }
+  return undefined;
 }
 
 async function bundledLicenses(
@@ -354,6 +362,13 @@ function stableExampleVersion(document: unknown, originalVersion: unknown): stri
   return version;
 }
 
+function isValidCurrentExample(parsed: Record<string, unknown>): boolean {
+  if (!String(parsed.schemaVersion).startsWith('6.') || parsed.iocHeader || parsed.dashboardToolbar) {
+    return false;
+  }
+  return validate(parsed).length === 0;
+}
+
 export function referenceProjection(outputs: Map<string, string>): Map<string, string> {
   return new Map(
     [...outputs]
@@ -364,12 +379,7 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
         // legacy authoring shapes or an actual validation failure need rewriting.
         if (relative.startsWith('examples/') && relative.endsWith('.json')) {
           const parsed: Record<string, unknown> = JSON.parse(content);
-          if (
-            String(parsed.schemaVersion).startsWith('6.') &&
-            !parsed.iocHeader &&
-            !parsed.dashboardToolbar &&
-            validate(parsed).length === 0
-          ) {
+          if (isValidCurrentExample(parsed)) {
             return [relative, content];
           }
           const needsUpgrade = parsed.iocHeader || String(parsed.schemaVersion).startsWith('5.');

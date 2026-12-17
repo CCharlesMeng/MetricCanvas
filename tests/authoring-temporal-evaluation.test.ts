@@ -53,13 +53,13 @@ interface TemporalReceipt {
 type BoundaryDocument =
   typeof import('../packages/page/fixtures/contract-valid/time-point-no-future.json');
 
-function invoke(operation: string, input: unknown, TZ: string): TemporalReceipt {
+function invoke(operation: string, input: unknown, timeZone: string): TemporalReceipt {
   const child = spawnSync(
     process.execPath,
     [path.join(root, 'scripts/authoring-page-program.mjs')],
     {
       cwd: root,
-      env: { TZ, PATH: process.env.PATH },
+      env: { TZ: timeZone, PATH: process.env.PATH },
       input: JSON.stringify({ operation, input }),
       encoding: 'utf8',
       timeout: 20_000,

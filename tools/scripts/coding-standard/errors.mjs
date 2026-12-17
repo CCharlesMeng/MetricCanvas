@@ -67,22 +67,34 @@ const LITERALS = new Set([
   S.FalseKeyword,
   S.NullKeyword,
 ]);
+function isThisAliasDeclaration(node) {
+  if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isIdentifier(node.name)) {
+    return false;
+  }
+  return ts.skipParentheses(node.initializer).kind === S.ThisKeyword;
+}
+
 export function flowReview(node, ctx) {
   if (EXITS.has(node.kind) && exitsFinally(node)) {
     ctx.report('finally-exit', node.getStart(ctx.ast));
   }
   if (ts.isReturnStatement(node)) {
     mixedReturn(node, ctx);
-  } else if (ts.isThrowStatement(node) && LITERALS.has(ts.skipParentheses(node.expression).kind)) {
-    ctx.report('literal-throw', node.expression.getStart(ctx.ast));
-  } else if (ts.isCatchClause(node) && /^\{\s*\}$/.test(node.block.getText(ctx.ast))) {
-    ctx.report('empty-catch', node.getStart(ctx.ast));
-  } else if (
-    ts.isVariableDeclaration(node) &&
-    node.initializer &&
-    ts.skipParentheses(node.initializer).kind === S.ThisKeyword &&
-    ts.isIdentifier(node.name)
-  ) {
+    return;
+  }
+  if (ts.isThrowStatement(node)) {
+    if (LITERALS.has(ts.skipParentheses(node.expression).kind)) {
+      ctx.report('literal-throw', node.expression.getStart(ctx.ast));
+    }
+    return;
+  }
+  if (ts.isCatchClause(node)) {
+    if (/^\{\s*\}$/.test(node.block.getText(ctx.ast))) {
+      ctx.report('empty-catch', node.getStart(ctx.ast));
+    }
+    return;
+  }
+  if (isThisAliasDeclaration(node)) {
     ctx.report('this-alias', node.name.getStart(ctx.ast));
   }
 }
@@ -121,13 +133,10 @@ function parameterRead(statement, ctx) {
     return undefined;
   }
   const { name, initializer } = list.declarations[0];
-  if (
-    !ts.isIdentifier(name) ||
-    !initializer ||
-    !ts.isPropertyAccessExpression(initializer) ||
-    initializer.questionDotToken ||
-    !ts.isIdentifier(initializer.expression)
-  ) {
+  if (!ts.isIdentifier(name) || !initializer || !ts.isPropertyAccessExpression(initializer)) {
+    return undefined;
+  }
+  if (initializer.questionDotToken || !ts.isIdentifier(initializer.expression)) {
     return undefined;
   }
   const symbol = ctx.checker.getSymbolAtLocation(initializer.expression);

@@ -60,17 +60,18 @@ const roles: Record<string, ExampleGuideRole> = {
 };
 const levels: ExampleGuideLevel[] = ['structure', 'browser', 'export', 'sim', 'real-service'];
 const lifecycles = ['candidate', 'recommended', 'historical'];
-const marker = /^[ \t]*<!--[ \t]*example-guide:[ \t]*([^\n]*?)-->[ \t]*$/gm;
+const marker = /^[ \t]*<!--[ \t]*example-guide:[ \t]*(?<declaration>[^\n]*?)-->[ \t]*$/gm;
 
 function nextFence(current: string, line: string): string {
-  const delimiter = line.match(/^\s*(`{3,}|~{3,})/);
-  if (!delimiter) {
+  const delimiter = line.match(/^\s*(?<fence>`{3,}|~{3,})/);
+  const fence = delimiter?.groups?.fence;
+  if (!fence) {
     return current;
   }
   if (!current) {
-    return delimiter[1];
+    return fence;
   }
-  return delimiter[1][0] === current[0] && delimiter[1].length >= current.length ? '' : current;
+  return fence[0] === current[0] && fence.length >= current.length ? '' : current;
 }
 
 function declarationsText(text: string): string {
@@ -91,24 +92,24 @@ function sections(text: string): Section[] {
   let fence = '';
   for (const line of text.split('\n')) {
     fence = nextFence(fence, line);
-    const heading = !fence && line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
-    if (heading) {
+    const heading = !fence ? line.match(/^#{1,6}\s+(?<heading>.+?)\s*#*\s*$/) : null;
+    if (heading?.groups?.heading) {
       result.push(current);
-      current = { title: heading[1], text: '' };
+      current = { title: heading.groups.heading, text: '' };
     }
     current.text += `${line}\n`;
   }
   return [...result, current];
 }
 
-function identifier(value: string | undefined, name: string): string {
+function identifier(name: string, value?: string): string {
   if (!value || !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(value)) {
     throw new Error(`Invalid example-guide ${name}: ${String(value)}`);
   }
   return value;
 }
 
-function list(value: string | undefined): string[] {
+function list(value?: string): string[] {
   if (value === undefined) {
     return [];
   }
@@ -122,12 +123,12 @@ function list(value: string | undefined): string[] {
 function declarationFields(text: string): Map<string, string> {
   const result = new Map<string, string>();
   for (const part of text.split(';')) {
-    const pair = part.trim().match(/^([a-z]+)\s*=\s*([^=]+)$/);
-    if (!pair) {
+    const pair = part.trim().match(/^(?<key>[a-z]+)\s*=\s*(?<value>[^=]+)$/);
+    if (!pair?.groups) {
       throw new Error(`Invalid example-guide declaration: ${part}`);
     }
-    const key = pair[1];
-    const value = pair[2].trim();
+    const key = pair.groups.key;
+    const value = pair.groups.value.trim();
     if (!['task', 'page', 'components', 'lifecycle', 'verified'].includes(key) || result.has(key)) {
       throw new Error(`Unknown or duplicate example-guide declaration: ${key}`);
     }
@@ -146,10 +147,10 @@ function declaration(text: string): Declaration {
   if (verified.some((level): boolean => !levels.includes(level as ExampleGuideLevel))) {
     throw new Error('Unknown example-guide verified level');
   }
-  const components = list(fields.get('components')).map((value): string => identifier(value, 'component'));
+  const components = list(fields.get('components')).map((value): string => identifier('component', value));
   return {
-    task: identifier(fields.get('task'), 'task'),
-    page: identifier(fields.get('page'), 'page'),
+    task: identifier('task', fields.get('task')),
+    page: identifier('page', fields.get('page')),
     lifecycle: lifecycle as Declaration['lifecycle'],
     verified: verified as ExampleGuideLevel[],
     components,
@@ -296,7 +297,7 @@ function sectionDeclarations(file: string, section: Section): GuideDeclaration[]
     if (!section.title) {
       throw new Error(`example-guide requires a Markdown heading: ${file}`);
     }
-    result.push({ file, section, entry: declaration(match[1]) });
+    result.push({ file, section, entry: declaration(match.groups?.declaration ?? '') });
   }
   return result;
 }

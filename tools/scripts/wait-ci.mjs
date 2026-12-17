@@ -32,7 +32,7 @@ for (let attempt = 0; attempt < 6; attempt++) {
   }
 }
 assert(run?.headSha === sha, 'No CI run found for the requested commit');
-console.log(`CI: ${run.url}`);
+process.stdout.write(`CI: ${run.url}\n`);
 if (run.status !== 'completed') {
   const watch = spawn(
     'gh',
@@ -45,7 +45,7 @@ if (run.status !== 'completed') {
     const clean = line.replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '').trim();
     if (/^[✓X] /.test(clean) && !seen.has(clean)) {
       seen.add(clean);
-      console.log(clean);
+      process.stdout.write(`${clean}\n`);
     }
   });
   await new Promise((resolve, reject) => {
@@ -54,7 +54,7 @@ if (run.status !== 'completed') {
   });
 }
 // Only a completed run for this exact commit can produce a green result.
-const final = ghJson([
+const completedRun = ghJson([
   'run',
   'view',
   String(run.databaseId),
@@ -62,19 +62,19 @@ const final = ghJson([
   'headSha,status,conclusion,url,jobs',
 ]);
 assert(
-  final.headSha === sha && final.status === 'completed',
+  completedRun.headSha === sha && completedRun.status === 'completed',
   'CI watch ended before the requested run completed',
 );
-console.log(
-  JSON.stringify(
+process.stdout.write(
+  `${JSON.stringify(
     {
       commit: sha,
-      url: final.url,
-      conclusion: final.conclusion,
-      jobs: final.jobs.map((job) => ({ name: job.name, conclusion: job.conclusion })),
+      url: completedRun.url,
+      conclusion: completedRun.conclusion,
+      jobs: completedRun.jobs.map((job) => ({ name: job.name, conclusion: job.conclusion })),
     },
     null,
     2,
-  ),
+  )}\n`,
 );
-process.exitCode = final.conclusion === 'success' ? 0 : 1;
+process.exitCode = completedRun.conclusion === 'success' ? 0 : 1;

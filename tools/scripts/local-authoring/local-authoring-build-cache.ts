@@ -313,7 +313,7 @@ async function trackedInputs(
 ): Promise<{ files: Set<string>; directories: Set<string> }> {
   const files = new Set(result.files);
   const directories = new Set(result.directories);
-  for (const file of [...files]) {
+  for (const file of Array.from(files)) {
     await ancestorMetadata(root, path.dirname(file), files);
   }
   const visited = new Set<string>();

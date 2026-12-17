@@ -60,7 +60,17 @@ test('keeps generated and historical code separately visible rather than treatin
   assert.equal(categoryOf('docs/evidence/previous/check.mjs'), 'historical');
 });
 test('parses actual Svelte script blocks, preserves source lines, and explicitly excludes template branches', () => {
-  const source = `<!-- <script>broken(</script> -->\n<script module lang="ts">\nexport function outer() { return () => flag ? 1 : 0; }\n</script>\n<script lang="ts">\nconst sample = '<script>not code';\nfunction run(value: number) { if (value) return 1; return 0; }\n</script>\n{#if visible}<p>{sample}</p>{/if}`;
+  const source = [
+    '<!-- <script>broken(</script> -->',
+    '<script module lang="ts">',
+    'export function outer() { return () => flag ? 1 : 0; }',
+    '</script>',
+    '<script lang="ts">',
+    "const sample = '<script>not code';",
+    'function run(value: number) { if (value) return 1; return 0; }',
+    '</script>',
+    '{#if visible}<p>{sample}</p>{/if}',
+  ].join('\n');
   const script = svelteScript('sample.svelte', source);
   assert.deepEqual(
     measureSource('sample.ts', script).functions.map((fn) => [fn.line, fn.selfCC]),
@@ -174,8 +184,8 @@ test('matches anonymous siblings by descending score and multiplicity on both si
   );
 });
 
-test('collects subtreeCC > 45 violations only when nested closures inflate subtreeCC in production and tooling files', () => {
-  const files = [
+function buildSubtreeSampleFiles() {
+  return [
     {
       file: 'packages/core/src/factory.ts',
       category: 'production',
@@ -258,6 +268,10 @@ test('collects subtreeCC > 45 violations only when nested closures inflate subtr
       functions: [{ qualifiedName: 'py_fn', line: 1, selfCC: 10 }],
     },
   ];
+}
+
+test('collects subtreeCC > 45 violations only when nested closures inflate subtreeCC in production and tooling files', () => {
+  const files = buildSubtreeSampleFiles();
   assert.deepEqual(collectSubtreeViolations(files), [
     {
       file: 'packages/core/src/factory.ts',

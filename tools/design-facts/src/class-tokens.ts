@@ -26,7 +26,7 @@ export type ValueShape =
   | 'list'
   | 'keyword';
 
-export type LiteralDeclaration = {
+export interface LiteralDeclaration {
   /** 源文件里的 token 原样切片,实体未解码——这是可 `rg` 复现的那一环,不要改写 */
   raw: string;
   form: ArbitraryForm;
@@ -52,12 +52,12 @@ export type LiteralDeclaration = {
    * 只在 true 时出现。
    */
   fontMeasured?: true;
-};
+}
 
-export type ComputedDeclaration = {
+export interface ComputedDeclaration {
   raw: string;
   layer: 'computed';
-};
+}
 
 const SIZE_PREFIXES = new Set([
   'w',
@@ -102,9 +102,9 @@ const POSITION_PREFIXES = new Set([
   'translate-y',
 ]);
 
-const ARBITRARY_VALUE_PATTERN = /^(-?[a-z][a-zA-Z0-9-]*)-\[([^\]]*)\]$/;
-const ARBITRARY_PROPERTY_PATTERN = /^\[([a-zA-Z-]+):([^\]]*)\]$/;
-const NUMERIC_PATTERN = /^(-?(?:\d+\.?\d*|\.\d+))([a-z%]*)$/;
+const ARBITRARY_VALUE_PATTERN = /^(?<prefix>-?[a-z][a-zA-Z0-9-]*)-\[(?<value>[^\]]*)\]$/;
+const ARBITRARY_PROPERTY_PATTERN = /^\[(?<property>[a-zA-Z-]+):(?<value>[^\]]*)\]$/;
+const NUMERIC_PATTERN = /^(?<num>-?(?:\d+\.?\d*|\.\d+))(?<unit>[a-z%]*)$/;
 
 /**
  * Tailwind 任意值里 `_` 代表空格,`\_` 代表真下划线;但 `url()` 内的 `_` 保持原样
@@ -155,10 +155,11 @@ function detectShape(value: string): ValueShape {
   }
   const numeric = NUMERIC_PATTERN.exec(value);
   if (numeric !== null) {
-    if (numeric[2] === '%') {
+    const unit = numeric.groups?.unit ?? '';
+    if (unit === '%') {
       return 'percentage';
     }
-    return numeric[2] === '' ? 'number' : 'length';
+    return unit === '' ? 'number' : 'length';
   }
   if (/^[a-z-]+\(/i.test(value)) {
     return 'function';
@@ -205,8 +206,8 @@ export type ParsedToken =
 export function parseClassToken(raw: string): ParsedToken {
   const arbitraryValue = ARBITRARY_VALUE_PATTERN.exec(raw);
   if (arbitraryValue !== null) {
-    const property = arbitraryValue[1];
-    const value = decodeArbitraryValue(arbitraryValue[2]);
+    const property = arbitraryValue.groups?.prefix ?? '';
+    const value = decodeArbitraryValue(arbitraryValue.groups?.value ?? '');
     const shape = detectShape(value);
     return {
       layer: 'literal',
@@ -224,8 +225,8 @@ export function parseClassToken(raw: string): ParsedToken {
 
   const arbitraryProperty = ARBITRARY_PROPERTY_PATTERN.exec(raw);
   if (arbitraryProperty !== null) {
-    const property = arbitraryProperty[1].toLowerCase();
-    const value = decodeArbitraryValue(arbitraryProperty[2]);
+    const property = (arbitraryProperty.groups?.property ?? '').toLowerCase();
+    const value = decodeArbitraryValue(arbitraryProperty.groups?.value ?? '');
     const shape = detectShape(value);
     return {
       layer: 'literal',
@@ -263,9 +264,10 @@ function numericParts(value: string, shape: ValueShape): { number?: number; unit
   if (numeric === null) {
     return {};
   }
+  const unit = numeric.groups?.unit ?? '';
   return {
-    number: Number.parseFloat(numeric[1]),
-    unit: numeric[2] === '' ? undefined : numeric[2],
+    number: Number.parseFloat(numeric.groups?.num ?? '0'),
+    unit: unit === '' ? undefined : unit,
   };
 }
 

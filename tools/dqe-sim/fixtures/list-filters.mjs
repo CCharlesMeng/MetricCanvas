@@ -10,13 +10,15 @@ function operatorLabel(value) {
   return typeof value === 'object' && value !== null ? '格式无效' : String(value);
 }
 
+function isEntryWithStringField(entry, field) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    return false;
+  }
+  return typeof entry[field] === 'string';
+}
+
 function metricPredicate(entry, known) {
-  if (
-    !entry ||
-    typeof entry !== 'object' ||
-    Array.isArray(entry) ||
-    typeof entry.metric_name !== 'string'
-  ) {
+  if (!isEntryWithStringField(entry, 'metric_name')) {
     return { error: '指标筛选格式无效' };
   }
   const name = entry.metric_name;
@@ -71,12 +73,7 @@ export function filterListDimensions(fixture, dims) {
 }
 
 function dimensionPredicate(entry, filterable) {
-  if (
-    !entry ||
-    typeof entry !== 'object' ||
-    Array.isArray(entry) ||
-    typeof entry.dim_name !== 'string'
-  ) {
+  if (!isEntryWithStringField(entry, 'dim_name')) {
     return { error: '维度筛选格式无效' };
   }
   const name = entry.dim_name;

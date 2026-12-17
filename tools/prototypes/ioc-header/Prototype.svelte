@@ -65,7 +65,7 @@
   let moneyPanel: HTMLDialogElement;
   const latest = '2026-09';
   const anchor = '2026-10-19';
-  type Applied = {
+  interface Applied {
     region: string[];
     month: string;
     periodAnchor: string;
@@ -78,7 +78,7 @@
     to: string;
     dims: Record<string, string[]>;
     flags: Record<string, boolean>;
-  };
+  }
   const defaults = (): Applied => ({
     region: [],
     month: latest,
@@ -138,7 +138,7 @@
     year: { from: '2026-01-01', to: '2026-12-31' },
     quarter: { from: '2026-07-01', to: '2026-09-30' },
   });
-  type Snapshot = {
+  interface Snapshot {
     applied: Applied;
     page: number;
     tab: string;
@@ -152,7 +152,7 @@
     entity: Entity;
     instance: number;
     settings: { periodKind: string; latestPolicy: string; windowMode: string };
-  };
+  }
   let stack = $state<Snapshot[]>([]);
   let instance = 0;
   let restored = $state('');
@@ -399,7 +399,7 @@
       query('应用全部筛选草稿 · 一次提交');
     }
   }
-  function applyPeriod(next: PeriodRange, anchor: string): void {
+  function applyPeriod(next: PeriodRange, periodAnchor: string): void {
     if (
       next.selection.mode === 'month' &&
       next.selection.value > latest &&
@@ -409,7 +409,7 @@
       return;
     }
     commit(
-      { period: next, periodAnchor: anchor, month: next.to.slice(0, 7) },
+      { period: next, periodAnchor, month: next.to.slice(0, 7) },
       `统计期间 ${next.selection.mode}`,
     );
   }
@@ -475,7 +475,7 @@
     );
   }
   function syncUrl(): void {
-    history.replaceState(null, '', '?' + new URLSearchParams({ scene, variant }));
+    history.replaceState(null, '', `?${new URLSearchParams({ scene, variant })}`);
   }
   function invalidateTasks(): void {
     generation++;
@@ -571,14 +571,19 @@
     amountOpen = false;
     amountError = '';
   }
+  function isValidMoneyEndpoint(value: number | null): boolean {
+    return value === null || (Number.isFinite(value) && value >= 0);
+  }
+  function isInvalidMoneyBounds(min: number | null, max: number | null): boolean {
+    if (!isValidMoneyEndpoint(min) || !isValidMoneyEndpoint(max)) {
+      return true;
+    }
+    return min !== null && max !== null && min >= max;
+  }
   function applyMoney(): void {
     const min = minDraft.trim() === '' ? null : Number(minDraft);
     const max = maxDraft.trim() === '' ? null : Number(maxDraft);
-    if (
-      (min !== null && (!Number.isFinite(min) || min < 0)) ||
-      (max !== null && (!Number.isFinite(max) || max < 0)) ||
-      (min !== null && max !== null && min >= max)
-    ) {
+    if (isInvalidMoneyBounds(min, max)) {
       amountError = '请输入有限非负数；双边区间的下限须小于上限。';
       return;
     }
@@ -1301,7 +1306,7 @@
     {#if dense}<div class="summary"
         >已应用：{regionLabels || '授权范围内不限'} · {periodLabel} · {applied.currency} · {amounts}{#each Object.entries(effectiveDimensions) as [key, v]}<span
             class="summarytag">{key}：{displayDimension(key, v)}</span
-          >{/each}{#each flags.filter((f): boolean => applied.flags[f[0]]) as f}<span class="summarytag">{f[1]}</span
+          >{/each}{#each flags.filter((flagEntry): boolean => applied.flags[flagEntry[0]]) as f}<span class="summarytag">{f[1]}</span
           >{/each}</div
       >{/if}
   </section>
@@ -1314,7 +1319,7 @@
           >{/each}{/if}<span>最新月 {latest}；最新日 {anchor}；完整日截止 10-18</span></section
     >{/if}
   {#if pageReadOnly}<div class="status">本页只读：来自上级锁定视图；保留已应用值，控件不提交。</div>{/if}
-  {#each [['区域', candidate], ['模型', modelState], ['协同小组', collabState]].filter(([, s]): boolean => s !== 'ready') as [label, s]}<div
+  {#each [['区域', candidate], ['模型', modelState], ['协同小组', collabState]].filter(([, itemState]): boolean => itemState !== 'ready') as [label, s]}<div
       class="status"
       >{label}：{stateText[s]}。{s === 'readonly'
         ? '来自上级，只读；与无权限不同。'

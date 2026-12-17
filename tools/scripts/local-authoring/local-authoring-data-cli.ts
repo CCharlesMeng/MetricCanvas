@@ -57,7 +57,11 @@ function run(args: string[]): unknown {
     return {
       commands: [
         'scan --page file [--component id] [--component id]',
-        'scan --page file (--at component-pointer | --component unique-id) --select config|bindings|fields|consumers|samples [--field name] [--source id] [--limit 1..30] [--cursor returned-cursor] (field: fields/bindings/samples; source: fields/samples; consumers: source-dependency closure without field filter)',
+        [
+          'scan --page file (--at component-pointer | --component unique-id) --select config|bindings|fields|consumers|samples',
+          '[--field name] [--source id] [--limit 1..30] [--cursor returned-cursor]',
+          '(field: fields/bindings/samples; source: fields/samples; consumers: source-dependency closure without field filter)',
+        ].join(' '),
         'index --md file',
         'find --md file --search text [--search text] [--limit 1..30]',
         'draft --page file --md file',
@@ -86,7 +90,10 @@ function run(args: string[]): unknown {
   }
   if (!['scan', 'draft', 'check', 'prepare'].includes(command)) {
     throw new TypeError(
-      'Usage: analyze-data.mjs scan --page file | index/find --md file [--search text] | draft --page file --md file | check/prepare --page file --md file --report file [--proposals file]',
+      [
+        'Usage: analyze-data.mjs scan --page file | index/find --md file [--search text]',
+        '| draft --page file --md file | check/prepare --page file --md file --report file [--proposals file]',
+      ].join(' '),
     );
   }
   const schema = readSchema();

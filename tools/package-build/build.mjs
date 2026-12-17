@@ -58,6 +58,23 @@ async function specifierFor(value, originalFile) {
   throw new Error(`Unresolved relative import ${value} in ${relative(root, originalFile)}`);
 }
 
+function collectImportLiteral(node) {
+  if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+    return node.moduleSpecifier;
+  }
+  if (
+    ts.isCallExpression(node) &&
+    node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+    node.arguments[0]
+  ) {
+    return node.arguments[0];
+  }
+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+    return node.argument.literal;
+  }
+  return undefined;
+}
+
 async function rewriteImports(code, filename) {
   const source = ts.createSourceFile(
     filename,
@@ -68,16 +85,9 @@ async function rewriteImports(code, filename) {
   );
   const literals = [];
   function visit(node) {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
-      literals.push(node.moduleSpecifier);
-    } else if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments[0]
-    ) {
-      literals.push(node.arguments[0]);
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      literals.push(node.argument.literal);
+    const literal = collectImportLiteral(node);
+    if (literal) {
+      literals.push(literal);
     }
     ts.forEachChild(node, visit);
   }

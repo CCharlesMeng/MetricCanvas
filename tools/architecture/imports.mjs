@@ -53,19 +53,25 @@ function scriptReferences(file, script) {
   return found;
 }
 
-function templateImports(node, found, file) {
-  if (!node || typeof node !== 'object') {
-    return;
-  }
+function recordTemplateImport(node, found, file) {
   if (node.type === 'ImportExpression') {
     const spec = node.source.value ?? literalTemplate(node.source);
     if (typeof spec !== 'string') {
       throw Error(`${file}: unresolved import in Svelte template`);
     }
     found.push([spec, false]);
-  } else if (node.type === 'TSImportType' && typeof node.argument?.literal?.value === 'string') {
+    return;
+  }
+  if (node.type === 'TSImportType' && typeof node.argument?.literal?.value === 'string') {
     found.push([node.argument.literal.value, true]);
   }
+}
+
+function templateImports(node, found, file) {
+  if (!node || typeof node !== 'object') {
+    return;
+  }
+  recordTemplateImport(node, found, file);
   for (const child of Object.values(node)) {
     templateImports(child, found, file);
   }
@@ -75,6 +81,7 @@ function literalTemplate(node) {
   if (node.type === 'TemplateLiteral' && !node.expressions.length) {
     return node.quasis[0].value.cooked;
   }
+  return undefined;
 }
 
 function references(file, source) {
@@ -156,6 +163,7 @@ function resolveAppAlias(name, file, tree) {
     const appPrefix = file.split('/').slice(0, 2).join('/');
     return [sourceFile(tree, path.join(appPrefix, 'src/lib', name.slice(5)))];
   }
+  return undefined;
 }
 
 function resolveValue(spec, file, tree, aliases, mappedPath) {

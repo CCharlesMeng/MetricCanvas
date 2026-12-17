@@ -10,7 +10,7 @@
   import Theme from '../../../packages/ui/src/shared/Theme.svelte';
   import type { UiOption } from '../../../packages/ui/src/types';
   import Icon from '../../../packages/ui/src/components/date-picker/DatePickerIcon.svelte';
-  let {
+  const {
     value = '',
     options,
     onchange,
@@ -65,6 +65,7 @@
     if (open) {
       return observePopover(trigger, place);
     }
+    return undefined;
   });
   $effect((): void => {
     if (disabled && open) {

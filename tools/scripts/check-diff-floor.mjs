@@ -146,11 +146,11 @@ function getOrCreateFileEntry(byFile, filePath) {
 }
 
 function parseHunkHeader(line) {
-  const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
+  const match = /^@@ -(?<oldLine>\d+)(?:,\d+)? \+(?<newLine>\d+)/.exec(line);
   if (!match) {
     return null;
   }
-  return { oldLine: Number(match[1]), newLine: Number(match[2]) };
+  return { oldLine: Number(match.groups.oldLine), newLine: Number(match.groups.newLine) };
 }
 
 export function parseUnifiedDiff(diffText) {
@@ -237,7 +237,7 @@ function applyDiffBodyLine(state, line, byFile) {
 }
 
 function stripTrailingLineComment(text) {
-  return text.replace(/(^|[^:])\/\/.*$/, '$1');
+  return text.replace(/(?<prefix>^|[^:])\/\/.*$/, '$<prefix>');
 }
 
 function hasSecretSuspect(text) {
@@ -573,16 +573,16 @@ export function parseCliArgs(argv) {
 function main(argv = process.argv.slice(2)) {
   const parsed = parseCliArgs(argv);
   if (parsed.error) {
-    console.error(`Diff floor guard error: ${parsed.error}`);
+    process.stderr.write(`Diff floor guard error: ${parsed.error}\n`);
     process.exitCode = 2;
     return;
   }
   const result = checkDiffFloor({ staged: parsed.staged, baseRef: parsed.baseRef });
   const report = formatFloorReport(result);
   if (result.exitCode === 0) {
-    console.log(report);
+    process.stdout.write(`${report}\n`);
   } else {
-    console.error(report);
+    process.stderr.write(`${report}\n`);
     process.exitCode = result.exitCode;
   }
 }

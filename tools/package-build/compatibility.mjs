@@ -84,7 +84,7 @@ writeJson(join(output, 'summary.json'), summary);
 const names = ['data-execution', 'page', 'ui', 'engine', 'metric-canvas', 'embed'];
 
 function run(command, args, cwd, log) {
-  console.log(`${command} ${args.join(' ')}\n  cwd: ${cwd}\n  log: ${log}`);
+  process.stdout.write(`${command} ${args.join(' ')}\n  cwd: ${cwd}\n  log: ${log}\n`);
   const fd = openSync(log, 'w');
   const started = Date.now();
   let result = 'success';
@@ -96,7 +96,7 @@ function run(command, args, cwd, log) {
     });
   } catch (error) {
     result = 'failure';
-    console.error(readFileSync(log, 'utf8').slice(-12000));
+    process.stderr.write(`${readFileSync(log, 'utf8').slice(-12000)}\n`);
     throw error;
   } finally {
     closeSync(fd);
@@ -171,7 +171,26 @@ for (const version of versions) {
     [
       '--input-type=module',
       '-e',
-      `import assert from 'node:assert/strict'; import {createRequire} from 'node:module'; import {parsePage,supportedVersions} from '@metriccanvas/page'; const require=createRequire(import.meta.url); for(const name of ['svelte','echarts','@metriccanvas/ui']) assert.throws(()=>require.resolve(name)); assert(parsePage({schemaVersion:supportedVersions().at(-1),id:'external',dataSources:{},sections:[{id:'main',components:[{id:'title',type:'reportHeader',layout:{span:12},props:{title:'External'}}]}]}).ok); console.log('page-only Node ESM passed');`,
+      [
+        "import assert from 'node:assert/strict';",
+        "import { createRequire } from 'node:module';",
+        "import { parsePage, supportedVersions } from '@metriccanvas/page';",
+        'const require = createRequire(import.meta.url);',
+        "for (const name of ['svelte', 'echarts', '@metriccanvas/ui']) {",
+        '  assert.throws(() => require.resolve(name));',
+        '}',
+        'const ok = parsePage({',
+        '  schemaVersion: supportedVersions().at(-1),',
+        "  id: 'external',",
+        '  dataSources: {},',
+        '  sections: [{',
+        "    id: 'main',",
+        "    components: [{ id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title: 'External' } }],",
+        '  }],',
+        '}).ok;',
+        'assert(ok);',
+        "console.log('page-only Node ESM passed');",
+      ].join('\n'),
     ],
     pageOnly,
     join(logs, 'page-runtime.log'),
@@ -338,9 +357,23 @@ for (const version of versions) {
   run(bin('tsc'), ['--noEmit', '-p', 'tsconfig.json'], consumer, join(logs, 'consumer-types.log'));
   run(bin('vite'), ['build'], consumer, join(logs, 'consumer-build.log'));
   const uiSpec = join(uiOnly, copyUiBrowserFixtures(source, uiOnly));
+  const playwrightImport = `${consumer.replaceAll('\\', '/')}/node_modules/@playwright/test/index.mjs`;
   writeFileSync(
     join(uiOnly, 'playwright.config.mjs'),
-    `import {defineConfig} from '${consumer.replaceAll('\\', '/')}/node_modules/@playwright/test/index.mjs';export default defineConfig({testDir:'.',testMatch:'components.spec.ts',workers:1,use:{baseURL:'http://127.0.0.1:4183',channel:'chrome',headless:true,viewport:{width:1440,height:900}},webServer:{command:'node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4183 --strictPort',url:'http://127.0.0.1:4183',reuseExistingServer:false}});`,
+    [
+      `import { defineConfig } from '${playwrightImport}';`,
+      'export default defineConfig({',
+      "  testDir: '.',",
+      "  testMatch: 'components.spec.ts',",
+      '  workers: 1,',
+      "  use: { baseURL: 'http://127.0.0.1:4183', channel: 'chrome', headless: true, viewport: { width: 1440, height: 900 } },",
+      '  webServer: {',
+      "    command: 'node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4183 --strictPort',",
+      "    url: 'http://127.0.0.1:4183',",
+      '    reuseExistingServer: false,',
+      '  },',
+      '});',
+    ].join('\n'),
   );
   // Browser runner is a test tool from the combined fixture, never a UI runtime dependency.
   writeFileSync(
@@ -385,4 +418,4 @@ for (const version of versions) {
   });
   writeJson(join(output, 'summary.json'), summary);
 }
-console.log(JSON.stringify(summary, null, 2));
+process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);

@@ -59,14 +59,14 @@ for (const sourcePath of targets) {
 
   if (!sourceExists(sourcePath)) {
     if (committed === null) {
-      console.error(`FAIL ${sourcePath}:设计稿与已入库产物都不存在`);
+      process.stderr.write(`FAIL ${sourcePath}:设计稿与已入库产物都不存在\n`);
       failures += 1;
       continue;
     }
     skipped += 1;
-    console.log(
+    process.stdout.write(
       `SKIP ${shown}:设计稿 ${sourcePath} 不在本机(参考/ 已 gitignore),无法比对内容哈希;` +
-        `已入库产物记录的源哈希为 ${committed.source.sha256.slice(0, 12)}…`,
+        `已入库产物记录的源哈希为 ${committed.source.sha256.slice(0, 12)}…\n`,
     );
     continue;
   }
@@ -81,16 +81,16 @@ for (const sourcePath of targets) {
 
   if (checkOnly) {
     if (unchanged) {
-      console.log(`OK   ${shown}(${fresh.stats.nodes} 节点 / ${fresh.stats.literals} 字面量)`);
+      process.stdout.write(`OK   ${shown}(${fresh.stats.nodes} 节点 / ${fresh.stats.literals} 字面量)\n`);
     } else {
       failures += 1;
-      console.error(`FAIL ${shown}:${staleReason(committed, fresh)},跑 pnpm design:facts 重新生成`);
+      process.stderr.write(`FAIL ${shown}:${staleReason(committed, fresh)},跑 pnpm design:facts 重新生成\n`);
     }
     continue;
   }
 
   if (unchanged) {
-    console.log(`==   ${shown} 无变化`);
+    process.stdout.write(`==   ${shown} 无变化\n`);
     continue;
   }
   // 只在设计稿或抽取语义确有变化时更新时间戳,避免空 diff
@@ -99,14 +99,14 @@ for (const sourcePath of targets) {
     generator: { ...fresh.generator, generatedAt: new Date().toISOString() },
   };
   writeFileSync(outputPathFor(sourcePath), serialize(stamped));
-  console.log(
+  process.stdout.write(
     `写入 ${shown}:${fresh.stats.nodes} 节点 / ${fresh.stats.literals} 字面量` +
-      `(其中 ${fresh.stats.fontMeasured} 处是文本盒)/ ${fresh.stats.computed} 个计算层 token`,
+      `(其中 ${fresh.stats.fontMeasured} 处是文本盒)/ ${fresh.stats.computed} 个计算层 token\n`,
   );
 }
 
 if (skipped > 0 && failures === 0) {
-  console.log(`\n跳过 ${skipped} 份:设计稿不在本机。产物结构版本 ${ARTIFACT_VERSION}。`);
+  process.stdout.write(`\n跳过 ${skipped} 份:设计稿不在本机。产物结构版本 ${ARTIFACT_VERSION}。\n`);
 }
 if (failures > 0) {
   process.exit(1);

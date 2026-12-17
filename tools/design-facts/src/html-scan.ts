@@ -35,7 +35,7 @@ const RAW_TEXT_TAGS = new Map([
   ['title', /<\/title\s*>/i],
 ]);
 
-export type ScannedElement = {
+export interface ScannedElement {
   /** 文档序,同时是本数组的下标 */
   index: number;
   tag: string;
@@ -46,7 +46,7 @@ export type ScannedElement = {
   childIndexes: number[];
   /** 直接文本子节点的拼接结果(未解码实体) */
   rawText: string;
-};
+}
 
 /** 标签结束位置:感知引号,使属性值内部的 `>` 不会被当成标签结尾 */
 function findTagEnd(html: string, from: number): number {
@@ -70,17 +70,18 @@ function findTagEnd(html: string, from: number): number {
   return -1;
 }
 
-const ATTRIBUTE_PATTERN = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>`]+)))?/g;
+const ATTRIBUTE_PATTERN =
+  /(?<name>[^\s"'>/=]+)(?:\s*=\s*(?:"(?<dq>[^"]*)"|'(?<sq>[^']*)'|(?<uq>[^\s"'>`]+)))?/g;
 
 function parseAttributes(openTagSource: string, skip: number): Record<string, string> {
   const body = openTagSource.slice(skip, openTagSource.endsWith('/>') ? -2 : -1);
   const attributes = new Map<string, string>();
   for (const match of body.matchAll(ATTRIBUTE_PATTERN)) {
-    const name = match[1].toLowerCase();
+    const name = (match.groups?.name ?? '').toLowerCase();
     if (attributes.has(name)) {
       continue;
     }
-    attributes.set(name, match[2] ?? match[3] ?? match[4] ?? '');
+    attributes.set(name, match.groups?.dq ?? match.groups?.sq ?? match.groups?.uq ?? '');
   }
   return Object.fromEntries(attributes);
 }
@@ -148,7 +149,7 @@ export function scanElements(html: string): ScannedElement[] {
       continue;
     }
 
-    const nameMatch = /^<([a-zA-Z][^\s/>]*)/.exec(html.slice(lt, lt + 64));
+    const nameMatch = /^<(?<tag>[a-zA-Z][^\s/>]*)/.exec(html.slice(lt, lt + 64));
     if (nameMatch === null) {
       appendText('<');
       cursor = lt + 1;
@@ -160,7 +161,7 @@ export function scanElements(html: string): ScannedElement[] {
     }
 
     const openTagSource = html.slice(lt, end + 1);
-    const tag = nameMatch[1].toLowerCase();
+    const tag = (nameMatch.groups?.tag ?? '').toLowerCase();
     const parentIndex = openStack.at(-1) ?? null;
     const element: ScannedElement = {
       index: elements.length,

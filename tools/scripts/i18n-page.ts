@@ -71,7 +71,9 @@ function walkDirectory(dir: string, out: string[]): void {
       if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) {
         walkDirectory(full, out);
       }
-    } else if (entry.name.endsWith('.json') && !entry.name.includes('glossary')) {
+      continue;
+    }
+    if (entry.name.endsWith('.json') && !entry.name.includes('glossary')) {
       out.push(full);
     }
   }
@@ -369,7 +371,11 @@ export function runI18nCli(argv: readonly string[]): number {
   const handler = handlers[parsed.command];
   if (!handler) {
     process.stderr.write(
-      '用法: i18n-page <mine|extract|format|check> --page <file|dir> [--locale en-US] [--glossary <file>] [--translations <file>] [--sync-glossary] [--dry-run] [--verify-render]\n',
+      [
+        '用法: i18n-page <mine|extract|format|check> --page <file|dir>',
+        '[--locale en-US] [--glossary <file>] [--translations <file>]',
+        '[--sync-glossary] [--dry-run] [--verify-render]\n',
+      ].join(' '),
     );
     return parsed.command === 'help' ? 0 : 2;
   }

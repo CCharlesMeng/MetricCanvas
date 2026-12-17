@@ -46,7 +46,10 @@ function captureBoolean(value) {
 
 function listener(call, target, name, state) {
   const [event, handler, options] = call.arguments;
-  if (!ts.isIdentifier(target) || !event || !ts.isStringLiteralLike(event) || !handler) {
+  if (!ts.isIdentifier(target) || !event || !ts.isStringLiteralLike(event)) {
+    return;
+  }
+  if (!handler) {
     return;
   }
   const capture = captureMode(options);
@@ -110,7 +113,9 @@ function timer(call, state) {
   const parent = call.parent;
   if (ts.isExpressionStatement(parent)) {
     state.intervals.push({ node: ref, detail: 'discarded' });
-  } else if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
+    return;
+  }
+  if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
     const symbol = state.ctx.checker.getSymbolAtLocation(parent.name);
     if (symbol) {
       state.intervals.push({ symbol, node: ref, detail: 'binding' });
@@ -146,7 +151,9 @@ function domCall(call, state) {
   }
   if (LISTENERS.has(name)) {
     listener(call, ref.expression, name, state);
-  } else if (inLoop(call)) {
+    return;
+  }
+  if (inLoop(call)) {
     state.ctx.report('loop-dom-replace', ref, name);
   }
 }
@@ -175,7 +182,9 @@ export function lifecycleReview(ctx) {
       if (ts.isCallExpression(node)) {
         timer(node, state);
         domCall(node, state);
-      } else if (ts.isPropertyAccessExpression(node)) {
+        return;
+      }
+      if (ts.isPropertyAccessExpression(node)) {
         scriptSource(node, ctx);
       }
     },

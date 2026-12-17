@@ -16,8 +16,10 @@ function captureDeclaration(path, text) {
     return undefined;
   }
   const declaration = statement.declarationList.declarations[0];
+  if (!statement.modifiers?.some((token) => token.kind === ts.SyntaxKind.ExportKeyword)) {
+    return undefined;
+  }
   if (
-    !statement.modifiers?.some((token) => token.kind === ts.SyntaxKind.ExportKeyword) ||
     declaration.name.getText(source) !== 'prepareReportCapture' ||
     !declaration.type ||
     declaration.initializer?.getText(source) !== 'metricCanvasCapture.prepareReportCapture'

@@ -241,7 +241,9 @@ function compareScope(query: QueryKey, request: MetricRequest): 'match' | 'miss'
       : undefined;
     if (!actual) {
       missing = true;
-    } else if (
+      continue;
+    }
+    if (
       JSON.stringify([...new Set(actual)].sort()) !== JSON.stringify([...new Set(expected)].sort())
     ) {
       return 'miss';

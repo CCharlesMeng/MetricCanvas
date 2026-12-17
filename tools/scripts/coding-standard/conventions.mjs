@@ -90,19 +90,20 @@ function possibleAlias(name, value) {
   );
 }
 
+function isNumberNameConst(name, initializer, constant) {
+  if (!constant || !initializer || !ts.isNumericLiteral(initializer)) {
+    return false;
+  }
+  return ts.isIdentifier(name) && NUMBER_NAMES[Number(initializer.text)] === name.text;
+}
+
 function variable(node, ctx) {
   if (!ts.isVariableDeclarationList(node.parent)) {
     return;
   }
   const constant = Boolean(node.parent.flags & ts.NodeFlags.Const);
   const { name, initializer } = node;
-  if (
-    constant &&
-    initializer &&
-    ts.isNumericLiteral(initializer) &&
-    NUMBER_NAMES[Number(initializer.text)] === name.text &&
-    ts.isIdentifier(name)
-  ) {
+  if (isNumberNameConst(name, initializer, constant)) {
     ctx.report('number-name', name.getStart(ctx.ast));
   }
   if (constant && ts.isIdentifier(name) && /^[A-Z][A-Z0-9_]*$/.test(name.text)) {
@@ -223,7 +224,9 @@ function finishFunctions(ctx) {
     }
     if (ctx.constructors.has(name.text)) {
       checkName(ctx, name, 'class-name');
-    } else if (!jsx || !PASCAL.test(name.text)) {
+      continue;
+    }
+    if (!jsx || !PASCAL.test(name.text)) {
       checkName(ctx, name, 'function-name');
     }
   }
@@ -395,13 +398,18 @@ function targets(edge, first) {
   return [path, ...extensions.flatMap((ext) => [path + ext, `${path}/index${ext}`])];
 }
 
-export function reference(node, ctx) {
-  let specifier;
+function importSpecifierNode(node) {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-    specifier = node.moduleSpecifier;
-  } else if (ts.isCallExpression(node) && node.expression.kind === S.ImportKeyword) {
-    specifier = node.arguments[0];
+    return node.moduleSpecifier;
   }
+  if (ts.isCallExpression(node) && node.expression.kind === S.ImportKeyword) {
+    return node.arguments[0];
+  }
+  return undefined;
+}
+
+export function reference(node, ctx) {
+  const specifier = importSpecifierNode(node);
   if (!specifier || !ts.isStringLiteralLike(specifier) || !specifier.text.startsWith('.')) {
     return;
   }

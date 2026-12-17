@@ -24,7 +24,9 @@ function collectAllFiles(dir: string, out: string[] = []): string[] {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
       collectAllFiles(abs, out);
-    } else if (entry.isFile()) {
+      continue;
+    }
+    if (entry.isFile()) {
       out.push(abs);
     }
   }

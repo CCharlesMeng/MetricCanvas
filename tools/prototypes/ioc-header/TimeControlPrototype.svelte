@@ -1,6 +1,6 @@
 <script lang="ts">
   import DatePicker from '../../../packages/ui/src/components/date-picker/DatePicker.svelte';
-  let {
+  const {
     mode,
     from,
     to,
@@ -65,9 +65,9 @@
           }
           const d = new Date(Date.UTC(y, 0, 4));
           d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (7 * (w - 1)));
-          const end = new Date(d);
-          end.setUTCDate(d.getUTCDate() + 6);
-          onchange(d.toISOString().slice(0, 10), end.toISOString().slice(0, 10));
+          const weekEnd = new Date(d);
+          weekEnd.setUTCDate(d.getUTCDate() + 6);
+          onchange(d.toISOString().slice(0, 10), weekEnd.toISOString().slice(0, 10));
         }}
       /></label
     >

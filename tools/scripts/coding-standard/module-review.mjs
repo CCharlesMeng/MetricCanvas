@@ -109,7 +109,9 @@ function constantStyles(statement, groups, ctx) {
     const fn = ts.skipParentheses(initializer);
     if (ts.isArrowFunction(fn)) {
       style(name, fn, 'arrow', groups, ctx);
-    } else if (ts.isFunctionExpression(fn)) {
+      continue;
+    }
+    if (ts.isFunctionExpression(fn)) {
       style(name, fn, 'expression', groups, ctx);
     }
   }
@@ -117,6 +119,15 @@ function constantStyles(statement, groups, ctx) {
 
 function namedExport(node) {
   return modifier(node, S.ExportKeyword) && !modifier(node, S.DefaultKeyword);
+}
+
+function isNamedFunctionBody(node, signatures) {
+  return (
+    ts.isFunctionDeclaration(node) &&
+    Boolean(node.name) &&
+    Boolean(node.body) &&
+    !signatures.has(node.name.text)
+  );
 }
 
 export function moduleDeclarations(ctx) {
@@ -128,17 +139,14 @@ export function moduleDeclarations(ctx) {
     }
   }
   for (const node of ctx.ast.statements) {
-    if (
-      ts.isFunctionDeclaration(node) &&
-      node.name &&
-      node.body &&
-      !signatures.has(node.name.text)
-    ) {
+    if (isNamedFunctionBody(node, signatures)) {
       compareDocs(node, ctx);
       if (namedExport(node)) {
         style(node.name, node, 'declaration', groups, ctx);
       }
-    } else if (ts.isVariableStatement(node) && namedExport(node)) {
+      continue;
+    }
+    if (ts.isVariableStatement(node) && namedExport(node)) {
       constantStyles(node, groups, ctx);
     }
   }
@@ -146,7 +154,10 @@ export function moduleDeclarations(ctx) {
 
 function environment(node, ctx) {
   const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
-  if (!key || (!ts.isIdentifier(key) && !ts.isStringLiteralLike(key)) || key.text !== 'env') {
+  if (!key || (!ts.isIdentifier(key) && !ts.isStringLiteralLike(key))) {
+    return;
+  }
+  if (key.text !== 'env') {
     return;
   }
   if (ts.isElementAccessExpression(node) && ts.isIdentifier(key)) {
@@ -158,7 +169,9 @@ function environment(node, ctx) {
     if (!ctx.localNames.has('process')) {
       ctx.report('dynamic-config', node.getStart(ctx.ast), 'process.env');
     }
-  } else if (ts.isMetaProperty(owner) && owner.keywordToken === S.ImportKeyword) {
+    return;
+  }
+  if (ts.isMetaProperty(owner) && owner.keywordToken === S.ImportKeyword) {
     ctx.report('dynamic-config', node.getStart(ctx.ast), 'import.meta.env');
   }
 }
@@ -174,11 +187,17 @@ function configReview(node, ctx) {
   }
   if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
     environment(node, ctx);
-  } else if (ts.isConditionalExpression(node)) {
+    return;
+  }
+  if (ts.isConditionalExpression(node)) {
     ctx.report('dynamic-config', node.questionToken.getStart(ctx.ast), 'conditional');
-  } else if (ts.isIfStatement(node)) {
+    return;
+  }
+  if (ts.isIfStatement(node)) {
     ctx.report('dynamic-config', node.getStart(ctx.ast), 'if');
-  } else if (
+    return;
+  }
+  if (
     ts.isComputedPropertyName(node) &&
     ts.isObjectLiteralExpression(node.parent.parent) &&
     dynamicKey(node)

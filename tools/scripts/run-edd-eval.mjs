@@ -75,11 +75,17 @@ export function parseEddArgs(argv) {
     const token = rest[i];
     if (token === '--tier' && rest[i + 1]) {
       options.tier = rest[++i];
-    } else if (token === '--repeats' && rest[i + 1]) {
+      continue;
+    }
+    if (token === '--repeats' && rest[i + 1]) {
       options.repeats = Number.parseInt(rest[++i], 10);
-    } else if (token === '--update-baseline') {
+      continue;
+    }
+    if (token === '--update-baseline') {
       options.updateBaseline = true;
-    } else if (token === '--cases') {
+      continue;
+    }
+    if (token === '--cases') {
       while (rest[i + 1] && !rest[i + 1].startsWith('--')) {
         options.cases.push(rest[++i]);
       }
@@ -108,9 +114,18 @@ function formatScorecardSummary(reportPath) {
   const activeFailures = Object.entries(card.failureTaxonomy ?? {})
     .filter(([, count]) => count > 0)
     .map(([tag, count]) => `${tag}:${count}`);
+  const passAt1 = (card.passMetrics.passAt1 * 100).toFixed(1);
+  const passAllK = (card.passMetrics.passAllK * 100).toFixed(1);
+  const summaryLine =
+    `[EDD Summary] model=${report.model} tier=${report.tier} maturity=${card.maturityLevel}` +
+    ` pass@1=${passAt1}% pass^${card.passMetrics.repeats}=${passAllK}%`;
+  const dimensionLine =
+    `  dimensions: analysis=${dims.analysisAndInsights.scorePercent}%` +
+    ` | visual=${dims.visualizationPresentation.scorePercent}%` +
+    ` | stability=${dims.stabilityRobustness.scorePercent}%`;
   return [
-    `[EDD Summary] model=${report.model} tier=${report.tier} maturity=${card.maturityLevel} pass@1=${(card.passMetrics.passAt1 * 100).toFixed(1)}% pass^${card.passMetrics.repeats}=${(card.passMetrics.passAllK * 100).toFixed(1)}%`,
-    `  dimensions: analysis=${dims.analysisAndInsights.scorePercent}% | visual=${dims.visualizationPresentation.scorePercent}% | stability=${dims.stabilityRobustness.scorePercent}%`,
+    summaryLine,
+    dimensionLine,
     `  layouts: ${layoutParts.length ? layoutParts.join(', ') : 'n/a'}`,
     `  failures: ${activeFailures.length ? activeFailures.join(', ') : 'none'}`,
     `  report: ${reportPath}`,
@@ -132,15 +147,13 @@ function runCheck(root, python) {
 }
 
 export function canUpdateBaseline(report, previous, options, status) {
-  if (!options.updateBaseline || status !== 0 || options.cases.length || !report?.passed) {
+  if (!options.updateBaseline || status !== 0 || options.cases.length) {
     return false;
   }
-  if (
-    !report.model ||
-    !report.cases?.length ||
-    report.notRun?.length ||
-    report.tier !== options.tier
-  ) {
+  if (!report?.passed || !report.model || !report.cases?.length) {
+    return false;
+  }
+  if (report.notRun?.length || report.tier !== options.tier) {
     return false;
   }
   if (report.cases.some((item) => !item.passed)) {
@@ -201,13 +214,13 @@ function runEval(root, python, options) {
   const reportPath = join(outDir, 'report.json');
   const summary = formatScorecardSummary(reportPath);
   if (summary) {
-    console.log(`\n${summary}`);
+    process.stdout.write(`\n${summary}\n`);
   }
   const previous = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : null;
   const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : null;
   if (canUpdateBaseline(report, previous, options, run.status)) {
     copyFileSync(reportPath, baselinePath);
-    console.log(`[EDD Baseline] Saved ${baselinePath}`);
+    process.stdout.write(`[EDD Baseline] Saved ${baselinePath}\n`);
   }
   process.exitCode = run.status ?? 1;
 }
