@@ -239,7 +239,7 @@ function createBoundExportController(
       lifecycle.currentTableController,
     getRegionMap: (): undefined => undefined,
     getLiveViewports: (): ReadonlyMap<string, () => undefined> => new Map(),
-    getSummaryCapture: (): ReadonlyMap<string, () => { status: 'empty' }> => new Map(),
+    getSummaryCapture: (): Map<string, () => { status: 'empty' }> => new Map(),
     sourceFilterCandidates: lifecycle.sourceFilterCandidatesFor,
     currentRegionMapSelection: (): undefined => undefined,
     actionAllowed: (): boolean => true,
