@@ -3,7 +3,7 @@ import {
   type AuthoringPort,
 } from '../workbench/session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from '../workbench/session/authoring-storage';
-import { readPageAssetsRuntimeConfig } from '../runtime-config';
+import { MISSING_RUNTIME_CONFIG_MESSAGE, readPageAssetsRuntimeConfig } from '../runtime-config';
 import { PageAssetsError, type MutationOutcome, type PageRevision, type SaveAsset } from './contract';
 import { createPageAssetsClient } from './java-adapter';
 import type { ActionRecord } from './management';
@@ -15,20 +15,42 @@ interface PageAssetServices {
   pageAuthoringPort: AuthoringPort;
 }
 
+const REJECTED_STATUS_BY_CODE: Record<string, number> = {
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  PAGE_NOT_FOUND: 404,
+  REVISION_NOT_FOUND: 404,
+  REVISION_CONFLICT: 409,
+  AMBIGUOUS_RESOURCE: 409,
+  INVALID_INPUT: 400,
+  INVALID_REQUEST: 400,
+};
+
+function missingConfigOutcome(isSessionActive: () => boolean): MutationOutcome<never> {
+  return isSessionActive()
+    ? { status: 'rejected', code: 'CONFIG_UNAVAILABLE', message: MISSING_RUNTIME_CONFIG_MESSAGE }
+    : { status: 'rejected', code: 'IDENTITY_CHANGED', message: '身份或服务目标已变化，未发送保存。' };
+}
+
+type PageAssetServicesOptions = Parameters<typeof createPageAssetsClient>[0] & {
+  isSessionActive?: () => boolean;
+};
+
 export function createPageAssetServices(
-  options: Parameters<typeof createPageAssetsClient>[0] = {},
+  options: PageAssetServicesOptions = {},
 ): PageAssetServices {
   const readConfig = options.readConfig ?? readPageAssetsRuntimeConfig;
+  const isSessionActive = options.isSessionActive ?? ((): boolean => true);
   const javaAssets = createPageAssetsClient(options);
   const actionRecords = createIndexedAuthoringStorage<ActionRecord>();
   const pageAssets = {
     ...javaAssets,
     async save(command: SaveAsset): Promise<MutationOutcome<PageRevision>> {
+      const config = readConfig();
+      if (!config) {
+        return missingConfigOutcome(isSessionActive);
+      }
       if (command.target.kind === 'existing') {
-        const config = readConfig();
-        if (!config) {
-          return { status: 'rejected', code: 'UNAUTHENTICATED', message: '身份不可用。' };
-        }
         try {
           const record = await actionRecords.read({
             actorId: config.operatorId,
@@ -101,7 +123,7 @@ export function createPageAssetServices(
       throw new PageAssetsError(
         result.status === 'rejected' ? result.code : 'PAGE_ASSETS_RESPONSE_ERROR',
         result.message,
-        result.status === 'rejected' ? 400 : 200,
+        result.status === 'rejected' ? (REJECTED_STATUS_BY_CODE[result.code] ?? 0) : 200,
       );
     },
   };

@@ -147,8 +147,8 @@ class AuthoringSyncController {
     }
   }
 
-  private pause(phase: SyncSnapshot['phase'], message: string): void {
-    this.status = { ...this.status, phase, message };
+  private pause(phase: SyncSnapshot['phase'], message: string, code?: string): void {
+    this.status = { ...this.status, phase, message, code };
     this.emit();
   }
 
@@ -282,7 +282,7 @@ class AuthoringSyncController {
       return false;
     }
     if (head.outcome?.status === 'rejected') {
-      this.pause('rejected', head.outcome.message);
+      this.pause('rejected', head.outcome.message, head.outcome.code);
     } else {
       this.pause('unknown', '原保存结果未确认，已停止重发，请保留工作并核实。');
     }
@@ -359,6 +359,7 @@ class AuthoringSyncController {
     this.pause(
       result.status === 'rejected' ? 'rejected' : 'unknown',
       result.message ?? '保存结果未确定，已暂停同步。',
+      result.status === 'rejected' ? result.code : undefined,
     );
     return false;
   }

@@ -90,6 +90,7 @@ export interface SyncSnapshot {
   pending: number;
   protection: 'pending' | 'protected' | 'failed';
   phase: 'idle' | 'saving' | 'unavailable' | 'unknown' | 'rejected' | 'storage-failed' | 'identity-changed';
+  code?: string;
   message: string;
   base: DraftRef | null;
   lastSaved: StrongSaved | null;
@@ -165,6 +166,7 @@ export function createInitialSyncStatus(state: DurableAuthoringState, durable: b
     pending: state.queue.length,
     protection: durable ? 'protected' : 'pending',
     phase: restoredOutcome?.status === 'rejected' ? 'rejected' : 'idle',
+    ...(restoredOutcome?.status === 'rejected' ? { code: restoredOutcome.code } : {}),
     message: restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
     base: state.base,
     lastSaved: null,
@@ -217,7 +219,8 @@ export function savedReceiptMatches(
   if (!sameSyncValue(outcome.base, command.base) || outcome.ref.pageId !== command.pageId) {
     return false;
   }
-  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber <= 0) {
+  const minRevision = delivery === 'single' ? 0 : 1;
+  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber < minRevision) {
     return false;
   }
   const requiredFields =
@@ -227,11 +230,13 @@ export function savedReceiptMatches(
   if (!hasNonEmptyStrings(requiredFields)) {
     return false;
   }
-  return (
-    !command.base ||
-    (outcome.ref.resourceId === command.base.resourceId &&
-      outcome.ref.revisionId !== command.base.revisionId)
-  );
+  if (!command.base) {
+    return true;
+  }
+  if (outcome.ref.resourceId !== command.base.resourceId) {
+    return false;
+  }
+  return delivery === 'single' || outcome.ref.revisionId !== command.base.revisionId;
 }
 
 /** Persist only the declared receipt fields, never arbitrary transport metadata. */

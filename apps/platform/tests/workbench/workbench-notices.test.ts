@@ -167,6 +167,26 @@ describe('workbench-notices product rules', (): void => {
     });
     expect(singleDelivery).toHaveLength(1);
     expect(singleDelivery[0].action).toMatchObject({ label: '刷新核对', kind: 'refresh-window' });
+
+    const mismatch = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        dirty: true,
+        sync: {
+          pending: 1,
+          protection: 'protected',
+          phase: 'unknown',
+          message: 'PageAssetsError[200:PAGE_ASSETS_RESPONSE_ERROR]: 页面资产返回缺少 page_metadata_id',
+          base: null,
+          lastSaved: null,
+        },
+      }),
+      stableSaveDelivery: 'single',
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(mismatch[0].message).toContain('页面资产返回缺少 page_metadata_id');
+    expect(mismatch[0].message).not.toContain('网络中断');
   });
 
   it('maps auth, conflict, unsaved blockers and internal error codes to plain Chinese with actionable buttons', (): void => {
@@ -297,9 +317,9 @@ describe('workbench-notices product rules', (): void => {
       }),
     ).toEqual([]);
 
-    // Clicking save surfaces a clear UNAUTHENTICATED rejection with a refresh action.
+    // Clicking save surfaces a clear CONFIG_UNAVAILABLE rejection (not a fake 401) with a refresh action.
     const outcome = await coordinator.save();
-    expect(outcome).toMatchObject({ status: 'rejected', code: 'UNAUTHENTICATED' });
+    expect(outcome).toMatchObject({ status: 'rejected', code: 'CONFIG_UNAVAILABLE' });
     const afterSave = buildWorkbenchNotices({
       authoring: coordinator.snapshot(),
       saveNotice: '',
@@ -307,8 +327,31 @@ describe('workbench-notices product rules', (): void => {
       editError: '',
     });
     expect(afterSave).toHaveLength(1);
+    expect(afterSave[0].message).toContain('readConfig');
+    expect(afterSave[0].message).not.toContain('401');
+    expect(afterSave[0].message).not.toContain('登录状态已失效');
     expect(afterSave[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
     coordinator.dispose();
+
+    // When the session itself was invalidated, save reports IDENTITY_CHANGED without fabricating 401.
+    const invalidatedCoordinator = createAuthoringCoordinator({
+      port,
+      manualSave: true,
+      identity: (): { actorId: string; workspaceId: string } => ({ actorId: '', workspaceId: '' }),
+      isSessionActive: (): boolean => false,
+    });
+    invalidatedCoordinator.applyPreview(doc);
+    const invalidatedOutcome = await invalidatedCoordinator.save();
+    expect(invalidatedOutcome).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
+    const invalidatedNotices = buildWorkbenchNotices({
+      authoring: invalidatedCoordinator.snapshot(),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(invalidatedNotices[0].message).toContain('已变更');
+    expect(invalidatedNotices[0].message).not.toContain('401');
+    invalidatedCoordinator.dispose();
   });
 
   it('never misclassifies HTTP 500 or incidental 401 digits as login failure, and provides reload action on load errors', async (): Promise<void> => {
@@ -362,10 +405,9 @@ describe('workbench-notices product rules', (): void => {
     }
   });
 
-  it(
-    'distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives',
-    async (): Promise<void> => {
-    // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
+  async function loadMissingRuntimeConfigNotices(): Promise<
+    ReturnType<typeof buildWorkbenchNotices>
+  > {
     const configMissingPort: AuthoringPort = {
       capabilities: confirmedPageAssetCapabilities,
       getLatest: vi.fn(async (): Promise<never> => {
@@ -402,17 +444,25 @@ describe('workbench-notices product rules', (): void => {
       },
     });
     await missingConfigCoordinator.load('p1', { resourceId: 'r1' });
-    const configNotices = buildWorkbenchNotices({
+    const notices = buildWorkbenchNotices({
       authoring: missingConfigCoordinator.snapshot(),
       saveNotice: '',
       saveError: '',
       editError: '',
     });
+    missingConfigCoordinator.dispose();
+    return notices;
+  }
+
+  it(
+    'distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives',
+    async (): Promise<void> => {
+    // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
+    const configNotices = await loadMissingRuntimeConfigNotices();
     expect(configNotices).toHaveLength(1);
     expect(configNotices[0].message).toContain('readConfig');
     expect(configNotices[0].message).not.toContain('登录状态已失效');
     expect(configNotices[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
-    missingConfigCoordinator.dispose();
 
     // Load-time 401 with clean draft does not falsely claim unsaved edits exist.
     const load401 = buildWorkbenchNotices({
@@ -470,6 +520,30 @@ describe('workbench-notices product rules', (): void => {
         'directory',
       ),
     ).toContain('HTTP 500');
+
+    // Sync rejected notice preserves structured code and only attaches (401) for real HTTP 401 / DQE_AUTH_REQUIRED.
+    const syncConfigMissing = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        sync: {
+          pending: 1,
+          protection: 'protected',
+          phase: 'rejected',
+          code: 'CONFIG_UNAVAILABLE',
+          message: '配置未就绪',
+          base: null,
+          lastSaved: null,
+        },
+      }),
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(syncConfigMissing[0].message).toContain('readConfig');
+    expect(syncConfigMissing[0].message).not.toContain('401');
+    expect(humanizeWorkbenchMessage('UNAUTHENTICATED：需要重新登录', 'fallback')).not.toContain('401');
+    expect(
+      humanizeWorkbenchMessage('UNAUTHENTICATED：需要登录后才能访问页面资产(401)', 'fallback'),
+    ).toContain('（401）');
   });
 });
 

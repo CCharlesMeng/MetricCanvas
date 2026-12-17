@@ -147,10 +147,12 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     ctx.hasUnsavedWork || ctx.scene === 'save'
       ? '检测到当前登录账号或工作空间已变更，为防止串号覆盖数据已暂停保存，原修改保留在原账号本地缓存中。请点击「刷新页面」同步当前账号，或切回原账号继续保存。'
       : '检测到当前登录账号或工作空间已变更。请点击「刷新页面」使用当前账号重新打开页面。',
-  'auth-expired': (_info, ctx): string =>
-    ctx.hasUnsavedWork || ctx.scene === 'save'
-      ? '登录状态已失效（401），当前修改尚未保存到服务器，仍保留在页面中。请在宿主系统完成重新登录后，点击「刷新页面」继续操作。'
-      : '当前登录状态已失效或未通过鉴权（401），无法读取页面数据。请在宿主系统重新登录（或检查门户鉴权凭据）后，点击「刷新页面」重试。',
+  'auth-expired': (info, ctx): string => {
+    const statusTag = info.status === 401 || info.code === 'DQE_AUTH_REQUIRED' ? '（401）' : '';
+    return ctx.hasUnsavedWork || ctx.scene === 'save'
+      ? `登录状态已失效${statusTag}，当前修改尚未保存到服务器，仍保留在页面中。请在宿主系统完成重新登录后，点击「刷新页面」继续操作。`
+      : `当前登录状态已失效或未通过鉴权${statusTag}，无法读取页面数据。请在宿主系统重新登录（或检查门户鉴权凭据）后，点击「刷新页面」重试。`;
+  },
   other: (info, ctx): string => {
     const detail = meaningfulErrorDetail(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
@@ -217,10 +219,23 @@ function actionForError(
   return resolver?.(scene) ?? fallback;
 }
 
-function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
+function unknownSaveReason(rawMessage: string): string {
   const info = classifyPlatformError(rawMessage);
-  const reason =
-    info.kind === 'server-5xx' ? `页面服务返回 ${serverStatusLabel(info)}` : '网络中断或服务响应未确认';
+  if (info.kind === 'server-5xx') {
+    return `页面服务返回 ${serverStatusLabel(info)}`;
+  }
+  if (info.kind === 'network-timeout') {
+    return '网络中断或请求超时';
+  }
+  const detail = meaningfulErrorDetail(info);
+  if (info.kind === 'response-mismatch') {
+    return detail ? `服务响应异常：${detail}` : '服务响应格式不符合预期';
+  }
+  return detail || '网络中断或服务响应未确认';
+}
+
+function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
+  const reason = unknownSaveReason(rawMessage);
   return canLookup
     ? `保存结果未确认（${reason}），为避免重复提交已暂停写入。请先点击「检查保存状态」核实服务器是否已保存成功。`
     : `保存结果未确认（${reason}），当前修改仍保留在页面中。请点击「刷新核对」查看服务器最新内容后再继续。`;
@@ -268,16 +283,17 @@ function buildSyncFailureNotice(
     };
   }
   if (sync.phase === 'rejected') {
+    const raw = sync.code ? `${sync.code}：${sync.message}` : sync.message;
     return {
       id: 'sync-rejected',
       type: 'error',
       role: 'alert',
       message: humanizeWorkbenchMessage(
-        sync.message,
+        raw,
         '保存未成功，当前修改仍保留在页面中，请点击「重试保存」再试。',
         { scene: 'save', hasUnsavedWork: true },
       ),
-      action: actionForError(sync.message, 'save', {
+      action: actionForError(raw, 'save', {
         label: '重试保存',
         kind: 'save',
         primary: true,

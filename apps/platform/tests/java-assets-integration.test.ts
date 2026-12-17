@@ -255,6 +255,19 @@ describe('Java YAML assets boundary', (): void => {
     expect((await api.restore({ asset, draftVersion: 1 })).status).toBe('confirmed');
     expect(JSON.parse(String(calls[2][1]?.body))).toEqual({ target_draft_version: 1 });
     expect(await api.remove(asset)).toEqual({ status: 'confirmed', value: undefined });
+
+    const nullRollback = createPageAssetsClient({
+      fetchImpl: async (input, init): Promise<Response> => {
+        if (init?.method === 'POST' && String(input).endsWith('/rollback')) {
+          return Response.json({ ...receipt, page_metadata_definition: null });
+        }
+        return Response.json(receipt);
+      },
+    });
+    expect(await nullRollback.restore({ asset, draftVersion: 1 })).toMatchObject({
+      status: 'confirmed',
+      value: { document },
+    });
   });
   it.each([
     ['timeout', 0],
@@ -280,7 +293,7 @@ describe('Java YAML assets boundary', (): void => {
     ).toBe('unknown');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
-  it('rejects conflicts and treats state mismatch as uncertain', async (): Promise<void> => {
+  it('rejects conflicts and falls back to submitted draft intent when is_draft is null', async (): Promise<void> => {
     installRuntimeConfig(config);
     const api = createPageAssetsClient({
       fetchImpl: async (): Promise<Response> =>
@@ -293,18 +306,72 @@ describe('Java YAML assets boundary', (): void => {
         intent: 'saveDraft',
       }),
     ).toMatchObject({ status: 'rejected', code: 'REVISION_CONFLICT' });
-    const wrong = createPageAssetsClient({
+    const nullDraft = createPageAssetsClient({
       fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, is_draft: null }),
     });
     expect(
-      (
-        await wrong.save({
-          target: { kind: 'new', pageId: document.id },
-          document,
-          intent: 'saveDraft',
-        })
-      ).status,
-    ).toBe('unknown');
+      await nullDraft.save({
+        target: { kind: 'new', pageId: document.id },
+        document,
+        intent: 'saveDraft',
+      }),
+    ).toMatchObject({ status: 'confirmed', value: { isDraft: true } });
+  });
+
+  it('accepts save receipts with null page_metadata_definition and revision_number 0 through authoring sync', async (): Promise<void> => {
+    installRuntimeConfig(config);
+    const api = createPageAssetsClient({
+      fetchImpl: async (): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          retDesc: 'success',
+          is_draft: true,
+          page_id: document.id,
+          page_metadata_definition: null,
+          page_metadata_id: 'meta-real-1',
+          revision_id: 'rev-real-1',
+          revision_number: 0,
+        }),
+    });
+    const port = createSingleSavePort(api);
+    const draft = createCanvasAuthoringDraft({ ...document });
+    if (!draft.ok) {
+      throw Error(draft.message);
+    }
+    let stored: DurableAuthoringState | undefined;
+    let version = 0;
+    const sync = createAuthoringSync({
+      initial: {
+        format: 3,
+        localDirty: true,
+        scope: { actorId: 'user', workspaceId: 'ws', pageId: document.id },
+        base: null,
+        draft: draft.draft,
+        queue: [],
+      },
+      manualSave: true,
+      storage: {
+        read: async (): Promise<{ version: number; value: DurableAuthoringState } | null> =>
+          stored ? { version, value: structuredClone(stored) } : null,
+        write: async (_scope, _v, value): Promise<number> => {
+          stored = structuredClone(value);
+          return ++version;
+        },
+      },
+      port,
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'user',
+        workspaceId: 'ws',
+      }),
+    });
+    sync.start();
+    await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));
+    await sync.commit();
+    await vi.waitFor((): void => expect(sync.snapshot().lastSaved?.ref.revisionId).toBe('rev-real-1'));
+    expect(sync.snapshot().phase).toBe('idle');
+    expect(sync.snapshot().lastSaved?.revisionNumber).toBe(0);
+    expect(sync.snapshot().lastSaved?.revision?.document).toEqual(document);
+    sync.dispose();
   });
 });
 

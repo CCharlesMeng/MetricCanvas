@@ -226,7 +226,7 @@ const CLASSIFICATION_RULES: readonly ClassificationRule[] = [
       info.status === 401 ||
       info.code === 'UNAUTHENTICATED' ||
       info.code === 'DQE_AUTH_REQUIRED' ||
-      /\b(?:UNAUTHENTICATED|DQE_AUTH_REQUIRED)\b|登录状态已失效|需要(?:重新)?登录|身份(?:已)?失效|身份(?:配置)?不可用|(?:\bHTTP\s*|\bstatus\s*[:=]?\s*|[(（])401(?:\b|[)）])/i.test(
+      /\b(?:UNAUTHENTICATED|DQE_AUTH_REQUIRED)\b|登录状态已失效|需要(?:重新)?登录|身份(?:已)?失效|(?:\bHTTP\s*|\bstatus\s*[:=]?\s*|[(（])401(?:\b|[)）])/i.test(
         info.raw,
       ),
   },
@@ -276,7 +276,10 @@ const ASSET_VIEW_FORMATTERS: Partial<
     const labels = SCENE_ACTION_LABELS[scene];
     return `网络连接异常或请求超时，未能${labels.target}。请检查网络连接后${labels.retry}。`;
   },
-  'auth-expired': (): string => '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。',
+  'auth-expired': (info): string =>
+    info.status === 401 || info.code === 'DQE_AUTH_REQUIRED'
+      ? '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。'
+      : '需要登录后才能访问页面资产，请在宿主系统重新登录后刷新页面重试。',
   'identity-changed': (): string => '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
   forbidden: (info, scene): string => {
     const detail = meaningfulErrorDetail(info);
