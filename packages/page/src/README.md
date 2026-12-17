@@ -1,6 +1,6 @@
 # 页面协议源码总览（`packages/page/src`）
 
-`index.ts` 维护对外契约面，`internal.ts` 聚合渲染/取数期（`internal-runtime.ts`）与创作期（`internal-authoring.ts`）两域内部原语。`page.ts` 与 `page-types.ts` 定义页面与组件能力推导，`version.ts` 与 `version-bounds.ts` 维护唯一协议版本真源。
+`index.ts` 维护对外契约面，`internal.ts` 聚合渲染/取数期（`internal-runtime.ts`）与设计/编辑期（`internal-design.ts`）两域内部原语。`page.ts` 与 `page-types.ts` 定义页面与组件能力推导，`version.ts` 与 `version-bounds.ts` 维护唯一协议版本真源。
 
 | 修改目标 | 权威入口 | 关键不变量 |
 | --- | --- | --- |
@@ -11,4 +11,4 @@
 | 历史兼容与版本升级 | `normalize/compatibility.ts`、`upgrade/` | 历史字段仅在入口反腐败层归一化，内核只消费规范态文档。 |
 | 筛选、期间、表格与 IOC 策略 | `filters/`、`period/`、`table/`、`ioc/` | 纯确定性函数，禁止引入网络、浏览器状态或渲染框架依赖。 |
 
-新增导出前须核对 `internal-runtime.ts` 与 `internal-authoring.ts` 的阶段归属，避免把创作期编辑逻辑带入渲染路径。
+新增导出前须核对 `internal-runtime.ts` 与 `internal-design.ts` 的阶段归属，避免把设计编辑逻辑带入渲染路径。

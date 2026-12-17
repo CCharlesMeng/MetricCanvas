@@ -33,6 +33,33 @@
   function formatWorkErrorNotice(message: string): string {
     return /原(?:恢复)?记录已保留|原工作已保留/.test(message) ? message : `${message} 原恢复记录已保留。`;
   }
+  function isBoundCurrentTask(
+    currentRoute: Extract<ReturnType<typeof resolvePlatformRoute>['route'], { kind: 'create' }>,
+    currentUrl: URL,
+  ): boolean {
+    if (!work.current || currentRoute.newTask) {
+      return false;
+    }
+    if (services.dialogueSessions && !currentRoute.sessionId) {
+      return false;
+    }
+    if (
+      currentRoute.pageId &&
+      !currentRoute.resourceId &&
+      !currentRoute.taskId &&
+      !currentRoute.sessionId
+    ) {
+      return false;
+    }
+    const currentTask = work.tasks.find((task): boolean => task.key === work.current);
+    if (!currentTask) {
+      return false;
+    }
+    const normalized = new URL(currentUrl.href);
+    normalized.searchParams.delete('info');
+    const canonical = resolvePlatformRoute(normalized, services.navigation.base).url;
+    return `${canonical.pathname}${canonical.search}` === currentTask.url;
+  }
   async function recoverWorkSession(): Promise<void> {
     try {
       await services.workSession.reset();
@@ -74,9 +101,12 @@
     if (currentRoute.kind !== 'create') {
       return undefined;
     }
+    const next = untrack((): URL => new URL(url));
+    if (untrack((): boolean => isBoundCurrentTask(currentRoute, next))) {
+      return undefined;
+    }
     workError = '';
     opening = true;
-    const next = untrack((): URL => new URL(url));
     const from = services.navigation.checkpoint();
     const controller = new AbortController();
     void (async (): Promise<void> => {
