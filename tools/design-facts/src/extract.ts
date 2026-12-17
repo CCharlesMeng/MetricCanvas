@@ -249,7 +249,7 @@ function extractNode(
   const textLeaf =
     element.tag === 'span' && element.childIndexes.length === 0 && decodedText.length > 0;
 
-  const classRaw = element.attributes['class'] ?? '';
+  const classRaw = element.attributes.class ?? '';
   const tokens = splitClassAttribute(classRaw);
   const literals: LiteralDeclaration[] = [];
   const computed: string[] = [];
@@ -278,7 +278,7 @@ function extractNode(
     });
   }
 
-  const src = element.attributes['src'];
+  const src = element.attributes.src;
   if (src !== undefined && !/^[a-z]+:/i.test(src)) {
     assetRefs.push(src);
   }

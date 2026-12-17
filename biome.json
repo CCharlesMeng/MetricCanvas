@@ -62,6 +62,7 @@
         "noAssignInExpressions": "off",
         "noControlCharactersInRegex": "off",
         "noExplicitAny": "off",
+        "noPrototypeBuiltins": "error",
         "noShadowRestrictedNames": "off",
         "noSparseArray": "off",
         "noTemplateCurlyInString": "off",

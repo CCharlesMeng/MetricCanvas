@@ -76,6 +76,9 @@ jobs:
       - name: 打包并回验独立 local-authoring Skill
         run: pnpm skills:pack --output "$RUNNER_TEMP/metriccanvas-local-authoring.tar.gz"
 
+      - name: 仓外验证本地打包归档与整目录摘要
+        run: python tools/scripts/skill-release.py verify --archive "$RUNNER_TEMP/metriccanvas-local-authoring.tar.gz"
+
       - name: 上传独立 Skill 及发布回执
         uses: actions/upload-artifact@v4
         with:
@@ -83,15 +86,6 @@ jobs:
           path: |
             ${{ runner.temp }}/metriccanvas-local-authoring.tar.gz
             ${{ runner.temp }}/metriccanvas-local-authoring.tar.gz.release.json
-
-      - name: 下载并校验实际分发 Skill
-        uses: actions/download-artifact@v4
-        with:
-          name: metriccanvas-local-authoring-${{ github.sha }}
-          path: ${{ runner.temp }}/skill-downloaded
-
-      - name: 仓外验证下载归档与整目录摘要
-        run: python tools/scripts/skill-release.py verify --archive "$RUNNER_TEMP/skill-downloaded/metriccanvas-local-authoring.tar.gz"
 
       - name: 验证 MC 内容包、布局能力与旧页升级
         run: |
@@ -116,21 +110,15 @@ jobs:
           node --test tools/authoring-governance/check-governance.test.mjs tools/authoring-governance/check-pilot.test.mjs
           python -B -m unittest discover -s tools/authoring-e2e -p 'test_*.py'
 
+      - name: 校验本地创作 Bundle
+        run: python metriccanvas-authoring/scripts/check_bundle.py
+
       - name: 上传创作 Bundle
         uses: actions/upload-artifact@v4
         with:
           name: metriccanvas-authoring-${{ github.sha }}
           path: metriccanvas-authoring
           include-hidden-files: true
-
-      - name: 下载创作 Bundle 验证实际分发文件
-        uses: actions/download-artifact@v4
-        with:
-          name: metriccanvas-authoring-${{ github.sha }}
-          path: ${{ runner.temp }}/metriccanvas-authoring-installed
-
-      - name: 校验下载后的创作 Bundle
-        run: python "$RUNNER_TEMP/metriccanvas-authoring-installed/scripts/check_bundle.py"
 
   mc-distribution:
     needs: authoring-distribution
@@ -157,8 +145,14 @@ jobs:
         with:
           name: metriccanvas-local-authoring-${{ github.sha }}
           path: ${{ runner.temp }}/skill-downloaded
+      - uses: actions/download-artifact@v4
+        with:
+          name: metriccanvas-authoring-${{ github.sha }}
+          path: ${{ runner.temp }}/metriccanvas-authoring-installed
       - name: 跨平台仓外黑盒校验 local-authoring 归档（Layer 3）
         run: python tools/scripts/skill-release.py verify --archive "${{ runner.temp }}/skill-downloaded/metriccanvas-local-authoring.tar.gz"
+      - name: 校验下载后的创作 Bundle
+        run: python "${{ runner.temp }}/metriccanvas-authoring-installed/scripts/check_bundle.py"
       - name: 校验实际下载归档、来源与仓外能力（Layer 3）
         run: python tools/scripts/mc-content/mc-content-pack.py verify --archive "${{ runner.temp }}/mc-downloaded/mc-content.tar.gz"
       - name: 安装到独立版本目录

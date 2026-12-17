@@ -34,9 +34,12 @@ class Encoder {
 let encoder: Encoder;
 beforeEach((): void => {
   encoder = new Encoder();
-  vi.stubGlobal('Worker', function Worker(): Encoder {
-    return encoder;
-  });
+  vi.stubGlobal(
+    'Worker',
+    new Proxy(class {}, {
+      construct: (): Encoder => encoder,
+    }),
+  );
   vi.stubGlobal('OffscreenCanvas', class {});
   vi.stubGlobal('createImageBitmap', vi.fn());
   render.mockImplementation(
