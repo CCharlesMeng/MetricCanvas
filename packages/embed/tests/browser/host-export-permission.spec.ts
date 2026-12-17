@@ -4,13 +4,13 @@ import type { DisplayInputsSnapshot, RuntimeInput } from '../../src/types';
 declare global {
   interface Window {
     dataGateway: NonNullable<RuntimeInput['dataGateway']>;
-    setExportPermission(permission: unknown): void;
+    setExportPermission: (permission: unknown) => void;
   }
 }
 
 for (const id of ['business-decision-all-details', 'ioc-opportunity-list']) {
   test(`mount and update apply host Excel permission to ${id}`, async ({ page }): Promise<void> => {
-    await page.goto('/pages/' + id + '?mtime=2026-04');
+    await page.goto(`/pages/${id}?mtime=2026-04`);
     const table = page.locator('.table-widget').first();
     const button = table.getByRole('button', { name: '导出', exact: true });
     await expect(table).toBeVisible();

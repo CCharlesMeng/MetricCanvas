@@ -62,7 +62,9 @@ export function candidatePaging(
     update(empty());
     if (open) {
       more();
-    } else if (reader?.preload) {
+      return;
+    }
+    if (reader?.preload) {
       scheduled = schedule((): void => {
         scheduled = undefined;
         start(0);

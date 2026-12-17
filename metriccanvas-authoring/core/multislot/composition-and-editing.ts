@@ -88,6 +88,23 @@ function buildAddedSection(
   return target;
 }
 
+function resolveEditSectionTarget(
+  candidate: DraftPage,
+  existing: Section | null,
+  op: SectionEdit,
+): Section {
+  if (op.type === 'add_section') {
+    if (existing !== null) {
+      throw new StructureError('SECTION_ID_CONFLICT');
+    }
+    return buildAddedSection(candidate, op);
+  }
+  if (!existing) {
+    throw new StructureError('SECTION_NOT_FOUND');
+  }
+  return existing;
+}
+
 export function editSection(
   document: DraftPage,
   op: SectionEdit,
@@ -95,16 +112,12 @@ export function editSection(
 ): DraftPage {
   const candidate = clone(document);
   const sections: Section[] = candidate.sections;
-  let target = sections.find((sec): boolean => sec.id === op.sectionId);
   const kind = op.type;
-  if (kind === 'add_section') {
-    if (target !== undefined) {
-      throw new StructureError('SECTION_ID_CONFLICT');
-    }
-    target = buildAddedSection(candidate, op);
-  } else if (!target) {
-    throw new StructureError('SECTION_NOT_FOUND');
-  }
+  const target = resolveEditSectionTarget(
+    candidate,
+    sections.find((sec): boolean => sec.id === op.sectionId) ?? null,
+    op,
+  );
   if (
     (kind === 'move_section' || kind === 'remove_section') &&
     target.components.some((c): boolean => c.type === 'reportHeader')

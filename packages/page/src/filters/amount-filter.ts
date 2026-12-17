@@ -62,17 +62,21 @@ export function rangeInBaseUnits(
   }
   return result;
 }
+function isSingleRequiredEnumDimension(
+  filter?: FilterDeclaration,
+): filter is Extract<FilterDeclaration, { type: 'dimension' }> {
+  if (filter?.type !== 'dimension') {
+    return false;
+  }
+  return Boolean(filter.selection?.mode === 'single' && filter.selection.required && filter.options);
+}
+
 export function enumSelector(
   filters: readonly FilterDeclaration[],
   id: string,
 ): Extract<FilterDeclaration, { type: 'dimension' }> | undefined {
   const filter = filters.find((item): boolean => item.id === id);
-  return filter?.type === 'dimension' &&
-    filter.selection?.mode === 'single' &&
-    filter.selection.required &&
-    filter.options
-    ? filter
-    : undefined;
+  return isSingleRequiredEnumDimension(filter) ? filter : undefined;
 }
 export function exhaustiveCases(
   filters: readonly FilterDeclaration[],

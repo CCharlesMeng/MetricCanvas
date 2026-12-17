@@ -15,7 +15,7 @@
   const { navigate } = services.navigation;
   const runtimeNavigation = createReadingRuntimeNavigation(services);
   let inputSearch = $state('');
-  let {
+  const {
     pageId,
     resourceId,
     editable = true,

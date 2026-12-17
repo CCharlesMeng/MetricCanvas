@@ -175,6 +175,34 @@ export function prepareQueryData(
   };
 }
 
+function hasInvalidDescriptionCount(
+  unitCount: number,
+  descriptionCount: number,
+  required?: boolean,
+): boolean {
+  const hasDescriptions = descriptionCount > 0;
+  if (required && !hasDescriptions) {
+    return true;
+  }
+  return hasDescriptions && descriptionCount !== unitCount;
+}
+
+function resolveQueryUnit(
+  unit: ExecutableUnit,
+  description: unknown,
+  dataContextVersion: string | null,
+  hasDescriptions: boolean,
+  stableFieldIds?: boolean,
+): ExecutableUnit {
+  if (hasDescriptions) {
+    return mapSourceDescription(unit, description, dataContextVersion);
+  }
+  if (stableFieldIds) {
+    return deriveSourceFields(unit);
+  }
+  return unit;
+}
+
 export function mapQueryFields(
   queried: QueryDataResult,
   descriptions: readonly unknown[] = [],
@@ -184,10 +212,7 @@ export function mapQueryFields(
     return queried;
   }
   const hasDescriptions = descriptions.length > 0;
-  if (
-    (options.required && !hasDescriptions) ||
-    (hasDescriptions && descriptions.length !== queried.units.length)
-  ) {
+  if (hasInvalidDescriptionCount(queried.units.length, descriptions.length, options.required)) {
     return errorResult(
       [makeIssue('SOURCE_DESCRIPTION_UNAVAILABLE', '', 'SOURCE_DESCRIPTION_UNAVAILABLE')],
       ['discovery', 'generation'],
@@ -196,14 +221,16 @@ export function mapQueryFields(
 
   const units: ExecutableUnit[] = [];
   for (let index = 0; index < queried.units.length; index++) {
-    let unit = queried.units[index];
     try {
-      if (hasDescriptions) {
-        unit = mapSourceDescription(unit, descriptions[index], queried.dataContextVersion);
-      } else if (options.stableFieldIds) {
-        unit = deriveSourceFields(unit);
-      }
-      units.push(unit);
+      units.push(
+        resolveQueryUnit(
+          queried.units[index],
+          descriptions[index],
+          queried.dataContextVersion,
+          hasDescriptions,
+          options.stableFieldIds,
+        ),
+      );
     } catch (cause) {
       if (cause instanceof SourceMappingError) {
         const path = hasDescriptions ? `/units/${index}` : '';

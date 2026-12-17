@@ -4,7 +4,7 @@
   import type { UiOption } from '../../types';
   import Selection from './Selection.svelte';
   const readUi = useUiMessages();
-  let {
+  const {
     value = '',
     options,
     onchange,

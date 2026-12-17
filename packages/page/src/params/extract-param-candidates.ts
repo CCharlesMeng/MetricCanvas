@@ -249,6 +249,13 @@ function collectDatePredicate(
   return true;
 }
 
+function timePeriodGranularity(period: unknown): 'month' | 'date' | undefined {
+  if (period === 'month') {
+    return 'month';
+  }
+  return period === 'day' ? 'date' : undefined;
+}
+
 function collectTimeCandidate(
   id: string,
   time: Record<string, unknown>,
@@ -256,12 +263,7 @@ function collectTimeCandidate(
   base: string,
   { context, add, skipped }: CandidateCollection,
 ): void {
-  let granularity: 'month' | 'date' | undefined;
-  if (time.period === 'month') {
-    granularity = 'month';
-  } else if (time.period === 'day') {
-    granularity = 'date';
-  }
+  const granularity = timePeriodGranularity(time.period);
   const declaration: PageParamDeclaration = {
     id: '',
     type: 'timeRange',

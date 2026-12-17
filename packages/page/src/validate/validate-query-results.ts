@@ -130,6 +130,13 @@ function orderRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isStaticDimWithName(dim: unknown): dim is { dim_name: string } {
+  if (!dim || typeof dim !== 'object' || Array.isArray(dim)) {
+    return false;
+  }
+  return typeof (dim as { dim_name?: unknown }).dim_name === 'string';
+}
+
 function occupiedDimensionTargets(query: PageQuery): Set<string> {
   const item = ordinaryQuery(query).body.dsl_list[0];
   const staticDims = dqeDimensionConditions(item);
@@ -145,11 +152,7 @@ function occupiedDimensionTargets(query: PageQuery): Set<string> {
       binding.target === 'dimension' ? [binding.queryField] : [],
     ),
     ...(Array.isArray(staticDims)
-      ? staticDims.flatMap((dim): string[] =>
-          dim && typeof dim === 'object' && !Array.isArray(dim) && typeof dim.dim_name === 'string'
-            ? [dim.dim_name]
-            : [],
-        )
+      ? staticDims.flatMap((dim): string[] => (isStaticDimWithName(dim) ? [dim.dim_name] : []))
       : []),
   ]);
 }

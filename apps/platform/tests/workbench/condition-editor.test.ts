@@ -29,7 +29,7 @@ it('keeps table JSON properties independent and labels current column presentati
   }
   const locator = { sectionId: 'bottom', componentId: 'audit-table' };
   const controls = propertyControls(parsed.draft, locator);
-  expect(controls.find((control): boolean => control.target.kind === 'table-pinned')?.kind).toBe('json');
+  expect(controls.find((item): boolean => item.target.kind === 'table-pinned')?.kind).toBe('json');
   expect(
     presentationLabel(parsed.draft.canvasDocument, {
       kind: 'tableColumn',

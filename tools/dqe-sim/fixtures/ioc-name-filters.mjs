@@ -13,14 +13,16 @@ const fields = {
   代表处: ['rep_office_code', 'rep-office-code'],
   客户级别: ['public_cloud_na_level'],
 };
+function isFilterableIocItem(item) {
+  if (!isRecord(item) || !isRecord(item.filter) || !Array.isArray(item.filter.dims)) {
+    return false;
+  }
+  return signatures.has(JSON.stringify([item.output_dims, item.output_metrics]));
+}
+
 /** Synthetic backend aliases only; production field names remain the integrating application's contract. */
 export function iocNameFilterItem(item) {
-  if (
-    !isRecord(item) ||
-    !isRecord(item.filter) ||
-    !Array.isArray(item.filter.dims) ||
-    !signatures.has(JSON.stringify([item.output_dims, item.output_metrics]))
-  ) {
+  if (!isFilterableIocItem(item)) {
     return item;
   }
   return { ...item, filter: { ...item.filter, dims: item.filter.dims.map(nameFilter) } };

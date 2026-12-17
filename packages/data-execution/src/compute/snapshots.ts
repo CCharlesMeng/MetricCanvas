@@ -194,12 +194,8 @@ function evaluateRows(
       (source.compute ?? []).some(
         (op): boolean => op.op === 'timeFill' || op.op === 'unionKeys' || op.op === 'distinct',
       );
-    let total: { totalCount?: number } = {};
-    if (changesCount) {
-      total = { totalCount: output.length };
-    } else if (snapshot.totalCount !== undefined) {
-      total = { totalCount: snapshot.totalCount };
-    }
+    const totalCount = changesCount ? output.length : snapshot.totalCount;
+    const total: { totalCount?: number } = totalCount !== undefined ? { totalCount } : {};
     const diagnostic = warnings.length > 0 ? { warnings } : {};
     return output.length > 0
       ? {

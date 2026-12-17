@@ -152,7 +152,7 @@ export function tableHeaderColumnParamErrors(
 /** Validate effective inputs before any source is exposed; absence remains a valid optional input. */
 export function tableHeaderInputErrors(
   page: Page,
-  values: ReadonlyMap<string, PageParamValue> | undefined,
+  values?: ReadonlyMap<string, PageParamValue>,
 ): TypedError[] {
   if (!values) {
     return [];

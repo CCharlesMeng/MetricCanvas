@@ -70,8 +70,10 @@ function addAtoms(outputs: Outputs, raw: ContractSnapshot, source: string): void
       json({
         code,
         guidance: raw.guidance[code] ?? {
-          message:
-            'Consume the structured type/code, path and message from the actual receipt; consult the product rule and source locations. No automatic repair or retry is implied.',
+          message: [
+            'Consume the structured type/code, path and message from the actual receipt;',
+            'consult the product rule and source locations. No automatic repair or retry is implied.',
+          ].join(' '),
           action: null,
           owner: 'caller',
         },
@@ -82,7 +84,10 @@ function addAtoms(outputs: Outputs, raw: ContractSnapshot, source: string): void
           pageErrorType: raw.pageErrorTypes.includes(code),
           authoredGuidance: Object.hasOwn(raw.guidance, code),
         },
-        note: 'Dynamic codes and deployment errors may be returned at runtime. Consume structured issue fields; no retry or permission is granted by this reference.',
+        note: [
+          'Dynamic codes and deployment errors may be returned at runtime.',
+          'Consume structured issue fields; no retry or permission is granted by this reference.',
+        ].join(' '),
       }),
     );
   }

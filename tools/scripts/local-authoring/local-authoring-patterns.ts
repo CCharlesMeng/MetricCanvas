@@ -46,6 +46,13 @@ function componentPattern(component: Component): ComponentPattern {
 }
 
 type HeaderDeclaration = NonNullable<ReturnType<typeof iocHeaderDeclaration>>;
+
+function usesLegacyHeader(page: Page, header?: HeaderDeclaration): boolean {
+  if (header) {
+    return false;
+  }
+  return page.dashboardToolbar === 'hidden' || (page.layout === 'dashboard' && !resolveHeaderBinding(page));
+}
 interface PatternFilter {
   type: NonNullable<Page['filters']>[number]['type'];
 }
@@ -94,12 +101,7 @@ export function pagePattern(source: PatternSource, content: string): PagePattern
           readOnly: header.readOnly,
         }
       : undefined,
-    legacyHeader:
-      (page.dashboardToolbar === 'hidden' ||
-        (page.layout === 'dashboard' && !resolveHeaderBinding(page))) &&
-      !header
-        ? 'content'
-        : undefined,
+    legacyHeader: usesLegacyHeader(page, header) ? 'content' : undefined,
     filters: (page.filters ?? []).map((filter): PatternFilter => ({ type: filter.type })),
     sections: page.sections.map(
       (section): PatternSection => ({

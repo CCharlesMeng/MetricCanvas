@@ -185,18 +185,23 @@ describe('surface/page-lifecycle', (): void => {
       pageIndex: 0,
       headerFilters: { bizType: { mode: 'select', values: ['商务'] } },
     });
+    const hasOrderBizTypeFilter = (
+      entry: (typeof queries)[number],
+      expectedValues: readonly string[],
+    ): boolean => {
+      if (entry.id !== 'orders' || !entry.query.tableFilters) {
+        return false;
+      }
+      return entry.query.tableFilters.some(
+        (rule): boolean =>
+          rule.target === 'dimension' &&
+          rule.queryField === 'biz_type' &&
+          JSON.stringify(rule.values) === JSON.stringify(expectedValues),
+      );
+    };
     await expect
       .poll((): boolean =>
-        queries.some(
-          (entry): boolean | undefined =>
-            entry.id === 'orders' &&
-            entry.query.tableFilters?.some(
-              (rule): boolean =>
-                rule.target === 'dimension' &&
-                rule.queryField === 'biz_type' &&
-                JSON.stringify(rule.values) === JSON.stringify(['商务']),
-            ),
-        ),
+        queries.some((entry): boolean => hasOrderBizTypeFilter(entry, ['商务'])),
       )
       .toBe(true);
 

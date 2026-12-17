@@ -27,6 +27,19 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const snapshotDir = resolve(root, 'tests/public-api');
 const update = process.env.UPDATE_PUBLIC_API === '1';
 
+function collectModuleSpecifier(node: ts.Node): string | undefined {
+  if (
+    (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+    node.moduleSpecifier !== undefined
+  ) {
+    return ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text : undefined;
+  }
+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+    return ts.isStringLiteral(node.argument.literal) ? node.argument.literal.text : undefined;
+  }
+  return undefined;
+}
+
 describe('公开入口的递归展开', (): void => {
   it('按声明顺序保留别名和命名空间，只访问一次循环依赖，按需排除类型', (): void => {
     const dir = mkdtempSync(resolve(tmpdir(), 'mc-public-entry-'));
@@ -135,18 +148,9 @@ describe('六个交付物的公开面', (): void => {
       );
       const specifiers: string[] = [];
       const visit = (node: ts.Node): void => {
-        if (
-          (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-          node.moduleSpecifier !== undefined &&
-          ts.isStringLiteral(node.moduleSpecifier)
-        ) {
-          specifiers.push(node.moduleSpecifier.text);
-        } else if (
-          ts.isImportTypeNode(node) &&
-          ts.isLiteralTypeNode(node.argument) &&
-          ts.isStringLiteral(node.argument.literal)
-        ) {
-          specifiers.push(node.argument.literal.text);
+        const specifier = collectModuleSpecifier(node);
+        if (specifier !== undefined) {
+          specifiers.push(specifier);
         }
         ts.forEachChild(node, visit);
       };

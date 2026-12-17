@@ -123,11 +123,11 @@ export async function withReportView<T>(
       await abortable(yieldMainTask(), signal);
     }
     state.displayDictionaries = freezeDisplayDictionaries(
-      state.displayDictionaries,
+      state.displayDictionaries ?? null,
       state.snapshots,
     );
-    state.sortOrders = freezeSortOrders(state.sortOrders, state.snapshots);
-    state.valueSets = freezeValueSets(state.valueSets, state.snapshots);
+    state.sortOrders = freezeSortOrders(state.sortOrders ?? null, state.snapshots);
+    state.valueSets = freezeValueSets(state.valueSets ?? null, state.snapshots);
     signal.throwIfAborted();
     document = await createReportDocument(sourceRoot, runtimeWidth, signal);
     // Yield after iframe load/theme setup so mounting large report tables starts in a fresh task.
@@ -154,7 +154,8 @@ export async function withReportView<T>(
     await mountExportViewSteps(instance as ProgressiveExportView, target, signal);
     await abortable(prepareDom(target, signal, objectUrls), signal);
     signal.throwIfAborted();
-    clearTimeout(timer); // Host PDF encoding and saving are outside the engine's deadline.
+    // Host PDF encoding and saving are outside the engine's deadline.
+    clearTimeout(timer);
     return await abortable(consume({ target, signal }), signal);
   } finally {
     clearTimeout(timer);

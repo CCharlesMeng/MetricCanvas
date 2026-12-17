@@ -30,11 +30,11 @@ test('rapid typing in a query table sends a single DQE search for the final term
       filter?: { dims?: Array<{ dim_name: string; operator?: string; dim_value_list: string[] }> };
     }>;
     for (const item of items) {
-      const search = item.filter?.dims?.find(
+      const searchFilter = item.filter?.dims?.find(
         (dim): boolean => dim.dim_name === 'search_demo_name' && dim.operator === 'contains',
       );
-      if (search) {
-        terms.push(...search.dim_value_list);
+      if (searchFilter) {
+        terms.push(...searchFilter.dim_value_list);
       }
     }
   });

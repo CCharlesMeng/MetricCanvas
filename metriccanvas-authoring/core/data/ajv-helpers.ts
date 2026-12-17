@@ -105,7 +105,7 @@ function isCoveredByUnionFailure(error: ErrorObject, unionPaths: ReadonlySet<str
  * `jsonschema.Draft202012Validator.iter_errors` (suppress `if` wrappers and
  * inner branch noise beneath a failing `oneOf`/`anyOf`).
  */
-export function topLevelErrors(errors: readonly ErrorObject[] | null | undefined): ErrorObject[] {
+export function topLevelErrors(errors?: readonly ErrorObject[] | null): ErrorObject[] {
   if (!errors || errors.length === 0) {
     return [];
   }

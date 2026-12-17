@@ -194,13 +194,13 @@ export function numericAxisPresentation(fields: AxisField[], locale?: string): N
   const format = sharedFormat(fields);
   const magnitude = fields.reduce((max, field): number => Math.max(max, field.magnitude ?? 0), 0);
   const sourceUnit = fields[0]?.unit ?? fields[0]?.displayUnit;
-  const scale = numericScale(format, magnitude, sourceUnit, mobilePresentation(), activeLocale);
+  const scale = numericScale(format ?? null, magnitude, sourceUnit, mobilePresentation(), activeLocale);
   const units = fields.map((field): string | undefined =>
     axisUnit(
       { ...field, format },
       activeLocale,
       numericScale(
-        format,
+        format ?? null,
         magnitude,
         field.unit ?? field.displayUnit,
         mobilePresentation(),

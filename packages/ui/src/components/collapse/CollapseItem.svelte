@@ -4,7 +4,7 @@
   import { getCollapse, type CollapseItemName } from './collapse-context';
 
   // Copied from OpenTiny OS Theme 3.32.0 CollapseItem reference implementation.
-  let {
+  const {
     name,
     title,
     hint = '',

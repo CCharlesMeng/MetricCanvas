@@ -2,7 +2,7 @@
   import ToolAction from '../ToolAction.svelte';
   import type { DialogueAdapter, DialogueMountContext } from './port';
   import { attachDialogue } from './lifecycle';
-  let {
+  const {
     adapter,
     context,
     onCollapse,

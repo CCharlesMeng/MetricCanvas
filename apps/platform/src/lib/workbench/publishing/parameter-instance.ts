@@ -15,7 +15,7 @@ export interface ParameterInstanceRecord {
 
 export interface ParameterInstancePort {
   /** Host rechecks current identity, turn, record integrity and expiry before returning. */
-  read(contextRef: string, instanceRef: string, signal: AbortSignal): Promise<ParameterInstanceRecord>;
+  read: (contextRef: string, instanceRef: string, signal: AbortSignal) => Promise<ParameterInstanceRecord>;
 }
 
 export interface ParameterInstanceScope {
@@ -35,7 +35,7 @@ export interface ParameterInstanceState {
 export interface ParameterInstanceSessionOptions {
   port: ParameterInstancePort;
   clock?: () => number;
-  scope(): ParameterInstanceScope;
+  scope: () => ParameterInstanceScope;
 }
 
 const BINDING_KEYS = ['contextRef', 'actorId', 'workspaceId', 'pageId'] as const;
@@ -65,8 +65,8 @@ class ParameterInstanceController {
   private readonly listeners = new Set<(value: ParameterInstanceState) => void>();
   private generation = 0;
   private key = '';
-  private controller: AbortController | undefined;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private controller: AbortController | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
   private state: ParameterInstanceState = { document: null, error: '', loading: false };
 
   constructor(options: ParameterInstanceSessionOptions) {
@@ -84,7 +84,7 @@ class ParameterInstanceController {
   private clear(): void {
     this.generation++;
     this.controller?.abort();
-    clearTimeout(this.timer);
+    clearTimeout(this.timer ?? undefined);
   }
 
   private scopeKey(): string {

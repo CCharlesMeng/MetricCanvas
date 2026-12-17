@@ -28,7 +28,7 @@
    * (recommendComponents 唯一实现驱动:硬闸不满足置灰并附原因,推荐标星,
    * 浏览器局部构造)与数据绑定契约;未选中时是组件清单,点击与画布选中联动。
    */
-  let {
+  const {
     pageModel,
     selected,
     selectedView,
@@ -144,17 +144,20 @@
 
   function startListDrag(event: PointerEvent, componentId: string): void {
     suppressClick = false;
-    if (busy || !onMoveComponent || !dateDraft || event.button !== 0) {
+    if (busy || !onMoveComponent || !dateDraft) {
+      return;
+    }
+    if (event.button !== 0) {
       return;
     }
     dragSession = { componentId, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
-  type ListDropIntent = {
+  interface ListDropIntent {
     intent: Extract<AuthoringIntent, { type: 'move_component' }>;
     target: { componentId: string; after: boolean };
-  };
+  }
   function listDropIntent(event: PointerEvent): ListDropIntent | null {
     if (busy || !draggingId || !dateDraft) {
       return null;
@@ -197,7 +200,9 @@
     const bounds = container.getBoundingClientRect();
     if (event.clientY < bounds.top + 40) {
       container.scrollTop -= 16;
-    } else if (event.clientY > bounds.bottom - 40) {
+      return;
+    }
+    if (event.clientY > bounds.bottom - 40) {
       container.scrollTop += 16;
     }
   }

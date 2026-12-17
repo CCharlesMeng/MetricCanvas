@@ -76,7 +76,7 @@ export function runWorkspaceSync(options = {}) {
   const steps = buildSyncSteps({ ...options, cwd });
   const completed = [];
   for (const step of steps) {
-    console.log(`[sync] ${step.label}...`);
+    process.stdout.write(`[sync] ${step.label}...\n`);
     runCommand(step.command, step.args, cwd, step.env);
     completed.push(step.id);
   }
@@ -94,7 +94,7 @@ function parseCliArgs(argv) {
 
 function main(argv = process.argv.slice(2)) {
   const result = runWorkspaceSync(parseCliArgs(argv));
-  console.log(`[sync] Done (${result.completed.join(', ')}).`);
+  process.stdout.write(`[sync] Done (${result.completed.join(', ')}).\n`);
 }
 
 const isDirectRun =

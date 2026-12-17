@@ -23,11 +23,11 @@ import {
 import { schemaError } from '../helpers';
 
 function checkMetricRowLinks(
-  rows: Array<{ link?: boolean; action?: unknown }> | undefined,
   rowsKey: 'rows' | 'secondaryRows',
   componentPath: string,
   hasValueAction: boolean,
   errors: TypedError[],
+  rows?: Array<{ link?: boolean; action?: unknown }>,
 ): void {
   rows?.forEach((row, rowIndex): void => {
     if (row.link === true && !row.action && !hasValueAction) {
@@ -70,13 +70,13 @@ export function validateMetricCard(
     component.props.actions?.some(
       (action): boolean => 'navigate' in action || 'openDetail' in action,
     ) ?? false;
-  checkMetricRowLinks(component.props.rows, 'rows', ctx.componentPath, hasValueAction, ctx.errors);
+  checkMetricRowLinks('rows', ctx.componentPath, hasValueAction, ctx.errors, component.props.rows);
   checkMetricRowLinks(
-    component.props.secondaryRows,
     'secondaryRows',
     ctx.componentPath,
     hasValueAction,
     ctx.errors,
+    component.props.secondaryRows,
   );
   checkMetricRowGroup(ctx, component, 'rows');
   checkMetricRowGroup(ctx, component, 'secondaryRows');
@@ -90,11 +90,11 @@ export function validateMetricCard(
   }
   ctx.errors.push(
     ...actionErrors(
-      component.props.actions,
       ctx.componentPath,
       ctx.page,
       component,
       bindingChecker(ctx),
+      component.props.actions,
     ),
   );
 }
@@ -153,11 +153,11 @@ export function validateRankingCard(
   }
   ctx.errors.push(
     ...actionErrors(
-      component.props.actions,
       ctx.componentPath,
       ctx.page,
       component,
       bindingChecker(ctx),
+      component.props.actions,
     ),
   );
 }
@@ -177,7 +177,9 @@ function checkDetailItemField(
   const field = itemFields[fieldName];
   if (!field) {
     errors.push(schemaError(path, `嵌套明细字段 ${detailFieldName} 不包含项字段:${fieldName}`));
-  } else if (field.role !== expectedRole) {
+    return;
+  }
+  if (field.role !== expectedRole) {
     errors.push(
       schemaError(
         path,

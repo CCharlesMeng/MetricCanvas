@@ -68,7 +68,7 @@ export function encodedDqeItem(
 
 function encodedObjectItem(
   query: EffectiveQuery,
-  encodeSearch: SearchEncoder | undefined,
+  encodeSearch?: SearchEncoder,
   encodeSort?: ObjectSortEncoder,
 ): JsonObject {
   const item = encodeObjectQuery(query, encodeSort);
@@ -250,8 +250,8 @@ function setDimensionFilter(
 function setDimensionRangeFilter(
   item: JsonObject,
   queryField: string,
-  from: string | undefined,
-  to: string | undefined,
+  from?: string,
+  to?: string,
 ): void {
   const filter = ensureRecord(item, 'filter');
   const existing = Array.isArray(filter.dims)
@@ -274,8 +274,8 @@ function setDimensionRangeFilter(
 function setMetricRangeFilter(
   item: JsonObject,
   metric: string,
-  from: number | undefined,
-  to: number | undefined,
+  from?: number,
+  to?: number,
 ): void {
   const filter = ensureRecord(item, 'filter');
   const existing = Array.isArray(filter.metrics)

@@ -118,7 +118,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     }
     const expected = this.scope();
     const result = await this.options.port.readSavedDraft(draftId, signal);
-    if (signal.aborted || this.scope() !== expected || this.languageBlocked() || this.state.dirty) {
+    const abortedOrStale = signal.aborted || this.scope() !== expected;
+    if (abortedOrStale || this.languageBlocked() || this.state.dirty) {
       throw new Error('草稿读取期间工作范围已变化，保留当前工作副本。');
     }
     return result;
@@ -132,8 +133,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return this.options.port;
   }
 
-  get manualSave(): boolean | undefined {
-    return this.options.manualSave;
+  get manualSave(): boolean | null {
+    return this.options.manualSave ?? null;
   }
 
   get hasSyncConfig(): boolean {
@@ -348,7 +349,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   setRetainDimensionValues(value: boolean): void {
-    if ((!this.preparation || this.flushing) && !this.languageLease && !this.recoveryLocked()) {
+    const readyWithoutPreparation = !this.preparation || this.flushing;
+    if (readyWithoutPreparation && !this.languageLease && !this.recoveryLocked()) {
       this.retainDimensionValues = value;
     }
   }
@@ -455,14 +457,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   /** Supplied metadata has no saved-revision receipt; apply locally without provider requests. */
   applyPreview(previewJson: unknown): boolean {
-    if (
-      this.preparation ||
-      this.languageLease ||
-      this.recoveryLocked() ||
-      this.disposed ||
+    const hasLeaseOrLock = Boolean(this.preparation || this.languageLease || this.recoveryLocked());
+    const hasPendingOrForeignOwner =
       (this.state.sync?.pending ?? 0) > 0 ||
-      (this.owner !== null && this.owner !== this.identityKey())
-    ) {
+      (this.owner !== null && this.owner !== this.identityKey());
+    if (hasLeaseOrLock || this.disposed || hasPendingOrForeignOwner) {
       throw new Error('当前有未完成操作或身份已变化，暂不能应用页面文档。');
     }
     if (this.state.dirty && !this.unmodifiedPreview) {
@@ -498,11 +497,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   acceptSavedDraft(draft: SavedDraft, lease?: symbol, newPage = false): boolean {
-    if (
-      this.preparation ||
-      (this.languageLease && this.languageLease !== lease) ||
-      this.languageBlocked()
-    ) {
+    const conflictingLanguageLease = Boolean(this.languageLease && this.languageLease !== lease);
+    if (this.preparation || conflictingLanguageLease || this.languageBlocked()) {
       return false;
     }
     const dirtyConflict = this.state.dirty && lease !== this.languageLease;
@@ -511,12 +507,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       this.emit();
       return false;
     }
-    if (
-      this.options.port.assets &&
-      (!Number.isSafeInteger(draft.revisionNumber) ||
-        Number(draft.revisionNumber) < 1 ||
-        draft.isDraft !== true)
-    ) {
+    const invalidAssetDraftRevision =
+      !Number.isSafeInteger(draft.revisionNumber) ||
+      Number(draft.revisionNumber) < 1 ||
+      draft.isDraft !== true;
+    if (this.options.port.assets && invalidAssetDraftRevision) {
       return false;
     }
     const receipt: PageRevision | undefined = draft.revisionNumber
@@ -545,14 +540,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   private async applyHistoryDirection(direction: 'undo' | 'redo'): Promise<void> {
     const label = direction === 'undo' ? '撤销' : '重做';
-    if (
-      this.preparation ||
-      this.languageLease ||
-      this.disposed ||
-      !this.sync ||
-      this.state.loading ||
-      this.owner !== this.identityKey()
-    ) {
+    const leaseOrDisposed = Boolean(this.preparation || this.languageLease || this.disposed);
+    if (leaseOrDisposed || this.state.loading) {
+      throw Error(`当前工作副本不能${label}。`);
+    }
+    if (!this.sync || this.owner !== this.identityKey()) {
       throw Error(`当前工作副本不能${label}。`);
     }
     const expected = this.scope();

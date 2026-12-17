@@ -137,12 +137,14 @@ try {
       navigation: {
         async resolveTargetInputs(href, { signal }) {
           const target = new URL(href, document.baseURI);
-          const match = /^\/(pages)\/([^/]+)$/.exec(target.pathname);
-          if (target.origin !== location.origin || !match) {
+          const match = /^\/(?<dir>pages)\/(?<pageId>[^/]+)$/.exec(target.pathname);
+          const pageGroup = match?.groups?.dir;
+          const rawPageId = match?.groups?.pageId;
+          if (target.origin !== location.origin || !pageGroup || !rawPageId) {
             return undefined;
           }
           const response = await fetch(
-            `/${match[1]}/${encodeURIComponent(decodeURIComponent(match[2]))}.json`,
+            `/${pageGroup}/${encodeURIComponent(decodeURIComponent(rawPageId))}.json`,
             { signal },
           );
           if (!response.ok) {

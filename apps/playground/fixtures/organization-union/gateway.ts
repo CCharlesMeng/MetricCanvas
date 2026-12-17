@@ -24,7 +24,10 @@ import {
   selectOrganizationRows,
 } from './organizations';
 
-type MockRow = { region: string; value: number | string | null };
+interface MockRow {
+  region: string;
+  value: number | string | null;
+}
 const parsed = parsePage(document);
 if (!parsed.ok) {
   throw new Error('Mock 页面元数据无效');

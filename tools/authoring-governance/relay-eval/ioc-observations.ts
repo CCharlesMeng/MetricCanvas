@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { check, type Dimension } from './evidence';
+import { check, type Check, type Dimension } from './evidence';
 import { IOC_REAL_BENCHMARK } from './ioc-real-suite';
 
 const contracts = [
@@ -49,13 +49,24 @@ const contracts = [
   ],
 ] as const;
 export type Facts = Record<string, unknown>;
-export function gradeFacts(caseId: string, reference: Facts, observed: Facts, evidence: string) {
+export interface FactGrade extends Check {
+  capability: string;
+  expected: unknown;
+  actual: unknown;
+}
+
+export function gradeFacts(
+  caseId: string,
+  reference: Facts,
+  observed: Facts,
+  evidence: string,
+): FactGrade[] {
   const contract = contracts[IOC_REAL_BENCHMARK.findIndex((c): boolean => c.id === caseId)];
   if (!contract) {
     throw new Error('Unmapped IOC case');
   }
   const [capability, ...keys] = contract;
-  return keys.map((key) => {
+  return keys.map((key): FactGrade => {
     const expected = reference[key];
     const actual = observed[key];
     const known = expected != null && actual != null && evidence.trim().length > 0;

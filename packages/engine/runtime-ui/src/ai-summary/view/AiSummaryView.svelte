@@ -12,7 +12,7 @@
   const ui = $derived(readUi());
   import type { AiSummarySnapshot } from '../types';
 
-  let { props, data, onretry }: {
+  const { props, data, onretry }: {
     props: { title?: string; variant?: 'reportInline' };
     data: AiSummarySnapshot;
     onretry: () => void;
@@ -28,6 +28,10 @@
       case 'loading': return '';
       case 'empty': return ui.aiSummaryEmptyHint;
       case 'error': return localizeEngineErrorMessage(snapshot.error.message, locale);
+      default: {
+        const unreachable: never = snapshot;
+        throw new Error(`Unsupported AI summary status: ${JSON.stringify(unreachable)}`);
+      }
     }
   }
 </script>

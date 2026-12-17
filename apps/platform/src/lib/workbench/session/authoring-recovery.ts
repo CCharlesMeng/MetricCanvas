@@ -29,7 +29,7 @@ function ref(value: unknown, pageId: string): boolean {
   return value.pageId === pageId && text(value.revisionId) && text(value.resourceId);
 }
 type QueueOperation = Record<string, unknown>;
-const invalidRecord = (): never => {
+const invalidRecord: () => never = (): never => {
   throw new Error('本地创作记录版本、身份或内容校验失败，原记录已保留，请勿覆盖。');
 };
 
@@ -76,24 +76,24 @@ function validateQueue(value: Record<string, unknown> & { queue: unknown[] }, sc
   const ids = new Set<string>();
   for (const [index, operation] of value.queue.entries()) {
     if (!validOperation(operation, ids, scope.pageId)) {
-      return invalidRecord();
+      invalidRecord();
     }
     if (
       operation.intent !== undefined &&
       operation.intent !== 'saveDraft' &&
       operation.intent !== 'publish'
     ) {
-      return invalidRecord();
+      invalidRecord();
     }
     ids.add(operation.operationId);
     if (
       operation.command !== undefined &&
       !validCommand(operation.command, operation, value.base, scope, index)
     ) {
-      return invalidRecord();
+      invalidRecord();
     }
     if (operation.outcome !== undefined && !validOutcome(operation.outcome, operation)) {
-      return invalidRecord();
+      invalidRecord();
     }
   }
 }

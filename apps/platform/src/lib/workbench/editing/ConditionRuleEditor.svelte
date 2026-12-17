@@ -10,7 +10,7 @@
     filterConditionChoices,
     type ConditionFilter,
   } from './condition-editor';
-  let {
+  const {
     value,
     filters,
     busy,

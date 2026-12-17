@@ -374,7 +374,12 @@ test('allows intentional same-layer widget composition such as PieChart composin
     ],
     [
       pie,
-      "<script lang='ts'>import CategoryBreakdown from '../category-breakdown/CategoryBreakdown.svelte'; import type { Row } from '../category-breakdown/rows';</script>",
+      [
+        "<script lang='ts'>",
+        "import CategoryBreakdown from '../category-breakdown/CategoryBreakdown.svelte';",
+        "import type { Row } from '../category-breakdown/rows';",
+        '</script>',
+      ].join(' '),
     ],
   ]);
   assert.equal(findings.size, 0);

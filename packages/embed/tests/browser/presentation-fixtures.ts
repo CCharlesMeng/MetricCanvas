@@ -133,7 +133,7 @@ export function drawingCount(component: Component): number {
 
 export function scalarPage(
   components: Component[],
-  filters?: PageDocument['filters'],
+  filters?: NonNullable<PageDocument['filters']>,
 ): PageDocument {
   const normalized = normalizePageDocument({
     schemaVersion: versionPolicy.current,

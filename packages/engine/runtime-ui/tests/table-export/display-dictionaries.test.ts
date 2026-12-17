@@ -84,16 +84,16 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     const source = { ['__proto__']: labels };
     const copy = cloneDisplayDictionaries(source);
     labels.current = '上期';
-    expect(lookupDisplayDictionary(copy, '__proto__', 'current')).toBe('本期');
-    expect(lookupDisplayDictionary(copy, 'constructor', 'current')).toBeUndefined();
+    expect(lookupDisplayDictionary(copy ?? null, '__proto__', 'current')).toBe('本期');
+    expect(lookupDisplayDictionary(copy ?? null, 'constructor', 'current')).toBeUndefined();
   });
 
   it('preserves both static and evaluated keys when freezing export labels', (): void => {
     const source = { ['__proto__']: { current: '本期' }, dynamic: (): string => '已确认' };
     const snapshots = new Map([['offices', { status: 'ready' as const, rows: [{ id: '__proto__' }] }]]);
     const frozen = structuredClone(freezeDisplayDictionaries(source, snapshots));
-    expect(lookupDisplayDictionary(frozen, '__proto__', 'current')).toBe('本期');
-    expect(lookupDisplayDictionary(frozen, 'dynamic', '__proto__')).toBe('已确认');
+    expect(lookupDisplayDictionary(frozen ?? null, '__proto__', 'current')).toBe('本期');
+    expect(lookupDisplayDictionary(frozen ?? null, 'dynamic', '__proto__')).toBe('已确认');
   });
 
   it('keeps every declared slot when preparing the export', (): void => {

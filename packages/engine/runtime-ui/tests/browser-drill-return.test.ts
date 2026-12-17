@@ -55,7 +55,14 @@ function fixture(): DrillFixture {
     (url): string | undefined => /^\/pages\/(?<pageId>[^/]+)$/.exec(url.pathname)?.groups?.pageId,
     browser,
   );
-  return { rows, location, navigation, browser, visit, tracker };
+  return {
+    rows,
+    location,
+    navigation,
+    browser,
+    visit,
+    tracker,
+  };
 }
 it('returns the source URL after same-detail edits and refresh; preserves unrelated entry state', async (): Promise<void> => {
   const f = fixture();

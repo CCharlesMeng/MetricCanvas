@@ -147,9 +147,9 @@ export function run(input, dest) {
 export function cli() {
   try {
     const results = run(...process.argv.slice(2));
-    console.log(`已完成 ${results.length} 组复核。请查看 index.json 与各组 triage.md。`);
+    process.stdout.write(`已完成 ${results.length} 组复核。请查看 index.json 与各组 triage.md。\n`);
   } catch (e) {
-    console.error(e.code === 'EEXIST' ? '输出目录已存在，请换新目录。' : e.message);
+    process.stderr.write(`${e.code === 'EEXIST' ? '输出目录已存在，请换新目录。' : e.message}\n`);
     process.exitCode = 2;
   }
 }

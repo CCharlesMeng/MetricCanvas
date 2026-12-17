@@ -67,7 +67,7 @@ function attachTableSessions(ctx: OrchestratorSessionContext): void {
     ctx.tables.set(
       id,
       createTableSession(
-        initialTableView(ctx.page, id, ctx.compiled.limits.get(id), ctx.initialization.views),
+        initialTableView(ctx.page, id, ctx.initialization.views, ctx.compiled.limits.get(id)),
         (nextView, previousView): void => {
           const targets = new Set([id]);
           if (pinnedFilterKey(nextView) !== pinnedFilterKey(previousView)) {
@@ -158,7 +158,6 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     getSelections: options.getSelections,
     unionProgress: createTableUnionProgress(options.page),
     progress: new Map(),
-    progressTimer: undefined,
     program: createSourceProgram(options.page, {
       gateway: options.gateway,
       diagnostics: options.diagnostics,
@@ -184,7 +183,6 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     presentationIds: new Set(),
     projectedKeys: new Map(),
     resumed: new Set(),
-    factKey: undefined,
     primed: false,
   };
 

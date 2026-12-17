@@ -16,7 +16,7 @@
     tabs: Readonly<Record<string, string>>;
     children: Snippet;
   }
-  let { fetchDefinitions, tabs, children }: Props = $props();
+  const { fetchDefinitions, tabs, children }: Props = $props();
   const readLocale = useRuntimeLocale();
   let active = $state.raw<MetricDefinitionTipState>();
   let panel = $state<HTMLElement>();

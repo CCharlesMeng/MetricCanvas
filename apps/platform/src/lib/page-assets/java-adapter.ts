@@ -192,11 +192,11 @@ interface SaveReceiptFallback {
   revisionId?: string;
 }
 
-function optionalPageUrl(pageUrl: string | null | undefined): { pageUrl?: string | null } {
+function optionalPageUrl(pageUrl?: string | null): { pageUrl?: string | null } {
   return pageUrl === undefined ? {} : { pageUrl };
 }
 
-function optionalWirePageUrl(pageUrl: string | null | undefined): { page_url?: string | null } {
+function optionalWirePageUrl(pageUrl?: string | null): { page_url?: string | null } {
   return pageUrl === undefined ? {} : { page_url: pageUrl };
 }
 
@@ -284,7 +284,8 @@ export function createPageAssetsClient({
   ): Promise<ProviderPageMetadata[]> {
     const records: ProviderPageMetadata[] = [];
     let pageNo = 1;
-    while (true) {
+    let hasMore = true;
+    while (hasMore) {
       const query = new URLSearchParams({
         pageNo: String(pageNo),
         pageSize: String(PAGE_SIZE),
@@ -303,11 +304,10 @@ export function createPageAssetsClient({
       }
       records.push(...(list as ProviderPageMetadata[]));
       const total = typeof payload.total === 'number' ? payload.total : records.length;
-      if (records.length >= total || list.length < PAGE_SIZE) {
-        return records;
-      }
+      hasMore = records.length < total && list.length >= PAGE_SIZE;
       pageNo += 1;
     }
+    return records;
   }
 
   async function findRecord(
@@ -555,7 +555,7 @@ function isBlankDefinition(value: unknown): boolean {
 function resolveRevisionId(
   value: unknown,
   field: string,
-  expected: string | undefined,
+  expected: string | null,
   allowFallback: boolean,
   mismatchMessage: string,
 ): string {
@@ -563,7 +563,7 @@ function resolveRevisionId(
   if (!hasValue) {
     return allowFallback && expected ? expected : requiredString(value, field);
   }
-  if (expected !== undefined && value !== expected) {
+  if (expected !== null && value !== expected) {
     throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', mismatchMessage, 200);
   }
   return value;
@@ -571,7 +571,7 @@ function resolveRevisionId(
 
 function resolveDraftFlag(
   rawFlag: unknown,
-  fallback: SaveReceiptFallback | undefined,
+  fallback?: SaveReceiptFallback,
 ): { isDraft: boolean | null } | Record<string, never> {
   if (typeof rawFlag === 'boolean') {
     return { isDraft: rawFlag };
@@ -610,7 +610,7 @@ function revisionOf(
   const resourceId = resolveRevisionId(
     payload.page_metadata_id,
     'page_metadata_id',
-    expectedResourceId,
+    expectedResourceId ?? null,
     hasFallback,
     '页面资产响应与请求的资源 ID 不一致。',
   );

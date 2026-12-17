@@ -57,12 +57,10 @@ function arraySymbol(node, ctx) {
 
 function callbackSource(fn, ctx) {
   const parent = fn.parent;
-  if (
-    !ts.isCallExpression(parent) ||
-    parent.arguments[0] !== fn ||
-    fn.asteriskToken ||
-    ts.getModifiers(fn)?.some((m) => m.kind === S.AsyncKeyword)
-  ) {
+  if (!ts.isCallExpression(parent) || parent.arguments[0] !== fn) {
+    return undefined;
+  }
+  if (fn.asteriskToken || ts.getModifiers(fn)?.some((m) => m.kind === S.AsyncKeyword)) {
     return undefined;
   }
   const target = parent.expression;
@@ -110,12 +108,10 @@ function mapCall(loop) {
     return undefined;
   }
   const expr = body[0].expression;
-  if (
-    !ts.isCallExpression(expr) ||
-    expr.arguments.length !== 1 ||
-    !ts.isPropertyAccessExpression(expr.expression) ||
-    expr.expression.name.text !== 'push'
-  ) {
+  if (!ts.isCallExpression(expr) || expr.arguments.length !== 1) {
+    return undefined;
+  }
+  if (!ts.isPropertyAccessExpression(expr.expression) || expr.expression.name.text !== 'push') {
     return undefined;
   }
   return expr;
@@ -194,12 +190,10 @@ function singleConst(statement) {
 
 function indexRead(statement, ctx) {
   const init = singleConst(statement)?.initializer;
-  if (
-    !init ||
-    !ts.isElementAccessExpression(init) ||
-    init.questionDotToken ||
-    !ts.isNumericLiteral(init.argumentExpression)
-  ) {
+  if (!init || !ts.isElementAccessExpression(init) || init.questionDotToken) {
+    return undefined;
+  }
+  if (!ts.isNumericLiteral(init.argumentExpression)) {
     return undefined;
   }
   const symbol = arraySymbol(init.expression, ctx);

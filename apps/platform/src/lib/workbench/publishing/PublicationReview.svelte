@@ -5,7 +5,7 @@
   const fallbackDataGateway = createInjectedDqeGateway();
   import type { PlatformServices } from '../../integration/services';
   import type { createAuthoringPublication } from './authoring-publication';
-  let {
+  const {
     publication,
     aiSummary,
     runtime,

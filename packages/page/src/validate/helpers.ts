@@ -18,7 +18,7 @@ import {
 export interface TypedErrorDetails {
   code?: string;
   expected?: string;
-  allowedValues?: readonly (string | number | boolean)[];
+  allowedValues?: ReadonlyArray<string | number | boolean>;
   hint?: string;
   relatedPaths?: readonly string[];
   fixOptions?: readonly string[];
@@ -79,6 +79,17 @@ export function stringArray(value: unknown): string[] {
     : [];
 }
 
+function isInlineFormulaMetric(item: unknown): item is { alias: string } {
+  if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+    return false;
+  }
+  const candidate = item as { formula?: unknown; name?: unknown; alias?: unknown };
+  if ('name' in candidate || typeof candidate.formula !== 'string' || !candidate.formula.trim()) {
+    return false;
+  }
+  return typeof candidate.alias === 'string' && candidate.alias.trim().length > 0;
+}
+
 export function dqeMetricNames(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
@@ -87,21 +98,7 @@ export function dqeMetricNames(value: unknown): string[] {
     if (typeof item === 'string') {
       return [item];
     }
-    if (
-      typeof item === 'object' &&
-      item !== null &&
-      !Array.isArray(item) &&
-      'formula' in item &&
-      typeof item.formula === 'string' &&
-      item.formula.trim().length > 0 &&
-      !('name' in item) &&
-      'alias' in item &&
-      typeof item.alias === 'string' &&
-      item.alias.trim().length > 0
-    ) {
-      return [item.alias];
-    }
-    return [];
+    return isInlineFormulaMetric(item) ? [item.alias] : [];
   });
 }
 
@@ -439,6 +436,16 @@ function checkCompositeCardChild(candidate: unknown, path: string, errors: Typed
   }
 }
 
+function tabChildrenForValidation(tab: {
+  component?: { type?: unknown };
+  components?: Array<{ type?: unknown }>;
+}): Array<{ type?: unknown }> {
+  if (tab?.component) {
+    return [tab.component];
+  }
+  return Array.isArray(tab?.components) ? tab.components : [];
+}
+
 export function tabContainerStructureErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
   walkDocumentComponents(document, (component, path): void => {
@@ -454,12 +461,7 @@ export function tabContainerStructureErrors(document: unknown): TypedError[] {
       return;
     }
     tabs.forEach((tab, index): void => {
-      let children: Array<{ type?: unknown }> = [];
-      if (tab?.component) {
-        children = [tab.component];
-      } else if (Array.isArray(tab?.components)) {
-        children = tab.components;
-      }
+      const children = tabChildrenForValidation(tab);
       children.forEach((child, childIndex): void => {
         if (child?.type !== 'reportHeader' && child?.type !== 'tabContainer') {
           return;

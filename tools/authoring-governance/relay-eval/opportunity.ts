@@ -25,7 +25,24 @@ export const goals = [
 const expected = ['ABCEFGH', 'BCEFGH', 'HCEFBG', 'AHCEFBG'];
 const repair = '华东怎么没了';
 
-export function queryRows(state: State) {
+export type OpportunityRow = (typeof opportunities)[number];
+
+export interface GoalRunSummary {
+  turns: GoalTransition[];
+  stop: string;
+  blocked: readonly string[];
+  achieved: number;
+  firstPass: number;
+  executable: number;
+  inherited: number;
+  inheritanceRequired: number;
+  corrections: number;
+  repaired: number;
+  undo: number;
+  undoRequested: number;
+}
+
+export function queryRows(state: State): OpportunityRow[] {
   const rows = opportunities.filter(
     ([, region, amount]): boolean =>
       (!state.region || region === state.region) && amount >= (state.minimum ?? 0),
@@ -104,8 +121,8 @@ export function replayGoal(
   };
 }
 
-export function runGoals(driver: Driver = scriptedTurn, budget = 5) {
-  const turns: ReturnType<typeof replayGoal>[] = [];
+export function runGoals(driver: Driver = scriptedTurn, budget = 5): GoalRunSummary {
+  const turns: GoalTransition[] = [];
   let state: State = {};
   let stop = 'complete';
   for (const [index, prompt] of goals.entries()) {

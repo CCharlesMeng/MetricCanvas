@@ -27,7 +27,7 @@ const organizations = [
   { office: '北京代表处', department: '华北地区部', code: 'CN-NORTH' },
   { office: '上海代表处', department: '华东地区部', code: 'CN-EAST' },
 ];
-function organizationNames(offices: boolean, region: string | undefined): string[] {
+function organizationNames(offices: boolean, region?: string): string[] {
   return organizations
     .filter((row): boolean => !region || row.code === region)
     .map((row): string => (offices ? row.office : row.department));

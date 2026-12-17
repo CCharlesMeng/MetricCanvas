@@ -2,11 +2,11 @@
 <script lang="ts">
   import { flushSync, type Snippet } from 'svelte';
 
-  type DataAttributes = {
+  interface DataAttributes {
     [key: `data-${string}`]: string | undefined;
-  };
+  }
 
-  let {
+  const {
     value = false,
     label = '',
     children,

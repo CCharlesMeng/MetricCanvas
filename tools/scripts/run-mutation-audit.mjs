@@ -24,12 +24,10 @@ export function normalizeMutationTarget(filePath) {
 /** 判断文件是否属于 L1 纯逻辑核可变异源码。 */
 export function isPureLogicMutationTarget(filePath) {
   const normalized = normalizeMutationTarget(filePath);
-  if (
-    !normalized.endsWith('.ts') ||
-    normalized.endsWith('.d.ts') ||
-    normalized.endsWith('.test.ts') ||
-    normalized.endsWith('/index.ts')
-  ) {
+  if (!normalized.endsWith('.ts') || normalized.endsWith('.d.ts')) {
+    return false;
+  }
+  if (normalized.endsWith('.test.ts') || normalized.endsWith('/index.ts')) {
     return false;
   }
   return PURE_LOGIC_SRC_PREFIXES.some((prefix) => normalized.startsWith(prefix));
@@ -57,12 +55,11 @@ function splitFlagToken(argv, index) {
 
 function applyValueOption(options, flag, value) {
   if (flag === '--files') {
-    for (const item of value
+    const items = value
       .split(',')
       .map((s) => s.trim())
-      .filter(Boolean)) {
-      options.files.push(item);
-    }
+      .filter(Boolean);
+    options.files.push(...items);
     return;
   }
   if (flag === '--base') {
@@ -272,18 +269,18 @@ function main() {
   const options = parseMutationAuditArgs(process.argv.slice(2));
   const result = runMutationAudit(options);
   if (options.json) {
-    console.log(JSON.stringify(result, null, 2));
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else if (result.status === 'skipped-empty-diff') {
-    console.log('[mutation:audit] no changed pure-logic files; skipped.');
+    process.stdout.write('[mutation:audit] no changed pure-logic files; skipped.\n');
   } else if (result.status === 'dry-run') {
-    console.log(
-      `[mutation:audit] dry-run targets (${result.targets.length}): ${result.targets.join(', ')}`,
+    process.stdout.write(
+      `[mutation:audit] dry-run targets (${result.targets.length}): ${result.targets.join(', ')}\n`,
     );
   } else {
     const { score, killed, timeout, survived, noCoverage } = result.summary;
-    console.log(
-      `[mutation:audit] targets=${result.targets.length} score=${score ?? 'n/a'}%`,
-      `killed=${killed} timeout=${timeout} survived=${survived} noCoverage=${noCoverage}`,
+    process.stdout.write(
+      `[mutation:audit] targets=${result.targets.length} score=${score ?? 'n/a'}% ` +
+        `killed=${killed} timeout=${timeout} survived=${survived} noCoverage=${noCoverage}\n`,
     );
   }
 }
@@ -292,7 +289,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     main();
   } catch (error) {
-    console.error(`[mutation:audit] ${error instanceof Error ? error.message : String(error)}`);
+    process.stderr.write(
+      `[mutation:audit] ${error instanceof Error ? error.message : String(error)}\n`,
+    );
     process.exitCode = 1;
   }
 }

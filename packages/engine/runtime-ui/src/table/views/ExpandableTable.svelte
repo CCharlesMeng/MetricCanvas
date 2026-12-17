@@ -13,7 +13,7 @@
   import TableDataDiagnostic from './TableDataDiagnostic.svelte';
   import ScopedTableContent from './ScopedTableContent.svelte';
 
-  let {
+  const {
     component,
     data,
     binding,
@@ -125,10 +125,10 @@
     });
   });
   $effect((): void => {
-    const snapshot = expansionContext.displaySnapshot;
-    const revision = expansionContext.filterRevision;
+    const nextSnapshot = expansionContext.displaySnapshot;
+    const nextRevision = expansionContext.filterRevision;
     const current = controller;
-    untrack((): void => current?.updatePresentation(snapshot, revision));
+    untrack((): void => current?.updatePresentation(nextSnapshot, nextRevision));
   });
   onDestroy((): void => controller?.dispose());
   const expansion = $derived.by((): {

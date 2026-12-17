@@ -23,61 +23,61 @@ export const IOC_OPERATION_MAP_REGION_DIMENSIONS: ReadonlySet<string> = new Set(
 ]);
 export const IOC_KEY_OFFICE_DIMENSION = 'rep-office-name' as const;
 
-export function isIocRegionFilterId(filterId: string | undefined): boolean {
+export function isIocRegionFilterId(filterId?: string): boolean {
   return filterId === IOC_REGION_FILTER_ID;
 }
 
-export function isIocOrganizationLevel(level: string | undefined): level is IocOrganizationLevel {
+export function isIocOrganizationLevel(level?: string): level is IocOrganizationLevel {
   return level === IOC_REGION_LEVELS.regionDept || level === IOC_REGION_LEVELS.office;
 }
 
-export function isIocOfficeLevel(level: string | undefined): boolean {
+export function isIocOfficeLevel(level?: string): boolean {
   return level === IOC_REGION_LEVELS.office;
 }
 
-export function isIocRegionDeptLevel(level: string | undefined): boolean {
+export function isIocRegionDeptLevel(level?: string): boolean {
   return level === IOC_REGION_LEVELS.regionDept;
 }
 
-export function isIocGlobalRegionValue(value: string | undefined): boolean {
+export function isIocGlobalRegionValue(value?: string): boolean {
   return value === IOC_GLOBAL_REGION_VALUE;
 }
 
-export function hasIocRegionHeaderFilter(page: Page | undefined): boolean {
+export function hasIocRegionHeaderFilter(page?: Page): boolean {
   return (
     page !== undefined &&
     iocHeaderDeclaration(page)?.filterIds?.includes(IOC_REGION_FILTER_ID) === true
   );
 }
 
-export function findIocRegionFilter(
-  page: Page | undefined,
-): DimensionFilterDeclaration | undefined {
+export function findIocRegionFilter(page?: Page): DimensionFilterDeclaration | undefined {
   return page?.filters?.find(
     (filter): filter is DimensionFilterDeclaration =>
       isIocRegionFilterId(filter.id) && filter.type === 'dimension',
   );
 }
 
+function isGlobalDimensionSelection(value?: { type: string; values?: readonly string[] }): boolean {
+  return (
+    value?.type === 'dimension' &&
+    value.values?.length === 1 &&
+    isIocGlobalRegionValue(value.values[0])
+  );
+}
+
 /** IOC global selection is presentation state; it never narrows an execution scope. */
 export function isUnrestrictedIocRegion(
-  page: Page | undefined,
+  page: Page | null,
   filterId: string,
-  value: { type: string; values?: readonly string[] } | undefined,
+  value?: { type: string; values?: readonly string[] },
 ): boolean {
-  if (
-    !page ||
-    !isIocRegionFilterId(filterId) ||
-    value?.type !== 'dimension' ||
-    value.values?.length !== 1 ||
-    !isIocGlobalRegionValue(value.values[0])
-  ) {
+  if (!page || !isIocRegionFilterId(filterId) || !isGlobalDimensionSelection(value)) {
     return false;
   }
   return hasIocRegionHeaderFilter(page);
 }
 
-export function isIocRegionMapHierarchyFilter(hierarchyFilter: string | undefined): boolean {
+export function isIocRegionMapHierarchyFilter(hierarchyFilter?: string): boolean {
   return isIocRegionFilterId(hierarchyFilter);
 }
 

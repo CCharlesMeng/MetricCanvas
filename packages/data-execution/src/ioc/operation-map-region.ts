@@ -13,27 +13,27 @@ import type {
 
 /** Install once per host application; credentials and upstream access remain in the Adapter. */
 export interface OperationMapRegionAdapter {
-  fetchRegionCandidates(
+  fetchRegionCandidates: (
     request: FilterCandidatesRequest,
     options: { signal: AbortSignal },
-  ): Promise<FilterCandidatesResult>;
+  ) => Promise<FilterCandidatesResult>;
 }
 
 function canonicalRegionCandidates(candidates: FilterCandidate[]): FilterCandidate[] {
   const globals = candidates.filter((candidate): boolean => isIocGlobalRegionValue(candidate.label));
-  const canonical = (level: string | undefined, value: string): string =>
+  const canonical = (value: string, level?: string): string =>
     globals.some((candidate): boolean => candidate.level === level && candidate.value === value)
       ? IOC_GLOBAL_REGION_VALUE
       : value;
   return candidates.map(
     (candidate): FilterCandidate => ({
       ...candidate,
-      value: canonical(candidate.level, candidate.value),
+      value: canonical(candidate.value, candidate.level),
       ...(candidate.parent
         ? {
             parent: {
               ...candidate.parent,
-              value: canonical(candidate.parent.level, candidate.parent.value),
+              value: canonical(candidate.parent.value, candidate.parent.level),
             },
           }
         : {}),

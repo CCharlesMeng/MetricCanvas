@@ -5,7 +5,7 @@ import { pageSchema } from '../schema';
 export interface SchemaDiagnosticDetails {
   code?: string;
   expected?: string;
-  allowedValues?: readonly (string | number | boolean)[];
+  allowedValues?: ReadonlyArray<string | number | boolean>;
   hint?: string;
   fixOptions?: readonly string[];
 }
@@ -285,19 +285,21 @@ function describeStringSchema(schema: SchemaNode): string {
   return 'string';
 }
 
+function numericBound(
+  inclusive: unknown,
+  exclusive: unknown,
+  inclusiveOp: '>=' | '<=',
+  exclusiveOp: '>' | '<',
+): string | undefined {
+  if (typeof inclusive === 'number') {
+    return `${inclusiveOp} ${inclusive}`;
+  }
+  return typeof exclusive === 'number' ? `${exclusiveOp} ${exclusive}` : undefined;
+}
+
 function describeNumericSchema(schema: SchemaNode, base: string): string {
-  let lower: string | undefined;
-  if (typeof schema.minimum === 'number') {
-    lower = `>= ${schema.minimum}`;
-  } else if (typeof schema.exclusiveMinimum === 'number') {
-    lower = `> ${schema.exclusiveMinimum}`;
-  }
-  let upper: string | undefined;
-  if (typeof schema.maximum === 'number') {
-    upper = `<= ${schema.maximum}`;
-  } else if (typeof schema.exclusiveMaximum === 'number') {
-    upper = `< ${schema.exclusiveMaximum}`;
-  }
+  const lower = numericBound(schema.minimum, schema.exclusiveMinimum, '>=', '>');
+  const upper = numericBound(schema.maximum, schema.exclusiveMaximum, '<=', '<');
   if (typeof schema.minimum === 'number' && typeof schema.maximum === 'number') {
     return `${base} (${schema.minimum}..${schema.maximum})`;
   }

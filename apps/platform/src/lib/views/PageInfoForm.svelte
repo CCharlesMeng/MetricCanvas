@@ -3,7 +3,7 @@
   import type { PageInfoRecord } from '../integration/contract';
   import { normalizeAccessPathInput, stripLeadingSlash } from '../page-assets/info-edit';
 
-  let {
+  const {
     value,
     disabled = false,
     onchange,

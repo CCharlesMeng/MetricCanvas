@@ -3,7 +3,9 @@ import type { InjectedRuntimeConfig } from '@metriccanvas/application-runtime';
 import type { DqeReceipt } from '../fixture-values';
 import { chooseTree, closeSelection, openSelection } from '../selection-actions';
 
-type QueryReceipt = { filterValues: Array<{ queryField: string; values: string[] }> };
+interface QueryReceipt {
+  filterValues: Array<{ queryField: string; values: string[] }>;
+}
 function nonPeriodSearchParams(url: string): Array<[string, string]> {
   return [...new URL(url).searchParams].filter(([key]): boolean => key !== 'period');
 }
@@ -261,7 +263,7 @@ test('业务结果页等待完整 Region 候选，再按地区部和期间读取
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
   try {
-    // @test-governance-allow-assertion-change: business-result-metrics officeNavigate redirects office URL inputs to rep-business-result; test region-dept on the overview page
+    // @test-governance-allow-assertion-change: officeNavigate redirects office URLs; test region-dept on overview
     await page.goto('/pages/business-result-metrics?mtime=month:2026-10&region=华东地区部');
     await expect.poll((): number => candidateDimensions.size).toBe(3);
     await expect(page.locator('[data-ioc-header]')).toBeVisible();

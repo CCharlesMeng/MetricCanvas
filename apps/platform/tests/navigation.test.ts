@@ -14,7 +14,7 @@ function browser(path = '/create'): BrowserFixture {
   const location = { href: new URL(path, origin).href };
   const events = new EventTarget();
   const container = new EventTarget();
-  const entries: { url: string; state: unknown }[] = [{ url: location.href, state: null }];
+  const entries: Array<{ url: string; state: unknown }> = [{ url: location.href, state: null }];
   let position = 0;
   const history = {
     get state(): unknown {

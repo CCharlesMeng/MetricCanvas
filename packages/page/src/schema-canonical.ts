@@ -126,7 +126,7 @@ function stripUnionKey(
   return { ...node, [unionKey]: kept };
 }
 
-function applyRequiredFilter(result: JsonSchemaObject, removedKeys: Set<string> | undefined): void {
+function applyRequiredFilter(result: JsonSchemaObject, removedKeys?: Set<string>): void {
   if (!removedKeys || removedKeys.size === 0 || !Array.isArray(result.required)) {
     return;
   }

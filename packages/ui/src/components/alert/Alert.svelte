@@ -6,7 +6,7 @@
   import AlertIcon from './AlertIcon.svelte';
 
   type AlertType = 'info' | 'success' | 'warning' | 'error' | 'simple';
-  let {
+  const {
     type = 'info',
     size = 'normal',
     title,

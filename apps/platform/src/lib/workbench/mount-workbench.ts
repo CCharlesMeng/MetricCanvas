@@ -302,7 +302,7 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
   return installWorkbench((lifetime): void => {
     const { coordinator } = ctx.store;
     const getContainer = (): HTMLElement | undefined =>
-      ctx.store.workbenchElement ?? ctx.services.container;
+      ctx.store.workbenchElement ?? ctx.services.container ?? undefined;
     lifetime.defer((): void => coordinator.dispose());
     lifetime.defer(
       registerWorkbenchInstance({

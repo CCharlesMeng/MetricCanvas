@@ -1,4 +1,4 @@
-import type { FilterValue } from '@metriccanvas/data-execution/runtime';
+import type { FilterValue, FilterValues } from '@metriccanvas/data-execution/runtime';
 import {
   type FilterDeclaration,
   filterDependencies,
@@ -108,6 +108,16 @@ export function invalidateDependents(
   }
 }
 
+function isMissingRequiredTimeFilter(
+  declaration: FilterDeclaration,
+  current: FilterValues,
+): boolean {
+  if (declaration.type !== 'timeRange' && declaration.type !== 'timePoint') {
+    return false;
+  }
+  return declaration.required === true && !current.has(declaration.id);
+}
+
 export function computeBlockedFilters(ctx: FilterStoreContext): Set<string> {
   const result = new Set([...ctx.confirmation, ...ctx.preparation]);
   for (const declaration of ctx.declarations) {
@@ -118,9 +128,7 @@ export function computeBlockedFilters(ctx: FilterStoreContext): Set<string> {
         ctx.editing.displayInputs?.(),
         ctx.revision,
       ) ||
-      ((declaration.type === 'timeRange' || declaration.type === 'timePoint') &&
-        declaration.required === true &&
-        !ctx.current.has(declaration.id))
+      isMissingRequiredTimeFilter(declaration, ctx.current)
     ) {
       result.add(declaration.id);
     }
@@ -234,15 +242,15 @@ function blockDimensions(ctx: FilterStoreContext, result: Set<string>): void {
     if (ctx.intersections.has(declaration.id)) {
       result.add(declaration.id);
     }
-    blockCandidate(ctx, declaration, selected, result);
+    blockCandidate(ctx, declaration, result, selected);
   }
 }
 
 function blockCandidate(
   ctx: FilterStoreContext,
   declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
-  selected: FilterValue | undefined,
   result: Set<string>,
+  selected?: FilterValue,
 ): void {
   if (ctx.exclusions.has(declaration.id)) {
     return;

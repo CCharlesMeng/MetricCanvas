@@ -53,7 +53,7 @@ export function createDqeSimServer(
         characterIntervalMs: options.aiSummaryCharacterIntervalMs ?? 35,
       }).then(
         (result): void => {
-          logExchange(logger, requestId, request, result, now() - startedAt);
+          logExchange(requestId, request, result, now() - startedAt, logger);
         },
         (cause: unknown): void => {
           const result: RouteResult = {
@@ -63,12 +63,8 @@ export function createDqeSimServer(
               retDesc: `DQE Sim AI Summary 内部错误:${String(cause)}`,
             },
           };
-          if (!response.headersSent) {
-            writeResponse(response, result.status, result.body, requestId, request);
-          } else if (!response.writableEnded) {
-            response.destroy(cause instanceof Error ? cause : undefined);
-          }
-          logExchange(logger, requestId, request, result, now() - startedAt);
+          finishStreamErrorResponse(response, result, requestId, request, cause);
+          logExchange(requestId, request, result, now() - startedAt, logger);
         },
       );
       return;
@@ -76,7 +72,7 @@ export function createDqeSimServer(
     void route(request).then(
       (result): void => {
         writeResponse(response, result.status, result.body, requestId, request);
-        logExchange(logger, requestId, request, result, now() - startedAt);
+        logExchange(requestId, request, result, now() - startedAt, logger);
       },
       (cause: unknown): void => {
         const result: RouteResult = {
@@ -87,7 +83,7 @@ export function createDqeSimServer(
           },
         };
         writeResponse(response, result.status, result.body, requestId, request);
-        logExchange(logger, requestId, request, result, now() - startedAt);
+        logExchange(requestId, request, result, now() - startedAt, logger);
       },
     );
   });
@@ -270,12 +266,28 @@ function delay(durationMs: number): Promise<void> {
   return new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, durationMs));
 }
 
+function finishStreamErrorResponse(
+  response: ServerResponse,
+  result: RouteResult,
+  requestId: string,
+  request: IncomingMessage,
+  cause: unknown,
+): void {
+  if (!response.headersSent) {
+    writeResponse(response, result.status, result.body, requestId, request);
+    return;
+  }
+  if (!response.writableEnded) {
+    response.destroy(cause instanceof Error ? cause : undefined);
+  }
+}
+
 function logExchange(
-  logger: ((message: string) => void) | undefined,
   requestId: string,
   request: IncomingMessage,
   result: RouteResult,
   durationMs: number,
+  logger?: (message: string) => void,
 ): void {
   if (!logger) {
     return;

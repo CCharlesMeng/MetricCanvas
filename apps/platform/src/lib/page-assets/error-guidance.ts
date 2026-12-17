@@ -39,8 +39,12 @@ export type AssetViewErrorScene =
 const STRUCTURED_ASSET_PREFIX = /^PageAssetsError\[(?<status>\d+):(?<code>[^\]]*)\]\s*:\s*/;
 const STRUCTURED_DQE_PREFIX = /^DqeGatewayError\[(?<code>[^\]]+)\]\s*:\s*/;
 const ENGINE_WRAPPER_PREFIX = /^(?:Error|TypeError|PageAssetsError|DqeGatewayError)\s*:\s*/;
-const KNOWN_CODE_PREFIX =
-  /^(?:RESPONSE_MISMATCH|CAPABILITY_UNAVAILABLE|PAGE_ASSETS_RESPONSE_ERROR|PAGE_ASSETS_HTTP_ERROR|DQE_CONFIG_ERROR|DQE_AUTH_REQUIRED|DQE_FORBIDDEN|DQE_TIMEOUT|DQE_TRANSPORT_ERROR|CONFIG_UNAVAILABLE|UNAUTHENTICATED|FORBIDDEN|IDENTITY_CHANGED|REVISION_CONFLICT|REVISION_NOT_FOUND|PAGE_NOT_FOUND|AMBIGUOUS_RESOURCE|INVALID_REQUEST|INVALID_INPUT)\s*[:：]\s*/;
+const KNOWN_CODE_PREFIX = new RegExp(
+  '^(?:RESPONSE_MISMATCH|CAPABILITY_UNAVAILABLE|PAGE_ASSETS_RESPONSE_ERROR|PAGE_ASSETS_HTTP_ERROR|' +
+    'DQE_CONFIG_ERROR|DQE_AUTH_REQUIRED|DQE_FORBIDDEN|DQE_TIMEOUT|DQE_TRANSPORT_ERROR|' +
+    'CONFIG_UNAVAILABLE|UNAUTHENTICATED|FORBIDDEN|IDENTITY_CHANGED|REVISION_CONFLICT|' +
+    'REVISION_NOT_FOUND|PAGE_NOT_FOUND|AMBIGUOUS_RESOURCE|INVALID_REQUEST|INVALID_INPUT)\\s*[:：]\\s*',
+);
 
 const GENERIC_HTTP_BOILERPLATE =
   /^(?:页面资产请求失败\s*[:：]\s*HTTP\s*\d+|DQE\s+HTTP\s+请求失败\s*[:：]\s*\d+)$/i;
@@ -62,20 +66,23 @@ export function serializePlatformError(cause: unknown): string {
   return String(cause);
 }
 
+function stripOneErrorPrefix(value: string): string {
+  return value
+    .replace(STRUCTURED_ASSET_PREFIX, '')
+    .replace(STRUCTURED_DQE_PREFIX, '')
+    .replace(ENGINE_WRAPPER_PREFIX, '')
+    .replace(KNOWN_CODE_PREFIX, '')
+    .trim();
+}
+
 export function stripInternalErrorPrefix(raw: string): string {
   let current = raw.trim();
-  while (true) {
-    const next = current
-      .replace(STRUCTURED_ASSET_PREFIX, '')
-      .replace(STRUCTURED_DQE_PREFIX, '')
-      .replace(ENGINE_WRAPPER_PREFIX, '')
-      .replace(KNOWN_CODE_PREFIX, '')
-      .trim();
-    if (next === current) {
-      return current;
-    }
+  let next = stripOneErrorPrefix(current);
+  while (next !== current) {
     current = next;
+    next = stripOneErrorPrefix(current);
   }
+  return current;
 }
 
 function detectExplicitHttpStatus(text: string): number | undefined {

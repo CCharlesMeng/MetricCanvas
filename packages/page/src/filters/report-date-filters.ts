@@ -90,6 +90,10 @@ interface HeaderFilterValidation {
   error: ErrorReporter;
 }
 
+function isDeclaredDateFilter(filter?: FilterDeclaration): filter is DateFilter {
+  return filter?.type === 'timePoint' || filter?.type === 'timeRange';
+}
+
 function headerFilterErrors(
   header: ReportHeader,
   path: string,
@@ -105,9 +109,10 @@ function headerFilterErrors(
   for (const [index, id] of header.props.filterIds.entries()) {
     const ref = `${path}/props/filterIds/${index}`;
     const filter = filters.get(id);
-    if (!filter || (filter.type !== 'timePoint' && filter.type !== 'timeRange')) {
+    if (!isDeclaredDateFilter(filter)) {
       error(ref, '页头只能引用已声明的日期筛选器');
-    } else if (filter.visible === false) {
+    }
+    if (isDeclaredDateFilter(filter) && filter.visible === false) {
       error(ref, '页头日期筛选器不能声明为隐藏');
     }
     if (placed.has(id)) {
@@ -288,7 +293,9 @@ function boundDateFilterErrors(input: BoundDateFilterInput): void {
   }
   if (binding.window && declaration?.type === 'timePoint') {
     windowBindingErrors(binding.window, declaration, path, error, config);
-  } else if (
+    return;
+  }
+  if (
     declaration?.type === 'timeRange' &&
     declaration.precision === 'month' &&
     config?.period !== 'month'

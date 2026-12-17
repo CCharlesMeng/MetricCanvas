@@ -20,7 +20,10 @@ import type { GroupedPageParams, PageParamValue, TextValue } from './page-param'
 import type { PageDocument } from '../page-document';
 import type { PageParamExtraction, ParameterCandidate } from '../edit/param-extraction-types';
 
-type Failure = { ok: false; issues: ParamResolutionIssue[] };
+interface Failure {
+  ok: false;
+  issues: ParamResolutionIssue[];
+}
 type Location = ParameterCandidate['locations'][number];
 type DocumentComponent = PageDocument['sections'][number]['components'][number];
 type Header = Extract<DocumentComponent, { type: 'reportHeader' }>;
@@ -104,9 +107,11 @@ function initializeDocument(
   document: PageDocument,
   selected: ParameterCandidate[],
 ): Failure | undefined {
-  if (selected.some((c): boolean => c.declaration.type === 'timeRange')) {
+  const hasTimeRange = selected.some((c): boolean => c.declaration.type === 'timeRange');
+  if (hasTimeRange) {
     document.schemaVersion = compatibleWriteVersion(document);
-  } else if (selected.length > 0 && Number(document.schemaVersion.split('.')[1]) < 11) {
+  }
+  if (!hasTimeRange && selected.length > 0 && Number(document.schemaVersion.split('.')[1]) < 11) {
     document.schemaVersion = '6.11';
   }
   if (Array.isArray(document.params) && document.params.length > 0) {

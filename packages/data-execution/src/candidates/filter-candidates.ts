@@ -21,7 +21,7 @@ function candidateValues(
   const overridden = overriddenFilterIds(declarations, values);
   return new Map(
     [...values].filter(
-      ([id, value]): boolean => !overridden.has(id) && !isUnrestrictedIocRegion(page, id, value),
+      ([id, value]): boolean => !overridden.has(id) && !isUnrestrictedIocRegion(page ?? null, id, value),
     ),
   );
 }
@@ -225,7 +225,10 @@ function candidateNodeKey(value: string, level?: string): string {
 }
 
 function isValidCandidateNode(node: FilterCandidate, levels?: readonly string[]): boolean {
-  if (!node || typeof node.value !== 'string' || !node.value || typeof node.label !== 'string') {
+  if (!node || typeof node.value !== 'string' || !node.value) {
+    return false;
+  }
+  if (typeof node.label !== 'string') {
     return false;
   }
   return !levels || (!!node.level && levels.includes(node.level));

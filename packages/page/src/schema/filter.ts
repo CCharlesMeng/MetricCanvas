@@ -6,10 +6,8 @@ const interaction = {
   clearOnChangeOf: z.array(idZ).min(1).optional(),
 };
 
-/**
- * 页面级筛选器声明。领域态 `FilterDeclaration`（`filter.ts`）与这里的
- * z.infer 结构一致，`Page.filters` 直接复用本模块的类型。
- */
+// 页面级筛选器声明。领域态 `FilterDeclaration`（`filter.ts`）与这里的
+// z.infer 结构一致，`Page.filters` 直接复用本模块的类型。
 
 const filterHierarchyLevelZ = z
   .object({

@@ -24,15 +24,20 @@ export const TAILWIND_BASIS = {
   cdn: 'https://cdn.tailwindcss.com',
   versionPinned: false,
   versionAdopted: 'tailwindcss 3.x 默认主题',
-  howVersionWasDetermined:
-    '稿里是 `<script src="https://cdn.tailwindcss.com"></script>`,未固定版本,所以确切补丁号无法从文件确定。该 URL 是 v3 的 Play CDN(v4 起改用 @tailwindcss/browser,见 tailwindcss.com/docs/installation/play-cdn),故版本线必为 v3、加载时取当时最新的 v3.x。',
+  howVersionWasDetermined: [
+    '稿里是 `<script src="https://cdn.tailwindcss.com"></script>`,未固定版本,所以确切补丁号无法从文件确定。',
+    '该 URL 是 v3 的 Play CDN(v4 起改用 @tailwindcss/browser,见 tailwindcss.com/docs/installation/play-cdn),',
+    '故版本线必为 v3、加载时取当时最新的 v3.x。',
+  ].join(''),
   verifiedAgainst: [
     'tailwindlabs/tailwindcss v3.4.17 · stubs/config.full.js(theme.* 项)',
     'tailwindlabs/tailwindcss v3.4.17 · src/corePlugins.js(静态 utility 项)',
     'tailwindlabs/tailwindcss v3.0.0 · stubs/defaultConfig.stub.js(确认 v3 首版取值相同)',
   ],
-  stabilityNote:
-    '本表 13 个已解 utility 的取值在 v3.0.0 与 v3.4.17 上完全一致,即 v3 全线未变,所以版本号不确定不影响这 13 条。theme.margin 与 theme.padding 在 v3 默认继承 theme.spacing,故 m-0 / p-0 取 spacing.0 = 0px。',
+  stabilityNote: [
+    '本表 13 个已解 utility 的取值在 v3.0.0 与 v3.4.17 上完全一致,即 v3 全线未变,',
+    '所以版本号不确定不影响这 13 条。theme.margin 与 theme.padding 在 v3 默认继承 theme.spacing,故 m-0 / p-0 取 spacing.0 = 0px。',
+  ].join(''),
 } as const;
 
 export type UtilityResolution =

@@ -266,17 +266,24 @@ export function playgroundBatches(specs) {
   return batches;
 }
 
+function resolveBasePlaygroundSpecs(uniqueChanged, fallbackNeeded) {
+  if (uniqueChanged.length > 0 && !fallbackNeeded) {
+    return uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS
+      ? uniqueChanged
+      : [PLAYGROUND_FALLBACK_SPEC];
+  }
+  if (uniqueChanged.length > 0 && uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS) {
+    return [...uniqueChanged, PLAYGROUND_FALLBACK_SPEC];
+  }
+  if (uniqueChanged.length > 0 || fallbackNeeded) {
+    return [PLAYGROUND_FALLBACK_SPEC];
+  }
+  return [];
+}
+
 function finalizePlaygroundSpecs(playgroundFiles) {
   const uniqueChanged = [...new Set(playgroundFiles.changedSpecs)];
-  let baseSpecs = [];
-  if (uniqueChanged.length > 0 && !playgroundFiles.fallbackNeeded) {
-    baseSpecs =
-      uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS ? uniqueChanged : [PLAYGROUND_FALLBACK_SPEC];
-  } else if (uniqueChanged.length > 0 && uniqueChanged.length <= MAX_PR_PLAYGROUND_SPECS) {
-    baseSpecs = [...uniqueChanged, PLAYGROUND_FALLBACK_SPEC];
-  } else if (uniqueChanged.length > 0 || playgroundFiles.fallbackNeeded) {
-    baseSpecs = [PLAYGROUND_FALLBACK_SPEC];
-  }
+  const baseSpecs = resolveBasePlaygroundSpecs(uniqueChanged, playgroundFiles.fallbackNeeded);
   return [...new Set([...baseSpecs, ...playgroundFiles.requiredSpecs])];
 }
 
@@ -381,6 +388,27 @@ function takeNextArg(argv, index, inlineValue, flag) {
   return { value, nextIndex: index + 1 };
 }
 
+function applySelectorFlag(options, flag, value) {
+  if (flag === '--event') {
+    options.eventName = value;
+    return;
+  }
+  if (flag === '--base') {
+    options.baseRef = value;
+    return;
+  }
+  if (flag === '--files') {
+    options.files = value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return;
+  }
+  if (flag === '--github-output') {
+    options.githubOutput = value;
+  }
+}
+
 /** 解析 select-pr-browser-targets CLI 参数。 */
 export function parseSelectorArgs(argv, env = process.env) {
   const options = {
@@ -400,18 +428,7 @@ export function parseSelectorArgs(argv, env = process.env) {
       flag,
     );
     i = nextIndex;
-    if (flag === '--event') {
-      options.eventName = value;
-    } else if (flag === '--base') {
-      options.baseRef = value;
-    } else if (flag === '--files') {
-      options.files = value
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    } else if (flag === '--github-output') {
-      options.githubOutput = value;
-    }
+    applySelectorFlag(options, flag, value);
   }
   return options;
 }
@@ -440,7 +457,7 @@ function main() {
   if (options.githubOutput) {
     appendFileSync(options.githubOutput, `${formatGithubOutputs(targets)}\n`, 'utf8');
   }
-  console.log(JSON.stringify(targets));
+  process.stdout.write(`${JSON.stringify(targets)}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

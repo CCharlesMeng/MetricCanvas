@@ -20,7 +20,7 @@
       );
     }
   });
-  let { children } = $props();
+  const { children } = $props();
 </script>
 
 {#if page.url.pathname !== '/' && !page.url.pathname.startsWith('/catalog/') && !framed}

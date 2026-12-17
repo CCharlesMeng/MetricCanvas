@@ -157,7 +157,7 @@ function serviceWindow(
   return { rows: rows.slice(offset, offset + limit), totalCount };
 }
 
-function untilCancelled(signal: AbortSignal | undefined): Promise<never> {
+function untilCancelled(signal?: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject): void => {
     signal?.throwIfAborted();
     signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });

@@ -22,16 +22,22 @@ export const EXCLUDED_PREFIXES = [
   'docs/evidence/',
 ];
 
-const FENCE_RE = /^\s*(```|~~~)/;
-const TERM_HEADING_RE = /^\*\*([^*]+)\*\*\s*[:：]/;
-const AVOID_LINE_RE = /^_Avoid_:\s*(.+)$/;
-const LEGACY_ALIAS_RE = /^\s*[`「“]?([^`」”（）()]+?)[`」”]?[（(](旧应用名|旧称)[）)]/;
+const FENCE_RE = /^\s*(?<marker>```|~~~)/;
+const TERM_HEADING_RE = /^\*\*(?<heading>[^*]+)\*\*\s*[:：]/;
+const AVOID_LINE_RE = /^_Avoid_:\s*(?<terms>.+)$/;
+const LEGACY_ALIAS_RE =
+  /^\s*[`「“]?(?<term>[^`」”（）()]+?)[`」”]?[（(](?<kind>旧应用名|旧称)[）)]/;
 const CONTRAST_NOTE_RE =
   /(?:旧称|旧应用名|_Avoid_|原称|曾用名)|(?:避免|禁止|不要|不得)(?:使用|写作|称作|称为|误称|继续使用)/;
 
-const CURRENT_VERSION_PROSE_RE =
-  /(?:当前(?:页面)?(?:协议|作者|Schema|schema)?版本|当前\s*`?schemaVersion`?|最新(?:协议|作者|Schema|schema)?版本)\s*(?:为|是|[:：=]|已升至|已更新至|指向)?\s*[`"“「]?(\d+\.\d+)[`"”」]?/g;
-const SCHEMA_VERSION_LITERAL_RE = /"?schemaVersion"?\s*[:=]\s*["'](\d+\.\d+)["']/g;
+const CURRENT_VERSION_PROSE_RE = new RegExp(
+  [
+    '(?:当前(?:页面)?(?:协议|作者|Schema|schema)?版本|当前\\s*`?schemaVersion`?|最新(?:协议|作者|Schema|schema)?版本)',
+    '\\s*(?:为|是|[:：=]|已升至|已更新至|指向)?\\s*[`"“「]?(?<version>\\d+\\.\\d+)[`"”」]?',
+  ].join(''),
+  'g',
+);
+const SCHEMA_VERSION_LITERAL_RE = /"?schemaVersion"?\s*[:=]\s*["'](?<version>\d+\.\d+)["']/g;
 const CURRENT_VERSION_CUE_RE =
   /(?:当前(?:页面)?(?:协议|作者|Schema|schema)?版本|当前\s*`?schemaVersion`?)/;
 const HISTORICAL_VERSION_GUARD_RE =
@@ -39,7 +45,7 @@ const HISTORICAL_VERSION_GUARD_RE =
 const NAV_URL_RULE_ID_RE = /\bNAV-URL-\d+\b/g;
 const TEST_FILE_NAME_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const TEST_TITLE_RE =
-  /\b(?:it|test)(?:\.(?:each|concurrent|sequential)\s*\([^)]*\)\s*)?\(\s*(['"`])((?:\\.|(?!\1)[^\\\r\n])*)\1/g;
+  /\b(?:it|test)(?:\.(?:each|concurrent|sequential)\s*\([^)]*\)\s*)?\(\s*(?<quote>['"`])(?<title>(?:\\.|(?!\k<quote>)[^\\\r\n])*)\k<quote>/g;
 
 export function normalizeDocPath(filePath) {
   return filePath.replaceAll('\\', '/').replace(/^\.\//, '');
@@ -69,12 +75,23 @@ function listMarkdownFiles(root, relativeDir, recursive) {
       if (recursive) {
         results.push(...listMarkdownFiles(root, childRel, true));
       }
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      continue;
+    }
+    if (entry.isFile() && entry.name.endsWith('.md')) {
       results.push(childRel);
     }
   }
   return results;
 }
+
+const IGNORED_README_DIRS = new Set([
+  'node_modules',
+  'dist',
+  '.svelte-kit',
+  'tests',
+  'fixtures',
+  'prototypes',
+]);
 
 function listColocatedReadmes(root, relativeDir) {
   const absoluteDir = resolve(root, relativeDir);
@@ -83,20 +100,15 @@ function listColocatedReadmes(root, relativeDir) {
   }
   const results = [];
   for (const entry of readdirSync(absoluteDir, { withFileTypes: true })) {
-    if (
-      entry.name === 'node_modules' ||
-      entry.name === 'dist' ||
-      entry.name === '.svelte-kit' ||
-      entry.name === 'tests' ||
-      entry.name === 'fixtures' ||
-      entry.name === 'prototypes'
-    ) {
+    if (IGNORED_README_DIRS.has(entry.name)) {
       continue;
     }
     const childRel = normalizeDocPath(join(relativeDir, entry.name));
     if (entry.isDirectory()) {
       results.push(...listColocatedReadmes(root, childRel));
-    } else if (entry.isFile() && entry.name === 'README.md') {
+      continue;
+    }
+    if (entry.isFile() && entry.name === 'README.md') {
       results.push(childRel);
     }
   }
@@ -119,15 +131,15 @@ export function collectActiveDocPaths(root = process.cwd()) {
 }
 
 export function parseVersionBounds(source) {
-  const majorMatch = source.match(/export\s+const\s+PAGE_SCHEMA_MAJOR\s*=\s*(\d+)\s*;/);
-  const minorMatch = source.match(/export\s+const\s+CURRENT_MINOR\s*=\s*(\d+)\s*;/);
+  const majorMatch = source.match(/export\s+const\s+PAGE_SCHEMA_MAJOR\s*=\s*(?<value>\d+)\s*;/);
+  const minorMatch = source.match(/export\s+const\s+CURRENT_MINOR\s*=\s*(?<value>\d+)\s*;/);
   if (!majorMatch || !minorMatch) {
     throw new Error(
       `Failed to parse PAGE_SCHEMA_MAJOR / CURRENT_MINOR from ${VERSION_BOUNDS_PATH}`,
     );
   }
-  const major = Number.parseInt(majorMatch[1], 10);
-  const minor = Number.parseInt(minorMatch[1], 10);
+  const major = Number.parseInt(majorMatch.groups.value, 10);
+  const minor = Number.parseInt(minorMatch.groups.value, 10);
   return { major, minor, current: `${major}.${minor}` };
 }
 
@@ -157,19 +169,24 @@ export function parseProhibitedLegacyTerms(contextMarkdown) {
   for (const line of contextMarkdown.split(/\r?\n/)) {
     const headingMatch = line.match(TERM_HEADING_RE);
     if (headingMatch) {
-      currentHeading = cleanCanonicalTermName(headingMatch[1]);
+      currentHeading = cleanCanonicalTermName(headingMatch.groups.heading);
       continue;
     }
     const avoidMatch = line.match(AVOID_LINE_RE);
     if (!avoidMatch) {
       continue;
     }
-    for (const item of avoidMatch[1].split(/[、,，]/)) {
+    for (const item of avoidMatch.groups.terms.split(/[、,，]/)) {
       const aliasMatch = item.match(LEGACY_ALIAS_RE);
       if (!aliasMatch) {
         continue;
       }
-      recordLegacyAlias(byTerm, aliasMatch[1].trim(), aliasMatch[2], currentHeading);
+      recordLegacyAlias(
+        byTerm,
+        aliasMatch.groups.term.trim(),
+        aliasMatch.groups.kind,
+        currentHeading,
+      );
     }
   }
 
@@ -209,7 +226,7 @@ function nextFenceState(currentFence, line) {
   if (!match) {
     return { inFence: currentFence !== null, marker: currentFence, toggled: false };
   }
-  const marker = match[1];
+  const marker = match.groups.marker;
   if (currentFence === null) {
     return { inFence: true, marker, toggled: true };
   }
@@ -268,7 +285,7 @@ function isCanonicalCurrentContext(text) {
 function collectVersionMatchesOnLine(line, regex, lineNumber, context) {
   const { versionBounds, filePath, out, seen } = context;
   for (const match of line.matchAll(regex)) {
-    const found = match[1];
+    const found = match.groups.version;
     if (found === versionBounds.current) {
       continue;
     }
@@ -340,7 +357,9 @@ function listNavUrlTestFiles(root, relativeDir) {
     const childRel = normalizeDocPath(join(relativeDir, entry.name));
     if (entry.isDirectory()) {
       results.push(...listNavUrlTestFiles(root, childRel));
-    } else if (entry.isFile() && TEST_FILE_NAME_RE.test(entry.name)) {
+      continue;
+    }
+    if (entry.isFile() && TEST_FILE_NAME_RE.test(entry.name)) {
       results.push({ path: childRel, content: readFileSync(resolve(root, childRel), 'utf8') });
     }
   }
@@ -377,7 +396,7 @@ function collectTestNavUrlRefs(testFiles) {
     const lines = file.content.split(/\r?\n/);
     for (let idx = 0; idx < lines.length; idx++) {
       for (const titleMatch of lines[idx].matchAll(TEST_TITLE_RE)) {
-        for (const idMatch of titleMatch[2].matchAll(NAV_URL_RULE_ID_RE)) {
+        for (const idMatch of titleMatch.groups.title.matchAll(NAV_URL_RULE_ID_RE)) {
           const id = idMatch[0];
           const list = refs.get(id) ?? [];
           list.push({ path: normalizeDocPath(file.path), line: idx + 1 });
@@ -527,16 +546,16 @@ export function formatDocsConsistencyReport(result) {
 
 function main(argv = process.argv.slice(2)) {
   if (argv.length > 0) {
-    console.error(`Unknown argument(s): ${argv.join(', ')}`);
+    process.stderr.write(`Unknown argument(s): ${argv.join(', ')}\n`);
     process.exitCode = 2;
     return;
   }
   const result = checkDocsConsistency();
   const report = formatDocsConsistencyReport(result);
   if (result.ok) {
-    console.log(report);
+    process.stdout.write(`${report}\n`);
   } else {
-    console.error(report);
+    process.stderr.write(`${report}\n`);
     process.exitCode = 1;
   }
 }

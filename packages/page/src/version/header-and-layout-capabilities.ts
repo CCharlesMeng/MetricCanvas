@@ -11,6 +11,7 @@ import {
   has,
   props,
   record,
+  type Json,
   type PageCapabilityDefinition,
 } from './helpers';
 import { columnDetailUsed } from './table-capabilities';
@@ -144,6 +145,20 @@ function standardHeaderControlPaths(document: unknown): string[] {
   });
 }
 
+function hasUnifiedPageHeaderFeatures(
+  page: Json,
+  header: Json,
+  presentation?: Json,
+): boolean {
+  if (has(header, 'readOnly') || has(header, 'note') || has(presentation, 'layout')) {
+    return true;
+  }
+  if (presentation?.collapse === 'overflow') {
+    return true;
+  }
+  return page.layout === 'dashboard' && !has(page, 'dashboardToolbar');
+}
+
 export const headerAndLayoutCapabilities = {
   'ioc-header-standard-filters': {
     minor: 148,
@@ -257,16 +272,10 @@ export const headerAndLayoutCapabilities = {
       const page = record(document);
       const header = record(page?.iocHeader);
       const presentation = record(header?.presentation);
-      if (!header) {
+      if (!page || !header) {
         return [];
       }
-      return has(header, 'readOnly') ||
-        has(header, 'note') ||
-        has(presentation, 'layout') ||
-        presentation?.collapse === 'overflow' ||
-        (page?.layout === 'dashboard' && !has(page, 'dashboardToolbar'))
-        ? ['/iocHeader']
-        : [];
+      return hasUnifiedPageHeaderFeatures(page, header, presentation) ? ['/iocHeader'] : [];
     },
   },
   'navigation-inputs': {

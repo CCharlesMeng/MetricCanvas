@@ -163,13 +163,13 @@ export class SurfaceExportController {
     return this.state;
   }
 
+  get isReportBusy(): boolean {
+    return this.state.tableExportStates[PAGE_EXPORT_TASK]?.busy ?? false;
+  }
+
   private publish(patch: Partial<SurfaceExportSnapshot>): void {
     this.state = { ...this.state, ...patch };
     this.deps.onChange(this.state);
-  }
-
-  get isReportBusy(): boolean {
-    return this.state.tableExportStates[PAGE_EXPORT_TASK]?.busy ?? false;
   }
 
   createContext(getReactiveSnapshot: () => SurfaceExportSnapshot): ReportExportContext {

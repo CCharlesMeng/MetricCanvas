@@ -36,9 +36,10 @@ export function createSearchInput(
   function attach(node: HTMLInputElement, enabled = true): SearchBinding {
     const popup = node.closest('[popover]');
     let composing = false;
+    let activeEnabled = enabled;
 
     function input(event: Event): void {
-      if (enabled && !composing && !(event as InputEvent).isComposing) {
+      if (activeEnabled && !composing && !(event as InputEvent).isComposing) {
         set(node.value);
       }
     }
@@ -71,8 +72,8 @@ export function createSearchInput(
 
     return {
       update(next: boolean): void {
-        enabled = next;
-        if (!enabled) {
+        activeEnabled = next;
+        if (!activeEnabled) {
           cancel();
         }
       },

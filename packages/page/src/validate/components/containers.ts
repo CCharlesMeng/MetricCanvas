@@ -23,14 +23,16 @@ function checkAiSummaryRelatedEntry(
   const seen = new Set<string>();
   related.fields.forEach((binding, fieldIndex): void => {
     const fieldPath = `${relatedPath}/fields/${fieldIndex}`;
-    if (!Object.hasOwn(fields, binding.field)) {
+    const declared = Object.hasOwn(fields, binding.field);
+    if (!declared) {
       ctx.errors.push(
         schemaError(
           `${fieldPath}/field`,
           `关联字段 ${binding.field} 不在数据源 ${related.source} 中`,
         ),
       );
-    } else if (fields[binding.field]?.role === 'detail') {
+    }
+    if (declared && fields[binding.field]?.role === 'detail') {
       ctx.errors.push(
         schemaError(`${fieldPath}/field`, `AI 总结暂不支持嵌套明细字段:${binding.field}`),
       );

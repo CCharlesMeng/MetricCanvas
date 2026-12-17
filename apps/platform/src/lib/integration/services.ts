@@ -23,6 +23,27 @@ import type { DialogueAdapter } from '../dialogue/port';
 import { createPanguDialogueAdapter, panguDialogueAdapter } from '../dialogue/runtime';
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 export const PLATFORM_CONTEXT = Symbol('platform-services');
+
+function resolveDialogueServices(
+  session: ReturnType<typeof createPlatformSession>,
+  dialogueAdapterOption?: DialogueAdapter,
+  readPanguDeployment?: ReadPanguDeployment,
+): {
+  dialogueAdapter: DialogueAdapter;
+  dialogueSessions: ReturnType<typeof createDialogueSessions> | null;
+} {
+  const dialogueAdapter =
+    dialogueAdapterOption ??
+    (readPanguDeployment === undefined
+      ? panguDialogueAdapter
+      : createPanguDialogueAdapter(readPanguDeployment));
+  const dialogueSessions = dialogueAdapter.agent
+    ? createDialogueSessions(dialogueAdapter.agent)
+    : null;
+  session.onInvalidate((): void => dialogueSessions?.dispose());
+  return { dialogueAdapter, dialogueSessions };
+}
+
 export function createPlatformServices(
   session: ReturnType<typeof createPlatformSession>,
   navigation: PlatformNavigation,
@@ -63,15 +84,11 @@ export function createPlatformServices(
     fetchImpl: session.fetchImpl,
     isSessionActive: session.isActive,
   });
-  const dialogueAdapter =
-    options.dialogueAdapter ??
-    (options.readPanguDeployment === undefined
-      ? panguDialogueAdapter
-      : createPanguDialogueAdapter(options.readPanguDeployment));
-  const dialogueSessions = dialogueAdapter.agent
-    ? createDialogueSessions(dialogueAdapter.agent)
-    : undefined;
-  session.onInvalidate((): void => dialogueSessions?.dispose());
+  const { dialogueAdapter, dialogueSessions } = resolveDialogueServices(
+    session,
+    options.dialogueAdapter,
+    options.readPanguDeployment,
+  );
   const defaultWorkbenchGateway = withWorkbenchQueryCache(
     { ...createWorkbenchDqeGateway(session.fetchImpl, session.readConfig), ...candidates },
     {
@@ -107,7 +124,7 @@ export function createPlatformServices(
     dialogueSessions,
     runtime,
     updateRuntime: runtime.update,
-    container: options.container,
+    container: options.container ?? null,
     eventTarget,
     pageInfo: options.pageInfo ?? createPageInfoPort(assets.pageAssets),
     get displayInputs(): PlatformServices['displayInputs'] {
@@ -124,8 +141,8 @@ export function createPlatformServices(
     },
     embedded: options.embedded,
     dialogueAdapter,
-    authoring: options.authoring,
-    dataContext: options.dataContext,
+    authoring: options.authoring ?? null,
+    dataContext: options.dataContext ?? null,
   };
 }
 type RuntimeStore = ReturnType<typeof createRuntimeBindingsStore>;
@@ -133,10 +150,10 @@ export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
   session: ReturnType<typeof createPlatformSession>;
   workSession: ReturnType<typeof createWorkSession>;
   navigation: PlatformNavigation;
-  dialogueSessions: ReturnType<typeof createDialogueSessions> | undefined;
+  dialogueSessions: ReturnType<typeof createDialogueSessions> | null;
   runtime: RuntimeStore;
   updateRuntime: RuntimeStore['update'];
-  container: HTMLElement | undefined;
+  container: HTMLElement | null;
   eventTarget: EventTarget;
   pageInfo: PageInfoPort;
   readonly displayInputs: RuntimeStore['displayInputs'];
@@ -145,8 +162,8 @@ export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
   readonly aiSummary: AiSummaryConfig;
   embedded: boolean;
   dialogueAdapter: DialogueAdapter;
-  authoring: AuthoringIntegration | undefined;
-  dataContext: DataContextPort | undefined;
+  authoring: AuthoringIntegration | null;
+  dataContext: DataContextPort | null;
 };
 export function usePlatformServices(): PlatformServices {
   const services = getContext<PlatformServices>(PLATFORM_CONTEXT);

@@ -52,7 +52,7 @@ function collectReferencedIds(
   let changed = true;
   while (changed) {
     changed = false;
-    for (const sourceId of [...dataSourceIds]) {
+    for (const sourceId of Array.from(dataSourceIds)) {
       if (visitedSources.has(sourceId)) {
         continue;
       }
@@ -61,7 +61,7 @@ function collectReferencedIds(
       collectStrings(dataSources[sourceId], knownSources, dataSourceIds);
       collectStrings(dataSources[sourceId], knownFilters, filterIds);
     }
-    for (const filterId of [...filterIds]) {
+    for (const filterId of Array.from(filterIds)) {
       if (visitedFilters.has(filterId)) {
         continue;
       }

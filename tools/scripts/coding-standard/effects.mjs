@@ -93,7 +93,9 @@ export function effectReview(ctx) {
     visit(node) {
       if (branch(node)) {
         branches.add(owner(node));
-      } else if (ts.isCallExpression(node) && domChange(node, ctx)) {
+        return;
+      }
+      if (ts.isCallExpression(node) && domChange(node, ctx)) {
         dom.add(owner(node));
       }
     },

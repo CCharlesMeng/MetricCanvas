@@ -8,7 +8,7 @@
   } from './document-edit';
   import { editIocHeader } from './schema-editor';
 
-  let {
+  const {
     draft,
     locator,
     busy = false,

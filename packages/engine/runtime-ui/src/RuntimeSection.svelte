@@ -37,7 +37,7 @@
    */
   /* IOC 参考视口的 [29,29,22] 三轨在通用 gap 下产出 580px / 580px / 440px；
        数字是验收事实，运行时仍只消费页面声明的权重。 */
-  let {
+  const {
     section,
     contentOnly = false,
     hidden = false,
@@ -92,14 +92,14 @@
   }
 
   function toggleExpandedTable(anchor: HTMLElement): void {
-    const cell = tableExpandCell(sectionGrid, anchor);
-    if (!cell) {
+    const expandCell = tableExpandCell(sectionGrid, anchor);
+    if (!expandCell) {
       return;
     }
-    const restoring = cell === expandedTable?.cell;
+    const restoring = expandCell === expandedTable?.cell;
     restoreExpandedTable();
     if (!restoring) {
-      expandedTable = expandTableRow(cell);
+      expandedTable = expandTableRow(expandCell);
     }
   }
 
@@ -108,8 +108,8 @@
       if (staticExport || contentOnly || hidden) {
         return false;
       }
-      const cell = tableExpandCell(sectionGrid, anchor);
-      return expandableTableCells.has(cell?.dataset.component ?? '');
+      const anchorCell = tableExpandCell(sectionGrid, anchor);
+      return expandableTableCells.has(anchorCell?.dataset.component ?? '');
     },
     expanded: (anchor): boolean =>
       expandedTable !== undefined && expandedTable.cell === tableExpandCell(sectionGrid, anchor),
@@ -192,8 +192,8 @@
     const frame = backdrop.getBoundingClientRect();
     const overlays = Array.from(
       grid.querySelectorAll<HTMLElement>(':scope > .cell:not(.backdrop-cell)'),
-    ).map((cell): SafeAreaRect => {
-      const rect = cell.getBoundingClientRect();
+    ).map((overlayCell): SafeAreaRect => {
+      const rect = overlayCell.getBoundingClientRect();
       // 归一到 backdrop 单元格自身盒的坐标系(IFC 语义)
       return {
         x: rect.left - frame.left,
@@ -239,8 +239,8 @@
     // 宽高任一变化都重算(与行对齐那处只看宽度不同)
     const resizeObserver = new ResizeObserver(schedule);
     resizeObserver.observe(grid);
-    for (const cell of grid.querySelectorAll<HTMLElement>(':scope > .cell')) {
-      resizeObserver.observe(cell);
+    for (const gridCell of grid.querySelectorAll<HTMLElement>(':scope > .cell')) {
+      resizeObserver.observe(gridCell);
     }
     const onResize = (): void => schedule();
     window.addEventListener('resize', onResize);

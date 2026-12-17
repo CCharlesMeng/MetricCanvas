@@ -42,7 +42,8 @@ describe('default Embed address replacement', (): void => {
     const navigation = browserNavigation(windowFixture(), { replaceSearch, back, navigate });
     expect(navigation.replaceSearch).toBe(replaceSearch);
     expect(navigation.back).toBe(back);
-    expect(navigation.navigate).toBe(navigate); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(navigation.navigate).toBe(navigate);
   });
 
   it('retains history state, replaces once and does not synthesize browser events', (): void => {

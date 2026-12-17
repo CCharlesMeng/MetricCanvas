@@ -56,7 +56,7 @@ function dateCell(value: unknown, type: 'date' | 'datetime'): CellObject {
   };
 }
 
-function valueCell(value: unknown, type: FieldDefinition['type'] | undefined): CellObject {
+function valueCell(value: unknown, type?: FieldDefinition['type']): CellObject {
   if (typeof value === 'boolean') {
     return { value, type: Boolean };
   }
@@ -99,7 +99,7 @@ export function tableWorkbookCell(
   }
   if (isDictionaryValueFormat(resolved.format)) {
     const mapped = lookupDisplayDictionary(
-      data[resolved.data]?.displayDictionaries,
+      data[resolved.data]?.displayDictionaries ?? null,
       resolved.format.id,
       value,
     );
@@ -151,6 +151,13 @@ function timeCell(
   return { value: display, type: String };
 }
 
+function workbookTextColor(color?: 'green' | 'red'): string | undefined {
+  if (color === 'green') {
+    return '#52C41A';
+  }
+  return color === 'red' ? '#F5222D' : undefined;
+}
+
 /** Like adaptive formats, freeze the displayed text in a number format and retain the raw value. */
 function limitedNumberCell(
   column: TableColumn,
@@ -170,12 +177,6 @@ function limitedNumberCell(
   if (arrow) {
     display = column.arrowRule?.position === 'after' ? `${text} ${arrow}` : `${arrow} ${text}`;
   }
-  const color = tableValueColor(value, column);
-  let textColor: string | undefined;
-  if (color === 'green') {
-    textColor = '#52C41A';
-  } else if (color === 'red') {
-    textColor = '#F5222D';
-  }
+  const textColor = workbookTextColor(tableValueColor(value, column));
   return { value, type: Number, format: literalWorkbookFormat(display), textColor };
 }

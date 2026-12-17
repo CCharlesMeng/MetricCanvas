@@ -206,6 +206,10 @@ function queryErrorHeadline(disposition: QueryErrorDisposition, locale?: string)
       return ui.sessionExpiredRetry;
     case 'fail':
       return ui.queryFailed;
+    default: {
+      const unreachable: never = disposition;
+      throw new Error(`Unsupported query error disposition: ${String(unreachable)}`);
+    }
   }
 }
 

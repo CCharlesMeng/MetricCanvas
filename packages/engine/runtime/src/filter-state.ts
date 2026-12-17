@@ -63,7 +63,7 @@ export function createFilterState(
   dimensionOptions: ReadonlyMap<string, readonly string[]> = new Map(),
   editing: FilterStateEditingOptions = {},
 ): CoordinatedFilterState {
-  const ctx = createFilterStoreContext(initial, declarations, dimensionOptions, editing);
+  const ctx = createFilterStoreContext(declarations, dimensionOptions, editing, initial);
 
   const state: CoordinatedFilterState = {
     subscribe(run): () => void {
@@ -142,13 +142,13 @@ export function filterBlockedIds(state?: FilterState): ReadonlySet<string> {
 }
 
 function createFilterStoreContext(
-  initial: FilterValues | undefined,
   declarations: readonly FilterDeclaration[],
   dimensionOptions: ReadonlyMap<string, readonly string[]>,
   editing: FilterStateEditingOptions,
+  initial?: FilterValues,
 ): FilterStoreContext {
   const byId = new Map(declarations.map((declaration): [string, FilterDeclaration] => [declaration.id, declaration]));
-  const current = initializeFilterValues(initial, declarations, byId, dimensionOptions, editing);
+  const current = initializeFilterValues(declarations, byId, dimensionOptions, editing, initial);
   const baseline = new Map(current);
   const operationClock = editing.now?.() ?? new Date();
   return {

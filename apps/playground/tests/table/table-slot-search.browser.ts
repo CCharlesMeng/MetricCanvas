@@ -9,7 +9,11 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
 
-type SearchFilter = { field: string; values: Array<string | number>; operator: string | undefined };
+interface SearchFilter {
+  field: string;
+  values: Array<string | number>;
+  operator?: string;
+}
 
 interface QueryItem {
   query_type?: string;

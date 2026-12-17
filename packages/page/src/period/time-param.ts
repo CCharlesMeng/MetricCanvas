@@ -6,6 +6,13 @@ export type TimeWindow =
   | { kind: 'yearToDate' | 'monthToDate' }
   | { kind: 'toDate'; unit: 'month' | 'year' };
 
+function timeValuePattern(granularity?: TimeParamGranularity): RegExp | undefined {
+  if (granularity === 'month') {
+    return /^\d{4}-\d{2}$/;
+  }
+  return granularity === 'date' ? /^\d{4}-\d{2}-\d{2}$/ : undefined;
+}
+
 /** 只接受 0001—9999 年的规范日历值，UTC 仅用于日历算术，不代表业务时区。 */
 export function matchesTimeValue(
   value: unknown,
@@ -14,12 +21,7 @@ export function matchesTimeValue(
   if (typeof value !== 'string') {
     return false;
   }
-  let pattern: RegExp | undefined;
-  if (granularity === 'month') {
-    pattern = /^\d{4}-\d{2}$/;
-  } else if (granularity === 'date') {
-    pattern = /^\d{4}-\d{2}-\d{2}$/;
-  }
+  const pattern = timeValuePattern(granularity);
   if (!pattern?.test(value)) {
     return false;
   }

@@ -120,13 +120,13 @@ const cli = execFileSync(join(consumer, 'node_modules/.bin/metriccanvas-execute-
   },
 });
 assert.deepEqual(JSON.parse(cli), empty);
-console.log(
-  JSON.stringify({
+process.stdout.write(
+  `${JSON.stringify({
     output,
     result: result.trim(),
     installed: Object.keys(archives),
     noRenderingDependencies: true,
     externalTypes: 'pass',
     installedCli: 'pass',
-  }),
+  })}\n`,
 );

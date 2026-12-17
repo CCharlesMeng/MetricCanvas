@@ -6,7 +6,7 @@
   import { resolveAuthoringSections } from './authoring-layout';
   import type { AuthoringComponentLocator, AuthoringOptions } from './types';
 
-  let {
+  const {
     selected,
     draftSections,
     inlineControls,

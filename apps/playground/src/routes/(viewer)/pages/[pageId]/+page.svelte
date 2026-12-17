@@ -3,4 +3,4 @@
   import PageViewer from '$lib/PageViewer.svelte';
 </script>
 
-<PageViewer pageId={page.params.pageId!} />
+<PageViewer pageId={page.params.pageId ?? ''} />

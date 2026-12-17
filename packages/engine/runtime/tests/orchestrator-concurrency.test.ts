@@ -21,7 +21,7 @@ describe('cancel-stale-queries', (): void => {
 
   interface GatewayCall {
     query: EffectiveQuery;
-    signal: AbortSignal | undefined;
+    signal?: AbortSignal;
     resolve: (result: { rows: Row[]; totalCount?: number }) => void;
     reject: (cause: unknown) => void;
   }

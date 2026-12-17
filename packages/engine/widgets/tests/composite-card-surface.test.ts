@@ -322,13 +322,35 @@ describe('组合卡的卡内表面压平', (): void => {
 
     // 仅报表形态窄卡（3-4 列，内容宽 ≤ 380px）自动微降标题字号与间距；panel 内去重 padding
     expect(section).toMatch(
-      /@container mc-component-box \(max-width: 380px\)\s*\{\s*:global\(\[data-page-layout-form='report'\]\) \.cell > :global\(\*\)\s*\{[^}]*--mc-card-title-font-size:\s*14px;[^}]*--mc-card-title-line-height:\s*22px;[^}]*--mc-chart-title-margin-bottom:\s*12px;/s,
+      new RegExp(
+        [
+          '@container mc-component-box \\(max-width: 380px\\)\\s*\\{\\s*',
+          ":global\\(\\[data-page-layout-form='report'\\]\\) \\.cell > :global\\(\\*\\)\\s*\\{[^}]*",
+          '--mc-card-title-font-size:\\s*14px;[^}]*',
+          '--mc-card-title-line-height:\\s*22px;[^}]*',
+          '--mc-chart-title-margin-bottom:\\s*12px;',
+        ].join(''),
+        's',
+      ),
     );
     expect(section).toMatch(
-      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='keyValuePanel'\],\s*:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='fieldText'\]\s*\{[^}]*padding:\s*0;/s,
+      new RegExp(
+        [
+          ":global\\(\\[data-page-layout-form='report'\\]\\) \\.container-panel > \\.section-grid > \\.cell\\[data-component-type='keyValuePanel'\\],\\s*",
+          ":global\\(\\[data-page-layout-form='report'\\]\\) \\.container-panel > \\.section-grid > \\.cell\\[data-component-type='fieldText'\\]",
+          '\\s*\\{[^}]*padding:\\s*0;',
+        ].join(''),
+        's',
+      ),
     );
     expect(section).toMatch(
-      /:global\(\[data-page-layout-form='report'\]\) \.container-panel > \.section-grid > \.cell\[data-component-type='gauge'\]\s*\{[^}]*--mc-gauge-padding:\s*0;/s,
+      new RegExp(
+        [
+          ":global\\(\\[data-page-layout-form='report'\\]\\) \\.container-panel > \\.section-grid > \\.cell\\[data-component-type='gauge'\\]",
+          '\\s*\\{[^}]*--mc-gauge-padding:\\s*0;',
+        ].join(''),
+        's',
+      ),
     );
 
     for (const file of [

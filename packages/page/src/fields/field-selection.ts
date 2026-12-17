@@ -41,7 +41,9 @@ function visit(
     for (const item of value as readonly unknown[]) {
       visit(item, fn, opaque);
     }
-  } else if (value && typeof value === 'object') {
+    return;
+  }
+  if (value && typeof value === 'object') {
     for (const item of Object.values(value) as readonly unknown[]) {
       visit(item, fn, opaque);
     }

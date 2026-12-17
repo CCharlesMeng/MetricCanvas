@@ -10,20 +10,22 @@ export function decimalText(value: number, digits = 0, grouped = true): string {
   return text === '-0' ? '0' : text;
 }
 
+function percentSign(value: number, text: string, signed: boolean): string {
+  if (text === '0') {
+    return '';
+  }
+  if (value < 0) {
+    return '-';
+  }
+  return signed ? '+' : '';
+}
+
 export function adaptivePercent(value: number, signed = false): string {
   const magnitude = Math.abs(value);
   const digits = percentDigits(magnitude);
   const text =
     magnitude > 0 && magnitude < 1e-20 ? String(magnitude) : decimalText(magnitude, digits, false);
-  let sign = '';
-  if (text !== '0') {
-    if (value < 0) {
-      sign = '-';
-    } else if (signed) {
-      sign = '+';
-    }
-  }
-  return `${sign}${text}%`;
+  return `${percentSign(value, text, signed)}${text}%`;
 }
 
 export function percentDigits(magnitude: number): number {
@@ -113,7 +115,7 @@ export function adaptiveNumericText(
   }
 }
 
-export function formatIncludesUnit(format: ValueFormat | undefined): boolean {
+export function formatIncludesUnit(format?: ValueFormat): boolean {
   return (
     /^(?:(?:cny|usd)-adaptive(?:-trimmed(?:-no-yuan)?|-km)?|(?:count|resource|bytes|minutes|messages)-adaptive)$/.test(
       typeof format === 'string' ? format : '',

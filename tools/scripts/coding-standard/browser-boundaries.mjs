@@ -93,12 +93,14 @@ function inputValue(node, { ctx }) {
 }
 
 function htmlValue(name, value, ctx) {
+  if (!value) {
+    return;
+  }
   const owner = libraryOwner(name, ctx);
-  if (
-    value &&
-    (owner === 'Element' || owner === 'ShadowRoot') &&
-    traceInput(value, ctx, inputValue)
-  ) {
+  if (owner !== 'Element' && owner !== 'ShadowRoot') {
+    return;
+  }
+  if (traceInput(value, ctx, inputValue)) {
     ctx.report('control-html-output', value, name.text);
   }
 }
@@ -148,7 +150,9 @@ export function browserWrite(node, ctx, member) {
   }
   if (left.name.text === 'innerHTML' || left.name.text === 'outerHTML') {
     htmlValue(left.name, node.right, ctx);
-  } else if (left.name.text === 'nonce') {
+    return;
+  }
+  if (left.name.text === 'nonce') {
     nonceSource(left, node.right, ctx, member);
   }
 }
@@ -162,9 +166,13 @@ export function browserCall(call, ctx, member) {
   const name = ref.name.text;
   if (name === 'setItem') {
     storeValue(call, ctx, member);
-  } else if (name === 'put' || name === 'add') {
+    return;
+  }
+  if (name === 'put' || name === 'add') {
     database(call, ctx);
-  } else if (name === 'insertAdjacentHTML') {
+    return;
+  }
+  if (name === 'insertAdjacentHTML') {
     htmlValue(ref.name, call.arguments[1], ctx);
   }
 }

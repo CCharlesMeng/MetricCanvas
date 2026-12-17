@@ -70,7 +70,7 @@ export type TableHeaderFilters = Readonly<
       }
     | {
         mode: 'select';
-        values: readonly (string | number)[];
+        values: ReadonlyArray<string | number>;
       }
     | {
         mode: 'dateRange';

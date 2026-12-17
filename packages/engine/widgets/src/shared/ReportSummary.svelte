@@ -7,7 +7,7 @@
   import sectionTitleRightUrl from '../assets/section-title-right.svg?inline';
   import { useUiMessages } from './contexts/locale-context';
 
-  let { title, body, format = 'text', variant = 'layered', actions, loading = false }: {
+  const { title, body, format = 'text', variant = 'layered', actions, loading = false }: {
     title?: string;
     body: string;
     format?: 'text' | 'semanticHtml';

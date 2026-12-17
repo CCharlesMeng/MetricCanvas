@@ -311,7 +311,9 @@ describe('local-authoring-skill', (): void => {
         const visit = (value: unknown): void => {
           if (Array.isArray(value)) {
             value.forEach(visit);
-          } else if (value && typeof value === 'object') {
+            return;
+          }
+          if (value && typeof value === 'object') {
             for (const [key, item] of Object.entries(value)) {
               expect([
                 'rows',
@@ -548,7 +550,8 @@ describe('local-authoring-skill', (): void => {
       if (scenario === 'file-name') {
         target = path.join(caseFolder, 'wrong-name.json');
         expectedErrors = fileNameErrors('wrong-name.json', page);
-      } else if (scenario === 'semantic') {
+      }
+      if (scenario === 'semantic') {
         page.sections[0].components[0].id = page.sections[0].components[1].id;
         const parsed = parsePage(page);
         expect(parsed.ok).toBe(false);

@@ -10,7 +10,7 @@
   import { headerBackAction, type BrowserReturn } from './back';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     model,
     titleLink,
     filterIds,

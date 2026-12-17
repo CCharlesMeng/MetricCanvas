@@ -11,7 +11,7 @@ try {
   const { batch, duplicate } = importFeedback(input, ledger);
   const history: Feedback[] = readdirSync(ledger)
     .filter((name): boolean => /^[a-f0-9]{64}\.json$/.test(name))
-    .map((name) => JSON.parse(readFileSync(join(ledger, name), 'utf8')));
+    .map((name): Feedback => JSON.parse(readFileSync(join(ledger, name), 'utf8')) as Feedback);
   const group = history.filter(
     (b): boolean => b.source === batch.source && b.combinationId === batch.combinationId,
   );

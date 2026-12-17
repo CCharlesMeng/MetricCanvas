@@ -212,14 +212,16 @@ function precisionRules(
   const round = `ROUND(${factor === 1 ? reference : `${reference}*${factor}`},${digits})`;
   const rule = (formula: string, format: string): string =>
     `<cfRule type="expression" dxfId="${style(format)}" priority="${priority()}" stopIfTrue="1"><formula>${xmlText(formula)}</formula></cfRule>`;
-  return `<conditionalFormatting sqref="${references(group)}">${rule(`${round}=0`, zero)}${digits ? rule(`MOD(${round},1)=0`, integer) : ''}</conditionalFormatting>`;
+  const zeroRule = rule(`${round}=0`, zero);
+  const integerRule = digits ? rule(`MOD(${round},1)=0`, integer) : '';
+  return `<conditionalFormatting sqref="${references(group)}">${zeroRule}${integerRule}</conditionalFormatting>`;
 }
 
+const LATER_WORKSHEET_TAG =
+  /<(?:dataValidations|hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|drawing|legacyDrawing|picture|tableParts|extLst)\b/;
+
 function insertRules(xml: string, rules: string): string {
-  const later =
-    /<(?:dataValidations|hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|drawing|legacyDrawing|picture|tableParts|extLst)\b/.exec(
-      xml,
-    );
+  const later = LATER_WORKSHEET_TAG.exec(xml);
   const offset = later?.index ?? xml.lastIndexOf('</worksheet>');
   if (offset < 0) {
     throw Error('Invalid workbook worksheet');

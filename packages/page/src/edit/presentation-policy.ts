@@ -33,8 +33,8 @@ export interface PolicySite {
 export function presentationPolicies(page: Page): PolicySite[] {
   const sites: PolicySite[] = [];
   const add = (
-    node: PolicyNode | undefined,
     path: string,
+    node?: PolicyNode,
     fields?: Record<string, FieldDefinition>,
   ): void => {
     if (node) {
@@ -45,7 +45,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
     for (const key of ['rows', 'secondaryRows'] as const) {
       node.props[key]?.forEach((row, rowIndex): void => {
         row.changes?.forEach((change, changeIndex): void => {
-          add(change, `${path}/props/${key}/${rowIndex}/changes/${changeIndex}`);
+          add(`${path}/props/${key}/${rowIndex}/changes/${changeIndex}`, change);
         });
       });
     }
@@ -67,15 +67,15 @@ export function presentationPolicies(page: Page): PolicySite[] {
     if ('parts' in props) {
       props.parts?.forEach((item, i): void => {
         if (typeof item === 'object') {
-          add(item, `${path}/props/parts/${i}`);
+          add(`${path}/props/parts/${i}`, item);
         }
       });
     }
   }
   function component(node: Component, path: string): void {
-    add(node, path);
+    add(path, node);
     if (node.type === 'barChart' || node.type === 'lineChart') {
-      node.props.series.forEach((series, i): void => add(series, `${path}/props/series/${i}`));
+      node.props.series.forEach((series, i): void => add(`${path}/props/series/${i}`, series));
     }
     if (node.type === 'metricCard') {
       metricCardChanges(node, path);
@@ -86,7 +86,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
     if (node.type === 'tabContainer') {
       node.props.tabs.forEach((tab, i): void => {
         const p = `${path}/props/tabs/${i}`;
-        add(tab, p);
+        add(p, tab);
         ('components' in tab ? tab.components : [tab.component]).forEach((child, j): void =>
           component(child, `${p}/${'components' in tab ? `components/${j}` : 'component'}`),
         );
@@ -99,37 +99,37 @@ export function presentationPolicies(page: Page): PolicySite[] {
     }
     if (node.type === 'table') {
       if (node.props.rowVisibleWhen) {
-        add({ visibleWhen: node.props.rowVisibleWhen }, `${path}/props/row`, fields);
+        add(`${path}/props/row`, { visibleWhen: node.props.rowVisibleWhen }, fields);
       }
       visitTableColumns(node.props.columns, `${path}/props/columns`, (col, p): void => {
-        add(col, p);
+        add(p, col);
         if (col.kind !== 'group') {
           for (const key of ['navigate', 'openDetail', 'selection'] as const) {
-            add(col[key], `${p}/${key}`, fields);
+            add(`${p}/${key}`, col[key], fields);
           }
           for (const [id, target] of Object.entries(col.navigateBySource?.cases ?? {})) {
-            add(target, `${p}/navigateBySource/cases/${id}`, fields);
+            add(`${p}/navigateBySource/cases/${id}`, target, fields);
           }
         }
       });
       for (const key of ['search', 'export'] as const) {
-        add(node.props.toolbar?.[key], `${path}/props/toolbar/${key}`);
+        add(`${path}/props/toolbar/${key}`, node.props.toolbar?.[key]);
       }
     }
   }
   function entry(node: PolicyEntry, path: string, fields?: Record<string, FieldDefinition>): void {
-    add(node, path, fields);
+    add(path, node, fields);
     if (node.navigate) {
-      add(node.navigate, `${path}/navigate`, fields);
+      add(`${path}/navigate`, node.navigate, fields);
     }
     if (node.openDetail) {
-      add(node.openDetail, `${path}/openDetail`, fields);
+      add(`${path}/openDetail`, node.openDetail, fields);
     }
   }
-  page.filters?.forEach((node, i): void => add(node, `/filters/${i}`));
-  page.sectionGroups?.forEach((node, i): void => add(node, `/sectionGroups/${i}`));
+  page.filters?.forEach((node, i): void => add(`/filters/${i}`, node));
+  page.sectionGroups?.forEach((node, i): void => add(`/sectionGroups/${i}`, node));
   page.sections.forEach((section, i): void => {
-    add(section, `/sections/${i}`);
+    add(`/sections/${i}`, section);
     section.components.forEach((node, j): void => component(node, `/sections/${i}/components/${j}`));
   });
   page.detailViews?.forEach((view, i): void =>
@@ -138,7 +138,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
   for (const header of headerDeclarations(page)) {
     const identity = header.props
       .identity as import('../schema/ioc-header').IocHeaderDeclaration['identity'];
-    add(identity?.titleNavigate, `${header.path}/identity/titleNavigate`);
+    add(`${header.path}/identity/titleNavigate`, identity?.titleNavigate);
   }
   return sites;
 }
@@ -229,6 +229,17 @@ function failMissingPolicySample(
   );
 }
 
+type FilterConditionLeaf = Extract<ReturnType<typeof conditionLeaves>[number], { filter: string }>;
+
+function isFilterLevelWithValues(
+  leaf: ReturnType<typeof conditionLeaves>[number],
+): leaf is FilterConditionLeaf & ({ value: unknown } | { values: readonly unknown[] }) {
+  if (!('filter' in leaf) || leaf.part !== 'level') {
+    return false;
+  }
+  return 'value' in leaf || 'values' in leaf;
+}
+
 function checkPolicyLeaf(
   page: Page,
   leaf: ReturnType<typeof conditionLeaves>[number],
@@ -251,7 +262,7 @@ function checkPolicyLeaf(
     return;
   }
   policyLeafTypeErrors(leaf, sample, path, fail);
-  if ('filter' in leaf && leaf.part === 'level' && ('value' in leaf || 'values' in leaf)) {
+  if (isFilterLevelWithValues(leaf)) {
     const f = page.filters?.find((candidate): boolean => candidate.id === leaf.filter);
     const values = 'values' in leaf ? leaf.values : [leaf.value];
     if (
@@ -295,9 +306,9 @@ function checkPolicyText(c: Component, path: string, fail: PolicyFailFn): void {
 
 function checkPolicyTableRowKey(
   c: Extract<Component, { type: 'table' }>,
-  source: Page['dataSources'][string] | undefined,
   path: string,
   fail: PolicyFailFn,
+  source?: Page['dataSources'][string],
 ): void {
   if (!c.props.rowKey) {
     fail(`${path}/props/rowKey`, '条件行的选择、动作与详情需要稳定rowKey');
@@ -348,7 +359,7 @@ function checkPolicyTable(
         ),
     );
   if (conditionalRows && interaction) {
-    checkPolicyTableRowKey(c, source, path, fail);
+    checkPolicyTableRowKey(c, path, fail, source);
   }
 }
 
@@ -390,7 +401,12 @@ function checkPolicyActions(
         path: `${site.path}/writeFilter`,
         message: '动作必须写入已声明维度筛选器',
       });
-    } else if (action.level && !target.hierarchy?.some((level): boolean => level.id === action.level)) {
+    }
+    if (
+      target?.type === 'dimension' &&
+      action.level &&
+      !target.hierarchy?.some((level): boolean => level.id === action.level)
+    ) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${site.path}/level`,
@@ -442,16 +458,18 @@ export function presentationPolicyErrors(page: Page): TypedError[] {
   });
   return errors;
 }
+function conditionLeafValues(leaf: ReturnType<typeof conditionLeaves>[number]): readonly unknown[] {
+  if ('values' in leaf) {
+    return leaf.values;
+  }
+  return 'value' in leaf ? [leaf.value] : [];
+}
+
 function invalidPeriodModeLiteral(leaf: ReturnType<typeof conditionLeaves>[number]): boolean {
   if (!('filter' in leaf) || leaf.part !== 'mode') {
     return false;
   }
-  let values: readonly unknown[] = [];
-  if ('values' in leaf) {
-    values = leaf.values;
-  } else if ('value' in leaf) {
-    values = [leaf.value];
-  }
+  const values = conditionLeafValues(leaf);
   return values.some(
     (value): boolean => !['year', 'quarter', 'month', 'last12Months'].includes(String(value)),
   );

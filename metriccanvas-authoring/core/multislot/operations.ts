@@ -169,7 +169,9 @@ export function applyPostprocess(
     if (isList(merged.data.issues)) {
       merged.data.issues.push(...clone(auditResult.diagnostics));
     }
-  } else if (auditResult.status === 'partial') {
+    return merged;
+  }
+  if (auditResult.status === 'partial') {
     merged.status = 'partial';
   }
   return merged;

@@ -23,15 +23,13 @@ import {
   valueFormatPresetZ,
 } from './primitives';
 
-/**
- * 页面数据源的文档态形状（校验前，原始不可信文档）。
- *
- * 只服务于 `schema.ts` 的 JSON Schema 生成：query 页面数据源在文档中可以使用
- * 按角色分组的局部显式字段（`GroupedQueryFields`，定义见 `page-document.ts`），
- * `materializePageDocument` 会在解析接缝把它展开为扁平字段后才成为 `Page`。
- * 领域态类型（`Page`/`DataSources`）继续以 `data-source.ts` 的手写类型为准，
- * 不从这里推导——两者形状本就不同，保持文档态/领域态的分层。
- */
+// 页面数据源的文档态形状（校验前，原始不可信文档）。
+//
+// 只服务于 `schema.ts` 的 JSON Schema 生成：query 页面数据源在文档中可以使用
+// 按角色分组的局部显式字段（`GroupedQueryFields`，定义见 `page-document.ts`），
+// `materializePageDocument` 会在解析接缝把它展开为扁平字段后才成为 `Page`。
+// 领域态类型（`Page`/`DataSources`）继续以 `data-source.ts` 的手写类型为准，
+// 不从这里推导——两者形状本就不同，保持文档态/领域态的分层。
 
 const dataRowZ = z.record(z.string(), fieldValueZ);
 

@@ -18,10 +18,10 @@ interface QiankunOmBridge {
     omMounted: number;
     omUnmounted: number;
   };
-  navigateWorkbench(path: string): Promise<boolean>;
-  switchToAppB(): void;
-  canLeaveWorkbench(): Promise<boolean>;
-  leaveOmSubApp(): void;
+  navigateWorkbench: (path: string) => Promise<boolean>;
+  switchToAppB: () => void;
+  canLeaveWorkbench: () => Promise<boolean>;
+  leaveOmSubApp: () => void;
 }
 
 const require = createRequire(import.meta.url);

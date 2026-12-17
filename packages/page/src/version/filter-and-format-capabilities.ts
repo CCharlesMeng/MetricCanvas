@@ -106,7 +106,9 @@ function dictionaryFormatPaths(document: unknown): string[] {
       }
       if (record(item.defaultFormat)?.type === 'dictionary') {
         paths.push(`${sourcePath}/fields/${key}/defaultFormat`);
-      } else if (key === 'dimensions' || key === 'measures') {
+        continue;
+      }
+      if (key === 'dimensions' || key === 'measures') {
         paths.push(...groupedDictionaryPaths(item, `${sourcePath}/fields/${key}`));
       }
     }

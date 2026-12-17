@@ -84,19 +84,19 @@ const NAME_LIST_KEYS = new Set(['output_metrics', 'output_dims']);
  * 筛选值(dim_value_list、time.start/end)、字段值与任何未知键的取值都会被掩码。
  */
 export function sanitizeDqeDevDetailItem(value: JsonValue): JsonValue {
-  return sanitizeValue(value, undefined);
+  return sanitizeValue(value);
 }
 
-function sanitizeValue(value: JsonValue, parentKey: string | undefined): JsonValue {
+function sanitizeValue(value: JsonValue, parentKey?: string): JsonValue {
   if (Array.isArray(value)) {
     if (parentKey !== undefined && NAME_LIST_KEYS.has(parentKey)) {
       return value.map(
-        (entry): JsonValue => (typeof entry === 'string' ? entry : sanitizeValue(entry, undefined)),
+        (entry): JsonValue => (typeof entry === 'string' ? entry : sanitizeValue(entry)),
       );
     }
     return value.map(
       (entry): JsonValue =>
-        typeof entry === 'object' && entry !== null ? sanitizeValue(entry, undefined) : DQE_DEV_DETAIL_MASK,
+        typeof entry === 'object' && entry !== null ? sanitizeValue(entry) : DQE_DEV_DETAIL_MASK,
     );
   }
   if (typeof value === 'object' && value !== null) {
@@ -110,11 +110,12 @@ function sanitizeValue(value: JsonValue, parentKey: string | undefined): JsonVal
   return DQE_DEV_DETAIL_MASK;
 }
 
+function isScalarPrimitive(value: unknown): value is string | number | boolean {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+}
+
 function sanitizeEntry(key: string, value: JsonValue): JsonValue {
-  if (
-    SCALAR_KEEP_KEYS.has(key) &&
-    (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-  ) {
+  if (SCALAR_KEEP_KEYS.has(key) && isScalarPrimitive(value)) {
     return value;
   }
   if (typeof value === 'object' && value !== null) {

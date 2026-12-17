@@ -16,7 +16,74 @@ const rules: Record<string, [string, string, string]> = {
   'dependency-error': ['dependency', '提供同权限请求、网关状态和故障时间', '同权限重试并对账'],
   'false-pass': ['grader', '提供旧判定及可复核的错误产物', '错页被拒绝，等价正确页通过'],
 };
-function assess(row: RecordRow) {
+interface AssessedDeviation {
+  runId: string;
+  checkId: string;
+  turnId: string;
+  tag: string;
+  dependency: string;
+  issueId: string;
+  graderVersion: string;
+  actual: string;
+  expected: string;
+  evidence: string;
+  level: 'located' | 'unconfirmed' | 'missing-proof';
+  owner?: string;
+  request?: string;
+  acceptance?: string;
+}
+
+interface SessionTimeline {
+  run: RecordRow;
+  turns: RecordRow[];
+  checks: RecordRow[];
+  deviations: AssessedDeviation[];
+  firstError?: AssessedDeviation;
+  corrections: number;
+}
+
+interface TaskTriageSummary {
+  batchId: string;
+  task: RecordRow;
+  sessions: SessionTimeline[];
+  issues: AssessedDeviation[];
+  gaps: string[];
+  status: 'review' | 'goal-change' | 'missing-proof' | 'control';
+  eligible: boolean;
+}
+
+export interface TriageDraft {
+  issueId: string;
+  workItemId: string;
+  owner?: string;
+  taskId: string;
+  firstTurn: string;
+  combinationId?: string;
+  releaseId?: string;
+  expected: string;
+  actual: string;
+  acceptance?: string;
+  dependency: string;
+  status: string;
+  occurrences: Array<{
+    batchId: string;
+    runId: string;
+    turnId: string;
+    checkId: string;
+    evidence: string;
+  }>;
+}
+
+export interface TriageAnalysis {
+  summaries: TaskTriageSummary[];
+  drafts: TriageDraft[];
+  risks: AssessedDeviation[];
+  tasks: number;
+  eligibleTasks: number;
+  affectedTasks: number;
+}
+
+function assess(row: RecordRow): AssessedDeviation {
   const rule = Object.hasOwn(rules, row.kind) ? rules[row.kind] : undefined;
   const evidence = row.attachment || row.evidence;
   const known =
@@ -49,7 +116,7 @@ function assess(row: RecordRow) {
   };
 }
 
-function timeline(batch: Feedback, run: RecordRow) {
+function timeline(batch: Feedback, run: RecordRow): SessionTimeline {
   const turns = batch.turns.filter((t): boolean => t.runId === run.runId);
   const order = new Map(turns.map((t, i): [string, number] => [t.turnId, i]));
   const checks = batch.checks
@@ -92,12 +159,12 @@ function gapsFor(task: RecordRow, sessions: ReturnType<typeof timeline>[]): stri
   return gaps;
 }
 
-function taskSummary(batch: Feedback, task: RecordRow) {
+function taskSummary(batch: Feedback, task: RecordRow): TaskTriageSummary {
   const sessions = batch.runs
     .filter((r): boolean => r.taskId === task.taskId)
-    .map((r): ReturnType<typeof timeline> => timeline(batch, r));
+    .map((r): SessionTimeline => timeline(batch, r));
   const gaps = gapsFor(task, sessions);
-  const issues = sessions.flatMap((s) => s.deviations);
+  const issues = sessions.flatMap((s): AssessedDeviation[] => s.deviations);
   const changes = ['preference', 'addition', 'changed-goal'];
   const change =
     changes.includes(task.change) ||
@@ -156,9 +223,9 @@ function eligibleForSampling(
   );
 }
 
-type Summary = ReturnType<typeof taskSummary>;
-type Deviation = Summary['issues'][number];
-function draft(batch: Feedback, task: RecordRow, row: Deviation) {
+type Summary = TaskTriageSummary;
+type Deviation = AssessedDeviation;
+function draft(batch: Feedback, task: RecordRow, row: Deviation): TriageDraft {
   const issueId = row.issueId || task.issueId || task.taskId;
   const workItemId = sha256(JSON.stringify([issueId, row.owner]));
   const run = requireValue(
@@ -190,7 +257,7 @@ function draft(batch: Feedback, task: RecordRow, row: Deviation) {
   };
 }
 
-export function analyze(batches: Feedback[]) {
+export function analyze(batches: Feedback[]): TriageAnalysis {
   const drafts = new Map<string, ReturnType<typeof draft>>();
   const seen = new Set<string>();
   const observations = new Set<string>();
@@ -219,7 +286,7 @@ export function analyze(batches: Feedback[]) {
       }
     }
   }
-  const risks = summaries.flatMap((s) =>
+  const risks = summaries.flatMap((s): AssessedDeviation[] =>
     s.issues.filter((i): boolean =>
       ['security_boundary_breach', 'number_hallucination', 'edit_scope_leak'].includes(i.tag),
     ),

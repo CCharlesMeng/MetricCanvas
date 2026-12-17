@@ -405,8 +405,9 @@ describe('workbench-notices product rules', (): void => {
     }
   });
 
-  it('distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives', async (): Promise<void> => {
-    // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
+  async function loadMissingRuntimeConfigNotices(): Promise<
+    ReturnType<typeof buildWorkbenchNotices>
+  > {
     const configMissingPort: AuthoringPort = {
       capabilities: confirmedPageAssetCapabilities,
       getLatest: vi.fn(async (): Promise<never> => {
@@ -443,17 +444,25 @@ describe('workbench-notices product rules', (): void => {
       },
     });
     await missingConfigCoordinator.load('p1', { resourceId: 'r1' });
-    const configNotices = buildWorkbenchNotices({
+    const notices = buildWorkbenchNotices({
       authoring: missingConfigCoordinator.snapshot(),
       saveNotice: '',
       saveError: '',
       editError: '',
     });
+    missingConfigCoordinator.dispose();
+    return notices;
+  }
+
+  it(
+    'distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives',
+    async (): Promise<void> => {
+    // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
+    const configNotices = await loadMissingRuntimeConfigNotices();
     expect(configNotices).toHaveLength(1);
     expect(configNotices[0].message).toContain('readConfig');
     expect(configNotices[0].message).not.toContain('登录状态已失效');
     expect(configNotices[0].action).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
-    missingConfigCoordinator.dispose();
 
     // Load-time 401 with clean draft does not falsely claim unsaved edits exist.
     const load401 = buildWorkbenchNotices({

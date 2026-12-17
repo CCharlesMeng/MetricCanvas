@@ -76,7 +76,10 @@ test('paints the same legend cells in PDF and PNG export', async ({ page }): Pro
       | ((
           target: HTMLElement,
           input: unknown,
-        ) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> })
+        ) => {
+          dispose: () => void;
+          export: (consume: (view: HTMLElement) => void) => Promise<unknown>;
+        })
       | undefined;
     if (!mountPdfRuntimeFixture) {
       throw Error('__mcMountPdfFixture not registered');
@@ -111,10 +114,10 @@ test('paints the same legend cells in PDF and PNG export', async ({ page }): Pro
         if (!legend) {
           return;
         }
-        const colors = Array.from(legend.querySelectorAll('tbody tr'), (row): string[] =>
+        const legendColors = Array.from(legend.querySelectorAll('tbody tr'), (row): string[] =>
           Array.from(row.querySelectorAll('td'), (cell): string => cell.style.color),
         );
-        Reflect.set(window, 'pieLegendExportColors', colors);
+        Reflect.set(window, 'pieLegendExportColors', legendColors);
       }
     };
   }, example);

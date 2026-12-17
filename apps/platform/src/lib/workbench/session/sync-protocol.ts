@@ -38,9 +38,9 @@ export type OperationLookup =
 export interface StableSavePort {
   stableSave: boolean;
   delivery?: 'single';
-  save(command: DurableSaveCommand): Promise<StrongSaveOutcome>;
-  lookup(context: OperationContext): Promise<OperationLookup>;
-  verifySaved(command: DurableSaveCommand, saved: StrongSaved): Promise<boolean>;
+  save: (command: DurableSaveCommand) => Promise<StrongSaveOutcome>;
+  lookup: (context: OperationContext) => Promise<OperationLookup>;
+  verifySaved: (command: DurableSaveCommand, saved: StrongSaved) => Promise<boolean>;
 }
 
 export const unavailableStableSave: StableSavePort = {
@@ -125,12 +125,17 @@ export function syncErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+export interface NormalizeDurableStateOptions {
+  manualSave?: boolean;
+  delivery?: NonNullable<StableSavePort['delivery']>;
+  restoredVersion?: number;
+}
+
 export function normalizeInitialDurableState(
   initial: DurableAuthoringState,
-  manualSave: boolean | undefined,
-  delivery: StableSavePort['delivery'],
-  restoredVersion: number | undefined,
+  options: NormalizeDurableStateOptions = {},
 ): DurableAuthoringState {
+  const { manualSave, delivery, restoredVersion } = options;
   const state = structuredClone(initial);
   const blockedLegacyManual = !!manualSave && state.format !== 3 && state.queue.length > 0;
   const blockedLegacySingle = delivery === 'single' && state.format === 1 && state.queue.length > 0;
@@ -140,7 +145,8 @@ export function normalizeInitialDurableState(
   if (manualSave) {
     state.format = 3;
     state.localDirty ??= false;
-  } else if (delivery === 'single') {
+  }
+  if (!manualSave && delivery === 'single') {
     state.format = 2;
   }
   // A durable command may have crossed the network even when no outcome was stored.

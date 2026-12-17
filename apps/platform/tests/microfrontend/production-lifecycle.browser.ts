@@ -94,7 +94,11 @@ function buildProductionHostHtml(adapterMode: boolean): string {
   const qiankunProps = adapterMode ? '{appList:[],roleList:[]}' : 'window.testDeploymentProps';
   return `<!doctype html><title>Portal title</title><style>html,body{height:100%;margin:0}#container{height:850px}</style>
 <header id="portal">Test portal</header><div id="container"></div><script src="/qiankun.js"></script><script>
-window.events=[];window.subscribers=new Set();window.config={dqeEndpoint:'',pageMetadataBaseUrl:'/fixture-assets',authToken:'fixture',operatorId:'test-user',workspaceId:'test-workspace'};
+window.events=[];window.subscribers=new Set();
+window.config={
+  dqeEndpoint:'',pageMetadataBaseUrl:'/fixture-assets',authToken:'fixture',
+  operatorId:'test-user',workspaceId:'test-workspace'
+};
 let approved;
 function commitRoute(path){
  approved=new URL(path,location.href).href;
@@ -102,8 +106,17 @@ function commitRoute(path){
 }
 window.go=async(path)=>{if(window.guard && !await window.guard())return false;commitRoute(path);return true;};
 window.adapterCounters={open:0,closed:0};
-window.testDeploymentProps={routeBase:'/metrics',readConfig:()=>window.config,subscribeConfig:fn=>{subscribers.add(fn);return()=>subscribers.delete(fn)},onEvent:event=>events.push(event),registerLeaveGuard:fn=>{window.guard=fn;return()=>{window.guard=undefined}}};
-qiankun.registerMicroApps([{name:'metriccanvas',entry:'/release/index.html',container:'#container',activeRule:location=>location.pathname==='/metrics'||location.pathname.startsWith('/metrics/'),props:${qiankunProps}}]);
+window.testDeploymentProps={
+  routeBase:'/metrics',readConfig:()=>window.config,
+  subscribeConfig:fn=>{subscribers.add(fn);return()=>subscribers.delete(fn)},
+  onEvent:event=>events.push(event),
+  registerLeaveGuard:fn=>{window.guard=fn;return()=>{window.guard=undefined}}
+};
+qiankun.registerMicroApps([{
+  name:'metriccanvas',entry:'/release/index.html',container:'#container',
+  activeRule:location=>location.pathname==='/metrics'||location.pathname.startsWith('/metrics/'),
+  props:${qiankunProps}
+}]);
 window.addEventListener('single-spa:before-routing-event',event=>{
  const before=new URL(event.detail.oldUrl),after=new URL(event.detail.newUrl);
  const inside=url=>url.pathname==='/metrics'||url.pathname.startsWith('/metrics/');
@@ -392,7 +405,7 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   await page.evaluate((): void => {
     const api = window as unknown as HostApi;
     api.config = { ...api.config, operatorId: 'other-user' };
-    for (const fn of [...api.subscribers]) {
+    for (const fn of Array.from(api.subscribers)) {
       fn();
     }
   });
@@ -457,7 +470,7 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await page.evaluate((): void => {
     const api = window as unknown as HostApi;
     api.config = null;
-    for (const fn of [...api.subscribers]) {
+    for (const fn of Array.from(api.subscribers)) {
       fn();
     }
   });
@@ -474,7 +487,7 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await page.evaluate((): void => {
     const api = window as unknown as HostApi;
     api.config = null;
-    for (const fn of [...api.subscribers]) {
+    for (const fn of Array.from(api.subscribers)) {
       fn();
     }
   });

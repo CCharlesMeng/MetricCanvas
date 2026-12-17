@@ -72,17 +72,17 @@ export interface DetailOrigin {
 }
 
 export interface DetailModalSnapshot {
-  openDetail: OpenDetailState | undefined;
+  openDetail?: OpenDetailState;
   detailSnapshots: PageDataSnapshots;
   detailFilters: FilterValues;
-  detailOrigin: DetailOrigin | undefined;
+  detailOrigin?: DetailOrigin;
   detailGeneration: number;
 }
 
 export interface SurfaceExportSnapshot {
   tableExportStates: Record<string, ExportTaskState>;
   reportExportMessage: string;
-  reportExportError: string | undefined;
+  reportExportError?: string;
   reportExportActive: ReportExportContext['active'];
 }
 
@@ -106,7 +106,7 @@ export interface SurfaceLifecycleSnapshot {
   chosenPendingPeriods: ReadonlyMap<string, PendingPeriodChoice>;
   filterValues: FilterValues;
   pageParams: PageParamValues;
-  sourceSnapshot: DisplaySnapshot | undefined;
+  sourceSnapshot?: DisplaySnapshot;
   filterRevision: number;
   initialTabs: ReadonlyMap<string, string>;
   tabSelections: Record<string, string>;
@@ -115,20 +115,20 @@ export interface SurfaceLifecycleSnapshot {
   tablePageSizes: Record<string, number>;
   appliedTableHeaderFilters: Record<string, TableHeaderFilters>;
   tableRevision: number;
-  selectedGroup: string | undefined;
+  selectedGroup?: string;
   declarations: FilterDeclaration[];
   candidateClock: Date;
-  resolvedFinalizationDates: ReadonlyMap<string, string> | undefined;
+  resolvedFinalizationDates?: ReadonlyMap<string, string>;
   fetchMetricDefinitions: RuntimeDataGateway['fetchMetricDefinitions'];
 }
 
 export interface TimeContextSnapshot {
-  snapshot: DisplaySnapshot | undefined;
+  snapshot?: DisplaySnapshot;
   revision: number;
   pending: string[];
   periodModes: ReadonlyMap<string, PeriodMode>;
   initializing: boolean;
-  finalizationDates: ReadonlyMap<string, string> | undefined;
+  finalizationDates?: ReadonlyMap<string, string>;
 }
 
 // inline 页面不访问数据网关;候选值能力缺席即不可用,不需要抛错桩。

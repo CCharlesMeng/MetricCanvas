@@ -99,7 +99,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       doc: unknown,
-    ) => { export(cb: (v: HTMLElement) => void): Promise<unknown> };
+    ) => { export: (cb: (v: HTMLElement) => void) => Promise<unknown> };
     const target = document.createElement('div');
     target.id = 'constant-export';
     target.style.width = '1200px';
@@ -151,7 +151,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
     }> => {
       const handle = (
         window as unknown as {
-          __constantExport: { export(cb: (v: HTMLElement) => void): Promise<unknown> };
+          __constantExport: { export: (cb: (v: HTMLElement) => void) => Promise<unknown> };
         }
       ).__constantExport;
       let values: {

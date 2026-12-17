@@ -82,6 +82,7 @@ function sourceIssue(file, metrics, expected, seen, cwd) {
   if (!validBranches(total, covered)) {
     return 'invalid-metrics';
   }
+  return undefined;
 }
 
 function validBranches(total, covered) {
@@ -231,11 +232,11 @@ export function planBaselineWrite(actualByPackage, ratchet) {
 function reportViolations(violations) {
   for (const v of violations) {
     if (v.file !== undefined) {
-      console.error(`  - [${v.rule}] ${v.file}`);
+      process.stderr.write(`  - [${v.rule}] ${v.file}\n`);
       continue;
     }
-    console.error(
-      `  - [${v.rule}] ${v.pkg}: actual uncovered branches=${v.actual}, allowed=${v.allowed}`,
+    process.stderr.write(
+      `  - [${v.rule}] ${v.pkg}: actual uncovered branches=${v.actual}, allowed=${v.allowed}\n`,
     );
   }
   process.exitCode = 1;
@@ -244,7 +245,7 @@ function reportViolations(violations) {
 function writeBaseline(actual, ratchetPath) {
   const plan = planBaselineWrite(actual, JSON.parse(readFileSync(ratchetPath, 'utf8')));
   if (!plan.ok) {
-    console.error('Refusing to write baseline: ledger may only tighten.');
+    process.stderr.write('Refusing to write baseline: ledger may only tighten.\n');
     reportViolations(plan.violations);
     return;
   }
@@ -254,7 +255,7 @@ function writeBaseline(actual, ratchetPath) {
     packages: plan.packages,
   };
   writeFileSync(ratchetPath, `${JSON.stringify(payload, null, 2)}\n`);
-  console.log(`Wrote ${COVERAGE_RATCHET_PATH} for ${Object.keys(actual).length} packages.`);
+  process.stdout.write(`Wrote ${COVERAGE_RATCHET_PATH} for ${Object.keys(actual).length} packages.\n`);
 }
 
 function readSummary(path) {
@@ -269,13 +270,14 @@ function readSummary(path) {
     }
   }
   reportViolations([{ rule: 'invalid-report', file: COVERAGE_SUMMARY_PATH }]);
+  return undefined;
 }
 
 function main(argv = process.argv.slice(2)) {
   const cwd = process.cwd();
   const summaryPath = resolve(cwd, COVERAGE_SUMMARY_PATH);
   if (!existsSync(summaryPath)) {
-    console.error(`Missing ${COVERAGE_SUMMARY_PATH}; run vitest with --coverage first.`);
+    process.stderr.write(`Missing ${COVERAGE_SUMMARY_PATH}; run vitest with --coverage first.\n`);
     process.exitCode = 1;
     return;
   }
@@ -292,16 +294,16 @@ function main(argv = process.argv.slice(2)) {
   }
   const result = evaluateCoverageRatchet(actual, JSON.parse(readFileSync(ratchetPath, 'utf8')));
   const violations = [...issues, ...result.violations];
-  console.log(
-    `Coverage ratchet: checked ${Object.keys(actual).length} packages, ${violations.length} violation(s).`,
+  process.stdout.write(
+    `Coverage ratchet: checked ${Object.keys(actual).length} packages, ${violations.length} violation(s).\n`,
   );
   if (violations.length) {
     reportViolations(violations);
     return;
   }
   for (const item of result.tightenings) {
-    console.log(
-      `  [TIGHTEN] ${item.pkg}: uncovered branches improved ${item.previous} -> ${item.actual} (run with --write-baseline to lock)`,
+    process.stdout.write(
+      `  [TIGHTEN] ${item.pkg}: uncovered branches improved ${item.previous} -> ${item.actual} (run with --write-baseline to lock)\n`,
     );
   }
 }

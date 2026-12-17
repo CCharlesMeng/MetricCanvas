@@ -18,7 +18,7 @@ function isValidNotApplicableFilter(
   return filters.has(id) && !consumed.has(id);
 }
 
-function hasUnsupportedQueryRecordBudget(records?: PagedJoinSource['records']): boolean {
+function hasUnsupportedQueryRecordBudget(records?: NonNullable<PagedJoinSource['records']>): boolean {
   if (!records) {
     return false;
   }

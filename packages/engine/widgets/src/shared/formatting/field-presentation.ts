@@ -50,7 +50,7 @@ function formatFallbackDisplay(
   displayDictionaries?: DisplayDictionaries,
 ): string {
   if (isDictionaryValueFormat(format)) {
-    return lookupDisplayDictionary(displayDictionaries, format.id, raw) ?? String(raw);
+    return lookupDisplayDictionary(displayDictionaries ?? null, format.id, raw) ?? String(raw);
   }
   return String(raw);
 }
@@ -79,6 +79,10 @@ export function resolvedUnit(field: ResolvedField): string | undefined {
   return field.definition && 'unit' in field.definition ? field.definition.unit : undefined;
 }
 
+function isExplicitPercentUnit(unit: string, format?: ValueFormat): boolean {
+  return isPercentFormat(format) && (unit === '%' || unit === '％');
+}
+
 export function fieldUnitText(
   unit?: string,
   format?: ValueFormat,
@@ -89,8 +93,7 @@ export function fieldUnitText(
   if (!displayUnit || hasRatioSuffix(text, displayUnit)) {
     return undefined;
   }
-  return formatIncludesUnit(format) ||
-    (isPercentFormat(format) && (displayUnit === '%' || displayUnit === '％'))
+  return formatIncludesUnit(format) || isExplicitPercentUnit(displayUnit, format)
     ? undefined
     : displayUnit;
 }

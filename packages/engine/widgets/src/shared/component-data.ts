@@ -29,17 +29,20 @@ export interface ComponentDataSlot {
   displayDictionaries?: DisplayDictionaries;
 }
 
-export type MainDataSlots = { main: ComponentDataSlot };
-export type MetricDataSlots = MainDataSlots & {
+export interface MainDataSlots {
+  [slot: string]: ComponentDataSlot | undefined;
+  main: ComponentDataSlot;
+}
+export interface MetricDataSlots extends MainDataSlots {
   compare?: ComponentDataSlot;
   target?: ComponentDataSlot;
-};
+}
 export type NamedDataSlots = Record<string, ComponentDataSlot | undefined>;
 
 export interface SemanticHtmlFieldPresentation {
   source: string;
-  format: ValueFormat | undefined;
-  visual: 'signed' | undefined;
+  format?: ValueFormat;
+  visual?: 'signed';
 }
 
 /**
@@ -48,7 +51,7 @@ export interface SemanticHtmlFieldPresentation {
  */
 export function semanticHtmlFieldPresentation(
   resolved: ResolvedField,
-  value: FieldValue | undefined,
+  value?: FieldValue,
   visual?: 'signed',
 ): SemanticHtmlFieldPresentation | undefined {
   if (
@@ -75,7 +78,7 @@ export function fieldValue(
 }
 
 /** 返回数据槽行集并确保标量降级原文（cellFallbacks）已绑定到行对象。 */
-export function slotRows(slot: ComponentDataSlot | undefined): Row[] {
+export function slotRows(slot?: ComponentDataSlot): Row[] {
   if (!slot) {
     return [];
   }
@@ -88,10 +91,10 @@ function resolvedRow(
   data: NamedDataSlots,
   rowIndex: number,
 ): Row | undefined {
-  binding = staticFieldBinding(binding);
-  const resolved = resolveField(binding, data);
+  const normalizedBinding = staticFieldBinding(binding);
+  const resolved = resolveField(normalizedBinding, data);
   const rows = slotRows(ownEntry(data, resolved.data));
-  const match = typeof binding === 'string' ? undefined : binding.match;
+  const match = typeof normalizedBinding === 'string' ? undefined : normalizedBinding.match;
   const selectedIndex =
     match !== undefined
       ? rows.findIndex((row): boolean => ownEntry(row, match.field) === match.equals)
@@ -105,8 +108,7 @@ export function fieldRow(
   data: NamedDataSlots,
   rowIndex = 0,
 ): Row | undefined {
-  binding = staticFieldBinding(binding);
-  return resolvedRow(binding, data, rowIndex);
+  return resolvedRow(staticFieldBinding(binding), data, rowIndex);
 }
 
 export function fieldLabel(binding: FieldBinding, data: NamedDataSlots): string {

@@ -20,7 +20,7 @@
   import { summaryContent } from './view/content';
   import type { AiSummaryConfig, AiSummarySnapshot } from './types';
 
-  let {
+  const {
     props,
     componentId = '',
     sourceSnapshots,

@@ -38,8 +38,8 @@ export interface DisplaySnapshot {
 export type DisplayInputsSnapshot = DisplaySnapshot;
 
 export interface DisplayInputsSource {
-  getSnapshot(): DisplayInputsSnapshot;
-  subscribe(listener: (snapshot: DisplayInputsSnapshot) => void): () => void;
+  getSnapshot: () => DisplayInputsSnapshot;
+  subscribe: (listener: (snapshot: DisplayInputsSnapshot) => void) => () => void;
 }
 
 export interface ConditionContext {
@@ -63,7 +63,7 @@ export interface ConditionContext {
   row?: Readonly<Record<string, unknown>>;
 }
 
-export type ConditionResult = {
+export interface ConditionResult {
   status: 'allow' | 'deny' | 'pending' | 'error';
   reason?: string;
-};
+}

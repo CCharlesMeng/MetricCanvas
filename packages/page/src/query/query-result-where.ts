@@ -20,6 +20,13 @@ type WhereLeaf = Exclude<
   { all: QueryResultWhere[] } | { any: QueryResultWhere[] }
 >;
 
+function whereLiteralValues(node: WhereLeaf): readonly unknown[] {
+  if ('values' in node) {
+    return node.values;
+  }
+  return 'value' in node ? [node.value] : [];
+}
+
 function validateWhereLeaf(
   node: WhereLeaf,
   at: string,
@@ -46,12 +53,7 @@ function validateWhereLeaf(
     fail(`${at}/values`, '查询输入过滤集合必须包含1到1000个字面量');
     return;
   }
-  let values: readonly unknown[] = [];
-  if ('values' in node) {
-    values = node.values;
-  } else if ('value' in node) {
-    values = [node.value];
-  }
+  const values = whereLiteralValues(node);
   values.forEach((value, index): void => {
     if (!matchesFieldValue(value, field)) {
       fail(

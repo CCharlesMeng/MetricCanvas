@@ -149,7 +149,7 @@ function stripFilterFromReportHeader(target: MutableComponentNode, filterId: str
 
 function removeReportDateFilter(
   document: MutableReportDocument,
-  ioc: IocHeaderDeclaration | undefined,
+  ioc: IocHeaderDeclaration | null,
   parsedPage: Page,
   filterId: string,
 ): void {
@@ -169,8 +169,8 @@ function removeReportDateFilter(
 
 function upsertReportDateFilter(
   document: MutableReportDocument,
-  header: MutableComponentNode | undefined,
-  ioc: IocHeaderDeclaration | undefined,
+  header: MutableComponentNode | null,
+  ioc: IocHeaderDeclaration | null,
   edit: ReportDateEdit,
 ): string | null {
   if (!edit.declaration || !edit.bindings?.length) {
@@ -194,7 +194,9 @@ function upsertReportDateFilter(
   if (header) {
     header.props.filterIds = [...new Set([...(header.props.filterIds ?? []), edit.filterId])];
     removeHeaderFilter(ioc, edit.filterId);
-  } else if (ioc) {
+    return null;
+  }
+  if (ioc) {
     ioc.filterIds = [...new Set([...(ioc.filterIds ?? []), edit.filterId])];
   }
   return null;
@@ -259,11 +261,11 @@ export function editReportDate(
     return { ok: false, message: check.error };
   }
   document.schemaVersion = parsed.page.schemaVersion;
-  const ioc = documentIocHeader(document) as IocHeaderDeclaration | undefined;
+  const ioc = (documentIocHeader(document) ?? null) as IocHeaderDeclaration | null;
   if (edit.remove) {
     removeReportDateFilter(document, ioc, parsed.page, edit.filterId);
   } else {
-    const error = upsertReportDateFilter(document, check.header, ioc, edit);
+    const error = upsertReportDateFilter(document, check.header ?? null, ioc, edit);
     if (error) {
       return { ok: false, message: error };
     }
@@ -313,7 +315,7 @@ function pruneOwnedTimeParam(document: MutableReportDocument, id: string): void 
   }
 }
 
-function removeHeaderFilter(header: IocHeaderDeclaration | undefined, id: string): void {
+function removeHeaderFilter(header: IocHeaderDeclaration | null, id: string): void {
   if (!header?.filterIds) {
     return;
   }

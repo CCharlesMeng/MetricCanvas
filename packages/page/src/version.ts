@@ -315,7 +315,7 @@ export function supportedVersions(policy: VersionPolicy = versionPolicy): string
   return supportedVersionsFor(policy);
 }
 
-export function supportsIndependentExclusionCandidates(version: string | undefined): boolean {
+export function supportsIndependentExclusionCandidates(version?: string): boolean {
   if (!version) {
     return false;
   }
@@ -325,7 +325,7 @@ export function supportsIndependentExclusionCandidates(version: string | undefin
   );
 }
 
-export function supportsUnrestrictedFilterClear(version: string | undefined): boolean {
+export function supportsUnrestrictedFilterClear(version?: string): boolean {
   if (!version) {
     return false;
   }
@@ -428,9 +428,9 @@ function schemaVersionOf(document: unknown): string | undefined {
 }
 
 function parseVersion(value: string): { major: number; minor: number } | undefined {
-  const match = /^(\d+)\.(\d+)$/.exec(value);
-  if (!match) {
+  const match = /^(?<major>\d+)\.(?<minor>\d+)$/.exec(value);
+  if (!match?.groups) {
     return undefined;
   }
-  return { major: Number(match[1]), minor: Number(match[2]) };
+  return { major: Number(match.groups.major), minor: Number(match.groups.minor) };
 }

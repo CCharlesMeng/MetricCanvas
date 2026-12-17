@@ -351,14 +351,18 @@ describe('Java YAML assets boundary', (): void => {
       },
       manualSave: true,
       storage: {
-        read: async () => (stored ? { version, value: structuredClone(stored) } : null),
-        write: async (_scope, _v, value) => {
+        read: async (): Promise<{ version: number; value: DurableAuthoringState } | null> =>
+          stored ? { version, value: structuredClone(stored) } : null,
+        write: async (_scope, _v, value): Promise<number> => {
           stored = structuredClone(value);
           return ++version;
         },
       },
       port,
-      identity: () => ({ actorId: 'user', workspaceId: 'ws' }),
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'user',
+        workspaceId: 'ws',
+      }),
     });
     sync.start();
     await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));

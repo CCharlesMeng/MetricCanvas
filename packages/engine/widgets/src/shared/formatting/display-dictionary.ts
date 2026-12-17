@@ -13,9 +13,9 @@ function normalizeDisplayText(mapped: unknown): string | undefined {
 
 /** Look up a non-blank display label from a host-registered dictionary (static map or pure function). */
 export function lookupDisplayDictionary(
-  dictionaries: DisplayDictionaries | undefined,
+  dictionaries: DisplayDictionaries | null,
   id: string,
-  value: FieldValue | undefined,
+  value?: FieldValue,
 ): string | undefined {
   if (!dictionaries || !Object.hasOwn(dictionaries, id)) {
     return undefined;
@@ -40,7 +40,7 @@ export function lookupDisplayDictionary(
 
 /** Freeze static maps while retaining pure function entries for deferred export queries. */
 export function cloneDisplayDictionaries(
-  dictionaries: DisplayDictionaries | undefined,
+  dictionaries?: DisplayDictionaries,
 ): DisplayDictionaries | undefined {
   if (!dictionaries) {
     return undefined;
@@ -73,7 +73,7 @@ function collectSnapshotValues(
 
 /** Freeze all dictionary entries (evaluating functions against current snapshot values) into pure static data. */
 export function freezeDisplayDictionaries(
-  dictionaries: DisplayDictionaries | undefined,
+  dictionaries: DisplayDictionaries | null,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): Readonly<Record<string, Readonly<Record<string, string>>>> | undefined {
   if (!dictionaries) {

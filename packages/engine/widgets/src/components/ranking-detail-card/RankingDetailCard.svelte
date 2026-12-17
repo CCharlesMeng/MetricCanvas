@@ -27,7 +27,7 @@
     props: RankingDetailCardProps;
   }
 
-  let { data, props }: Props = $props();
+  const { data, props }: Props = $props();
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
   const rows = $derived(buildRankingDetailRows(data, props));
 
@@ -97,7 +97,7 @@
   <div class="ranking-content">
     <ol>
       {#if loading}
-        {#each Array(3) as _}
+        {#each Array.from({ length: 3 }) as _row}
           <li class="ranking-detail-row" aria-hidden="true">
             <span class="rank"><Skeleton width="18px" /></span><div class="detail"><TextSkeleton lines={2} /></div>
           </li>

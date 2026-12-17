@@ -104,7 +104,9 @@ describe('纯渲染交付不包含创作 Module', (): void => {
             for (const output of Object.values(bundle)) {
               if (output.type === 'chunk') {
                 artifacts.push(output.code);
-              } else if (/\.(?:css|js)$/.test(output.fileName)) {
+                continue;
+              }
+              if (/\.(?:css|js)$/.test(output.fileName)) {
                 artifacts.push(String(output.source));
               }
             }

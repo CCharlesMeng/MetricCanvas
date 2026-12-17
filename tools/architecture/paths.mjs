@@ -12,6 +12,7 @@ export function pathResolver(tree) {
     if (file.endsWith('.svelte.ts') && tree.has(file.slice(0, -3))) {
       return file.slice(0, -3);
     }
+    return undefined;
   }
   const isVirtualSvelteKitConfig = (absolute) =>
     /^apps\/[^/]+\/\.svelte-kit\/tsconfig\.json$/.test(repositoryPath(absolute));

@@ -34,7 +34,7 @@
     onsort?: (sort: TableSortRule[]) => void;
   }
 
-  let {
+  const {
     data,
     props,
     columnLayout,

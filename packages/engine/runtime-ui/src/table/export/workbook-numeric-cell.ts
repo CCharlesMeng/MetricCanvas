@@ -111,8 +111,8 @@ export function workbookColumnUnit(
   locale?: string,
 ): { raw: boolean; unit?: string } {
   const unit = resolvedUnit(field);
-  const low = numericScale(field.format, 0, unit, false, locale);
-  const high = numericScale(field.format, Number.MAX_VALUE, unit, false, locale);
+  const low = numericScale(field.format ?? null, 0, unit, false, locale);
+  const high = numericScale(field.format ?? null, Number.MAX_VALUE, unit, false, locale);
   const unsupported = [low, high].find((scale): boolean | undefined => scale && !scalableDivisors.has(scale.divisor));
   if (unsupported) {
     return { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit, locale) };
@@ -202,7 +202,7 @@ function numberStyle(
       suffix: ratio.percent ? undefined : presentationSuffix(ratio.suffix ?? '', unit),
     };
   }
-  const scale = numericScale(format, Math.abs(value), resolvedUnit(field), false, locale);
+  const scale = numericScale(format ?? null, Math.abs(value), resolvedUnit(field), false, locale);
   if (scale) {
     return scaledStyle(scale, field, value, displayUnit, locale);
   }

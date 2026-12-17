@@ -101,7 +101,7 @@ class InlineParameterPublicationController {
   private sourceKey = '';
   private generation = 0;
   private submitted = false;
-  private controller: AbortController | undefined;
+  private controller: AbortController | null = null;
   private textReplacements: Record<string, TextValue> = {};
 
   constructor(options: InlineParameterPublicationOptions) {

@@ -2,7 +2,7 @@ import { queryLeaves } from './query-selection';
 import type { DataSource, DataSources } from './data-source';
 import { computeDependencies } from '../compute';
 
-export function queryResultDependencies(source: DataSource | undefined): string[] {
+export function queryResultDependencies(source?: DataSource): string[] {
   return source?.source.type === 'query'
     ? [...new Set((source.source.query.resultBindings ?? []).map((binding): string => binding.source))]
     : [];

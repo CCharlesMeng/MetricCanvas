@@ -21,6 +21,7 @@ export function assignedValue(node) {
   if (isAssignment(node)) {
     return node.right;
   }
+  return undefined;
 }
 
 function assignmentChain(node) {
@@ -80,6 +81,7 @@ function enumExpression(node, review) {
   if (constantBits(value) === review) {
     return { at: value };
   }
+  return undefined;
 }
 
 const line = (ast, position) => ast.getLineAndCharacterOfPosition(position).line;
@@ -99,6 +101,7 @@ function propertyLines(node, { ast }) {
   if (overlaps) {
     return { at: node };
   }
+  return undefined;
 }
 
 const isMember = (node) =>
@@ -131,6 +134,7 @@ function methodChain(node, { ast }) {
     }
     call = receiver;
   }
+  return undefined;
 }
 
 function controlBlock(node) {
@@ -162,13 +166,16 @@ function depthRule(predicate) {
     for (let parent = node.parent; parent; parent = parent.parent) {
       if (predicate(parent)) {
         depth++;
-      } else if (ts.isFunctionLike(parent)) {
+        continue;
+      }
+      if (ts.isFunctionLike(parent)) {
         break;
       }
     }
     if (depth === 5) {
       return { at: node };
     }
+    return undefined;
   };
 }
 

@@ -49,7 +49,7 @@
   const readRuntimeConfig = services.session.readConfig;
   const dataGateway = $derived(services.runtime.workbenchGateway);
 
-  let {
+  const {
     taskUrl,
     active = true,
     showPageInfo = false,
@@ -136,7 +136,9 @@
   $effect((): void => {
     if (!active) {
       store.activated = false;
-    } else if (store.activateTask) {
+      return;
+    }
+    if (store.activateTask) {
       store.activateTask();
     }
   });
@@ -149,6 +151,7 @@
     if (active && store.language) {
       return services.authoring?.connect?.(store.language);
     }
+    return undefined;
   });
   $effect((): void => {
     if (taskUrl && store.authoring.draft) {
@@ -248,10 +251,14 @@
     if (event.key === 'ArrowRight') {
       event.preventDefault();
       store.setChatWidth(store.chatWidth + 20);
-    } else if (event.key === 'ArrowLeft') {
+      return;
+    }
+    if (event.key === 'ArrowLeft') {
       event.preventDefault();
       store.setChatWidth(store.chatWidth - 20);
-    } else if (event.key === 'Home') {
+      return;
+    }
+    if (event.key === 'Home') {
       event.preventDefault();
       store.resetChatWidth();
     }
@@ -434,7 +441,7 @@
       slot={store.dataStudioSlot.slot}
       dataSourceId={store.dataStudioSlot.dataSourceId}
       {dataGateway}
-      dataContextPort={services.dataContext}
+      dataContextPort={services.dataContext ?? undefined}
       busy={store.savePending || store.previewOpen || store.loading}
       onClose={(): void => { store.dataStudioSlot = null; }}
       onApplyDraft={(result): void => applyWorkbenchDraftResult(store, result)}

@@ -284,7 +284,7 @@ function main(argv = process.argv.slice(2)) {
   const staged = argv.includes('--staged');
   const unknownFlags = argv.filter((arg) => arg !== '--staged');
   if (unknownFlags.length > 0) {
-    console.error(`Unknown argument(s): ${unknownFlags.join(', ')}`);
+    process.stderr.write(`Unknown argument(s): ${unknownFlags.join(', ')}\n`);
     process.exitCode = 2;
     return;
   }
@@ -293,9 +293,9 @@ function main(argv = process.argv.slice(2)) {
   const result = checkRepoHygiene({ staged });
   const report = formatHygieneReport(result, mode);
   if (result.ok) {
-    console.log(report);
+    process.stdout.write(`${report}\n`);
   } else {
-    console.error(report);
+    process.stderr.write(`${report}\n`);
     process.exitCode = 1;
   }
 }

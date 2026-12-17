@@ -43,8 +43,8 @@ export function extractPartsTemplate(value: unknown): PartsTemplateInfo | undefi
 /** 提取模板字符串中引用的槽位编号集合。 */
 export function placeholderIndices(template: string): number[] {
   const indices: number[] = [];
-  for (const match of template.matchAll(/\{(\d+)\}/g)) {
-    indices.push(Number(match[1]));
+  for (const match of template.matchAll(/\{(?<index>\d+)\}/g)) {
+    indices.push(Number(match.groups?.index));
   }
   return indices;
 }
@@ -81,12 +81,12 @@ export function applyPartsTemplate(
   }
   const parts: unknown[] = [];
   let cursor = 0;
-  for (const match of translatedTemplate.matchAll(/\{(\d+)\}/g)) {
+  for (const match of translatedTemplate.matchAll(/\{(?<index>\d+)\}/g)) {
     const start = match.index ?? 0;
     if (start > cursor) {
       parts.push(translatedTemplate.slice(cursor, start));
     }
-    const slotIndex = Number(match[1]);
+    const slotIndex = Number(match.groups?.index);
     const ref = info.refs[slotIndex];
     if (ref !== undefined) {
       parts.push(ref);

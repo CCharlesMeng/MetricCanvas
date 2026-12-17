@@ -11,6 +11,19 @@ function isDimension(dim) {
   );
 }
 
+function isValidDemoTime(time) {
+  if (time === undefined) {
+    return true;
+  }
+  if (!isRecord(time)) {
+    return false;
+  }
+  if (time.start !== undefined && typeof time.start !== 'string') {
+    return false;
+  }
+  return time.end === undefined || typeof time.end === 'string';
+}
+
 /** Missing filters select the full demo. Invalid input must never act as a missing filter. */
 export function readDemoFilter(filter) {
   if (filter === undefined) {
@@ -23,12 +36,7 @@ export function readDemoFilter(filter) {
   if (!Array.isArray(dims) || !dims.every(isDimension)) {
     return undefined;
   }
-  if (
-    time !== undefined &&
-    (!isRecord(time) ||
-      (time.start !== undefined && typeof time.start !== 'string') ||
-      (time.end !== undefined && typeof time.end !== 'string'))
-  ) {
+  if (!isValidDemoTime(time)) {
     return undefined;
   }
   return { dims, time };

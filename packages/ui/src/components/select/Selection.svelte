@@ -23,7 +23,7 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  let {
+  const {
     options,
     value = [],
     label,
@@ -233,14 +233,17 @@
     }
     expanded = next;
   }
+  function shouldToggleExpand(node: SelectionNode): boolean {
+    if (policy === 'leaf' && node.children?.length && !multiple) {
+      return true;
+    }
+    return (!multiple || policy === 'independent') && node.selectable === false;
+  }
   function choose(node: SelectionNode): void {
     if (disabled || node.disabled) {
       return;
     }
-    if (
-      ((!multiple || policy === 'independent') && node.selectable === false) ||
-      (policy === 'leaf' && node.children?.length && !multiple)
-    ) {
+    if (shouldToggleExpand(node)) {
       expand(node);
       return;
     }
@@ -342,6 +345,12 @@
       )
       ?.focus();
   }
+  function isTreeArrowKey(key: string): boolean {
+    return key === 'ArrowRight' || key === 'ArrowLeft';
+  }
+  function isInputTarget(target: EventTarget | null): boolean {
+    return Boolean(target && 'tagName' in target && target.tagName === 'INPUT');
+  }
   function popupKeys(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -356,16 +365,11 @@
       ...popup.querySelectorAll<HTMLButtonElement>('[data-selection-choice]:not(:disabled)'),
     ];
     const index = choices.findIndex((choice): boolean => choice === target);
-    if (tree && (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && index >= 0) {
+    if (tree && isTreeArrowKey(event.key) && index >= 0) {
       moveTreeFocus(event, choices, index);
       return;
     }
-    if (
-      target &&
-      'tagName' in target &&
-      target.tagName === 'INPUT' &&
-      !['ArrowDown', 'ArrowUp'].includes(event.key)
-    ) {
+    if (isInputTarget(target) && !['ArrowDown', 'ArrowUp'].includes(event.key)) {
       return;
     }
     const position = nextChoicePosition(event.key, index, choices.length);

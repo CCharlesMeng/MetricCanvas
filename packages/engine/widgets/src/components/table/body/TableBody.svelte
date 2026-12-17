@@ -55,7 +55,7 @@
     onemptyretry?: () => void;
   }
 
-  let {
+  const {
     data,
     props,
     leaves,
@@ -287,7 +287,7 @@
     {/if}
   {/each}
   {#if bodyLoading}
-    {#each Array(10) as _}
+    {#each Array.from({ length: 10 }) as _row}
       <tr class="skeleton-row" aria-hidden="true">
         {#if expandable}<td class="expand-column fixed" style="left:0"><Skeleton shimmer /></td>{/if}
         {#if props.rowNumber}<td class:fixed={props.rowNumber.fixed === 'left'} style={rowNumberStyle}><Skeleton shimmer /></td>{/if}

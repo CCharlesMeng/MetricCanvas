@@ -178,7 +178,7 @@ describe('节点层级与引用', (): void => {
     expect(right.namePath).toEqual(['Tab 卡', 'row 1']);
     expect(right.path).toEqual(['1:1', '1:2']);
     expect(right.siblingIndex).toBe(1);
-    expect(artifact.nodeNameIndex['text']).toEqual(['1:3', '1:4']);
+    expect(artifact.nodeNameIndex.text).toEqual(['1:3', '1:4']);
   });
 
   it('不承载字面量的中间层被跳过后,层级不留空洞、siblingIndex 仍按保留树数', (): void => {

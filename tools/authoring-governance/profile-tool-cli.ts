@@ -64,7 +64,9 @@ function listPackFiles(dir: string, root: string, out: string[]): void {
     }
     if (entry.isDirectory()) {
       listPackFiles(abs, root, out);
-    } else if (entry.isFile()) {
+      continue;
+    }
+    if (entry.isFile()) {
       out.push(relative(root, abs).replaceAll('\\', '/'));
     }
   }
@@ -92,7 +94,9 @@ function collectInventoryMismatches(
   for (const rel of filtered) {
     if (!(rel in expectedFiles)) {
       mismatches.push(`EXTRA_FILE:${rel}`);
-    } else if (sha256Bytes(readFileSync(join(packRoot, rel))) !== expectedFiles[rel]) {
+      continue;
+    }
+    if (sha256Bytes(readFileSync(join(packRoot, rel))) !== expectedFiles[rel]) {
       mismatches.push(`HASH_MISMATCH:${rel}`);
     }
   }
@@ -154,14 +158,18 @@ function invokeChecked(
   return result;
 }
 
+function hasEnvelopeKeys(obj: Record<string, unknown>): boolean {
+  const keys = Object.keys(obj).sort();
+  return keys.length === 3 && keys[0] === 'format' && keys[1] === 'input' && keys[2] === 'requestId';
+}
+
 function parseEnvelope(raw: string): { requestId: string; input: Record<string, unknown> } {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new CliError('PRODUCT_REQUEST_INVALID', 'Request envelope must be a JSON object');
   }
   const obj = parsed as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  if (keys.length !== 3 || keys[0] !== 'format' || keys[1] !== 'input' || keys[2] !== 'requestId') {
+  if (!hasEnvelopeKeys(obj)) {
     throw new CliError('PRODUCT_REQUEST_INVALID', 'Expected format, requestId and input');
   }
   if (obj.format !== 'metriccanvas-mc-request/1') {

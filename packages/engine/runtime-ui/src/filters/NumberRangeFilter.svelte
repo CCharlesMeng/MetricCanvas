@@ -12,7 +12,7 @@
       currency: 'CNY' | 'USD';
       label: string;
       scale: number;
-      presets?: NumberRangeFilterDeclaration['presets'];
+      presets?: NonNullable<NumberRangeFilterDeclaration['presets']>;
     };
     label?: string;
     from?: number;
@@ -20,7 +20,7 @@
     onchange: (range: { from?: number; to?: number } | null) => void;
   }
 
-  let { declaration, unit, label, from, to, onchange }: Props = $props();
+  const { declaration, unit, label, from, to, onchange }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 

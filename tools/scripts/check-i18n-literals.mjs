@@ -120,7 +120,9 @@ export function evaluateI18nRatchet(currentCounts, ledgerCounts) {
     const allowed = ledgerCounts[file] ?? 0;
     if (count > allowed) {
       violations.push({ file, current: count, allowed });
-    } else if (count < allowed) {
+      continue;
+    }
+    if (count < allowed) {
       improved.push({ file, current: count, allowed });
     }
   }
@@ -157,8 +159,8 @@ function main() {
   if (update) {
     writeLedger(DEFAULT_LEDGER_PATH, counts);
     const total = Object.values(counts).reduce((s, n) => s + n, 0);
-    console.log(
-      `Updated i18n literals ledger: ${Object.keys(counts).length} files, ${total} lines.`,
+    process.stdout.write(
+      `Updated i18n literals ledger: ${Object.keys(counts).length} files, ${total} lines.\n`,
     );
     return;
   }
@@ -166,19 +168,19 @@ function main() {
   const result = evaluateI18nRatchet(counts, ledger);
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
   if (!result.ok) {
-    console.error(
-      'i18n literals ratchet failed — new or increased hardcoded CJK strings detected:',
+    process.stderr.write(
+      'i18n literals ratchet failed — new or increased hardcoded CJK strings detected:\n',
     );
     for (const v of result.violations) {
-      console.error(`  ${v.file}: ${v.current} line(s) > allowed ${v.allowed}`);
+      process.stderr.write(`  ${v.file}: ${v.current} line(s) > allowed ${v.allowed}\n`);
       for (const hit of (details[v.file] ?? []).slice(0, 5)) {
-        console.error(`    L${hit.line}: ${hit.text}`);
+        process.stderr.write(`    L${hit.line}: ${hit.text}\n`);
       }
     }
     process.exit(1);
   }
-  console.log(
-    `i18n literals ratchet: ok (${Object.keys(counts).length} files, ${total} lines; ${result.improved.length} file(s) improved).`,
+  process.stdout.write(
+    `i18n literals ratchet: ok (${Object.keys(counts).length} files, ${total} lines; ${result.improved.length} file(s) improved).\n`,
   );
 }
 

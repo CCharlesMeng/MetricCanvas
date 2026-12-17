@@ -22,11 +22,17 @@ page.on('pageerror', (e) => errors.push(e.message));
 async function capture(id) {
   const facts = await page.evaluate(() => {
     const root = document.getElementById('app')?.shadowRoot ?? document;
-    const nodes = [
-      ...root.querySelectorAll(
-        'button[role="tab"],.mc-ui-dialog-box,.mc-ui-dialog-box__footer button,.mc-ui-grid .mc-ui-grid-cell,.mc-ui-select-dropdown,.mc-ui-select-dropdown__item,.mc-ui-pager .is-active,.empty',
-      ),
-    ].filter((el) => el.getBoundingClientRect().width && el.getBoundingClientRect().height);
+    const boundarySelectors = [
+      'button[role="tab"]',
+      '.mc-ui-dialog-box',
+      '.mc-ui-dialog-box__footer button',
+      '.mc-ui-grid .mc-ui-grid-cell',
+      '.mc-ui-select-dropdown',
+      '.mc-ui-select-dropdown__item',
+      '.mc-ui-pager .is-active',
+      '.empty',
+    ].join(',');
+    const nodes = [...root.querySelectorAll(boundarySelectors)].filter((el) => el.getBoundingClientRect().width && el.getBoundingClientRect().height);
     return {
       viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
       document: {
@@ -97,7 +103,9 @@ try {
       2,
     ),
   );
-  console.log(JSON.stringify({ browser: browser.version(), out, states: states.length, errors }));
+  process.stdout.write(
+    `${JSON.stringify({ browser: browser.version(), out, states: states.length, errors })}\n`,
+  );
 } finally {
   await browser.close();
   await server.close();

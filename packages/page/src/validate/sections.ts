@@ -216,7 +216,7 @@ function checkDetailView(
   );
 }
 
-function sourceConsumesFilter(source: DataSource | undefined, id: string): boolean {
+function sourceConsumesFilter(id: string, source?: DataSource): boolean {
   return !!(
     sourceFilterIds(source).includes(id) ||
     source?.compute?.some(
@@ -252,13 +252,13 @@ function checkDetailFilters(
     }
     if (
       ![...viewSources].some((sourceId): boolean =>
-        sourceConsumesFilter(ctx.page.dataSources[sourceId], id),
+        sourceConsumesFilter(id, ctx.page.dataSources[sourceId]),
       )
     ) {
       ctx.errors.push(schemaError(`${path}/filters`, '详情参数必须被该视图的数据源显式消费'));
     }
     for (const sourceId of ctx.baseSources) {
-      if (sourceConsumesFilter(ctx.page.dataSources[sourceId], id)) {
+      if (sourceConsumesFilter(id, ctx.page.dataSources[sourceId])) {
         ctx.errors.push(
           schemaError(`${path}/filters`, '详情独立参数不得被页面主内容或快照视图消费'),
         );
@@ -516,7 +516,9 @@ function checkQueryPageInitial(
         '查询分页的内嵌初始行必须声明 totalCount',
       ),
     );
-  } else if (
+    return;
+  }
+  if (
     order &&
     Number.isInteger(order.limit) &&
     initial.rows.length !== Math.min(Number(order.limit), initial.totalCount)

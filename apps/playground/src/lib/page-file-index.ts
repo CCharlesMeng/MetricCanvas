@@ -13,13 +13,13 @@ export function indexPagePaths(paths: string[]): Map<string, string> {
 }
 
 const GOVERNED_EXAMPLE_RE =
-  /^(?:\$governed|.*\/tools\/authoring-governance)\/(dashboard|report)\/examples\/(.+)$/;
+  /^(?:\$governed|.*\/tools\/authoring-governance)\/(?<layout>dashboard|report)\/examples\/(?<file>.+)$/;
 
 export function relativePagePath(path: string): string {
   const normalized = path.replaceAll('\\', '/');
   const governed = GOVERNED_EXAMPLE_RE.exec(normalized);
-  if (governed) {
-    return `golden/${governed[1]}/${governed[2]}`;
+  if (governed?.groups) {
+    return `golden/${governed.groups.layout}/${governed.groups.file}`;
   }
   const marker = normalized.indexOf('/pages/');
   if (normalized.startsWith('$pages/')) {

@@ -1,18 +1,15 @@
 import type { DialogueAgentPort } from '../integration/contract';
 
-type DialogueSessions = {
-  open(sessionId: string | null, openingKey: string): Promise<string>;
-  dispose(): void;
-};
+interface DialogueSessions {
+  open: (sessionId: string | null, openingKey: string) => Promise<string>;
+  dispose: () => void;
+}
 
 export function sessionIdOf(value: unknown): string {
-  if (
-    typeof value !== 'string' ||
-    !value.trim() ||
-    value !== value.trim() ||
-    value.length > 512 ||
-    /[\x00-\x1f\x7f]/.test(value)
-  ) {
+  if (typeof value !== 'string' || !value.trim() || value !== value.trim()) {
+    throw Error('云宝会话 ID 无效。');
+  }
+  if (value.length > 512 || /[\x00-\x1f\x7f]/.test(value)) {
     throw Error('云宝会话 ID 无效。');
   }
   return value;
@@ -29,9 +26,9 @@ export function createDialogueSessions(port: DialogueAgentPort): DialogueSession
       controller.signal.throwIfAborted();
       if (sessionId && restored.has(sessionId)) {
         // Acknowledging the URL clears its creation cache; deleting that ID later creates anew.
-        const key = openedFrom.get(sessionId);
-        if (key) {
-          pending.delete(key);
+        const creationKey = openedFrom.get(sessionId);
+        if (creationKey) {
+          pending.delete(creationKey);
         }
         openedFrom.delete(sessionId);
         return sessionId;

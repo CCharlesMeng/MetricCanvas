@@ -204,7 +204,9 @@ function recordListViolations(
           itemFieldId,
           expectedType: itemField.type,
         });
-      } else if (verdict === 'type') {
+        continue;
+      }
+      if (verdict === 'type') {
         violations.push({
           code: 'DETAIL_TYPE_MISMATCH',
           itemIndex,

@@ -56,32 +56,54 @@ function charts(
   }));
 }
 
-it.each([
-  ['number-1', '天', 12.5, '天', '12.5', undefined],
-  ['number-1', '天', 12.5, '日', '12.5', '日'],
-  ['number-1', '天', 12.5, undefined, '12.5', ''],
-  ['percent-1', '%', 25, undefined, '25%', undefined],
-  ['percent-adaptive', undefined, 600, undefined, '600%', undefined],
-  ['compact-wan-1', '元', 125000, '万元', '12.5', undefined],
-  ['compact-wan-1', '元', 125000, '万元', '12.5', '万元'],
-  ['compact-million-2', undefined, 1250000, '百万', '1.25', undefined],
-  ['cny-adaptive', undefined, 125000, '万元', '12.5', undefined],
-  ['usd-adaptive', undefined, 125000, 'K美元', '125', undefined],
-  ['count-adaptive', '人', 125000, '万人', '12.5', undefined],
-  ['count-adaptive', '人', 125000, '万人次', '12.5', '人次'],
-  ['count-adaptive', undefined, 125000, '万人次', '12.5', '人次'],
-  ['resource-adaptive', '核', 125000000, '亿核', '1.25', undefined],
-  ['minutes-adaptive', '分钟', 1250, '千分钟', '1.25', undefined],
-  ['messages-adaptive', '条', 125000, '万条', '12.5', undefined],
-  ['bytes-adaptive', 'MB/s', 2048, 'GB/s', '2', undefined],
-  ['billing-hours', '秒', 7200, '小时', '2', undefined],
-  ['cny-adaptive-trimmed', undefined, 125000, '万元', '13', undefined],
-  ['usd-adaptive-km', undefined, 125000, 'K美元', '125', undefined],
-  ['points-1-signed', undefined, 12.5, 'P', '+12.5', undefined],
-  ['yoy-p-signed', undefined, 0.29, 'P', '+29', undefined],
-] as const)(
-  'unifies %s axes while preserving raw data',
-  (format, unit, max, name, expected, displayUnit): void => {
+interface AxisUnitCase {
+  format: ValueFormatPreset;
+  unit?: string;
+  max: number;
+  name?: string;
+  expected: string;
+  displayUnit?: string;
+}
+
+it.each(
+  (
+    [
+      ['number-1', '天', 12.5, '天', '12.5', undefined],
+      ['number-1', '天', 12.5, '日', '12.5', '日'],
+      ['number-1', '天', 12.5, undefined, '12.5', ''],
+      ['percent-1', '%', 25, undefined, '25%', undefined],
+      ['percent-adaptive', undefined, 600, undefined, '600%', undefined],
+      ['compact-wan-1', '元', 125000, '万元', '12.5', undefined],
+      ['compact-wan-1', '元', 125000, '万元', '12.5', '万元'],
+      ['compact-million-2', undefined, 1250000, '百万', '1.25', undefined],
+      ['cny-adaptive', undefined, 125000, '万元', '12.5', undefined],
+      ['usd-adaptive', undefined, 125000, 'K美元', '125', undefined],
+      ['count-adaptive', '人', 125000, '万人', '12.5', undefined],
+      ['count-adaptive', '人', 125000, '万人次', '12.5', '人次'],
+      ['count-adaptive', undefined, 125000, '万人次', '12.5', '人次'],
+      ['resource-adaptive', '核', 125000000, '亿核', '1.25', undefined],
+      ['minutes-adaptive', '分钟', 1250, '千分钟', '1.25', undefined],
+      ['messages-adaptive', '条', 125000, '万条', '12.5', undefined],
+      ['bytes-adaptive', 'MB/s', 2048, 'GB/s', '2', undefined],
+      ['billing-hours', '秒', 7200, '小时', '2', undefined],
+      ['cny-adaptive-trimmed', undefined, 125000, '万元', '13', undefined],
+      ['usd-adaptive-km', undefined, 125000, 'K美元', '125', undefined],
+      ['points-1-signed', undefined, 12.5, 'P', '+12.5', undefined],
+      ['yoy-p-signed', undefined, 0.29, 'P', '+29', undefined],
+    ] as const
+  ).map(
+    ([format, unit, max, name, expected, displayUnit]): AxisUnitCase => ({
+      format,
+      unit,
+      max,
+      name,
+      expected,
+      displayUnit,
+    }),
+  ),
+)(
+  'unifies $format axes while preserving raw data',
+  ({ format, unit, max, name, expected, displayUnit }): void => {
     for (const { option, axis } of charts(format, max, unit, displayUnit)) {
       expect(axis).toMatchObject({ nameLocation: 'end', nameRotate: 0 });
       expect(axis.name).toBe(name);

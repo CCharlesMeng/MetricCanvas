@@ -12,8 +12,8 @@ import {
 import type { QueryDiagnosticContext, RuntimeDataGateway } from '../../../runtime/src';
 
 function withLocaleDiagnostic(
-  context: QueryDiagnosticContext | undefined,
-  locale: string | undefined,
+  context?: QueryDiagnosticContext,
+  locale?: string,
 ): QueryDiagnosticContext | undefined {
   if (!locale || context?.locale) {
     return context;
@@ -28,7 +28,7 @@ function withLocaleDiagnostic(
  */
 export function withLocaleGateway(
   base: RuntimeDataGateway,
-  getLocale: (() => string | undefined) | undefined,
+  getLocale?: () => string | undefined,
 ): RuntimeDataGateway {
   if (!getLocale) {
     return base;

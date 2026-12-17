@@ -97,40 +97,59 @@ describe('canvas-scroll-guard', (): void => {
     expect(isPointOnScrollbar(el, 220, 150)).toBe(false);
   });
 
-  it('routes Shift+Wheel to horizontal scroll, blocks boundary overscroll, and guards scrollbar clicks', (): void => {
+  interface HorizontalScrollFixture {
+    boundary: ReturnType<typeof createMockElement>;
+    cell: ReturnType<typeof createMockElement>;
+    tableScroll: ReturnType<typeof createMockElement>;
+    restore: () => void;
+  }
+
+  function setupHorizontalScrollFixture(): HorizontalScrollFixture {
     const FakeElement = function (): void {} as unknown as typeof Element;
     const prevElement = globalThis.Element;
     const prevHTMLElement = globalThis.HTMLElement;
     (globalThis as unknown as { Element: unknown }).Element = FakeElement;
     (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = FakeElement;
-    try {
-      const boundary = createMockElement({
-        clientWidth: 600,
-        scrollWidth: 600,
-        overflowX: 'hidden',
-      });
-      const cell = createMockElement({
-        clientWidth: 560,
-        scrollWidth: 560,
-        overflowX: 'visible',
-        classes: ['authoring-cell'],
-        parent: boundary.el,
-      });
-      const tableScroll = createMockElement({
-        clientWidth: 520,
-        scrollWidth: 1400,
-        clientHeight: 300,
-        offsetHeight: 314,
-        overflowX: 'auto',
-        parent: cell.el,
-        rect: { left: 20, top: 40, right: 540, bottom: 354 },
-      });
-      Object.setPrototypeOf(boundary.el, FakeElement.prototype);
-      Object.setPrototypeOf(cell.el, FakeElement.prototype);
-      Object.setPrototypeOf(tableScroll.el, FakeElement.prototype);
-      boundary.setChild(tableScroll.el);
-      cell.setChild(tableScroll.el);
+    const boundary = createMockElement({
+      clientWidth: 600,
+      scrollWidth: 600,
+      overflowX: 'hidden',
+    });
+    const cell = createMockElement({
+      clientWidth: 560,
+      scrollWidth: 560,
+      overflowX: 'visible',
+      classes: ['authoring-cell'],
+      parent: boundary.el,
+    });
+    const tableScroll = createMockElement({
+      clientWidth: 520,
+      scrollWidth: 1400,
+      clientHeight: 300,
+      offsetHeight: 314,
+      overflowX: 'auto',
+      parent: cell.el,
+      rect: { left: 20, top: 40, right: 540, bottom: 354 },
+    });
+    Object.setPrototypeOf(boundary.el, FakeElement.prototype);
+    Object.setPrototypeOf(cell.el, FakeElement.prototype);
+    Object.setPrototypeOf(tableScroll.el, FakeElement.prototype);
+    boundary.setChild(tableScroll.el);
+    cell.setChild(tableScroll.el);
+    return {
+      boundary,
+      cell,
+      tableScroll,
+      restore: (): void => {
+        (globalThis as unknown as { Element: unknown }).Element = prevElement;
+        (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = prevHTMLElement;
+      },
+    };
+  }
 
+  it('routes Shift+Wheel to horizontal scroll, blocks boundary overscroll, and guards scrollbar clicks', (): void => {
+    const { boundary, cell, tableScroll, restore } = setupHorizontalScrollFixture();
+    try {
       expect(findHorizontalScroller(tableScroll.el, boundary.el)).toBe(tableScroll.el);
 
       const dispose = installCanvasScrollGuard(boundary.el);
@@ -194,8 +213,7 @@ describe('canvas-scroll-guard', (): void => {
 
       dispose();
     } finally {
-      (globalThis as unknown as { Element: unknown }).Element = prevElement;
-      (globalThis as unknown as { HTMLElement: unknown }).HTMLElement = prevHTMLElement;
+      restore();
     }
   });
 });

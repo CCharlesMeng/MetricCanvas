@@ -93,7 +93,8 @@ export async function recoveryRows(
   const rows: Row[] = [];
   const limit = Math.min(batchSize, maxRows);
   let expected: number | undefined;
-  while (true) {
+  let done = false;
+  while (!done) {
     context.signal.throwIfAborted();
     const result = await runner.run(
       { ...query, resultPolicy: 'display', pagination: { offset: rows.length, limit } },
@@ -125,12 +126,14 @@ export async function recoveryRows(
       if (expected !== rows.length) {
         warn(context, sourceId, '上游总数与可用窗口不一致，结果可能有缺项');
       }
-      return rows;
+      done = true;
+      continue;
     }
     if (rows.length >= maxRows) {
       throw recoveryLimit();
     }
   }
+  return rows;
 }
 function checkRecoveryBudget(
   context: RecoveryContext,

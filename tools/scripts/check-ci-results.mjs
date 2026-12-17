@@ -14,7 +14,7 @@ function checkJobs() {
   assert(jobs.length > 0, 'CI gate needs upstream jobs');
   const incomplete = jobs.filter(([, job]) => job?.result !== 'success');
   for (const [name, job] of jobs) {
-    console.log(`${name}: ${job?.result ?? 'missing'}`);
+    process.stdout.write(`${name}: ${job?.result ?? 'missing'}\n`);
   }
   assert(
     incomplete.length === 0,
@@ -59,7 +59,7 @@ export function checkBrowserResults(targets, readReport) {
   function check(name, root, specs, project = '') {
     const expected = new Map(specs.map((file) => [file, project]));
     verifyBrowserReport(readReport(name), root, expected);
-    console.log(`${name}: ${specs.join(', ')}`);
+    process.stdout.write(`${name}: ${specs.join(', ')}\n`);
   }
   if (targets.embed === 'true') {
     const base = ['mount-lifecycle.spec.ts', 'distribution.spec.ts'];
@@ -100,7 +100,7 @@ export function checkBrowserResults(targets, readReport) {
       ]),
     );
     verifyBrowserReport(readReport(`playground-${i}`), 'apps/playground/tests', expected);
-    console.log(`playground-${i}: ${batch.join(', ')}`);
+    process.stdout.write(`playground-${i}: ${batch.join(', ')}\n`);
   }
 }
 

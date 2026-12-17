@@ -248,8 +248,8 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
         req.onerror = (): void => reject(req.error);
       });
       const keys = await new Promise<IDBValidKey[]>((resolve, reject): void => {
-        const tx = db.transaction('work', 'readonly');
-        const getAllKeys = tx.objectStore('work').getAllKeys();
+        const readTx = db.transaction('work', 'readonly');
+        const getAllKeys = readTx.objectStore('work').getAllKeys();
         getAllKeys.onsuccess = (): void => resolve(getAllKeys.result);
         getAllKeys.onerror = (): void => reject(getAllKeys.error);
       });

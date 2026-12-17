@@ -122,20 +122,26 @@ export function collectFilterTextValueReferences(document: unknown): FilterTextV
   function visit(
     value: unknown,
     path: string,
-    composition?: FilterTextValueUsage['composition'],
+    composition?: NonNullable<FilterTextValueUsage['composition']>,
   ): void {
     if (value && typeof value === 'object' && opaque.has(value)) {
       return;
     }
     if (isFilterTextValueReference(value)) {
       usages.push({ path, reference: value, ...(composition ? { composition } : {}) });
-    } else if (isTextValueComposition(value)) {
+      return;
+    }
+    if (isTextValueComposition(value)) {
       value.parts.forEach((part, index): void =>
         visit(part, `${path}/parts/${index}`, { path, value }),
       );
-    } else if (Array.isArray(value)) {
+      return;
+    }
+    if (Array.isArray(value)) {
       value.forEach((child: unknown, index): void => visit(child, `${path}/${index}`));
-    } else if (value && typeof value === 'object') {
+      return;
+    }
+    if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) {
         visit(child, `${path}/${escapePointer(key)}`);
       }

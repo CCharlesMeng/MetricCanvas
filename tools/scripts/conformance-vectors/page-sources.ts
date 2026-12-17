@@ -15,7 +15,7 @@ export function appendIocComponentFixtures(
   outputs: Map<string, string>,
 ): void {
   // Exercise every existing IOC property through the new envelope as well as legacy input.
-  for (const [name, document] of [...fixtures]) {
+  for (const [name, document] of Array.from(fixtures)) {
     if (
       !(document as { iocHeader?: unknown }).iocHeader &&
       !retainedIocComponentFixtures.has(name)

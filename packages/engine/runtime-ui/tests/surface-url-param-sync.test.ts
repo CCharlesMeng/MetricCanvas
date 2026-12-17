@@ -166,14 +166,27 @@ describe('surface/url-param-sync', (): void => {
       declarations,
       new Map(),
     );
-    const merged = mergedSearch(page, declarations, [], state, 'region=CN&utm=1&drop=2');
+    const merged = mergedSearch({
+      page,
+      declarations,
+      preparingFilters: [],
+      state,
+      initial: 'region=CN&utm=1&drop=2',
+    });
     const params = new URLSearchParams(merged);
     expect(params.get('utm')).toBe('1');
     expect(params.get('region')).toBe('EU');
-    expect(params.get('drop')).toBe('2'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(params.get('drop')).toBe('2');
 
     const preserved = new URLSearchParams(
-      mergedSearch(page, declarations, [], state, 'region=CN&assistantOpen=true'),
+      mergedSearch({
+        page,
+        declarations,
+        preparingFilters: [],
+        state,
+        initial: 'region=CN&assistantOpen=true',
+      }),
     );
     expect(preserved.get('region')).toBe('EU');
     expect(preserved.get('assistantOpen')).toBe('true');
@@ -276,14 +289,17 @@ describe('surface/url-param-sync', (): void => {
       bound: true,
       navigation: undefined,
       incoming: 'region=US&utm=2&drop=3',
-      session: 'region=CN&utm=2&drop=3', // floor-allow: 用户确认移除严格模式（2026-12-14）
-      replaced: [], // floor-allow: 用户确认移除严格模式（2026-12-14）
+      // floor-allow: 用户确认移除严格模式（2026-12-14）
+      session: 'region=CN&utm=2&drop=3',
+      // floor-allow: 用户确认移除严格模式（2026-12-14）
+      replaced: [],
     },
     {
       label: 'host key removed by the host',
       bound: true,
       navigation: undefined,
-      incoming: 'region=US', // floor-allow: 用户确认移除严格模式（2026-12-14）
+      // floor-allow: 用户确认移除严格模式（2026-12-14）
+      incoming: 'region=US',
       session: 'region=CN',
       replaced: [],
     },

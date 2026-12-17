@@ -82,10 +82,10 @@ test('query-page period comparison paginates bounded keys, pushes current metric
 }): Promise<void> => {
   await page.clock.install({ time: new Date('2026-10-30T12:00:00+08:00') });
   await page.addInitScript((): void => {
-    const calls: unknown[] = [];
-    Object.assign(window, { __comparisonCalls: calls });
+    const recordedCalls: unknown[] = [];
+    Object.assign(window, { __comparisonCalls: recordedCalls });
     window.addEventListener('metriccanvas:synthetic-comparison-page', (event): number =>
-      calls.push((event as CustomEvent).detail),
+      recordedCalls.push((event as CustomEvent).detail),
     );
   });
   const calls = (): Promise<ComparisonCall[]> =>

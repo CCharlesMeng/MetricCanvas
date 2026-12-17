@@ -3,8 +3,8 @@ import type { PanguDeployment, ReadPanguDeployment } from '../integration/contra
 
 export type { PanguDeployment, ReadPanguDeployment } from '../integration/contract';
 interface PanguApi {
-  instance(id: string): {
-    renderChat(
+  instance: (id: string) => {
+    renderChat: (
       selector: string,
       options: {
         instanceId: string;
@@ -16,8 +16,8 @@ interface PanguApi {
           adsorbable: false;
         };
       },
-    ): void;
-    destroy(): void;
+    ) => void;
+    destroy: () => void;
   };
 }
 declare global {
@@ -49,12 +49,10 @@ export function createPanguResourceLoader(
 
 /** Deployment-owned URL and version only. No credentials or dialogue history are persisted. */
 export function panguResourceUrl(config: PanguDeployment, base: string): string {
-  if (
-    typeof config.resourceUrl !== 'string' ||
-    !config.resourceUrl.trim() ||
-    typeof config.version !== 'string' ||
-    !config.version.trim()
-  ) {
+  if (typeof config.resourceUrl !== 'string' || !config.resourceUrl.trim()) {
+    throw new Error('盘古静态资源地址或版本号未配置。');
+  }
+  if (typeof config.version !== 'string' || !config.version.trim()) {
     throw new Error('盘古静态资源地址或版本号未配置。');
   }
   const url = new URL(config.resourceUrl, base);
@@ -72,7 +70,7 @@ const loadResource = createPanguResourceLoader((url: string): Promise<void> => {
     if (window.pangu) {
       if (
         typeof window.pangu.instance === 'function' &&
-        Array.from(document.scripts).some((script): boolean => script.src === url)
+        Array.from(document.scripts).some((element): boolean => element.src === url)
       ) {
         resolve();
       } else {

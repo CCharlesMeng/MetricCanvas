@@ -34,7 +34,7 @@ const STATIC_VERIFICATION_TARGETS = new Set([
   'COMPAT_FIXTURE',
 ]);
 
-const PLAYGROUND_TARGET_RE = /^L3_PLAYGROUND:([a-z0-9-]+)#([A-Za-z0-9_-]+)$/;
+const PLAYGROUND_TARGET_RE = /^L3_PLAYGROUND:(?<pageId>[a-z0-9-]+)#(?<sectionId>[A-Za-z0-9_-]+)$/;
 
 export const NEW_CAPABILITY_RATCHET_MINOR = 146;
 
@@ -55,22 +55,24 @@ function readJson(filePath) {
 
 export function parseVersionCapabilities(repoRoot) {
   const source = readFileSync(resolve(repoRoot, 'packages/page/src/version.ts'), 'utf8');
-  const match = source.match(/CANONICAL_CAPABILITY_ORDER\s*:[^=]+=\s*\[([\s\S]*?)\];/);
-  if (!match) {
+  const match = source.match(/CANONICAL_CAPABILITY_ORDER\s*:[^=]+=\s*\[(?<body>[\s\S]*?)\];/);
+  if (!match?.groups?.body) {
     throw new Error('Unable to parse CANONICAL_CAPABILITY_ORDER from version.ts');
   }
-  return [...match[1].matchAll(/'([a-z0-9-]+)'/g)].map((item) => item[1]);
+  return [...match.groups.body.matchAll(/'(?<cap>[a-z0-9-]+)'/g)].map((item) => item.groups.cap);
 }
 
 function parseExcludedDefs(repoRoot, profile) {
   const source = readFileSync(resolve(repoRoot, 'packages/page/src/schema-profile.ts'), 'utf8');
   const constName = profile === 'report' ? 'REPORT_EXCLUDED_DEFS' : 'DASHBOARD_EXCLUDED_DEFS';
-  const re = new RegExp(`${constName}\\s*=\\s*new Set\\(\\[([\\s\\S]*?)\\]\\);`);
+  const re = new RegExp(`${constName}\\s*=\\s*new Set\\(\\[(?<body>[\\s\\S]*?)\\]\\);`);
   const match = source.match(re);
-  if (!match) {
+  if (!match?.groups?.body) {
     throw new Error(`Unable to parse ${constName} from schema-profile.ts`);
   }
-  return new Set([...match[1].matchAll(/'([A-Za-z0-9]+)'/g)].map((item) => item[1]));
+  return new Set(
+    [...match.groups.body.matchAll(/'(?<def>[A-Za-z0-9]+)'/g)].map((item) => item.groups.def),
+  );
 }
 
 export function extractProfileComponentTypes(repoRoot, profile) {
@@ -153,13 +155,20 @@ export function checkComponentCardBijection(repoRoot, governanceRoot, profile) {
   return { violations, expectedCount: expected.length, actualCount: actualFiles.length };
 }
 
+function isNegatedPlaceholderProp(val) {
+  if (!val || typeof val !== 'object') {
+    return false;
+  }
+  return 'not' in val && Object.keys(val).length === 1;
+}
+
 function collectPropsSchemaKeys(node, out) {
   if (!node || typeof node !== 'object') {
     return;
   }
   if (node.properties && typeof node.properties === 'object') {
     for (const [key, val] of Object.entries(node.properties)) {
-      if (val && typeof val === 'object' && 'not' in val && Object.keys(val).length === 1) {
+      if (isNegatedPlaceholderProp(val)) {
         continue;
       }
       out.add(key);
@@ -238,7 +247,9 @@ function collectJsonFiles(rootDir, prefix = '') {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       files.push(...collectJsonFiles(join(rootDir, entry.name), rel));
-    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      continue;
+    }
+    if (entry.isFile() && entry.name.endsWith('.json')) {
       files.push(rel);
     }
   }
@@ -322,9 +333,7 @@ function loadCapabilityEntries(governanceRoot, violations) {
       continue;
     }
     const domain = readJson(join(capDir, file));
-    for (const entry of domain.entries ?? []) {
-      entries.push(entry);
-    }
+    entries.push(...(domain.entries ?? []));
   }
   for (const file of actualFiles) {
     if (!expectedFiles.has(file)) {
@@ -348,7 +357,7 @@ function validateVerificationTarget(entry, pageSections, violations) {
     violations.push(`CAPABILITY_INVALID_VERIFICATION_TARGET(${entry.capability}): ${target}`);
     return;
   }
-  const [, pageId, sectionId] = match;
+  const { pageId, sectionId } = match.groups ?? {};
   const sections = pageSections?.[pageId];
   if (!Array.isArray(sections) || !sections.includes(sectionId)) {
     violations.push(`CAPABILITY_MISSING_PLAYGROUND_TARGET(${entry.capability}): ${target}`);
@@ -361,9 +370,13 @@ function validateL1Coverage(entry, scan, violations) {
   const reportHits = scan.l1Report?.[cap] ?? [];
   if (entry.disposition === 'L1-dashboard' && dashHits.length === 0) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): dashboard`);
-  } else if (entry.disposition === 'L1-report' && reportHits.length === 0) {
+    return;
+  }
+  if (entry.disposition === 'L1-report' && reportHits.length === 0) {
     violations.push(`CAPABILITY_MISSING_L1_COVERAGE(${cap}): report`);
-  } else if (
+    return;
+  }
+  if (
     entry.disposition === 'L1-shared' &&
     (dashHits.length === 0 || reportHits.length === 0)
   ) {
@@ -604,8 +617,8 @@ if (isMain) {
   const repoRoot = resolve(governanceRoot, '../..');
   const result = runFullGovernanceChecks(repoRoot, governanceRoot);
   if (!result.ok) {
-    console.error(`GOVERNANCE_FAILED:\n${result.violations.join('\n')}`);
+    process.stderr.write(`GOVERNANCE_FAILED:\n${result.violations.join('\n')}\n`);
     process.exit(1);
   }
-  console.log(JSON.stringify({ status: 'ok', ...result.summary }));
+  process.stdout.write(`${JSON.stringify({ status: 'ok', ...result.summary })}\n`);
 }

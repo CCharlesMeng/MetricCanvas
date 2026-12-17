@@ -12,7 +12,7 @@
   import { sceneCompanions, pageSearchInputs, type Scene } from '../../scenarios/catalog';
   import type { PlaygroundPageEntry } from './page-entry';
 
-  let {
+  const {
     scene,
     entry,
     relations = [],
@@ -31,9 +31,18 @@
   const initialEntry = untrack((): PlaygroundPageEntry => entry);
   const initialFocus = untrack((): string => focus);
   const isolate = untrack((): boolean | undefined => scene.isolateComponents);
-  const loaded = pageRepository
+  type LoadedDocumentOutcome =
+    | { ok: true; document: unknown }
+    | { ok: false; message: string };
+  const loaded: Promise<LoadedDocumentOutcome> = pageRepository
     .load(initialEntry.id)
-    .then((document): unknown => (isolate ? isolatedDocument(document, initialFocus) : document));
+    .then(
+      (document): LoadedDocumentOutcome => ({
+        ok: true,
+        document: isolate ? isolatedDocument(document, initialFocus) : document,
+      }),
+      (cause: unknown): LoadedDocumentOutcome => ({ ok: false, message: String(cause) }),
+    );
   const guide = readScenarioGuide(initialEntry);
   const environment = scenarioEnvironment(initialEntry.id);
   let mode = $state('interactive');
@@ -53,11 +62,14 @@
     { value: 'edit', label: '在此基础上试改' },
   ];
 
-  function initialize(document: unknown): void {
-    original = JSON.stringify(document, null, 2);
+  function initialize(outcome: LoadedDocumentOutcome): void {
+    if (!outcome.ok) {
+      return;
+    }
+    original = JSON.stringify(outcome.document, null, 2);
     source = original;
   }
-  loaded.then(initialize).catch((): void => {});
+  void loaded.then(initialize);
 
   function resetDraft(): void {
     source = original;
@@ -72,16 +84,16 @@
     }
   }
 
-  function trackPage(frame: HTMLIFrameElement): void {
-    const url = frame.contentWindow?.location;
+  function trackPage(targetFrame: HTMLIFrameElement): void {
+    const url = targetFrame.contentWindow?.location;
     if (!url || url.origin !== window.location.origin) {
       return;
     }
-    const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
-    if (!match) {
+    const match = /^\/pages\/(?<pageId>[^/]+)$/.exec(url.pathname);
+    if (!match?.groups) {
       return;
     }
-    const id = decodeURIComponent(match[1]);
+    const id = decodeURIComponent(match.groups.pageId);
     if (id !== entry.id && scene.pages.includes(id)) {
       onexample?.(id, url.search.slice(1));
     }
@@ -130,9 +142,13 @@
   </div>
   {#if mode === 'interactive'}
     {#if isolate}
-      {#await loaded}<p role="status">加载组件演示…</p>{:then document}
-        <div class="draft-preview"><RuntimeView {document} dataGateway={environment.dataGateway} {aiSummary} /></div>
-      {:catch error}<p role="alert">演示加载失败：{String(error)}</p>{/await}
+      {#await loaded}<p role="status">加载组件演示…</p>{:then outcome}
+        {#if outcome.ok}
+          <div class="draft-preview"><RuntimeView document={outcome.document} dataGateway={environment.dataGateway} {aiSummary} /></div>
+        {:else}
+          <p role="alert">演示加载失败：{outcome.message}</p>
+        {/if}
+      {/await}
     {:else}<iframe bind:this={frame} title={`交互演示：${entry.title}`} src={frameHref} onload={trackFrame}></iframe>{/if}
   {:else}
     <div class="draft-tools">
@@ -174,21 +190,26 @@
         {:else}<p>当前目录尚无独立操作说明。可先查看实际数据关系与配置。</p>{/each}
       {:catch}<p role="alert">说明加载失败，请重试。</p>{/await}
     </section>
-    {#await loaded}<p role="status">读取运行配置…</p>{:then document}
-      <section aria-label="数据关系与配置">
-        <h3>数据关系</h3>
-        <p class="note">以下信息直接读取当前页面文档。查询条件、关联口径和输出范围以场景说明为准。</p>
-        {#each sourceFacts(document) as fact}
-          <details><summary>{fact.id} · {fact.kind}</summary>
-            <p>字段：{fact.fields.join('、')}</p><p>绑定条件：{fact.conditions.join('、') || '无显式查询筛选绑定'}</p>
-            <p>直接消费者：{fact.consumers.join('、') || '由其他数据源或生成能力引用'}</p>
-          </details>
-        {:else}<p>本页没有页面数据源，交互声明与传入条件见完整 JSON。</p>{/each}
-        <details><summary>{focus ? '当前组件配置' : '完整页面 JSON'}</summary><pre>{JSON.stringify(componentConfiguration(document, focus), null, 2)}</pre></details>
-        {#if focus}<details><summary>完整页面 JSON</summary><pre>{JSON.stringify(document, null, 2)}</pre></details>{/if}
-        <a download={`${entry.id}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(document, null, 2))}`}>下载当前页面 JSON</a>
-      </section>
-    {:catch error}<p role="alert">配置加载失败：{String(error)}</p>{/await}
+    {#await loaded}<p role="status">读取运行配置…</p>{:then outcome}
+      {#if outcome.ok}
+        {@const document = outcome.document}
+        <section aria-label="数据关系与配置">
+          <h3>数据关系</h3>
+          <p class="note">以下信息直接读取当前页面文档。查询条件、关联口径和输出范围以场景说明为准。</p>
+          {#each sourceFacts(document) as fact}
+            <details><summary>{fact.id} · {fact.kind}</summary>
+              <p>字段：{fact.fields.join('、')}</p><p>绑定条件：{fact.conditions.join('、') || '无显式查询筛选绑定'}</p>
+              <p>直接消费者：{fact.consumers.join('、') || '由其他数据源或生成能力引用'}</p>
+            </details>
+          {:else}<p>本页没有页面数据源，交互声明与传入条件见完整 JSON。</p>{/each}
+          <details><summary>{focus ? '当前组件配置' : '完整页面 JSON'}</summary><pre>{JSON.stringify(componentConfiguration(document, focus), null, 2)}</pre></details>
+          {#if focus}<details><summary>完整页面 JSON</summary><pre>{JSON.stringify(document, null, 2)}</pre></details>{/if}
+          <a download={`${entry.id}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(document, null, 2))}`}>下载当前页面 JSON</a>
+        </section>
+      {:else}
+        <p role="alert">配置加载失败：{outcome.message}</p>
+      {/if}
+    {/await}
   </div>
 </section>
 

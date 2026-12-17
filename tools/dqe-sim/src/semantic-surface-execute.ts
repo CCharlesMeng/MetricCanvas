@@ -303,12 +303,10 @@ function parseTimeBuckets(
   domain: BusinessDomain,
   time: unknown,
 ): { labels: string[] } | { reason: string } {
-  if (
-    !isRecord(time) ||
-    typeof time.period !== 'string' ||
-    typeof time.start !== 'string' ||
-    typeof time.end !== 'string'
-  ) {
+  if (!isRecord(time) || typeof time.period !== 'string') {
+    return { reason: '语义面查询必须携带 filter.time(period/start/end)' };
+  }
+  if (typeof time.start !== 'string' || typeof time.end !== 'string') {
     return { reason: '语义面查询必须携带 filter.time(period/start/end)' };
   }
   const period = time.period as TimeGranularity;

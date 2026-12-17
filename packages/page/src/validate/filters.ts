@@ -23,13 +23,15 @@ export function filterDeclarationErrors(
       checkTimeRangeFilter(filter, path, errors);
       break;
     case 'timePoint':
-      checkTimePointFilter(filter, path, evaluation, errors);
+      checkTimePointFilter(filter, path, errors, evaluation);
       break;
     case 'numberRange':
       checkNumberRangeFilter(filter, path, errors);
       break;
     case 'dimension':
       checkDimensionFilter(filter, path, errors);
+      break;
+    default:
       break;
   }
   return errors;
@@ -52,7 +54,9 @@ function checkTimeRangeFilter(
         ),
       );
     }
-  } else if (isRelativeTimeExpression(filter.default) && filter.default.anchor) {
+    return;
+  }
+  if (isRelativeTimeExpression(filter.default) && filter.default.anchor) {
     const issue = validateTimePointValue(filter.default.anchor, 'date');
     if (issue) {
       errors.push(schemaError(`${path}/default/anchor`, issue));
@@ -63,8 +67,8 @@ function checkTimeRangeFilter(
 function checkTimePointFilter(
   filter: Extract<FilterDeclaration, { type: 'timePoint' }>,
   path: string,
-  evaluation: TemporalEvaluation | undefined,
   errors: TypedError[],
+  evaluation?: TemporalEvaluation,
 ): void {
   if (filter.min !== undefined) {
     const issue = validateTimePointValue(filter.min, filter.granularity);
@@ -98,7 +102,9 @@ function checkNumberRangeFilter(
   const { from, to } = filter.default;
   if (from === undefined && to === undefined) {
     errors.push(schemaError(`${path}/default`, '数值区间至少要有一端'));
-  } else if (from !== undefined && to !== undefined && from > to) {
+    return;
+  }
+  if (from !== undefined && to !== undefined && from > to) {
     errors.push(schemaError(`${path}/default`, '数值区间 from 不得大于 to'));
   }
 }
@@ -121,7 +127,8 @@ function checkDimensionFilter(
       errors.push(
         schemaError(`${path}/defaultLevel`, 'defaultLevel 只能用于声明了 hierarchy 的维度筛选器'),
       );
-    } else if (!levelIds.has(filter.defaultLevel)) {
+    }
+    if (hierarchy.length > 0 && !levelIds.has(filter.defaultLevel)) {
       errors.push(
         schemaError(`${path}/defaultLevel`, `defaultLevel 引用了未知层级:${filter.defaultLevel}`),
       );

@@ -112,7 +112,7 @@ test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 e
       method: req.method(),
       auth: req.headers()['x-auth-token'] ?? null,
       op: req.headers()['x-operator-id'] ?? null,
-      cftk: req.headers()['cftk'] ?? null,
+      cftk: req.headers().cftk ?? null,
     });
     if (forceUnauthorized) {
       await route.fulfill({ status: 401, json: { retCode: 'CBC.401', retMsg: 'unauthorized' } });

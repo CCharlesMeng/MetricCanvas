@@ -88,37 +88,6 @@ export class SurfaceComponentBindings {
   private readonly reportedPinned = new Map<string, DataSnapshot>();
   private readonly tables: SurfaceTableBindings;
 
-  constructor(private readonly deps: ComponentBindingsDeps) {
-    this.tables = new SurfaceTableBindings({
-      rowScopeInstanceId: deps.rowScopeInstanceId,
-      getLifecycleState: deps.getLifecycleState,
-      getExportState: deps.getExportState,
-      getDisplaySnapshot: deps.getDisplaySnapshot,
-      getPresentation: deps.getPresentation,
-      getStream: deps.getStream,
-      getActiveGateway: deps.getActiveGateway,
-      getTableController: deps.getTableController,
-      getSortOrders: (): SortOrders | undefined =>
-        mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
-      writeManyFilters: deps.writeManyFilters,
-      componentSnapshots: this.componentSnapshots,
-      componentCapability: (component): ComponentCapabilities | undefined => this.componentCapability(component),
-      actionAllowed: this.actionAllowed,
-      componentHref: this.componentHref,
-      componentOpenDetail: (component): OpenDetailAction | undefined => this.componentOpenDetail(component),
-      urlSync: deps.urlSync,
-      detailModal: deps.detailModal,
-      exportController: deps.exportController,
-    });
-  }
-
-  componentCapability(component: Component): ComponentCapabilities | undefined {
-    const pageState = this.deps.getLifecycleState().pageState;
-    return pageState.phase === 'ready'
-      ? pageState.capabilities.components[component.id]
-      : undefined;
-  }
-
   actionAllowed = (component: Component, action: PolicyNode, row?: Row): boolean => {
     const lifecycle = this.deps.getLifecycleState();
     const presentation = this.deps.getPresentation();
@@ -130,79 +99,10 @@ export class SurfaceComponentBindings {
 
   visibleTableRows = (component: TableComponent): Row[] => this.tables.visibleTableRows(component);
 
-  componentNavigation(component: Component, row: Row): NavigationTarget | undefined {
-    if (!this.componentCapability(component)?.actions || !('actions' in component.props)) {
-      return undefined;
-    }
-    const action = component.props.actions?.find(
-      (candidate): boolean =>
-        'navigate' in candidate &&
-        this.actionAllowed(component, candidate, row) &&
-        this.actionAllowed(component, candidate.navigate, row),
-    );
-    return action && 'navigate' in action ? action.navigate : undefined;
-  }
-
   componentHref = (component: Component, row: Row): string | undefined => {
     const target = this.componentNavigation(component, row);
     return target ? this.deps.urlSync.targetHref(target, row) : undefined;
   };
-
-  componentOpenDetail(component: Component): OpenDetailAction | undefined {
-    if (!this.componentCapability(component)?.actions || !('actions' in component.props)) {
-      return undefined;
-    }
-    return component.props.actions?.find(
-      (action): action is OpenDetailAction => 'openDetail' in action,
-    );
-  }
-
-  private resolveSourceSnapshot(
-    lifecycle: SurfaceLifecycleSnapshot,
-    sourceId: string,
-    raw: DataSnapshot,
-  ): DataSnapshot {
-    if (lifecycle.pageState.phase !== 'ready') {
-      return raw;
-    }
-    const page = lifecycle.pageState.page;
-    const source = page.dataSources[sourceId];
-    const hostValueSets = this.deps.getValueSets?.();
-    const regionCandidates = this.deps.getRegionCandidates?.();
-    if (dataSourceValueSetsPending(page, source, hostValueSets, regionCandidates)) {
-      return { status: 'loading' };
-    }
-    return filterDataSourceSnapshot(source, raw, mergeValueSets(hostValueSets, regionCandidates));
-  }
-
-  private tableMainSnapshot(
-    component: TableComponent,
-    lifecycle: SurfaceLifecycleSnapshot,
-    sourceId: string,
-  ): DataSnapshot {
-    if (
-      lifecycle.pageState.phase === 'ready' &&
-      tableSortOrdersPending(
-        lifecycle.pageState.page,
-        component,
-        this.deps.getSortOrders?.(),
-        this.deps.getRegionCandidates?.(),
-      )
-    ) {
-      return { status: 'loading' };
-    }
-    const base = this.resolveSourceSnapshot(
-      lifecycle,
-      sourceId,
-      lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
-    );
-    if (base.status === 'loading') {
-      return base;
-    }
-    return (
-      this.deps.getTableController()?.hierarchySnapshot(component, base) ?? { status: 'loading' }
-    );
-  }
 
   componentSnapshots = (component: Component): ComponentSnapshots => {
     const lifecycle = this.deps.getLifecycleState();
@@ -264,6 +164,162 @@ export class SurfaceComponentBindings {
     return data;
   };
 
+  tableBinding = (
+    loaded: Page,
+    component: Component,
+    slots: ComponentSnapshots,
+  ): TableRenderBinding | undefined =>
+    component.type === 'table' && component.props.columns.length > 0 && component.data.main
+      ? this.tables.binding(loaded, component, slots)
+      : undefined;
+
+  chartClickHandler = (component: Component): ((row: Row) => void) | undefined => {
+    const interactive =
+      isChartComponent(component) ||
+      component.type === 'gauge' ||
+      component.type === 'rankingCard' ||
+      component.type === 'button';
+    if (!this.componentCapability(component)?.actions || !interactive) {
+      return undefined;
+    }
+    return (row: Row): void => this.handleChartClick(component, row);
+  };
+
+  metricLinkHandler = (
+    component: Component,
+  ): ((row: Row, event: MouseEvent) => void) | undefined => {
+    if (
+      component.type !== 'metricCard' ||
+      !this.componentCapability(component)?.actions ||
+      !component.props.actions?.some(
+        (action): action is NavigateAction | OpenDetailAction =>
+          'navigate' in action || 'openDetail' in action,
+      )
+    ) {
+      return undefined;
+    }
+    return (row, event): void => this.handleMetricLink(component, row, event);
+  };
+
+  nestedRender = (loaded: Page): NestedComponentRender => ({
+    data: (child): NamedDataSlots => this.componentData(loaded, child, this.componentSnapshots(child)),
+    snapshot: (child): DataSnapshot => hostRenderSnapshot(child, this.componentSnapshots(child)),
+    table: (child): TableRenderBinding | undefined =>
+      this.tableBinding(loaded, child, this.componentSnapshots(child)),
+    onchartclick: this.chartClickHandler,
+    onmapback: this.deps.iocNav.mapBackHandler,
+    onmetriclink: this.metricLinkHandler,
+    metricHref:
+      (child): ((row: Row) => string | undefined) =>
+      (row): string | undefined =>
+        this.componentHref(child, row),
+    map: this.deps.iocNav.mapOverride,
+    textLinks: (child): ResolvedLink[] =>
+      child.type === 'text'
+        ? (child.props.links ?? []).map((link): ResolvedLink => this.deps.urlSync.textLink(link))
+        : [],
+  });
+
+  constructor(private readonly deps: ComponentBindingsDeps) {
+    this.tables = new SurfaceTableBindings({
+      rowScopeInstanceId: deps.rowScopeInstanceId,
+      getLifecycleState: deps.getLifecycleState,
+      getExportState: deps.getExportState,
+      getDisplaySnapshot: deps.getDisplaySnapshot,
+      getPresentation: deps.getPresentation,
+      getStream: deps.getStream,
+      getActiveGateway: deps.getActiveGateway,
+      getTableController: deps.getTableController,
+      getSortOrders: (): SortOrders | undefined =>
+        mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
+      writeManyFilters: deps.writeManyFilters,
+      componentSnapshots: this.componentSnapshots,
+      componentCapability: (component): ComponentCapabilities | undefined => this.componentCapability(component),
+      actionAllowed: this.actionAllowed,
+      componentHref: this.componentHref,
+      componentOpenDetail: (component): OpenDetailAction | undefined => this.componentOpenDetail(component),
+      urlSync: deps.urlSync,
+      detailModal: deps.detailModal,
+      exportController: deps.exportController,
+    });
+  }
+
+  componentCapability(component: Component): ComponentCapabilities | undefined {
+    const pageState = this.deps.getLifecycleState().pageState;
+    return pageState.phase === 'ready'
+      ? pageState.capabilities.components[component.id]
+      : undefined;
+  }
+
+  componentNavigation(component: Component, row: Row): NavigationTarget | undefined {
+    if (!this.componentCapability(component)?.actions || !('actions' in component.props)) {
+      return undefined;
+    }
+    const action = component.props.actions?.find(
+      (candidate): boolean =>
+        'navigate' in candidate &&
+        this.actionAllowed(component, candidate, row) &&
+        this.actionAllowed(component, candidate.navigate, row),
+    );
+    return action && 'navigate' in action ? action.navigate : undefined;
+  }
+
+  componentOpenDetail(component: Component): OpenDetailAction | undefined {
+    if (!this.componentCapability(component)?.actions || !('actions' in component.props)) {
+      return undefined;
+    }
+    return component.props.actions?.find(
+      (action): action is OpenDetailAction => 'openDetail' in action,
+    );
+  }
+
+  private resolveSourceSnapshot(
+    lifecycle: SurfaceLifecycleSnapshot,
+    sourceId: string,
+    raw: DataSnapshot,
+  ): DataSnapshot {
+    if (lifecycle.pageState.phase !== 'ready') {
+      return raw;
+    }
+    const page = lifecycle.pageState.page;
+    const source = page.dataSources[sourceId];
+    const hostValueSets = this.deps.getValueSets?.();
+    const regionCandidates = this.deps.getRegionCandidates?.();
+    if (dataSourceValueSetsPending(page, source, hostValueSets, regionCandidates)) {
+      return { status: 'loading' };
+    }
+    return filterDataSourceSnapshot(source ?? null, raw, mergeValueSets(hostValueSets, regionCandidates));
+  }
+
+  private tableMainSnapshot(
+    component: TableComponent,
+    lifecycle: SurfaceLifecycleSnapshot,
+    sourceId: string,
+  ): DataSnapshot {
+    if (
+      lifecycle.pageState.phase === 'ready' &&
+      tableSortOrdersPending(
+        lifecycle.pageState.page,
+        component,
+        this.deps.getSortOrders?.(),
+        this.deps.getRegionCandidates?.(),
+      )
+    ) {
+      return { status: 'loading' };
+    }
+    const base = this.resolveSourceSnapshot(
+      lifecycle,
+      sourceId,
+      lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
+    );
+    if (base.status === 'loading') {
+      return base;
+    }
+    return (
+      this.deps.getTableController()?.hierarchySnapshot(component, base) ?? { status: 'loading' }
+    );
+  }
+
   private filterMapSnapshot(
     props: MapChartProps,
     visible: Extract<DataSnapshot, { status: 'ready' }>,
@@ -284,22 +340,31 @@ export class SurfaceComponentBindings {
     };
   }
 
+  private rawUsableProgress(
+    component: Component,
+    rawProgress: ReturnType<NonNullable<PageSnapshotStream['getScreenProgress']>>,
+    snapshot: DataSnapshot,
+  ): ReturnType<typeof usableTableProgress> | ReturnType<typeof usableMapProgress> {
+    if (component.type === 'table') {
+      return usableTableProgress(
+        component,
+        rawProgress,
+        this.deps.getTableController()?.render(component),
+      );
+    }
+    if (component.type === 'mapChart' && snapshot.status === 'loading') {
+      return usableMapProgress(component.props, rawProgress);
+    }
+    return undefined;
+  }
+
   private componentScreenProgress(
     component: Component,
     sourceId: string,
     snapshot: DataSnapshot,
   ): ScreenProgress | undefined {
     const rawProgress = this.deps.getStream()?.getScreenProgress?.(sourceId);
-    let usable: ReturnType<typeof usableTableProgress> | ReturnType<typeof usableMapProgress>;
-    if (component.type === 'table') {
-      usable = usableTableProgress(
-        component,
-        rawProgress,
-        this.deps.getTableController()?.render(component),
-      );
-    } else if (component.type === 'mapChart' && snapshot.status === 'loading') {
-      usable = usableMapProgress(component.props, rawProgress);
-    }
+    const usable = this.rawUsableProgress(component, rawProgress, snapshot);
     if (!usable) {
       return undefined;
     }
@@ -327,7 +392,7 @@ export class SurfaceComponentBindings {
     component: Component,
     slot: string,
     sourceId: string,
-    snapshot: DataSnapshot | undefined,
+    snapshot?: DataSnapshot,
   ): DataSnapshot | undefined {
     if (!snapshot) {
       return undefined;
@@ -442,20 +507,21 @@ export class SurfaceComponentBindings {
     if (
       component.type === 'mapChart' &&
       isIocRegionFilterId(target.id) &&
-      this.deps.iocNav.regionMapActive() &&
-      isIocOrganizationLevel(level)
+      this.deps.iocNav.regionMapActive()
     ) {
-      this.deps.iocNav.selectRegionFromMap(target, level, clicked);
-      return;
+      if (isIocOrganizationLevel(level)) {
+        this.deps.iocNav.selectRegionFromMap(target, level, clicked);
+        return;
+      }
     }
-    this.writeDimensionFilterValue(target, level, String(clicked), lifecycle.filterValues);
+    this.writeDimensionFilterValue(target, String(clicked), lifecycle.filterValues, level);
   }
 
   private writeDimensionFilterValue(
     target: DimensionFilterDeclaration,
-    level: string | undefined,
     value: string,
     filterValues: FilterValues,
+    level?: string,
   ): void {
     const resolvedLevel = target.hierarchy
       ? (level ??
@@ -470,55 +536,4 @@ export class SurfaceComponentBindings {
       values: [value],
     });
   }
-
-  tableBinding = (
-    loaded: Page,
-    component: Component,
-    slots: ComponentSnapshots,
-  ): TableRenderBinding | undefined =>
-    component.type === 'table' && component.props.columns.length > 0 && component.data.main
-      ? this.tables.binding(loaded, component, slots)
-      : undefined;
-
-  chartClickHandler = (component: Component): ((row: Row) => void) | undefined => {
-    const interactive =
-      isChartComponent(component) ||
-      component.type === 'gauge' ||
-      component.type === 'rankingCard' ||
-      component.type === 'button';
-    if (!this.componentCapability(component)?.actions || !interactive) {
-      return undefined;
-    }
-    return (row: Row): void => this.handleChartClick(component, row);
-  };
-
-  metricLinkHandler = (
-    component: Component,
-  ): ((row: Row, event: MouseEvent) => void) | undefined => {
-    if (
-      component.type !== 'metricCard' ||
-      !this.componentCapability(component)?.actions ||
-      !component.props.actions?.some(
-        (action): action is NavigateAction | OpenDetailAction => 'navigate' in action || 'openDetail' in action,
-      )
-    ) {
-      return undefined;
-    }
-    return (row, event): void => this.handleMetricLink(component, row, event);
-  };
-
-  nestedRender = (loaded: Page): NestedComponentRender => ({
-    data: (child): NamedDataSlots => this.componentData(loaded, child, this.componentSnapshots(child)),
-    snapshot: (child): DataSnapshot => hostRenderSnapshot(child, this.componentSnapshots(child)),
-    table: (child): TableRenderBinding | undefined => this.tableBinding(loaded, child, this.componentSnapshots(child)),
-    onchartclick: this.chartClickHandler,
-    onmapback: this.deps.iocNav.mapBackHandler,
-    onmetriclink: this.metricLinkHandler,
-    metricHref: (child): (row: Row) => string | undefined => (row): string | undefined => this.componentHref(child, row),
-    map: this.deps.iocNav.mapOverride,
-    textLinks: (child): ResolvedLink[] =>
-      child.type === 'text'
-        ? (child.props.links ?? []).map((link): ResolvedLink => this.deps.urlSync.textLink(link))
-        : [],
-  });
 }

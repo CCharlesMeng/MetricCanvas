@@ -36,7 +36,7 @@ for (const kind of ['static', 'dynamic']) {
   }
 }
 
-// @test-governance-allow-assertion-change: retire obsolete pre-6.110 legacyCandidateSearch UI test per Wave T3 plan §4 (10 schema-version boundaries covered in packages/page/tests/normalize-acl.test.ts)
+// @test-governance-allow-assertion-change: retire pre-6.110 legacyCandidateSearch UI test (covered in normalize-acl.test.ts)
 
 for (const title of ['静态枚举：不配置全选', '动态候选：不配置全选']) {
   test(`${title} still supports search and individual selection`, async ({
@@ -49,13 +49,11 @@ for (const title of ['静态枚举：不配置全选', '动态候选：不配置
     const component = requireFixture(
       searchSection.components.find(
         (
-          component,
-        ): component is typeof component & {
+          entry,
+        ): entry is typeof entry & {
           props: { title: string; columns: Array<{ filterable?: Record<string, unknown> }> };
         } =>
-          'title' in component.props &&
-          component.props.title === title &&
-          'columns' in component.props,
+          'title' in entry.props && entry.props.title === title && 'columns' in entry.props,
       ),
       '搜索组件',
     );

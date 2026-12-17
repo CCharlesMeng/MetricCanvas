@@ -46,7 +46,9 @@ export interface RuntimeNavigation {
   /** Replace the current entry without feeding the change back into mount/update. */
   replaceSearch?: (search: string, context?: RuntimeReplaceSearchContext) => void | Promise<void>;
   /** 返回 true 表示宿主已接管；否则保留浏览器导航。 */
-  navigate?: (target: RuntimeNavigationTarget) => boolean | void;
+  navigate?:
+    | ((target: RuntimeNavigationTarget) => boolean)
+    | ((target: RuntimeNavigationTarget) => void);
   /** Overrides the IOC header's default browser history.back(); does not require returnContext. */
   back?: () => void;
 }

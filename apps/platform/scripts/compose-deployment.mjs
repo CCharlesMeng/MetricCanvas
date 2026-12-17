@@ -88,11 +88,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     throw Error('Usage: node compose-deployment.mjs PLATFORM_DIR ADAPTER_JS OUTPUT_DIR');
   }
   const manifest = composeDeployment({ platform, adapter, output });
-  console.log(
-    JSON.stringify(
+  process.stdout.write(
+    `${JSON.stringify(
       { output: resolve(output), version: manifest.version, ...manifest.deployment },
       null,
       2,
-    ),
+    )}\n`,
   );
 }

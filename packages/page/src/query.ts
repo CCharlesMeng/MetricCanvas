@@ -60,6 +60,21 @@ type _ClosedSetMatchesBranches = [_BranchLanguage] extends [QueryLanguage]
 const _queryLanguageClosedSetGuard: _ClosedSetMatchesBranches = true;
 void _queryLanguageClosedSetGuard;
 
+function orderRecord(order: unknown): Record<string, unknown> | undefined {
+  return typeof order === 'object' && order !== null && !Array.isArray(order)
+    ? (order as Record<string, unknown>)
+    : undefined;
+}
+
+function positiveOrderLimit(order: unknown): number | undefined {
+  const record = orderRecord(order);
+  if (!record || !Number.isInteger(record.limit)) {
+    return undefined;
+  }
+  const limit = Number(record.limit);
+  return limit > 0 ? limit : undefined;
+}
+
 /**
  * 查询定义自述的分页能力(协议中立,ADR-0034/issue #79):查询定义声明了
  * 合法的每页行数时返回它,否则返回 undefined。统一运行时只经由本能力
@@ -71,22 +86,12 @@ export function declaredPaginationLimit(query: PageQuery): number | undefined {
     return limits.every((value): boolean => value === limits[0]) ? limits[0] : undefined;
   }
   switch (query.language) {
-    case 'dqe': {
-      const order = ordinaryQuery(query).body.dsl_list[0].order;
-      if (
-        typeof order !== 'object' ||
-        order === null ||
-        Array.isArray(order) ||
-        !Number.isInteger(order.limit) ||
-        Number(order.limit) <= 0
-      ) {
-        return undefined;
-      }
-      return Number(order.limit);
-    }
+    case 'dqe':
+      return positiveOrderLimit(ordinaryQuery(query).body.dsl_list[0].order);
+    default:
+      // 未在上方自述分页能力的协议分支落到这里:视为未声明分页(失败安全)。
+      return undefined;
   }
-  // 未在上方自述分页能力的协议分支落到这里:视为未声明分页(失败安全)。
-  return undefined;
 }
 
 /** A first window can be paged without discarding a caller's explicit offset. */
@@ -97,16 +102,15 @@ export function isFirstQueryWindow(query: PageQuery): boolean {
   switch (query.language) {
     case 'dqe': {
       const order = ordinaryQuery(query).body.dsl_list[0].order;
-      return (
-        order === undefined ||
-        (typeof order === 'object' &&
-          order !== null &&
-          !Array.isArray(order) &&
-          (order.offset === undefined || order.offset === 0))
-      );
+      if (order === undefined) {
+        return true;
+      }
+      const record = orderRecord(order);
+      return record !== undefined && (record.offset === undefined || record.offset === 0);
     }
+    default:
+      return false;
   }
-  return false;
 }
 
 /** 参数对查询定义的协议内初始化；有筛选绑定的目标由筛选状态接管。 */

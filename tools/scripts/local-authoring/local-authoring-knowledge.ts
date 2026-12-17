@@ -26,8 +26,8 @@ type KnowledgeMap = ReferenceMap & {
     dependencies?: string[];
   }>;
   authoringSemanticHeadings?: Record<string, string[]>;
-  authoringRuleBindings?: Parameters<typeof buildRuleBindings>[1];
-  authoringContracts?: Parameters<typeof buildContractBindings>[1];
+  authoringRuleBindings?: NonNullable<Parameters<typeof buildRuleBindings>[1]>;
+  authoringContracts?: NonNullable<Parameters<typeof buildContractBindings>[1]>;
 };
 
 /** Semantic prose is copied verbatim from the already sanitized local projection.

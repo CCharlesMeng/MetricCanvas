@@ -294,7 +294,6 @@ describe('DQE diagnostics module', (): void => {
     const unsubscribe = store.subscribe((records): number => seen.push(records.length));
 
     recordDqeDiagnostic(
-      store,
       {
         executionId: 'exec-1',
         startedAt: '2026-01-01T00:00:00.000Z',
@@ -302,11 +301,12 @@ describe('DQE diagnostics module', (): void => {
         context: { pageId: 'p1', dataSourceIds: ['s1'] },
       },
       { status: 'success', batchId: 'b1', rowCount: 3, totalCount: 3 },
+      store,
     );
     recordDqeDiagnostic(
-      store,
       { executionId: 'exec-2', startedAt: '2026-01-01T00:00:01.000Z', startedMs: Date.now() },
       { status: 'error', errorCode: 'DQE_TIMEOUT' },
+      store,
     );
 
     expect(store.records()).toHaveLength(1);

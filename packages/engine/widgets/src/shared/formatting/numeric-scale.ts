@@ -130,15 +130,16 @@ function messageScale(magnitude: number, english: boolean): NumericScale {
 }
 
 function byteScale(magnitude: number, unit: string): NumericScale {
-  const match = /^([KMGTPEZY]?)(Bytes|bytes|B|bits|bit|b)(\/s|ps)?$/.exec(unit);
-  if (!match) {
+  const match =
+    /^(?<prefix>[KMGTPEZY]?)(?<unitName>Bytes|bytes|B|bits|bit|b)(?<rate>\/s|ps)?$/.exec(unit);
+  if (!match?.groups) {
     return { ...scale(1, unit, 2), space: true };
   }
   const prefixes = ['', 'K', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y'];
-  const input = prefixes.indexOf(match[1]);
+  const input = prefixes.indexOf(match.groups.prefix ?? '');
   const exponent = magnitude === 0 ? 0 : Math.floor((Math.log2(magnitude) / 10) + input);
   const output = Math.max(0, Math.min(8, exponent));
-  const bit = ['bit', 'bits', 'b'].includes(match[2]);
+  const bit = ['bit', 'bits', 'b'].includes(match.groups.unitName ?? '');
   let suffix: string;
   if (output === 0) {
     suffix = bit ? 'bits' : 'Bytes';
@@ -146,7 +147,7 @@ function byteScale(magnitude: number, unit: string): NumericScale {
     suffix = `${prefixes[output]}${bit ? 'b' : 'B'}`;
   }
   return {
-    ...scale(1024 ** (output - input), `${suffix}${match[3] ? '/s' : ''}`, output === 0 ? 0 : 2),
+    ...scale(1024 ** (output - input), `${suffix}${match.groups.rate ? '/s' : ''}`, output === 0 ? 0 : 2),
     space: true,
   };
 }
@@ -171,9 +172,23 @@ const adaptive: Readonly<Record<string, AdaptiveSelector>> = {
 
 const EN_ADAPTIVE_FIXED = new Set(['compact-wan-0', 'compact-wan-1', 'compact-yi-1']);
 
+function fixedLocaleScale(
+  format: string,
+  magnitude: number,
+  english: boolean,
+): NumericScale | undefined {
+  if (!english) {
+    return fixedZh[format];
+  }
+  if (EN_ADAPTIVE_FIXED.has(format)) {
+    return enCompactScale(magnitude);
+  }
+  return fixedEn[format];
+}
+
 /** Select a scale independently from rendering text, so an axis can freeze it for every tick. */
 export function numericScale(
-  format: ValueFormat | undefined,
+  format: ValueFormat | null,
   magnitude: number,
   unit = '',
   mobile = false,
@@ -184,15 +199,9 @@ export function numericScale(
   }
   const activeLocale = currentWidgetLocale(locale);
   const english = isEnglishLocale(activeLocale);
-  if (english) {
-    if (EN_ADAPTIVE_FIXED.has(format)) {
-      return enCompactScale(magnitude);
-    }
-    if (fixedEn[format]) {
-      return fixedEn[format];
-    }
-  } else if (fixedZh[format]) {
-    return fixedZh[format];
+  const fixed = fixedLocaleScale(format, magnitude, english);
+  if (fixed) {
+    return fixed;
   }
   if (
     format === 'cny-adaptive-trimmed' ||

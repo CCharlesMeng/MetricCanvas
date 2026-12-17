@@ -88,18 +88,19 @@ async function main(args) {
     },
   });
   if (values.help) {
-    return console.log(usage);
+    process.stdout.write(`${usage}\n`);
+    return;
   }
   if (positionals.length !== 1) {
     throw new Error(usage);
   }
   const result = await optimizeSvgFile(positionals[0], values.output, values.precision);
-  console.log(JSON.stringify(result, null, 2));
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main(process.argv.slice(2)).catch((error) => {
-    console.error(error instanceof Error ? error.message : String(error));
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   });
 }

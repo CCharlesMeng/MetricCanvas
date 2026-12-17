@@ -64,13 +64,13 @@ for (const shadow of [false, true]) {
         await expect(popup).toHaveCount(1);
         await expect
           .poll(async (): Promise<boolean> => {
-            const panel = await popup.boundingBox();
+            const popupBox = await popup.boundingBox();
             return (
-              !!panel &&
-              panel.y >= 7 &&
-              panel.y + panel.height <= 473 &&
-              panel.x >= 7 &&
-              panel.x + panel.width <= 383
+              !!popupBox &&
+              popupBox.y >= 7 &&
+              popupBox.y + popupBox.height <= 473 &&
+              popupBox.x >= 7 &&
+              popupBox.x + popupBox.width <= 383
             );
           })
           .toBe(true);

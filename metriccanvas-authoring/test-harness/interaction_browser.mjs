@@ -50,7 +50,11 @@ const server = createServer(async (req, res) => {
   } else {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end(
-      '<!doctype html><meta charset="utf-8"><style>body{margin:24px}#app{max-width:1200px;margin:auto}</style><div id="app"></div><script src="/runtime.js"></script>',
+      [
+        '<!doctype html><meta charset="utf-8">',
+        '<style>body{margin:24px}#app{max-width:1200px;margin:auto}</style>',
+        '<div id="app"></div><script src="/runtime.js"></script>',
+      ].join(''),
     );
   }
 });
@@ -65,16 +69,24 @@ from test_interaction_editing import interaction_page,add_filter,link
 from metriccanvas_authoring.pages.editing.edit_page import document_sha256
 out=Path(sys.argv[1]);feed=out/'baselines';feed.mkdir(exist_ok=True);pages=out/'pages';pages.mkdir(exist_ok=True)
 def publish(token,doc):
- (feed/(token+'.json')).write_text(json.dumps({'ref':{'pageId':doc['id'],'revisionId':'r1','resourceId':'resource1'},'document':doc,'documentSha256':document_sha256(doc)}))
+ payload={'ref':{'pageId':doc['id'],'revisionId':'r1','resourceId':'resource1'},'document':doc,'documentSha256':document_sha256(doc)}
+ (feed/(token+'.json')).write_text(json.dumps(payload))
 async def main():
- config={'mcpServers':{'content':{'command':sys.executable,'args':['-m','metriccanvas_authoring.entrypoints.compat.content_server'],'env':{'PYTHONPATH':str(Path('metriccanvas-authoring/tool').resolve()),'METRICCANVAS_CONTENT_BASELINES_DIR':str(feed)}}}}
+ server_env={'PYTHONPATH':str(Path('metriccanvas-authoring/tool').resolve()),'METRICCANVAS_CONTENT_BASELINES_DIR':str(feed)}
+ config={'mcpServers':{'content':{'command':sys.executable,'args':['-m','metriccanvas_authoring.entrypoints.compat.content_server'],'env':server_env}}}
  async with Client(config) as c:
   for layout in ['report','dashboard']:
    baseline=interaction_page();baseline['id']='interactions-'+layout;baseline['layout']=layout;publish('trusted-interaction-source',baseline)
    result=await c.call_tool('edit_page',{'baseline_token':'trusted-interaction-source','request':{'operations':[add_filter(),link(dependsOn=['filter'])]}})
    assert result.structured_content['modelSummary']['status']=='changed',result.structured_content
-   doc=result.structured_content['artifactEnvelope']['artifact']['document'];(pages/(doc['id']+'.json')).write_text(json.dumps(doc,ensure_ascii=False));publish('edited-interaction-token',doc)
-   removed=await c.call_tool('edit_page',{'baseline_token':'edited-interaction-token','request':{'operations':[{'id':'unlink','type':'remove_table_link','componentId':'table','fieldId':'region'},{'id':'remove','type':'remove_dimension_filter','filterId':'region-filter','dependsOn':['unlink']}]}})
+   doc=result.structured_content['artifactEnvelope']['artifact']['document']
+   (pages/(doc['id']+'.json')).write_text(json.dumps(doc,ensure_ascii=False))
+   publish('edited-interaction-token',doc)
+   ops=[
+    {'id':'unlink','type':'remove_table_link','componentId':'table','fieldId':'region'},
+    {'id':'remove','type':'remove_dimension_filter','filterId':'region-filter','dependsOn':['unlink']},
+   ]
+   removed=await c.call_tool('edit_page',{'baseline_token':'edited-interaction-token','request':{'operations':ops}})
    assert removed.structured_content['artifactEnvelope']['artifact']['document']==baseline
    (out/('removed-'+layout+'.json')).write_text(json.dumps(baseline,ensure_ascii=False))
 asyncio.run(main())
@@ -102,8 +114,8 @@ try {
       ({ document, base }) => {
         window.runtime = MetricCanvas.mount('#app', {
           document,
-          initialSearch: 'context=' + encodeURIComponent('业务上下文'),
-          dataGateway: MetricCanvas.createDqeGateway({ endpoint: base + '/dqe' }),
+          initialSearch: `context=${encodeURIComponent('业务上下文')}`,
+          dataGateway: MetricCanvas.createDqeGateway({ endpoint: `${base}/dqe` }),
         });
       },
       { document, base },
@@ -147,8 +159,8 @@ try {
       ({ document, base }) => {
         window.runtime = MetricCanvas.mount('#app', {
           document,
-          initialSearch: 'context=' + encodeURIComponent('业务上下文'),
-          dataGateway: MetricCanvas.createDqeGateway({ endpoint: base + '/dqe' }),
+          initialSearch: `context=${encodeURIComponent('业务上下文')}`,
+          dataGateway: MetricCanvas.createDqeGateway({ endpoint: `${base}/dqe` }),
         });
       },
       { document: removed, base },
@@ -159,8 +171,8 @@ try {
     await page.close();
   }
   assert.deepEqual(errors, []);
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       ok: true,
       layouts: 2,
       filterQueryAndClear: true,
@@ -168,7 +180,7 @@ try {
       actualNavigations: navigations,
       removedInteraction: true,
       errors,
-    }),
+    })}\n`,
   );
 } finally {
   if (browser) {

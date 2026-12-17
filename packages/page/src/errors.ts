@@ -38,7 +38,7 @@ export interface TypedError {
   /** 期望的类型、结构或格式说明 */
   expected?: string;
   /** 允许的离散枚举值或合法判别键集合 */
-  allowedValues?: readonly (string | number | boolean)[];
+  allowedValues?: ReadonlyArray<string | number | boolean>;
   /** 面向 AI / 维护者的确定性自愈提示 */
   hint?: string;
   /** 跨节点冲突关联路径（如表格列与数据源 ordering / filterBindings 冲突的另一端） */

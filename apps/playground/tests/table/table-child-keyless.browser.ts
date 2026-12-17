@@ -24,7 +24,9 @@ function counts(book: InstanceType<typeof ExcelJS.Workbook>): number[] {
     }
     if (row.getCell(1).value !== null) {
       result[0]++;
-    } else if (typeof row.getCell(3).value === 'number') {
+      return;
+    }
+    if (typeof row.getCell(3).value === 'number') {
       result[1]++;
     }
   });

@@ -221,7 +221,11 @@ function metricRowActionErrors(
         path: `${targetPath}/componentId`,
         message: 'selectTab 必须引用当前页的 Tab 容器',
       });
-    } else if (!target.props.tabs.some((tab): boolean => tab.id === tabId)) {
+    }
+    if (
+      target?.type === 'tabContainer' &&
+      !target.props.tabs.some((tab): boolean => tab.id === tabId)
+    ) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `${targetPath}/tabId`,

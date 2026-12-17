@@ -150,16 +150,18 @@ export function conditionTestTypeError(test: ConditionTest, value: ConditionValu
   return scalarTestTypeError(test, value);
 }
 
+function testLiterals(test: ConditionTest): readonly unknown[] {
+  if ('values' in test) {
+    return test.values;
+  }
+  return 'value' in test ? [test.value] : [];
+}
+
 function scalarTestTypeError(test: ConditionTest, value: NonNullable<ConditionValue>): boolean {
   if (Array.isArray(value)) {
     return true;
   }
-  let literals: readonly unknown[] = [];
-  if ('values' in test) {
-    literals = test.values;
-  } else if ('value' in test) {
-    literals = [test.value];
-  }
+  const literals = testLiterals(test);
   return literals.some((item): boolean => typeof item !== typeof value);
 }
 

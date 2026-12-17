@@ -72,6 +72,8 @@ function rowContractError(issue: RowContractIssue, rowsPath: string): TypedError
       return fail(rowsPath, '数据行必须是数组');
     case 'ROW_NOT_OBJECT':
       return fail(`${rowsPath}/${issue.rowIndex}`, '数据行必须是对象');
+    default:
+      break;
   }
   const fieldPath = `${rowsPath}/${issue.rowIndex}/${escapePointer(issue.fieldId)}`;
   switch (issue.code) {
@@ -118,18 +120,20 @@ function rowContractError(issue: RowContractIssue, rowsPath: string): TypedError
         `${fieldPath}/${issue.itemIndex}/${escapePointer(issue.itemFieldId)}`,
         `嵌套明细项字段 ${issue.itemFieldId} 的值不符合类型 ${issue.expectedType}`,
       );
+    default: {
+      const exhaustive: never = issue;
+      throw new Error(`未处理的行契约问题: ${String(exhaustive)}`);
+    }
   }
 }
 
 function queryTimePeriod(filter: unknown): string | undefined {
   const time =
     typeof filter === 'object' && filter !== null && 'time' in filter ? filter.time : undefined;
-  return typeof time === 'object' &&
-    time !== null &&
-    'period' in time &&
-    typeof time.period === 'string'
-    ? time.period
-    : undefined;
+  if (typeof time !== 'object' || time === null || !('period' in time)) {
+    return undefined;
+  }
+  return typeof time.period === 'string' ? time.period : undefined;
 }
 
 interface QueryMappingContext {
@@ -291,11 +295,15 @@ function checkMappedFieldOutputRole(
         `queryField ${definition.queryField} 不在 DQE 输出字段中`,
       ),
     );
-  } else if (definition.role === 'detail') {
+    return;
+  }
+  if (definition.role === 'detail') {
     if (definition.type === 'recordList') {
       checkItemMappings(ctx.sourcePath, definition, fieldId, ctx.errors);
     }
-  } else if (
+    return;
+  }
+  if (
     ctx.dimensions.includes(definition.queryField) &&
     definition.role !== 'dimension' &&
     !isNumericMeasure(definition)
@@ -307,7 +315,9 @@ function checkMappedFieldOutputRole(
         `DQE 维度 ${definition.queryField} 的 role 必须为 dimension`,
       ),
     );
-  } else if (ctx.metrics.includes(definition.queryField) && definition.role !== 'measure') {
+    return;
+  }
+  if (ctx.metrics.includes(definition.queryField) && definition.role !== 'measure') {
     ctx.errors.push(
       typedError(
         'QUERY_MAPPING_ERROR',
@@ -344,6 +354,12 @@ function checkItemMappings(
   }
 }
 
+function isScalarFilterBindingTarget(
+  target: string,
+): target is 'timePoint' | 'boolean' | 'numberRange' {
+  return target === 'timePoint' || target === 'boolean' || target === 'numberRange';
+}
+
 function checkFilterBinding(
   sourcePath: string,
   filterId: string,
@@ -355,31 +371,33 @@ function checkFilterBinding(
   const path = `${sourcePath}/source/query/filterBindings/${escapePointer(filterId)}`;
   if (filter === undefined) {
     errors.push(typedError('FILTER_BINDING_ERROR', path, `筛选绑定引用了未知筛选器:${filterId}`));
-  } else if (
-    binding.target === 'time' &&
-    (binding.window ? filter.type !== 'timePoint' : filter.type !== 'timeRange')
-  ) {
-    errors.push(
-      typedError(
-        'FILTER_BINDING_ERROR',
-        path,
-        binding.window
-          ? `time 窗口目标必须绑定 timePoint 筛选器:${filterId}`
-          : `time 目标必须绑定 timeRange 筛选器:${filterId}`,
-      ),
-    );
-  } else if (binding.target === 'dimension' && filter.type !== 'dimension') {
-    errors.push(
-      typedError('FILTER_BINDING_ERROR', path, `dimension 目标必须绑定维度筛选器:${filterId}`),
-    );
-  } else if (binding.target === 'dimension' && filter.type === 'dimension') {
+    return;
+  }
+  if (binding.target === 'time') {
+    if (binding.window ? filter.type !== 'timePoint' : filter.type !== 'timeRange') {
+      errors.push(
+        typedError(
+          'FILTER_BINDING_ERROR',
+          path,
+          binding.window
+            ? `time 窗口目标必须绑定 timePoint 筛选器:${filterId}`
+            : `time 目标必须绑定 timeRange 筛选器:${filterId}`,
+        ),
+      );
+    }
+    return;
+  }
+  if (binding.target === 'dimension') {
+    if (filter.type !== 'dimension') {
+      errors.push(
+        typedError('FILTER_BINDING_ERROR', path, `dimension 目标必须绑定维度筛选器:${filterId}`),
+      );
+      return;
+    }
     errors.push(...levelBindingErrors(binding, filter, path));
-  } else if (
-    (binding.target === 'timePoint' ||
-      binding.target === 'boolean' ||
-      binding.target === 'numberRange') &&
-    filter.type !== binding.target
-  ) {
+    return;
+  }
+  if (isScalarFilterBindingTarget(binding.target) && filter.type !== binding.target) {
     // 目标名即筛选器类型:绑错类型的筛选器,取值形状对不上谓词形状。
     errors.push(
       typedError(

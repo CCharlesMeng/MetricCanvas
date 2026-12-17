@@ -77,63 +77,67 @@ describe('flow-report-components', (): void => {
     }>;
   }
 
+  function flowComponentsDataSources(): Record<string, unknown> {
+    return {
+      trend: {
+        fields: {
+          month: { type: 'string', role: 'dimension' },
+          coreActual: { type: 'number', role: 'measure', nullable: true },
+          communicationActual: { type: 'number', role: 'measure', nullable: true },
+          coreForecast: { type: 'number', role: 'measure', nullable: true },
+          communicationForecast: { type: 'number', role: 'measure', nullable: true },
+        },
+        source: {
+          type: 'inline',
+          rows: [
+            {
+              month: '1月',
+              coreActual: 800,
+              communicationActual: 300,
+              coreForecast: null,
+              communicationForecast: null,
+            },
+            {
+              month: '3月',
+              coreActual: null,
+              communicationActual: null,
+              coreForecast: 840,
+              communicationForecast: 320,
+            },
+          ],
+        },
+      },
+      ranking: {
+        fields: {
+          customer: { type: 'string', role: 'dimension' },
+          customerType: { type: 'string', role: 'dimension', nullable: true },
+          customerLevel: { type: 'string', role: 'dimension', nullable: true },
+          revenue: { type: 'number', role: 'measure' },
+          change: { type: 'number', role: 'measure' },
+          description: { type: 'string', role: 'dimension' },
+        },
+        source: {
+          type: 'inline',
+          rows: [
+            {
+              customer: '客户B',
+              customerType: 'SMB',
+              customerLevel: '卓越',
+              revenue: 2_000_000,
+              change: 12.5,
+              description: '云通信流水增长',
+            },
+          ],
+        },
+      },
+    };
+  }
+
   function flowComponentsPage(): FlowComponentsFixture {
     return {
       schemaVersion: '6.5',
       id: 'flow-components-contract',
-      dataSources: {
-        trend: {
-          fields: {
-            month: { type: 'string', role: 'dimension' },
-            coreActual: { type: 'number', role: 'measure', nullable: true },
-            communicationActual: { type: 'number', role: 'measure', nullable: true },
-            coreForecast: { type: 'number', role: 'measure', nullable: true },
-            communicationForecast: { type: 'number', role: 'measure', nullable: true },
-          },
-          source: {
-            type: 'inline',
-            rows: [
-              {
-                month: '1月',
-                coreActual: 800,
-                communicationActual: 300,
-                coreForecast: null,
-                communicationForecast: null,
-              },
-              {
-                month: '3月',
-                coreActual: null,
-                communicationActual: null,
-                coreForecast: 840,
-                communicationForecast: 320,
-              },
-            ],
-          },
-        },
-        ranking: {
-          fields: {
-            customer: { type: 'string', role: 'dimension' },
-            customerType: { type: 'string', role: 'dimension', nullable: true },
-            customerLevel: { type: 'string', role: 'dimension', nullable: true },
-            revenue: { type: 'number', role: 'measure' },
-            change: { type: 'number', role: 'measure' },
-            description: { type: 'string', role: 'dimension' },
-          },
-          source: {
-            type: 'inline',
-            rows: [
-              {
-                customer: '客户B',
-                customerType: 'SMB',
-                customerLevel: '卓越',
-                revenue: 2_000_000,
-                change: 12.5,
-                description: '云通信流水增长',
-              },
-            ],
-          },
-        },
-      },
+      dataSources: flowComponentsDataSources(),
       sections: [
         {
           id: 'flow',

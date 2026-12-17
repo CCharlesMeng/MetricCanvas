@@ -103,6 +103,16 @@ interface KeyBatch {
   size: number;
 }
 
+function appendSearchRows(target: Row[], items: readonly Row[]): void {
+  if (items.length <= 1000) {
+    target.push(...items);
+    return;
+  }
+  for (let index = 0; index < items.length; index += 1000) {
+    target.push(...items.slice(index, index + 1000));
+  }
+}
+
 async function rowsForKeys(
   input: BoundSearchRead,
   query: EffectiveQuery,
@@ -130,9 +140,7 @@ async function rowsForKeys(
     if (found.some((row): boolean => !scope.has(searchKey(row[key])))) {
       return searchFailure('跨槽搜索关联编号超出本批查询范围', 'DQE_ROW_CONTRACT_ERROR');
     }
-    for (const row of found) {
-      rows.push(row);
-    }
+    appendSearchRows(rows, found);
   }
   return rows;
 }

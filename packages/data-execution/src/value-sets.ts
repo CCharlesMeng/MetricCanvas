@@ -26,7 +26,7 @@ function arrayMembershipSet(list: ReadonlyArray<string | number>): ReadonlySet<s
 
 /** Check membership in a host-registered or derived named value set. Returns undefined when unavailable or on error. */
 export function lookupValueSetMembership(
-  sets: ValueSets | undefined,
+  sets: ValueSets | null,
   id: string,
   value: unknown,
 ): boolean | undefined {
@@ -72,11 +72,11 @@ function isFoldingSummaryRow(
 
 /** Filter rows against active dataSource.rowFilter rules; missing sets fall back to keeping original rows. */
 export function filterDataSourceRows(
-  source: DataSource | undefined,
+  source: DataSource | null,
   rows: readonly Row[],
-  sets: ValueSets | undefined,
+  sets?: ValueSets,
 ): Row[] {
-  const rules = dataSourceRowFilter(source);
+  const rules = dataSourceRowFilter(source ?? undefined);
   if (!source || !rules || !sets) {
     return [...rows];
   }
@@ -97,14 +97,14 @@ export function filterDataSourceRows(
 
 /** Filter a ready snapshot by dataSource.rowFilter while keeping totalCount and cell fallbacks consistent. */
 export function filterDataSourceSnapshot(
-  source: DataSource | undefined,
+  source: DataSource | null,
   snapshot: DataSnapshot,
-  sets: ValueSets | undefined,
+  sets?: ValueSets,
 ): DataSnapshot {
   if (snapshot.status !== 'ready') {
     return snapshot;
   }
-  const rules = dataSourceRowFilter(source);
+  const rules = dataSourceRowFilter(source ?? undefined);
   if (!rules || !sets || !rules.some((rule): boolean => Object.hasOwn(sets, rule.in))) {
     return snapshot;
   }
@@ -122,7 +122,7 @@ export function filterDataSourceSnapshot(
 }
 
 /** Copy static value arrays while preserving pure predicate functions for deferred export reads. */
-export function cloneValueSets(sets: ValueSets | undefined): ValueSets | undefined {
+export function cloneValueSets(sets?: ValueSets): ValueSets | undefined {
   if (!sets) {
     return undefined;
   }
@@ -154,7 +154,7 @@ function collectSnapshotScalarValues(
 
 /** Freeze value sets (evaluating predicate functions against current snapshot values) so export stays deterministic. */
 export function freezeValueSets(
-  sets: ValueSets | undefined,
+  sets: ValueSets | null,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): ValueSets | undefined {
   if (!sets) {

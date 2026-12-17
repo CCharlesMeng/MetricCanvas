@@ -68,9 +68,10 @@ export function nodeProperty(node, ctx) {
 
 function constant(node, ctx) {
   const declaration = ctx.checker.getSymbolAtLocation(node)?.valueDeclaration;
+  if (!declaration || !ts.isVariableDeclaration(declaration)) {
+    return undefined;
+  }
   if (
-    declaration &&
-    ts.isVariableDeclaration(declaration) &&
     declaration.parent.flags & ts.NodeFlags.Const &&
     declaration.getSourceFile() === node.getSourceFile() &&
     declaration.end < node.pos
@@ -160,6 +161,14 @@ function sink(api) {
   return undefined;
 }
 
+function isValidOutputBudget(item) {
+  if (!ts.isPropertyAssignment(item) || !ts.isNumericLiteral(item.initializer)) {
+    return false;
+  }
+  const limit = Number(item.initializer.text);
+  return Number.isSafeInteger(limit) && limit > 0;
+}
+
 function budget(options) {
   if (!options) {
     return 'default';
@@ -172,12 +181,7 @@ function budget(options) {
       return 'options';
     }
     if (item.name.text === 'maxOutputLength') {
-      return ts.isPropertyAssignment(item) &&
-        ts.isNumericLiteral(item.initializer) &&
-        Number.isSafeInteger(Number(item.initializer.text)) &&
-        Number(item.initializer.text) > 0
-        ? undefined
-        : 'options';
+      return isValidOutputBudget(item) ? undefined : 'options';
     }
   }
   return 'default';

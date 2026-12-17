@@ -60,7 +60,7 @@ export function standardIocRegionFilter(): DimensionFilterDeclaration {
 
 /** Standard IOC period filter injected by `type: "periodFilter"` in `iocHeader.components`. */
 export function standardIocPeriodFilter(
-  props?: Extract<IocHeaderControl, { type: 'periodFilter' }>['props'],
+  props?: NonNullable<Extract<IocHeaderControl, { type: 'periodFilter' }>['props']>,
 ): TimeRangeFilterDeclaration {
   return {
     id: IOC_PERIOD_FILTER_ID,
@@ -80,7 +80,7 @@ export function standardIocPeriodFilter(
 
 /** Standard IOC key-office filter injected by `type: "keyOfficeFilter"` in `iocHeader.components`. */
 export function standardIocKeyOfficeFilter(
-  props?: Extract<IocHeaderControl, { type: 'keyOfficeFilter' }>['props'],
+  props?: NonNullable<Extract<IocHeaderControl, { type: 'keyOfficeFilter' }>['props']>,
 ): BooleanFilterDeclaration {
   return {
     id: IOC_KEY_OFFICE_CANONICAL_ID,

@@ -20,8 +20,8 @@ export type {
  * 拿到的是不可信页面文档,通过 @metriccanvas/page 校验后才可视为 Page(ADR-0007)。
  */
 export interface PageRepository {
-  load(pageId: string): Promise<unknown>;
+  load: (pageId: string) => Promise<unknown>;
   /** 已知页面清单(索引页/路由用),字段从原始页面文档尽力提取 */
-  list(): Promise<Array<{ id: string; title: string; description?: string }>>;
+  list: () => Promise<Array<{ id: string; title: string; description?: string }>>;
 }
 export type { MetricDefinition, MetricDefinitionsGateway } from '@metriccanvas/data-execution';

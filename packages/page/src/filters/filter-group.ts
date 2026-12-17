@@ -60,6 +60,19 @@ function isIndependentDimension(
   return !FILTER_GROUP_FORBIDDEN_KEYS.some((key): boolean => key in filter);
 }
 
+function isInvalidCandidateFilterGroup(
+  control: FilterGroupComponent['props'],
+  declaration?: FilterDeclaration,
+): boolean {
+  if (control.options) {
+    return false;
+  }
+  if (declaration?.type !== 'dimension' || !declaration.candidates) {
+    return true;
+  }
+  return control.display !== 'select';
+}
+
 /** Placement owns the control; query filterBindings alone own the affected sources. */
 export function filterGroupErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
@@ -76,15 +89,10 @@ export function filterGroupErrors(page: Page): TypedError[] {
       error(path, '筛选按钮组只用于 Dashboard 正文或组合卡');
     }
     const declaration = page.filters?.find((filter): boolean => filter.id === control.filterId);
-    if (!control.options) {
-      if (
-        declaration?.type !== 'dimension' ||
-        !declaration.candidates ||
-        control.display !== 'select'
-      ) {
-        error(location, '数据源候选控件必须使用 select 并引用声明 candidates 的维度筛选器');
-      }
-    } else if (!isIndependentDimension(declaration) || declaration.candidates) {
+    if (isInvalidCandidateFilterGroup(control, declaration)) {
+      error(location, '数据源候选控件必须使用 select 并引用声明 candidates 的维度筛选器');
+    }
+    if (control.options && (!isIndependentDimension(declaration) || declaration.candidates)) {
       const conflicts = conflictingFixedFilterKeys(declaration);
       const conflictSuffix = conflicts.length > 0 ? `（冲突字段：${conflicts.join(', ')}）` : '';
       error(

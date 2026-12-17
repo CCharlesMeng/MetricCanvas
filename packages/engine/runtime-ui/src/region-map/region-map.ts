@@ -64,6 +64,13 @@ export function regionMapSelection(
   return undefined;
 }
 
+function matchesExpectedParent(node: FilterCandidate, parent?: { value: unknown }): boolean {
+  if (!parent) {
+    return true;
+  }
+  return typeof parent.value === 'string' && node.parent?.value === parent.value;
+}
+
 export function regionMapCandidate(
   snapshot: DimensionValuesSnapshot,
   level: IocOrganizationLevel,
@@ -76,10 +83,7 @@ export function regionMapCandidate(
   const node = snapshot.candidates.find(
     (candidate): boolean => candidate.level === level && candidate.value === value && !candidate.disabled,
   );
-  if (
-    !node ||
-    (parent && (typeof parent.value !== 'string' || node.parent?.value !== parent.value))
-  ) {
+  if (!node || !matchesExpectedParent(node, parent)) {
     return undefined;
   }
   return node;

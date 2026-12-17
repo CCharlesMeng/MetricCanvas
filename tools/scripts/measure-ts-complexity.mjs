@@ -141,12 +141,12 @@ export function measureFiles(files) {
 
 function main(files) {
   if (!files.length || files.includes('--help')) {
-    console.log(
-      'Usage: node tools/scripts/measure-ts-complexity.mjs <file.ts> [...]\nPrints JSON measurements; this command does not enforce a threshold.',
+    process.stdout.write(
+      'Usage: node tools/scripts/measure-ts-complexity.mjs <file.ts> [...]\nPrints JSON measurements; this command does not enforce a threshold.\n',
     );
     return files.length ? 0 : 1;
   }
-  console.log(JSON.stringify(measureFiles(files), null, 2));
+  process.stdout.write(`${JSON.stringify(measureFiles(files), null, 2)}\n`);
   return 0;
 }
 
@@ -154,7 +154,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (error) {
-    console.error(error.message);
+    process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;
   }
 }

@@ -131,6 +131,7 @@ export function createRegionMapFixture(
       if (focus && request.level === 'region-dept') {
         return departmentViewports[request.basemap][request.value];
       }
+      return undefined;
     },
   };
   return {

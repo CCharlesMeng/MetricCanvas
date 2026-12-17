@@ -28,7 +28,7 @@
     targetPageId: string;
   }
 
-  let {
+  const {
     draft,
     locator,
     busy = false,
@@ -168,7 +168,7 @@
 {#if columns.length > 0}
   <div class="col-editor">
     <div class="col-list" role="listbox" aria-label="表格列列表">
-      {#each columns as col, idx (col.indices.join('-'))}
+      {#each columns.entries() as [idx, col] (col.indices.join('-'))}
         <div
           class="col-row"
           class:active={activeCol && activeCol.indices.join('-') === col.indices.join('-')}

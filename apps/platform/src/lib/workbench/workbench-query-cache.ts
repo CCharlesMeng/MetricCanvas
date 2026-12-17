@@ -17,7 +17,7 @@ export interface WorkbenchQueryCacheOptions {
 
 export type CachedWorkbenchGateway<T extends DataGateway> = Omit<T, 'fetchData'> & {
   fetchData: DataGateway['fetchData'];
-  clear(): void;
+  clear: () => void;
 };
 
 interface CacheEntry {
@@ -27,8 +27,8 @@ interface CacheEntry {
 
 function buildQueryCacheKey(
   query: Parameters<DataGateway['fetchData']>[0],
-  diagnosticContext: QueryDiagnosticContext | undefined,
-  scopeKey: (() => unknown) | undefined,
+  diagnosticContext?: QueryDiagnosticContext,
+  scopeKey?: () => unknown,
 ): string {
   return canonicalizeJson({
     scope: scopeKey ? (scopeKey() ?? null) : null,

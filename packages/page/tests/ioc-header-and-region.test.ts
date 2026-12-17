@@ -1006,7 +1006,7 @@ describe('ioc-region-policy', (): void => {
         isUnrestrictedIocRegion(iocPage, 'region', { type: 'boolean', values: ['全球'] }),
       ).toBe(false);
       expect(
-        isUnrestrictedIocRegion(undefined, 'region', { type: 'dimension', values: ['全球'] }),
+        isUnrestrictedIocRegion(null, 'region', { type: 'dimension', values: ['全球'] }),
       ).toBe(false);
     });
   });

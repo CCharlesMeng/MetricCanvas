@@ -49,6 +49,16 @@ function validateUnitPresets(filter: NumberRangeFilter, path: string, fail: Fail
   }
 }
 
+function isInvalidDefaultNumberRange(filter: NumberRangeFilter): boolean {
+  if (!filter.default) {
+    return false;
+  }
+  if (!filter.constraints && !filter.units && !filter.presets) {
+    return false;
+  }
+  return Boolean(numberRangeIssue(filter, filter.default));
+}
+
 function validateNumberRangeFilter(
   filter: NumberRangeFilter,
   index: number,
@@ -63,11 +73,7 @@ function validateNumberRangeFilter(
   ) {
     fail(`${path}/constraints`, '范围约束上下限顺序不合法');
   }
-  if (
-    (filter.constraints || filter.units || filter.presets) &&
-    filter.default &&
-    numberRangeIssue(filter, filter.default)
-  ) {
+  if (isInvalidDefaultNumberRange(filter)) {
     fail(`${path}/default`, '默认范围不符合约束');
   }
   if (filter.units) {

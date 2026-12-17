@@ -49,7 +49,7 @@ interface SharedStateResult {
   sizeAfterDispose: number;
 }
 
-const document: unknown = JSON.parse(
+const cleanupPageDocument: unknown = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/navigation/navigation-url-input-cleanup.json',
@@ -71,9 +71,9 @@ async function open(page: Page, mode: string, url: string, adapter = 'default'):
     .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
     .toBe(true);
   await page.evaluate(
-    async ({ document, mode, url, adapter }): Promise<void> => {
+    async ({ pageDoc, targetMode, targetUrl, adapterKind }): Promise<void> => {
       window.runtime.destroy();
-      history.replaceState({ navigationId: 7, custom: 'retained' }, '', url);
+      history.replaceState({ navigationId: 7, custom: 'retained' }, '', targetUrl);
       window.cleanupProbe = { replacements: 0, searches: [], events: [] };
       const replace = history.replaceState.bind(history);
       history.replaceState = (state: unknown, title, href): void => {
@@ -82,30 +82,36 @@ async function open(page: Page, mode: string, url: string, adapter = 'default'):
       };
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') =
-        mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
-      let navigation: { replaceSearch: (search: string) => void | Promise<void> } | undefined;
-      if (adapter === 'custom') {
-        navigation = {
-          replaceSearch(search: string): void {
-            window.cleanupProbe.searches.push(search);
-          },
-        };
-      } else if (adapter === 'failure') {
-        navigation = {
-          replaceSearch: async (): Promise<never> => {
-            throw Error('host rejected URL update');
-          },
-        };
-      }
+        targetMode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
+      const buildNavigation = (
+        kind: string,
+      ): { replaceSearch: (search: string) => void | Promise<void> } | undefined => {
+        if (kind === 'custom') {
+          return {
+            replaceSearch(search: string): void {
+              window.cleanupProbe.searches.push(search);
+            },
+          };
+        }
+        if (kind === 'failure') {
+          return {
+            replaceSearch: async (): Promise<never> => {
+              throw Error('host rejected URL update');
+            },
+          };
+        }
+        return undefined;
+      };
+      const navigation = buildNavigation(adapterKind);
       window.runtime = api.mount('#dashboard', {
-        document,
+        document: pageDoc,
         navigation,
         onEvent(event: RuntimeEvent): void {
           window.cleanupProbe.events.push(event.type);
         },
       });
     },
-    { document, mode, url, adapter },
+    { pageDoc: cleanupPageDocument, targetMode: mode, targetUrl: url, adapterKind: adapter },
   );
 }
 
@@ -159,12 +165,15 @@ for (const mode of ['esm', 'classic']) {
     );
     await expect(page.getByText('inner', { exact: true })).toBeVisible();
     const url = new URL(page.url());
-    expect(url.search).toBe('?tenant=t&account=outer&extra=x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
-    expect(url.hash).toBe('#!/detail?account=inner&active=true&view=detail&extra=y#section'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(url.search).toBe('?tenant=t&account=outer&extra=x');
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(url.hash).toBe('#!/detail?account=inner&active=true&view=detail&extra=y#section');
     await page.getByRole('tab', { name: '概况', exact: true }).click();
     await expect.poll((): string => new URL(page.url()).hash).toContain('tab.views=overview');
     expect(new URL(page.url()).search).toBe('?tenant=t');
-    expect(new URL(page.url()).hash).toContain('extra=y'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+    // floor-allow: 用户确认移除严格模式（2026-12-14）
+    expect(new URL(page.url()).hash).toContain('extra=y');
   });
 }
 
@@ -174,16 +183,22 @@ test('custom host adapter owns writing; a full update without it restores the br
   await open(page, 'esm', '/examples/inline.html?account=A&tenant=t&unused=x', 'custom');
   await expect(page.getByText('A', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: '明细', exact: true }).click();
+  // floor-allow: 用户确认移除严格模式（2026-12-14）
   expect(await page.evaluate((): string[] => window.cleanupProbe.searches)).toEqual([
     'account=A&tenant=t&unused=x&tab.views=detail',
-  ]); // floor-allow: 用户确认移除严格模式（2026-12-14）
+  ]);
   expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
   expect(await page.evaluate((): number => window.cleanupProbe.replacements)).toBe(0);
-  await page.evaluate((document): void => window.runtime.update({ document }), document);
+  await page.evaluate(
+    ({ pageDoc }): void => window.runtime.update({ document: pageDoc }),
+    { pageDoc: cleanupPageDocument },
+  );
   await page.getByRole('tab', { name: '概况', exact: true }).click();
-  await expect(page).toHaveURL(/tab\.views=overview/); // floor-allow: 用户确认移除严格模式（2026-12-14）
+  // floor-allow: 用户确认移除严格模式（2026-12-14）
+  await expect(page).toHaveURL(/tab\.views=overview/);
   expect(new URL(page.url()).searchParams.get('tenant')).toBe('t');
-  expect(new URL(page.url()).searchParams.get('unused')).toBe('x'); // floor-allow: 用户确认移除严格模式（2026-12-14）
+  // floor-allow: 用户确认移除严格模式（2026-12-14）
+  expect(new URL(page.url()).searchParams.get('unused')).toBe('x');
   expect(await page.evaluate((): number => window.cleanupProbe.replacements)).toBe(1);
 });
 
@@ -258,7 +273,7 @@ test('cross-page update into finalization + key-national-only page with inline n
       | { output_dims?: string[]; output_metrics?: string[] }
       | undefined;
     if (item?.output_dims?.includes('名称')) {
-      return route.fulfill({
+      await route.fulfill({
         json: {
           retCode: 'CBC.0000',
           results: [
@@ -273,6 +288,7 @@ test('cross-page update into finalization + key-national-only page with inline n
           ],
         },
       });
+      return;
     }
     const row: Record<string, string | number> = {};
     for (const dim of item?.output_dims ?? []) {
@@ -291,7 +307,7 @@ test('cross-page update into finalization + key-national-only page with inline n
     .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
     .toBe(true);
   await page.evaluate(
-    async ({ pageA }): Promise<void> => {
+    async ({ firstPage }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') = await import(moduleURL);
@@ -365,7 +381,7 @@ test('cross-page update into finalization + key-national-only page with inline n
         __testReadyPages: string[];
       };
       host.__testGateway = gateway;
-      host.__testDoc = pageA;
+      host.__testDoc = firstPage;
       host.__testUpdates = 0;
       host.__testLatestNavTag = 0;
       host.__testReadyPages = [];
@@ -395,7 +411,7 @@ test('cross-page update into finalization + key-national-only page with inline n
       };
 
       window.runtime = api.mount('#dashboard', {
-        document: pageA,
+        document: firstPage,
         dataGateway: gateway,
         initialSearch: location.search,
         navigation: host.__testMakeNav(),
@@ -406,7 +422,7 @@ test('cross-page update into finalization + key-national-only page with inline n
         },
       });
     },
-    { pageA },
+    { firstPage: pageA },
   );
 
   await expect
@@ -423,7 +439,7 @@ test('cross-page update into finalization + key-national-only page with inline n
   executeSucceeded = 0;
   executeAborted = 0;
   await page.evaluate(
-    ({ pageB }): void => {
+    ({ secondPage }): void => {
       const host = window as unknown as {
         __testGateway: unknown;
         __testDoc: unknown;
@@ -431,14 +447,14 @@ test('cross-page update into finalization + key-national-only page with inline n
         __testUpdates: number;
       };
       host.__testUpdates = 0;
-      host.__testDoc = pageB;
+      host.__testDoc = secondPage;
       history.replaceState(
         history.state,
         '',
         `${location.pathname}?mtime=month:2026-11&region-dept=%E5%85%A8%E7%90%83`,
       );
       window.runtime.update({
-        document: pageB,
+        document: secondPage,
         dataGateway: host.__testGateway as Parameters<
           typeof window.runtime.update
         >[0]['dataGateway'],
@@ -446,7 +462,7 @@ test('cross-page update into finalization + key-national-only page with inline n
         navigation: host.__testMakeNav(),
       });
     },
-    { pageB },
+    { secondPage: pageB },
   );
 
   await expect
@@ -515,7 +531,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       | { output_dims?: string[]; output_metrics?: string[] }
       | undefined;
     if (item?.output_dims?.includes('名称')) {
-      return route.fulfill({
+      await route.fulfill({
         json: {
           retCode: 'CBC.0000',
           results: [
@@ -530,6 +546,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
           ],
         },
       });
+      return;
     }
     const row: Record<string, string | number> = {};
     for (const dim of item?.output_dims ?? []) {
@@ -548,7 +565,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
     .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
     .toBe(true);
   await page.evaluate(
-    async ({ pageA }): Promise<void> => {
+    async ({ firstPage }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') = await import(moduleURL);
@@ -604,12 +621,12 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       const state = {
         api,
         gateway,
-        activeDoc: pageA as unknown,
+        activeDoc: firstPage as unknown,
         replaceCalls: 0,
         dualRouterEchoes: 0,
         page1Events: [] as string[],
         page2Events: [] as string[],
-        makeNav: (): { replaceSearch(search: string): void } => ({
+        makeNav: (): { replaceSearch: (search: string) => void } => ({
           replaceSearch(search: string): void {
             state.replaceCalls++;
             const nextUrl = `${location.pathname}${search ? `?${search}` : ''}`;
@@ -633,7 +650,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       (window as unknown as { __dualRouter: typeof state }).__dualRouter = state;
 
       window.runtime = api.mount('#dashboard', {
-        document: pageA,
+        document: firstPage,
         dataGateway: gateway,
         initialSearch: '',
         navigation: state.makeNav(),
@@ -646,7 +663,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         },
       });
     },
-    { pageA },
+    { firstPage: pageA },
   );
 
   await expect
@@ -666,7 +683,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   executeSucceeded = 0;
   executeAborted = 0;
   await page.evaluate(
-    ({ pageB }): void => {
+    ({ secondPage }): void => {
       const state = (
         window as unknown as {
           __dualRouter: {
@@ -682,10 +699,10 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       ).__dualRouter;
       state.replaceCalls = 0;
       state.dualRouterEchoes = 0;
-      state.activeDoc = pageB;
+      state.activeDoc = secondPage;
       history.pushState(null, '', location.pathname);
       const input = {
-        document: pageB,
+        document: secondPage,
         dataGateway: state.gateway,
         initialSearch: '',
         navigation: state.makeNav(),
@@ -712,7 +729,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         });
       });
     },
-    { pageB },
+    { secondPage: pageB },
   );
 
   await expect
@@ -728,7 +745,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   await expect.poll((): number => executeSucceeded).toBeGreaterThanOrEqual(5);
 
   const afterSwitch = await page.evaluate(
-    ({ pageB }): DualRouterResult => {
+    ({ secondPage }): DualRouterResult => {
       const state = (
         window as unknown as {
           __dualRouter: {
@@ -743,16 +760,16 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         replaceCalls: state.replaceCalls,
         dualRouterEchoes: state.dualRouterEchoes,
         page2Events: state.page2Events,
-        watchedHasRegionDept: state.api.pageWatchedURLKeys(pageB).includes('region-dept'),
-        sameWithExternal: state.api.samePageURLInputs(pageB, '', '?hostDrawer=open&trace=42'),
+        watchedHasRegionDept: state.api.pageWatchedURLKeys(secondPage).includes('region-dept'),
+        sameWithExternal: state.api.samePageURLInputs(secondPage, '', '?hostDrawer=open&trace=42'),
         diffWithFilter: state.api.samePageURLInputs(
-          pageB,
+          secondPage,
           '',
           '?region-dept=%E6%AC%A7%E6%B4%B2%E5%9C%B0%E5%8C%BA%E9%83%A8',
         ),
       };
     },
-    { pageB },
+    { secondPage: pageB },
   );
   expect(afterSwitch.replaceCalls).toBe(0);
   expect(afterSwitch.dualRouterEchoes).toBe(0);
@@ -767,7 +784,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   // External host URL parameter change arriving via update() with cloned document + fresh navigation must not re-query.
   const queriesBeforeExternal = executeStarted;
   await page.evaluate(
-    ({ pageB }): void => {
+    ({ secondPage }): void => {
       const state = (
         window as unknown as {
           __dualRouter: {
@@ -777,13 +794,13 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
         }
       ).__dualRouter;
       window.runtime.update({
-        document: structuredClone(pageB),
+        document: structuredClone(secondPage),
         dataGateway: state.gateway,
         initialSearch: '?hostDrawer=open&trace=42',
         navigation: state.makeNav(),
       });
     },
-    { pageB },
+    { secondPage: pageB },
   );
   await expect
     .poll(
@@ -796,9 +813,9 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
   expect(executeStarted).toBe(queriesBeforeExternal);
 });
 
-test('shares IOC header state across pages with different filter names via external createHeaderSharedState, with zero replaceSearch and clean dispose', async ({
-  page,
-}): Promise<void> => {
+test(
+  'shares IOC header state across pages with different filter names via external createHeaderSharedState, with zero replaceSearch and clean dispose',
+  async ({ page }): Promise<void> => {
   await page.goto('/examples/inline.html');
   await expect
     .poll((): Promise<boolean> => page.evaluate((): boolean => !!window.runtime))
@@ -981,12 +998,12 @@ for (const mode of ['esm', 'classic']) {
     const tab = page.getByRole('tab', { name: '概况', exact: true });
     await expect(tab).toBeVisible();
     const length = await page.evaluate((): number => {
-      const url = new URL(location.href);
-      url.searchParams.set('tenant', 'live');
-      url.searchParams.delete('gone');
-      url.searchParams.append('added', 'yes');
-      url.searchParams.append('tenant', 'second');
-      history.replaceState({ navigationId: 8 }, '', url);
+      const currentUrl = new URL(location.href);
+      currentUrl.searchParams.set('tenant', 'live');
+      currentUrl.searchParams.delete('gone');
+      currentUrl.searchParams.append('added', 'yes');
+      currentUrl.searchParams.append('tenant', 'second');
+      history.replaceState({ navigationId: 8 }, '', currentUrl);
       return history.length;
     });
     await tab.click();

@@ -57,7 +57,9 @@ export function checkOrUpdatePublicApi(
 
     if (current === null) {
       issues.push(`missing snapshot ${relFile} (run \`pnpm sync\`)`);
-    } else if (current !== actual) {
+      continue;
+    }
+    if (current !== actual) {
       issues.push(`stale snapshot ${relFile} (run \`pnpm sync\`)`);
     }
   }
@@ -70,18 +72,24 @@ export function checkOrUpdatePublicApi(
   };
 }
 
-function main(argv = process.argv.slice(2)): void {
-  const update = argv.includes('--update') || process.env.UPDATE_PUBLIC_API === '1';
-  const result = checkOrUpdatePublicApi({ update });
+function writePublicApiSummary(result: PublicApiCheckResult, update: boolean): void {
   if (update) {
     const detail =
       result.updated.length > 0
         ? `updated ${result.updated.length} snapshot(s): ${result.updated.join(', ')}`
         : 'all snapshots already current';
     process.stdout.write(`Public API sync: checked ${result.checked} packages, ${detail}.\n`);
-  } else if (result.ok) {
+    return;
+  }
+  if (result.ok) {
     process.stdout.write(`Public API check: clean (${result.checked} packages).\n`);
   }
+}
+
+function main(argv = process.argv.slice(2)): void {
+  const update = argv.includes('--update') || process.env.UPDATE_PUBLIC_API === '1';
+  const result = checkOrUpdatePublicApi({ update });
+  writePublicApiSummary(result, update);
 
   if (!result.ok) {
     for (const issue of result.issues) {

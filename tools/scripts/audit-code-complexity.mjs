@@ -50,7 +50,7 @@ export function categoryOf(file) {
 /** Parse Svelte first; script offsets and line numbers are preserved, templates are not CC. */
 export function svelteScript(file, source) {
   const ast = parse(source, { modern: true, filename: file });
-  const chars = source.split('').map((char) => (char === '\n' ? '\n' : ' '));
+  const chars = source.split('').map((ch) => (ch === '\n' ? '\n' : ' '));
   for (const script of [ast.module, ast.instance].filter(Boolean)) {
     for (let i = script.content.start; i < script.content.end; i++) {
       chars[i] = source[i];
@@ -547,9 +547,9 @@ function main() {
     const tightened = tightenLedger(report, currentLedger);
     if (tightened.changed) {
       writeFileSync(resolve(root, ledgerPath), `${JSON.stringify(tightened.ledger, null, 2)}\n`);
-      console.log(`Complexity debt ledger tightened (${ledgerPath}).`);
+      process.stdout.write(`Complexity debt ledger tightened (${ledgerPath}).\n`);
     } else {
-      console.log('Complexity debt ledger already tight (no debt reduction to write).');
+      process.stdout.write('Complexity debt ledger already tight (no debt reduction to write).\n');
     }
     return;
   }
@@ -567,8 +567,8 @@ function main() {
       staleAdvisories = staleLedgerAdvisories(report, candidate);
     }
   }
-  console.log(
-    JSON.stringify(
+  process.stdout.write(
+    `${JSON.stringify(
       {
         ...report,
         files: undefined,
@@ -579,11 +579,11 @@ function main() {
       },
       null,
       2,
-    ),
+    )}\n`,
   );
   if (staleAdvisories.length > 0) {
-    console.error(
-      `[advisory] ${staleAdvisories.length} complexity debt entry(s) shrunk or resolved; run \`pnpm sync\` to tighten ${ledgerPath}.`,
+    process.stderr.write(
+      `[advisory] ${staleAdvisories.length} complexity debt entry(s) shrunk or resolved; run \`pnpm sync\` to tighten ${ledgerPath}.\n`,
     );
   }
   if (values.check || values['check-functions']) {
@@ -594,7 +594,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     main();
   } catch (error) {
-    console.error(error.message);
+    process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;
   }
 }

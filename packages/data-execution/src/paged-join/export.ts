@@ -67,7 +67,9 @@ export async function exportPagedJoin(
       },
     };
   }
-  for (let pageIndex = 0; ; pageIndex++) {
+  let completed: Awaited<ReturnType<typeof executePagedJoin>> | undefined;
+  let pageIndex = 0;
+  while (completed === undefined) {
     signal?.throwIfAborted();
     let result: Awaited<ReturnType<typeof executePagedJoin>>;
     try {
@@ -105,9 +107,11 @@ export async function exportPagedJoin(
       expected,
     );
     if (rows.length === expected) {
-      return { snapshot: joinWarningSnapshot(rows, warnings, expected) };
+      completed = { snapshot: joinWarningSnapshot(rows, warnings, expected) };
     }
+    pageIndex++;
   }
+  return completed;
 }
 
 function hasObjectMember(plan: PagedJoinPlan): boolean {

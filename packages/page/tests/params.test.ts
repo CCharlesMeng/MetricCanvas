@@ -1379,7 +1379,9 @@ describe('apply-param-candidates legacy layoutForm compatibility', (): void => {
     if (!applied.ok) {
       throw Error(JSON.stringify(applied.issues));
     }
-    const components = applied.document.sections.flatMap((section) => section.components);
+    const components = applied.document.sections.flatMap(
+      (section): typeof section.components => section.components,
+    );
     expect(components.some((component): boolean => component.type === 'reportHeader')).toBe(false);
     expect((applied.document as unknown as Record<string, unknown>).layoutForm).toBe('dashboard');
     expect(JSON.stringify(legacyDashboard)).toBe(beforeSnapshot);

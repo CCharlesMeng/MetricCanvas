@@ -42,9 +42,9 @@ export function parseFilterSearch(
     const keys = filterURLKeys(declaration, iocRegion);
     const read: ReadURLPart = (part): string | null => (keys[part] ? query.get(keys[part]) : null);
     if (declaration.type === 'timeRange' && declaration.display === 'modes') {
-      const value = readModeFilter(declaration, query, keys, read);
-      if (value) {
-        result.set(declaration.id, value);
+      const modeValue = readModeFilter(declaration, query, keys, read);
+      if (modeValue) {
+        result.set(declaration.id, modeValue);
       }
       continue;
     }
@@ -181,7 +181,7 @@ function appendFilterValueURL(
     query.set(keys.from, value.from);
     query.set(keys.to, value.to);
   } else if (value.type === 'timeRange' && value.selection && isPeriodDeclaration(declaration)) {
-    appendPeriodURL(value, put);
+    appendPeriodURL(value, value.selection, put);
   } else if (value.type === 'timeRange' || value.type === 'numberRange') {
     put('from', value.from);
     put('to', value.to);
@@ -216,9 +216,9 @@ function appendDimensionURL(
 
 function appendPeriodURL(
   value: Extract<FilterValue, { type: 'timeRange' }>,
+  selection: PeriodSelection,
   put: (part: string, item: string) => void,
 ): void {
-  const selection = value.selection!;
   put(
     'value',
     selection.mode === 'last12Months' ? 'last12Months' : `${selection.mode}:${selection.value}`,

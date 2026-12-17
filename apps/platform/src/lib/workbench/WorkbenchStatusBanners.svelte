@@ -10,7 +10,7 @@
   import type { WorkingAgentState } from './ai-bridge/working-copy-agent';
   import { buildWorkbenchNotices, formatOperationStatus, type NoticeActionKind } from './workbench-notices';
 
-  let {
+  const {
     recoveryState,
     languageRecovery,
     languageState,
@@ -33,7 +33,7 @@
     language: ReturnType<typeof createAuthoringLanguage> | null;
     cloudState: WorkingAgentState | null;
     authoring: AuthoringSnapshot;
-    stableSaveDelivery?: StableSavePort['delivery'];
+    stableSaveDelivery?: NonNullable<StableSavePort['delivery']>;
     saveNotice: string;
     saveError: string;
     editError: string;

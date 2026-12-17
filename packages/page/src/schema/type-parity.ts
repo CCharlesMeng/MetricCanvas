@@ -33,14 +33,12 @@ import type {
 } from './data-source';
 import type { filterDeclarationZ } from './filter';
 
-/**
- * Compile-time bidirectional equivalence assertions between hand-written domain types
- * (`filter.ts`, `data-source.ts`) and their Zod schemas (`schema/filter.ts`,
- * `schema/data-source.ts`).
- *
- * Checked by `tsc --noEmit` during `pnpm --filter @metriccanvas/page check`.
- * Zero runtime code is emitted; any field drift in either direction breaks typecheck.
- */
+// Compile-time bidirectional equivalence assertions between hand-written domain types
+// (`filter.ts`, `data-source.ts`) and their Zod schemas (`schema/filter.ts`,
+// `schema/data-source.ts`).
+//
+// Checked by `tsc --noEmit` during `pnpm --filter @metriccanvas/page check`.
+// Zero runtime code is emitted; any field drift in either direction breaks typecheck.
 
 type AssertTrue<T extends true> = T;
 

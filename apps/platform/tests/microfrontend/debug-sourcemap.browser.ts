@@ -427,26 +427,25 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
     );
     expect(counters).toEqual({ ready: 2, connectionCounts: { open: 2, closed: 2 } });
 
-    const stack = await page.evaluate(async (entry): Promise<string> => {
+    const stack = await page.evaluate(async (entryPath): Promise<string> => {
       try {
-        await (window as unknown as { run: (entry: string, fail?: boolean) => Promise<void> }).run(
-          entry,
-          true,
-        );
+        await (
+          window as unknown as { run: (targetEntry: string, fail?: boolean) => Promise<void> }
+        ).run(entryPath, true);
         throw Error('Expected invalid routeBase to fail');
       } catch (error) {
         return error instanceof Error ? (error.stack ?? '') : String(error);
       }
     }, `${PREFIXES[1]}index.html`);
 
-    const generatedFrame = stack.match(/platform\.umd\.js:(\d+):(\d+)/);
+    const generatedFrame = stack.match(/platform\.umd\.js:(?<line>\d+):(?<column>\d+)/);
     expect(generatedFrame).not.toBeNull();
     if (!generatedFrame) {
       throw Error('错误堆栈缺少生成脚本位置');
     }
     const stackSource = fixture.consumer.originalPositionFor({
-      line: Number(generatedFrame[1]),
-      column: Number(generatedFrame[2]) - 1,
+      line: Number(generatedFrame.groups?.line),
+      column: Number(generatedFrame.groups?.column) - 1,
     });
     expect(stackSource.source).toMatch(/\/integration\/routes\.ts$/);
     expect(stackSource.line ?? 0).toBeGreaterThan(0);

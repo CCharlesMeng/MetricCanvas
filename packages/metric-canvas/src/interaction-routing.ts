@@ -8,7 +8,7 @@ const NAVIGATION_CONTROL_SELECTOR = 'a[href], [role="link"], [data-dashboard-bac
 const VIEW_CONTROL_SELECTOR = '[data-mc-view-control]';
 
 interface ClosestTarget {
-  closest(selector: string): unknown;
+  closest: (selector: string) => unknown;
 }
 
 function isClosestTarget(target: EventTarget | null): target is EventTarget & ClosestTarget {

@@ -191,6 +191,10 @@ function detailQueryRowIssueError(
         `DQE 嵌套明细字段 ${itemField} 不符合页面字段 ${issue.itemFieldId} 的类型 ${issue.expectedType}`,
       );
     }
+    default: {
+      const exhaustive: never = issue;
+      throw new Error(`未处理的明细归一化问题: ${String(exhaustive)}`);
+    }
   }
 }
 

@@ -158,7 +158,9 @@ describe('MetricCard SSR variants and CSS injection', (): void => {
     }
   });
 
-  it('renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted', async (): Promise<void> => {
+  it(
+    'renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted',
+    async (): Promise<void> => {
     const MetricCard = await loadServerComponent('./components/metric-card/MetricCard.svelte');
     const filterAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',

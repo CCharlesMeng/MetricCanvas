@@ -36,7 +36,11 @@ const server = createServer(async (req, res) => {
   } else {
     res.setHeader('Content-Type', 'text/html');
     res.end(
-      '<!doctype html><meta charset="utf-8"><style>body{margin:24px}#app{max-width:1200px;margin:auto}</style><div id="app"></div><script src="/runtime.js"></script>',
+      [
+        '<!doctype html><meta charset="utf-8">',
+        '<style>body{margin:24px}#app{max-width:1200px;margin:auto}</style>',
+        '<div id="app"></div><script src="/runtime.js"></script>',
+      ].join(''),
     );
   }
 });
@@ -52,19 +56,28 @@ from test_container_building import composite,tabs,summary,child
 from metriccanvas_authoring.pages.editing.edit_page import document_sha256
 output=Path(sys.argv[1]);feed=output/'baselines';feed.mkdir(exist_ok=True);pages=output/'pages';pages.mkdir(exist_ok=True)
 def publish(token,doc):
- (feed/(token+'.json')).write_text(json.dumps({'ref':{'pageId':doc['id'],'revisionId':'r1','resourceId':'resource1'},'document':doc,'documentSha256':document_sha256(doc)}))
+ payload={'ref':{'pageId':doc['id'],'revisionId':'r1','resourceId':'resource1'},'document':doc,'documentSha256':document_sha256(doc)}
+ (feed/(token+'.json')).write_text(json.dumps(payload))
 publish('trusted-content-source',content_page())
 async def main():
- config={'mcpServers':{'content':{'command':sys.executable,'args':['-m','metriccanvas_authoring.entrypoints.compat.content_server'],'env':{'PYTHONPATH':str(Path('metriccanvas-authoring/tool').resolve()),'METRICCANVAS_CONTENT_BASELINES_DIR':str(feed),'METRICCANVAS_CONTENT_AI_SUMMARY_CONFIG':json.dumps({'conversationBaseUrl':sys.argv[2]})}}}}
+ server_env={
+  'PYTHONPATH':str(Path('metriccanvas-authoring/tool').resolve()),
+  'METRICCANVAS_CONTENT_BASELINES_DIR':str(feed),
+  'METRICCANVAS_CONTENT_AI_SUMMARY_CONFIG':json.dumps({'conversationBaseUrl':sys.argv[2]}),
+ }
+ config={'mcpServers':{'content':{'command':sys.executable,'args':['-m','metriccanvas_authoring.entrypoints.compat.content_server'],'env':server_env}}}
  async with Client(config) as client:
   for layout in ['report','dashboard']:
    op=composite(title='组合经营指标',children=[child(title='总额指标'),child('pieChart','nested-pie','sales',title='地域占比')])
-   result=await client.call_tool('create_content_page',{'page_id':'containers-'+layout,'title':'容器与流式总结','layout':layout,'source_token':'trusted-content-source','request':{'operations':[recipe('text',title='AI 总结'),op,tabs(),summary(title='动态经营总结')]}})
+   req={'operations':[recipe('text',title='AI 总结'),op,tabs(),summary(title='动态经营总结')]}
+   create_args={'page_id':'containers-'+layout,'title':'容器与流式总结','layout':layout,'source_token':'trusted-content-source','request':req}
+   result=await client.call_tool('create_content_page',create_args)
    assert result.structured_content['modelSummary']['status']=='changed',result.structured_content
    doc=result.structured_content['artifactEnvelope']['artifact']['document']
    (pages/(doc['id']+'.json')).write_text(json.dumps(doc,ensure_ascii=False))
    publish('created-content-token',doc)
-   deleted=await client.call_tool('edit_page',{'baseline_token':'created-content-token','request':{'operations':[{'id':k,'type':'remove_component','componentId':k} for k in ['composite','tabs','summary']]}})
+   del_ops=[{'id':k,'type':'remove_component','componentId':k} for k in ['composite','tabs','summary']]
+   deleted=await client.call_tool('edit_page',{'baseline_token':'created-content-token','request':{'operations':del_ops}})
    assert deleted.structured_content['modelSummary']['status']=='changed',deleted.structured_content
    removed=deleted.structured_content['artifactEnvelope']['artifact']['document']
    (output/('removed-'+layout+'.json')).write_text(json.dumps(removed,ensure_ascii=False))
@@ -74,7 +87,7 @@ let browser;
 try {
   const child = spawnSync(
     process.env.METRICCANVAS_TEST_PYTHON ?? 'python3',
-    ['-c', python, output, base + '/conversations'],
+    ['-c', python, output, `${base}/conversations`],
     { cwd: root, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }, encoding: 'utf8' },
   );
   assert.equal(child.status, 0, child.stderr);
@@ -95,7 +108,7 @@ try {
           aiSummary: { conversationBaseUrl: endpoint },
         });
       },
-      { document, endpoint: base + '/conversations' },
+      { document, endpoint: `${base}/conversations` },
     );
     const card = page.locator('[data-component-type="compositeCard"]');
     await expect(card).toContainText('总额指标');
@@ -131,8 +144,8 @@ try {
     await page.close();
   }
   assert.deepEqual(errors, []);
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       ok: true,
       layouts: 2,
       tabSwitch: true,
@@ -141,7 +154,7 @@ try {
       whitelistedData: true,
       subtreeDeletion: true,
       errors,
-    }),
+    })}\n`,
   );
 } finally {
   if (browser) {

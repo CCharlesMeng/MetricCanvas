@@ -5,7 +5,7 @@
   import { formatUiTemplate, useUiMessages } from '../../shared/messages';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     page,
     total,
     pageSize = 20,

@@ -39,16 +39,14 @@ export interface PageRuntimeCompatibility {
 
 type LegacyToolbarObject = Extract<DashboardToolbar, Record<string, unknown>>;
 
-function legacyToolbarObject(
-  toolbar: DashboardToolbar | undefined,
-): LegacyToolbarObject | undefined {
+function legacyToolbarObject(toolbar?: DashboardToolbar): LegacyToolbarObject | undefined {
   return typeof toolbar === 'object' && toolbar !== null ? toolbar : undefined;
 }
 
 function resolveToolbarMode(
-  toolbar: DashboardToolbar | undefined,
   hasIocHeader: boolean,
   legacyDashboardHeader: boolean,
+  toolbar?: DashboardToolbar,
 ): DashboardToolbarMode {
   if (hasIocHeader) {
     return 'hidden';
@@ -63,7 +61,7 @@ function resolveToolbarMode(
  * 6.13 / 6.14 `reportHeader` implicit date period text compatibility;
  * `6.15+` uses explicit text references and `5.x` has no reportHeader filterIds.
  */
-export function usesLegacyReportHeaderPeriod(schemaVersion: string | undefined): boolean {
+export function usesLegacyReportHeaderPeriod(schemaVersion?: string): boolean {
   return schemaVersion === '6.13' || schemaVersion === '6.14';
 }
 
@@ -84,7 +82,7 @@ export function resolveDashboardHeaderConfig(page: Page): DashboardHeaderConfig 
   const compact = legacyDashboardHeader && toolbarObj?.variant === 'compact';
   const readOnly = iocHeader?.readOnly === true || toolbarObj?.readOnly === true;
   const note = iocHeader?.note ?? toolbarObj?.note;
-  const toolbarMode = resolveToolbarMode(toolbar, iocHeader !== undefined, legacyDashboardHeader);
+  const toolbarMode = resolveToolbarMode(iocHeader !== undefined, legacyDashboardHeader, toolbar);
   return {
     ...(iocHeader ? { iocHeader } : {}),
     legacyDashboardHeader,

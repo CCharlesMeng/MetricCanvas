@@ -30,9 +30,9 @@ export function recentMonthOptions(anchor: string): ChoiceOption[] {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    console.log(JSON.stringify(recentMonthOptions(process.argv[2] ?? ''), null, 2));
+    process.stdout.write(`${JSON.stringify(recentMonthOptions(process.argv[2] ?? ''), null, 2)}\n`);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   }
 }

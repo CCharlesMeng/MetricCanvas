@@ -20,7 +20,7 @@
     onsliceclick?: (context: { row: Row }) => void;
   }
 
-  let { data, props, onsliceclick, diagnostic }: Props = $props();
+  const { data, props, onsliceclick, diagnostic }: Props = $props();
 
   /* 形态色板从绘图容器的计算样式读:容器挂载后 derived 重算一次,
        option 随之重建。自定义属性不触发观察器,而形态只随页面整体重渲染变化,
@@ -57,8 +57,14 @@
   const legendEdge = $derived<'left' | 'right' | 'bottom'>(
     stacked ? 'bottom' : (props.legend?.position ?? 'right'),
   );
+  function hasRenderablePlot(): boolean {
+    if (!tightPlot || !plotSize) {
+      return false;
+    }
+    return plotSize.width > 0 && plotSize.height > 0;
+  }
   const tableGeometry = $derived(
-    tightPlot && plotSize && plotSize.width > 0 && plotSize.height > 0
+    hasRenderablePlot() && plotSize
       ? pieTableLegendGeometry(props.ring, {
           width: Math.round(plotSize.width),
           height: Math.round(plotSize.height),

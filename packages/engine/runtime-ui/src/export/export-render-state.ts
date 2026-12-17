@@ -34,7 +34,7 @@ import type { AiSummarySnapshot } from '../ai-summary';
 export const SUMMARY_EXPORT_CAPTURE = Symbol('metriccanvas.summaryCapture');
 export type SummaryCapture = Map<string, () => AiSummarySnapshot>;
 export interface ExportRenderState {
-  geography?: Page['mapOverrides'];
+  geography?: NonNullable<Page['mapOverrides']>;
   displayNames?: import('../region-map').RegionMapDisplayNames;
   displayDictionaries?: DisplayDictionaries;
   sortOrders?: SortOrders;
@@ -63,7 +63,7 @@ export function exportComponentSlots(
     Object.entries(component.data ?? {}).map(([slot, id]): [string, DataSnapshot] => [
       slot,
       filterDataSourceSnapshot(
-        state.page.dataSources[id],
+        state.page.dataSources[id] ?? null,
         state.snapshots.get(id) ?? { status: 'loading' },
         state.valueSets,
       ),
@@ -138,7 +138,7 @@ export function exportComponentData(
       component,
       slot,
       filterDataSourceSnapshot(
-        source,
+        source ?? null,
         state.snapshots.get(id) ?? { status: 'loading' },
         state.valueSets,
       ),

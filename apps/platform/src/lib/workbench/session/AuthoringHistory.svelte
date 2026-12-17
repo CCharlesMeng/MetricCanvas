@@ -3,7 +3,7 @@
   import ToolAction from '../../ToolAction.svelte';
   import type { DraftRef } from './authoring-coordinator';
   import type { RevisionHistoryPage, RevisionHistoryEntry } from './authoring-history';
-  let {
+  const {
     list,
     restore,
   }: {
@@ -33,8 +33,12 @@
       if (controller.signal.aborted) {
         return;
       }
+      const nextCursor = page.nextCursor;
+      const repeatedCursor = nextCursor
+        ? nextCursor === next || cursors.has(nextCursor)
+        : false;
       if (
-        (page.nextCursor && (page.nextCursor === next || cursors.has(page.nextCursor))) ||
+        repeatedCursor ||
         page.revisions.some((entry): boolean =>
           entries.some((prior): boolean => prior.ref.revisionId === entry.ref.revisionId),
         )

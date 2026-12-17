@@ -49,7 +49,8 @@ function timeModeExtensionErrors(
 ): void {
   if (filter.display === 'modes') {
     validateModesDisplay(filter, path, fail);
-  } else if (filter.modes || filter.defaultMode) {
+  }
+  if (filter.display !== 'modes' && (filter.modes || filter.defaultMode)) {
     fail(path, 'modes/defaultMode仅用于display:modes');
   }
   if (filter.display === 'period' && filter.presets) {

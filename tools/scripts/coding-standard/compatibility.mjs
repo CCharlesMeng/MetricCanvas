@@ -64,7 +64,9 @@ function windowTarget(call, ctx) {
   const target = ts.skipParentheses(call.arguments[1]);
   if (wildcard(target)) {
     ctx.report('window-target', target, 'argument');
-  } else if (ts.isObjectLiteralExpression(target)) {
+    return;
+  }
+  if (ts.isObjectLiteralExpression(target)) {
     const origin = optionsTarget(target);
     if (origin && wildcard(origin)) {
       ctx.report('window-target', origin, 'options');

@@ -62,11 +62,11 @@ export function barForecastBoundaryIssues(
 }
 
 function reportMonth(capturedAt: string): number | undefined {
-  const match = /^\d{4}-(\d{2})-/u.exec(capturedAt);
-  if (!match) {
+  const match = /^\d{4}-(?<month>\d{2})-/u.exec(capturedAt);
+  if (!match?.groups) {
     return undefined;
   }
-  const month = Number(match[1]);
+  const month = Number(match.groups.month);
   return month >= 1 && month <= 12 ? month : undefined;
 }
 
@@ -74,10 +74,10 @@ function categoryMonth(value: Row[string]): number | undefined {
   if (typeof value !== 'string') {
     return undefined;
   }
-  const match = /^(\d{1,2})月$/u.exec(value.trim());
-  if (!match) {
+  const match = /^(?<month>\d{1,2})月$/u.exec(value.trim());
+  if (!match?.groups) {
     return undefined;
   }
-  const month = Number(match[1]);
+  const month = Number(match.groups.month);
   return month >= 1 && month <= 12 ? month : undefined;
 }

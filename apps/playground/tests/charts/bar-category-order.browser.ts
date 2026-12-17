@@ -5,23 +5,23 @@ import example from '../../../../packages/page/fixtures/contract-valid/bar-categ
   type: 'json',
 };
 
-type CategoryState = {
+interface CategoryState {
   categories: string[];
   values: unknown[];
   totals: Array<Array<string | number>>;
   selected: Record<string, boolean>;
   firstBar: [number, number];
-};
+}
 
 const descending = ['B 区', 'A 区', 'C 区', 'E 区', 'D 区'];
 
 function chartState(chart: Locator, legend?: string): Promise<CategoryState> {
-  return chart.evaluate((element, legend): CategoryState => {
+  return chart.evaluate((element, targetLegend): CategoryState => {
     const instance = (element as unknown as ChartHost<ChartAxes & CategoryOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
-    if (legend) {
-      instance.dispatchAction({ type: 'legendToggleSelect', name: legend });
+    if (targetLegend) {
+      instance.dispatchAction({ type: 'legendToggleSelect', name: targetLegend });
     }
     const option = instance.getOption();
     const axis = [...option.xAxis, ...option.yAxis].find(
@@ -164,7 +164,10 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }): Promise
       | ((
           target: HTMLElement,
           input: unknown,
-        ) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> })
+        ) => {
+          dispose: () => void;
+          export: (consume: (view: HTMLElement) => void) => Promise<unknown>;
+        })
       | undefined;
     if (!mountPdfRuntimeFixture) {
       throw Error('__mcMountPdfFixture not registered');
@@ -218,8 +221,7 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }): Promise
     const file = await readFile(await download.path());
     expect(file.subarray(0, 4).toString('hex')).toBe(signature);
     const result = await page.evaluate(
-      (): { labels: string | undefined; imageWidth: number | undefined } =>
-        Reflect.get(window, 'barOrderExport'),
+      (): { labels?: string; imageWidth?: number } => Reflect.get(window, 'barOrderExport'),
     );
     expect(result.labels).toContain(descending.join(' '));
     expect(result.imageWidth).toBeGreaterThan(0);

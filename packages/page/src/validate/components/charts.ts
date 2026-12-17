@@ -174,6 +174,20 @@ function checkBarOrder(
   }
 }
 
+function hasDisallowedMixedBarProps(
+  props: Extract<Component, { type: 'barChart' }>['props'],
+): boolean {
+  if (props.horizontal || props.stacked || props.variant) {
+    return true;
+  }
+  if (props.showSegmentLabels || props.showStackTotalLabels) {
+    return true;
+  }
+  return props.series.some(
+    (series): boolean => series.role !== undefined || series.stackOrder !== undefined,
+  );
+}
+
 function checkMixedBarSeries(
   ctx: ComponentValidationContext,
   component: Extract<Component, { type: 'barChart' }>,
@@ -185,16 +199,7 @@ function checkMixedBarSeries(
     return;
   }
   const path = `${ctx.componentPath}/props`;
-  if (
-    props.horizontal ||
-    props.stacked ||
-    props.variant ||
-    props.showSegmentLabels ||
-    props.showStackTotalLabels ||
-    props.series.some(
-      (series): boolean => series.role !== undefined || series.stackOrder !== undefined,
-    )
-  ) {
+  if (hasDisallowedMixedBarProps(props)) {
     ctx.errors.push(schemaError(path, '显式混合系列不支持横向、堆叠或预测专属呈现'));
   }
   if (!props.series.some((series): boolean => series.axis === 'primary')) {
@@ -314,11 +319,11 @@ export function validateBarChart(
   checkBarForecastBoundary(ctx, component);
   ctx.errors.push(
     ...actionErrors(
-      component.props.actions,
       ctx.componentPath,
       ctx.page,
       component,
       bindingChecker(ctx),
+      component.props.actions,
     ),
   );
 }
@@ -354,11 +359,11 @@ export function validateLineChart(
   );
   ctx.errors.push(
     ...actionErrors(
-      component.props.actions,
       ctx.componentPath,
       ctx.page,
       component,
       bindingChecker(ctx),
+      component.props.actions,
     ),
   );
 }
@@ -424,11 +429,11 @@ export function validatePieChart(
   }
   ctx.errors.push(
     ...actionErrors(
-      component.props.actions,
       ctx.componentPath,
       ctx.page,
       component,
       bindingChecker(ctx),
+      component.props.actions,
     ),
   );
 }
@@ -463,7 +468,7 @@ export function validateMapChart(
   ctx.errors.push(...mapLegendErrors(component, ctx.componentPath));
   ctx.errors.push(...mapHierarchyErrors(ctx.page, component, ctx.componentPath, check));
   ctx.errors.push(
-    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, check),
+    ...actionErrors(ctx.componentPath, ctx.page, component, check, component.props.actions),
   );
 }
 
@@ -504,11 +509,11 @@ export function validateGauge(
   checkValueSource(ctx, component.props, `${ctx.componentPath}/props`, 'valueField', 'measure');
   ctx.errors.push(
     ...actionErrors(
-      component.props.actions,
       ctx.componentPath,
       ctx.page,
       component,
       bindingChecker(ctx),
+      component.props.actions,
     ),
   );
 }

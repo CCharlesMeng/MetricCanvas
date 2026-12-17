@@ -62,7 +62,7 @@ export interface TableRenderBinding {
   filterOptions: Record<string, string[]>;
   filterOptionsStatus?: Record<string, DimensionValuesSnapshot['status']>;
   pagination?: TablePaginationState;
-  paginationConfig?: TableComponent['props']['pagination'];
+  paginationConfig?: NonNullable<TableComponent['props']['pagination']>;
   onpage: (pageIndex: number) => void;
   onpagesize: (pageSize: number) => void;
   onsort: (sort: TableSortRule[]) => void;

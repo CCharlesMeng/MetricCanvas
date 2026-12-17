@@ -18,7 +18,7 @@
 
   interface Props {
     label?: string;
-    selection?: DimensionSelectionExtension['selection'];
+    selection?: NonNullable<DimensionSelectionExtension['selection']>;
     structural?: boolean;
     searchable?: boolean;
     treeSelection?: import('@metriccanvas/ui').TreeSelection;
@@ -34,7 +34,7 @@
     onchange: (next: { level: string; values: string[] }) => void;
   }
 
-  let {
+  const {
     candidateLevels,
     selection,
     structural = false,

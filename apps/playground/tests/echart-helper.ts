@@ -19,31 +19,25 @@ export async function waitEChartReady(chart: Locator): Promise<void> {
     .toBe(true);
 }
 
+function isEChartAnimationFinished(chart: Locator): Promise<boolean> {
+  return chart.evaluate(async (element): Promise<boolean> => {
+    const instance = (
+      element as unknown as Record<
+        symbol,
+        { getZr?: () => { animation?: { isFinished?: () => boolean } } }
+      >
+    )[Symbol.for('metriccanvas.echartInstance')];
+    await new Promise<number>((resolve): number => requestAnimationFrame(resolve));
+    await new Promise<number>((resolve): number => requestAnimationFrame(resolve));
+    const animation = instance?.getZr?.()?.animation;
+    return !animation?.isFinished || animation.isFinished();
+  });
+}
+
 /** Waits until the mounted ECharts instance finishes any pending animation and flushes two paint frames. */
 export async function waitEChartSettled(chart: Locator): Promise<void> {
   await waitEChartReady(chart);
-  await expect
-    .poll(
-      (): Promise<boolean> =>
-        chart.evaluate(
-          (element): Promise<boolean> =>
-            new Promise<boolean>((resolve): void => {
-              const instance = (
-                element as unknown as Record<
-                  symbol,
-                  { getZr?: () => { animation?: { isFinished?: () => boolean } } }
-                >
-              )[Symbol.for('metriccanvas.echartInstance')];
-              requestAnimationFrame((): number =>
-                requestAnimationFrame((): void => {
-                  const animation = instance?.getZr?.()?.animation;
-                  resolve(!animation?.isFinished || animation.isFinished());
-                }),
-              );
-            }),
-        ),
-    )
-    .toBe(true);
+  await expect.poll((): Promise<boolean> => isEChartAnimationFinished(chart)).toBe(true);
 }
 
 type ConvertToPixelFn =

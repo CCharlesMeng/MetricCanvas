@@ -29,7 +29,7 @@ function walkDirectory(root: string, directory = ''): PageInput[] {
     });
 }
 
-function planPage(input: PageInput, catalog: Catalog | undefined, upgrade: boolean): PageReport {
+function planPage(input: PageInput, upgrade: boolean, catalog?: Catalog): PageReport {
   const bytes = readFileSync(input.path);
   const baseline = { file: input.path, sha256: hash(bytes) };
   let document: Record<string, unknown>;
@@ -146,7 +146,7 @@ function run(args: string[]): { usage: string; output: string } | { catalogSha25
       }));
   const bytes = values.catalog ? readFileSync(values.catalog) : undefined;
   const catalog = bytes ? indexMetricDirectory(JSON.parse(bytes.toString('utf8'))) : undefined;
-  const results = inputs.map((file): PageReport => planPage(file, catalog, values.upgrade === true));
+  const results = inputs.map((file): PageReport => planPage(file, values.upgrade === true, catalog));
   const out = values['out-dir'] ? resolve(values['out-dir']) : undefined;
   if (out) {
     writeCandidates(out, results);

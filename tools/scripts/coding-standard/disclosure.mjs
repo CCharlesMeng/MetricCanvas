@@ -126,15 +126,16 @@ function reviewBuiltin(node, decl, ctx) {
     for (const argument of node.arguments) {
       logArgument(argument, ctx);
     }
-  } else if (owner === 'JSON' && name === 'stringify' && node.arguments.length === 1) {
+    return;
+  }
+  if (owner === 'JSON' && name === 'stringify' && node.arguments.length === 1) {
     const input = traceInput(first, ctx, sensitiveInput);
     if (input?.source === 'header-bag' && input.mode === 'direct') {
       ctx.report('serialized-headers', first, 'header-bag');
     }
-  } else if (
-    ERRORS.has(name) &&
-    (ts.isVariableDeclaration(decl) || ts.isInterfaceDeclaration(decl))
-  ) {
+    return;
+  }
+  if (ERRORS.has(name) && (ts.isVariableDeclaration(decl) || ts.isInterfaceDeclaration(decl))) {
     const input = traceInput(first, ctx, sensitiveInput);
     if (input) {
       ctx.report('error-sensitive-source', first, `${input.source}/${input.mode}`);

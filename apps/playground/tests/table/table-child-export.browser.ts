@@ -12,7 +12,7 @@ async function exportCounts(table: ReturnType<Page['locator']>): Promise<number[
   const download = await pending;
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile((await download.path()));
-  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
+  expect(workbook.worksheets.map((worksheet): string => worksheet.name)).toEqual(['父子表格']);
   const sheet = workbook.worksheets[0];
   const counts = [0, 0];
   expect(sheet.getCell('A1').value).toBe('地区部');
@@ -22,7 +22,9 @@ async function exportCounts(table: ReturnType<Page['locator']>): Promise<number[
     }
     if (row.getCell(1).value !== null) {
       counts[0]++;
-    } else if (typeof row.getCell(3).value === 'number') {
+      return;
+    }
+    if (typeof row.getCell(3).value === 'number') {
       counts[1]++;
     }
   });

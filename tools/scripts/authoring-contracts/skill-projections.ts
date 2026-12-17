@@ -88,23 +88,33 @@ interface SkillBundle {
   toolServices?: Record<string, { module?: string; platformProtocolVersion?: string }>;
 }
 
-function validateSkillEntry(entry: SkillEntry, bundle: SkillBundle, seen: Set<string>): void {
-  if (
-    !entry ||
-    typeof entry.id !== 'string' ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) ||
-    entry.entrypoint !== `skill/${entry.id}/SKILL.md` ||
-    seen.has(entry.id)
-  ) {
-    throw new Error('Invalid or duplicate Skill entry');
+function isValidSkillIdentity(entry: SkillEntry, seen: Set<string>): boolean {
+  return Boolean(
+    entry &&
+      typeof entry.id === 'string' &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) &&
+      entry.entrypoint === `skill/${entry.id}/SKILL.md` &&
+      !seen.has(entry.id),
+  );
+}
+
+function hasValidPlatformContentService(entry: SkillEntry, bundle: SkillBundle): boolean {
+  if (entry.id !== 'metriccanvas-platform-authoring') {
+    return true;
   }
   const platformService = bundle.toolServices?.['metriccanvas-platform-content'];
-  if (
-    entry.id === 'metriccanvas-platform-authoring' &&
-    (entry.mcpServer !== 'metriccanvas-platform-content' ||
-      platformService?.module !== 'metriccanvas_authoring.platform_server' ||
-      platformService?.platformProtocolVersion !== '2.0')
-  ) {
+  return (
+    entry.mcpServer === 'metriccanvas-platform-content' &&
+    platformService?.module === 'metriccanvas_authoring.platform_server' &&
+    platformService?.platformProtocolVersion === '2.0'
+  );
+}
+
+function validateSkillEntry(entry: SkillEntry, bundle: SkillBundle, seen: Set<string>): void {
+  if (!isValidSkillIdentity(entry, seen)) {
+    throw new Error('Invalid or duplicate Skill entry');
+  }
+  if (!hasValidPlatformContentService(entry, bundle)) {
     throw new Error('Unified Platform deployment requires gated content service');
   }
 }

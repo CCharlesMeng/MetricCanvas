@@ -429,7 +429,7 @@ describe('chart-series-visibility', (): void => {
 
 describe('metric-card-change-visibility', (): void => {
   function filtersFor(
-    mode: 'year' | 'quarter' | 'month' | 'last12Months' | undefined,
+    mode?: 'year' | 'quarter' | 'month' | 'last12Months',
   ): ConditionContext['filters'] {
     if (!mode) {
       return new Map();

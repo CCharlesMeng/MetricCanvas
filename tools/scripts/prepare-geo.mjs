@@ -31,8 +31,8 @@ const outDir = join(
 );
 const [admin1Raw, countriesRaw] = process.argv.slice(2);
 if (!admin1Raw || !countriesRaw) {
-  console.error(
-    '用法:node tools/scripts/prepare-geo.mjs <ne_50m_admin_1.geojson> <ne_110m_admin_0.geojson>',
+  process.stderr.write(
+    '用法:node tools/scripts/prepare-geo.mjs <ne_50m_admin_1.geojson> <ne_110m_admin_0.geojson>\n',
   );
   process.exit(2);
 }
@@ -124,5 +124,5 @@ writeFileSync(join(outDir, 'world.json'), JSON.stringify(world));
 
 for (const name of ['china.json', 'world.json']) {
   const size = readFileSync(join(outDir, name)).length;
-  console.log(`${name}: ${(size / 1024).toFixed(0)}KB`);
+  process.stdout.write(`${name}: ${(size / 1024).toFixed(0)}KB\n`);
 }

@@ -1,13 +1,17 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { type DqeReceipt, requireFixture, requiredBox } from '../fixture-values';
 
-type Predicate = { dim_name: string; dim_value_list: string[]; is_exclude?: boolean };
-type QueryItem = {
+interface Predicate {
+  dim_name: string;
+  dim_value_list: string[];
+  is_exclude?: boolean;
+}
+interface QueryItem {
   output_dims: string[];
   output_metrics: string[];
   filter: { dims: Predicate[] };
   order?: { offset?: number; limit?: number };
-};
+}
 const regionValues: Record<string, string> = {
   'geo-pc-code': '全球',
   'region-dept-code': '华东地区部',

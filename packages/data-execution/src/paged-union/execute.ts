@@ -57,6 +57,29 @@ interface UnionReader {
 export function createUnionReader(runner: QueryRunner): UnionReader {
   const checkpoints = new Map<string, Progress>();
   let serial = 0;
+  async function readAttempt(
+    plan: UnionPlan,
+    key: string,
+    scope: string,
+    signal: AbortSignal,
+    limits: ReadLimits,
+  ): ReturnType<UnionReader['read']> {
+    const operationScope = `${scope}:union:${++serial}`;
+    try {
+      return await readOnce(plan, key, operationScope, signal, limits);
+    } catch (cause) {
+      checkpoints.delete(key);
+      if (signal.aborted) {
+        throw unionError(
+          '合并读取已取消或超时',
+          signal.reason?.name === 'TimeoutError' ? 'DQE_TIMEOUT' : 'DQE_CANCELLED',
+        );
+      }
+      throw cause;
+    } finally {
+      runner.forgetScope(operationScope);
+    }
+  }
   async function read(
     plan: UnionPlan,
     scope: string,
@@ -65,24 +88,13 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     maxRows?: number,
   ): ReturnType<UnionReader['read']> {
     const key = `${scope}:${plan.key}`;
-    for (let attempt = 0; ; attempt++) {
-      const operationScope = `${scope}:union:${++serial}`;
-      try {
-        return await readOnce(plan, key, operationScope, signal, { complete, maxRows });
-      } catch (cause) {
-        checkpoints.delete(key);
-        if (signal.aborted) {
-          throw unionError(
-            '合并读取已取消或超时',
-            signal.reason?.name === 'TimeoutError' ? 'DQE_TIMEOUT' : 'DQE_CANCELLED',
-          );
-        }
-        if (attempt > 0 || !(cause instanceof CountChanged)) {
-          throw cause;
-        }
-      } finally {
-        runner.forgetScope(operationScope);
+    try {
+      return await readAttempt(plan, key, scope, signal, { complete, maxRows });
+    } catch (cause) {
+      if (!(cause instanceof CountChanged)) {
+        throw cause;
       }
+      return await readAttempt(plan, key, scope, signal, { complete, maxRows });
     }
   }
   async function readOnce(

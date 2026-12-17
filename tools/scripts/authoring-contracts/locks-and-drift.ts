@@ -306,8 +306,8 @@ async function collectMcContentDrift(
 async function collectMirrorLockDrift(
   productOutputs: OutputMap,
   skills: ReadonlyArray<{ directory: string; outputs: OutputMap }>,
-  mcOutputs: OutputMap | undefined,
   drift: string[],
+  mcOutputs?: OutputMap,
 ): Promise<void> {
   if (!mcOutputs) {
     return;
@@ -464,7 +464,7 @@ export async function assertCurrent(
       ? { mcOutputs: precomputed.mcOutputs, platformFacts: precomputed.platformFacts }
       : undefined,
   );
-  await collectMirrorLockDrift(productOutputs, skills, mcOutputs, drift);
+  await collectMirrorLockDrift(productOutputs, skills, drift, mcOutputs);
   await collectBundleLockDrift(drift);
   if (drift.length > 0) {
     throw new Error(`authoring contract export drifted:\n${drift.join('\n')}`);

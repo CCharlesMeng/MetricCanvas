@@ -341,7 +341,7 @@ describe('barOption · 形态类别色板', (): void => {
 });
 
 it('IOC F6 显式柱线共享横轴、正确分轴与单位、缺点不连成0', (): void => {
-  const data: MainDataSlots = {
+  const comboData: MainDataSlots = {
     main: {
       fields: {
         month: { type: 'string', role: 'dimension' },
@@ -357,7 +357,7 @@ it('IOC F6 显式柱线共享横轴、正确分轴与单位、缺点不连成0',
       },
     },
   };
-  const result = barOption(data, {
+  const result = barOption(comboData, {
     categoryField: 'month',
     dualAxis: true,
     series: [

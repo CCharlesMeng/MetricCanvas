@@ -7,7 +7,7 @@
   import { createPlatformSession } from '../../src/lib/integration/session';
   import type { PageRevision } from '../../src/lib/page-assets/contract';
 
-  let {
+  const {
     readRevision,
     executeRevision,
   }: {

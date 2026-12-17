@@ -15,7 +15,7 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  let {
+  const {
     label,
     emptyLabel,
     levels,

@@ -166,7 +166,7 @@ function isValidPageUrl(value: unknown): value is string | null | undefined {
 function buildSavedRecord(
   document: PageDocument,
   isDraft: boolean,
-  pageUrl: string | null | undefined,
+  pageUrl?: string | null,
   existing?: RecordValue,
 ): RecordValue {
   const now = new Date().toISOString();
@@ -229,7 +229,7 @@ async function handleRecord(
   reply: AssetReply,
 ): Promise<void> {
   const index = store.records.findIndex(
-    (record): boolean => record.page_metadata_id === decodeURIComponent(parts[0] ?? ''),
+    (entry): boolean => entry.page_metadata_id === decodeURIComponent(parts[0] ?? ''),
   );
   const record = store.records[index];
   if (parts.length && !record) {

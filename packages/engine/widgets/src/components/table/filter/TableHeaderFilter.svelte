@@ -17,7 +17,11 @@
   import SelectAllOptions from './SelectAllOptions.svelte';
   import TableControlIcon from '../layout/TableControlIcon.svelte';
   import type { TableFilterOptionStatus, TableHeaderFilterSource } from '../model/table-types';
-  import { placeholderOptionsLast, type TableViewState } from '../model/view-state';
+  import {
+    placeholderOptionsLast,
+    type TableColumnCandidates,
+    type TableViewState,
+  } from '../model/view-state';
 
   interface Props extends TableHeaderFilterSource {
     column: TableColumn;
@@ -28,7 +32,7 @@
     osTheme: boolean;
   }
 
-  let {
+  const {
     column,
     field,
     data,
@@ -78,6 +82,13 @@
     );
   }
 
+  function hasAllRemoteCandidates(snapshot?: TableColumnCandidates): snapshot is TableColumnCandidates {
+    if (!snapshot || !['ready', 'empty'].includes(snapshot.status)) {
+      return false;
+    }
+    return !snapshot.search && snapshot.totalCount === snapshot.candidates.length;
+  }
+
   function completeFilterValues(): ReadonlyArray<string | number> | undefined {
     if (column.enumValues) {
       return column.enumValues.map((option): string | number => option.value);
@@ -86,12 +97,7 @@
       return !status || status === 'ready' ? optionsForField : undefined;
     }
     const snapshot = candidates;
-    if (
-      !snapshot ||
-      !['ready', 'empty'].includes(snapshot.status) ||
-      snapshot.search ||
-      snapshot.totalCount !== snapshot.candidates.length
-    ) {
+    if (!hasAllRemoteCandidates(snapshot)) {
       return undefined;
     }
     return snapshot.candidates.map((candidate): string | number => candidate.value);
@@ -168,7 +174,7 @@
     onheaderfilter?.(field, from || to ? { mode: 'numberRange', from, to } : null);
   }
 
-  function emptyStatusMessage(optionStatus: TableFilterOptionStatus | undefined): string {
+  function emptyStatusMessage(optionStatus?: TableFilterOptionStatus): string {
     const map: Record<string, string> = {
       denied: ui.candidatesDenied,
       unconfigured: ui.candidatesUnconfigured,

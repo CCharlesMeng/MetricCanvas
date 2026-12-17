@@ -25,7 +25,9 @@ import { progressiveSlotData } from '../table/screen-progress';
 import { COMPONENT_HOST_POLICIES, type ComponentOfType } from './widget-host-state';
 
 export type ComponentDataSlot = NonNullable<NamedDataSlots['main']>;
-export type MainDataSlots = { main: ComponentDataSlot };
+export interface MainDataSlots extends NamedDataSlots {
+  main: ComponentDataSlot;
+}
 export type MetricDataSlots = MainDataSlots & {
   compare?: ComponentDataSlot;
   target?: ComponentDataSlot;
@@ -70,9 +72,9 @@ export interface ComponentDispatchRuntime {
 }
 
 export interface ResolvedRenderState {
-  gate: { enabled: boolean } | undefined;
+  gate?: { enabled: boolean };
   screen: ScreenData;
-  table: TableRenderBinding | undefined;
+  table?: TableRenderBinding;
   mainData: MainDataSlots;
   metricData: MetricDataSlots;
   tableData: TableDataSlots;
@@ -120,9 +122,9 @@ export function placeholderSlots(
 
 export function resolveVisibleData(
   { component, data, snapshot }: Pick<RenderEntry, 'component' | 'data' | 'snapshot'>,
-  progressing: NamedDataSlots | undefined,
   screen: { data: NamedDataSlots; retained: boolean },
   loadingCard: boolean,
+  progressing?: NamedDataSlots,
 ): NamedDataSlots {
   if (loadingCard) {
     return data;
@@ -164,9 +166,9 @@ export function resolveRenderState(
   const table = requestedTable ? { ...requestedTable, ...screen.table } : undefined;
   const visibleData = resolveVisibleData(
     { component, data, snapshot },
-    progressing,
     screen,
     loadingCard,
+    progressing,
   );
   // Only data-backed dispatch targets consume these slots. Static components may have no main.
   const tableData = visibleData as TableDataSlots;

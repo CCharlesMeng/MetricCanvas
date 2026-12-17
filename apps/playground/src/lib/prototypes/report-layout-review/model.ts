@@ -154,7 +154,7 @@ export function initialReviews(): Record<string, Review> {
     ]),
   );
 }
-export function reviewLabel(decision: Decision | undefined): string {
+export function reviewLabel(decision?: Decision): string {
   if (decision === '调整') {
     return '已调整 · 待复核';
   }

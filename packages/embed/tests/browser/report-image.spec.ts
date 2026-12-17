@@ -155,8 +155,8 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
         }
         // Pixel rulers exercise screenshot block joins without changing the author configuration.
         view.style.position = 'relative';
-        const height = view.getBoundingClientRect().height;
-        for (let index = 0; index * 64 < height; index++) {
+        const viewHeight = view.getBoundingClientRect().height;
+        for (let index = 0; index * 64 < viewHeight; index++) {
           const marker = view.ownerDocument.createElement('div');
           const red = ((index * 43) + 17) % 256;
           const green = ((index * 61) + 29) % 256;
@@ -386,15 +386,15 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
   );
   await expect(page.locator('[data-report-pdf-download]')).toBeVisible();
   for (const index of [0, 1]) {
-    const pending = page.waitForEvent('download', { timeout: 60_000 });
+    const itemPending = page.waitForEvent('download', { timeout: 60_000 });
     await page.locator('[data-report-image-download]').nth(index).click();
-    const download = await pending;
-    const bytes = await readFile((await download.path()));
-    expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-    const facts = await page.evaluate((): CapturedView => window.fallbackView);
-    expect(bytes.readUInt32BE(16)).toBe(Math.ceil(facts.width * 3));
-    expect(bytes.readUInt32BE(20)).toBe(Math.ceil(facts.height * 3));
-    expect(facts.chartPixels).toBeGreaterThanOrEqual((facts.chartWidth * 3) - 1);
+    const download = await itemPending;
+    const itemBytes = await readFile((await download.path()));
+    expect(itemBytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const itemFacts = await page.evaluate((): CapturedView => window.fallbackView);
+    expect(itemBytes.readUInt32BE(16)).toBe(Math.ceil(itemFacts.width * 3));
+    expect(itemBytes.readUInt32BE(20)).toBe(Math.ceil(itemFacts.height * 3));
+    expect(itemFacts.chartPixels).toBeGreaterThanOrEqual((itemFacts.chartWidth * 3) - 1);
   }
   const pending = page.waitForEvent('download', { timeout: 60_000 });
   await page.locator('[data-report-pdf-download]').click();

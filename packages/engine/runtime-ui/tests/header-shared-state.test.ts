@@ -18,7 +18,7 @@ import {
   enrichSharedRegionParentDept,
   reconcileSharedHeaderCandidates,
 } from '../src/header-shared-adapt';
-import type { Page } from '@metriccanvas/page/internal';
+import type { Page, TimePointFilterDeclaration } from '@metriccanvas/page/internal';
 
 interface SharedCandidate {
   value: string;
@@ -207,7 +207,7 @@ function createReconcileHeaderFixture(): {
       },
     ],
   ]);
-  enrichSharedRegionParentDept(store, currentValues, candidates);
+  enrichSharedRegionParentDept(currentValues, candidates, store);
 
   const page = makeIocPage(
     'reconcile-page',
@@ -369,10 +369,10 @@ describe('header-shared-state', (): void => {
       to: '2026-12',
       selection: { mode: 'month' as const, value: '2026-12' },
     };
-    const datePoint = {
+    const datePoint: TimePointFilterDeclaration = {
       id: 'stat-date',
-      type: 'timePoint' as const,
-      granularity: 'date' as const,
+      type: 'timePoint',
+      granularity: 'date',
       default: { finalizationName: '业务结果指标' },
     };
     const adapted = adaptSharedSlotToFilter(slot, datePoint, {

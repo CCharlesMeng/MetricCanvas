@@ -24,7 +24,12 @@ if (!parsed.ok) {
   throw Error(JSON.stringify(parsed.errors));
 }
 const initial = parsed.document;
-type Stored = { document: PageDocument; number: number; isDraft: boolean; path: string };
+interface Stored {
+  document: PageDocument;
+  number: number;
+  isDraft: boolean;
+  path: string;
+}
 const records = new Map<string, Stored>([
   [
     initial.id,

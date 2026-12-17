@@ -14,7 +14,7 @@
     value: string | null;
     onchange: (value: string | null) => void;
   }
-  let {
+  const {
     label,
     min,
     max,

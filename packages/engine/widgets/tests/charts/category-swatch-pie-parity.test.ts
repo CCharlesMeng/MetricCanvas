@@ -21,8 +21,8 @@ const fields = {
   amount: { type: 'number', role: 'measure', label: '预签金额' },
 } as const;
 
-function slots(rows: Row[]): MainDataSlots {
-  return { main: { snapshot: { status: 'ready', rows }, fields: { ...fields } } };
+function slots(inputRows: Row[]): MainDataSlots {
+  return { main: { snapshot: { status: 'ready', rows: inputRows }, fields: { ...fields } } };
 }
 
 const pieProps: PieChartProps = {
@@ -46,9 +46,9 @@ interface PieSlice {
 }
 
 /** 类别 → 颜色。两边都按类别归并,位置因此不进断言。 */
-function pieColors(rows: Row[]): Map<string, string | undefined> {
+function pieColors(inputRows: Row[]): Map<string, string | undefined> {
   const series = (
-    pieOption(slots(rows), pieProps, palette) as {
+    pieOption(slots(inputRows), pieProps, palette) as {
       series: Array<{ data: PieSlice[] }>;
     }
   ).series[0];
@@ -57,9 +57,9 @@ function pieColors(rows: Row[]): Map<string, string | undefined> {
   );
 }
 
-function swatchColors(rows: Row[]): Map<string, string | undefined> {
+function swatchColors(inputRows: Row[]): Map<string, string | undefined> {
   return new Map(
-    categoryBreakdownView(slots(rows), breakdownProps, palette).rows.map(
+    categoryBreakdownView(slots(inputRows), breakdownProps, palette).rows.map(
       (row): [string, string | undefined] => [row.category, row.swatch],
     ),
   );

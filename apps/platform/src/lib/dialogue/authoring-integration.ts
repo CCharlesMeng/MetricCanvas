@@ -5,22 +5,30 @@ import type {
 /** Deployment-owned authenticated Relay adapter. Functions, never model-supplied JSON. */
 export interface AuthoringIntegration {
   language: LanguagePort;
-  connect?(controller: ReturnType<typeof createAuthoringLanguage>): void | (() => void);
+  connect?:
+    | ((controller: ReturnType<typeof createAuthoringLanguage>) => void)
+    | ((controller: ReturnType<typeof createAuthoringLanguage>) => () => void);
 }
 declare global {
   var __METRICCANVAS_AUTHORING__: AuthoringIntegration | undefined;
+}
+function hasValidLanguagePort(language?: Partial<LanguagePort> | null): boolean {
+  if (!language) {
+    return false;
+  }
+  return (
+    typeof language.prepare === 'function' &&
+    typeof language.run === 'function' &&
+    typeof language.lookup === 'function' &&
+    typeof language.read === 'function'
+  );
 }
 export function readAuthoringIntegration(): AuthoringIntegration | undefined {
   const value = globalThis.__METRICCANVAS_AUTHORING__;
   if (!value) {
     return undefined;
   }
-  if (
-    typeof value.language?.prepare !== 'function' ||
-    typeof value.language.run !== 'function' ||
-    typeof value.language.lookup !== 'function' ||
-    typeof value.language.read !== 'function'
-  ) {
+  if (!hasValidLanguagePort(value.language)) {
     throw Error('创作程序 Adapter 配置不完整。');
   }
   return value;

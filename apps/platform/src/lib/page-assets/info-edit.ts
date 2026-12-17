@@ -1,7 +1,7 @@
 import type { PageInfoRecord, PageInfoChanges } from '../integration/contract';
 const MAX_ACCESS_PATH_LENGTH = 512;
 
-export function stripLeadingSlash(accessPath: string | undefined): string {
+export function stripLeadingSlash(accessPath?: string): string {
   return (accessPath ?? '').replace(/^\/+/, '');
 }
 
@@ -44,10 +44,11 @@ export function validateInfo(record: PageInfoRecord): string {
     if (
       url.origin !== 'https://page.invalid' ||
       !rawPath.startsWith('/') ||
-      rawPath.startsWith('//') ||
-      !pathBody ||
-      hasParentSegment
+      rawPath.startsWith('//')
     ) {
+      return '请填写以 / 开头且包含具体路径的站内访问路径，例如 /ioc-contract-overview。';
+    }
+    if (!pathBody || hasParentSegment) {
       return '请填写以 / 开头且包含具体路径的站内访问路径，例如 /ioc-contract-overview。';
     }
   } catch {

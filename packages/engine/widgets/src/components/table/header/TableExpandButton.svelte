@@ -2,7 +2,7 @@
 <script lang="ts">
   import { useUiMessages } from '../../../shared/contexts/locale-context';
   const readUi = useUiMessages();
-  let { expanded, onclick }: { expanded: boolean; onclick: () => void } = $props();
+  const { expanded, onclick }: { expanded: boolean; onclick: () => void } = $props();
   const label = $derived(expanded ? readUi().restoreTable : readUi().expandTable);
 </script>
 

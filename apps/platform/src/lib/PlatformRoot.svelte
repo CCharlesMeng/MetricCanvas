@@ -12,8 +12,10 @@
   import PageAuthoringWorkbench from './PageAuthoringWorkbench.svelte';
   import WorkbenchConfirmationDialog from './workbench/WorkbenchConfirmationDialog.svelte';
   import { setWorkbenchConfirmations, WorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
-  type LabModule = { default: import('svelte').Component };
-  let { services }: { services: PlatformServices } = $props();
+  interface LabModule {
+    default: import('svelte').Component;
+  }
+  const { services }: { services: PlatformServices } = $props();
   setWorkbenchConfirmations(new WorkbenchConfirmations());
   untrack((): PlatformServices => setContext(PLATFORM_CONTEXT, services));
   let url = $state(untrack((): URL => services.navigation.current()));
@@ -33,6 +35,13 @@
   function formatWorkErrorNotice(message: string): string {
     return /原(?:恢复)?记录已保留|原工作已保留/.test(message) ? message : `${message} 原恢复记录已保留。`;
   }
+  type CreateRoute = Extract<ReturnType<typeof resolvePlatformRoute>['route'], { kind: 'create' }>;
+  function isBarePageRoute(current: CreateRoute): current is CreateRoute & { pageId: string } {
+    if (!current.pageId || current.resourceId) {
+      return false;
+    }
+    return !current.taskId && !current.sessionId;
+  }
   function isBoundCurrentTask(
     currentRoute: Extract<ReturnType<typeof resolvePlatformRoute>['route'], { kind: 'create' }>,
     currentUrl: URL,
@@ -43,12 +52,7 @@
     if (services.dialogueSessions && !currentRoute.sessionId) {
       return false;
     }
-    if (
-      currentRoute.pageId &&
-      !currentRoute.resourceId &&
-      !currentRoute.taskId &&
-      !currentRoute.sessionId
-    ) {
+    if (isBarePageRoute(currentRoute)) {
       return false;
     }
     const currentTask = work.tasks.find((task): boolean => task.key === work.current);
@@ -94,7 +98,10 @@
     };
   });
   $effect((): (() => void) | undefined => {
-    if (!active || !restored || !createRouteKey || DevView) {
+    if (!active || !restored) {
+      return undefined;
+    }
+    if (!createRouteKey || DevView) {
       return undefined;
     }
     const currentRoute = untrack((): typeof route => route);
@@ -118,12 +125,7 @@
         next.searchParams.delete('new');
         next.searchParams.sort();
       }
-      if (
-        currentRoute.pageId &&
-        !currentRoute.resourceId &&
-        !currentRoute.taskId &&
-        !currentRoute.sessionId
-      ) {
+      if (isBarePageRoute(currentRoute)) {
         const asset = await services.pageAssets.resolve(currentRoute.pageId, controller.signal);
         controller.signal.throwIfAborted();
         next.searchParams.set('resource', asset.resourceId);
@@ -169,27 +171,28 @@
   });
   $effect((): (() => void) | undefined => {
     DevView = null;
-    if (import.meta.env.DEV) {
-      const labs: Record<string, () => Promise<LabModule>> = {
-        '/dialogue': (): Promise<LabModule> => import('./views/labs/DialogueLab.svelte'),
-        '/language': (): Promise<LabModule> => import('./views/labs/LanguageLab.svelte'),
-        '/language-recovery': (): Promise<LabModule> =>
-          import('./views/labs/LanguageRecoveryLab.svelte'),
-        '/publication': (): Promise<LabModule> => import('./views/labs/PublicationLab.svelte'),
-        '/apply-page': (): Promise<LabModule> => import('./views/labs/ApplyPageLab.svelte'),
-      };
-      let cancelled = false;
-      if (labs[path]) {
-        void labs[path]().then((m): void => {
-          if (!cancelled) {
-            DevView = m.default;
-          }
-        });
-      }
-      return (): void => {
-        cancelled = true;
-      };
+    if (!import.meta.env.DEV) {
+      return undefined;
     }
+    const labs: Record<string, () => Promise<LabModule>> = {
+      '/dialogue': (): Promise<LabModule> => import('./views/labs/DialogueLab.svelte'),
+      '/language': (): Promise<LabModule> => import('./views/labs/LanguageLab.svelte'),
+      '/language-recovery': (): Promise<LabModule> =>
+        import('./views/labs/LanguageRecoveryLab.svelte'),
+      '/publication': (): Promise<LabModule> => import('./views/labs/PublicationLab.svelte'),
+      '/apply-page': (): Promise<LabModule> => import('./views/labs/ApplyPageLab.svelte'),
+    };
+    let cancelled = false;
+    if (labs[path]) {
+      void labs[path]().then((m): void => {
+        if (!cancelled) {
+          DevView = m.default;
+        }
+      });
+    }
+    return (): void => {
+      cancelled = true;
+    };
   });
 </script>
 <PlatformFrame {path}>

@@ -243,6 +243,13 @@ function timeModeErrors(
   }
   return errors;
 }
+function expectedTimePeriod(mode: string): string {
+  if (mode === 'month') {
+    return 'month';
+  }
+  return mode === 'isoWeek' ? 'week' : 'day';
+}
+
 function timePeriodMatches(mode: string, leaf: DqeQueryCase): boolean {
   const item = leaf.body.dsl_list[0];
   if (
@@ -264,12 +271,7 @@ function timePeriodMatches(mode: string, leaf: DqeQueryCase): boolean {
   if (!time || typeof time !== 'object' || Array.isArray(time)) {
     return false;
   }
-  let expected = 'day';
-  if (mode === 'month') {
-    expected = 'month';
-  } else if (mode === 'isoWeek') {
-    expected = 'week';
-  }
+  const expected = expectedTimePeriod(mode);
   return time.period === expected;
 }
 

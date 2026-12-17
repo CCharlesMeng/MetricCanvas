@@ -545,7 +545,9 @@ function walkRepoTestFiles(dir: string, out: string[] = []): string[] {
     const fullPath = join(dir, entry.name);
     if (entry.isDirectory()) {
       walkRepoTestFiles(fullPath, out);
-    } else if (entry.isFile() && isTestFileName(entry.name)) {
+      continue;
+    }
+    if (entry.isFile() && isTestFileName(entry.name)) {
       out.push(relative(root, fullPath).replaceAll('\\', '/'));
     }
   }

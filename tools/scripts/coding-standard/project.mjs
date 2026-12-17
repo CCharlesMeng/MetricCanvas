@@ -192,6 +192,7 @@ function builtin(type, ctx) {
   ) {
     return symbol.name;
   }
+  return undefined;
 }
 
 function construction(node, ctx) {
@@ -211,9 +212,13 @@ function typeUse(node, ctx) {
   const key = builtin(type, ctx);
   if (WRAPPERS.has(key)) {
     ctx.report('wrapper-type', node, key);
-  } else if (BROAD.has(key)) {
+    return;
+  }
+  if (BROAD.has(key)) {
     ctx.report('broad-type', node, key);
-  } else if (emptyType(type, node)) {
+    return;
+  }
+  if (emptyType(type, node)) {
     ctx.report('broad-type', node, 'empty-object');
   }
 }
@@ -473,6 +478,7 @@ function checkedSource(source, options) {
   if (ts.isSourceFileJS(source) && !options.checkJs && !source.checkJsDirective?.enabled) {
     return 'unchecked-js';
   }
+  return undefined;
 }
 
 function collectRoots(parsed, program, result, display) {
@@ -557,26 +563,39 @@ export function reviewProject(root, config, ruleset, categoryOf, generated) {
   return result;
 }
 
+function writeLine(stream, ...parts) {
+  stream.write(`${parts.join(' ')}\n`);
+}
+
 export function runProject(root, opts, ruleset, categoryOf, generated) {
   const result = reviewProject(root, opts.project, ruleset, categoryOf, generated);
   if (opts.json) {
-    console.log(JSON.stringify(result, null, 2));
+    writeLine(process.stdout, JSON.stringify(result, null, 2));
   } else {
     for (const d of result.unresolved) {
-      console.error(d.file ?? result.project, d.line ?? '', d.code, d.reason ?? '');
+      writeLine(process.stderr, d.file ?? result.project, d.line ?? '', d.code, d.reason ?? '');
     }
     for (const row of result.generatedContext) {
-      console.error(row.file, 'generated-context', row.unchecked);
+      writeLine(process.stderr, row.file, 'generated-context', row.unchecked);
     }
     if (opts.list) {
       for (const file of result.excludedRoots) {
-        console.error(file, 'excluded-root');
+        writeLine(process.stderr, file, 'excluded-root');
       }
       for (const row of result.hints) {
-        console.log(row.file, row.line, row.col, row.rule, row.detail, PROJECT_MESSAGES[row.rule]);
+        writeLine(
+          process.stdout,
+          row.file,
+          row.line,
+          row.col,
+          row.rule,
+          row.detail,
+          PROJECT_MESSAGES[row.rule],
+        );
       }
     }
-    console.log(
+    writeLine(
+      process.stdout,
       ruleset,
       result.project,
       result.state,

@@ -23,7 +23,7 @@ export type ListRevisions = (
   signal?: AbortSignal,
 ) => Promise<RevisionHistoryPage>;
 
-function isValidDraftRef(ref: DraftRef | undefined, pageId: string): ref is DraftRef {
+function isValidDraftRef(pageId: string, ref?: DraftRef | null): ref is DraftRef {
   return (
     !!ref &&
     ref.pageId === pageId &&
@@ -43,7 +43,7 @@ function isValidHistoryHeader(
   pageId: string,
   expected?: DraftRef,
 ): boolean {
-  if (!value || !isValidDraftRef(value.snapshot, pageId)) {
+  if (!value || !isValidDraftRef(pageId, value.snapshot)) {
     return false;
   }
   if (expected && !draftRefsEqual(value.snapshot, expected)) {
@@ -80,7 +80,7 @@ function isValidHistoryEntry(
   resourceId: string,
   seenIds: ReadonlySet<string>,
 ): boolean {
-  if (!entry || !isValidDraftRef(entry.ref, pageId)) {
+  if (!entry || !isValidDraftRef(pageId, entry.ref)) {
     return false;
   }
   if (entry.ref.resourceId !== resourceId || seenIds.has(entry.ref.revisionId)) {
@@ -88,7 +88,7 @@ function isValidHistoryEntry(
   }
   if (
     entry.base != null &&
-    (!isValidDraftRef(entry.base, pageId) || entry.base.resourceId !== resourceId)
+    (!isValidDraftRef(pageId, entry.base) || entry.base.resourceId !== resourceId)
   ) {
     return false;
   }

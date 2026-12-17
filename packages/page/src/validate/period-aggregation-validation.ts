@@ -10,6 +10,13 @@ import { isObjectDqeItem } from '../query/dqe-object';
 function issue(path: string, message: string): TypedError {
   return { type: 'SCHEMA_ERROR', path, message };
 }
+type PageFilterItem = NonNullable<Page['filters']>[number];
+type PeriodRangeFilter = Extract<PageFilterItem, { type: 'timeRange' }>;
+
+function isRequiredPeriodRangeFilter(filter?: PageFilterItem): filter is PeriodRangeFilter {
+  return filter?.type === 'timeRange' && filter.display === 'period' && Boolean(filter.required);
+}
+
 type Aggregation = NonNullable<DqeQueryDefinition['periodAggregation']>;
 function queryErrors(
   page: Page,
@@ -19,9 +26,14 @@ function queryErrors(
 ): TypedError[] {
   const errors: TypedError[] = [];
   const filter = page.filters?.find((candidate): boolean => candidate.id === id);
-  if (filter?.type !== 'timeRange' || filter.display !== 'period' || !filter.required) {
+  if (!isRequiredPeriodRangeFilter(filter)) {
     errors.push(issue(`${path}/filterId`, '期间聚合必须引用 required 的 display=period 时间筛选'));
-  } else if (filter.periodModes && !filter.periodModes.includes('last12Months')) {
+  }
+  if (
+    isRequiredPeriodRangeFilter(filter) &&
+    filter.periodModes &&
+    !filter.periodModes.includes('last12Months')
+  ) {
     errors.push(issue(`${path}/filterId`, '期间聚合筛选必须支持近一年'));
   }
   const binding = query.filterBindings?.[id];

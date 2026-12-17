@@ -102,16 +102,16 @@ export function validatePageFile(
 
 export function runLintCli(args: string[]): number {
   if (args.length !== 1 || args[0] === '--help') {
-    console.log('Usage: node cli.mjs lint <page.json>');
+    process.stdout.write('Usage: node cli.mjs lint <page.json>\n');
     return args.length === 1 && args[0] === '--help' ? 0 : 2;
   }
   try {
     const doc: unknown = JSON.parse(readFileSync(resolve(args[0]), 'utf8'));
     const report = lintPageTables(doc);
-    console.log(JSON.stringify(report));
+    process.stdout.write(`${JSON.stringify(report)}\n`);
     return report.ok ? 0 : 1;
   } catch (cause) {
-    console.error(String(cause));
+    process.stderr.write(`${String(cause)}\n`);
     return 2;
   }
 }
@@ -122,15 +122,15 @@ export function runValidateCli(
   strictDqeCollector?: (document: unknown) => TypedError[],
 ): number {
   if (args.length === 1 && args[0] === '--version') {
-    console.log(
-      JSON.stringify({ schemaVersion: versionPolicy.current, validation: 'page-and-file-name' }),
+    process.stdout.write(
+      `${JSON.stringify({ schemaVersion: versionPolicy.current, validation: 'page-and-file-name' })}\n`,
     );
     return 0;
   }
   const parsed = parseValidatorArgs(args);
   if (parsed.invalid || !parsed.targetArg) {
-    console.error(
-      'Usage: node cli.mjs validate [--expected-layout dashboard|report] [--lint] [--strict-dqe] <page.json|directory> | --version',
+    process.stderr.write(
+      'Usage: node cli.mjs validate [--expected-layout dashboard|report] [--lint] [--strict-dqe] <page.json|directory> | --version\n',
     );
     return 2;
   }
@@ -138,7 +138,7 @@ export function runValidateCli(
   try {
     files = validationFiles(resolve(parsed.targetArg));
   } catch (cause) {
-    console.error(String(cause));
+    process.stderr.write(`${String(cause)}\n`);
     return 2;
   }
   let failed = 0;
@@ -151,7 +151,7 @@ export function runValidateCli(
     if (outcome.failed) {
       failed++;
     }
-    console.log(JSON.stringify(outcome.receipt));
+    process.stdout.write(`${JSON.stringify(outcome.receipt)}\n`);
   }
   return failed ? 1 : 0;
 }

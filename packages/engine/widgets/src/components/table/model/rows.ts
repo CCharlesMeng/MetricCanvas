@@ -339,6 +339,16 @@ function pinnedBinding(
     missingText: explicit?.missingText ?? original?.missingText,
   };
 }
+function hasComputedPinnedMetric(pinned: TableColumn['pinnedTop']): boolean {
+  if (pinned == null) {
+    return false;
+  }
+  if ('sum' in pinned && pinned.sum !== undefined) {
+    return true;
+  }
+  return 'ratio' in pinned && pinned.ratio !== undefined;
+}
+
 export function tableRowColumn(
   column: TableColumn,
   row: AlignedTableRow,
@@ -355,11 +365,7 @@ export function tableRowColumn(
     navigate: undefined,
     navigateBySource: undefined,
   };
-  if (
-    pinned != null &&
-    (('sum' in pinned && pinned.sum !== undefined) ||
-      ('ratio' in pinned && pinned.ratio !== undefined))
-  ) {
+  if (hasComputedPinnedMetric(pinned)) {
     return { ...column, secondaryField: undefined, badgeField: undefined, ...cleared };
   }
   const unbound: FieldBinding = {
@@ -406,7 +412,7 @@ export function alignedCellLoading(
   return slot.sourceStatus === 'loading';
 }
 
-function isSlotFieldUnavailable(field: string, slot?: NamedDataSlots[string]): boolean {
+function isSlotFieldUnavailable(field: string, slot?: NonNullable<NamedDataSlots[string]>): boolean {
   if (!slot) {
     return false;
   }
@@ -426,7 +432,7 @@ export function alignedCellText(
     absoluteDisplayLimit,
     locale,
   }: {
-    enumValues?: TableColumn['enumValues'];
+    enumValues?: NonNullable<TableColumn['enumValues']>;
     unit?: string;
     absoluteDisplayLimit?: number;
     locale?: string;
@@ -481,8 +487,11 @@ export function alignedCellArrow(
   }
   if (
     isDictionaryValueFormat(resolved.format) &&
-    lookupDisplayDictionary(ownEntry(data, resolved.data)?.displayDictionaries, resolved.format.id, value) !==
-      undefined
+    lookupDisplayDictionary(
+      ownEntry(data, resolved.data)?.displayDictionaries ?? null,
+      resolved.format.id,
+      value,
+    ) !== undefined
   ) {
     return '';
   }

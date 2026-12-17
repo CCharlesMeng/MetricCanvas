@@ -74,13 +74,13 @@ test('distribution contains about ten bounded JS files and the two stable entrie
     assert(bytes <= 1_000_000, `${file}: ${bytes} bytes exceeds the 1,000,000-byte chunk budget`);
   }
   const largest = sizes.reduce((left, right) => (left.bytes >= right.bytes ? left : right));
-  console.info(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       baseline: 'embed-distribution',
       maxJsBytes: 1_000_000,
       jsFiles: files.length,
       largest,
-    }),
+    })}\n`,
   );
 });
 

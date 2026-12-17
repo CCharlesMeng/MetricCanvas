@@ -21,7 +21,19 @@
     type DirectoryNavigationState,
   } from '$lib/directory-navigation-state';
 
-  const directory = pageRepository.list().then(organizePageDirectory);
+  type DirectoryOutcome =
+    | { ok: true; groups: ReturnType<typeof organizePageDirectory> }
+    | { ok: false; message: string };
+  const directory: Promise<DirectoryOutcome> = pageRepository
+    .list()
+    .then(organizePageDirectory)
+    .then(
+      (groups): DirectoryOutcome => ({ ok: true, groups }),
+      (cause: unknown): DirectoryOutcome => ({
+        ok: false,
+        message: cause instanceof Error ? cause.message : String(cause),
+      }),
+    );
   const routeFolder = page.url.searchParams.get('scope');
   const routeComponent = page.url.searchParams.get('component');
   const revisiting = readDirectoryHref() === page.url.pathname + page.url.search;
@@ -61,13 +73,13 @@
   $effect(rememberState);
 
   async function restoreScroll(scrollY: number): Promise<void> {
-    try {
-      const groups = await directory;
-      if (!pageFolders(groups.flatMap((group): PlaygroundPageEntry[] => group.pages)).some((item): boolean => item.path === folder)) {
-        folder = 'all';
-      }
-    } catch {
+    const outcome = await directory;
+    if (!outcome.ok) {
       return;
+    }
+    const groups = outcome.groups;
+    if (!pageFolders(groups.flatMap((group): PlaygroundPageEntry[] => group.pages)).some((item): boolean => item.path === folder)) {
+      folder = 'all';
     }
     await tick();
     if (mounted) {
@@ -115,8 +127,10 @@
 
   {#await directory}
     <p class="status" role="status">加载页面目录…</p>
-  {:then groups}
-    {@const pages = groups.flatMap((group): PlaygroundPageEntry[] => group.pages)}
+  {:then outcome}
+    {#if outcome.ok}
+      {@const groups = outcome.groups}
+      {@const pages = groups.flatMap((group): PlaygroundPageEntry[] => group.pages)}
     {@const total = pages.length}
     {@const filters = { component, dataKind, folder }}
     {@const allLayouts = filterPageDirectory(groups, query, filters)}
@@ -205,8 +219,9 @@
         {/each}
       </div>
     {/if}
-  {:catch error}
-    <p class="status" role="alert">页面目录加载失败：{error instanceof Error ? error.message : String(error)}</p>
+    {:else}
+      <p class="status" role="alert">页面目录加载失败：{outcome.message}</p>
+    {/if}
   {/await}
 </main>
 

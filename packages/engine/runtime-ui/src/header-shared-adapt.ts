@@ -32,6 +32,18 @@ import {
   headerSlotKey,
 } from './header-shared-state';
 
+type RegionCandidate = Extract<DimensionValuesSnapshot, { status: 'ready' }>['candidates'][number];
+
+function matchedOfficeParentDept(
+  candidate: RegionCandidate,
+  officeValue: string,
+): string | undefined {
+  if (candidate.disabled || candidate.level !== 'office' || candidate.value !== officeValue) {
+    return undefined;
+  }
+  return candidate.parent?.value || undefined;
+}
+
 export interface AdaptHeaderOptions {
   clock: Date;
   localOptions?: ReadonlyMap<string, readonly string[]>;
@@ -74,16 +86,16 @@ function expandToDateEnd(raw: string): string | undefined {
   if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
     return raw.slice(0, 10);
   }
-  const match = /^(\d{4})-(\d{2})$/.exec(raw);
-  if (!match) {
+  const match = /^(?<year>\d{4})-(?<month>\d{2})$/.exec(raw);
+  if (!match?.groups) {
     return undefined;
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
+  const year = Number(match.groups.year);
+  const month = Number(match.groups.month);
   if (month < 1 || month > 12) {
     return undefined;
   }
-  return `${match[1]}-${match[2]}-${pad2(monthLastDay(year, month))}`;
+  return `${match.groups.year}-${match.groups.month}-${pad2(monthLastDay(year, month))}`;
 }
 
 function extractMonth(raw: string): string | undefined {
@@ -92,7 +104,7 @@ function extractMonth(raw: string): string | undefined {
 
 function resolveFinalizationCap(
   declaration: TimeRangeFilterDeclaration | TimePointFilterDeclaration,
-  finalizationDates: ReadonlyMap<string, string> | undefined,
+  finalizationDates?: ReadonlyMap<string, string>,
 ): string | undefined {
   const def = declaration.default;
   if (!def || typeof def !== 'object' || !('finalizationName' in def)) {
@@ -111,7 +123,7 @@ function resolveFinalizationCap(
   return undefined;
 }
 
-function clampDateUpper(value: string, upper: string | undefined): string {
+function clampDateUpper(value: string, upper?: string): string {
   if (!upper) {
     return value;
   }
@@ -337,7 +349,7 @@ function adaptRegionSlot(
 function adaptDimensionSlot(
   slot: Extract<HeaderSharedSlotValue, { kind: 'dimension' }>,
   declaration: DimensionFilterDeclaration,
-  localOptions: ReadonlyMap<string, readonly string[]> | undefined,
+  localOptions?: ReadonlyMap<string, readonly string[]>,
 ): FilterValue | undefined {
   const staticAllowed =
     localOptions?.get(declaration.id) ?? declaration.options?.map((option): string => option.value);
@@ -370,11 +382,13 @@ function adaptDimensionSlot(
   };
 }
 
-function numberWithinConstraints(
-  value: number | undefined,
-  min: number | undefined,
-  max: number | undefined,
-): boolean {
+interface NumberConstraintInput {
+  value?: number;
+  min?: number;
+  max?: number;
+}
+
+function numberWithinConstraints({ value, min, max }: NumberConstraintInput): boolean {
   if (value === undefined) {
     return true;
   }
@@ -400,7 +414,10 @@ function adaptNumberRangeSlot(
   }
   const min = declaration.constraints?.min;
   const max = declaration.constraints?.max;
-  if (!numberWithinConstraints(from, min, max) || !numberWithinConstraints(to, min, max)) {
+  if (
+    !numberWithinConstraints({ value: from, min, max }) ||
+    !numberWithinConstraints({ value: to, min, max })
+  ) {
     return undefined;
   }
   return {
@@ -457,6 +474,10 @@ export function adaptSharedSlotToFilter(
       return slot.kind === 'numberRange' ? adaptNumberRangeSlot(slot, declaration) : undefined;
     case 'search':
       return slot.kind === 'search' ? { type: 'search', query: slot.query } : undefined;
+    default: {
+      const unreachable: never = declaration;
+      throw new Error(`Unsupported filter declaration: ${JSON.stringify(unreachable)}`);
+    }
   }
 }
 
@@ -514,13 +535,9 @@ export function resolveRegionOfficeParentDept(
       continue;
     }
     for (const candidate of snapshot.candidates) {
-      if (
-        !candidate.disabled &&
-        candidate.level === 'office' &&
-        candidate.value === officeValue &&
-        candidate.parent?.value
-      ) {
-        return candidate.parent.value;
+      const parentDept = matchedOfficeParentDept(candidate, officeValue);
+      if (parentDept) {
+        return parentDept;
       }
     }
   }
@@ -529,9 +546,9 @@ export function resolveRegionOfficeParentDept(
 
 /** Backfill parentDept on a URL-entered office slot once authorized region candidates arrive. */
 export function enrichSharedRegionParentDept(
-  store: HeaderSharedState | undefined,
   currentValues: FilterValues,
   snapshots: DimensionValuesSnapshots,
+  store?: HeaderSharedState,
 ): void {
   if (!store || store.disposed) {
     return;
@@ -562,15 +579,15 @@ export interface ReconcileSharedCandidatesInput {
   resolveCandidates: (declaration: DimensionFilterDeclaration) => DimensionValuesSnapshot;
   state: ReturnType<typeof createFilterState>;
   sharedState?: HeaderSharedState;
-  displaySnapshot: DisplaySnapshot | undefined;
-  finalizationDates: ReadonlyMap<string, string> | undefined;
+  displaySnapshot?: DisplaySnapshot;
+  finalizationDates?: ReadonlyMap<string, string>;
 }
 
 function defaultFallbackForDeclaration(
   declaration: FilterDeclaration,
   state: ReturnType<typeof createFilterState>,
-  displaySnapshot: DisplaySnapshot | undefined,
-  finalizationDates: ReadonlyMap<string, string> | undefined,
+  displaySnapshot?: DisplaySnapshot,
+  finalizationDates?: ReadonlyMap<string, string>,
 ): FilterValue | undefined {
   try {
     return initialFilterValues(
@@ -588,7 +605,7 @@ function defaultFallbackForDeclaration(
 function resolveRegionCandidateFallback(
   declaration: DimensionFilterDeclaration,
   snapshot: DimensionValuesSnapshot,
-  sharedState: HeaderSharedState | undefined,
+  sharedState?: HeaderSharedState,
 ): FilterValue | undefined {
   if (snapshot.status !== 'ready' || !declaration.hierarchy?.length) {
     return undefined;
@@ -604,7 +621,9 @@ function resolveRegionCandidateFallback(
         (candidate.level === 'region-dept' || candidate.level === 'department') &&
         candidate.value === slot.parentDept,
     );
-    const deptLevel = declaration.hierarchy.find((level): boolean => level.id === deptNode?.level);
+    const deptLevel = declaration.hierarchy.find(
+      (candidateLevel): boolean => candidateLevel.id === deptNode?.level,
+    );
     if (deptNode != null && deptLevel != null) {
       return {
         type: 'dimension',
@@ -630,9 +649,9 @@ function resolveRegionCandidateFallback(
 
 function resolveDimensionCandidateFallback(
   declaration: DimensionFilterDeclaration,
-  selected: FilterValue | undefined,
   snapshot: DimensionValuesSnapshot,
   input: ReconcileSharedCandidatesInput,
+  selected?: FilterValue,
 ): FilterValue | undefined {
   if (isIocRegionFilterId(declaration.id) && declaration.hierarchy?.length) {
     return resolveRegionCandidateFallback(declaration, snapshot, input.sharedState);
@@ -674,7 +693,7 @@ export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidates
   const nextValues = new Map(currentValues);
   let changed = false;
 
-  for (const id of [...seededIds]) {
+  for (const id of Array.from(seededIds)) {
     const declaration = declarations.find((item): boolean => item.id === id);
     if (!declaration) {
       seededIds.delete(id);
@@ -687,14 +706,14 @@ export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidates
         continue;
       }
       seededIds.delete(id);
-      const fallback = defaultFallbackForDeclaration(
+      const nonRemoteFallback = defaultFallbackForDeclaration(
         declaration,
         state,
         input.displaySnapshot,
         input.finalizationDates,
       );
-      if (fallback) {
-        nextValues.set(id, fallback);
+      if (nonRemoteFallback) {
+        nextValues.set(id, nonRemoteFallback);
       } else {
         nextValues.delete(id);
       }
@@ -711,9 +730,9 @@ export function reconcileSharedHeaderCandidates(input: ReconcileSharedCandidates
     }
     const fallback = resolveDimensionCandidateFallback(
       declaration,
-      currentValues.get(id),
       snapshot,
       input,
+      currentValues.get(id),
     );
     if (fallback) {
       nextValues.set(id, fallback);

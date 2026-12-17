@@ -192,12 +192,18 @@ class AuthoringLanguageRecoveryController {
     }, 'busy');
   }
 
+  private isScopeStale(): boolean {
+    if (!this.expected) {
+      return false;
+    }
+    if (!this.identityMatches()) {
+      return true;
+    }
+    return Boolean(this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId);
+  }
+
   snapshot(): LanguageRecoverySnapshot {
-    if (
-      this.expected &&
-      (!this.identityMatches() ||
-        (this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId))
-    ) {
+    if (this.isScopeStale()) {
       return {
         ...this.state,
         summary: null,
