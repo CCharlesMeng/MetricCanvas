@@ -23,7 +23,11 @@ async function captureDetailRequests(page: Page): Promise<string[][]> {
     for (const item of items) {
       if (
         item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO' ||
-        !item.output_metrics?.includes('chart_demo_orders') ||
+        !item.output_metrics?.includes('chart_demo_orders')
+      ) {
+        continue;
+      }
+      if (
         item.filter?.dims?.some((dim): boolean => dim.dim_name === 'loading_demo_round') === true ||
         item.order?.limit !== undefined
       ) {

@@ -32,8 +32,14 @@
   import type { PlaygroundPageEntry } from './page-entry';
   import type { Scene } from '../../scenarios/catalog';
 
-  let { dimension, topic }: { dimension?: string; topic?: string } = $props();
-  const directory = pageRepository.list();
+  const { dimension, topic }: { dimension?: string; topic?: string } = $props();
+  type DirectoryLoadOutcome =
+    | { ok: true; pages: PlaygroundPageEntry[] }
+    | { ok: false; message: string };
+  const directory: Promise<DirectoryLoadOutcome> = pageRepository.list().then(
+    (pages): DirectoryLoadOutcome => ({ ok: true, pages }),
+    (cause: unknown): DirectoryLoadOutcome => ({ ok: false, message: String(cause) }),
+  );
   const location = $derived(directoryLocation(dimension, topic));
   const topics = $derived(directoryTopics(location.dimension));
   const query = $derived(page.url.searchParams.get('q') ?? '');
@@ -63,12 +69,17 @@
   }
 
   function selectScene(sceneId: string): void {
-    void goto(catalogHref(location.dimension, location.topic.id, sceneId), { noScroll: true });
+    void goto(catalogHref(location.dimension, location.topic.id, { scene: sceneId }), {
+      noScroll: true,
+    });
   }
 
   function selectExample(scene: Scene, example: string, search?: string): void {
     const target = new URL(
-      catalogHref(location.dimension, location.topic.id, scene.id, example),
+      catalogHref(location.dimension, location.topic.id, {
+        scene: scene.id,
+        pageId: example,
+      }),
       page.url,
     );
     if (search !== undefined) {
@@ -77,10 +88,10 @@
     void goto(target, { noScroll: true });
   }
   function selectDataExample(
-    feature: FeatureView | undefined,
     available: Scene[],
     pages: PlaygroundPageEntry[],
     id: string,
+    feature?: FeatureView,
     search?: string,
   ): void {
     if (!feature) {
@@ -114,18 +125,20 @@
       oninput={setQuery}
     /></div>
   </div>
-  {#await directory}<p role="status">加载推荐场景…</p>{:then pages}
-    {@const available = availableScenes(pages)}
-    {@const layout = dataLayout(available, pages, page.url.searchParams)}
-    {@const dataEntries = featuresForLayout(available, pages, layout)}
-    {@const matches = searchScenes(available, pages, query)}
-    {@const grouped = scenesForTopic(available, pages, location.dimension, location.topic.id)}
-    {@const dataSelected = resolveFeature(dataEntries.filter((feature): boolean => feature.topic === location.topic.id), page.url.searchParams)}
-    {@const selected = location.dimension === 'data'
-      ? { scene: dataSelected.example?.scene, example: dataSelected.example?.entry.id }
-      : resolveScene(grouped, page.url.searchParams.get('scene'), page.url.searchParams.get('example'))}
-    <div class="catalog-body">
-      <aside><nav aria-label={dimensions.find((item): boolean => item.value === location.dimension)?.label + '目录'}>
+  {#await directory}<p role="status">加载推荐场景…</p>{:then outcome}
+    {#if outcome.ok}
+      {@const pages = outcome.pages}
+      {@const available = availableScenes(pages)}
+      {@const layout = dataLayout(available, pages, page.url.searchParams)}
+      {@const dataEntries = featuresForLayout(available, pages, layout)}
+      {@const matches = searchScenes(available, pages, query)}
+      {@const grouped = scenesForTopic(available, pages, location.dimension, location.topic.id)}
+      {@const dataSelected = resolveFeature(dataEntries.filter((feature): boolean => feature.topic === location.topic.id), page.url.searchParams)}
+      {@const selected = location.dimension === 'data'
+        ? { scene: dataSelected.example?.scene, example: dataSelected.example?.entry.id }
+        : resolveScene(grouped, page.url.searchParams.get('scene'), page.url.searchParams.get('example'))}
+      <div class="catalog-body">
+        <aside><nav aria-label={`${dimensions.find((item): boolean => item.value === location.dimension)?.label ?? ''}目录`}>
         {#each topics as item}
           <a
             class:active={location.topic.id === item.id}
@@ -190,7 +203,7 @@
               runtimeSearch={page.url.searchParams.get('example') === entry.id ? page.url.searchParams.get('exampleSearch') ?? undefined : undefined}
               onexample={(id, search): void =>
                 location.dimension === 'data'
-                  ? selectDataExample(dataSelected.feature, available, pages, id, search)
+                  ? selectDataExample(available, pages, id, dataSelected.feature, search)
                   : selectExample(scene, id, search)}
               focus={location.dimension === 'components' ? location.topic.id : ''}
             />{/key}
@@ -204,7 +217,10 @@
       </div>
     </div>
     <footer>{directoryTopics('components').length} 类组件 · {available.length} 个推荐场景 · {pages.length} 份页面文档。原页面地址继续可用。</footer>
-  {:catch error}<p role="alert">推荐目录加载失败：{String(error)}</p>{/await}
+    {:else}
+      <p role="alert">推荐目录加载失败：{outcome.message}</p>
+    {/if}
+  {/await}
 </main>
 
 <style>

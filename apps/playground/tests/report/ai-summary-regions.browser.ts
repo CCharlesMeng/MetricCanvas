@@ -37,12 +37,15 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   await tabRegion.getByRole('tab', { name: '对照视角' }).click();
   await expect(tabRegion.locator('.ai-summary:visible')).toContainText('comparison：2 行');
   await expect(tabRegion.locator('.ai-summary:visible')).not.toContainText('usage：');
+  const summarySectionIds = ['page-summary', 'full-region', 'parallel', 'tabs-region'] as const;
   const scopedSummaries = runtime.locator(
-    '[data-section-id="page-summary"] .ai-summary, [data-section-id="full-region"] .ai-summary, [data-section-id="parallel"] .ai-summary, [data-section-id="tabs-region"] .ai-summary',
+    summarySectionIds.map((id): string => `[data-section-id="${id}"] .ai-summary`).join(', '),
   );
   await expect(
     runtime.locator(
-      '[data-section-id="page-summary"] .ai-summary:visible, [data-section-id="full-region"] .ai-summary:visible, [data-section-id="parallel"] .ai-summary:visible, [data-section-id="tabs-region"] .ai-summary:visible',
+      summarySectionIds
+        .map((id): string => `[data-section-id="${id}"] .ai-summary:visible`)
+        .join(', '),
     ),
   ).toHaveCount(5);
   for (const summary of await scopedSummaries.all()) {

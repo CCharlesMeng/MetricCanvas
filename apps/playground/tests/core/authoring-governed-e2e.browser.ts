@@ -74,10 +74,14 @@ function filterSyntheticRows(query: DslItem): typeof SYNTHETIC_ITEMS {
         if (!cell.includes(cond.value)) {
           return false;
         }
-      } else if (Array.isArray(cond.value_list) && cond.value_list.length > 0) {
-        if (!cond.value_list.includes(cell)) {
-          return false;
-        }
+        continue;
+      }
+      if (
+        Array.isArray(cond.value_list) &&
+        cond.value_list.length > 0 &&
+        !cond.value_list.includes(cell)
+      ) {
+        return false;
       }
     }
     return true;

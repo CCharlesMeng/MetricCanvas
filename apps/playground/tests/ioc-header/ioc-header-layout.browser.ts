@@ -145,16 +145,16 @@ test('pinned header does not drift between a scroll event and the next animation
   await page.mouse.wheel(0, 400);
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
   await page.evaluate((): void => {
-    const samples = document.createElement('output');
-    samples.dataset.iocScrollSamples = '';
-    samples.hidden = true;
-    document.body.append(samples);
+    const sampleOutput = document.createElement('output');
+    sampleOutput.dataset.iocScrollSamples = '';
+    sampleOutput.hidden = true;
+    document.body.append(sampleOutput);
     window.addEventListener(
       'scroll',
       (): void => {
         const frame = document.querySelector('[data-ioc-floating]');
         if (frame) {
-          samples.textContent += `${frame.getBoundingClientRect().top},`;
+          sampleOutput.textContent += `${frame.getBoundingClientRect().top},`;
         }
       },
       true,

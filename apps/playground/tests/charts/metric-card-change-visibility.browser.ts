@@ -51,7 +51,10 @@ test('PDF and PNG use the projected change items for the captured period', async
           target: HTMLElement,
           input: unknown,
           dataGateway?: unknown,
-        ) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> })
+        ) => {
+          dispose: () => void;
+          export: (consume: (view: HTMLElement) => void) => Promise<unknown>;
+        })
       | undefined;
     if (!mountPdfRuntimeFixture) {
       throw Error('__mcMountPdfFixture not registered');
@@ -82,15 +85,19 @@ test('PDF and PNG use the projected change items for the captured period', async
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         const frame = document.querySelector<HTMLIFrameElement>('[data-report-export-frame]');
-        const card = frame?.contentDocument?.querySelector('[data-export-component="rates"]');
-        if (!card) {
+        const exportedCard = frame?.contentDocument?.querySelector(
+          '[data-export-component="rates"]',
+        );
+        if (!exportedCard) {
           return;
         }
-        const changeLabels = Array.from(card.querySelectorAll('.change-label'), (item): string =>
-          item.textContent?.trim(),
+        const changeLabels = Array.from(
+          exportedCard.querySelectorAll('.change-label'),
+          (item): string => item.textContent?.trim(),
         );
-        const metricValues = Array.from(card.querySelectorAll('.row-value'), (item): string =>
-          item.textContent?.trim(),
+        const metricValues = Array.from(
+          exportedCard.querySelectorAll('.row-value'),
+          (item): string => item.textContent?.trim(),
         );
         Reflect.set(window, 'metricChangeExport', { changeLabels, metricValues });
       }
@@ -130,16 +137,19 @@ test('renders the current value and table while a separate comparison request is
           target: HTMLElement,
           input: unknown,
           dataGateway?: unknown,
-        ) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> })
+        ) => {
+          dispose: () => void;
+          export: (consume: (view: HTMLElement) => void) => Promise<unknown>;
+        })
       | undefined;
     if (!mountPdfRuntimeFixture) {
       throw Error('__mcMountPdfFixture not registered');
     }
-    const host = window.document.createElement('div');
-    host.id = 'comparison-demand';
-    window.document.body.append(host);
+    const container = window.document.createElement('div');
+    container.id = 'comparison-demand';
+    window.document.body.append(container);
     const comparison = new Promise<void>((resolve): void =>
-      host.addEventListener('release-comparison', (): void => resolve(), { once: true }),
+      container.addEventListener('release-comparison', (): void => resolve(), { once: true }),
     );
     const gateway: RuntimeDataGateway = {
       async fetchData(
@@ -150,7 +160,7 @@ test('renders the current value and table while a separate comparison request is
       }> {
         const metrics = query.body.dsl_list[0].output_metrics;
         if (Array.isArray(metrics) && metrics.includes('mom')) {
-          host.dataset.comparison = 'pending';
+          container.dataset.comparison = 'pending';
           await comparison;
         }
         return { rows: [{ name: '中国', rate: 36, change: 1, mom: -2 }], totalCount: 1 };
@@ -163,7 +173,7 @@ test('renders the current value and table while a separate comparison request is
       ],
     };
     mountPdfRuntimeFixture(
-      host,
+      container,
       {
         ...document,
         layout: 'report',

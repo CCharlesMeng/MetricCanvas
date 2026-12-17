@@ -33,7 +33,7 @@
     revenueCompositions,
     revenueBreakdownProps,
   } from './model';
-  let { id }: { id: string } = $props();
+  const { id }: { id: string } = $props();
 </script>
 
 {#snippet historyChart()}

@@ -129,8 +129,12 @@ test('条件显隐在层级、Tab 与开关筛选切换时同步生效并保留�
     .getByRole('button', { name: '显示扩展内容', exact: true })
     .click();
   await expect(page.locator('[data-section-id="extra"]')).toBeVisible();
+  const retainedQuery = [
+    'section=pvis-controls,department-norms,extra,retained-container',
+    'pvis-organization.level=department',
+  ].join('&');
   await page.goto(
-    '/pages/filters-controls-exclusions-and-visibility?section=pvis-controls,department-norms,extra,retained-container&pvis-organization.level=department#retained-container',
+    `/pages/filters-controls-exclusions-and-visibility?${retainedQuery}#retained-container`,
   );
   await expect(page.locator('[data-section-id="retained-container"]')).toBeVisible({
     timeout: 15_000,

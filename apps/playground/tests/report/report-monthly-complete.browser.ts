@@ -140,11 +140,11 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
       target: HTMLElement,
       doc: unknown,
       gw?: unknown,
-    ) => { dispose(): void };
-    const host = document.createElement('div');
-    host.id = 'tcvr-export-fixture';
-    host.style.width = '1200px';
-    document.body.append(host);
+    ) => { dispose: () => void };
+    const container = document.createElement('div');
+    container.id = 'tcvr-export-fixture';
+    container.style.width = '1200px';
+    document.body.append(container);
     const sections = structuredClone(
       full.sections.filter(
         (s: { id: string }): boolean =>
@@ -165,7 +165,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
       dataSources: { 'tcvr-records': full.dataSources['tcvr-records'] },
       sections,
     };
-    Object.assign(window, { __tcvrHandle: mountPdf(host, scoped) });
+    Object.assign(window, { __tcvrHandle: mountPdf(container, scoped) });
   }, reportFiltersFixture);
   const host = page.locator('#tcvr-export-fixture');
   await expect(
@@ -236,8 +236,8 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
       doc: unknown,
       gw: unknown,
     ) => {
-      dispose(): void;
-      export(consume: (v: HTMLElement) => void): Promise<{ pageCount: number }>;
+      dispose: () => void;
+      export: (consume: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
     };
     const host = document.createElement('div');
     host.id = 'partial-pdf-fixture';
@@ -323,7 +323,9 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
     }> => {
       const handle = (
         window as unknown as {
-          __partialHandle: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+          __partialHandle: {
+            export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
+          };
         }
       ).__partialHandle;
       let facts: { rows: number; customErrors: number; controls: number; text: string } | undefined;

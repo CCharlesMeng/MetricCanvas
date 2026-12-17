@@ -1,5 +1,5 @@
 import type { ChartHost, MapOptions } from '../echart-helper';
-import { expect, type Locator, type Route, test } from '@playwright/test';
+import { expect, type Locator, type Page, type Route, type TestInfo, test } from '@playwright/test';
 import { type DqeReceipt, requireFixture, requiredBox, deferredResponse } from '../fixture-values';
 
 interface MapPoint {
@@ -110,6 +110,75 @@ function mapViewport(chart: Locator): Promise<MapViewport> {
   });
 }
 
+async function expectTooltipAfterDiscount(
+  chart: Locator,
+  card: Locator,
+  heading: Locator,
+  rows: Locator,
+): Promise<void> {
+  await expect
+    .poll((): Promise<MapPoint | null> => mapPoint(chart))
+    .toMatchObject({
+      label: `${mapDisplayName} {metric|36.4%}`,
+      value: 36.4,
+      metricLabel: { fontWeight: 400, color: '#000' },
+    });
+  await expect(card.locator('.change-label')).toHaveText('环比');
+  await expect(card.locator('.change-value')).toHaveText('-0.6P');
+  await expect(card.locator('.change-value')).toHaveCSS('color', 'rgb(245, 34, 45)');
+  await expect(card.locator('.row-value')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(card.locator('.row-value')).toHaveCSS('font-weight', '400');
+  await expect(card.locator('.change-value')).toHaveCSS('font-weight', '400');
+  await hoverPoint(chart);
+  await expect(heading).toHaveText(mapDisplayName);
+  await expect(heading).toHaveCSS('font-size', '18px');
+  await expect(heading).toHaveCSS('font-weight', '400');
+  await expect(heading.locator('..')).toHaveCSS('border-top-width', '0px');
+  await expect(rows).toHaveText([
+    /净商务折扣\s+36\.4%\s*环比\s+-0\.6/,
+    /净付费金额\s+.*环比\s+\+?3\.2%/,
+    /框架执行率\s+74\.6%/,
+    /测算销毛与核算销毛偏差\s+—/,
+  ]);
+  const discountValues = rows.first().locator('[data-map-tooltip-value]');
+  await expect(discountValues).toHaveCount(2);
+  await expect(discountValues.nth(0)).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(discountValues.nth(0)).toHaveCSS('font-weight', '400');
+  await expect(discountValues.nth(1)).toHaveCSS('font-weight', '400');
+  await expect(discountValues.nth(1)).toHaveCSS('color', 'rgb(245, 34, 45)');
+  await expect(rows.nth(1).locator('[data-map-tooltip-value]').nth(1)).toHaveCSS(
+    'color',
+    'rgb(82, 196, 26)',
+  );
+}
+
+async function expectMarginAndTableRestore(
+  page: Page,
+  chart: Locator,
+  table: Locator,
+  rows: Locator,
+  info: TestInfo,
+): Promise<void> {
+  await expect(table.getByText('+5P', { exact: true })).toBeVisible();
+  await hoverPoint(chart);
+  await expect(rows.last()).toHaveText(/测算销毛与核算销毛偏差\s+\+5P/);
+  await expect(rows.last().locator('[data-map-tooltip-value]')).toHaveCSS(
+    'color',
+    'rgb(82, 196, 26)',
+  );
+  await page.screenshot({ path: info.outputPath('contract-overview-map-tooltip.png') });
+  await table.getByRole('button', { name: '放大表格' }).click();
+  await expect(chart).toBeHidden();
+  await page.evaluate(async (): Promise<void> => {
+    await new Promise<number>((done): number => requestAnimationFrame(done));
+    await new Promise<number>((done): number => requestAnimationFrame(done));
+  });
+  await table.getByRole('button', { name: '还原表格' }).click();
+  await expect(chart).toBeVisible();
+  await hoverPoint(chart);
+  await expect(rows.last()).toHaveText(/偏差.*\+5P/);
+}
+
 test('合同商务地图先显示点位，再显示折扣和同一组织的四行提示', async ({
   page,
 }, info): Promise<void> => {
@@ -161,63 +230,11 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
     await expect(rows.first()).toHaveText(/净商务折扣\s+—\s*环比\s+—/);
 
     discount.resolve();
-    await expect
-      .poll((): Promise<MapPoint | null> => mapPoint(chart))
-      .toMatchObject({
-        label: `${mapDisplayName} {metric|36.4%}`,
-        value: 36.4,
-        metricLabel: { fontWeight: 400, color: '#000' },
-      });
-    await expect(card.locator('.change-label')).toHaveText('环比');
-    await expect(card.locator('.change-value')).toHaveText('-0.6P');
-    await expect(card.locator('.change-value')).toHaveCSS('color', 'rgb(245, 34, 45)');
-    await expect(card.locator('.row-value')).toHaveCSS('color', 'rgb(0, 0, 0)');
-    await expect(card.locator('.row-value')).toHaveCSS('font-weight', '400');
-    await expect(card.locator('.change-value')).toHaveCSS('font-weight', '400');
     expect(pending.has('margin')).toBe(true);
-    await hoverPoint(chart);
-    await expect(heading).toHaveText(mapDisplayName);
-    await expect(heading).toHaveCSS('font-size', '18px');
-    await expect(heading).toHaveCSS('font-weight', '400');
-    await expect(heading.locator('..')).toHaveCSS('border-top-width', '0px');
-    await expect(rows).toHaveText([
-      /净商务折扣\s+36\.4%\s*环比\s+-0\.6/,
-      /净付费金额\s+.*环比\s+\+?3\.2%/,
-      /框架执行率\s+74\.6%/,
-      /测算销毛与核算销毛偏差\s+—/,
-    ]);
-    const discountValues = rows.first().locator('[data-map-tooltip-value]');
-    await expect(discountValues).toHaveCount(2);
-    await expect(discountValues.nth(0)).toHaveCSS('color', 'rgb(0, 0, 0)');
-    await expect(discountValues.nth(0)).toHaveCSS('font-weight', '400');
-    await expect(discountValues.nth(1)).toHaveCSS('font-weight', '400');
-    await expect(discountValues.nth(1)).toHaveCSS('color', 'rgb(245, 34, 45)');
-    await expect(rows.nth(1).locator('[data-map-tooltip-value]').nth(1)).toHaveCSS(
-      'color',
-      'rgb(82, 196, 26)',
-    );
+    await expectTooltipAfterDiscount(chart, card, heading, rows);
 
     margin.resolve();
-    await expect(table.getByText('+5P', { exact: true })).toBeVisible();
-    await hoverPoint(chart);
-    await expect(rows.last()).toHaveText(/测算销毛与核算销毛偏差\s+\+5P/);
-    await expect(rows.last().locator('[data-map-tooltip-value]')).toHaveCSS(
-      'color',
-      'rgb(82, 196, 26)',
-    );
-    await page.screenshot({ path: info.outputPath('contract-overview-map-tooltip.png') });
-    await table.getByRole('button', { name: '放大表格' }).click();
-    await expect(chart).toBeHidden();
-    await page.evaluate(
-      (): Promise<void> =>
-        new Promise<void>((done): number =>
-          requestAnimationFrame((): number => requestAnimationFrame((): void => done())),
-        ),
-    );
-    await table.getByRole('button', { name: '还原表格' }).click();
-    await expect(chart).toBeVisible();
-    await hoverPoint(chart);
-    await expect(rows.last()).toHaveText(/偏差.*\+5P/);
+    await expectMarginAndTableRestore(page, chart, table, rows, info);
     expect(errors).toEqual([]);
   } finally {
     discount.resolve();
@@ -309,7 +326,7 @@ for (const [mtime, mapId, comparisons] of [
       });
     });
     await page.goto(
-      '/pages/contract-business-overview?' + new URLSearchParams({ mtime, mapLabels: 'short' }),
+      `/pages/contract-business-overview?${new URLSearchParams({ mtime, mapLabels: 'short' })}`,
     );
     const card = page.locator('[data-component="overview-content/discount-card-overview"]');
     const chart = page.locator(`[data-component="overview-content/${mapId}"] [_echarts_instance_]`);
@@ -437,9 +454,7 @@ test('代表处冷启动等待所属地区部事实时预留左侧地图槽位�
 
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(
-    '/pages/contract-business-overview?rep-office=' +
-      encodeURIComponent('上海代表处') +
-      '&state=fact-pending',
+    `/pages/contract-business-overview?rep-office=${encodeURIComponent('上海代表处')}&state=fact-pending`,
   );
 
   const officeTable = page.locator('[data-component="overview-content/office-overview-table"]');

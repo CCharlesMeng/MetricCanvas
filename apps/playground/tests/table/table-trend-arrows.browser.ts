@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import type { WorkbookReader } from '../fixture-values';
 const require = createRequire(import.meta.url);
 const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
@@ -15,6 +15,24 @@ const fixture: { id: string } = JSON.parse(
     'utf8',
   ),
 );
+
+async function expectTrendExportWorkbook(table: Locator): Promise<void> {
+  const download = table.page().waitForEvent('download');
+  await table.getByRole('button', { name: '导出', exact: true }).click();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(await (await download).path());
+  const sheet = workbook.worksheets[0];
+  expect(sheet.getCell('B3').value).toBe(2.5);
+  expect(sheet.getCell('B3').numFmt).toMatch(/^"↑ /);
+  expect(sheet.getCell('C4').value).toBe(-1.2);
+  expect(sheet.getCell('C4').numFmt).toContain('↑');
+  expect(sheet.getCell('C3').numFmt).toMatch(/ ↓"$/);
+  expect(sheet.getCell('D5').value).toBe(0);
+  expect(sheet.getCell('D5').numFmt).toContain('↓');
+  expect(sheet.getCell('B5').value).toBe(0);
+  expect(sheet.getCell('B5').numFmt).not.toMatch(/[↑↓]/);
+  expect(sheet.getCell('B6').value).toBeNull();
+}
 
 test('table arrows share precision and units while staying independent of colors and export values', async ({
   page,
@@ -76,21 +94,7 @@ test('table arrows share precision and units while staying independent of colors
       .locator('[data-component="tta-variants/rate-trend-table"] td[data-column-field="cost"]')
       .first(),
   ).toHaveText('↑ +2.5 天');
-  const download = page.waitForEvent('download');
-  await table.getByRole('button', { name: '导出', exact: true }).click();
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile(await (await download).path());
-  const sheet = workbook.worksheets[0];
-  expect(sheet.getCell('B3').value).toBe(2.5);
-  expect(sheet.getCell('B3').numFmt).toMatch(/^"↑ /);
-  expect(sheet.getCell('C4').value).toBe(-1.2);
-  expect(sheet.getCell('C4').numFmt).toContain('↑');
-  expect(sheet.getCell('C3').numFmt).toMatch(/ ↓"$/);
-  expect(sheet.getCell('D5').value).toBe(0);
-  expect(sheet.getCell('D5').numFmt).toContain('↓');
-  expect(sheet.getCell('B5').value).toBe(0);
-  expect(sheet.getCell('B5').numFmt).not.toMatch(/[↑↓]/);
-  expect(sheet.getCell('B6').value).toBeNull();
+  await expectTrendExportWorkbook(table);
   await page.screenshot({ path: info.outputPath('table-arrows-wide.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(growth.first()).toHaveText('↑ +2.5 万元');

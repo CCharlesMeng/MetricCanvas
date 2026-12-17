@@ -3,7 +3,9 @@ import document from '../../../../pages/capabilities/table/table-joins-union-and
   type: 'json',
 };
 
-type PagedJoinCall = { pagination?: { limit: number; offset: number } };
+interface PagedJoinCall {
+  pagination?: { limit: number; offset: number };
+}
 
 for (const nulls of ['first', 'last']) {
   test(`nullable amount keeps backend nulls ${nulls} through sorting and paging`, async ({
@@ -69,12 +71,12 @@ test('query join keeps a ten-row page, performs source replacement and has no id
   page,
 }): Promise<void> => {
   await page.addInitScript((): void => {
-    const calls: unknown[] = [];
-    Object.assign(window, { pagedJoinCalls: calls });
+    const recordedCalls: unknown[] = [];
+    Object.assign(window, { pagedJoinCalls: recordedCalls });
     window.addEventListener('metriccanvas:synthetic-paged-join', (event): void => {
       const detail = (event as CustomEvent<{ dataSourceIds?: string[] }>).detail;
       if (detail.dataSourceIds?.some((id): boolean => id.startsWith('pjod-'))) {
-        calls.push(detail);
+        recordedCalls.push(detail);
       }
     });
   });
@@ -124,10 +126,10 @@ test('preloads the supplementary member before opening its menu and supports exp
   page,
 }): Promise<void> => {
   await page.addInitScript((): void => {
-    const requests: Array<{ field: string; queryField: string }> = [];
-    Object.assign(window, { joinCandidateRequests: requests });
+    const candidateRequests: Array<{ field: string; queryField: string }> = [];
+    Object.assign(window, { joinCandidateRequests: candidateRequests });
     window.addEventListener('metriccanvas:synthetic-paged-join-candidates', (event): number =>
-      requests.push((event as CustomEvent).detail),
+      candidateRequests.push((event as CustomEvent).detail),
     );
   });
   await page.goto(`/pages/${document.id}?section=paged-join-on-demand#paged-join-on-demand`);
@@ -203,9 +205,10 @@ test('record join query params initialize dynamic title and paginate across main
       requests.push(request.postDataJSON().dsl_list);
     }
   });
-  await page.goto(
-    '/pages/table-joins-union-and-recovery?section=record-join-query-params&approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E7%94%B2&approver-name=%E5%90%88%E6%88%90%E5%AE%A1%E6%89%B9%E4%BA%BA%E4%B9%99#record-join-query-params',
-  );
+  const params = new URLSearchParams({ section: 'record-join-query-params' });
+  params.append('approver-name', '合成审批人甲');
+  params.append('approver-name', '合成审批人乙');
+  await page.goto(`/pages/table-joins-union-and-recovery?${params}#record-join-query-params`);
   const table = page.locator('[data-component="record-join-query-params/approvals"]');
   await expect(table).toContainText('总条数： 4', { timeout: 20_000 });
   await expect(
