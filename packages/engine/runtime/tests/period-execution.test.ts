@@ -336,7 +336,7 @@ describe('period-comparison-query-page', (): void => {
         },
       ],
     ]);
-  function expectFirst(snapshot: DataSnapshot | undefined, customer: string): void {
+  function expectFirst(customer: string, snapshot?: DataSnapshot): void {
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 23 });
     if (snapshot?.status === 'ready') {
       expect(snapshot.rows[0].customer).toBe(customer);
@@ -381,11 +381,11 @@ describe('period-comparison-query-page', (): void => {
     try {
       await vi.waitFor((): void => expect(fetchData).toHaveBeenCalled());
       stream.setQueryPage('comparison', 1);
-      await vi.waitFor((): void => expectFirst(snapshot, 'C000013'));
+      await vi.waitFor((): void => expectFirst('C000013', snapshot));
       release();
       await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
       expect(aborted).toBe(true);
-      expectFirst(snapshot, 'C000013');
+      expectFirst('C000013', snapshot);
     } finally {
       release();
       stop();

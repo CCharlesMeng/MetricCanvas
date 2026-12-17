@@ -13,7 +13,7 @@ import {
 import { warnRuntimeFallback } from '../../runtime-errors';
 import type { RuntimeFilterState } from '../types';
 
-export function computePeriodFactKey(snapshot: DisplaySnapshot | undefined): string {
+export function computePeriodFactKey(snapshot?: DisplaySnapshot): string {
   return canonicalizeJson([snapshot?.periods ?? {}, snapshot?.timeZone ?? null]);
 }
 
@@ -57,9 +57,9 @@ export function seedPendingInitialFilters(
 
 export function computePeriodFactDefaults(
   declarations: readonly FilterDeclaration[],
-  displaySnapshot: DisplaySnapshot | undefined,
-  revision: number,
-  finalizationDates: ReadonlyMap<string, string> | undefined,
+  displaySnapshot?: DisplaySnapshot,
+  revision = 0,
+  finalizationDates?: ReadonlyMap<string, string>,
 ): Map<string, FilterValue> {
   try {
     return initialFilterValues(

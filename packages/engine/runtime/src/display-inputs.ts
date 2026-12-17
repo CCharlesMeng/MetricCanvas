@@ -1,8 +1,8 @@
 import type { DisplaySnapshot } from '@metriccanvas/page/internal';
 /** Stable source per page instance; permissions/identity revisions require a new instance. */
 export interface DisplayInputs {
-  getSnapshot(): DisplaySnapshot;
-  subscribe(run: (snapshot: DisplaySnapshot) => void): () => void;
+  getSnapshot: () => DisplaySnapshot;
+  subscribe: (run: (snapshot: DisplaySnapshot) => void) => () => void;
 }
 export type { DisplaySnapshot } from '@metriccanvas/page/internal';
 export function isDisplayInputs(value: unknown): value is DisplayInputs {
@@ -18,8 +18,8 @@ export function isDisplayInputs(value: unknown): value is DisplayInputs {
 
 /** Preserve the host snapshot and give the explicit mount permission precedence. */
 export function withExportPermission(
-  snapshot: DisplaySnapshot | undefined,
-  canExport: boolean | undefined,
+  snapshot?: DisplaySnapshot,
+  canExport?: boolean,
 ): DisplaySnapshot | undefined {
   if (canExport === undefined) {
     return snapshot;

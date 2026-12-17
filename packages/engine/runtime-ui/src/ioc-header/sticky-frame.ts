@@ -21,7 +21,7 @@ function closePopovers(content: HTMLElement): void {
     details.removeAttribute('open');
   }
 }
-function scrollportTop(boundary: HTMLElement | undefined): number {
+function scrollportTop(boundary?: HTMLElement): number {
   if (!boundary) {
     return 0;
   }
@@ -30,10 +30,7 @@ function scrollportTop(boundary: HTMLElement | undefined): number {
   return rect.top + (boundary.clientTop * scaleY);
 }
 
-function nativeStickySection(
-  anchor: HTMLElement,
-  boundary: HTMLElement | undefined,
-): HTMLElement | undefined {
+function nativeStickySection(anchor: HTMLElement, boundary?: HTMLElement): HTMLElement | undefined {
   const section = anchor.closest<HTMLElement>('[data-ioc-dedicated-header]');
   if (!section || scrollBoundary(section) !== boundary) {
     return undefined;

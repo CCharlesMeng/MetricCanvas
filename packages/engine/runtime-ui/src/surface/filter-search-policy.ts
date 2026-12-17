@@ -30,11 +30,11 @@ export interface FilterSearchDecision {
   /** 地址语义未变化时是否仍强制调用 replaceSearch。 */
   readonly replaceWhenUnchanged: boolean;
   /** 写回 URL 时限定的筛选 ID 集合；undefined 表示同步全部非 preparing 筛选。 */
-  readonly urlFilterIds: ReadonlySet<string> | undefined;
+  readonly urlFilterIds?: ReadonlySet<string>;
   /** 是否派发 filter-change 事件（初始化阶段不派发）。 */
   readonly emitEvent: boolean;
   /** filter-change 事件 search 需要额外合并的筛选 ID 集合（含未写入 URL 的系统补值键）。 */
-  readonly eventFilterIds: ReadonlySet<string> | undefined;
+  readonly eventFilterIds?: ReadonlySet<string>;
 }
 
 /**
@@ -81,6 +81,10 @@ export function decideFilterSearch(trigger: FilterSearchTrigger): FilterSearchDe
         emitEvent: true,
         eventFilterIds: undefined,
       };
+    default: {
+      const exhaustive: never = trigger;
+      throw new Error(`未处理的筛选同步触发源: ${String(exhaustive)}`);
+    }
   }
 }
 

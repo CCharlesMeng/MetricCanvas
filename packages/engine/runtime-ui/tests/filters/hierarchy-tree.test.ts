@@ -48,7 +48,10 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
     const region = document.filters?.find(
       (filter: { id: string }): boolean => filter.id === 'region',
     );
-    if (!region || !('hierarchy' in region) || !region.hierarchy || region.hierarchyPicker !== undefined) {
+    if (!region || !('hierarchy' in region)) {
+      continue;
+    }
+    if (!region.hierarchy || region.hierarchyPicker !== undefined) {
       continue;
     }
     expect(region.selection?.mode, file).toBe('single');

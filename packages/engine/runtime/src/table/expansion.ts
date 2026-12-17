@@ -38,7 +38,7 @@ export interface RowTableInstance {
   filters: FilterValues;
   displaySnapshot?: import('@metriccanvas/page/internal').DisplaySnapshot;
   filterRevision?: number;
-  dispose(): void;
+  dispose: () => void;
 }
 const unavailable = (): DataSnapshot => ({
   status: 'error',
@@ -141,15 +141,13 @@ function firstPageViews(stream?: PageSnapshotStream): Map<string, TableQueryView
 
 function movedChildViews(
   instances: ReadonlyMap<string, RowTableInstance>,
-  selection: HierarchySelection | undefined,
-  next: HierarchySelection | undefined,
+  selection?: HierarchySelection,
+  next?: HierarchySelection,
 ): Map<string, TableQueryView> | undefined {
-  if (
-    next?.status !== 'selected' ||
-    !next.childValue ||
-    !selection?.parentValue ||
-    selection.parentValue === next.parentValue
-  ) {
+  if (next?.status !== 'selected' || !next.childValue) {
+    return undefined;
+  }
+  if (!selection?.parentValue || selection.parentValue === next.parentValue) {
     return undefined;
   }
   return firstPageViews(instances.values().next().value?.stream);
@@ -393,17 +391,20 @@ export function createRowExpansionController(
         }
       }
       let removed = false;
+      const hasSelection = Boolean(parent.props.rowExpansion?.selection);
       for (const [key, instance] of instances) {
         const row = rows.find((candidate): boolean => keyOf(candidate) === key);
-        if (
-          counts.get(key) !== 1 ||
-          !row ||
-          (!parent.props.rowExpansion?.selection &&
-            JSON.stringify(row) !== JSON.stringify(instance.row))
-        ) {
+        if (counts.get(key) !== 1 || !row) {
           close(key);
           removed = true;
-        } else if (parent.props.rowExpansion?.selection) {
+          continue;
+        }
+        if (!hasSelection && JSON.stringify(row) !== JSON.stringify(instance.row)) {
+          close(key);
+          removed = true;
+          continue;
+        }
+        if (hasSelection) {
           try {
             refresh(instance, row);
           } catch {

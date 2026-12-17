@@ -8,8 +8,8 @@ export interface BrowserReturn {
 /** Explicit IOC return intent has a browser default; legacy toolbars keep their adapter contract. */
 export function headerBackAction(
   model: Pick<ResolvedIocHeader, 'back' | 'legacyBack'>,
-  onback: (() => void) | undefined,
-  browser: BrowserReturn | undefined,
+  onback?: () => void,
+  browser?: BrowserReturn,
 ): (() => void) | undefined {
   if (!model.back) {
     return undefined;

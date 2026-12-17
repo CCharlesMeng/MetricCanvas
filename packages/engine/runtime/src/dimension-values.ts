@@ -1,5 +1,6 @@
 import {
   createCandidateCache,
+  debugWarn,
   preservedQueryError,
   validFilterCandidates,
 } from '@metriccanvas/data-execution/runtime';
@@ -44,37 +45,37 @@ export interface DimensionValuesStream extends Subscribable<DimensionValuesSnaps
    * 请求一个维度的候选值。同一会话内按维度幂等:已在加载或已有终态的
    * 维度不重复请求。约束变化时用 `reload` 重新取。
    */
-  load(
+  load: (
     dimension: string,
     constraints?: Readonly<Record<string, readonly string[]>>,
     scope?: { filterId: string; level?: string; context?: string } | string,
-  ): void;
+  ) => void;
   /** 丢弃该维度当前快照并按新约束重新请求。 */
-  reload(
+  reload: (
     dimension: string,
     constraints?: Readonly<Record<string, readonly string[]>>,
     scope?: { filterId: string; level?: string; context?: string } | string,
-  ): void;
-  loadFilter(
+  ) => void;
+  loadFilter: (
     request: FilterCandidatesRequest,
     context: string,
     levels?: readonly string[],
     force?: boolean,
-  ): void;
+  ) => void;
   /** 上游事实不可用时取消当前代次并清除其候选回执。 */
-  unavailable(
+  unavailable: (
     dimension: string,
     scope: { filterId: string; level?: string; context?: string },
-  ): void;
+  ) => void;
   /** 结束会话:取消全部在途候选值请求,过期结果不再发布。 */
-  dispose(): void;
+  dispose: () => void;
 }
 
 const IDLE: DimensionValuesSnapshot = { status: 'idle' };
 
 function withCandidateLocale(
-  filterRequest: FilterCandidatesRequest | undefined,
-  locale: string | undefined,
+  filterRequest?: FilterCandidatesRequest,
+  locale?: string,
 ): FilterCandidatesRequest | undefined {
   if (!filterRequest || !locale || filterRequest.locale) {
     return filterRequest;
@@ -91,9 +92,9 @@ type CandidateRead = (
 function candidateReader(
   gateway: RuntimeDataGateway,
   dimension: string,
-  constraints: Readonly<Record<string, readonly string[]>> | undefined,
-  locale: string | undefined,
-  request: FilterCandidatesRequest | undefined,
+  constraints?: Readonly<Record<string, readonly string[]>>,
+  locale?: string,
+  request?: FilterCandidatesRequest,
 ): CandidateRead | undefined {
   if (request) {
     const fetchCandidates = gateway.fetchFilterCandidates;
@@ -115,6 +116,13 @@ function candidateReader(
     });
 }
 
+function isValidDimensionValueCandidate(candidate: DimensionValueCandidate): boolean {
+  if (!candidate || typeof candidate.value !== 'string' || typeof candidate.label !== 'string') {
+    return false;
+  }
+  return candidate.parentValue === undefined || typeof candidate.parentValue === 'string';
+}
+
 // Ordinary dictionaries allow empty strings and duplicate codes, unlike filter trees.
 function validDimensionValues(candidates: readonly DimensionValueCandidate[]): boolean {
   if (!Array.isArray(candidates)) {
@@ -122,30 +130,39 @@ function validDimensionValues(candidates: readonly DimensionValueCandidate[]): b
   }
   const entries: readonly DimensionValueCandidate[] = candidates;
   for (const candidate of entries) {
-    if (
-      !candidate ||
-      typeof candidate.value !== 'string' ||
-      typeof candidate.label !== 'string' ||
-      (candidate.parentValue !== undefined && typeof candidate.parentValue !== 'string')
-    ) {
+    if (!isValidDimensionValueCandidate(candidate)) {
       return false;
     }
   }
   return true;
 }
 
+const VALID_CANDIDATE_RESULT_KINDS = new Set(['values', 'unavailable', 'denied', 'unconfigured']);
+
+function isValidCandidateResult(
+  hasFilterRequest: boolean,
+  result?: FilterCandidatesResult | DimensionValuesResult,
+): result is FilterCandidatesResult | DimensionValuesResult {
+  if (!result || !VALID_CANDIDATE_RESULT_KINDS.has(result.kind)) {
+    return false;
+  }
+  return result.kind !== 'values' || hasFilterRequest || validDimensionValues(result.candidates);
+}
+
+interface CandidateLoadIdentity {
+  slot: string;
+  contextSlot?: string;
+  normalized?: Record<string, string[]>;
+  key: string;
+}
+
 function candidateLoadIdentity(
   dimension: string,
-  constraints: Readonly<Record<string, readonly string[]>> | undefined,
-  inputScope: { filterId: string; level?: string; context?: string } | string | undefined,
-  request: FilterCandidatesRequest | undefined,
+  constraints?: Readonly<Record<string, readonly string[]>>,
+  inputScope?: { filterId: string; level?: string; context?: string } | string,
+  request?: FilterCandidatesRequest,
   locale?: string,
-): {
-  slot: string;
-  contextSlot: string | undefined;
-  normalized: Record<string, string[]> | undefined;
-  key: string;
-} {
+): CandidateLoadIdentity {
   const scope = typeof inputScope === 'object' ? inputScope : undefined;
   let slot = dimension;
   if (typeof inputScope === 'string') {
@@ -236,8 +253,8 @@ export function createDimensionValuesLoader(
 
   function start(
     dimension: string,
-    constraints: Readonly<Record<string, readonly string[]>> | undefined,
     force: boolean,
+    constraints?: Readonly<Record<string, readonly string[]>>,
     inputScope?: { filterId: string; level?: string; context?: string } | string,
     filter?: { request: FilterCandidatesRequest; levels?: readonly string[] },
   ): void {
@@ -317,11 +334,7 @@ export function createDimensionValuesLoader(
         if (requests.get(slot) !== controller) {
           return;
         }
-        if (
-          !result ||
-          !['values', 'unavailable', 'denied', 'unconfigured'].includes(result.kind) ||
-          (result.kind === 'values' && !filterRequest && !validDimensionValues(result.candidates))
-        ) {
+        if (!isValidCandidateResult(Boolean(filterRequest), result)) {
           settle({
             status: 'error',
             error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '候选回执形状无效' },
@@ -368,10 +381,10 @@ export function createDimensionValuesLoader(
       return (): boolean => subscribers.delete(run);
     },
     load(dimension, constraints, scope): void {
-      start(dimension, constraints, false, scope);
+      start(dimension, false, constraints, scope);
     },
     reload(dimension, constraints, scope): void {
-      start(dimension, constraints, true, scope);
+      start(dimension, true, constraints, scope);
     },
     loadFilter(request, context, levels, force = false): void {
       const { booleans } = request.constraints;
@@ -404,8 +417,8 @@ export function createDimensionValuesLoader(
       };
       start(
         request.dimension,
-        normalized.constraints.dimensions,
         force,
+        normalized.constraints.dimensions,
         { filterId: request.filterId, level: request.level, context },
         { request: normalized, levels },
       );
@@ -473,7 +486,7 @@ function notify(
   try {
     run(snapshots);
   } catch (cause) {
-    console.error('筛选候选值订阅方回调抛出异常(已隔离):', cause);
+    debugWarn('[MetricCanvas][DIMENSION_VALUES] 筛选候选值订阅方回调抛出异常(已隔离)', cause);
   }
 }
 

@@ -9,7 +9,7 @@ export interface CandidatePageReader {
   limit: number;
   preload?: boolean;
   waiting?: boolean;
-  read(offset: number, search: string, signal: AbortSignal): Promise<FilterCandidatesResult>;
+  read: (offset: number, search: string, signal: AbortSignal) => Promise<FilterCandidatesResult>;
 }
 
 export interface CandidatePages {
@@ -21,13 +21,13 @@ export interface CandidatePages {
 
 const empty = (): CandidatePages => ({ candidates: [], loading: false, error: false });
 
-type CandidatePaging = {
+interface CandidatePaging {
   more: () => void;
   dispose: () => void;
-  configure(next: CandidatePageReader | undefined): void;
-  setOpen(next: boolean): void;
-  search(term: string): void;
-};
+  configure: (next?: CandidatePageReader) => void;
+  setOpen: (next: boolean) => void;
+  search: (term: string) => void;
+}
 
 /** One dependency context and at most one live window request. */
 export function candidatePaging(
@@ -152,7 +152,7 @@ export function candidatePaging(
   }
 
   return {
-    configure(next: CandidatePageReader | undefined): void {
+    configure(next?: CandidatePageReader): void {
       const changed = reader?.key !== next?.key || reader?.preload !== next?.preload;
       reader = next;
       if (changed) {

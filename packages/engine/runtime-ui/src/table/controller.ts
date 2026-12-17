@@ -51,7 +51,7 @@ import {
 
 export { normalizeHeaderDraft };
 
-type TableController = {
+interface TableController {
   view: (table: TableComponent) => TableQueryView;
   hierarchy: (table: TableComponent) => ReturnType<typeof readTableHierarchy>;
   hierarchySnapshot: (table: TableComponent, snapshot: DataSnapshot) => DataSnapshot;
@@ -96,7 +96,7 @@ type TableController = {
   ) => boolean;
   updatePage: (nextPage: Page) => void;
   dispose: () => void;
-};
+}
 
 /** Draft ownership and event adaptation; committed values live exclusively in TableSession. */
 export function createTableController(
@@ -105,7 +105,7 @@ export function createTableController(
   changed: () => void,
   {
     conditions = (): Map<string, FilterValue> => new Map(),
-    candidateContext = (): {} => ({}),
+    candidateContext = (): Record<string, never> => ({}),
     hierarchyContext,
     valueSets,
   }: {

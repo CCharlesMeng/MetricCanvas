@@ -28,7 +28,7 @@ export function placeHeaderFilterRows(
     return { primary: declarations };
   }
   const visibleIds = new Set(declarations.map((filter): string => filter.id));
-  const filterRows = rows.flatMap((row): Array<{ key: string; title: string | undefined; filterIds: string[] }> => {
+  const filterRows = rows.flatMap((row): ResolvedHeaderFilterRow[] => {
     const filterIds = row.filterIds.filter((id): boolean => visibleIds.has(id));
     return filterIds.length > 0 ? [{ key: row.filterIds[0], title: row.title, filterIds }] : [];
   });

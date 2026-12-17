@@ -41,7 +41,7 @@ export function missingInputSources(page: Page, missing: ReadonlySet<string>): S
     if (source.source.type === 'query' && consumesMissingParam(source.source.query, missing)) {
       direct.add(id);
     }
-    if (sourceFilterIds(source).some((id): boolean => filters.has(id))) {
+    if (sourceFilterIds(source).some((filterId): boolean => filters.has(filterId))) {
       direct.add(id);
     }
   }
@@ -60,7 +60,7 @@ export function missingInputSources(page: Page, missing: ReadonlySet<string>): S
         .map((filter): string => filter.id),
     );
     for (const [id, source] of Object.entries(page.dataSources)) {
-      if (sourceFilterIds(source).some((id): boolean => candidates.has(id))) {
+      if (sourceFilterIds(source).some((filterId): boolean => candidates.has(filterId))) {
         blocked.add(id);
       }
     }

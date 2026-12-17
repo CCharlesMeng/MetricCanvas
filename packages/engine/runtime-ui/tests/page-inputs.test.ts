@@ -35,7 +35,11 @@ function load(raw: unknown = example, search = ''): Page {
   return initializeRenderablePage(parsed.page, params.values, params.missing);
 }
 const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
-type InputRow = { name: string; amount: number };
+interface InputRow {
+  [key: string]: string | number;
+  name: string;
+  amount: number;
+}
 
 function gateway(calls: EffectiveQuery[]): FixtureGateway<InputRow> {
   return {

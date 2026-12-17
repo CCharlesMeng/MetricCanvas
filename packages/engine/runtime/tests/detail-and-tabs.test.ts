@@ -527,7 +527,11 @@ describe('tab-activation', (): void => {
 });
 
 describe('report-export', (): void => {
-  type Entry = { entry: string; amount: number };
+  interface Entry {
+    [key: string]: string | number;
+    entry: string;
+    amount: number;
+  }
   interface EntryPage {
     rows: Entry[];
     totalCount: number;

@@ -15,7 +15,7 @@ export function usesHierarchyTree(display: string, mode?: string, picker?: strin
 }
 
 export function hierarchyNodeKey(level: string, value: string): string {
-  return candidateTreeKey(level, value);
+  return candidateTreeKey(value, level);
 }
 
 function invalidTree(): DimensionValuesSnapshot {
@@ -31,10 +31,11 @@ export function hierarchyTreeSnapshot(
   receipts: Readonly<Record<string, DimensionValuesSnapshot>>,
   structural = true,
 ): DimensionValuesSnapshot {
-  if (!structural) {
-    receipts = legacyHierarchyReceipts(levels, receipts);
-  }
-  const batches = levels.map((level): DimensionValuesSnapshot => receipts[level.id] ?? ({ status: 'loading' } as const));
+  const effectiveReceipts = structural ? receipts : legacyHierarchyReceipts(levels, receipts);
+  const batches = levels.map(
+    (level): DimensionValuesSnapshot =>
+      effectiveReceipts[level.id] ?? ({ status: 'loading' } as const),
+  );
   const pending = batches.find(
     (batch): batch is Exclude<DimensionValuesSnapshot, { status: 'ready' | 'empty' }> =>
       batch.status !== 'ready' && batch.status !== 'empty',
@@ -48,7 +49,7 @@ export function hierarchyTreeSnapshot(
       continue;
     }
     for (const candidate of batch.candidates) {
-      const key = candidateTreeKey(candidate.level, candidate.value);
+      const key = candidateTreeKey(candidate.value, candidate.level);
       const previous = candidates.get(key);
       if (previous != null && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
         return invalidTree();
@@ -119,7 +120,7 @@ export function hierarchyTreeOptions(
   const candidates = snapshot.status === 'ready' ? snapshot.candidates : [];
   const { roots, nodes } = linkCandidateTree<UiTreeOption>(
     candidates,
-    (candidate, key): { value: string; label: string; disabled: boolean | undefined } => ({
+    (candidate, key): UiTreeOption => ({
       value: key,
       label: candidate.label,
       disabled: candidate.disabled,
@@ -160,7 +161,7 @@ export function hierarchyTreeSelection(
     return undefined;
   }
   const selected = snapshot.candidates.find(
-    (candidate): boolean => candidateTreeKey(candidate.level, candidate.value) === keys[0],
+    (candidate): boolean => candidateTreeKey(candidate.value, candidate.level) === keys[0],
   );
   if (!selected?.level || selected.disabled) {
     return undefined;

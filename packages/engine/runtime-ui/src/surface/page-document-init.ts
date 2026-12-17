@@ -47,13 +47,13 @@ export type ParseDocumentOutcome =
       params: { values: PageParamValues; missing: string[] };
       initialTabs: ReadonlyMap<string, string>;
       tabSelections: Record<string, string>;
-      selectedGroup: string | undefined;
+      selectedGroup?: string;
     };
 
 export function visibleValidationErrors(errors: TypedError[]): TypedError[] {
   for (const error of errors) {
     if (isChartOptionError(error)) {
-      console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
+      debugWarn('[MetricCanvas][CHART_OPTION_INVALID]', error);
     }
   }
   return errors.filter((error): boolean => !isChartOptionError(error));
@@ -61,7 +61,7 @@ export function visibleValidationErrors(errors: TypedError[]): TypedError[] {
 
 function parseFailureOutcome(
   errors: TypedError[],
-  versionIssue: Extract<RuntimeViewEvent, { type: 'version-error' }> | undefined,
+  versionIssue?: Extract<RuntimeViewEvent, { type: 'version-error' }>,
 ): Extract<ParseDocumentOutcome, { ok: false }> {
   if (versionIssue) {
     debugWarn(
@@ -80,7 +80,7 @@ function parseFailureOutcome(
 
 export function formatParamTextValue(
   value: PageParamValue,
-  format: ValueFormatPreset | undefined,
+  format?: ValueFormatPreset,
   locale?: string,
 ): string {
   if (Array.isArray(value)) {
@@ -95,9 +95,9 @@ export function formatParamTextValue(
 export function localizeRuntimeDeclaration(
   base: Page,
   raw: unknown,
-  params: { values: PageParamValues; missing: readonly string[] } | undefined,
-  fallbackTextBindings: readonly FilterTextValueUsage[],
-  locale: string,
+  params?: { values: PageParamValues; missing: readonly string[] },
+  fallbackTextBindings: readonly FilterTextValueUsage[] = [],
+  locale = '',
 ): { localized: Page; usages: FilterTextValueUsage[] } {
   let localized = localizePageDocument(base, locale);
   if (!raw || !params) {
@@ -122,8 +122,8 @@ export function localizeRuntimeDeclaration(
 export function parseAndValidateDocument(
   raw: unknown,
   search: string,
-  gatewayOverride: RuntimeDataGateway | undefined,
-  bootstrap: ExecutionBootstrap | undefined,
+  gatewayOverride?: RuntimeDataGateway,
+  bootstrap?: ExecutionBootstrap,
 ): ParseDocumentOutcome {
   if (bootstrap != null && canonicalizeJson(raw) !== canonicalizeJson(bootstrap.document)) {
     const errors: TypedError[] = [

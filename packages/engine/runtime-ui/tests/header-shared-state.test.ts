@@ -20,7 +20,10 @@ import {
 } from '../src/header-shared-adapt';
 import type { Page } from '@metriccanvas/page/internal';
 
-type SharedCandidate = { value: string; label: string };
+interface SharedCandidate {
+  value: string;
+  label: string;
+}
 type SharedRegion = SharedCandidate & { level: string };
 type SharedReady =
   | { status: 'ready'; candidates: SharedCandidate[] }
@@ -136,6 +139,112 @@ function crossNamedPages(): { pageA: Page; pageB: Page } {
   );
 
   return { pageA, pageB };
+}
+
+function settledHeaderCandidates(declarationId: string): SharedReady {
+  if (declarationId === 'region') {
+    return {
+      status: 'ready',
+      candidates: [
+        { value: '全球', label: '全球', level: 'geo' },
+        {
+          value: '欧洲地区部',
+          label: '欧洲地区部',
+          level: 'region-dept',
+          parent: { level: 'geo', value: '全球' },
+        },
+        {
+          value: '法国代表处',
+          label: '法国代表处',
+          level: 'office',
+          parent: { level: 'region-dept', value: '欧洲地区部' },
+        },
+      ],
+    };
+  }
+  return {
+    status: 'ready',
+    candidates: [
+      { value: 'B', label: 'B' },
+      { value: 'C', label: 'C' },
+    ],
+  };
+}
+
+function createReconcileHeaderFixture(): {
+  store: ReturnType<typeof createHeaderSharedState>;
+  declarations: NonNullable<Page['filters']>;
+  state: ReturnType<typeof createFilterState>;
+  seededIds: Set<string>;
+  getLatest: () => ReadonlyMap<string, FilterValue>;
+} {
+  const store = createHeaderSharedState();
+  store.set('ioc:region', { kind: 'region', value: '德国代表处', level: 'office' });
+  const currentValues = new Map<string, FilterValue>([
+    [
+      'region',
+      {
+        type: 'dimension',
+        dimension: 'rep-office-code',
+        level: 'office',
+        values: ['德国代表处'],
+      },
+    ],
+  ]);
+  const candidates: DimensionValuesSnapshots = new Map([
+    [
+      'office',
+      {
+        status: 'ready',
+        candidates: [
+          {
+            value: '德国代表处',
+            label: '德国代表处',
+            level: 'office',
+            parent: { level: 'region-dept', value: '欧洲地区部' },
+          },
+        ],
+      },
+    ],
+  ]);
+  enrichSharedRegionParentDept(store, currentValues, candidates);
+
+  const page = makeIocPage(
+    'reconcile-page',
+    [{ id: 'product', type: 'dimension', dimension: 'product', label: '产品' }],
+    [
+      { id: 'c-region', type: 'regionFilter' },
+      { id: 'c-product', type: 'filterControl', props: { filterId: 'product' } },
+    ],
+  );
+  const declarations = page.filters ?? [];
+  const initial = new Map<string, FilterValue>([
+    [
+      'region',
+      {
+        type: 'dimension',
+        dimension: 'rep-office-code',
+        level: 'office',
+        values: ['德国代表处'],
+      },
+    ],
+    ['product', { type: 'dimension', dimension: 'product', values: ['A', 'B'] }],
+  ]);
+  const state = createFilterState(initial, declarations, new Map(), {
+    candidates: true,
+    iocRegion: true,
+  });
+  let latest: ReadonlyMap<string, FilterValue> = initial;
+  state.subscribe((v): void => {
+    latest = v;
+  });
+  return {
+    store,
+    declarations,
+    state,
+    seededIds: new Set(['region', 'product']),
+    getLatest: (): ReadonlyMap<string, FilterValue> => latest,
+  };
 }
 
 describe('header-shared-state', (): void => {
@@ -285,36 +394,7 @@ describe('header-shared-state', (): void => {
   });
 
   it('enriches URL-entered office parentDept and reconciles blocked remote candidates without deadlocking', (): void => {
-    const store = createHeaderSharedState();
-    store.set('ioc:region', { kind: 'region', value: '德国代表处', level: 'office' });
-    const currentValues = new Map<string, FilterValue>([
-      [
-        'region',
-        {
-          type: 'dimension',
-          dimension: 'rep-office-code',
-          level: 'office',
-          values: ['德国代表处'],
-        },
-      ],
-    ]);
-    const candidates: DimensionValuesSnapshots = new Map([
-      [
-        'office',
-        {
-          status: 'ready',
-          candidates: [
-            {
-              value: '德国代表处',
-              label: '德国代表处',
-              level: 'office',
-              parent: { level: 'region-dept', value: '欧洲地区部' },
-            },
-          ],
-        },
-      ],
-    ]);
-    enrichSharedRegionParentDept(store, currentValues, candidates);
+    const { store, declarations, state, seededIds, getLatest } = createReconcileHeaderFixture();
     expect(store.get('ioc:region')).toEqual({
       kind: 'region',
       value: '德国代表处',
@@ -322,42 +402,11 @@ describe('header-shared-state', (): void => {
       parentDept: '欧洲地区部',
     });
 
-    const page = makeIocPage(
-      'reconcile-page',
-      [{ id: 'product', type: 'dimension', dimension: 'product', label: '产品' }],
-      [
-        { id: 'c-region', type: 'regionFilter' },
-        { id: 'c-product', type: 'filterControl', props: { filterId: 'product' } },
-      ],
-    );
-    const declarations = page.filters ?? [];
-    const initial = new Map<string, FilterValue>([
-      [
-        'region',
-        {
-          type: 'dimension',
-          dimension: 'rep-office-code',
-          level: 'office',
-          values: ['德国代表处'],
-        },
-      ],
-      ['product', { type: 'dimension', dimension: 'product', values: ['A', 'B'] }],
-    ]);
-    const state = createFilterState(initial, declarations, new Map(), {
-      candidates: true,
-      iocRegion: true,
-    });
-    let latest: ReadonlyMap<string, FilterValue> = initial;
-    state.subscribe((v): void => {
-      latest = v;
-    });
-    const seededIds = new Set(['region', 'product']);
-
     // While loading or denied, seeded filters stay untouched (no premature eviction / fabricated fallback).
     reconcileSharedHeaderCandidates({
       declarations,
       seededIds,
-      currentValues: latest,
+      currentValues: getLatest(),
       resolveCandidates: (d): { status: 'loading' } | { status: 'denied' } =>
         d.id === 'region' ? { status: 'loading' } : { status: 'denied' },
       state,
@@ -374,46 +423,20 @@ describe('header-shared-state', (): void => {
     reconcileSharedHeaderCandidates({
       declarations,
       seededIds,
-      currentValues: latest,
-      resolveCandidates: (d): SharedReady =>
-        d.id === 'region'
-          ? {
-              status: 'ready',
-              candidates: [
-                { value: '全球', label: '全球', level: 'geo' },
-                {
-                  value: '欧洲地区部',
-                  label: '欧洲地区部',
-                  level: 'region-dept',
-                  parent: { level: 'geo', value: '全球' },
-                },
-                {
-                  value: '法国代表处',
-                  label: '法国代表处',
-                  level: 'office',
-                  parent: { level: 'region-dept', value: '欧洲地区部' },
-                },
-              ],
-            }
-          : {
-              status: 'ready',
-              candidates: [
-                { value: 'B', label: 'B' },
-                { value: 'C', label: 'C' },
-              ],
-            },
+      currentValues: getLatest(),
+      resolveCandidates: (d): SharedReady => settledHeaderCandidates(d.id),
       state,
       sharedState: store,
       displaySnapshot: undefined,
       finalizationDates: undefined,
     });
-    expect(latest.get('region')).toEqual({
+    expect(getLatest().get('region')).toEqual({
       type: 'dimension',
       dimension: 'region-dept-code',
       level: 'region-dept',
       values: ['欧洲地区部'],
     });
-    expect(latest.get('product')).toEqual({
+    expect(getLatest().get('product')).toEqual({
       type: 'dimension',
       dimension: 'product',
       values: ['B'],

@@ -101,7 +101,7 @@ interface ColumnCandidateWindow {
   search: string;
   offset: number;
   signal: AbortSignal;
-  preload: boolean | undefined;
+  preload?: boolean;
   onProgress: ColumnCandidatesRead['onProgress'];
 }
 

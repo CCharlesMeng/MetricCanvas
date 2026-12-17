@@ -68,13 +68,13 @@ export class PageLifecycleController {
 
   private readonly inputTracker = new SessionInputTracker();
   private state: SurfaceLifecycleSnapshot = initialLifecycleSnapshot();
-  private activeSession: ActivePageSession | undefined;
+  private activeSession?: ActivePageSession;
   private session = 0;
   private authInvalidated = false;
   private authNotified = false;
   private authPageId = '';
-  private ownedSharedState: HeaderSharedState | undefined;
-  private lastPageId: string | undefined;
+  private ownedSharedState?: HeaderSharedState;
+  private lastPageId?: string;
   private sessionExplicitURLFilterIds = new Set<string>();
 
   constructor(private readonly deps: PageLifecycleDeps) {
@@ -169,8 +169,8 @@ export class PageLifecycleController {
 
   applySessionInput(
     next: SessionInput,
-    adapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
+    adapter?: RuntimeNavigation,
+    emit?: (event: RuntimeViewEvent) => void,
   ): void {
     // URL feedback can arrive before the destination document. Keep the source session live.
     if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.inputTracker.appliedInput, next)) {
@@ -249,15 +249,18 @@ export class PageLifecycleController {
     this.activeSession?.notifyDisplaySnapshot(undefined);
   }
 
-  subscribeDisplayInputs(source: DisplayInputs | undefined): () => void {
-    return bindDisplayInputs(source, {
-      isAuthInvalidated: (): boolean => this.authInvalidated,
-      onClear: (): void => this.clearDisplaySnapshot(),
-      onSnapshot: (snapshot): void => {
-        this.publish({ sourceSnapshot: snapshot });
-        this.activeSession?.notifyDisplaySnapshot(snapshot);
+  subscribeDisplayInputs(source?: DisplayInputs): () => void {
+    return bindDisplayInputs(
+      {
+        isAuthInvalidated: (): boolean => this.authInvalidated,
+        onClear: (): void => this.clearDisplaySnapshot(),
+        onSnapshot: (snapshot): void => {
+          this.publish({ sourceSnapshot: snapshot });
+          this.activeSession?.notifyDisplaySnapshot(snapshot);
+        },
       },
-    });
+      source,
+    );
   }
 
   syncPresentation(page: Page): void {
@@ -266,7 +269,7 @@ export class PageLifecycleController {
   }
 
   syncTableState = (loaded: Page): void =>
-    syncSessionTableState(this.activeSession, this.state, loaded, this.publish);
+    syncSessionTableState(this.state, loaded, this.publish, this.activeSession);
 
   reconcileSelectedGroup(presentation: PresentationResult | null): void {
     const next = nextReconciledSectionGroup(this.state, presentation);
@@ -275,7 +278,7 @@ export class PageLifecycleController {
     }
   }
 
-  selectGroup = (groupId: string | undefined): void => {
+  selectGroup = (groupId?: string): void => {
     if (this.state.selectedGroup !== groupId) {
       this.publish({ selectedGroup: groupId });
     }
@@ -337,8 +340,8 @@ export class PageLifecycleController {
   }
 
   private startNewSession(
-    navigationAdapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
+    navigationAdapter?: RuntimeNavigation,
+    emit?: (event: RuntimeViewEvent) => void,
   ): ActivePageSession {
     this.deps.resetExports();
     const outgoing = this.activeSession;

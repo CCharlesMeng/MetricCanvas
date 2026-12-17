@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(
   (): {
     debugWarn: import('vitest').Mock<(...args: unknown[]) => void>;
-    readOverride: (() => AsyncGenerator<never>) | undefined;
+    readOverride: (() => AsyncGenerator<never>) | null;
   } => ({
     debugWarn: vi.fn(),
-    readOverride: undefined as (() => AsyncGenerator<never>) | undefined,
+    readOverride: null,
   }),
 );
 
@@ -121,7 +121,7 @@ function queryPage(withCandidateFilter = false): Page {
 
 describe('orchestrator 错误分类与诊断保留', (): void => {
   afterEach((): void => {
-    mocks.readOverride = undefined;
+    mocks.readOverride = null;
     mocks.debugWarn.mockReset();
   });
 

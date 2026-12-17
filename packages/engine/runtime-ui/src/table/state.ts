@@ -57,6 +57,16 @@ import { normalizeHeaderDraft } from './controller';
 
 type HeaderInput = TableHeaderFilters[string] | TableHeaderFilterValue;
 
+function isNormalizedHeaderInput(value: HeaderInput): boolean {
+  if (value.mode !== 'numberRange') {
+    return true;
+  }
+  if (typeof value.from === 'number' || typeof value.to === 'number') {
+    return true;
+  }
+  return value.from === undefined && value.to === undefined;
+}
+
 export function filterTableRowsByHeaders(
   rows: readonly Row[],
   filters: TableHeaderFilters | Readonly<Record<string, TableHeaderFilterValue>>,
@@ -66,12 +76,7 @@ export function filterTableRowsByHeaders(
       if (value.mode === 'select' && 'all' in value && value.all) {
         return [];
       }
-      if (
-        value.mode !== 'numberRange' ||
-        typeof value.from === 'number' ||
-        typeof value.to === 'number' ||
-        (value.from === undefined && value.to === undefined)
-      ) {
+      if (isNormalizedHeaderInput(value)) {
         return [[field, value]];
       }
       const applied = normalizeHeaderDraft(value as TableHeaderFilterValue);

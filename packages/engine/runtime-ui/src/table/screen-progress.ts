@@ -12,8 +12,8 @@ import type { NamedDataSlots, TableViewState } from '../../../widgets/src/intern
 /** Defer local row membership/order when any condition still depends on pending values. */
 export function usableTableProgress(
   component: TableComponent,
-  progress: ScreenProgress | undefined,
-  view: TableViewState | undefined,
+  progress?: ScreenProgress,
+  view?: TableViewState,
 ): ScreenProgress | undefined {
   if (!progress) {
     return undefined;
@@ -41,7 +41,7 @@ export function usableTableProgress(
 export function progressiveSlotData(
   component: Component,
   data: NamedDataSlots,
-  view: TableViewState | undefined,
+  view?: TableViewState,
 ): NamedDataSlots | undefined {
   if (component.type !== 'table' || !data.main) {
     return undefined;
