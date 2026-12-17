@@ -18,6 +18,7 @@ const seeds = [
 interface RecordValue {
   page_metadata_id: string;
   page_id: string;
+  page_url?: string | null;
   revision_id: string;
   revision_number: number;
   is_draft: boolean;
@@ -154,6 +155,35 @@ function listPages(url: URL, reply: AssetReply): void {
   });
 }
 
+function isValidPageUrl(value: unknown): value is string | null | undefined {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.length <= 512)
+  );
+}
+
+function buildSavedRecord(
+  document: PageDocument,
+  isDraft: boolean,
+  pageUrl: string | null | undefined,
+  existing?: RecordValue,
+): RecordValue {
+  const now = new Date().toISOString();
+  return {
+    page_metadata_id: existing ? existing.page_metadata_id : `local-${randomUUID()}`,
+    page_id: String(document.id),
+    ...(pageUrl === undefined ? {} : { page_url: pageUrl }),
+    revision_id: randomUUID(),
+    revision_number: existing ? existing.revision_number + 1 : 1,
+    is_draft: isDraft,
+    description: document.meta?.description ?? '',
+    created_at: existing ? existing.created_at : now,
+    updated_at: now,
+    page_metadata_definition: document,
+  };
+}
+
 async function savePage(
   request: IncomingMessage,
   reply: AssetReply,
@@ -173,18 +203,11 @@ async function savePage(
   if (existing && input.base_revision_id !== existing.record.revision_id) {
     return reply.fail(409, 'REVISION_CONFLICT', '页面已更新，请重新打开。');
   }
-  const now = new Date().toISOString();
-  const saved: RecordValue = {
-    page_metadata_id: existing ? existing.record.page_metadata_id : `local-${randomUUID()}`,
-    page_id: String(document.id),
-    revision_id: randomUUID(),
-    revision_number: existing ? existing.record.revision_number + 1 : 1,
-    is_draft: input.is_draft,
-    description: document.meta?.description ?? '',
-    created_at: existing ? existing.record.created_at : now,
-    updated_at: now,
-    page_metadata_definition: document,
-  };
+  if (!isValidPageUrl(input.page_url)) {
+    return reply.fail(400, 'INVALID_INPUT', '页面 URL 无效或超过 512 个字符。');
+  }
+  const pageUrl = input.page_url !== undefined ? input.page_url : existing?.record.page_url;
+  const saved = buildSavedRecord(document, input.is_draft, pageUrl, existing?.record);
   const next = structuredClone(store);
   if (!existing) {
     next.records.push(saved);
