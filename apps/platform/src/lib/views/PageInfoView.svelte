@@ -9,7 +9,7 @@
   import { formatAssetViewError } from '../page-assets/error-guidance';
   import { infoChanges, validateInfo } from '../page-assets/info-edit';
   const services = usePlatformServices();
-  let { pageId, resourceId }: { pageId: string; resourceId: string | null } = $props();
+  const { pageId, resourceId }: { pageId: string; resourceId: string | null } = $props();
   let original = $state.raw<PageInfoRecord | null>(null);
   let value = $state.raw<PageInfoRecord | null>(null);
   let loading = $state(true);

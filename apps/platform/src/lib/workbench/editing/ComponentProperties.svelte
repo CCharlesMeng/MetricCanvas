@@ -5,7 +5,7 @@
   import type { PropertyControl, PropertyEdit } from './property-edit';
   import { VALUE_FORMAT_LABELS } from './schema-editor-labels';
 
-  let {
+  const {
     controls,
     filters = [],
     busy = false,
@@ -68,27 +68,34 @@
   );
   let conditionError = $state('');
 
-  function submit(control: PropertyControl, raw: string): void {
-    let value: unknown = raw;
-    if (control.kind === 'json') {
-      try {
-        value = raw.trim() ? JSON.parse(raw) : undefined;
-        conditionError = '';
-      } catch {
-        conditionError = '输入格式有误，原值未修改。';
-        return;
-      }
-    } else if (control.kind === 'number') {
-      value = raw.trim() === '' ? undefined : Number(raw);
-    } else if (control.kind === 'choice') {
-      value = raw === '' ? undefined : raw;
-    } else if (control.kind === 'tags') {
-      value = raw
+  function parseNonJsonControlValue(control: PropertyControl, raw: string): unknown {
+    if (control.kind === 'number') {
+      return raw.trim() === '' ? undefined : Number(raw);
+    }
+    if (control.kind === 'choice') {
+      return raw === '' ? undefined : raw;
+    }
+    if (control.kind === 'tags') {
+      return raw
         .split('\n')
         .map((item): string => item.trim())
         .filter(Boolean);
     }
-    onEdit({ ...control.target, value });
+    return raw;
+  }
+
+  function submit(control: PropertyControl, raw: string): void {
+    if (control.kind !== 'json') {
+      onEdit({ ...control.target, value: parseNonJsonControlValue(control, raw) });
+      return;
+    }
+    try {
+      const value: unknown = raw.trim() ? JSON.parse(raw) : undefined;
+      conditionError = '';
+      onEdit({ ...control.target, value });
+    } catch {
+      conditionError = '输入格式有误，原值未修改。';
+    }
   }
 </script>
 

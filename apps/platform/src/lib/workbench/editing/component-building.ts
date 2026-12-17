@@ -191,5 +191,5 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
 }
 
 function kebabCase(value: string): string {
-  return value.replaceAll(/[A-Z]/gu, (char): string => `-${char.toLowerCase()}`);
+  return value.replaceAll(/[A-Z]/gu, (letter): string => `-${letter.toLowerCase()}`);
 }

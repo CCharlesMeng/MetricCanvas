@@ -102,11 +102,8 @@ export function applyWorkbenchComponentEdit(
   store: WorkbenchStore,
   edit: Parameters<typeof editComponent>[2],
 ): void {
-  if (
-    (!store.savePending || store.flushingInput) &&
-    store.currentDraft &&
-    store.selectedComponent
-  ) {
+  const canApplySelectionEdit = !store.savePending || store.flushingInput;
+  if (canApplySelectionEdit && store.currentDraft && store.selectedComponent) {
     applyWorkbenchDocumentEdit(
       store,
       editComponent(store.currentDraft, store.selectedComponent, edit),

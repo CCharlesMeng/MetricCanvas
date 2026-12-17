@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  let { value, onchange }: { value: string; onchange: (value: string) => void } = $props();
+  const { value, onchange }: { value: string; onchange: (value: string) => void } = $props();
   const options = [
     { value: '', label: '全部' },
     { value: 'draft', label: '草稿' },

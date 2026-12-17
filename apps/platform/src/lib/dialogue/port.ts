@@ -35,9 +35,10 @@ export function draftIdOf(detail: unknown): string | null {
     return null;
   }
   const id = value.draftId;
-  return id.length > 0 && id.length <= 512 && id.trim() === id && !/[\x00-\x1f\x7f]/.test(id)
-    ? id
-    : null;
+  if (id.length === 0 || id.length > 512) {
+    return null;
+  }
+  return id.trim() === id && !/[\x00-\x1f\x7f]/.test(id) ? id : null;
 }
 
 /** Copy the validated exact reference; retain the existing strict payload boundary. */
@@ -55,6 +56,16 @@ declare global {
   }
 }
 
+function isVerifiedSavedDraft(draft: SavedDraft, expectedId: string): boolean {
+  if (draft.draftId !== expectedId || !draft.ref) {
+    return false;
+  }
+  const hasValidRefIds = [draft.ref.pageId, draft.ref.revisionId, draft.ref.resourceId].every(
+    (value): boolean => Boolean(draftIdOf({ draftId: value })),
+  );
+  return hasValidRefIds && draft.document.id === draft.ref.pageId;
+}
+
 /** Read adapter authenticates, verifies exact identity/hash BEFORE returning the raw document.
  * This listener reuses #108 acceptance and never saves, publishes or interprets message text.
  */
@@ -62,7 +73,7 @@ export function listenForSavedDrafts(options: {
   target: EventTarget;
   read: ReadSavedDraft;
   /** false means consumer rejected delivery; void preserves existing consumers. */
-  onpage: (draft: SavedDraft) => boolean | void;
+  onpage: ((draft: SavedDraft) => boolean) | ((draft: SavedDraft) => void);
   onerror: (message: string) => void;
   captureScope?: () => unknown;
   captureIdentity?: () => unknown;
@@ -119,14 +130,7 @@ export function listenForSavedDrafts(options: {
           forget();
           return;
         }
-        if (
-          draft.draftId !== id ||
-          !draft.ref ||
-          ![draft.ref.pageId, draft.ref.revisionId, draft.ref.resourceId].every((value): string | null =>
-            draftIdOf({ draftId: value }),
-          ) ||
-          draft.document.id !== draft.ref.pageId
-        ) {
+        if (!isVerifiedSavedDraft(draft, id)) {
           forget();
           options.onerror('RESPONSE_MISMATCH：精确草稿引用不匹配，保留当前页面。');
           return;

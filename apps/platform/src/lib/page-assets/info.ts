@@ -25,12 +25,8 @@ function changedDocument(revision: PageRevision, changes: PageInfoChanges): Page
     throw Error('请填写页面标题。');
   }
   const title = revision.document.meta?.title;
-  if (
-    typeof title === 'object' &&
-    title !== null &&
-    changes.title !== undefined &&
-    !changes.replaceBoundTitle
-  ) {
+  const isBoundTitle = typeof title === 'object' && title !== null;
+  if (isBoundTitle && changes.title !== undefined && !changes.replaceBoundTitle) {
     throw Error('标题使用动态引用，请先确认改为固定标题。');
   }
   const document = structuredClone(revision.document);

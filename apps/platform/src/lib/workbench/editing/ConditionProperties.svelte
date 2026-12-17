@@ -5,7 +5,7 @@
   import ConditionRuleEditor from './ConditionRuleEditor.svelte';
   import { conditionSummary, type ConditionFilter } from './condition-editor';
   import type { PropertyControl, PropertyEdit } from './property-edit';
-  let {
+  const {
     controls,
     filters,
     busy,

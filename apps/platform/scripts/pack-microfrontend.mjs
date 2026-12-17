@@ -18,21 +18,31 @@ const maps = artifacts.filter((path) => path.endsWith('.map'));
 if (!debug && maps.length) {
   throw Error('生产目录不能包含 source map。');
 }
+function hasValidSourcesContent(map) {
+  return (
+    Array.isArray(map.sourcesContent) &&
+    map.sourcesContent.length === map.sources.length &&
+    map.sourcesContent.every((content) => typeof content === 'string')
+  );
+}
+
+function isValidDebugSourceMap(map) {
+  if (map.version !== 3 || !map.mappings) {
+    return false;
+  }
+  const hasEntrySources =
+    map.sources.some((source) => source.endsWith('/src/microfrontend/entry.ts')) &&
+    map.sources.some((source) => source.endsWith('/PlatformRoot.svelte'));
+  return hasEntrySources && hasValidSourcesContent(map);
+}
+
 if (debug) {
   const script = readFileSync(resolve(dist, 'assets/platform.umd.js'), 'utf8');
   if (!script.includes('//# sourceMappingURL=platform.umd.js.map')) {
     throw Error('调试入口缺少 source map 引用。');
   }
   const map = JSON.parse(readFileSync(resolve(dist, 'assets/platform.umd.js.map'), 'utf8'));
-  if (
-    map.version !== 3 ||
-    !map.mappings ||
-    !map.sources.some((source) => source.endsWith('/src/microfrontend/entry.ts')) ||
-    !map.sources.some((source) => source.endsWith('/PlatformRoot.svelte')) ||
-    !Array.isArray(map.sourcesContent) ||
-    map.sourcesContent.length !== map.sources.length ||
-    map.sourcesContent.some((content) => typeof content !== 'string')
-  ) {
+  if (!isValidDebugSourceMap(map)) {
     throw Error('调试包缺少完整 TS/Svelte 源码映射。');
   }
   for (const path of maps) {
@@ -86,8 +96,8 @@ const archive = resolve(
 execFileSync('tar', ['-czf', archive, '-C', dist, '.']);
 const sha256 = hash(readFileSync(archive));
 writeFileSync(`${archive}.sha256`, `${sha256}  ${relative(resolve(appRoot, 'dist'), archive)}\n`);
-console.log(
-  JSON.stringify(
+process.stdout.write(
+  `${JSON.stringify(
     {
       profile,
       archive,
@@ -97,5 +107,5 @@ console.log(
     },
     null,
     2,
-  ),
+  )}\n`,
 );

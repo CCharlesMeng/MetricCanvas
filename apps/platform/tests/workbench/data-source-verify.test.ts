@@ -15,8 +15,20 @@ function metricOf(query: EffectiveQuery): string {
 function makeQuerySource(metric: string): Record<string, unknown> {
   return {
     fields: {
-      region: { type: 'string', role: 'dimension', nullable: false, queryField: 'region', label: '区域' },
-      [metric]: { type: 'number', role: 'measure', nullable: false, queryField: metric, label: metric },
+      region: {
+        type: 'string',
+        role: 'dimension',
+        nullable: false,
+        queryField: 'region',
+        label: '区域',
+      },
+      [metric]: {
+        type: 'number',
+        role: 'measure',
+        nullable: false,
+        queryField: metric,
+        label: metric,
+      },
     },
     source: {
       type: 'query',

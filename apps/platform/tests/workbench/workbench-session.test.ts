@@ -173,7 +173,7 @@ function createMountFixture(options?: {
   active?: boolean;
   saveRevision?: AuthoringPort['saveRevision'];
   eventTarget?: EventTarget;
-  readSavedDraft?: AuthoringPort['readSavedDraft'];
+  readSavedDraft?: NonNullable<AuthoringPort['readSavedDraft']>;
 }): MountFixture {
   const revision = fixtureRevision();
   let saveCount = 0;

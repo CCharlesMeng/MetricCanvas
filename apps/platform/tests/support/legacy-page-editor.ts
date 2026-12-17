@@ -122,7 +122,9 @@ export function moveComponent(
   if (!section) {
     return document;
   }
-  const index = section.components.findIndex((component): boolean => component.id === locator.componentId);
+  const index = section.components.findIndex(
+    (candidate): boolean => candidate.id === locator.componentId,
+  );
   const target = index + direction;
   if (index < 0 || target < 0 || target >= section.components.length) {
     return document;
@@ -164,7 +166,9 @@ function componentDetailLabel(component: Component): string | null {
 function setComponentDetail(component: Component, value: string): void {
   if (component.type === 'reportHeader' || component.type === 'table') {
     setOptionalText(component.props, 'subtitle', value);
-  } else if (component.type === 'text') {
+    return;
+  }
+  if (component.type === 'text') {
     setOptionalText(component.props, 'body', value);
   }
 }

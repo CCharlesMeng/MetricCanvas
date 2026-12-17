@@ -499,7 +499,8 @@ function changeExportButton(
     }
     if (edit.value && !button) {
       buttons.push({ format: edit.format });
-    } else if (!edit.value && button) {
+    }
+    if (!edit.value && button) {
       buttons.splice(buttons.indexOf(button), 1);
     }
   } else {

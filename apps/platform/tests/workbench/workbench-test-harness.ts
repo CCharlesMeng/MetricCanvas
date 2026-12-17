@@ -98,12 +98,14 @@ export function computeSupportedFields(doc: Record<string, unknown>): string {
     for (const [id, field] of Object.entries(source.fields ?? {})) {
       if (field.role === 'measure') {
         metrics.add(field.label ?? id);
-      } else if (field.role === 'dimension') {
+        continue;
+      }
+      if (field.role === 'dimension') {
         dimensions.add(field.label ?? id);
       }
     }
   }
-  return JSON.stringify({ metrics: [...metrics], dimensions: [...dimensions] });
+  return JSON.stringify({ metrics: Array.from(metrics), dimensions: Array.from(dimensions) });
 }
 
 export function buildAssetRecord(
@@ -273,9 +275,12 @@ export async function installAssetRoutes(
   await target.route(urlPattern, async (route): Promise<void> => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/history')) {
-      const resource = url.pathname.split('/').at(-2) ?? '';
+      const historyResource = url.pathname.split('/').at(-2) ?? '';
       await route.fulfill({
-        json: { retCode: 'CBC.0000', history_list: options.historyByResource?.[resource] ?? [] },
+        json: {
+          retCode: 'CBC.0000',
+          history_list: options.historyByResource?.[historyResource] ?? [],
+        },
       });
       return;
     }

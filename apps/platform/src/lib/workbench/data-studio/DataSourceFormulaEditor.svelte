@@ -9,7 +9,7 @@
   import type { DataSourceSummary } from './data-source-studio';
   import type { CanvasAuthoringDraft, DocumentEditResult } from '../editing/document-edit';
 
-  let {
+  const {
     draft,
     summary,
     busy = false,
@@ -77,7 +77,10 @@
   }
 
   function submitFormula(): void {
-    if (busy || !leftFieldId || !rightFieldId || !label.trim()) {
+    if (busy || !label.trim()) {
+      return;
+    }
+    if (!leftFieldId || !rightFieldId) {
       return;
     }
     const result = addFormulaColumn(draft, summary.id, {

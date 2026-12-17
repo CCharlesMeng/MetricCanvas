@@ -1,6 +1,6 @@
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type PanguFixture = {
+interface PanguFixture {
   scripts: Array<{
     src: string;
     async: boolean;
@@ -13,7 +13,7 @@ type PanguFixture = {
     __METRICCANVAS_PANGU__: { resourceUrl: string; version: string };
     location: { href: string };
     setTimeout: typeof setTimeout;
-    pangu: { instance: Mock<() => { renderChat: Mock; destroy: Mock }> } | undefined;
+    pangu?: { instance: Mock<() => { renderChat: Mock; destroy: Mock }> } | null;
   };
   instance: Mock<() => { renderChat: Mock; destroy: Mock }>;
   host: (id?: string) => HTMLElement;
@@ -59,7 +59,7 @@ function environment(): PanguFixture {
     __METRICCANVAS_PANGU__: { resourceUrl: '/sdk.js', version: '1' },
     location: { href: 'https://platform.test/' },
     setTimeout,
-    pangu: undefined as { instance: typeof instance } | undefined,
+    pangu: null as { instance: typeof instance } | null,
   };
   vi.stubGlobal('window', window);
   vi.stubGlobal('document', document);

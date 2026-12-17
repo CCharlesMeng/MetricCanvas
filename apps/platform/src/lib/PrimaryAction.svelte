@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { Button } from '@metriccanvas/ui';
-  let {
+  const {
     children,
     disabled = false,
     variant = 'primary',

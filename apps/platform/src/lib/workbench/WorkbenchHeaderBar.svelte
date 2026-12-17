@@ -8,7 +8,7 @@
   import type { WorkbenchPageViewModel } from './transient-page';
   import { readMetaTitle } from './workbench-store.svelte';
 
-  let {
+  const {
     previewOpen,
     previewRef,
     savedPreviewTitle,
@@ -47,8 +47,8 @@
     previewOpen: boolean;
     previewRef: DraftRef | null;
     savedPreviewTitle: string;
-    savedPreviewNumber: number | undefined;
-    savedPreviewStatus: '草稿' | '已发布' | '状态待核实' | undefined;
+    savedPreviewNumber?: number;
+    savedPreviewStatus?: '草稿' | '已发布' | '状态待核实';
     displayTitle: string;
     authoring: AuthoringSnapshot;
     currentDraft: CanvasAuthoringDraft | null;

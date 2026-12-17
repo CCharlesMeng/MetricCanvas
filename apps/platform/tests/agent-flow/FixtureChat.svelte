@@ -2,7 +2,7 @@
   import { Button, Textarea } from '@metriccanvas/ui';
   import type { DialogueMountContext } from '../../src/lib/integration/contract';
   import type { Readable } from 'svelte/store';
-  let { context, messages }: { context?: DialogueMountContext; messages: Readable<string[]> } =
+  const { context, messages }: { context?: DialogueMountContext; messages: Readable<string[]> } =
     $props();
   let question = $state('补充说明，保留我刚才的修改');
 </script>
@@ -10,7 +10,7 @@
   <h2>云宝 Chat · 本地替身</h2>
   <p>会话：{context?.sessionId}</p>
   <div class="messages">
-    {#each $messages as message, index (index)}
+    {#each $messages.entries() as [index, message] (index)}
       <p>{message}</p>
     {/each}
   </div>

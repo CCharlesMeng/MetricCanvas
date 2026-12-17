@@ -362,7 +362,9 @@ describe('workbench-notices product rules', (): void => {
     }
   });
 
-  it('distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives', async (): Promise<void> => {
+  it(
+    'distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives',
+    async (): Promise<void> => {
     // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
     const configMissingPort: AuthoringPort = {
       capabilities: confirmedPageAssetCapabilities,

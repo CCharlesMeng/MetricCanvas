@@ -278,7 +278,7 @@ describe('host runtime bindings and hot updates', (): void => {
 
       async fetchData(
         _query: Parameters<RuntimeDataGateway['fetchData']>[0],
-        _ctx?: Parameters<RuntimeDataGateway['fetchData']>[1],
+        _ctx?: NonNullable<Parameters<RuntimeDataGateway['fetchData']>[1]>,
         signal?: AbortSignal,
       ): Promise<{ rows: Array<{ value: string }>; totalCount: number }> {
         this.lastAborted = Boolean(signal?.aborted);

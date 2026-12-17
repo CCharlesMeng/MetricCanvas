@@ -14,14 +14,14 @@ export type HistoryMutableState = Pick<DurableAuthoringState, 'draft' | 'undoDra
  * least one undoable step.
  */
 export interface HistoryController {
-  canUndo(state: HistoryReadableState): boolean;
-  canRedo(state: HistoryReadableState): boolean;
-  record(state: HistoryReadableState, previousDraft: CanvasAuthoringDraft): void;
-  peekUndo(state: HistoryReadableState): CanvasAuthoringDraft | null;
-  applyUndo(state: HistoryMutableState, targetDraft: CanvasAuthoringDraft): void;
-  peekRedo(state: HistoryReadableState): CanvasAuthoringDraft | null;
-  applyRedo(state: HistoryMutableState, targetDraft: CanvasAuthoringDraft): void;
-  clear(state: HistoryReadableState): void;
+  canUndo: (state: HistoryReadableState) => boolean;
+  canRedo: (state: HistoryReadableState) => boolean;
+  record: (state: HistoryReadableState, previousDraft: CanvasAuthoringDraft) => void;
+  peekUndo: (state: HistoryReadableState) => CanvasAuthoringDraft | null;
+  applyUndo: (state: HistoryMutableState, targetDraft: CanvasAuthoringDraft) => void;
+  peekRedo: (state: HistoryReadableState) => CanvasAuthoringDraft | null;
+  applyRedo: (state: HistoryMutableState, targetDraft: CanvasAuthoringDraft) => void;
+  clear: (state: HistoryReadableState) => void;
 }
 
 export class SingleStepHistoryController implements HistoryController {

@@ -495,7 +495,7 @@ it('authoring-sync delegates local undo history through the injectable HistoryCo
   sync.dispose();
 });
 
-function titleOf(value: ReturnType<typeof draft> | null | undefined): string {
+function titleOf(value?: ReturnType<typeof draft> | null): string {
   const sections = value?.pageDocument.sections as
     | Array<{ components?: Array<{ props?: { title?: string } }> }>
     | undefined;

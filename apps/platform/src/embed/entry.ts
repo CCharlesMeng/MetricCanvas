@@ -119,7 +119,7 @@ export async function mountWorkbench(
   let instance: Awaited<ReturnType<typeof mountPlatform>>;
   try {
     releaseStylesheet = await acquireWorkbenchStylesheet(
-      options.stylesheetUrl,
+      options.stylesheetUrl ?? null,
       import.meta.url,
       Boolean(import.meta.env?.PROD),
     );

@@ -15,9 +15,9 @@ interface PreviewHandle {
   pending: Record<string, unknown>;
   signals: Record<string, boolean>;
   calls: { read: string[]; execute: string[] };
-  controls: { change(next: string): void; remove(): void };
-  resolveRead(id: string): void;
-  resolveExecution(id: string, wrong?: boolean, changed?: boolean): void;
+  controls: { change: (next: string) => void; remove: () => void };
+  resolveRead: (id: string) => void;
+  resolveExecution: (id: string, wrong?: boolean, changed?: boolean) => void;
 }
 
 const canvasFixture = JSON.parse(
