@@ -53,12 +53,23 @@ function hasPrimaryHistoryModifier(event: HistoryShortcutEventLike, isMac: boole
   return isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }
 
+function isShortcutEventSuppressed(event: HistoryShortcutEventLike, blocked: boolean): boolean {
+  if (blocked || event.defaultPrevented) {
+    return true;
+  }
+  return Boolean(event.isComposing || event.altKey);
+}
+
+function hasNoEscapeModifiers(event: HistoryShortcutEventLike): boolean {
+  return !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
+
 export function resolveWorkbenchHistoryShortcut(
   event: HistoryShortcutEventLike,
   blocked: boolean,
   isMac = detectMacPlatform(),
 ): WorkbenchHistoryShortcut {
-  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) {
+  if (isShortcutEventSuppressed(event, blocked)) {
     return null;
   }
   if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) {
@@ -79,7 +90,7 @@ export function resolveWorkbenchShortcut(
   blocked: boolean,
   isMac = detectMacPlatform(),
 ): WorkbenchActionShortcut {
-  if (blocked || event.defaultPrevented || event.isComposing || event.altKey) {
+  if (isShortcutEventSuppressed(event, blocked)) {
     return null;
   }
   const key = event.key.toLowerCase();
@@ -89,7 +100,7 @@ export function resolveWorkbenchShortcut(
   if (isEditableShortcutTarget(event.composedPath?.()[0] ?? event.target)) {
     return null;
   }
-  if (key === 'escape' && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+  if (key === 'escape' && hasNoEscapeModifiers(event)) {
     return 'deselect';
   }
   return resolveWorkbenchHistoryShortcut(event, blocked, isMac);
@@ -111,16 +122,17 @@ export function isWorkbenchHistoryShortcutBlocked(
   >,
   active: boolean,
 ): boolean {
-  const modalOpen =
-    store.previewOpen ||
-    store.metadataOpen ||
-    store.settingsOpen ||
-    store.historyOpen ||
-    store.publicationOpen ||
-    store.parameterReviewOpen ||
-    Boolean(store.dataStudioSlot);
+  const primaryDialogOpen = store.previewOpen || store.metadataOpen || store.settingsOpen;
+  const secondaryDialogOpen =
+    store.historyOpen || store.publicationOpen || store.parameterReviewOpen;
+  if (!active || primaryDialogOpen || secondaryDialogOpen) {
+    return true;
+  }
   const instanceOpen = Boolean(
     store.instanceState.document || store.instanceState.loading || store.instanceState.error,
   );
-  return !active || modalOpen || instanceOpen || store.loading || store.savePending;
+  if (Boolean(store.dataStudioSlot) || instanceOpen) {
+    return true;
+  }
+  return store.loading || store.savePending;
 }

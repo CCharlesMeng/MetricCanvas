@@ -53,21 +53,21 @@ export interface DialoguePageRequest {
 }
 export interface DialogueAgentPort {
   /** Missing ID creates a real session; supplied ID restores that exact session. */
-  openSession(input: { sessionId?: string }, signal: AbortSignal): Promise<{ sessionId: string }>;
+  openSession: (input: { sessionId?: string }, signal: AbortSignal) => Promise<{ sessionId: string }>;
   /** Resolves after the turn and existing component updates have finished, not on enqueue. */
-  send(
+  send: (
     request: DialoguePageRequest,
     signal: AbortSignal,
-  ): Promise<{ requestId: string; status: 'completed' | 'failed' | 'unknown'; message?: string }>;
+  ) => Promise<{ requestId: string; status: 'completed' | 'failed' | 'unknown'; message?: string }>;
 }
 export interface DialogueMountContext {
   sessionId: string;
   /** SDK input must use this entry before sending, including user-typed questions. */
-  submit(question: string): Promise<void>;
+  submit: (question: string) => Promise<void>;
 }
 export interface PlatformDialogueAdapter {
   agent?: DialogueAgentPort;
-  mount(element: HTMLElement, context?: DialogueMountContext): Promise<() => void>;
+  mount: (element: HTMLElement, context?: DialogueMountContext) => Promise<() => void>;
 }
 export interface PageInfoTarget {
   pageId: string;
@@ -89,11 +89,11 @@ export interface PageInfoChanges {
   replaceBoundTitle?: boolean;
 }
 export interface PageInfoPort {
-  read(target: PageInfoTarget, signal?: AbortSignal): Promise<PageInfoRecord>;
-  update(
+  read: (target: PageInfoTarget, signal?: AbortSignal) => Promise<PageInfoRecord>;
+  update: (
     target: PageInfoTarget & { revisionId: string },
     changes: PageInfoChanges,
-  ): Promise<PageInfoRecord>;
+  ) => Promise<PageInfoRecord>;
 }
 export interface DataContextFieldCandidate {
   queryField: string;
@@ -110,10 +110,10 @@ export interface DataContextSnapshot {
 }
 /** Optional read-only catalog port for auto-discovering available metrics/dimensions/object fields. */
 export interface DataContextPort {
-  read(
+  read: (
     input?: { kind?: 'metric' | 'object'; objectType?: string },
     signal?: AbortSignal,
-  ): Promise<DataContextSnapshot> | DataContextSnapshot;
+  ) => Promise<DataContextSnapshot> | DataContextSnapshot;
 }
 export type PlatformRoutingMode = 'browser' | 'memory';
 
@@ -194,17 +194,17 @@ export interface WorkbenchEmbedOptions<TrustedAuthoring = never>
 
 export interface WorkbenchEmbedHandle {
   /** Hot-updates host rendering bindings (e.g. OM appId/orgId gateway, permissions, locale) without unmounting the workbench. */
-  updateRuntime(next: PlatformRuntimeBindings): void;
+  updateRuntime: (next: PlatformRuntimeBindings) => void;
   /** Navigates inside the mounted workbench (e.g. `'/create?page=foo&resource=bar'` or `'/manage'`). */
-  navigate(target: string, options?: { replaceState?: boolean }): Promise<boolean>;
+  navigate: (target: string, options?: { replaceState?: boolean }) => Promise<boolean>;
   /** Evaluates unsaved-work leave guards; integrate with host router guards such as Angular `CanDeactivate`. */
-  canLeave(): boolean | Promise<boolean>;
+  canLeave: () => boolean | Promise<boolean>;
   /** Delivers an apply-page or preview-document notification directly to this mounted workbench instance. */
-  applyPage(detail: { pageId: string } | { previewJson: unknown }): void;
+  applyPage: (detail: { pageId: string } | { previewJson: unknown }) => void;
   /** Delivers an exact saved-draft notification directly to this mounted workbench instance. */
-  notifySavedDraft(draftId: string): void;
+  notifySavedDraft: (draftId: string) => void;
   /** Idempotent teardown releasing DOM, listeners, timers and active sessions. */
-  destroy(): Promise<void>;
+  destroy: () => Promise<void>;
 }
 
 /** Versioned deployment seam. Implementations live outside the platform repository. */
@@ -216,5 +216,7 @@ export interface PlatformDeploymentConnection<TrustedAuthoring = never> {
 export interface PlatformDeploymentAdapter<TrustedAuthoring = never> {
   contractVersion: '1';
   /** Synchronous local wiring; do not wait for network or shared SDK readiness. */
-  connect(input: Readonly<Record<string, unknown>>): PlatformDeploymentConnection<TrustedAuthoring>;
+  connect: (
+    input: Readonly<Record<string, unknown>>,
+  ) => PlatformDeploymentConnection<TrustedAuthoring>;
 }

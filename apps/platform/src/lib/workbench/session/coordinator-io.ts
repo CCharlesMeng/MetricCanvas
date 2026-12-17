@@ -1,6 +1,7 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import { serializePlatformError } from '../../page-assets/error-guidance';
+import { emitPlatformDiagnostic } from '../../platform-diagnostics';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import { validateHistoryPage, type RevisionHistoryPage } from './authoring-history';
 import { validateAuthoringRecord } from './authoring-recovery';
@@ -30,7 +31,10 @@ import {
   validateAcceptedSaveRevision,
 } from './coordinator-helpers';
 
-export type SyncConfig = { storage: AuthoringStorage<DurableAuthoringState>; port: StableSavePort };
+export interface SyncConfig {
+  storage: AuthoringStorage<DurableAuthoringState>;
+  port: StableSavePort;
+}
 
 export interface CoordinatorIoHost {
   readonly options: AuthoringCoordinatorOptions;
@@ -41,36 +45,36 @@ export interface CoordinatorIoHost {
   readonly disposed: boolean;
   readonly online: boolean;
   readonly retainDimensionValues: boolean;
-  readonly activeReadSignal: AbortSignal | undefined;
-  identityKey(): string;
-  scope(): string;
-  currentScopeMatches(expected: string): boolean;
-  workBlocked(): boolean;
-  restorationBlocked(): boolean;
-  savePermitted(permit?: symbol): boolean;
-  saveBlockedByReceipt(): boolean;
-  setOwnerToCurrentIdentity(): void;
-  patchState(patch: Partial<AuthoringSnapshot>): void;
-  emit(): void;
-  change(draft: CanvasAuthoringDraft): void;
-  startNewRead(): AbortSignal;
-  advanceEpochAndAbortRead(): void;
-  adoptLoadedRevision(revision: PageRevision, pageId: string): void;
-  disposeActiveSync(): void;
-  bindSyncInstance(active: ReturnType<typeof createAuthoringSync>): void;
-  attachSync(
+  readonly activeReadSignal?: AbortSignal;
+  identityKey: () => string;
+  scope: () => string;
+  currentScopeMatches: (expected: string) => boolean;
+  workBlocked: () => boolean;
+  restorationBlocked: () => boolean;
+  savePermitted: (permit?: symbol) => boolean;
+  saveBlockedByReceipt: () => boolean;
+  setOwnerToCurrentIdentity: () => void;
+  patchState: (patch: Partial<AuthoringSnapshot>) => void;
+  emit: () => void;
+  change: (draft: CanvasAuthoringDraft) => void;
+  startNewRead: () => AbortSignal;
+  advanceEpochAndAbortRead: () => void;
+  adoptLoadedRevision: (revision: PageRevision, pageId: string) => void;
+  disposeActiveSync: () => void;
+  bindSyncInstance: (active: ReturnType<typeof createAuthoringSync>) => void;
+  attachSync: (
     prepared?: LocalWorkRecord | null,
     incoming?: boolean,
     receipt?: PageRevision,
     undoDraft?: CanvasAuthoringDraft,
-  ): Promise<void>;
-  requireSynchronizedRef(): DraftRef;
-  replaceDraft(
+  ) => Promise<void>;
+  requireSynchronizedRef: () => DraftRef;
+  replaceDraft: (
     draft: CanvasAuthoringDraft,
     description?: string,
     forceOperation?: boolean,
     clearHistory?: boolean,
-  ): boolean;
+  ) => boolean;
 }
 
 interface SyncRecordInput {
@@ -98,7 +102,7 @@ async function resolveSyncRecord(
     return stored;
   }
   const value = createIncomingSyncState({
-    format: resolveDurableFormat(host.options.manualSave, config.port.delivery),
+    format: resolveDurableFormat(config.port.delivery, host.options.manualSave),
     manualSave: host.options.manualSave,
     storageScope,
     ref: host.state.ref,
@@ -149,12 +153,10 @@ export async function runCoordinatorAttachSync(
       undoDraft,
       expected,
     });
-    if (
-      stored === 'stale' ||
-      host.syncConfig !== config ||
-      !host.currentScopeMatches(expected) ||
-      !host.state.draft
-    ) {
+    if (stored === 'stale' || host.syncConfig !== config) {
+      return;
+    }
+    if (!host.currentScopeMatches(expected) || !host.state.draft) {
       return;
     }
     if (stored) {
@@ -167,7 +169,7 @@ export async function runCoordinatorAttachSync(
     const initial =
       stored?.value ??
       createFreshSyncState({
-        format: resolveDurableFormat(host.options.manualSave, config.port.delivery),
+        format: resolveDurableFormat(config.port.delivery, host.options.manualSave),
         manualSave: host.options.manualSave,
         storageScope,
         ref: host.state.ref,
@@ -189,7 +191,11 @@ export async function runCoordinatorAttachSync(
     active.start();
   } catch (error) {
     if (host.syncConfig === config && host.currentScopeMatches(expected)) {
-      console.warn('[MetricCanvas][workbench-sync] 本地草稿保护未就绪，已降级为内存编辑：', error);
+      emitPlatformDiagnostic(
+        'warn',
+        '[MetricCanvas][workbench-sync] 本地草稿保护未就绪，已降级为内存编辑：',
+        error,
+      );
       host.patchState({
         loading: false,
         sync: {
@@ -232,6 +238,7 @@ function refreshBlockedReason(
   if (!host.options.port.capabilities.currentRead) {
     return 'CAPABILITY_UNAVAILABLE：当前页面读取未接通。';
   }
+  return undefined;
 }
 
 function outdatedLoad(host: CoordinatorIoHost, signal: AbortSignal, expected: string): boolean {
@@ -253,10 +260,13 @@ function checkedLoadRecord(
 function shouldRestoreLocal(
   host: CoordinatorIoHost,
   stored: LocalWorkRecord | null,
-  localOnly: boolean | undefined,
   refresh: boolean,
+  localOnly?: boolean,
 ): stored is LocalWorkRecord {
-  return !!stored && (!host.options.port.assets || !!localOnly || hasPendingLocalWork(stored)) && !refresh;
+  if (!stored || refresh) {
+    return false;
+  }
+  return !host.options.port.assets || !!localOnly || hasPendingLocalWork(stored);
 }
 
 async function readStoredWorkForLoad(
@@ -328,7 +338,7 @@ async function executeLoadBody(
       return;
     }
     stored = loaded;
-    if (shouldRestoreLocal(host, stored, optionsForLoad.localOnly, refreshCurrent)) {
+    if (shouldRestoreLocal(host, stored, refreshCurrent, optionsForLoad.localOnly)) {
       host.setOwnerToCurrentIdentity();
       host.change(stored.value.draft);
       host.patchState({ ref: stored.value.base, dirty: hasPendingLocalWork(stored), save: null });
@@ -512,26 +522,26 @@ export async function runCoordinatorSave(
     operationId: host.options.operationId?.() ?? crypto.randomUUID(),
   };
   if (!identity.actorId || !identity.workspaceId) {
-    const outcome: SaveOutcome = {
+    const unauthOutcome: SaveOutcome = {
       status: 'rejected',
       context,
       code: 'UNAUTHENTICATED',
       message: '登录状态已失效，请刷新页面重新登录后再保存。',
     };
-    host.patchState({ save: outcome });
+    host.patchState({ save: unauthOutcome });
     host.emit();
-    return outcome;
+    return unauthOutcome;
   }
   if (host.owner !== host.identityKey()) {
-    const outcome: SaveOutcome = {
+    const identityOutcome: SaveOutcome = {
       status: 'rejected',
       context,
       code: 'IDENTITY_CHANGED',
       message: '身份已变化，请重新打开页面后保存。',
     };
-    host.patchState({ save: outcome });
+    host.patchState({ save: identityOutcome });
     host.emit();
-    return outcome;
+    return identityOutcome;
   }
   const document = structuredClone(host.state.draft.pageDocument);
   const pageId = String(document.id);

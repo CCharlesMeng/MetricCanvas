@@ -373,7 +373,8 @@
         value={current}
         options={periodPolicyOptions.filter((option): boolean =>
           option.value === 'legacy'
-            ? periodPolicyChoice(loadedBindings[choice.id], !!loadedBindings[choice.id]) === 'legacy'
+            ? periodPolicyChoice(loadedBindings[choice.id] ?? null, !!loadedBindings[choice.id]) ===
+              'legacy'
             : option.value !== 'preserve' || !!loadedBindings[choice.id],
         )}
         onchange={(value): void => {
@@ -402,7 +403,7 @@
             : periodPolicyPreview(
                 periodMode,
                 from,
-                policyFromChoice(current, supported[choice.id] ?? []),
+                policyFromChoice(current, supported[choice.id] ?? []) ?? null,
                 previewNow,
               )}</p>
     {/if}</div>

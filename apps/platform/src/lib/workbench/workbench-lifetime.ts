@@ -1,7 +1,7 @@
 /** One owner for resources acquired during a single workbench mount. */
 export interface WorkbenchLifetime {
-  isDisposed(): boolean;
-  defer(cleanup: () => void): void;
+  isDisposed: () => boolean;
+  defer: (cleanup: () => void) => void;
 }
 
 export function installWorkbench(install: (lifetime: WorkbenchLifetime) => void): () => void {

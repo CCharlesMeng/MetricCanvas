@@ -9,17 +9,17 @@ import {
   QUERY_PERIODS,
 } from '../../page-bridge';
 
-type DateFilterBinding = {
+interface DateFilterBinding {
   key: string;
   binding: Extract<DqeFilterBinding, { target: 'time' | 'timePoint' }>;
   mixed: boolean;
-};
+}
 
-export type EditableDateBinding = {
+export interface EditableDateBinding {
   dataSourceId: string;
   binding: DqeFilterBinding;
   preserve?: boolean;
-};
+}
 type EditableQueryLeaf = Pick<DqeQueryDefinition, 'body' | 'filterBindings'>;
 export function dateQueryLeaves(query: DqeQueryDefinition): EditableQueryLeaf[] {
   const selection = querySelection(query);
@@ -79,7 +79,7 @@ export function dateBindingsForFilter(
 export function editDateQueryBindings(
   query: DqeQueryDefinition,
   filterId: string,
-  edit: EditableDateBinding | undefined,
+  edit?: EditableDateBinding,
 ): boolean {
   return dateQueryLeaves(query)
     .map((leaf): boolean => editLeaf(leaf, filterId, edit))
@@ -88,7 +88,7 @@ export function editDateQueryBindings(
 function editLeaf(
   leaf: EditableQueryLeaf,
   filterId: string,
-  edit: EditableDateBinding | undefined,
+  edit?: EditableDateBinding,
 ): boolean {
   const bindings = leaf.filterBindings;
   const previous = bindings?.[filterId];
@@ -122,11 +122,23 @@ function editLeaf(
   }
   return JSON.stringify(previous) !== JSON.stringify(binding);
 }
+function isFilterWithDims(filter: unknown): filter is { dims: unknown[] } {
+  if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
+    return false;
+  }
+  return 'dims' in filter && Array.isArray(filter.dims);
+}
+
+function isBoundDim(dim: unknown, field: string): boolean {
+  if (!dim || typeof dim !== 'object' || Array.isArray(dim)) {
+    return false;
+  }
+  return 'dim_name' in dim && dim.dim_name === field;
+}
+
 function removeBoundDimension(leaf: EditableQueryLeaf, field: string): void {
   const filter = leaf.body?.dsl_list[0].filter;
-  if (filter && typeof filter === 'object' && !Array.isArray(filter) && Array.isArray(filter.dims)) {
-    filter.dims = filter.dims.filter(
-      (dim): boolean => !dim || typeof dim !== 'object' || Array.isArray(dim) || dim.dim_name !== field,
-    );
+  if (isFilterWithDims(filter)) {
+    filter.dims = filter.dims.filter((dim): boolean => !isBoundDim(dim, field));
   }
 }

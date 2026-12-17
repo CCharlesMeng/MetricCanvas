@@ -87,13 +87,16 @@ export function createPlatformServices(
     ...createInjectedDqeGateway(session.fetchImpl, undefined, session.readConfig),
     ...candidates,
   };
-  const runtime = createRuntimeBindingsStore(options.runtime, {
-    dataGateway: defaultDataGateway,
-    workbenchGateway: defaultWorkbenchGateway,
-    displayInputs: legacyDisplayInputs,
-    filterCandidates: candidates,
-    aiSummary: options.aiSummary ?? defaultAiSummary,
-  });
+  const runtime = createRuntimeBindingsStore(
+    {
+      dataGateway: defaultDataGateway,
+      workbenchGateway: defaultWorkbenchGateway,
+      displayInputs: legacyDisplayInputs,
+      filterCandidates: candidates,
+      aiSummary: options.aiSummary ?? defaultAiSummary,
+    },
+    options.runtime,
+  );
   const eventTarget = options.eventTarget ?? options.container ?? new EventTarget();
   return {
     workSession,

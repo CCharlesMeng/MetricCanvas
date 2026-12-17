@@ -8,14 +8,14 @@ import { APPLY_PAGE_EVENT } from '../workbench/ai-bridge/apply-page';
 import type { PlatformPortalProps } from './contract';
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 
-type PlatformInstance = {
+interface PlatformInstance {
   destroy: () => Promise<void>;
   services: PlatformServices;
   navigation: PlatformServices['navigation'];
   updateRuntime: PlatformServices['updateRuntime'];
   applyPage: (detail: { pageId: string } | { previewJson: unknown }) => void;
   notifySavedDraft: (draftId: string) => void;
-};
+}
 
 type PlatformProps = PlatformPortalProps<AuthoringIntegration>;
 export async function mountPlatform(

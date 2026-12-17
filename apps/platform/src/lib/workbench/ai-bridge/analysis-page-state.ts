@@ -1,14 +1,14 @@
 import { validate, type PageDocument } from '@metriccanvas/page';
 
-type AnalysisPageState = {
-  snapshot(): AnalysisPageSnapshot;
-  begin(): symbol;
-  waitForConfirmation(handle: symbol): boolean;
-  finishWithoutPage(handle: symbol, outcome: 'text' | 'failed'): boolean;
-  cancel(handle: symbol): boolean;
-  acceptVerifiedPage(handle: symbol, document: PageDocument): 'accepted' | 'stale' | 'invalid';
-  reset(): void;
-};
+interface AnalysisPageState {
+  snapshot: () => AnalysisPageSnapshot;
+  begin: () => symbol;
+  waitForConfirmation: (handle: symbol) => boolean;
+  finishWithoutPage: (handle: symbol, outcome: 'text' | 'failed') => boolean;
+  cancel: (handle: symbol) => boolean;
+  acceptVerifiedPage: (handle: symbol, document: PageDocument) => 'accepted' | 'stale' | 'invalid';
+  reset: () => void;
+}
 
 export type AnalysisPagePhase =
   | 'idle'

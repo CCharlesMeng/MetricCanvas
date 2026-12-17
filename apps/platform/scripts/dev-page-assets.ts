@@ -90,7 +90,9 @@ async function body(request: AsyncIterable<Buffer>): Promise<Record<string, unkn
   }
   return value as Record<string, unknown>;
 }
-type RecordSummary = Omit<RecordValue, 'page_metadata_definition'> & { supported_fields: string };
+interface RecordSummary extends Omit<RecordValue, 'page_metadata_definition'> {
+  supported_fields: string;
+}
 
 function summary(record: RecordValue): RecordSummary {
   const { page_metadata_definition: _, ...value } = record;
@@ -101,7 +103,9 @@ function summary(record: RecordValue): RecordSummary {
       const name: string = typeof field.label === 'string' ? field.label : id;
       if (field.role === 'measure') {
         metrics.add(name);
-      } else if (field.role === 'dimension') {
+        continue;
+      }
+      if (field.role === 'dimension') {
         dimensions.add(name);
       }
     }
@@ -112,9 +116,9 @@ function summary(record: RecordValue): RecordSummary {
   };
 }
 interface AssetReply {
-  send(status: number, value: unknown): void;
-  fail(status: number, code: string, message: string): void;
-  noContent(): void;
+  send: (status: number, value: unknown) => void;
+  fail: (status: number, code: string, message: string) => void;
+  noContent: () => void;
 }
 
 function createReply(response: ServerResponse): AssetReply {
@@ -192,6 +196,10 @@ async function savePage(
   return reply.send(200, { retCode: 'CBC.0000', ...saved });
 }
 
+function isHistoryReadRequest(parts: readonly string[], method?: string): boolean {
+  return parts.length === 2 && parts[1] === 'history' && method === 'GET';
+}
+
 async function handleRecord(
   request: IncomingMessage,
   parts: string[],
@@ -204,7 +212,7 @@ async function handleRecord(
   if (parts.length && !record) {
     return reply.fail(404, 'PAGE_NOT_FOUND', '本地页面不存在。');
   }
-  if (record && parts.length === 2 && parts[1] === 'history' && request.method === 'GET') {
+  if (record && isHistoryReadRequest(parts, request.method)) {
     return reply.send(200, { retCode: 'CBC.0000', history_list: [] });
   }
   if (record && parts.length === 1) {
@@ -220,6 +228,8 @@ async function handleRecord(
         store = next;
         return reply.noContent();
       }
+      default:
+        break;
     }
   }
   return reply.fail(
@@ -293,10 +303,10 @@ const server = createServer((request, response): void => {
     });
 });
 server.listen(8080, '127.0.0.1', (): void => {
-  console.log(
-    `本机页面资产已就绪：${store.records.length} 个页面，http://127.0.0.1:8080${collection}`,
+  process.stdout.write(
+    `本机页面资产已就绪：${store.records.length} 个页面，http://127.0.0.1:8080${collection}\n`,
   );
-  console.log(`修改保存在 ${file}；pages 原文件不改写。仅开发数据，不是 Java 服务验收。`);
+  process.stdout.write(`修改保存在 ${file}；pages 原文件不改写。仅开发数据，不是 Java 服务验收。\n`);
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, (): typeof server => server.close());

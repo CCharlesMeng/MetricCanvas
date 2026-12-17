@@ -24,15 +24,15 @@ import {
   type DataSourceSummary,
 } from './data-source-types';
 
-type QuerySummaryFields = {
+interface QuerySummaryFields {
   isQuery: boolean;
-  objectType: string | undefined;
+  objectType?: string;
   metrics: string[];
   dimensions: string[];
   objectFields: string[];
   filterItems: DataSourceFilterItem[];
   filterConditions: string[];
-};
+}
 
 export type {
   ComponentDataSlotInfo,
@@ -273,10 +273,15 @@ function readDataSourceFields(ds: Record<string, unknown>): DataSourceFieldItem[
 }
 
 function normalizeFilterOperator(value: unknown): DataSourceFilterItem['operator'] {
-  if (value === '!=' || value === 'in' || value === 'not in' || value === 'like') {
-    return value;
+  switch (value) {
+    case '!=':
+    case 'in':
+    case 'not in':
+    case 'like':
+      return value;
+    default:
+      return '=';
   }
-  return '=';
 }
 
 function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): DataSourceFilterItem[] {

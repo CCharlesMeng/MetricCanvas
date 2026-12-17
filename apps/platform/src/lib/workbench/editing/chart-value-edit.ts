@@ -157,6 +157,7 @@ export function applyChartValueEdit(
   } else {
     position.target[key] = structuredClone(edit.value);
   }
+  return undefined;
 }
 
 function appendConstantSeries(
@@ -189,6 +190,7 @@ function appendConstantSeries(
     }
   }
   props.series.push(series);
+  return undefined;
 }
 
 function changeSource(
@@ -209,8 +211,8 @@ function changeSource(
   }
   const fields = mainFields(document, component);
   if (source === 'field') {
-    const candidate = Object.entries(fields).find(([, definition]): boolean =>
-      eligibleField(definition, position.scope),
+    const candidate = Object.entries(fields).find(([, fieldDef]): boolean =>
+      eligibleField(fieldDef, position.scope),
     );
     if (!candidate) {
       return '没有可用的数值字段，请先绑定页面数据源';
@@ -229,6 +231,7 @@ function changeSource(
   delete target[fieldKey];
   target.value = 0;
   copyPresentation(target, definition, object(binding));
+  return undefined;
 }
 
 function mainFields(

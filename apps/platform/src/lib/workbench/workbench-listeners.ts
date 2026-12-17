@@ -198,6 +198,7 @@ function setupApplyPageListeners(
         store.editError = '';
         store.relocateSelection();
       }
+      return undefined;
     },
     onapply: async (pageId: string): Promise<void> => {
       if (isDisposed() || !ctx.getActive()) {

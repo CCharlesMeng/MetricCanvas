@@ -7,13 +7,13 @@ import {
   type DataSourceFieldItem,
 } from './data-source-types';
 
-type CompositeMetadata = {
+interface CompositeMetadata {
   compositeMode: 'pagedJoin' | 'pagedUnion';
   compositeMembers: DataSourceCompositeMember[];
-  compositeOrdering: string | undefined;
-  compositePageSize: number | undefined;
+  compositeOrdering?: string;
+  compositePageSize?: number;
   effectiveBindings: Record<string, unknown>;
-};
+}
 
 function readCompositeMemberColumns(
   source: Record<string, unknown>,

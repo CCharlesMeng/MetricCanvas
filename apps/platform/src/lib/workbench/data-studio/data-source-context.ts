@@ -83,16 +83,16 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
     : null;
 
 function toCandidateType(value: unknown): DataContextFieldCandidate['type'] {
-  if (
-    value === 'string' ||
-    value === 'number' ||
-    value === 'money' ||
-    value === 'date' ||
-    value === 'datetime'
-  ) {
-    return value;
+  switch (value) {
+    case 'string':
+    case 'number':
+    case 'money':
+    case 'date':
+    case 'datetime':
+      return value;
+    default:
+      return undefined;
   }
-  return undefined;
 }
 
 function toCandidateCurrency(value: unknown): DataContextFieldCandidate['currency'] {
@@ -115,7 +115,9 @@ function mergeCandidates(
       const existing = byQueryField.get(key);
       if (!existing) {
         byQueryField.set(key, { ...item, queryField: key, label: item.label?.trim() || key });
-      } else if (!existing.label || existing.label === existing.queryField) {
+        continue;
+      }
+      if (!existing.label || existing.label === existing.queryField) {
         byQueryField.set(key, {
           ...existing,
           ...item,
@@ -123,7 +125,9 @@ function mergeCandidates(
           label: item.label?.trim() || existing.label,
           currency: item.currency ?? existing.currency,
         });
-      } else if (!existing.currency && item.currency) {
+        continue;
+      }
+      if (!existing.currency && item.currency) {
         byQueryField.set(key, { ...existing, currency: item.currency });
       }
     }

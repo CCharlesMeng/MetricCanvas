@@ -20,14 +20,13 @@ function sameJson(left: unknown, right: unknown): boolean {
   }
 }
 function ref(value: unknown, pageId: string): boolean {
-  return (
-    value === null ||
-    (record(value) &&
-      keys(value, ['pageId', 'revisionId', 'resourceId']) &&
-      value.pageId === pageId &&
-      text(value.revisionId) &&
-      text(value.resourceId))
-  );
+  if (value === null) {
+    return true;
+  }
+  if (!record(value) || !keys(value, ['pageId', 'revisionId', 'resourceId'])) {
+    return false;
+  }
+  return value.pageId === pageId && text(value.revisionId) && text(value.resourceId);
 }
 type QueueOperation = Record<string, unknown>;
 const invalidRecord = (): never => {
@@ -42,12 +41,10 @@ export function validateAuthoringRecord(
   if (![scope.actorId, scope.workspaceId, scope.pageId].every(text)) {
     return invalidRecord();
   }
-  if (
-    !record(input) ||
-    !keys(input, ['version', 'value']) ||
-    !Number.isSafeInteger(input.version) ||
-    Number(input.version) < 1
-  ) {
+  if (!record(input) || !keys(input, ['version', 'value'])) {
+    return invalidRecord();
+  }
+  if (!Number.isSafeInteger(input.version) || Number(input.version) < 1) {
     return invalidRecord();
   }
   const value = input.value;
@@ -101,18 +98,26 @@ function validateQueue(value: Record<string, unknown> & { queue: unknown[] }, sc
   }
 }
 
+const STATE_ALLOWED_KEYS = [
+  'format',
+  'scope',
+  'base',
+  'draft',
+  'queue',
+  'undoDraft',
+  'confirmed',
+  'localDirty',
+];
+
 function validState(
   value: unknown,
   scope: StorageScope,
 ): value is Record<string, unknown> & { queue: unknown[] } {
-  if (
-    !record(value) ||
-    !keys(value, ['format', 'scope', 'base', 'draft', 'queue', 'undoDraft', 'confirmed', 'localDirty']) ||
-    !(value.format === 1 || value.format === 2 || value.format === 3) ||
-    !sameJson(value.scope, scope) ||
-    !ref(value.base, scope.pageId) ||
-    !Array.isArray(value.queue)
-  ) {
+  if (!record(value) || !keys(value, STATE_ALLOWED_KEYS) || !Array.isArray(value.queue)) {
+    return false;
+  }
+  const validFormat = value.format === 1 || value.format === 2 || value.format === 3;
+  if (!validFormat || !sameJson(value.scope, scope) || !ref(value.base, scope.pageId)) {
     return false;
   }
   if (value.format === 3 && typeof value.localDirty !== 'boolean') {
@@ -129,16 +134,16 @@ function validConfirmed(value: unknown, scope: StorageScope): boolean {
   if (value === undefined) {
     return true;
   }
-  return (
-    record(value) &&
-    value.pageId === scope.pageId &&
-    text(value.resourceId) &&
-    (scope.resourceId === undefined || value.resourceId === scope.resourceId) &&
-    text(value.revisionId) &&
-    Number.isSafeInteger(value.revisionNumber) &&
-    Number(value.revisionNumber) >= 1 &&
-    validDocument(value.document, scope.pageId)
-  );
+  if (!record(value) || value.pageId !== scope.pageId || !text(value.resourceId)) {
+    return false;
+  }
+  if (scope.resourceId !== undefined && value.resourceId !== scope.resourceId) {
+    return false;
+  }
+  if (!text(value.revisionId) || !Number.isSafeInteger(value.revisionNumber)) {
+    return false;
+  }
+  return Number(value.revisionNumber) >= 1 && validDocument(value.document, scope.pageId);
 }
 
 function restoredDraft(value: unknown, pageId: string): CanvasAuthoringDraft | undefined {
@@ -149,29 +154,42 @@ function restoredDraft(value: unknown, pageId: string): CanvasAuthoringDraft | u
   return result.ok && result.draft.pageDocument.id === pageId ? result.draft : undefined;
 }
 
+const OPERATION_ALLOWED_KEYS = [
+  'operationId',
+  'document',
+  'description',
+  'retainDimensionValues',
+  'command',
+  'outcome',
+  'intent',
+];
+
 function validOperation(
   value: unknown,
   ids: ReadonlySet<string>,
   pageId: string,
 ): value is QueueOperation & { operationId: string } {
-  return (
-    record(value) &&
-    keys(value, [
-      'operationId',
-      'document',
-      'description',
-      'retainDimensionValues',
-      'command',
-      'outcome',
-      'intent',
-    ]) &&
-    text(value.operationId) &&
-    !ids.has(value.operationId) &&
-    typeof value.description === 'string' &&
-    typeof value.retainDimensionValues === 'boolean' &&
-    validDocument(value.document, pageId)
-  );
+  if (!record(value) || !keys(value, OPERATION_ALLOWED_KEYS)) {
+    return false;
+  }
+  if (!text(value.operationId) || ids.has(value.operationId)) {
+    return false;
+  }
+  if (typeof value.description !== 'string' || typeof value.retainDimensionValues !== 'boolean') {
+    return false;
+  }
+  return validDocument(value.document, pageId);
 }
+
+const COMMAND_ALLOWED_KEYS = [
+  'context',
+  'base',
+  'pageId',
+  'document',
+  'description',
+  'retainDimensionValues',
+  'intent',
+];
 
 function validCommand(
   command: unknown,
@@ -180,22 +198,19 @@ function validCommand(
   scope: StorageScope,
   index: number,
 ): boolean {
+  if (index !== 0 || !record(command) || !keys(command, COMMAND_ALLOWED_KEYS)) {
+    return false;
+  }
+  if (command.pageId !== scope.pageId || !sameJson(command.base, base)) {
+    return false;
+  }
   if (
-    index !== 0 ||
-    !record(command) ||
-    !keys(command, [
-      'context',
-      'base',
-      'pageId',
-      'document',
-      'description',
-      'retainDimensionValues',
-      'intent',
-    ]) ||
-    command.pageId !== scope.pageId ||
-    !sameJson(command.base, base) ||
     !sameJson(command.document, operation.document) ||
-    command.description !== operation.description ||
+    command.description !== operation.description
+  ) {
+    return false;
+  }
+  if (
     command.retainDimensionValues !== operation.retainDimensionValues ||
     command.intent !== operation.intent
   ) {
@@ -214,8 +229,10 @@ function validOutcome(outcome: unknown, operation: QueueOperation): boolean {
     return false;
   }
   if (outcome.status === 'rejected') {
+    if (!keys(outcome, ['status', 'operationId', 'code', 'message', 'retryable'])) {
+      return false;
+    }
     return (
-      keys(outcome, ['status', 'operationId', 'code', 'message', 'retryable']) &&
       text(outcome.code) &&
       typeof outcome.message === 'string' &&
       typeof outcome.retryable === 'boolean'

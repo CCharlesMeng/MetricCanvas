@@ -359,14 +359,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   /** Shared gate for consumers that require fully synchronized content (including publication). */
   requireSynchronizedRef(): DraftRef {
-    if (
-      this.preparation ||
-      this.languageLease ||
-      !this.state.ref ||
-      this.languageBlocked() ||
-      this.state.dirty ||
-      this.owner !== this.identityKey()
-    ) {
+    if (this.preparation || this.languageLease || this.languageBlocked()) {
+      throw new Error('工作尚未完成同步，暂不能进入语言修改或发布。');
+    }
+    if (!this.state.ref || this.state.dirty || this.owner !== this.identityKey()) {
       throw new Error('工作尚未完成同步，暂不能进入语言修改或发布。');
     }
     return structuredClone(this.state.ref);
@@ -374,12 +370,10 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   /** Local lease; trusted Relay association is separately verified by authoring-language. */
   beginLanguage(newPageId?: string, workingCopy = false): LanguageLease {
-    if (
-      this.preparation ||
-      this.languageLease ||
-      this.languageBlocked() ||
-      (this.state.dirty && !workingCopy)
-    ) {
+    if (this.preparation || this.languageLease || this.languageBlocked()) {
+      throw Error('等待当前工作保护后再进行语言修改。');
+    }
+    if (this.state.dirty && !workingCopy) {
       throw Error('等待当前工作保护后再进行语言修改。');
     }
     const identity = this.options.identity();

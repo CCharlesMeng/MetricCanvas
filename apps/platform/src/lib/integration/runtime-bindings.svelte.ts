@@ -8,24 +8,33 @@ import { isDataGateway, type AiSummaryConfig, type AuthRequiredEvent } from '@me
 import type { DisplayDictionaries, RegionMapAdapter, TableExportHandler } from '@metriccanvas/engine/ui';
 import type { PlatformRuntimeBindings } from './contract';
 
-type ParsedBindings = {
-  dataGateway: RuntimeDataGateway | undefined;
-  displayInputs: DisplayInputs | undefined;
-  displayDictionaries: DisplayDictionaries | undefined;
-  regionMap: RegionMapAdapter | undefined;
-  hostCanExport: boolean | undefined;
-  exportHandler: TableExportHandler | undefined;
-  aiSummary: AiSummaryConfig | undefined;
-  onAuthRequired: ((event: AuthRequiredEvent) => void) | undefined;
-  locale: string | undefined;
-  filterEditing: { readOnly: boolean; reason?: string } | undefined;
-};
-type RuntimeBindingsStore = Readonly<Omit<ParsedBindings, 'dataGateway' | 'aiSummary'>> & {
+interface ParsedBindings {
+  dataGateway: RuntimeDataGateway | null;
+  displayInputs: DisplayInputs | null;
+  displayDictionaries: DisplayDictionaries | null;
+  regionMap: RegionMapAdapter | null;
+  hostCanExport: boolean | null;
+  exportHandler: TableExportHandler | null;
+  aiSummary: AiSummaryConfig | null;
+  onAuthRequired: ((event: AuthRequiredEvent) => void) | null;
+  locale: string | null;
+  filterEditing: { readOnly: boolean; reason?: string } | null;
+}
+
+interface RuntimeBindingsStore {
   readonly dataGateway: RuntimeDataGateway;
   readonly workbenchGateway: RuntimeDataGateway;
+  readonly displayInputs?: DisplayInputs;
+  readonly displayDictionaries?: DisplayDictionaries;
+  readonly regionMap?: RegionMapAdapter;
+  readonly hostCanExport?: boolean;
+  readonly exportHandler?: TableExportHandler;
   readonly aiSummary: AiSummaryConfig;
+  readonly onAuthRequired?: (event: AuthRequiredEvent) => void;
+  readonly locale?: string;
+  readonly filterEditing?: { readOnly: boolean; reason?: string };
   update: (next: PlatformRuntimeBindings) => void;
-};
+}
 
 interface RuntimeBindingsFallbacks {
   dataGateway: RuntimeDataGateway;
@@ -39,13 +48,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function readExportPermission(permissions: PlatformRuntimeBindings['permissions']): boolean | undefined {
-  return permissions === undefined ? undefined : permissions?.canExport === true;
+function readExportPermission(
+  permissions?: NonNullable<PlatformRuntimeBindings['permissions']>,
+): boolean | null {
+  return permissions === undefined ? null : permissions.canExport === true;
 }
 
-function validateDataGateway(value: unknown): RuntimeDataGateway | undefined {
+function validateDataGateway(value: unknown): RuntimeDataGateway | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (!isDataGateway(value)) {
     throw Error('runtime.dataGateway必须实现fetchData');
@@ -53,9 +64,9 @@ function validateDataGateway(value: unknown): RuntimeDataGateway | undefined {
   return value;
 }
 
-function validateDisplayInputs(value: unknown): DisplayInputs | undefined {
+function validateDisplayInputs(value: unknown): DisplayInputs | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (!isDisplayInputs(value)) {
     throw Error('displayInputs必须实现getSnapshot/subscribe');
@@ -63,9 +74,9 @@ function validateDisplayInputs(value: unknown): DisplayInputs | undefined {
   return value;
 }
 
-function validateDisplayDictionaries(value: unknown): DisplayDictionaries | undefined {
+function validateDisplayDictionaries(value: unknown): DisplayDictionaries | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (!isPlainObject(value)) {
     throw Error('runtime.displayDictionaries必须是键值对象');
@@ -73,9 +84,9 @@ function validateDisplayDictionaries(value: unknown): DisplayDictionaries | unde
   return value as DisplayDictionaries;
 }
 
-function validateRegionMap(value: unknown): RegionMapAdapter | undefined {
+function validateRegionMap(value: unknown): RegionMapAdapter | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (!isPlainObject(value)) {
     throw Error('runtime.regionMap必须是对象');
@@ -83,9 +94,9 @@ function validateRegionMap(value: unknown): RegionMapAdapter | undefined {
   return value as RegionMapAdapter;
 }
 
-function validateExportHandler(value: unknown): TableExportHandler | undefined {
+function validateExportHandler(value: unknown): TableExportHandler | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (typeof value !== 'function') {
     throw Error('runtime.exportHandler必须是函数');
@@ -93,9 +104,9 @@ function validateExportHandler(value: unknown): TableExportHandler | undefined {
   return value as TableExportHandler;
 }
 
-function validateAiSummary(value: unknown): AiSummaryConfig | undefined {
+function validateAiSummary(value: unknown): AiSummaryConfig | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (!isPlainObject(value) || typeof value.generate !== 'function') {
     throw Error('runtime.aiSummary必须实现generate');
@@ -103,9 +114,9 @@ function validateAiSummary(value: unknown): AiSummaryConfig | undefined {
   return value as unknown as AiSummaryConfig;
 }
 
-function validateAuthRequired(value: unknown): ((event: AuthRequiredEvent) => void) | undefined {
+function validateAuthRequired(value: unknown): ((event: AuthRequiredEvent) => void) | null {
   if (value === undefined) {
-    return undefined;
+    return null;
   }
   if (typeof value !== 'function') {
     throw Error('runtime.onAuthRequired必须是函数');
@@ -114,11 +125,11 @@ function validateAuthRequired(value: unknown): ((event: AuthRequiredEvent) => vo
 }
 
 function composeHostGateway(
-  hostGateway: RuntimeDataGateway | undefined,
-  candidates: FilterCandidatesGateway | undefined,
-): RuntimeDataGateway | undefined {
+  hostGateway: RuntimeDataGateway | null,
+  candidates?: FilterCandidatesGateway,
+): RuntimeDataGateway | null {
   if (!hostGateway) {
-    return undefined;
+    return null;
   }
   if (!candidates || typeof hostGateway.fetchFilterCandidates === 'function') {
     return hostGateway;
@@ -126,7 +137,8 @@ function composeHostGateway(
   const fetchFilterCandidates: FilterCandidatesGateway['fetchFilterCandidates'] = (
     request,
     options,
-  ) => candidates.fetchFilterCandidates(request, options);
+  ): ReturnType<FilterCandidatesGateway['fetchFilterCandidates']> =>
+    candidates.fetchFilterCandidates(request, options);
   return new Proxy(hostGateway, {
     get(target, prop): unknown {
       if (prop === 'fetchFilterCandidates') {
@@ -145,8 +157,8 @@ function composeHostGateway(
 }
 
 function parseBindings(
-  input: PlatformRuntimeBindings | undefined,
-  candidates: FilterCandidatesGateway | undefined,
+  input?: PlatformRuntimeBindings,
+  candidates?: FilterCandidatesGateway,
 ): ParsedBindings {
   const hostGateway = composeHostGateway(validateDataGateway(input?.dataGateway), candidates);
   return {
@@ -158,8 +170,8 @@ function parseBindings(
     exportHandler: validateExportHandler(input?.exportHandler),
     aiSummary: validateAiSummary(input?.aiSummary),
     onAuthRequired: validateAuthRequired(input?.onAuthRequired),
-    locale: input?.locale,
-    filterEditing: input?.filterEditing,
+    locale: input?.locale ?? null,
+    filterEditing: input?.filterEditing ?? null,
   };
 }
 
@@ -168,22 +180,22 @@ function parseBindings(
  * for gateways, region maps, and adapters without Svelte deep-proxying).
  */
 export function createRuntimeBindingsStore(
-  initial: PlatformRuntimeBindings | undefined,
   fallbacks: RuntimeBindingsFallbacks,
+  initial?: PlatformRuntimeBindings,
 ): RuntimeBindingsStore {
   const parsed = parseBindings(initial, fallbacks.filterCandidates);
-  let hostGateway = $state.raw<RuntimeDataGateway | undefined>(parsed.dataGateway);
-  let hostDisplayInputs = $state.raw<DisplayInputs | undefined>(parsed.displayInputs);
-  let hostDisplayDictionaries = $state.raw<DisplayDictionaries | undefined>(parsed.displayDictionaries);
-  let hostRegionMap = $state.raw<RegionMapAdapter | undefined>(parsed.regionMap);
-  let hostCanExport = $state<boolean | undefined>(parsed.hostCanExport);
-  let hostExportHandler = $state.raw<TableExportHandler | undefined>(parsed.exportHandler);
-  let hostAiSummary = $state.raw<AiSummaryConfig | undefined>(parsed.aiSummary);
-  let hostOnAuthRequired = $state.raw<((event: AuthRequiredEvent) => void) | undefined>(
+  let hostGateway = $state.raw<RuntimeDataGateway | null>(parsed.dataGateway);
+  let hostDisplayInputs = $state.raw<DisplayInputs | null>(parsed.displayInputs);
+  let hostDisplayDictionaries = $state.raw<DisplayDictionaries | null>(parsed.displayDictionaries);
+  let hostRegionMap = $state.raw<RegionMapAdapter | null>(parsed.regionMap);
+  let hostCanExport = $state<boolean | null>(parsed.hostCanExport);
+  let hostExportHandler = $state.raw<TableExportHandler | null>(parsed.exportHandler);
+  let hostAiSummary = $state.raw<AiSummaryConfig | null>(parsed.aiSummary);
+  let hostOnAuthRequired = $state.raw<((event: AuthRequiredEvent) => void) | null>(
     parsed.onAuthRequired,
   );
-  let hostLocale = $state<string | undefined>(parsed.locale);
-  let hostFilterEditing = $state.raw<{ readOnly: boolean; reason?: string } | undefined>(
+  let hostLocale = $state<string | null>(parsed.locale);
+  let hostFilterEditing = $state.raw<{ readOnly: boolean; reason?: string } | null>(
     parsed.filterEditing,
   );
 
@@ -212,28 +224,28 @@ export function createRuntimeBindingsStore(
       return hostDisplayInputs ?? fallbacks.displayInputs;
     },
     get displayDictionaries(): DisplayDictionaries | undefined {
-      return hostDisplayDictionaries;
+      return hostDisplayDictionaries ?? undefined;
     },
     get regionMap(): RegionMapAdapter | undefined {
-      return hostRegionMap;
+      return hostRegionMap ?? undefined;
     },
     get hostCanExport(): boolean | undefined {
-      return hostCanExport;
+      return hostCanExport ?? undefined;
     },
     get exportHandler(): TableExportHandler | undefined {
-      return hostExportHandler;
+      return hostExportHandler ?? undefined;
     },
     get aiSummary(): AiSummaryConfig {
       return hostAiSummary ?? fallbacks.aiSummary;
     },
     get onAuthRequired(): ((event: AuthRequiredEvent) => void) | undefined {
-      return hostOnAuthRequired;
+      return hostOnAuthRequired ?? undefined;
     },
     get locale(): string | undefined {
-      return hostLocale;
+      return hostLocale ?? undefined;
     },
     get filterEditing(): { readOnly: boolean; reason?: string } | undefined {
-      return hostFilterEditing;
+      return hostFilterEditing ?? undefined;
     },
     update,
   };

@@ -56,14 +56,14 @@ export interface AuthoringPort {
   assets?: PageAssets;
   readSavedDraft?: ReadSavedDraft;
   listRevisions?: ListRevisions;
-  getLatest(pageId: string, signal?: AbortSignal, resourceId?: string): Promise<PageRevision>;
-  getRevision(
+  getLatest: (pageId: string, signal?: AbortSignal, resourceId?: string) => Promise<PageRevision>;
+  getRevision: (
     pageId: string,
     revisionId: string,
     signal?: AbortSignal,
     resourceId?: string,
-  ): Promise<PageRevision>;
-  saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision>;
+  ) => Promise<PageRevision>;
+  saveRevision: (pageId: string, command: SavePageRevision) => Promise<PageRevision>;
 }
 
 export const confirmedPageAssetCapabilities: AuthoringCapabilities = {
@@ -94,7 +94,7 @@ export interface AuthoringCoordinatorOptions {
   manualSave?: boolean;
   storageTarget?: () => string;
   localTaskId?: string;
-  identity(): { actorId: string; workspaceId: string };
+  identity: () => { actorId: string; workspaceId: string };
 }
 
 export type LocalWorkRecord = StoredRecord<DurableAuthoringState>;
@@ -138,8 +138,8 @@ export function buildTargetScope(
 }
 
 export function resolveDurableFormat(
-  manualSave: boolean | undefined,
   delivery: StableSavePort['delivery'],
+  manualSave?: boolean,
 ): 1 | 2 | 3 {
   if (manualSave) {
     return 3;
@@ -151,9 +151,9 @@ export function buildSyncStorageScope(params: {
   identity: { actorId: string; workspaceId: string };
   targetScope: { serviceTarget?: string; taskId?: string };
   pageId: string;
-  resourceId: string | undefined;
+  resourceId?: string;
   hasAssets: boolean;
-  localTaskId: string | undefined;
+  localTaskId?: string;
 }): DurableAuthoringState['scope'] {
   const includeResource = params.hasAssets && !params.localTaskId && !!params.resourceId;
   return {
@@ -168,8 +168,8 @@ export function buildLoadStorageScope(params: {
   identity: { actorId: string; workspaceId: string };
   targetScope: { serviceTarget?: string; taskId?: string };
   pageId: string;
-  resourceId: string | undefined;
-  localTaskId: string | undefined;
+  resourceId?: string;
+  localTaskId?: string;
 }): DurableAuthoringState['scope'] {
   const storageScope: DurableAuthoringState['scope'] = {
     ...params.identity,
@@ -310,12 +310,10 @@ export function validateAcceptedSaveRevision(
   const ref = refOf(revision);
   const parsed = normalizePageDocument(revision.document);
   const resourceMismatch = !!base && ref.resourceId !== base.resourceId;
-  if (
-    ref.pageId !== pageId ||
-    resourceMismatch ||
-    !parsed.ok ||
-    !sameCanonicalJson(parsed.document, document)
-  ) {
+  if (ref.pageId !== pageId || resourceMismatch) {
+    throw new Error('RESPONSE_MISMATCH：保存回执与提交内容不匹配，结果未确定。');
+  }
+  if (!parsed.ok || !sameCanonicalJson(parsed.document, document)) {
     throw new Error('RESPONSE_MISMATCH：保存回执与提交内容不匹配，结果未确定。');
   }
   return {

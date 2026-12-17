@@ -18,7 +18,7 @@ export const periodPolicyOptions = [
   { value: 'selection', label: '按所选周期（近一年按月）' },
 ];
 export function periodPolicyChoice(
-  binding: DqeFilterBinding | undefined,
+  binding: DqeFilterBinding | null,
   existing: boolean,
 ): PeriodPolicyChoice {
   const policy = binding?.target === 'time' ? binding.periodPolicy : undefined;
@@ -48,7 +48,7 @@ export function preservePeriodBinding(
 export function periodPolicyPreview(
   mode: PeriodMode,
   value: string,
-  policy: PeriodQueryPolicy | undefined,
+  policy: PeriodQueryPolicy | null,
   now: Date,
 ): string {
   if (!policy) {

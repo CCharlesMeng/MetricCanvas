@@ -15,6 +15,7 @@
   import { usePlatformServices } from '../integration/services';
   import type { AssetSummary } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
+  import { emitPlatformDiagnostic } from '../platform-diagnostics';
   import { formatManagementDate } from './management-date';
 
   const services = usePlatformServices();
@@ -99,7 +100,11 @@
             (document.activeElement as HTMLElement)?.dataset.assetFocus ?? null,
           );
         } catch (cause) {
-          console.warn('[MetricCanvas][management] 记录目录浏览位置失败，已跳过并继续跳转：', cause);
+          emitPlatformDiagnostic(
+            'warn',
+            '[MetricCanvas][management] 记录目录浏览位置失败，已跳过并继续跳转：',
+            cause,
+          );
         }
         return true;
       },

@@ -229,6 +229,17 @@ export function applySchemaScalarEdit(
   return projectCanvasDraft(next);
 }
 
+function isValidColumnIndex(index: number, length: number): boolean {
+  return index >= 0 && index < length;
+}
+
+function isValidTableMove(fromIndex: number, toIndex: number, length: number): boolean {
+  if (!isValidColumnIndex(fromIndex, length) || !isValidColumnIndex(toIndex, length)) {
+    return false;
+  }
+  return fromIndex !== toIndex;
+}
+
 /** Reorders top-level columns in a table component cleanly without touching dataSources. */
 export function moveTableColumn(
   draft: CanvasAuthoringDraft,
@@ -243,13 +254,7 @@ export function moveTableColumn(
     return { ok: false, message: '目标不是有效表格，未调整列顺序。' };
   }
   const cols = props.columns;
-  if (
-    fromIndex < 0 ||
-    toIndex < 0 ||
-    fromIndex >= cols.length ||
-    toIndex >= cols.length ||
-    fromIndex === toIndex
-  ) {
+  if (!isValidTableMove(fromIndex, toIndex, cols.length)) {
     return { ok: true, draft };
   }
   const [moved] = cols.splice(fromIndex, 1);
@@ -259,10 +264,10 @@ export function moveTableColumn(
 
 export interface TableColumnInteractionPatch {
   title?: string;
-  width?: number | undefined;
-  align?: 'left' | 'right' | undefined;
-  fixed?: 'left' | 'right' | undefined;
-  sortable?: boolean | undefined;
+  width?: number;
+  align?: 'left' | 'right';
+  fixed?: 'left' | 'right';
+  sortable?: boolean;
   clickMode?: 'none' | 'filter' | 'navigate';
   filterId?: string;
   targetPageId?: string;

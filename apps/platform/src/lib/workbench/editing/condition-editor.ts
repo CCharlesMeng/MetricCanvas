@@ -90,7 +90,7 @@ export function basicFilterCondition(choice: FilterConditionChoice, selected: bo
 }
 
 export function basicConditionSelection(
-  condition: Condition | undefined,
+  condition: Condition | null,
   choices: FilterConditionChoice[],
 ): { choice: string; selected: boolean } | null {
   if (!condition || !('filter' in condition)) {

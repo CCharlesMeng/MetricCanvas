@@ -3,14 +3,14 @@ import { readPageAssetsRuntimeConfig, type RuntimeConfigSource } from '@metricca
 
 import type { PlatformEvent } from './contract';
 
-type PlatformSession = {
+interface PlatformSession {
   readConfig: () => ReturnType<typeof readPageAssetsRuntimeConfig>;
   fetchImpl: typeof fetch;
   signal: AbortSignal;
   isActive: () => boolean;
   destroy: () => void;
-  onInvalidate(listener: () => void): () => void;
-};
+  onInvalidate: (listener: () => void) => () => void;
+}
 
 export type { PlatformEvent } from './contract';
 /** Credentials are refreshed per request; only identity and service targets bind a session. */
