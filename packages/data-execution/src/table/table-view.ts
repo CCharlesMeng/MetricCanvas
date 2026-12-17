@@ -38,26 +38,27 @@ function emptySortValue(value: unknown): boolean {
   }
   return typeof value === 'string' && /^(?:[-–—]+)?$/.test(value.trim());
 }
+function sortCellGroup(value: FieldValue, hasFallback: boolean): number {
+  if (emptySortValue(value)) {
+    return 2;
+  }
+  return hasFallback ? 1 : 0;
+}
+
 function sortCell(row: Row, field: string): { value: FieldValue; group: number } {
   const fallback = rowCellFallback(row, field);
   const value = fallback ? String(fallback.raw) : row[field];
-  let group = 0;
-  if (emptySortValue(value)) {
-    group = 2;
-  } else if (fallback) {
-    group = 1;
-  }
-  return { value, group };
+  return { value, group: sortCellGroup(value, Boolean(fallback)) };
 }
 function compareOrderedValues(
   a: unknown,
   b: unknown,
   order: string,
-  direction: 'asc' | 'desc' | undefined,
-  sortOrders: SortOrders | undefined,
+  direction?: 'asc' | 'desc',
+  sortOrders?: SortOrders,
 ): number {
-  const rankA = lookupSortOrderRank(sortOrders, order, a);
-  const rankB = lookupSortOrderRank(sortOrders, order, b);
+  const rankA = lookupSortOrderRank(sortOrders ?? null, order, a);
+  const rankB = lookupSortOrderRank(sortOrders ?? null, order, b);
   if (rankA !== undefined && rankB !== undefined) {
     const diff = rankA - rankB;
     return direction === 'desc' ? -diff : diff;
@@ -70,6 +71,16 @@ function compareOrderedValues(
   }
   return 0;
 }
+function compareNonNullValues(a: NonNullable<FieldValue>, b: NonNullable<FieldValue>): number {
+  if (a < b) {
+    return -1;
+  }
+  if (a > b) {
+    return 1;
+  }
+  return 0;
+}
+
 function compareTableCells(
   left: Row,
   right: Row,
@@ -90,12 +101,7 @@ function compareTableCells(
   if ('order' in rule) {
     return compareOrderedValues(a.value, b.value, rule.order, rule.direction, sortOrders);
   }
-  let comparison = 0;
-  if (a.value < b.value) {
-    comparison = -1;
-  } else if (a.value > b.value) {
-    comparison = 1;
-  }
+  const comparison = compareNonNullValues(a.value, b.value);
   return rule.direction === 'desc' ? -comparison : comparison;
 }
 export function filterTableRows(

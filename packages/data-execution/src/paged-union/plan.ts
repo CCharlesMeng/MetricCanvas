@@ -56,6 +56,16 @@ export function unionSortLabel(plan: UnionPlan): string {
     )
     .join('、');
 }
+function unionMemberKeyProperty(member: PagedUnionMember): string {
+  if ('rowKeyGeneration' in member) {
+    return 'rowKeyGeneration';
+  }
+  if ('rowKeyFields' in member) {
+    return 'rowKeyFields';
+  }
+  return 'rowKey';
+}
+
 /** Metadata and row positions only: never include the offending key or row contents. */
 export function unionMemberError(
   plan: UnionPlan,
@@ -70,12 +80,7 @@ export function unionMemberError(
       return 'queryField' in field ? field.queryField : id;
     })
     .join(',');
-  let keyProperty = 'rowKey';
-  if ('rowKeyGeneration' in member.member) {
-    keyProperty = 'rowKeyGeneration';
-  } else if ('rowKeyFields' in member.member) {
-    keyProperty = 'rowKeyFields';
-  }
+  const keyProperty = unionMemberKeyProperty(member.member);
   const identity =
     keyFields.length > 0
       ? `行键 ${keyFields.join(',')}（queryField=${queryField}）`

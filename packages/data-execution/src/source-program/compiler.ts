@@ -27,6 +27,16 @@ interface CompiledSources {
   automatic: Set<string>;
 }
 
+function queryTableLimit(source?: DataSource): number | undefined {
+  if (source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion') {
+    return source.source.pagination.pageSize;
+  }
+  if (source?.source.type === 'query') {
+    return declaredPaginationLimit(source.source.query);
+  }
+  return undefined;
+}
+
 export function compileSources(page: Page): CompiledSources {
   const sources = new Map<string, DataSource>(Object.entries(page.dataSources));
   const limits = new Map<string, number>();
@@ -37,13 +47,7 @@ export function compileSources(page: Page): CompiledSources {
     if (component.type !== 'table' || component.props.pagination?.mode !== 'query') {
       continue;
     }
-    const source = sources.get(component.data.main);
-    let limit: number | undefined;
-    if (source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion') {
-      limit = source.source.pagination.pageSize;
-    } else if (source?.source.type === 'query') {
-      limit = declaredPaginationLimit(source.source.query);
-    }
+    const limit = queryTableLimit(sources.get(component.data.main));
     if (limit !== undefined) {
       limits.set(component.data.main, limit);
     }

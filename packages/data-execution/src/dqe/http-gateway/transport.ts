@@ -77,9 +77,9 @@ export interface PendingQuery extends DiagnosticCallMeta {
   /** 结算后移除取消信号监听,不泄漏监听器。 */
   releaseSignal?: () => void;
   /** 进入批次后由批次回填:取消时据此落 batchId 并检查批次是否可中止。 */
-  batch?: { batchId: string; abortIfAllSettled(): void };
-  resolve(result: DataGatewayResult): void;
-  reject(error: unknown): void;
+  batch?: { batchId: string; abortIfAllSettled: () => void };
+  resolve: (result: DataGatewayResult) => void;
+  reject: (error: unknown) => void;
 }
 
 export interface DqeTransportContext {
@@ -171,14 +171,18 @@ function settleSuccess(
   if (!settleCall(call)) {
     return;
   }
-  recordDqeDiagnostic(ctx.diagnostics, call, {
-    status: 'success',
-    batchId,
-    ...(requestId !== undefined ? { requestId } : {}),
-    rowCount: result.rows.length,
-    ...(result.totalCount !== undefined ? { totalCount: result.totalCount } : {}),
-    ...(result.warnings !== undefined ? { warnings: result.warnings } : {}),
-  });
+  recordDqeDiagnostic(
+    call,
+    {
+      status: 'success',
+      batchId,
+      ...(requestId !== undefined ? { requestId } : {}),
+      rowCount: result.rows.length,
+      ...(result.totalCount !== undefined ? { totalCount: result.totalCount } : {}),
+      ...(result.warnings !== undefined ? { warnings: result.warnings } : {}),
+    },
+    ctx.diagnostics,
+  );
   call.resolve(result);
 }
 
@@ -232,18 +236,22 @@ function settleFailure(
       detail: cause.detail,
     });
   }
-  recordDqeDiagnostic(ctx.diagnostics, call, {
-    status: 'error',
-    ...(batchId !== undefined ? { batchId } : {}),
-    ...(requestId !== undefined ? { requestId } : {}),
-    errorCode: diagnosticErrorCode(cause),
-  });
+  recordDqeDiagnostic(
+    call,
+    {
+      status: 'error',
+      ...(batchId !== undefined ? { batchId } : {}),
+      ...(requestId !== undefined ? { requestId } : {}),
+      errorCode: diagnosticErrorCode(cause),
+    },
+    ctx.diagnostics,
+  );
   call.reject(cause);
 }
 
 function resolveLocaleHeaders(
   config: DqeGatewayConfig,
-  locale: string | undefined,
+  locale?: string,
 ): Record<string, string> {
   if (!locale || !config.localeHeader) {
     return {};
@@ -278,7 +286,7 @@ function settleBatchResults(
   calls: readonly PendingQuery[],
   results: readonly unknown[],
   batchId: string,
-  requestId: string | undefined,
+  requestId?: string,
 ): void {
   results.forEach((rawResult, index): void => {
     const call = calls[index];
@@ -365,10 +373,14 @@ function failEarly(
   execution: DiagnosticCallMeta,
   cause: unknown,
 ): Promise<never> {
-  recordDqeDiagnostic(ctx.diagnostics, execution, {
-    status: 'error',
-    errorCode: diagnosticErrorCode(cause),
-  });
+  recordDqeDiagnostic(
+    execution,
+    {
+      status: 'error',
+      errorCode: diagnosticErrorCode(cause),
+    },
+    ctx.diagnostics,
+  );
   return Promise.reject(cause);
 }
 
@@ -426,11 +438,15 @@ export function enqueueFetchData(
     item = encodedDqeItem(query, ctx.config.encodeSearch, ctx.config.encodeObjectSort);
   } catch (cause) {
     if (cause instanceof EmptyTableQuery) {
-      recordDqeDiagnostic(ctx.diagnostics, execution, {
-        status: 'success',
-        rowCount: 0,
-        totalCount: 0,
-      });
+      recordDqeDiagnostic(
+        execution,
+        {
+          status: 'success',
+          rowCount: 0,
+          totalCount: 0,
+        },
+        ctx.diagnostics,
+      );
       return Promise.resolve({ rows: [], totalCount: 0 });
     }
     return failEarly(ctx, execution, cause);

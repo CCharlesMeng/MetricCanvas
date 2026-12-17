@@ -31,7 +31,7 @@ export type PinnedSourcePlan =
       kind: 'active';
       view: TableQueryView;
       extraTableFilters?: EffectiveQuery['filterValues'];
-      extraSearch?: EffectiveQuery['search'];
+      extraSearch?: NonNullable<EffectiveQuery['search']>;
     };
 
 interface SourceFieldRef {
@@ -252,7 +252,9 @@ function mapPredicatesToPinned(
     const target = matchPinnedField(pinnedFields, ref);
     if (target !== undefined) {
       viewPredicates.push({ ...predicate, field: target });
-    } else if (ref?.queryField) {
+      continue;
+    }
+    if (ref?.queryField) {
       extraPredicates.push({ ...predicate, field: ref.queryField });
     }
   }
@@ -268,7 +270,10 @@ function mapSearchFieldsToPinned(
   search: NonNullable<TableQueryView['search']>,
   pinnedFields: QueryDataSource['fields'],
   resolveFieldRef: (field: string) => SourceFieldRef | undefined,
-): { viewSearch?: TableQueryView['search']; extraSearch?: EffectiveQuery['search'] } {
+): {
+  viewSearch?: NonNullable<TableQueryView['search']>;
+  extraSearch?: NonNullable<EffectiveQuery['search']>;
+} {
   const term = search.query.trim();
   if (!term) {
     return {};
@@ -280,7 +285,9 @@ function mapSearchFieldsToPinned(
     const target = matchPinnedField(pinnedFields, ref);
     if (target !== undefined) {
       viewFields.push(target);
-    } else if (ref?.queryField) {
+      continue;
+    }
+    if (ref?.queryField) {
       extraQueryFields.push(ref.queryField);
     }
   }
@@ -399,8 +406,8 @@ function resolveDirectPinnedPlan(
   );
   const search = mainView.search;
   let mappedSearch: {
-    viewSearch?: TableQueryView['search'];
-    extraSearch?: EffectiveQuery['search'];
+    viewSearch?: NonNullable<TableQueryView['search']>;
+    extraSearch?: NonNullable<EffectiveQuery['search']>;
   } = {};
   if (search?.query.trim()) {
     const searchSlot = search.data ?? 'main';

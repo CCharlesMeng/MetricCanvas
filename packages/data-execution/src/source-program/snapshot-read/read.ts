@@ -271,6 +271,7 @@ function sourcePreflightSnapshot(ctx: ReadContext, source: DataSource): DataSnap
     }
     return { status: 'error', error: preservedQueryError(cause) };
   }
+  return undefined;
 }
 
 function availableInitial(
@@ -299,6 +300,7 @@ function availableInitial(
   if (source.source.type === 'inline') {
     return rawSnapshot(source.source.rows);
   }
+  return undefined;
 }
 
 async function executeSource(ctx: ReadContext, id: string): Promise<void> {
@@ -393,7 +395,7 @@ function publishOrdinaryProgress(
     if (status === 'ready' || status === 'empty') {
       continue;
     }
-    const progress = ordinaryScreenProgress(ctx.sources.get(id), ctx.raw.get(id), snapshots);
+    const progress = ordinaryScreenProgress(snapshots, ctx.sources.get(id), ctx.raw.get(id));
     if (progress) {
       ctx.request.onProgress(id, progress);
     }
@@ -405,14 +407,14 @@ interface ReadExecution {
   execution: ReturnType<typeof candidateQueryRunner>;
   currentUnion: ReturnType<typeof candidateUnionReader>;
   candidates: ReturnType<typeof createCandidateValidator>;
+  frozenInputs?: DisplayInputsSnapshot;
+  frozenRevision?: number;
 }
 
 function createReadContext(
   state: ProgramState,
   request: FrozenReadRequest,
-  frozenInputs: DisplayInputsSnapshot | undefined,
-  frozenRevision: number | undefined,
-  { scope, execution, currentUnion, candidates }: ReadExecution,
+  { scope, execution, currentUnion, candidates, frozenInputs, frozenRevision }: ReadExecution,
 ): ReadContext {
   const sources = presentationQuerySources(
     state.page,
@@ -500,13 +502,14 @@ export async function* readSourceProgram(
     onProgress: guardedProgress(frozen.onProgress, linked.signal),
   };
   try {
-    const ctx = createReadContext(
-      state,
-      request,
+    const ctx = createReadContext(state, request, {
+      scope,
+      execution,
+      currentUnion,
+      candidates,
       frozenInputs,
       frozenRevision,
-      { scope, execution, currentUnion, candidates },
-    );
+    });
     const context = computeContext(request);
     // Dependency graph execution is shared by all consumers. Stream complete source terminals.
     const pending = new Map([...ctx.ids].map((id): [string, Promise<string>] => [id, runSourceTask(ctx, id).then((): string => id)]));
@@ -545,13 +548,13 @@ export async function* readSourceProgram(
     const finalSources = new Map(
       [...ctx.sources].filter(([id]): boolean => ctx.ids.has(id) || ctx.raw.has(id)),
     );
-    const final = computedSnapshots(finalSources, ctx.raw, context, {
+    const finalSnapshots = computedSnapshots(finalSources, ctx.raw, context, {
       allowZeroTotal: request.purpose !== 'complete',
     });
     for (const id of ctx.ids) {
       if ((state.compiled.sources.get(id)?.compute?.length ?? 0) > 0) {
         request.signal.throwIfAborted();
-        const snapshot = requiredSnapshot(final, id);
+        const snapshot = requiredSnapshot(finalSnapshots, id);
         reportError(ctx, id, snapshot);
         yield {
           ...candidateMarker(ctx, id),

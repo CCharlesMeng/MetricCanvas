@@ -12,20 +12,20 @@ const snapshots = new Map<string, DataSnapshot>([
 it('keeps a named value set as an own property when copied or frozen for export', (): void => {
   const values = { [key]: ['east'] };
   const restored = cloneValueSets(values);
-  expect(lookupValueSetMembership(restored, key, 'west')).toBe(false);
+  expect(lookupValueSetMembership(restored ?? null, key, 'west')).toBe(false);
   const frozen = freezeValueSets({ [key]: (id): boolean => id === 'east' }, snapshots);
-  expect(lookupValueSetMembership(frozen, key, 'east')).toBe(true);
-  expect(lookupValueSetMembership(frozen, key, 'west')).toBe(false);
+  expect(lookupValueSetMembership(frozen ?? null, key, 'east')).toBe(true);
+  expect(lookupValueSetMembership(frozen ?? null, key, 'west')).toBe(false);
   expect(Object.getPrototypeOf(frozen)).toBe(Object.prototype);
   expect(Object.keys(freezeValueSets(values, snapshots) ?? {})).toEqual([key]);
 });
 
 it('preserves zero and nonzero ranks for sort orders named like inherited properties', (): void => {
   const ranks = { [key]: ['west', 'east'] };
-  expect(lookupSortOrderRank(cloneSortOrders(ranks), key, 'west')).toBe(0);
+  expect(lookupSortOrderRank(cloneSortOrders(ranks) ?? null, key, 'west')).toBe(0);
   const frozen = freezeSortOrders({ [key]: (id): number => (id === 'east' ? 1 : 0) }, snapshots);
-  expect(lookupSortOrderRank(frozen, key, 'east')).toBe(1);
-  expect(lookupSortOrderRank(frozen, key, 'west')).toBe(0);
+  expect(lookupSortOrderRank(frozen ?? null, key, 'east')).toBe(1);
+  expect(lookupSortOrderRank(frozen ?? null, key, 'west')).toBe(0);
   expect(Object.getPrototypeOf(frozen)).toBe(Object.prototype);
   expect(Object.keys(freezeSortOrders(ranks, snapshots) ?? {})).toEqual([key]);
 });

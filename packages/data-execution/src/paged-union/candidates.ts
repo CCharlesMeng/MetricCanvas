@@ -89,7 +89,7 @@ async function memberCandidates(
 ): Promise<ColumnCandidate[] | undefined> {
   const candidates: ColumnCandidate[] = [];
   let expected: number | undefined;
-  while (true) {
+  while (expected === undefined || candidates.length !== expected) {
     signal.throwIfAborted();
     const result = await runner.runCandidates(
       {
@@ -115,10 +115,8 @@ async function memberCandidates(
     }
     expected = result.totalCount;
     candidates.push(...result.candidates);
-    if (candidates.length === expected) {
-      return candidates;
-    }
   }
+  return candidates;
 }
 
 async function collectMemberCandidates(

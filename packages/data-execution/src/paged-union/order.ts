@@ -1,4 +1,15 @@
-import type { Row, TableSortRule } from '@metriccanvas/page/internal';
+import type { FieldValue, Row, TableSortRule } from '@metriccanvas/page/internal';
+
+function compareScalars(a: NonNullable<FieldValue>, b: NonNullable<FieldValue>): number {
+  if (a < b) {
+    return -1;
+  }
+  if (a > b) {
+    return 1;
+  }
+  return 0;
+}
+
 /** Matches the existing raw Table comparison; null sorts last in both directions. */
 export function compareUnionRows(left: Row, right: Row, sort: readonly TableSortRule[]): number {
   for (const rule of sort) {
@@ -10,12 +21,7 @@ export function compareUnionRows(left: Row, right: Row, sort: readonly TableSort
       }
       continue;
     }
-    let result = 0;
-    if (a < b) {
-      result = -1;
-    } else if (a > b) {
-      result = 1;
-    }
+    const result = compareScalars(a, b);
     if (result) {
       return rule.direction === 'desc' ? -result : result;
     }

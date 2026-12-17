@@ -13,18 +13,41 @@ import {
   type ScreenProgress,
 } from '../../screen-progress';
 
+function readyDependencyRows(snapshot: DataSnapshot): Row[] | undefined {
+  if (snapshot.status === 'ready') {
+    return snapshot.rows;
+  }
+  if (snapshot.status === 'empty') {
+    return [];
+  }
+  return undefined;
+}
+
+function hasIncompleteScalarCount(
+  compute: NonNullable<DataSource['compute']>,
+  id: string,
+  snapshot: DataSnapshot,
+  rowCount: number,
+): boolean {
+  const scalar = compute.some(
+    (op): boolean => op.op === 'joinAggregate' && op.source === id && !op.keys.length,
+  );
+  if (!scalar || !('totalCount' in snapshot)) {
+    return false;
+  }
+  return snapshot.totalCount !== undefined && snapshot.totalCount !== rowCount;
+}
+
 /** Only row-preserving operations can expose the already selected raw row domain. */
 export function ordinaryScreenProgress(
-  source: DataSource | undefined,
-  raw: DataSnapshot | undefined,
   snapshots: ReadonlyMap<string, DataSnapshot>,
+  source?: DataSource,
+  raw?: DataSnapshot,
 ): ScreenProgress | undefined {
-  if (
-    !source ||
-    source.source.type !== 'query' ||
-    raw?.status !== 'ready' ||
-    !source.compute?.length
-  ) {
+  if (!source || source.source.type !== 'query') {
+    return undefined;
+  }
+  if (raw?.status !== 'ready' || !source.compute?.length) {
     return undefined;
   }
   const outputs = progressOutputs(source.compute);
@@ -33,24 +56,11 @@ export function ordinaryScreenProgress(
   }
   const dependencies = new Map<string, readonly Row[]>();
   for (const [id, snapshot] of snapshots) {
-    let currentRows: Row[] | undefined;
-    if (snapshot.status === 'ready') {
-      currentRows = snapshot.rows;
-    } else if (snapshot.status === 'empty') {
-      currentRows = [];
-    }
+    const currentRows = readyDependencyRows(snapshot);
     if (!currentRows) {
       continue;
     }
-    const scalar = source.compute.some(
-      (op): boolean => op.op === 'joinAggregate' && op.source === id && !op.keys.length,
-    );
-    if (
-      scalar &&
-      'totalCount' in snapshot &&
-      snapshot.totalCount !== undefined &&
-      snapshot.totalCount !== currentRows.length
-    ) {
+    if (hasIncompleteScalarCount(source.compute, id, snapshot, currentRows.length)) {
       continue;
     }
     dependencies.set(id, currentRows);

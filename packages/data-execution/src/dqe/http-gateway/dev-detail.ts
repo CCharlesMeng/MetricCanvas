@@ -8,5 +8,5 @@ import type { JsonValue } from '@metriccanvas/page/internal';
  * 能力交给任何装了包的集成应用,而正式渲染通道不得注入或消费(issue #47)。
  */
 export interface DqeDevDetail {
-  record(executionId: string, effectiveItem: JsonValue): void;
+  record: (executionId: string, effectiveItem: JsonValue) => void;
 }

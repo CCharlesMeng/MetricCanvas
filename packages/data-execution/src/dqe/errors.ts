@@ -170,6 +170,13 @@ function detailNormalizationError(issue: DetailNormalizationIssue): DqeGatewayEr
           expectedType: issue.expectedType,
         },
       );
+    default: {
+      const exhaustive: never = issue;
+      throw new DqeGatewayError(
+        'DQE_ROW_CONTRACT_ERROR',
+        `未支持的嵌套明细校验问题: ${JSON.stringify(exhaustive)}`,
+      );
+    }
   }
 }
 

@@ -124,6 +124,12 @@ function buildCandidateKey(
   };
 }
 
+function isTimeFilterValue(
+  value?: FilterValue,
+): value is Extract<FilterValue, { type: 'timeRange' | 'timePoint' }> {
+  return value?.type === 'timeRange' || value?.type === 'timePoint';
+}
+
 function isTimeSelectionValid(
   filter: Extract<FilterDeclaration, { type: 'timeRange' | 'timePoint' }>,
   values: FilterValues,
@@ -137,11 +143,7 @@ function isTimeSelectionValid(
   if (timeAvailabilityIssue(filter, value, context.displayInputs?.(), context.filterRevision?.())) {
     return false;
   }
-  if (
-    value != null &&
-    (value.type === 'timeRange' || value.type === 'timePoint') &&
-    timeFilterBoundaryError(filter, value, context.now)
-  ) {
+  if (isTimeFilterValue(value) && timeFilterBoundaryError(filter, value, context.now)) {
     return false;
   }
   return !(

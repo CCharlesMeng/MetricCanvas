@@ -556,6 +556,23 @@ function selectedMetric(
   return metric;
 }
 
+function comparisonTarget(
+  binding: Extract<FilterBinding, { target: 'time' }>,
+  comparison: NonNullable<Extract<FilterBinding, { target: 'time' }>['periodComparison']>,
+): {
+  queryField?: string;
+  valueFormat?: NonNullable<typeof binding.valueFormat>;
+  period?: 'day';
+} {
+  if (binding.queryField) {
+    return { queryField: binding.queryField, valueFormat: binding.valueFormat };
+  }
+  if (comparison.fact) {
+    return { period: 'day' as const };
+  }
+  return {};
+}
+
 function comparisonPredicates(
   binding: Extract<FilterBinding, { target: 'time' }>,
   comparison: NonNullable<typeof binding.periodComparison>,
@@ -571,13 +588,7 @@ function comparisonPredicates(
     context.displayInputs,
     context.filterRevision,
   );
-  let target: { queryField?: string; valueFormat?: typeof binding.valueFormat; period?: 'day' } =
-    {};
-  if (binding.queryField) {
-    target = { queryField: binding.queryField, valueFormat: binding.valueFormat };
-  } else if (comparison.fact) {
-    target = { period: 'day' as const };
-  }
+  const target = comparisonTarget(binding, comparison);
   const time =
     !binding.queryField && !comparison.fact
       ? { from: range.from.slice(0, 7), to: range.to.slice(0, 7) }

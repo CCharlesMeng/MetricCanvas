@@ -28,6 +28,21 @@ export class SourceRangeError extends Error {
     super(message);
   }
 }
+function isInitialViewCompatible(
+  source: DataSource,
+  initial: EmbeddedInitialRows,
+  view?: TableQueryView,
+): boolean {
+  if (source.source.type === 'pagedJoin' || source.source.type === 'pagedUnion') {
+    return (
+      view != null &&
+      'view' in initial &&
+      canonicalizeJson(initial.view) === canonicalizeJson(view)
+    );
+  }
+  return view == null || !changedInitialView(view);
+}
+
 export function reusableInitialSnapshot(
   source: DataSource,
   view?: TableQueryView,
@@ -47,15 +62,7 @@ export function reusableInitialSnapshot(
   if (!initial) {
     return undefined;
   }
-  if (source.source.type === 'pagedJoin' || source.source.type === 'pagedUnion') {
-    if (
-      !view ||
-      !('view' in initial) ||
-      canonicalizeJson(initial.view) !== canonicalizeJson(view)
-    ) {
-      return undefined;
-    }
-  } else if (view != null && changedInitialView(view)) {
+  if (!isInitialViewCompatible(source, initial, view)) {
     return undefined;
   }
   if (incompleteInitialWindow(source, initial, windowed, view)) {
@@ -71,7 +78,7 @@ export function checkOrdinaryRange(
   source: DataSource,
   snapshot: DataSnapshot,
   limit?: number,
-  diagnostics?: QueryDiagnosticContext & { pagination?: EffectiveQuery['pagination'] },
+  diagnostics?: QueryDiagnosticContext & { pagination?: NonNullable<EffectiveQuery['pagination']> },
   options?: RangeReadOptions,
 ): DataSnapshot {
   if (
@@ -174,6 +181,16 @@ interface CompleteQueryOptions {
   maxRows?: number;
   batchSize?: number;
 }
+function appendChunkRows(target: Row[], items: readonly Row[]): void {
+  if (items.length <= 1000) {
+    target.push(...items);
+    return;
+  }
+  for (let offset = 0; offset < items.length; offset += 1000) {
+    target.push(...items.slice(offset, offset + 1000));
+  }
+}
+
 export async function fetchComplete(
   query: EffectiveQuery,
   {
@@ -192,7 +209,8 @@ export async function fetchComplete(
   let offset = 0;
   let expected: number | undefined;
   const rows: Row[] = [];
-  while (true) {
+  let completed: DataSnapshot | undefined;
+  while (completed === undefined) {
     signal?.throwIfAborted();
     const result = await runner.run(
       { ...frozen, ...(paged ? { pagination: { offset, limit } } : {}) },
@@ -213,21 +231,21 @@ export async function fetchComplete(
     }
     assertExportChunk(paged, chunk.length, limit, expected);
     assertCompleteRowLimit(rows.length + chunk.length, maxRows);
-    for (const row of chunk) {
-      rows.push(row);
-    }
+    appendChunkRows(rows, chunk);
     if (expected !== undefined && rows.length > expected) {
       return excessRows(chunk.length);
     }
     assertExportCompleteness(paged, !!trustedComplete, expected);
     if (!paged || rows.length === expected) {
-      return rawSnapshot(rows, rows.length);
+      completed = rawSnapshot(rows, rows.length);
+      continue;
     }
     if (!chunk.length) {
       throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '导出分页提前结束');
     }
     offset = rows.length;
   }
+  return completed;
   function failedPage(result: DataSnapshot): DataSnapshot {
     if (strict || !allowPartial || !rows.length) {
       return result;
@@ -297,7 +315,7 @@ function changedInitialView(view: TableQueryView): boolean {
 function totalCountMismatch(
   count: number,
   total: number,
-  diagnostics: QueryDiagnosticContext & { pagination?: EffectiveQuery['pagination'] },
+  diagnostics: QueryDiagnosticContext & { pagination?: NonNullable<EffectiveQuery['pagination']> },
   resultScope?: 'complete',
 ): boolean {
   return (

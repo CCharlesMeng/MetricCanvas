@@ -26,7 +26,7 @@ function arrayMembershipSet(list: ReadonlyArray<string | number>): ReadonlySet<s
 
 /** Check membership in a host-registered or derived named value set. Returns undefined when unavailable or on error. */
 export function lookupValueSetMembership(
-  sets: ValueSets | undefined,
+  sets: ValueSets | null,
   id: string,
   value: unknown,
 ): boolean | undefined {
@@ -72,11 +72,11 @@ function isFoldingSummaryRow(
 
 /** Filter rows against active dataSource.rowFilter rules; missing sets fall back to keeping original rows. */
 export function filterDataSourceRows(
-  source: DataSource | undefined,
+  source: DataSource | null,
   rows: readonly Row[],
-  sets: ValueSets | undefined,
+  sets?: ValueSets,
 ): Row[] {
-  const rules = dataSourceRowFilter(source);
+  const rules = dataSourceRowFilter(source ?? undefined);
   if (!source || !rules || !sets) {
     return [...rows];
   }
@@ -99,7 +99,7 @@ export function filterDataSourceRows(
 export function filterDataSourceSnapshot(
   source: DataSource | undefined,
   snapshot: DataSnapshot,
-  sets: ValueSets | undefined,
+  sets?: ValueSets,
 ): DataSnapshot {
   if (snapshot.status !== 'ready') {
     return snapshot;
@@ -109,7 +109,7 @@ export function filterDataSourceSnapshot(
     return snapshot;
   }
   restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
-  const rows = filterDataSourceRows(source, snapshot.rows, sets);
+  const rows = filterDataSourceRows(source ?? null, snapshot.rows, sets);
   if (rows.length === 0) {
     return { status: 'empty', totalCount: 0 };
   }
@@ -122,7 +122,7 @@ export function filterDataSourceSnapshot(
 }
 
 /** Copy static value arrays while preserving pure predicate functions for deferred export reads. */
-export function cloneValueSets(sets: ValueSets | undefined): ValueSets | undefined {
+export function cloneValueSets(sets?: ValueSets): ValueSets | undefined {
   if (!sets) {
     return undefined;
   }

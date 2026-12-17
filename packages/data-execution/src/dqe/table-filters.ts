@@ -32,12 +32,14 @@ function compareBound(
   return value < bound;
 }
 
+const COMPARISON_OPERATORS = new Set(['>=', '<=', '>', '<']);
+
 function matchesOperator(operator: JsonValue, list: JsonValue[], value: string | number): boolean {
   if (operator === '=' || operator === 'in' || operator === 'IN') {
     return list.includes(value);
   }
   const op = String(operator);
-  if ((op === '>=' || op === '<=' || op === '>' || op === '<') && list.length === 1) {
+  if (COMPARISON_OPERATORS.has(op) && list.length === 1) {
     return compareBound(op, value, list[0]);
   }
   throw unsupported();

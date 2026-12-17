@@ -216,6 +216,10 @@ function initialValue(decl: FilterDeclaration, now: Date): FilterValue | undefin
       return checkedNumberInitial(decl);
     case 'search':
       return decl.default?.trim() ? { type: 'search', query: decl.default } : undefined;
+    default: {
+      const exhaustive: never = decl;
+      throw new Error(`未支持的筛选器类型: ${JSON.stringify(exhaustive)}`);
+    }
   }
 }
 
