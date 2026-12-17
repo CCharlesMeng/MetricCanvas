@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { type Attempt, check, evaluate, type Plan, type Status } from './evidence';
+import { type Attempt, check, type Evaluation, evaluate, type Plan, type Status } from './evidence';
 import { requireValue } from './require-value';
-import { type PackEvalSummary, scoreCaseOutput, summarizePackResults } from './score';
+import { type CaseEvalResult, type PackEvalSummary, scoreCaseOutput, summarizePackResults } from './score';
 import type { ScriptedPackReport } from './scripted-runner';
 
 interface PlatformRun {
@@ -25,14 +25,14 @@ interface Platform {
 }
 interface Arm {
   arm: string;
-  details: {
+  details: Array<{
     caseId: string;
     finalPassed: boolean;
     elapsedMs: number;
     toolCalls: number;
     totalTokens: number | null;
     repairRounds: number;
-  }[];
+  }>;
 }
 interface Mini {
   driver: string;
@@ -77,7 +77,7 @@ function platformRun(r: PlatformRun): Attempt {
 }
 
 function miniArm(arm: Arm, driver: string, batchId: string): ReturnType<typeof evaluate> {
-  const runs = arm.details.map((r) => ({
+  const runs = arm.details.map((r): Attempt => ({
     caseId: r.caseId,
     trial: 1,
     runId: r.caseId,
@@ -118,22 +118,27 @@ interface FrozenOutputs {
 export function replay(
   input: Platform | Mini | Relay | ScriptedPackReport[] | FrozenOutputs,
   batchId: string,
-) {
+): Array<Evaluation & { legacyScorecard?: unknown }> {
   if ('attempts' in input) {
     if (input.format !== 'dashboard-outputs/1') {
       throw new Error('Unsupported replay format');
     }
-    const samples = input.attempts.map(({ raw, trial, runtime, ratings }) => ({
+    const samples = input.attempts.map(({ raw, trial, runtime, ratings }): CaseEvalResult & {
+      trial: number;
+      runtime?: import('./evidence').Observation;
+      ratings?: import('./evidence').Rating[];
+    } => ({
       ...scoreCaseOutput(raw),
       trial,
       runtime,
       ratings,
     }));
-    const { plan } = input;
+    const { plan: frozenPlan } = input;
     return [
       requireValue(
         'frozen outputs evaluation',
-        summarizePackResults(plan.batchId, batchId, samples, plan.releaseId, plan).evaluation,
+        summarizePackResults(frozenPlan.batchId, batchId, samples, frozenPlan.releaseId, frozenPlan)
+          .evaluation,
       ),
     ];
   }
@@ -148,7 +153,7 @@ export function replay(
           caseIds: p.probes.map((c): string => c.name),
           repeats: 1,
         },
-        p.probes.map((c) => ({
+        p.probes.map((c): Attempt => ({
           runId: c.name,
           sessionId: c.name,
           trial: 1,
@@ -165,8 +170,8 @@ export function replay(
     return [input.armA, input.armB].map((a): ReturnType<typeof miniArm> => miniArm(a, input.driver, batchId));
   }
   if ('packs' in input) {
-    return input.packs.map((p) => {
-      const plan = {
+    return input.packs.map((p): Evaluation => {
+      const packPlan: Plan = {
         batchId: `${input.runId}/${p.packLabel}`,
         source: 'relay',
         model: input.model,
@@ -180,7 +185,7 @@ export function replay(
       }
       return requireValue(
         'pack evaluation',
-        summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId, plan).evaluation,
+        summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId, packPlan).evaluation,
       );
     });
   }

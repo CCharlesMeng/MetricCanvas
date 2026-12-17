@@ -16,8 +16,8 @@ export const ADVISORY_CARD_BYTES = 16384;
 const AUTO_START_MARKER = '<!-- AUTO-GENERATED-SCHEMA-REF:START -->';
 const AUTO_END_MARKER = '<!-- AUTO-GENERATED-SCHEMA-REF:END -->';
 const PROPS_LITERAL_RE =
-  /\bprops\.([A-Za-z_][A-Za-z0-9_]*)\s*:\s*("(?:[^"\\]|\\.)*"|true|false|null|-?\d+(?:\.\d+)?)/g;
-const JSON_FENCE_RE = /```json\s*\n([\s\S]*?)```/g;
+  /\bprops\.(?<prop>[A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?<literal>"(?:[^"\\]|\\.)*"|true|false|null|-?\d+(?:\.\d+)?)/g;
+const JSON_FENCE_RE = /```json\s*\n(?<body>[\s\S]*?)```/g;
 
 const WORKFLOW_FORBIDDEN_DSL_TOKENS = [
   'canSelectPage',
@@ -386,7 +386,8 @@ function buildComponentDefMap(authoringSchema) {
 function validateCardPropsLiterals({ ajv, profile, compType, text, def, definitions }, violations) {
   const propsSchema = def?.properties?.props;
   for (const match of text.matchAll(PROPS_LITERAL_RE)) {
-    const [, propName, rawLiteral] = match;
+    const propName = match.groups?.prop ?? '';
+    const rawLiteral = match.groups?.literal ?? '';
     const value = JSON.parse(rawLiteral);
     if (typeof value === 'string' && /^<[^<>]+>$/.test(value)) {
       continue;
@@ -427,7 +428,7 @@ function validateCardAutoJsonBlocks({ ajv, profile, compType, text, defName, def
   for (const block of blocks) {
     let parsed;
     try {
-      parsed = JSON.parse(block[1]);
+      parsed = JSON.parse(block.groups?.body ?? '');
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       violations.push(`COMPONENT_CARD_AUTO_JSON_INVALID(${profile}:${compType}): ${msg}`);
@@ -529,15 +530,15 @@ if (isMain) {
   const repoRoot = resolve(governanceRoot, '../..');
   const result = runPilotChecks(repoRoot, governanceRoot);
   if (!result.ok) {
-    console.error(`PILOT_GOVERNANCE_FAILED:\n${result.violations.join('\n')}`);
+    process.stderr.write(`PILOT_GOVERNANCE_FAILED:\n${result.violations.join('\n')}\n`);
     process.exit(1);
   }
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       status: 'ok',
       denominatorFeatures: result.coverage.totalDenominator,
       coveredByL1: result.coverage.coveredByL1,
       uncovered: result.coverage.uncovered.length,
-    }),
+    })}\n`,
   );
 }

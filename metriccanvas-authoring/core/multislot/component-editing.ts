@@ -79,13 +79,17 @@ function setComponentLayout(page: DraftPage, op: Edit<'set_component_layout'>): 
   return [];
 }
 
+function requiresCurrentSchemaVersion(componentType: string, properties: JsonRecord): boolean {
+  if (componentType === 'table' && 'toolbar' in properties) {
+    return true;
+  }
+  return componentType === 'tabContainer' && 'initialTabUrlParam' in properties;
+}
+
 function setProperties(page: DraftPage, op: Edit<'set_properties'>): unknown[] {
   const component = componentById(page, op.componentId);
   patchObject(component.props, op.properties, PROPERTY_WHITELIST[component.type] ?? new Set());
-  if (
-    (component.type === 'table' && 'toolbar' in op.properties) ||
-    (component.type === 'tabContainer' && 'initialTabUrlParam' in op.properties)
-  ) {
+  if (requiresCurrentSchemaVersion(component.type, op.properties)) {
     page.schemaVersion = versionPolicy.current;
   }
   return [];

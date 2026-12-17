@@ -195,6 +195,16 @@ export function composeEnvelope(schema: typeof COMPOSE_SCHEMA): JsonRecord {
   return value;
 }
 
+function isAddBlockOperation(op: unknown): op is JsonRecord & { block: JsonRecord } {
+  if (!isPlainObject(op)) {
+    return false;
+  }
+  if (op.type !== 'add_result_component' && op.type !== 'add_source_component') {
+    return false;
+  }
+  return isPlainObject(op.block);
+}
+
 export function normalizeEdit(
   request: unknown,
   composeSchema: typeof COMPOSE_SCHEMA,
@@ -206,11 +216,7 @@ export function normalizeEdit(
   }
   for (let index = 0; index < value.operations.length; index++) {
     const op = value.operations[index];
-    if (
-      !isPlainObject(op) ||
-      (op.type !== 'add_result_component' && op.type !== 'add_source_component') ||
-      !isPlainObject(op.block)
-    ) {
+    if (!isAddBlockOperation(op)) {
       continue;
     }
     const changes: JsonRecord[] = [];

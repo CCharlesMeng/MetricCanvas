@@ -645,7 +645,9 @@ function validateDefaultValue(
     ) {
       fail(`${path}/defaultValue`);
     }
-  } else if (
+    return;
+  }
+  if (
     entry.valueState !== 'missing' ||
     own(entry, 'defaultValue') ||
     own(declaration, 'default')
@@ -654,37 +656,57 @@ function validateDefaultValue(
   }
 }
 
-function validateSummaryExtraction(
-  { source, dimensions, sourceParams, retainDimensionValues, fail }: SummaryCheck,
+function validateExistingParameterExtraction(
+  { source, dimensions, sourceParams, fail }: SummaryCheck,
   { entry, declaration, targets, path }: SelectedParameter,
 ): void {
-  if (entry.extractionKind === null) {
-    if (!source) {
-      fail(path, 'SOURCE_REQUIRED');
-    } else if (
-      !dimensions.has(entry.parameterId) ||
-      !same(sourceParams.get(entry.parameterId), declaration) ||
-      !same(
-        sortedTargets(parameterTargets(source.document as PublicationDocument, entry.parameterId)),
-        targets,
-      )
-    ) {
-      fail(path, 'EXISTING_PARAMETER_CHANGED');
-    }
-  } else {
-    const dimensionKind = declaration.multiple === true ? 'dimension-in' : 'dimension-eq';
-    if (
-      entry.extractionKind !== (declaration.type === 'timeRange' ? 'time-range' : dimensionKind)
-    ) {
-      fail(`${path}/extractionKind`);
-    }
-    if (!entry.targets.length) {
-      fail(`${path}/targets`);
-    }
-    if (!retainDimensionValues && entry.valueState === 'retained') {
-      fail(`${path}/valueState`);
-    }
+  if (!source) {
+    fail(path, 'SOURCE_REQUIRED');
+    return;
   }
+  if (
+    !dimensions.has(entry.parameterId) ||
+    !same(sourceParams.get(entry.parameterId), declaration) ||
+    !same(
+      sortedTargets(parameterTargets(source.document as PublicationDocument, entry.parameterId)),
+      targets,
+    )
+  ) {
+    fail(path, 'EXISTING_PARAMETER_CHANGED');
+  }
+}
+
+function validateSummaryExtraction(checkCtx: SummaryCheck, selected: SelectedParameter): void {
+  const { retainDimensionValues, fail } = checkCtx;
+  const { entry, declaration, path } = selected;
+  if (entry.extractionKind === null) {
+    validateExistingParameterExtraction(checkCtx, selected);
+    return;
+  }
+  const dimensionKind = declaration.multiple === true ? 'dimension-in' : 'dimension-eq';
+  if (entry.extractionKind !== (declaration.type === 'timeRange' ? 'time-range' : dimensionKind)) {
+    fail(`${path}/extractionKind`);
+  }
+  if (!entry.targets.length) {
+    fail(`${path}/targets`);
+  }
+  if (!retainDimensionValues && entry.valueState === 'retained') {
+    fail(`${path}/valueState`);
+  }
+}
+
+function isCandidateSourceMismatch(
+  source: VerifiedSource | null,
+  expectedRef: DraftRef,
+  validatePage: (value: unknown) => boolean,
+): boolean {
+  if (!source) {
+    return false;
+  }
+  if (!same(source.ref, expectedRef) || source.document.id !== source.ref.pageId) {
+    return true;
+  }
+  return !validatePage(source.document);
 }
 
 /** Structural/relational checks only. This cannot authenticate a source, review or extraction. */
@@ -766,12 +788,7 @@ export function validateCandidateRelations(
   }
 
   function validateSource(): void {
-    if (
-      source &&
-      (!same(source.ref, value.ref.source) ||
-        source.document.id !== source.ref.pageId ||
-        !context.validatePage(source.document))
-    ) {
+    if (isCandidateSourceMismatch(source ?? null, value.ref.source, context.validatePage)) {
       fail('/ref/source', 'SOURCE_MISMATCH');
     }
   }

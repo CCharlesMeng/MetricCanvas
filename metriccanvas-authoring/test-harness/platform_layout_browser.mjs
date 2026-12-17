@@ -79,6 +79,47 @@ async function assertNarrowSection(page) {
   }
 }
 
+async function assertScenarioRendered(page, name) {
+  await expect(page.locator('.page-content')).toBeVisible();
+  if (name.startsWith('created')) {
+    await expect(
+      page.locator('.cell[data-component-type="reportHeader"]').getByText('经营总览', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText('业务说明', { exact: true })).toBeVisible();
+    await expect(page.getByText('当前经营情况清晰。', { exact: true })).toBeVisible();
+    return;
+  }
+  if (name.startsWith('composed')) {
+    await expect(page.getByText('问数结果', { exact: true })).toBeVisible();
+    await expect(page.getByText('各区域 Tokens 请求量', { exact: true })).toBeVisible();
+    const chart = page.locator('.cell[data-component-type="barChart"]');
+    await expect
+      .poll(async () => chart.evaluate((e) => e.getBoundingClientRect().height))
+      .toBeGreaterThanOrEqual(270);
+    await expect(chart.locator('canvas,svg').first()).toBeVisible();
+    return;
+  }
+  if (!name.startsWith('backdrop')) {
+    await expect(page.getByText('手工章节', { exact: true })).toBeVisible();
+    await expect(
+      page.locator('.cell[data-component-type="reportHeader"]').getByText('修改后页头', { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('[data-component="main/table"]')).toContainText('private-region');
+  }
+}
+
+function assertLayoutGeometry(document, width, geometry) {
+  assert.ok(geometry.width <= width + 1);
+  if (document.layout === 'dashboard') {
+    assert.ok(Math.abs(geometry.width - width) < 1);
+    return;
+  }
+  if (width === 1440) {
+    assert.ok(geometry.width < width);
+    assert.ok(Math.abs(geometry.left - ((1600 - geometry.width) / 2)) < 1);
+  }
+}
+
 const measured = [];
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -104,37 +145,12 @@ try {
           window.document.querySelector('#app').style.width = `${width}px`;
           window.runtime = MetricCanvas.mount('#app', {
             document,
-            dataGateway: MetricCanvas.createDqeGateway({ endpoint: location.origin + '/dqe' }),
+            dataGateway: MetricCanvas.createDqeGateway({ endpoint: `${location.origin}/dqe` }),
           });
         },
         { document, width },
       );
-      await expect(page.locator('.page-content')).toBeVisible();
-      if (name.startsWith('created')) {
-        await expect(
-          page
-            .locator('.cell[data-component-type="reportHeader"]')
-            .getByText('经营总览', { exact: true }),
-        ).toBeVisible();
-        await expect(page.getByText('业务说明', { exact: true })).toBeVisible();
-        await expect(page.getByText('当前经营情况清晰。', { exact: true })).toBeVisible();
-      } else if (name.startsWith('composed')) {
-        await expect(page.getByText('问数结果', { exact: true })).toBeVisible();
-        await expect(page.getByText('各区域 Tokens 请求量', { exact: true })).toBeVisible();
-        const chart = page.locator('.cell[data-component-type="barChart"]');
-        await expect
-          .poll(async () => chart.evaluate((e) => e.getBoundingClientRect().height))
-          .toBeGreaterThanOrEqual(270);
-        await expect(chart.locator('canvas,svg').first()).toBeVisible();
-      } else if (!name.startsWith('backdrop')) {
-        await expect(page.getByText('手工章节', { exact: true })).toBeVisible();
-        await expect(
-          page
-            .locator('.cell[data-component-type="reportHeader"]')
-            .getByText('修改后页头', { exact: true }),
-        ).toBeVisible();
-        await expect(page.locator('[data-component="main/table"]')).toContainText('private-region');
-      }
+      await assertScenarioRendered(page, name);
       const geometry = await page.locator('.page-content').evaluate((element) => {
         const root = element.getBoundingClientRect();
         const cells = [
@@ -153,13 +169,7 @@ try {
           backdropHeight: backdrop?.getBoundingClientRect().height,
         };
       });
-      assert.ok(geometry.width <= width + 1);
-      if (document.layout === 'dashboard') {
-        assert.ok(Math.abs(geometry.width - width) < 1);
-      } else if (width === 1440) {
-        assert.ok(geometry.width < width);
-        assert.ok(Math.abs(geometry.left - ((1600 - geometry.width) / 2)) < 1);
-      }
+      assertLayoutGeometry(document, width, geometry);
       if (width === 640) {
         assert.ok(
           geometry.cells.every((c) => c.right <= geometry.right + 1 && c.x >= geometry.left - 1),
@@ -177,14 +187,14 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       ok: true,
       scenarios: measured.length,
       containerWidths: [1440, 640],
       measurements: measured,
       errors,
-    }),
+    })}\n`,
   );
 } finally {
   if (browser) {

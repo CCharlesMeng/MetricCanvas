@@ -91,13 +91,15 @@ function readCString(buf: Buffer, start: number, len: number): string {
   return (nul >= 0 ? slice.subarray(0, nul) : slice).toString('utf8');
 }
 
+function isUnsafeArchiveRelPath(relPath: string): boolean {
+  if (!relPath || relPath.startsWith('/') || relPath.includes('\\')) {
+    return true;
+  }
+  return relPath.split('/').includes('..');
+}
+
 function safeTargetPath(destRoot: string, relPath: string): string {
-  if (
-    !relPath ||
-    relPath.startsWith('/') ||
-    relPath.includes('\\') ||
-    relPath.split('/').includes('..')
-  ) {
+  if (isUnsafeArchiveRelPath(relPath)) {
     throw new Error(`Unsafe archive entry path: ${relPath}`);
   }
   const resolvedRoot = resolve(destRoot);

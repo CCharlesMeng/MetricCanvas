@@ -308,6 +308,29 @@ function hasNegativeMeasure(
   return false;
 }
 
+function dimensionCardinality(
+  dimensions: Array<[string, JsonRecord]>,
+  rows?: readonly JsonRecord[],
+): { categoryCount: number | null; seriesCount: number | null } {
+  if (rows === undefined || rows.length === 0) {
+    return { categoryCount: null, seriesCount: null };
+  }
+  if (dimensions.length === 1) {
+    return {
+      categoryCount: distinctFieldCount(dimensions[0][0], dimensions[0][1], rows),
+      seriesCount: null,
+    };
+  }
+  if (dimensions.length === 2) {
+    const [axis, series] = orderedPairDimensions(dimensions);
+    return {
+      categoryCount: distinctFieldCount(axis[0], axis[1], rows),
+      seriesCount: distinctFieldCount(series[0], series[1], rows),
+    };
+  }
+  return { categoryCount: null, seriesCount: null };
+}
+
 function resultShape(
   fields: Record<string, JsonRecord>,
   rowCount: number | null,
@@ -318,17 +341,7 @@ function resultShape(
   );
   const dimensions = scalarEntries.filter(([, field]): boolean => field.role === 'dimension');
   const measures = scalarEntries.filter(([, field]): boolean => field.role === 'measure');
-  let categoryCount: number | null = null;
-  let seriesCount: number | null = null;
-  if (rows !== undefined && rows.length > 0) {
-    if (dimensions.length === 1) {
-      categoryCount = distinctFieldCount(dimensions[0][0], dimensions[0][1], rows);
-    } else if (dimensions.length === 2) {
-      const [axis, series] = orderedPairDimensions(dimensions);
-      categoryCount = distinctFieldCount(axis[0], axis[1], rows);
-      seriesCount = distinctFieldCount(series[0], series[1], rows);
-    }
-  }
+  const { categoryCount, seriesCount } = dimensionCardinality(dimensions, rows);
   return {
     dimensionCount: dimensions.length,
     measureCount: measures.length,
@@ -356,21 +369,32 @@ function checkCountConstraint(
   }
 }
 
+function checkMaxRowsConstraint(
+  reasons: string[],
+  entry: ComponentCatalogEntry,
+  rowCount: number | null,
+): void {
+  const maxRows = entry.authoringShape.maxRows;
+  if (typeof maxRows !== 'number') {
+    return;
+  }
+  if (rowCount === null) {
+    reasons.push(`行数未经真实执行证明，无法满足数据形状「${entry.dataShape}」的行数约束`);
+    return;
+  }
+  if (rowCount > maxRows) {
+    reasons.push(
+      `数据形状「${entry.dataShape}」不满足：结果有 ${rowCount} 行，机器判读上限为 ${maxRows} 行`,
+    );
+  }
+}
+
 function checkRowAndPropConstraints(
   reasons: string[],
   entry: ComponentCatalogEntry,
   shape: ResultShape,
 ): void {
-  const reading = entry.authoringShape;
-  if (typeof reading.maxRows === 'number') {
-    if (shape.rowCount === null) {
-      reasons.push(`行数未经真实执行证明，无法满足数据形状「${entry.dataShape}」的行数约束`);
-    } else if (shape.rowCount > reading.maxRows) {
-      reasons.push(
-        `数据形状「${entry.dataShape}」不满足：结果有 ${shape.rowCount} 行，机器判读上限为 ${reading.maxRows} 行`,
-      );
-    }
-  }
+  checkMaxRowsConstraint(reasons, entry, shape.rowCount);
   for (const prop of entry.requiredProps) {
     const leaf = prop.slice(prop.lastIndexOf('.') + 1);
     if (!leaf.toLowerCase().endsWith('field') && leaf !== 'label' && leaf !== 'title') {
@@ -485,12 +509,26 @@ function isShortSingleDimTimeSeries(shape: ResultShape): boolean {
   return points !== null && points >= 2 && points < LINE_MIN_TIME_POINTS;
 }
 
+function isNarrowLowRowNonDetailTable(
+  componentType: string,
+  shape: ResultShape,
+  vizIntent: string | null,
+): boolean {
+  if (componentType !== 'table' || vizIntent === 'detail') {
+    return false;
+  }
+  const totalFields = shape.dimensionCount + shape.measureCount;
+  if (totalFields > TABLE_NARROW_FIELD_LIMIT) {
+    return false;
+  }
+  return shape.rowCount !== null && shape.rowCount >= 2 && shape.rowCount <= TABLE_LOW_ROW_LIMIT;
+}
+
 function tableRestraintAdjustment(
   componentType: string,
   shape: ResultShape,
   vizIntent: string | null,
 ): number {
-  const totalFields = shape.dimensionCount + shape.measureCount;
   if (shape.rowCount === 1) {
     if (componentType === 'table') {
       return -12;
@@ -500,15 +538,25 @@ function tableRestraintAdjustment(
     }
     return 0;
   }
-  if (
-    componentType === 'table' &&
-    shape.rowCount !== null &&
-    shape.rowCount >= 2 &&
-    shape.rowCount <= TABLE_LOW_ROW_LIMIT &&
-    totalFields <= TABLE_NARROW_FIELD_LIMIT &&
-    vizIntent !== 'detail'
-  ) {
+  if (isNarrowLowRowNonDetailTable(componentType, shape, vizIntent)) {
     return -6;
+  }
+  return 0;
+}
+
+function shortTrendScoreAdjustment(
+  componentType: string,
+  shape: ResultShape,
+  vizIntent: string | null,
+): number {
+  if (vizIntent !== 'trend' || !isShortSingleDimTimeSeries(shape)) {
+    return 0;
+  }
+  if (componentType === 'barChart') {
+    return 14;
+  }
+  if (componentType === 'lineChart') {
+    return -2;
   }
   return 0;
 }
@@ -534,13 +582,7 @@ function candidateScore(
   if (shape.hasTimeDimension && entry.dataShape.toLowerCase().includes('date')) {
     score += 1;
   }
-  if (vizIntent === 'trend' && isShortSingleDimTimeSeries(shape)) {
-    if (entry.type === 'barChart') {
-      score += 14;
-    } else if (entry.type === 'lineChart') {
-      score -= 2;
-    }
-  }
+  score += shortTrendScoreAdjustment(entry.type, shape, vizIntent);
   score += tableRestraintAdjustment(entry.type, shape, vizIntent);
   return score;
 }
@@ -782,6 +824,20 @@ function appendSectionTransitionImpacts(sections: Section[], impacts: string[]):
   }
 }
 
+function appendHeaderTransitionImpact(page: DraftPage, target: string, impacts: string[]): void {
+  if (page.iocHeader) {
+    impacts.push('统一页头及其筛选归属跨布局保留，不另生成看板工具栏。');
+    return;
+  }
+  if (page.dashboardToolbar !== 'hidden') {
+    impacts.push(
+      target === 'dashboard'
+        ? '看板工具栏随形态显示，已声明筛选保持。'
+        : '看板工具栏在报告形态不呈现，原工具栏配置保留。',
+    );
+  }
+}
+
 export function layoutTransitionImpacts(page: DraftPage, target: string): string[] {
   if (page.layout === target) {
     return [];
@@ -794,15 +850,7 @@ export function layoutTransitionImpacts(page: DraftPage, target: string): string
     '标题归属、分区容器、组件占位及业务设置保持；视觉间距与主题由目标形态呈现。',
     '响应式仍由集成应用容器宽度驱动：窄于既有断点时组件转为单列，声明的 span 不变。',
   ];
-  if (page.iocHeader) {
-    impacts.push('统一页头及其筛选归属跨布局保留，不另生成看板工具栏。');
-  } else if (page.dashboardToolbar !== 'hidden') {
-    impacts.push(
-      target === 'dashboard'
-        ? '看板工具栏随形态显示，已声明筛选保持。'
-        : '看板工具栏在报告形态不呈现，原工具栏配置保留。',
-    );
-  }
+  appendHeaderTransitionImpact(page, target, impacts);
   appendSectionTransitionImpacts(page.sections ?? [], impacts);
   return impacts;
 }

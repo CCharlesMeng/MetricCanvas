@@ -94,10 +94,10 @@ for (const name of fs
     issues,
   });
 }
-console.log(
-  JSON.stringify(
+process.stdout.write(
+  `${JSON.stringify(
     { evidenceKind: 'bound-field-coverage-not-semantic-or-visual-pass', runs },
     null,
     2,
-  ),
+  )}\n`,
 );

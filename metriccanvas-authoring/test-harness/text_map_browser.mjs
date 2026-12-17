@@ -22,7 +22,11 @@ const server = createServer((request, response) => {
   response.end(
     request.url === '/runtime.js'
       ? runtime
-      : '<!doctype html><html><meta charset="utf-8"><style>body{margin:24px}#app{max-width:1200px;margin:auto}</style><div id="app"></div><script src="/runtime.js"></script></html>',
+      : [
+          '<!doctype html><html><meta charset="utf-8">',
+          '<style>body{margin:24px}#app{max-width:1200px;margin:auto}</style>',
+          '<div id="app"></div><script src="/runtime.js"></script></html>',
+        ].join(''),
   );
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -44,7 +48,13 @@ try {
     .first()
     .waitFor({ timeout: 5000 })
     .catch(async (e) => {
-      console.error(await map.innerHTML(), await map.boundingBox(), errors);
+      process.stderr.write(
+        `${JSON.stringify({
+          html: await map.innerHTML(),
+          box: await map.boundingBox(),
+          errors,
+        })}\n`,
+      );
       await page.screenshot({ path: resolve(output, 'failed.png'), fullPage: true });
       throw e;
     });
@@ -82,15 +92,15 @@ try {
   assert.ok(tooltip, 'real map tooltip must contain a bound region and numeric value');
   assert.deepEqual(errors, []);
   await page.screenshot({ path: resolve(output, 'text-map-report.png'), fullPage: true });
-  console.log(
-    JSON.stringify({
+  process.stdout.write(
+    `${JSON.stringify({
       ok: true,
       layout: document.layout,
       text: true,
       fieldText: true,
       mapTooltip: tooltip,
       errors,
-    }),
+    })}\n`,
   );
 } finally {
   await browser.close();

@@ -95,7 +95,7 @@ const SECTION_COMMON = {
   sectionId: ID_SCHEMA,
   dependsOn: { type: 'array', items: ID_SCHEMA },
 };
-const SECTION_CONTAINER = { enum: ['plain', 'panel', 'card'] };
+const SECTION_CONTAINER: JsonRecord = { enum: ['plain', 'panel', 'card'] };
 
 export const SECTION_OPERATIONS = [
   objSchema(

@@ -176,7 +176,12 @@ function buildLivePrompt(params: {
     '你正在模拟 **Relay 生产环境的 MetricCanvas Dashboard 作者 Agent**。请严格遵守以下隔离与执行规则：',
     '',
     `1. **严格目录隔离**：本次任务只允许读取或写入 \`${caseDir}\` 目录内的文件。**严禁**读取、列举、搜索或参考仓库其他任何路径（包括 \`tools/\`、\`packages/\`、\`pages/\`、\`docs/\` 等）。`,
-    `2. **只通过 mc-tools CLI 查阅知识与操作页面**：不要直接用文件工具读取 \`${caseDir}/pack/mc-content/\` 下的文件；所有文档、Schema、示例必须通过 \`node ${mcCliPath} invoke content.read\` 读取（stdin 传 JSON），所有构建/修改/校验必须通过 \`node ${mcCliPath} invoke <operation>\` 执行。`,
+    [
+      '2. **只通过 mc-tools CLI 查阅知识与操作页面**：不要直接用文件工具读取 ',
+      `\`${caseDir}/pack/mc-content/\` 下的文件；所有文档、Schema、示例必须通过 `,
+      `\`node ${mcCliPath} invoke content.read\` 读取（stdin 传 JSON），所有构建/修改/校验必须通过 `,
+      `\`node ${mcCliPath} invoke <operation>\` 执行。`,
+    ].join(''),
     `3. **已验真的 DQE 数据上下文**：请先读取 \`${dqePath}\`，其中包含上游 DQE 已确认的对象类型、中文 queryField 字段名与支持的筛选字段。`,
   ];
 
@@ -191,7 +196,11 @@ function buildLivePrompt(params: {
   }
 
   lines.push(
-    `5. **验收与产出**：在结束前必须调用 \`node ${mcCliPath} invoke page.validate\` 与 \`node ${mcCliPath} invoke page.lint\`（或 \`page.normalize\`）验证页面 JSON 达到 0 error 且消除页头筛选联动/候选相关 warning，然后将最终合法页面 JSON 写入 \`${outputPath}\`。`,
+    [
+      `5. **验收与产出**：在结束前必须调用 \`node ${mcCliPath} invoke page.validate\` `,
+      `与 \`node ${mcCliPath} invoke page.lint\`（或 \`page.normalize\`）验证页面 JSON 达到 0 error `,
+      `且消除页头筛选联动/候选相关 warning，然后将最终合法页面 JSON 写入 \`${outputPath}\`。`,
+    ].join(''),
     '6. **全程自主完成**：不要向用户提问或停下来等待确认；合理补全细节并直接产出最终文件。',
     '',
     '---',
@@ -250,9 +259,9 @@ function validateWithReferenceCli(
   const lintRes = invokeRefOp(refCliPath, 'page.lint', { document: pageDoc });
   const valData = (valRes.data ?? {}) as Record<string, unknown>;
   const lintData = (lintRes.data ?? {}) as Record<string, unknown>;
-  const errors = Array.isArray(valData.errors) ? valData.errors : [];
-  const warnings = Array.isArray(lintData.warnings) ? lintData.warnings : [];
-  const diagnostics = Array.isArray(valRes.diagnostics) ? valRes.diagnostics : [];
+  const errors: readonly unknown[] = Array.isArray(valData.errors) ? valData.errors : [];
+  const warnings: readonly unknown[] = Array.isArray(lintData.warnings) ? lintData.warnings : [];
+  const diagnostics: readonly unknown[] = Array.isArray(valRes.diagnostics) ? valRes.diagnostics : [];
   const errorCodes = [...errors, ...diagnostics]
     .map((x): unknown => (x && typeof x === 'object' ? (x as Record<string, unknown>).code : undefined))
     .filter((c): c is string => typeof c === 'string');
@@ -307,7 +316,7 @@ async function waitForConversationIdle(
   timeoutSec: number,
 ): Promise<number> {
   const started = Date.now();
-  const deadline = started + timeoutSec * 1000;
+  const deadline = started + (timeoutSec * 1000);
   let sawRunning = false;
   while (Date.now() < deadline) {
     await new Promise((r): NodeJS.Timeout => setTimeout(r, 3000));
@@ -328,18 +337,15 @@ async function waitForConversationIdle(
   return (Date.now() - started) / 1000;
 }
 
-async function runSingleLiveCase(params: {
-  cfg: ConversationApiConfig;
-  opts: LiveEvalOptions;
-  pack: PackTarget;
+function prepareLiveCaseWorkspace(params: {
+  caseDir: string;
+  packDir: string;
+  packPath: string;
   caseDef: RelayEvalCase;
-  refCliPath: string;
-}): Promise<CaseEvalResult> {
-  const { cfg, opts, pack, caseDef, refCliPath } = params;
-  const caseDir = resolve(join(opts.outputDir, pack.label, caseDef.id));
-  const packDir = join(caseDir, 'pack');
+}): { mcCliPath: string; tracePath: string; outputPath: string; promptText: string } {
+  const { caseDir, packDir, packPath, caseDef } = params;
   mkdirSync(packDir, { recursive: true });
-  extractTarGz(readFileSync(pack.path), packDir);
+  extractTarGz(readFileSync(packPath), packDir);
 
   const mcCliPath = join(caseDir, 'mc-cli.mjs');
   const tracePath = join(caseDir, 'trace.jsonl');
@@ -364,6 +370,25 @@ async function runSingleLiveCase(params: {
     mcCliPath,
     mcContentMd: readFileSync(join(packDir, 'mc-content.md'), 'utf8'),
     mcToolsMd: readFileSync(join(packDir, 'mc-tools.md'), 'utf8'),
+  });
+  return { mcCliPath, tracePath, outputPath, promptText };
+}
+
+async function runSingleLiveCase(params: {
+  cfg: ConversationApiConfig;
+  opts: LiveEvalOptions;
+  pack: PackTarget;
+  caseDef: RelayEvalCase;
+  refCliPath: string;
+}): Promise<CaseEvalResult> {
+  const { cfg, opts, pack, caseDef, refCliPath } = params;
+  const caseDir = resolve(join(opts.outputDir, pack.label, caseDef.id));
+  const packDir = join(caseDir, 'pack');
+  const { tracePath, outputPath, promptText } = prepareLiveCaseWorkspace({
+    caseDir,
+    packDir,
+    packPath: pack.path,
+    caseDef,
   });
 
   const createBody: Record<string, unknown> = {
@@ -425,7 +450,13 @@ async function runSingleLiveCase(params: {
   }
 
   process.stderr.write(
-    `[live] finished ${pack.label}/${caseDef.id}: score=${result.quality.qualityScore}, valid=${result.quality.schemaValid}, calls=${efficiency.totalToolCalls}, time=${efficiency.wallClockSec}s\n`,
+    [
+      `[live] finished ${pack.label}/${caseDef.id}:`,
+      ` score=${result.quality.qualityScore},`,
+      ` valid=${result.quality.schemaValid},`,
+      ` calls=${efficiency.totalToolCalls},`,
+      ` time=${efficiency.wallClockSec}s\n`,
+    ].join(''),
   );
   return result;
 }

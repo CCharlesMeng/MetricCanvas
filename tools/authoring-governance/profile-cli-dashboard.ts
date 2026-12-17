@@ -30,6 +30,13 @@ import { runAnalysisOperation } from '../scripts/authoring-analysis-program';
 import { extensionSelfTests } from '../scripts/authoring-extension-self-tests';
 import { executeProfileCli, type OperationResult, type SelfTestVector } from './profile-tool-cli';
 
+function hasQueryInitial(source: unknown): boolean {
+  if (!source || typeof source !== 'object' || Array.isArray(source)) {
+    return false;
+  }
+  return 'initial' in source;
+}
+
 function collectDashboardInitialErrors(
   document: unknown,
 ): Array<{ type: 'SCHEMA_ERROR'; path: string; code: string; message: string; hint: string }> {
@@ -52,7 +59,7 @@ function collectDashboardInitialErrors(
       continue;
     }
     const source = (entry as { source?: unknown }).source;
-    if (source && typeof source === 'object' && !Array.isArray(source) && 'initial' in source) {
+    if (hasQueryInitial(source)) {
       const encodedId = id.replaceAll('~', '~0').replaceAll('/', '~1');
       errors.push({
         type: 'SCHEMA_ERROR',

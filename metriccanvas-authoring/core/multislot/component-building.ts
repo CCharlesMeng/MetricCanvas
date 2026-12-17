@@ -646,23 +646,29 @@ export function applyPresentation(
     throw new StructureError('STRUCTURE_PRESENTATION_UNSUPPORTED', '/presentation');
   }
   const props = component.props;
-  if (p.kind === 'bar-comparison') {
-    if ('horizontal' in p) {
-      props.horizontal = p.horizontal;
-    }
-    if ('stacked' in p) {
-      props.stacked = p.stacked;
-    }
-  } else if (p.kind === 'record-list') {
-    applyRecordListPresentation(p, source, props);
-  } else if (p.kind === 'ranking-detail') {
-    applyRankingDetailPresentation(p, source, props);
+  switch (p.kind) {
+    case 'bar-comparison':
+      if ('horizontal' in p) {
+        props.horizontal = p.horizontal;
+      }
+      if ('stacked' in p) {
+        props.stacked = p.stacked;
+      }
+      break;
+    case 'record-list':
+      applyRecordListPresentation(p, source, props);
+      break;
+    case 'ranking-detail':
+      applyRankingDetailPresentation(p, source, props);
+      break;
+    default:
+      break;
   }
   return component;
 }
 
 function resolvePurposeComponent(
-  purpose: string | undefined,
+  purpose: string | null,
   fields: Record<string, JsonRecord>,
   okTypes: ReadonlySet<string>,
   completeCount: boolean,
@@ -740,11 +746,38 @@ function resolveRuleChartComponent(
   const okTypes = new Set(
     candidates.filter((c): boolean => c.ok).map((c): string => c.componentType),
   );
-  const byPurpose = resolvePurposeComponent(purpose, fields, okTypes, count === rows.length);
+  const byPurpose = resolvePurposeComponent(
+    purpose ?? null,
+    fields,
+    okTypes,
+    count === rows.length,
+  );
   if (byPurpose !== null) {
     return byPurpose;
   }
   return candidates.find((c): boolean => c.recommended)?.componentType ?? 'table';
+}
+
+function applySummaryOrMatch(
+  block: DataBlock,
+  source: DataSource,
+  component: Component,
+  relations: readonly JsonRecord[],
+  matchId: string | null,
+): Component {
+  if (block.presentation?.kind === 'metric-summary') {
+    return presentMetricSummary(block, source, component, relations, matchId);
+  }
+  if (block.match !== undefined) {
+    for (const row of component.props.rows ?? []) {
+      row.valueField = {
+        data: 'main',
+        field: row.valueField,
+        match: { field: matchId, equals: block.match.equals },
+      };
+    }
+  }
+  return component;
 }
 
 export function buildSingleSourceBlock(
@@ -819,17 +852,7 @@ export function buildSingleSourceBlock(
     throw error;
   }
   component.id = block.id;
-  if (block.presentation?.kind === 'metric-summary') {
-    component = presentMetricSummary(block, source, component, relations, matchId);
-  } else if (match !== undefined) {
-    for (const row of component.props.rows ?? []) {
-      row.valueField = {
-        data: 'main',
-        field: row.valueField,
-        match: { field: matchId, equals: match.equals },
-      };
-    }
-  }
+  component = applySummaryOrMatch(block, source, component, relations, matchId);
   component = applyPresentation(block, source, component);
   component.layout.span = componentSpan(block, pattern, componentType);
   return component;

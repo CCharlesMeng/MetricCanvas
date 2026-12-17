@@ -93,7 +93,7 @@ function arm(pack, items, label, negative, output) {
   const batchId = label + (negative ? '-negative' : '-control');
   const runs = items.map((item, i) => {
     const page = prepare(item, i, negative);
-    const path = join(output, batchId + '-' + item.caseDef.id + '.json');
+    const path = join(output, `${batchId}-${item.caseDef.id}.json`);
     writeFileSync(path, JSON.stringify(page, null, 2), { flag: 'wx' });
     const result = scoreOutput(pack, item.caseDef, page, label);
     const reference = controls[i];
@@ -172,12 +172,18 @@ export async function candidate(before, after, output, baseline) {
   result.next = b.audit.ok
     ? 'Review fixture failures and collect independent model and interaction evidence'
     : 'Review entry failures';
-  result.recommendation =
-    b.audit.ok && a.audit.ok && !b.control.failed && result.negativeCaught
-      ? 'collect-evidence'
-      : 'repair';
+  result.recommendation = isCandidateReadyForEvidence(a, b, result.negativeCaught)
+    ? 'collect-evidence'
+    : 'repair';
   writeFileSync(join(output, 'candidate.json'), JSON.stringify(result, null, 2), { flag: 'wx' });
   return result;
+}
+
+function isCandidateReadyForEvidence(a, b, negativeCaught) {
+  if (!b.audit.ok || !a.audit.ok) {
+    return false;
+  }
+  return !b.control.failed && Boolean(negativeCaught);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -188,5 +194,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     output,
     baseline,
   );
-  console.log(report.recommendation, report.difference);
+  process.stdout.write(`${report.recommendation} ${JSON.stringify(report.difference)}\n`);
 }

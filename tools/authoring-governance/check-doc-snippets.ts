@@ -53,7 +53,8 @@ const VALID_SLOTS = new Set<SnippetSlot>([
   'navigate',
 ]);
 
-const TAGGED_FENCE_RE = /^```json\s+mc-(valid|invalid):([A-Za-z]+)(?:\s+expect=(\S+))?\s*$/;
+const TAGGED_FENCE_RE =
+  /^```json\s+mc-(?<kind>valid|invalid):(?<slot>[A-Za-z]+)(?:\s+expect=(?<expect>\S+))?\s*$/;
 
 export function stripDocSnippetAnnotations(markdown: string): string {
   return markdown.replace(
@@ -70,9 +71,9 @@ export function extractTaggedSnippets(markdown: string, relFile: string): Tagged
     if (!match) {
       continue;
     }
-    const kind = match[1] as SnippetKind;
-    const slot = match[2] as SnippetSlot;
-    const expect = match[3];
+    const kind = match.groups?.kind as SnippetKind;
+    const slot = match.groups?.slot as SnippetSlot;
+    const expect = match.groups?.expect;
     const bodyLines: string[] = [];
     let j = i + 1;
     while (j < lines.length && !lines[j].trimEnd().startsWith('```')) {
@@ -462,7 +463,9 @@ function validateTaggedSnippet(
     const expected = snippet.expect;
     if (diagnostics.length === 0) {
       violations.push(`DOC_SNIPPET_INVALID_PASSED(${loc}): 反例片段意外通过了全部校验`);
-    } else if (expected && !diagnostics.some((msg): boolean => msg.includes(expected))) {
+      return;
+    }
+    if (expected && !diagnostics.some((msg): boolean => msg.includes(expected))) {
       violations.push(
         `DOC_SNIPPET_EXPECT_MISMATCH(${loc}): 预期包含 "${expected}"，实际为 ${diagnostics.slice(0, 2).join(' | ')}`,
       );

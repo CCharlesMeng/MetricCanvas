@@ -84,6 +84,20 @@ function slotRecord(sourceId: string, sources: Sources, records: Records): Resul
   return record;
 }
 
+function matchesDeclaredPeriod(
+  actual: unknown,
+  declared: { start?: unknown; end?: unknown; granularity?: unknown },
+): boolean {
+  if (!isPlainObject(actual)) {
+    return false;
+  }
+  return (
+    actual.start === declared.start &&
+    actual.end === declared.end &&
+    actual.granularity === declared.granularity
+  );
+}
+
 function checkPeriodIssues(block: TableBlock, records: Records): void {
   const slots = tableSources(block);
   const periodKeys = Object.keys(block.periods ?? {});
@@ -98,12 +112,7 @@ function checkPeriodIssues(block: TableBlock, records: Records): void {
     const declared = block.periods[slot];
     const request = ownValue(records, sourceId)?.request;
     const actual = isPlainObject(request) ? request.time : undefined;
-    if (
-      !isPlainObject(actual) ||
-      actual.start !== declared.start ||
-      actual.end !== declared.end ||
-      actual.granularity !== declared.granularity
-    ) {
+    if (!matchesDeclaredPeriod(actual, declared)) {
       throw new StructureError('TABLE_SLOT_PERIOD_MISMATCH', `/periods/${slot}`);
     }
   }
@@ -201,18 +210,20 @@ function alignAuxiliarySlotColumns(
   }
 }
 
+function hasValidMultislotBlock(block: TableBlock): boolean {
+  if (block.component !== 'table' || !isPlainObject(block.tableSlots)) {
+    return false;
+  }
+  return Object.keys(block.tableSlots).length > 0 && !('main' in block.tableSlots);
+}
+
 export function buildMultislotTable(
   block: TableBlock,
   sources: Sources,
   records: Records,
   pattern = 'custom',
 ): Component {
-  if (
-    block.component !== 'table' ||
-    !isPlainObject(block.tableSlots) ||
-    Object.keys(block.tableSlots).length === 0 ||
-    'main' in block.tableSlots
-  ) {
+  if (!hasValidMultislotBlock(block)) {
     throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/tableSlots');
   }
   if (block.match !== undefined) {

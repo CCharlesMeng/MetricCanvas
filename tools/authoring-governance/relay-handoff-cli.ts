@@ -37,23 +37,8 @@ function gitSourceInfo(repoRoot: string): { gitCommit: string; dirty: boolean } 
   }
 }
 
-function buildInstallerScript(): string {
-  return `#!/usr/bin/env node
-/**
- * Zero-dependency Relay 3.0.0 pure-JS dual-pack installer & verifier.
- * Usage: node install.mjs --dest <new-directory>
- */
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const BLOCK = 512;
-
-function sha256(buf) {
+function installerArchiveHelperSnippet(): string {
+  return `function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex');
 }
 
@@ -84,7 +69,26 @@ function untarGz(gzBytes, destDir) {
     }
     off += Math.ceil(size / BLOCK) * BLOCK;
   }
+}`;
 }
+
+function buildInstallerScript(): string {
+  return `#!/usr/bin/env node
+/**
+ * Zero-dependency Relay 3.0.0 pure-JS dual-pack installer & verifier.
+ * Usage: node install.mjs --dest <new-directory>
+ */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const BLOCK = 512;
+
+${installerArchiveHelperSnippet()}
 
 const destIdx = process.argv.indexOf('--dest');
 const destArg = destIdx >= 0 ? process.argv[destIdx + 1] : undefined;

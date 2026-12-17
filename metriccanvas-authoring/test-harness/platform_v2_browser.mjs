@@ -19,7 +19,11 @@ const server = createServer((req, res) => {
   } else {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.end(
-      '<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#f5f6f8}#app{margin:auto}</style><div id="app"></div><script src="/runtime.js"></script>',
+      [
+        '<!doctype html><meta charset="utf-8">',
+        '<style>body{margin:0;background:#f5f6f8}#app{margin:auto}</style>',
+        '<div id="app"></div><script src="/runtime.js"></script>',
+      ].join(''),
     );
   }
 });
@@ -103,7 +107,9 @@ try {
       2,
     ),
   );
-  console.log(JSON.stringify({ ok: true, viewports: measurements.map((m) => m.width), errors }));
+  process.stdout.write(
+    `${JSON.stringify({ ok: true, viewports: measurements.map((m) => m.width), errors })}\n`,
+  );
 } finally {
   if (browser) {
     await browser.close();

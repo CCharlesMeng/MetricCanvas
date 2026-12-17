@@ -36,13 +36,14 @@ interface CliArgs {
 function parsePackArg(raw: string): PackTarget {
   const eq = raw.indexOf('=');
   if (eq > 0) {
-    const label = raw.slice(0, eq).trim();
-    const path = resolve(raw.slice(eq + 1).trim());
-    return { label, path };
+    return {
+      label: raw.slice(0, eq).trim(),
+      path: resolve(raw.slice(eq + 1).trim()),
+    };
   }
-  const path = resolve(raw.trim());
-  const label = basename(path).replace(/\.tar\.gz$/, '');
-  return { label, path };
+  const packPath = resolve(raw.trim());
+  const packLabel = basename(packPath).replace(/\.tar\.gz$/, '');
+  return { label: packLabel, path: packPath };
 }
 
 const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => void> = {
@@ -131,9 +132,15 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
   ];
   for (const r of reports) {
     const passed = r.probes.filter((p): boolean => p.passed).length;
-    lines.push(
-      `| \`${r.packLabel}\` | ${r.selfTestSummary} | ${(r.maxCardBytes / 1024).toFixed(1)} | ${r.cardsOver20KB.length} | ${passed}/${r.probes.length} | ${r.totalDurationMs} |`,
-    );
+    const summaryCells = [
+      `\`${r.packLabel}\``,
+      r.selfTestSummary,
+      (r.maxCardBytes / 1024).toFixed(1),
+      String(r.cardsOver20KB.length),
+      `${passed}/${r.probes.length}`,
+      String(r.totalDurationMs),
+    ];
+    lines.push(`| ${summaryCells.join(' | ')} |`);
   }
   for (const r of reports) {
     lines.push('', `### \`${r.packLabel}\` 探针明细`);
@@ -226,7 +233,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err): never => {
+main().catch((err: unknown): never => {
   process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
   process.exit(1);
 });

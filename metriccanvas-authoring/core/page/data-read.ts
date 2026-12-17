@@ -170,17 +170,23 @@ function consumerItems(uses: DataUse[], ids: string[], locations: DataReadLocati
       at: path,
     }));
 }
-function validateFacet(options: DataReadOptions): void {
-  if (!['config', 'bindings', 'fields', 'consumers', 'samples'].includes(options.select)) {
-    throw new TypeError('Unknown scan reading facet');
-  }
+function validateSourceOption(options: DataReadOptions): void {
   if (options.select === 'samples') {
     if (!options.source || !options.fields?.length || options.limit === undefined) {
       throw new TypeError('samples requires explicit --source, --field and --limit');
     }
-  } else if (options.source && options.select !== 'fields') {
+    return;
+  }
+  if (options.source && options.select !== 'fields') {
     throw new TypeError('--source is only accepted by fields or samples');
   }
+}
+
+function validateFacet(options: DataReadOptions): void {
+  if (!['config', 'bindings', 'fields', 'consumers', 'samples'].includes(options.select)) {
+    throw new TypeError('Unknown scan reading facet');
+  }
+  validateSourceOption(options);
   if (options.fields && !['fields', 'bindings', 'samples'].includes(options.select)) {
     throw new TypeError('--field is only accepted by fields, bindings or samples');
   }
