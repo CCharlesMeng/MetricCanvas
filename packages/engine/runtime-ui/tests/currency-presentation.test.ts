@@ -13,14 +13,15 @@ import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { type FixtureBatch, requiredFixture } from '../../runtime/tests/required-fixture';
 
-type CurrencyRow = {
+interface CurrencyRow {
+  [key: string]: string | number;
   project: string;
   'base-cny': number;
   'fee-cny': number;
   'base-usd': number;
   'fee-usd': number;
   scope: string;
-};
+}
 function fixture(): Page {
   const parsed = parsePage(
     JSON.parse(

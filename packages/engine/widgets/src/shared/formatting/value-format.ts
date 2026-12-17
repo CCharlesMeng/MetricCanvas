@@ -18,7 +18,10 @@ import { numericScale } from './numeric-scale';
 export type ValuePolarity = 'positive' | 'negative' | 'neutral';
 type SignedNumberFormat = Extract<ValueFormat, `number${string}-signed`>;
 
-type SignedPresentation = { text: string; polarity: ValuePolarity };
+interface SignedPresentation {
+  text: string;
+  polarity: ValuePolarity;
+}
 
 export const DEFAULT_NULL_TEXT = '—';
 export interface ValueFormatContext {
@@ -31,7 +34,7 @@ export interface ValueFormatContext {
 }
 
 /** 是否呈现真实值；0、false 和恰好等于缺省文案的文本均有效。 */
-export function hasDisplayValue(value: FieldValue | undefined): value is NonNullable<FieldValue> {
+export function hasDisplayValue(value?: FieldValue): value is NonNullable<FieldValue> {
   return value != null && (typeof value !== 'number' || Number.isFinite(value));
 }
 
@@ -40,7 +43,7 @@ export function hasDisplayValue(value: FieldValue | undefined): value is NonNull
  * 百分比值沿用数据服务约定:4.24 表示 4.24%,不在组件侧乘 100。
  */
 export function formatValue(
-  value: FieldValue | undefined,
+  value?: FieldValue,
   format?: ValueFormat,
   missingText = DEFAULT_NULL_TEXT,
   context: ValueFormatContext = {},
@@ -48,29 +51,30 @@ export function formatValue(
   if (!hasDisplayValue(value)) {
     return missingValueText(missingText);
   }
-  if (!format) {
-    if (typeof value !== 'number') {
-      return String(value);
-    }
-    format = 'number';
-  }
-  const activeLocale = currentWidgetLocale(context.locale);
-  if (format === 'text') {
+  if (!format && typeof value !== 'number') {
     return String(value);
   }
-  if (isTimeValueFormat(format)) {
-    return formatTime(value, format, activeLocale);
+  const effectiveFormat: ValueFormat = format ?? 'number';
+  const activeLocale = currentWidgetLocale(context.locale);
+  if (effectiveFormat === 'text') {
+    return String(value);
   }
-  if (isDictionaryValueFormat(format)) {
-    return lookupDisplayDictionary(context.displayDictionaries, format.id, value) ?? String(value);
+  if (isTimeValueFormat(effectiveFormat)) {
+    return formatTime(value, effectiveFormat, activeLocale);
   }
-  if (format === 'period') {
+  if (isDictionaryValueFormat(effectiveFormat)) {
+    return (
+      lookupDisplayDictionary(context.displayDictionaries, effectiveFormat.id, value) ??
+      String(value)
+    );
+  }
+  if (effectiveFormat === 'period') {
     return formatPeriod(String(value), activeLocale);
   }
-  if (format === 'date') {
+  if (effectiveFormat === 'date') {
     return formatDate(value);
   }
-  if (format === 'date-month-day') {
+  if (effectiveFormat === 'date-month-day') {
     const date = formatDate(value);
     return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.slice(5) : date;
   }
@@ -80,7 +84,7 @@ export function formatValue(
     return String(value);
   }
 
-  return formatNumericValue(numeric, format, { ...context, locale: activeLocale });
+  return formatNumericValue(numeric, effectiveFormat, { ...context, locale: activeLocale });
 }
 
 function missingValueText(text: string): string {
@@ -114,9 +118,9 @@ function formatNumericValue(
   if (format === 'yoy-p-signed' || format === 'points-1-signed') {
     return pointValueText(numeric, format, context.locale);
   }
-  const percent = /^percent-([012])(-signed)?$/.exec(format);
+  const percent = /^percent-(?<digits>[012])(?<signed>-signed)?$/.exec(format)?.groups;
   if (percent) {
-    return `${percent[2] && numeric > 0 ? '+' : ''}${formatNumber(numeric, Number(percent[1]))}%`;
+    return `${percent.signed && numeric > 0 ? '+' : ''}${formatNumber(numeric, Number(percent.digits))}%`;
   }
   return formatStandardNumber(numeric, format, context.locale);
 }
@@ -152,7 +156,7 @@ function formatStandardNumber(numeric: number, format: ValueFormatPreset, locale
 }
 
 /** 新增 signed 数值格式按展示精度判断方向；其它格式仍按原始值。 */
-export function valuePolarity(value: FieldValue | undefined, format?: ValueFormat): ValuePolarity {
+export function valuePolarity(value?: FieldValue, format?: ValueFormat): ValuePolarity {
   const numeric = finiteNumber(value);
   if (numeric === undefined || numeric === 0) {
     return 'neutral';
@@ -179,9 +183,7 @@ function yoyPresentation(value: number, unit = 'P'): SignedPresentation {
   };
 }
 
-export function isSignedNumberFormat(
-  format: ValueFormat | undefined,
-): format is SignedNumberFormat {
+export function isSignedNumberFormat(format?: ValueFormat): format is SignedNumberFormat {
   return typeof format === 'string' && format.startsWith('number') && format.endsWith('-signed');
 }
 
@@ -227,7 +229,7 @@ function basicNumberText(
  * 数据值 → 有限数字。空值、布尔、空串、非数值字符串与 NaN/Infinity 一律视为缺失。
  * 展示格式化、表格 rateBar 与图表的数据缺口(折线断开、柱条不画)共用这一份判定。
  */
-export function finiteNumber(value: FieldValue | undefined): number | undefined {
+export function finiteNumber(value?: FieldValue): number | undefined {
   if (value == null) {
     return undefined;
   }
@@ -255,7 +257,7 @@ export function wanUnits(value: number, fractionDigits = 0, grouped = true): str
 
 function formatNumber(
   value: number,
-  fractionDigits: number | undefined = undefined,
+  fractionDigits?: number,
   grouped = false,
 ): string {
   return new Intl.NumberFormat('en-US', {
@@ -272,8 +274,8 @@ function formatNumber(
 function formatDate(value: FieldValue): string {
   if (typeof value === 'string') {
     const trimmed = value.trim();
-    const calendarDate = /^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/.exec(trimmed);
-    return calendarDate?.[1] ?? trimmed;
+    const calendarDate = /^(?<date>\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/.exec(trimmed);
+    return calendarDate?.groups?.date ?? trimmed;
   }
 
   if (typeof value !== 'number') {

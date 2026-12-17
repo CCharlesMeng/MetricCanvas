@@ -9,7 +9,7 @@ import {
 /** Only show current rows once their location and hierarchy are known. */
 export function usableMapProgress(
   props: MapChartProps,
-  progress: ScreenProgress | undefined,
+  progress?: ScreenProgress,
 ): ScreenProgress | undefined {
   if (!props.valueField || !progress?.snapshot.rows.length) {
     return undefined;
@@ -21,10 +21,10 @@ export function usableMapProgress(
       locationFields.push(action.field);
     }
   }
-  return locationFields.some((binding): boolean => pendingLocation(binding, pending)) ? undefined : progress;
+  return locationFields.some((binding): boolean => pendingLocation(pending, binding)) ? undefined : progress;
 }
 
-function pendingLocation(binding: FieldBinding | undefined, pending: ReadonlySet<string>): boolean {
+function pendingLocation(pending: ReadonlySet<string>, binding?: FieldBinding): boolean {
   return (
     binding !== undefined &&
     fieldBindingLeaves(binding).some((leaf): boolean => pending.has(fieldName(leaf)))

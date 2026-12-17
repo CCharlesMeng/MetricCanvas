@@ -29,9 +29,9 @@ function isRowFieldPending(row: Row, field: string, pending: ReadonlySet<string>
 }
 
 function conditionDependsOnPendingRowField(
-  condition: Condition | undefined,
   row: Row,
   pending: ReadonlySet<string>,
+  condition?: Condition,
 ): boolean {
   if (!condition || !pending.size) {
     return false;
@@ -54,6 +54,10 @@ function targetDependsOnPendingRowQuery(
   );
 }
 
+interface OptionalNavigationTarget {
+  target?: NavigationTarget;
+}
+
 /**
  * Applies progressive-row interaction gating to a single table cell action.
  *
@@ -65,7 +69,7 @@ function targetDependsOnPendingRowQuery(
 export function gateTableProgressAction(
   gate: TableActionGate,
   row: Row,
-  target: NavigationTarget | undefined,
+  target: OptionalNavigationTarget['target'],
   progress: TableProgressContext,
   policyNodes: ReadonlyArray<PolicyNode | undefined> = target ? [target] : [],
 ): TableActionGate {
@@ -80,12 +84,12 @@ export function gateTableProgressAction(
     return gate;
   }
   if (
-    policyNodes.some((node): boolean => conditionDependsOnPendingRowField(node?.visibleWhen, row, pending))
+    policyNodes.some((node): boolean => conditionDependsOnPendingRowField(row, pending, node?.visibleWhen))
   ) {
     return { eligible: false, enabled: false };
   }
   if (
-    policyNodes.some((node): boolean => conditionDependsOnPendingRowField(node?.enabledWhen, row, pending))
+    policyNodes.some((node): boolean => conditionDependsOnPendingRowField(row, pending, node?.enabledWhen))
   ) {
     return { eligible: gate.eligible, enabled: false };
   }
@@ -93,6 +97,13 @@ export function gateTableProgressAction(
     return { eligible: gate.eligible, enabled: false };
   }
   return gate;
+}
+
+function hasColumnInteraction(column: TableColumn, columnTarget?: NavigationTarget): boolean {
+  if (columnTarget != null || column.navigateBySource != null) {
+    return true;
+  }
+  return column.selection != null || column.openDetail != null;
 }
 
 /** Applies progressive-row gating for a table cell across column-level and component-level navigation actions. */
@@ -107,7 +118,7 @@ export function gateTableCellProgress(
     return gate;
   }
   const columnTarget = tableColumnNavigation(column, row);
-  if (columnTarget != null || column.navigateBySource != null || column.selection != null || column.openDetail != null) {
+  if (hasColumnInteraction(column, columnTarget)) {
     return gateTableProgressAction(gate, row, columnTarget, progress, [columnTarget]);
   }
   const navActions = (actions ?? []).filter(

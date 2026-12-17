@@ -239,8 +239,11 @@ it.each([10, 500])(
         queries: new Map([['records', query]]),
         controller: new AbortController(),
         gateway: {
-          async fetchData(query): Promise<DataGatewayResult> {
-            const { offset, limit } = requiredFixture(query.pagination, 'query.pagination');
+          async fetchData(requestQuery): Promise<DataGatewayResult> {
+            const { offset, limit } = requiredFixture(
+              requestQuery.pagination,
+              'query.pagination',
+            );
             calls.push({ offset, limit });
             return {
               rows: rows.slice(offset, offset + limit),
@@ -277,7 +280,7 @@ it('preserves an upstream page window and executes only the selected table depen
   const page = parsed.page;
   const component = page.sections
     .flatMap((section): Component[] => section.components)
-    .find((component): boolean => component.id === 'details-high-table') as TableComponent;
+    .find((item): boolean => item.id === 'details-high-table') as TableComponent;
   const queries = new Map<string, EffectiveQuery>();
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type === 'query') {

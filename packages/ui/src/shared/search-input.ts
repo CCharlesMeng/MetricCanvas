@@ -1,8 +1,8 @@
 const SEARCH_DELAY_MS = 300;
 
 interface SearchBinding {
-  update(next: boolean): void;
-  destroy(): void;
+  update: (next: boolean) => void;
+  destroy: () => void;
 }
 
 interface SearchInput {

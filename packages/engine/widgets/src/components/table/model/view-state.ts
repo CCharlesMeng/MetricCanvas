@@ -26,27 +26,33 @@ export interface TableViewState {
 }
 
 /** 声明排序完整进入初始视图;是否可点击排序只影响组件交互,不改变查询语义。 */
-export function initialTableSort(orderBy: readonly TableSortRule[] | undefined): TableSortRule[] {
+export function initialTableSort(orderBy?: readonly TableSortRule[]): TableSortRule[] {
   return (orderBy ?? []).map((rule): { field: string; direction: 'asc' | 'desc' } => ({ ...rule }));
+}
+
+function isValidNumberRange(
+  value: Extract<TableHeaderFilterValue, { mode: 'numberRange' }>,
+): boolean {
+  const from = value.from.trim() ? Number(value.from) : undefined;
+  const to = value.to.trim() ? Number(value.to) : undefined;
+  if (from !== undefined && !Number.isFinite(from)) {
+    return false;
+  }
+  if (to !== undefined && !Number.isFinite(to)) {
+    return false;
+  }
+  return from === undefined || to === undefined || from <= to;
 }
 
 /** select、完整日期范围和清空可立即写入查询;单端日期范围仅用于界面回显。 */
 export function shouldApplyTableHeaderFilter(value: TableHeaderFilterValue | null): boolean {
-  if (value?.mode === 'numberRange') {
-    const from = value.from.trim() ? Number(value.from) : undefined;
-    const to = value.to.trim() ? Number(value.to) : undefined;
-    return (
-      (from === undefined || Number.isFinite(from)) &&
-      (to === undefined || Number.isFinite(to)) &&
-      (from === undefined || to === undefined || from <= to)
-    );
+  if (value === null || value.mode === 'isNull' || value.mode === 'select') {
+    return true;
   }
-  return (
-    value === null ||
-    value.mode === 'isNull' ||
-    value.mode === 'select' ||
-    (value.from.length > 0 && value.to.length > 0)
-  );
+  if (value.mode === 'numberRange') {
+    return isValidNumberRange(value);
+  }
+  return value.from.length > 0 && value.to.length > 0;
 }
 
 /** 单页数据隐藏页码、跳页和上下页；页大小选择器独立保留。 */

@@ -8,7 +8,7 @@ const request = { basemap: 'world', level: 'region-dept', value: '欧洲地区�
 const host = mapGeographyZ.parse({
   world: {
     'region-dept': {
-      '欧洲地区部': {
+      欧洲地区部: {
         point: { lngLat: [21, 52.13] },
         viewport: { center: [20.7129, 60.166], zoom: 3 },
       },
@@ -18,7 +18,7 @@ const host = mapGeographyZ.parse({
 
 describe('组织地理资料', (): void => {
   it('只传显示名不会启用地理适配的 Region 点击路径', (): void => {
-    const displayNames = { 'region-dept': { '欧洲地区部': '欧洲' } };
+    const displayNames = { 'region-dept': { 欧洲地区部: '欧洲' } };
     expect(hasRegionMapRouting({ displayNames })).toBe(false);
     expect(hasRegionMapRouting({ geography: host, displayNames })).toBe(true);
     expect(hasRegionMapRouting({})).toBe(true);
@@ -30,7 +30,7 @@ describe('组织地理资料', (): void => {
       new AbortController().signal,
     );
     const page = mapGeographyZ.parse({
-      world: { 'region-dept': { '欧洲地区部': { viewport: { zoom: 6.4 } } } },
+      world: { 'region-dept': { 欧洲地区部: { viewport: { zoom: 6.4 } } } },
     });
     expect(selectedViewport({ host, page }, request, dynamic)).toEqual({
       center: [20.7129, 60.166],

@@ -14,25 +14,25 @@ export type MetricDefinitionTipState = TipTarget &
   ({ phase: 'loading' | 'error' } | { phase: 'loaded'; definition: MetricDefinition });
 
 export interface MetricDefinitionTips {
-  available(): boolean;
-  expanded(anchor: HTMLButtonElement | undefined): boolean;
-  open(target: TipTarget): void;
-  leave(event: PointerEvent | FocusEvent): void;
-  remove(anchor: HTMLButtonElement): void;
+  available: () => boolean;
+  expanded: (anchor?: HTMLButtonElement) => boolean;
+  open: (target: TipTarget) => void;
+  leave: (event: PointerEvent | FocusEvent) => void;
+  remove: (anchor: HTMLButtonElement) => void;
   panelId: string;
 }
 
 export const METRIC_DEFINITION_TIPS = Symbol('metric-definition-tips');
 
-type MetricDefinitionSession = {
+interface MetricDefinitionSession {
   open: (target: TipTarget, fetch: FetchDefinitions) => void;
   retry: () => Promise<void>;
   close: () => void;
-  setFetch: (fetch: FetchDefinitions | undefined) => void;
-};
+  setFetch: (fetch?: FetchDefinitions) => void;
+}
 
 export function createMetricDefinitionTip(
-  publish: (next: MetricDefinitionTipState | undefined) => void,
+  publish: (next?: MetricDefinitionTipState) => void,
   getLocale?: () => string | undefined,
 ): MetricDefinitionSession {
   const cache = new Map<string, MetricDefinition>();
@@ -41,16 +41,16 @@ export function createMetricDefinitionTip(
   let request: AbortController | undefined;
   let state: MetricDefinitionTipState | undefined;
 
-  function cacheKey(code: string, locale: string | undefined): string {
+  function cacheKey(code: string, locale?: string): string {
     return `${locale ?? ''}\0${code}`;
   }
 
-  function update(next: MetricDefinitionTipState | undefined): void {
+  function update(next?: MetricDefinitionTipState): void {
     state = next;
     publish(next);
   }
 
-  function setFetch(fetch: FetchDefinitions | undefined): void {
+  function setFetch(fetch?: FetchDefinitions): void {
     if (fetchDefinitions === fetch) {
       return;
     }

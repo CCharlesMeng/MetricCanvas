@@ -54,7 +54,7 @@ interface RenderedLineSeries {
   showAllSymbol?: true;
   stack?: string;
   yAxisIndex: number;
-  itemStyle: { color: string | undefined };
+  itemStyle: { color?: string };
   areaStyle?: GradientArea;
   tooltip: { valueFormatter: (value: unknown) => string };
   data: Array<number | null | undefined>;
@@ -70,7 +70,7 @@ function buildLineEntries(
   data: MainDataSlots,
   props: LineChartProps,
   rows: ReturnType<typeof slotRows>,
-  grouped: GroupedChartRows | undefined,
+  grouped?: GroupedChartRows,
 ): { categories: string[]; entries: LineSeriesEntry[]; showLegend: boolean } {
   if (grouped) {
     const template = props.series[0];

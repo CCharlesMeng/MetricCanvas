@@ -10,19 +10,19 @@ export interface RowAlignmentTracks {
   /** 用于归属判定的锚点元素,组件根元素即可。 */
   readonly anchor: HTMLElement;
   /** 返回各对齐轨道当前高度;调用方会先通过 `apply([])` 复原再测量。 */
-  measure(): number[];
+  measure: () => number[];
   /**
    * 把逐轨道最小高度写回组件自身 DOM。
    * `null` 或数组未覆盖的轨道一律复原为自然高度。
    */
-  apply(minHeights: ReadonlyArray<number | null>): void;
+  apply: (minHeights: ReadonlyArray<number | null>) => void;
 }
 
 export interface RowAlignmentHandle {
   /** 轨道数量或内容变化(如明细展开)后调用,触发重新对齐。 */
-  changed(): void;
+  changed: () => void;
   /** 组件卸载时调用;已写入的最小高度会被复原。 */
-  release(): void;
+  release: () => void;
 }
 
 const participants = new Set<RowAlignmentTracks>();

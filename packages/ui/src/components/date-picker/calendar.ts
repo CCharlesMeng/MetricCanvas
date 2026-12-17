@@ -76,8 +76,8 @@ export function calendarDays(view: CalendarView): CalendarCell[][] {
   // Tiny includes the previous week's Sunday when the month begins on Sunday.
   const offset = weekday || 7;
   const viewMonth = `${view.year}-${pad(view.month)}`;
-  return Array.from({ length: 6 }, (_, row): CalendarCell[] =>
-    Array.from({ length: 7 }, (_, col): CalendarCell => {
+  return Array.from({ length: 6 }, (_row, row): CalendarCell[] =>
+    Array.from({ length: 7 }, (_col, col): CalendarCell => {
       const date = localDate(view.year, view.month, (row * 7) + col + 1 - offset);
       const value = calendarValue(date, 'date');
       return {
@@ -89,8 +89,8 @@ export function calendarDays(view: CalendarView): CalendarCell[][] {
   );
 }
 export function calendarMonths(year: number): CalendarCell[][] {
-  return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
-    Array.from({ length: 4 }, (_, col): CalendarCell => {
+  return Array.from({ length: 3 }, (_row, row): CalendarCell[] =>
+    Array.from({ length: 4 }, (_col, col): CalendarCell => {
       const month = (row * 4) + col + 1;
       return {
         value: `${String(year).padStart(4, '0')}-${pad(month)}`,
@@ -217,6 +217,13 @@ function validYearOrQuarter(value: string, precision: 'year' | 'quarter'): boole
   return year >= 1 && year <= 9999;
 }
 
+function isValidGregorianParts(year: number, month: number, day: number): boolean {
+  if (year < 1 || month < 1 || month > 12) {
+    return false;
+  }
+  return day >= 1 && day <= daysInMonth(year, month);
+}
+
 /** Strict neutral Gregorian date validation, independent of Page Metadata. */
 function calendarValueError(
   value: string,
@@ -247,8 +254,7 @@ function calendarValueError(
   const year = Number(match.year);
   const month = Number(match.month);
   const day = precision === 'month' ? 1 : Number(match.day);
-  const days = daysInMonth(year, month);
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > days) {
+  if (!isValidGregorianParts(year, month, day)) {
     return formatUiTemplate(ui.invalidGregorianDate, field);
   }
   return undefined;

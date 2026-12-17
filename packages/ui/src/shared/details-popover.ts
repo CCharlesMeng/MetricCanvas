@@ -1,7 +1,7 @@
 import { observePopover, popoverPosition } from './popover';
 
 /** A details menu stays in its DOM root and escapes ancestor scroll clipping. */
-export function detailsPopover(details: HTMLDetailsElement): { destroy(): void } {
+export function detailsPopover(details: HTMLDetailsElement): { destroy: () => void } {
   const anchor = details.querySelector<HTMLElement>(':scope > summary');
   const panel = anchor?.nextElementSibling;
   const view = details.ownerDocument.defaultView;

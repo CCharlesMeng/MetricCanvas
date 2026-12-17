@@ -40,7 +40,8 @@ it.each([640, 390])('aligns both axis units with their tick text at width %i', (
 
     const bounds = (text: string, occurrence = 0): TickBounds => {
       const item = texts.filter(
-        (item): boolean => (item as unknown as { style: { text: string } }).style.text === text,
+        (candidate): boolean =>
+          (candidate as unknown as { style: { text: string } }).style.text === text,
       )[occurrence];
       expect(item, `rendered text ${text}`).toBeDefined();
       return transformedBounds(item);
@@ -81,7 +82,7 @@ it('renders percentage ticks with suffixes and no separate percent heading', ():
       },
     ],
   });
-  const axis = option.yAxis as { name?: string; axisLabel: { formatter(value: number): string } };
+  const axis = option.yAxis as { name?: string; axisLabel: { formatter: (value: number) => string } };
   expect(axis.name).toBeUndefined();
   expect([0, 10, 20, -10].map(axis.axisLabel.formatter)).toEqual(['0%', '10%', '20%', '-10%']);
 });

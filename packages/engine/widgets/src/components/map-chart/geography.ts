@@ -12,6 +12,7 @@ import {
   mapGeographyEntryZ,
   type Row,
 } from '@metriccanvas/page/internal';
+import { debugWarn } from '../../shared/contexts/debug-warnings';
 import { rowFieldRawValue } from '../../shared/formatting/field-presentation';
 
 export type OrganizationLevel = IocOrganizationLevel;
@@ -48,13 +49,14 @@ export function organizationBinding(
       };
     }
   }
+  return undefined;
 }
 
 function lookup(
-  catalog: MapGeography | undefined,
   map: 'china' | 'world',
   level: OrganizationLevel,
   value: string,
+  catalog?: MapGeography,
 ): Entry | undefined {
   const entries = catalog?.[map]?.[level];
   return entries != null && Object.hasOwn(entries, value) ? entries[value] : undefined;
@@ -75,7 +77,7 @@ function validatedEntry(raw: Entry): Entry | undefined {
     validated.set(raw, result.data);
     return result.data;
   }
-  console.warn(
+  debugWarn(
     'MC 地理资料字段无效',
     result.error.issues.map((issue): string => issue.path.join('.')),
   );
@@ -92,15 +94,21 @@ export function organizationEntries(
   map: 'china' | 'world',
   level: OrganizationLevel,
   value: string,
-): { host: Entry | undefined; page: Entry | undefined } {
-  const raw = lookup(input.host, map, level, value);
-  return { host: raw && validatedEntry(raw), page: lookup(input.page, map, level, value) };
+): { host?: Entry; page?: Entry } {
+  const raw = lookup(map, level, value, input.host);
+  return { host: raw && validatedEntry(raw), page: lookup(map, level, value, input.page) };
+}
+
+interface PlacementInputs {
+  host?: Entry;
+  page?: Entry;
+  alias?: string;
 }
 
 export function resolvePlacement(
-  host: Entry | undefined,
-  page: Entry | undefined,
-  alias: string | undefined,
+  host: PlacementInputs['host'],
+  page: PlacementInputs['page'],
+  alias: PlacementInputs['alias'],
   value: string,
 ): { point: NonNullable<Entry['point']>; features: NonNullable<Entry['features']> } {
   const point = page?.point ?? (alias ? { feature: alias } : host?.point);
@@ -109,8 +117,8 @@ export function resolvePlacement(
 }
 
 function organizationDisplayName(
-  names: Readonly<Record<string, string>> | undefined,
   value: string,
+  names?: Readonly<Record<string, string>>,
 ): string | undefined {
   if (!value) {
     return undefined;
@@ -146,7 +154,7 @@ export function mapRows(
         ? organizationEntries(input, props.map, binding.level, organization)
         : { host: undefined, page: undefined };
     const placement = resolvePlacement(entries.host, entries.page, ownEntry(props.nameMap, name), name);
-    const displayName = organizationDisplayName(organizationNames, organization);
+    const displayName = organizationDisplayName(organization, organizationNames);
     if (displayName) {
       displayNames.set(row, displayName);
     }

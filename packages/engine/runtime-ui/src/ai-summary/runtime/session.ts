@@ -1,3 +1,4 @@
+import { warnRuntimeFallback } from '../../runtime-errors';
 import type { AiSummaryGenerationInput } from './input';
 import { summaryContent } from '../view/content';
 import type { AiSummaryConfig, AiSummarySnapshot } from '../types';
@@ -12,8 +13,8 @@ interface Entry {
 }
 const pageInvalidators = new WeakMap<AiSummaryTaskSession, (pageId: string) => void>();
 export interface AiSummaryTaskSession {
-  watch(input: AiSummaryGenerationInput, listener: Subscriber, retry?: boolean): () => void;
-  dispose(): void;
+  watch: (input: AiSummaryGenerationInput, listener: Subscriber, retry?: boolean) => () => void;
+  dispose: () => void;
 }
 
 /** 应用持有；组件取消订阅只释放观察者，不取消生成或删除结果。 */
@@ -21,10 +22,10 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   const entries = new Map<string, Entry>();
   const queued = new Map<string, Entry>();
   const lastStarted = new Map<string, number>();
-  const throttle = bounded(config.throttleMs, 1000, 0);
-  const concurrency = bounded(config.concurrency, 2, 1);
-  const maxEntries = bounded(config.maxEntries, 100, 1);
-  const ttl = bounded(config.ttlMs, 30 * 60_000, 1);
+  const throttle = bounded(1000, 0, config.throttleMs);
+  const concurrency = bounded(2, 1, config.concurrency);
+  const maxEntries = bounded(100, 1, config.maxEntries);
+  const ttl = bounded(30 * 60_000, 1, config.ttlMs);
   const running = new Set<Entry>();
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -149,7 +150,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     if (cached != null && (!retry || cached.state !== 'complete')) {
       return cached;
     }
-    const snapshot = initialSnapshot(input.initialBody, retry);
+    const snapshot = initialSnapshot(retry, input.initialBody);
     const entry: Entry = {
       input: structuredClone(input),
       state: snapshot.status === 'ready' ? 'complete' : 'queued',
@@ -218,11 +219,11 @@ function notifySummarySubscriber(listener: Subscriber, snapshot: AiSummarySnapsh
   try {
     listener(snapshot);
   } catch (cause) {
-    console.error('AI 总结订阅方回调抛出异常（已隔离）：', cause);
+    warnRuntimeFallback('AI_SUMMARY_SUBSCRIBER', 'AI 总结订阅方回调抛出异常（已隔离）', cause);
   }
 }
 
-function initialSnapshot(body: string | undefined, retry: boolean): AiSummarySnapshot {
+function initialSnapshot(retry: boolean, body?: string): AiSummarySnapshot {
   if (!body || retry) {
     return { status: 'loading' };
   }
@@ -233,15 +234,21 @@ function initialSnapshot(body: string | undefined, retry: boolean): AiSummarySna
   }
 }
 
-function bounded(value: number | undefined, fallback: number, minimum: number): number {
+function bounded(fallback: number, minimum: number, value?: number): number {
   return value !== undefined && Number.isFinite(value)
     ? Math.max(minimum, Math.floor(value))
     : fallback;
 }
 
 const applicationSessions = new WeakMap<AiSummaryConfig, AiSummaryTaskSession>();
+interface OptionalSummaryConfig {
+  config?: AiSummaryConfig;
+}
 /** Authentication termination discards this page's cross-mount results and late work. */
-export function invalidateAiSummaryPage(config: AiSummaryConfig | undefined, pageId: string): void {
+export function invalidateAiSummaryPage(
+  config: OptionalSummaryConfig['config'],
+  pageId: string,
+): void {
   if (!config) {
     return;
   }

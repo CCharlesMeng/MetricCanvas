@@ -45,6 +45,7 @@ function largestVerticalGap(
   bestArea: number,
 ): SafeAreaRect | null {
   const width = right - left;
+  let currentBestArea = bestArea;
   let best: SafeAreaRect | null = null;
   for (let topIndex = 0; topIndex < ys.length - 1; topIndex += 1) {
     for (let bottomIndex = ys.length - 1; bottomIndex > topIndex; bottomIndex -= 1) {
@@ -52,7 +53,7 @@ function largestVerticalGap(
       const bottom = ys[bottomIndex];
       const height = bottom - top;
       const area = width * height;
-      if (height <= 0 || area <= bestArea) {
+      if (height <= 0 || area <= currentBestArea) {
         break;
       }
 
@@ -61,7 +62,7 @@ function largestVerticalGap(
         continue;
       }
 
-      bestArea = area;
+      currentBestArea = area;
       best = { x: left, y: top, width, height };
     }
   }

@@ -11,7 +11,7 @@ import { copyChartOption, type ChartSource } from './chart-option-extension';
 const PLACEHOLDER_VALUES = [0.6, 0.85, 0.7, 0.9, 0.55, 0.75];
 type Axis = XAXisComponentOption | YAXisComponentOption;
 
-function entries<T>(value: T | T[] | undefined): T[] {
+function entries<T>(value?: T | T[]): T[] {
   if (value === undefined) {
     return [];
   }
@@ -30,7 +30,7 @@ function loadingAxis<T extends Axis>(axis: T, count: number): T {
   return axis;
 }
 
-function placeholderValues(count: number, axis: Axis | undefined): number[] {
+function placeholderValues(count: number, axis?: Axis): number[] {
   const min = typeof axis?.min === 'number' && Number.isFinite(axis.min) ? axis.min : 0;
   const max = typeof axis?.max === 'number' && Number.isFinite(axis.max) ? axis.max : min + 1;
   const span = max > min ? max - min : 1;
@@ -97,7 +97,7 @@ export function loadingChartOption(option: EChartsOption): EChartsOption {
     ...(copied.yAxis
       ? { yAxis: entries(copied.yAxis).map((axis): YAXisComponentOption => loadingAxis(axis, count)) }
       : {}),
-    series: entries(copied.series).map((series): SeriesOption => loadingSeries(series, count, copied)),
+    series: entries(copied.series).map((item): SeriesOption => loadingSeries(item, count, copied)),
   };
 }
 

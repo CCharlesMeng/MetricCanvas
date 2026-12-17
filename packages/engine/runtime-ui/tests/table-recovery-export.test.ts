@@ -20,7 +20,7 @@ for (const source of ['opinions', 'recov-rejection-overview']) {
     const component = page.sections
       .flatMap((section): Component[] => section.components)
       .find(
-        (component): boolean => component.type === 'table' && component.data.main === dataMain,
+        (item): boolean => item.type === 'table' && item.data.main === dataMain,
       ) as TableComponent;
     const data = await prepareTableExport({
       page,

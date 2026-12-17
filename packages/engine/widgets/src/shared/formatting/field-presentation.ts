@@ -19,13 +19,21 @@ import {
 } from './value-format';
 import { formatIncludesUnit } from './numeric-presentation';
 
-export function rowFieldRawValue(row: Row | undefined, field: string): FieldValue | undefined {
+interface OptionalFieldInput {
+  row?: Row;
+  value?: FieldValue;
+}
+
+export function rowFieldRawValue(
+  row: OptionalFieldInput['row'],
+  field: string,
+): FieldValue | undefined {
   const value = ownEntry(row, field);
   return value != null ? value : rowCellFallback(row, field)?.raw;
 }
 
 export function formatFieldValue(
-  value: FieldValue | undefined,
+  value: OptionalFieldInput['value'],
   field: ResolvedField,
   unit?: string,
   displayUnit = unit,
@@ -38,8 +46,8 @@ export function formatFieldValue(
 
 function formatFallbackDisplay(
   raw: FieldValue,
-  format: ValueFormat | undefined,
-  displayDictionaries: DisplayDictionaries | undefined,
+  format?: ValueFormat,
+  displayDictionaries?: DisplayDictionaries,
 ): string {
   if (isDictionaryValueFormat(format)) {
     return lookupDisplayDictionary(displayDictionaries, format.id, raw) ?? String(raw);
@@ -49,7 +57,7 @@ function formatFallbackDisplay(
 
 /** 优先读取字段值；若为空且携带标量降级原文（cellFallbacks），则按原文/字典展示而非静默降级为缺失符。 */
 export function formatRowFieldValue(
-  row: Row | undefined,
+  row: OptionalFieldInput['row'],
   field: ResolvedField,
   options?: ValueFormatContext,
 ): string {
@@ -72,8 +80,8 @@ export function resolvedUnit(field: ResolvedField): string | undefined {
 }
 
 export function fieldUnitText(
-  unit: string | undefined,
-  format: ValueFormat | undefined,
+  unit?: string,
+  format?: ValueFormat,
   text?: string,
   locale?: string,
 ): string | undefined {
@@ -87,19 +95,22 @@ export function fieldUnitText(
     : displayUnit;
 }
 
-export function isPercentFormat(format: ValueFormat | undefined): boolean {
+export function isPercentFormat(format?: ValueFormat): boolean {
   return typeof format === 'string' && format.startsWith('percent-');
 }
 
 export function formatChangeValue(
-  value: FieldValue | undefined,
+  value: OptionalFieldInput['value'],
   field: ResolvedField,
   positiveTone = false,
   unit?: string,
 ): string {
   const text = formatFieldValue(value, field, undefined, unit);
   const numeric = finiteNumber(value);
-  if (numeric === undefined || numeric <= 0 || text.startsWith('+') || text.startsWith('>')) {
+  if (numeric === undefined || numeric <= 0) {
+    return text;
+  }
+  if (text.startsWith('+') || text.startsWith('>')) {
     return text;
   }
   const signed =
@@ -108,7 +119,7 @@ export function formatChangeValue(
 }
 
 export function formatRowChangeValue(
-  row: Row | undefined,
+  row: OptionalFieldInput['row'],
   field: ResolvedField,
   positiveTone = false,
   unit?: string,

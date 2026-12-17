@@ -182,6 +182,19 @@ interface DetailExportSlot {
   displayDictionaries?: ReturnType<typeof freezeDisplayDictionaries>;
 }
 
+function isCompleteDetailSnapshot(
+  snapshot?: import('@metriccanvas/page/internal').DataSnapshot,
+): snapshot is Extract<
+  import('@metriccanvas/page/internal').DataSnapshot,
+  { status: 'ready' | 'empty' }
+> {
+  if (!snapshot || (snapshot.status !== 'ready' && snapshot.status !== 'empty')) {
+    return false;
+  }
+  const count = snapshot.status === 'ready' ? snapshot.rows.length : 0;
+  return snapshot.totalCount === undefined || snapshot.totalCount === count;
+}
+
 /** Complete detail snapshots are already bound to the clicked row's query scope. */
 export function detailExportData(
   page: Page,
@@ -195,12 +208,7 @@ export function detailExportData(
   const data = Object.fromEntries(
     Object.entries(component.data).map(([slot, id]): [string, DetailExportSlot] => {
       const snapshot = snapshots.get(id);
-      const count = snapshot?.status === 'ready' ? snapshot.rows.length : 0;
-      if (
-        !snapshot ||
-        (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
-        (snapshot.totalCount !== undefined && snapshot.totalCount !== count)
-      ) {
+      if (!isCompleteDetailSnapshot(snapshot)) {
         throw new ExportViewError('EXPORT_INCOMPLETE_DATA', MISSING_DETAIL_RESULTS);
       }
       const source = page.dataSources[id];

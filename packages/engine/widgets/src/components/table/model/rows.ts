@@ -217,7 +217,9 @@ function computeByMemberMainRow(
     const sumField = tablePinnedSumField(column);
     if (sumField !== undefined) {
       aggregatePinnedSum(activeRows, sumField, main, target);
-    } else if ('ratio' in pinned && pinned.ratio) {
+      continue;
+    }
+    if ('ratio' in pinned && pinned.ratio) {
       const ratio = aggregatePinnedRatio(activeRows, pinned.ratio[0], pinned.ratio[1]);
       const format = resolveField(column.field, data).format;
       if (ratio === null) {
@@ -320,9 +322,9 @@ function projectPinnedRow(
 }
 
 function pinnedBinding(
-  binding: FieldBinding | undefined,
-  inherited: FieldBinding | undefined,
   data: NamedDataSlots,
+  binding?: FieldBinding,
+  inherited?: FieldBinding,
 ): FieldBinding | undefined {
   if (!binding) {
     return undefined;
@@ -367,9 +369,9 @@ export function tableRowColumn(
   };
   return {
     ...column,
-    field: pinnedBinding(pinned?.field, column.field, data) ?? unbound,
-    secondaryField: pinnedBinding(pinned?.secondaryField, column.secondaryField, data),
-    badgeField: pinnedBinding(pinned?.badgeField, column.badgeField, data),
+    field: pinnedBinding(data, pinned?.field, column.field) ?? unbound,
+    secondaryField: pinnedBinding(data, pinned?.secondaryField, column.secondaryField),
+    badgeField: pinnedBinding(data, pinned?.badgeField, column.badgeField),
     ...cleared,
   };
 }
@@ -404,6 +406,16 @@ export function alignedCellLoading(
   return slot.sourceStatus === 'loading';
 }
 
+function isSlotFieldUnavailable(field: string, slot?: NamedDataSlots[string]): boolean {
+  if (!slot) {
+    return false;
+  }
+  if (slot.sourceStatus === 'loading' || slot.sourceStatus === 'error') {
+    return true;
+  }
+  return slot.progress?.pendingFields.includes(field) === true;
+}
+
 export function alignedCellText(
   binding: FieldBinding,
   data: NamedDataSlots,
@@ -432,12 +444,7 @@ export function alignedCellText(
   }
   const value = alignedFieldValue(binding, data, row);
   const slot = ownEntry(data, resolved.data);
-  if (
-    value == null &&
-    (slot?.sourceStatus === 'loading' ||
-      slot?.sourceStatus === 'error' ||
-      slot?.progress?.pendingFields.includes(resolved.field))
-  ) {
+  if (value == null && isSlotFieldUnavailable(resolved.field, slot)) {
     return DEFAULT_NULL_TEXT;
   }
   const enumLabel = tableEnumLabel(value, enumValues);
@@ -479,12 +486,10 @@ export function alignedCellArrow(
   ) {
     return '';
   }
-  if (
-    resolved.format &&
-    value !== undefined &&
-    value !== null &&
-    !compatibleTableFormat(value, resolved.format)
-  ) {
+  if (value == null) {
+    return '';
+  }
+  if (resolved.format && !compatibleTableFormat(value, resolved.format)) {
     return '';
   }
   if (finiteNumber(value) === undefined) {

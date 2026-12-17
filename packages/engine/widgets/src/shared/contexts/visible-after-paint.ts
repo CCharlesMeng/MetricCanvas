@@ -2,7 +2,7 @@
 export function visibleAfterPaint(
   node: HTMLElement,
   notify?: (visible: boolean) => void,
-): { update(next?: (visible: boolean) => void): void; destroy(): void } {
+): { update: (next?: (visible: boolean) => void) => void; destroy: () => void } {
   let callback = notify;
   let visible = false;
   let disposed = false;

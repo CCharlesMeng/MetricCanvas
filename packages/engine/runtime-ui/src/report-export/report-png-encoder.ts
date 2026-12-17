@@ -18,7 +18,7 @@ function chunk(kind: string, bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   const view = new DataView(output.buffer);
   view.setUint32(0, bytes.length);
   output.set(
-    Array.from(kind, (char): number => char.charCodeAt(0)),
+    Array.from(kind, (ch): number => ch.charCodeAt(0)),
     4,
   );
   output.set(bytes, 8);
@@ -30,16 +30,27 @@ function chunk(kind: string, bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return output;
 }
 
+function isValidPngDimensions(width: number, height: number): boolean {
+  const validWidth = Number.isSafeInteger(width) && width >= 1 && width <= PNG_MAX_WIDTH;
+  const validHeight = Number.isSafeInteger(height) && height >= 1 && height <= PNG_MAX_HEIGHT;
+  return validWidth && validHeight && width * height <= PNG_MAX_PIXELS;
+}
+
+function isValidPngStrip(
+  rowCount: number,
+  rows: number,
+  height: number,
+  width: number,
+  byteLength: number,
+): boolean {
+  if (!Number.isInteger(rowCount) || rowCount < 1) {
+    return false;
+  }
+  return rows + rowCount <= height && byteLength === width * rowCount * 4;
+}
+
 export function validatePngSize(width: number, height: number): void {
-  if (
-    !Number.isSafeInteger(width) ||
-    !Number.isSafeInteger(height) ||
-    width < 1 ||
-    height < 1 ||
-    width > PNG_MAX_WIDTH ||
-    height > PNG_MAX_HEIGHT ||
-    width * height > PNG_MAX_PIXELS
-  ) {
+  if (!isValidPngDimensions(width, height)) {
     throw Error('当前报告尺寸超出图片导出支持范围');
   }
 }
@@ -95,14 +106,7 @@ export function createPngEncoder(width: number, height: number, byteLimit = PNG_
       return rows;
     },
     push(rgba: Uint8ClampedArray | Uint8Array, rowCount: number): void {
-      if (
-        finished ||
-        failed ||
-        !Number.isInteger(rowCount) ||
-        rowCount < 1 ||
-        rows + rowCount > height ||
-        rgba.length !== width * rowCount * 4
-      ) {
+      if (finished || failed || !isValidPngStrip(rowCount, rows, height, width, rgba.length)) {
         throw Error('图片像素行数或编码顺序无效');
       }
       // Reuse one bounded strip buffer to avoid per-strip allocations and unroll RGB Sub filtering.

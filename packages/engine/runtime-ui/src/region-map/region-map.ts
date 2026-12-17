@@ -25,13 +25,13 @@ export interface RegionMapViewportRequest {
 export interface RegionMapAdapter {
   geography?: MapGeography;
   displayNames?: RegionMapDisplayNames;
-  resolveViewport?(
+  resolveViewport?: (
     request: RegionMapViewportRequest,
     options: { signal: AbortSignal },
-  ): Promise<MapViewport | undefined>;
+  ) => Promise<MapViewport | undefined>;
 }
 
-export function hasRegionMapRouting(adapter: RegionMapAdapter | undefined): boolean {
+export function hasRegionMapRouting(adapter?: RegionMapAdapter): boolean {
   // A mount that supplies only display names keeps its existing Region selection path.
   return (
     !!adapter &&
@@ -43,15 +43,15 @@ export type { MapViewport };
 
 export const REGION_MAP_CONTEXT = Symbol('region-map');
 export interface RegionMapContext {
-  frozenViewport?(key: string): MapViewport | undefined;
-  overrides(): MapGeography | undefined;
-  capture?(key: string, read: () => MapViewport | undefined): () => void;
-  adapter(): RegionMapAdapter | undefined;
-  selection(): Pick<RegionMapViewportRequest, 'level' | 'value'> | undefined;
+  frozenViewport?: (key: string) => MapViewport | undefined;
+  overrides: () => MapGeography | undefined;
+  capture?: (key: string, read: () => MapViewport | undefined) => () => void;
+  adapter: () => RegionMapAdapter | undefined;
+  selection: () => Pick<RegionMapViewportRequest, 'level' | 'value'> | undefined;
 }
 
 export function regionMapSelection(
-  value: FilterValue | undefined,
+  value?: FilterValue,
 ): Readonly<Pick<RegionMapViewportRequest, 'level' | 'value'>> | undefined {
   if (value?.type !== 'dimension' || value.values.length !== 1) {
     return undefined;
@@ -61,6 +61,7 @@ export function regionMapSelection(
   if (isIocOrganizationLevel(level) && selected && !isIocGlobalRegionValue(selected)) {
     return { level, value: selected } as const;
   }
+  return undefined;
 }
 
 export function regionMapCandidate(
@@ -84,6 +85,12 @@ export function regionMapCandidate(
   return node;
 }
 
+function isValidViewportBounds(longitude: number, latitude: number, zoom: number): boolean {
+  const validLng = Number.isFinite(longitude) && Math.abs(longitude) <= 180;
+  const validLat = Number.isFinite(latitude) && Math.abs(latitude) <= 90;
+  return validLng && validLat && Number.isFinite(zoom) && zoom > 0;
+}
+
 export async function resolveRegionMapViewport(
   adapter: RegionMapAdapter,
   request: RegionMapViewportRequest,
@@ -94,14 +101,7 @@ export async function resolveRegionMapViewport(
     return undefined;
   }
   const [longitude, latitude] = viewport.center;
-  if (
-    !Number.isFinite(longitude) ||
-    Math.abs(longitude) > 180 ||
-    !Number.isFinite(latitude) ||
-    Math.abs(latitude) > 90 ||
-    !Number.isFinite(viewport.zoom) ||
-    viewport.zoom <= 0
-  ) {
+  if (!isValidViewportBounds(longitude, latitude, viewport.zoom)) {
     return undefined;
   }
   return { center: [longitude, latitude], zoom: viewport.zoom };
@@ -117,6 +117,7 @@ export function selectedViewport(
   if (merged.center != null && merged.zoom) {
     return { center: merged.center, zoom: merged.zoom };
   }
+  return undefined;
 }
 
 export function viewportKey(basemap: string, level?: string, value?: string): string {

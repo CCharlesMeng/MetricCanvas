@@ -7,7 +7,7 @@ import { encodeTableWorkbook, encodeWorkbookTables } from '../../src/table/expor
 
 function distinctFormats(bytes: Uint8Array): number {
   const styles = strFromU8(unzipSync(bytes)['xl/styles.xml']);
-  return Number(styles.match(/<numFmts count="(\d+)"/)?.[1] ?? 0);
+  return Number(styles.match(/<numFmts count="(?<count>\d+)"/)?.groups?.count ?? 0);
 }
 
 it('shares formats across distinct amounts and ratios while keeping dashes, blanks and zero separate', async (): Promise<void> => {
@@ -101,14 +101,14 @@ it('bounds the combined format list for all sheets and preserves dates and ratio
     },
   };
   type Sheet = Parameters<typeof encodeWorkbookTables>[0][number];
-  const tables = Array.from({ length: 3 }, (_, sheet): Sheet => ({
+  const tables = Array.from({ length: 3 }, (_sheet, sheet): Sheet => ({
     name: `Sheet ${sheet}`,
     data,
     component: {
       ...component,
       props: {
         columns: [
-          ...Array.from({ length: 90 }, (_, index): { field: string; unit: string } => ({
+          ...Array.from({ length: 90 }, (_col, index): { field: string; unit: string } => ({
             field: 'n',
             unit: `单位${sheet}-${index}`,
           })),

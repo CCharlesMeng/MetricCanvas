@@ -55,7 +55,7 @@ export const CHART_PALETTE = [
 
 /** 柱、线与混合图的数值入口：显式格式优先，缺省最多两位小数。 */
 export function formatChartNumber(
-  value: FieldValue | undefined,
+  value?: FieldValue,
   {
     format,
     missingText,
@@ -84,7 +84,11 @@ export function formatChartNumber(
   );
 }
 
-type AxisFormat = ValueFormat | AxisField | undefined;
+interface AxisFormatHolder {
+  format?: ValueFormat | AxisField;
+  dualAxis?: boolean;
+}
+type AxisFormat = AxisFormatHolder['format'];
 
 type NumericAxis = ReturnType<typeof numericAxisPresentation>;
 type ValueAxis = Omit<NumericAxis, 'axisLabel'> & {
@@ -95,15 +99,15 @@ type ValueAxis = Omit<NumericAxis, 'axisLabel'> & {
   nameTextStyle: { align: 'right'; padding: number[] };
 };
 
-type SecondaryAxis = {
+interface SecondaryAxis {
   nameTextStyle: { align: 'left'; padding: number[] };
   alignTicks: boolean;
   splitLine: { show: boolean };
-};
+}
 
 /** 双轴:第二个及之后的指标走右轴;单轴时只留左轴 */
 export function dualOrSingleAxis(
-  dualAxis: boolean | undefined,
+  dualAxis: AxisFormatHolder['dualAxis'],
   metricCount: number,
   hideAxis = false,
   formats: AxisFormat[] = [],

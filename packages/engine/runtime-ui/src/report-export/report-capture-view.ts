@@ -521,7 +521,9 @@ function collectGradientClipSelectors(rules: CSSRuleList, selectors: Set<string>
       ) {
         selectors.add(styleRule.selectorText);
       }
-    } else if ('cssRules' in rule) {
+      continue;
+    }
+    if ('cssRules' in rule) {
       collectGradientClipSelectors((rule as CSSGroupingRule).cssRules, selectors);
     }
   }
@@ -595,7 +597,8 @@ export async function freezeGradientText(
     .join('\n');
   // Rasterise parents first; descendants they already contain need no second overlay.
   for (const element of gradients.filter(
-    (element): boolean => !gradients.some((parent): boolean => parent !== element && parent.contains(element)),
+    (candidate): boolean =>
+      !gradients.some((parent): boolean => parent !== candidate && parent.contains(candidate)),
   )) {
     await rasterizeGradientOverlay(element, view, pseudoStyles, signal, scale);
   }

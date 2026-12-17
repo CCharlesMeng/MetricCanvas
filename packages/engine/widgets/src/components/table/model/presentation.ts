@@ -15,7 +15,7 @@ const RECOGNIZED: ReadonlySet<string> = new Set(rowKinds);
  * 行类别取值 → 呈现档位。闭集之外的取值(含空值与未声明行类别字段)一律
  * 按明细处理:算子与表格两侧认同一个闭集,不认识的标记不该悄悄改变样式。
  */
-export function tableRowTier(row: AlignedTableRow, rowKindField: string | undefined): TableRowTier {
+export function tableRowTier(row: AlignedTableRow, rowKindField?: string): TableRowTier {
   if (row.kind === 'pinnedTop') {
     return 'total';
   }
@@ -33,7 +33,7 @@ export function tableRowTier(row: AlignedTableRow, rowKindField: string | undefi
  * 不把 rowSpan 预先算进数据里的理由。空值不参与合并:两行都没有取值不能
  * 推出它们属于同一组。
  */
-export function mergeSpans(rows: readonly AlignedTableRow[], field: string | undefined): number[] {
+export function mergeSpans(rows: readonly AlignedTableRow[], field?: string): number[] {
   const spans = rows.map((): number => 1);
   if (field === undefined) {
     return spans;
@@ -53,7 +53,7 @@ export function mergeSpans(rows: readonly AlignedTableRow[], field: string | und
       previous = undefined;
       return;
     }
-    if (anchor >= 0 && sameCell(previous, value)) {
+    if (anchor >= 0 && sameCell(value, previous)) {
       spans[anchor] += 1;
       spans[index] = 0;
       return;
@@ -64,6 +64,6 @@ export function mergeSpans(rows: readonly AlignedTableRow[], field: string | und
   return spans;
 }
 
-function sameCell(left: FieldValue | undefined, right: FieldValue): boolean {
+function sameCell(right: FieldValue, left?: FieldValue): boolean {
   return left === right;
 }
