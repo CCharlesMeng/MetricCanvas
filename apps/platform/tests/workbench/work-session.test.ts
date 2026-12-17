@@ -483,7 +483,7 @@ describe('route recovery and redirect convergence', (): void => {
   });
 
   it('serializes concurrent bind() calls so subscribers observe the rebound URL before bind resolves', async (): Promise<void> => {
-    let releaseSecondWrite: (() => void) | null = null;
+    let releaseSecondWrite: () => void = (): void => {};
     let writes = 0;
     const records = new Map<string, { version: number; value: WorkSessionState }>();
     const port: AuthoringStorage<WorkSessionState> = {
@@ -526,7 +526,7 @@ describe('route recovery and redirect convergence', (): void => {
     expect(session.snapshot().tasks[0]?.url).toBe('/create?task=t-race');
     expect(secondResolved).toBe(false);
 
-    releaseSecondWrite?.();
+    releaseSecondWrite();
     const [firstAddress, secondAddress] = await Promise.all([firstBind, secondBind]);
     expect(firstAddress).toBe('/create?page=window-preview&task=t-race');
     expect(secondAddress).toBe('/create?page=window-preview&task=t-race');
