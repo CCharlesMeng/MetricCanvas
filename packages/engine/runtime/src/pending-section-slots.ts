@@ -127,7 +127,9 @@ function scalarLiterals(tests: readonly FactLeaf[]): ScalarLiteral[] {
   for (const test of tests) {
     if ('value' in test) {
       result.push(test.value);
-    } else if ('values' in test) {
+      continue;
+    }
+    if ('values' in test) {
       result.push(...test.values);
     }
   }
@@ -263,9 +265,9 @@ function sameSlotSequence(
 
 function resolveGapSlots(
   sectionId: string,
-  beforeComponentId: string | undefined,
   candidates: readonly PendingCandidate[],
   context: ConditionContext,
+  beforeComponentId?: string,
 ): PendingSectionSlot[] {
   const keys = collectPendingKeys(candidates, context);
   if (!keys) {
@@ -283,7 +285,9 @@ function resolveGapSlots(
     }
     if (!baseline) {
       baseline = slots;
-    } else if (!sameSlotSequence(baseline, slots)) {
+      continue;
+    }
+    if (!sameSlotSequence(baseline, slots)) {
       return [];
     }
   }
@@ -318,22 +322,20 @@ export function resolvePendingSectionSlots(
   for (const child of section.components) {
     if (eligibleIds.has(child.id)) {
       if (gapCandidates.length > 0) {
-        resolved.push(...resolveGapSlots(section.id, child.id, gapCandidates, context));
+        resolved.push(...resolveGapSlots(section.id, gapCandidates, context, child.id));
         gapCandidates = [];
       }
       continue;
     }
-    if (
-      pendingIds.has(child.id) &&
-      child.layout.layer !== 'backdrop' &&
-      child.visibleWhen &&
-      kleeneStatus(child.visibleWhen, context) !== 'deny'
-    ) {
+    if (!pendingIds.has(child.id) || child.layout.layer === 'backdrop' || !child.visibleWhen) {
+      continue;
+    }
+    if (kleeneStatus(child.visibleWhen, context) !== 'deny') {
       gapCandidates.push({ component: child, condition: child.visibleWhen });
     }
   }
   if (gapCandidates.length > 0) {
-    resolved.push(...resolveGapSlots(section.id, undefined, gapCandidates, context));
+    resolved.push(...resolveGapSlots(section.id, gapCandidates, context));
   }
   return resolved;
 }

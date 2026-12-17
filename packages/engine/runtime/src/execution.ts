@@ -296,6 +296,19 @@ function assertFilterInitialValues(
   }
 }
 
+function expectedExecutionStatus(
+  successes: number,
+  total: number,
+): 'success' | 'error' | 'partial' {
+  if (successes === total) {
+    return 'success';
+  }
+  if (successes === 0) {
+    return 'error';
+  }
+  return 'partial';
+}
+
 function executionSnapshots(
   page: ExecutionPage,
   sourceIds: string[],
@@ -318,12 +331,7 @@ function executionSnapshots(
       fail('数据源结果缺少成功/失败判别');
     }
   }
-  let status: 'success' | 'error' | 'partial' = 'partial';
-  if (successes === sourceIds.length) {
-    status = 'success';
-  } else if (successes === 0) {
-    status = 'error';
-  }
+  const status = expectedExecutionStatus(successes, sourceIds.length);
   if (response.status !== status) {
     fail('执行总状态与逐源状态不一致');
   }

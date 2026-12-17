@@ -571,21 +571,21 @@ describe('filter-state-modules', (): void => {
 
       expect((): Map<string, __m_FilterValue_2> =>
         initializeFilterValues(
-          new Map([['region', { type: 'boolean', value: true }]]),
           declarations,
           byId,
           new Map(),
           {},
+          new Map([['region', { type: 'boolean', value: true }]]),
         ),
       ).toThrow('筛选器 region 初值不符合声明');
 
       expect((): Map<string, __m_FilterValue_2> =>
         initializeFilterValues(
-          new Map([['region', { type: 'dimension', dimension: 'region', values: ['华北'] }]]),
           declarations,
           byId,
           new Map([['region', ['华东', '华南']]]),
           {},
+          new Map([['region', { type: 'dimension', dimension: 'region', values: ['华北'] }]]),
         ),
       ).toThrow('筛选按钮组器 region 初值不在候选项中');
     });

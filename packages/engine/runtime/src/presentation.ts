@@ -95,11 +95,23 @@ export interface Presentation {
   rows: (table: TableComponent, rows: readonly Row[]) => Row[];
 }
 
+function shouldDetachMetricConnection(
+  projected: Component,
+  section: PageSection,
+  index: number,
+  components: ReadonlyMap<string, PresentationGate>,
+): projected is Extract<Component, { type: 'metricCard' }> {
+  if (projected.type !== 'metricCard' || projected.layout.before == null) {
+    return false;
+  }
+  return index > 0 && !components.get(section.components[index - 1].id)?.eligible;
+}
+
 /** Pure presentation projection. Original Page and source graph remain immutable. */
 export function compilePresentation(page: Page): {
   evaluate: (
     input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
-    periodModes?: ConditionContext['periodModes'],
+    periodModes?: NonNullable<ConditionContext['periodModes']>,
   ) => Presentation;
 } {
   return {
@@ -203,12 +215,7 @@ export function compilePresentation(page: Page): {
           }
           eligibleIds.add(child.id);
           // A connection belongs to the original adjacent pair; hiding an endpoint breaks it.
-          if (
-            projected.type === 'metricCard' &&
-            projected.layout.before != null &&
-            index > 0 &&
-            !components.get(section.components[index - 1].id)?.eligible
-          ) {
+          if (shouldDetachMetricConnection(projected, section, index, components)) {
             const { before, ...layout } = projected.layout;
             return [{ ...projected, layout }];
           }

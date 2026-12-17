@@ -21,8 +21,8 @@ import type { TableSession } from './table-session';
 export function initialTableView(
   page: Page,
   id: string,
-  limit: number | undefined,
   views: ReadonlyMap<string, TableQueryView>,
+  limit?: number,
 ): TableQueryView {
   return views.get(id) ?? defaultSourceView(page, id, limit);
 }
@@ -31,9 +31,9 @@ export function initialTableView(
 export function correctInitialTablePageSize(
   id: string,
   source: Page['dataSources'][string],
-  initial: DataSnapshot | undefined,
   compiled: ReturnType<typeof compileSources>,
   sessions: ReadonlyMap<string, TableSession>,
+  initial?: DataSnapshot,
 ): void {
   if (!compiled.automatic.has(id) || source.source.type !== 'query') {
     return;
@@ -83,6 +83,18 @@ export function canSetQueryPageSize(page: Page, id: string, value: number): bool
   return !((type === 'pagedJoin' || type === 'pagedUnion') && value > 1000);
 }
 
+function defaultCompositeOrdering(
+  source?: Page['dataSources'][string],
+): ReadonlyArray<{ field: string; direction: 'asc' | 'desc' }> | undefined {
+  if (source?.source.type === 'pagedUnion') {
+    return source.source.ordering.default;
+  }
+  if (source?.source.type === 'pagedJoin' && !isPagedJoinQuery(source.source)) {
+    return source.source.ordering.default;
+  }
+  return undefined;
+}
+
 /** 校验并归一表格查询排序变更（组合源按 sortableFields 拦截并按需回落默认排序）。 */
 export function resolveQuerySortUpdate(
   page: Page,
@@ -97,12 +109,7 @@ export function resolveQuerySortUpdate(
   if (sortable != null && value.some((rule): boolean => !sortable.includes(rule.field))) {
     return undefined;
   }
-  const resolved =
-    (source?.source.type === 'pagedUnion' ||
-      (source?.source.type === 'pagedJoin' && !isPagedJoinQuery(source.source))) &&
-    !value.length
-      ? source.source.ordering.default
-      : value;
+  const resolved = value.length > 0 ? value : (defaultCompositeOrdering(source) ?? value);
   return resolved.map((rule): { field: string; direction: 'asc' | 'desc' } => ({ ...rule }));
 }
 

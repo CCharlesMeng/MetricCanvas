@@ -99,12 +99,13 @@ function acceptExecutionReceipt(
 ): DataSnapshot | undefined {
   const { execution } = ctx;
   const receipt = execution?.snapshots.get(id);
+  if (protectedSource || ctx.program.preparing(id, ctx.values) || ctx.unsafeReceipts.has(id)) {
+    return undefined;
+  }
+  if (!execution || !receipt) {
+    return undefined;
+  }
   if (
-    protectedSource ||
-    ctx.program.preparing(id, ctx.values) ||
-    ctx.unsafeReceipts.has(id) ||
-    !execution ||
-    !receipt ||
     !sameFilterValues(ctx.values, execution.filters) ||
     execution.sourceKeys.get(id) !== executionSourceKey(source)
   ) {
@@ -179,7 +180,7 @@ export function initializeSessionSnapshots(ctx: OrchestratorSessionContext): voi
       initial = undefined;
     }
     ctx.raw.set(id, initial ?? { status: 'loading' });
-    correctInitialTablePageSize(id, source, initial, ctx.compiled, ctx.tables);
+    correctInitialTablePageSize(id, source, ctx.compiled, ctx.tables, initial);
   }
 }
 
@@ -202,16 +203,21 @@ export function computeScreenSnapshots(ctx: OrchestratorSessionContext): Map<str
   return next;
 }
 
+function isCompletedProgressStatus(
+  preserveError: boolean,
+  status?: DataSnapshot['status'],
+): boolean {
+  if (status === 'ready' || status === 'empty') {
+    return true;
+  }
+  return status === 'error' && !preserveError;
+}
+
 function clearCompletedProgress(ctx: OrchestratorSessionContext, next: PageDataSnapshots): void {
   for (const id of ctx.progress.keys()) {
     const status = next.get(id)?.status;
     const preserveError = ctx.page.dataSources[id]?.source.type === 'pagedJoin';
-    if (
-      isSourceGated(ctx, id) ||
-      status === 'ready' ||
-      status === 'empty' ||
-      (status === 'error' && !preserveError)
-    ) {
+    if (isSourceGated(ctx, id) || isCompletedProgressStatus(preserveError, status)) {
       ctx.progress.delete(id);
     }
   }

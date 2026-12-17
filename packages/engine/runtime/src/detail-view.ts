@@ -116,7 +116,7 @@ function readParamBoundInput(value: unknown, targetType: ScopedFilterDeclaration
 
 function readFilterBoundInput(
   source?: FilterValue,
-  part?: Extract<NavigationBinding, { source: 'filter' }>['part'],
+  part?: NonNullable<Extract<NavigationBinding, { source: 'filter' }>['part']>,
 ): unknown {
   if (source?.type === 'timeRange' && !part) {
     return source;
