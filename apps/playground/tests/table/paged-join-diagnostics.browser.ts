@@ -19,6 +19,17 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
   }, info): Promise<void> => {
     const requests: string[][] = [];
     const logs: Array<Promise<unknown[]>> = [];
+    await page.exposeFunction('__recordPagedJoinWarning', (entry: unknown[]): void => {
+      logs.push(Promise.resolve(entry));
+    });
+    await page.addInitScript((): void => {
+      window.addEventListener('metriccanvas:debug-warning', (event): void => {
+        const detail = (event as CustomEvent<{ message: string; details: unknown[] }>).detail;
+        (
+          window as typeof window & { __recordPagedJoinWarning?: (entry: unknown[]) => void }
+        ).__recordPagedJoinWarning?.([detail.message, ...detail.details]);
+      });
+    });
     page.on('console', (message): void => {
       if (message.type() === 'error' || message.type() === 'warning') {
         logs.push(

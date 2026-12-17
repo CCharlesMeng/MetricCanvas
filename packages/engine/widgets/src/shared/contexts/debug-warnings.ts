@@ -44,7 +44,7 @@ export function debugWarn(message: string, ...details: unknown[]): void {
   }
   if (typeof globalThis.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
     globalThis.dispatchEvent(
-      new CustomEvent<DebugWarningRecord>('metriccanvas:diagnostic', {
+      new CustomEvent<DebugWarningRecord>('metriccanvas:debug-warning', {
         detail: { message, details },
       }),
     );
