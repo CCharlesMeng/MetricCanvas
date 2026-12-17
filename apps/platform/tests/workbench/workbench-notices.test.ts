@@ -167,6 +167,26 @@ describe('workbench-notices product rules', (): void => {
     });
     expect(singleDelivery).toHaveLength(1);
     expect(singleDelivery[0].action).toMatchObject({ label: '刷新核对', kind: 'refresh-window' });
+
+    const mismatch = buildWorkbenchNotices({
+      authoring: baseSnapshot({
+        dirty: true,
+        sync: {
+          pending: 1,
+          protection: 'protected',
+          phase: 'unknown',
+          message: 'PageAssetsError[200:PAGE_ASSETS_RESPONSE_ERROR]: 页面资产返回缺少 page_metadata_id',
+          base: null,
+          lastSaved: null,
+        },
+      }),
+      stableSaveDelivery: 'single',
+      saveNotice: '',
+      saveError: '',
+      editError: '',
+    });
+    expect(mismatch[0].message).toContain('页面资产返回缺少 page_metadata_id');
+    expect(mismatch[0].message).not.toContain('网络中断');
   });
 
   it('maps auth, conflict, unsaved blockers and internal error codes to plain Chinese with actionable buttons', (): void => {

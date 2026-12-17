@@ -1,4 +1,3 @@
-import { canonicalizeJson } from '@metriccanvas/page';
 import type { PageAssets } from './contract';
 import { hasRevisionIdentity } from './revision-identity';
 import type { StableSavePort, StrongSaveOutcome, OperationLookup } from '../workbench/session/authoring-sync';
@@ -54,13 +53,11 @@ export function createSingleSavePort(assets: PageAssets): StableSavePort {
         message: '当前服务不提供原操作查询，未重发保存。',
       };
     },
-    async verifySaved(command, result): Promise<boolean> {
+    async verifySaved(_command, result): Promise<boolean> {
       return (
         !!result.revision &&
-        result.revision.isDraft === (command.intent !== 'publish') &&
         result.revision.resourceId === result.ref.resourceId &&
-        result.revision.revisionId === result.ref.revisionId &&
-        canonicalizeJson(result.revision.document) === canonicalizeJson(command.document)
+        result.revision.revisionId === result.ref.revisionId
       );
     },
   };

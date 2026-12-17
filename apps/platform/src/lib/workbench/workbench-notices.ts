@@ -219,10 +219,23 @@ function actionForError(
   return resolver?.(scene) ?? fallback;
 }
 
-function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
+function unknownSaveReason(rawMessage: string): string {
   const info = classifyPlatformError(rawMessage);
-  const reason =
-    info.kind === 'server-5xx' ? `页面服务返回 ${serverStatusLabel(info)}` : '网络中断或服务响应未确认';
+  if (info.kind === 'server-5xx') {
+    return `页面服务返回 ${serverStatusLabel(info)}`;
+  }
+  if (info.kind === 'network-timeout') {
+    return '网络中断或请求超时';
+  }
+  const detail = meaningfulErrorDetail(info);
+  if (info.kind === 'response-mismatch') {
+    return detail ? `服务响应异常：${detail}` : '服务响应格式不符合预期';
+  }
+  return detail || '网络中断或服务响应未确认';
+}
+
+function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
+  const reason = unknownSaveReason(rawMessage);
   return canLookup
     ? `保存结果未确认（${reason}），为避免重复提交已暂停写入。请先点击「检查保存状态」核实服务器是否已保存成功。`
     : `保存结果未确认（${reason}），当前修改仍保留在页面中。请点击「刷新核对」查看服务器最新内容后再继续。`;

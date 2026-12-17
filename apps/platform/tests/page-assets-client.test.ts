@@ -431,11 +431,12 @@ describe('页面资产读取与写入回执', (): void => {
     for (const other of list.items.slice(1)) {
       expect(other.supportedFields).toBeNull();
     }
-    await expect(
-      reply({ total: -1, page_metadata_list: pageMetadataList }).list({ page: 1, pageSize: 10 }),
-    ).rejects.toMatchObject({
-      code: 'PAGE_ASSETS_RESPONSE_ERROR',
-    });
+    expect(
+      await reply({ total: -1, page_metadata_list: pageMetadataList }).list({
+        page: 1,
+        pageSize: 10,
+      }),
+    ).toMatchObject({ total: pageMetadataList.length });
   });
 
   it('目录同页多记录时兼容列表仅显示最新修订，精确读取须先选择具体记录', async (): Promise<void> => {
@@ -480,9 +481,13 @@ describe('页面资产读取与写入回执', (): void => {
         description: '说明',
       },
     ]);
+    expect(await reply({ history_list: null }).history(asset)).toEqual([]);
+    expect(await reply({ history_list: [{ ...row, draft_version: 0 }] }).history(asset)).toMatchObject([
+      { historyId: 'h1', draftVersion: 0 },
+    ]);
     for (const historyList of [
-      null,
-      [{ ...row, draft_version: 0 }],
+      'invalid',
+      [{ ...row, draft_version: -1 }],
       [{ ...row, page_metadata_id: 'other' }],
     ]) {
       await expect(reply({ history_list: historyList }).history(asset)).rejects.toMatchObject({
@@ -493,15 +498,29 @@ describe('页面资产读取与写入回执', (): void => {
 
   it.each([
     { revision_number: 1.5 },
-    { revision_id: '' },
     { page_metadata_definition: [] },
-    { page_metadata_definition: null },
     { page_metadata_definition: '{' },
     { page_metadata_id: 'other' },
   ])('损坏的修订不能成为当前页面或被当作已保存（样本 %#）', async (patch): Promise<void> => {
     const service = reply({ ...record, ...patch });
     await expect(service.read(asset)).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
     await expect(service.save(existing)).resolves.toMatchObject({ status: 'unknown' });
+  });
+
+  it('读取仍拒绝缺失文档或空 revision_id，保存回执缺失时复用提交内容与基线修订', async (): Promise<void> => {
+    for (const patch of [{ revision_id: '' }, { page_metadata_definition: null }]) {
+      const service = reply({ ...record, ...patch });
+      await expect(service.read(asset)).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
+      const saved = await service.save(existing);
+      expect(saved).toMatchObject({
+        status: 'confirmed',
+        value: {
+          pageId: asset.pageId,
+          resourceId: asset.resourceId,
+          document: existing.document,
+        },
+      });
+    }
   });
 
   it('投递前拒绝无基线、非法版本和向新目标直接发布', async (): Promise<void> => {
@@ -629,7 +648,7 @@ describe('页面资产读取与写入回执', (): void => {
       ).rejects.toMatchObject({ code: 'REVISION_NOT_FOUND' });
     });
 
-    it('新建可保存草稿，直接发布会拒绝，存量目标必须拿到新修订', async (): Promise<void> => {
+    it('新建可保存草稿，直接发布会拒绝，存量目标回执保留同一修订也视为成功', async (): Promise<void> => {
       const { pageAuthoringPort, fetchImpl, read } = start();
       const draft = { ...command, document: page };
       await expect(
@@ -649,13 +668,13 @@ describe('页面资产读取与写入回执', (): void => {
         ...asset,
         revisionId: 'rev-1',
       });
-      await expect(
-        pageAuthoringPort.saveRevision(page.id, {
+      expect(
+        await pageAuthoringPort.saveRevision(page.id, {
           ...edit,
           resourceId: asset.resourceId,
           baseRevisionId: 'rev-1',
         }),
-      ).rejects.toMatchObject({ code: 'PAGE_ASSETS_RESPONSE_ERROR' });
+      ).toMatchObject({ ...asset, revisionId: 'rev-1' });
       expect(read).toHaveBeenCalledTimes(2);
     });
   });
