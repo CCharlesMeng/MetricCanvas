@@ -27,6 +27,13 @@ function record(value: unknown): Record<string, unknown> | undefined {
 
 type QueryParamErrorFn = (path: string, message: string) => void;
 
+function isRequiredDimensionParam(param?: PageParamDeclaration): boolean {
+  if (param?.type !== 'dimension') {
+    return false;
+  }
+  return Boolean(param.required) && Boolean(param.dimName);
+}
+
 interface QueryReferenceValidation {
   declarations: ReadonlyMap<string, PageParamDeclaration>;
   outsideQueryLayer: (p?: PageParamDeclaration) => boolean;
@@ -53,9 +60,11 @@ function checkDimParamRefs(
     if (Object.keys(ref).length !== 1 || typeof ref.param !== 'string') {
       error(path, '维度引用只能声明 param');
     }
-    if (outsideQueryLayer(p)) {
+    const outside = outsideQueryLayer(p);
+    if (outside) {
       error(path, `引用的参数不在 params.query 下:${ref.param}`);
-    } else if (p?.type !== 'dimension' || !p.required || !p.dimName) {
+    }
+    if (!outside && !isRequiredDimensionParam(p)) {
       error(path, '原位维度引用必须使用必需的分组维度参数');
     }
     if (p?.dimName !== dim?.dim_name) {
@@ -102,9 +111,11 @@ function checkTimeParamRef(
   ) {
     error(path, '时间引用不得与查询体起止并存');
   }
-  if (outsideQueryLayer(p)) {
+  const outside = outsideQueryLayer(p);
+  if (outside) {
     error(path, `引用的参数不在 params.query 下:${time.param}`);
-  } else if (p?.type !== 'timeRange' || !p.required) {
+  }
+  if (!outside && (p?.type !== 'timeRange' || !p.required)) {
     error(path, '时间引用必须指向必需的 times 参数');
   }
   if (time.period !== (p?.granularity === 'month' ? 'month' : 'day')) {

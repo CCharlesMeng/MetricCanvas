@@ -956,6 +956,10 @@ describe('layout-strict-zero-usage', (): void => {
   }
 
   /** 文档里每一处 `layout` 对象的键;不认组件类型,只按属性名找。 */
+  function isPlainRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
   function layoutKeysIn(
     value: unknown,
     at = '',
@@ -973,7 +977,7 @@ describe('layout-strict-zero-usage', (): void => {
       ([key, child]): Array<{ path: string; key: string; componentType: unknown }> => {
         const childPath = `${at}/${key}`;
         const own =
-          key === 'layout' && typeof child === 'object' && child !== null && !Array.isArray(child)
+          key === 'layout' && isPlainRecord(child)
             ? Object.keys(child).map(
                 (layoutKey): { path: string; key: string; componentType: unknown } => ({
                   path: childPath,

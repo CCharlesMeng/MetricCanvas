@@ -86,7 +86,10 @@ function iocHeaderFilterRowErrors(
           path: reference,
           message: '筛选行只能引用已由 IOC 页头认领的筛选',
         });
-      } else if (assigned.has(id)) {
+        assigned.add(id);
+        return;
+      }
+      if (assigned.has(id)) {
         errors.push({
           type: 'SCHEMA_ERROR',
           path: reference,

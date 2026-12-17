@@ -77,7 +77,7 @@ function resolveBaseUnitEn(
   return undefined;
 }
 
-export function isEnglishHiddenQuantifier(unit: string | undefined): boolean {
+export function isEnglishHiddenQuantifier(unit?: string): boolean {
   if (!unit) {
     return false;
   }
@@ -87,7 +87,7 @@ export function isEnglishHiddenQuantifier(unit: string | undefined): boolean {
 /**
  * 判断单位是否已由引擎内置组合规则完整覆盖，提取脚本据此决定无需重复写入页面 i18n。
  */
-export function isEngineHandledUnit(unit: string | undefined): boolean {
+export function isEngineHandledUnit(unit?: string): boolean {
   if (!unit) {
     return true;
   }
@@ -113,7 +113,7 @@ export function isEngineHandledUnit(unit: string | undefined): boolean {
  *   （例如 万位 -> 10K、万核 -> 10K cores、亿元 -> 100M CNY）。
  */
 export function localizeDisplayUnit(
-  unit: string | undefined,
+  unit?: string,
   locale?: string,
   pageMessages?: Readonly<Record<string, string>>,
 ): string {

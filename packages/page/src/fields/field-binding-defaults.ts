@@ -21,7 +21,7 @@ interface BindingEntry {
 }
 let bindingSchema: SchemaNode | undefined;
 
-function matchesComponentType(value: ObjectValue | undefined, node: SchemaNode): boolean {
+function matchesComponentType(node: SchemaNode, value?: ObjectValue): boolean {
   const type = node.properties?.type;
   return !type || !Object.hasOwn(type, 'const') || value?.type === type.const;
 }
@@ -60,7 +60,7 @@ function bindingEntries(document: unknown): BindingEntry[] {
       return;
     }
     const record = object(value);
-    if (!matchesComponentType(record, node)) {
+    if (!matchesComponentType(node, record)) {
       return;
     }
     for (const branch of [...(node.anyOf ?? []), ...(node.oneOf ?? []), ...(node.allOf ?? [])]) {

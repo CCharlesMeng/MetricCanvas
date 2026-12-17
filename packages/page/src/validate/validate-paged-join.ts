@@ -153,7 +153,9 @@ function queryParams(query: DqeQueryDefinition): Set<string> {
   function visit(value: unknown): void {
     if (Array.isArray(value)) {
       value.forEach(visit);
-    } else if (value && typeof value === 'object') {
+      return;
+    }
+    if (value && typeof value === 'object') {
       const node = value as Record<string, unknown>;
       if (typeof node.param === 'string') {
         ids.add(node.param);

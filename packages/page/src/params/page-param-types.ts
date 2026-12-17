@@ -128,7 +128,7 @@ export function pageParamDeclarations(
         value:
           p.start === undefined && p.end === undefined
             ? undefined
-            : { start: p.start!, end: p.end! },
+            : { start: p.start ?? '', end: p.end ?? '' },
         path: `/params/query/times/${i}`,
       }),
     ),

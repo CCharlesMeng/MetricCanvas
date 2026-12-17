@@ -6,12 +6,12 @@ import { queryResultDependencies } from './query-dependencies';
 import { flattenPageComponents } from '../components/component-walk';
 
 /** Definition references propagate conditions, never execution prerequisites. */
-export function definitionSourceIds(source: DataSource | undefined): string[] {
+export function definitionSourceIds(source?: DataSource): string[] {
   return source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion'
     ? [...new Set(Object.values<{ source: string }>(source.source.members).map((member): string => member.source))]
     : [];
 }
-export function resultSourceIds(source: DataSource | undefined): string[] {
+export function resultSourceIds(source?: DataSource): string[] {
   return [
     ...new Set([...queryResultDependencies(source), ...computeDependencies(source?.compute ?? [])]),
   ];
@@ -78,7 +78,7 @@ export function affectedSourceIds(
 }
 
 /** Filters consumed directly by a source, including local record-time predicates. */
-export function sourceFilterIds(source: DataSource | undefined): string[] {
+export function sourceFilterIds(source?: DataSource): string[] {
   if (source?.source.type === 'query') {
     return queryFilterIds(source.source.query);
   }

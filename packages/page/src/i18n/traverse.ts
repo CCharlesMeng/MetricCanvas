@@ -163,7 +163,9 @@ function visitAiSummaryProps(
       cb,
       allowHtml: true,
     });
-  } else if (isRecord(props.body)) {
+    return;
+  }
+  if (isRecord(props.body)) {
     emitTextValue(props.body, 'body', {
       overridePath: `${overridePath}.body`,
       jsonPath: `${jsonPath}/body/body`,

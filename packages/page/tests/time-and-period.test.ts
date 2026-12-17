@@ -255,6 +255,73 @@ describe('period-comparison', (): void => {
   });
 });
 
+const FIXED_PERIOD_CASES = [
+  {
+    mode: 'year',
+    value: '2026',
+    period: 'month',
+    from: '2026-01',
+    to: '2026-12',
+    expanded: false,
+  },
+  {
+    mode: 'quarter',
+    value: '2026-Q2',
+    period: 'month',
+    from: '2026-04',
+    to: '2026-06',
+    expanded: false,
+  },
+  {
+    mode: 'quarter',
+    value: '2026-Q3',
+    period: 'quarter',
+    from: '2026-Q3',
+    to: '2026-Q3',
+    expanded: false,
+  },
+  {
+    mode: 'month',
+    value: '2026-10',
+    period: 'quarter',
+    from: '2026-Q4',
+    to: '2026-Q4',
+    expanded: true,
+  },
+  {
+    mode: 'year',
+    value: '2026',
+    period: 'quarter',
+    from: '2026-Q1',
+    to: '2026-Q4',
+    expanded: false,
+  },
+  {
+    mode: 'month',
+    value: '2024-02',
+    period: 'day',
+    from: '2024-02-01',
+    to: '2024-02-29',
+    expanded: false,
+  },
+  {
+    mode: 'month',
+    value: '2026-10',
+    period: 'year',
+    from: '2026',
+    to: '2026',
+    expanded: true,
+  },
+  {
+    mode: 'last12Months',
+    value: undefined,
+    period: 'year',
+    from: '2025',
+    to: '2026',
+    expanded: true,
+  },
+] as const;
+
 describe('period-query', (): void => {
   const now = new Date(2026, 9, 15);
   interface PolicyQuery {
@@ -285,18 +352,9 @@ describe('period-query', (): void => {
     delete query.body.dsl_list[0].filter.time.period;
     return page;
   }
-  it.each([
-    ['year', '2026', 'month', '2026-01', '2026-12', false],
-    ['quarter', '2026-Q2', 'month', '2026-04', '2026-06', false],
-    ['quarter', '2026-Q3', 'quarter', '2026-Q3', '2026-Q3', false],
-    ['month', '2026-10', 'quarter', '2026-Q4', '2026-Q4', true],
-    ['year', '2026', 'quarter', '2026-Q1', '2026-Q4', false],
-    ['month', '2024-02', 'day', '2024-02-01', '2024-02-29', false],
-    ['month', '2026-10', 'year', '2026', '2026', true],
-    ['last12Months', undefined, 'year', '2025', '2026', true],
-  ] as const)(
-    'resolves %s into fixed %s without changing the selection',
-    (mode, value, period, from, to, expanded): void => {
+  it.each(FIXED_PERIOD_CASES)(
+    'resolves $mode into fixed $period without changing the selection',
+    ({ mode, value, period, from, to, expanded }): void => {
       const range = resolvePeriodSelection(
         mode === 'last12Months' ? { mode } : { mode, value },
         now,

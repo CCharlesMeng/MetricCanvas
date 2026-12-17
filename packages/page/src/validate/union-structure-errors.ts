@@ -23,13 +23,16 @@ const SECTION_CONTAINER_PATH_RE = /^\/sections\/\d+\/container$/;
 const FILTER_PATH_RE = /^\/filters\/\d+(?=\/|$)/;
 const PARAMS_ROOT_RE = /^\/params(?=\/|$)/;
 const LEGACY_PARAM_ITEM_RE = /^\/params\/\d+(?=\/|$)/;
-const BY_FILTER_CASE_RE = /^(\/byFilter\/cases\/[^/]+)(?=\/|$)/;
-const COLUMN_CHILD_RE = /^(\/children\/\d+)(?=\/|$)/;
+const BY_FILTER_CASE_RE = /^(?<casePath>\/byFilter\/cases\/[^/]+)(?=\/|$)/;
+const COLUMN_CHILD_RE = /^(?<childPath>\/children\/\d+)(?=\/|$)/;
 
 const COMPONENT_PROPS_PATTERNS = [
-  /^(\/(?:sections|detailViews)\/\d+\/components\/\d+(?:\/props\/tabs\/\d+\/(?:components\/\d+|component))?\/props\/components\/\d+)(\/props\/.+)$/,
-  /^(\/(?:sections|detailViews)\/\d+\/components\/\d+\/props\/tabs\/\d+\/(?:components\/\d+|component))(\/props\/.+)$/,
-  /^(\/(?:sections|detailViews)\/\d+\/components\/\d+)(\/props\/.+)$/,
+  /^(?<componentPath>\/sections\/\d+\/components\/\d+\/props\/tabs\/\d+\/(?:components\/\d+|component)\/props\/components\/\d+)(?<relativePath>\/props\/.+)$/,
+  /^(?<componentPath>\/detailViews\/\d+\/components\/\d+\/props\/tabs\/\d+\/components\/\d+\/props\/components\/\d+)(?<relativePath>\/props\/.+)$/,
+  /^(?<componentPath>\/detailViews\/\d+\/components\/\d+\/props\/tabs\/\d+\/component\/props\/components\/\d+)(?<relativePath>\/props\/.+)$/,
+  /^(?<componentPath>\/(?:sections|detailViews)\/\d+\/components\/\d+\/props\/components\/\d+)(?<relativePath>\/props\/.+)$/,
+  /^(?<componentPath>\/(?:sections|detailViews)\/\d+\/components\/\d+\/props\/tabs\/\d+\/(?:components\/\d+|component))(?<relativePath>\/props\/.+)$/,
+  /^(?<componentPath>\/(?:sections|detailViews)\/\d+\/components\/\d+)(?<relativePath>\/props\/.+)$/,
 ];
 
 let ajv: Ajv | undefined;
@@ -139,7 +142,7 @@ const FIELD_BINDING_REFS = new Set([
 const TABLE_COLUMN_REFS = new Set(['#/definitions/tableColumnNode']);
 const COMPONENT_ACTION_REFS = new Set(['#/definitions/componentAction']);
 const MODE_RULE_REFS = new Set(['#/definitions/colorRule', '#/definitions/arrowRule']);
-const CONDITION_PATH_RE = /^(.+\/(?:visibleWhen|enabledWhen|rowVisibleWhen))(?=\/|$)/;
+const CONDITION_PATH_RE = /^(?<conditionPath>.+\/(?:visibleWhen|enabledWhen|rowVisibleWhen))(?=\/|$)/;
 const conditionBranches = definitions.condition.anyOf as AnySchemaObject[];
 const CONDITION_ALL_OPS = [
   'eq',
@@ -205,9 +208,9 @@ function pointerValue(root: unknown, path: string): unknown {
 }
 
 function scopeErrors(
-  errors: ErrorObject[] | null | undefined,
   value: unknown,
   basePath: string,
+  errors?: ErrorObject[] | null,
 ): ErrorObject[] {
   return (errors ?? []).map((error): ErrorObject => {
     const actual = pointerValue(value, error.instancePath);
@@ -230,7 +233,7 @@ function validateBranch(
   if (validate(value)) {
     return undefined;
   }
-  const scoped = scopeErrors(validate.errors, value, path);
+  const scoped = scopeErrors(value, path, validate.errors);
   return scoped.length > 0 ? scoped : undefined;
 }
 
@@ -483,9 +486,7 @@ function expandBranches(schemas: AnySchemaObject[]): AnySchemaObject[] {
     const resolved = resolve(current);
     const group: unknown = resolved.anyOf ?? resolved.oneOf ?? resolved.allOf;
     if (Array.isArray(group)) {
-      for (const item of group as AnySchemaObject[]) {
-        stack.push(item);
-      }
+      stack.push(...(group as AnySchemaObject[]));
       continue;
     }
     result.push(resolved);
@@ -522,14 +523,14 @@ function findComponentPropsSlice(
     if (!match) {
       continue;
     }
-    const componentPath = match[1];
+    const componentPath = match.groups?.componentPath ?? '';
     const type = jsonRecord(pointerValue(document, componentPath))?.type;
     if (typeof type !== 'string') {
       continue;
     }
     const componentSchema = topComponentSchemas.get(type);
     if (componentSchema) {
-      return { componentPath, componentSchema, relativePath: match[2] };
+      return { componentPath, componentSchema, relativePath: match.groups?.relativePath ?? '' };
     }
   }
   return undefined;
@@ -610,7 +611,7 @@ function hasPathOrChildError(errors: readonly ErrorObject[], prefix: string): bo
 function replaceSubPath(
   errors: ErrorObject[],
   subPath: string,
-  selected: ErrorObject[] | undefined,
+  selected?: ErrorObject[],
 ): ErrorObject[] {
   if (!selected) {
     return errors;
@@ -697,15 +698,19 @@ function narrowOpenDetailSubPath(
       objectTypeError(detailPath, '#/definitions/componentAction/openDetail'),
     );
   }
-  let branch: typeof openDetailViewSchema | typeof openDetailFieldsSchema | undefined;
-  if ('view' in record && !('fields' in record)) {
-    branch = openDetailViewSchema;
-  } else if ('fields' in record) {
-    branch = openDetailFieldsSchema;
-  }
+  const branch = openDetailSchemaBranch(record);
   return branch
     ? replaceSubPath(errors, detailPath, validateBranch(branch, record, detailPath))
     : errors;
+}
+
+function openDetailSchemaBranch(
+  record: Record<string, unknown>,
+): typeof openDetailViewSchema | typeof openDetailFieldsSchema | undefined {
+  if ('view' in record && !('fields' in record)) {
+    return openDetailViewSchema;
+  }
+  return 'fields' in record ? openDetailFieldsSchema : undefined;
 }
 
 function narrowTableColumnChildren(
@@ -718,7 +723,7 @@ function narrowTableColumnChildren(
     const rel = error.instancePath.startsWith(groupPath)
       ? error.instancePath.slice(groupPath.length)
       : '';
-    return rel.match(COLUMN_CHILD_RE)?.[1] ?? '';
+    return rel.match(COLUMN_CHILD_RE)?.groups?.childPath ?? '';
   };
   const affected = new Set(errors.map(relChildPath).filter(Boolean));
   for (const relPath of affected) {
@@ -807,6 +812,20 @@ const COLLAPSIBLE_SCALAR_KEYWORDS = new Set([
   'exclusiveMaximum',
 ]);
 
+function isNonCollapsibleMemberFailure(
+  candidate: ErrorObject,
+  unionError: ErrorObject,
+  branchSchemaPrefix: string,
+): boolean {
+  if (candidate === unionError || candidate.instancePath !== unionError.instancePath) {
+    return false;
+  }
+  return (
+    candidate.schemaPath.startsWith(branchSchemaPrefix) &&
+    !COLLAPSIBLE_SCALAR_KEYWORDS.has(candidate.keyword)
+  );
+}
+
 function isPureScalarUnionFailure(
   unionError: ErrorObject,
   errors: readonly ErrorObject[],
@@ -817,27 +836,27 @@ function isPureScalarUnionFailure(
     if (candidate.instancePath.startsWith(childPathPrefix)) {
       return false;
     }
-    if (
-      candidate !== unionError &&
-      candidate.instancePath === unionError.instancePath &&
-      candidate.schemaPath.startsWith(branchSchemaPrefix) &&
-      !COLLAPSIBLE_SCALAR_KEYWORDS.has(candidate.keyword)
-    ) {
+    if (isNonCollapsibleMemberFailure(candidate, unionError, branchSchemaPrefix)) {
       return false;
     }
   }
   return true;
 }
 
+function isCollapsibleUnionError(error: ErrorObject, errors: readonly ErrorObject[]): boolean {
+  if (
+    (error.keyword !== 'anyOf' && error.keyword !== 'oneOf') ||
+    error.instancePath.length === 0
+  ) {
+    return false;
+  }
+  return hasDiscreteUnionBranch(error.schema) && isPureScalarUnionFailure(error, errors);
+}
+
 function collapseSamePathUnionErrors(errors: ErrorObject[]): ErrorObject[] {
   const collapsedPrefixes = new Map<string, string[]>();
   for (const error of errors) {
-    if (
-      (error.keyword !== 'anyOf' && error.keyword !== 'oneOf') ||
-      error.instancePath.length === 0 ||
-      !hasDiscreteUnionBranch(error.schema) ||
-      !isPureScalarUnionFailure(error, errors)
-    ) {
+    if (!isCollapsibleUnionError(error, errors)) {
       continue;
     }
     const list = collapsedPrefixes.get(error.instancePath) ?? [];
@@ -935,7 +954,7 @@ function narrowByFilterCases(
     const rel = error.instancePath.startsWith(basePath)
       ? error.instancePath.slice(basePath.length)
       : '';
-    return rel.match(BY_FILTER_CASE_RE)?.[1] ?? '';
+    return rel.match(BY_FILTER_CASE_RE)?.groups?.casePath ?? '';
   };
   const affected = new Set(errors.map(relCasePath).filter(Boolean));
   for (const relPath of affected) {
@@ -1063,8 +1082,8 @@ function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject
   const targets = new Set<string>();
   for (const error of errors) {
     const match = error.instancePath.match(CONDITION_PATH_RE);
-    if (match) {
-      targets.add(match[1]);
+    if (match?.groups) {
+      targets.add(match.groups.conditionPath);
     }
   }
   if (targets.size === 0) {
@@ -1084,7 +1103,7 @@ function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject
   return replaceByPathPrefix(
     errors,
     replacements,
-    (error): string => error.instancePath.match(CONDITION_PATH_RE)?.[1] ?? '',
+    (error): string => error.instancePath.match(CONDITION_PATH_RE)?.groups?.conditionPath ?? '',
   );
 }
 

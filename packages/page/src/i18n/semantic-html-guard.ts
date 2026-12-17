@@ -21,9 +21,9 @@ export function looksLikeHtml(value: string): boolean {
  */
 export function extractSemanticDataValues(value: string): string[] {
   const matches: string[] = [];
-  const pattern = /<data>([^<]*)<\/data>/gu;
+  const pattern = /<data>(?<value>[^<]*)<\/data>/gu;
   for (const match of value.matchAll(pattern)) {
-    matches.push(match[1] ?? '');
+    matches.push(match.groups?.value ?? '');
   }
   return matches;
 }
@@ -58,11 +58,11 @@ function validateOpenTag(token: string, stack: string[]): string | undefined {
     return undefined;
   }
   if (attrs) {
-    const attrMatch = /^class="([^"]*)"$/u.exec(attrs);
+    const attrMatch = /^class="(?<classValue>[^"]*)"$/u.exec(attrs);
     if (!attrMatch) {
       return `HTML 标签仅允许受控 class 属性:${token}`;
     }
-    const classIssue = validateClassAttribute(attrMatch[1] ?? '');
+    const classIssue = validateClassAttribute(attrMatch.groups?.classValue ?? '');
     if (classIssue) {
       return classIssue;
     }
@@ -74,11 +74,11 @@ function validateOpenTag(token: string, stack: string[]): string | undefined {
 }
 
 function validateClosingTag(token: string, stack: string[]): string | undefined {
-  const match = /^<\/([a-z][a-z0-9]*)\s*>$/u.exec(token);
-  if (!match) {
+  const match = /^<\/(?<tag>[a-z][a-z0-9]*)\s*>$/u.exec(token);
+  if (!match?.groups) {
     return `HTML 结束标签不合法:${token}`;
   }
-  const tag = match[1];
+  const tag = match.groups.tag;
   if (!ALLOWED_TAGS.has(tag) || tag === 'br') {
     return `HTML 结束标签不受支持:${token}`;
   }

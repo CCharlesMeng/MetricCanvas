@@ -209,6 +209,95 @@ describe('table-presentation', (): void => {
       },
     });
 
+    const unionPinnedDataSources = (): Record<string, unknown> => ({
+      biz: querySource(
+        ['商务审批人'],
+        ['决策次数', '有效次数', '有效占比'],
+        {
+          approver: {
+            type: 'string',
+            role: 'dimension',
+            nullable: false,
+            queryField: '商务审批人',
+          },
+          total: { type: 'number', role: 'measure', queryField: '决策次数' },
+          valid: { type: 'number', role: 'measure', queryField: '有效次数' },
+          rate: { type: 'number', role: 'measure', queryField: '有效占比' },
+        },
+        false,
+      ),
+      contract: querySource(
+        ['合同审批人'],
+        ['合同决策次数', '合同有效次数', '合同有效占比'],
+        {
+          approver: {
+            type: 'string',
+            role: 'dimension',
+            nullable: false,
+            queryField: '合同审批人',
+          },
+          total: { type: 'number', role: 'measure', queryField: '合同决策次数' },
+          valid: { type: 'number', role: 'measure', queryField: '合同有效次数' },
+          rate: { type: 'number', role: 'measure', queryField: '合同有效占比' },
+        },
+        false,
+      ),
+      'biz-sum': querySource([], ['决策次数', '有效次数'], {
+        total: { type: 'number', role: 'measure', queryField: '决策次数' },
+        valid: { type: 'number', role: 'measure', queryField: '有效次数' },
+      }),
+      'contract-sum': querySource([], ['合同决策次数', '合同有效次数'], {
+        total: { type: 'number', role: 'measure', queryField: '合同决策次数' },
+        valid: { type: 'number', role: 'measure', queryField: '合同有效次数' },
+      }),
+      merged: {
+        fields: {
+          'row-id': { type: 'string', role: 'dimension', nullable: false },
+          'source-id': { type: 'string', role: 'dimension', nullable: false },
+          approver: { type: 'string', role: 'dimension' },
+          bizType: { type: 'string', role: 'dimension' },
+          total: { type: 'number', role: 'measure' },
+          valid: { type: 'number', role: 'measure' },
+          rate: { type: 'number', role: 'measure' },
+        },
+        source: {
+          type: 'pagedUnion',
+          rowKey: 'row-id',
+          sourceField: 'source-id',
+          members: {
+            commercial: {
+              source: 'biz',
+              rowKey: 'approver',
+              projection: {
+                approver: { field: 'approver' },
+                bizType: { value: '商务' },
+                total: { field: 'total' },
+                valid: { field: 'valid' },
+                rate: { field: 'rate' },
+              },
+            },
+            contract: {
+              source: 'contract',
+              rowKey: 'approver',
+              projection: {
+                approver: { field: 'approver' },
+                bizType: { value: '合同' },
+                total: { field: 'total' },
+                valid: { field: 'valid' },
+                rate: { field: 'rate' },
+              },
+            },
+          },
+          ordering: {
+            default: [{ field: 'total', direction: 'desc' }],
+            sortableFields: ['total'],
+            nulls: 'last',
+          },
+          pagination: { pageSize: 20 },
+        },
+      },
+    });
+
     const makeUnionPinnedDoc = (
       schemaVersion = '6.144',
       pinnedTop: Record<string, unknown> = {
@@ -219,94 +308,7 @@ describe('table-presentation', (): void => {
     ): RawPageFixture => ({
       schemaVersion,
       id: 'union-pinned-top-test',
-      dataSources: {
-        biz: querySource(
-          ['商务审批人'],
-          ['决策次数', '有效次数', '有效占比'],
-          {
-            approver: {
-              type: 'string',
-              role: 'dimension',
-              nullable: false,
-              queryField: '商务审批人',
-            },
-            total: { type: 'number', role: 'measure', queryField: '决策次数' },
-            valid: { type: 'number', role: 'measure', queryField: '有效次数' },
-            rate: { type: 'number', role: 'measure', queryField: '有效占比' },
-          },
-          false,
-        ),
-        contract: querySource(
-          ['合同审批人'],
-          ['合同决策次数', '合同有效次数', '合同有效占比'],
-          {
-            approver: {
-              type: 'string',
-              role: 'dimension',
-              nullable: false,
-              queryField: '合同审批人',
-            },
-            total: { type: 'number', role: 'measure', queryField: '合同决策次数' },
-            valid: { type: 'number', role: 'measure', queryField: '合同有效次数' },
-            rate: { type: 'number', role: 'measure', queryField: '合同有效占比' },
-          },
-          false,
-        ),
-        'biz-sum': querySource([], ['决策次数', '有效次数'], {
-          total: { type: 'number', role: 'measure', queryField: '决策次数' },
-          valid: { type: 'number', role: 'measure', queryField: '有效次数' },
-        }),
-        'contract-sum': querySource([], ['合同决策次数', '合同有效次数'], {
-          total: { type: 'number', role: 'measure', queryField: '合同决策次数' },
-          valid: { type: 'number', role: 'measure', queryField: '合同有效次数' },
-        }),
-        merged: {
-          fields: {
-            'row-id': { type: 'string', role: 'dimension', nullable: false },
-            'source-id': { type: 'string', role: 'dimension', nullable: false },
-            approver: { type: 'string', role: 'dimension' },
-            bizType: { type: 'string', role: 'dimension' },
-            total: { type: 'number', role: 'measure' },
-            valid: { type: 'number', role: 'measure' },
-            rate: { type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'pagedUnion',
-            rowKey: 'row-id',
-            sourceField: 'source-id',
-            members: {
-              commercial: {
-                source: 'biz',
-                rowKey: 'approver',
-                projection: {
-                  approver: { field: 'approver' },
-                  bizType: { value: '商务' },
-                  total: { field: 'total' },
-                  valid: { field: 'valid' },
-                  rate: { field: 'rate' },
-                },
-              },
-              contract: {
-                source: 'contract',
-                rowKey: 'approver',
-                projection: {
-                  approver: { field: 'approver' },
-                  bizType: { value: '合同' },
-                  total: { field: 'total' },
-                  valid: { field: 'valid' },
-                  rate: { field: 'rate' },
-                },
-              },
-            },
-            ordering: {
-              default: [{ field: 'total', direction: 'desc' }],
-              sortableFields: ['total'],
-              nulls: 'last',
-            },
-            pagination: { pageSize: 20 },
-          },
-        },
-      },
+      dataSources: unionPinnedDataSources(),
       sections: [
         {
           id: 'body',

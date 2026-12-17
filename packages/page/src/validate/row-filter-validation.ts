@@ -97,7 +97,8 @@ function checkRule(
   const fieldDef = 'fields' in dataSource ? dataSource.fields[rule.field] : undefined;
   if (!fieldDef) {
     errors.push(schemaError(`${rulePath}/field`, `rowFilter 引用了未声明字段:${rule.field}`));
-  } else if (fieldDef.type !== 'string' && fieldDef.type !== 'number') {
+  }
+  if (fieldDef && fieldDef.type !== 'string' && fieldDef.type !== 'number') {
     errors.push(
       schemaError(
         `${rulePath}/field`,

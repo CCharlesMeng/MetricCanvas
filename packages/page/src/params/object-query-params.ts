@@ -17,7 +17,7 @@ export function objectParamReferenceErrors(
   query: PageQuery,
   declarations: ReadonlyMap<string, PageParamDeclaration>,
   root: string,
-  outsideLayer: (p: PageParamDeclaration | undefined) => boolean,
+  outsideLayer: (p?: PageParamDeclaration) => boolean,
   layered: boolean,
 ): TypedError[] {
   const errors: TypedError[] = [];
@@ -37,7 +37,7 @@ export function objectParamReferenceErrors(
     if (declaration?.type === 'dimension') {
       errors.push(...dimensionReferenceErrors(field, ref, declaration, fields, path));
     } else {
-      errors.push(...timeReferenceErrors(field, ref, declaration, fields, path));
+      errors.push(...timeReferenceErrors(field, ref, fields, path, declaration));
     }
     if (controlledField(query, String(field.field_name))) {
       errors.push(issue(path, '同一 object 字段不能同时由参数引用和绑定控制'));
@@ -78,9 +78,9 @@ function dimensionReferenceErrors(
 function timeReferenceErrors(
   field: JsonObject,
   ref: JsonObject,
-  declaration: PageParamDeclaration | undefined,
   fields: JsonObject[],
   path: string,
+  declaration?: PageParamDeclaration,
 ): TypedError[] {
   const errors: TypedError[] = [];
   if (declaration?.type !== 'timeRange' || !declaration.required) {
@@ -96,7 +96,7 @@ function timeReferenceErrors(
   if (field.operator !== (ref.part === 'start' ? '>=' : '<=')) {
     errors.push(issue(path, 'object 日期起止引用分别使用 >= 和 <='));
   }
-  errors.push(...referenceWindowErrors(ref, declaration, path));
+  errors.push(...referenceWindowErrors(ref, path, declaration));
   const siblings = fields.filter((other): boolean => other.field_name === field.field_name);
   if (
     siblings.length !== 2 ||
@@ -171,7 +171,7 @@ export function resolveObjectParamReferences(
       field.value_list = [...value];
       continue;
     }
-    const range = referenceRange(value, ref);
+    const range = referenceRange(ref, value);
     const end = ref.part === 'end';
     const boundary = range[end ? 'end' : 'start'];
     if (typeof boundary !== 'string') {
@@ -183,8 +183,8 @@ export function resolveObjectParamReferences(
 
 function referenceWindowErrors(
   ref: JsonObject,
-  declaration: PageParamDeclaration | undefined,
   path: string,
+  declaration?: PageParamDeclaration,
 ): TypedError[] {
   if (ref.window === undefined) {
     return [];
@@ -203,7 +203,7 @@ function referenceWindowErrors(
   }
   return [];
 }
-function referenceRange(value: PageParamValue | undefined, ref: JsonObject): JsonObject {
+function referenceRange(ref: JsonObject, value?: PageParamValue): JsonObject {
   const range = dqeRecord(value);
   if (ref.window === undefined) {
     return range;

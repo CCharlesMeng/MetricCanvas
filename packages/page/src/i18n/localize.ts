@@ -31,8 +31,8 @@ function builtinGlossaryFor(locale: string): Readonly<Record<string, string>> | 
 
 function lookupTranslation(
   entry: LocalizableTextEntry,
-  bundle: PageLocaleBundle | undefined,
-  builtin: Readonly<Record<string, string>> | undefined,
+  bundle?: PageLocaleBundle,
+  builtin?: Readonly<Record<string, string>>,
 ): string | undefined {
   const override = ownEntry(bundle?.overrides, entry.overridePath);
   if (override !== undefined) {
@@ -99,7 +99,7 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
  */
 export function localizeFilterTextUsages(
   usages: readonly FilterTextValueUsage[],
-  page: { i18n?: PageI18n } | undefined,
+  page?: { i18n?: PageI18n },
   locale?: string,
 ): FilterTextValueUsage[] {
   const targetLocale = normalizeLocale(locale);
@@ -260,9 +260,11 @@ function shouldUpgradeVersion(current: unknown): boolean {
   if (typeof current !== 'string') {
     return false;
   }
-  const match = /^(\d+)\.(\d+)$/.exec(current);
+  const match = /^(?<major>\d+)\.(?<minor>\d+)$/.exec(current);
   return Boolean(
-    match && Number(match[1]) === PAGE_SCHEMA_MAJOR && Number(match[2]) < CURRENT_MINOR,
+    match?.groups &&
+      Number(match.groups.major) === PAGE_SCHEMA_MAJOR &&
+      Number(match.groups.minor) < CURRENT_MINOR,
   );
 }
 
@@ -365,9 +367,9 @@ function mergeMessages(
 }
 
 function pruneOverrides(
-  existingOverrides: Readonly<Record<string, string>> | undefined,
   overridePaths: ReadonlySet<string>,
   prune: boolean,
+  existingOverrides?: Readonly<Record<string, string>>,
 ): { nextOverrides: Record<string, string>; pruned: number } {
   const nextOverrides: Record<string, string> = {};
   let pruned = 0;
@@ -404,9 +406,9 @@ export function formatPageI18n(
   };
   const msgResult = mergeMessages(sources, existingBundle.messages ?? {}, mergedGlossary, options);
   const ovrResult = pruneOverrides(
-    existingBundle.overrides,
     overridePaths,
     options.prune !== false,
+    existingBundle.overrides,
   );
 
   const nextBundle: PageLocaleBundle = {

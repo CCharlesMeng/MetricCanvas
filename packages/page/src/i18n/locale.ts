@@ -18,7 +18,7 @@ const LOCALE_ALIASES: Readonly<Record<string, string>> = {
  * 归一化语种编码：兼容宿主常见下划线写法（zh_CN / en_US）与大小写差异，
  * 省略或非法输入安全回退默认语种 zh-CN。
  */
-export function normalizeLocale(value: string | undefined | null): string {
+export function normalizeLocale(value?: string | null): string {
   if (typeof value !== 'string') {
     return DEFAULT_LOCALE;
   }
@@ -56,8 +56,8 @@ export function isChineseLocale(locale?: string | null): boolean {
  * 在页面/词典的语种映射中解析最匹配的语种键：先精确命中，再按语言前缀命中。
  */
 export function resolveLocaleBundle<T>(
-  bundles: Readonly<Record<string, T>> | undefined,
-  locale: string | undefined,
+  bundles?: Readonly<Record<string, T>>,
+  locale?: string,
 ): T | undefined {
   if (!bundles) {
     return undefined;

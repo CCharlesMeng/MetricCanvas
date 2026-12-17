@@ -30,9 +30,8 @@ import {
 } from '../src';
 import { parseRuntimePage } from '../src/internal';
 
-describe('version', (): void => {
-  // 固定能力引入版本表，避免用高分支三元表达式维护同一份期望。
-  const introducedAt: Record<string, number> = {
+// 固定能力引入版本表，避免用高分支三元表达式维护同一份期望。
+const VERSION_INTRODUCED_AT: Record<string, number> = {
     'data-source-row-filter': 151,
     'table-default-sort-order': 150,
     'chart-series-field': 149,
@@ -259,9 +258,12 @@ describe('version', (): void => {
     'page-i18n': 143,
     'metric-card-filter-table': 144,
     'table-pinned-top-linked': 144,
-    'data-source-distinct': 152,
-    'object-period-range-binding': 152,
-  };
+  'data-source-distinct': 152,
+  'object-period-range-binding': 152,
+};
+
+describe('version', (): void => {
+  const introducedAt = VERSION_INTRODUCED_AT;
   describe('5.x 的兼容读取与 6.x 版本边界', (): void => {
     it('当前主版本全部原有能力从 0 起算', (): void => {
       expect(PAGE_SCHEMA_MAJOR).toBe(6);

@@ -80,8 +80,8 @@ export function columnScopeErrors(page: Page): TypedError[] {
     if (table.type !== 'table') {
       return;
     }
-    const detail = /^\/detailViews\/(\d+)\//.exec(path);
-    const view = detail && page.detailViews?.[Number(detail[1])];
+    const detail = /^\/detailViews\/(?<index>\d+)\//.exec(path);
+    const view = detail?.groups && page.detailViews?.[Number(detail.groups.index)];
     const scope = view ? `detail:${view.id}` : undefined;
     check(table.props.columns, `${path}/props/columns`, scope);
     if (table.props.rowExpansion) {

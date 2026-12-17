@@ -6,8 +6,8 @@ import { mainColumnField, tableColumnLeaves } from './columns';
 /** Enum labels never imply unrestricted selection. Compare typed raw sets. */
 export function normalizeTableSelectValues(
   column: TableColumn,
-  values: readonly (string | number)[],
-): readonly (string | number)[] {
+  values: ReadonlyArray<string | number>,
+): ReadonlyArray<string | number> {
   if (
     column.filterable?.mode !== 'select' ||
     column.filterable.allBehavior !== 'unrestricted' ||
@@ -50,20 +50,33 @@ export function normalizeTableSelectView(
   });
   return { ...view, predicates };
 }
+function isValidSelectValueType(value: string | number, type?: string): boolean {
+  return type === 'number' || type === 'money'
+    ? typeof value === 'number' && Number.isFinite(value)
+    : typeof value === 'string';
+}
+
+function isInvalidSelectValue(
+  column: TableColumn,
+  values: ReadonlyArray<string | number>,
+  value: string | number,
+  index: number,
+  type?: string,
+): boolean {
+  if (!isValidSelectValueType(value, type) || values.indexOf(value) !== index) {
+    return true;
+  }
+  return Boolean(
+    column.enumValues && !column.enumValues.some((option): boolean => option.value === value),
+  );
+}
+
 export function selectValueErrors(
   column: TableColumn,
-  values: readonly (string | number)[],
+  values: ReadonlyArray<string | number>,
   type?: string,
 ): number[] {
-  return values.flatMap((value, index): number[] => {
-    const matches =
-      type === 'number' || type === 'money'
-        ? typeof value === 'number' && Number.isFinite(value)
-        : typeof value === 'string';
-    return !matches ||
-      values.indexOf(value) !== index ||
-      (column.enumValues && !column.enumValues.some((option): boolean => option.value === value))
-      ? [index]
-      : [];
-  });
+  return values.flatMap((value, index): number[] =>
+    isInvalidSelectValue(column, values, value, index, type) ? [index] : [],
+  );
 }

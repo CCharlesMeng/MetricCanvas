@@ -37,6 +37,16 @@ export interface ComponentValidationContext {
   errors: TypedError[];
 }
 
+function isUnsupportedDictionaryField(
+  resolvedBinding: ReturnType<typeof staticFieldBinding>,
+  field: FieldDefinition,
+): boolean {
+  if (typeof resolvedBinding === 'string' || !isDictionaryValueFormat(resolvedBinding.format)) {
+    return false;
+  }
+  return field.type !== 'string' && field.type !== 'number';
+}
+
 export function resolveBinding(
   page: Page,
   component: Component,
@@ -64,12 +74,7 @@ export function resolveBinding(
   ) {
     return { error: '金额格式与静态货币不匹配' };
   }
-  if (
-    typeof resolvedBinding !== 'string' &&
-    isDictionaryValueFormat(resolvedBinding.format) &&
-    field.type !== 'string' &&
-    field.type !== 'number'
-  ) {
+  if (isUnsupportedDictionaryField(resolvedBinding, field)) {
     return { error: '展示字典格式只支持 string 或 number 字段' };
   }
   return { field, fieldName };
@@ -113,7 +118,7 @@ export function checkBinding(
   }
   checkBindingRole(ctx.errors, resolved, path, expectedRole, allowedDetailType);
   if (typeof resolvedBinding !== 'string' && resolvedBinding.match !== undefined) {
-    checkBindingMatch(ctx, resolvedBinding.data, resolvedBinding.match, `${path}/match`);
+    checkBindingMatch(ctx, resolvedBinding.match, `${path}/match`, resolvedBinding.data);
   }
 }
 
@@ -124,18 +129,18 @@ function checkBindingRole(
   expectedRole?: FieldDefinition['role'],
   allowedDetailType?: FieldDefinition['type'],
 ): void {
-  if (expectedRole !== undefined && resolved.field.role !== expectedRole) {
-    errors.push(
-      schemaError(
-        path,
-        `字段 ${resolved.fieldName} 的 role 为 ${resolved.field.role}，此处要求 ${expectedRole}`,
-      ),
-    );
-  } else if (
-    expectedRole === undefined &&
-    resolved.field.role === 'detail' &&
-    resolved.field.type !== allowedDetailType
-  ) {
+  if (expectedRole !== undefined) {
+    if (resolved.field.role !== expectedRole) {
+      errors.push(
+        schemaError(
+          path,
+          `字段 ${resolved.fieldName} 的 role 为 ${resolved.field.role}，此处要求 ${expectedRole}`,
+        ),
+      );
+    }
+    return;
+  }
+  if (resolved.field.role === 'detail' && resolved.field.type !== allowedDetailType) {
     errors.push(
       schemaError(
         path,
@@ -149,9 +154,9 @@ function checkBindingRole(
 
 function checkBindingMatch(
   ctx: ComponentValidationContext,
-  data: string | undefined,
   match: { field: string; equals: unknown },
   matchPath: string,
+  data?: string,
 ): void {
   const matched = resolveBinding(ctx.page, ctx.component, { data, field: match.field });
   if ('error' in matched) {
@@ -214,11 +219,11 @@ export function detailTitleErrors(
 }
 
 export function actionErrors(
-  actions: ComponentAction[] | undefined,
   componentPath: string,
   page: Page,
   component: Component,
   check: BindingCheck,
+  actions?: ComponentAction[],
 ): TypedError[] {
   if (!actions) {
     return [];
@@ -265,7 +270,8 @@ function checkWriteFilterAction(
   const target = (page.filters ?? []).find((filter): boolean => filter.id === action.writeFilter);
   if (!target) {
     errors.push(schemaError(`${path}/writeFilter`, `回写了未声明的筛选器:${action.writeFilter}`));
-  } else if (target.type !== 'dimension') {
+  }
+  if (target && target.type !== 'dimension') {
     errors.push(
       schemaError(`${path}/writeFilter`, `回写目标必须是 dimension 筛选器:${action.writeFilter}`),
     );
@@ -320,12 +326,16 @@ function checkDetailViewBindings(
   for (const binding of Object.values(detail.bindings ?? {})) {
     if (binding.source === 'row') {
       check(binding.field, `${path}/openDetail/bindings`);
-    } else if (
+      continue;
+    }
+    if (
       binding.source === 'param' &&
       !page.params?.some((param): boolean => param.id === binding.id)
     ) {
       errors.push(schemaError(path, '详情绑定页面参数不存在'));
-    } else if (
+      continue;
+    }
+    if (
       binding.source === 'filter' &&
       !page.filters?.some((filter): boolean => filter.id === binding.id)
     ) {

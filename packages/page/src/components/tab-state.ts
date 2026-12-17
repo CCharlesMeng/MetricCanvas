@@ -79,7 +79,9 @@ export function activePageComponents(page: Page, selections: TabSelections = {})
     if (component.type === 'tabContainer') {
       const tab = activeTab(component, selections);
       tabChildren(tab).forEach(visit);
-    } else if (component.type === 'compositeCard') {
+      return;
+    }
+    if (component.type === 'compositeCard') {
       component.props.components.forEach(visit);
     }
   }

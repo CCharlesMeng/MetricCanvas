@@ -90,6 +90,13 @@ interface ExpansionScope {
   errors: TypedError[];
 }
 
+function expansionSourceRows(source?: DataSource): readonly Record<string, unknown>[] | undefined {
+  if (source?.source.type === 'inline') {
+    return source.source.rows;
+  }
+  return source?.source.type === 'query' ? source.source.initial?.rows : undefined;
+}
+
 function checkParent(
   { page, table, fields, path, errors }: ExpansionScope,
   componentPath: string,
@@ -111,12 +118,7 @@ function checkParent(
     errors.push(error(path, '子表格导出范围待确认，暂不启用该父表导出'));
   }
   const source = page.dataSources[table.data.main];
-  let rows: readonly Record<string, unknown>[] | undefined;
-  if (source?.source.type === 'inline') {
-    rows = source.source.rows;
-  } else if (source?.source.type === 'query') {
-    rows = source.source.initial?.rows;
-  }
+  const rows = expansionSourceRows(source);
   if (rows && rowKey) {
     const keys = rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
     if (

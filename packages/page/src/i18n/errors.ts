@@ -98,16 +98,16 @@ const ENGINE_ERROR_PATTERNS_EN: ReadonlyArray<{
   format: (match: RegExpExecArray) => string;
 }> = [
   {
-    pattern: /^日期不得晚于\s+(.+)$/,
-    format: (m): string => `Date must not be later than ${m[1]}`,
+    pattern: /^日期不得晚于\s+(?<value>.+)$/,
+    format: (m): string => `Date must not be later than ${m.groups?.value ?? ''}`,
   },
   {
-    pattern: /^月份不得晚于\s+(.+)$/,
-    format: (m): string => `Month must not be later than ${m[1]}`,
+    pattern: /^月份不得晚于\s+(?<value>.+)$/,
+    format: (m): string => `Month must not be later than ${m.groups?.value ?? ''}`,
   },
   {
-    pattern: /^期间不得晚于\s+(.+)$/,
-    format: (m): string => `Period must not be later than ${m[1]}`,
+    pattern: /^期间不得晚于\s+(?<value>.+)$/,
+    format: (m): string => `Period must not be later than ${m.groups?.value ?? ''}`,
   },
   {
     pattern: /^期间事实等待输入$/,
@@ -118,21 +118,23 @@ const ENGINE_ERROR_PATTERNS_EN: ReadonlyArray<{
     format: (): string => 'Period facts unavailable',
   },
   {
-    pattern: /^页面需要协议版本\s+(.+?)，当前引擎支持\s+(.+?)。请使用支持该页面协议版本的引擎。$/,
+    pattern:
+      /^页面需要协议版本\s+(?<required>.+?)，当前引擎支持\s+(?<supported>.+?)。请使用支持该页面协议版本的引擎。$/,
     format: (m): string =>
-      `Page requires schema version ${m[1]}, but this engine supports ${m[2]}. Please upgrade the engine.`,
+      `Page requires schema version ${m.groups?.required ?? ''}, but this engine supports ${m.groups?.supported ?? ''}. Please upgrade the engine.`,
   },
   {
-    pattern: /^(.+?)\s+页面必须提供数据网关。$/,
-    format: (m): string => `${m[1]} page requires a dataGateway.`,
+    pattern: /^(?<pageType>.+?)\s+页面必须提供数据网关。$/,
+    format: (m): string => `${m.groups?.pageType ?? ''} page requires a dataGateway.`,
   },
   {
-    pattern: /^导出准备超过\s+(\d+)\s+分钟$/,
-    format: (m): string => `Export preparation timed out after ${m[1]} minutes`,
+    pattern: /^导出准备超过\s+(?<minutes>\d+)\s+分钟$/,
+    format: (m): string => `Export preparation timed out after ${m.groups?.minutes ?? ''} minutes`,
   },
   {
-    pattern: /^父子导出准备超过\s+(\d+)\s+分钟$/,
-    format: (m): string => `Hierarchy export preparation timed out after ${m[1]} minutes`,
+    pattern: /^父子导出准备超过\s+(?<minutes>\d+)\s+分钟$/,
+    format: (m): string =>
+      `Hierarchy export preparation timed out after ${m.groups?.minutes ?? ''} minutes`,
   },
   {
     pattern: /^报告生成超过60秒未取得进展$/,
@@ -155,16 +157,16 @@ const ENGINE_ERROR_PATTERNS_EN: ReadonlyArray<{
     format: (): string => 'PNG file exceeds the 128 MiB export limit',
   },
   {
-    pattern: /^目标未声明URL输入：(.+)$/,
-    format: (m): string => `Target does not declare URL input: ${m[1]}`,
+    pattern: /^目标未声明URL输入：(?<target>.+)$/,
+    format: (m): string => `Target does not declare URL input: ${m.groups?.target ?? ''}`,
   },
   {
-    pattern: /^显式映射缺少必需值：(.+)$/,
-    format: (m): string => `Missing required mapped value: ${m[1]}`,
+    pattern: /^显式映射缺少必需值：(?<target>.+)$/,
+    format: (m): string => `Missing required mapped value: ${m.groups?.target ?? ''}`,
   },
   {
-    pattern: /^目标参数缺失或类型不匹配：(.+)$/,
-    format: (m): string => `Target parameters missing or invalid: ${m[1]}`,
+    pattern: /^目标参数缺失或类型不匹配：(?<target>.+)$/,
+    format: (m): string => `Target parameters missing or invalid: ${m.groups?.target ?? ''}`,
   },
 ];
 

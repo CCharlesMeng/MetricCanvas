@@ -130,18 +130,20 @@ export function visitBinding(
   });
 }
 
+function actionList(actions: unknown): unknown[] {
+  if (Array.isArray(actions)) {
+    return actions;
+  }
+  return isRecord(actions) ? [actions] : [];
+}
+
 export function visitActions(
   actions: unknown,
   overridePath: string,
   jsonPath: string,
   cb: LocalizableVisitCallbacks,
 ): void {
-  let list: unknown[] = [];
-  if (Array.isArray(actions)) {
-    list = actions;
-  } else if (isRecord(actions)) {
-    list = [actions];
-  }
+  const list = actionList(actions);
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
     if (!isRecord(item) || !isRecord(item.openDetail)) {
@@ -268,6 +270,13 @@ export function visitIocHeaderProps(
   }
 }
 
+function tableColumnKey(col: Record<string, unknown>, index: number): string {
+  if (typeof col.id === 'string') {
+    return col.id;
+  }
+  return typeof col.field === 'string' ? col.field : String(index);
+}
+
 export function visitTableColumns(
   columns: unknown,
   overridePath: string,
@@ -281,12 +290,7 @@ export function visitTableColumns(
     if (!isRecord(col)) {
       return;
     }
-    let cid = String(i);
-    if (typeof col.id === 'string') {
-      cid = col.id;
-    } else if (typeof col.field === 'string') {
-      cid = col.field;
-    }
+    const cid = tableColumnKey(col, i);
     const colOvr = `${overridePath}.column:${cid}`;
     const colJson = `${jsonPath}/${i}`;
     emitTextValue(col, 'title', {

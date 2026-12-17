@@ -23,7 +23,7 @@ export function hasHeaderDefaults(columns: readonly TableColumnNode[]): boolean 
 export function headerDefaultValues(
   column: TableColumn,
   page?: Page,
-): readonly (string | number)[] {
+): ReadonlyArray<string | number> {
   if (column.filterable?.mode !== 'select') {
     return [];
   }

@@ -84,13 +84,20 @@ function validateMergedFilterDependencies(
   }
 }
 
+function hasDynamicOrHierarchyConfig(filter: DimensionFilterDeclaration): boolean {
+  if (filter.dependsOn || filter.candidateContext) {
+    return true;
+  }
+  return Boolean(filter.hierarchy || filter.treeSelection);
+}
+
 function validateDimensionOptionsAndDefaults(
   filter: DimensionFilterDeclaration,
   path: string,
   error: ErrorReporter,
 ): void {
   if (filter.options) {
-    if (filter.dependsOn || filter.candidateContext || filter.hierarchy || filter.treeSelection) {
+    if (hasDynamicOrHierarchyConfig(filter)) {
       error(`${path}/options`, '封闭枚举不能同时声明动态候选或层级');
     }
     if (

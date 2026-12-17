@@ -75,11 +75,11 @@ type Props = Node & {
   parts?: Identified[];
 };
 type EditablePage = Record<string, Identified[] | undefined>;
-type TargetItem = {
+interface TargetItem {
   target: PresentationTarget;
   label: string;
   enabled: boolean;
-};
+}
 function only<T extends Node>(nodes: T[]): T | undefined {
   return nodes.length === 1 ? nodes[0] : undefined;
 }
@@ -114,6 +114,8 @@ function entryTarget(component: Node, target: PresentationTarget): Node | undefi
       });
       return only(matches)?.[target.slot];
     }
+    default:
+      return undefined;
   }
 }
 function childTarget(component: Node, target: PresentationTarget): Node | undefined {

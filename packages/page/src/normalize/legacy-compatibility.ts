@@ -108,17 +108,19 @@ function adaptCarryFilters(
   }
 }
 
+function adaptRowField(binding: unknown): string | undefined {
+  if (typeof binding === 'string') {
+    return binding;
+  }
+  return isRecord(binding) && typeof binding.field === 'string' ? binding.field : undefined;
+}
+
 function adaptRowBindings(bindings: unknown, query: Record<string, unknown>): void {
   if (!isRecord(bindings)) {
     return;
   }
   for (const [key, binding] of Object.entries(bindings)) {
-    let field: string | undefined;
-    if (typeof binding === 'string') {
-      field = binding;
-    } else if (isRecord(binding) && typeof binding.field === 'string') {
-      field = binding.field;
-    }
+    const field = adaptRowField(binding);
     if (field) {
       query[key] = { source: 'row', field };
     }

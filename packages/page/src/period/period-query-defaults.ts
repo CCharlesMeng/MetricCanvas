@@ -8,7 +8,9 @@ import { ordinaryQuery, queryLeaves } from '../query/query-selection';
 import type { FilterDeclaration } from '../filters/filter';
 import type { DqeFilterBinding, DqeQueryDefinition } from '../query';
 
-type PeriodContext = { filters?: readonly FilterDeclaration[] };
+interface PeriodContext {
+  filters?: readonly FilterDeclaration[];
+}
 
 function ordinaryTimeBinding(binding: DqeFilterBinding): boolean {
   return (

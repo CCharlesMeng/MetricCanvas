@@ -2,11 +2,11 @@ import { escapePointer, unescapePointer } from '../json-pointer';
 import { fieldSlot, type FieldBinding } from '../fields/field';
 import type { TableColumn, TableColumnNode } from '../page-types';
 import { walkDocumentComponents } from '../components/component-walk';
-type ColumnShape = {
+interface ColumnShape {
   kind?: unknown;
   children?: unknown;
   visibleWhen?: unknown;
-};
+}
 /** Only protocol column positions are visited; never query bodies or source rows. */
 export function visitTableColumns<T extends ColumnShape>(
   nodes: readonly T[],
@@ -37,7 +37,7 @@ export function tableColumnLeaves(nodes: readonly TableColumnNode[]): TableColum
   );
 }
 /** Search is defined on main, even when another data slot uses the same field name. */
-export function mainColumnField(binding: FieldBinding | undefined): string | undefined {
+export function mainColumnField(binding?: FieldBinding): string | undefined {
   if (typeof binding === 'string') {
     return binding;
   }

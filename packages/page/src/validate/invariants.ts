@@ -38,7 +38,7 @@ import {
 export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): TypedError[] {
   const errors: TypedError[] = [];
   const filters = page.filters ?? [];
-  const { filterIds, filtersById } = collectFilterIndex(filters, evaluation, errors);
+  const { filterIds, filtersById } = collectFilterIndex(filters, errors, evaluation);
 
   errors.push(
     ...filterDependsOnErrors(filters),
@@ -75,8 +75,8 @@ export function invariantErrors(page: Page, evaluation?: TemporalEvaluation): Ty
 
 function collectFilterIndex(
   filters: FilterDeclaration[],
-  evaluation: TemporalEvaluation | undefined,
   errors: TypedError[],
+  evaluation?: TemporalEvaluation,
 ): { filterIds: Set<string>; filtersById: Map<string, FilterDeclaration> } {
   const filterIds = new Set<string>();
   const filtersById = new Map<string, FilterDeclaration>();
@@ -101,7 +101,9 @@ function checkDataSources(
     errors.push(...computeErrors(dataSource, path));
     if (isInlineDataSource(dataSource)) {
       errors.push(...inlineRowErrors(dataSource, path));
-    } else if (isQueryDataSource(dataSource)) {
+      continue;
+    }
+    if (isQueryDataSource(dataSource)) {
       errors.push(...queryContractErrors(dataSource, path, filtersById));
     }
   }

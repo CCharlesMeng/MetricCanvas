@@ -69,7 +69,7 @@ function semantics(field: FieldDefinition): string {
     'unit' in field ? field.unit : null,
   ]);
 }
-function isNumericMeasure(field: FieldDefinition | undefined): field is FieldDefinition {
+function isNumericMeasure(field?: FieldDefinition): field is FieldDefinition {
   return field?.role === 'measure' && (field.type === 'number' || field.type === 'money');
 }
 function pinnedSumErrors(

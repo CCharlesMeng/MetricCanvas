@@ -1,10 +1,10 @@
 import { visitTableColumns } from './columns';
-export type ColumnTarget = {
+export interface ColumnTarget {
   kind: 'tableColumn';
   id: string;
   indices: number[];
   expanded?: boolean;
-};
+}
 type Node = Record<string, unknown> & { children?: Node[] };
 interface ColumnProps {
   columns?: Node[];

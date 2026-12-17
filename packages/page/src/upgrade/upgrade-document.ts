@@ -11,13 +11,13 @@ import { upgradeTableCandidateSearch } from '../table/candidate-search';
 import { canonicalizeJson } from '../canonical-json';
 import { migrationError, object, type JsonObject, type MigrationChange } from './upgrade-types';
 
-export type MigrationReport = {
+export interface MigrationReport {
   fromVersion?: string;
   toVersion: string;
   changes: MigrationChange[];
   warnings: string[];
   errors: TypedError[];
-};
+}
 export type PageUpgrade = MigrationReport &
   ({ ok: true; changed: boolean; document: PageDocument } | { ok: false });
 function sourceVersionErrors(document: unknown, target: string): TypedError[] {

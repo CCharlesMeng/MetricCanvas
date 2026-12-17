@@ -12,13 +12,12 @@ import type {
 } from '../condition-types';
 
 export type { DataPeriodFact, DisplayInputsSnapshot, DisplayInputsSource };
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 function hasValidSnapshotMeta(snapshot: DisplayInputsSnapshot): boolean {
-  if (
-    typeof snapshot.permissionRevision !== 'string' ||
-    !snapshot.permissionRevision.trim() ||
-    typeof snapshot.timeZone !== 'string' ||
-    !snapshot.timeZone.trim()
-  ) {
+  if (!isNonEmptyString(snapshot.permissionRevision) || !isNonEmptyString(snapshot.timeZone)) {
     return false;
   }
   try {
@@ -64,17 +63,19 @@ function hasValidMissingRanges(fact: Extract<DataPeriodFact, { status: 'ready' }
   );
 }
 
+function isValidFactTimestamp(stamp: unknown): boolean {
+  if (typeof stamp !== 'string' || !/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(stamp)) {
+    return false;
+  }
+  return !validateTimePointValue(stamp.slice(0, 10), 'date') && Number.isFinite(Date.parse(stamp));
+}
+
 function hasValidFactTimestamps(fact: Extract<DataPeriodFact, { status: 'ready' }>): boolean {
   for (const stamp of [fact.refreshedAt, fact.generatedAt]) {
     if (stamp === undefined) {
       continue;
     }
-    if (
-      typeof stamp !== 'string' ||
-      !/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(stamp) ||
-      validateTimePointValue(stamp.slice(0, 10), 'date') ||
-      !Number.isFinite(Date.parse(stamp))
-    ) {
+    if (!isValidFactTimestamp(stamp)) {
       return false;
     }
   }
@@ -128,6 +129,24 @@ function extractBoundaryEndpoint(edge: 'from' | 'to', value?: TimeSelectionValue
   return typeof bound === 'string' ? bound : undefined;
 }
 
+function hasBlockedMissingRange(
+  availability: NonNullable<
+    Extract<FilterDeclaration, { type: 'timePoint' | 'timeRange' }>['availability']
+  >,
+  fact: Extract<DataPeriodFact, { status: 'ready' }>,
+  from?: string,
+  to?: string,
+): boolean {
+  if (!availability.blockMissing || !from || !to) {
+    return false;
+  }
+  return (fact.missingRanges ?? []).some(
+    (range): boolean =>
+      calendarEndpoint(from) <= calendarEndpoint(range.to, true) &&
+      calendarEndpoint(to, true) >= calendarEndpoint(range.from),
+  );
+}
+
 function availabilityFactIssue(
   declaration: Extract<FilterDeclaration, { type: 'timePoint' | 'timeRange' }>,
   from?: string,
@@ -150,16 +169,7 @@ function availabilityFactIssue(
   if (to && calendarEndpoint(to, true) > calendarEndpoint(maximum, true)) {
     return '期间超过可信数据上限';
   }
-  if (
-    availability.blockMissing &&
-    from &&
-    to &&
-    (fact.missingRanges ?? []).some(
-      (range): boolean =>
-        calendarEndpoint(from) <= calendarEndpoint(range.to, true) &&
-        calendarEndpoint(to, true) >= calendarEndpoint(range.from),
-    )
-  ) {
+  if (hasBlockedMissingRange(availability, fact, from, to)) {
     return '所选期间包含显式禁选缺数区间';
   }
   return undefined;

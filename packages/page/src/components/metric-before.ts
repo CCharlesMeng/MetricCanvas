@@ -62,14 +62,14 @@ function validateMetricBeforeEntry(
   const before = object(layout.before);
   const fail = (message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path: `${path}/layout/before`, message });
-  const match = /^\/sections\/(\d+)\/components\/(\d+)$/.exec(path);
-  if (component.type !== 'metricCard' || !match) {
+  const match = /^\/sections\/(?<section>\d+)\/components\/(?<component>\d+)$/.exec(path);
+  if (component.type !== 'metricCard' || !match?.groups) {
     fail('before 仅支持内容分区顶层指标卡');
     return;
   }
-  const section = object(sections[Number(match[1])]);
+  const section = object(sections[Number(match.groups.section)]);
   const components = Array.isArray(section.components) ? section.components.map(object) : [];
-  const index = Number(match[2]);
+  const index = Number(match.groups.component);
   validateSectionBeforeContext(page, section, components, index, fail);
   if (typeof before.text === 'string' && !before.text.trim()) {
     fail('before.text 必须是非空连接文字');

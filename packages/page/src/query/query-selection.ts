@@ -7,7 +7,10 @@ export interface QuerySelectorValue {
   mode?: string;
   values?: readonly string[];
 }
-type Selection = { filterId: string; cases: Record<string, DqeQueryCase> };
+interface Selection {
+  filterId: string;
+  cases: Record<string, DqeQueryCase>;
+}
 type OrdinaryQuery = DqeQueryDefinition & { body: NonNullable<DqeQueryDefinition['body']> };
 
 export function querySelection(

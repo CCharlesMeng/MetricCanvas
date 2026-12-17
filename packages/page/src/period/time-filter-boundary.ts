@@ -84,6 +84,16 @@ export function timeFilterBoundaryError(
   return futureRangeError(declaration, value, now, evaluation);
 }
 
+function periodLimitForSelection(mode: 'year' | 'quarter' | 'month', month: string): string {
+  if (mode === 'year') {
+    return month.slice(0, 4);
+  }
+  if (mode === 'quarter') {
+    return `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
+  }
+  return month;
+}
+
 function futureRangeError(
   declaration: Extract<FilterDeclaration, { type: 'timeRange' }>,
   value: Extract<TimeFilterValue, { type: 'timeRange' }>,
@@ -102,13 +112,10 @@ function futureRangeError(
     if (selected.mode === 'last12Months') {
       return undefined;
     }
-    const month = currentTimeValue('month', now, evaluation);
-    let periodLimit = month;
-    if (selected.mode === 'year') {
-      periodLimit = month.slice(0, 4);
-    } else if (selected.mode === 'quarter') {
-      periodLimit = `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
-    }
+    const periodLimit = periodLimitForSelection(
+      selected.mode,
+      currentTimeValue('month', now, evaluation),
+    );
     return selected.value > periodLimit ? `期间不得晚于 ${periodLimit}` : undefined;
   }
   const maximum = currentTimeValue(declaration.precision ?? 'date', now, evaluation);

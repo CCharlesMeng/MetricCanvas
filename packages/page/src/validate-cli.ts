@@ -38,9 +38,16 @@ function toPosixPath(filePath: string): string {
   return sep === '/' ? filePath : filePath.split(sep).join('/');
 }
 
+function isOutsideCwd(rel: string): boolean {
+  if (rel === '' || rel === '..') {
+    return true;
+  }
+  return rel.startsWith(`..${sep}`) || isAbsolute(rel);
+}
+
 function formatDisplayPath(absolutePath: string, cwd: string): string {
   const rel = relative(cwd, absolutePath);
-  if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+  if (isOutsideCwd(rel)) {
     return toPosixPath(absolutePath);
   }
   return toPosixPath(rel);
@@ -248,11 +255,11 @@ function writeTextReport(
 }
 
 function defaultStdout(line: string): void {
-  console.log(line);
+  process.stdout.write(`${line}\n`);
 }
 
 function defaultStderr(line: string): void {
-  console.error(line);
+  process.stderr.write(`${line}\n`);
 }
 
 function formatCause(cause: unknown): string {

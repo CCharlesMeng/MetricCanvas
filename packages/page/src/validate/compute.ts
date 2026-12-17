@@ -102,6 +102,58 @@ function hasIncompatibleSumField(field?: FieldDefinition, target?: FieldDefiniti
   return field.type !== target.type || fieldUnit(field) !== fieldUnit(target);
 }
 
+function isIncompatibleSelectField(
+  field?: FieldDefinition,
+  target?: FieldDefinition,
+): boolean {
+  if (!field || !target) {
+    return false;
+  }
+  if (field.role === 'detail' || field.type !== target.type) {
+    return true;
+  }
+  return field.role !== target.role || fieldUnit(field) !== fieldUnit(target);
+}
+
+function isIncompatibleCagrEndpoints(
+  beginning?: FieldDefinition,
+  ending?: FieldDefinition,
+): boolean {
+  if (!beginning || !ending) {
+    return false;
+  }
+  return beginning.type !== ending.type || fieldUnit(beginning) !== fieldUnit(ending);
+}
+
+function isIncompatiblePivotColumn(
+  hasPerColumnValueField: boolean,
+  input?: FieldDefinition,
+  target?: FieldDefinition,
+): boolean {
+  if (!hasPerColumnValueField || !input || !target) {
+    return false;
+  }
+  if (input.type !== target.type || !['number', 'money'].includes(input.type)) {
+    return true;
+  }
+  if (fieldUnit(input) !== fieldUnit(target) || fieldCurrency(input) !== fieldCurrency(target)) {
+    return true;
+  }
+  return target.nullable === false;
+}
+
+function computeTargetRows(
+  dataSource: DataSource,
+  sourcePath: string,
+): { rows: readonly Record<string, unknown>[]; path: string } | undefined {
+  if (dataSource.source.type === 'inline') {
+    return { rows: dataSource.source.rows, path: `${sourcePath}/source/rows` };
+  }
+  return dataSource.source.initial
+    ? { rows: dataSource.source.initial.rows, path: `${sourcePath}/source/initial/rows` }
+    : undefined;
+}
+
 const computeOperatorValidators: {
   [Op in ComputeOperator['op']]: ComputeOperatorValidator<Op>;
 } = {
@@ -152,14 +204,7 @@ const computeOperatorValidators: {
     checkOutput(ctx, operator.output, `${path}/output`, first?.role ?? 'measure');
     for (const fieldId of Object.values(operator.cases)) {
       const field = checkDeclared(ctx, fieldId, `${path}/cases`);
-      if (
-        field &&
-        target &&
-        (field.role === 'detail' ||
-          field.type !== target.type ||
-          field.role !== target.role ||
-          fieldUnit(field) !== fieldUnit(target))
-      ) {
+      if (isIncompatibleSelectField(field, target)) {
         ctx.errors.push(schemaError(path, '模式候选字段与产出必须为相同类型、角色和单位的标量'));
       }
     }
@@ -196,11 +241,7 @@ const computeOperatorValidators: {
     }
     const beginning = ctx.fields[operator.beginning];
     const ending = ctx.fields[operator.ending];
-    if (
-      beginning &&
-      ending &&
-      (beginning.type !== ending.type || fieldUnit(beginning) !== fieldUnit(ending))
-    ) {
+    if (isIncompatibleCagrEndpoints(beginning, ending)) {
       ctx.errors.push(schemaError(path, 'CAGR 的期初与期末字段必须保持相同类型和单位'));
     }
     if (
@@ -277,16 +318,7 @@ function checkPivotColumn(
   const valueField = column.valueField ?? defaultValueField;
   const input = checkDeclared(ctx, valueField, `${columnPath}/valueField`, 'measure');
   const target = ctx.fields[column.output];
-  if (
-    hasPerColumnValueField &&
-    input &&
-    target &&
-    (input.type !== target.type ||
-      !['number', 'money'].includes(input.type) ||
-      fieldUnit(input) !== fieldUnit(target) ||
-      fieldCurrency(input) !== fieldCurrency(target) ||
-      target.nullable === false)
-  ) {
+  if (isIncompatiblePivotColumn(hasPerColumnValueField, input, target)) {
     ctx.errors.push(
       schemaError(columnPath, '透视产出与输入必须保持数值类型、单位、币种并允许为空'),
     );
@@ -353,12 +385,7 @@ function checkComputeOutputsAbsentInRows(
   produced: ReadonlySet<string>,
   errors: TypedError[],
 ): void {
-  let rows: { rows: readonly Record<string, unknown>[]; path: string } | undefined;
-  if (dataSource.source.type === 'inline') {
-    rows = { rows: dataSource.source.rows, path: `${sourcePath}/source/rows` };
-  } else if (dataSource.source.initial) {
-    rows = { rows: dataSource.source.initial.rows, path: `${sourcePath}/source/initial/rows` };
-  }
+  const rows = computeTargetRows(dataSource, sourcePath);
   if (!rows) {
     return;
   }

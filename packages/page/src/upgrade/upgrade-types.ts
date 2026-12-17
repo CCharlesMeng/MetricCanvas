@@ -1,6 +1,10 @@
 import type { TypedError } from '../errors';
 
-export type MigrationChange = { rule: string; path: string; message: string };
+export interface MigrationChange {
+  rule: string;
+  path: string;
+  message: string;
+}
 export type JsonObject = Record<string, unknown>;
 
 export function object(value: unknown): JsonObject | undefined {

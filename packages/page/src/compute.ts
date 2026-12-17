@@ -187,6 +187,33 @@ export function isFoldingOperator(
   return operator.op === 'groupSubtotal' || operator.op === 'grandTotal';
 }
 
+function operatorOutputFields(operator: ComputeOperator): readonly string[] {
+  switch (operator.op) {
+    case 'unionKeys':
+      return operator.keys;
+    case 'selectField':
+    case 'sumFields':
+    case 'cagr':
+    case 'ratio':
+    case 'delta':
+      return [operator.output];
+    case 'groupSubtotal':
+    case 'grandTotal':
+      return [operator.rowKind.field];
+    case 'joinAggregate':
+      return operator.values.map((value): string => value.output);
+    case 'pivot':
+      return operator.columns.map((column): string => column.output);
+    case 'distinct':
+    case 'timeFill':
+      return [];
+    default: {
+      const exhaustive: never = operator;
+      throw new Error(`未处理的计算算子: ${String(exhaustive)}`);
+    }
+  }
+}
+
 /**
  * 算子产出的页面字段 id(去重)。它们必须就地声明在同一份结果字段契约里,
  * 也因此不得出现在 inline 数据行或内嵌初始行中——那些行是算子的输入。
@@ -195,33 +222,8 @@ export function isFoldingOperator(
 export function computeOutputFields(operators: readonly ComputeOperator[]): string[] {
   const outputs = new Set<string>();
   for (const operator of operators) {
-    switch (operator.op) {
-      case 'unionKeys':
-        for (const key of operator.keys) {
-          outputs.add(key);
-        }
-        break;
-      case 'selectField':
-      case 'sumFields':
-      case 'cagr':
-      case 'ratio':
-      case 'delta':
-        outputs.add(operator.output);
-        break;
-      case 'groupSubtotal':
-      case 'grandTotal':
-        outputs.add(operator.rowKind.field);
-        break;
-      case 'joinAggregate':
-        for (const value of operator.values) {
-          outputs.add(value.output);
-        }
-        break;
-      case 'pivot':
-        for (const column of operator.columns) {
-          outputs.add(column.output);
-        }
-        break;
+    for (const field of operatorOutputFields(operator)) {
+      outputs.add(field);
     }
   }
   return [...outputs];

@@ -272,16 +272,18 @@ function validateOptionTree(value: unknown, at: string, errors: TypedError[]): v
   }
 }
 
+function chartSeriesCount(type: ExtensibleChartType, props: Record<string, unknown>): number {
+  if (type === 'pieChart') {
+    return 1;
+  }
+  return Array.isArray(props.series) ? props.series.length : 0;
+}
+
 function chartSeriesAxesPolicy(
   type: ExtensibleChartType,
   props: Record<string, unknown>,
 ): { seriesCount: number; horizontal: boolean; valueAxes: number } {
-  let seriesCount = 0;
-  if (type === 'pieChart') {
-    seriesCount = 1;
-  } else if (Array.isArray(props.series)) {
-    seriesCount = props.series.length;
-  }
+  const seriesCount = chartSeriesCount(type, props);
   const mixed =
     type === 'barChart' &&
     Array.isArray(props.series) &&

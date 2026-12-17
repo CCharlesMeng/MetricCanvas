@@ -83,16 +83,18 @@ function bindingWhenErrors(condition: Condition, page: Page, path: string): Type
   }
   return errors;
 }
+function conditionLeafValues(leaf: Extract<Condition, { filter: string }>): readonly unknown[] {
+  if ('values' in leaf) {
+    return leaf.values;
+  }
+  return 'value' in leaf ? [leaf.value] : [];
+}
+
 function unknownModeLiteral(
   leaf: Extract<Condition, { filter: string }>,
   filter: NonNullable<Page['filters']>[number],
 ): boolean {
-  let values: readonly unknown[] = [];
-  if ('values' in leaf) {
-    values = leaf.values;
-  } else if ('value' in leaf) {
-    values = [leaf.value];
-  }
+  const values = conditionLeafValues(leaf);
   if (leaf.part === 'level' && filter.type === 'dimension') {
     return values.some((value): boolean => !filter.hierarchy?.some((level): boolean => level.id === value));
   }

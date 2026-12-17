@@ -21,7 +21,7 @@ import {
 } from './helpers';
 import { numberRangeTablePaths } from './table-capabilities';
 
-function bindingWhenUsed(query: Record<string, unknown> | undefined): boolean {
+function bindingWhenUsed(query?: Record<string, unknown>): boolean {
   if (!query) {
     return false;
   }
@@ -34,7 +34,7 @@ function bindingWhenUsed(query: Record<string, unknown> | undefined): boolean {
   );
 }
 
-function bindingOperatorUsed(query: Record<string, unknown> | undefined): boolean {
+function bindingOperatorUsed(query?: Record<string, unknown>): boolean {
   if (!query) {
     return false;
   }
@@ -71,7 +71,7 @@ function ratioScalePaths(document: unknown): string[] {
   });
 }
 
-function queryLeaves(query: Json | undefined): unknown[] {
+function queryLeaves(query?: Json): unknown[] {
   if (!query) {
     return [];
   }
@@ -154,7 +154,7 @@ function unboundedRecordRows(source: unknown): boolean {
   return config?.type === 'pagedJoin' && !!limits && limits.maxRows === undefined;
 }
 
-function hasEmptyBooleanMembership(query: Json | undefined): boolean {
+function hasEmptyBooleanMembership(query?: Json): boolean {
   return queryLeaves(query).some((leaf): boolean =>
     Object.values(record(record(leaf)?.filterBindings) ?? {}).some((value): boolean => {
       const binding = record(value);

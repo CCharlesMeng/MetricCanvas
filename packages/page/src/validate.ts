@@ -97,10 +97,7 @@ export function parseRuntimePage(
   return parsePageDocument(input, options, reportCapabilityDiagnostics);
 }
 
-function structuralErrors(
-  document: unknown,
-  errors: ErrorObject[] | null | undefined,
-): TypedError[] {
+function structuralErrors(document: unknown, errors?: ErrorObject[] | null): TypedError[] {
   return unionStructureErrors(document, dataSourceStructureErrors(document, errors ?? [])).map(
     toTypedError,
   );

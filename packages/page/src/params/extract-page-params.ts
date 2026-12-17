@@ -18,7 +18,10 @@ interface InvalidPage {
   path: string;
   message: string;
 }
-type Failure = { ok: false; issues: ParamResolutionIssue[] };
+interface Failure {
+  ok: false;
+  issues: ParamResolutionIssue[];
+}
 
 /** Deterministic authoring algorithm. No model, query execution, persistence or discovery. */
 export function extractPageParams(

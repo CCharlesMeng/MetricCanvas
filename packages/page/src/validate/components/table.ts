@@ -77,6 +77,16 @@ function checkNumberRangeColumn(
   }
 }
 
+function hasConflictingColumnAction(column: Exclude<TableColumnNode, { kind: 'group' }>): boolean {
+  if (!column.openDetail && !column.navigate) {
+    return false;
+  }
+  if (!column.link || column.selection) {
+    return true;
+  }
+  return Boolean(column.openDetail && column.navigate);
+}
+
 function checkTableColumnPresentation(
   ctx: ComponentValidationContext,
   component: Extract<Component, { type: 'table' }>,
@@ -100,10 +110,7 @@ function checkTableColumnPresentation(
         column.visual === 'signed' || column.dangerValues !== undefined,
       );
     }
-    if (
-      (column.openDetail || column.navigate) &&
-      (!column.link || column.selection || (column.openDetail && column.navigate))
-    ) {
+    if (hasConflictingColumnAction(column)) {
       ctx.errors.push(
         schemaError(path, '列动作要求 link，且 navigate/openDetail/selection 不得冲突'),
       );
@@ -115,13 +122,7 @@ function checkTableColumnPresentation(
       ctx.errors.push(schemaError(`${path}/openDetail`, '列详情要求 link 且不得与 selection 同用'));
     }
     ctx.errors.push(
-      ...actionErrors(
-        [{ on: 'click', openDetail: column.openDetail }],
-        path,
-        ctx.page,
-        component,
-        check,
-      ),
+      ...actionErrors(path, ctx.page, component, check, [{ on: 'click', openDetail: column.openDetail }]),
     );
   });
 }
@@ -156,7 +157,7 @@ export function validateTable(
     ),
   );
   ctx.errors.push(
-    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, check),
+    ...actionErrors(ctx.componentPath, ctx.page, component, check, component.props.actions),
   );
 }
 
@@ -194,7 +195,9 @@ function tableDataErrors(
     }
     if (expectedType === undefined) {
       expectedType = field.type;
-    } else if (field.type !== expectedType) {
+      continue;
+    }
+    if (field.type !== expectedType) {
       errors.push(
         schemaError(path, `rowKey 字段 ${rowKey} 的类型必须一致:${expectedType}/${field.type}`),
       );
@@ -264,9 +267,9 @@ function buildTableLeafFields(columns: TableColumnNode[]): string[] {
 }
 
 function tableSelectionLevelErrors(
-  target: FilterDeclaration | undefined,
-  level: string | undefined,
   path: string,
+  target?: FilterDeclaration,
+  level?: string,
 ): TypedError[] {
   if (level === undefined || target?.type !== 'dimension') {
     return [];
@@ -329,10 +332,11 @@ function checkColumnSelectionWrites(
     const writePath = `${path}/selection/writes/${escapePointer(filterId)}`;
     if (!target) {
       errors.push(schemaError(writePath, `写入了未声明的筛选器:${filterId}`));
-    } else if (target.type !== 'dimension') {
+    }
+    if (target && target.type !== 'dimension') {
       errors.push(schemaError(writePath, `单元格选择只能写入 dimension 筛选器:${filterId}`));
     }
-    errors.push(...tableSelectionLevelErrors(target, write.level, `${writePath}/level`));
+    errors.push(...tableSelectionLevelErrors(`${writePath}/level`, target, write.level));
     if ('field' in write) {
       check(write.field, `${writePath}/field`);
     }

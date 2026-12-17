@@ -76,7 +76,7 @@ describe('table-selection-level', (): void => {
       );
       if (level) {
         expect(parsed.errors).toContainEqual(
-          expect.objectContaining({ path: selectionPath + '/level' }),
+          expect.objectContaining({ path: `${selectionPath}/level` }),
         );
       }
     });
@@ -97,7 +97,7 @@ describe('table-selection-level', (): void => {
         return;
       }
       expect(parsed.errors).toContainEqual(
-        expect.objectContaining({ path: selectionPath.replace('/region', '/flat') + '/level' }),
+        expect.objectContaining({ path: `${selectionPath.replace('/region', '/flat')}/level` }),
       );
     });
     it('keeps omitted levels compatible with existing declarations', (): void => {

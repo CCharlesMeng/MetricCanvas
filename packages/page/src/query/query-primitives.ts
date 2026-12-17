@@ -18,7 +18,9 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
-export type JsonObject = { [key: string]: JsonValue };
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
 
 /**
  * 查询协议闭集的唯一声明(ADR-0034/issue #79)。
@@ -66,25 +68,25 @@ export type DqeDimensionFilterBinding = (
   when?: Condition;
 };
 
-export type DqeTimePointFilterBinding = {
+export interface DqeTimePointFilterBinding {
   target: 'timePoint';
   queryField: string;
   /** iso 原样送 YYYY-MM / YYYY-MM-DD(默认);compact 去掉分隔符。 */
   valueFormat?: 'iso' | 'compact';
-};
+}
 
-export type DqeBooleanFilterBinding = {
+export interface DqeBooleanFilterBinding {
   target: 'boolean';
   queryField: string;
   whenTrue: string[];
   whenFalse?: string[];
-};
+}
 
-export type DqeNumberRangeFilterBinding = {
+export interface DqeNumberRangeFilterBinding {
   target: 'numberRange';
   metric?: string;
   metricByFilter?: { filterId: string; cases: Record<string, string> };
-};
+}
 
 export type DqeFilterBinding =
   | DqeDimensionFilterBinding

@@ -1087,6 +1087,26 @@ describe('hierarchy-binding-zero-usage', (): void => {
       : undefined;
   }
 
+  function isHierarchyConstantDimBinding(
+    hierarchical: ReadonlySet<string>,
+    filterId: string,
+    binding?: Json,
+  ): boolean {
+    if (!hierarchical.has(filterId) || binding?.target !== 'dimension') {
+      return false;
+    }
+    return Object.hasOwn(binding, 'queryField');
+  }
+
+  function hierarchicalFilterId(candidate: unknown): string[] {
+    const filter = record(candidate);
+    if (filter?.type !== 'dimension' || typeof filter.id !== 'string') {
+      return [];
+    }
+    const hierarchy = filter.hierarchy;
+    return Array.isArray(hierarchy) && hierarchy.length > 0 ? [filter.id] : [];
+  }
+
   /** 文档里每一处「层级筛选器被恒定 queryField 绑定」的位置。 */
   function flatBindingsOnHierarchy(document: unknown): string[] {
     const page = record(document);
@@ -1094,18 +1114,7 @@ describe('hierarchy-binding-zero-usage', (): void => {
       return [];
     }
     const filters = Array.isArray(page.filters) ? page.filters : [];
-    const hierarchical = new Set(
-      filters.flatMap((candidate: unknown): string[] => {
-        const filter = record(candidate);
-        const hierarchy = filter?.hierarchy;
-        return filter?.type === 'dimension' &&
-          typeof filter.id === 'string' &&
-          Array.isArray(hierarchy) &&
-          hierarchy.length > 0
-          ? [filter.id]
-          : [];
-      }),
-    );
+    const hierarchical = new Set(filters.flatMap(hierarchicalFilterId));
     if (hierarchical.size === 0) {
       return [];
     }
@@ -1114,9 +1123,7 @@ describe('hierarchy-binding-zero-usage', (): void => {
         const bindings = record(record(record(record(candidate)?.source)?.query)?.filterBindings);
         return Object.entries(bindings ?? {}).flatMap(([filterId, rawBinding]): string[] => {
           const binding = record(rawBinding);
-          return hierarchical.has(filterId) &&
-            binding?.target === 'dimension' &&
-            Object.hasOwn(binding, 'queryField')
+          return isHierarchyConstantDimBinding(hierarchical, filterId, binding)
             ? [`/dataSources/${sourceId}/source/query/filterBindings/${filterId}`]
             : [];
         });

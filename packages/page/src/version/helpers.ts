@@ -18,7 +18,7 @@ export interface PageCapabilityDefinition {
    * **原始文档**而不是解析产物:文本取值引用在解析接缝就被整值替换掉了,
    * 拿解析产物去探测会漏判它。
    */
-  usedAt(document: unknown): string[];
+  usedAt: (document: unknown) => string[];
 }
 
 export function record(value: unknown): Json | undefined {
@@ -27,8 +27,9 @@ export function record(value: unknown): Json | undefined {
     : undefined;
 }
 
-export function has(value: Json | undefined, key: string): boolean {
-  return value !== undefined && value[key] !== undefined;
+export function has(value: unknown, key: string): boolean {
+  const obj = record(value);
+  return obj !== undefined && obj[key] !== undefined;
 }
 
 export function arrayValue(value: unknown): readonly unknown[] | undefined {

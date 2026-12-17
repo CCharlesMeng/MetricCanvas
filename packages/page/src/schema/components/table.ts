@@ -69,7 +69,7 @@ export type TablePinnedCell =
     };
 
 export interface TableColumn {
-  enumValues?: { value: string | number; label: string }[];
+  enumValues?: Array<{ value: string | number; label: string }>;
   pinnedTop?: TablePinnedCell;
   visibleWhen?: import('../condition').Condition;
   kind?: 'field';
@@ -88,7 +88,7 @@ export interface TableColumn {
         mode: 'select';
         showSelectAll?: boolean;
         showSearch?: boolean;
-        defaultValues?: (string | number)[];
+        defaultValues?: Array<string | number>;
         initialParam?: string;
         allBehavior?: 'values' | 'unrestricted';
       }

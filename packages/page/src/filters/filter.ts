@@ -182,14 +182,14 @@ function rangeFor(
 }
 
 function parseAnchorDate(value: string, fallback: Date): Date {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
+  const match = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/.exec(value);
+  if (!match?.groups) {
     return startOfLocalDay(fallback);
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInGregorianMonth(year, month)) {
+  const year = Number(match.groups.year);
+  const month = Number(match.groups.month);
+  const day = Number(match.groups.day);
+  if (!validCalendarDateComponents(year, month, day)) {
     return startOfLocalDay(fallback);
   }
   return new Date(year, month - 1, day);
@@ -305,24 +305,25 @@ function parseCalendarValue(
   if (typeof value !== 'string') {
     return { valid: false, reason: 'format' };
   }
-  const monthMatch = /^(\d{4})-(\d{2})$/.exec(value);
-  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const datetimeMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  const monthMatch = /^(?<year>\d{4})-(?<month>\d{2})$/.exec(value);
+  const dateMatch = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/.exec(value);
+  const datetimeMatch =
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2})$/.exec(value);
   const precision = detectCalendarPrecision(datetimeMatch, dateMatch, monthMatch);
   const match = datetimeMatch ?? dateMatch ?? monthMatch;
 
-  if (!match || !precision) {
+  if (!match?.groups || !precision) {
     return { valid: false, reason: 'format', precision };
   }
   if (requiredPrecision !== undefined && precision !== requiredPrecision) {
     return { valid: false, reason: 'format', precision };
   }
 
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = monthMatch ? 1 : Number(match[3]);
-  const hour = datetimeMatch ? Number(datetimeMatch[4]) : undefined;
-  const minute = datetimeMatch ? Number(datetimeMatch[5]) : undefined;
+  const year = Number(match.groups.year);
+  const month = Number(match.groups.month);
+  const day = monthMatch ? 1 : Number(match.groups.day);
+  const hour = datetimeMatch ? Number(match.groups.hour) : undefined;
+  const minute = datetimeMatch ? Number(match.groups.minute) : undefined;
   if (!validCalendarDateComponents(year, month, day, hour, minute)) {
     return { valid: false, reason: 'calendar', precision };
   }
@@ -370,12 +371,12 @@ export function validateTimePointValue(
   evaluation?: TemporalEvaluation,
 ): string | undefined {
   if (granularity === 'month') {
-    const match = /^(\d{4})-(\d{2})$/.exec(value);
-    if (!match) {
+    const match = /^(?<year>\d{4})-(?<month>\d{2})$/.exec(value);
+    if (!match?.groups) {
       return '时间点须为 YYYY-MM 格式';
     }
-    const month = Number(match[2]);
-    if (Number(match[1]) < 1 || month < 1 || month > 12) {
+    const month = Number(match.groups.month);
+    if (Number(match.groups.year) < 1 || month < 1 || month > 12) {
       return '时间点不是有效月份';
     }
   } else {
