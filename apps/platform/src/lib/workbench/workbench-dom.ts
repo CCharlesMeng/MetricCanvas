@@ -15,7 +15,10 @@ export function flushWorkbenchActiveInput(
   if (!input) {
     return;
   }
-  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
+  const isTextInput =
+    (typeof HTMLInputElement !== 'undefined' && input instanceof HTMLInputElement) ||
+    (typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement);
+  if (!isTextInput) {
     return;
   }
   if (!store.workbenchElement?.contains(input)) {

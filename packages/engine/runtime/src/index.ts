@@ -1,6 +1,9 @@
 export type { FinalizationSourceDefinition } from '@metriccanvas/data-execution';
 export {
   type OperationMapRegionAdapter,
+  type PageDataSourcePreviewRequest,
+  type PageDataSourcePreviewResult,
+  previewPageDataSource,
   withOperationMapRegion,
 } from '@metriccanvas/data-execution';
 export { applyComputation, withAbortSignals } from '@metriccanvas/data-execution/runtime';

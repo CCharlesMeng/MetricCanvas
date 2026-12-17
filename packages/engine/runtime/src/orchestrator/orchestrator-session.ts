@@ -10,10 +10,13 @@ import {
   type DataSnapshot,
   type EffectiveQuery,
   affectedSourceIds,
+  queryResultDependencies,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
-import { createTableSession, type TableSession } from '../table/session';
+import { pinnedFilterKey, pinnedFollowSourceIds } from '../table/filter-reset-policy';
+import { initialTableView } from '../table/presentation-session';
+import { createTableSession, type TableSession } from '../table/table-session';
 import {
   handleFilterChange,
   reconcileSessionColumns,
@@ -25,10 +28,6 @@ import {
   captureTableViews,
   computeProjectionKeys,
   demandedSourceIds,
-  initialTableView,
-  isMutableTableSource,
-  pinnedFilterKey,
-  pinnedFollowSourceIds,
 } from './helpers';
 import {
   cancelProgressPublish,
@@ -45,6 +44,18 @@ function readInitialFilters(options: OrchestratorOptions): FilterValues {
   });
   first?.();
   return values;
+}
+
+function isMutableTableSource(ctx: OrchestratorSessionContext, id: string): boolean {
+  if (!ctx.tables.has(id)) {
+    return false;
+  }
+  if (ctx.compiled.limits.has(id) || ctx.compiled.automatic.has(id)) {
+    return true;
+  }
+  return ![...ctx.ids].some((key): boolean =>
+    queryResultDependencies(ctx.page.dataSources[key]).includes(id),
+  );
 }
 
 function attachTableSessions(ctx: OrchestratorSessionContext): void {
@@ -66,7 +77,8 @@ function attachTableSessions(ctx: OrchestratorSessionContext): void {
           }
           refetchSources(ctx, targets);
         },
-        (view, field, previous): TableQueryView => ctx.program.prepareView(id, ctx.values, view, field, previous),
+        (view, field, previous): TableQueryView =>
+          ctx.program.prepareView(id, ctx.values, view, field, previous),
         ctx.initialization.defaults.get(id),
       ),
     );
@@ -220,7 +232,8 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       }
       refetchSources(ctx, targets);
     },
-    syncLocalTableView: (id: string, view: TableQueryView): void => syncLocalTableView(ctx, id, view),
+    syncLocalTableView: (id: string, view: TableQueryView): void =>
+      syncLocalTableView(ctx, id, view),
     program: ctx.program,
     tables: ctx.tables,
     views: (): Map<string, TableQueryView> => captureTableViews(ctx),

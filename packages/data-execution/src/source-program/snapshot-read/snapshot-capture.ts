@@ -1,6 +1,7 @@
 import {
   type DataSnapshot,
   type DataSource,
+  type DisplayInputsSnapshot,
   type EffectiveQuery,
   type QueryDataSource,
   requiresQueryContext,
@@ -32,13 +33,29 @@ import { defaultSourceView } from './read-policy';
 import { mainTableSearch } from '../slot-search';
 import type { ProgramState, SourceRead } from '../types';
 
-export function captureCurrentCandidates(
-  state: ProgramState,
-): ReturnType<ProgramState['candidateSession']['capture']> {
-  return state.candidateSession.capture({
+export interface FrozenCaptureContext {
+  now: Date;
+  displayInputs: DisplayInputsSnapshot | undefined;
+  filterRevision: number | undefined;
+}
+
+function freezeCaptureContext(state: ProgramState): FrozenCaptureContext {
+  return {
     now: state.config.now ?? state.config.clock?.() ?? new Date(),
     displayInputs: structuredClone(state.config.displayInputs?.()),
     filterRevision: state.config.filterRevision?.(),
+  };
+}
+
+export function captureCurrentCandidates(
+  state: ProgramState,
+  frozen?: FrozenCaptureContext,
+): ReturnType<ProgramState['candidateSession']['capture']> {
+  const context = frozen ?? freezeCaptureContext(state);
+  return state.candidateSession.capture({
+    now: context.now,
+    displayInputs: context.displayInputs,
+    filterRevision: context.filterRevision,
   });
 }
 
@@ -46,6 +63,7 @@ function initialIntersection(
   state: ProgramState,
   source: DataSource,
   conditions: FilterValues,
+  frozen: FrozenCaptureContext,
 ): DataSnapshot | undefined {
   if (
     source.source.type !== 'query' ||
@@ -55,9 +73,9 @@ function initialIntersection(
   }
   const query = composeEffectiveQuery(
     {
-      displayInputs: state.config.displayInputs?.(),
-      filterRevision: state.config.filterRevision?.(),
-      now: state.config.now ?? state.config.clock?.() ?? new Date(),
+      displayInputs: frozen.displayInputs,
+      filterRevision: frozen.filterRevision,
+      now: frozen.now,
       page: state.page,
       filters: state.page.filters,
       dataSource: source as QueryDataSource,
@@ -95,15 +113,19 @@ function initialSourceSnapshot(
   state: ProgramState,
   id: string,
   source: DataSource,
-  view: TableQueryView,
-  conditions: FilterValues,
+  options: {
+    view: TableQueryView;
+    conditions: FilterValues;
+    frozen: FrozenCaptureContext;
+  },
 ): DataSnapshot {
+  const { view, conditions, frozen } = options;
   if (state.native.waiting(id, conditions)) {
     return { status: 'loading' };
   }
   try {
     const trusted = state.candidates.trusted(id, conditions);
-    const terminal = trusted ? initialIntersection(state, source, conditions) : undefined;
+    const terminal = trusted ? initialIntersection(state, source, conditions, frozen) : undefined;
     if (terminal) {
       return terminal;
     }
@@ -126,15 +148,16 @@ export function programInitialSnapshots(
   state: ProgramState,
   request: Pick<SourceRead, 'roots' | 'conditions' | 'views' | 'pinnedViews' | 'selections'>,
 ): Map<string, DataSnapshot> {
-  captureCurrentCandidates(state);
+  const frozen = freezeCaptureContext(state);
+  captureCurrentCandidates(state, frozen);
   const snapshots = new Map<string, DataSnapshot>();
   const sources = presentationQuerySources(
     state.page,
     {
       declarations: state.page.filters ?? [],
       filters: request.conditions,
-      displaySnapshot: state.config.displayInputs?.(),
-      filterRevision: state.config.filterRevision?.(),
+      displaySnapshot: frozen.displayInputs,
+      filterRevision: frozen.filterRevision,
     },
     request,
   );
@@ -163,7 +186,14 @@ export function programInitialSnapshots(
       pinnedPlan?.view ??
       request.views?.get(id) ??
       defaultSourceView(state.page, id, state.compiled.limits.get(id));
-    snapshots.set(id, initialSourceSnapshot(state, id, source, view, request.conditions));
+    snapshots.set(
+      id,
+      initialSourceSnapshot(state, id, source, {
+        view,
+        conditions: request.conditions,
+        frozen,
+      }),
+    );
   }
   return snapshots;
 }
@@ -179,18 +209,18 @@ function captureSourceQuery(
     raw: ReadonlyMap<string, DataSnapshot>;
     sources: ReadonlyMap<string, DataSource>;
     limits: ReadonlyMap<string, number>;
-    now: Date;
+    frozen: FrozenCaptureContext;
   },
 ): EffectiveQuery | undefined {
   try {
-    const { conditions, views, pinnedPlan, raw, sources, limits, now } = capture;
+    const { conditions, views, pinnedPlan, raw, sources, limits, frozen } = capture;
     const view = views.get(id) ?? defaultSourceView(state.page, id);
     const query = applyPinnedQueryOverrides(
       composeEffectiveQuery(
         {
-          displayInputs: state.config.displayInputs?.(),
-          filterRevision: state.config.filterRevision?.(),
-          now,
+          displayInputs: frozen.displayInputs,
+          filterRevision: frozen.filterRevision,
+          now: frozen.now,
           page: state.page,
           filters: state.page.filters,
           dataSource: source,
@@ -255,14 +285,14 @@ export function programCaptureQueries(
   request: CaptureQueriesRequest,
 ): ReadonlyMap<string, EffectiveQuery> {
   const { conditions, views, raw, selections, pinnedViews } = request;
-  captureCurrentCandidates(state);
+  const frozen = freezeCaptureContext(state);
+  captureCurrentCandidates(state, frozen);
   const queries = new Map<string, EffectiveQuery>();
-  const now = state.config.now ?? state.config.clock?.() ?? new Date();
   const context = {
     declarations: state.page.filters ?? [],
     filters: conditions,
-    displaySnapshot: state.config.displayInputs?.(),
-    filterRevision: state.config.filterRevision?.(),
+    displaySnapshot: frozen.displayInputs,
+    filterRevision: frozen.filterRevision,
   };
   const sources = presentationQuerySources(state.page, context, { views, selections });
   const pinnedPlans = resolvePinnedSourcePlans(state.page, conditions, views, sources, pinnedViews);
@@ -286,7 +316,7 @@ export function programCaptureQueries(
       raw,
       sources,
       limits,
-      now,
+      frozen,
     });
     if (query) {
       queries.set(id, query);

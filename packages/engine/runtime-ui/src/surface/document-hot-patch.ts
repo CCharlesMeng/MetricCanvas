@@ -13,6 +13,7 @@ import {
   resolveParamTextValues,
   type TableColumnNode,
   type TableComponent,
+  tabChildren,
   tableColumnLeaves,
 } from '@metriccanvas/page/internal';
 import type { PageParamValues, PageSnapshotStream } from '../../../runtime/src';
@@ -256,19 +257,14 @@ function tabContainerPropsSemanticSignature(
     defaultTab: component.props.defaultTab ?? null,
     initialTabUrlParam: component.props.initialTabUrlParam ?? null,
     tabs: component.props.tabs.map(
-      (tab): { id: string; visibleWhen: Condition | null; childIds: string[] } => {
-        let childIds: string[];
-        if ('component' in tab) {
-          childIds = tab.component ? [tab.component.id] : [];
-        } else {
-          childIds = tab.components.map((child): string => child.id);
-        }
-        return {
-          id: tab.id,
-          visibleWhen: tab.visibleWhen ?? null,
-          childIds: childIds.sort(),
-        };
-      },
+      (tab): { id: string; visibleWhen: Condition | null; childIds: string[] } => ({
+        id: tab.id,
+        visibleWhen: tab.visibleWhen ?? null,
+        childIds: (tabChildren(tab) ?? [])
+          .filter((child): child is NonNullable<typeof child> => child != null)
+          .map((child): string => child.id)
+          .sort(),
+      }),
     ),
   };
 }

@@ -8,8 +8,14 @@
 import { constructComponent, resultShapeOfUnit, type ComponentInput } from './component-building';
 import { retainChartConstants } from './chart-value-conversion';
 import { recommendComponents, type ComponentCandidate } from './component-selection';
-import { validate, normalizePageDocument } from '@metriccanvas/page';
-import { isChartOptionError, type QueryFieldDefinition } from '../../page-bridge';
+import { canonicalizeJson, normalizePageDocument, validate } from '@metriccanvas/page';
+import {
+  isChartOptionError,
+  isFilterTextValueReference,
+  isTextValueComposition,
+  isTextValueReference,
+  type QueryFieldDefinition,
+} from '../../page-bridge';
 import {
   normalizeAuthoringDropTarget,
   type AuthoringDraftSection,
@@ -56,25 +62,24 @@ export function restoreCanvasAuthoringDraft(value: unknown): DocumentEditResult 
   if (!projected.ok) {
     return projected;
   }
-  const stable = (input: unknown): string => {
-    if (Array.isArray(input)) {
-      return `[${input.map(stable).join(',')}]`;
-    }
-    if (input && typeof input === 'object') {
-      return `{${Object.entries(input)
-        .sort(([a], [b]): number => a.localeCompare(b))
-        .map(([key, child]): string => `${JSON.stringify(key)}:${stable(child)}`)
-        .join(',')}}`;
-    }
-    return JSON.stringify(input);
-  };
   if (
-    stable(projected.draft.pageDocument) !== stable(stored.pageDocument) ||
-    stable(projected.draft.authoringSections) !== stable(stored.authoringSections)
+    !sameCanonicalJson(projected.draft.pageDocument, stored.pageDocument) ||
+    !sameCanonicalJson(projected.draft.authoringSections, stored.authoringSections)
   ) {
     return { ok: false, message: '本地创作草稿双投影不一致，原记录已保留' };
   }
   return projected;
+}
+
+function sameCanonicalJson(left: unknown, right: unknown): boolean {
+  if (left === undefined || right === undefined) {
+    return left === right;
+  }
+  try {
+    return canonicalizeJson(left) === canonicalizeJson(right);
+  } catch {
+    return false;
+  }
 }
 
 function initialRows(initial: ReturnType<typeof recordOf>): Pick<ComponentInput, 'initial'> {
@@ -347,12 +352,22 @@ export function projectCanvasDraft(canvasDocument: Record<string, unknown>): Doc
 
 const VALID_SECTION_CONTAINERS = new Set(['plain', 'panel', 'card']);
 
+function isAuthoringSectionTitle(value: unknown): value is AuthoringDraftSection['title'] {
+  if (typeof value === 'string') {
+    return true;
+  }
+  if (isTextValueReference(value) || isFilterTextValueReference(value)) {
+    return true;
+  }
+  return isTextValueComposition(value) && value.parts.length > 0;
+}
+
 function parseAuthoringSection(value: unknown): AuthoringDraftSection | null {
   const section = recordOf(value);
   if (!section || typeof section.id !== 'string' || !Array.isArray(section.components)) {
     return null;
   }
-  if (section.title !== undefined && typeof section.title !== 'string') {
+  if (section.title !== undefined && !isAuthoringSectionTitle(section.title)) {
     return null;
   }
   if (
@@ -371,7 +386,7 @@ function parseAuthoringSection(value: unknown): AuthoringDraftSection | null {
   }
   return {
     id: section.id,
-    ...(section.title === undefined ? {} : { title: section.title }),
+    ...(section.title === undefined ? {} : { title: jsonClone(section.title) }),
     ...(section.container === undefined
       ? {}
       : { container: section.container as AuthoringDraftSection['container'] }),

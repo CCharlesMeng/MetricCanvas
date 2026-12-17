@@ -52,6 +52,28 @@ describe('表格同行放大状态保持', (): void => {
       ),
     ).toBeUndefined();
   });
+
+  it('组合不变式：[A, B] 切换为 [B, C] 时精确交接给唯一新增 C，且不误放大常驻 B', (): void => {
+    const previous = new Set(['overview/table-a', 'overview/table-b']);
+    const next = new Set(['overview/table-b', 'overview/table-c']);
+
+    expect(resolveExpandedTableKey('overview/table-a', next, previous)).toBe('overview/table-c');
+  });
+
+  it('组合不变式：[A, B] 切换为 [B]（无新增）或 [B, C, D]（多个新增）时退回正常态且不猜测', (): void => {
+    const previous = new Set(['overview/table-a', 'overview/table-b']);
+
+    expect(
+      resolveExpandedTableKey('overview/table-a', new Set(['overview/table-b']), previous),
+    ).toBeUndefined();
+    expect(
+      resolveExpandedTableKey(
+        'overview/table-a',
+        new Set(['overview/table-b', 'overview/table-c', 'overview/table-d']),
+        previous,
+      ),
+    ).toBeUndefined();
+  });
 });
 
 class Cell {
@@ -211,6 +233,59 @@ it('expands only visible same-row peers, restores all markers and resolves a rep
     peer,
   );
   expect(resolveExpandedTableCell(grid, table.element(), new Set(), previous)).toBeUndefined();
+});
+
+it('hands over expanded DOM state across [A, B] -> [B, C] and restores cleanly on [B] or [B, C, D]', (): void => {
+  vi.stubGlobal('HTMLElement', Cell);
+  const tableA = new Cell(0, 20);
+  const tableB = new Cell(120, 20);
+  const tableC = new Cell(240, 20);
+  const tableD = new Cell(360, 20);
+  tableA.dataset.component = 'table-a';
+  tableB.dataset.component = 'table-b';
+  tableC.dataset.component = 'table-c';
+  tableD.dataset.component = 'table-d';
+  const grid = new Grid([tableA, tableB, tableC, tableD]).element();
+
+  const expandedA = expandTableRow(tableA.element());
+  expect(tableA.attributes.has('data-table-expanded')).toBe(true);
+  expect(tableB.attributes.has('data-table-expansion-peer')).toBe(true);
+
+  const prevAB = new Set(['table-a', 'table-b']);
+  const nextBC = new Set(['table-b', 'table-c']);
+  const handedOver = resolveExpandedTableCell(grid, tableA.element(), nextBC, prevAB);
+  expect(handedOver).toBe(tableC);
+  if (!handedOver) {
+    return;
+  }
+
+  // Handover restores A and expands C cleanly.
+  restoreTableRow(expandedA);
+  expect(tableA.attributes.size).toBe(0);
+  const expandedC = expandTableRow(handedOver);
+  expect(tableC.attributes.has('data-table-expanded')).toBe(true);
+  expect(tableB.attributes.has('data-table-expansion-peer')).toBe(true);
+
+  // [B, C] -> [B] (no new table): returns undefined, restores all markers, and leaves B ready for fresh interaction.
+  expect(resolveExpandedTableCell(grid, tableC.element(), new Set(['table-b']), nextBC)).toBeUndefined();
+  restoreTableRow(expandedC);
+  expect(tableC.attributes.size + tableB.attributes.size).toBe(0);
+
+  // Fresh expand/restore on resident table B still works after fallback restore.
+  const expandedB = expandTableRow(tableB.element());
+  expect(tableB.attributes.has('data-table-expanded')).toBe(true);
+  restoreTableRow(expandedB);
+  expect(tableB.attributes.size).toBe(0);
+
+  // [A, B] -> [B, C, D] (multiple new tables): refuses to guess.
+  expect(
+    resolveExpandedTableCell(
+      grid,
+      tableA.element(),
+      new Set(['table-b', 'table-c', 'table-d']),
+      prevAB,
+    ),
+  ).toBeUndefined();
 });
 
 it('restores an expanded cell even if its grid detached before the click', (): void => {

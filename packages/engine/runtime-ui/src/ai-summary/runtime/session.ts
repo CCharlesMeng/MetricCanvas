@@ -32,7 +32,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   function publish(entry: Entry, snapshot: AiSummarySnapshot): void {
     entry.snapshot = snapshot;
     for (const listener of entry.listeners) {
-      listener(snapshot);
+      notifySummarySubscriber(listener, snapshot);
     }
   }
 
@@ -63,22 +63,24 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     }
     entry.state = 'complete';
     entry.touched = Date.now();
-    if (!disposed) {
-      publish(entry, snapshot);
-    }
+    publish(entry, snapshot);
     prune();
   }
 
   async function generate(entry: Entry): Promise<void> {
+    let snapshot: AiSummarySnapshot;
     try {
       const text = await config.generate(
         entry.input.question,
         structuredClone(entry.input.contextInfo),
       );
-      complete(entry, summaryContent(text));
+      snapshot = summaryContent(text);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'AI 总结生成失败';
-      complete(entry, { status: 'error', error: { message } });
+      snapshot = { status: 'error', error: { message } };
+    }
+    try {
+      complete(entry, snapshot);
     } finally {
       running.delete(entry);
       schedule();
@@ -181,14 +183,14 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   const session: AiSummaryTaskSession = {
     watch(input, listener, retry = false): () => void {
       if (disposed) {
-        listener({ status: 'error', error: { message: 'AI 总结会话已关闭' } });
+        notifySummarySubscriber(listener, { status: 'error', error: { message: 'AI 总结会话已关闭' } });
         return (): void => {};
       }
       supersedeQueued(input.owner, input.key);
       const entry = find(input, retry);
       entry.touched = Date.now();
       entry.listeners.add(listener);
-      listener(entry.snapshot);
+      notifySummarySubscriber(listener, entry.snapshot);
       return (): void => {
         entry.listeners.delete(listener);
         prune();
@@ -210,6 +212,14 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   };
   pageInvalidators.set(session, forgetPage);
   return session;
+}
+
+function notifySummarySubscriber(listener: Subscriber, snapshot: AiSummarySnapshot): void {
+  try {
+    listener(snapshot);
+  } catch (cause) {
+    console.error('AI 总结订阅方回调抛出异常（已隔离）：', cause);
+  }
 }
 
 function initialSnapshot(body: string | undefined, retry: boolean): AiSummarySnapshot {

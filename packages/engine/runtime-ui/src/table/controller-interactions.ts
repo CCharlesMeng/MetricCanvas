@@ -30,6 +30,7 @@ import {
   type TableViewState,
 } from '../../../widgets/src/internal';
 import type { TableRenderBinding } from '../component-dispatch/component-render';
+import { changedFilters } from '../filters/filter-changes';
 import {
   resetHierarchyDefault,
   syncAllCandidates,
@@ -393,14 +394,6 @@ export function applyTableHeaderFilter(
   ctx.changed();
 }
 
-function diffFilterIds(previous: FilterValues, next: FilterValues): Set<string> {
-  return new Set(
-    [...new Set([...previous.keys(), ...next.keys()])].filter(
-      (id): boolean => JSON.stringify(previous.get(id)) !== JSON.stringify(next.get(id)),
-    ),
-  );
-}
-
 function clearTableDrafts(ctx: TableControllerContext, tableId: string): void {
   ctx.headers.delete(tableId);
   ctx.searches.delete(tableId);
@@ -412,6 +405,9 @@ function isLocalTableFilterAffected(
   table: TableComponent,
   changedIds: ReadonlySet<string>,
 ): boolean {
+  if (changedIds.size === 0) {
+    return false;
+  }
   const sourceAffected = [...conditionSourceIds(ctx.page, table.data.main)].some((id): boolean => {
     const source = ctx.page.dataSources[id];
     const direct = sourceFilterIds(source).some((filterId): boolean => changedIds.has(filterId));
@@ -430,20 +426,22 @@ function isLocalTableFilterAffected(
   );
 }
 
-export function resetTableOnFilterChange(
+export function resetTableForFilterChange(
   ctx: TableControllerContext,
   table: TableComponent,
-  previous: FilterValues,
-  next: FilterValues,
-): void {
-  const changedIds = diffFilterIds(previous, next);
+  changedIds: ReadonlySet<string>,
+  notify = true,
+): boolean {
   if (table.props.rowExpansion?.selection) {
-    if (changedIds.has(table.props.rowExpansion.selection.filter)) {
-      clearTableDrafts(ctx, table.id);
-      resetHierarchyDefault(ctx, table);
+    if (!changedIds.has(table.props.rowExpansion.selection.filter)) {
+      return false;
     }
-    ctx.changed();
-    return;
+    clearTableDrafts(ctx, table.id);
+    resetHierarchyDefault(ctx, table);
+    if (notify) {
+      ctx.changed();
+    }
+    return true;
   }
   if (fieldSelectionIds(table.props).some((id): boolean => changedIds.has(id))) {
     ctx.sortTouched.delete(table.id);
@@ -452,16 +450,85 @@ export function resetTableOnFilterChange(
       localTableSession(ctx, table).resetPresentation();
       syncLocalPinnedView(ctx, table);
     }
-    ctx.changed();
-    return;
+    if (notify) {
+      ctx.changed();
+    }
+    return true;
   }
   if (isRemoteTable(ctx, table)) {
-    return;
+    return false;
   }
   if (isLocalTableFilterAffected(ctx, table, changedIds)) {
     localTableSession(ctx, table).resetPage();
+    if (notify) {
+      ctx.changed();
+    }
+    return true;
   }
-  ctx.changed();
+  return false;
+}
+
+export function resetTableOnFilterChange(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  previous: FilterValues,
+  next: FilterValues,
+): void {
+  resetTableForFilterChange(ctx, table, changedFilters(previous, next));
+}
+
+function tableNeedsPresentationSync(
+  ctx: TableControllerContext,
+  table: TableComponent,
+  changedIds: ReadonlySet<string>,
+  revisionChanged: boolean,
+): boolean {
+  if (changedIds.size === 0 && !revisionChanged) {
+    return false;
+  }
+  const original = ctx.declarations.get(table.id) ?? table;
+  if (hasColumnConditions(original.props.columns) || ctx.pendingDefaults.has(table.id)) {
+    return true;
+  }
+  return (
+    !isRemoteTable(ctx, table) &&
+    tablePinnedFollowsFilters(table.props) &&
+    isLocalTableFilterAffected(ctx, table, changedIds)
+  );
+}
+
+/**
+ * Reconciles all page tables after a filter state update in a single pass.
+ * Returns true only when at least one table state/presentation actually requires full recapture,
+ * avoiding O(N^2) / N+1 recaptures for unaffected local tables.
+ */
+export function reconcileTablesAfterFilterChange(
+  ctx: TableControllerContext,
+  sections: Page['sections'],
+  changedIds: ReadonlySet<string>,
+  options: { resetTables: boolean; revisionChanged: boolean },
+): boolean {
+  const tables = flattenPageComponents({ sections }).filter(
+    (node): node is TableComponent => node.type === 'table',
+  );
+  let needsCapture = false;
+  for (const table of tables) {
+    if (options.resetTables && resetTableForFilterChange(ctx, table, changedIds, false)) {
+      needsCapture = true;
+    } else if (tableNeedsPresentationSync(ctx, table, changedIds, options.revisionChanged)) {
+      needsCapture = true;
+    }
+  }
+  if (needsCapture) {
+    return true;
+  }
+  if (changedIds.size > 0 || options.revisionChanged) {
+    for (const table of tables) {
+      syncTableHierarchy(ctx, table);
+    }
+    syncAllCandidates(ctx);
+  }
+  return false;
 }
 
 export function buildTableRenderBinding(

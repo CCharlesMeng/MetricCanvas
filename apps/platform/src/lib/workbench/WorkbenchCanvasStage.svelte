@@ -12,7 +12,7 @@
   import InlineParameterReview from './publishing/InlineParameterReview.svelte';
   import type { createInlineParameterPublication } from './publishing/inline-parameter-publication';
   import PublicationReview from './publishing/PublicationReview.svelte';
-  import type { ParameterInstanceViewState } from './session/mount-workbench';
+  import type { ParameterInstanceViewState } from './workbench-store.svelte';
 
   let {
     active,

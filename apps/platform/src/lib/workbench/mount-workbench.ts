@@ -1,54 +1,43 @@
-import { installWorkbench, type WorkbenchLifetime } from '../workbench-lifetime';
 import { canonicalizeJson } from '@metriccanvas/page';
-import { type DialogueAdapter, type ReadSavedDraft, unavailableDraftReader } from '../../dialogue/port';
-import type { PlatformServices } from '../../integration/services';
-import type { createAuthoringLanguage, LanguagePort } from '../ai-bridge/authoring-language';
+import { type DialogueAdapter, type ReadSavedDraft, unavailableDraftReader } from '../dialogue/port';
+import type { PlatformServices } from '../integration/services';
+import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
 import {
   createAuthoringLanguageRecovery,
   type TrustedLanguageRecoveryPort,
-} from '../ai-bridge/authoring-language-recovery';
+} from './ai-bridge/authoring-language-recovery';
 import {
   createAuthoringPublication,
   type HumanConfirmationPort,
   type PublicationPort,
-} from '../publishing/authoring-publication';
+} from './publishing/authoring-publication';
 import {
   createInlineParameterPublication,
   type ParameterSourcePort,
   type VerifiedParameterSource,
-} from '../publishing/inline-parameter-publication';
+} from './publishing/inline-parameter-publication';
 import {
   createParameterInstanceSession,
   type ParameterInstancePort,
-} from '../publishing/parameter-instance';
-import { previewParameterPage } from '../publishing/preview-parameter-page';
-import { type AuthoringPort, createAuthoringCoordinator } from './authoring-coordinator';
-import { createIndexedAuthoringStorage } from './authoring-storage';
-import type { DurableAuthoringState, StableSavePort } from './authoring-sync';
-import { startWorkbenchAutoSave } from '../workbench-autosave';
-import { registerWorkbenchGuards } from '../workbench-guards';
-import { setupWorkbenchDialogueAndListeners } from '../workbench-listeners';
-import { registerWorkbenchShortcuts } from '../workbench-shortcut-bindings';
-import type { WorkbenchStore } from '../workbench-store.svelte';
+} from './publishing/parameter-instance';
+import { previewParameterPage } from './publishing/preview-parameter-page';
+import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
+import { createIndexedAuthoringStorage } from './session/authoring-storage';
+import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
+import { startWorkbenchAutoSave } from './workbench-autosave';
+import { registerWorkbenchGuards } from './workbench-guards';
+import { registerWorkbenchInstance } from './workbench-instance-scope';
+import { installWorkbench, type WorkbenchLifetime } from './workbench-lifetime';
+import { setupWorkbenchDialogueAndListeners } from './workbench-listeners';
+import { registerWorkbenchShortcuts } from './workbench-shortcut-bindings';
+import type { WorkbenchStore } from './workbench-store.svelte';
 
 type WorkbenchIdentity = { actorId: string; workspaceId: string };
-
-export { flushWorkbenchActiveInput, scrollComponentIntoView } from '../workbench-dom';
-export { CLOUD_NAVIGATION_NOTICE } from '../workbench-guards';
-export {
-  isDraftTitleBound,
-  type ParameterInstanceViewState,
-  readDisplayTitle,
-  readMetaTitle,
-  readSelectedColumnCount,
-  readSelectedFieldRows,
-  readSelectedSpan,
-  type SelectedFieldRow,
-} from '../workbench-store.svelte';
 
 export interface WorkbenchMountContext {
   store: WorkbenchStore;
   taskUrl?: URL;
+  eventTarget?: EventTarget;
   services: PlatformServices;
   authoringPort: AuthoringPort;
   stableSavePort: StableSavePort;
@@ -303,7 +292,15 @@ function setupInstanceAndPublication(
 export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
   return installWorkbench((lifetime): void => {
     const { coordinator } = ctx.store;
+    const getContainer = (): HTMLElement | undefined =>
+      ctx.store.workbenchElement ?? ctx.services.container;
     lifetime.defer((): void => coordinator.dispose());
+    lifetime.defer(
+      registerWorkbenchInstance({
+        isActive: (): boolean => !lifetime.isDisposed() && ctx.getActive(),
+        getContainer,
+      }),
+    );
     registerWorkbenchGuards(ctx, lifetime);
     setupRecoveryAndSync(ctx, lifetime);
     setupInstanceAndPublication(ctx, lifetime);
@@ -313,8 +310,18 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
         store: ctx.store,
         stableSavePort: ctx.stableSavePort,
         isDisposed: lifetime.isDisposed,
+        getActive: ctx.getActive,
       }),
     );
-    lifetime.defer(registerWorkbenchShortcuts(ctx, lifetime.isDisposed));
+    lifetime.defer(
+      registerWorkbenchShortcuts(
+        {
+          store: ctx.store,
+          getActive: ctx.getActive,
+          getContainer,
+        },
+        lifetime.isDisposed,
+      ),
+    );
   });
 }

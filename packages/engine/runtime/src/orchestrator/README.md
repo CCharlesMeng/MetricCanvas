@@ -7,10 +7,10 @@
 ## 入口与模块清单
 
 - `../orchestrator.ts`：`orchestrate` 入口，编译页面数据源、初始化默认筛选或接入 `FilterState`，向外暴露 `PageSnapshotStream`。
-- `session.ts`：`startOrchestratorSession`，创建 `SourceProgram` 与各查询源的 `TableSession`，协调生命周期订阅与销毁清理。
-- `execution-cycle.ts`：响应筛选与 Tab 激活变更，计算 `reconcileSessionColumns` / `reconcileSessionDemand`，并执行 `refetchSources`。每个根的读取一起捕获令牌、代次、初始快照与刷新方式，发布前仍按该次读取的令牌和取消信号核验。
-- `snapshots.ts`：执行启动快照与内嵌初始行回填、计算阶段算子求值（`computedSnapshots`）、进度节流发布与 `ScreenProgress` 更新。
-- `helpers.ts`：需求作用域判定（`demandedSourceIds`）、门控状态检查（`isSourceGated`）、投影缓存键与表格视图初始化。
+- `orchestrator-session.ts`：`startOrchestratorSession`，创建 `SourceProgram` 与各查询源的 `TableSession`，协调生命周期订阅与销毁清理。
+- `execution-cycle.ts`：响应筛选与 Tab 激活变更，调用 `../table/filter-reset-policy.ts` 统一判定表格重置与失效集合，计算 `reconcileSessionColumns` / `reconcileSessionDemand`，并执行 `refetchSources`。每个根的读取一起捕获令牌、代次、初始快照与刷新方式，发布前仍按该次读取的令牌和取消信号核验。
+- `snapshots.ts`：执行启动快照与内嵌初始行回填、计算阶段算子求值（`computedSnapshots`）、订阅方异常隔离（`notifySnapshotSubscriber`）、进度节流发布与 `ScreenProgress` 更新。
+- `helpers.ts`：编排上下文选择器，包括需求作用域判定（`demandedSourceIds`）、门控状态检查（`isSourceGated`）、表视图捕获与投影缓存键。
 - `types.ts`：`PageSnapshotStream`、`OrchestratorOptions`、`OrchestratorSessionContext` 等编排契约定义。
 
 ## 核心数据流与关键不变量

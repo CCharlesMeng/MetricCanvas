@@ -1,14 +1,22 @@
 import type { PageRevision } from '../page-assets/contract';
 import type { WorkbenchLifetime } from './workbench-lifetime';
-import { type DialogueAdapter, listenForSavedDrafts } from '../dialogue/port';
+import {
+  type DialogueAdapter,
+  DRAFT_SAVED_EVENT,
+  listenForSavedDrafts,
+} from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
-import { listenForApplyPage } from './ai-bridge/apply-page';
+import { APPLY_PAGE_EVENT, listenForApplyPage } from './ai-bridge/apply-page';
 import { createAuthoringLanguage, type LanguagePort } from './ai-bridge/authoring-language';
 import type { TrustedLanguageRecoveryPort } from './ai-bridge/authoring-language-recovery';
 import { createWorkingCopyAgent } from './ai-bridge/working-copy-agent';
 import type { AuthoringPort } from './session/authoring-coordinator';
 import { flushWorkbenchActiveInput } from './workbench-dom';
 import { CLOUD_NAVIGATION_NOTICE } from './workbench-guards';
+import {
+  canAcceptWindowWorkbenchEvent,
+  markTargetedWorkbenchEvent,
+} from './workbench-instance-scope';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
 export interface WorkbenchListenerContext {
@@ -17,6 +25,7 @@ export interface WorkbenchListenerContext {
   authoringPort: AuthoringPort;
   dialogueAdapter: DialogueAdapter;
   taskUrl?: URL;
+  eventTarget?: EventTarget;
   languagePort?: LanguagePort;
   onLanguageReady?: (api: ReturnType<typeof createAuthoringLanguage>) => void;
   languageRecoveryPort?: TrustedLanguageRecoveryPort;
@@ -99,49 +108,80 @@ function setupAuthoringLanguage(
   onLanguageReady?.(language);
 }
 
-function setupExternalPageListeners(
+function resolveInstanceEventTarget(ctx: WorkbenchListenerContext): EventTarget | undefined {
+  const candidate = ctx.eventTarget ?? ctx.services.eventTarget;
+  return candidate && candidate !== window ? candidate : undefined;
+}
+
+function setupSavedDraftListeners(
+  ctx: WorkbenchListenerContext,
+  { isDisposed, defer }: WorkbenchLifetime,
+  captureIdentity: () => string,
+): void {
+  const { store, dialogueAdapter, languagePort } = ctx;
+  if (languagePort || dialogueAdapter.agent) {
+    return;
+  }
+  const { coordinator } = store;
+  const baseOptions = {
+    read: coordinator.readSavedDraft,
+    captureIdentity,
+    captureScope: coordinator.scope,
+    onpage: (draft: Parameters<typeof coordinator.acceptSavedDraft>[0]): boolean => {
+      if (isDisposed() || !ctx.getActive()) {
+        return false;
+      }
+      const accepted = coordinator.acceptSavedDraft(draft);
+      if (accepted && !isDisposed()) {
+        store.previewOpen = false;
+        store.saveError = '';
+        store.relocateSelection();
+      }
+      return accepted;
+    },
+    onerror: (message: string): void => {
+      if (!isDisposed() && ctx.getActive()) {
+        store.saveError = message;
+      }
+    },
+  };
+  const instanceTarget = resolveInstanceEventTarget(ctx);
+  if (instanceTarget) {
+    defer(
+      listenForSavedDrafts({
+        ...baseOptions,
+        target: instanceTarget,
+        shouldAccept: (event): boolean => {
+          if (isDisposed() || !ctx.getActive()) {
+            return false;
+          }
+          markTargetedWorkbenchEvent(event);
+          return true;
+        },
+      }),
+    );
+  }
+  defer(
+    listenForSavedDrafts({
+      ...baseOptions,
+      target: window,
+      shouldAccept: (event): boolean =>
+        !isDisposed() && canAcceptWindowWorkbenchEvent(ctx.getActive, event, DRAFT_SAVED_EVENT),
+    }),
+  );
+}
+
+function setupApplyPageListeners(
   ctx: WorkbenchListenerContext,
   cloudAgent: ReturnType<typeof createWorkingCopyAgent> | null,
   { isDisposed, defer }: WorkbenchLifetime,
+  captureIdentity: () => string,
 ): void {
-  const { store, services, dialogueAdapter, languagePort, languageRecoveryPort } = ctx;
+  const { store, languagePort, languageRecoveryPort } = ctx;
   const { coordinator } = store;
-  const readConfig = services.session.readConfig;
-  const captureIdentity = (): string => {
-    const config = readConfig();
-    return JSON.stringify([config?.operatorId, config?.workspaceId]);
-  };
-  const stopSaved =
-    languagePort || dialogueAdapter.agent
-      ? (): void => {}
-      : listenForSavedDrafts({
-          target: window,
-          read: coordinator.readSavedDraft,
-          captureIdentity,
-          captureScope: coordinator.scope,
-          onpage: (draft): boolean => {
-            if (isDisposed()) {
-              return false;
-            }
-            const accepted = coordinator.acceptSavedDraft(draft);
-            if (accepted && !isDisposed()) {
-              store.previewOpen = false;
-              store.saveError = '';
-              store.relocateSelection();
-            }
-            return accepted;
-          },
-          onerror: (message): void => {
-            if (!isDisposed()) {
-              store.saveError = message;
-            }
-          },
-        });
-  defer(stopSaved);
-  const stopApplyPage = listenForApplyPage({
-    target: window,
+  const baseOptions = {
     captureIdentity,
-    onpreview: (previewJson): Promise<void> | undefined => {
+    onpreview: (previewJson: unknown): Promise<void> | undefined => {
       if (isDisposed() || !ctx.getActive()) {
         return undefined;
       }
@@ -159,7 +199,7 @@ function setupExternalPageListeners(
         store.relocateSelection();
       }
     },
-    onapply: async (pageId): Promise<void> => {
+    onapply: async (pageId: string): Promise<void> => {
       if (isDisposed() || !ctx.getActive()) {
         return;
       }
@@ -178,13 +218,36 @@ function setupExternalPageListeners(
         store.relocateSelection();
       }
     },
-    onerror: (message): void => {
-      if (!isDisposed()) {
+    onerror: (message: string): void => {
+      if (!isDisposed() && ctx.getActive()) {
         store.saveError = message;
       }
     },
-  });
-  defer(stopApplyPage);
+  };
+  const instanceTarget = resolveInstanceEventTarget(ctx);
+  if (instanceTarget) {
+    defer(
+      listenForApplyPage({
+        ...baseOptions,
+        target: instanceTarget,
+        shouldAccept: (event): boolean => {
+          if (isDisposed() || !ctx.getActive()) {
+            return false;
+          }
+          markTargetedWorkbenchEvent(event);
+          return true;
+        },
+      }),
+    );
+  }
+  defer(
+    listenForApplyPage({
+      ...baseOptions,
+      target: window,
+      shouldAccept: (event): boolean =>
+        !isDisposed() && canAcceptWindowWorkbenchEvent(ctx.getActive, event, APPLY_PAGE_EVENT),
+    }),
+  );
 }
 
 export function setupWorkbenchDialogueAndListeners(
@@ -194,5 +257,11 @@ export function setupWorkbenchDialogueAndListeners(
 ): void {
   const cloudAgent = setupCloudAgent(ctx, lifetime);
   setupAuthoringLanguage(ctx, lifetime, identity);
-  setupExternalPageListeners(ctx, cloudAgent, lifetime);
+  const readConfig = ctx.services.session.readConfig;
+  const captureIdentity = (): string => {
+    const config = readConfig();
+    return JSON.stringify([config?.operatorId, config?.workspaceId]);
+  };
+  setupSavedDraftListeners(ctx, lifetime, captureIdentity);
+  setupApplyPageListeners(ctx, cloudAgent, lifetime, captureIdentity);
 }

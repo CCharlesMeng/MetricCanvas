@@ -100,6 +100,7 @@ export interface DataContextFieldCandidate {
   label?: string;
   type?: 'string' | 'number' | 'money' | 'date' | 'datetime';
   role?: 'dimension' | 'measure';
+  currency?: 'CNY' | 'USD';
   defaultFormat?: string;
 }
 export interface DataContextSnapshot {
@@ -198,6 +199,10 @@ export interface WorkbenchEmbedHandle {
   navigate(target: string, options?: { replaceState?: boolean }): Promise<boolean>;
   /** Evaluates unsaved-work leave guards; integrate with host router guards such as Angular `CanDeactivate`. */
   canLeave(): boolean | Promise<boolean>;
+  /** Delivers an apply-page or preview-document notification directly to this mounted workbench instance. */
+  applyPage(detail: { pageId: string } | { previewJson: unknown }): void;
+  /** Delivers an exact saved-draft notification directly to this mounted workbench instance. */
+  notifySavedDraft(draftId: string): void;
   /** Idempotent teardown releasing DOM, listeners, timers and active sessions. */
   destroy(): Promise<void>;
 }

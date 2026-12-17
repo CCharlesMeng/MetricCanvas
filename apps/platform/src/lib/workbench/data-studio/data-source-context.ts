@@ -95,6 +95,10 @@ function toCandidateType(value: unknown): DataContextFieldCandidate['type'] {
   return undefined;
 }
 
+function toCandidateCurrency(value: unknown): DataContextFieldCandidate['currency'] {
+  return value === 'CNY' || value === 'USD' ? value : undefined;
+}
+
 function mergeCandidates(
   lists: ReadonlyArray<readonly DataContextFieldCandidate[] | undefined>,
 ): DataContextFieldCandidate[] {
@@ -117,7 +121,10 @@ function mergeCandidates(
           ...item,
           queryField: key,
           label: item.label?.trim() || existing.label,
+          currency: item.currency ?? existing.currency,
         });
+      } else if (!existing.currency && item.currency) {
+        byQueryField.set(key, { ...existing, currency: item.currency });
       }
     }
   }
@@ -136,11 +143,13 @@ function fieldMetaFromSource(ds: Record<string, unknown>): Map<string, DataConte
       continue;
     }
     const qf = def.queryField.trim();
+    const currency = toCandidateCurrency(def.currency);
     result.set(qf, {
       queryField: qf,
       label: typeof def.label === 'string' && def.label.trim() ? def.label.trim() : qf,
       type: toCandidateType(def.type),
       role: def.role === 'measure' ? 'measure' : 'dimension',
+      ...(currency ? { currency } : {}),
       defaultFormat: typeof def.defaultFormat === 'string' ? def.defaultFormat : undefined,
     });
   }

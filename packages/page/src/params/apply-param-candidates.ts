@@ -1,4 +1,5 @@
 import { escapePointer, unescapePointer } from '../json-pointer';
+import { documentLayoutForm } from '../page';
 import type { Component, ReportHeaderComponent } from '../page-types';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import { ordinaryQuery } from '../period/time-mode';
@@ -231,7 +232,7 @@ function applyCandidate(
       return filter;
     }
     dateFilterId = filter.id;
-    if (document.layout !== 'dashboard') {
+    if (documentLayoutForm(document) !== 'dashboard') {
       placeDateFilter(document, candidate, dateFilterId);
     }
   }

@@ -112,6 +112,39 @@ describe('画布创作态插槽', (): void => {
     }
   });
 
+  it('非字符串 TextValue 分区标题复用运行时已物化的标题字符串，不透传原始对象', (): void => {
+    const pageSections = [
+      {
+        id: 'dynamic',
+        title: '华东区 2026-01 概览',
+        components: [
+          {
+            id: 'one',
+            type: 'text',
+            layout: { span: 12 },
+            props: { body: 'one' },
+          },
+        ],
+      },
+    ] satisfies PageSection[];
+
+    const resolved = resolveAuthoringSections(pageSections, [
+      {
+        id: 'dynamic',
+        title: { parts: [{ param: 'region' }, ' 2026-01 概览'] },
+        componentIds: ['one'],
+      },
+      {
+        id: 'empty-dynamic',
+        title: { param: 'region' },
+        componentIds: [],
+      },
+    ]);
+
+    expect(resolved[0].title).toBe('华东区 2026-01 概览');
+    expect(resolved[1].title).toBeUndefined();
+  });
+
   it('编辑态点击按创作铬、导航拦截、页内视图控件与常规选中分流，且 IOC 页头不可移动', (): void => {
     const fakeTarget = (matched: readonly string[]): EventTarget =>
       ({

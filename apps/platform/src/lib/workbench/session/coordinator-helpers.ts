@@ -1,4 +1,4 @@
-import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
+import { canonicalizeJson, normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { ReadSavedDraft, SavedDraft } from '../../dialogue/port';
 import {
   PageAssetsError,
@@ -112,17 +112,15 @@ export function coordinatorErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function stableSerialize(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stableSerialize).join(',')}]`;
+export function sameCanonicalJson(left: unknown, right: unknown): boolean {
+  if (left === undefined || right === undefined) {
+    return left === right;
   }
-  if (value && typeof value === 'object') {
-    const entries = Object.entries(value)
-      .sort(([a], [b]): number => a.localeCompare(b))
-      .map(([key, item]): string => `${JSON.stringify(key)}:${stableSerialize(item)}`);
-    return `{${entries.join(',')}}`;
+  try {
+    return canonicalizeJson(left) === canonicalizeJson(right);
+  } catch {
+    return false;
   }
-  return JSON.stringify(value);
 }
 
 export function identityScopeKey(identity: { actorId: string; workspaceId: string }): string {
@@ -253,7 +251,7 @@ export function samePagePreviousDraft(
   if (currentDraft.pageDocument.id !== nextDraft.pageDocument.id) {
     return undefined;
   }
-  if (stableSerialize(currentDraft.pageDocument) === stableSerialize(nextDraft.pageDocument)) {
+  if (sameCanonicalJson(currentDraft.pageDocument, nextDraft.pageDocument)) {
     return undefined;
   }
   return structuredClone(currentDraft);
@@ -316,7 +314,7 @@ export function validateAcceptedSaveRevision(
     ref.pageId !== pageId ||
     resourceMismatch ||
     !parsed.ok ||
-    stableSerialize(parsed.document) !== stableSerialize(document)
+    !sameCanonicalJson(parsed.document, document)
   ) {
     throw new Error('RESPONSE_MISMATCH：保存回执与提交内容不匹配，结果未确定。');
   }

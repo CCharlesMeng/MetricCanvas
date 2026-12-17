@@ -13,12 +13,9 @@ import type {
   TableQueryView,
 } from '@metriccanvas/page/internal';
 import { type FilterState, initialFilterValues } from './filter-state';
-import {
-  canSetQueryPageSize,
-  notifySnapshotSubscriber,
-  resolveQuerySortUpdate,
-} from './orchestrator/helpers';
-import { startOrchestratorSession } from './orchestrator/session';
+import { startOrchestratorSession } from './orchestrator/orchestrator-session';
+import { notifySnapshotSubscriber } from './orchestrator/snapshots';
+import { canSetQueryPageSize, resolveQuerySortUpdate } from './table/presentation-session';
 import type {
   OrchestrateDiagnostics,
   OrchestrateExecutionBootstrap,

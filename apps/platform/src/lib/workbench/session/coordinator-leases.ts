@@ -9,7 +9,7 @@ import {
 import type { AuthoringPort, AuthoringSnapshot, DraftRef, SaveOutcome } from './coordinator-helpers';
 import type { StoredRecord } from './authoring-storage';
 import type { DurableAuthoringState, createAuthoringSync } from './authoring-sync';
-import { refOf, stableSerialize } from './coordinator-helpers';
+import { refOf, sameCanonicalJson } from './coordinator-helpers';
 
 export interface CoordinatorLeaseHost {
   readonly port: AuthoringPort;
@@ -265,7 +265,7 @@ class PreparationLeaseController {
     this.host.change(parsed.draft);
     this.host.patchState({
       ref,
-      dirty: stableSerialize(parsed.draft.pageDocument) !== stableSerialize(revision.document),
+      dirty: !sameCanonicalJson(parsed.draft.pageDocument, revision.document),
     });
     this.host.emit();
   }
@@ -304,8 +304,8 @@ class PreparationLeaseController {
     }
     const targetRef = refOf(revision);
     if (
-      stableSerialize(this.host.state.ref) === stableSerialize(targetRef) &&
-      stableSerialize(this.host.state.draft?.pageDocument) === stableSerialize(revision.document)
+      sameCanonicalJson(this.host.state.ref, targetRef) &&
+      sameCanonicalJson(this.host.state.draft?.pageDocument, revision.document)
     ) {
       return;
     }

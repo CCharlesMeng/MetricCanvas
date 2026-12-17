@@ -12,7 +12,7 @@ import { createRuntimeBindingsStore } from './runtime-bindings.svelte';
 import { isDisplayInputs } from '@metriccanvas/engine';
 import { aiSummary as defaultAiSummary } from '@metriccanvas/engine/ui/ai-summary/yunbao-assistant';
 import type { AiSummaryConfig } from '@metriccanvas/engine/ui/types';
-import { createWorkSession } from '../workbench/session/work-session';
+import { createWorkSession } from './work-session';
 import { createWorkbenchDqeGateway } from '../workbench/data-gateway';
 import { withWorkbenchQueryCache } from '../workbench/workbench-query-cache';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
@@ -28,6 +28,8 @@ export function createPlatformServices(
   navigation: PlatformNavigation,
   options: {
     embedded: boolean;
+    container?: HTMLElement;
+    eventTarget?: EventTarget;
     displayInputs?: unknown;
     filterCandidates?: unknown;
     runtime?: PlatformRuntimeBindings;
@@ -92,6 +94,7 @@ export function createPlatformServices(
     filterCandidates: candidates,
     aiSummary: options.aiSummary ?? defaultAiSummary,
   });
+  const eventTarget = options.eventTarget ?? options.container ?? new EventTarget();
   return {
     workSession,
     ...assets,
@@ -100,6 +103,8 @@ export function createPlatformServices(
     dialogueSessions,
     runtime,
     updateRuntime: runtime.update,
+    container: options.container,
+    eventTarget,
     pageInfo: options.pageInfo ?? createPageInfoPort(assets.pageAssets),
     get displayInputs(): PlatformServices['displayInputs'] {
       return runtime.displayInputs;
@@ -127,6 +132,8 @@ export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
   dialogueSessions: ReturnType<typeof createDialogueSessions> | undefined;
   runtime: RuntimeStore;
   updateRuntime: RuntimeStore['update'];
+  container: HTMLElement | undefined;
+  eventTarget: EventTarget;
   pageInfo: PageInfoPort;
   readonly displayInputs: RuntimeStore['displayInputs'];
   readonly dataGateway: RuntimeStore['dataGateway'];

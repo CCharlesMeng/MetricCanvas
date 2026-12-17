@@ -257,6 +257,64 @@ describe('paged-union-composite-key', (): void => {
         true,
       );
     });
+
+    it('accepts initial.view.sort with equivalent rules in different object key insertion order while preserving array order', (): void => {
+      const d = document();
+      const row = {
+        rowKey: '["contract", ["审批人甲", "示例一处"]]',
+        memberId: 'contract',
+        localRowId: '001',
+        approverId: 'P01',
+        approver: '审批人甲',
+        regionId: 'R01',
+        region: '示例东区',
+        officeId: 'O01',
+        office: '示例一处',
+        roleId: 'ROLE01',
+        role: '业务审核',
+        decisionCount: 120,
+        validOpinionCount: 90,
+        validOpinionRate: 63,
+        businessType: '合同',
+        missingNote: '合同专属说明',
+      };
+      d.dataSources.opinions.source.ordering.default = [
+        { field: 'decisionCount', direction: 'desc' },
+        { field: 'approver', direction: 'asc' },
+      ];
+      Object.assign(d.dataSources.opinions.source, {
+        initial: {
+          capturedAt: '2026-10-29T00:00:00Z',
+          rows: [row],
+          totalCount: 1,
+          view: {
+            pageIndex: 0,
+            pageSize: 20,
+            sort: [
+              { direction: 'desc', field: 'decisionCount' },
+              { direction: 'asc', field: 'approver' },
+            ],
+            predicates: [],
+          },
+        },
+      });
+      expect(parsePage(d).errors).toEqual([]);
+
+      const swappedOrder = structuredClone(d);
+      (
+        swappedOrder.dataSources.opinions.source as unknown as {
+          initial: { view: { sort: Array<{ direction: string; field: string }> } };
+        }
+      ).initial.view.sort = [
+        { direction: 'asc', field: 'approver' },
+        { direction: 'desc', field: 'decisionCount' },
+      ];
+      expect(
+        parsePage(swappedOrder).errors.some((error): boolean =>
+          error.message.includes('组合初始行必须匹配默认视图'),
+        ),
+      ).toBe(true);
+    });
   });
 });
 
