@@ -8,7 +8,7 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  let { required = false, disabled = false, preparing = false, candidates, onconfirm, onretry }: {
+  const { required = false, disabled = false, preparing = false, candidates, onconfirm, onretry }: {
     required?: boolean;
     disabled?: boolean;
     preparing?: boolean;

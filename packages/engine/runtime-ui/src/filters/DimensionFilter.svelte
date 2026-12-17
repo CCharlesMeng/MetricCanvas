@@ -8,7 +8,7 @@
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { buildFilterTree, type FilterTreeNode } from './tree';
   import { candidatePaging, type CandidatePageReader, type CandidatePages } from './candidate-paging';
-  let {
+  const {
     label,
     emptyLabel,
     allSelectedLabel,
@@ -60,10 +60,10 @@
   const hasRows = $derived(pages.candidates.length > 0);
   const complete = $derived(pages.total === pages.candidates.length);
   function loadMoreHandler(): (() => void) | undefined {
-    if (pages.total === undefined || pages.loading || pages.error || complete) {
+    if (pages.total === undefined || complete) {
       return undefined;
     }
-    return browser.more;
+    return pages.loading || pages.error ? undefined : browser.more;
   }
   const paging = $derived(
     pagination

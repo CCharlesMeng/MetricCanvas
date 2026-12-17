@@ -229,12 +229,8 @@ it('refreshes only affected candidates and isolates same-source table state', as
 });
 
 it('opens union candidates when ordinary member snapshots are intentionally absent', async (): Promise<void> => {
-  const { default: document } = await import(
-    '../../../../page/fixtures/contract-valid/paged-union-page.json'
-  );
-  const { createUnionPreview } = await import(
-    '../../../../../apps/playground/fixtures/decision-opinion/union-gateway'
-  );
+  const { default: document } = await import('../../../../page/fixtures/contract-valid/paged-union-page.json');
+  const { createUnionPreview } = await import('../../../../../apps/playground/fixtures/decision-opinion/union-gateway');
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -265,9 +261,7 @@ it('opens union candidates when ordinary member snapshots are intentionally abse
 });
 
 it('shows the existing notice area for union failures while retaining ordinary empty-state behavior', async (): Promise<void> => {
-  const { default: document } = await import(
-    '../../../../page/fixtures/contract-valid/paged-union-page.json'
-  );
+  const { default: document } = await import('../../../../page/fixtures/contract-valid/paged-union-page.json');
   const { componentDataNotices } = await import('../../src/component-dispatch/component-render');
   const parsed = parsePage(document);
   if (!parsed.ok) {

@@ -95,6 +95,13 @@ export function queryPageSize(
 }
 
 export class SurfaceTableBindings {
+  visibleTableRows = (component: TableComponent): Row[] => {
+    const snapshot =
+      this.screenProgress(component)?.snapshot ??
+      this.deps.componentSnapshots(component).get('main');
+    return snapshot?.status === 'ready' ? this.tableSnapshot(component, snapshot).rows : [];
+  };
+
   constructor(private readonly deps: TableBindingsDeps) {}
 
   private screenProgress(component: TableComponent): ScreenProgress | undefined {
@@ -125,7 +132,8 @@ export class SurfaceTableBindings {
       }
       if (snapshot.status === 'loading') {
         slotLoading = true;
-      } else if (snapshot.status === 'error') {
+      }
+      if (snapshot.status === 'error') {
         slotError = true;
       }
     }
@@ -134,13 +142,6 @@ export class SurfaceTableBindings {
       loading: slotLoading,
     };
   }
-
-  visibleTableRows = (component: TableComponent): Row[] => {
-    const snapshot =
-      this.screenProgress(component)?.snapshot ??
-      this.deps.componentSnapshots(component).get('main');
-    return snapshot?.status === 'ready' ? this.tableSnapshot(component, snapshot).rows : [];
-  };
 
   tableSnapshot(
     component: TableComponent,

@@ -47,7 +47,11 @@ export interface AiSummaryGenerationInput {
 }
 
 const OUTPUT_INSTRUCTION_ZH = `只根据所给查询条件、字段含义与结果分析，不补造事实。注意各数据源结果范围与查询状态。返回完整纯文本或受控 semantic HTML。${semanticHtmlInstructions()}`;
-const OUTPUT_INSTRUCTION_EN = `Analyze strictly based on the provided query filters, field semantics, and results without fabricating facts. Note each data source result scope and query status. Respond in English using complete plain text or controlled semantic HTML. ${semanticHtmlInstructions()}`;
+const OUTPUT_INSTRUCTION_EN_PREFIX =
+  'Analyze strictly based on the provided query filters, field semantics, and results without fabricating facts. ' +
+  'Note each data source result scope and query status. ' +
+  'Respond in English using complete plain text or controlled semantic HTML.';
+const OUTPUT_INSTRUCTION_EN = `${OUTPUT_INSTRUCTION_EN_PREFIX} ${semanticHtmlInstructions()}`;
 
 function outputInstruction(locale?: string): string {
   return isEnglishLocale(locale) ? OUTPUT_INSTRUCTION_EN : OUTPUT_INSTRUCTION_ZH;

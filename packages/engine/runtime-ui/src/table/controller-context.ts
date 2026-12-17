@@ -342,7 +342,7 @@ export function computedFailureBinding(
   };
 }
 
-export function tableFailureNotice(source: DataSource | undefined): string | undefined {
+export function tableFailureNotice(source?: DataSource): string | undefined {
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
     return '比较期数据加载或计算失败，结果暂不可用。请重试。';
   }

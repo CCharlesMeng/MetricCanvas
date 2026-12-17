@@ -234,9 +234,10 @@ export function selectTableSearchOption(
   value: string,
 ): void {
   const search = tableColumns(ctx, table).search;
+  if (!search || !('options' in search)) {
+    return;
+  }
   if (
-    !search ||
-    !('options' in search) ||
     !search.options.some((option): boolean => option.value === value) ||
     readSearchOption(ctx, table) === value
   ) {
@@ -342,11 +343,13 @@ function resolveAppliedHeaderFilter(
     return undefined;
   }
   const normalized = normalizeHeaderDraft(value);
+  if (!normalized) {
+    return undefined;
+  }
   if (
-    !normalized ||
-    (normalized.mode === 'numberRange' &&
-      normalized.from === undefined &&
-      normalized.to === undefined)
+    normalized.mode === 'numberRange' &&
+    normalized.from === undefined &&
+    normalized.to === undefined
   ) {
     return undefined;
   }

@@ -253,168 +253,126 @@ it('rejects shared main sources, truncated summaries and unsupported schema decl
   }
 });
 
+type QueryMemberDataSource = Extract<
+  PageDocument['dataSources'][string],
+  { source: { type: 'query' } }
+>;
+
+function unionPinnedMemberSources(): PageDocument['dataSources'] {
+  const memberFields: QueryMemberDataSource['fields'] = {
+    approver: {
+      type: 'string',
+      role: 'dimension',
+      queryField: 'approver_name',
+      nullable: false,
+    },
+    total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+    valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+    rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
+  };
+  const sumFields: QueryMemberDataSource['fields'] = {
+    total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
+    valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
+  };
+  const querySource = (
+    srcValue: string,
+    outputDims: string[],
+    outputMetrics: string[],
+    resultScope?: 'complete',
+  ): QueryMemberDataSource['source'] => ({
+    type: 'query',
+    ...(resultScope ? { resultScope } : {}),
+    query: {
+      language: 'dqe',
+      body: {
+        dsl_list: [
+          {
+            output_dims: outputDims,
+            output_metrics: outputMetrics,
+            filter: { dims: [{ dim_name: 'src', dim_value_list: [srcValue] }], metrics: [] },
+            order: {},
+          },
+        ],
+      },
+    },
+  });
+  return {
+    biz: {
+      fields: memberFields,
+      source: querySource('biz', ['approver_name'], ['total_cnt', 'valid_cnt', 'valid_rate']),
+    },
+    contract: {
+      fields: memberFields,
+      source: querySource('contract', ['approver_name'], ['total_cnt', 'valid_cnt', 'valid_rate']),
+    },
+    'biz-sum': {
+      fields: sumFields,
+      source: querySource('biz', [], ['total_cnt', 'valid_cnt'], 'complete'),
+    },
+    'contract-sum': {
+      fields: sumFields,
+      source: querySource('contract', [], ['total_cnt', 'valid_cnt'], 'complete'),
+    },
+  };
+}
+
+function unionPinnedMergedSource(): PageDocument['dataSources'][string] {
+  return {
+    fields: {
+      'row-id': { type: 'string', role: 'dimension', nullable: false },
+      'source-id': { type: 'string', role: 'dimension', nullable: false },
+      approver: { type: 'string', role: 'dimension' },
+      bizType: { type: 'string', role: 'dimension' },
+      total: { type: 'number', role: 'measure' },
+      valid: { type: 'number', role: 'measure' },
+      rate: { type: 'number', role: 'measure' },
+    },
+    source: {
+      type: 'pagedUnion',
+      rowKey: 'row-id',
+      sourceField: 'source-id',
+      members: {
+        commercial: {
+          source: 'biz',
+          rowKey: 'approver',
+          projection: {
+            approver: { field: 'approver' },
+            bizType: { value: '商务' },
+            total: { field: 'total' },
+            valid: { field: 'valid' },
+            rate: { field: 'rate' },
+          },
+        },
+        contract: {
+          source: 'contract',
+          rowKey: 'approver',
+          projection: {
+            approver: { field: 'approver' },
+            bizType: { value: '合同' },
+            total: { field: 'total' },
+            valid: { field: 'valid' },
+            rate: { field: 'rate' },
+          },
+        },
+      },
+      ordering: {
+        default: [{ field: 'total', direction: 'desc' }],
+        sortableFields: ['total'],
+        nulls: 'last',
+      },
+      pagination: { pageSize: 20 },
+    },
+  };
+}
+
 function unionPinnedPageDoc(): PageDocument {
   return {
     schemaVersion: versionPolicy.current,
     id: 'union-by-member-pinned',
     meta: { title: '合并表格首行联动合计' },
     dataSources: {
-      biz: {
-        fields: {
-          approver: {
-            type: 'string',
-            role: 'dimension',
-            queryField: 'approver_name',
-            nullable: false,
-          },
-          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
-          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
-          rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['approver_name'],
-                  output_metrics: ['total_cnt', 'valid_cnt', 'valid_rate'],
-                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['biz'] }], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      contract: {
-        fields: {
-          approver: {
-            type: 'string',
-            role: 'dimension',
-            queryField: 'approver_name',
-            nullable: false,
-          },
-          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
-          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
-          rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['approver_name'],
-                  output_metrics: ['total_cnt', 'valid_cnt', 'valid_rate'],
-                  filter: {
-                    dims: [{ dim_name: 'src', dim_value_list: ['contract'] }],
-                    metrics: [],
-                  },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'biz-sum': {
-        fields: {
-          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
-          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['total_cnt', 'valid_cnt'],
-                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['biz'] }], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'contract-sum': {
-        fields: {
-          total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
-          valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['total_cnt', 'valid_cnt'],
-                  filter: {
-                    dims: [{ dim_name: 'src', dim_value_list: ['contract'] }],
-                    metrics: [],
-                  },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      merged: {
-        fields: {
-          'row-id': { type: 'string', role: 'dimension', nullable: false },
-          'source-id': { type: 'string', role: 'dimension', nullable: false },
-          approver: { type: 'string', role: 'dimension' },
-          bizType: { type: 'string', role: 'dimension' },
-          total: { type: 'number', role: 'measure' },
-          valid: { type: 'number', role: 'measure' },
-          rate: { type: 'number', role: 'measure' },
-        },
-        source: {
-          type: 'pagedUnion',
-          rowKey: 'row-id',
-          sourceField: 'source-id',
-          members: {
-            commercial: {
-              source: 'biz',
-              rowKey: 'approver',
-              projection: {
-                approver: { field: 'approver' },
-                bizType: { value: '商务' },
-                total: { field: 'total' },
-                valid: { field: 'valid' },
-                rate: { field: 'rate' },
-              },
-            },
-            contract: {
-              source: 'contract',
-              rowKey: 'approver',
-              projection: {
-                approver: { field: 'approver' },
-                bizType: { value: '合同' },
-                total: { field: 'total' },
-                valid: { field: 'valid' },
-                rate: { field: 'rate' },
-              },
-            },
-          },
-          ordering: {
-            default: [{ field: 'total', direction: 'desc' }],
-            sortableFields: ['total'],
-            nulls: 'last',
-          },
-          pagination: { pageSize: 20 },
-        },
-      },
+      ...unionPinnedMemberSources(),
+      merged: unionPinnedMergedSource(),
     },
     sections: [
       {

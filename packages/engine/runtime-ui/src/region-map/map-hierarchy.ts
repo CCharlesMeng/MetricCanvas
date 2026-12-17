@@ -198,11 +198,10 @@ function resolveIocGlobalBackTarget(
     isIocGlobalRegionValue(candidate.value),
   );
   const declaresGeoLevel = declaration.hierarchy.some((level): boolean => level.id === 'geo');
-  if (
-    hasGlobalCandidate ||
-    (declaresGeoLevel && declaration.treeSelection === 'level') ||
-    declaration.selection?.required
-  ) {
+  if (hasGlobalCandidate || declaration.selection?.required) {
+    return undefined;
+  }
+  if (declaresGeoLevel && declaration.treeSelection === 'level') {
     return undefined;
   }
   return { values: [], level: defaultLevel };
@@ -237,6 +236,12 @@ export function resolveIocRegionBackTarget(
   return resolveIocGlobalBackTarget(declaration, candidates);
 }
 
+function isSingleDimensionValue(
+  value?: FilterValue,
+): value is Extract<FilterValue, { type: 'dimension' }> {
+  return value?.type === 'dimension' && value.values.length === 1;
+}
+
 export function resolveHierarchyBackTarget(
   declaration: HierarchyDeclaration,
   value?: FilterValue,
@@ -249,12 +254,7 @@ export function resolveHierarchyBackTarget(
   }
   const previous = declaration.hierarchy[index - 1];
   const prefersParentValue = index > 1 || Boolean(declaration.selection?.required);
-  if (
-    prefersParentValue &&
-    candidates?.status === 'ready' &&
-    value?.type === 'dimension' &&
-    value.values.length === 1
-  ) {
+  if (prefersParentValue && candidates?.status === 'ready' && isSingleDimensionValue(value)) {
     const parentTarget = resolveParentBackTarget(
       declaration,
       candidates.candidates,

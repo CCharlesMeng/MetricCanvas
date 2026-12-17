@@ -121,9 +121,10 @@ function singleDisplaySheet(
     return undefined;
   }
   const projected = projectTableRows(data, component.props);
+  // Includes a possible pinned summary.
   if (projected.length > capacity) {
     return undefined;
-  } // Includes a possible pinned summary.
+  }
   const header = headerRows(layout, component, locale).map((row): string[] =>
     row.map((cell): string => (cell ? String(cell.value) : '')),
   );
@@ -153,7 +154,8 @@ export async function deliverTableExport(
   signal.throwIfAborted();
   const sheet = handler && singleDisplaySheet(component, data, signal, locale);
   if (!handler || !sheet) {
-    return downloadTableWorkbook(component, data, signal, locale);
+    await downloadTableWorkbook(component, data, signal, locale);
+    return;
   }
   const request: McExportRequest = {
     fileName: tableExportFilename(component, locale).slice(0, -5),

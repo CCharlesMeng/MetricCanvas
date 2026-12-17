@@ -499,7 +499,8 @@ async function rasterizeGradientOverlay(
   }
   if (element.dataset.pdfElement !== undefined) {
     const hide = document.createElement('style');
-    hide.textContent = `[data-pdf-element="${element.dataset.pdfElement}"]::before,[data-pdf-element="${element.dataset.pdfElement}"]::after{content:none!important}`;
+    const selector = `[data-pdf-element="${element.dataset.pdfElement}"]`;
+    hide.textContent = `${selector}::before,${selector}::after{content:none!important}`;
     view.append(hide);
   }
   const frozen = document.createElement('img');

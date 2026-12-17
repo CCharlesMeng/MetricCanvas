@@ -42,6 +42,78 @@ interface DeferredRequest {
   resolve: (result: DataGatewayResult) => void;
 }
 
+function makeReportDataSources(
+  rows: Array<{ item: string; score: number }>,
+): PageDocument['dataSources'] {
+  return {
+    sales: {
+      fields: {
+        orderId: {
+          type: 'string',
+          role: 'dimension',
+          nullable: false,
+          label: '订单号',
+          queryField: 'order_id',
+        },
+        amount: {
+          type: 'number',
+          role: 'measure',
+          nullable: false,
+          label: '金额',
+          queryField: 'amount',
+        },
+      },
+      source: {
+        type: 'query',
+        resultScope: 'complete',
+        query: {
+          language: 'dqe',
+          filterBindings: {
+            region: { target: 'dimension', queryField: 'region' },
+          },
+          body: {
+            dsl_list: [
+              {
+                output_dims: ['order_id'],
+                output_metrics: ['amount'],
+                filter: { dims: [], metrics: [] },
+                order: {},
+              },
+            ],
+          },
+        },
+      },
+    },
+    'static-notes': {
+      fields: {
+        item: { type: 'string', role: 'dimension', nullable: false, label: '项目' },
+        score: { type: 'number', role: 'measure', nullable: false, label: '分值' },
+      },
+      source: { type: 'inline', rows },
+    },
+  };
+}
+
+function makeStaticNoteTables(): PageDocument['sections'][number]['components'] {
+  const titles = ['静态表一', '静态表二', '静态表三'];
+  return titles.map(
+    (title, idx): PageDocument['sections'][number]['components'][number] => ({
+      id: `tbl-unaffected-${idx + 1}`,
+      type: 'table' as const,
+      layout: { span: 4 },
+      data: { main: 'static-notes' },
+      props: {
+        title,
+        pagination: { mode: 'local' as const, pageSize: 1 },
+        columns: [
+          { field: 'item', title: '项目' },
+          { field: 'score', title: '分值' },
+        ],
+      },
+    }),
+  );
+}
+
 function makeMultiTableReportDocument(): PageDocument {
   const rows = [
     { item: '条目-1', score: 10 },
@@ -79,53 +151,7 @@ function makeMultiTableReportDocument(): PageDocument {
         ],
       },
     ],
-    dataSources: {
-      sales: {
-        fields: {
-          orderId: {
-            type: 'string',
-            role: 'dimension',
-            nullable: false,
-            label: '订单号',
-            queryField: 'order_id',
-          },
-          amount: {
-            type: 'number',
-            role: 'measure',
-            nullable: false,
-            label: '金额',
-            queryField: 'amount',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            filterBindings: {
-              region: { target: 'dimension', queryField: 'region' },
-            },
-            body: {
-              dsl_list: [
-                {
-                  output_dims: ['order_id'],
-                  output_metrics: ['amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'static-notes': {
-        fields: {
-          item: { type: 'string', role: 'dimension', nullable: false, label: '项目' },
-          score: { type: 'number', role: 'measure', nullable: false, label: '分值' },
-        },
-        source: { type: 'inline', rows },
-      },
-    },
+    dataSources: makeReportDataSources(rows),
     sections: [
       {
         id: 'sec-main',
@@ -145,48 +171,7 @@ function makeMultiTableReportDocument(): PageDocument {
               ],
             },
           },
-          {
-            id: 'tbl-unaffected-1',
-            type: 'table',
-            layout: { span: 4 },
-            data: { main: 'static-notes' },
-            props: {
-              title: '静态表一',
-              pagination: { mode: 'local', pageSize: 1 },
-              columns: [
-                { field: 'item', title: '项目' },
-                { field: 'score', title: '分值' },
-              ],
-            },
-          },
-          {
-            id: 'tbl-unaffected-2',
-            type: 'table',
-            layout: { span: 4 },
-            data: { main: 'static-notes' },
-            props: {
-              title: '静态表二',
-              pagination: { mode: 'local', pageSize: 1 },
-              columns: [
-                { field: 'item', title: '项目' },
-                { field: 'score', title: '分值' },
-              ],
-            },
-          },
-          {
-            id: 'tbl-unaffected-3',
-            type: 'table',
-            layout: { span: 4 },
-            data: { main: 'static-notes' },
-            props: {
-              title: '静态表三',
-              pagination: { mode: 'local', pageSize: 1 },
-              columns: [
-                { field: 'item', title: '项目' },
-                { field: 'score', title: '分值' },
-              ],
-            },
-          },
+          ...makeStaticNoteTables(),
         ],
       },
     ],
@@ -261,6 +246,87 @@ afterEach((): void => {
   vi.restoreAllMocks();
 });
 
+async function runRapidFilterWritesAndVerifyAbort(
+  h: ReturnType<typeof createLifecycleHarness>,
+  requests: DeferredRequest[],
+  salesTable: TableComponent,
+  unaffectedTable: TableComponent,
+): Promise<SurfaceLifecycleSnapshot> {
+  const tableController = requiredFixture(
+    h.lifecycle.currentTableController,
+    'table controller',
+  );
+  const filterState = requiredFixture(h.lifecycle.currentFilterState, 'filter state');
+
+  // Advance pagination on both affected and unaffected tables before rapid filter commits.
+  tableController.page(salesTable, 1);
+  tableController.page(unaffectedTable, 1);
+  expect(h.getState().tableViews['tbl-sales']?.pageIndex).toBe(1);
+  expect(h.getState().tableViews['tbl-unaffected-1']?.pageIndex).toBe(1);
+
+  // Rapid consecutive filter changes while previous requests remain in-flight: 华东 -> 华南 -> 西南.
+  filterState.write('region', { type: 'dimension', dimension: 'region', values: ['华东'] });
+  await expect.poll((): number => requests.length).toBe(2);
+  filterState.write('region', { type: 'dimension', dimension: 'region', values: ['华南'] });
+  await expect.poll((): number => requests.length).toBe(3);
+  filterState.write('region', { type: 'dimension', dimension: 'region', values: ['西南'] });
+  await expect.poll((): number => requests.length).toBe(4);
+  const [, eastReq, southReq, westReq] = requests;
+  expect(eastReq.region).toBe('华东');
+  expect(southReq.region).toBe('华南');
+  expect(westReq.region).toBe('西南');
+
+  // Superseded requests must be aborted; only latest request stays live.
+  expect(eastReq.signal?.aborted).toBe(true);
+  expect(southReq.signal?.aborted).toBe(true);
+  expect(westReq.signal?.aborted).toBe(false);
+
+  // Late stale receipt 1 arrives before latest completes: must not pollute.
+  eastReq.resolve({
+    rows: [{ orderId: 'STALE-EAST', amount: 999 }],
+    totalCount: 1,
+  });
+  await Promise.resolve();
+
+  // Latest request resolves with authoritative data.
+  westReq.resolve({
+    rows: [
+      { orderId: 'SW-1', amount: 300 },
+      { orderId: 'SW-2', amount: 400 },
+    ],
+    totalCount: 2,
+  });
+  await expect
+    .poll((): string | undefined => h.getState().snapshots.get('sales')?.status)
+    .toBe('ready');
+
+  // Late stale receipt 2 arrives after latest settled: must still not pollute.
+  southReq.resolve({
+    rows: [{ orderId: 'STALE-SOUTH', amount: 888 }],
+    totalCount: 1,
+  });
+  await Promise.resolve();
+
+  const settled = h.getState();
+  expect(settled.filterRevision).toBe(3);
+  expect(settled.filterValues.get('region')).toEqual({
+    type: 'dimension',
+    dimension: 'region',
+    values: ['西南'],
+  });
+  expect(settled.snapshots.get('sales')).toMatchObject({
+    status: 'ready',
+    rows: [
+      { orderId: 'SW-1', amount: 300 },
+      { orderId: 'SW-2', amount: 400 },
+    ],
+  });
+  // Affected table reset to page 0; unaffected local table kept page 1.
+  expect(settled.tableViews['tbl-sales']?.pageIndex).toBe(0);
+  expect(settled.tableViews['tbl-unaffected-1']?.pageIndex).toBe(1);
+  return settled;
+}
+
 describe('P14 filter, table render state, and page export consistency', (): void => {
   it('aborts superseded filter queries, blocks late receipts, and aligns page revision, table state, and exports', async (): Promise<void> => {
     const h = createLifecycleHarness();
@@ -291,78 +357,12 @@ describe('P14 filter, table render state, and page export consistency', (): void
       const page = requiredFixture(h.lifecycle.currentDeclarationPage, 'declaration page');
       const salesTable = page.sections[0].components[0] as TableComponent;
       const unaffectedTable = page.sections[0].components[1] as TableComponent;
-      const tableController = requiredFixture(
-        h.lifecycle.currentTableController,
-        'table controller',
+      const settled = await runRapidFilterWritesAndVerifyAbort(
+        h,
+        requests,
+        salesTable,
+        unaffectedTable,
       );
-      const filterState = requiredFixture(h.lifecycle.currentFilterState, 'filter state');
-
-      // Advance pagination on both affected and unaffected tables before rapid filter commits.
-      tableController.page(salesTable, 1);
-      tableController.page(unaffectedTable, 1);
-      expect(h.getState().tableViews['tbl-sales']?.pageIndex).toBe(1);
-      expect(h.getState().tableViews['tbl-unaffected-1']?.pageIndex).toBe(1);
-
-      // Rapid consecutive filter changes while previous requests remain in-flight: 华东 -> 华南 -> 西南.
-      filterState.write('region', { type: 'dimension', dimension: 'region', values: ['华东'] });
-      await expect.poll((): number => requests.length).toBe(2);
-      filterState.write('region', { type: 'dimension', dimension: 'region', values: ['华南'] });
-      await expect.poll((): number => requests.length).toBe(3);
-      filterState.write('region', { type: 'dimension', dimension: 'region', values: ['西南'] });
-      await expect.poll((): number => requests.length).toBe(4);
-      const [, eastReq, southReq, westReq] = requests;
-      expect(eastReq.region).toBe('华东');
-      expect(southReq.region).toBe('华南');
-      expect(westReq.region).toBe('西南');
-
-      // Superseded requests must be aborted; only latest request stays live.
-      expect(eastReq.signal?.aborted).toBe(true);
-      expect(southReq.signal?.aborted).toBe(true);
-      expect(westReq.signal?.aborted).toBe(false);
-
-      // Late stale receipt 1 arrives before latest completes: must not pollute.
-      eastReq.resolve({
-        rows: [{ orderId: 'STALE-EAST', amount: 999 }],
-        totalCount: 1,
-      });
-      await Promise.resolve();
-
-      // Latest request resolves with authoritative data.
-      westReq.resolve({
-        rows: [
-          { orderId: 'SW-1', amount: 300 },
-          { orderId: 'SW-2', amount: 400 },
-        ],
-        totalCount: 2,
-      });
-      await expect
-        .poll((): string | undefined => h.getState().snapshots.get('sales')?.status)
-        .toBe('ready');
-
-      // Late stale receipt 2 arrives after latest settled: must still not pollute.
-      southReq.resolve({
-        rows: [{ orderId: 'STALE-SOUTH', amount: 888 }],
-        totalCount: 1,
-      });
-      await Promise.resolve();
-
-      const settled = h.getState();
-      expect(settled.filterRevision).toBe(3);
-      expect(settled.filterValues.get('region')).toEqual({
-        type: 'dimension',
-        dimension: 'region',
-        values: ['西南'],
-      });
-      expect(settled.snapshots.get('sales')).toMatchObject({
-        status: 'ready',
-        rows: [
-          { orderId: 'SW-1', amount: 300 },
-          { orderId: 'SW-2', amount: 400 },
-        ],
-      });
-      // Affected table reset to page 0; unaffected local table kept page 1.
-      expect(settled.tableViews['tbl-sales']?.pageIndex).toBe(0);
-      expect(settled.tableViews['tbl-unaffected-1']?.pageIndex).toBe(1);
 
       let capturedReport: ReportInput | undefined;
       let capturedTableExport: TableExportInput | undefined;
@@ -538,7 +538,7 @@ describe('P14 filter, table render state, and page export consistency', (): void
 
   it('disconnects ActivePageSession before aborting requests, is idempotent, and preserves borrowed HeaderSharedState', (): void => {
     const order: string[] = [];
-    let current = true;
+    const current = true;
     const session = new ActivePageSession(1, (): boolean => current);
     session.signal.addEventListener('abort', (): void => {
       order.push(`abort:current=${String(session.isCurrent())}`);

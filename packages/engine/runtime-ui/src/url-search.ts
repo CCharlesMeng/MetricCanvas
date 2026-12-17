@@ -70,8 +70,8 @@ export function samePageURLInputs(document: unknown, left: string, right: string
 
 /** Compare navigation configuration shape, ignoring fresh callback closures with identical behavior. */
 export function sameNavigationShape(
-  left: RuntimeNavigation | undefined,
-  right: RuntimeNavigation | undefined,
+  left?: RuntimeNavigation,
+  right?: RuntimeNavigation,
 ): boolean {
   if (left === right) {
     return true;
@@ -163,8 +163,8 @@ export function pageURLSearch(page: Page, search: string): string {
 
 /** Address synchronization must not interrupt an initialized page or its queries. */
 export function replaceRuntimeSearch(
-  navigation: RuntimeNavigation | undefined,
   search: string,
+  navigation?: RuntimeNavigation,
   page?: Page,
 ): void {
   try {
@@ -192,7 +192,7 @@ export function initializeURLSearch(
 ): string {
   const cleaned = pageURLSearch(page, search);
   if (!sameURLSearch(cleaned, search)) {
-    replaceRuntimeSearch(navigation, cleaned, page);
+    replaceRuntimeSearch(cleaned, navigation, page);
   }
   return cleaned;
 }

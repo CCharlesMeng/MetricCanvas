@@ -31,7 +31,7 @@
   } from './types';
   import type { UrlParamSyncController } from './url-param-sync';
 
-  let {
+  const {
     readyPage,
     capabilities,
     lifecycleState,
@@ -286,7 +286,7 @@
         ? true
         : undefined}
     >
-      {#each projectedSections.filter((section): boolean => section.id === leadingId) as section (section.id)}
+      {#each projectedSections.filter((item): boolean => item.id === leadingId) as section (section.id)}
         <RuntimeSection
           {section}
           {componentContent}
@@ -298,7 +298,7 @@
 
   {#if readyPage.sectionGroups || readyPage.sectionAnchors}
     <nav class="section-navigation" aria-label={ui.sectionNavigationAria}>
-      {#each (readyPage.sectionGroups ?? []).filter((group): boolean => presentation?.groups.get(group.id)?.eligible !== false) as group (group.id)}
+      {#each (readyPage.sectionGroups ?? []).filter((item): boolean => presentation?.groups.get(item.id)?.eligible !== false) as group (group.id)}
         <button
           type="button"
           data-section-group={group.id}
@@ -308,7 +308,9 @@
           {group.label}
         </button>
       {/each}
-      {#each (readyPage.sectionAnchors ?? []).filter((anchor): boolean => presentation?.sectionGates.get(anchor.sectionId)?.eligible !== false) as anchor (anchor.sectionId)}
+      {#each (readyPage.sectionAnchors ?? []).filter(
+        (item): boolean => presentation?.sectionGates.get(item.sectionId)?.eligible !== false,
+      ) as anchor (anchor.sectionId)}
         <button
           type="button"
           data-section-anchor={anchor.sectionId}
@@ -324,7 +326,7 @@
     {#if sectionsContent}
       {@render sectionsContent(activeSections, componentContent)}
     {:else}
-      {#each projectedSections.filter((section): boolean => section.id !== leadingId) as section (section.id)}
+      {#each projectedSections.filter((item): boolean => item.id !== leadingId) as section (section.id)}
         <RuntimeSection
           {section}
           {componentContent}

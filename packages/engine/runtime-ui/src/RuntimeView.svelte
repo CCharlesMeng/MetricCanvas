@@ -5,7 +5,7 @@
   import RuntimeSurface from './RuntimeSurface.svelte';
   import type { ReportDownloadOptions, RuntimeViewProps } from './types';
 
-  let {
+  const {
     document,
     hostCanExport,
     exportHandler,

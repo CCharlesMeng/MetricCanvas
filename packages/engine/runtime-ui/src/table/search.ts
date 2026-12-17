@@ -1,3 +1,4 @@
+import { searchTableRows } from '@metriccanvas/data-execution/runtime';
 import {
   tableSearchValue,
   type DataSource,
@@ -5,16 +6,17 @@ import {
   type TableComponent,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+
+export { searchTableRows } from '@metriccanvas/data-execution/runtime';
+
 /** Complete sources can be searched locally without changing another consumer's snapshot. */
-export function remoteTableSearch(source: DataSource | undefined): boolean {
+export function remoteTableSearch(source?: DataSource): boolean {
   return (
     source?.source.type === 'pagedJoin' ||
     source?.source.type === 'pagedUnion' ||
     (source?.source.type === 'query' && source.source.resultScope !== 'complete')
   );
 }
-import { searchTableRows } from '@metriccanvas/data-execution/runtime';
-export { searchTableRows } from '@metriccanvas/data-execution/runtime';
 export function applyTableSearch(
   rows: readonly Row[],
   component: TableComponent,

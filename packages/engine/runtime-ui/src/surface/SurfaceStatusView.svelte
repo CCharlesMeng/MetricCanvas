@@ -4,7 +4,7 @@
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import type { PageState } from './types';
 
-  let { pageState }: { pageState: Exclude<PageState, { phase: 'ready' }> } = $props();
+  const { pageState }: { pageState: Exclude<PageState, { phase: 'ready' }> } = $props();
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
   const locale = $derived(readLocale());

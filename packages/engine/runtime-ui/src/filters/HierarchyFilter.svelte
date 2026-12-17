@@ -34,7 +34,7 @@
     onchange: (next: { level: string; values: string[] }) => void;
   }
 
-  let {
+  const {
     candidateLevels,
     selection,
     structural = false,

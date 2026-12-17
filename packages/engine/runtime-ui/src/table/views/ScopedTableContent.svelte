@@ -19,11 +19,11 @@
   let content = $state<HTMLDivElement>();
   let pageRequested = false;
 
-  let {
+  const {
     instance,
     readRevision,
     onretry,
-  }: { instance: RowTableInstance; readRevision(): number; onretry(): void } = $props();
+  }: { instance: RowTableInstance; readRevision: () => number; onretry: () => void } = $props();
   let localRevision = $state(0);
   const controller = untrack((): ReturnType<typeof createTableController> =>
     createTableController(
@@ -65,6 +65,12 @@
   const progress = $derived.by((): ReturnType<typeof usableTableProgress> => {
     readRevision();
     return usableTableProgress(table, instance.stream?.getScreenProgress?.(table.data.main), view);
+  });
+  const emptyRetry = $derived.by((): (() => void) | undefined => {
+    if (snapshot?.status !== 'error' || snapshot.error.code === 'DQE_CANCELLED') {
+      return undefined;
+    }
+    return instance.stream && !progress ? onretry : undefined;
   });
   const rows = $derived.by((): Row[] => {
     void localRevision;
@@ -158,7 +164,7 @@
     searchDraft={binding.searchDraft}
     onsearchdraft={binding.onsearchdraft}
     onsearch={binding.onsearch}
-    onemptyretry={snapshot?.status === 'error' && snapshot.error.code !== 'DQE_CANCELLED' && instance.stream && !progress ? onretry : undefined}
+    onemptyretry={emptyRetry}
     onpage={changePage}
     onpagesize={changePageSize}
     onsort={binding.onsort}

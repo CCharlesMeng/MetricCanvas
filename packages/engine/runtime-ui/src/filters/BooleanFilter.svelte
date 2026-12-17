@@ -11,7 +11,7 @@
     onchange: (checked: boolean) => void;
   }
 
-  let { label, value, disabled = false, onchange }: Props = $props();
+  const { label, value, disabled = false, onchange }: Props = $props();
 </script>
 
 <label class="filter">

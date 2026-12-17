@@ -49,7 +49,7 @@
 
   const rowScopeInstanceId = $props.id();
 
-  let {
+  const {
     document,
     hostCanExport,
     exportHandler,

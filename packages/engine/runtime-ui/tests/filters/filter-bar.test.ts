@@ -135,10 +135,10 @@ describe('time controls with asynchronous availability', (): void => {
   it('projects pending modes only and resolves a user choice against the finalized month', (): void => {
     const now = new Date(2026, 9, 18);
     const dates = new Map([['billing', '2026-08-17']]);
-    const declaration = {
+    const declaration: TimeRangeFilterDeclaration = {
       ...filter,
-      display: 'period' as const,
-      default: { mode: 'month' as const, finalizationName: 'billing' },
+      display: 'period',
+      default: { mode: 'month', finalizationName: 'billing' },
     };
     const modes = visiblePendingPeriodModes(
       ['period', 'other', 'unknown'],

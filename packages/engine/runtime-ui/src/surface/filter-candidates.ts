@@ -32,13 +32,13 @@ import { warnRuntimeFallback } from '../runtime-errors';
 import type { RuntimeFilterState, SurfaceLifecycleSnapshot } from './types';
 
 export interface CandidateTimeContext {
-  displayInputs: DisplaySnapshot | undefined;
+  displayInputs?: DisplaySnapshot;
   filterRevision: number;
   now: Date;
 }
 
 export interface FilterCandidateContext extends CandidateTimeContext {
-  page: Page | undefined;
+  page?: Page;
 }
 
 export function sourceFilterCandidates(
@@ -72,8 +72,8 @@ export function candidatePreloadScopeReady(
   declaration: DimensionFilterDeclaration,
   declarations: readonly FilterDeclaration[],
   filterValues: FilterValues,
-  declarationPage: Page | undefined,
-  initialSearch: string | undefined,
+  declarationPage?: Page,
+  initialSearch?: string,
 ): boolean {
   const dependencies = candidateDependencies(declaration);
   return declarations.every((filter): boolean => {
@@ -103,8 +103,8 @@ export interface PaginationReaderInput {
   initializing: boolean;
   preparingFilters: readonly string[];
   session: number;
-  declarationPage: Page | undefined;
-  initialSearch: string | undefined;
+  declarationPage?: Page;
+  initialSearch?: string;
 }
 
 export function sourceFilterPagination(
@@ -166,7 +166,7 @@ export function needsDimensionCandidates(
   declaration: DimensionFilterDeclaration,
   declarations: readonly FilterDeclaration[],
   preparingFilters: readonly string[],
-  page: Page | undefined,
+  page?: Page,
 ): boolean {
   if (declaration.options || preparationBlocksFilter(declaration, declarations, preparingFilters)) {
     return false;
@@ -182,7 +182,7 @@ export interface LoadDimensionCandidatesInput {
   preparingFilters: readonly string[];
   values: FilterValues;
   candidateContext: FilterCandidateContext;
-  candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
+  candidateSession?: ReturnType<typeof createSourceCandidateSession>;
   force?: boolean;
 }
 
@@ -221,7 +221,7 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
       force,
     };
     for (const level of levels) {
-      loadFilterLevelCandidates(read, level, context);
+      loadFilterLevelCandidates(read, context, level);
     }
     return;
   }
@@ -244,10 +244,14 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
   }
 }
 
+type LoadFilterLevelInput = Omit<LoadDimensionCandidatesInput, 'preparingFilters'> & {
+  force: boolean;
+};
+
 function loadFilterLevelCandidates(
-  input: Required<Omit<LoadDimensionCandidatesInput, 'preparingFilters'>>,
-  level: string | undefined,
+  input: LoadFilterLevelInput,
   context: string,
+  level?: string,
 ): void {
   const { loader, declaration, declarations, values, candidateContext, candidateSession, force } = input;
   let request: ReturnType<typeof filterCandidatesRequest>;
@@ -327,7 +331,7 @@ export interface LoadSessionCandidatesInput {
   localOptions: ReadonlyMap<string, readonly string[]>;
   waitingForRegionDefault: boolean;
   candidateContext: FilterCandidateContext;
-  candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
+  candidateSession?: ReturnType<typeof createSourceCandidateSession>;
 }
 
 export function loadSessionCandidates(input: LoadSessionCandidatesInput): void {
@@ -421,9 +425,9 @@ export function createCandidateReaders(read: {
 
 export interface ReloadSessionCandidatesInput {
   state: SurfaceLifecycleSnapshot;
-  displaySnapshot: DisplaySnapshot | undefined;
-  candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
-  loader: ReturnType<typeof createDimensionValuesLoader> | null | undefined;
+  displaySnapshot?: DisplaySnapshot;
+  candidateSession?: ReturnType<typeof createSourceCandidateSession>;
+  loader?: ReturnType<typeof createDimensionValuesLoader> | null;
   filterId?: string;
   onlyCandidateWindow?: boolean;
   force: boolean;

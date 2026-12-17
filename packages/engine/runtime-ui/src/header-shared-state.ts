@@ -37,12 +37,12 @@ export type HeaderSharedSlotValue =
 export interface HeaderSharedState {
   readonly size: number;
   readonly disposed: boolean;
-  get(slotKey: string): HeaderSharedSlotValue | undefined;
-  set(slotKey: string, value: HeaderSharedSlotValue): void;
-  delete(slotKey: string): boolean;
-  clear(): void;
-  dispose(): void;
-  snapshot(): ReadonlyMap<string, HeaderSharedSlotValue>;
+  get: (slotKey: string) => HeaderSharedSlotValue | undefined;
+  set: (slotKey: string, value: HeaderSharedSlotValue) => void;
+  delete: (slotKey: string) => boolean;
+  clear: () => void;
+  dispose: () => void;
+  snapshot: () => ReadonlyMap<string, HeaderSharedSlotValue>;
 }
 
 interface StoredSlot {
@@ -53,7 +53,7 @@ interface StoredSlot {
 const DEFAULT_MAX_ENTRIES = 64;
 
 function cloneSelection(
-  selection: AppliedPeriodSelection | undefined,
+  selection?: AppliedPeriodSelection,
 ): AppliedPeriodSelection | undefined {
   if (!selection) {
     return undefined;
@@ -95,6 +95,10 @@ function cloneSlotValue(value: HeaderSharedSlotValue): HeaderSharedSlotValue {
       };
     case 'search':
       return { kind: 'search', query: value.query };
+    default: {
+      const unreachable: never = value;
+      throw new Error(`Unsupported shared header slot: ${JSON.stringify(unreachable)}`);
+    }
   }
 }
 
@@ -313,7 +317,7 @@ function serializeNumberRangeToSlot(
 
 export function serializeFilterValueToSlot(
   declaration: FilterDeclaration,
-  value: FilterValue | undefined,
+  value?: FilterValue,
   parentDept?: string,
 ): HeaderSharedSlotValue | undefined {
   if (!value) {
@@ -332,6 +336,10 @@ export function serializeFilterValueToSlot(
       return serializeNumberRangeToSlot(value);
     case 'search':
       return value.query.trim() ? { kind: 'search', query: value.query } : undefined;
+    default: {
+      const unreachable: never = value;
+      throw new Error(`Unsupported filter value: ${JSON.stringify(unreachable)}`);
+    }
   }
 }
 

@@ -11,7 +11,7 @@ import { IocNavigationController } from '../src/surface/ioc-navigation-controlle
 import { PageLifecycleController } from '../src/surface/page-lifecycle';
 import type { SessionInput, SurfaceLifecycleSnapshot, UrlSyncSnapshot } from '../src/surface/types';
 import { UrlParamSyncController } from '../src/surface/url-param-sync';
-import type { RuntimeViewEvent } from '../src/types';
+import type { RuntimeNavigation, RuntimeViewEvent } from '../src/types';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 const queryTemplate = {
@@ -333,13 +333,13 @@ function createCountingGateway(): {
   return { gateway, queries, getCandidateCalls: (): number => candidateCalls };
 }
 
-type Readiness = {
+interface Readiness {
   phase: SurfaceLifecycleSnapshot['pageState']['phase'];
   initializing: boolean;
-  orders: DataSnapshot['status'] | undefined;
-  summary: DataSnapshot['status'] | undefined;
+  orders?: DataSnapshot['status'];
+  summary?: DataSnapshot['status'];
   blocked: SurfaceLifecycleSnapshot['blockedFilters'];
-};
+}
 
 async function waitUntilReady(getState: () => SurfaceLifecycleSnapshot): Promise<void> {
   await expect
@@ -616,162 +616,31 @@ describe('surface/document-hot-patch', (): void => {
     h.lifecycle.dispose();
   });
 
-  it('NAV-URL-06 keeps the active session without refetching by default when only URL encoding or unknown host query params change and restarts on page-owned param change', async (): Promise<void> => {
+  it('NAV-URL-06 keeps session when encoding or host params change; restarts on filter change', async (): Promise<void> => {
     const h = createHarness();
     const { gateway, queries } = createCountingGateway();
     const baseDoc = createQueryDocument();
     const emit = (event: RuntimeViewEvent): number => h.events.push(event);
-    const replaceSearch = vi.fn();
-    const navigation = { replaceSearch };
+    const replaceSearch = vi.fn<NonNullable<RuntimeNavigation['replaceSearch']>>();
+    const navigation: RuntimeNavigation = { replaceSearch };
 
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '?region=华北',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
+    await verifyInitialSessionAndHostParams(h, {
+      gateway,
+      queries,
+      baseDoc,
+      emit,
       navigation,
+    });
+    await verifyRevisedAndTenantSessions(h, {
+      gateway,
+      queries,
+      baseDoc,
       emit,
-    );
-    await waitUntilReady(h.getState);
-    const initialSession = h.lifecycle.currentSession;
-    const initialQueryCount = queries.length;
-
-    // 1. Encoding-only difference (`华北` vs `%E5%8D%8E%E5%8C%97`) must not restart the session.
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '?region=%E5%8D%8E%E5%8C%97',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      navigation,
-      emit,
-    );
-    expect(h.lifecycle.currentSession).toBe(initialSession);
-    expect(queries.length).toBe(initialQueryCount);
-
-    // 2. Host toggling an unknown param (`assistantOpen=true`) keeps session alive.
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '?region=华北&assistantOpen=true',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      navigation,
-      emit,
-    );
-    expect(h.lifecycle.currentSession).toBe(initialSession);
-    expect(queries.length).toBe(initialQueryCount);
-    expect(h.urlSync.getSessionSearch()).toContain('assistantOpen=true');
-
-    // 2b. Cloned document arriving with URL feedback matching active sessionSearch hot-patches instead of restarting.
-    h.urlSync.setSessionSearch('region=华北&assistantOpen=true');
-    const clonedDoc = structuredClone(baseDoc);
-    clonedDoc.meta.title = '克隆标题';
-    h.lifecycle.applySessionInput(
-      {
-        document: clonedDoc,
-        dataGateway: gateway,
-        initialSearch: '?assistantOpen=true&region=%E5%8D%8E%E5%8C%97',
-        pageRevisionId: 'rev-1',
-        execution: undefined,
-      },
-      navigation,
-      emit,
-    );
-    expect(h.lifecycle.currentSession).toBe(initialSession);
-    expect(queries.length).toBe(initialQueryCount);
-
-    // 2c. After a revision rebuild, the session is kept when incoming search matches sessionSearch.
-    const revisedNav = { replaceSearch };
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '?region=华北',
-        pageRevisionId: 'rev-revised',
-        execution: undefined,
-      },
-      revisedNav,
-      emit,
-    );
-    await expect
-      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
-      .toBe(true);
-    const revisedSession = h.lifecycle.currentSession;
-    const revisedQueryCount = queries.length;
-    h.urlSync.setSessionSearch('region=%E5%8D%8E%E4%B8%9C');
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '?region=华东',
-        pageRevisionId: 'rev-revised',
-        execution: undefined,
-      },
-      revisedNav,
-      emit,
-    );
-    expect(h.lifecycle.currentSession).toBe(revisedSession);
-    expect(queries.length).toBe(revisedQueryCount);
-
-    // 2d. External host param changes keep the session and every host key stays in sessionSearch.
-    const tenantNav = { replaceSearch };
-    h.lifecycle.applySessionInput(
-      {
-        document: baseDoc,
-        dataGateway: gateway,
-        initialSearch: '?region=华东&tenant=t1',
-        pageRevisionId: 'rev-tenant',
-        execution: undefined,
-      },
-      tenantNav,
-      emit,
-    );
-    await expect
-      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
-      .toBe(true);
-    const tenantSession = h.lifecycle.currentSession;
-    const tenantQueryCount = queries.length;
-    replaceSearch.mockClear();
-    h.lifecycle.applySessionInput(
-      {
-        document: structuredClone(baseDoc),
-        dataGateway: gateway,
-        initialSearch: '?region=华东&tenant=t2&external=drop',
-        pageRevisionId: 'rev-tenant',
-        execution: undefined,
-      },
-      { replaceSearch: vi.fn() },
-      emit,
-    );
-    expect(h.lifecycle.currentSession).toBe(tenantSession);
-    expect(queries.length).toBe(tenantQueryCount);
-    expect(h.urlSync.getSessionSearch()).toBe('region=%E5%8D%8E%E4%B8%9C&tenant=t2&external=drop'); // floor-allow: 用户确认移除严格模式（2026-12-14）
-
-    // 2e. After clearing a filter to an empty sessionSearch, external host param changes still keep the session alive.
-    h.urlSync.setSessionSearch('');
-    h.lifecycle.applySessionInput(
-      {
-        document: structuredClone(baseDoc),
-        dataGateway: gateway,
-        initialSearch: '?tenant=t3',
-        pageRevisionId: 'rev-tenant',
-        execution: undefined,
-      },
-      { replaceSearch: vi.fn() },
-      emit,
-    );
-    expect(h.lifecycle.currentSession).toBe(tenantSession);
-    expect(queries.length).toBe(tenantQueryCount);
+      replaceSearch,
+    });
 
     // 3. Changing an actual page-declared filter value still restarts the session.
+    const revisedNav = { replaceSearch };
     h.lifecycle.applySessionInput(
       {
         document: baseDoc,
@@ -786,8 +655,177 @@ describe('surface/document-hot-patch', (): void => {
     await expect
       .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
-    expect(h.lifecycle.currentSession).toBeGreaterThan(revisedSession);
+    expect(h.lifecycle.currentSession).toBeGreaterThan(1);
 
     h.lifecycle.dispose();
   });
 });
+
+interface SessionHotPatchFixture {
+  gateway: ReturnType<typeof createCountingGateway>['gateway'];
+  queries: ReturnType<typeof createCountingGateway>['queries'];
+  baseDoc: ReturnType<typeof createQueryDocument>;
+  emit: (event: RuntimeViewEvent) => number;
+  navigation?: RuntimeNavigation;
+  replaceSearch?: Mock<NonNullable<RuntimeNavigation['replaceSearch']>>;
+}
+
+async function verifyInitialSessionAndHostParams(
+  h: ReturnType<typeof createHarness>,
+  ctx: SessionHotPatchFixture,
+): Promise<void> {
+  const { gateway, queries, baseDoc, emit, navigation } = ctx;
+  h.lifecycle.applySessionInput(
+    {
+      document: baseDoc,
+      dataGateway: gateway,
+      initialSearch: '?region=华北',
+      pageRevisionId: 'rev-1',
+      execution: undefined,
+    },
+    navigation,
+    emit,
+  );
+  await waitUntilReady(h.getState);
+  const initialSession = h.lifecycle.currentSession;
+  const initialQueryCount = queries.length;
+
+  // 1. Encoding-only difference (`华北` vs `%E5%8D%8E%E5%8C%97`) must not restart the session.
+  h.lifecycle.applySessionInput(
+    {
+      document: baseDoc,
+      dataGateway: gateway,
+      initialSearch: '?region=%E5%8D%8E%E5%8C%97',
+      pageRevisionId: 'rev-1',
+      execution: undefined,
+    },
+    navigation,
+    emit,
+  );
+  expect(h.lifecycle.currentSession).toBe(initialSession);
+  expect(queries.length).toBe(initialQueryCount);
+
+  // 2. Host toggling an unknown param (`assistantOpen=true`) keeps session alive.
+  h.lifecycle.applySessionInput(
+    {
+      document: baseDoc,
+      dataGateway: gateway,
+      initialSearch: '?region=华北&assistantOpen=true',
+      pageRevisionId: 'rev-1',
+      execution: undefined,
+    },
+    navigation,
+    emit,
+  );
+  expect(h.lifecycle.currentSession).toBe(initialSession);
+  expect(queries.length).toBe(initialQueryCount);
+  expect(h.urlSync.getSessionSearch()).toContain('assistantOpen=true');
+
+  // 2b. Cloned document arriving with URL feedback matching active sessionSearch hot-patches instead of restarting.
+  h.urlSync.setSessionSearch('region=华北&assistantOpen=true');
+  const clonedDoc = structuredClone(baseDoc);
+  clonedDoc.meta.title = '克隆标题';
+  h.lifecycle.applySessionInput(
+    {
+      document: clonedDoc,
+      dataGateway: gateway,
+      initialSearch: '?assistantOpen=true&region=%E5%8D%8E%E5%8C%97',
+      pageRevisionId: 'rev-1',
+      execution: undefined,
+    },
+    navigation,
+    emit,
+  );
+  expect(h.lifecycle.currentSession).toBe(initialSession);
+  expect(queries.length).toBe(initialQueryCount);
+}
+
+async function verifyRevisedAndTenantSessions(
+  h: ReturnType<typeof createHarness>,
+  ctx: SessionHotPatchFixture,
+): Promise<void> {
+  const { gateway, queries, baseDoc, emit, replaceSearch } = ctx;
+  // 2c. After a revision rebuild, the session is kept when incoming search matches sessionSearch.
+  const revisedNav = { replaceSearch };
+  h.lifecycle.applySessionInput(
+    {
+      document: baseDoc,
+      dataGateway: gateway,
+      initialSearch: '?region=华北',
+      pageRevisionId: 'rev-revised',
+      execution: undefined,
+    },
+    revisedNav,
+    emit,
+  );
+  await expect
+    .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+    .toBe(true);
+  const revisedSession = h.lifecycle.currentSession;
+  const revisedQueryCount = queries.length;
+  h.urlSync.setSessionSearch('region=%E5%8D%8E%E4%B8%9C');
+  h.lifecycle.applySessionInput(
+    {
+      document: baseDoc,
+      dataGateway: gateway,
+      initialSearch: '?region=华东',
+      pageRevisionId: 'rev-revised',
+      execution: undefined,
+    },
+    revisedNav,
+    emit,
+  );
+  expect(h.lifecycle.currentSession).toBe(revisedSession);
+  expect(queries.length).toBe(revisedQueryCount);
+
+  // 2d. External host param changes keep the session and every host key stays in sessionSearch.
+  const tenantNav = { replaceSearch };
+  h.lifecycle.applySessionInput(
+    {
+      document: baseDoc,
+      dataGateway: gateway,
+      initialSearch: '?region=华东&tenant=t1',
+      pageRevisionId: 'rev-tenant',
+      execution: undefined,
+    },
+    tenantNav,
+    emit,
+  );
+  await expect
+    .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+    .toBe(true);
+  const tenantSession = h.lifecycle.currentSession;
+  const tenantQueryCount = queries.length;
+  replaceSearch?.mockClear();
+  h.lifecycle.applySessionInput(
+    {
+      document: structuredClone(baseDoc),
+      dataGateway: gateway,
+      initialSearch: '?region=华东&tenant=t2&external=drop',
+      pageRevisionId: 'rev-tenant',
+      execution: undefined,
+    },
+    { replaceSearch: vi.fn() },
+    emit,
+  );
+  expect(h.lifecycle.currentSession).toBe(tenantSession);
+  expect(queries.length).toBe(tenantQueryCount);
+  // floor-allow: 用户确认移除严格模式（2026-12-14）
+  expect(h.urlSync.getSessionSearch()).toBe('region=%E5%8D%8E%E4%B8%9C&tenant=t2&external=drop');
+
+  // 2e. After clearing a filter to an empty sessionSearch, external host param changes still keep the session alive.
+  h.urlSync.setSessionSearch('');
+  h.lifecycle.applySessionInput(
+    {
+      document: structuredClone(baseDoc),
+      dataGateway: gateway,
+      initialSearch: '?tenant=t3',
+      pageRevisionId: 'rev-tenant',
+      execution: undefined,
+    },
+    { replaceSearch: vi.fn() },
+    emit,
+  );
+  expect(h.lifecycle.currentSession).toBe(tenantSession);
+  expect(queries.length).toBe(tenantQueryCount);
+}

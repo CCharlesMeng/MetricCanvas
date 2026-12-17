@@ -94,7 +94,7 @@
     note?: string;
   }
 
-  let {
+  const {
     declarations,
     iocHeader = false,
     confirmationIds = [],
@@ -151,6 +151,8 @@
     return value?.type === 'timePoint' ? value.value : null;
   }
 
+  const PERIOD_MODES: readonly PeriodMode[] = ['year', 'quarter', 'month', 'last12Months'];
+
   function initialPeriodMode(
     filter: Extract<FilterDeclaration, { type: 'timeRange' }>,
   ): PeriodMode | undefined {
@@ -158,9 +160,7 @@
       filter.default && typeof filter.default === 'object' && 'mode' in filter.default
         ? filter.default.mode
         : undefined;
-    return mode === 'year' || mode === 'quarter' || mode === 'month' || mode === 'last12Months'
-      ? mode
-      : undefined;
+    return PERIOD_MODES.find((item): boolean => item === mode);
   }
 
   function booleanValue(filterId: string): boolean {

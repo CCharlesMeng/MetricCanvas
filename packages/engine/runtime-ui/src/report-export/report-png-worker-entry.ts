@@ -2,7 +2,7 @@ import { assertPngByteLimit, createPngEncoder, validatePngSize } from './report-
 import type { PngWorkerReply, PngWorkerRequest } from './report-png-protocol';
 const port = globalThis as unknown as {
   onmessage: (event: MessageEvent<PngWorkerRequest>) => void;
-  postMessage(message: PngWorkerReply): void;
+  postMessage: (message: PngWorkerReply) => void;
 };
 let encoder: ReturnType<typeof createPngEncoder> | undefined;
 let width = 0;

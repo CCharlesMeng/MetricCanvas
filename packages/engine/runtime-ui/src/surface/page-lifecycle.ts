@@ -77,6 +77,99 @@ export class PageLifecycleController {
   private lastPageId?: string;
   private sessionExplicitURLFilterIds = new Set<string>();
 
+  private publish = (patch: Partial<SurfaceLifecycleSnapshot>): void => {
+    this.state = { ...this.state, ...patch };
+    this.deps.onChange(this.state, patch);
+  };
+
+  candidateTimeContext = (): CandidateTimeContext => ({
+    displayInputs: this.deps.getDisplaySnapshot(),
+    filterRevision: this.state.filterRevision,
+    now: this.state.candidateClock,
+  });
+
+  filterCandidateContext = (): FilterCandidateContext =>
+    readFilterCandidateContext(this.state, this.deps.getDisplaySnapshot());
+
+  receiveAuthRequired = (event: AuthRequiredEvent): void => {
+    if (this.authInvalidated) {
+      return;
+    }
+    processAuthRequired({
+      event,
+      authPageId: this.authPageId,
+      deps: this.deps,
+      disposeSession: (): void => this.dispose(),
+      clearOwnedState: (): void => {
+        this.activeSharedState().clear();
+        this.lastPageId = undefined;
+        this.sessionExplicitURLFilterIds.clear();
+        this.retainedScreenData.clear();
+      },
+      publish: this.publish,
+      isNotified: (): boolean => this.authNotified,
+      markInvalidated: (): void => {
+        this.authInvalidated = true;
+      },
+      markNotified: (): void => {
+        this.authNotified = true;
+      },
+    });
+  };
+
+  syncTableState = (loaded: Page): void =>
+    syncSessionTableState(this.state, loaded, this.publish, this.activeSession);
+
+  selectGroup = (groupId?: string): void => {
+    if (this.state.selectedGroup !== groupId) {
+      this.publish({ selectedGroup: groupId });
+    }
+  };
+
+  selectTab = (componentId: string, tabId: string): void => {
+    if (this.state.tabSelections[componentId] === tabId) {
+      return;
+    }
+    const next = { ...this.state.tabSelections, [componentId]: tabId };
+    this.publish({ tabSelections: next });
+    this.currentStream?.setActiveTabs(next);
+    this.deps.urlSync.syncTabSearch(next);
+  };
+
+  selectTabFromMetric = (sourceId: string, componentId: string, tabId: string): void =>
+    selectTabFromMetricAction({
+      state: this.state,
+      presentation: this.deps.getPresentation(),
+      sourceId,
+      componentId,
+      tabId,
+      selectTab: this.selectTab,
+    });
+
+  runMetricRowAction = (sourceId: string, action: MetricRowAction): void =>
+    dispatchMetricRowAction({
+      state: this.state,
+      presentation: this.deps.getPresentation(),
+      tableController: this.currentTableController,
+      sourceId,
+      action,
+      selectTabFromMetric: this.selectTabFromMetric,
+      scrollToTarget: this.deps.scrollToTarget,
+    });
+
+  retryCandidates = (id: string): void => this.reloadCandidates(true, id);
+
+  choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
+    const filterState = this.currentFilterState;
+    if (this.state.resolvedFinalizationDates != null || !filterState) {
+      return;
+    }
+    this.publish({
+      chosenPendingPeriods: new Map(this.state.chosenPendingPeriods).set(filterId, choice),
+    });
+    filterState.preparing(filterId, true);
+  };
+
   constructor(private readonly deps: PageLifecycleDeps) {
     const readers = createCandidateReaders({
       getState: (): SurfaceLifecycleSnapshot => this.state,
@@ -126,11 +219,6 @@ export class PageLifecycleController {
     return this.deps.getHeaderSharedState?.() ?? (this.ownedSharedState ??= createHeaderSharedState());
   }
 
-  private publish = (patch: Partial<SurfaceLifecycleSnapshot>): void => {
-    this.state = { ...this.state, ...patch };
-    this.deps.onChange(this.state, patch);
-  };
-
   private createBindingHost(session: ActivePageSession): SessionBindingHost {
     return createSessionBindingHost({
       deps: this.deps,
@@ -157,15 +245,6 @@ export class PageLifecycleController {
       syncTableState: this.syncTableState,
     });
   }
-
-  candidateTimeContext = (): CandidateTimeContext => ({
-    displayInputs: this.deps.getDisplaySnapshot(),
-    filterRevision: this.state.filterRevision,
-    now: this.state.candidateClock,
-  });
-
-  filterCandidateContext = (): FilterCandidateContext =>
-    readFilterCandidateContext(this.state, this.deps.getDisplaySnapshot());
 
   applySessionInput(
     next: SessionInput,
@@ -197,7 +276,13 @@ export class PageLifecycleController {
       this.dispose();
     }
     this.inputTracker.recordRestart(next, adapter);
-    void this.run({ ...next, navigationAdapter: adapter, emit, previousPageId, previousExplicitURLIds });
+    void this.run({
+      ...next,
+      navigationAdapter: adapter,
+      emit,
+      previousPageId,
+      previousExplicitURLIds,
+    });
   }
 
   dispose(): void {
@@ -220,28 +305,6 @@ export class PageLifecycleController {
     this.lastPageId = undefined;
     this.sessionExplicitURLFilterIds.clear();
   }
-
-  receiveAuthRequired = (event: AuthRequiredEvent): void => {
-    if (this.authInvalidated) {
-      return;
-    }
-    processAuthRequired({
-      event,
-      authPageId: this.authPageId,
-      deps: this.deps,
-      disposeSession: (): void => this.dispose(),
-      clearOwnedState: (): void => {
-        this.activeSharedState().clear();
-        this.lastPageId = undefined;
-        this.sessionExplicitURLFilterIds.clear();
-        this.retainedScreenData.clear();
-      },
-      publish: this.publish,
-      isNotified: (): boolean => this.authNotified,
-      markInvalidated: (): void => { this.authInvalidated = true; },
-      markNotified: (): void => { this.authNotified = true; },
-    });
-  };
 
   clearDisplaySnapshot(): void {
     this.retainedScreenData.clear();
@@ -268,52 +331,12 @@ export class PageLifecycleController {
     this.syncTableState(page);
   }
 
-  syncTableState = (loaded: Page): void =>
-    syncSessionTableState(this.state, loaded, this.publish, this.activeSession);
-
   reconcileSelectedGroup(presentation: PresentationResult | null): void {
     const next = nextReconciledSectionGroup(this.state, presentation);
     if (next !== this.state.selectedGroup) {
       this.publish({ selectedGroup: next });
     }
   }
-
-  selectGroup = (groupId?: string): void => {
-    if (this.state.selectedGroup !== groupId) {
-      this.publish({ selectedGroup: groupId });
-    }
-  };
-
-  selectTab = (componentId: string, tabId: string): void => {
-    if (this.state.tabSelections[componentId] === tabId) {
-      return;
-    }
-    const next = { ...this.state.tabSelections, [componentId]: tabId };
-    this.publish({ tabSelections: next });
-    this.currentStream?.setActiveTabs(next);
-    this.deps.urlSync.syncTabSearch(next);
-  };
-
-  selectTabFromMetric = (sourceId: string, componentId: string, tabId: string): void =>
-    selectTabFromMetricAction({
-      state: this.state,
-      presentation: this.deps.getPresentation(),
-      sourceId,
-      componentId,
-      tabId,
-      selectTab: this.selectTab,
-    });
-
-  runMetricRowAction = (sourceId: string, action: MetricRowAction): void =>
-    dispatchMetricRowAction({
-      state: this.state,
-      presentation: this.deps.getPresentation(),
-      tableController: this.currentTableController,
-      sourceId,
-      action,
-      selectTabFromMetric: this.selectTabFromMetric,
-      scrollToTarget: this.deps.scrollToTarget,
-    });
 
   async run(input: PageRunInput): Promise<void> {
     if (this.authInvalidated) {
@@ -371,8 +394,6 @@ export class PageLifecycleController {
     });
   }
 
-  retryCandidates = (id: string): void => this.reloadCandidates(true, id);
-
   /** Hot-switch locale: refetch non-inline sources and reload locale-keyed candidates while preserving filter selections. */
   notifyLocaleChange(): void {
     if (this.state.pageState.phase !== 'ready' || this.authInvalidated) {
@@ -381,15 +402,4 @@ export class PageLifecycleController {
     this.currentStream?.refreshAllQueries?.();
     this.reloadCandidates(false);
   }
-
-  choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
-    const filterState = this.currentFilterState;
-    if (this.state.resolvedFinalizationDates != null || !filterState) {
-      return;
-    }
-    this.publish({
-      chosenPendingPeriods: new Map(this.state.chosenPendingPeriods).set(filterId, choice),
-    });
-    filterState.preparing(filterId, true);
-  };
 }

@@ -1,5 +1,5 @@
-import { resetDebugWarningSink, setDebugWarningSink } from '@metriccanvas/data-execution/runtime';
 import { describe, expect, it, vi } from 'vitest';
+import { resetDebugWarningSink, setDebugWarningSink } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
 import { ExportViewError, type PageSnapshotStream } from '../../runtime/src';

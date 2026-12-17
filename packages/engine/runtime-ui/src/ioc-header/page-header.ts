@@ -44,6 +44,19 @@ function legacyHeader(page: Page, compact: boolean): ResolvedIocHeader {
   };
 }
 
+function resolveHeaderModel(
+  page: Page,
+  config: ReturnType<typeof resolveDashboardHeaderConfig>,
+): ReturnType<typeof resolvedIocHeader> | undefined {
+  if (config.iocHeader) {
+    return resolvedIocHeader(config.iocHeader);
+  }
+  if (config.legacyDashboardHeader) {
+    return legacyHeader(page, config.compact);
+  }
+  return undefined;
+}
+
 /** Owns filter placement, not filter state, candidates, or queries. */
 export function resolvePageHeader(
   page: Page,
@@ -52,12 +65,7 @@ export function resolvePageHeader(
   const available = contentFilterDeclarations(page, declarations);
   const config = resolveDashboardHeaderConfig(page);
   const header = config.iocHeader;
-  let model: ReturnType<typeof resolvedIocHeader> | undefined;
-  if (header) {
-    model = resolvedIocHeader(header);
-  } else if (config.legacyDashboardHeader) {
-    model = legacyHeader(page, config.compact);
-  }
+  const model = resolveHeaderModel(page, config);
   const { readOnly, note } = config;
   if (!model) {
     return {

@@ -7,7 +7,17 @@ import {
   type ReportHeaderProps,
   usesLegacyReportHeaderPeriod,
 } from '@metriccanvas/page/internal';
-import type { FilterValues } from '../../runtime/src';
+import type { FilterValue, FilterValues } from '../../runtime/src';
+
+function formatHeaderPeriodValue(allPeriods: string, value?: FilterValue, locale?: string): string {
+  if (value?.type === 'timePoint') {
+    return value.value;
+  }
+  if (value?.type === 'timeRange') {
+    return formatPeriod({ start: value.from, end: value.to }, locale);
+  }
+  return allPeriods;
+}
 
 export function headerDateDeclarations(
   props: ReportHeaderProps,
@@ -39,13 +49,7 @@ export function headerPeriod(
   const dates = headerDateDeclarations(props, declarations);
   return dates
     .map((filter): string => {
-      const value = values.get(filter.id);
-      let period = ui.allPeriods;
-      if (value?.type === 'timePoint') {
-        period = value.value;
-      } else if (value?.type === 'timeRange') {
-        period = formatPeriod({ start: value.from, end: value.to }, locale);
-      }
+      const period = formatHeaderPeriodValue(ui.allPeriods, values.get(filter.id), locale);
       return dates.length === 1 ? period : `${filter.label ?? ui.periodLabel}${ui.colon}${period}`;
     })
     .join(sep);

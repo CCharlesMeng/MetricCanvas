@@ -12,7 +12,7 @@
     onchange: (query: string) => void;
   }
 
-  let { label, value, onchange }: Props = $props();
+  const { label, value, onchange }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   const search = createSearchInput((query): void => {

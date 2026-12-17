@@ -38,7 +38,7 @@
   import ComponentRenderer from '../component-dispatch/ComponentRenderer.svelte';
   import RuntimeSection from '../RuntimeSection.svelte';
 
-  let {
+  const {
     page,
     components,
     snapshots,
@@ -130,21 +130,21 @@
     const frozen = JSON.parse(JSON.stringify(projected)) as TableComponent;
     try {
       await exportController.run(component.id, async (task): Promise<void> => {
-        const data = detailExportData(
+        const exportData = detailExportData(
           page,
           frozen,
           snapshots,
           readDisplayDictionaries?.(),
           readValueSets?.(),
         );
-        const { main } = data;
+        const { main } = exportData;
         const { snapshot } = main;
         main.snapshot = structuredClone(
           projectSnapshotRows(snapshot, searchedRows(component, snapshot.rows)),
         );
         await deliverTableExport(
           frozen,
-          data,
+          exportData,
           { signal: task.signal, pageId: page.id, handler: readExportHandler?.(), locale: readLocale() },
         );
       });

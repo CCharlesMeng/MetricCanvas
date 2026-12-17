@@ -76,14 +76,17 @@ export function readInitialFilterURL(
   return { fromURL, rollingInputs, pendingRegion };
 }
 
-export function mergedSearch(
-  page: Page,
-  declarations: readonly FilterDeclaration[],
-  preparingFilters: readonly string[],
-  state: FilterState,
-  initial: string,
-  onlyFilterIds?: ReadonlySet<string>,
-): string {
+export interface MergedSearchInput {
+  page: Page;
+  declarations: readonly FilterDeclaration[];
+  preparingFilters: readonly string[];
+  state: FilterState;
+  initial: string;
+  onlyFilterIds?: ReadonlySet<string>;
+}
+
+export function mergedSearch(input: MergedSearchInput): string {
+  const { page, declarations, preparingFilters, state, initial, onlyFilterIds } = input;
   const params = new URLSearchParams(pageURLSearch(page, initial));
   const iocRegion = usesIocRegion(page);
   const activeKeys = onlyFilterIds ? new Set<string>() : undefined;
@@ -112,15 +115,21 @@ export function mergedSearch(
   return params.toString();
 }
 
+export interface InitialSearchWithFinalizationInput {
+  page: Page;
+  declarations: readonly FilterDeclaration[];
+  preparingFilters: readonly string[];
+  state: FilterState;
+  preparation: ReturnType<typeof createFinalizationPreparation>;
+  search: string;
+  navigationAdapter?: RuntimeNavigation;
+}
+
 export function initialSearchWithFinalization(
-  page: Page,
-  declarations: readonly FilterDeclaration[],
-  preparingFilters: readonly string[],
-  state: FilterState,
-  preparation: ReturnType<typeof createFinalizationPreparation>,
-  search: string,
-  navigationAdapter?: RuntimeNavigation,
+  input: InitialSearchWithFinalizationInput,
 ): string {
+  const { page, declarations, preparingFilters, state, preparation, search, navigationAdapter } =
+    input;
   const initial = initializeURLSearch(page, search, navigationAdapter);
   const decision = decideFilterSearch({
     kind: 'initialize',
@@ -130,16 +139,16 @@ export function initialSearchWithFinalization(
   if (!decision.writeURL) {
     return initial;
   }
-  const next = mergedSearch(
+  const next = mergedSearch({
     page,
     declarations,
     preparingFilters,
     state,
     initial,
-    decision.urlFilterIds,
-  );
+    onlyFilterIds: decision.urlFilterIds,
+  });
   if (decision.replaceWhenUnchanged || !sameURLSearch(next, initial)) {
-    replaceRuntimeSearch(navigationAdapter, next, page);
+    replaceRuntimeSearch(next, navigationAdapter, page);
   }
   return next;
 }
@@ -312,40 +321,40 @@ export class UrlParamSyncController {
       return;
     }
     this.sessionSearch = nextSearch;
-    replaceRuntimeSearch(this.sessionNavigation, nextSearch, this.sessionPage);
+    replaceRuntimeSearch(nextSearch, this.sessionNavigation, this.sessionPage);
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
   applyFilterSearch(decision: FilterSearchDecision, context: FilterSearchExecutionContext): string {
     const { page, declarations, preparingFilters, state, navigationAdapter, emit } = context;
-    const merged = mergedSearch(
+    const merged = mergedSearch({
       page,
       declarations,
       preparingFilters,
       state,
-      this.sessionSearch,
-      decision.urlFilterIds,
-    );
+      initial: this.sessionSearch,
+      onlyFilterIds: decision.urlFilterIds,
+    });
     const nextSearch = this.syncedTabSearch(merged);
     if (decision.writeURL) {
       const searchChanged = !sameURLSearch(nextSearch, this.sessionSearch);
       this.sessionSearch = nextSearch;
       this.sessionSearchBound = true;
       if (decision.replaceWhenUnchanged || searchChanged) {
-        replaceRuntimeSearch(navigationAdapter, nextSearch, page);
+        replaceRuntimeSearch(nextSearch, navigationAdapter, page);
       }
     }
     const baseSearch = decision.writeURL ? nextSearch : this.sessionSearch;
     const eventSearch = decision.eventFilterIds?.size
       ? this.syncedTabSearch(
-          mergedSearch(
+          mergedSearch({
             page,
             declarations,
             preparingFilters,
             state,
-            baseSearch,
-            decision.eventFilterIds,
-          ),
+            initial: baseSearch,
+            onlyFilterIds: decision.eventFilterIds,
+          }),
         )
       : nextSearch;
     if (decision.emitEvent) {
@@ -476,19 +485,21 @@ export class UrlParamSyncController {
     const navigation = this.deps.getNavigation();
     const sourceSearch =
       filterState && declarationPage
-        ? mergedSearch(
-            declarationPage,
-            this.deps.getDeclarations(),
-            this.deps.getPreparingFilters(),
-            filterState,
-            search,
-          )
+        ? mergedSearch({
+            page: declarationPage,
+            declarations: this.deps.getDeclarations(),
+            preparingFilters: this.deps.getPreparingFilters(),
+            state: filterState,
+            initial: search,
+          })
         : search;
     const target: RuntimeNavigationTarget = { href, sourcePageId, sourceSearch, ...entry };
     this.deps.getEmit()?.({ type: 'navigate', ...target });
     if (navigation?.navigate?.(target) === true) {
       event?.preventDefault();
-    } else if (!event) {
+      return;
+    }
+    if (!event) {
       const browserNav = this.deps.navigateBrowser ?? defaultNavigateBrowser;
       browserNav(href, !!entry?.replace);
     }

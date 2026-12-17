@@ -144,7 +144,10 @@ function regionTree(
   snapshots: DimensionValuesSnapshots,
   context: string,
 ): DimensionValuesSnapshot {
-  const levels = declaration.hierarchy!;
+  const levels = declaration.hierarchy;
+  if (!levels?.length) {
+    return { status: 'empty' };
+  }
   const receipts = Object.fromEntries(
     levels.map((level): [string, DimensionValuesSnapshot] => [
       level.id,

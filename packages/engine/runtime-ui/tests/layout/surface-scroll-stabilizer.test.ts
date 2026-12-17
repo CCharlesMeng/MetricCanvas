@@ -73,14 +73,10 @@ class FakeElement {
     if (selector !== '[hidden]') {
       return null;
     }
-    let cur: FakeElement | null = this;
-    while (cur) {
-      if (cur.attrs.has('hidden')) {
-        return cur;
-      }
-      cur = cur.parentElement;
+    if (this.attrs.has('hidden')) {
+      return this;
     }
-    return null;
+    return this.parentElement?.closest(selector) ?? null;
   }
 
   getRootNode(): this {
