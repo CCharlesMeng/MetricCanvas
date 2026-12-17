@@ -55,7 +55,9 @@ export function createUnionPreview(
         result = filterTableRows(result, [
           { field: mapping(predicate.queryField), op: 'in', values: predicate.values },
         ]);
-      } else if (predicate.target === 'metricRange') {
+        continue;
+      }
+      if (predicate.target === 'metricRange') {
         if (predicate.from !== undefined) {
           result = filterTableRows(result, [
             { field: mapping(predicate.metric), op: 'gte', value: predicate.from },
@@ -66,7 +68,9 @@ export function createUnionPreview(
             { field: mapping(predicate.metric), op: 'lte', value: predicate.to },
           ]);
         }
-      } else if (predicate.target === 'dimensionRange') {
+        continue;
+      }
+      if (predicate.target === 'dimensionRange') {
         result = filterTableRows(result, [
           {
             field: mapping(predicate.queryField),

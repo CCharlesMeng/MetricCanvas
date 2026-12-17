@@ -167,7 +167,7 @@ test('pie outer percentages use the common formatter on the actual canvas', asyn
               window.__piePaints,
           )
         )
-          .filter((paint): boolean => paint.text === label)
+          .filter((entry): boolean => entry.text === label)
           .at(-1);
         return paint !== undefined && paint.left >= 0 && paint.right <= paint.width;
       })

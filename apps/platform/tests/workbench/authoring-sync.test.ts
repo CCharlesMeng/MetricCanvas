@@ -52,13 +52,13 @@ function saved(command: DurableSaveCommand, index: number): StrongSaved {
     revisionNumber: index,
   };
 }
-type SyncFixture = {
+interface SyncFixture {
   sync: ReturnType<typeof createAuthoringSync>;
   port: StableSavePort;
   writes: DurableAuthoringState[];
   failStorage: (value: boolean) => void;
   changeIdentity: () => void;
-};
+}
 
 function setup(manualSave = false): SyncFixture {
   const writes: DurableAuthoringState[] = [];

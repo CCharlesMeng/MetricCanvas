@@ -1,13 +1,13 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { createPlatformNavigation, type PlatformNavigation } from '../src/lib/integration/navigation';
 
-type BrowserFixture = {
+interface BrowserFixture {
   navigation: PlatformNavigation;
   location: { href: string };
   entries: Array<{ url: string; state: unknown }>;
   pop: (delta: number) => void;
   position: () => number;
-};
+}
 
 function browser(path = '/create'): BrowserFixture {
   const origin = 'https://portal.test';

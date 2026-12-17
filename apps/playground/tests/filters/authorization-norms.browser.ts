@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { type DqeReceipt, type FixtureRow, requiredBox } from '../fixture-values';
 
-type QueryItem = {
+interface QueryItem {
   output_dims?: string[];
   output_metrics?: string[];
   filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> };
-};
+}
 const endpoint = '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
 const target = '/pages/region-authorization-norms';
 

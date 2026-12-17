@@ -41,12 +41,12 @@ function revision(id = 'r1'): PageRevision {
     createdAt: '',
   };
 }
-type CoordinatorFixture = {
+interface CoordinatorFixture {
   port: AuthoringPort;
   coordinator: ReturnType<typeof createAuthoringCoordinator>;
   save: Mock<() => Promise<PageRevision>>;
   identity: () => void;
-};
+}
 
 function setup(
   save = vi.fn(async (): Promise<PageRevision> => revision('r2')),

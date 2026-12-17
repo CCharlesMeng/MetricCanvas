@@ -68,7 +68,7 @@ it('edits the pinned source and its fields atomically and preserves body configu
   }
   const locator = { sectionId: 'table-pinned-summary', componentId: 'regional-table' };
   const control = propertyControls(created.draft, locator).find(
-    (control): boolean => control.id === 'table-pinned',
+    (item): boolean => item.id === 'table-pinned',
   );
   expect(control?.kind).toBe('json');
   expect(control?.value).toMatchObject({
@@ -170,37 +170,43 @@ it('preserves followFilters and additionalData for single-slot pinnedTop and cle
   expect(trimmedTable.data).not.toHaveProperty('china-extra');
 });
 
-it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/text pinnedTop atomically', (): void => {
-  const doc = buildTopLevelUnionDoc();
-  const created = createCanvasAuthoringDraft(doc);
-  expect(created.ok).toBe(true);
-  if (!created.ok) {
-    return;
-  }
+const UNION_PINNED_LOCATOR = {
+  sectionId: 'union-pinned-metric-filter',
+  componentId: 'upm-union-decision-table',
+} as const;
 
-  const locator = {
-    sectionId: 'union-pinned-metric-filter',
-    componentId: 'upm-union-decision-table',
-  };
-  const control = propertyControls(created.draft, locator).find(
-    (item): boolean => item.id === 'table-pinned',
-  );
-  expect(control?.kind).toBe('json');
-  expect(control?.value).toEqual({
+const INVALID_UNION_PINNED_CASES = [
+  {
+    slot: 'biz-summary',
+    source: 'upm-biz-decision-summary',
     byMember: {
-      commercial: { slot: 'biz-summary', source: 'upm-biz-decision-summary' },
-      contract: { slot: 'contract-summary', source: 'upm-contract-decision-summary' },
+      commercial: { slot: 'a', source: 'upm-biz-decision-summary' },
+      contract: { slot: 'b', source: 'upm-contract-decision-summary' },
     },
-    followFilters: true,
-    cells: [
-      { path: [0], text: '合计' },
-      { path: [3], sum: true },
-      { path: [4], sum: true },
-      { path: [5], ratio: ['valid-count', 'total-count'] },
-    ],
-  });
+    cells: [],
+  },
+  {
+    byMember: {
+      commercial: { slot: 'dup', source: 'upm-biz-decision-summary' },
+      contract: { slot: 'dup', source: 'upm-contract-decision-summary' },
+    },
+    cells: [],
+  },
+  {
+    byMember: {
+      commercial: { slot: 'a', source: 'upm-biz-decision-summary' },
+      contract: { slot: 'b', source: 'upm-contract-decision-summary' },
+    },
+    followFilters: 'yes',
+    cells: [],
+  },
+  { byMember: { commercial: { slot: 'a', source: 'upm-biz-decision-summary' } }, cells: [] },
+];
 
-  const edited = editProperty(created.draft, locator, {
+function assertUnionPinnedEdit(
+  draft: Extract<ReturnType<typeof createCanvasAuthoringDraft>, { ok: true }>['draft'],
+): Extract<ReturnType<typeof editProperty>, { ok: true }>['draft'] | null {
+  const edited = editProperty(draft, UNION_PINNED_LOCATOR, {
     kind: 'table-pinned',
     value: {
       byMember: {
@@ -218,13 +224,13 @@ it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/tex
   });
   expect(edited.ok).toBe(true);
   if (!edited.ok) {
-    return;
+    return null;
   }
 
   const editedTable = findTable(
     edited.draft.pageDocument,
-    'union-pinned-metric-filter',
-    'upm-union-decision-table',
+    UNION_PINNED_LOCATOR.sectionId,
+    UNION_PINNED_LOCATOR.componentId,
   );
   expect(editedTable.data).toEqual({
     main: 'upm-decision-union',
@@ -239,16 +245,26 @@ it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/tex
   expect(editedCols[0].pinnedTop).toEqual({ text: '总计' });
   expect(editedCols[3].pinnedTop).toEqual({ sum: 'total-count' });
   expect(editedCols[5].pinnedTop).toEqual({ ratio: ['valid-count', 'total-count'] });
+  return edited.draft;
+}
 
-  const removed = editProperty(edited.draft, locator, { kind: 'table-pinned', value: undefined });
+function assertUnionPinnedRemoveAndRestore(
+  initialDraft: Extract<ReturnType<typeof createCanvasAuthoringDraft>, { ok: true }>['draft'],
+  editedDraft: Extract<ReturnType<typeof editProperty>, { ok: true }>['draft'],
+  originalValue: unknown,
+): void {
+  const removed = editProperty(editedDraft, UNION_PINNED_LOCATOR, {
+    kind: 'table-pinned',
+    value: undefined,
+  });
   expect(removed.ok).toBe(true);
   if (!removed.ok) {
     return;
   }
   const removedTable = findTable(
     removed.draft.pageDocument,
-    'union-pinned-metric-filter',
-    'upm-union-decision-table',
+    UNION_PINNED_LOCATOR.sectionId,
+    UNION_PINNED_LOCATOR.componentId,
   );
   expect(removedTable.data).toEqual({ main: 'upm-decision-union' });
   expect(removedTable.props).not.toHaveProperty('pinnedTop');
@@ -258,48 +274,54 @@ it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/tex
     ),
   ).toBe(false);
 
-  const restored = editProperty(removed.draft, locator, {
+  const restored = editProperty(removed.draft, UNION_PINNED_LOCATOR, {
     kind: 'table-pinned',
-    value: control?.value,
+    value: originalValue,
   });
   expect(restored.ok).toBe(true);
   if (!restored.ok) {
     return;
   }
-  expect(restored.draft.pageDocument).toEqual(created.draft.pageDocument);
+  expect(restored.draft.pageDocument).toEqual(initialDraft.pageDocument);
+}
 
-  const invalidCases = [
-    {
-      slot: 'biz-summary',
-      source: 'upm-biz-decision-summary',
-      byMember: {
-        commercial: { slot: 'a', source: 'upm-biz-decision-summary' },
-        contract: { slot: 'b', source: 'upm-contract-decision-summary' },
-      },
-      cells: [],
+it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/text pinnedTop atomically', (): void => {
+  const doc = buildTopLevelUnionDoc();
+  const created = createCanvasAuthoringDraft(doc);
+  expect(created.ok).toBe(true);
+  if (!created.ok) {
+    return;
+  }
+
+  const control = propertyControls(created.draft, UNION_PINNED_LOCATOR).find(
+    (item): boolean => item.id === 'table-pinned',
+  );
+  expect(control?.kind).toBe('json');
+  expect(control?.value).toEqual({
+    byMember: {
+      commercial: { slot: 'biz-summary', source: 'upm-biz-decision-summary' },
+      contract: { slot: 'contract-summary', source: 'upm-contract-decision-summary' },
     },
-    {
-      byMember: {
-        commercial: { slot: 'dup', source: 'upm-biz-decision-summary' },
-        contract: { slot: 'dup', source: 'upm-contract-decision-summary' },
-      },
-      cells: [],
-    },
-    {
-      byMember: {
-        commercial: { slot: 'a', source: 'upm-biz-decision-summary' },
-        contract: { slot: 'b', source: 'upm-contract-decision-summary' },
-      },
-      followFilters: 'yes',
-      cells: [],
-    },
-    { byMember: { commercial: { slot: 'a', source: 'upm-biz-decision-summary' } }, cells: [] },
-  ];
+    followFilters: true,
+    cells: [
+      { path: [0], text: '合计' },
+      { path: [3], sum: true },
+      { path: [4], sum: true },
+      { path: [5], ratio: ['valid-count', 'total-count'] },
+    ],
+  });
+
+  const editedDraft = assertUnionPinnedEdit(created.draft);
+  if (!editedDraft) {
+    return;
+  }
+  assertUnionPinnedRemoveAndRestore(created.draft, editedDraft, control?.value);
+
   const snapshot = structuredClone(created.draft);
-  for (const bad of invalidCases) {
-    expect(editProperty(created.draft, locator, { kind: 'table-pinned', value: bad }).ok).toBe(
-      false,
-    );
+  for (const bad of INVALID_UNION_PINNED_CASES) {
+    expect(
+      editProperty(created.draft, UNION_PINNED_LOCATOR, { kind: 'table-pinned', value: bad }).ok,
+    ).toBe(false);
   }
   expect(created.draft).toEqual(snapshot);
 });

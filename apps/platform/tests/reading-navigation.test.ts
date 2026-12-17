@@ -30,17 +30,12 @@ it('translates canonical reading URLs, projects actual target inputs and preserv
     },
   } as unknown as Pick<PlatformServices, 'navigation' | 'pageAssets'>;
   const adapter = createReadingRuntimeNavigation(services);
-  const href =
-    '/pages/' +
-    document.id +
-    '?project-id=P&project-name=N&origin=O&regions=north&regions=south#title';
+  const href = `/pages/${document.id}?project-id=P&project-name=N&origin=O&regions=north&regions=south#title`;
   expect(adapter.back).toBeUndefined();
   expect(adapter.returnContext).toBeUndefined();
   assert.isDefined(adapter.resolveHref);
   expect(adapter.resolveHref(href)).toBe(
-    'https://portal.test/metrics/manage/pages/' +
-      document.id +
-      '?project-id=P&project-name=N&origin=O&regions=north&regions=south#title',
+    `https://portal.test/metrics/manage/pages/${document.id}?project-id=P&project-name=N&origin=O&regions=north&regions=south#title`,
   );
   const controller = new AbortController();
   assert.isDefined(adapter.resolveTargetInputs);

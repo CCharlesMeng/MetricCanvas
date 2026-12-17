@@ -94,6 +94,119 @@ const fixture = flowFixtureJson as {
   queries: Record<string, FixtureQuery>;
 };
 
+type ParsedFlowPage = Extract<ReturnType<typeof parsePage>, { ok: true }>['page'];
+
+function assertFlowSectionsAndHeader(page: ParsedFlowPage, components: Component[]): void {
+  expect(page.id).toBe('flow-analysis-report');
+  const growthSource = page.dataSources['customer-growth-top']?.source;
+  expect(growthSource?.type).toBe('query');
+  if (growthSource?.type === 'query') {
+    expect(growthSource.initial?.rows).toHaveLength(10);
+    expect(growthSource.initial?.totalCount).toBe(10);
+  }
+  expect(page.dataSources['customer-growth-top']?.fields['growth-description']).toMatchObject({
+    type: 'semanticHtml',
+    role: 'detail',
+  });
+  expect(page.sections.map((section): string => section.id)).toEqual([
+    'report-header',
+    'flow-overview',
+    'public-region-flow',
+    'analysis-heading',
+    'customer-analysis',
+    'track-analysis',
+    'industry-analysis',
+  ]);
+  expect(
+    page.sections.map((section): 'plain' | 'panel' | 'card' | null => section.container ?? null),
+  ).toEqual(['plain', 'panel', 'panel', 'plain', 'card', 'card', 'card']);
+  const reportHeader = components.find((component): boolean => component.id === 'report-header');
+  expect(reportHeader?.type).toBe('reportHeader');
+  if (reportHeader?.type === 'reportHeader') {
+    expect(reportHeader.props.subtitleFormat).toBe('semanticHtml');
+    expect(reportHeader.props.subtitle).toMatch(/^<p>.*<\/p>$/u);
+  }
+  const growthRanking = components.find((component): boolean => component.id === 'growth-ranking');
+  expect(growthRanking?.type).toBe('rankingDetailCard');
+  if (growthRanking?.type === 'rankingDetailCard') {
+    expect(growthRanking.props.semanticDescriptionField).toBe('growth-description');
+    expect(growthRanking.props.descriptionField).toBeUndefined();
+  }
+}
+
+function assertFlowComponentInventoryAndVariants(components: Component[]): void {
+  expect(
+    components.filter((component): component is BarChartComponent => component.type === 'barChart'),
+  ).toHaveLength(2);
+  expect(
+    components.filter((component): component is MetricCardComponent => component.type === 'metricCard'),
+  ).toHaveLength(7);
+  expect(
+    components.filter(
+      (component): component is RankingDetailCardComponent => component.type === 'rankingDetailCard',
+    ),
+  ).toHaveLength(2);
+  expect(components.filter((component): component is TableComponent => component.type === 'table')).toHaveLength(
+    4,
+  );
+  expect(
+    components.filter((component): component is AiSummaryComponent => component.type === 'aiSummary'),
+  ).toHaveLength(0);
+
+  const overviewCards = components.filter(
+    (component): boolean => component.type === 'metricCard' && component.props.variant === 'compactSummary',
+  );
+  const regionCards = components.filter(
+    (component): boolean => component.type === 'metricCard' && component.props.variant === 'dualSummary',
+  );
+  expect(overviewCards).toHaveLength(3);
+  expect(regionCards).toHaveLength(4);
+  expect(regionCards.map((component): number => component.layout.span)).toEqual([4, 4, 4, 12]);
+  expect(
+    regionCards.map((component): 'stacked' | 'twoColumn' | null =>
+      component.type === 'metricCard' ? (component.props.panelLayout ?? 'stacked') : null,
+    ),
+  ).toEqual(['stacked', 'stacked', 'stacked', 'twoColumn']);
+  expect(
+    regionCards.map((component): string | null | undefined =>
+      component.type === 'metricCard' ? component.props.secondaryTitle : null,
+    ),
+  ).toEqual(['卓越', '战略', '核心', '商业市场']);
+  expect(
+    components.filter(
+      (component): boolean => component.type === 'text' && component.props.variant === 'riskNotice',
+    ),
+  ).toHaveLength(1);
+  expect(
+    components.filter(
+      (component): boolean => component.type === 'text' && component.props.variant === 'heading',
+    ),
+  ).toHaveLength(1);
+  expect(
+    components.filter(
+      (component): boolean => component.type === 'barChart' && component.props.variant === 'reportForecast',
+    ),
+  ).toHaveLength(2);
+  expect(
+    components.filter(
+      (component): boolean =>
+        component.type === 'text' &&
+        ['customer-summary', 'track-summary', 'industry-summary'].includes(component.id) &&
+        component.props.variant === 'reportInline',
+    ),
+  ).toHaveLength(3);
+  expect(
+    components.filter(
+      (component): boolean => component.type === 'rankingDetailCard' && component.props.variant === 'report',
+    ),
+  ).toHaveLength(2);
+  expect(
+    components.filter(
+      (component): boolean => component.type === 'table' && component.props.variant === 'reportCompact',
+    ),
+  ).toHaveLength(4);
+}
+
 describe('流水分析报告页面文档', (): void => {
   it('声明七个区块和完整的可见组件组合', (): void => {
     expect(validate(flowReportPageJson)).toEqual([]);
@@ -103,112 +216,9 @@ describe('流水分析报告页面文档', (): void => {
       return;
     }
 
-    expect(parsed.page.id).toBe('flow-analysis-report');
-    const growthSource = parsed.page.dataSources['customer-growth-top']?.source;
-    expect(growthSource?.type).toBe('query');
-    if (growthSource?.type === 'query') {
-      expect(growthSource.initial?.rows).toHaveLength(10);
-      expect(growthSource.initial?.totalCount).toBe(10);
-    }
-    expect(parsed.page.dataSources['customer-growth-top']?.fields['growth-description']).toMatchObject({
-      type: 'semanticHtml',
-      role: 'detail',
-    });
-    expect(parsed.page.sections.map((section): string => section.id)).toEqual([
-      'report-header',
-      'flow-overview',
-      'public-region-flow',
-      'analysis-heading',
-      'customer-analysis',
-      'track-analysis',
-      'industry-analysis',
-    ]);
-    expect(
-      parsed.page.sections.map((section): 'plain' | 'panel' | 'card' | null => section.container ?? null),
-    ).toEqual(['plain', 'panel', 'panel', 'plain', 'card', 'card', 'card']);
     const components = parsed.page.sections.flatMap((section): Component[] => section.components);
-    const reportHeader = components.find((component): boolean => component.id === 'report-header');
-    expect(reportHeader?.type).toBe('reportHeader');
-    if (reportHeader?.type === 'reportHeader') {
-      expect(reportHeader.props.subtitleFormat).toBe('semanticHtml');
-      expect(reportHeader.props.subtitle).toMatch(/^<p>.*<\/p>$/u);
-    }
-    const growthRanking = components.find((component): boolean => component.id === 'growth-ranking');
-    expect(growthRanking?.type).toBe('rankingDetailCard');
-    if (growthRanking?.type === 'rankingDetailCard') {
-      expect(growthRanking.props.semanticDescriptionField).toBe('growth-description');
-      expect(growthRanking.props.descriptionField).toBeUndefined();
-    }
-    expect(
-      components.filter((component): component is BarChartComponent => component.type === 'barChart'),
-    ).toHaveLength(2);
-    expect(
-      components.filter((component): component is MetricCardComponent => component.type === 'metricCard'),
-    ).toHaveLength(7);
-    expect(
-      components.filter(
-        (component): component is RankingDetailCardComponent => component.type === 'rankingDetailCard',
-      ),
-    ).toHaveLength(2);
-    expect(components.filter((component): component is TableComponent => component.type === 'table')).toHaveLength(
-      4,
-    );
-    expect(
-      components.filter((component): component is AiSummaryComponent => component.type === 'aiSummary'),
-    ).toHaveLength(0);
-
-    const overviewCards = components.filter(
-      (component): boolean => component.type === 'metricCard' && component.props.variant === 'compactSummary',
-    );
-    const regionCards = components.filter(
-      (component): boolean => component.type === 'metricCard' && component.props.variant === 'dualSummary',
-    );
-    expect(overviewCards).toHaveLength(3);
-    expect(regionCards).toHaveLength(4);
-    expect(regionCards.map((component): number => component.layout.span)).toEqual([4, 4, 4, 12]);
-    expect(
-      regionCards.map((component): 'stacked' | 'twoColumn' | null =>
-        component.type === 'metricCard' ? (component.props.panelLayout ?? 'stacked') : null,
-      ),
-    ).toEqual(['stacked', 'stacked', 'stacked', 'twoColumn']);
-    expect(
-      regionCards.map((component): string | null | undefined =>
-        component.type === 'metricCard' ? component.props.secondaryTitle : null,
-      ),
-    ).toEqual(['卓越', '战略', '核心', '商业市场']);
-    expect(
-      components.filter(
-        (component): boolean => component.type === 'text' && component.props.variant === 'riskNotice',
-      ),
-    ).toHaveLength(1);
-    expect(
-      components.filter(
-        (component): boolean => component.type === 'text' && component.props.variant === 'heading',
-      ),
-    ).toHaveLength(1);
-    expect(
-      components.filter(
-        (component): boolean => component.type === 'barChart' && component.props.variant === 'reportForecast',
-      ),
-    ).toHaveLength(2);
-    expect(
-      components.filter(
-        (component): boolean =>
-          component.type === 'text' &&
-          ['customer-summary', 'track-summary', 'industry-summary'].includes(component.id) &&
-          component.props.variant === 'reportInline',
-      ),
-    ).toHaveLength(3);
-    expect(
-      components.filter(
-        (component): boolean => component.type === 'rankingDetailCard' && component.props.variant === 'report',
-      ),
-    ).toHaveLength(2);
-    expect(
-      components.filter(
-        (component): boolean => component.type === 'table' && component.props.variant === 'reportCompact',
-      ),
-    ).toHaveLength(4);
+    assertFlowSectionsAndHeader(parsed.page, components);
+    assertFlowComponentInventoryAndVariants(components);
   });
 
   it('九个独立 query 均有显式 queryField 和严格 DQE 签名，真实下降查询不用 initial 阻止首查', (): void => {

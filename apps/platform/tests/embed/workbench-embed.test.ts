@@ -13,7 +13,7 @@ import {
   resolveDefaultStylesheetUrl,
 } from '../../src/embed/stylesheet';
 
-type MemoryHost = {
+interface MemoryHost {
   container: HTMLElement;
   pushState: Mock;
   replaceState: Mock;
@@ -26,7 +26,7 @@ type MemoryHost = {
     ) => void
   >;
   location: { href: string; origin: string };
-};
+}
 
 function stubMemoryHost(): MemoryHost {
   const origin = 'https://om.host.test';

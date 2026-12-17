@@ -38,23 +38,23 @@ it.each(['body', 'queryModes'] as const)(
       dataSourceId: 'test',
       binding: { target: 'time', periodPolicy: { kind: 'fixed', period: 'day' } },
     });
-    for (const leaf of dateQueryLeaves(q)) {
-      expect(requireFixtureValue(leaf.body, '查询体').dsl_list[0].filter).toEqual({
+    for (const queryLeaf of dateQueryLeaves(q)) {
+      expect(requireFixtureValue(queryLeaf.body, '查询体').dsl_list[0].filter).toEqual({
         time: { is_aggregate: true },
       });
-      expect(requireFixtureValue(leaf.filterBindings, '筛选绑定').period).toEqual({
+      expect(requireFixtureValue(queryLeaf.filterBindings, '筛选绑定').period).toEqual({
         target: 'time',
         periodPolicy: { kind: 'fixed', period: 'day' },
       });
     }
     editDateQueryBindings(q, 'period', undefined);
-    expect(dateQueryLeaves(q).every((leaf): boolean => !leaf.filterBindings)).toBe(true);
+    expect(dateQueryLeaves(q).every((queryLeaf): boolean => !queryLeaf.filterBindings)).toBe(true);
   },
 );
 it('removes a legacy binding from every timeModes leaf', (): void => {
   const q = query('timeModes');
   expect(editDateQueryBindings(q, 'period', undefined)).toBe(true);
-  expect(dateQueryLeaves(q).every((leaf): boolean => !leaf.filterBindings)).toBe(true);
+  expect(dateQueryLeaves(q).every((queryLeaf): boolean => !queryLeaf.filterBindings)).toBe(true);
 });
 it('preserves different per-case legacy declarations until explicit migration', (): void => {
   const q = query('queryModes');

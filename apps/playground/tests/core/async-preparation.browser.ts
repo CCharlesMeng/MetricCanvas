@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
-type FilterRequest = {
+interface FilterRequest {
   target: string;
   queryField?: string;
   values?: string[];
   value?: { from: string; to: string };
-};
+}
 
-type Trace = {
+interface Trace {
   kind: string;
   at: number;
   value: {
@@ -16,7 +16,7 @@ type Trace = {
     };
     context?: { dataSourceIds?: string[] };
   };
-};
+}
 async function observe(page: Page): Promise<Trace[]> {
   const traces: Trace[] = [];
   await page.exposeFunction('captureAsyncPreparation', (value: Trace): number =>
@@ -25,7 +25,7 @@ async function observe(page: Page): Promise<Trace[]> {
   await page.addInitScript((): void =>
     window.addEventListener('metriccanvas:async-preparation', (event): void => {
       (
-        window as unknown as { captureAsyncPreparation(value: unknown): void }
+        window as unknown as { captureAsyncPreparation: (value: unknown) => void }
       ).captureAsyncPreparation((event as CustomEvent).detail);
     }),
   );

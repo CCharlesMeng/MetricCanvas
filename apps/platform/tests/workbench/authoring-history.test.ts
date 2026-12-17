@@ -34,7 +34,7 @@ import {
   resolveWorkbenchShortcut,
 } from '../../src/lib/workbench/workbench-actions';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
-type HistoryRevision = {
+interface HistoryRevision {
   document: PageDocument;
   revisionNumber: number;
   baseRevisionId: null;
@@ -45,7 +45,7 @@ type HistoryRevision = {
   revisionId: string;
   pageId: string;
   resourceId: string;
-};
+}
 
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const ref = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
@@ -855,190 +855,91 @@ it('same-page acceptSavedDraft clears stale redo and preserves previous draft as
   coordinator.dispose();
 });
 
-it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks editable targets or blocked overlays', (): void => {
-  const canvasTarget = { tagName: 'DIV', isContentEditable: false };
-  const inputTarget = { tagName: 'INPUT', isContentEditable: false };
-  const textareaTarget = { tagName: 'TEXTAREA', isContentEditable: false };
-  const selectTarget = { tagName: 'SELECT', isContentEditable: false };
-  const contentEditableChild = {
-    tagName: 'SPAN',
-    isContentEditable: false,
-    closest: (selector: string): {} | null => (selector.includes('contenteditable') ? {} : null),
-  };
+interface ShortcutTarget {
+  tagName: string;
+  isContentEditable: boolean;
+  closest?: (selector: string) => Record<string, never> | null;
+}
 
+function shortcutEvent(
+  key: string,
+  target: ShortcutTarget,
+  modifiers: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean } = {},
+): {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  target: ShortcutTarget;
+} {
+  return {
+    key,
+    metaKey: modifiers.metaKey ?? false,
+    ctrlKey: modifiers.ctrlKey ?? false,
+    shiftKey: modifiers.shiftKey ?? false,
+    altKey: false,
+    target,
+  };
+}
+
+function assertPlatformHistoryShortcuts(canvasTarget: ShortcutTarget): void {
   expect(
-    resolveWorkbenchHistoryShortcut(
-      {
-        key: 'z',
-        metaKey: true,
-        ctrlKey: false,
-        shiftKey: false,
-        altKey: false,
-        target: canvasTarget,
-      },
-      false,
-      true,
-    ),
+    resolveWorkbenchHistoryShortcut(shortcutEvent('z', canvasTarget, { metaKey: true }), false, true),
   ).toBe('undo');
   expect(
     resolveWorkbenchHistoryShortcut(
-      {
-        key: 'Z',
-        metaKey: true,
-        ctrlKey: false,
-        shiftKey: true,
-        altKey: false,
-        target: canvasTarget,
-      },
+      shortcutEvent('Z', canvasTarget, { metaKey: true, shiftKey: true }),
       false,
       true,
     ),
   ).toBe('redo');
   expect(
-    resolveWorkbenchHistoryShortcut(
-      {
-        key: 'y',
-        metaKey: false,
-        ctrlKey: true,
-        shiftKey: false,
-        altKey: false,
-        target: canvasTarget,
-      },
-      false,
-      true,
-    ),
+    resolveWorkbenchHistoryShortcut(shortcutEvent('y', canvasTarget, { ctrlKey: true }), false, true),
   ).toBeNull();
   expect(
-    resolveWorkbenchHistoryShortcut(
-      {
-        key: 'z',
-        metaKey: false,
-        ctrlKey: true,
-        shiftKey: false,
-        altKey: false,
-        target: canvasTarget,
-      },
-      false,
-      false,
-    ),
+    resolveWorkbenchHistoryShortcut(shortcutEvent('z', canvasTarget, { ctrlKey: true }), false, false),
   ).toBe('undo');
   expect(
     resolveWorkbenchHistoryShortcut(
-      {
-        key: 'z',
-        metaKey: false,
-        ctrlKey: true,
-        shiftKey: true,
-        altKey: false,
-        target: canvasTarget,
-      },
+      shortcutEvent('z', canvasTarget, { ctrlKey: true, shiftKey: true }),
       false,
       false,
     ),
   ).toBe('redo');
   expect(
-    resolveWorkbenchHistoryShortcut(
-      {
-        key: 'y',
-        metaKey: false,
-        ctrlKey: true,
-        shiftKey: false,
-        altKey: false,
-        target: canvasTarget,
-      },
-      false,
-      false,
-    ),
+    resolveWorkbenchHistoryShortcut(shortcutEvent('y', canvasTarget, { ctrlKey: true }), false, false),
   ).toBe('redo');
+}
 
-  for (const target of [inputTarget, textareaTarget, selectTarget, contentEditableChild]) {
+function assertEditableAndOverlayShortcuts(
+  canvasTarget: ShortcutTarget,
+  inputTarget: ShortcutTarget,
+  textareaTarget: ShortcutTarget,
+  editableTargets: readonly ShortcutTarget[],
+): void {
+  for (const target of editableTargets) {
     expect(
-      resolveWorkbenchHistoryShortcut(
-        {
-          key: 'z',
-          metaKey: true,
-          ctrlKey: false,
-          shiftKey: false,
-          altKey: false,
-          target,
-        },
-        false,
-        true,
-      ),
+      resolveWorkbenchHistoryShortcut(shortcutEvent('z', target, { metaKey: true }), false, true),
     ).toBeNull();
   }
   expect(
-    resolveWorkbenchHistoryShortcut(
-      {
-        key: 'z',
-        metaKey: true,
-        ctrlKey: false,
-        shiftKey: false,
-        altKey: false,
-        target: canvasTarget,
-      },
-      true,
-      true,
-    ),
+    resolveWorkbenchHistoryShortcut(shortcutEvent('z', canvasTarget, { metaKey: true }), true, true),
   ).toBeNull();
 
+  expect(resolveWorkbenchShortcut(shortcutEvent('s', inputTarget, { metaKey: true }), false, true)).toBe(
+    'save',
+  );
   expect(
-    resolveWorkbenchShortcut(
-      {
-        key: 's',
-        metaKey: true,
-        ctrlKey: false,
-        shiftKey: false,
-        altKey: false,
-        target: inputTarget,
-      },
-      false,
-      true,
-    ),
+    resolveWorkbenchShortcut(shortcutEvent('s', textareaTarget, { ctrlKey: true }), false, false),
   ).toBe('save');
-  expect(
-    resolveWorkbenchShortcut(
-      {
-        key: 's',
-        metaKey: false,
-        ctrlKey: true,
-        shiftKey: false,
-        altKey: false,
-        target: textareaTarget,
-      },
-      false,
-      false,
-    ),
-  ).toBe('save');
-  expect(
-    resolveWorkbenchShortcut(
-      {
-        key: 'Escape',
-        metaKey: false,
-        ctrlKey: false,
-        shiftKey: false,
-        altKey: false,
-        target: canvasTarget,
-      },
-      false,
-      true,
-    ),
-  ).toBe('deselect');
-  expect(
-    resolveWorkbenchShortcut(
-      {
-        key: 'Escape',
-        metaKey: false,
-        ctrlKey: false,
-        shiftKey: false,
-        altKey: false,
-        target: inputTarget,
-      },
-      false,
-      true,
-    ),
-  ).toBeNull();
+  expect(resolveWorkbenchShortcut(shortcutEvent('Escape', canvasTarget), false, true)).toBe(
+    'deselect',
+  );
+  expect(resolveWorkbenchShortcut(shortcutEvent('Escape', inputTarget), false, true)).toBeNull();
+}
 
+function assertOverlayHistoryBlocking(): void {
   const baseStore = {
     previewOpen: false,
     metadataOpen: false,
@@ -1071,4 +972,26 @@ it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks edit
     ),
   ).toBe(true);
   expect(isWorkbenchHistoryShortcutBlocked({ ...baseStore, savePending: true }, true)).toBe(true);
+}
+
+it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks editable targets or blocked overlays', (): void => {
+  const canvasTarget: ShortcutTarget = { tagName: 'DIV', isContentEditable: false };
+  const inputTarget: ShortcutTarget = { tagName: 'INPUT', isContentEditable: false };
+  const textareaTarget: ShortcutTarget = { tagName: 'TEXTAREA', isContentEditable: false };
+  const selectTarget: ShortcutTarget = { tagName: 'SELECT', isContentEditable: false };
+  const contentEditableChild: ShortcutTarget = {
+    tagName: 'SPAN',
+    isContentEditable: false,
+    closest: (selector: string): Record<string, never> | null =>
+      selector.includes('contenteditable') ? {} : null,
+  };
+
+  assertPlatformHistoryShortcuts(canvasTarget);
+  assertEditableAndOverlayShortcuts(canvasTarget, inputTarget, textareaTarget, [
+    inputTarget,
+    textareaTarget,
+    selectTarget,
+    contentEditableChild,
+  ]);
+  assertOverlayHistoryBlocking();
 });

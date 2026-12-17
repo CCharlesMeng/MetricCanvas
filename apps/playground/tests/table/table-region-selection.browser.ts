@@ -103,9 +103,7 @@ test('an explicit Region URL takes priority over the default global node', async
   page,
 }): Promise<void> => {
   await page.goto(
-    '/pages/ioc-header-controls-and-map?rep-office=' +
-      encodeURIComponent('上海代表处') +
-      '#ioc-header-controls',
+    `/pages/ioc-header-controls-and-map?rep-office=${encodeURIComponent('上海代表处')}#ioc-header-controls`,
   );
   const region = page.locator('[data-filter-id="region"]');
   await expect(region.locator('button[aria-haspopup]').first()).toContainText('上海代表处');

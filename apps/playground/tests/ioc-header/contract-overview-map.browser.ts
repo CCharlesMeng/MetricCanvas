@@ -2,18 +2,21 @@ import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, type Locator, type Route, test } from '@playwright/test';
 import { type DqeReceipt, requireFixture, requiredBox, deferredResponse } from '../fixture-values';
 
-type MapPoint =
-  | {
-      label: string;
-      position: string;
-      metricLabel: Record<string, unknown> | undefined;
-      value: number | null;
-      coloredAreas: number;
-      x: number;
-      y: number;
-    }
-  | undefined;
-type MapViewport = { center: number[]; zoom: number; bounds: number[][]; pixelsPerDegree: number };
+interface MapPoint {
+  label: string;
+  position: string;
+  metricLabel?: Record<string, unknown>;
+  value: number | null;
+  coloredAreas: number;
+  x: number;
+  y: number;
+}
+interface MapViewport {
+  center: number[];
+  zoom: number;
+  bounds: number[][];
+  pixelsPerDegree: number;
+}
 
 const region = '欧洲地区部';
 const mapDisplayName = '欧洲';
@@ -62,23 +65,23 @@ function syntheticResult(item: DqeItem, department = region, office = '德国代
   };
 }
 
-function mapPoint(chart: Locator, name = region): Promise<MapPoint> {
-  return chart.evaluate((element, name): MapPoint => {
+function mapPoint(chart: Locator, name = region): Promise<MapPoint | null> {
+  return chart.evaluate((element, targetName): MapPoint | null => {
     const instance = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
     const option = instance?.getOption();
     const series = option?.series?.[1];
-    const row = series?.data.find((item: { name: string }): boolean => item.name === name);
+    const row = series?.data.find((item: { name: string }): boolean => item.name === targetName);
     if (!row) {
-      return undefined;
+      return null;
     }
     const point = instance.convertToPixel({ geoIndex: 0 }, row.value.slice(0, 2)) as [
       number,
       number,
     ];
     return {
-      label: series.label.formatter({ name }),
+      label: series.label.formatter({ name: targetName }),
       position: series.label.position,
       metricLabel: series.label.rich?.metric,
       value: row.value[2] as number | null,
@@ -93,11 +96,11 @@ function mapPoint(chart: Locator, name = region): Promise<MapPoint> {
 
 function mapViewport(chart: Locator): Promise<MapViewport> {
   return chart.evaluate((element): MapViewport => {
-    const chart = (element as unknown as ChartHost<MapOptions>)[
+    const instance = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
-    const geo = chart.getOption().geo[0];
-    const pixel = (lng: number): number => chart.convertToPixel({ geoIndex: 0 }, [lng, 31])[0];
+    const geo = instance.getOption().geo[0];
+    const pixel = (lng: number): number => instance.convertToPixel({ geoIndex: 0 }, [lng, 31])[0];
     return {
       center: geo?.center,
       zoom: geo.zoom,
@@ -146,7 +149,7 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
     const card = page.locator('[data-component="overview-content/discount-card-overview"]');
     await expect(chart).toBeVisible({ timeout: 15_000 });
     await expect
-      .poll((): Promise<MapPoint> => mapPoint(chart))
+      .poll((): Promise<MapPoint | null> => mapPoint(chart))
       .toMatchObject({ label: mapDisplayName, value: null, coloredAreas: 0 });
     expect(pending).toEqual(new Set(['discount', 'margin']));
     await expect(table.getByText(mapDisplayName, { exact: true })).toBeVisible();
@@ -159,7 +162,7 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
 
     discount.resolve();
     await expect
-      .poll((): Promise<MapPoint> => mapPoint(chart))
+      .poll((): Promise<MapPoint | null> => mapPoint(chart))
       .toMatchObject({
         label: `${mapDisplayName} {metric|36.4%}`,
         value: 36.4,
@@ -250,7 +253,7 @@ test('合同商务地图把图钉放进代表处标签，点击后聚焦代表�
     .toMatchObject({ center: [107, 32], zoom: 1.25 });
   const departmentScale = (await mapViewport(chart)).pixelsPerDegree;
   await expect
-    .poll((): Promise<MapPoint> => mapPoint(chart, office))
+    .poll((): Promise<MapPoint | null> => mapPoint(chart, office))
     .toMatchObject({
       label: '{pin|} 上海代表处 {metric|36.4%}',
       position: 'inside',
@@ -310,7 +313,7 @@ for (const [mtime, mapId, comparisons] of [
     );
     const card = page.locator('[data-component="overview-content/discount-card-overview"]');
     const chart = page.locator(`[data-component="overview-content/${mapId}"] [_echarts_instance_]`);
-    await expect.poll((): Promise<MapPoint> => mapPoint(chart)).toMatchObject({ value: 36.4 });
+    await expect.poll((): Promise<MapPoint | null> => mapPoint(chart)).toMatchObject({ value: 36.4 });
     await hoverPoint(chart);
     const rows = page.locator('[data-map-tooltip-row]');
     await expect(rows).toHaveCount(4);
@@ -514,7 +517,7 @@ test('已选中代表处后切走再回到合同商务总览，地图保持展�
   await expect(chinaMap).toBeVisible({ timeout: 15_000 });
   await expect(officeTable).toBeVisible();
   await expect
-    .poll((): Promise<MapPoint> => mapPoint(chinaMap, '上海代表处'))
+    .poll((): Promise<MapPoint | null> => mapPoint(chinaMap, '上海代表处'))
     .toMatchObject({ value: 36.4 });
   expect(new URL(page.url()).searchParams.get('rep-office')).toBeNull();
 });

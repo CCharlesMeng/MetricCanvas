@@ -23,8 +23,15 @@ export function deferredResponse(): { promise: Promise<void>; resolve: () => voi
 }
 
 export type FixtureRow = Record<string, string | number | boolean | null>;
-export type DqeReceipt<Row = FixtureRow> = { code: string; data: Row[]; total_count: number };
-export type FixtureResult = { rows: FixtureRow[]; totalCount: number };
+export interface DqeReceipt<Row = FixtureRow> {
+  code: string;
+  data: Row[];
+  total_count: number;
+}
+export interface FixtureResult {
+  rows: FixtureRow[];
+  totalCount: number;
+}
 
 /** Read-only ExcelJS surface used by export assertions, loaded from the engine at runtime. */
 export interface WorkbookReader {

@@ -34,11 +34,11 @@ for (const mode of ['classic', 'esm']) {
     Object.assign(document.filters[0], { display: 'tabs' });
     await page.goto('/examples/inline.html');
     await page.evaluate(
-      async ({ document, mode }): Promise<void> => {
+      async ({ pageDocument, runtimeMode }): Promise<void> => {
         window.runtime.destroy();
         const url = '/dist/metriccanvas-runtime.es.js';
         const api: typeof import('../../src') =
-          mode === 'classic' ? MetricCanvas : await import(url);
+          runtimeMode === 'classic' ? MetricCanvas : await import(url);
         const state: ExecutionState = {
           calls: [],
           records: [],
@@ -48,7 +48,7 @@ for (const mode of ['classic', 'esm']) {
         const request = {
           target: {
             kind: 'draft' as const,
-            ref: { pageId: document.id, revisionId: 'r1', resourceId: 'metadata' },
+            ref: { pageId: pageDocument.id, revisionId: 'r1', resourceId: 'metadata' },
           },
           operationId: 'execute',
           explicitInputs: { regions: ['FORBIDDEN'] },
@@ -59,7 +59,7 @@ for (const mode of ['classic', 'esm']) {
           operationId: 'execute',
           executionId: 'execution',
           conditionKey: 'allowed',
-          document,
+          document: pageDocument,
           appliedInputs: { regions: ['NA'], heading: 'Executed instance' },
           filterValues: {
             'region-filter': { type: 'dimension', dimension: 'region', values: ['NA'] },
@@ -122,7 +122,7 @@ for (const mode of ['classic', 'esm']) {
           },
         });
       },
-      { document, mode },
+      { pageDocument: document, runtimeMode: mode },
     );
     await expect(
       page.getByRole('heading', { name: 'Executed instance', exact: true }),

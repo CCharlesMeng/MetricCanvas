@@ -52,8 +52,8 @@ async function hoverOffice(page: Page, office: string): Promise<void> {
   await expect
     .poll(async (): Promise<boolean> => {
       const next = await page.evaluate(
-        ({ selector, office }): { x: number; y: number } | null => {
-          const element = document.querySelector(`${selector} [_echarts_instance_]`);
+        ({ chartSelector, targetOffice }): { x: number; y: number } | null => {
+          const element = document.querySelector(`${chartSelector} [_echarts_instance_]`);
           const rect = element?.getBoundingClientRect();
           const instance = element
             ? (element as unknown as ChartHost<ChartAxes>)[
@@ -63,14 +63,14 @@ async function hoverOffice(page: Page, office: string): Promise<void> {
           if (!instance || !rect || Math.abs(instance.getWidth() - rect.width) > 2) {
             return null;
           }
-          const index = instance.getOption().xAxis[0].data.indexOf(office);
+          const index = instance.getOption().xAxis[0].data.indexOf(targetOffice);
           const x = Number(instance.convertToPixel({ xAxisIndex: 0 }, index));
           if (!Number.isFinite(x) || x <= 0 || x >= rect.width) {
             return null;
           }
           return { x, y: rect.height / 2 };
         },
-        { selector, office },
+        { chartSelector: selector, targetOffice: office },
       );
       if (next) {
         pos = next;

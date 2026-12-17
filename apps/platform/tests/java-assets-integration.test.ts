@@ -516,8 +516,6 @@ it('replaces the local confirmed projection after rollback even when revision nu
 });
 
 it('preserves the AI receipt across repeated reopenings with an eventually consistent GET', async (): Promise<void> => {
-  const { createAuthoringCoordinator, confirmedPageAssetCapabilities } =
-    await import('../src/lib/workbench/session/authoring-coordinator');
   installRuntimeConfig(config);
   const api = createPageAssetsClient({
     fetchImpl: async (): Promise<Response> =>

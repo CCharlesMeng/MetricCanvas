@@ -92,15 +92,15 @@ async function mountTable(page: Page, id: string): Promise<void> {
   await page.goto(`/examples/inline.html?visit=${id}`);
   await page.waitForFunction((): boolean => Boolean(window.runtime));
   await page.evaluate(
-    async ({ json, endpoint, selectedMonth }): Promise<void> => {
+    async ({ json, dqeEndpoint, month }): Promise<void> => {
       const modulePath = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') = await import(modulePath);
       window.runtime.destroy();
       window.runtime = api.mount('#dashboard', {
         document: JSON.parse(json),
-        initialSearch: `mtime=month:${selectedMonth}`,
+        initialSearch: `mtime=month:${month}`,
         dataGateway: api.createDqeGateway({
-          endpoint,
+          endpoint: dqeEndpoint,
           headers: { 'X-Auth-Token': 'test', 'X-Operator-Id': 'test', 'X-Workspace-Id': 'test' },
           finalizationSource: {
             nameField: '名称',
@@ -118,7 +118,7 @@ async function mountTable(page: Page, id: string): Promise<void> {
         }),
       });
     },
-    { json: JSON.stringify({ ...finalizationProgressiveTable, id }), endpoint, selectedMonth },
+    { json: JSON.stringify({ ...finalizationProgressiveTable, id }), dqeEndpoint: endpoint, month: selectedMonth },
   );
 }
 

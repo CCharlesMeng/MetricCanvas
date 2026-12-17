@@ -78,7 +78,11 @@ export function createSourceCandidatesPreview(state = 'ready'): {
   return { dataGateway, requests };
 }
 
-type OrganizationRow = { org: (typeof organizations)[number][0]; amount: number };
+interface OrganizationRow {
+  [key: string]: string | number;
+  org: (typeof organizations)[number][0];
+  amount: number;
+}
 
 function organizationRows(query: EffectiveQuery): {
   rows: OrganizationRow[];
@@ -97,8 +101,8 @@ function organizationRows(query: EffectiveQuery): {
   const rows = organizations
     .filter(([value]): boolean => !org || org.includes(value))
     .map(
-      ([org, amount]): OrganizationRow => ({
-        org,
+      ([orgName, amount]): OrganizationRow => ({
+        org: orgName,
         amount: amount * multiplier,
       }),
     );

@@ -2,20 +2,20 @@ import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
-type AxisPresentation = {
+interface AxisPresentation {
   name: string;
   show: boolean;
   location: string;
   rotate: number;
   tick: string;
-};
+}
 
 async function axes(chart: Locator, horizontal = false): Promise<AxisPresentation[]> {
-  return chart.evaluate(async (element, horizontal): Promise<AxisPresentation[]> => {
+  return chart.evaluate(async (element, isHorizontal): Promise<AxisPresentation[]> => {
     const option = (element as unknown as ChartHost<ChartAxes, TextReader>)[
       Symbol.for('metriccanvas.echartInstance')
     ].getOption();
-    return (horizontal ? option.xAxis : option.yAxis).map(
+    return (isHorizontal ? option.xAxis : option.yAxis).map(
       (axis: {
         name: string;
         show: boolean;
@@ -65,7 +65,7 @@ async function unitAlignment(chart: Locator): Promise<number> {
       .filter((item: { type: string }): boolean => item.type === 'tspan');
     const bounds = (
       item: (typeof texts)[number],
-    ): { x: number; width: number; applyTransform(matrix: unknown): void } => {
+    ): { x: number; width: number; applyTransform: (matrix: unknown) => void } => {
       const rect = item.getBoundingRect().clone();
       rect.applyTransform(item.transform);
       return rect;
@@ -151,14 +151,14 @@ test('numeric axes share unit placement, scale, visibility and explicit override
 });
 
 interface TextReader {
-  getZr(): {
+  getZr: () => {
     storage: {
-      getDisplayList(): Array<{
+      getDisplayList: () => Array<{
         type: string;
         style: { text: string };
         transform: unknown;
-        getBoundingRect(): {
-          clone(): { x: number; width: number; applyTransform(matrix: unknown): void };
+        getBoundingRect: () => {
+          clone: () => { x: number; width: number; applyTransform: (matrix: unknown) => void };
         };
       }>;
     };

@@ -103,7 +103,7 @@ export function createMetricDefinitionPreview(origin: string): RuntimeDataGatewa
   };
 }
 
-async function delay(signal: AbortSignal | undefined): Promise<void> {
+async function delay(signal?: AbortSignal): Promise<void> {
   signal?.throwIfAborted();
   let abort: (() => void) | undefined;
   try {

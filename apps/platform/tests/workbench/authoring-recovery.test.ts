@@ -47,14 +47,14 @@ function draft(title = 'offline'): CanvasAuthoringDraft {
   }
   return result.draft;
 }
-type RecoveryFixture = {
+interface RecoveryFixture {
   command: DurableSaveCommand;
   value: DurableAuthoringState;
   storage: AuthoringStorage<DurableAuthoringState>;
   port: StableSavePort;
   stored: () => StoredRecord<DurableAuthoringState>;
   overwrite: () => void;
-};
+}
 
 function fixture(issued = true): RecoveryFixture {
   const parsed = normalizePageDocument(draft().pageDocument);

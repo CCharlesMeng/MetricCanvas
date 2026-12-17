@@ -55,7 +55,7 @@ const pending: RecoverySummary = {
 const saved: RecoverySummary = { ...pending, status: 'saved', ref };
 const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((cleanup): void => cleanup()));
-type RecoveryFixture = {
+interface RecoveryFixture {
   coordinator: ReturnType<typeof createAuthoringCoordinator>;
   authoringPort: AuthoringPort;
   port: TrustedLanguageRecoveryPort;
@@ -63,7 +63,7 @@ type RecoveryFixture = {
   recovery: ReturnType<typeof createAuthoringLanguageRecovery>;
   setIdentity: () => void;
   setPage: (value: string) => void;
-};
+}
 
 function setup(
   initial: RecoverySummary | null = pending,

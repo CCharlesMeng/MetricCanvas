@@ -31,13 +31,12 @@ interface OriginalPlacement {
 function placeComponent(
   { component, sectionId, previousId }: OriginalPlacement,
   targetSection: string,
-  previous: Component | undefined,
+  previous?: Component,
 ): Component {
-  if (
-    component.type !== 'metricCard' ||
-    !component.layout.before ||
-    (sectionId === targetSection && previousId === previous?.id)
-  ) {
+  if (component.type !== 'metricCard' || !component.layout.before) {
+    return component;
+  }
+  if (sectionId === targetSection && previousId === previous?.id) {
     return component;
   }
   const { before: _before, ...layout } = component.layout;
@@ -46,7 +45,7 @@ function placeComponent(
 
 function resolveAuthoringSectionTitle(
   draftTitle: AuthoringDraftSection['title'],
-  sourceSection: PageSection | undefined,
+  sourceSection?: PageSection,
 ): string | undefined {
   if (draftTitle === undefined) {
     return undefined;
@@ -63,7 +62,7 @@ function resolveAuthoringSectionTitle(
  */
 export function resolveAuthoringSections(
   pageSections: readonly PageSection[],
-  draftSections: readonly AuthoringDraftSection[] | undefined,
+  draftSections?: readonly AuthoringDraftSection[],
 ): readonly PageSection[] {
   if (draftSections === undefined) {
     return pageSections;

@@ -18,10 +18,10 @@ interface Item {
 }
 async function seriesNames(chart: Locator): Promise<string[]> {
   return chart.evaluate((element): string[] => {
-    const chart = (
-      element as unknown as Record<symbol, { getOption(): { series?: Array<{ name: string }> } }>
+    const instance = (
+      element as unknown as Record<symbol, { getOption: () => { series?: Array<{ name: string }> } }>
     )[Symbol.for('metriccanvas.echartInstance')];
-    return (chart?.getOption()?.series ?? []).map(
+    return (instance?.getOption()?.series ?? []).map(
       (series: { name: string }): string => series.name,
     );
   });

@@ -182,7 +182,7 @@ test('legend filters move the stack totals without changing their values', async
     page.evaluate(
       ({
         selector,
-        name,
+        seriesName,
       }): { totals: number[]; anchors: number[]; selected: Record<string, boolean> } => {
         const element = document.querySelector(selector);
         const chart = element
@@ -193,8 +193,8 @@ test('legend filters move the stack totals without changing their values', async
         if (!chart) {
           throw new Error('Expected the partner chart to be mounted');
         }
-        if (name) {
-          chart.dispatchAction({ type: 'legendToggleSelect', name });
+        if (seriesName) {
+          chart.dispatchAction({ type: 'legendToggleSelect', name: seriesName });
         }
         const option = chart.getOption();
         const series: Array<{ markPoint?: { data: Array<{ coord: [string, number] }> } }> =
@@ -215,7 +215,7 @@ test('legend filters move the stack totals without changing their values', async
           selected: option.legend[0].selected,
         };
       },
-      { selector: chartSelector, name },
+      { selector: chartSelector, seriesName: name },
     );
   const initial = await chartState();
   expect(initial.totals).toHaveLength(12);
@@ -255,11 +255,11 @@ interface PartnerOptions {
 }
 
 interface PartnerRenderer {
-  getZr(): {
+  getZr: () => {
     storage: {
-      getDisplayList(
+      getDisplayList: (
         update: boolean,
-      ): Array<{ type: string; style: { fill: string; text: string } }>;
+      ) => Array<{ type: string; style: { fill: string; text: string } }>;
     };
   };
 }

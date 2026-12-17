@@ -114,6 +114,16 @@ function filterMetric(
   ]);
 }
 
+function isYearAgoDataSource(sourceIds?: readonly string[]): boolean {
+  return (
+    sourceIds?.some((id): boolean => id === 'year-ago' || id.endsWith('-year-ago')) ?? false
+  );
+}
+
+function shouldFailYearAgoComparison(state: string, alreadyFailed: boolean): boolean {
+  return state === 'error' || (state === 'retry' && !alreadyFailed);
+}
+
 /** Synthetic monthly observations on the 28th; queries aggregate the actual requested dates. */
 export function createQueryComparisonPreview(
   state = 'ready',
@@ -139,12 +149,7 @@ export function createQueryComparisonPreview(
           }),
         );
       }
-      if (
-        context?.dataSourceIds?.some(
-          (id): boolean => id === 'year-ago' || id.endsWith('-year-ago'),
-        ) &&
-        (state === 'error' || (state === 'retry' && !failed))
-      ) {
+      if (isYearAgoDataSource(context?.dataSourceIds) && shouldFailYearAgoComparison(state, failed)) {
         failed = true;
         throw new Error('合成去年同期补查失败');
       }

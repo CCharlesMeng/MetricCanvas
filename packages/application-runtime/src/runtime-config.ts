@@ -77,7 +77,10 @@ export function readPageAssetsRuntimeConfig(
   const authToken = trimmedField(raw, 'authToken');
   const operatorId = trimmedField(raw, 'operatorId');
   const workspaceId = trimmedField(raw, 'workspaceId');
-  if (!pageMetadataBaseUrl || !authToken || !operatorId || !workspaceId) {
+  if (!pageMetadataBaseUrl || !authToken) {
+    return null;
+  }
+  if (!operatorId || !workspaceId) {
     return null;
   }
   const cftk = trimmedField(raw, 'cftk');
@@ -161,8 +164,11 @@ export function createInjectedDqeGateway(
       }
       return undefined;
     },
-    get columnCandidates(): { mode: 'fullQuery'; maxRows: number | undefined } {
-      return { mode: 'fullQuery' as const, maxRows: source()?.columnCandidatesMaxRows };
+    get columnCandidates(): { mode: 'fullQuery'; maxRows?: number } {
+      const maxRows = source()?.columnCandidatesMaxRows;
+      return maxRows === undefined
+        ? { mode: 'fullQuery' as const }
+        : { mode: 'fullQuery' as const, maxRows };
     },
     devDetail,
     fetchImpl: (async (_input, init): Promise<Response> => {

@@ -24,7 +24,7 @@ afterEach((): void => {
   disposals.splice(0).forEach((fn): void => fn());
   vi.useRealTimers();
 });
-type InstanceFixture = {
+interface InstanceFixture {
   api: ReturnType<typeof createParameterInstanceSession>;
   record: {
     ref: string;
@@ -36,7 +36,7 @@ type InstanceFixture = {
   port: ParameterInstancePort;
   state: () => { document: unknown; error: string; loading: boolean };
   change: () => void;
-};
+}
 
 function fixture(): InstanceFixture {
   let scope: ParameterInstanceScope = {

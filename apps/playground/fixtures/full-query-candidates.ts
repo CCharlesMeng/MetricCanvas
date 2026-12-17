@@ -22,8 +22,8 @@ function trace(phase: 'start' | 'abort', items: readonly JsonObject[], tag?: str
 }
 
 function blockedCandidate(
-  signal: AbortSignal | null | undefined,
   items: readonly JsonObject[],
+  signal?: AbortSignal | null,
   tag?: string,
 ): Promise<never> {
   return new Promise((_resolve, reject): void => {
@@ -40,8 +40,8 @@ function blockedCandidate(
 }
 
 function waitForCandidateRelease(
-  signal: AbortSignal | null | undefined,
   items: readonly JsonObject[],
+  signal?: AbortSignal | null,
   tag?: string,
 ): Promise<void> {
   return new Promise((resolve, reject): void => {
@@ -90,7 +90,7 @@ export function createFullQueryCandidatesPreview(
       state === 'blocked-candidates' &&
       body.dsl_list.some((item): boolean => Number(dqeRecord(item.order).limit) > 20)
     ) {
-      await blockedCandidate(init?.signal, body.dsl_list, tag);
+      await blockedCandidate(body.dsl_list, init?.signal, tag);
     }
     const delayed = ['progressive-candidates', 'late-truncated', 'candidate-retry'].includes(state);
     if (
@@ -99,7 +99,7 @@ export function createFullQueryCandidatesPreview(
       body.dsl_list.some((item): boolean => Number(dqeRecord(item.order).offset) === 200)
     ) {
       held = true;
-      await waitForCandidateRelease(init?.signal, body.dsl_list, tag);
+      await waitForCandidateRelease(body.dsl_list, init?.signal, tag);
       if (state === 'candidate-retry') {
         throw new TypeError('synthetic network failure');
       }
@@ -110,7 +110,7 @@ export function createFullQueryCandidatesPreview(
     fetchImpl,
     undefined,
     (): {
-      columnCandidatesMaxRows?: number | undefined;
+      columnCandidatesMaxRows?: number;
       dqeEndpoint: string;
       pageMetadataBaseUrl: string;
       authToken: string;
@@ -131,7 +131,7 @@ export function createFullQueryCandidatesPreview(
 /** Hold only the first second-batch request for this Playground page instance. */
 export function createHttpCandidatePreview(
   tag?: string,
-): ReturnType<typeof createFullQueryCandidatesPreview> & { release(): Promise<void> } {
+): ReturnType<typeof createFullQueryCandidatesPreview> & { release: () => Promise<void> } {
   const run = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part): string =>
     part.toString(16).padStart(8, '0'),
   ).join('');

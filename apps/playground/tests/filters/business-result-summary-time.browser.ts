@@ -2,22 +2,26 @@ import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
 import { type DqeReceipt, deferredResponse } from '../fixture-values';
 
-type SeriesPresentation = {
-  averageType: string | undefined;
-  averageMarkers: boolean | undefined;
+interface SeriesPresentation {
+  averageType?: string;
+  averageMarkers?: boolean;
   averageValues: Array<number | null>;
-  monthlyColor: string | undefined;
+  monthlyColor?: string;
   monthlyMarkers: {
-    symbol: string | undefined;
-    show: boolean | undefined;
-    all: boolean | undefined;
+    symbol?: string;
+    show?: boolean;
+    all?: boolean;
   };
   monthlyPointColors: Array<string | undefined>;
-};
+}
 
-type DimensionFilter = { dim_name: string; dim_value_list: string[]; is_exclude?: boolean };
+interface DimensionFilter {
+  dim_name: string;
+  dim_value_list: string[];
+  is_exclude?: boolean;
+}
 
-type Query = {
+interface Query {
   output_dims: string[];
   output_metrics: string[];
   filter: {
@@ -30,7 +34,7 @@ type Query = {
     };
   };
   order: Record<string, unknown>;
-};
+}
 
 const discountMetric = '净商务折扣（原价）';
 const closureMetric = '决策闭环任务总体闭环率(投标-商务-合同)';
@@ -344,21 +348,21 @@ test('opening the header candidates before finalization waits for the applied pe
   const nameField = '模拟报表名';
   const dateField = '模拟定稿日';
   await page.addInitScript(
-    ({ endpoint, nameField, dateField }): typeof window =>
+    ({ dqeEndpoint, reportNameField, reportDateField }): typeof window =>
       Object.assign(window, {
         __METRICCANVAS__: {
-          dqeEndpoint: endpoint,
+          dqeEndpoint,
           pageMetadataBaseUrl: '/pages',
           authToken: 'synthetic',
           operatorId: 'synthetic',
           workspaceId: 'synthetic',
           finalizationSource: {
-            nameField,
-            dateField,
+            nameField: reportNameField,
+            dateField: reportDateField,
             body: {
               dsl_list: [
                 {
-                  output_dims: [nameField, dateField],
+                  output_dims: [reportNameField, reportDateField],
                   output_metrics: [],
                   filter: { dims: [], metrics: [] },
                 },
@@ -367,7 +371,7 @@ test('opening the header candidates before finalization waits for the applied pe
           },
         },
       }),
-    { endpoint, nameField, dateField },
+    { dqeEndpoint: endpoint, reportNameField: nameField, reportDateField: dateField },
   );
   const { promise: delayed, resolve: release } = deferredResponse();
   const candidate: Query[] = [];
@@ -385,16 +389,20 @@ test('opening the header candidates before finalization waits for the applied pe
     }
     const results = items.map((item): DqeReceipt<Record<string, string | number>> => {
       const field = item.output_dims[0];
-      let data: Record<string, string | number>[] = [];
       if (field === nameField) {
-        data = [{ [nameField]: '业务结果指标', [dateField]: '2026-10-15' }];
-      } else if (field && regions[field]) {
-        data = [{ [field]: regions[field] }];
-      } else if (field === '云服务') {
-        candidate.push(item);
-        data = [{ 云服务: '模拟服务 A', 净付费金额: 100 }];
+        const data = [{ [nameField]: '业务结果指标', [dateField]: '2026-10-15' }];
+        return { code: 'SUCCESS', data, total_count: data.length };
       }
-      return { code: 'SUCCESS', data, total_count: data.length };
+      if (field && regions[field]) {
+        const data = [{ [field]: regions[field] }];
+        return { code: 'SUCCESS', data, total_count: data.length };
+      }
+      if (field === '云服务') {
+        candidate.push(item);
+        const data = [{ 云服务: '模拟服务 A', 净付费金额: 100 }];
+        return { code: 'SUCCESS', data, total_count: data.length };
+      }
+      return { code: 'SUCCESS', data: [], total_count: 0 };
     });
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
@@ -589,5 +597,5 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
 });
 
 interface VisualReader {
-  getVisual(target: { seriesIndex: number; dataIndex?: number }, key: 'color'): string;
+  getVisual: (target: { seriesIndex: number; dataIndex?: number }, key: 'color') => string;
 }

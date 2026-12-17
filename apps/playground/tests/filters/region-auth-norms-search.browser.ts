@@ -1,7 +1,11 @@
 import type { DqeReceipt } from '../fixture-values';
 import { type Locator, expect, test, type Page } from '@playwright/test';
 
-type DimensionFilter = { dim_name: string; dim_value_list: string[]; operator?: string };
+interface DimensionFilter {
+  dim_name: string;
+  dim_value_list: string[];
+  operator?: string;
+}
 
 interface NormsQuery {
   output_dims?: string[];

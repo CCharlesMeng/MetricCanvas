@@ -176,7 +176,7 @@ it.each(unknownFields)(
       output_dims: [field, '地区部'],
       output_metrics: ['框架执行率'],
     };
-    const result = await dataGateway.fetchData({
+    const response = await dataGateway.fetchData({
       language: 'dqe',
       body: { dsl_list: [outputs] },
       fieldMappings: {
@@ -187,7 +187,7 @@ it.each(unknownFields)(
       filterValues: [],
     });
     expect(requests).toHaveLength(1);
-    expect(result.rows).toEqual([
+    expect(response.rows).toEqual([
       { candidate: '合成候选', region: '华北地区部', actual: 80 },
       { candidate: '合成候选', region: '华东地区部', actual: 80 },
     ]);

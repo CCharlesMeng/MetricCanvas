@@ -9,8 +9,8 @@ const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
 function setup(): ReturnType<typeof createPublicationFixture> & {
   api: ReturnType<typeof createAuthoringPublication>;
-  edit(): void;
-  switchIdentity(): void;
+  edit: () => void;
+  switchIdentity: () => void;
 } {
   const fixture = createPublicationFixture();
   let scope = '1';

@@ -77,8 +77,8 @@ export function resolveFeature(
   features: FeatureView[],
   params: URLSearchParams,
 ): {
-  feature: FeatureView | undefined;
-  example: FeatureExample | undefined;
+  feature?: FeatureView;
+  example?: FeatureExample;
   unavailable: boolean;
   staleExample: boolean;
 } {

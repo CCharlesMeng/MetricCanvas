@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-type TabFixture = {
+interface TabFixture {
   id: string;
   label: string;
   component: { id: string; type: string; layout: { span: number }; props: { body: string } };
-};
-type FilterFixture = {
+}
+interface FilterFixture {
   id: string;
   type: string;
   dimension: string;
@@ -13,7 +13,7 @@ type FilterFixture = {
   selection: { mode: string };
   default: string[];
   options: Array<{ value: string; label: string }>;
-};
+}
 
 async function preview(page: Page, components: unknown[], filters: unknown[] = []): Promise<void> {
   await page.goto('/preview');
