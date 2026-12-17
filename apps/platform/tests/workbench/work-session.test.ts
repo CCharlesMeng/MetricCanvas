@@ -481,4 +481,56 @@ describe('route recovery and redirect convergence', (): void => {
     expect(url(reopened).searchParams.get('page')).toBe('page-fresh');
     expect(url(reopened).searchParams.get('resource')).toBe('res-fresh');
   });
+
+  it('serializes concurrent bind() calls so subscribers observe the rebound URL before bind resolves', async (): Promise<void> => {
+    let releaseSecondWrite: () => void = (): void => {};
+    let writes = 0;
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        const record = records.get(JSON.stringify(key));
+        return record ? { version: record.version, value: structuredClone(record.value) } : null;
+      },
+      async write(key, version, value): Promise<number> {
+        writes += 1;
+        if (writes === 2) {
+          await new Promise<void>((resolve): void => {
+            releaseSecondWrite = resolve;
+          });
+        }
+        const id = JSON.stringify(key);
+        if ((records.get(id)?.version ?? 0) !== version) {
+          throw new AuthoringStorageConflict();
+        }
+        records.set(id, { version: version + 1, value: structuredClone(value) });
+        return version + 1;
+      },
+    };
+    const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+    let observed = session.snapshot();
+    session.subscribe((value): void => {
+      observed = value;
+    });
+    await session.restore();
+    const opened = await session.open(url('/create?task=t-race'));
+
+    let secondResolved = false;
+    const firstBind = session.bind(url(opened), 'window-preview');
+    const secondBind = session.bind(url(opened), 'window-preview').then((address): string | undefined => {
+      secondResolved = true;
+      return address;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    // Uncommitted bind must neither leak to snapshot() nor allow a concurrent bind() to short-circuit.
+    expect(session.snapshot().tasks[0]?.url).toBe('/create?task=t-race');
+    expect(secondResolved).toBe(false);
+
+    releaseSecondWrite();
+    const [firstAddress, secondAddress] = await Promise.all([firstBind, secondBind]);
+    expect(firstAddress).toBe('/create?page=window-preview&task=t-race');
+    expect(secondAddress).toBe('/create?page=window-preview&task=t-race');
+    expect(observed.tasks[0]?.url).toBe('/create?page=window-preview&task=t-race');
+    expect(writes).toBe(2);
+  });
 });
