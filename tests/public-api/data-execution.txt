@@ -120,11 +120,13 @@ projectChartSeries
 projectSourceCandidates
 rawSnapshot
 remoteHeaderDefaultSources
+resetDebugWarningSink
 resolveFinalizationDates
 resolveQueryResultInputs
 reusableInitialSnapshot
 runtimeWarningsEnabled
 searchTableRows
+setDebugWarningSink
 sortColumnCandidates
 sortTableRows
 sourceCandidateWindow

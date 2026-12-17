@@ -83,7 +83,7 @@ export function decideFilterSearch(trigger: FilterSearchTrigger): FilterSearchDe
       };
     default: {
       const exhaustive: never = trigger;
-      throw new Error(`未处理的筛选同步触发源: ${String(exhaustive)}`);
+      throw new Error(`Unhandled filter sync trigger: ${String(exhaustive)}`);
     }
   }
 }

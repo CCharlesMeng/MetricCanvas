@@ -1,3 +1,4 @@
+import { resetDebugWarningSink, setDebugWarningSink } from '@metriccanvas/data-execution/runtime';
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
 import fixture from '../../../../pages/capabilities/navigation/navigation-url-input-cleanup.json';
@@ -128,7 +129,10 @@ describe('page URL input cleanup', (): void => {
   });
 
   it('NAV-URL-10 contains synchronous throws and asynchronous rejections from the host', async (): Promise<void> => {
-    const warning = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warning = vi.fn();
+    setDebugWarningSink((message, ...details): void => {
+      warning(message, ...details);
+    });
     try {
       replaceRuntimeSearch(
         {
@@ -149,7 +153,7 @@ describe('page URL input cleanup', (): void => {
       await Promise.resolve();
       expect(warning).toHaveBeenCalledTimes(2);
     } finally {
-      warning.mockRestore();
+      resetDebugWarningSink();
     }
   });
 

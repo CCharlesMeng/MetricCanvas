@@ -715,23 +715,13 @@ function createSlimZodShim(repoRoot: string): { dir: string; entry: string } {
     ext,
     [
       `export * from ${p('v4/classic/schemas.js')};`,
-      `export * from ${p('v4/classic/checks.js')};`,
       `export * from ${p('v4/classic/errors.js')};`,
-      `export * from ${p('v4/classic/parse.js')};`,
-      `export * from ${p('v4/classic/compat.js')};`,
       `import { config } from ${p('v4/core/core.js')};`,
       `import en from ${p('v4/locales/en.js')};`,
       'config(en());',
       `export { config, $brand, NEVER } from ${p('v4/core/core.js')};`,
       `export { globalRegistry, registry } from ${p('v4/core/registries.js')};`,
-      `export { treeifyError, prettifyError, formatError, flattenError } from ${p('v4/core/errors.js')};`,
-      `export { clone } from ${p('v4/core/util.js')};`,
-      `export * as util from ${p('v4/core/util.js')};`,
-      `export * as regexes from ${p('v4/core/regexes.js')};`,
       `export { toJSONSchema } from ${p('v4/core/json-schema-processors.js')};`,
-      `export { ZodISODateTime, ZodISODate, ZodISOTime, ZodISODuration } from ${p('v4/classic/iso.js')};`,
-      `export * as iso from ${p('v4/classic/iso.js')};`,
-      `export * as coerce from ${p('v4/classic/coerce.js')};`,
     ].join('\n'),
   );
   writeFileSync(

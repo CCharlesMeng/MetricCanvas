@@ -17,6 +17,8 @@ import {
 import {
   createSourceProgram,
   initialFilterValues,
+  resetDebugWarningSink,
+  setDebugWarningSink,
   type SourceUpdate,
   computedSnapshots,
   resolveQueryResultInputs,
@@ -1037,13 +1039,19 @@ describe('partner-health-zero-total', (): void => {
   }
   const page = parsed.page;
 
-  let warnSpy: ReturnType<typeof vi.spyOn>;
+  let warnSpy: ReturnType<typeof vi.fn<(...args: unknown[]) => void>>;
 
   beforeEach((): void => {
-    warnSpy = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    warnSpy = vi.fn<(...args: unknown[]) => void>();
+    setDebugWarningSink((message, ...details): void => {
+      warnSpy(message, ...details);
+    });
     vi.spyOn(console, 'error').mockImplementation((): void => {});
   });
-  afterEach((): typeof vi => vi.restoreAllMocks());
+  afterEach((): void => {
+    resetDebugWarningSink();
+    vi.restoreAllMocks();
+  });
 
   async function readScores(
     grain: string,

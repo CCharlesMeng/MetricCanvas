@@ -67,7 +67,7 @@ export function filterText(
     }
     default: {
       const exhaustive: never = value;
-      throw new Error(`未处理的筛选值类型: ${String(exhaustive)}`);
+      throw new Error(`Unhandled filter value kind: ${String(exhaustive)}`);
     }
   }
 }

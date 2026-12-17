@@ -1,3 +1,4 @@
+import { resetDebugWarningSink, setDebugWarningSink } from '@metriccanvas/data-execution/runtime';
 import { describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page';
 import { derivePageCapabilities, type ReportHeaderProps } from '@metriccanvas/page/internal';
@@ -270,7 +271,10 @@ describe('surface/page-export', (): void => {
   });
 
   it('surfaces unexpected export failures while keeping EXPORT_CANCELLED silent', async (): Promise<void> => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const errorSpy = vi.fn();
+    setDebugWarningSink((message, ...details): void => {
+      errorSpy(message, ...details);
+    });
     try {
       const failing = createHarness({
         adapters: {
@@ -294,7 +298,7 @@ describe('surface/page-export', (): void => {
       expect(cancelled.getSnapshot().reportExportError).toBeUndefined();
       expect(errorSpy).toHaveBeenCalledTimes(1);
     } finally {
-      errorSpy.mockRestore();
+      resetDebugWarningSink();
     }
   });
 
