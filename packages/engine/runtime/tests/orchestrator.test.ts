@@ -4,14 +4,10 @@ import { QUERY_ERROR_CODES, type EffectiveQuery } from '@metriccanvas/page/inter
 import { createFilterState, type FilterValues } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type QueryDiagnosticContext } from '../src/ports';
-import {
-  canSetQueryPageSize,
-  notifySnapshotSubscriber,
-  queryCondition,
-  resolveQuerySortUpdate,
-  reusableSnapshot,
-  sameFilterValues,
-} from '../src/orchestrator/helpers';
+import { sameFilterValues } from '../src/filter-state/normalize';
+import { queryCondition } from '../src/orchestrator/helpers';
+import { notifySnapshotSubscriber, reusableSnapshot } from '../src/orchestrator/snapshots';
+import { canSetQueryPageSize, resolveQuerySortUpdate } from '../src/table/presentation-session';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';

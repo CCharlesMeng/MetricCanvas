@@ -2,27 +2,31 @@ import { debugWarn, preservedQueryError } from '@metriccanvas/data-execution/run
 import {
   affectedSourceIds,
   comparisonFilterIds,
-  conditionSourceIds,
   type DataSnapshot,
-  fieldSelectionIds,
-  flattenPageComponents,
-  nativeSourceFilterIds,
 } from '@metriccanvas/page/internal';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
-import { reconcileTableSources } from '../table/presentation-session';
+import { diffFilterValueIds } from '../filter-state/normalize';
+import {
+  pinnedFollowSourceIds,
+  resolvePageTableFilterReset,
+} from '../table/filter-reset-policy';
+import {
+  initializePendingTableDefaults,
+  reconcileTableSources,
+} from '../table/presentation-session';
 import {
   buildTableContext,
   captureLocalTableViews,
   captureTableViews,
   computeProjectionKeys,
   demandedSourceIds,
-  initializePendingTableDefaults,
   isSourceGated,
-  pinnedFollowSourceIds,
-  queryCondition,
-  reusableSnapshot,
 } from './helpers';
-import { publishSessionSnapshots, scheduleProgressPublish } from './snapshots';
+import {
+  publishSessionSnapshots,
+  reusableSnapshot,
+  scheduleProgressPublish,
+} from './snapshots';
 import type { OrchestratorSessionContext } from './types';
 
 export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<string> {
@@ -38,10 +42,12 @@ export function reconcileSessionColumns(ctx: OrchestratorSessionContext): Set<st
     ...initialized,
     ...reconcileTableSources(ctx.page, ctx.tables, context),
   ]);
-  for (const id of [...changed]) {
-    for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
-      changed.add(pinnedId);
-    }
+  const pinnedTargets: string[] = [];
+  for (const id of changed) {
+    pinnedTargets.push(...pinnedFollowSourceIds(ctx.page, id));
+  }
+  for (const pinnedId of pinnedTargets) {
+    changed.add(pinnedId);
   }
   return changed;
 }
@@ -212,7 +218,9 @@ function prepareRefetchTargets(
     ctx.tables.get(id)?.invalidate();
   }
   const capturedTokens = new Map(ctx.tokens);
-  const generations = new Map([...ctx.tables].map(([id, session]): [string, number] => [id, session.generation]));
+  const generations = new Map(
+    [...ctx.tables].map(([id, session]): [string, number] => [id, session.generation]),
+  );
   const seeds = new Map(ctx.raw);
   for (const id of targets) {
     ctx.unionProgress.reset(id);
@@ -245,7 +253,9 @@ export function refetchSources(
   const demanded = demandedSourceIds(ctx);
   const affected = firstRead ? changed : affectedSourceIds(ctx.page.dataSources, changed, false);
   // Submit ready roots in active section/component order, independently of invalidation order.
-  const targets = new Set([...demanded].filter((id): boolean => ctx.ids.has(id) && affected.has(id)));
+  const targets = new Set(
+    [...demanded].filter((id): boolean => ctx.ids.has(id) && affected.has(id)),
+  );
   const { capturedTokens, generations, seeds } = prepareRefetchTargets(
     ctx,
     targets,
@@ -281,44 +291,12 @@ function invalidateChangedFacts(ctx: OrchestratorSessionContext, changed: Set<st
   }
 }
 
-function collectFilterInvalidationTargets(
-  ctx: OrchestratorSessionContext,
-  changed: ReadonlySet<string>,
-): Set<string> {
-  const targets = new Set(
-    [...ctx.ids].filter((id): boolean =>
-      [...conditionSourceIds(ctx.page, id)].some((key): boolean =>
-        nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId): boolean =>
-          changed.has(filterId),
-        ),
-      ),
-    ),
-  );
-  for (const component of flattenPageComponents(ctx.page)) {
-    if (
-      component.type === 'table' &&
-      fieldSelectionIds(component.props).some((id): boolean => changed.has(id))
-    ) {
-      ctx.tables.get(component.data.main)?.resetPresentation();
-      targets.add(component.data.main);
-      for (const pinnedId of pinnedFollowSourceIds(ctx.page, component.data.main)) {
-        targets.add(pinnedId);
-      }
-    }
-  }
-  return targets;
-}
-
 export function handleFilterChange(ctx: OrchestratorSessionContext, next: FilterValues): void {
   if (!ctx.primed) {
     ctx.primed = true;
     return;
   }
-  const changed = new Set(
-    [...new Set([...ctx.values.keys(), ...next.keys()])].filter(
-      (id): boolean => queryCondition(ctx.values.get(id)) !== queryCondition(next.get(id)),
-    ),
-  );
+  const changed = diffFilterValueIds(ctx.values, next);
   if (changed.size > 0) {
     ctx.pendingInitial.clear();
   }
@@ -332,15 +310,20 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
   ctx.blocked = nextBlocked;
   ctx.values = next;
 
-  const directTargets = collectFilterInvalidationTargets(ctx, changed);
-  const resetTargets = affectedSourceIds(ctx.page.dataSources, directTargets, false);
+  const resetPlan = resolvePageTableFilterReset(ctx.page, changed, {
+    sourceIds: ctx.ids,
+    hasMembershipCandidates: ctx.hasMembershipCandidates,
+  });
+  for (const id of resetPlan.presentationResetSourceIds) {
+    ctx.tables.get(id)?.resetPresentation();
+  }
   const targets = new Set([
-    ...directTargets,
+    ...resetPlan.directInvalidationSourceIds,
     ...reconcileSessionColumns(ctx),
     ...reconcileSessionDemand(ctx),
   ]);
   for (const id of affectedSourceIds(ctx.page.dataSources, targets, false)) {
-    if (resetTargets.has(id)) {
+    if (resetPlan.pageResetSourceIds.has(id)) {
       ctx.tables.get(id)?.resetPage();
     }
     if (!ctx.ids.has(id) || ctx.page.dataSources[id]?.source.type === 'inline') {

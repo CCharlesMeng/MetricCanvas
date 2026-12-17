@@ -9,6 +9,7 @@ import {
   resolvePageParams,
   type NavigationInputContract,
 } from '../src';
+import { filterPart, isRangeFilterValue, isRangeParamValue } from '../src/navigate';
 import { navigationInputIssue, filterInputIssue } from '../src/navigation-inputs';
 import { type FilterValue, initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createFilterState, filterSearch, parseFilterSearch } from '../src/filter-state';
@@ -465,5 +466,98 @@ describe('finalization-navigation', (): void => {
         '重复',
       );
     });
+  });
+});
+
+describe('navigate guards and filterPart boundaries', (): void => {
+  it('isRangeParamValue narrows only non-array objects with string start and end', (): void => {
+    expect(isRangeParamValue({ start: '2026-01', end: '2026-06' })).toBe(true);
+    expect(isRangeParamValue({ start: '2026-01', end: '2026-06', granularity: 'month' })).toBe(
+      true,
+    );
+    expect(isRangeParamValue(null)).toBe(false);
+    expect(isRangeParamValue(undefined)).toBe(false);
+    expect(isRangeParamValue('2026-01..2026-06')).toBe(false);
+    expect(isRangeParamValue(['2026-01', '2026-06'])).toBe(false);
+    expect(isRangeParamValue({ start: '2026-01' })).toBe(false);
+    expect(isRangeParamValue({ start: 202601, end: '2026-06' })).toBe(false);
+  });
+
+  it('isRangeFilterValue matches timeRange and numberRange exclusively', (): void => {
+    expect(isRangeFilterValue({ type: 'timeRange', from: '2026-01', to: '2026-03' })).toBe(true);
+    expect(isRangeFilterValue({ type: 'numberRange', from: 10, to: 100 })).toBe(true);
+    expect(isRangeFilterValue({ type: 'dimension', dimension: 'region', values: ['CN'] })).toBe(
+      false,
+    );
+    expect(isRangeFilterValue({ type: 'search', query: 'abc' })).toBe(false);
+  });
+
+  it('filterPart extracts named parts and default values across all filter variants', (): void => {
+    expect(filterPart(undefined, 'value')).toBeUndefined();
+    expect(filterPart({ type: 'timeRange', mode: 'month', from: '2026-01', to: '2026-03' }, 'from')).toBe(
+      '2026-01',
+    );
+    expect(filterPart({ type: 'timeRange', mode: 'month', from: '2026-01', to: '2026-03' }, 'to')).toBe(
+      '2026-03',
+    );
+    expect(filterPart({ type: 'timeRange', mode: 'month', from: '2026-01', to: '2026-03' }, 'mode')).toBe(
+      'month',
+    );
+    expect(filterPart({ type: 'timeRange', from: '2026-01', to: '2026-03' }, 'value')).toBeUndefined();
+    expect(
+      filterPart(
+        {
+          type: 'timeRange',
+          from: '2026-07',
+          to: '2026-09',
+          selection: { mode: 'quarter', value: '2026-Q3' },
+        },
+        'value',
+      ),
+    ).toBe('quarter:2026-Q3');
+    expect(
+      filterPart(
+        {
+          type: 'timeRange',
+          from: '2025-09-01',
+          to: '2026-08-31',
+          selection: { mode: 'last12Months' },
+        },
+        'value',
+      ),
+    ).toBe('last12Months');
+    expect(filterPart({ type: 'numberRange', from: 5, to: 20 }, 'from')).toBe(5);
+    expect(filterPart({ type: 'numberRange', from: 5, to: 20 }, 'to')).toBe(20);
+    expect(filterPart({ type: 'numberRange', from: 5, to: 20 }, 'value')).toBeUndefined();
+    expect(filterPart({ type: 'numberRange', from: 5, to: 20 }, 'mode')).toBeUndefined();
+    expect(
+      filterPart({ type: 'dimension', dimension: 'office', level: 'geo', values: ['EA'] }, 'level'),
+    ).toBe('geo');
+    expect(
+      filterPart({ type: 'dimension', dimension: 'office', level: 'geo', values: ['EA'] }, 'from'),
+    ).toBeUndefined();
+    expect(filterPart({ type: 'search', query: 'cloud' }, 'value')).toBe('cloud');
+    expect(filterPart({ type: 'search', query: 'cloud' }, 'level')).toBeUndefined();
+    expect(filterPart({ type: 'timePoint', granularity: 'month', value: '2026-04' }, 'value')).toBe(
+      '2026-04',
+    );
+    expect(filterPart({ type: 'boolean', value: true }, 'value')).toBe(true);
+  });
+
+  it('navigationHref encodes range params only for param source and removes stale key when validateTargetInputs is enabled', (): void => {
+    const href = navigationHref(
+      {
+        href: '/detail?window=stale&missing=stale',
+        validateTargetInputs: true,
+        query: {
+          window: { source: 'param', id: 'window' },
+          missing: { source: 'row', field: 'absent' },
+        },
+      },
+      new Map(),
+      new Map([['window', { start: '2026-01', end: '2026-06', granularity: 'month' }]]),
+      {},
+    );
+    expect(href).toBe('/detail?window=2026-01..2026-06');
   });
 });

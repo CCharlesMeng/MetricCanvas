@@ -18,7 +18,7 @@ import type {
 import type { ExecutionBootstrap } from '../execution';
 import type { FilterState, FilterValues } from '../filter-state';
 import type { DataGateway, QueryDiagnosticContext } from '../ports';
-import type { TableSession } from '../table/session';
+import type { TableSession } from '../table/table-session';
 
 export type PageDataSnapshots = ReadonlyMap<string, DataSnapshot>;
 export interface Subscribable<T> {

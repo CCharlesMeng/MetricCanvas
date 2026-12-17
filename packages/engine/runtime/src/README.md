@@ -1,6 +1,6 @@
 # 统一运行时的候选值会话
 
-`index.ts` 导出 `dimension-values.ts` 的 `createDimensionValuesLoader`。加载器通过数据网关读取维度或筛选候选，发布按槽位索引的完整快照。筛选值和候选门控由 [筛选状态](filter-state/README.md) 管理，表头候选的独立会话见 [表格运行时](table/README.md)。
+`index.ts` 导出 `dimension-values.ts` 的 `createDimensionValuesLoader`。加载器通过数据网关读取维度或筛选候选，发布按槽位索引的完整快照。筛选值和候选门控由 [筛选状态](filter-state/README.md) 管理，页面取数编排见 [页面取数编排器](orchestrator/README.md)（会话入口 `orchestrator/orchestrator-session.ts`），表头候选与表格会话见 [表格运行时](table/README.md)（`table/table-session.ts` 与 `table/column-candidates/column-candidate-session.ts`）。
 
 - 同一槽位内，普通加载复用相同约束的请求或结果。强制重读即使约束相同也会替换当前请求。不同槽位互不取消。
 - 替换请求或标记不可用时先取得槽位，再中止旧请求。若中止回调同步发起下一次读取或销毁会话，较早的调用不得继续发请求或发布状态。

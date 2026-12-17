@@ -4,20 +4,81 @@ import {
   debugWarn,
   intersectQueryFilters,
 } from '@metriccanvas/data-execution/runtime';
-import type { DataSnapshot, Page, QueryDataSource } from '@metriccanvas/page/internal';
-import { executionSourceKey } from '../execution';
 import {
-  buildComputeContext,
+  conditionSourceIds,
+  type DataSnapshot,
+  hasPeriodQueryDefault,
+  IOC_REGION_FILTER_ID,
+  isUnrestrictedIocRegion,
+  type Page,
+  type QueryDataSource,
+  queryFilterIds,
+  requiresQueryContext,
+} from '@metriccanvas/page/internal';
+import { executionSourceKey } from '../execution';
+import type { FilterValues } from '../filter-state';
+import { sameFilterValues } from '../filter-state/normalize';
+import { correctInitialTablePageSize } from '../table/presentation-session';
+import {
   captureTableViews,
-  correctInitialTablePageSize,
   demandedSourceIds,
-  isProtectedInitialSource,
   isSourceGated,
-  notifySnapshotSubscriber,
   projectedQuerySources,
-  sameFilterValues,
 } from './helpers';
 import type { OrchestratorSessionContext, PageDataSnapshots } from './types';
+
+type TimeRangeEntry = readonly [string, { readonly from: string; readonly to: string }];
+
+/** 隔离单个数据快照订阅方抛出的异常，防止中断其余订阅者通知。 */
+export function notifySnapshotSubscriber(
+  run: (value: PageDataSnapshots) => void,
+  value: PageDataSnapshots,
+): void {
+  try {
+    run(value);
+  } catch (cause) {
+    console.error('数据快照订阅方回调抛出异常（已隔离）：', cause);
+  }
+}
+
+export function reusableSnapshot(snapshot: DataSnapshot | undefined): boolean {
+  return snapshot?.status === 'ready' || snapshot?.status === 'empty';
+}
+
+function buildComputeContext(ctx: OrchestratorSessionContext): {
+  currentYear: number;
+  modes: Map<string, string[]>;
+  ranges: Map<string, { readonly from: string; readonly to: string }>;
+} {
+  return {
+    currentYear: ctx.year,
+    modes: new Map(
+      [...ctx.values].flatMap(([id, value]): [] | readonly [readonly [string, string[]]] =>
+        value.type === 'dimension' ? ([[id, value.values]] as const) : [],
+      ),
+    ),
+    ranges: new Map(
+      [...ctx.values].flatMap(([id, value]): [] | readonly [TimeRangeEntry] =>
+        value.type === 'timeRange' ? ([[id, { from: value.from, to: value.to }]] as const) : [],
+      ),
+    ),
+  };
+}
+
+function isProtectedInitialSource(page: Page, id: string, values: FilterValues): boolean {
+  return [...conditionSourceIds(page, id)].some((key): boolean => {
+    const source = page.dataSources[key];
+    if (source?.source.type !== 'query') {
+      return false;
+    }
+    return (
+      requiresQueryContext(source.source.query, page.filters) ||
+      hasPeriodQueryDefault(source.source.query, page) ||
+      (isUnrestrictedIocRegion(page, IOC_REGION_FILTER_ID, values.get(IOC_REGION_FILTER_ID)) &&
+        queryFilterIds(source.source.query).includes(IOC_REGION_FILTER_ID))
+    );
+  });
+}
 
 function inlineInitialSnapshot(source: Page['dataSources'][string]): DataSnapshot | undefined {
   if (source.source.type !== 'inline') {

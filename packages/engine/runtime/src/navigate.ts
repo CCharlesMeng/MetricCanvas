@@ -10,6 +10,84 @@ import { navigationInputIssue, type NavigationInputContract } from './navigation
 import type { FilterValue, FilterValues } from './filter-state';
 import { serializePageParam, type PageParamValues } from './page-params';
 
+type NavigationQueryBinding = NonNullable<NavigationTarget['query']>[string];
+
+interface NavigationBindingContext {
+  filters: FilterValues;
+  params: PageParamValues;
+  row: Row;
+}
+
+/** 判断页面参数值是否为起止区间对象（用于范围参数序列化）。 */
+export function isRangeParamValue(value: unknown): value is { start: string; end: string } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  if (!('start' in value) || !('end' in value)) {
+    return false;
+  }
+  return typeof value.start === 'string' && typeof value.end === 'string';
+}
+
+/** 判断筛选值是否为具备 from/to 边界的区间筛选类型。 */
+export function isRangeFilterValue(
+  value: FilterValue,
+): value is Extract<FilterValue, { type: 'timeRange' | 'numberRange' }> {
+  return value.type === 'timeRange' || value.type === 'numberRange';
+}
+
+function splitNavigationHref(href: string): {
+  path: string;
+  query: URLSearchParams;
+  hash: string;
+} {
+  const hashIndex = href.indexOf('#');
+  const hash = hashIndex < 0 ? '' : href.slice(hashIndex);
+  const address = hashIndex < 0 ? href : href.slice(0, hashIndex);
+  const queryIndex = address.indexOf('?');
+  const path = queryIndex < 0 ? address : address.slice(0, queryIndex);
+  const query = new URLSearchParams(queryIndex < 0 ? '' : address.slice(queryIndex + 1));
+  return { path, query, hash };
+}
+
+function resolveBindingValue(
+  binding: NavigationQueryBinding,
+  context: NavigationBindingContext,
+): unknown {
+  if (binding.source === 'row') {
+    return context.row[binding.field];
+  }
+  if (binding.source === 'param') {
+    return context.params.get(binding.id);
+  }
+  return filterPart(context.filters.get(binding.id), binding.part ?? 'value');
+}
+
+function applyQueryBinding(
+  query: URLSearchParams,
+  key: string,
+  binding: NavigationQueryBinding,
+  context: NavigationBindingContext,
+  validateTargetInputs?: boolean,
+): void {
+  const value = resolveBindingValue(binding, context);
+  if (binding.source === 'param' && isRangeParamValue(value)) {
+    query.set(key, serializePageParam({ start: value.start, end: value.end }));
+    return;
+  }
+  const values = (Array.isArray(value) ? value : [value]).filter(isQueryValue);
+  if (!values.length) {
+    if (validateTargetInputs) {
+      query.delete(key);
+    }
+    return;
+  }
+  query.delete(key);
+  for (const item of values) {
+    query.append(key, String(item));
+  }
+}
+
 /** 只按显式绑定构造普通 URL；相对路径留给承载文档解析。 */
 export function navigationHref(
   target: NavigationTarget,
@@ -20,49 +98,15 @@ export function navigationHref(
   if (!isNavigationHref(target.href)) {
     throw new Error('导航只允许 HTTP(S) 或相对 URL');
   }
-  const hashIndex = target.href.indexOf('#');
-  const hash = hashIndex < 0 ? '' : target.href.slice(hashIndex);
-  const address = hashIndex < 0 ? target.href : target.href.slice(0, hashIndex);
-  const queryIndex = address.indexOf('?');
-  const path = queryIndex < 0 ? address : address.slice(0, queryIndex);
-  const query = new URLSearchParams(queryIndex < 0 ? '' : address.slice(queryIndex + 1));
+  const { path, query, hash } = splitNavigationHref(target.href);
+  const context: NavigationBindingContext = { filters, params, row };
   for (const [key, binding] of Object.entries(target.query ?? {})) {
-    let value: unknown;
-    if (binding.source === 'row') {
-      value = row[binding.field];
-    } else if (binding.source === 'param') {
-      value = params.get(binding.id);
-    } else {
-      value = filterPart(filters.get(binding.id), binding.part ?? 'value');
-    }
-    if (
-      binding.source === 'param' &&
-      value &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      'start' in value &&
-      typeof value.start === 'string' &&
-      'end' in value &&
-      typeof value.end === 'string'
-    ) {
-      query.set(key, serializePageParam({ start: value.start, end: value.end }));
-      continue;
-    }
-    const values = (Array.isArray(value) ? value : [value]).filter(isQueryValue);
-    if (!values.length) {
-      if (target.validateTargetInputs) {
-        query.delete(key);
-      }
-      continue;
-    }
-    query.delete(key);
-    for (const item of values) {
-      query.append(key, String(item));
-    }
+    applyQueryBinding(query, key, binding, context, target.validateTargetInputs);
   }
   const search = query.toString();
   return `${path}${search ? `?${search}` : ''}${hash}`;
 }
+
 function isQueryValue(value: unknown): value is string | number | boolean {
   return (
     (typeof value === 'string' && value !== '') ||
@@ -70,12 +114,40 @@ function isQueryValue(value: unknown): value is string | number | boolean {
     (typeof value === 'number' && Number.isFinite(value))
   );
 }
-function filterPart(value: FilterValue | undefined, part: string): unknown {
+
+function formatTimeRangeSelection(
+  selection: Extract<FilterValue, { type: 'timeRange' }>['selection'],
+): string | undefined {
+  if (!selection) {
+    return undefined;
+  }
+  return selection.mode === 'last12Months'
+    ? 'last12Months'
+    : `${selection.mode}:${selection.value}`;
+}
+
+function filterDefaultPart(value: FilterValue): unknown {
+  switch (value.type) {
+    case 'dimension':
+      return value.values;
+    case 'timeRange':
+      return formatTimeRangeSelection(value.selection);
+    case 'search':
+      return value.query;
+    case 'timePoint':
+    case 'boolean':
+      return value.value;
+    default:
+      return undefined;
+  }
+}
+
+export function filterPart(value: FilterValue | undefined, part: string): unknown {
   if (!value) {
     return undefined;
   }
   if (part === 'from' || part === 'to') {
-    return value.type === 'timeRange' || value.type === 'numberRange' ? value[part] : undefined;
+    return isRangeFilterValue(value) ? value[part] : undefined;
   }
   if (part === 'mode') {
     return value.type === 'timeRange' ? value.mode : undefined;
@@ -83,21 +155,7 @@ function filterPart(value: FilterValue | undefined, part: string): unknown {
   if (part === 'level') {
     return value.type === 'dimension' ? value.level : undefined;
   }
-  if (value.type === 'dimension') {
-    return value.values;
-  }
-  if (value.type === 'timeRange' && value.selection) {
-    return value.selection.mode === 'last12Months'
-      ? 'last12Months'
-      : `${value.selection.mode}:${value.selection.value}`;
-  }
-  if (value.type === 'search') {
-    return value.query;
-  }
-  if (value.type === 'timePoint' || value.type === 'boolean') {
-    return value.value;
-  }
-  return undefined;
+  return filterDefaultPart(value);
 }
 
 export type NavigationResolution =
@@ -107,6 +165,7 @@ export type NavigationResolution =
       code: 'NAVIGATION_INPUT_INVALID' | 'NAVIGATION_INPUT_UNAVAILABLE';
       message: string;
     };
+
 export function resolveNavigationTarget(
   target: NavigationTarget,
   filters: FilterValues,
@@ -167,6 +226,7 @@ function explicitMappingIssue(
       return `显式映射缺少必需值：${key}`;
     }
   }
+  return undefined;
 }
 
 function requiredFilter(filter: FilterDeclaration | undefined): boolean | undefined {
@@ -179,6 +239,14 @@ function requiredFilter(filter: FilterDeclaration | undefined): boolean | undefi
   return false;
 }
 
+function isHierarchicalDimensionFilter(
+  filter: FilterDeclaration | undefined,
+): filter is Extract<FilterDeclaration, { type: 'dimension' }> & {
+  hierarchy: NonNullable<Extract<FilterDeclaration, { type: 'dimension' }>['hierarchy']>;
+} {
+  return filter?.type === 'dimension' && Boolean(filter.hierarchy);
+}
+
 function mappedLevelIssue(
   key: string,
   filter: FilterDeclaration | undefined,
@@ -186,24 +254,23 @@ function mappedLevelIssue(
   supplied: URLSearchParams,
   iocRegion = false,
 ): string | undefined {
-  if (
-    filter?.type !== 'dimension' ||
-    !filter.hierarchy ||
-    source?.type !== 'dimension' ||
-    !source.level
-  ) {
-    return;
+  if (!isHierarchicalDimensionFilter(filter)) {
+    return undefined;
+  }
+  if (source?.type !== 'dimension' || !source.level) {
+    return undefined;
   }
   const keys = filterURLKeys(filter, iocRegion);
   const selected = readLevelURLSelection(keys, supplied);
   if (selected ? key !== selected.key : key !== keys.value) {
-    return;
+    return undefined;
   }
   const level =
     selected?.level ?? supplied.get(keys.level) ?? filter.defaultLevel ?? filter.hierarchy[0]?.id;
   if (level !== source.level) {
     return '来源和目标筛选层级不匹配，请显式传递合法层级';
   }
+  return undefined;
 }
 
 function timeMappingIssue(
@@ -216,14 +283,20 @@ function timeMappingIssue(
       continue;
     }
     const value = filters.get(binding.id);
+    if (value?.type !== 'timeRange' || value.from === value.to) {
+      continue;
+    }
     const point = contract.filters.some(
       (filter): boolean =>
         filter.type === 'timePoint' &&
         Object.values(filterURLKeys(filter, contract.iocRegion)).includes(key),
     );
-    const parameter = contract.params.some((param): boolean => param.id === key && param.type === 'time');
-    if ((point || parameter) && value?.type === 'timeRange' && value.from !== value.to) {
+    const parameter = contract.params.some(
+      (param): boolean => param.id === key && param.type === 'time',
+    );
+    if (point || parameter) {
       return '时间区间不能隐式截成详情单月或单日';
     }
   }
+  return undefined;
 }

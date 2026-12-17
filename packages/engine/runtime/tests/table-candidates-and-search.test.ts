@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest';
-import { createColumnCandidatesSession } from '../src/table/column-candidates/session';
+import { createColumnCandidatesSession } from '../src/table/column-candidates/column-candidate-session';
 import {
   type ColumnCandidateProgress,
   type ColumnCandidatesPage,
@@ -36,7 +36,7 @@ import {
 import { reconcileColumnView } from '../src/table/reconcile-view';
 import sample from '../../../page/fixtures/contract-valid/table-header-filter-defaults.json';
 import { createTableController } from '../../runtime-ui/src/table/controller';
-import { createTableSession } from '../src/table/session';
+import { createTableSession } from '../src/table/table-session';
 import { executionSourceKey } from '../src/execution';
 import { resolvePageParams } from '../src/page-params';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
