@@ -74,10 +74,7 @@ export function bindingFieldName(binding: unknown): string | undefined {
   return undefined;
 }
 
-export function getDataSourceFields(
-  dataSources: JsonObject,
-  sourceId: string | undefined,
-): JsonObject {
+export function getDataSourceFields(dataSources: JsonObject, sourceId?: string): JsonObject {
   if (!sourceId || !isRecord(dataSources[sourceId])) {
     return {};
   }

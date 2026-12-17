@@ -297,7 +297,7 @@ describe('surface/url-param-sync', (): void => {
         'region=CN&old=1',
         adapter,
         (e): number => h.events.push(e),
-        (): {} => ({}),
+        (): Record<string, string> => ({}),
       );
     }
     h.controller.syncPreservedHostSearch(h.page, incoming);
@@ -362,7 +362,11 @@ describe('surface/url-param-sync', (): void => {
   it('loads target input contracts asynchronously and respects abort disposal', async (): Promise<void> => {
     const h = createHarness();
     expect(targetInputKeyForPage({ phase: 'loading' })).toBe('[]');
-    type TargetInputs = { pageId: string; params: never[]; filters: never[] };
+    interface TargetInputs {
+      pageId: string;
+      params: never[];
+      filters: never[];
+    }
     const dispose = h.controller.loadTargetInputs(['/target-a'], async (): Promise<TargetInputs> => ({
       pageId: 'target-a',
       params: [],

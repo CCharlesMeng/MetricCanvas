@@ -13,7 +13,10 @@ export function isList(value: unknown): value is unknown[] {
   return Array.isArray(value);
 }
 
-export function ownValue<T>(items: Record<string, T> | undefined, id: string): T | undefined {
+export function ownValue<T>(
+  items: Readonly<Record<string, T>> | null,
+  id: string,
+): T | undefined {
   return items && Object.hasOwn(items, id) ? items[id] : undefined;
 }
 
@@ -79,11 +82,12 @@ export interface AnalysisRequirement {
   text: string;
   evidence?: Array<{ from: number; to: number; quote: string }>;
 }
-export type AnalysisIssue = {
+export interface AnalysisIssue {
+  [key: string]: string;
   code: string;
   path: string;
   message: string;
-};
+}
 export interface BaselineIdentity {
   documentSha256: string;
   source: 'file' | 'working-copy';

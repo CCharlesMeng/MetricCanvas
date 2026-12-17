@@ -308,9 +308,9 @@ function setReportHeaderFilters(
 }
 
 function validateOneDateBinding(
-  source: DataSource | undefined,
   declaration: JsonRecord,
   binding: DateBinding,
+  source?: DataSource,
 ): JsonRecord {
   if (!source || source.source.type !== 'query') {
     throw new EditFailure('FILTER_QUERY_SOURCE_REQUIRED', '/bindings');
@@ -343,7 +343,7 @@ function validateOneDateBinding(
 function writeTimeModeDateBindings(
   cases: Record<string, QueryLeaf>,
   filterId: string,
-  binding: JsonRecord | undefined,
+  binding?: JsonRecord,
 ): void {
   for (const leaf of Object.values(cases)) {
     if (binding !== undefined) {
@@ -373,7 +373,7 @@ function stripBoundRawTimeFilters(rawFilter: unknown, binding: JsonRecord): void
 function writeDateBindingToSource(
   source: QuerySource,
   filterId: string,
-  binding: JsonRecord | undefined,
+  binding?: JsonRecord,
 ): void {
   const query = source.query;
   if (query.timeModes !== undefined) {
@@ -409,7 +409,7 @@ function applyDateBindings(
     }
     desired.set(
       sourceId,
-      validateOneDateBinding(ownValue(page.dataSources, sourceId), declaration, binding),
+      validateOneDateBinding(declaration, binding, ownValue(page.dataSources, sourceId)),
     );
   }
   for (const [sourceId, source] of Object.entries(page.dataSources ?? {})) {
@@ -445,12 +445,10 @@ function pruneDateParam(page: DraftPage, paramId: unknown): void {
   if (typeof paramId !== 'string' || paramId.length === 0 || nodeConsumesParam(page, paramId)) {
     return;
   }
-  if (
-    page.params === undefined ||
-    Array.isArray(page.params) ||
-    !isPlainObject(page.params.query) ||
-    !('times' in page.params.query)
-  ) {
+  if (page.params === undefined || Array.isArray(page.params)) {
+    return;
+  }
+  if (!isPlainObject(page.params.query) || !('times' in page.params.query)) {
     return;
   }
   const query = page.params.query;

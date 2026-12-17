@@ -37,7 +37,7 @@ for (const mode of ['classic', 'esm'] as const) {
     const host = page.locator('[data-metriccanvas-runtime]');
     await expect(host.getByRole('table')).toBeVisible();
     await page.evaluate(
-      async ({ mode, futureMajor }): Promise<void> => {
+      async ({ runtimeMode, targetVersion }): Promise<void> => {
         window.queryRuntime.destroy();
         window.queryEvents = [];
         window.queryCalls = [];
@@ -45,11 +45,11 @@ for (const mode of ['classic', 'esm'] as const) {
         delete window.queryPageDocument.dataSources.sales.source.initial;
         const esmUrl = '/dist/metriccanvas-runtime.es.js';
         const mount: typeof MetricCanvas.mount =
-          mode === 'classic' ? MetricCanvas.mount : (await import(esmUrl)).mount;
+          runtimeMode === 'classic' ? MetricCanvas.mount : (await import(esmUrl)).mount;
         const options: MountOptions = {
           document: {
             ...window.queryPageDocument,
-            schemaVersion: futureMajor,
+            schemaVersion: targetVersion,
             futureUnsupportedFeature: true,
           },
           dataGateway: {
@@ -62,7 +62,7 @@ for (const mode of ['classic', 'esm'] as const) {
         };
         window.missingRuntime = mount('#dashboard', options);
       },
-      { mode, futureMajor },
+      { runtimeMode: mode, targetVersion: futureMajor },
     );
     await expect(host.getByRole('heading', { name: '引擎不支持页面协议版本' })).toBeVisible();
     expect(
@@ -100,18 +100,18 @@ for (const mode of ['classic', 'esm'] as const) {
       futureMajor,
       `${major - 2}.4`,
     ])) {
-      await page.evaluate((schemaVersion): void => {
+      await page.evaluate((version): void => {
         window.queryEvents = [];
         window.queryCalls = [];
         window.missingRuntime.update({
-          document: { ...window.queryPageDocument, schemaVersion },
+          document: { ...window.queryPageDocument, schemaVersion: version },
           dataGateway: {
             async fetchData(): Promise<{
               rows: Array<{ region: string; gmv: number }>;
               totalCount: number;
             }> {
               window.queryCalls.push({});
-              return { rows: [{ region: `恢复查询 ${schemaVersion}`, gmv: 42 }], totalCount: 1 };
+              return { rows: [{ region: `恢复查询 ${version}`, gmv: 42 }], totalCount: 1 };
             },
           },
         });
@@ -127,13 +127,13 @@ for (const mode of ['classic', 'esm'] as const) {
     }
 
     for (const schemaVersion of [futureMinor, `${major - 2}.4`]) {
-      await page.evaluate((schemaVersion): void => {
+      await page.evaluate((version): void => {
         window.queryEvents = [];
         window.queryCalls = [];
         window.missingRuntime.update({
           document: {
             ...window.queryPageDocument,
-            schemaVersion,
+            schemaVersion: version,
             futureUnsupportedFeature: true,
           },
           dataGateway: {

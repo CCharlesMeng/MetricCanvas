@@ -11,9 +11,13 @@ import {
 export function referencedStrings(value: unknown, found = new Set<string>()): Set<string> {
   if (typeof value === 'string') {
     found.add(value);
-  } else if (Array.isArray(value)) {
+    return found;
+  }
+  if (Array.isArray(value)) {
     value.forEach((item: unknown): Set<string> => referencedStrings(item, found));
-  } else if (value && typeof value === 'object') {
+    return found;
+  }
+  if (value && typeof value === 'object') {
     Object.values(value).forEach((item: unknown): Set<string> => referencedStrings(item, found));
   }
   return found;

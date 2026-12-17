@@ -10,6 +10,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { extractTarGz } from '../relay-tar';
 import type { RelayEvalCase } from './cases';
+import { requireValue } from './require-value';
 import {
   type CaseEvalResult,
   computeEfficiencyMetrics,
@@ -291,6 +292,14 @@ function auditBoundaryViolations(conversationId: string, caseDir: string): strin
   return [...violations].slice(0, 10);
 }
 
+function isConversationIdleComplete(
+  sawRunning: boolean,
+  outputPath: string,
+  elapsedMs: number,
+): boolean {
+  return sawRunning || existsSync(outputPath) || elapsedMs >= 15_000;
+}
+
 async function waitForConversationIdle(
   cfg: ConversationApiConfig,
   conversationId: string,
@@ -311,7 +320,7 @@ async function waitForConversationIdle(
     const elapsedMs = Date.now() - started;
     if (
       runState === 'RUN_STATE_IDLE' &&
-      (sawRunning || existsSync(outputPath) || elapsedMs >= 15_000)
+      isConversationIdleComplete(sawRunning, outputPath, elapsedMs)
     ) {
       return elapsedMs / 1000;
     }
@@ -431,7 +440,7 @@ async function runPool<T, R>(
   const runners = Array.from({ length: Math.min(limit, items.length) }, async (): Promise<void> => {
     while (cursor < items.length) {
       const idx = cursor++;
-      results[idx] = await worker(items[idx]!);
+      results[idx] = await worker(requireValue(`runPool item at index ${idx}`, items[idx]));
     }
   });
   await Promise.all(runners);
@@ -443,13 +452,18 @@ export async function runLiveEval(opts: LiveEvalOptions): Promise<PackEvalSummar
   mkdirSync(opts.outputDir, { recursive: true });
 
   // Unpack the last (newest) pack once as the unified reference validator
-  const refPack = opts.packs[opts.packs.length - 1]!;
+  const refPack = requireValue('reference pack', opts.packs[opts.packs.length - 1]);
   const refDir = join(opts.outputDir, '_reference-validator');
   mkdirSync(refDir, { recursive: true });
   extractTarGz(readFileSync(refPack.path), refDir);
   const refCliPath = join(refDir, 'mc-tools/cli.mjs');
 
-  const tasks = opts.packs.flatMap((pack): { pack: PackTarget; caseDef: RelayEvalCase }[] => opts.cases.map((caseDef): { pack: PackTarget; caseDef: RelayEvalCase } => ({ pack, caseDef })));
+  const tasks = opts.packs.flatMap(
+    (pack): Array<{ pack: PackTarget; caseDef: RelayEvalCase }> =>
+      opts.cases.map(
+        (caseDef): { pack: PackTarget; caseDef: RelayEvalCase } => ({ pack, caseDef }),
+      ),
+  );
   const allResults = await runPool(tasks, Math.max(1, opts.concurrency), (task): Promise<CaseEvalResult> =>
     runSingleLiveCase({
       cfg,

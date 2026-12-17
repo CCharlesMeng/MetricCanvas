@@ -183,7 +183,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
   expect(width * height).toBeGreaterThan(16_777_216);
   const scale = 3;
   const decoded = await page.evaluate(
-    async ({ base64, scale }): Promise<{ width: number; height: number; mismatches: number }> => {
+    async ({ base64, pixelScale }): Promise<{ width: number; height: number; mismatches: number }> => {
       const image = await createImageBitmap(
         await (await fetch(`data:image/png;base64,${base64}`)).blob(),
       );
@@ -196,7 +196,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
       for (let y = 0; y < image.height; y++) {
         context.drawImage(image, 4, y, 1, 1, 0, 0, 1, 1);
         const pixel = context.getImageData(0, 0, 1, 1).data;
-        const index = Math.floor(y / (64 * scale));
+        const index = Math.floor(y / (64 * pixelScale));
         if (
           pixel[0] !== ((index * 43) + 17) % 256 ||
           pixel[1] !== ((index * 61) + 29) % 256 ||
@@ -209,7 +209,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
       image.close();
       return result;
     },
-    { base64: file.toString('base64'), scale },
+    { base64: file.toString('base64'), pixelScale: scale },
   );
   expect([decoded.width, decoded.height]).toEqual([width, height]);
   expect(decoded.mismatches).toBe(0);
@@ -419,13 +419,13 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
 
   const mountQueryReport = (id: string, title: string): Promise<void> =>
     page.evaluate(
-      ({ id, title }): Promise<void> => {
+      ({ reportId, reportTitle }): Promise<void> => {
         const hostWindow = window as Window & { __exportQueryCounts?: Record<string, number> };
         const host = document.createElement('div');
-        host.id = id;
+        host.id = reportId;
         document.body.append(host);
         hostWindow.__exportQueryCounts ??= {};
-        hostWindow.__exportQueryCounts[id] = 0;
+        hostWindow.__exportQueryCounts[reportId] = 0;
         const dataGateway = {
           async fetchData(): Promise<{
             rows: Array<{ region: string; gmv: number }>;
@@ -436,7 +436,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
             if (!counts) {
               throw new Error('Missing report query counts');
             }
-            counts[id]++;
+            counts[reportId]++;
             return {
               rows: [{ region: '华东', gmv: 1280 }],
               totalCount: 1,
@@ -449,7 +449,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
             document: {
               schemaVersion: '6.11',
               layout: 'report',
-              id,
+              id: reportId,
               dataSources: {
                 summary: {
                   fields: {
@@ -489,7 +489,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
                 {
                   id: 'main',
                   components: [
-                    { id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title } },
+                    { id: 'title', type: 'reportHeader', layout: { span: 12 }, props: { title: reportTitle } },
                     {
                       id: 'summary-table',
                       type: 'table',
@@ -516,7 +516,7 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
           });
         });
       },
-      { id, title },
+      { reportId: id, reportTitle: title },
     );
 
   const queryCount = (id: string): Promise<number> =>

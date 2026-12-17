@@ -20,7 +20,7 @@ import {
 } from '../query/filter-values';
 import { lookupFinalizationDates } from './finalization';
 
-type FinalizationPreparation = {
+interface FinalizationPreparation {
   immediate: Map<string, FilterValue>;
   deferred: Map<string, TimeRangeFilterValue>;
   pending: Set<string>;
@@ -32,7 +32,7 @@ type FinalizationPreparation = {
     dates: ReadonlyMap<string, string>,
     pendingIds?: ReadonlySet<string>,
   ) => Map<string, FilterValue>;
-};
+}
 
 /** Keep month inputs out of the applied state until their finalization limit is known. */
 export function createFinalizationPreparation(

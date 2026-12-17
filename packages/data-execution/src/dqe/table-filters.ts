@@ -1,9 +1,9 @@
 import type { EffectiveQuery, JsonObject, JsonValue } from '@metriccanvas/page/internal';
 
-function record(value: JsonValue | undefined): JsonObject {
+function record(value?: JsonValue): JsonObject {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
-function entries(value: JsonValue | undefined): JsonObject[] {
+function entries(value?: JsonValue): JsonObject[] {
   return Array.isArray(value) ? value.map(record) : [];
 }
 type TableFilterPredicate = NonNullable<EffectiveQuery['tableFilters']>[number];
@@ -15,7 +15,7 @@ interface ScalarBound {
 function compareBound(
   operator: string,
   value: string | number,
-  bound: JsonValue | undefined,
+  bound?: JsonValue,
 ): boolean {
   if (typeof bound !== typeof value || (typeof bound !== 'number' && typeof bound !== 'string')) {
     throw unsupported();
@@ -58,18 +58,19 @@ function unsupported(): Error {
   return new TableFilterConflict('现有业务条件不能无损合并表头筛选');
 }
 
+function isJsonObjectValue(value: JsonValue): value is JsonObject {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 function ensureFilterRecord(item: JsonObject): JsonObject {
-  if (
-    item.filter !== undefined &&
-    (!item.filter || typeof item.filter !== 'object' || Array.isArray(item.filter))
-  ) {
+  if (item.filter !== undefined && !isJsonObjectValue(item.filter)) {
     throw unsupported();
   }
   const filter = record(item.filter);
-  if (
-    (filter.dims !== undefined && !Array.isArray(filter.dims)) ||
-    (filter.metrics !== undefined && !Array.isArray(filter.metrics))
-  ) {
+  if (filter.dims !== undefined && !Array.isArray(filter.dims)) {
+    throw unsupported();
+  }
+  if (filter.metrics !== undefined && !Array.isArray(filter.metrics)) {
     throw unsupported();
   }
   item.filter = filter;
@@ -94,16 +95,16 @@ function applyDimensionPredicate(
 }
 
 interface RangeBounds {
-  from: string | number | undefined;
-  to: string | number | undefined;
+  from?: string | number;
+  to?: string | number;
 }
 
 function appendRangeEntries(
-  existing: JsonValue | undefined,
   fieldKey: 'dim_name' | 'metric_name',
   listKey: 'dim_value_list' | 'metric_value_list',
   field: string,
   { from, to }: RangeBounds,
+  existing?: JsonValue,
 ): JsonObject[] {
   const next = entries(existing);
   if (from !== undefined) {
@@ -121,21 +122,21 @@ function applyTablePredicate(filter: JsonObject, predicate: TableFilterPredicate
   }
   if (predicate.target === 'dimensionRange') {
     filter.dims = appendRangeEntries(
-      filter.dims,
       'dim_name',
       'dim_value_list',
       predicate.queryField,
       { from: predicate.from, to: predicate.to },
+      filter.dims,
     );
     return true;
   }
   if (predicate.target === 'metricRange') {
     filter.metrics = appendRangeEntries(
-      filter.metrics,
       'metric_name',
       'metric_value_list',
       predicate.metric,
       { from: predicate.from, to: predicate.to },
+      filter.metrics,
     );
     return true;
   }
@@ -168,12 +169,10 @@ function numericBoundEntry(
   list: string,
 ): { value: number; operator: JsonValue } | undefined {
   const bounds = entry[list];
-  if (
-    entry.is_exclude === true ||
-    entry.is_aggregate === true ||
-    !Array.isArray(bounds) ||
-    bounds.length !== 1
-  ) {
+  if (entry.is_exclude === true || entry.is_aggregate === true) {
+    return undefined;
+  }
+  if (!Array.isArray(bounds) || bounds.length !== 1) {
     return undefined;
   }
   const value = bounds[0];
@@ -183,23 +182,21 @@ function numericBoundEntry(
   return { value, operator: entry.operator ?? '=' };
 }
 
-function tightenLower(
-  current: ScalarBound | undefined,
-  value: number,
-  strict: boolean,
-): ScalarBound {
-  if (!current || value > current.value || (value === current.value && strict)) {
+function tightenLower(value: number, strict: boolean, current?: ScalarBound): ScalarBound {
+  if (!current) {
+    return { value, strict };
+  }
+  if (value > current.value || (value === current.value && strict)) {
     return { value, strict };
   }
   return current;
 }
 
-function tightenUpper(
-  current: ScalarBound | undefined,
-  value: number,
-  strict: boolean,
-): ScalarBound {
-  if (!current || value < current.value || (value === current.value && strict)) {
+function tightenUpper(value: number, strict: boolean, current?: ScalarBound): ScalarBound {
+  if (!current) {
+    return { value, strict };
+  }
+  if (value < current.value || (value === current.value && strict)) {
     return { value, strict };
   }
   return current;
@@ -215,18 +212,19 @@ function isFieldIntervalImpossible(fieldEntries: JsonObject[], list: string): bo
     }
     const { value, operator } = parsed;
     if (operator === '>' || operator === '>=' || operator === '=') {
-      lower = tightenLower(lower, value, operator === '>');
+      lower = tightenLower(value, operator === '>', lower);
     }
     if (operator === '<' || operator === '<=' || operator === '=') {
-      upper = tightenUpper(upper, value, operator === '<');
+      upper = tightenUpper(value, operator === '<', upper);
     }
   }
-  return Boolean(
-    lower &&
-      upper &&
-      (lower.value > upper.value ||
-        (lower.value === upper.value && (lower.strict || upper.strict))),
-  );
+  if (!lower || !upper) {
+    return false;
+  }
+  if (lower.value > upper.value) {
+    return true;
+  }
+  return lower.value === upper.value && (lower.strict || upper.strict);
 }
 
 /** Only prove emptiness for scalar intervals we understand; keep other predicates intact. */

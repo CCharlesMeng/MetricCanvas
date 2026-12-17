@@ -54,20 +54,20 @@ it('shares table presentation with Excel, including query scalar fallback eviden
     expected.map((_, i): ExcelJS.CellValue => workbook.worksheets[0].getCell(i + 2, 2).value),
   ).toEqual(expected.map((value): string | null => (value === '—' ? null : value)));
   expect(workbook.worksheets[0].getCell(2, 2).type).toBe(ExcelJS.ValueType.String);
-  for (const [index, expected] of [
+  for (const [index, expectedText] of [
     [3, '2026-11-10'],
     [4, '2026-11-10 02:30'],
     [5, '02:30:00'],
     [6, '2026年11月10日'],
   ] as const) {
-    const column = table.props.columns[index];
-    if (column.kind === 'group') {
+    const targetColumn = table.props.columns[index];
+    if (targetColumn.kind === 'group') {
       throw Error('column');
     }
-    expect(alignedCellText(column.field, data, projectTableRows(data, table.props)[0])).toBe(
-      expected,
+    expect(alignedCellText(targetColumn.field, data, projectTableRows(data, table.props)[0])).toBe(
+      expectedText,
     );
-    expect(workbook.worksheets[0].getCell(2, index + 1).value).toBe(expected);
+    expect(workbook.worksheets[0].getCell(2, index + 1).value).toBe(expectedText);
   }
   expect(rows).toEqual(before);
 });

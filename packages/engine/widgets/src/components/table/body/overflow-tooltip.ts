@@ -9,7 +9,7 @@ export function hasCellOverflow(
 export function overflowTooltip(
   root: HTMLElement,
   text: string,
-): { update(value: string): void; destroy(): void } {
+): { update: (value: string) => void; destroy: () => void } {
   const cell = root.querySelector<HTMLElement>('.cell-text');
   const tooltip = root.querySelector<HTMLElement>('[role="tooltip"]');
   const doc = root.ownerDocument;
@@ -19,6 +19,7 @@ export function overflowTooltip(
   const anchor = cell;
   const panel = tooltip;
   const win = doc.defaultView;
+  let currentText = text;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function cancelClose(): void {
@@ -43,7 +44,7 @@ export function overflowTooltip(
     if (!hasCellOverflow(anchor)) {
       return;
     }
-    panel.textContent = text;
+    panel.textContent = currentText;
     panel.showPopover();
     position();
   }
@@ -72,7 +73,7 @@ export function overflowTooltip(
   win.addEventListener('resize', close);
   return {
     update(value: string): void {
-      text = value;
+      currentText = value;
       close();
     },
     destroy(): void {

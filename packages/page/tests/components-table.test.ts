@@ -685,76 +685,153 @@ describe('table-linter', (): void => {
       );
     });
 
-    it('flags report table restraint anti-patterns while allowing wide tables, companion tables, and dynamic dashboard queries', (): void => {
-      const singleRowReport = {
-        layout: 'report',
-        dataSources: {
-          summary: {
-            fields: {
-              region: { type: 'string', role: 'dimension' },
-              revenue: { type: 'number', role: 'measure' },
-            },
-            source: { type: 'inline', rows: [{ region: '全国合计', revenue: 1200 }] },
+    const singleRowReportFixture = (): Record<string, unknown> => ({
+      layout: 'report',
+      dataSources: {
+        summary: {
+          fields: {
+            region: { type: 'string', role: 'dimension' },
+            revenue: { type: 'number', role: 'measure' },
           },
+          source: { type: 'inline', rows: [{ region: '全国合计', revenue: 1200 }] },
         },
-        sections: [
-          {
-            id: 's1',
-            components: [
-              {
-                id: 't1',
-                type: 'table',
-                layout: { span: 12 },
-                data: { main: 'summary' },
-                props: { columns: [{ field: 'region' }, { field: 'revenue' }] },
-              },
-            ],
-          },
-        ],
-      };
-      expect(lintPageTables(singleRowReport).warnings.map((w): string => w.code)).toContain(
-        'TABLE_SINGLE_ROW_SNAPSHOT',
-      );
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 't1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'summary' },
+              props: { columns: [{ field: 'region' }, { field: 'revenue' }] },
+            },
+          ],
+        },
+      ],
+    });
 
-      const tinyNarrowReport = {
-        layout: 'report',
-        dataSources: {
-          region: {
-            fields: {
-              region: { type: 'string', role: 'dimension' },
-              revenue: { type: 'number', role: 'measure' },
-              orders: { type: 'number', role: 'measure' },
-            },
-            source: {
-              type: 'inline',
-              rows: [
-                { region: '华东', revenue: 540, orders: 24 },
-                { region: '华南', revenue: 390, orders: 18 },
-                { region: '华北', revenue: 270, orders: 12 },
-              ],
-            },
+    const tinyNarrowReportFixture = (): {
+      layout: string;
+      dataSources: Record<string, unknown>;
+      sections: Array<{ id: string; components: Array<Record<string, unknown>> }>;
+    } => ({
+      layout: 'report',
+      dataSources: {
+        region: {
+          fields: {
+            region: { type: 'string', role: 'dimension' },
+            revenue: { type: 'number', role: 'measure' },
+            orders: { type: 'number', role: 'measure' },
           },
-        },
-        sections: [
-          {
-            id: 's1',
-            components: [
-              {
-                id: 't1',
-                type: 'table',
-                layout: { span: 12 },
-                data: { main: 'region' },
-                props: {
-                  columns: [{ field: 'region' }, { field: 'revenue' }, { field: 'orders' }],
-                },
-              },
+          source: {
+            type: 'inline',
+            rows: [
+              { region: '华东', revenue: 540, orders: 24 },
+              { region: '华南', revenue: 390, orders: 18 },
+              { region: '华北', revenue: 270, orders: 12 },
             ],
           },
-        ],
-      };
-      expect(lintPageTables(tinyNarrowReport).warnings.map((w): string => w.code)).toContain(
-        'TABLE_TINY_NARROW_SNAPSHOT',
-      );
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 't1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'region' },
+              props: {
+                columns: [{ field: 'region' }, { field: 'revenue' }, { field: 'orders' }],
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const timeSeriesOnlyReportFixture = (): Record<string, unknown> => ({
+      layout: 'report',
+      dataSources: {
+        monthly: {
+          fields: {
+            month: {
+              type: 'string',
+              role: 'dimension',
+              queryField: '统计周期(month)',
+              label: '统计月份',
+            },
+            revenue: { type: 'number', role: 'measure', queryField: '流水', label: '流水' },
+          },
+          source: {
+            type: 'inline',
+            rows: [
+              { month: '2026-03', revenue: 100 },
+              { month: '2026-04', revenue: 120 },
+              { month: '2026-05', revenue: 140 },
+              { month: '2026-06', revenue: 160 },
+            ],
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 't1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'monthly' },
+              props: { columns: [{ field: 'month' }, { field: 'revenue' }] },
+            },
+          ],
+        },
+      ],
+    });
+
+    const dynamicDashboardFixture = (): Record<string, unknown> => ({
+      layout: 'dashboard',
+      dataSources: {
+        orders: {
+          fields: {
+            orderId: { type: 'string', role: 'dimension', queryField: '订单号' },
+            amount: { type: 'number', role: 'measure', queryField: '金额' },
+          },
+          source: {
+            type: 'query',
+            query: { language: 'dqe', body: {} },
+            initial: { capturedAt: '2026-08-31T00:00:00Z', rows: [{ 订单号: 'O-1', 金额: 100 }] },
+          },
+        },
+      },
+      sections: [
+        {
+          id: 's1',
+          components: [
+            {
+              id: 't1',
+              type: 'table',
+              layout: { span: 12 },
+              data: { main: 'orders' },
+              props: { columns: [{ field: 'orderId' }, { field: 'amount' }] },
+            },
+          ],
+        },
+      ],
+    });
+
+    it('flags report table restraint anti-patterns while allowing wide tables, companion tables, and dynamic dashboard queries', (): void => {
+      const warningCodes = (doc: Record<string, unknown>): string[] =>
+        lintPageTables(doc).warnings.map((w): string => w.code);
+
+      expect(warningCodes(singleRowReportFixture())).toContain('TABLE_SINGLE_ROW_SNAPSHOT');
+
+      const tinyNarrowReport = tinyNarrowReportFixture();
+      expect(warningCodes(tinyNarrowReport)).toContain('TABLE_TINY_NARROW_SNAPSHOT');
 
       // Companion barChart on same source silences TABLE_TINY_NARROW_SNAPSHOT (chart + table reconciliation)
       const companionReport = structuredClone(tinyNarrowReport);
@@ -764,89 +841,16 @@ describe('table-linter', (): void => {
         layout: { span: 12 },
         data: { main: 'region' },
         props: { categoryField: 'region', series: [{ field: 'revenue' }] },
-      } as never);
-      expect(lintPageTables(companionReport).warnings.map((w): string => w.code)).not.toContain(
-        'TABLE_TINY_NARROW_SNAPSHOT',
-      );
+      });
+      expect(warningCodes(companionReport)).not.toContain('TABLE_TINY_NARROW_SNAPSHOT');
 
       // Report pure time-series table without a chart triggers TABLE_TIME_SERIES_WITHOUT_CHART
-      const timeSeriesOnlyReport = {
-        layout: 'report',
-        dataSources: {
-          monthly: {
-            fields: {
-              month: {
-                type: 'string',
-                role: 'dimension',
-                queryField: '统计周期(month)',
-                label: '统计月份',
-              },
-              revenue: { type: 'number', role: 'measure', queryField: '流水', label: '流水' },
-            },
-            source: {
-              type: 'inline',
-              rows: [
-                { month: '2026-03', revenue: 100 },
-                { month: '2026-04', revenue: 120 },
-                { month: '2026-05', revenue: 140 },
-                { month: '2026-06', revenue: 160 },
-              ],
-            },
-          },
-        },
-        sections: [
-          {
-            id: 's1',
-            components: [
-              {
-                id: 't1',
-                type: 'table',
-                layout: { span: 12 },
-                data: { main: 'monthly' },
-                props: { columns: [{ field: 'month' }, { field: 'revenue' }] },
-              },
-            ],
-          },
-        ],
-      };
-      expect(lintPageTables(timeSeriesOnlyReport).warnings.map((w): string => w.code)).toContain(
+      expect(warningCodes(timeSeriesOnlyReportFixture())).toContain(
         'TABLE_TIME_SERIES_WITHOUT_CHART',
       );
 
       // Dashboard dynamic query table with 1 row must NOT trigger report snapshot warnings
-      const dynamicDashboard = {
-        layout: 'dashboard',
-        dataSources: {
-          orders: {
-            fields: {
-              orderId: { type: 'string', role: 'dimension', queryField: '订单号' },
-              amount: { type: 'number', role: 'measure', queryField: '金额' },
-            },
-            source: {
-              type: 'query',
-              query: { language: 'dqe', body: {} },
-              initial: { capturedAt: '2026-08-31T00:00:00Z', rows: [{ 订单号: 'O-1', 金额: 100 }] },
-            },
-          },
-        },
-        sections: [
-          {
-            id: 's1',
-            components: [
-              {
-                id: 't1',
-                type: 'table',
-                layout: { span: 12 },
-                data: { main: 'orders' },
-                props: { columns: [{ field: 'orderId' }, { field: 'amount' }] },
-              },
-            ],
-          },
-        ],
-      };
-      expect(lintPageTables(dynamicDashboard).warnings.map((w): string => w.code)).not.toContain(
-        'TABLE_SINGLE_ROW_SNAPSHOT',
-      );
+      expect(warningCodes(dynamicDashboardFixture())).not.toContain('TABLE_SINGLE_ROW_SNAPSHOT');
     });
 
     it('flags INITIAL_ROW_SCALAR_TYPE_MISMATCH when query initial.rows mismatch declared scalar field type (e.g. date receiving YYYY-MM)', (): void => {
@@ -976,7 +980,7 @@ describe('table-trend-arrows', (): void => {
       const parsed = parsePage(page);
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) {
-        expect(parsed.errors).toContainEqual(expect.objectContaining({ path: path + '/position' }));
+        expect(parsed.errors).toContainEqual(expect.objectContaining({ path: `${path}/position` }));
       }
     }
   });

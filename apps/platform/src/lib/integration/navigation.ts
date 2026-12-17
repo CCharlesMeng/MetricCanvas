@@ -20,22 +20,41 @@ export interface PlatformNavigationOptions {
   mode?: PlatformRoutingMode;
   initialPath?: string;
 }
+function hasModifierKey(event: MouseEvent): boolean {
+  if (event.metaKey || event.ctrlKey) {
+    return true;
+  }
+  return event.shiftKey || event.altKey;
+}
+
+function isPlainPrimaryClick(event: MouseEvent): boolean {
+  return !event.defaultPrevented && event.button === 0 && !hasModifierKey(event);
+}
+
+function opensExternalTarget(anchor: HTMLAnchorElement): boolean {
+  return anchor.hasAttribute('download') || (Boolean(anchor.target) && anchor.target !== '_self');
+}
+
+function isStaleCheckpoint(
+  from: NavigationOptions['from'],
+  currentHref: string,
+  currentRevision: number,
+): boolean {
+  if (!from) {
+    return false;
+  }
+  return from.href !== currentHref || from.revision !== currentRevision;
+}
+
 function clickNavigationTarget(event: MouseEvent, currentUrl: URL, base: string): URL | undefined {
-  if (
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
+  if (!isPlainPrimaryClick(event)) {
     return undefined;
   }
   const anchor = (event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
   if (anchor?.closest('[data-runtime-navigation]')) {
     return undefined;
   }
-  if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) {
+  if (!anchor || opensExternalTarget(anchor)) {
     return undefined;
   }
   const next = new URL(anchor.href, currentUrl);
@@ -64,7 +83,7 @@ export function createPlatformNavigation(
     | { href: string; index: number; done: () => void; promise: Promise<void> }
     | undefined;
   const guards = new Map<LeaveGuard, () => boolean>();
-  const listeners = new Set<(url: URL) => void>();
+  const listeners = new Set<(nextUrl: URL) => void>();
   interface NavigationEntry {
     instance: string;
     index: number;
@@ -83,14 +102,15 @@ export function createPlatformNavigation(
   }
   function enqueue(
     action: (current: () => boolean) => Promise<boolean>,
-    options: NavigationOptions = {},
+    navOptions: NavigationOptions = {},
   ): Promise<boolean> {
     const intent = ++revision;
-    const current = (): boolean =>
-      !destroyed &&
-      intent === revision &&
-      !options.signal?.aborted &&
-      (!options.from || options.from.href === url.href);
+    const current = (): boolean => {
+      if (destroyed || intent !== revision || navOptions.signal?.aborted) {
+        return false;
+      }
+      return !navOptions.from || navOptions.from.href === url.href;
+    };
     const result = queue.then(async (): Promise<boolean> => {
       if (restoration) {
         await restoration.promise;
@@ -103,14 +123,18 @@ export function createPlatformNavigation(
     queue = result.catch((): void => {});
     return result;
   }
-  async function navigate(target: string | URL, options: NavigationOptions = {}): Promise<boolean> {
+  async function navigate(
+    target: string | URL,
+    navOptions: NavigationOptions = {},
+  ): Promise<boolean> {
     const input = new URL(target, url);
+    if (input.origin !== url.origin || !isPlatformPath(input.pathname, base)) {
+      return false;
+    }
     if (
-      input.origin !== url.origin ||
-      !isPlatformPath(input.pathname, base) ||
       destroyed ||
-      options.signal?.aborted ||
-      (options.from && (options.from.href !== url.href || options.from.revision !== revision))
+      navOptions.signal?.aborted ||
+      isStaleCheckpoint(navOptions.from, url.href, revision)
     ) {
       return false;
     }
@@ -120,20 +144,20 @@ export function createPlatformNavigation(
       if (next.href === url.href && location.href === url.href) {
         return false;
       }
-      if ((!options.skipLeaveGuard && !(await canLeave(next))) || !current()) {
+      if ((!navOptions.skipLeaveGuard && !(await canLeave(next))) || !current()) {
         return false;
       }
       const entry: NavigationEntry | undefined = history.state?.[stateKey];
       if (entry?.instance === instance) {
         index = entry.index;
       }
-      if (!options.replaceState) {
+      if (!navOptions.replaceState) {
         index++;
       }
-      history[options.replaceState ? 'replaceState' : 'pushState'](state(), '', next);
+      history[navOptions.replaceState ? 'replaceState' : 'pushState'](state(), '', next);
       publish(next);
       return true;
-    }, options);
+    }, navOptions);
   }
   const click = (event: MouseEvent): void => {
     const next = clickNavigationTarget(event, url, base);
@@ -187,7 +211,7 @@ export function createPlatformNavigation(
         return true;
       }
       if (entry?.instance === instance && entry.index !== index) {
-        let done!: () => void;
+        let done: () => void = (): void => {};
         const promise = new Promise<void>((resolve): void => {
           done = resolve;
         });
@@ -229,7 +253,7 @@ export function createPlatformNavigation(
     },
     current: (): URL => new URL(url),
     checkpoint: (): { href: string; revision: number } => ({ href: url.href, revision }),
-    subscribe(listener: (url: URL) => void): () => void {
+    subscribe(listener: (nextUrl: URL) => void): () => void {
       listeners.add(listener);
       listener(new URL(url));
       return (): void => {

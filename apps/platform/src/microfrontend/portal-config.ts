@@ -29,6 +29,19 @@ export function portalConfig(props: PlatformProps): PlatformProps {
   return { ...props, routeBase: normalizeRouteBase(props.routeBase) || '/' };
 }
 
+function isValidDeploymentConnection(
+  connection: unknown,
+): connection is ReturnType<PlatformDeploymentAdapter<AuthoringIntegration>['connect']> {
+  if (!connection || typeof connection !== 'object') {
+    return false;
+  }
+  const candidate = connection as { props?: unknown; disconnect?: unknown };
+  if (!candidate.props) {
+    return false;
+  }
+  return candidate.disconnect === undefined || typeof candidate.disconnect === 'function';
+}
+
 /** Prefer an explicit deployment adapter; never fall back after its validation fails. */
 export async function connectPortal(
   input: Record<string, unknown>,
@@ -50,12 +63,7 @@ export async function connectPortal(
       (): ReturnType<NonNullable<typeof connection.disconnect>> => connection.disconnect?.(),
     ));
   try {
-    if (
-      !connection ||
-      typeof connection !== 'object' ||
-      !connection.props ||
-      (connection.disconnect !== undefined && typeof connection.disconnect !== 'function')
-    ) {
+    if (!isValidDeploymentConnection(connection)) {
       throw Error('无效的平台部署接线。');
     }
     return { props: portalConfig(connection.props), disconnect };

@@ -95,7 +95,7 @@ interface NativeIocPreparation {
   captured: (
     sourceId: string,
     values: FilterValues,
-    query: EffectiveQuery | undefined,
+    query?: EffectiveQuery,
   ) => EffectiveQuery | undefined;
   retry: (sourceId: string, values: FilterValues) => void;
   ensure: (
@@ -201,7 +201,7 @@ export function createNativeIocPreparation(
     captured: (
       sourceId: string,
       values: FilterValues,
-      query: EffectiveQuery | undefined,
+      query?: EffectiveQuery,
     ): EffectiveQuery | undefined => (selected(sourceId, values).length > 0 ? undefined : query),
     retry(sourceId: string, values: FilterValues): void {
       for (const id of selected(sourceId, values)) {
@@ -213,6 +213,7 @@ export function createNativeIocPreparation(
       if (ids.length > 0) {
         return ensureSelected(ids, signal);
       }
+      return undefined;
     },
     reset(): void {
       membershipReads.dispose();

@@ -39,7 +39,7 @@ async function read(
   }
   return result;
 }
-function ready(snapshot: DataSnapshot | undefined): {
+function ready(snapshot?: DataSnapshot): {
   status: 'ready';
   rows: Row[];
   totalCount?: number;

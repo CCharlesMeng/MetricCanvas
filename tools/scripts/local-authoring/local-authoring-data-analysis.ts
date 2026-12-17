@@ -17,6 +17,14 @@ import type { DocumentBlock } from '../../../metriccanvas-authoring/core/page/da
 export { findBlocks, checkAnalysis } from '../../../metriccanvas-authoring/core/page/data-analysis';
 export type { DocumentBlock } from '../../../metriccanvas-authoring/core/page/data-analysis';
 
+function shouldStartMarkdownBlock(line: string, lineIndex: number, blockStart: number): boolean {
+  const span = lineIndex - blockStart;
+  if (/^#{1,6}\s/.test(line) || span >= 40) {
+    return true;
+  }
+  return !line.trim() && span >= 16;
+}
+
 /** Index boundaries only: free-form Markdown semantics remain the author's job. */
 export function markdownBlocks(content: string): DocumentBlock[] {
   const lines = content.split('\n');
@@ -27,13 +35,7 @@ export function markdownBlocks(content: string): DocumentBlock[] {
     if (/^\s*(?:```|~~~)/.test(line)) {
       fenced = !fenced;
     }
-    if (
-      !fenced &&
-      i > 0 &&
-      (/^#{1,6}\s/.test(line) ||
-        i - start >= 40 ||
-        (!line.trim() && i - start >= 16))
-    ) {
+    if (!fenced && i > 0 && shouldStartMarkdownBlock(line, i, start)) {
       starts.push(i);
     }
   });

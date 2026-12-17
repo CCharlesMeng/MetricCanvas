@@ -1,7 +1,7 @@
 import type { UiTreeNode } from '@metriccanvas/ui';
 import type { FilterCandidate } from '../../../runtime/src';
 
-export function candidateTreeKey(level: string | undefined, value: string): string {
+export function candidateTreeKey(value: string, level?: string): string {
   return JSON.stringify([level ?? null, value]);
 }
 
@@ -12,7 +12,7 @@ export function linkCandidateTree<T extends object>(
 ): { roots: T[]; nodes: ReadonlyMap<string, T> } {
   const nodes = new Map<string, T & { children: T[] }>();
   const ordered = candidates.map((candidate): T & { children: T[] } => {
-    const key = candidateTreeKey(candidate.level, candidate.value);
+    const key = candidateTreeKey(candidate.value, candidate.level);
     const node: T & { children: T[] } = { ...create(candidate, key), children: [] };
     nodes.set(key, node);
     return node;
@@ -20,7 +20,7 @@ export function linkCandidateTree<T extends object>(
   const roots: T[] = [];
   for (const [index, node] of ordered.entries()) {
     const link = candidates[index].parent;
-    const parent = link && nodes.get(candidateTreeKey(link.level, link.value));
+    const parent = link && nodes.get(candidateTreeKey(link.value, link.level));
     if (parent) {
       parent.children.push(node);
     } else {
@@ -37,7 +37,7 @@ export function structuralTree(
 ): UiTreeNode[] {
   return linkCandidateTree<UiTreeNode>(
     candidates,
-    (candidate, key): { key: string; label: string; disabled: boolean | undefined; value?: string } => ({
+    (candidate, key): UiTreeNode => ({
       key,
       label: candidate.label,
       disabled: candidate.disabled,

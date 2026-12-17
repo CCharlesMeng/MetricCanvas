@@ -53,13 +53,13 @@ function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRev
   };
 }
 
-type StoreFixture = {
+interface StoreFixture {
   store: WorkbenchStore;
   coordinator: ReturnType<typeof createAuthoringCoordinator>;
   port: AuthoringPort;
   revision: PageRevision;
   unsubscribe: () => void;
-};
+}
 
 function setupStore(options?: { settingsOpen?: boolean }): StoreFixture {
   const revision = fixtureRevision();

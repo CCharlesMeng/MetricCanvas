@@ -1,13 +1,13 @@
 const MAX_RECEIPTS = 32;
 export const MAX_CACHED_CANDIDATES = 32_768;
 
-type CandidateCache<T> = {
+interface CandidateCache<T> {
   delete: (key: string) => void;
   keys: () => MapIterator<string>;
-  get(key: string): T | undefined;
-  set(key: string, value: T): void;
-  clear(): void;
-};
+  get: (key: string) => T | undefined;
+  set: (key: string, value: T) => void;
+  clear: () => void;
+}
 
 /** @internal Historical candidate results, owned and disposed by one page session. */
 export function createCandidateCache<T>(count: (result: T) => number): CandidateCache<T> {

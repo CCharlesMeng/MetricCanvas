@@ -11,7 +11,8 @@ import { isList } from './analysis-types';
 type JsonObj = Record<string, unknown>;
 
 // Both profile CLIs forward these closed error objects as JSON records.
-export type DqeGuardError = {
+export interface DqeGuardError {
+  [key: string]: unknown;
   type: 'SEMANTIC_ERROR';
   code:
     | 'FILTER_DIMS_INVALID'
@@ -21,7 +22,7 @@ export type DqeGuardError = {
   path: string;
   message: string;
   fixOptions: string[];
-};
+}
 
 const FORBIDDEN_DIM_KEYS = new Set([
   'name',
@@ -314,7 +315,10 @@ export function collectUntrustedDimensionBlockingErrors(document: unknown): DqeG
     const isHierarchy = Array.isArray(raw.hierarchy) && raw.hierarchy.length >= 2;
     const hasOptions = Array.isArray(raw.options) && raw.options.length > 0;
     const hasCandidates = isObj(raw.candidates);
-    if (isHierarchy || hasOptions || hasCandidates || trustedByGroup.has(id)) {
+    if (isHierarchy || hasOptions) {
+      return;
+    }
+    if (hasCandidates || trustedByGroup.has(id)) {
       return;
     }
 

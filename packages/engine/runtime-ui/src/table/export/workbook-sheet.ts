@@ -64,7 +64,7 @@ type ExportColumn =
   | (Exclude<TableColumnNode, { kind: 'group' }> & { title: string });
 interface ExtraField {
   field: FieldBinding;
-  pinned: FieldBinding | undefined;
+  pinned?: FieldBinding;
 }
 interface ExtraColumn {
   field: FieldBinding;

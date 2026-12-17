@@ -65,14 +65,13 @@ class AuthoringLanguageRecoveryController {
   }
 
   private isCurrent(signal: AbortSignal, version: number): boolean {
-    return (
-      !this.disposed &&
-      !signal.aborted &&
-      this.generation === version &&
-      !!this.expected &&
-      this.identityMatches() &&
-      (!this.options.currentPageId || this.options.currentPageId() === this.requestedPageId)
-    );
+    if (this.disposed || signal.aborted || this.generation !== version) {
+      return false;
+    }
+    if (!this.expected || !this.identityMatches()) {
+      return false;
+    }
+    return !this.options.currentPageId || this.options.currentPageId() === this.requestedPageId;
   }
 
   private lock(pageId: string | null): void {
@@ -144,11 +143,13 @@ class AuthoringLanguageRecoveryController {
       const check = (): void => {
         const value = this.options.coordinator.snapshot();
         if (signal.aborted || this.disposed) {
-          return done(Error('恢复读取已取消。'));
+          done(Error('恢复读取已取消。'));
+          return;
         }
         const failure = protectionFailureMessage(value);
         if (failure) {
-          return done(Error(failure));
+          done(Error(failure));
+          return;
         }
         if (isProtectionSettled(value)) {
           done();
@@ -161,7 +162,10 @@ class AuthoringLanguageRecoveryController {
 
   private async runOperation(kind: 'recover' | 'cancel' | 'retryOriginal'): Promise<void> {
     const summary = this.state.summary;
-    if (!summary || !this.expected || this.disposed || this.state.busy) {
+    if (this.disposed || this.state.busy) {
+      return;
+    }
+    if (!summary || !this.expected) {
       return;
     }
     try {
@@ -270,7 +274,10 @@ class AuthoringLanguageRecoveryController {
     const summary = this.state.summary;
     const lease = this.lease;
     const ref = summary?.ref;
-    if (!summary || summary.status !== 'saved' || !ref || !lease) {
+    if (!summary || summary.status !== 'saved') {
+      return;
+    }
+    if (!ref || !lease) {
       return;
     }
     await this.runRequest(async (signal, version): Promise<void> => {

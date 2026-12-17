@@ -126,8 +126,8 @@ function preparedQuery(
 ): EffectiveQuery {
   const { page, native } = ctx.state;
   const captured = projectCapturedQuery(
-    native.captured(id, ctx.request.conditions, ctx.request.queries?.get(id)),
     source,
+    native.captured(id, ctx.request.conditions, ctx.request.queries?.get(id)),
   );
   const needsContext = requiresQueryContext(source.source.query, page.filters);
   if (captured != null && needsContext) {
@@ -195,14 +195,22 @@ function completeQuerySnapshot(
   );
 }
 
+interface ConsistentInitialInput {
+  count: number;
+  total?: number;
+  windowed: boolean;
+  pageSize: number;
+  strict: boolean;
+}
+
 /** Never freeze provisional zero-total rows as a trusted complete initial. */
-function captureConsistentInitial(
-  count: number,
-  total: number | undefined,
-  windowed: boolean,
-  pageSize: number,
-  strict: boolean,
-): boolean {
+function captureConsistentInitial({
+  count,
+  total,
+  windowed,
+  pageSize,
+  strict,
+}: ConsistentInitialInput): boolean {
   if (strict && total === 0 && count > 0) {
     return false;
   }
@@ -238,8 +246,10 @@ function captureOrdinaryInitial(
   view: TableQueryView,
   snapshot: DataSnapshot,
 ): DataSnapshot {
+  if (snapshot.status !== 'ready' && snapshot.status !== 'empty') {
+    return snapshot;
+  }
   if (
-    (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
     source.source.query.queryModes != null ||
     source.source.query.periodAggregation != null
   ) {
@@ -251,13 +261,13 @@ function captureOrdinaryInitial(
       source.fields,
     );
     // Keep inconsistent live rows visible without persisting an invalid first-page initial.
-    const validInitialWindow = captureConsistentInitial(
-      rows.length,
-      snapshot.totalCount,
-      ctx.state.compiled.limits.has(id),
-      view.pageSize,
-      isObjectDqeItem(source.source.query.body?.dsl_list[0]),
-    );
+    const validInitialWindow = captureConsistentInitial({
+      count: rows.length,
+      total: snapshot.totalCount,
+      windowed: ctx.state.compiled.limits.has(id),
+      pageSize: view.pageSize,
+      strict: isObjectDqeItem(source.source.query.body?.dsl_list[0]),
+    });
     if (validInitialWindow && defaultQueryView(ctx, id, view)) {
       ctx.initials.set(id, {
         capturedAt: new Date().toISOString(),
@@ -394,7 +404,7 @@ async function runSingleOrdinaryQuery(
   source: QueryDataSource,
   view: TableQueryView,
   values: EffectiveQuery['filterValues'],
-): Promise<{ snapshot: DataSnapshot; resultLimit: number | undefined }> {
+): Promise<{ snapshot: DataSnapshot; resultLimit?: number }> {
   let resultLimit = ctx.limits.get(id) ?? declaredPaginationLimit(source.source.query);
   let query = preparedQuery(ctx, id, source, view, values);
   const diagnostics = {

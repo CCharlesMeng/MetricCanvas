@@ -62,15 +62,15 @@ export function invalidateFinalizationCache(gateway: RuntimeDataGateway): void {
 function cacheContext(
   gateway: RuntimeDataGateway,
   scope: Session,
-): { key: string; identity: readonly string[] | undefined; day: string } {
+): { key: string; identity?: readonly string[]; day: string } {
   const identity = scope.readIdentity?.();
   const key = canonicalizeJson([gateway.finalizationSource ?? null, identity ?? null]);
   return { key, identity, day: localCalendarDate(new Date()) };
 }
 
 function coversNames(
-  dates: ReadonlyMap<string, string> | undefined,
   names: ReadonlySet<string>,
+  dates?: ReadonlyMap<string, string>,
 ): dates is ReadonlyMap<string, string> {
   return !!dates && [...names].every((name): boolean => dates.has(name));
 }
@@ -87,7 +87,7 @@ export async function cachedFinalizations(
   const revision = scope.revision;
   const { key, day, identity } = cacheContext(gateway, scope);
   const cached = scope.cached;
-  if (cached?.key === key && cached.day === day && coversNames(cached.dates, names)) {
+  if (cached?.key === key && cached.day === day && coversNames(names, cached.dates)) {
     return new Map(cached.dates);
   }
 
@@ -96,7 +96,7 @@ export async function cachedFinalizations(
   if (browserKey && current()) {
     scope.browserKey = browserKey;
     const stored = readStoredFinalizations(browserKey, day);
-    if (coversNames(stored, names)) {
+    if (coversNames(names, stored)) {
       return new Map(stored);
     }
   }

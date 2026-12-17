@@ -16,7 +16,12 @@ type ReportInput = Parameters<ReportAdapter>[0];
 type ReportView = Parameters<Parameters<ReportAdapter>[1]>[0];
 type ReportConsumer<T> = (view: ReportView) => Promise<T>;
 
-type PngReceipt = { blob: Blob; width: number; height: number; parts: number };
+interface PngReceipt {
+  blob: Blob;
+  width: number;
+  height: number;
+  parts: number;
+}
 
 function makePage(): Page {
   return {

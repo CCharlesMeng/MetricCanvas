@@ -2,7 +2,7 @@
 // Spec: docs/page-metadata/components/tabs.md
 import { expect, test, type Locator } from '@playwright/test';
 
-type PanelGeometry = {
+interface PanelGeometry {
   overflowX: string;
   overflowY: string;
   height: number;
@@ -10,17 +10,21 @@ type PanelGeometry = {
   bottom: number;
   containerBottom: number;
   lastTableBottom: number;
-};
+}
 
-type VerticalBounds = { top: number; bottom: number; height: number };
-type PanelBounds = {
+interface VerticalBounds {
+  top: number;
+  bottom: number;
+  height: number;
+}
+interface PanelBounds {
   upper: VerticalBounds;
   lower: VerticalBounds;
   upperHost: VerticalBounds;
   panel: VerticalBounds;
   container: VerticalBounds;
   section: VerticalBounds;
-};
+}
 
 async function expectUnclippedMultiple(container: Locator): Promise<void> {
   const panel = container.locator('[data-tab-panel="multiple"]');

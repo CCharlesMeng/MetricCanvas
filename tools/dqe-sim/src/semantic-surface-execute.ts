@@ -72,7 +72,7 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
   }
   const domain = resolution.domain;
   const metrics = metricNames.map(
-    (name): SurfaceMetric => resolvedMember(findMetric(domain, name), name),
+    (name): SurfaceMetric => resolvedMember(name, findMetric(domain, name)),
   );
 
   const buckets = parseTimeBuckets(domain, item.filter.time);
@@ -89,13 +89,13 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
     (name): OutputAxis =>
       name === domain.timeDimension.name
         ? { kind: 'time' }
-        : { kind: 'dimension', dimension: resolvedMember(findDimension(domain, name), name) },
+        : { kind: 'dimension', dimension: resolvedMember(name, findDimension(domain, name)) },
   );
 
   const columns = outputColumns(outputDimNames, metrics);
   const hasEmptyDimension = domain.dimensions.some(
     (dimension): boolean =>
-      resolvedMember(allowed.values.get(dimension.name), dimension.name).length === 0,
+      resolvedMember(dimension.name, allowed.values.get(dimension.name)).length === 0,
   );
   if (hasEmptyDimension) {
     return { kind: 'rows', rows: [], columns };
@@ -104,7 +104,7 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
   const axisValues = axes.map((axis): string[] =>
     axis.kind === 'time'
       ? buckets.labels
-      : resolvedMember(allowed.values.get(axis.dimension.name), axis.dimension.name),
+      : resolvedMember(axis.dimension.name, allowed.values.get(axis.dimension.name)),
   );
   const rowCount = axisValues.reduce((total, values): number => total * values.length, 1);
   if (rowCount > MAX_OUTPUT_ROWS) {
@@ -157,7 +157,7 @@ function groupByAxes(
   domain: BusinessDomain,
   axes: OutputAxis[],
   selection: string[],
-): { groupAssignment: Map<string, string>; groupBucket: string | undefined; row: JsonRecord } {
+): { groupAssignment: Map<string, string>; groupBucket?: string; row: JsonRecord } {
   const groupAssignment = new Map<string, string>();
   let groupBucket: string | undefined;
   const row: JsonRecord = {};
@@ -199,7 +199,7 @@ function outputColumns(
 }
 
 /** resolveDomain 已匹配全部声明，筛选映射由同一个业务域的完整维度集建立。 */
-function resolvedMember<T>(value: T | undefined, name: string): T {
+function resolvedMember<T>(name: string, value?: T): T {
   if (value === undefined) {
     throw new Error(`DQE 仿真语义面缺少已匹配的声明 ${name}`);
   }
@@ -401,14 +401,14 @@ function applyFilters(
     domain.dimensions.map((dimension): [string, string[]] => [dimension.name, dimension.values]),
   );
   for (const filter of filters) {
-    const dimension = resolvedMember(findDimension(domain, filter.name), filter.name);
+    const dimension = resolvedMember(filter.name, findDimension(domain, filter.name));
     const outside = filter.values.filter((value): boolean => !dimension.values.includes(value));
     if (outside.length > 0) {
       return {
         reason: `维度「${dimension.name}」存在取值域外取值:${outside.join('、')}`,
       };
     }
-    const current = resolvedMember(values.get(dimension.name), dimension.name);
+    const current = resolvedMember(dimension.name, values.get(dimension.name));
     values.set(
       dimension.name,
       current.filter((value): boolean => filter.values.includes(value)),
@@ -426,7 +426,7 @@ function enumerateCoordinates(
   const axisValues = domain.dimensions.map((dimension): string[] => {
     const bound = groupAssignment.get(dimension.name);
     return bound === undefined
-      ? resolvedMember(allowed.get(dimension.name), dimension.name)
+      ? resolvedMember(dimension.name, allowed.get(dimension.name))
       : [bound];
   });
   return cartesian(axisValues).map((selection): Map<string, string> => {
@@ -443,7 +443,7 @@ function aggregateMetric(
   metric: SurfaceMetric,
   coordinates: Array<Map<string, string>>,
   buckets: string[],
-  groupBucket: string | undefined,
+  groupBucket?: string,
 ): number {
   const perCoordinate = coordinates.map((coordinate): number => {
     if (groupBucket !== undefined) {
@@ -459,6 +459,10 @@ function aggregateMetric(
         return Math.round(sum(series) / series.length);
       case '期末值':
         return series[series.length - 1];
+      default: {
+        const exhaustive: never = metric.timeAggregation;
+        throw new Error(`未支持的时间聚合方式: ${String(exhaustive)}`);
+      }
     }
   });
   const scaled =

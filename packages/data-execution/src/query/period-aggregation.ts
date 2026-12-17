@@ -83,14 +83,17 @@ function monthlyQuery(query: EffectiveQuery, month: string): EffectiveQuery {
   base.filterValues.push({ target: 'time', period: 'month', value: { from: month, to: month } });
   return base;
 }
+function isValidAggregationKey(value: unknown): value is string | number | boolean {
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return true;
+  }
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 function groupKey(row: Row, fields: string[]): string {
   const values = fields.map((field): [string, string | number | boolean] => {
     const value = row[field];
-    if (
-      value == null ||
-      typeof value === 'object' ||
-      (typeof value === 'number' && !Number.isFinite(value))
-    ) {
+    if (!isValidAggregationKey(value)) {
       return invalid('期间聚合的业务分组键缺失或无效');
     }
     return [typeof value, value];

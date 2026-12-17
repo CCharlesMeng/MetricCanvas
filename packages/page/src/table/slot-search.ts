@@ -63,6 +63,22 @@ export function tableSlotSearchPlan(
   };
 }
 
+function matchesMainKeyBinding(
+  binding: QueryResultBinding,
+  mainId: string,
+  key: string,
+  queryField: string,
+): boolean {
+  if (binding.source !== mainId || binding.field !== key) {
+    return false;
+  }
+  return (
+    binding.target === 'dimension' &&
+    binding.queryField === queryField &&
+    binding.where === undefined
+  );
+}
+
 function lookupValueLimit(
   bindings: Array<QueryResultBinding[] | undefined>,
   mainId: string,
@@ -71,14 +87,7 @@ function lookupValueLimit(
 ): number {
   let maxValues = MAX_QUERY_RESULT_VALUES;
   for (const items of bindings) {
-    if (
-      items?.length !== 1 ||
-      items[0].source !== mainId ||
-      items[0].field !== key ||
-      items[0].target !== 'dimension' ||
-      items[0].queryField !== queryField ||
-      items[0].where !== undefined
-    ) {
+    if (items?.length !== 1 || !matchesMainKeyBinding(items[0], mainId, key, queryField)) {
       return unavailable('跨槽搜索要求补充查询仅通过主表行键声明一条无附加行条件的 resultBinding');
     }
     maxValues = Math.min(maxValues, items[0].maxValues);
@@ -102,18 +111,19 @@ function validateLookupWindow(source: QueryDataSource): void {
   }
 }
 
+function isMappedKeyField(
+  field?: QueryDataSource['fields'][string],
+): field is QueryDataSource['fields'][string] & { queryField: string } {
+  return Boolean(
+    field && hasQueryFieldMapping(field) && ['string', 'number'].includes(field.type),
+  );
+}
+
 function mappedSlotKeys(
-  main: QueryDataSource['fields'][string] | undefined,
-  source: QueryDataSource['fields'][string] | undefined,
+  main?: QueryDataSource['fields'][string],
+  source?: QueryDataSource['fields'][string],
 ): { main: string; source: string } {
-  if (
-    !main ||
-    !source ||
-    !hasQueryFieldMapping(main) ||
-    !hasQueryFieldMapping(source) ||
-    main.type !== source.type ||
-    !['string', 'number'].includes(main.type)
-  ) {
+  if (!isMappedKeyField(main) || !isMappedKeyField(source) || main.type !== source.type) {
     return unavailable('跨槽搜索要求两槽具有同类型且映射到查询字段的行键');
   }
   return { main: main.queryField, source: source.queryField };

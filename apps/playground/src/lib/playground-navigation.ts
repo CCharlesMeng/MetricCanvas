@@ -3,17 +3,35 @@ import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
 import type { BrowserDrillReturn } from '@metriccanvas/engine/ui';
 
 interface PreviewPages {
-  has(pageId: string): boolean;
-  load(pageId: string): Promise<unknown>;
+  has: (pageId: string) => boolean;
+  load: (pageId: string) => Promise<unknown>;
 }
 
 interface PreviewNavigationOptions {
   returns?: BrowserDrillReturn;
   rememberSource?: boolean;
   routeBase?: string;
-  baseURL(): string;
-  visit(href: string, replace?: true): void | Promise<void>;
-  onReturnChange?(): void;
+  baseURL: () => string;
+  visit: (href: string, replace?: true) => void | Promise<void>;
+  onReturnChange?: () => void;
+  onNavigationError?: (error: unknown) => void;
+}
+
+function emitNavigationError(error: unknown, onError?: (error: unknown) => void): void {
+  if (onError) {
+    onError(error);
+    return;
+  }
+  if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent('metriccanvas:navigation-error', {
+        detail: {
+          code: 'NAVIGATION_ERROR',
+          message: error instanceof Error ? error.message : String(error),
+        },
+      }),
+    );
+  }
 }
 
 type LocalTarget =
@@ -82,7 +100,7 @@ export function createPlaygroundNavigation(
       if (url.origin !== base.origin) {
         return false;
       }
-      const match = /^\/pages\/([^/]+)$/.exec(url.pathname);
+      const match = /^\/pages\/(?:[^/]+)$/.exec(url.pathname);
       if (!match && url.pathname !== '/navigation-target') {
         return false;
       }
@@ -97,7 +115,7 @@ export function createPlaygroundNavigation(
             await options.visit(value);
           })
           .then(options.onReturnChange)
-          .catch((error: unknown): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+          .catch((error: unknown): void => emitNavigationError(error, options.onNavigationError));
       } else {
         void options.visit(href);
       }

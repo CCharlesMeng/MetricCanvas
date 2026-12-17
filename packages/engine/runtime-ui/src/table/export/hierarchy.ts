@@ -103,13 +103,15 @@ export async function prepareHierarchyExport(
     clearTimeout(timer);
   }
 }
-function assertKeys(rows: Row[], field: string | undefined): void {
+function assertKeys(rows: Row[], field?: string): void {
   const keys = rows.map((row): string | undefined => (field === undefined ? undefined : expansionRowKey(ownEntry(row, field))));
   if (keys.some((k): k is undefined => k === undefined) || new Set(keys).size !== keys.length) {
     throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '行键缺失或重复，不能完整导出');
   }
 }
-type ChildWorkbookTable = Pick<WorkbookTable, 'component' | 'data' | 'name'> & { locale: string | undefined };
+interface ChildWorkbookTable extends Pick<WorkbookTable, 'component' | 'data' | 'name'> {
+  locale?: string;
+}
 
 interface ChildExportContext {
   gateway: RuntimeDataGateway;

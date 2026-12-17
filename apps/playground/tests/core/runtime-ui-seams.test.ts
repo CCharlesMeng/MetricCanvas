@@ -22,7 +22,7 @@ describe('Runtime UI Module Seam', (): void => {
       (file): Array<{ file: string; selector: string }> => {
         const source = readFileSync(file, 'utf8');
         // Neutral DatePicker styles now belong to @metriccanvas/ui, outside this module.
-        return [...source.matchAll(/:global\(\.([^)]+)\)/gu)].map(
+        return [...source.matchAll(/:global\(\.(?:[^)]+)\)/gu)].map(
           (match): { file: string; selector: string } => ({
             file,
             selector: match[0],

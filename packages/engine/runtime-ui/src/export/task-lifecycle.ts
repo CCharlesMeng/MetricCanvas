@@ -6,9 +6,9 @@ export interface ExportTaskState {
 }
 
 interface ExportController {
-  run<T>(id: string, task: (controller: AbortController) => Promise<T>): Promise<T>;
-  cancel(id: string): void;
-  reset(): void;
+  run: <T>(id: string, task: (controller: AbortController) => Promise<T>) => Promise<T>;
+  cancel: (id: string) => void;
+  reset: () => void;
 }
 
 function isCancelledExport(controller: AbortController, cause: unknown): boolean {

@@ -50,7 +50,7 @@ export function readInitialFilterURL(
   search: string,
   clock: Date,
   enabled: boolean,
-  bootstrap: ExecutionBootstrap | undefined,
+  bootstrap?: ExecutionBootstrap,
 ): InitialFilterURLResult {
   if (!enabled) {
     return {
@@ -189,7 +189,7 @@ export interface UrlParamSyncDeps {
   getNavigation: () => RuntimeNavigation | undefined;
   getEmit: () => ((event: RuntimeViewEvent) => void) | undefined;
   getSnapshot: () => UrlSyncSnapshot;
-  setPendingOffice: (office: OfficeNavigationInput | undefined) => void;
+  setPendingOffice: (office?: OfficeNavigationInput) => void;
   navigateBrowser?: (href: string, replace: boolean) => void;
   onChange: (snapshot: UrlSyncSnapshot) => void;
 }
@@ -217,10 +217,10 @@ export class UrlParamSyncController {
   };
   private sessionSearch = '';
   private sessionSearchBound = false;
-  private sessionPage: Page | undefined;
-  private sessionNavigation: RuntimeNavigation | undefined;
-  private sessionEmit: ((event: RuntimeViewEvent) => void) | undefined;
-  private tabSelectionsRef: () => Record<string, string> = (): {} => ({});
+  private sessionPage?: Page;
+  private sessionNavigation?: RuntimeNavigation;
+  private sessionEmit?: (event: RuntimeViewEvent) => void;
+  private tabSelectionsRef: () => Record<string, string> = (): Record<string, string> => ({});
 
   constructor(private readonly deps: UrlParamSyncDeps) {}
 
@@ -247,9 +247,9 @@ export class UrlParamSyncController {
   bindSession(
     page: Page,
     search: string,
-    navigationAdapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
-    getTabSelections: () => Record<string, string>,
+    navigationAdapter?: RuntimeNavigation,
+    emit?: (event: RuntimeViewEvent) => void,
+    getTabSelections: () => Record<string, string> = (): Record<string, string> => ({}),
   ): void {
     this.sessionPage = page;
     this.sessionSearch = search;
@@ -260,8 +260,8 @@ export class UrlParamSyncController {
   }
 
   updateNavigation(
-    navigationAdapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
+    navigationAdapter?: RuntimeNavigation,
+    emit?: (event: RuntimeViewEvent) => void,
   ): void {
     this.sessionNavigation = navigationAdapter;
     this.sessionEmit = emit;
@@ -273,7 +273,7 @@ export class UrlParamSyncController {
     this.sessionSearchBound = false;
     this.sessionNavigation = undefined;
     this.sessionEmit = undefined;
-    this.tabSelectionsRef = (): {} => ({});
+    this.tabSelectionsRef = (): Record<string, string> => ({});
   }
 
   setSessionSearch(search: string): void {
@@ -496,7 +496,7 @@ export class UrlParamSyncController {
 
   textLink(link: TextLink): {
     label: string;
-    href: string | undefined;
+    href?: string;
     onclick: (event: MouseEvent) => void;
   } {
     return {

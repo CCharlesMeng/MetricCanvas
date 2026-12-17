@@ -43,13 +43,17 @@ function options(args: string[]): Options {
   return result;
 }
 
+function writeStdoutLine(message: string): void {
+  process.stdout.write(`${message}\n`);
+}
+
 async function runUpgrade(config: Options): Promise<number> {
   const input = resolve(config.input);
   const bytes = await readFile(input);
   const result = upgradePageDocument(JSON.parse(bytes.toString('utf8')), config.target);
   const inputSha256 = sha256(bytes);
   if (!result.ok) {
-    console.log(json({ ...result, input, inputSha256, status: 'blocked' }));
+    writeStdoutLine(json({ ...result, input, inputSha256, status: 'blocked' }));
     return 1;
   }
   const { document, ...report } = result;
@@ -74,17 +78,17 @@ async function runUpgrade(config: Options): Promise<number> {
     });
     await writeFile(join(destination, 'migration.json'), json(receipt), { flag: 'wx' });
   }
-  console.log(json(receipt));
+  writeStdoutLine(json(receipt));
   return 0;
 }
 
 export async function main(args: string[]): Promise<number> {
   if (args.length === 1 && args[0] === '--help') {
-    console.log(usage);
+    writeStdoutLine(usage);
     return 0;
   }
   if (args.length === 1 && args[0] === '--version') {
-    console.log(
+    writeStdoutLine(
       json({
         schemaVersion: versionPolicy.current,
         inputVersions: `5.0—5.4, 6.0—${versionPolicy.current}`,
@@ -96,7 +100,7 @@ export async function main(args: string[]): Promise<number> {
   try {
     return await runUpgrade(options(args));
   } catch (cause) {
-    console.log(json({ ok: false, status: 'error', message: String(cause) }));
+    writeStdoutLine(json({ ok: false, status: 'error', message: String(cause) }));
     return 2;
   }
 }

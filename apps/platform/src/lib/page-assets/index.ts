@@ -9,11 +9,11 @@ import { createPageAssetsClient } from './java-adapter';
 import type { ActionRecord } from './management';
 import { createSingleSavePort } from './single-save';
 
-type PageAssetServices = {
+interface PageAssetServices {
   pageAssets: ReturnType<typeof createPageAssetsClient>;
   pageSavePort: ReturnType<typeof createSingleSavePort>;
   pageAuthoringPort: AuthoringPort;
-};
+}
 
 export function createPageAssetServices(
   options: Parameters<typeof createPageAssetsClient>[0] = {},

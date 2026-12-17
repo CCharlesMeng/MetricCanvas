@@ -25,7 +25,7 @@ function controlledUpstream(): {
   succeed: () => void;
 } {
   const requests: Array<{
-    signal: AbortSignal | null | undefined;
+    signal?: AbortSignal | null;
     count: number;
     respond: (response: Response) => void;
   }> = [];

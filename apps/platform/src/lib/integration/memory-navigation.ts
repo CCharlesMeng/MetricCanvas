@@ -14,18 +14,18 @@ export interface NavigationOptions {
   from?: { href: string; revision: number };
 }
 
-export type PlatformNavigation = {
+export interface PlatformNavigation {
   base: string;
   resolve: (path: string, params?: { pageId: string }) => string;
   navigate: (target: string | URL, options?: NavigationOptions) => Promise<boolean>;
   canLeave: (destination?: URL) => boolean | Promise<boolean>;
-  replaceSearch(search: string): void;
+  replaceSearch: (search: string) => void;
   current: () => URL;
   checkpoint: () => { href: string; revision: number };
-  subscribe(listener: (url: URL) => void): () => void;
-  registerGuard(guard: LeaveGuard, dirty?: () => boolean): () => void;
-  destroy(): void;
-};
+  subscribe: (listener: (url: URL) => void) => () => void;
+  registerGuard: (guard: LeaveGuard, dirty?: () => boolean) => () => void;
+  destroy: () => void;
+}
 
 function resolveOrigin(): string {
   if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
@@ -34,11 +34,7 @@ function resolveOrigin(): string {
   return 'https://metriccanvas.local';
 }
 
-function resolveInitialMemoryUrl(
-  base: string,
-  initialPath: string | undefined,
-  origin: string,
-): URL {
+function resolveInitialMemoryUrl(base: string, origin: string, initialPath?: string): URL {
   const raw = initialPath?.trim() || CREATE_PATH;
   const candidate = new URL(raw, origin);
   if (candidate.origin !== origin) {
@@ -70,6 +66,17 @@ export function runLeaveGuards(
   return check(0);
 }
 
+function hasModifierKey(event: MouseEvent): boolean {
+  if (event.metaKey || event.ctrlKey) {
+    return true;
+  }
+  return event.shiftKey || event.altKey;
+}
+
+function isPlainPrimaryClick(event: MouseEvent): boolean {
+  return !event.defaultPrevented && event.button === 0 && !hasModifierKey(event);
+}
+
 /**
  * In-memory navigation for embedded workbench instances.
  * Never mutates `window.history` or subscribes to `popstate`, avoiding collisions with host routers (e.g. Angular Router).
@@ -81,7 +88,7 @@ export function createMemoryPlatformNavigation(
 ): PlatformNavigation {
   const base = normalizeRouteBase(routeBase);
   const origin = resolveOrigin();
-  let url = resolveInitialMemoryUrl(base, initialPath, origin);
+  let url = resolveInitialMemoryUrl(base, origin, initialPath);
   let destroyed = false;
   let revision = 0;
   let queue: Promise<unknown> = Promise.resolve();
@@ -126,11 +133,12 @@ export function createMemoryPlatformNavigation(
       return Promise.resolve(false);
     }
     const intent = ++revision;
-    const isCurrent = (): boolean =>
-      !destroyed &&
-      intent === revision &&
-      !options.signal?.aborted &&
-      (!options.from || options.from.href === url.href);
+    const isCurrent = (): boolean => {
+      if (destroyed || intent !== revision || options.signal?.aborted) {
+        return false;
+      }
+      return !options.from || options.from.href === url.href;
+    };
     const result = queue.then(async (): Promise<boolean> => {
       if (!isCurrent()) {
         return false;
@@ -149,14 +157,7 @@ export function createMemoryPlatformNavigation(
   }
 
   const onClick = (event: MouseEvent): void => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
+    if (!isPlainPrimaryClick(event)) {
       return;
     }
     const anchor = (event.target as Element)?.closest<HTMLAnchorElement>('a[href]');

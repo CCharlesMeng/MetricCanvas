@@ -36,6 +36,12 @@ function guideText(guide: ExampleGuide): string {
   return text;
 }
 
+type KnowledgeCommand = 'find' | 'show' | 'resolve';
+
+function isKnowledgeCommand(value: unknown): value is KnowledgeCommand {
+  return value === 'find' || value === 'show' || value === 'resolve';
+}
+
 try {
   const model: QueryKnowledge = decodeKnowledge(
     readFileSync(
@@ -53,7 +59,7 @@ try {
   if (command === undefined && Object.hasOwn(value, 'document')) {
     throw new TypeError('Target document requires find');
   }
-  if (command !== undefined && command !== 'find' && command !== 'show' && command !== 'resolve') {
+  if (command !== undefined && !isKnowledgeCommand(command)) {
     throw new TypeError('Unknown knowledge command');
   }
   const target = Object.hasOwn(value, 'document') ? { document } : {};
@@ -64,8 +70,8 @@ try {
           readGuide: guideText,
           ...target,
         });
-  console.log(JSON.stringify(result));
+  process.stdout.write(`${JSON.stringify(result)}\n`);
 } catch (error) {
-  console.error(JSON.stringify({ error: String(error) }));
+  process.stderr.write(`${JSON.stringify({ error: String(error) })}\n`);
   process.exitCode = 1;
 }

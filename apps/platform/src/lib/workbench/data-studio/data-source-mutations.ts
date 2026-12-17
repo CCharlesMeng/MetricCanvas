@@ -506,7 +506,10 @@ export function removeDataSourceFilterCondition(
   const filter = asObject(ctx.dsl.filter);
   const key = ctx.isObject ? 'fields' : 'dims';
   const conditions = filter?.[key];
-  if (!filter || !Array.isArray(conditions) || index < 0 || index >= conditions.length) {
+  if (!filter || !Array.isArray(conditions)) {
+    return { ok: false, message: '未找到要删除的过滤条件。' };
+  }
+  if (index < 0 || index >= conditions.length) {
     return { ok: false, message: '未找到要删除的过滤条件。' };
   }
 

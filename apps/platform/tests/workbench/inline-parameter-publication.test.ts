@@ -8,12 +8,12 @@ import {
   type VerifiedParameterSource,
 } from '../../src/lib/workbench/publishing/inline-parameter-publication';
 import { requireFixtureValue } from '../support/require-fixture-value';
-type PublicationFixture = {
+interface PublicationFixture {
   api: ReturnType<typeof createInlineParameterPublication>;
   save: Mock<(_document: PageDocument, _key: string) => Promise<InlineSaveReceipt>>;
   preview: Mock<(p: unknown) => Promise<unknown>>;
   edit: () => void;
-};
+}
 
 function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued'): PublicationFixture {
   const r = resolvePageParams(fixture);

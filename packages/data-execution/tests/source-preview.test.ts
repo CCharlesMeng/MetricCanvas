@@ -221,7 +221,7 @@ describe('previewPageDataSource (explicit-root single-source execution)', (): vo
     const page = parseFixture(pagedJoinFixture);
     const requestedSources: string[] = [];
     const fetchData = vi.fn(
-      async (_query: EffectiveQuery, context?: { dataSourceIds?: string[] }): Promise<DataGatewayResult> => {
+      async (_query: EffectiveQuery, context?: { dataSourceIds?: readonly string[] }): Promise<DataGatewayResult> => {
         requestedSources.push(...(context?.dataSourceIds ?? []));
         return {
           rows: [{ 'rep-office-code': 'O01', 'bidding-amount': 500 }],
@@ -250,7 +250,7 @@ describe('previewPageDataSource (explicit-root single-source execution)', (): vo
     const page = parseFixture(pagedUnionFixture);
     const requestedSources: string[] = [];
     const fetchData = vi.fn(
-      async (_query: EffectiveQuery, context?: { dataSourceIds?: string[] }): Promise<DataGatewayResult> => {
+      async (_query: EffectiveQuery, context?: { dataSourceIds?: readonly string[] }): Promise<DataGatewayResult> => {
         requestedSources.push(...(context?.dataSourceIds ?? []));
         return {
           rows: [

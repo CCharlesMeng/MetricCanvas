@@ -142,7 +142,7 @@ function filterDefaultPart(value: FilterValue): unknown {
   }
 }
 
-export function filterPart(value: FilterValue | undefined, part: string): unknown {
+export function filterPart(value?: FilterValue, part = 'value'): unknown {
   if (!value) {
     return undefined;
   }
@@ -217,7 +217,13 @@ function explicitMappingIssue(
       return `目标未声明URL输入：${key}`;
     }
     const source = binding.source === 'filter' ? filters.get(binding.id) : undefined;
-    const levelIssue = mappedLevelIssue(key, filter, source, supplied, contract.iocRegion);
+    const levelIssue = mappedLevelIssue({
+      key,
+      filter,
+      source,
+      supplied,
+      iocRegion: contract.iocRegion,
+    });
     if (levelIssue) {
       return levelIssue;
     }
@@ -229,7 +235,7 @@ function explicitMappingIssue(
   return undefined;
 }
 
-function requiredFilter(filter: FilterDeclaration | undefined): boolean | undefined {
+function requiredFilter(filter?: FilterDeclaration): boolean | undefined {
   if (filter?.type === 'dimension') {
     return filter.selection?.required;
   }
@@ -240,20 +246,28 @@ function requiredFilter(filter: FilterDeclaration | undefined): boolean | undefi
 }
 
 function isHierarchicalDimensionFilter(
-  filter: FilterDeclaration | undefined,
+  filter?: FilterDeclaration,
 ): filter is Extract<FilterDeclaration, { type: 'dimension' }> & {
   hierarchy: NonNullable<Extract<FilterDeclaration, { type: 'dimension' }>['hierarchy']>;
 } {
   return filter?.type === 'dimension' && Boolean(filter.hierarchy);
 }
 
-function mappedLevelIssue(
-  key: string,
-  filter: FilterDeclaration | undefined,
-  source: FilterValue | undefined,
-  supplied: URLSearchParams,
+interface MappedLevelIssueInput {
+  key: string;
+  filter?: FilterDeclaration;
+  source?: FilterValue;
+  supplied: URLSearchParams;
+  iocRegion?: boolean;
+}
+
+function mappedLevelIssue({
+  key,
+  filter,
+  source,
+  supplied,
   iocRegion = false,
-): string | undefined {
+}: MappedLevelIssueInput): string | undefined {
   if (!isHierarchicalDimensionFilter(filter)) {
     return undefined;
   }

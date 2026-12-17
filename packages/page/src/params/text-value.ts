@@ -1,3 +1,10 @@
+// 文本取值的整值替换(ADR-0047)。
+//
+// 引用解析为参数值的展示文本;引用的参数没有取值时,该属性视为未声明——
+// 对象属性被删除,数组中的该项被移除,而不是留下空字符串或空洞。
+//
+// 展示格式化由调用方注入:格式预设的闭集属于页面协议(`field.ts`),
+// 它的呈现实现属于纯渲染层。缺省实现只做字面量转字符串,校验期够用。
 import { escapePointer, unescapePointer } from '../json-pointer';
 import { setOwnEntry } from '../own-entry';
 import { headerDeclarations } from '../ioc/header-binding';
@@ -13,16 +20,6 @@ import {
   type PageParamValue,
   type FilterTextValueReference,
 } from './page-param';
-
-/*
- * 文本取值的整值替换(ADR-0047)。
- *
- * 引用解析为参数值的展示文本;引用的参数没有取值时,该属性视为未声明——
- * 对象属性被删除,数组中的该项被移除,而不是留下空字符串或空洞。
- *
- * 展示格式化由调用方注入:格式预设的闭集属于页面协议(`field.ts`),
- * 它的呈现实现属于纯渲染层。缺省实现只做字面量转字符串,校验期够用。
- */
 
 export type TextValueFormatter = (value: PageParamValue, format?: ValueFormatPreset) => string;
 
@@ -122,9 +119,9 @@ export function applyResolvedTextPaths<T>(page: T, entries: readonly ResolvedTex
 }
 
 function recordResolvedText(
-  resolvedTexts: ResolvedTextPath[] | undefined,
   path: string,
   value: string,
+  resolvedTexts?: ResolvedTextPath[],
 ): void {
   if (resolvedTexts && path) {
     resolvedTexts.push({ path, value });
@@ -141,11 +138,11 @@ function resolveParamReference(
   const resolvedValue = resolution.values.get(ref.param);
   if (resolvedValue !== undefined) {
     const text = format(resolvedValue, ref.format);
-    recordResolvedText(resolvedTexts, path, text);
+    recordResolvedText(path, text, resolvedTexts);
     return text;
   }
   if (resolution.missingParams?.has(ref.param)) {
-    recordResolvedText(resolvedTexts, path, '—');
+    recordResolvedText(path, '—', resolvedTexts);
     return '—';
   }
   return ABSENT;
@@ -213,7 +210,7 @@ function resolveTexts(
     if (isTextValueComposition(value)) {
       const result = composition(value.parts);
       if (typeof result === 'string') {
-        recordResolvedText(resolvedTexts, path, result);
+        recordResolvedText(path, result, resolvedTexts);
       }
       return result;
     }

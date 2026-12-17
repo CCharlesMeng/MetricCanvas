@@ -8,12 +8,12 @@ declare global {
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
-type PdfNavigationIntent = {
+interface PdfNavigationIntent {
   kind: 'window-open' | 'link';
   href: string;
   target: string;
   download: string;
-};
+}
 declare global {
   interface Window {
     __observePdfNavigation: (intent: PdfNavigationIntent) => Promise<void>;
@@ -30,16 +30,16 @@ test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例
 
   const mountReport = (id: string, title: string): Promise<void> =>
     page.evaluate(
-      ({ id, title }): Promise<void> => {
+      ({ reportId, reportTitle }): Promise<void> => {
         const host = document.createElement('div');
-        host.id = id;
+        host.id = reportId;
         document.body.append(host);
         return new Promise<void>((resolve): void => {
           window.metric_canvas.mount(host, {
             document: {
               schemaVersion: '6.11',
               layout: 'report',
-              id,
+              id: reportId,
               dataSources: {},
               sections: [
                 {
@@ -49,7 +49,7 @@ test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例
                       id: 'title',
                       type: 'reportHeader',
                       layout: { span: 12 },
-                      props: { title },
+                      props: { title: reportTitle },
                     },
                   ],
                 },
@@ -63,7 +63,7 @@ test('window.metric_canvas 下载对应的 Report PDF，并要求消除多实例
           });
         });
       },
-      { id, title },
+      { reportId: id, reportTitle: title },
     );
 
   await mountReport('primary-report', '第一份报告');
@@ -312,8 +312,8 @@ test('点击后月份交互继续响应，PDF标题和文件名保留点击时�
         if (frame instanceof HTMLIFrameElement && frame.hasAttribute('data-report-export-frame')) {
           frame.contentDocument?.addEventListener(
             'load',
-            (event): void => {
-              const copy = event.target;
+            (innerEvent): void => {
+              const copy = innerEvent.target;
               if (
                 (copy as Element)?.tagName === 'IFRAME' &&
                 (copy as Element).hasAttribute('data-report-pdf-frame')

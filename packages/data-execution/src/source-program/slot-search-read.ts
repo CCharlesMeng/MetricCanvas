@@ -157,14 +157,10 @@ function boundSlot(
   }
   const binding = bindings[0];
   const field = source.fields[key];
-  if (
-    binding.source !== input.sourceId ||
-    binding.field !== key ||
-    binding.where != null ||
-    !field ||
-    !hasQueryFieldMapping(field) ||
-    binding.queryField !== field.queryField
-  ) {
+  if (binding.source !== input.sourceId || binding.field !== key || binding.where != null) {
+    return undefined;
+  }
+  if (!field || !hasQueryFieldMapping(field) || binding.queryField !== field.queryField) {
     return undefined;
   }
   const query = composeEffectiveQuery(

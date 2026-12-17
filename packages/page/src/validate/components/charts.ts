@@ -25,9 +25,9 @@ const PIE_MATCH_HINT = '请通过查询筛选或数据源 compute 过滤行集';
 
 function forbidChartMatch(
   ctx: ComponentValidationContext,
-  binding: FieldBinding | undefined,
   path: string,
   hint: string,
+  binding?: FieldBinding,
 ): void {
   if (binding === undefined) {
     return;
@@ -46,9 +46,9 @@ function forbidChartMatch(
 function checkChartSeriesField(
   ctx: ComponentValidationContext,
   axisField: FieldBinding,
-  seriesField: FieldBinding | undefined,
   series: Extract<Component, { type: 'barChart' | 'lineChart' }>['props']['series'],
-  dualAxis: boolean | undefined,
+  seriesField?: FieldBinding,
+  dualAxis?: boolean,
 ): void {
   if (seriesField === undefined) {
     return;
@@ -56,7 +56,7 @@ function checkChartSeriesField(
   const propsPath = `${ctx.componentPath}/props`;
   const seriesFieldPath = `${propsPath}/seriesField`;
   checkBinding(ctx, seriesField, seriesFieldPath, 'dimension');
-  forbidChartMatch(ctx, seriesField, seriesFieldPath, CARTESIAN_MATCH_HINT);
+  forbidChartMatch(ctx, seriesFieldPath, CARTESIAN_MATCH_HINT, seriesField);
   if (bindingKey(seriesField) === bindingKey(axisField)) {
     ctx.errors.push(schemaError(seriesFieldPath, 'seriesField 不得与横轴/类别字段相同'));
   }
@@ -117,7 +117,7 @@ function checkChartSeries(
   path: string,
 ): void {
   checkValueSource(ctx, series, path, 'field', 'measure');
-  forbidChartMatch(ctx, valueSourceBinding(series), `${path}/field`, CARTESIAN_MATCH_HINT);
+  forbidChartMatch(ctx, `${path}/field`, CARTESIAN_MATCH_HINT, valueSourceBinding(series));
   if ('tooltip' in series && series.tooltip) {
     checkColorRule(ctx, series.field, `${path}/tooltip`, false);
   }
@@ -283,21 +283,21 @@ export function validateBarChart(
   );
   forbidChartMatch(
     ctx,
-    component.props.categoryField,
     `${ctx.componentPath}/props/categoryField`,
     CARTESIAN_MATCH_HINT,
+    component.props.categoryField,
   );
   forbidChartMatch(
     ctx,
-    component.props.order?.field,
     `${ctx.componentPath}/props/order/field`,
     CARTESIAN_MATCH_HINT,
+    component.props.order?.field,
   );
   checkChartSeriesField(
     ctx,
     component.props.categoryField,
-    component.props.seriesField,
     component.props.series,
+    component.props.seriesField,
     component.props.dualAxis,
   );
   checkBarSeriesFieldConflicts(ctx, component.props);
@@ -338,15 +338,15 @@ export function validateLineChart(
   checkBinding(ctx, component.props.xField, `${ctx.componentPath}/props/xField`, 'dimension');
   forbidChartMatch(
     ctx,
-    component.props.xField,
     `${ctx.componentPath}/props/xField`,
     CARTESIAN_MATCH_HINT,
+    component.props.xField,
   );
   checkChartSeriesField(
     ctx,
     component.props.xField,
-    component.props.seriesField,
     component.props.series,
+    component.props.seriesField,
     component.props.dualAxis,
   );
   component.props.series.forEach((series, index): void =>
@@ -375,16 +375,16 @@ export function validatePieChart(
   );
   forbidChartMatch(
     ctx,
-    component.props.categoryField,
     `${ctx.componentPath}/props/categoryField`,
     PIE_MATCH_HINT,
+    component.props.categoryField,
   );
   checkValueSource(ctx, component.props, `${ctx.componentPath}/props`, 'valueField', 'measure');
   forbidChartMatch(
     ctx,
-    valueSourceBinding(component.props),
     `${ctx.componentPath}/props/valueField`,
     PIE_MATCH_HINT,
+    valueSourceBinding(component.props),
   );
   component.props.legend?.columns.forEach((column, index): void => {
     if (!('field' in column)) {
@@ -392,7 +392,7 @@ export function validatePieChart(
     }
     const columnPath = `${ctx.componentPath}/props/legend/columns/${index}`;
     checkBinding(ctx, column.field, `${columnPath}/field`, 'measure');
-    forbidChartMatch(ctx, column.field, `${columnPath}/field`, PIE_MATCH_HINT);
+    forbidChartMatch(ctx, `${columnPath}/field`, PIE_MATCH_HINT, column.field);
     if (column.colorRule) {
       checkColorRule(ctx, column.field, columnPath, false);
     }

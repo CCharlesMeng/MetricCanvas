@@ -66,6 +66,18 @@ interface SdtRequest {
   order: RecordValue;
 }
 
+function isValidSdtTime(time: RecordValue, expectedMonth: string): boolean {
+  return time.period === 'month' && normalizeMonth(time.end) === expectedMonth;
+}
+
+function hasValidSdtFilterLists(
+  filter: RecordValue,
+): filter is RecordValue & { dims: unknown[]; metrics: unknown[] } {
+  return (
+    isInputArray(filter.dims) && isInputArray(filter.metrics) && filter.metrics.length === 0
+  );
+}
+
 function sdtRequest(value: RecordValue): SdtRequest | undefined {
   if (!isRecord(value.filter) || !isRecord(value.filter.time)) {
     return undefined;
@@ -75,19 +87,19 @@ function sdtRequest(value: RecordValue): SdtRequest | undefined {
   if (!fixture) {
     return undefined;
   }
-  if (
-    'cascade' in value ||
-    'pivot' in value ||
-    value.filter.time.period !== 'month' ||
-    normalizeMonth(value.filter.time.end) !== fixture.month ||
-    !isInputArray(value.filter.dims) ||
-    !isInputArray(value.filter.metrics) ||
-    value.filter.metrics.length > 0 ||
-    !isRecord(value.order)
-  ) {
+  if ('cascade' in value || 'pivot' in value || !isRecord(value.order)) {
+    return undefined;
+  }
+  if (!isValidSdtTime(value.filter.time, fixture.month) || !hasValidSdtFilterLists(value.filter)) {
     return undefined;
   }
   return { fixture, dims: value.filter.dims, order: value.order };
+}
+
+function isValidProjectOrder(order: RecordValue): boolean {
+  const validFieldAndLimit = order.order_by_field === 'SDT成员决策时长' && order.limit === 5;
+  const validDirection = order.type === 'asc' || order.type === 'desc';
+  return validFieldAndLimit && validDirection && !('offset' in order);
 }
 
 function projectResult(
@@ -95,13 +107,7 @@ function projectResult(
   { fixture, dims, order }: SdtRequest,
   scenario: string,
 ): DqeSimItemResult {
-  if (
-    dims.length > 0 ||
-    order.order_by_field !== 'SDT成员决策时长' ||
-    !['asc', 'desc'].includes(String(order.type)) ||
-    order.limit !== 5 ||
-    'offset' in order
-  ) {
+  if (dims.length > 0 || !isValidProjectOrder(order)) {
     return reject();
   }
   const direction = order.type === 'asc' ? 1 : -1;
@@ -117,23 +123,29 @@ function projectResult(
   return sdtResult(value, rows);
 }
 
+function extractBusinessCodeValues(dims: unknown[]): unknown[] | undefined {
+  if (dims.length !== 1) {
+    return undefined;
+  }
+  const dim = dims[0];
+  if (!isRecord(dim) || dim.dim_name !== '商务编号') {
+    return undefined;
+  }
+  if (!isInputArray(dim.dim_value_list) || dim.dim_value_list.length === 0) {
+    return undefined;
+  }
+  return dim.dim_value_list;
+}
+
 function stageResult(
   value: RecordValue,
   { fixture, dims, order }: SdtRequest,
   scenario: string,
 ): DqeSimItemResult {
-  const dim = dims[0];
-  if (
-    dims.length !== 1 ||
-    !isRecord(dim) ||
-    dim.dim_name !== '商务编号' ||
-    !isInputArray(dim.dim_value_list) ||
-    !dim.dim_value_list.length ||
-    Object.keys(order).length > 0
-  ) {
+  const ids = extractBusinessCodeValues(dims);
+  if (!ids || Object.keys(order).length > 0) {
     return reject();
   }
-  const ids = dim.dim_value_list;
   if (
     !ids.every((id): boolean =>
       fixture.projects.some((project): boolean => project.商务编号 === id),

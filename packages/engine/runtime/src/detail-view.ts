@@ -98,14 +98,15 @@ function readBoundInput(
   return readFilterBoundInput(filters.get(binding.id), binding.part);
 }
 
+function isStartEndRange(value: unknown): value is { start: unknown; end: unknown } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return 'start' in value && 'end' in value;
+}
+
 function readParamBoundInput(value: unknown, targetType: ScopedFilterDeclaration['type']): unknown {
-  if (
-    value &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    'start' in value &&
-    'end' in value
-  ) {
+  if (isStartEndRange(value)) {
     return targetType === 'timePoint' && value.start === value.end
       ? value.start
       : { from: value.start, to: value.end };
@@ -114,8 +115,8 @@ function readParamBoundInput(value: unknown, targetType: ScopedFilterDeclaration
 }
 
 function readFilterBoundInput(
-  source: FilterValue | undefined,
-  part: Extract<NavigationBinding, { source: 'filter' }>['part'],
+  source?: FilterValue,
+  part?: Extract<NavigationBinding, { source: 'filter' }>['part'],
 ): unknown {
   if (source?.type === 'timeRange' && !part) {
     return source;
@@ -177,15 +178,20 @@ function coerceTimePointFilterValue(
   return { type: 'timePoint', granularity: declaration.granularity, value };
 }
 
+function isStringTimeRange(value: unknown): value is { from: string; to: string } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const range = value as { from?: unknown; to?: unknown };
+  return typeof range.from === 'string' && typeof range.to === 'string';
+}
+
 function coerceTimeRangeFilterValue(value: unknown): FilterValue {
-  const range = value as { from?: unknown; to?: unknown } | undefined;
   if (
-    !range ||
-    typeof range.from !== 'string' ||
-    typeof range.to !== 'string' ||
-    validateCalendarTimeRange({ from: range.from, to: range.to }).length > 0
+    !isStringTimeRange(value) ||
+    validateCalendarTimeRange({ from: value.from, to: value.to }).length > 0
   ) {
     throw new Error('详情时间范围无效');
   }
-  return { type: 'timeRange', from: range.from, to: range.to };
+  return { type: 'timeRange', from: value.from, to: value.to };
 }

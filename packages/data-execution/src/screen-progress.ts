@@ -17,8 +17,8 @@ export type ScreenProgressSink = (progress: ScreenProgress) => void;
 
 export function progressSnapshot(
   rows: Row[],
-  totalCount: number | undefined,
   pendingFields: Iterable<string>,
+  totalCount?: number,
   viewCorrection?: TableQueryView,
 ): ScreenProgress {
   return {

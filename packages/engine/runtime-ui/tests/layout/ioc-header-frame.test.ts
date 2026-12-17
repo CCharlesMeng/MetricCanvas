@@ -49,6 +49,7 @@ class Frame {
       if (this.native && selector === '[data-ioc-dedicated-header]') {
         return this.section;
       }
+      return undefined;
     },
     getClientRects: (): object[] => (this.visible ? [{}] : []),
     getBoundingClientRect: (): Partial<DOMRect> => ({ top: -36, height: 80 }),

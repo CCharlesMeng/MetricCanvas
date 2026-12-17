@@ -39,7 +39,7 @@ function mappedDimensions(dimensions: unknown, fields: Record<string, Json>): st
   return result.sort();
 }
 
-function normalizedTime(time: Json | null | undefined): Json | null {
+function normalizedTime(time?: Json | null): Json | null {
   if (!time) {
     return null;
   }
@@ -48,6 +48,10 @@ function normalizedTime(time: Json | null | undefined): Json | null {
     start: time.start,
     end: time.end,
   };
+}
+
+function isValidTimeFilter(time: unknown): time is Json {
+  return isRecord(time) && typeof time.start === 'string' && typeof time.end === 'string';
 }
 
 function queryScope(source: SourceDeclaration): QueryScope | undefined {
@@ -63,7 +67,7 @@ function queryScope(source: SourceDeclaration): QueryScope | undefined {
   }
   const filter = recordOf(leaf.filter);
   const time = filter.time;
-  if (time != null && (!isRecord(time) || typeof time.start !== 'string' || typeof time.end !== 'string')) {
+  if (time != null && !isValidTimeFilter(time)) {
     return undefined;
   }
   return {
@@ -77,12 +81,10 @@ function queryScope(source: SourceDeclaration): QueryScope | undefined {
 
 function declaredScope(record: BoundRecord, fieldMap: Record<string, string>): DeclaredScope | undefined {
   const scope = record.request;
-  if (
-    !scope ||
-    !Array.isArray(scope.groupBy) ||
-    !Array.isArray(scope.filters) ||
-    !Object.hasOwn(scope, 'time')
-  ) {
+  if (!scope || !Array.isArray(scope.groupBy)) {
+    return undefined;
+  }
+  if (!Array.isArray(scope.filters) || !Object.hasOwn(scope, 'time')) {
     return undefined;
   }
   const output = mappedDimensions(scope.groupBy, record.source.fields);
@@ -113,7 +115,7 @@ export function rebindScopeIssues(
     sourceId,
   }: {
     fieldMap: Record<string, string>;
-    baselineScope: AttributedScope | undefined;
+    baselineScope?: AttributedScope;
     documentSha256: string;
     sourceId: string;
   },
@@ -168,17 +170,17 @@ export function rebindScopeIssues(
       ),
     );
   } else {
-    issues.push(...replacementScopeIssues(observed, newQuery, after, record, fieldMap));
+    issues.push(...replacementScopeIssues(newQuery, after, record, fieldMap, observed));
   }
   return issues;
 }
 
 function replacementScopeIssues(
-  before: QueryScope | undefined,
   query: QueryScope,
   declared: DeclaredScope,
   record: BoundRecord,
   fieldMap: Record<string, string>,
+  before?: QueryScope,
 ): AnalysisIssue[] {
   const inverse = new Map(
     Object.entries(fieldMap).map(([oldId, newId]): [string, string] => [newId, oldId]),
@@ -187,7 +189,7 @@ function replacementScopeIssues(
     groupBy: query.groupBy.map((id: string): string | undefined => inverse.get(id)).sort(),
     time: query.time,
   };
-  const issues = fixedFilterIssues(before, query);
+  const issues = fixedFilterIssues(query, before);
   if (canonicalizeJson(actual) !== canonicalizeJson(declared)) {
     issues.push(
       issue(
@@ -224,7 +226,7 @@ function replacementScopeIssues(
   return issues;
 }
 
-function fixedFilterIssues(before: QueryScope | undefined, after: QueryScope): AnalysisIssue[] {
+function fixedFilterIssues(after: QueryScope, before?: QueryScope): AnalysisIssue[] {
   if (!before) {
     return [];
   }

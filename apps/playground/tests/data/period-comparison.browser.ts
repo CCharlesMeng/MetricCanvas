@@ -4,14 +4,14 @@ import { createRequire } from 'node:module';
 import { expect, test, type Locator } from '@playwright/test';
 import type { WorkbookReader } from '../fixture-values';
 
-type ComparisonCall = {
+interface ComparisonCall {
   sourceIds?: string[];
   query: {
     pagination: { offset: number; limit: number };
     filterValues: Array<{ target: string; queryField: string; values: string[] }>;
     tableFilters?: unknown[];
   };
-};
+}
 
 const require = createRequire(import.meta.url);
 const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(

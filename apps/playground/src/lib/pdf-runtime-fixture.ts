@@ -33,10 +33,16 @@ function waitButtonIdle(button: HTMLButtonElement): Promise<void> {
     const deadline = performance.now() + 60_000;
     const inspect = (): void => {
       if (performance.now() > deadline) {
-        return reject(Error('PDF fixture timed out'));
+        reject(Error('PDF fixture timed out'));
+        return;
       }
       if (!button.disabled) {
-        return button.title ? reject(Error(button.title)) : resolve();
+        if (button.title) {
+          reject(Error(button.title));
+        } else {
+          resolve();
+        }
+        return;
       }
       requestAnimationFrame(inspect);
     };
@@ -50,7 +56,7 @@ export function mountPdfRuntimeFixture(
   dataGateway?: RuntimeDataGateway,
 ): {
   dispose: () => Promise<void>;
-  export(consume: (view: HTMLElement) => void): Promise<{ pageCount: number }>;
+  export: (consume: (view: HTMLElement) => void) => Promise<{ pageCount: number }>;
 } {
   const document = structuredClone(input) as {
     schemaVersion: string;

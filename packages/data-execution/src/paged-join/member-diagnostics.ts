@@ -24,6 +24,16 @@ export function memberFailure(plan: PagedJoinPlan, id: string, cause: unknown): 
   return cause instanceof MemberFailure ? cause : new MemberFailure(plan, id, cause);
 }
 
+function isValidMemberKey(key: unknown, expectedType: string): key is string | number {
+  if (typeof key !== expectedType) {
+    return false;
+  }
+  if (typeof key === 'string') {
+    return Boolean(key.trim());
+  }
+  return typeof key === 'number' && Number.isFinite(key);
+}
+
 /** A display fallback cannot become a join key. Report shape and position, never the value. */
 export function memberKey(
   plan: PagedJoinPlan,
@@ -35,10 +45,7 @@ export function memberKey(
   const key = row[field];
   const type = joinMember(plan.members, id).fields[field].type;
   const label = memberKeyLabel(plan, id);
-  if (
-    typeof key === type &&
-    ((typeof key === 'string' && !!key.trim()) || (typeof key === 'number' && Number.isFinite(key)))
-  ) {
+  if (isValidMemberKey(key, type)) {
     return key;
   }
   const problem = keyProblem(key);

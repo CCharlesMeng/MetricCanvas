@@ -6,7 +6,10 @@ import type {
   DraftRef,
 } from '../session/authoring-coordinator';
 
-export type RecoveryIdentity = { actorId: string; workspaceId: string };
+export interface RecoveryIdentity {
+  actorId: string;
+  workspaceId: string;
+}
 
 export interface RecoverySummary extends RecoveryIdentity {
   formatVersion: '1.0';
@@ -27,18 +30,18 @@ export interface RecoverySummary extends RecoveryIdentity {
 }
 
 export interface TrustedLanguageRecoveryPort {
-  loadPending(
+  loadPending: (
     scope: RecoveryIdentity & { pageId: string | null },
     signal: AbortSignal,
-  ): Promise<RecoverySummary | null>;
-  recover(recoveryRef: string, attemptId: string, signal: AbortSignal): Promise<RecoverySummary>;
-  cancel(recoveryRef: string, signal: AbortSignal): Promise<RecoverySummary>;
-  retryOriginal(
+  ) => Promise<RecoverySummary | null>;
+  recover: (recoveryRef: string, attemptId: string, signal: AbortSignal) => Promise<RecoverySummary>;
+  cancel: (recoveryRef: string, signal: AbortSignal) => Promise<RecoverySummary>;
+  retryOriginal: (
     recoveryRef: string,
     attemptId: string,
     signal: AbortSignal,
-  ): Promise<RecoverySummary>;
-  readVerified(recoveryRef: string, ref: DraftRef, signal: AbortSignal): Promise<SavedDraft>;
+  ) => Promise<RecoverySummary>;
+  readVerified: (recoveryRef: string, ref: DraftRef, signal: AbortSignal) => Promise<SavedDraft>;
 }
 
 export interface LanguageRecoverySnapshot {
@@ -55,10 +58,10 @@ export interface AuthoringLanguageRecoveryOptions {
   coordinator: RecoveryCoordinator;
   port: TrustedLanguageRecoveryPort;
   id?: () => string;
-  identity(): RecoveryIdentity;
-  resume(pageId: string | null): Promise<void>;
-  protectSaved?(): void;
-  currentPageId?(): string | null;
+  identity: () => RecoveryIdentity;
+  resume: (pageId: string | null) => Promise<void>;
+  protectSaved?: () => void;
+  currentPageId?: () => string | null;
 }
 
 export function sameCanonicalJson(a: unknown, b: unknown): boolean {
@@ -135,31 +138,35 @@ function isValidRecoveryState(value: RecoverySummary): boolean {
 function isValidRecoveryRef(value: RecoverySummary): boolean {
   const ref = value.ref;
   if (ref !== null) {
-    const validShape =
-      !!ref &&
-      Object.keys(ref).sort().join() === 'pageId,resourceId,revisionId' &&
-      Object.values(ref).every(isRecoveryText) &&
-      ref.pageId === value.pageId;
-    if (!validShape) {
+    const hasExpectedKeys = Object.keys(ref).sort().join() === 'pageId,resourceId,revisionId';
+    if (!hasExpectedKeys || !Object.values(ref).every(isRecoveryText) || ref.pageId !== value.pageId) {
       return false;
     }
   }
   return !(['saved', 'saved-unverified'].includes(value.status) && ref === null);
 }
 
+function hasRecoveryStatusRegressed(previous: RecoverySummary, next: RecoverySummary): boolean {
+  if (previous.cancelRequested && !next.cancelRequested) {
+    return true;
+  }
+  if (previous.status === 'saved' && next.status !== 'saved') {
+    return true;
+  }
+  return (
+    previous.status === 'saved-unverified' && !['saved-unverified', 'saved'].includes(next.status)
+  );
+}
+
 function assertRecoveryProgress(previous: RecoverySummary | null, next: RecoverySummary): void {
   if (!previous) {
     return;
   }
-  const regressed =
+  const identityChanged =
     previous.recoveryRef !== next.recoveryRef ||
     previous.operationId !== next.operationId ||
-    (previous.ref !== null && !sameCanonicalJson(previous.ref, next.ref)) ||
-    (previous.cancelRequested && !next.cancelRequested) ||
-    (previous.status === 'saved' && next.status !== 'saved') ||
-    (previous.status === 'saved-unverified' &&
-      !['saved-unverified', 'saved'].includes(next.status));
-  if (regressed) {
+    (previous.ref !== null && !sameCanonicalJson(previous.ref, next.ref));
+  if (identityChanged || hasRecoveryStatusRegressed(previous, next)) {
     throw Error('RESPONSE_MISMATCH：恢复操作或精确修订已变化，保持锁定。');
   }
 }
@@ -193,12 +200,10 @@ export function recoverySummaryMessage(summary: RecoverySummary): string {
 }
 
 export function assertVerifiedSavedDraft(draft: SavedDraft, summary: RecoverySummary): void {
-  const invalid =
-    !isRecoveryText(draft.draftId) ||
-    !sameCanonicalJson(draft.ref, summary.ref) ||
-    validate(draft.document).length > 0 ||
-    draft.document.id !== summary.pageId;
-  if (invalid) {
+  if (!isRecoveryText(draft.draftId) || !sameCanonicalJson(draft.ref, summary.ref)) {
+    throw Error('RESPONSE_MISMATCH：已保存修订读取不匹配。');
+  }
+  if (validate(draft.document).length > 0 || draft.document.id !== summary.pageId) {
     throw Error('RESPONSE_MISMATCH：已保存修订读取不匹配。');
   }
 }

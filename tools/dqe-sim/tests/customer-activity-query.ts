@@ -1,4 +1,4 @@
-export type CustomerActivityQuery<Metric = string> = {
+export interface CustomerActivityQuery<Metric = string> {
   output_metrics: Metric[];
   output_dims: string[];
   filter: {
@@ -7,7 +7,7 @@ export type CustomerActivityQuery<Metric = string> = {
     metrics: [];
   };
   order: Record<string, never>;
-};
+}
 
 export function customerActivityQuery(
   levels = ['卓越NA', '战略NA', '核心NA'],

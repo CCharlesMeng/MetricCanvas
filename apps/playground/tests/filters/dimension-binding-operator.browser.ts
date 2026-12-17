@@ -43,9 +43,7 @@ test('switching the hierarchy field excludes the office and clearing removes onl
   page,
 }): Promise<void> => {
   await page.goto(
-    '/pages/filters-controls-exclusions-and-visibility?dimop-organization.level=office&dimop-organization=' +
-      encodeURIComponent('北京') +
-      '#dimop-results',
+    `/pages/filters-controls-exclusions-and-visibility?dimop-organization.level=office&dimop-organization=${encodeURIComponent('北京')}#dimop-results`,
   );
   await expect(table(page, 'hierarchy')).toContainText('总条数： 2');
   await expect(

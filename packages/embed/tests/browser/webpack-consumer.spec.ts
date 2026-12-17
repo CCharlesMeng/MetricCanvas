@@ -90,8 +90,9 @@ async function openConsumer(page: Page, root: string): Promise<void> {
     const pathname = new URL(route.request().url()).pathname;
     const output = resolve(root, 'output');
     const file = resolve(output, pathname.slice('/webpack-consumer/'.length));
-    if (!file.startsWith(output + sep)) {
-      return route.fulfill({ status: 404 });
+    if (!file.startsWith(`${output}${sep}`)) {
+      await route.fulfill({ status: 404 });
+      return;
     }
     await route.fulfill({ path: file });
   });
@@ -156,8 +157,8 @@ for (const { mode, parseUrls } of scenarios) {
           'utf8',
         ),
       );
-      await page.evaluate((document): void => {
-        window.runtime = window.rebundledMetricCanvas.mount('#dashboard', { document });
+      await page.evaluate((pageDocument): void => {
+        window.runtime = window.rebundledMetricCanvas.mount('#dashboard', { document: pageDocument });
       }, document);
       await expect(page.getByRole('cell', { name: '客户1', exact: true })).toBeVisible();
       const loadedBeforeExport = requests.length;
@@ -227,7 +228,7 @@ for (const { mode, parseUrls } of scenarios) {
 
 declare global {
   interface Window {
-    webpackChildProbe: { calls: number; release(fail?: boolean): void };
+    webpackChildProbe: { calls: number; release: (fail?: boolean) => void };
   }
 }
 
@@ -252,7 +253,7 @@ async function mountDeferredChildren(page: Page): Promise<void> {
     },
     sections: [structuredClone(full.sections.find((s: { id: string }): boolean => s.id === 'treq-default'))],
   };
-  await page.evaluate((document): void => {
+  await page.evaluate((pageDocument): void => {
     const pending: Array<(fail: boolean) => void> = [];
     window.webpackChildProbe = {
       calls: 0,
@@ -265,7 +266,7 @@ async function mountDeferredChildren(page: Page): Promise<void> {
       },
     };
     window.runtime = window.rebundledMetricCanvas.mount('#dashboard', {
-      document,
+      document: pageDocument,
       dataGateway: {
         async fetchData(query): ReturnType<RuntimeDataGateway['fetchData']> {
           window.webpackChildProbe.calls++;
@@ -292,12 +293,12 @@ async function mountDeferredChildren(page: Page): Promise<void> {
               amount: 100,
             }),
           );
-          return new Promise((resolve, reject): number =>
+          return new Promise((fulfill, reject): number =>
             pending.push((fail): void => {
               if (fail) {
                 reject(Error('temporary child failure'));
               } else {
-                resolve({ rows, totalCount: 25 });
+                fulfill({ rows, totalCount: 25 });
               }
             }),
           );

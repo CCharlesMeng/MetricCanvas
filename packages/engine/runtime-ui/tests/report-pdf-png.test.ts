@@ -63,12 +63,12 @@ describe('native RGB PNG embedding', (): void => {
     const pdf = new jsPDF();
     reuseNativePng(pdf);
     const encoder = pdf as unknown as {
-      processPNG(
+      processPNG: (
         bytes: Uint8Array,
         index: number,
         alias: string,
         compression: string,
-      ): { data: string };
+      ) => { data: string };
     };
     const result = encoder.processPNG(bytes, 0, 'native', 'FAST');
     const compressed = Buffer.from(result.data, 'latin1');

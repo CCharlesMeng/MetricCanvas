@@ -66,6 +66,13 @@ export function tableSearchErrors(
   return errors;
 }
 
+function isMissingRemoteSearchField(id: string, source?: DataSource): boolean {
+  if (source?.source.type !== 'query' || source.source.resultScope === 'complete') {
+    return false;
+  }
+  return !source.fields[id] || !hasQueryFieldMapping(source.fields[id]);
+}
+
 function searchReferenceErrors(
   page: Page,
   table: TableComponent,
@@ -87,20 +94,13 @@ function searchReferenceErrors(
   if (!fields[id] || fields[id].type !== 'string') {
     errors.push(schemaError(path, '搜索必须引用 main 数据槽中的文本标量字段'));
   }
-  if (
-    source?.source.type === 'query' &&
-    source.source.resultScope !== 'complete' &&
-    (!source.fields[id] || !hasQueryFieldMapping(source.fields[id]))
-  ) {
+  if (isMissingRemoteSearchField(id, source)) {
     errors.push(schemaError(path, '查询搜索字段必须具有 queryField 映射'));
   }
   return errors;
 }
 /** New ownership restriction applies only to tables opting into column conditions. */
-export function conditionalTableNeedsOwner(
-  table: TableComponent,
-  source: DataSource | undefined,
-): boolean {
+export function conditionalTableNeedsOwner(table: TableComponent, source?: DataSource): boolean {
   if (
     !hasColumnConditions(table.props.columns) ||
     source?.source.type !== 'query' ||

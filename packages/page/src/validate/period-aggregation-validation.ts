@@ -43,15 +43,20 @@ function queryErrors(
   }
   return errors;
 }
-function supportsMonth(
-  policy: import('../period/period-query').PeriodQueryPolicy | undefined,
-): boolean {
+function supportsMonth(policy?: import('../period/period-query').PeriodQueryPolicy): boolean {
   if (!policy) {
     return true;
   }
   return policy.kind === 'fixed'
     ? policy.period === 'month'
     : policy.supportedPeriods.includes('month');
+}
+
+function isNumericMappedMeasure(field?: QueryDataSource['fields'][string]): boolean {
+  if (!field || field.role !== 'measure') {
+    return false;
+  }
+  return ['number', 'money'].includes(field.type) && hasQueryFieldMapping(field);
 }
 function fieldErrors(
   source: QueryDataSource,
@@ -74,12 +79,7 @@ function fieldErrors(
       errors.push(issue(location, '聚合字段不能重复或同时作为分组字段'));
     }
     fields.add(entry.field);
-    if (
-      !field ||
-      field.role !== 'measure' ||
-      !['number', 'money'].includes(field.type) ||
-      !hasQueryFieldMapping(field)
-    ) {
+    if (!isNumericMappedMeasure(field)) {
       errors.push(issue(location, '聚合必须引用当前查询的数值度量字段'));
     }
   }

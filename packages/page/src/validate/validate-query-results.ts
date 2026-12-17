@@ -15,6 +15,20 @@ import { computeDependencies } from '../compute';
 import { queryResultDependencies, isBoundedResultSource } from '../query/query-dependencies';
 import { flattenPageComponents } from '../components/component-walk';
 
+function isValidUpstreamResultSource(
+  fieldName: string,
+  upstream?: Page['dataSources'][string],
+): upstream is Extract<Page['dataSources'][string], { source: { type: 'query' } }> {
+  if (!upstream || upstream.source.type !== 'query') {
+    return false;
+  }
+  const field = upstream.fields[fieldName];
+  if (!field || !hasQueryFieldMapping(field) || field.role !== 'dimension') {
+    return false;
+  }
+  return ['string', 'number'].includes(field.type);
+}
+
 export function queryResultBindingErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const fail = (path: string, message: string): number =>
@@ -49,15 +63,7 @@ export function queryResultBindingErrors(page: Page): TypedError[] {
   }
   function checkUpstream(binding: QueryResultBinding, path: string): void {
     const upstream = page.dataSources[binding.source];
-    const field = upstream?.fields[binding.field];
-    if (
-      !upstream ||
-      upstream.source.type !== 'query' ||
-      !field ||
-      !hasQueryFieldMapping(field) ||
-      field.role !== 'dimension' ||
-      !['string', 'number'].includes(field.type)
-    ) {
+    if (!isValidUpstreamResultSource(binding.field, upstream)) {
       fail(path, '结果输入必须引用查询源的原始string或number维度字段');
       return;
     }

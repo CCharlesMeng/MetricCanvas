@@ -7,7 +7,7 @@ import { encodeTableWorkbook } from '../../src/table/export/workbook';
 interface NumericMeasure {
   type: 'number';
   role: 'measure';
-  defaultFormat: ValueFormatPreset | undefined;
+  defaultFormat?: ValueFormatPreset;
 }
 
 it('keeps full precision, tiny numbers, ungrouped defaults and original numeric values in XLSX', async (): Promise<void> => {

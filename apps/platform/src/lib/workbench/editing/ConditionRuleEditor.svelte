@@ -17,7 +17,7 @@
     onapply,
     onclose,
   }: {
-    value: Condition | undefined;
+    value?: Condition;
     filters: ConditionFilter[];
     busy: boolean;
     onapply: (value: unknown) => string | void;
@@ -25,15 +25,16 @@
   } = $props();
   const choices = $derived(filterConditionChoices(filters));
   const initial = untrack(
-    (): ReturnType<typeof basicConditionSelection> => basicConditionSelection(value, choices),
+    (): ReturnType<typeof basicConditionSelection> =>
+      basicConditionSelection(value ?? null, choices),
   );
   let mode = $state(untrack((): string => (value && !initial ? 'advanced' : 'basic')));
   let choiceId = $state(untrack((): string => initial?.choice ?? choices[0]?.value ?? ''));
   let selected = $state(initial?.selected !== false);
   let raw = $state(untrack((): string => (value ? JSON.stringify(value, null, 2) : '')));
   let error = $state('');
-  function commit(value: unknown): void {
-    const message = onapply(value);
+  function commit(nextValue: unknown): void {
+    const message = onapply(nextValue);
     if (message) {
       error = message;
     } else {

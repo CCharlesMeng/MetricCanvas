@@ -441,7 +441,7 @@ export const metricDataZ = z
 /** Serializable display evidence for already-normalized pagedJoin initial snapshots. */
 export const cellFallbacksZ = z
   .record(
-    z.string().regex(/^(0|[1-9]\d*)$/),
+    z.string().regex(/^(?:0|[1-9]\d*)$/),
     z.record(
       fieldNameZ,
       z

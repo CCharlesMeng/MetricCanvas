@@ -31,9 +31,9 @@ function axisIndex(props: BarChartProps | LineChartProps, index: number): number
 
 interface PresentationProbe {
   index: number;
-  format: ValueFormat | undefined;
+  format?: ValueFormat;
   axis: Surface;
-  unit: { actual: string | undefined; expected: string | undefined; matches: boolean };
+  unit: { actual?: string; expected?: string; matches: boolean };
   label: Surface;
   tooltip: Surface;
 }

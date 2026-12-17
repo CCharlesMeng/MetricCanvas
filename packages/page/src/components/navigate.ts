@@ -5,12 +5,54 @@ export { filterURLKeys, readLevelURLSelection } from '../filters/filter-url';
 import { navigationTargetErrors } from '../validate/navigation-target-validation';
 import { walkPageComponents } from './component-walk';
 import type { DataRow as Row } from '../fields/field';
-import type { Page, TableColumn, TableColumnNode } from '../page';
+import type { Component, Page, TableColumn, TableColumnNode } from '../page';
 import type { TypedError } from '../errors';
 import type { NavigationTarget } from '../schema/navigation';
 import type { IocHeaderDeclaration } from '../schema/ioc-header';
 
 export { isNavigationHref } from '../validate/navigation-target-validation';
+
+function collectComponentNavigationEntries(
+  component: Component,
+  path: string,
+  targets: Array<[NavigationTarget, string]>,
+): void {
+  if (component.type === 'text') {
+    (component.props.links ?? []).forEach((link, i): number =>
+      targets.push([link, `${path}/props/links/${i}`]),
+    );
+    return;
+  }
+  if (component.type === 'button' && 'navigate' in component.props.action) {
+    targets.push([component.props.action.navigate, `${path}/props/action/navigate`]);
+    return;
+  }
+  if ('actions' in component.props) {
+    component.props.actions?.forEach((a, i): void => {
+      if ('navigate' in a) {
+        targets.push([a.navigate, `${path}/props/actions/${i}/navigate`]);
+      }
+    });
+  }
+}
+
+function collectDeclaredComponentTargets(component: Component, result: NavigationTarget[]): void {
+  if (component.type === 'button' && 'navigate' in component.props.action) {
+    result.push(component.props.action.navigate);
+    return;
+  }
+  if (component.type === 'text') {
+    result.push(...(Array.isArray(component.props?.links) ? component.props.links : []));
+    return;
+  }
+  if (component.props && 'actions' in component.props) {
+    for (const action of Array.isArray(component.props.actions) ? component.props.actions : []) {
+      if ('navigate' in action) {
+        result.push(action.navigate);
+      }
+    }
+  }
+}
 
 export function navigationErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
@@ -50,19 +92,7 @@ export function navigationErrors(page: Page): TypedError[] {
         });
       visit(component.props.columns, `${path}/props/columns`);
     }
-    if (component.type === 'text') {
-      (component.props.links ?? []).forEach((link, i): number =>
-        targets.push([link, `${path}/props/links/${i}`]),
-      );
-    } else if (component.type === 'button' && 'navigate' in component.props.action) {
-      targets.push([component.props.action.navigate, `${path}/props/action/navigate`]);
-    } else if ('actions' in component.props) {
-      component.props.actions?.forEach((a, i): void => {
-        if ('navigate' in a) {
-          targets.push([a.navigate, `${path}/props/actions/${i}/navigate`]);
-        }
-      });
-    }
+    collectComponentNavigationEntries(component, path, targets);
     for (const [target, targetPath] of targets) {
       errors.push(...navigationTargetErrors(page, target, targetPath, component));
     }
@@ -153,17 +183,7 @@ export function urlInputErrors(page: Page): TypedError[] {
 export function declaredNavigationTargets(page: Page): NavigationTarget[] {
   const result: NavigationTarget[] = [];
   walkPageComponents(page, (component): void => {
-    if (component.type === 'button' && 'navigate' in component.props.action) {
-      result.push(component.props.action.navigate);
-    } else if (component.type === 'text') {
-      result.push(...(Array.isArray(component.props?.links) ? component.props.links : []));
-    } else if (component.props && 'actions' in component.props) {
-      for (const action of Array.isArray(component.props.actions) ? component.props.actions : []) {
-        if ('navigate' in action) {
-          result.push(action.navigate);
-        }
-      }
-    }
+    collectDeclaredComponentTargets(component, result);
     if (component.type === 'table') {
       visit(component.props?.columns ?? []);
     }
@@ -197,7 +217,7 @@ export function declaredNavigationTargets(page: Page): NavigationTarget[] {
 
 /** Resolve only the matching row source; unmatched records remain ordinary text. */
 export function tableColumnNavigation(
-  column: TableColumn | undefined,
+  column: Partial<Record<'value', TableColumn>>['value'],
   row: Row,
 ): NavigationTarget | undefined {
   if (!column?.navigateBySource) {

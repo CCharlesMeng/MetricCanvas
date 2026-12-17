@@ -84,13 +84,15 @@ function validateBinding(
   if (time && ['start', 'end', 'param', 'window'].some((key): boolean => key in time)) {
     error(path, '期间比较不能同时声明固定时间或时间参数');
   }
-  if (
-    item.order &&
-    typeof item.order === 'object' &&
-    ('limit' in item.order || 'offset' in item.order)
-  ) {
+  if (hasQueryOrderWindow(item.order)) {
     error(path, '期间比较源不能携带查询窗口');
   }
+}
+function hasQueryOrderWindow(order: unknown): boolean {
+  if (!order || typeof order !== 'object') {
+    return false;
+  }
+  return 'limit' in order || 'offset' in order;
 }
 function comparisonPeriod(binding: TimeBinding): 'day' | 'month' {
   return binding.periodComparison?.fact ? 'day' : 'month';

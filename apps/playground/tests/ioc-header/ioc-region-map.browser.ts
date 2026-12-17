@@ -2,27 +2,27 @@ import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
 
-type MapState = {
-  point: [number, number, number | null] | undefined;
+interface MapState {
+  point?: [number, number, number | null];
   label: string;
   areas: Array<{ value?: number }>;
   zoom: number;
   center: number[];
-  position: [number, number] | undefined;
-};
+  position?: [number, number];
+}
 
 function chartState(chart: Locator, name?: string): Promise<MapState> {
-  return chart.evaluate((element, name): MapState => {
+  return chart.evaluate((element, targetName): MapState => {
     const instance = (element as unknown as ChartHost<MapOptions, HitTest>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
     const option = instance.getOption();
     const series = option.series[1];
-    const symbol = series.data.find((item: { name: string }): boolean => item.name === name);
+    const symbol = series.data.find((item: { name: string }): boolean => item.name === targetName);
     const { formatter } = series.label;
     return {
       point: symbol?.value,
-      label: typeof formatter === 'function' ? formatter({ name }) : name,
+      label: typeof formatter === 'function' ? formatter({ name: targetName }) : (targetName ?? ''),
       areas: option.series[0].data.filter(
         (item: { value?: unknown }): boolean =>
           typeof item.value === 'number' && Number.isFinite(item.value),
@@ -146,7 +146,7 @@ test('地图简称保留页头、明细和点击使用的组织全称', async ({
 });
 
 interface HitTest {
-  getZr(): {
-    handler: { findHover(x: number, y: number): { target?: { z: number; scaleX?: number } } };
+  getZr: () => {
+    handler: { findHover: (x: number, y: number) => { target?: { z: number; scaleX?: number } } };
   };
 }

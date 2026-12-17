@@ -45,12 +45,13 @@ function captureCombinedInitial(
   },
 ): void {
   const { applied, snapshot, initialView } = capture;
-  if (
-    !defaultJoinedView(ctx, id, source, applied) ||
-    (snapshot.status !== 'ready' && snapshot.status !== 'empty') ||
-    (snapshot.warnings?.length ?? 0) > 0 ||
-    snapshot.totalCount === undefined
-  ) {
+  if (!defaultJoinedView(ctx, id, source, applied)) {
+    return;
+  }
+  if (snapshot.status !== 'ready' && snapshot.status !== 'empty') {
+    return;
+  }
+  if ((snapshot.warnings?.length ?? 0) > 0 || snapshot.totalCount === undefined) {
     return;
   }
   ctx.initials.set(id, {
@@ -106,7 +107,7 @@ async function executeUnion(
     !complete,
     (signal): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
       withTableRecovery(
-        (): Promise<{ snapshot: DataSnapshot; viewCorrection: TableQueryView | undefined }> =>
+        (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
           ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
         (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
           recoverUnion(plan, ctx.execution, ctx.scope, {

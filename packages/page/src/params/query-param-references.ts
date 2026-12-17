@@ -29,16 +29,16 @@ type QueryParamErrorFn = (path: string, message: string) => void;
 
 interface QueryReferenceValidation {
   declarations: ReadonlyMap<string, PageParamDeclaration>;
-  outsideQueryLayer: (p: PageParamDeclaration | undefined) => boolean;
+  outsideQueryLayer: (p?: PageParamDeclaration) => boolean;
   allowed: Set<string>;
   error: QueryParamErrorFn;
 }
 
 function checkDimParamRefs(
   query: PageQuery,
-  filter: Record<string, unknown> | undefined,
   filterPath: string,
   { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
+  filter?: Record<string, unknown>,
 ): void {
   const dims = Array.isArray(filter?.dims) ? filter.dims : [];
   dims.forEach((raw: unknown, index): void => {
@@ -82,9 +82,9 @@ function checkDimParamRefs(
 
 function checkTimeParamRef(
   query: PageQuery,
-  filter: Record<string, unknown> | undefined,
   filterPath: string,
   { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
+  filter?: Record<string, unknown>,
 ): void {
   const time = record(filter?.time);
   if (typeof time?.param !== 'string') {
@@ -110,7 +110,7 @@ function checkTimeParamRef(
   if (time.period !== (p?.granularity === 'month' ? 'month' : 'day')) {
     error(path, '查询 period 与时间参数精度不兼容');
   }
-  timeReferenceWindowErrors(time, p, path, error);
+  timeReferenceWindowErrors(time, path, error, p);
   if (
     Object.values(query.filterBindings ?? {}).some((b): boolean => b.target === 'time') ||
     Object.values(query.paramBindings ?? {}).some((b): boolean => b.target === 'time')
@@ -154,7 +154,7 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
   );
   const layered = !!page.params && !Array.isArray(page.params);
   /** 分层声明下,「能不能进查询」按声明位置判——类型对但放在 display 下的参数也不行。 */
-  const outsideQueryLayer = (p: PageParamDeclaration | undefined): boolean =>
+  const outsideQueryLayer = (p?: PageParamDeclaration): boolean =>
     layered && !!p && !isQueryInputDeclaration(p);
   const errors: TypedError[] = [];
   const error: QueryParamErrorFn = (path: string, message: string): number =>
@@ -176,8 +176,8 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
       const filter = record(ordinaryQuery(query).body.dsl_list[0].filter);
       const filterPath = `${root}/dsl_list/0/filter`;
       const validation = { declarations, outsideQueryLayer, allowed, error };
-      checkDimParamRefs(query, filter, filterPath, validation);
-      checkTimeParamRef(query, filter, filterPath, validation);
+      checkDimParamRefs(query, filterPath, validation, filter);
+      checkTimeParamRef(query, filterPath, validation, filter);
       visitUnexpectedParamRefs(query.body, root, allowed, error);
       if (allowed.size && Object.keys(query.paramBindings ?? {}).length > 0) {
         error(root, '同一查询不得混用原位引用和paramBindings');
@@ -275,9 +275,9 @@ function resolveTimeReference(
 
 function timeReferenceWindowErrors(
   time: Record<string, unknown>,
-  p: PageParamDeclaration | undefined,
   path: string,
   error: (path: string, message: string) => void,
+  p?: PageParamDeclaration,
 ): void {
   if (time.window === undefined) {
     return;
@@ -285,9 +285,13 @@ function timeReferenceWindowErrors(
   const window = timeWindowZ.safeParse(time.window);
   if (!window.success) {
     error(`${path}/window`, '时间窗口不是合法的具名窗口');
-  } else if (p?.granularity && !timeWindowCompatible(p.granularity, window.data)) {
+    return;
+  }
+  if (p?.granularity && !timeWindowCompatible(p.granularity, window.data)) {
     error(`${path}/window`, '时间窗口单位与参数精度不相容');
-  } else if (isRange(p?.value) && p.value.start !== p.value.end) {
+    return;
+  }
+  if (isRange(p?.value) && p.value.start !== p.value.end) {
     error(`${path}/window`, '窗口派生要求基准时间参数为单点');
   }
 }

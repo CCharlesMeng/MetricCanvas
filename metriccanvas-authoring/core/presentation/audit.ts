@@ -18,7 +18,7 @@ import {
 import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 import policy from './policy.json';
 
-export type PresentationFinding = {
+export interface PresentationFinding {
   code: string;
   path: string;
   componentId: string;
@@ -26,11 +26,11 @@ export type PresentationFinding = {
   fieldId?: string;
   format?: string;
   evidence: string;
-};
+}
 
 export function formatApplicability(
   field: ResolvedFieldDefinition,
-  format: string | undefined,
+  format?: string,
 ): string | undefined {
   if (!format || field.role !== 'measure') {
     return undefined;
@@ -127,7 +127,7 @@ export function inspectAuthoringPresentation(
     ? inspectAuthoringPresentation(options.baseline, { rawValuePaths: options.rawValuePaths })
         .findings
     : [];
-  return { scope: 'data-only', findings: newFindings(page, options.baseline, findings, prior) };
+  return { scope: 'data-only', findings: newFindings(page, findings, prior, options.baseline) };
 }
 
 function findingKey(finding: PresentationFinding): string {
@@ -194,9 +194,9 @@ function expansionFindings(
 
 function newFindings(
   page: Page,
-  baseline: Page | undefined,
   findings: PresentationFinding[],
   prior: PresentationFinding[],
+  baseline?: Page,
 ): PresentationFinding[] {
   if (!baseline) {
     return findings;

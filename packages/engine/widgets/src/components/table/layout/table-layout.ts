@@ -125,6 +125,24 @@ export function formatColumnWidthStyle(
  * 点击列头:该列 无排序→asc→desc→清除 循环;普通点击替换为单列排序,
  * Shift+点击保留其余列(先点先高,多列优先级映射 @order priority)。
  */
+function nextSortRuleForColumn(
+  field: string,
+  shiftKey: boolean,
+  hasSortReset: boolean,
+  current?: TableSortRule,
+): TableSortRule | null {
+  if (!current) {
+    return { field, direction: 'asc' };
+  }
+  if (current.direction === 'asc') {
+    return { field, direction: 'desc' };
+  }
+  if (hasSortReset && !shiftKey) {
+    return { field, direction: 'asc' };
+  }
+  return null;
+}
+
 export function computeNextTableSort(
   currentSort: readonly TableSortRule[],
   field: string,
@@ -132,14 +150,7 @@ export function computeNextTableSort(
   hasSortReset: boolean,
 ): TableSortRule[] {
   const current = currentSort.find((rule): boolean => rule.field === field);
-  let next: TableSortRule | null = null;
-  if (!current) {
-    next = { field, direction: 'asc' };
-  } else if (current.direction === 'asc') {
-    next = { field, direction: 'desc' };
-  } else if (hasSortReset && !shiftKey) {
-    next = { field, direction: 'asc' };
-  }
+  const next = nextSortRuleForColumn(field, shiftKey, hasSortReset, current);
   if (shiftKey) {
     const kept = currentSort.filter((rule): boolean => rule.field !== field);
     return next ? [...kept, next] : kept;
@@ -182,9 +193,13 @@ export function computeRateBarMaxima(
   return maxima;
 }
 
+interface OptionalCellValue {
+  value?: FieldValue;
+}
+
 export function computeRateBarWidth(
   column: TableColumn,
-  value: FieldValue | undefined,
+  value: OptionalCellValue['value'],
   rateBarMaxima: ReadonlyMap<string, number>,
 ): number {
   const numeric = finiteNumber(value);

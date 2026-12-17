@@ -8,10 +8,17 @@ import type {
 } from '@metriccanvas/page/internal';
 import { finiteNumber, isSignedNumberFormat, valuePolarity } from './value-format';
 
-export type ValueColor = 'red' | 'green' | undefined;
+type ValueColorTone = 'red' | 'green';
+
+interface ColorInput {
+  color?: ValueColorTone;
+  value?: FieldValue;
+}
+
+export type ValueColor = ColorInput['color'];
 
 /** Both numeric consumers share theme tokens and identical fallback shades. */
-export function valueColorStyle(color: ValueColor): string | undefined {
+export function valueColorStyle(color?: ValueColorTone): string | undefined {
   if (color === 'red') {
     return 'var(--mc-color-negative, #f5222d)';
   }
@@ -22,7 +29,7 @@ export function valueColorStyle(color: ValueColor): string | undefined {
 }
 
 export function valueColor(
-  value: FieldValue | undefined,
+  value: ColorInput['value'],
   rule: ColorRule,
   format?: ValueFormat,
 ): ValueColor {
@@ -42,7 +49,7 @@ export function valueColor(
 
 /** Explicit rules win only on validated inputs; old pages keep their documented color behavior. */
 export function tableValueColor(
-  value: FieldValue | undefined,
+  value: ColorInput['value'],
   column: TableColumn,
   format?: ValueFormat,
 ): ValueColor {
@@ -55,7 +62,7 @@ export function tableValueColor(
 }
 
 export function changeValueColor(
-  value: FieldValue | undefined,
+  value: ColorInput['value'],
   change: MetricCardChange,
   format?: ValueFormat,
 ): ValueColor {
@@ -80,7 +87,7 @@ export function changeValueColor(
   return legacyColor(value, format);
 }
 
-function legacyColor(value: FieldValue | undefined, format?: ValueFormat): ValueColor {
+function legacyColor(value?: FieldValue, format?: ValueFormat): ValueColor {
   const polarity = valuePolarity(value, format);
   if (polarity === 'positive') {
     return 'green';

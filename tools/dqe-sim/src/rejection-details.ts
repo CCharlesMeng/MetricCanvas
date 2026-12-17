@@ -27,26 +27,28 @@ const failure = (): DqeSimItemResult => ({
   },
 });
 
+interface ApprovalRow {
+  [key: string]: string;
+  商务ID: string;
+  商务编码: string;
+  geo_pc_code: string;
+  region_dept_code: string;
+  rep_office_code: string;
+  地区部: string;
+  代表处: string;
+  审批完成时间: string;
+  审批时间: string;
+  审批结果: string;
+  审批意见: string;
+  审批人姓名: string;
+  审批人名称: string;
+  阶段名称: string;
+  责任人名称: string;
+  商务状态: string;
+}
+
 /** Synthetic only: 1205 September approvals, 8 October approvals, one missing basic match. */
 export function rejectionSimRows(): Row[] {
-  type ApprovalRow = {
-    商务ID: string;
-    商务编码: string;
-    geo_pc_code: string;
-    region_dept_code: string;
-    rep_office_code: string;
-    地区部: string;
-    代表处: string;
-    审批完成时间: string;
-    审批时间: string;
-    审批结果: string;
-    审批意见: string;
-    审批人姓名: string;
-    审批人名称: string;
-    阶段名称: string;
-    责任人名称: string;
-    商务状态: string;
-  };
   return Array.from({ length: 1213 }, (_, index): ApprovalRow => {
     const october = index >= 1205;
     const local = october ? index - 1205 : index;

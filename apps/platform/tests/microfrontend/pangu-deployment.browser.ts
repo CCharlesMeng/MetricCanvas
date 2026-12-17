@@ -137,7 +137,7 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
     await expect(page.getByTestId('workbench')).toBeVisible();
     await assertModeBehavior(page, origin, mode, resources);
 
-    await page.evaluate((): void => (window as unknown as { leave(): void }).leave());
+    await page.evaluate((): void => (window as unknown as { leave: () => void }).leave());
     await expect(page.getByTestId('workbench')).toHaveCount(0);
     await expect
       .poll(

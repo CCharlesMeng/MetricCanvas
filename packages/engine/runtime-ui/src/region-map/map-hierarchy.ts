@@ -31,7 +31,7 @@ type HierarchyDeclaration = Extract<FilterDeclaration, { type: 'dimension' }> & 
 };
 
 export function isHierarchyDeclaration(
-  declaration: FilterDeclaration | undefined,
+  declaration?: FilterDeclaration,
 ): declaration is HierarchyDeclaration {
   return (
     declaration?.type === 'dimension' &&
@@ -42,7 +42,7 @@ export function isHierarchyDeclaration(
 
 export function currentHierarchyLevelId(
   declaration: HierarchyDeclaration,
-  value: FilterValue | undefined,
+  value?: FilterValue,
 ): string {
   const level = hierarchyLevelOf(
     declaration,
@@ -53,8 +53,8 @@ export function currentHierarchyLevelId(
 
 export function resolveMapBasemap(
   props: Pick<MapChartProps, 'map' | 'levelMaps'>,
-  declaration: HierarchyDeclaration | undefined,
-  value: FilterValue | undefined,
+  declaration?: HierarchyDeclaration,
+  value?: FilterValue,
 ): 'china' | 'world' {
   if (!declaration) {
     return props.map;
@@ -67,7 +67,7 @@ export function filterMapRows(
   rows: readonly Row[],
   props: Pick<MapChartProps, 'levelField' | 'parentField' | 'codeField'>,
   declaration: HierarchyDeclaration,
-  value: FilterValue | undefined,
+  value?: FilterValue,
 ): Row[] {
   const levelId = currentHierarchyLevelId(declaration, value);
   const firstLevel = declaration.hierarchy[0].id;
@@ -111,10 +111,14 @@ export function hierarchyControlValues(
   return values.filter((value): boolean => available.has(value));
 }
 
+interface OptionalFilterInput {
+  value?: FilterValue;
+}
+
 export function resolveMapClick(
   props: Pick<MapChartProps, 'codeField' | 'nameField'>,
   declaration: HierarchyDeclaration,
-  value: FilterValue | undefined,
+  value: OptionalFilterInput['value'],
   row: Row,
 ): MapClickDecision {
   const levelId = currentHierarchyLevelId(declaration, value);
@@ -206,7 +210,7 @@ function resolveIocGlobalBackTarget(
 
 export function resolveIocRegionBackTarget(
   declaration: HierarchyDeclaration,
-  value: FilterValue | undefined,
+  value: OptionalFilterInput['value'],
   candidates: DimensionValuesSnapshot,
 ): MapBackTarget | undefined {
   if (value?.type !== 'dimension' || value.values.length === 0) {
@@ -235,7 +239,7 @@ export function resolveIocRegionBackTarget(
 
 export function resolveHierarchyBackTarget(
   declaration: HierarchyDeclaration,
-  value: FilterValue | undefined,
+  value?: FilterValue,
   candidates?: DimensionValuesSnapshot,
 ): MapBackTarget | undefined {
   const levelId = currentHierarchyLevelId(declaration, value);

@@ -916,6 +916,173 @@ describe('page lint behavior freeze', (): void => {
     ]);
   });
 
+  const compositeLintDataSources = (): Record<string, unknown> => ({
+    q1: {
+      fields: {
+        month: { type: 'date', role: 'dimension', queryField: 'month' },
+        val: { type: 'number', role: 'measure', queryField: 'val' },
+        computed: { type: 'number', role: 'measure' },
+      },
+      rowFilter: [{ field: 'month', in: 'regin-dept' }],
+      source: {
+        type: 'query',
+        query: {
+          language: 'dqe',
+          body: {},
+          filterBindings: {
+            region: { target: 'dimension', queryField: 'region_name' },
+          },
+        },
+        initial: {
+          capturedAt: '2026-04-30T00:00:00Z',
+          rows: [
+            { month: '2026-03', val: 10 },
+            { month: '2026-03', val: 20 },
+          ],
+        },
+      },
+    },
+    q2: {
+      fields: {
+        cat: { type: 'string', role: 'dimension', queryField: 'cat' },
+        val: { type: 'number', role: 'measure', queryField: 'val' },
+      },
+      source: {
+        type: 'query',
+        query: { language: 'dqe', body: {} },
+      },
+    },
+  });
+
+  const compositeLintSections = (): Array<Record<string, unknown>> => [
+    {
+      id: 's0',
+      container: 'plain',
+      components: [
+        {
+          id: 'pie1',
+          type: 'pieChart',
+          layout: { span: 6 },
+          visibleWhen: { filter: 'ghost-vis' },
+          data: { main: 'q2' },
+          props: {
+            categoryField: 'cat',
+            valueField: 'val',
+            legend: { type: 'table', columns: [{ field: 'missing-col' }] },
+          },
+        },
+        {
+          id: 'hdr',
+          type: 'iocHeader',
+          layout: { span: 12 },
+          props: {
+            filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'],
+            filterRows: [
+              { filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'] },
+            ],
+          },
+        },
+        {
+          id: 'fg',
+          type: 'filterGroup',
+          layout: { span: 6 },
+          props: { filterId: 'undeclared-fg' },
+        },
+        {
+          id: 'tbl',
+          type: 'table',
+          layout: { span: 12 },
+          data: { main: 'q1' },
+          props: {
+            pagination: { mode: 'query' },
+            defaultSort: [{ field: 'month', order: 'regin-dept' }],
+            toolbar: { search: { fields: ['computed'] } },
+            columns: [{ field: 'month' }, { field: 'val' }],
+          },
+        },
+      ],
+    },
+  ];
+
+  const expectedCompositeLintWarnings = [
+    {
+      code: 'TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION',
+      path: '/sections/0/components/3/props/defaultSort',
+    },
+    {
+      code: 'TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD',
+      path: '/sections/0/components/3/props/toolbar/search/fields',
+    },
+    {
+      code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
+      path: '/dataSources/q1/source/initial/rows',
+    },
+    {
+      code: 'DATASOURCE_ROW_FILTER_TYPO_SET_ID',
+      path: '/dataSources/q1/rowFilter/0/in',
+    },
+    {
+      code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+      path: '/dataSources/q1/source/query/filterBindings/region',
+    },
+    {
+      code: 'PLAIN_SECTION_BARE_CHART',
+      path: '/sections/0/container',
+    },
+    {
+      code: 'CONDITION_MISSING_FILTER_REF',
+      path: '/sections/0/components/0/visibleWhen/filter',
+    },
+    {
+      code: 'PIE_LEGEND_TABLE_MISSING_FIELD',
+      path: '/sections/0/components/0/props/legend/columns/0/field',
+    },
+    {
+      code: 'IOC_HEADER_POSITION_NOT_FIRST',
+      path: '/sections/0/components/1',
+    },
+    {
+      code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
+      path: '/sections/0/components/1/props/filterRows',
+    },
+    {
+      code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+      path: '/sections/0/components/1/props/filterIds',
+    },
+    {
+      code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+      path: '/sections/0/components/1/props/filterIds',
+    },
+    {
+      code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+      path: '/filters',
+    },
+    {
+      code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+      path: '/sections/0/components/1/props/filterIds',
+    },
+    {
+      code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
+      path: '/filters',
+    },
+    {
+      code: 'IOC_HEADER_FILTER_NO_CONSUMER',
+      path: '/sections/0/components/1/props/filterIds',
+    },
+    {
+      code: 'IOC_HEADER_FILTER_NOT_DECLARED',
+      path: '/sections/0/components/1/props/filterIds',
+    },
+    {
+      code: 'FILTER_GROUP_UNDECLARED_FILTER',
+      path: '/sections/0/components/2/props/filterId',
+    },
+    {
+      code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
+      path: '/sections/0/components/3/props/defaultSort/0/order',
+    },
+  ];
+
   it('freezes exact diagnostic order, codes, paths, relatedPaths, and fixOptions across all lint domains', (): void => {
     const compositeDoc = {
       layout: 'dashboard',
@@ -926,174 +1093,18 @@ describe('page lint behavior freeze', (): void => {
         { id: 'period', type: 'timeRange' },
         { id: 'key-rep-only', type: 'boolean', label: '仅看重点国代' },
       ],
-      dataSources: {
-        q1: {
-          fields: {
-            month: { type: 'date', role: 'dimension', queryField: 'month' },
-            val: { type: 'number', role: 'measure', queryField: 'val' },
-            computed: { type: 'number', role: 'measure' },
-          },
-          rowFilter: [{ field: 'month', in: 'regin-dept' }],
-          source: {
-            type: 'query',
-            query: {
-              language: 'dqe',
-              body: {},
-              filterBindings: {
-                region: { target: 'dimension', queryField: 'region_name' },
-              },
-            },
-            initial: {
-              capturedAt: '2026-04-30T00:00:00Z',
-              rows: [
-                { month: '2026-03', val: 10 },
-                { month: '2026-03', val: 20 },
-              ],
-            },
-          },
-        },
-        q2: {
-          fields: {
-            cat: { type: 'string', role: 'dimension', queryField: 'cat' },
-            val: { type: 'number', role: 'measure', queryField: 'val' },
-          },
-          source: {
-            type: 'query',
-            query: { language: 'dqe', body: {} },
-          },
-        },
-      },
-      sections: [
-        {
-          id: 's0',
-          container: 'plain',
-          components: [
-            {
-              id: 'pie1',
-              type: 'pieChart',
-              layout: { span: 6 },
-              visibleWhen: { filter: 'ghost-vis' },
-              data: { main: 'q2' },
-              props: {
-                categoryField: 'cat',
-                valueField: 'val',
-                legend: { type: 'table', columns: [{ field: 'missing-col' }] },
-              },
-            },
-            {
-              id: 'hdr',
-              type: 'iocHeader',
-              layout: { span: 12 },
-              props: {
-                filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'],
-                filterRows: [
-                  { filterIds: ['biz', 'cloud', 'period', 'key-rep-only', 'undeclared-hdr'] },
-                ],
-              },
-            },
-            {
-              id: 'fg',
-              type: 'filterGroup',
-              layout: { span: 6 },
-              props: { filterId: 'undeclared-fg' },
-            },
-            {
-              id: 'tbl',
-              type: 'table',
-              layout: { span: 12 },
-              data: { main: 'q1' },
-              props: {
-                pagination: { mode: 'query' },
-                defaultSort: [{ field: 'month', order: 'regin-dept' }],
-                toolbar: { search: { fields: ['computed'] } },
-                columns: [{ field: 'month' }, { field: 'val' }],
-              },
-            },
-          ],
-        },
-      ],
+      dataSources: compositeLintDataSources(),
+      sections: compositeLintSections(),
     };
 
     const report = lintPageTables(compositeDoc);
     expect(report.ok).toBe(false);
-    expect(report.warnings.map((item): { code: string; path: string } => ({ code: item.code, path: item.path }))).toEqual([
-      {
-        code: 'TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION',
-        path: '/sections/0/components/3/props/defaultSort',
-      },
-      {
-        code: 'TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD',
-        path: '/sections/0/components/3/props/toolbar/search/fields',
-      },
-      {
-        code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
-        path: '/dataSources/q1/source/initial/rows',
-      },
-      {
-        code: 'DATASOURCE_ROW_FILTER_TYPO_SET_ID',
-        path: '/dataSources/q1/rowFilter/0/in',
-      },
-      {
-        code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
-        path: '/dataSources/q1/source/query/filterBindings/region',
-      },
-      {
-        code: 'PLAIN_SECTION_BARE_CHART',
-        path: '/sections/0/container',
-      },
-      {
-        code: 'CONDITION_MISSING_FILTER_REF',
-        path: '/sections/0/components/0/visibleWhen/filter',
-      },
-      {
-        code: 'PIE_LEGEND_TABLE_MISSING_FIELD',
-        path: '/sections/0/components/0/props/legend/columns/0/field',
-      },
-      {
-        code: 'IOC_HEADER_POSITION_NOT_FIRST',
-        path: '/sections/0/components/1',
-      },
-      {
-        code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
-        path: '/sections/0/components/1/props/filterRows',
-      },
-      {
-        code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
-        path: '/sections/0/components/1/props/filterIds',
-      },
-      {
-        code: 'IOC_HEADER_FILTER_NO_CONSUMER',
-        path: '/sections/0/components/1/props/filterIds',
-      },
-      {
-        code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
-        path: '/filters',
-      },
-      {
-        code: 'IOC_HEADER_FILTER_NO_CONSUMER',
-        path: '/sections/0/components/1/props/filterIds',
-      },
-      {
-        code: 'IOC_HEADER_DIMENSION_NO_CANDIDATES',
-        path: '/filters',
-      },
-      {
-        code: 'IOC_HEADER_FILTER_NO_CONSUMER',
-        path: '/sections/0/components/1/props/filterIds',
-      },
-      {
-        code: 'IOC_HEADER_FILTER_NOT_DECLARED',
-        path: '/sections/0/components/1/props/filterIds',
-      },
-      {
-        code: 'FILTER_GROUP_UNDECLARED_FILTER',
-        path: '/sections/0/components/2/props/filterId',
-      },
-      {
-        code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
-        path: '/sections/0/components/3/props/defaultSort/0/order',
-      },
-    ]);
+    expect(
+      report.warnings.map((item): { code: string; path: string } => ({
+        code: item.code,
+        path: item.path,
+      })),
+    ).toEqual(expectedCompositeLintWarnings);
 
     for (const warning of report.warnings) {
       expect(warning.severity).toBe('warning');

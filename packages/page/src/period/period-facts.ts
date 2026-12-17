@@ -82,7 +82,7 @@ function hasValidFactTimestamps(fact: Extract<DataPeriodFact, { status: 'ready' 
 }
 
 export function periodFact(
-  snapshot: DisplayInputsSnapshot | undefined,
+  snapshot: Partial<Record<'value', DisplayInputsSnapshot>>['value'],
   id: string,
   revision?: number,
 ): DataPeriodFact {
@@ -113,14 +113,14 @@ export function calendarEndpoint(value: string, end = false): string {
   }
   return value.slice(0, 10);
 }
-type TimeSelectionValue =
-  | { type: string; value?: unknown; from?: unknown; to?: unknown }
-  | undefined;
+interface TimeSelectionValue {
+  type: string;
+  value?: unknown;
+  from?: unknown;
+  to?: unknown;
+}
 
-function extractBoundaryEndpoint(
-  value: TimeSelectionValue,
-  edge: 'from' | 'to',
-): string | undefined {
+function extractBoundaryEndpoint(edge: 'from' | 'to', value?: TimeSelectionValue): string | undefined {
   if (value?.type === 'timePoint') {
     return typeof value.value === 'string' ? value.value : undefined;
   }
@@ -130,8 +130,8 @@ function extractBoundaryEndpoint(
 
 function availabilityFactIssue(
   declaration: Extract<FilterDeclaration, { type: 'timePoint' | 'timeRange' }>,
-  from: string | undefined,
-  to: string | undefined,
+  from?: string,
+  to?: string,
   snapshot?: DisplayInputsSnapshot,
   revision?: number,
 ): string | undefined {
@@ -167,15 +167,15 @@ function availabilityFactIssue(
 
 export function timeAvailabilityIssue(
   declaration: FilterDeclaration,
-  value: TimeSelectionValue,
+  value?: TimeSelectionValue,
   snapshot?: DisplayInputsSnapshot,
   revision?: number,
 ): string | undefined {
   if (declaration.type !== 'timePoint' && declaration.type !== 'timeRange') {
     return undefined;
   }
-  const from = extractBoundaryEndpoint(value, 'from');
-  const to = extractBoundaryEndpoint(value, 'to');
+  const from = extractBoundaryEndpoint('from', value);
+  const to = extractBoundaryEndpoint('to', value);
   const factIssue = availabilityFactIssue(declaration, from, to, snapshot, revision);
   if (factIssue) {
     return factIssue;
@@ -217,7 +217,7 @@ export function availabilityInitial(
   return fact[declaration.availability.initial];
 }
 export function formatPeriodFact(
-  snapshot: DisplayInputsSnapshot | undefined,
+  snapshot: Partial<Record<'value', DisplayInputsSnapshot>>['value'],
   id: string,
   part: 'latest' | 'latestComplete' | 'refreshedAt' | 'generatedAt',
   revision?: number,

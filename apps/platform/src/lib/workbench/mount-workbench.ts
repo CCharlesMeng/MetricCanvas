@@ -32,7 +32,10 @@ import { setupWorkbenchDialogueAndListeners } from './workbench-listeners';
 import { registerWorkbenchShortcuts } from './workbench-shortcut-bindings';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
-type WorkbenchIdentity = { actorId: string; workspaceId: string };
+interface WorkbenchIdentity {
+  actorId: string;
+  workspaceId: string;
+}
 
 export interface WorkbenchMountContext {
   store: WorkbenchStore;
@@ -90,6 +93,16 @@ export function readRuntimeIdentity(
   };
 }
 
+function canRefreshActiveTask(
+  currentPageId: string,
+  snapshot: ReturnType<ReturnType<typeof createAuthoringCoordinator>['snapshot']>,
+): boolean {
+  if (!currentPageId || snapshot.loading || snapshot.dirty) {
+    return false;
+  }
+  return !snapshot.languageLocked && !snapshot.sync?.pending;
+}
+
 function refreshActiveTaskIfIdle(
   coordinator: ReturnType<typeof createAuthoringCoordinator>,
   taskUrl?: URL,
@@ -98,13 +111,7 @@ function refreshActiveTaskIfIdle(
   const currentPageId =
     snapshot.ref?.pageId ??
     String(snapshot.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
-  if (
-    currentPageId &&
-    !snapshot.loading &&
-    !snapshot.dirty &&
-    !snapshot.languageLocked &&
-    !snapshot.sync?.pending
-  ) {
+  if (canRefreshActiveTask(currentPageId, snapshot)) {
     void coordinator.load(currentPageId, {
       refreshCurrent: !!snapshot.draft,
       resourceId: snapshot.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? undefined,

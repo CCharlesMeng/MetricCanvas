@@ -5,8 +5,8 @@ import { progressSnapshot, type ScreenProgress } from '../screen-progress';
 import { tableKeyUnions } from './table-key-union';
 
 function readyDependencyRows(
-  snapshot: DataSnapshot | undefined,
   scalar: boolean,
+  snapshot?: DataSnapshot,
 ): readonly Row[] | undefined {
   let rows: readonly Row[] | undefined;
   if (snapshot?.status === 'ready') {
@@ -17,12 +17,10 @@ function readyDependencyRows(
   if (!rows || !snapshot) {
     return undefined;
   }
-  if (
-    scalar &&
-    'totalCount' in snapshot &&
-    snapshot.totalCount !== undefined &&
-    snapshot.totalCount !== rows.length
-  ) {
+  if (!scalar || !('totalCount' in snapshot) || snapshot.totalCount === undefined) {
+    return rows;
+  }
+  if (snapshot.totalCount !== rows.length) {
     return undefined;
   }
   return rows;
@@ -42,7 +40,7 @@ function collectReadyDependencies(
   ]);
   const dependencies = new Map<string, readonly Row[]>();
   for (const id of dependencyIds) {
-    const rows = readyDependencyRows(snapshots.get(id), scalar.has(id));
+    const rows = readyDependencyRows(scalar.has(id), snapshots.get(id));
     if (rows) {
       dependencies.set(id, rows);
     }
@@ -74,11 +72,12 @@ function partialUnion(
   try {
     const rows = applyComputation([{ ...union, sources }, ...ready], [], dependencies);
     if (rows.length > 0) {
-      return progressSnapshot(rows, undefined, pending);
+      return progressSnapshot(rows, pending);
     }
   } catch {
     /* The formal computation reports invalid keys or ambiguous values. */
   }
+  return undefined;
 }
 
 function appendRows(rows: Row[], key: string, order: Map<unknown, number>): Row[] {
@@ -91,14 +90,14 @@ function appendRows(rows: Row[], key: string, order: Map<unknown, number>): Row[
   return rows.slice().sort((a, b): number => position(a) - position(b));
 }
 
-type TableUnionProgress = {
+interface TableUnionProgress {
   update: (
     sources: ReadonlyMap<string, DataSource>,
     next: Map<string, DataSnapshot>,
     progress: Map<string, ScreenProgress>,
   ) => void;
   reset: (id: string) => boolean;
-};
+}
 
 /** Only the screen keeps arrival order. Complete reads still use the declared union order. */
 export function createTableUnionProgress(page: Page): TableUnionProgress {

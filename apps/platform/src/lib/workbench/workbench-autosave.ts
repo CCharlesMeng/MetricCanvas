@@ -18,9 +18,9 @@ export interface WorkbenchAutoSaveOptions {
 }
 
 interface AutoSaveBackoff {
-  shouldSkip(attemptKey: string): boolean;
-  recordFailure(attemptKey: string): void;
-  reset(): void;
+  shouldSkip: (attemptKey: string) => boolean;
+  recordFailure: (attemptKey: string) => void;
+  reset: () => void;
 }
 
 function formatAutoSaveTime(date: Date): string {
@@ -104,7 +104,7 @@ function createAutoSaveBackoff(): AutoSaveBackoff {
       failedAttemptKey = attemptKey;
       consecutiveFailures += 1;
       const exponent = Math.max(0, consecutiveFailures - 1);
-      remainingCooldownTicks = Math.min(2 ** exponent - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
+      remainingCooldownTicks = Math.min((2 ** exponent) - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
     },
     reset,
   };
@@ -121,12 +121,10 @@ function resolveAutoSaveCandidate(
   }
   flushWorkbenchActiveInput(store);
   const doc = store.currentDocument;
-  if (
-    isDisposed() ||
-    !doc ||
-    !store.authoring.dirty ||
-    !canRunSilentAutoSave(store, stableSavePort, getActive)
-  ) {
+  if (isDisposed() || !doc) {
+    return null;
+  }
+  if (!store.authoring.dirty || !canRunSilentAutoSave(store, stableSavePort, getActive)) {
     return null;
   }
   return { doc, attemptKey: buildAutoSaveStateKey(doc, store.baseRevisionId, true) };

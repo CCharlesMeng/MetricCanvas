@@ -9,7 +9,7 @@ export type TimeWindow =
 /** 只接受 0001—9999 年的规范日历值，UTC 仅用于日历算术，不代表业务时区。 */
 export function matchesTimeValue(
   value: unknown,
-  granularity: TimeParamGranularity | undefined,
+  granularity?: TimeParamGranularity,
 ): value is string {
   if (typeof value !== 'string') {
     return false;

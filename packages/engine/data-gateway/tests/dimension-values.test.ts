@@ -227,7 +227,8 @@ describe('DQE 适配器的维度候选值查询(issue #54)', (): void => {
       fetchImpl: ((_input: unknown, init?: RequestInit): Promise<Response> =>
         new Promise((_resolve, reject): void => {
           if (init?.signal?.aborted) {
-            return reject(abortError());
+            reject(abortError());
+            return;
           }
           init?.signal?.addEventListener('abort', (): void => reject(abortError()));
         })) as typeof fetch,

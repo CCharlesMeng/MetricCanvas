@@ -47,7 +47,7 @@ export interface ScenarioEnvironment {
   setFact?: (status: 'allow' | 'deny' | 'pending' | 'error' | 'revision') => void;
 }
 
-function l2ScenarioEnv(kind: string | undefined, state: string): ScenarioEnvironment | undefined {
+function l2ScenarioEnv(state: string, kind?: string): ScenarioEnvironment | undefined {
   if (kind === 'l2-data') {
     const comparison = createPeriodComparisonPreview(state);
     return {
@@ -84,9 +84,9 @@ function l2ScenarioEnv(kind: string | undefined, state: string): ScenarioEnviron
 }
 
 function legacyScenarioEnv(
-  kind: string | undefined,
   exampleId: string,
   state: string,
+  kind?: string,
 ): ScenarioEnvironment {
   if (kind === 'organization-union') {
     return createPartnerHealthUnionPreview(state);
@@ -126,14 +126,14 @@ function legacyScenarioEnv(
 export function scenarioEnvironment(exampleId: string, state = 'ready'): ScenarioEnvironment {
   const kind = pageExternalInputs(exampleId);
   return (
-    l2ScenarioEnv(kind, state) ??
+    l2ScenarioEnv(state, kind) ??
     simpleGatewayPreview(kind) ??
-    tablePreview(kind, state) ??
-    legacyScenarioEnv(kind, exampleId, state)
+    tablePreview(state, kind) ??
+    legacyScenarioEnv(exampleId, state, kind)
   );
 }
 
-function simpleGatewayPreview(kind: string | undefined): ScenarioEnvironment | undefined {
+function simpleGatewayPreview(kind?: string): ScenarioEnvironment | undefined {
   switch (kind) {
     case 'golden-l1':
       return createGoldenL1Preview();
@@ -147,17 +147,19 @@ function simpleGatewayPreview(kind: string | undefined): ScenarioEnvironment | u
       return { dataGateway: createHierarchyGateway() };
     case 'selection':
       return { dataGateway: iocSelectionGateway };
+    default:
+      return undefined;
   }
 }
 
-function tablePreview(kind: string | undefined, state: string): ScenarioEnvironment | undefined {
+function tablePreview(state: string, kind?: string): ScenarioEnvironment | undefined {
   if (kind === 'independent-requests') {
     return createIndependentRequestsPreview();
   }
   if (kind === 'child-keyless') {
     return createKeylessChildPreview();
   }
-  const period = periodQueryPreview(kind, state);
+  const period = periodQueryPreview(state, kind);
   if (period) {
     return period;
   }
@@ -199,8 +201,8 @@ function tablePreview(kind: string | undefined, state: string): ScenarioEnvironm
 }
 
 function periodQueryPreview(
-  kind: string | undefined,
   state: string,
+  kind?: string,
 ): ScenarioEnvironment | undefined {
   if (kind === 'async-preparation') {
     return createAsyncPreparationPreview(state);

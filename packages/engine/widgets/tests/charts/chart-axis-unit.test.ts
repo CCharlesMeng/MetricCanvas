@@ -6,19 +6,22 @@ import { lineOption } from '../../src/components/line-chart/options';
 import type { MainDataSlots } from '../../src/shared/component-data';
 import { dualOrSingleAxis } from '../../src/shared/charts/chart-option';
 
-type Axis = {
+interface Axis {
   name?: string;
   nameLocation?: string;
   nameRotate?: number;
   axisLabel: { formatter: (value: number) => string };
-};
+}
 
-type Chart = { option: EChartsOption; axis: Axis };
+interface Chart {
+  option: EChartsOption;
+  axis: Axis;
+}
 
 function charts(
   format: ValueFormatPreset,
-  unit: string | undefined,
   max: number,
+  unit?: string,
   displayUnit?: string,
 ): Chart[] {
   const data: MainDataSlots = {
@@ -79,7 +82,7 @@ it.each([
 ] as const)(
   'unifies %s axes while preserving raw data',
   (format, unit, max, name, expected, displayUnit): void => {
-    for (const { option, axis } of charts(format, unit, max, displayUnit)) {
+    for (const { option, axis } of charts(format, max, unit, displayUnit)) {
       expect(axis).toMatchObject({ nameLocation: 'end', nameRotate: 0 });
       expect(axis.name).toBe(name);
       expect(axis.axisLabel.formatter(max)).toBe(expected);
@@ -91,7 +94,7 @@ it.each([
 );
 
 it('keeps one adaptive scale for the entire axis and leaves tooltip formatting independent', (): void => {
-  const { option, axis } = charts('count-adaptive', '人', 125000)[0];
+  const { option, axis } = charts('count-adaptive', 125000, '人')[0];
   expect(axis.name).toBe('万人');
   expect(axis.axisLabel.formatter(5000)).toBe('0.5');
   const series = option.series as Array<{ tooltip: { valueFormatter: (value: number) => string } }>;

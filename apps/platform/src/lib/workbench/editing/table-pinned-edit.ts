@@ -69,7 +69,7 @@ function readPinnedCells(columns: unknown): Record<string, unknown>[] {
 
 function readAdditionalData(
   rawSlots: unknown,
-  data: Record<string, unknown> | undefined,
+  data?: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
   if (!Array.isArray(rawSlots) || rawSlots.length === 0) {
     return undefined;
@@ -82,7 +82,7 @@ function readAdditionalData(
 
 function readByMember(
   rawMembers: Record<string, unknown>,
-  data: Record<string, unknown> | undefined,
+  data?: Record<string, unknown>,
 ): Record<string, { slot: string; source: unknown }> {
   const entries = Object.entries(rawMembers)
     .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
@@ -94,8 +94,8 @@ function readByMember(
 }
 
 function readPinnedValue(
-  props: Record<string, unknown> | undefined,
-  data: Record<string, unknown> | undefined,
+  props?: Record<string, unknown>,
+  data?: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
   const pinned = object(props?.pinnedTop);
   if (!pinned) {
@@ -191,7 +191,10 @@ function parseByMember(raw: unknown): Record<string, PinnedMemberEntry> | undefi
   const result = new Map<string, PinnedMemberEntry>();
   for (const [member, rawEntry] of entries) {
     const entry = object(rawEntry);
-    if (!member || !entry || !isNonMainSlot(entry.slot) || !isNonEmptyString(entry.source)) {
+    if (!member || !entry) {
+      return undefined;
+    }
+    if (!isNonMainSlot(entry.slot) || !isNonEmptyString(entry.source)) {
       return undefined;
     }
     result.set(member, { slot: entry.slot, source: entry.source });
@@ -201,8 +204,8 @@ function parseByMember(raw: unknown): Record<string, PinnedMemberEntry> | undefi
 
 function parseDataSetting(
   setting: Record<string, unknown>,
-  followFilters: boolean | undefined,
   cells: unknown[],
+  followFilters?: boolean,
 ): PinnedSetting | undefined {
   if (!isNonMainSlot(setting.slot) || !isNonEmptyString(setting.source)) {
     return undefined;
@@ -241,7 +244,7 @@ function pinnedSetting(value: unknown): PinnedSetting | undefined {
     const byMember = parseByMember(setting.byMember);
     return byMember ? { kind: 'byMember', byMember, followFilters, cells: setting.cells } : undefined;
   }
-  return parseDataSetting(setting, followFilters, setting.cells);
+  return parseDataSetting(setting, setting.cells, followFilters);
 }
 
 function slotBindings(setting: PinnedSetting): Array<[string, string]> {

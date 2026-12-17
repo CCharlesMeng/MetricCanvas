@@ -84,11 +84,10 @@ function assertKeyCondition(
   object: boolean,
 ): void {
   const validOperator = entry.operator === undefined || (object && entry.operator === '=');
-  if (
-    !validOperator ||
-    !Array.isArray(entry.dim_value_list) ||
-    (object && entry.is_exclude === true)
-  ) {
+  if (!validOperator || !Array.isArray(entry.dim_value_list)) {
+    throw Object.assign(new Error('编码静态条件无法安全求交集'), { code: 'DQE_QUERY_REJECTED' });
+  }
+  if (object && entry.is_exclude === true) {
     throw Object.assign(new Error('编码静态条件无法安全求交集'), { code: 'DQE_QUERY_REJECTED' });
   }
 }

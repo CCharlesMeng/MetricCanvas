@@ -50,18 +50,100 @@ export function pagedJoinErrors(page: Page): TypedError[] {
   return errors;
 }
 
+function isValidPagedJoinRowKey(key?: FieldDefinition): boolean {
+  if (!key || key.role !== 'dimension') {
+    return false;
+  }
+  return ['string', 'number'].includes(key.type) && key.nullable === false;
+}
+
+function isValidMemberKeyField(
+  field?: QuerySource['fields'][string],
+  keyType?: FieldDefinition['type'],
+): boolean {
+  if (!field || field.role !== 'dimension' || field.type !== keyType) {
+    return false;
+  }
+  return field.nullable === false && hasQueryFieldMapping(field);
+}
+
+function hasOrderWindow(order: unknown): boolean {
+  if (!order || typeof order !== 'object') {
+    return false;
+  }
+  return 'limit' in order || 'offset' in order;
+}
+
+function hasInvalidMemberSource(ref: QuerySource, order: unknown): boolean {
+  if (ref.compute?.length || ref.source.query.resultBindings?.length) {
+    return true;
+  }
+  return ref.source.resultScope !== 'complete' || hasOrderWindow(order);
+}
+
+function hasInvalidRowKeyProjection(source: PagedJoinSource): boolean {
+  if (source.records) {
+    return false;
+  }
+  const domain = source.members[source.domainMember];
+  const keyProjection = source.projection[source.rowKey];
+  if (!domain) {
+    return true;
+  }
+  return keyProjection?.member !== source.domainMember || keyProjection?.field !== domain.key.field;
+}
+
+function isValidOrdinalField(
+  source: PagedJoinSource,
+  fieldId: string,
+  field: FieldDefinition,
+): boolean {
+  if (field.type !== 'number' || field.role !== 'measure' || field.nullable !== false) {
+    return false;
+  }
+  return !source.projection[fieldId] && fieldId !== source.rowKey;
+}
+
+function mayProjectionMissValue(
+  input: FieldDefinition,
+  projection: PagedJoinSource['projection'][string],
+  domainMember: string,
+): boolean {
+  if (input.nullable !== false) {
+    return true;
+  }
+  return projection.member !== domainMember && projection.onMissing !== 'zero';
+}
+
+function isValidCombinedConsumer(component: Component, id: string): boolean {
+  if (component.type !== 'table' || component.data.main !== id) {
+    return false;
+  }
+  return (
+    component.props.pagination?.mode === 'query' && tableAlignedSlots(component).length === 1
+  );
+}
+
+function matchesDefaultCombinedView(
+  initial: NonNullable<PagedJoinSource['initial']>,
+  source: PagedJoinSource | PagedUnionSource,
+): boolean {
+  if (initial.view.pageIndex !== 0 || initial.view.pageSize !== source.pagination.pageSize) {
+    return false;
+  }
+  if (canonicalizeJson(initial.view.sort) !== canonicalizeJson(source.ordering.default)) {
+    return false;
+  }
+  return initial.view.predicates.length === 0 && !initial.view.search?.query.trim();
+}
+
 function rowKeyErrors(data: PagedJoinDataSource, path: string, error: ErrorReporter): void {
   const source = data.source;
   const key = data.fields[source.rowKey];
   if (!source.members[source.domainMember]) {
     error(`${path}/source/domainMember`, '业务行域成员不存在');
   }
-  if (
-    !key ||
-    key.role !== 'dimension' ||
-    !['string', 'number'].includes(key.type) ||
-    key.nullable !== false
-  ) {
+  if (!isValidPagedJoinRowKey(key)) {
     error(`${path}/source/rowKey`, '行键必须是非空 string/number 维度');
   }
 }
@@ -122,13 +204,7 @@ function memberErrors(
     }
     memberSourceErrors(ref as QuerySource, mp, error);
     const field = ref.fields[member.key.field];
-    if (
-      !field ||
-      field.role !== 'dimension' ||
-      field.type !== key?.type ||
-      field.nullable !== false ||
-      !hasQueryFieldMapping(field)
-    ) {
+    if (!isValidMemberKeyField(field, key?.type)) {
       error(`${mp}/key/field`, '成员键必须与业务行键类型一致且非空');
     }
     if (!member.key.queryField.trim()) {
@@ -154,12 +230,7 @@ function memberErrors(
 
 function memberSourceErrors(ref: QuerySource, path: string, error: ErrorReporter): void {
   const order = ordinaryQuery(ref.source.query).body.dsl_list[0]?.order;
-  if (
-    ref.compute?.length ||
-    ref.source.query.resultBindings?.length ||
-    ref.source.resultScope !== 'complete' ||
-    (order && typeof order === 'object' && ('limit' in order || 'offset' in order))
-  ) {
+  if (hasInvalidMemberSource(ref, order)) {
     error(`${path}/source`, '成员必须无计算、无结果绑定、无业务窗口且声明完整');
   }
 }
@@ -171,14 +242,7 @@ function projectionErrors(
   error: ErrorReporter,
 ): void {
   const source = data.source;
-  const domain = source.members[source.domainMember];
-  const keyProjection = source.projection[source.rowKey];
-  if (
-    !source.records &&
-    (!domain ||
-      keyProjection?.member !== source.domainMember ||
-      keyProjection?.field !== domain.key.field)
-  ) {
+  if (hasInvalidRowKeyProjection(source)) {
     error(
       `${path}/source/projection/${escapePointer(source.rowKey)}`,
       '行键投影必须来自业务行域成员键',
@@ -214,13 +278,7 @@ function ordinalErrors(
   path: string,
   error: ErrorReporter,
 ): void {
-  if (
-    field.type !== 'number' ||
-    field.role !== 'measure' ||
-    field.nullable !== false ||
-    source.projection[fieldId] ||
-    fieldId === source.rowKey
-  ) {
+  if (!isValidOrdinalField(source, fieldId, field)) {
     error(`${path}/source/ordinalField`, '序号必须为无投影的非空数值度量');
   }
 }
@@ -248,9 +306,8 @@ function projectedFieldErrors(
     error(`${path}/fields/${escapePointer(fieldId)}`, '投影类型、角色、单位和币种必须相容');
   }
   if (
-    (input.nullable !== false ||
-      (projection.member !== source.domainMember && projection.onMissing !== 'zero')) &&
-    field.nullable === false
+    field.nullable === false &&
+    mayProjectionMissValue(input, projection, source.domainMember)
   ) {
     error(`${path}/fields/${escapePointer(fieldId)}`, '可能缺匹配的投影必须允许 null');
   }
@@ -313,12 +370,7 @@ export function consumerErrors(
       return;
     }
     consumers++;
-    if (
-      component.type !== 'table' ||
-      component.data.main !== id ||
-      component.props.pagination?.mode !== 'query' ||
-      tableAlignedSlots(component).length !== 1
-    ) {
+    if (!isValidCombinedConsumer(component, id)) {
       error(cp, '组合源只允许单槽查询分页表消费');
     }
     if (component.type === 'table') {
@@ -364,13 +416,7 @@ export function initialErrors(
   if (initial.view.search?.match === 'equals' && initial.view.search.fields.length !== 1) {
     error(`${path}/source/initial/view/search`, '等值搜索只允许一个字段');
   }
-  if (
-    initial.view.pageIndex !== 0 ||
-    initial.view.pageSize !== source.pagination.pageSize ||
-    canonicalizeJson(initial.view.sort) !== canonicalizeJson(source.ordering.default) ||
-    initial.view.predicates.length > 0 ||
-    initial.view.search?.query.trim()
-  ) {
+  if (!matchesDefaultCombinedView(initial, source)) {
     error(`${path}/source/initial/view`, '组合初始行必须匹配默认视图');
   }
   const fields = Object.fromEntries(
@@ -388,8 +434,8 @@ export function initialErrors(
   cellFallbackErrors(
     initial.rows,
     data.fields,
-    initial.cellFallbacks,
     `${path}/source/initial/cellFallbacks`,
+    initial.cellFallbacks,
   ).forEach((issue): void => error(issue.path, issue.message));
   const keys = initial.rows.map((row): (typeof row)[string] => row[source.rowKey]);
   if (

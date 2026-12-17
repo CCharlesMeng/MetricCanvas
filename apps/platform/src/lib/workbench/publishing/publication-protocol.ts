@@ -34,41 +34,44 @@ export type {
   VerifiedSource,
 };
 
-export type PublicationIdentity = { actorId: string; workspaceId: string };
+export interface PublicationIdentity {
+  actorId: string;
+  workspaceId: string;
+}
 
 /** Explicit trusted adapters. No production HTTP/proof/hash/clock implementation is inferred. */
 export interface PublicationPort {
   available: boolean;
   execution: ExecutionPort;
-  readSource(ref: DraftRef, signal: AbortSignal): Promise<VerifiedSource>;
-  mutate(request: MutationRequest, signal: AbortSignal): Promise<LookupOutcome>;
-  lookup(request: MutationRequest, signal: AbortSignal): Promise<LookupOutcome>;
-  verifyCandidate(
+  readSource: (ref: DraftRef, signal: AbortSignal) => Promise<VerifiedSource>;
+  mutate: (request: MutationRequest, signal: AbortSignal) => Promise<LookupOutcome>;
+  lookup: (request: MutationRequest, signal: AbortSignal) => Promise<LookupOutcome>;
+  verifyCandidate: (
     candidate: Candidate,
     source: VerifiedSource,
     signal: AbortSignal,
-  ): Promise<boolean>;
-  verifyResult(
+  ) => Promise<boolean>;
+  verifyResult: (
     request: MutationRequest,
     result: LookupOutcome,
     signal: AbortSignal,
-  ): Promise<boolean>;
-  release(ref: CandidateRef): Promise<void>;
+  ) => Promise<boolean>;
+  release: (ref: CandidateRef) => Promise<void>;
 }
 
 export interface HumanConfirmationPort {
   /** Called only by the explicit review confirmation action, never a chat affirmative. */
-  confirm(
+  confirm: (
     candidate: Candidate,
     identity: PublicationIdentity,
     signal: AbortSignal,
-  ): Promise<{ token: string; confirmation: Confirmation }>;
-  verify(
+  ) => Promise<{ token: string; confirmation: Confirmation }>;
+  verify: (
     confirmation: Confirmation,
     candidate: Candidate,
     identity: PublicationIdentity,
     signal: AbortSignal,
-  ): Promise<boolean>;
+  ) => Promise<boolean>;
 }
 
 const unavailable = async (): Promise<never> => {
@@ -103,9 +106,9 @@ export interface AuthoringPublicationOptions {
   port: PublicationPort;
   human: HumanConfirmationPort;
   id?: () => string;
-  identity(): PublicationIdentity;
-  synchronizedRef(): DraftRef;
-  scope(): string;
+  identity: () => PublicationIdentity;
+  synchronizedRef: () => DraftRef;
+  scope: () => string;
 }
 
 export function sameCanonicalJson(a: unknown, b: unknown): boolean {
@@ -177,13 +180,13 @@ export function assertPreviewMatchesCandidate(
   const expectedDocument = expectedPreview?.ok
     ? normalizePageDocument(expectedPreview.document)
     : original;
-  const mismatch =
-    !original.ok ||
-    !rendered.ok ||
-    !expectedDocument.ok ||
-    (expectedPreview && !expectedPreview.ok) ||
-    !sameCanonicalJson(expectedDocument.document, rendered.document);
-  if (mismatch) {
+  if (!original.ok || !rendered.ok || !expectedDocument.ok) {
+    throw Error('候选预览内容与评审版本不一致。');
+  }
+  if (expectedPreview && !expectedPreview.ok) {
+    throw Error('候选预览内容与评审版本不一致。');
+  }
+  if (!sameCanonicalJson(expectedDocument.document, rendered.document)) {
     throw Error('候选预览内容与评审版本不一致。');
   }
 }

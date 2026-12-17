@@ -22,14 +22,14 @@ export function clearRecordJoinCache(runner: QueryRunner): void {
   readers.get(runner)?.clear();
 }
 function createRecordReader(runner: QueryRunner): {
-  clear(): void;
-  read(
+  clear: () => void;
+  read: (
     plan: PagedJoinPlan,
     scope: string,
     inputSignal?: AbortSignal,
     complete?: boolean,
     maxRows?: number,
-  ): Promise<{ snapshot: ReturnType<typeof rawSnapshot>; viewCorrection?: TableQueryView }>;
+  ) => Promise<{ snapshot: ReturnType<typeof rawSnapshot>; viewCorrection?: TableQueryView }>;
 } {
   const cache = new Map<string, Row[]>();
   let revision = 0;

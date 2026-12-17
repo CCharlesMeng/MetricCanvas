@@ -25,15 +25,17 @@ function factor(filter: DemoFilter): number {
   const month = filter?.time?.start?.replaceAll('-', '').slice(0, 6);
   return (month === '202610' ? 2 : 1) * (selected(filter, 'product_code') === 'premium' ? 3 : 1);
 }
+interface RegionalRow {
+  [key: string]: string | number;
+  region_code: string;
+  region_name: string;
+  regional_target: number;
+  regional_actual: number;
+  regional_rate: number;
+}
+
 function regionalRows(filter: DemoFilter): RecordValue[] {
   const scale = factor(filter);
-  type RegionalRow = {
-    region_code: string;
-    region_name: string;
-    regional_target: number;
-    regional_actual: number;
-    regional_rate: number;
-  };
   const rows = regions.map(
     (name, index): RegionalRow => ({
       region_code: `region-${index + 1}`,

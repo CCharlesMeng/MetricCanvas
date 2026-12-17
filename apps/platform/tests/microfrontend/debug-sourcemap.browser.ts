@@ -25,13 +25,13 @@ interface OriginalPosition {
 }
 
 interface SourceMapConsumerInstance {
-  generatedPositionFor(args: {
+  generatedPositionFor: (args: {
     source: string;
     line: number;
     column: number;
     bias: number;
-  }): GeneratedPosition;
-  originalPositionFor(args: { line: number; column: number }): OriginalPosition;
+  }) => GeneratedPosition;
+  originalPositionFor: (args: { line: number; column: number }) => OriginalPosition;
 }
 
 interface SourceMapConsumerCtor {
@@ -329,7 +329,7 @@ async function verifyPrefixMountAndMap({
   const before = hits.length;
   await page.evaluate(
     (entry): Promise<void> =>
-      (window as unknown as { run(entry: string): Promise<void> }).run(entry),
+      (window as unknown as { run: (entry: string) => Promise<void> }).run(entry),
     `${prefix}index.html`,
   );
   const err = getProbeError();
@@ -358,7 +358,7 @@ async function verifyPrefixMountAndMap({
   // The qiankun loader prefixes its wrapper on line 1 while compiled app mappings stay line-aligned.
   expect(sourceResult.scriptSource.split('\n').length).toBeGreaterThan(1000);
 
-  await page.evaluate((): Promise<void> => (window as unknown as { stop(): Promise<void> }).stop());
+  await page.evaluate((): Promise<void> => (window as unknown as { stop: () => Promise<void> }).stop());
   await expect(page.getByTestId('platform-app')).toHaveCount(0);
 }
 
@@ -429,7 +429,7 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
 
     const stack = await page.evaluate(async (entry): Promise<string> => {
       try {
-        await (window as unknown as { run(entry: string, fail?: boolean): Promise<void> }).run(
+        await (window as unknown as { run: (entry: string, fail?: boolean) => Promise<void> }).run(
           entry,
           true,
         );

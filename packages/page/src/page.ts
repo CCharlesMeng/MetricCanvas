@@ -236,7 +236,8 @@ export function deriveComponentCapabilities(
     component.type === 'table' &&
     component.props.columns.some((column): boolean => tableColumnHasSelection(column));
   const hasStandaloneAction =
-    props.actions?.some((action): boolean => 'navigate' in action || 'openDetail' in action) ||
+    (props.actions?.some((action): boolean => 'navigate' in action || 'openDetail' in action) ??
+      false) ||
     hasMetricRowAction(component);
   const hasMapHierarchy =
     component.type === 'mapChart' && component.props.hierarchyFilter !== undefined;

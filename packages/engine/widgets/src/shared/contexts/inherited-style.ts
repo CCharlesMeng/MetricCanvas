@@ -9,9 +9,13 @@
  * 读一次即定;随几何变化的量(如安全区)自己挂重读时机,不在这里。
  */
 
+interface StyleAnchor {
+  element?: Element | null;
+}
+
 /** 计算样式里的像素长度。属性缺席、为空或非有限数即 `undefined`。 */
 export function readPixelLength(
-  element: Element | null | undefined,
+  element: StyleAnchor['element'],
   property: string,
 ): number | undefined {
   if (!element) {
@@ -26,6 +30,6 @@ export function readPixelLength(
 }
 
 /** 计算样式里的原始属性值(未解析)。属性缺席即空串。 */
-export function readCustomProperty(element: Element | null | undefined, property: string): string {
+export function readCustomProperty(element: StyleAnchor['element'], property: string): string {
   return element ? getComputedStyle(element).getPropertyValue(property) : '';
 }

@@ -21,6 +21,7 @@ import {
   type AuthoringDraftSection,
   type AuthoringDropTarget,
 } from '@metriccanvas/metric-canvas/types';
+import { emitPlatformDiagnostic } from '../../platform-diagnostics';
 
 export interface ComponentLocator {
   sectionId: string;
@@ -106,7 +107,10 @@ export function unitOfDataSource(
   const source = recordOf(dataSource?.source);
   const fields = recordOf(dataSource?.fields);
   const query = recordOf(source?.query);
-  if (!source || !fields || !query || source.type !== 'query') {
+  if (!source || source.type !== 'query') {
+    return null;
+  }
+  if (!fields || !query) {
     return null;
   }
   const initial = recordOf(source.initial);
@@ -179,7 +183,7 @@ export function changeComponentType(
     return retained;
   }
   if (recordOf(component.props)?.echartsOption !== undefined) {
-    console.warn('[MetricCanvas][CHART_OPTION_DROPPED]', {
+    emitPlatformDiagnostic('warn', '[MetricCanvas][CHART_OPTION_DROPPED]', {
       componentId: component.id,
       from: component.type,
       to: newType,
@@ -244,7 +248,10 @@ export function deleteComponent(
     return { ok: false, message: '选中的组件不在当前文档里' };
   }
   if (
-    draft.authoringSections.reduce((count, section): number => count + section.componentIds.length, 0) <= 1
+    draft.authoringSections.reduce(
+      (count, entry): number => count + entry.componentIds.length,
+      0,
+    ) <= 1
   ) {
     return { ok: false, message: '页面至少需要一个组件，无法删除最后一个组件' };
   }
@@ -414,7 +421,7 @@ function invalidResult(
 ): Extract<DocumentEditResult, { ok: false }> {
   for (const error of errors) {
     if (isChartOptionError(error)) {
-      console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
+      emitPlatformDiagnostic('error', '[MetricCanvas][CHART_OPTION_INVALID]', error);
     }
   }
   return {
@@ -513,8 +520,10 @@ function clearBrokenMetricConnections(
   const newNeighbors = neighbors(next);
   for (const value of Array.isArray(next.sections) ? (next.sections as readonly unknown[]) : []) {
     const section = recordOf(value);
-    for (const value of Array.isArray(section?.components) ? section.components as readonly unknown[] : []) {
-      const component = recordOf(value);
+    for (const componentValue of Array.isArray(section?.components)
+      ? (section.components as readonly unknown[])
+      : []) {
+      const component = recordOf(componentValue);
       const layout = recordOf(component?.layout);
       if (
         component?.type === 'metricCard' &&

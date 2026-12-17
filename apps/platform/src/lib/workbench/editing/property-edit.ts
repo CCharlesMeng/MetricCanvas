@@ -199,14 +199,15 @@ export function propertyControls(
     };
     visit(props.columns);
   }
-  function isReportHeader(type: string, draft: CanvasAuthoringDraft): boolean {
+  function isReportHeader(componentType: string, currentDraft: CanvasAuthoringDraft): boolean {
     return (
-      type === 'reportHeader' &&
-      (draft.canvasDocument.layout ?? draft.canvasDocument.layoutForm ?? 'report') === 'report'
+      componentType === 'reportHeader' &&
+      (currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm ?? 'report') ===
+        'report'
     );
   }
-  function addExportControls(props: Record<string, unknown>): void {
-    const buttons = exportButtons(props);
+  function addExportControls(componentProps: Record<string, unknown>): void {
+    const buttons = exportButtons(componentProps);
     for (const format of ['pdf', 'png'] as const) {
       const button = buttons.find((value): boolean => value.format === format);
       const label = format === 'pdf' ? 'PDF' : 'PNG';
@@ -246,13 +247,20 @@ export function propertyControls(
       }
     }
   }
-  function addMetricBeforeControls(draft: CanvasAuthoringDraft, locator: ComponentLocator): void {
+  function addMetricBeforeControls(
+    currentDraft: CanvasAuthoringDraft,
+    currentLocator: ComponentLocator,
+  ): void {
     if (
       type === 'metricCard' &&
-      (draft.canvasDocument.layout ?? draft.canvasDocument.layoutForm) === 'dashboard'
+      (currentDraft.canvasDocument.layout ?? currentDraft.canvasDocument.layoutForm) === 'dashboard'
     ) {
-      const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
-      const section = sections.map(object).find((value): boolean => value?.id === locator.sectionId);
+      const sections = Array.isArray(currentDraft.canvasDocument.sections)
+        ? currentDraft.canvasDocument.sections
+        : [];
+      const section = sections
+        .map(object)
+        .find((value): boolean => value?.id === currentLocator.sectionId);
       if (
         section &&
         ['plain', 'card'].includes(String(section.container)) &&
@@ -287,7 +295,10 @@ export function propertyControls(
     ),
   ];
 }
-type ResolvedProperty = { target: Record<string, unknown>; key: string };
+interface ResolvedProperty {
+  target: Record<string, unknown>;
+  key: string;
+}
 const invalidProperty = (): DocumentEditResult => ({
   ok: false,
   message: '属性不在白名单内或目标已变化，未修改页面。',
@@ -409,12 +420,12 @@ function metricRowTarget(
   props: Record<string, unknown>,
   edit: Extract<PropertyEdit, { kind: 'metric-row' }>,
 ): ResolvedProperty | null {
+  if (type !== 'metricCard' || !Number.isInteger(edit.index) || edit.index < 0) {
+    return null;
+  }
   if (
-    type !== 'metricCard' ||
     !['rows', 'secondaryRows'].includes(edit.rows) ||
-    !['label', 'context', 'unit'].includes(edit.field) ||
-    !Number.isInteger(edit.index) ||
-    edit.index < 0
+    !['label', 'context', 'unit'].includes(edit.field)
   ) {
     return null;
   }
@@ -428,12 +439,10 @@ function columnTarget(
   props: Record<string, unknown>,
   edit: Extract<PropertyEdit, { kind: 'table-column' }>,
 ): ResolvedProperty | null {
-  if (
-    type !== 'table' ||
-    !['title', 'width', 'fixed', 'align'].includes(edit.field) ||
-    !Array.isArray(edit.indices) ||
-    !edit.indices.length
-  ) {
+  if (type !== 'table' || !['title', 'width', 'fixed', 'align'].includes(edit.field)) {
+    return null;
+  }
+  if (!Array.isArray(edit.indices) || !edit.indices.length) {
     return null;
   }
   let columns = props.columns;

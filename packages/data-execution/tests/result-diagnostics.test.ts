@@ -1,4 +1,4 @@
-import { type VitestUtils, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
 import type {
@@ -9,6 +9,7 @@ import type {
 } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/query-numeric-tolerance.json';
 import { checkOrdinaryRange, correctedPageIndex } from '../src/source-program/range-policy';
+import { resetDebugWarningSink, setDebugWarningSink } from '../src/debug-warnings';
 import { computedSnapshots } from '../src/compute/snapshots';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
@@ -19,7 +20,10 @@ interface SampleResult {
   totalCount: number;
 }
 
-afterEach((): VitestUtils => vi.restoreAllMocks());
+afterEach((): void => {
+  resetDebugWarningSink();
+  vi.restoreAllMocks();
+});
 
 function page(): Page {
   const parsed = parsePage(structuredClone(fixture));
@@ -69,7 +73,8 @@ describe('结果总数不一致仅告警', (): void => {
   });
 
   it('真实执行路径打印可定位告警，保留全部数据并回填 initial', async (): Promise<void> => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warn = vi.fn();
+    setDebugWarningSink(warn);
     const loaded = page();
     const source = loaded.dataSources.samples as QueryDataSource;
     source.source.resultScope = 'complete';
@@ -154,7 +159,8 @@ describe('结果总数不一致仅告警', (): void => {
   });
 
   it('总数小于分页窗口时仍只请求一次，不写入不合法的第一页 initial', async (): Promise<void> => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warn = vi.fn();
+    setDebugWarningSink(warn);
     const loaded = page();
     const source = loaded.dataSources.samples as QueryDataSource;
     delete source.source.initial;
@@ -213,7 +219,8 @@ describe('结果总数不一致仅告警', (): void => {
   });
 
   it('正常分页窗口小于业务总数不误报告警', (): void => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+    const warn = vi.fn();
+    setDebugWarningSink(warn);
     const source = page().dataSources.samples as QueryDataSource;
     delete source.source.resultScope;
     const snapshot: DataSnapshot = { status: 'ready', rows: [{}], totalCount: 100 };

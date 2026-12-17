@@ -20,7 +20,7 @@ export interface ExportSourceDetails {
 }
 
 function sectionDetails(
-  section: Page['sections'][number] | undefined,
+  section?: Page['sections'][number],
 ): Pick<ExportSourceConsumer, 'sectionId' | 'sectionTitle'> {
   if (!section) {
     return {};

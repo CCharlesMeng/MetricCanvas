@@ -65,6 +65,10 @@ export function filterText(
       }
       return numericRangeText(value, reference.format, ui.rangeTo, locale);
     }
+    default: {
+      const exhaustive: never = value;
+      throw new Error(`未处理的筛选值类型: ${String(exhaustive)}`);
+    }
   }
 }
 
@@ -74,7 +78,7 @@ function numericRangeText(
   separator: string,
   locale?: string,
 ): string {
-  const bound = (endpoint: number | undefined): string | undefined =>
+  const bound = (endpoint?: number): string | undefined =>
     endpoint === undefined
       ? undefined
       : formatValue(endpoint, format, DEFAULT_NULL_TEXT, { locale });
@@ -91,8 +95,8 @@ function numericRangeText(
 
 export function periodFactPage(
   page: Page,
-  snapshot: DisplayInputsSnapshot | undefined,
-  revision: number,
+  snapshot?: DisplayInputsSnapshot,
+  revision = 0,
   locale?: string,
 ): Page {
   return mapIocHeader(page, (header): IocHeaderDeclaration => {

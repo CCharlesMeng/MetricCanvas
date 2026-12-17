@@ -70,7 +70,7 @@ class Selection {
     getBoundingClientRect: (): Box => box(0, 0, 80, 30),
   };
   readonly child = { getBoundingClientRect: (): Box => box(0, 0, 600, 400) };
-  readonly popups: Array<{ getBoundingClientRect(): Box }> = [];
+  readonly popups: Array<{ getBoundingClientRect: () => Box }> = [];
   cell = box(220, 170, 100, 50);
   open = false;
   readonly target = Object.assign(new EventTarget(), {

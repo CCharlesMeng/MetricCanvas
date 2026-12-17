@@ -146,12 +146,7 @@ async function installLanguageRoutes(page: Page, initialDoc: PageDocument): Prom
       const prompt = String(body.prompt ?? 'create');
       const context = body.context as Record<string, unknown>;
       lastContext = context;
-      if (
-        prompt === 'text' ||
-        prompt === 'waiting' ||
-        prompt === 'failed' ||
-        prompt === 'unknown'
-      ) {
+      if (new Set(['text', 'waiting', 'failed', 'unknown']).has(prompt)) {
         return { status: prompt, operations: [{ id: `op-${prompt}`, status: prompt }] };
       }
       const mismatch = prompt === 'mismatch';

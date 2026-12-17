@@ -665,146 +665,316 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
   });
 });
 
-describe('component families, presentations, filters, and controlled edits', (): void => {
-  it('composes metricCard (metric-summary + match), barChart, lineChart, pieChart, rankingCard, table, and text', (): void => {
-    const kpiFields = {
-      region: {
-        queryField: 'region',
-        type: 'string',
-        role: 'dimension',
-        nullable: false,
-        label: '区域',
-      },
-      revenue: {
-        queryField: 'revenue',
-        type: 'number',
-        role: 'measure',
-        nullable: false,
-        label: '收入',
-        unit: '元',
-      },
-      yoy: {
-        queryField: 'yoy',
-        type: 'number',
-        role: 'measure',
-        nullable: false,
-        label: '同比',
-        unit: '%',
-        defaultFormat: 'percent-1',
-      },
-    };
-    const kpiRecord = makeQueryRecord(
-      [
-        { region: '华东', revenue: 500, yoy: 0.12 },
-        { region: '华北', revenue: 300, yoy: -0.05 },
+function buildRichReportFixtures(): {
+  kpiRecord: ReturnType<typeof makeQueryRecord>;
+  trendRecord: ReturnType<typeof makeQueryRecord>;
+} {
+  const kpiFields = {
+    region: {
+      queryField: 'region',
+      type: 'string',
+      role: 'dimension',
+      nullable: false,
+      label: '区域',
+    },
+    revenue: {
+      queryField: 'revenue',
+      type: 'number',
+      role: 'measure',
+      nullable: false,
+      label: '收入',
+      unit: '元',
+    },
+    yoy: {
+      queryField: 'yoy',
+      type: 'number',
+      role: 'measure',
+      nullable: false,
+      label: '同比',
+      unit: '%',
+      defaultFormat: 'percent-1',
+    },
+  };
+  const kpiRecord = makeQueryRecord(
+    [
+      { region: '华东', revenue: 500, yoy: 0.12 },
+      { region: '华北', revenue: 300, yoy: -0.05 },
+    ],
+    {
+      fields: kpiFields,
+      relations: [
+        {
+          evidenceRef: 'rel-1',
+          primaryField: 'revenue',
+          changeField: 'yoy',
+          match: { field: 'region', equals: '华东' },
+        },
       ],
-      {
-        fields: kpiFields,
-        relations: [
-          {
-            evidenceRef: 'rel-1',
-            primaryField: 'revenue',
-            changeField: 'yoy',
-            match: { field: 'region', equals: '华东' },
-          },
-        ],
-      },
-    );
-    const trendRecord = makeQueryRecord(
-      [
-        { dt: '2026-01', visits: 100 },
-        { dt: '2026-02', visits: 140 },
-      ],
-      {
-        fields: {
-          dt: {
-            queryField: 'dt',
-            type: 'date',
-            role: 'dimension',
-            nullable: false,
-            label: '月份',
-          },
-          visits: {
-            queryField: 'visits',
-            type: 'number',
-            role: 'measure',
-            nullable: false,
-            label: '访问量',
-          },
+    },
+  );
+  const trendRecord = makeQueryRecord(
+    [
+      { dt: '2026-01', visits: 100 },
+      { dt: '2026-02', visits: 140 },
+    ],
+    {
+      fields: {
+        dt: {
+          queryField: 'dt',
+          type: 'date',
+          role: 'dimension',
+          nullable: false,
+          label: '月份',
+        },
+        visits: {
+          queryField: 'visits',
+          type: 'number',
+          role: 'measure',
+          nullable: false,
+          label: '访问量',
         },
       },
-    );
+    },
+  );
+  return { kpiRecord, trendRecord };
+}
 
-    const res = runMultislotOperation('page.compose.v2', {
-      pageId: 'rich-report',
-      request: {
-        title: '多组件经营周报',
-        layout: 'report',
-        sources: { kpi: 'r-kpi', trend: 'r-trend' },
-        sections: [
+function buildRichReportRequest(): Record<string, unknown> {
+  return {
+    title: '多组件经营周报',
+    layout: 'report',
+    sources: { kpi: 'r-kpi', trend: 'r-trend' },
+    sections: [
+      {
+        id: 'sec-1',
+        pattern: 'overview-with-trend',
+        blocks: [
           {
-            id: 'sec-1',
-            pattern: 'overview-with-trend',
-            blocks: [
-              {
-                id: 'east-kpi',
-                type: 'data',
-                component: 'metricCard',
-                source: 'kpi',
-                fields: ['revenue', 'yoy'],
-                match: { field: 'region', equals: '华东' },
-                title: '华东收入',
-                purpose: 'primary-value',
-                presentation: {
-                  kind: 'metric-summary',
-                  metrics: [
-                    {
-                      field: 'revenue',
-                      label: '华东收入',
-                      changes: [{ field: 'yoy', label: '同比', evidenceRef: 'rel-1' }],
-                    },
-                  ],
+            id: 'east-kpi',
+            type: 'data',
+            component: 'metricCard',
+            source: 'kpi',
+            fields: ['revenue', 'yoy'],
+            match: { field: 'region', equals: '华东' },
+            title: '华东收入',
+            purpose: 'primary-value',
+            presentation: {
+              kind: 'metric-summary',
+              metrics: [
+                {
+                  field: 'revenue',
+                  label: '华东收入',
+                  changes: [{ field: 'yoy', label: '同比', evidenceRef: 'rel-1' }],
                 },
-              },
-              {
-                id: 'visit-line',
-                type: 'data',
-                component: 'lineChart',
-                source: 'trend',
-                fields: ['dt', 'visits'],
-                title: '访问趋势',
-                purpose: 'trend',
-              },
-              {
-                id: 'share-pie',
-                type: 'data',
-                component: 'pieChart',
-                source: 'kpi',
-                fields: ['region', 'revenue'],
-                title: '区域收入占比',
-                purpose: 'distribution',
-                width: 'half',
-              },
-              {
-                id: 'rank-card',
-                type: 'data',
-                component: 'rankingCard',
-                source: 'kpi',
-                fields: ['region', 'revenue'],
-                title: '区域排行',
-                purpose: 'ranking',
-                width: 'half',
-              },
-              {
-                id: 'summary-note',
-                type: 'text',
-                title: '结论',
-                body: '华东保持领先。',
-              },
-            ],
+              ],
+            },
+          },
+          {
+            id: 'visit-line',
+            type: 'data',
+            component: 'lineChart',
+            source: 'trend',
+            fields: ['dt', 'visits'],
+            title: '访问趋势',
+            purpose: 'trend',
+          },
+          {
+            id: 'share-pie',
+            type: 'data',
+            component: 'pieChart',
+            source: 'kpi',
+            fields: ['region', 'revenue'],
+            title: '区域收入占比',
+            purpose: 'distribution',
+            width: 'half',
+          },
+          {
+            id: 'rank-card',
+            type: 'data',
+            component: 'rankingCard',
+            source: 'kpi',
+            fields: ['region', 'revenue'],
+            title: '区域排行',
+            purpose: 'ranking',
+            width: 'half',
+          },
+          {
+            id: 'summary-note',
+            type: 'text',
+            title: '结论',
+            body: '华东保持领先。',
           },
         ],
       },
+    ],
+  };
+}
+
+function buildRichEditOperations(relatedSales: Record<string, unknown>): Record<string, unknown>[] {
+  return [
+    {
+      id: 'op-text',
+      type: 'add_text',
+      componentId: 'added-text',
+      sectionId: 'main',
+      body: '补充说明',
+      variant: 'insight',
+    },
+    {
+      id: 'op-field-text',
+      type: 'add_field_text',
+      componentId: 'added-ft',
+      sectionId: 'main',
+      dataSourceId: 'narrative',
+      fieldId: 'summary',
+    },
+    {
+      id: 'op-map',
+      type: 'add_map_chart',
+      componentId: 'china-map',
+      sectionId: 'main',
+      dataSourceId: 'sales',
+      nameField: 'region',
+      valueField: 'amount',
+      map: 'china',
+    },
+    {
+      id: 'op-comp',
+      type: 'add_composite_card',
+      componentId: 'comp-card',
+      sectionId: 'main',
+      children: [{ componentId: 'inner-kpi', componentType: 'metricCard', dataSourceId: 'total' }],
+    },
+    {
+      id: 'op-tabs',
+      type: 'add_tab_container',
+      componentId: 'tabs-1',
+      sectionId: 'main',
+      tabs: [
+        {
+          id: 'tab-sales',
+          label: '销售明细',
+          children: [{ componentId: 'tab-table', componentType: 'table', dataSourceId: 'sales' }],
+        },
+      ],
+    },
+    {
+      id: 'op-ai',
+      type: 'add_ai_summary',
+      componentId: 'ai-1',
+      sectionId: 'main',
+      generation: 'runtime_sse',
+      promptTemplate: '请总结经营表现',
+      relatedData: relatedSales,
+    },
+    {
+      id: 'op-link',
+      type: 'set_table_link',
+      componentId: 'table',
+      fieldId: 'region',
+      navigate: {
+        href: '/detail',
+        query: { region: { source: 'row', field: 'region' } },
+      },
+    },
+    {
+      id: 'op-type',
+      type: 'change_component_type',
+      componentId: 'chart',
+      componentType: 'lineChart',
+    },
+  ];
+}
+
+function buildTolerantComposeInput(): Record<string, unknown> {
+  const record = makeQueryRecord([{ region: '华东', amount: 10 }]);
+  record.source.source.query.body.dsl_list[0].filter = {
+    time: { period: 'month', start: '2026-01', end: '2026-01' },
+  };
+  return {
+    pageId: 'tolerant-compose',
+    request: {
+      title: '容错与日期筛选',
+      layout: 'invalid-layout',
+      sources: { 'main-src': 'ref-1' },
+      sections: [
+        {
+          id: 'sec',
+          title: null,
+          container: 'bad-container',
+          blocks: [
+            {
+              id: 'fallback-comp',
+              type: 'data',
+              component: 'unknownChartType',
+              source: 'main-src',
+              fields: ['region', 'amount'],
+              title: '回退表格',
+              width: 'bad-width',
+              presentation: null,
+            },
+          ],
+        },
+      ],
+      dateFilters: [
+        {
+          id: 'df-op',
+          type: 'add_date_filter',
+          filterId: 'period-filter',
+          headerId: 'page-header',
+          declaration: {
+            type: 'timeRange',
+            precision: 'month',
+            label: '月份',
+            default: { from: '2026-01', to: '2026-01' },
+          },
+          bindings: [{ dataSourceId: 'main-src', target: 'time' }],
+        },
+      ],
+    },
+    resultRecords: { 'main-src': record },
+  };
+}
+
+function buildPartialEditOperations(): Record<string, unknown>[] {
+  return [
+    {
+      id: 'add-dim',
+      type: 'add_dimension_filter',
+      filterId: 'region-filter',
+      dimension: 'region',
+      label: '区域',
+      bindings: [{ dataSourceId: 'main-src', queryField: 'region' }],
+    },
+    {
+      id: 'bad-op',
+      type: 'set_title',
+      componentId: 'missing-comp',
+      title: '不存在',
+    },
+    {
+      id: 'skipped-op',
+      type: 'set_title',
+      componentId: 'fallback-comp',
+      title: '跳过',
+      dependsOn: ['bad-op'],
+    },
+    {
+      id: 'add-sec',
+      type: 'add_section',
+      sectionId: 'notes',
+      title: '备注分区',
+      blocks: [{ id: 'sec-note', type: 'text', body: '新增分区文本', purpose: 'explanation' }],
+    },
+  ];
+}
+
+describe('component families, presentations, filters, and controlled edits', (): void => {
+  it('composes metricCard (metric-summary + match), barChart, lineChart, pieChart, rankingCard, table, and text', (): void => {
+    const { kpiRecord, trendRecord } = buildRichReportFixtures();
+    const res = runMultislotOperation('page.compose.v2', {
+      pageId: 'rich-report',
+      request: buildRichReportRequest(),
       resultRecords: { kpi: kpiRecord, trend: trendRecord },
     });
     expect(res.status).toBe('ok');
@@ -848,85 +1018,7 @@ describe('component families, presentations, filters, and controlled edits', ():
       baseline,
       resultRecords: {},
       summaryEnabled: true,
-      request: {
-        operations: [
-          {
-            id: 'op-text',
-            type: 'add_text',
-            componentId: 'added-text',
-            sectionId: 'main',
-            body: '补充说明',
-            variant: 'insight',
-          },
-          {
-            id: 'op-field-text',
-            type: 'add_field_text',
-            componentId: 'added-ft',
-            sectionId: 'main',
-            dataSourceId: 'narrative',
-            fieldId: 'summary',
-          },
-          {
-            id: 'op-map',
-            type: 'add_map_chart',
-            componentId: 'china-map',
-            sectionId: 'main',
-            dataSourceId: 'sales',
-            nameField: 'region',
-            valueField: 'amount',
-            map: 'china',
-          },
-          {
-            id: 'op-comp',
-            type: 'add_composite_card',
-            componentId: 'comp-card',
-            sectionId: 'main',
-            children: [
-              { componentId: 'inner-kpi', componentType: 'metricCard', dataSourceId: 'total' },
-            ],
-          },
-          {
-            id: 'op-tabs',
-            type: 'add_tab_container',
-            componentId: 'tabs-1',
-            sectionId: 'main',
-            tabs: [
-              {
-                id: 'tab-sales',
-                label: '销售明细',
-                children: [
-                  { componentId: 'tab-table', componentType: 'table', dataSourceId: 'sales' },
-                ],
-              },
-            ],
-          },
-          {
-            id: 'op-ai',
-            type: 'add_ai_summary',
-            componentId: 'ai-1',
-            sectionId: 'main',
-            generation: 'runtime_sse',
-            promptTemplate: '请总结经营表现',
-            relatedData: relatedSales,
-          },
-          {
-            id: 'op-link',
-            type: 'set_table_link',
-            componentId: 'table',
-            fieldId: 'region',
-            navigate: {
-              href: '/detail',
-              query: { region: { source: 'row', field: 'region' } },
-            },
-          },
-          {
-            id: 'op-type',
-            type: 'change_component_type',
-            componentId: 'chart',
-            componentType: 'lineChart',
-          },
-        ],
-      },
+      request: { operations: buildRichEditOperations(relatedSales) },
     });
     expect(richEdit.status).toBe('ok');
     const doc = richEdit.data.document as SampleDocument;
@@ -1023,53 +1115,7 @@ describe('component families, presentations, filters, and controlled edits', ():
   });
 
   it('handles date/dimension filters, section ops, partial rollback, input tolerance, and evaluation checks', (): void => {
-    const record = makeQueryRecord([{ region: '华东', amount: 10 }]);
-    record.source.source.query.body.dsl_list[0].filter = {
-      time: { period: 'month', start: '2026-01', end: '2026-01' },
-    };
-    const tolerantCompose = runMultislotOperation('page.compose.v2', {
-      pageId: 'tolerant-compose',
-      request: {
-        title: '容错与日期筛选',
-        layout: 'invalid-layout',
-        sources: { 'main-src': 'ref-1' },
-        sections: [
-          {
-            id: 'sec',
-            title: null,
-            container: 'bad-container',
-            blocks: [
-              {
-                id: 'fallback-comp',
-                type: 'data',
-                component: 'unknownChartType',
-                source: 'main-src',
-                fields: ['region', 'amount'],
-                title: '回退表格',
-                width: 'bad-width',
-                presentation: null,
-              },
-            ],
-          },
-        ],
-        dateFilters: [
-          {
-            id: 'df-op',
-            type: 'add_date_filter',
-            filterId: 'period-filter',
-            headerId: 'page-header',
-            declaration: {
-              type: 'timeRange',
-              precision: 'month',
-              label: '月份',
-              default: { from: '2026-01', to: '2026-01' },
-            },
-            bindings: [{ dataSourceId: 'main-src', target: 'time' }],
-          },
-        ],
-      },
-      resultRecords: { 'main-src': record },
-    });
+    const tolerantCompose = runMultislotOperation('page.compose.v2', buildTolerantComposeInput());
     expect(tolerantCompose.status).toBe('ok');
     const adjustments = (tolerantCompose.data.adjustments as RecordMap[]).map((a): unknown => a.code);
     expect(adjustments).toContain('COMPONENT_FALLBACK_TABLE');
@@ -1080,40 +1126,7 @@ describe('component families, presentations, filters, and controlled edits', ():
     const partialEdit = runMultislotOperation('page.edit.v2', {
       baseline: baseDoc,
       resultRecords: {},
-      request: {
-        operations: [
-          {
-            id: 'add-dim',
-            type: 'add_dimension_filter',
-            filterId: 'region-filter',
-            dimension: 'region',
-            label: '区域',
-            bindings: [{ dataSourceId: 'main-src', queryField: 'region' }],
-          },
-          {
-            id: 'bad-op',
-            type: 'set_title',
-            componentId: 'missing-comp',
-            title: '不存在',
-          },
-          {
-            id: 'skipped-op',
-            type: 'set_title',
-            componentId: 'fallback-comp',
-            title: '跳过',
-            dependsOn: ['bad-op'],
-          },
-          {
-            id: 'add-sec',
-            type: 'add_section',
-            sectionId: 'notes',
-            title: '备注分区',
-            blocks: [
-              { id: 'sec-note', type: 'text', body: '新增分区文本', purpose: 'explanation' },
-            ],
-          },
-        ],
-      },
+      request: { operations: buildPartialEditOperations() },
     });
     expect(partialEdit.status).toBe('partial');
     const statuses = (partialEdit.data.operations as QueryOperation[]).map((o): unknown => o.status);

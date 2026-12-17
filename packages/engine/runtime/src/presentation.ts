@@ -97,10 +97,10 @@ export interface Presentation {
 
 /** Pure presentation projection. Original Page and source graph remain immutable. */
 export function compilePresentation(page: Page): {
-  evaluate(
+  evaluate: (
     input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
     periodModes?: ConditionContext['periodModes'],
-  ): Presentation;
+  ) => Presentation;
 } {
   return {
     evaluate(input, periodModes): Presentation {

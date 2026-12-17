@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { ChartHost, NumberOptions } from '../echart-helper';
 import { test, expect } from '@playwright/test';
-// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
 const fixture: { id: string } = JSON.parse(
   readFileSync(
@@ -10,6 +9,7 @@ const fixture: { id: string } = JSON.parse(
   ),
 );
 
+// @test-governance-allow-assertion-change: Wave T3 replaced regex lookup with Symbol.for (no tests removed).
 test('number-0 rounds table values, field defaults, metrics and chart labels', async ({ page }): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', (error): number => errors.push(error.message));

@@ -43,8 +43,8 @@ import { automaticQueryPageSize } from './table-pagination';
 import type { CoreSourceProgramConfig, ProgramState, SourceRead } from './types';
 
 function requiresFreshTime(
-  filter: NonNullable<Page['filters']>[number] | undefined,
   reuse: boolean,
+  filter?: NonNullable<Page['filters']>[number],
 ): boolean {
   return (
     !!reuse &&
@@ -54,7 +54,7 @@ function requiresFreshTime(
   );
 }
 
-function dynamicPeriodDefault(filter: NonNullable<Page['filters']>[number] | undefined): boolean {
+function dynamicPeriodDefault(filter?: NonNullable<Page['filters']>[number]): boolean {
   if (filter != null && finalizationName(filter)) {
     return true;
   }
@@ -148,7 +148,7 @@ function hasDefaultConditions(
   );
   return [...filters].every((filterId): boolean => {
     const filter = state.page.filters?.find((item): boolean => item.id === filterId);
-    if (requiresFreshTime(filter, reuse) || dynamicPeriodDefault(filter)) {
+    if (requiresFreshTime(reuse, filter) || dynamicPeriodDefault(filter)) {
       return false;
     }
     return (
@@ -161,7 +161,7 @@ function hasDefaultConditions(
 function resolveSourceReadScope(
   state: ProgramState,
   freshness: SourceRead['freshness'],
-  inputs: DisplayInputsSnapshot | undefined,
+  inputs?: DisplayInputsSnapshot,
 ): string {
   const activeLocale = state.config.getLocale?.() ?? state.config.diagnostics?.locale;
   const localePrefix = activeLocale ? `locale:${activeLocale}:` : '';
@@ -183,8 +183,8 @@ function resolveSourceReadScope(
 
 export function initializeProgramState(config: CoreSourceProgramConfig): ProgramState {
   const candidateSession = config.candidateSession;
-  const native = candidateSession.native;
-  const effectivePage = native.page;
+  const nativeSession = candidateSession.native;
+  const effectivePage = nativeSession.page;
   const effectiveConfig: CoreSourceProgramConfig = { ...config, gateway: candidateSession.gateway };
   const compiled = compileSources(effectivePage);
   for (const id of compiled.automatic) {
@@ -233,7 +233,7 @@ export function initializeProgramState(config: CoreSourceProgramConfig): Program
     page: effectivePage,
     config: effectiveConfig,
     candidateSession,
-    native,
+    native: nativeSession,
     compiled,
     runner,
     union,

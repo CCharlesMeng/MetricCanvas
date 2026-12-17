@@ -201,7 +201,7 @@ export function knowledgeSelection(
               typeof ref === 'string' && !selected.some((n): boolean => n.pointer === ref),
           ),
       ),
-    ].map((pointer): { pointer: string; module: string | undefined } => ({
+    ].map((pointer): { pointer: string; module?: string } => ({
       pointer,
       module: model.nodes.find((n): boolean => n.pointer === pointer)?.module,
     })),

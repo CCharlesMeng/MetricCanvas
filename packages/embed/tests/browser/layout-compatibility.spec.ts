@@ -16,17 +16,17 @@ for (const mode of ['classic', 'esm'] as const) {
     test(`${mode} 新旧 ${layout} 文档渲染等价且非法文档失败关闭`, async ({ page }): Promise<void> => {
       await page.goto('/examples/inline.html');
       await page.evaluate(
-        async ({ mode, layout }): Promise<void> => {
+        async ({ runtimeMode, pageLayout }): Promise<void> => {
           window.runtime.destroy();
           const url = '/dist/metriccanvas-runtime.es.js';
           const mount: typeof MetricCanvas.mount =
-            mode === 'classic' ? MetricCanvas.mount : (await import(url)).mount;
+            runtimeMode === 'classic' ? MetricCanvas.mount : (await import(url)).mount;
           delete window.pageDocument.layout;
           window.runtime = mount('#dashboard', {
-            document: { ...window.pageDocument, schemaVersion: '6.5', layoutForm: layout },
+            document: { ...window.pageDocument, schemaVersion: '6.5', layoutForm: pageLayout },
           });
         },
-        { mode, layout },
+        { runtimeMode: mode, pageLayout: layout },
       );
       const surface = page.locator('[data-page-layout-form]');
       await expect(surface).toHaveAttribute('data-page-layout-form', layout);
@@ -44,9 +44,9 @@ for (const mode of ['classic', 'esm'] as const) {
         }),
       );
       await page.evaluate(
-        (layout): void =>
+        (pageLayout): void =>
           window.runtime.update({
-            document: { ...window.pageDocument, schemaVersion: '6.5', layout },
+            document: { ...window.pageDocument, schemaVersion: '6.5', layout: pageLayout },
           }),
         layout,
       );
@@ -66,11 +66,16 @@ for (const mode of ['classic', 'esm'] as const) {
       expect(after).toEqual(before);
       for (const layoutForm of ['report', 'dashboard']) {
         await page.evaluate(
-          ({ layout, layoutForm }): void =>
+          ({ pageLayout, conflictLayoutForm }): void =>
             window.runtime.update({
-              document: { ...window.pageDocument, schemaVersion: '6.5', layout, layoutForm },
+              document: {
+                ...window.pageDocument,
+                schemaVersion: '6.5',
+                layout: pageLayout,
+                layoutForm: conflictLayoutForm,
+              },
             }),
-          { layout, layoutForm },
+          { pageLayout: layout, conflictLayoutForm: layoutForm },
         );
         // 校验错误列表位于默认折叠的技术诊断详情内，断言前先展开。
         const diagnostics = page.locator('details.diagnostic-details');

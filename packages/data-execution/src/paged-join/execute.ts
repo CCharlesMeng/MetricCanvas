@@ -42,7 +42,7 @@ export async function executePagedJoin(
   const run = (id: string, query = memberQuery(plan, id)): Promise<DataSnapshot> =>
     runMemberQuery(plan, id, query, { runner, scope, signal, maxRows });
   if (!plan.selection) {
-    return executeCompleteJoin(plan, run, signal, complete);
+    return executeCompleteJoin(plan, run, complete, signal);
   }
   return executeSelectedJoin(plan, run, signal, progress);
 }
@@ -153,8 +153,8 @@ async function runMemberQuery(
 async function executeCompleteJoin(
   plan: PagedJoinPlan,
   run: (id: string, query?: EffectiveQuery) => Promise<DataSnapshot>,
-  signal: AbortSignal | undefined,
   complete: boolean,
+  signal?: AbortSignal,
 ): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> {
   const domainId = plan.source.source.domainMember;
   const domain = memberRows(plan, domainId, await run(domainId));

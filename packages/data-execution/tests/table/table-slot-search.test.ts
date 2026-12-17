@@ -147,14 +147,14 @@ function gateway(mode = 'ready'): {
             | undefined;
           const conditions = object
             ? (filter?.fields ?? []).map(
-                (f): { field: string; values: string[]; operator: string | undefined } => ({
+                (f): { field: string; values: string[]; operator?: string } => ({
                   field: f.field_name,
                   values: f.value_list,
                   operator: f.operator,
                 }),
               )
             : (filter?.dims ?? []).map(
-                (f): { field: string; values: string[]; operator: string | undefined } => ({
+                (f): { field: string; values: string[]; operator?: string } => ({
                   field: f.dim_name,
                   values: f.dim_value_list,
                   operator: f.operator,

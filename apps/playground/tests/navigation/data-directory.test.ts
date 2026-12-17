@@ -144,11 +144,11 @@ describe('按功能与实际布局形态查找数据能力', (): void => {
 
   it('功能链接封装运行参数，跨目录精确指向功能；功能搜索不混入其他布局或临时页', (): void => {
     const feature = requireFixture(
-      report.find((feature): boolean => feature.id === 'cross-page'),
+      report.find((item): boolean => item.id === 'cross-page'),
       '跨页面数据功能',
     );
     const example = requireFixture(
-      feature.entries.find((example): boolean => example.entry.id === 'report-filters-and-queries'),
+      feature.entries.find((item): boolean => item.entry.id === 'report-filters-and-queries'),
       '报告联动示例',
     );
     const search = 'project-id=P%26中文%2F001&month=2026-09';
@@ -161,15 +161,15 @@ describe('按功能与实际布局形态查找数据能力', (): void => {
         (link): boolean => link.title === '跨页传值',
       )?.href,
     ).toContain('feature=cross-page');
-    expect(featureSearch(dashboard, '补列').map((feature): string => feature.id)).toEqual([
+    expect(featureSearch(dashboard, '补列').map((item): string => item.id)).toEqual([
       'keyed-join',
     ]);
-    expect(featureSearch(report, 'PDF').map((feature): string => feature.id)).toContain('pdf');
+    expect(featureSearch(report, 'PDF').map((item): string => item.id)).toContain('pdf');
     expect(featureSearch(dashboard, 'PDF')).toEqual([]);
     expect(
       [...dashboard, ...report]
-        .flatMap((feature): FeatureExample[] => feature.entries)
-        .some((example): boolean | undefined => example.entry.filePath?.startsWith('temporary/')),
+        .flatMap((item): FeatureExample[] => item.entries)
+        .some((item): boolean | undefined => item.entry.filePath?.startsWith('temporary/')),
     ).toBe(false);
   });
 });

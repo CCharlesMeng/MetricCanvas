@@ -30,10 +30,14 @@ interface RouteResult {
   requestBody?: unknown;
 }
 
+function writeStdoutLine(message: string): void {
+  process.stdout.write(`${message}\n`);
+}
+
 export function createDqeSimServer(
   options: DqeSimServerOptions = {},
 ): ReturnType<typeof createServer> {
-  const logger = options.logger === false ? undefined : (options.logger ?? console.log);
+  const logger = options.logger === false ? undefined : (options.logger ?? writeStdoutLine);
   const now = options.now ?? Date.now;
   let requestSequence = 0;
   const createRequestId = options.createRequestId ?? ((): string => `dqe-sim-${++requestSequence}`);
@@ -315,6 +319,6 @@ if (process.argv[1]?.endsWith('server.ts')) {
   const port = Number(process.env.DQE_SIM_PORT ?? DEFAULT_DQE_SIM_PORT);
   const host = process.env.DQE_SIM_HOST ?? DEFAULT_DQE_SIM_HOST;
   createDqeSimServer().listen(port, host, (): void => {
-    console.log(`DQE Sim 已启动:http://${host}:${port}${DQE_EXECUTE_PATH}(Ctrl+C 停止)`);
+    writeStdoutLine(`DQE Sim 已启动:http://${host}:${port}${DQE_EXECUTE_PATH}(Ctrl+C 停止)`);
   });
 }

@@ -1,8 +1,15 @@
 import { componentCatalog } from '@metriccanvas/page';
 import { componentCatalogEntry, type ComponentCatalogEntry } from '../../page-bridge';
 
-type CandidateEntry = { entry: ComponentCatalogEntry; candidate: ComponentCandidate };
-type RankedCandidate = CandidateEntry & { catalogOrder: number; score: number };
+interface CandidateEntry {
+  entry: ComponentCatalogEntry;
+  candidate: ComponentCandidate;
+}
+
+interface RankedCandidate extends CandidateEntry {
+  catalogOrder: number;
+  score: number;
+}
 
 /**
  * 人工组件选择（创作期）：以组件能力目录 `componentCatalog` 为唯一硬闸来源，
@@ -140,7 +147,7 @@ export function recommendComponents(
 function evaluateCandidate(
   entry: ComponentCatalogEntry,
   shape: ResultShape,
-  pinned: ComponentCatalogEntry['type'] | undefined,
+  pinned?: ComponentCatalogEntry['type'],
 ): ComponentCandidate {
   const reasons = hardGateReasons(entry, shape);
   if (!constructibleTypes.has(entry.type)) {
@@ -161,7 +168,7 @@ function countRangeReason(
   dataShape: string,
   kindLabel: string,
   actual: number,
-  bounds: { min: number; max?: number } | undefined,
+  bounds?: { min: number; max?: number },
 ): string | null {
   if (bounds === undefined) {
     return null;
@@ -183,8 +190,8 @@ function countRangeReason(
 
 function rowCountReason(
   dataShape: string,
-  rowCount: number | undefined,
-  maxRows: number | undefined,
+  rowCount?: number,
+  maxRows?: number,
 ): string | null {
   if (maxRows === undefined) {
     return null;
@@ -251,7 +258,7 @@ function candidateScore(
   entry: ComponentCatalogEntry,
   candidate: ComponentCandidate,
   shape: ResultShape,
-  intent: AnalysisIntent | undefined,
+  intent?: AnalysisIntent,
 ): number {
   let score = 0;
   if (candidate.pinned) {

@@ -86,7 +86,7 @@ export function findSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
 }
 
 /** Exact registered file association is a scope, never evidence of passage relevance. */
-function exampleModules(model: QueryKnowledge, id: string | undefined): Set<string> | undefined {
+function exampleModules(model: QueryKnowledge, id?: string): Set<string> | undefined {
   if (id === undefined) {
     return undefined;
   }
@@ -135,8 +135,15 @@ function passageText(model: QueryKnowledge, passage: KnowledgePassage): string {
   return text.slice(passage.start, passage.end);
 }
 
+function hasDisallowedSemanticShowOption(options: KnowledgeQuery): boolean {
+  if (options.owner || options.at) {
+    return true;
+  }
+  return Boolean(options.branch) || options.example !== undefined;
+}
+
 export function showSemantic(model: QueryKnowledge, options: KnowledgeQuery): QueryResult {
-  if (options.owner || options.at || options.branch || options.example !== undefined) {
+  if (hasDisallowedSemanticShowOption(options)) {
     throw new TypeError('Semantic show accepts id, select, limit and cursor');
   }
   const selected = semanticSelection(model, options.id ?? '');

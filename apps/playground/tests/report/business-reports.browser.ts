@@ -1,11 +1,11 @@
 import type { DqeReceipt } from '../fixture-values';
 import { expect, test, type Page } from '@playwright/test';
 
-type ReportQuery = {
+interface ReportQuery {
   filter: { time: { start: string; end: string } };
   output_dims: string[];
   output_metrics: string[];
-};
+}
 
 const compactMonth = (value: string): string => value.replace(/-/g, '');
 

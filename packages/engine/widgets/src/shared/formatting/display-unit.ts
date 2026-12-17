@@ -7,7 +7,7 @@ import {
 import { currentWidgetLocale } from '../contexts/locale-context';
 import { finiteNumber } from './value-format';
 
-export function hasRatioSuffix(text: string | undefined, unit?: string): boolean {
+export function hasRatioSuffix(text?: string, unit?: string): boolean {
   if (unit === 'P' || unit === 'p') {
     return text?.endsWith('P') === true || text?.endsWith('p') === true;
   }
@@ -17,7 +17,7 @@ export function hasRatioSuffix(text: string | undefined, unit?: string): boolean
 /** Only declared presentation is joined; never infer or rescale a business unit. */
 export function appendDisplayUnit(
   text: string,
-  value: FieldValue | undefined,
+  value?: FieldValue,
   unit?: string,
   format?: ValueFormat,
   locale?: string,
@@ -30,11 +30,11 @@ export function appendDisplayUnit(
   if (text.endsWith(displayUnit) || hasRatioSuffix(text, displayUnit)) {
     return text;
   }
-  const suffix = presetUnit(format, text);
+  const suffix = presetUnit(text, format);
   const number = suffix && displayUnit.startsWith(suffix) ? text.slice(0, -suffix.length) : text;
   return `${number} ${displayUnit}`;
 }
-function presetUnit(format: ValueFormat | undefined, text: string): string | undefined {
+function presetUnit(text: string, format?: ValueFormat): string | undefined {
   if (typeof format !== 'string' || !/^(?:compact-|percent-|points-|cny-|usd-)/.test(format)) {
     return undefined;
   }

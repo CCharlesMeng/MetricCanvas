@@ -72,9 +72,7 @@ test('fully excluded inclusion gives an empty chart without a request', async ({
 }): Promise<void> => {
   const requests = await captureRequests(page);
   await page.goto(
-    '/pages/filters-controls-exclusions-and-visibility?include-office=' +
-      encodeURIComponent('北京') +
-      '#incex-results',
+    `/pages/filters-controls-exclusions-and-visibility?include-office=${encodeURIComponent('北京')}#incex-results`,
   );
   await expect(table(page)).toContainText('暂无数据');
   await expect(group(page, 'include')).toBeVisible();

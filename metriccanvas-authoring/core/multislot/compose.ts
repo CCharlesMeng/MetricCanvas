@@ -197,6 +197,25 @@ function validBlock(schema: object, value: unknown): value is Block {
   return isSchemaValid(schema, value);
 }
 
+function dropIncompleteInitialIfNeeded(
+  block: Block,
+  component: Component,
+  sources: Sources,
+  record?: ResultRecord | null,
+): void {
+  if (block.type !== 'data' || record == null) {
+    return;
+  }
+  const needsComplete = component.type === 'pieChart' || block.match !== undefined;
+  if (!needsComplete || !incompleteInitial(sources[block.source], record)) {
+    return;
+  }
+  const raw = sources[block.source].source;
+  if (raw.type === 'query') {
+    delete raw.initial;
+  }
+}
+
 function composeBlock(
   document: DraftPage,
   target: Section,
@@ -225,17 +244,7 @@ function composeBlock(
   });
   trialComponent(document, target, component, context);
   target.components.push(component);
-  if (
-    block.type === 'data' &&
-    (component.type === 'pieChart' || block.match !== undefined) &&
-    record != null &&
-    incompleteInitial(sources[block.source], record)
-  ) {
-    const raw = sources[block.source].source;
-    if (raw.type === 'query') {
-      delete raw.initial;
-    }
-  }
+  dropIncompleteInitialIfNeeded(block, component, sources, record);
   const adjustments = [
     ...blockAdjustments,
     ...(isTableBlock(block)

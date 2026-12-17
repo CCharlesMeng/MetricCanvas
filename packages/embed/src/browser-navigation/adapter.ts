@@ -1,7 +1,25 @@
 import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
 import type { RuntimeNavigation, RuntimeReplaceSearchContext } from '@metriccanvas/engine/ui';
 
-const HASH_ROUTE_PATTERN = /^(#!?\/[^?#]*)(?:\?([^#]*))?(#.*)?$/;
+const HASH_ROUTE_PATTERN = /^(?<path>#!?\/[^?#]*)(?:\?(?<query>[^#]*))?(?<fragment>#.*)?$/;
+
+interface ParsedHashRoute {
+  path: string;
+  query: string;
+  fragment: string;
+}
+
+function parseHashRoute(hash: string): ParsedHashRoute | null {
+  const match = HASH_ROUTE_PATTERN.exec(hash);
+  if (!match?.groups) {
+    return null;
+  }
+  return {
+    path: match.groups.path ?? '',
+    query: match.groups.query ?? '',
+    fragment: match.groups.fragment ?? '',
+  };
+}
 
 export interface BrowserSearchURLOptions {
   managedKeys?: readonly string[];
@@ -41,15 +59,15 @@ export function sameBrowserURL(leftHref: string, rightHref: string): boolean {
   if (!sameSearchParams(left.search, right.search)) {
     return false;
   }
-  const leftRoute = HASH_ROUTE_PATTERN.exec(left.hash);
-  const rightRoute = HASH_ROUTE_PATTERN.exec(right.hash);
+  const leftRoute = parseHashRoute(left.hash);
+  const rightRoute = parseHashRoute(right.hash);
   if (!leftRoute || !rightRoute) {
     return left.hash === right.hash;
   }
   return (
-    leftRoute[1] === rightRoute[1] &&
-    (leftRoute[3] ?? '') === (rightRoute[3] ?? '') &&
-    sameSearchParams(leftRoute[2] ?? '', rightRoute[2] ?? '')
+    leftRoute.path === rightRoute.path &&
+    leftRoute.fragment === rightRoute.fragment &&
+    sameSearchParams(leftRoute.query, rightRoute.query)
   );
 }
 
@@ -73,7 +91,7 @@ export function browserSearchURL(
   options?: BrowserSearchURLOptions,
 ): URL {
   const url = new URL(href);
-  const route = HASH_ROUTE_PATTERN.exec(url.hash);
+  const route = parseHashRoute(url.hash);
   const managed = options?.managedKeys === undefined ? undefined : new Set(options.managedKeys);
   const incoming = new URLSearchParams(search);
   // The session contains a historical copy of host parameters. Only page-owned keys can be written.
@@ -92,7 +110,7 @@ export function browserSearchURL(
     return url;
   }
   const outerKeys = new Set(url.searchParams.keys());
-  const routeParams = new URLSearchParams(route[2]);
+  const routeParams = new URLSearchParams(route.query);
   const routeKeys = new Set(routeParams.keys());
   const outer = new URLSearchParams();
   const inner = new URLSearchParams();
@@ -106,14 +124,14 @@ export function browserSearchURL(
   }
   url.search = outer.toString();
   const query = inner.toString();
-  url.hash = route[1] + (query ? `?${query}` : '') + (route[3] ?? '');
+  url.hash = `${route.path}${query ? `?${query}` : ''}${route.fragment}`;
   return url;
 }
 
 /** Embed supplies browser behavior only for the optional address-writing seam. */
 export function browserNavigation(
-  navigation: RuntimeNavigation | undefined,
   browser: Window,
+  navigation?: RuntimeNavigation,
 ): RuntimeNavigation {
   return {
     ...navigation,

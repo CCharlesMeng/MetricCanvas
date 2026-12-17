@@ -193,7 +193,7 @@ function queryPagePlan(plan: PagedJoinPlan): PagedJoinPlan {
   );
   const sort: Array<{ queryField?: string }> =
     view.sort.length > 0
-      ? view.sort.map((rule): { queryField: string | undefined } => {
+      ? view.sort.map((rule): { queryField?: string } => {
           const field = definition.fields[plan.source.source.projection[rule.field].field];
           return { queryField: hasQueryFieldMapping(field) ? field.queryField : undefined };
         })

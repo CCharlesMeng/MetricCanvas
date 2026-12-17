@@ -25,16 +25,16 @@ declare global {
 async function mountPage(page: Page, status: number, mode = 'esm'): Promise<void> {
   await page.goto('/examples/inline.html');
   await page.evaluate(
-    async ({ document, status, mode }): Promise<void> => {
+    async ({ pageDocument, statusCode, runtimeMode }): Promise<void> => {
       window.runtime.destroy();
       const url = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') =
-        mode === 'global' ? await MetricCanvas.ready : await import(url);
+        runtimeMode === 'global' ? await MetricCanvas.ready : await import(url);
       window.authApi = api;
       const state = {
         requests: 0,
         handled: 0,
-        status,
+        status: statusCode,
         events: [] as RuntimeEvent[],
         throwHandler: false,
         throwEvent: false,
@@ -69,7 +69,7 @@ async function mountPage(page: Page, status: number, mode = 'esm'): Promise<void
         },
       });
       window.authInput = {
-        document,
+        document: pageDocument,
         dataGateway: window.authGateway,
         onEvent: (event): void => {
           state.events.push(event);
@@ -82,11 +82,12 @@ async function mountPage(page: Page, status: number, mode = 'esm'): Promise<void
           if (state.throwHandler) {
             return Promise.reject(Error('application failed'));
           }
+          return undefined;
         },
       };
       window.runtime = api.mount('#dashboard', window.authInput);
     },
-    { document, status, mode },
+    { pageDocument: document, statusCode: status, runtimeMode: mode },
   );
 }
 

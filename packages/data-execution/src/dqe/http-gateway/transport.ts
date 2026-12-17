@@ -326,7 +326,7 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     requestId = response.headers.get('x-request-id') ?? undefined;
     if (!response.ok) {
       for (const call of calls) {
-        reportQueryHttpError(call.signal, response.status);
+        reportQueryHttpError(response.status, call.signal);
       }
       throw httpStatusError(response.status);
     }
@@ -496,7 +496,7 @@ export async function fetchDimensionValuesOnce(
       locale,
     );
     if (!response.ok) {
-      reportQueryHttpError(signal, response.status);
+      reportQueryHttpError(response.status, signal);
       throw httpStatusError(response.status);
     }
     const [result] = envelopeResults(await response.json(), 1);

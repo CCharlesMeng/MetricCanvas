@@ -177,15 +177,13 @@ describe('metric DQE ordering at the transport boundary', (): void => {
       total_count: number;
     } {
       const order = item.order;
-      if (
-        !Array.isArray(item.output_dims) ||
-        typeof item.output_dims[0] !== 'string' ||
-        !order ||
-        typeof order !== 'object' ||
-        Array.isArray(order) ||
-        typeof order.offset !== 'number' ||
-        typeof order.limit !== 'number'
-      ) {
+      if (!Array.isArray(item.output_dims) || typeof item.output_dims[0] !== 'string') {
+        throw new Error('Expected dimensions and query pagination');
+      }
+      if (!order || typeof order !== 'object' || Array.isArray(order)) {
+        throw new Error('Expected dimensions and query pagination');
+      }
+      if (typeof order.offset !== 'number' || typeof order.limit !== 'number') {
         throw new Error('Expected dimensions and query pagination');
       }
       const member = item.output_dims[0].startsWith('contract_') ? 'contract' : 'commercial';

@@ -1,6 +1,6 @@
 /** JSON 字典的键只来自输入自身，即使它们与 Object.prototype 的成员同名。 */
 export function ownEntry<T>(
-  entries: Readonly<Record<string, T>> | undefined,
+  entries: Partial<Record<'value', Readonly<Record<string, T>>>>['value'],
   key: string,
 ): T | undefined {
   return entries && Object.hasOwn(entries, key) ? entries[key] : undefined;

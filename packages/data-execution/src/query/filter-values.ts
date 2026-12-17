@@ -311,9 +311,7 @@ function checkedNumberInitial(
   return numberRangeInitial(decl.default);
 }
 
-function numberRangeInitial(
-  value: NumberRangeValue | undefined,
-): NumberRangeFilterValue | undefined {
+function numberRangeInitial(value?: NumberRangeValue): NumberRangeFilterValue | undefined {
   if (!value || (value.from === undefined && value.to === undefined)) {
     return undefined;
   }

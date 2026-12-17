@@ -35,8 +35,8 @@ import type { ProgramState, SourceRead } from '../types';
 
 export interface FrozenCaptureContext {
   now: Date;
-  displayInputs: DisplayInputsSnapshot | undefined;
-  filterRevision: number | undefined;
+  displayInputs?: DisplayInputsSnapshot;
+  filterRevision?: number;
 }
 
 function freezeCaptureContext(state: ProgramState): FrozenCaptureContext {
@@ -88,6 +88,7 @@ function initialIntersection(
   if (!intersectQueryFilters(query)) {
     return { status: 'empty', totalCount: 0 };
   }
+  return undefined;
 }
 
 function resolveCandidateInitialSnapshot(
@@ -135,7 +136,7 @@ function initialSourceSnapshot(
       trusted,
     });
     const diagnostics = { ...state.config.diagnostics, pageId: state.page.id, dataSourceIds: [id] };
-    reportInitialSnapshotWarnings(source, initial, diagnostics);
+    reportInitialSnapshotWarnings(source, diagnostics, initial);
     return initial
       ? checkOrdinaryRange(source, initial, undefined, diagnostics)
       : { status: 'loading' };

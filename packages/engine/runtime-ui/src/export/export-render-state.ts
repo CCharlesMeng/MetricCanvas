@@ -190,7 +190,7 @@ export function exportComponentMap(
 function exportSlotSnapshot(
   component: Component,
   slot: string,
-  snapshot: DataSnapshot | undefined,
+  snapshot?: DataSnapshot,
 ): DataSnapshot | undefined {
   if (!snapshot) {
     return undefined;

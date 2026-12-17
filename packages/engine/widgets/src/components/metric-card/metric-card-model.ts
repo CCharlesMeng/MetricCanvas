@@ -26,31 +26,31 @@ import {
 } from '../../shared/formatting/value-format';
 
 export interface MetricValueDisplay {
-  raw: FieldValue | undefined;
+  raw?: FieldValue;
   pending: boolean;
-  colorStyle: string | undefined;
+  colorStyle?: string;
   text: string;
-  unit: string | undefined;
+  unit?: string;
 }
 
 export interface MetricChangeDisplay {
-  raw: FieldValue | undefined;
+  raw?: FieldValue;
   label: string;
   pending: boolean;
   text: string;
-  unit: string | undefined;
+  unit?: string;
   color: ReturnType<typeof changeValueColor>;
-  colorStyle: string | undefined;
+  colorStyle?: string;
   direction: 'positive' | 'negative' | 'neutral';
   showTrendArrow: boolean;
 }
 
 export interface MetricProgressDisplay {
   loading: boolean;
-  value: number | undefined;
-  missingText: string | undefined;
-  format: ValueFormat | undefined;
-  ringPercent: number | undefined;
+  value?: number;
+  missingText?: string;
+  format?: ValueFormat;
+  ringPercent?: number;
   label: string;
 }
 
@@ -116,10 +116,10 @@ export function resolveMetricValueDisplay(
 }
 
 function resolveChangeDirection(
-  value: FieldValue | undefined,
   change: MetricCardChange,
-  format: ValueFormat | undefined,
   color: ReturnType<typeof changeValueColor>,
+  value?: FieldValue,
+  format?: ValueFormat,
 ): 'positive' | 'negative' | 'neutral' {
   if (change.colorRule != null || isSignedNumberFormat(format)) {
     return valuePolarity(value, format);
@@ -137,19 +137,17 @@ export function resolveMetricChangeDisplay(
   change: MetricCardChange,
   data: MetricDataSlots,
   loading: boolean,
-  showTrendArrows: boolean | undefined,
+  showTrendArrows?: boolean,
 ): MetricChangeDisplay {
   const pending = isFieldLoading(change.field, data, loading);
   const value = pending ? undefined : fieldValue(change.field, data);
   const field = resolveField(change.field, data);
   const text = formatChangeValue(value, field, change.tone === 'positive', change.unit);
   const color = changeValueColor(value, change, field.format);
-  const direction = resolveChangeDirection(value, change, field.format, color);
+  const direction = resolveChangeDirection(change, color, value, field.format);
+  const canShowTrend = !pending && Boolean(showTrendArrows);
   const showTrendArrow =
-    !pending &&
-    Boolean(showTrendArrows) &&
-    direction !== 'neutral' &&
-    !isPercentFormat(field.format);
+    canShowTrend && direction !== 'neutral' && !isPercentFormat(field.format);
   const unit = hasDisplayValue(value) ? fieldUnitText(change.unit, field.format, text) : undefined;
   return {
     raw: value,

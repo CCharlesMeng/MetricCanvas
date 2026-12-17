@@ -97,6 +97,126 @@ it('allows main-only sort while deferring a sort bound to a waiting supplementar
   ).toBeUndefined();
 });
 
+interface ProgressiveTableColumns {
+  readyLinkCol: TableColumn;
+  pendingParamLinkCol: TableColumn;
+  selectionCol: TableColumn;
+  detailCol: TableColumn;
+}
+
+function buildProgressiveTableColumns(): ProgressiveTableColumns {
+  return {
+    readyLinkCol: {
+      field: 'project-name',
+      title: '项目名称',
+      link: true,
+      navigate: {
+        href: '/pages/project-detail',
+        query: { 'project-id': { source: 'row', field: 'project-id' } },
+      },
+    },
+    pendingParamLinkCol: {
+      field: 'project-name',
+      title: '依赖未返回字段的链接',
+      link: true,
+      navigate: {
+        href: '/pages/status-detail',
+        query: {
+          'project-id': { source: 'row', field: 'project-id' },
+          'project-status': { source: 'row', field: 'project-status' },
+        },
+      },
+    },
+    selectionCol: {
+      field: 'project-id',
+      title: '编号',
+      selection: { writes: { project: { field: 'project-id' } } },
+    },
+    detailCol: {
+      field: 'project-name',
+      title: '详情弹窗',
+      link: true,
+      openDetail: { surface: 'modal', fields: [{ label: '状态', field: 'project-status' }] },
+    },
+  };
+}
+
+function buildProgressiveTablePage(): Page {
+  return {
+    id: 'test-page',
+    dataSources: {
+      projects: {
+        fields: {
+          'project-id': { type: 'string', role: 'dimension' },
+          'project-name': { type: 'string', role: 'dimension' },
+          'project-status': { type: 'string', role: 'dimension' },
+        },
+        source: { type: 'inline', rows: [] },
+      },
+    },
+    sections: [],
+  } as unknown as Page;
+}
+
+interface ProgressiveBindingsOptions {
+  component: TableComponent;
+  snapshots: Map<string, DataSnapshot>;
+  lifecycle: SurfaceLifecycleSnapshot;
+  progress?: {
+    snapshot: Extract<DataSnapshot, { status: 'ready' }>;
+    pendingFields: readonly string[];
+  };
+  navigateTarget: import('vitest').Mock;
+  targetHref: (target: { href: string }, row: Row) => string;
+}
+
+function buildProgressiveBindings({
+  component,
+  snapshots,
+  lifecycle,
+  progress,
+  navigateTarget,
+  targetHref,
+}: ProgressiveBindingsOptions): SurfaceTableBindings {
+  return new SurfaceTableBindings({
+    rowScopeInstanceId: 'inst-1',
+    getLifecycleState: (): SurfaceLifecycleSnapshot => lifecycle,
+    getExportState: (): SurfaceExportSnapshot => ({ tableExportStates: {} }) as SurfaceExportSnapshot,
+    getDisplaySnapshot: (): undefined => undefined,
+    getPresentation: (): null => null,
+    getStream: (): never =>
+      ({
+        getScreenProgress: (id: string): typeof progress => (id === 'projects' ? progress : undefined),
+        getQueryPageSize: (): number => 10,
+      }) as never,
+    getActiveGateway: (): { fetchData: import('vitest').Mock } => ({ fetchData: vi.fn() }),
+    getTableController: (): never =>
+      ({
+        render: (): {
+          pageIndex: number;
+          sort: never[];
+          headerFilters: Record<string, never>;
+        } => ({ pageIndex: 0, sort: [], headerFilters: {} }),
+        columnEligible: (): boolean => true,
+      }) as never,
+    writeManyFilters: vi.fn(),
+    componentSnapshots: (): Map<string, DataSnapshot> =>
+      new Map(
+        Object.entries(component.data).map(([slot, sourceId]): [string, DataSnapshot] => [
+          slot,
+          snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot),
+        ]),
+      ),
+    componentCapability: (): never => ({ actions: true }) as never,
+    actionAllowed: (): true => true,
+    componentHref: (): undefined => undefined,
+    componentOpenDetail: (): undefined => undefined,
+    urlSync: { navigateTarget, targetHref } as never,
+    detailModal: { openDetailFor: vi.fn() } as never,
+    exportController: {} as never,
+  });
+}
+
 describe('progressive table hyperlink navigation', (): void => {
   interface TableHarness {
     bindings: SurfaceTableBindings;
@@ -116,38 +236,8 @@ describe('progressive table hyperlink navigation', (): void => {
       pendingFields: readonly string[];
     };
   }): TableHarness {
-    const readyLinkCol: TableColumn = {
-      field: 'project-name',
-      title: '项目名称',
-      link: true,
-      navigate: {
-        href: '/pages/project-detail',
-        query: { 'project-id': { source: 'row', field: 'project-id' } },
-      },
-    };
-    const pendingParamLinkCol: TableColumn = {
-      field: 'project-name',
-      title: '依赖未返回字段的链接',
-      link: true,
-      navigate: {
-        href: '/pages/status-detail',
-        query: {
-          'project-id': { source: 'row', field: 'project-id' },
-          'project-status': { source: 'row', field: 'project-status' },
-        },
-      },
-    };
-    const selectionCol: TableColumn = {
-      field: 'project-id',
-      title: '编号',
-      selection: { writes: { project: { field: 'project-id' } } },
-    };
-    const detailCol: TableColumn = {
-      field: 'project-name',
-      title: '详情弹窗',
-      link: true,
-      openDetail: { surface: 'modal', fields: [{ label: '状态', field: 'project-status' }] },
-    };
+    const columns = buildProgressiveTableColumns();
+    const { readyLinkCol, pendingParamLinkCol, selectionCol, detailCol } = columns;
     const component = {
       id: 'projects-table',
       type: 'table',
@@ -170,20 +260,7 @@ describe('progressive table hyperlink navigation', (): void => {
     if (options.extraSnapshot) {
       snapshots.set('extra-slot', options.extraSnapshot);
     }
-    const page = {
-      id: 'test-page',
-      dataSources: {
-        projects: {
-          fields: {
-            'project-id': { type: 'string', role: 'dimension' },
-            'project-name': { type: 'string', role: 'dimension' },
-            'project-status': { type: 'string', role: 'dimension' },
-          },
-          source: { type: 'inline', rows: [] },
-        },
-      },
-      sections: [],
-    } as unknown as Page;
+    const page = buildProgressiveTablePage();
     const lifecycle = {
       pageState: { phase: 'ready', page, capabilities: { components: {} } },
       initializing: false,
@@ -194,38 +271,13 @@ describe('progressive table hyperlink navigation', (): void => {
       tableRevision: 0,
       tablePageSizes: {},
     } as unknown as SurfaceLifecycleSnapshot;
-    const bindings = new SurfaceTableBindings({
-      rowScopeInstanceId: 'inst-1',
-      getLifecycleState: (): SurfaceLifecycleSnapshot => lifecycle,
-      getExportState: (): SurfaceExportSnapshot => ({ tableExportStates: {} }) as SurfaceExportSnapshot,
-      getDisplaySnapshot: (): undefined => undefined,
-      getPresentation: (): null => null,
-      getStream: (): never =>
-        ({
-          getScreenProgress: (id: string): typeof options.progress => (id === 'projects' ? options.progress : undefined),
-          getQueryPageSize: (): number => 10,
-        }) as never,
-      getActiveGateway: (): { fetchData: import('vitest').Mock } => ({ fetchData: vi.fn() }),
-      getTableController: (): never =>
-        ({
-          render: (): { pageIndex: number; sort: never[]; headerFilters: {} } => ({ pageIndex: 0, sort: [], headerFilters: {} }),
-          columnEligible: (): boolean => true,
-        }) as never,
-      writeManyFilters: vi.fn(),
-      componentSnapshots: (): Map<string, DataSnapshot> =>
-        new Map(
-          Object.entries(component.data).map(([slot, sourceId]): [string, DataSnapshot] => [
-            slot,
-            snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot),
-          ]),
-        ),
-      componentCapability: (): never => ({ actions: true }) as never,
-      actionAllowed: (): true => true,
-      componentHref: (): undefined => undefined,
-      componentOpenDetail: (): undefined => undefined,
-      urlSync: { navigateTarget, targetHref } as never,
-      detailModal: { openDetailFor: vi.fn() } as never,
-      exportController: {} as never,
+    const bindings = buildProgressiveBindings({
+      component,
+      snapshots,
+      lifecycle,
+      progress: options.progress,
+      navigateTarget,
+      targetHref,
     });
     return {
       bindings,

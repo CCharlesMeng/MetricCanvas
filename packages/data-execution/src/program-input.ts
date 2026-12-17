@@ -1,21 +1,23 @@
 import type { PageDocument } from '@metriccanvas/page';
 import type { DqeGatewayConfig } from './dqe';
 
+function isStringRecord(value: unknown): value is Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every((entry: unknown): boolean => typeof entry === 'string');
+}
+
 /** Deployment-only transport configuration; metadata never controls these values. */
 export function gatewayConfig(
   env: Readonly<Record<string, string | undefined>>,
 ): DqeGatewayConfig {
   const endpoint = env.METRICCANVAS_DQE_ENDPOINT;
   const raw: unknown = JSON.parse(env.METRICCANVAS_DQE_HEADERS ?? '{}');
-  if (
-    !raw ||
-    typeof raw !== 'object' ||
-    Array.isArray(raw) ||
-    Object.values(raw).some((value: unknown): boolean => typeof value !== 'string')
-  ) {
+  if (!isStringRecord(raw)) {
     throw new Error('Invalid headers configuration');
   }
-  const headers: Record<string, string> = Object.fromEntries(Object.entries(raw));
+  const headers: Record<string, string> = { ...raw };
   const configured = env.METRICCANVAS_DQE_TIMEOUT_MS;
   const timeoutMs = configured === undefined ? undefined : Number(configured);
   if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {

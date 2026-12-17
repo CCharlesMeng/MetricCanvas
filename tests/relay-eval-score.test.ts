@@ -26,6 +26,115 @@ import {
 } from '../tools/authoring-governance/relay-eval/score';
 import { canUpdateBaseline } from '../tools/scripts/run-edd-eval.mjs';
 
+function buildSampleEfficiencyEvents(): Parameters<typeof computeEfficiencyMetrics>[0] {
+  return [
+    {
+      timestamp: '2026-12-03T00:00:00Z',
+      op: 'content.read',
+      durationMs: 20,
+      inputBytes: 30,
+      outputBytes: 1200,
+      status: 'ok',
+      exitCode: 0,
+      topic: 'specs',
+      key: 'filters-and-params',
+    },
+    {
+      timestamp: '2026-12-03T00:00:01Z',
+      op: 'dataSource.build',
+      durationMs: 15,
+      inputBytes: 200,
+      outputBytes: 400,
+      status: 'ok',
+      exitCode: 0,
+    },
+    {
+      timestamp: '2026-12-03T00:00:02Z',
+      op: 'page.validate',
+      durationMs: 30,
+      inputBytes: 2000,
+      outputBytes: 150,
+      status: 'ok',
+      exitCode: 0,
+      errorCount: 0,
+      warningCount: 0,
+    },
+  ];
+}
+
+function buildStrongLinkedPageDoc(): Record<string, unknown> {
+  return {
+    filters: [
+      {
+        id: 'region',
+        type: 'dimension',
+        dimension: 'region',
+        emptyLabel: '全部区域',
+        searchable: true,
+        selection: { mode: 'multiple' },
+        candidates: { dataSource: 'region-options', valueField: 'region', labelField: 'region' },
+      },
+      {
+        id: 'period',
+        type: 'timeRange',
+        display: 'period',
+        precision: 'month',
+        default: { mode: 'month' },
+      },
+      {
+        id: 'cloud-service',
+        type: 'dimension',
+        dimension: 'cloud_service',
+        emptyLabel: '全部云服务',
+        searchable: true,
+        selection: { mode: 'multiple' },
+        candidates: { dataSource: 'service-options', valueField: 'svc', labelField: 'svc' },
+      },
+    ],
+    dataSources: {
+      'region-options': { source: { type: 'query', query: { kind: 'dqe' } } },
+      'service-options': { source: { type: 'query', query: { kind: 'dqe' } } },
+      'kpi-overview': {
+        source: {
+          type: 'query',
+          query: {
+            kind: 'dqe',
+            filterBindings: {
+              region: { queryField: '区域' },
+              period: { target: 'time' },
+              'cloud-service': { queryField: '云服务类型' },
+            },
+          },
+        },
+      },
+    },
+    sections: [
+      {
+        id: 'header',
+        container: 'plain',
+        components: [
+          {
+            id: 'hdr',
+            type: 'iocHeader',
+            props: { filterIds: ['period', 'region', 'cloud-service'] },
+          },
+        ],
+      },
+      {
+        id: 'body',
+        components: [
+          { id: 'm1', type: 'metricCard' },
+          { id: 'm2', type: 'metricCard' },
+          { id: 'm3', type: 'metricCard' },
+          { id: 'c1', type: 'lineChart' },
+          { id: 'c2', type: 'barChart' },
+          { id: 't1', type: 'table' },
+        ],
+      },
+    ],
+  };
+}
+
 describe('relay-eval cases & scorer', (): void => {
   it('validates case-02 and bench-06 seed pages cleanly with zero errors and zero warnings', (): void => {
     const editCase = RELAY_EVAL_CASES.find((c): boolean => c.id === 'case-02-iterative-patch-filters');
@@ -52,120 +161,14 @@ describe('relay-eval cases & scorer', (): void => {
 
   it('scores a valid linked dynamic-candidate page higher than an unlinked static page', (): void => {
     const case01 = selectEvalCases(['case-01-ioc-overview-filters'])[0];
-    const eff = computeEfficiencyMetrics(
-      [
-        {
-          timestamp: '2026-12-03T00:00:00Z',
-          op: 'content.read',
-          durationMs: 20,
-          inputBytes: 30,
-          outputBytes: 1200,
-          status: 'ok',
-          exitCode: 0,
-          topic: 'specs',
-          key: 'filters-and-params',
-        },
-        {
-          timestamp: '2026-12-03T00:00:01Z',
-          op: 'dataSource.build',
-          durationMs: 15,
-          inputBytes: 200,
-          outputBytes: 400,
-          status: 'ok',
-          exitCode: 0,
-        },
-        {
-          timestamp: '2026-12-03T00:00:02Z',
-          op: 'page.validate',
-          durationMs: 30,
-          inputBytes: 2000,
-          outputBytes: 150,
-          status: 'ok',
-          exitCode: 0,
-          errorCount: 0,
-          warningCount: 0,
-        },
-      ],
-      18.4,
-    );
+    const eff = computeEfficiencyMetrics(buildSampleEfficiencyEvents(), 18.4);
     expect(eff.firstPassValidate).toBe(true);
     expect(eff.usedDataSourceBuild).toBe(true);
-
-    const strongDoc = {
-      filters: [
-        {
-          id: 'region',
-          type: 'dimension',
-          dimension: 'region',
-          emptyLabel: '全部区域',
-          searchable: true,
-          selection: { mode: 'multiple' },
-          candidates: { dataSource: 'region-options', valueField: 'region', labelField: 'region' },
-        },
-        {
-          id: 'period',
-          type: 'timeRange',
-          display: 'period',
-          precision: 'month',
-          default: { mode: 'month' },
-        },
-        {
-          id: 'cloud-service',
-          type: 'dimension',
-          dimension: 'cloud_service',
-          emptyLabel: '全部云服务',
-          searchable: true,
-          selection: { mode: 'multiple' },
-          candidates: { dataSource: 'service-options', valueField: 'svc', labelField: 'svc' },
-        },
-      ],
-      dataSources: {
-        'region-options': { source: { type: 'query', query: { kind: 'dqe' } } },
-        'service-options': { source: { type: 'query', query: { kind: 'dqe' } } },
-        'kpi-overview': {
-          source: {
-            type: 'query',
-            query: {
-              kind: 'dqe',
-              filterBindings: {
-                region: { queryField: '区域' },
-                period: { target: 'time' },
-                'cloud-service': { queryField: '云服务类型' },
-              },
-            },
-          },
-        },
-      },
-      sections: [
-        {
-          id: 'header',
-          container: 'plain',
-          components: [
-            {
-              id: 'hdr',
-              type: 'iocHeader',
-              props: { filterIds: ['period', 'region', 'cloud-service'] },
-            },
-          ],
-        },
-        {
-          id: 'body',
-          components: [
-            { id: 'm1', type: 'metricCard' },
-            { id: 'm2', type: 'metricCard' },
-            { id: 'm3', type: 'metricCard' },
-            { id: 'c1', type: 'lineChart' },
-            { id: 'c2', type: 'barChart' },
-            { id: 't1', type: 'table' },
-          ],
-        },
-      ],
-    };
 
     const strongResult = scoreCaseOutput({
       caseDef: case01,
       packLabel: '1.0.4',
-      pageDoc: strongDoc,
+      pageDoc: buildStrongLinkedPageDoc(),
       validation: {
         valid: true,
         errorCount: 0,
@@ -283,14 +286,15 @@ describe('relay-eval cases & scorer', (): void => {
   });
 });
 
-type OpportunityFixture = {
+interface OpportunityFixture {
+  [key: string]: unknown;
   sections: { 0: { components: { 0: { props: { filterIds: string[] } } } } };
   filters: Array<{ id: string }>;
   dataSources: Record<
     string,
     { source: { initial?: { rows: object[] }; query: { filterBindings: Record<string, object> } } }
   >;
-};
+}
 
 describe('Dashboard EDD evidence and repeat accounting', (): void => {
   const caseDef = IOC_REAL_BENCHMARK[3];
@@ -625,14 +629,14 @@ describe('offline feedback and first observable deviation', (): void => {
       const batch = record([event]);
       const files: Record<string, string> = {};
       function save(name: string, value: unknown): void {
-        const text = JSON.stringify(value) + '\n';
+        const text = `${JSON.stringify(value)}\n`;
         writeFileSync(join(input, name), text);
         files[name] = sha256(text);
       }
       for (const kind of ['tasks', 'runs', 'turns', 'checks'] as const) {
         const text = batch[kind].map((row): string => JSON.stringify(row)).join('\n');
-        writeFileSync(join(input, kind + '.jsonl'), text);
-        files[kind + '.jsonl'] = sha256(text);
+        writeFileSync(join(input, `${kind}.jsonl`), text);
+        files[`${kind}.jsonl`] = sha256(text);
       }
       const manifest = {
         format: 'dashboard-feedback/1',
@@ -735,11 +739,11 @@ describe('frozen Dashboard outputs', (): void => {
       releaseId: 'control',
       repeats: 3,
     };
-    type ReplayAttempt = {
+    interface ReplayAttempt {
       trial: number;
       raw: typeof raw;
       runtime: { status: 'pass'; evidence: string };
-    };
+    }
 
     const attempts = [1, 2, 3].map((trial): ReplayAttempt => ({
       trial,
@@ -754,7 +758,7 @@ describe('frozen Dashboard outputs', (): void => {
       ...input,
       attempts: attempts.map((item): ReplayAttempt & { raw: { conversationId: string } } => ({
         ...item,
-        raw: { ...raw, conversationId: 's' + item.trial },
+        raw: { ...raw, conversationId: `s${item.trial}` },
       })),
     };
     const [full] = replay(complete, 'frozen');
@@ -787,12 +791,12 @@ describe('standalone Dashboard feedback adapter', (): void => {
       rmSync(dir, { recursive: true, force: true });
     }
   }
-  type AdapterCheck = {
+  interface AdapterCheck {
     [key: string]: string | number | string[] | undefined;
     expected: string;
     actual: string;
-  };
-  type AdapterFiles = {
+  }
+  interface AdapterFiles {
     index: Array<{
       folder: string;
       unresolvedCriteria: number;
@@ -825,16 +829,16 @@ describe('standalone Dashboard feedback adapter', (): void => {
         };
       }>;
     };
-  };
+  }
   type AdapterFile<K extends string> = K extends keyof AdapterFiles
     ? AdapterFiles[K]
     : { items: Array<{ issue: string; asset: string }> };
 
   function read<K extends string>(dir: string, file: K): AdapterFile<K> {
-    return JSON.parse(readFileSync(join(dir, file + '.json'), 'utf8'));
+    return JSON.parse(readFileSync(join(dir, `${file}.json`), 'utf8'));
   }
   function save(dir: string, file: string, data: unknown): void {
-    writeFileSync(join(dir, file + '.json'), JSON.stringify(data));
+    writeFileSync(join(dir, `${file}.json`), JSON.stringify(data));
   }
   it('routes a mixed batch per finding and keeps gateway errors out of both queues', (): void => {
     withCase((_, out): void => {
@@ -867,22 +871,22 @@ describe('standalone Dashboard feedback adapter', (): void => {
     ['runtime-replay', 'actual', 'mc', 'engine'],
     ['content-read', 'actual', 'mc', 'mc-content'],
     ['dependency-check', 'actual', 'external', 'dependency'],
-  ])('validates the independent comparison for %s', (probe, comparison, queue, asset): void => {
+  ])('validates the independent comparison for %s', (probeKind, comparison, queue, asset): void => {
     withCase((input, out): void => {
       const review = read(input, 'review');
       const item = review.checks[0];
       const trace = read(input, 'trace');
-      if (probe === 'content-read') {
+      if (probeKind === 'content-read') {
         trace.observations[0].name = 'mc_read_knowledge';
       }
-      if (probe === 'dependency-check') {
+      if (probeKind === 'dependency-check') {
         trace.observations[0].name = 'unified_dsl_execute';
       }
       save(input, 'trace', trace);
       rmSync(join(input, 'review.json'));
-      expect(invoke(input, out + '-first').status).toBe(0);
-      const template = read(out + '-first', 'review.template');
-      template.checks = [{ ...item, probe, control: item[comparison] }];
+      expect(invoke(input, `${out}-first`).status).toBe(0);
+      const template = read(`${out}-first`, 'review.template');
+      template.checks = [{ ...item, probe: probeKind, control: item[comparison] }];
       save(input, 'review', template);
       expect(invoke(input, out).status).toBe(0);
       expect(read(out, queue).items[0].asset).toBe(asset);

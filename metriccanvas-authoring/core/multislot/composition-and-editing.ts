@@ -168,7 +168,7 @@ function compatibleSource(
 function applyResultOperation(
   document: DraftPage,
   op: ResultEdit,
-  record: ResultRecord | null | undefined,
+  record?: ResultRecord | null,
 ): { candidate: DraftPage; issues: JsonRecord[]; adjustments: unknown[] } {
   if (!record) {
     throw new StructureError('RESULT_EVIDENCE_MISSING', '/resultRef');
@@ -257,28 +257,35 @@ function dispatchEditOperation(
 type PendingOperation = JsonRecord & { id: string };
 
 function hasOperationId(op: unknown): op is PendingOperation {
-  return isPlainObject(op) && typeof op.id === 'string' && op.id.length > 0 && op.id.length <= 128;
+  if (!isPlainObject(op) || typeof op.id !== 'string') {
+    return false;
+  }
+  return op.id.length > 0 && op.id.length <= 128;
+}
+
+function invalidEditBatch(): { invalid: CandidateResult } {
+  return {
+    invalid: {
+      status: 'invalid_request',
+      document: null,
+      operations: [],
+      issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
+    },
+  };
 }
 
 function parseBatch(
   request: unknown,
 ): { operations: PendingOperation[] } | { invalid: CandidateResult } {
+  if (!isPlainObject(request) || Object.keys(request).length !== 1 || !('operations' in request)) {
+    return invalidEditBatch();
+  }
   if (
-    !isPlainObject(request) ||
-    Object.keys(request).length !== 1 ||
-    !('operations' in request) ||
     !isList(request.operations) ||
     request.operations.length < 1 ||
     request.operations.length > 50
   ) {
-    return {
-      invalid: {
-        status: 'invalid_request',
-        document: null,
-        operations: [],
-        issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
-      },
-    };
+    return invalidEditBatch();
   }
   if (
     !request.operations.every(hasOperationId) ||
@@ -431,7 +438,7 @@ function untrackedScopeChanged(
 function finishEdit(
   value: CandidateResult,
   baseline: DraftPage,
-  scopeAnnotations: JsonRecord | undefined,
+  scopeAnnotations?: JsonRecord,
   evaluation?: unknown,
 ): CandidateResult {
   if (value.document === null) {

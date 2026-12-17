@@ -81,7 +81,7 @@ export class KnowledgePartCache {
   }
 
   private async write(file: string, content: string): Promise<void> {
-    const temporary = file + `.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`;
+    const temporary = `${file}.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`;
     try {
       await mkdir(this.directory, { recursive: true });
       await writeFile(temporary, content);

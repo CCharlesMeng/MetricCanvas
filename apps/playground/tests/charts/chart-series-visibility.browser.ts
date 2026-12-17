@@ -4,17 +4,17 @@ import { expect, test, type Locator } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { closeSelection, openSelection } from '../selection-actions';
 
-type SeriesState = {
+interface SeriesState {
   series: Array<{
     name: string;
     type: string;
     data: unknown[];
-    itemStyle: object | undefined;
-    lineStyle: object | undefined;
+    itemStyle?: object;
+    lineStyle?: object;
   }>;
   legend: unknown[];
   axes: Array<{ show: boolean; name: string }>;
-};
+}
 
 const fixture: { id: string } = JSON.parse(
   readFileSync(
@@ -49,8 +49,8 @@ async function chartState(chart: Locator): Promise<SeriesState> {
           name: string;
           type: string;
           data: unknown[];
-          itemStyle: object | undefined;
-          lineStyle: object | undefined;
+          itemStyle?: object;
+          lineStyle?: object;
         } => ({
           name: item.name,
           type: item.type,

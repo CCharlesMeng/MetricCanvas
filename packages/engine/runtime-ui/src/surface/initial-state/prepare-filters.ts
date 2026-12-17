@@ -28,14 +28,14 @@ export interface PreparedSessionFilters {
   preparation: ReturnType<typeof createFinalizationPreparation>;
   localOptions: ReadonlyMap<string, readonly string[]>;
   initialFilters: FilterValues;
-  finalizationDates: ReadonlyMap<string, string> | undefined;
+  finalizationDates?: ReadonlyMap<string, string>;
   sharedSeededIds: Set<string>;
 }
 
 function publishFilterError(
   host: SessionBindingHost,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
   error: TypedError,
+  emit?: (event: RuntimeViewEvent) => void,
 ): void {
   host.publish({ pageState: { phase: 'invalid', errors: [error] } });
   emit?.({ type: 'invalid', errors: [error] });
@@ -51,8 +51,8 @@ function failTimeInitialization(
   }
   publishFilterError(
     host,
-    ctx.session.emit,
     classifyRuntimeError(cause, '/filters', '时间默认值或可信初始期间不符合声明精度和边界'),
+    ctx.session.emit,
   );
 }
 
@@ -120,8 +120,8 @@ export async function prepareSessionFilters(
   } catch (cause) {
     publishFilterError(
       host,
-      emit,
       classifyRuntimeError(cause, '/filters', '时间模式URL必须为合法完整mode/from/to'),
+      emit,
     );
     return undefined;
   }
@@ -134,7 +134,7 @@ export async function prepareSessionFilters(
     loaded.strictURLInputs === true,
   );
   if (localIssue) {
-    publishFilterError(host, emit, localIssue);
+    publishFilterError(host, localIssue, emit);
     return undefined;
   }
   const shared = resolveSharedInitialFilters(host, ctx, urlResult, localOptions);
@@ -184,12 +184,18 @@ export async function prepareSessionFilters(
     );
     host.publish({ pageState: { phase: 'ready', page: readyPage, capabilities } });
   }
-  return resolveInitialNavigation(host, ctx, officeRedirect, preparation, {
-    defaults: bootstrap ? new Map() : fromDeclarations,
-    urlResult,
-    localOptions,
-    sharedSeededIds: shared.seededIds,
-  });
+  return resolveInitialNavigation(
+    host,
+    ctx,
+    preparation,
+    {
+      defaults: bootstrap ? new Map() : fromDeclarations,
+      urlResult,
+      localOptions,
+      sharedSeededIds: shared.seededIds,
+    },
+    officeRedirect,
+  );
 }
 
 interface InitialNavigationSeed {
@@ -202,9 +208,9 @@ interface InitialNavigationSeed {
 async function resolveInitialNavigation(
   host: SessionBindingHost,
   ctx: SessionRunContext,
-  redirect: NavigationTarget | undefined,
   preparation: ReturnType<typeof createFinalizationPreparation>,
   seed: InitialNavigationSeed,
+  redirect?: NavigationTarget,
 ): Promise<PreparedSessionFilters | undefined> {
   try {
     const finalizationDates = await (redirect != null && preparation.unresolved.size

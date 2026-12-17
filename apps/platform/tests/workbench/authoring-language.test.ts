@@ -41,7 +41,7 @@ const flush = (): Promise<unknown> =>
   new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
-type LanguageFixture = {
+interface LanguageFixture {
   coordinator: ReturnType<typeof createAuthoringCoordinator>;
   language: ReturnType<typeof createAuthoringLanguage>;
   port: LanguagePort;
@@ -59,7 +59,7 @@ type LanguageFixture = {
   }>;
   resolve: (value: LanguageResult) => Promise<void>;
   identity: () => void;
-};
+}
 
 async function setup(empty = false, manualSave = false): Promise<LanguageFixture> {
   let identity = { actorId: 'alice', workspaceId: 'work' };

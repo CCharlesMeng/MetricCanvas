@@ -48,8 +48,8 @@ export interface CategoryColumnPresentation {
 
 interface ResolvedColumn {
   label: string;
-  unit: string | undefined;
-  colorRule: ColorRule | undefined;
+  unit?: string;
+  colorRule?: ColorRule;
   resolved: ResolvedField;
 }
 

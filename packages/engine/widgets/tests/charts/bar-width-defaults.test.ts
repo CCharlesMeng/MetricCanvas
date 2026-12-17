@@ -57,7 +57,7 @@ for (const width of [390, 1440]) {
   ] as const) {
     it(`${id}在${width}px画布中实际绘制16px柱宽`, (): void => {
       const component = requiredFixture(
-        charts.find((component): boolean => component.id === id),
+        charts.find((item): boolean => item.id === id),
         `chart ${id}`,
       );
       const chart = echarts.init(null, undefined, {
@@ -71,10 +71,13 @@ for (const width of [390, 1440]) {
         const paths = [
           ...chart
             .renderToSVGString()
-            .matchAll(/<path d="([^"]+)"[^>]*ecmeta_series_index="0"[^>]*ecmeta_data_index="\d+"/g),
+            .matchAll(
+              /<path d="(?<path>[^"]+)"[^>]*ecmeta_series_index="0"[^>]*ecmeta_data_index="\d+"/g,
+            ),
         ];
         expect(paths).toHaveLength(3);
-        for (const [, path] of paths) {
+        for (const match of paths) {
+          const path = match.groups?.path ?? '';
           const rectangle = requiredFixture(
             /l(?<width>-?[\d.]+) 0l0 (?<height>-?[\d.]+)/.exec(path)?.groups,
             'bar path',

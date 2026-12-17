@@ -1,21 +1,21 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { type DqeReceipt, requireFixture } from '../fixture-values';
 
-type ResultRows = {
+interface ResultRows {
   businessDomain: Row[];
   contractDomain: Row[];
   businessBasic: Row[];
   businessApproval: Row[];
   contractBasic: Row[];
-};
-type ResultFixture = {
+}
+interface ResultFixture {
   table: Locator;
   panel: Locator;
   requests: QueryItem[];
   count: number;
   heldBusiness: Array<() => Promise<void>>;
   releaseHeld: () => Promise<void>;
-};
+}
 
 type Value = string | number;
 type Row = Record<string, Value>;

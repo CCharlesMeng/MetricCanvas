@@ -34,15 +34,15 @@ const data: MainDataSlots = {
 };
 
 interface NumericAxis {
-  scale: { getTicks(): Array<{ value: number }> };
-  model: { get(path: string): unknown };
-  dataToCoord(value: number): number;
+  scale: { getTicks: () => Array<{ value: number }> };
+  model: { get: (path: string) => unknown };
+  dataToCoord: (value: number) => number;
 }
 
 // Tick coordinates are an internal ECharts diagnostic, rather than an option assertion.
 function numericAxes(chart: ECharts, dimension: string): NumericAxis[] {
   const inspected = chart as unknown as {
-    getModel(): { getComponent(type: string, index: number): { axis: NumericAxis } };
+    getModel: () => { getComponent: (type: string, index: number) => { axis: NumericAxis } };
   };
   return [0, 1].map((index): NumericAxis => inspected.getModel().getComponent(dimension, index).axis);
 }

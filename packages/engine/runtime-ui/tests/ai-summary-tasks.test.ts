@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as runtimeErrors from '../src/runtime-errors';
 import {
   aiSummaryTaskSession,
   createAiSummaryTaskSession,
@@ -239,7 +240,7 @@ describe('Report summary application tasks', (): void => {
 
   it('isolates a throwing subscriber during completion so sibling observers still receive ready and cached state stays ready', async (): Promise<void> => {
     vi.useFakeTimers();
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const errorSpy = vi.spyOn(runtimeErrors, 'warnRuntimeFallback').mockImplementation((): void => {});
     const gate = deferred();
     const generate = vi.fn((): Promise<string> => gate.promise);
     const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
@@ -281,7 +282,7 @@ describe('Report summary application tasks', (): void => {
 
   it('isolates an error thrown on initial watch delivery and honors unsubscribe, retry, and dispose', async (): Promise<void> => {
     vi.useFakeTimers();
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+    const errorSpy = vi.spyOn(runtimeErrors, 'warnRuntimeFallback').mockImplementation((): void => {});
     const generate = vi
       .fn()
       .mockResolvedValueOnce('   ')

@@ -63,8 +63,8 @@ export function monthFinalizationName(filter: FilterDeclaration): FinalizationNa
 }
 
 export function resolvedFinalizationDate(
-  name: FinalizationName | undefined,
-  dates: ReadonlyMap<string, string> | undefined,
+  name?: FinalizationName,
+  dates?: ReadonlyMap<string, string>,
   now = new Date(),
 ): string | undefined {
   if (!name || !dates) {
@@ -88,8 +88,8 @@ export function resolvedFinalizationDate(
 }
 
 export function finalizationMonthLimit(
-  name: FinalizationName | undefined,
-  dates: ReadonlyMap<string, string> | undefined,
+  name?: FinalizationName,
+  dates?: ReadonlyMap<string, string>,
   now = new Date(),
 ): string | undefined {
   const month = resolvedFinalizationDate(name, dates, now)?.slice(0, 7);
@@ -98,9 +98,9 @@ export function finalizationMonthLimit(
 }
 
 export function finalizationMonthIssue(
-  filter: FilterDeclaration | undefined,
-  selection: AppliedPeriodSelection | undefined,
-  dates: ReadonlyMap<string, string> | undefined,
+  filter?: FilterDeclaration,
+  selection?: AppliedPeriodSelection,
+  dates?: ReadonlyMap<string, string>,
   now?: Date,
 ): string | undefined {
   if (!filter || selection?.mode !== 'month') {
@@ -117,6 +117,7 @@ export function finalizationMonthIssue(
   if (limit && selection.value > limit) {
     return `月份不得晚于 ${limit}`;
   }
+  return undefined;
 }
 
 /** Calendar dates are never interpreted as UTC instants. */

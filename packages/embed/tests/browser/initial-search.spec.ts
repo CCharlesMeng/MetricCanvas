@@ -15,24 +15,24 @@ const document: typeof DocumentFixture = JSON.parse(
 async function open(page: Page, mode: string, url: string, initialSearch?: string): Promise<void> {
   await page.goto(`/examples/inline.html${url}`);
   await page.evaluate(
-    async ({ document, mode, initialSearch }): Promise<void> => {
+    async ({ pageDocument, runtimeMode, searchInput }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
       const api: typeof import('../../src') =
-        mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
-      window.pageDocument = document;
+        runtimeMode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
+      window.pageDocument = pageDocument;
       window.runtime = api.mount('#dashboard', {
-        document,
-        ...(initialSearch === undefined ? {} : { initialSearch }),
+        document: pageDocument,
+        ...(searchInput === undefined ? {} : { initialSearch: searchInput }),
       });
     },
-    { document, mode, initialSearch },
+    { pageDocument: document, runtimeMode: mode, searchInput: initialSearch },
   );
 }
 
 for (const mode of ['esm', 'classic']) {
   test(`${mode}: omitted initialSearch reads the browser query`, async ({ page }): Promise<void> => {
-    await open(page, mode, '?account-name=' + encodeURIComponent('合成+账号&=%20'));
+    await open(page, mode, `?account-name=${encodeURIComponent('合成+账号&=%20')}`);
     await expect(page.getByText('合成+账号&=%20', { exact: true })).toBeVisible();
   });
   test(`${mode}: hash route wins over the same outer query key`, async ({ page }): Promise<void> => {
@@ -76,19 +76,22 @@ interface RequestItem {
   filter: { dims: unknown[] };
 }
 
+function isRecordObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function isRequestItem(value: unknown): value is RequestItem {
-  if (typeof value !== 'object' || !value || !('filter' in value) || !('output_metrics' in value)) {
+  if (!isRecordObject(value)) {
+    return false;
+  }
+  if (!('filter' in value) || !('output_metrics' in value)) {
     return false;
   }
   const filter = value.filter;
-  return (
+  const hasStringMetrics =
     Array.isArray(value.output_metrics) &&
-    value.output_metrics.every((item: unknown): boolean => typeof item === 'string') &&
-    typeof filter === 'object' &&
-    filter !== null &&
-    'dims' in filter &&
-    Array.isArray(filter.dims)
-  );
+    value.output_metrics.every((item: unknown): boolean => typeof item === 'string');
+  return hasStringMetrics && isRecordObject(filter) && Array.isArray(filter.dims);
 }
 
 test('automatic input reaches native DQE conditions and missing input blocks requests', async ({
@@ -133,10 +136,10 @@ test('automatic input reaches native DQE conditions and missing input blocks req
     });
   });
   await page.goto('/examples/inline.html?regions=EU&regions=NA&heading=FromURL&unused=remove');
-  await page.evaluate((raw): void => {
+  await page.evaluate((pageDocument): void => {
     window.runtime.destroy();
     window.runtime = MetricCanvas.mount('#dashboard', {
-      document: raw,
+      document: pageDocument,
       dataGateway: MetricCanvas.createDqeGateway({ endpoint: '/url-params-dqe' }),
     });
   }, raw);
@@ -149,10 +152,10 @@ test('automatic input reaches native DQE conditions and missing input blocks req
     expect(query.filter.dims).toContainEqual({ dim_name: 'region', dim_value_list: ['EU', 'NA'] });
   }
   requests.length = 0;
-  await page.evaluate((raw): void => {
+  await page.evaluate((pageDocument): void => {
     history.replaceState(null, '', '/examples/inline.html');
     window.runtime.update({
-      document: raw,
+      document: pageDocument,
       dataGateway: MetricCanvas.createDqeGateway({ endpoint: '/url-params-dqe' }),
     });
   }, raw);

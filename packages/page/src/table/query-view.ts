@@ -53,7 +53,7 @@ export const tableQueryViewZ = z
 export type TableSortRule = z.infer<typeof tableSortZ>;
 export type TableOrderedSortRule = z.infer<typeof tableOrderedSortZ>;
 export type TableDefaultSortRule = z.infer<typeof tableDefaultSortRuleZ>;
-export function hasOrderedDefaultSort(rules: readonly TableDefaultSortRule[] | undefined): boolean {
+export function hasOrderedDefaultSort(rules?: readonly TableDefaultSortRule[]): boolean {
   return Boolean(rules?.some((rule): boolean => 'order' in rule));
 }
 export type TablePredicate = z.infer<typeof tablePredicateZ>;

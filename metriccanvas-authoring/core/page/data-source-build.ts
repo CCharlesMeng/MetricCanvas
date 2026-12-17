@@ -189,7 +189,7 @@ function resolveDefaultFormat(
   queryField: string,
   role: 'dimension' | 'measure' | 'detail',
   type: string,
-  hintFormat: string | undefined,
+  hintFormat?: string,
 ): string | undefined {
   if (hintFormat) {
     return hintFormat;
@@ -208,8 +208,8 @@ function resolveDefaultFormat(
 
 function buildFieldContract(
   item: DeclaredQueryField,
-  hint: FieldHint | undefined,
   sampleRows: readonly Record<string, unknown>[],
+  hint?: FieldHint,
 ): Record<string, unknown> {
   const role = hint?.role ?? item.inferredRole;
   const sampleType = inferSampleValueType(item.queryField, sampleRows);
@@ -251,8 +251,8 @@ function positiveInt(value: unknown): number | undefined {
 
 function alignQueryPagination(
   dsl: Record<string, unknown>,
-  pageSize: number | undefined,
   adjustments: PageAdjustment[],
+  pageSize?: number,
 ): { tableHints: Record<string, unknown> } {
   const order = isRecord(dsl.order) ? { ...dsl.order } : {};
   const limit = positiveInt(pageSize) ?? positiveInt(order.limit) ?? 20;
@@ -275,15 +275,20 @@ function alignQueryPagination(
   };
 }
 
+interface PaginationOptions {
+  paginationMode: 'none' | 'local' | 'query';
+  pageSize?: number;
+  requestedScope?: 'complete';
+}
+
 function applyPaginationToDsl(
   dsl: Record<string, unknown>,
-  paginationMode: 'none' | 'local' | 'query',
-  pageSize: number | undefined,
-  requestedScope: 'complete' | undefined,
+  options: PaginationOptions,
   adjustments: PageAdjustment[],
 ): { resultScope?: 'complete'; tableHints: Record<string, unknown> | null } {
+  const { paginationMode, pageSize, requestedScope } = options;
   if (paginationMode === 'query') {
-    return alignQueryPagination(dsl, pageSize, adjustments);
+    return alignQueryPagination(dsl, adjustments, pageSize);
   }
   if (paginationMode === 'local') {
     if (isRecord(dsl.order) && ('offset' in dsl.order || 'limit' in dsl.order)) {
@@ -319,8 +324,8 @@ function validateConstructedSource(
   }: {
     fields: Record<string, unknown>;
     paginationMode: 'none' | 'local' | 'query';
-    filterBindings: Record<string, unknown> | undefined;
-    paramBindings: Record<string, unknown> | undefined;
+    filterBindings?: Record<string, unknown>;
+    paramBindings?: Record<string, unknown>;
   },
 ): TypedError[] {
   const firstField = Object.keys(fields)[0];
@@ -404,8 +409,8 @@ function validateConstructedSource(
 
 function buildFieldsAndMap(
   declared: readonly DeclaredQueryField[],
-  fieldHints: Record<string, FieldHint> | undefined,
   sampleRows: readonly Record<string, unknown>[],
+  fieldHints?: Record<string, FieldHint>,
 ): { fields: Record<string, unknown>; fieldMap: Record<string, string> } {
   const fields = new Map<string, Record<string, unknown>>();
   const fieldMap = new Map<string, string>();
@@ -422,7 +427,7 @@ function buildFieldsAndMap(
       counters,
       hint?.id,
     );
-    fields.set(fieldId, buildFieldContract(item, hint, sampleRows));
+    fields.set(fieldId, buildFieldContract(item, sampleRows, hint));
     fieldMap.set(item.queryField, fieldId);
   }
   return { fields: Object.fromEntries(fields), fieldMap: Object.fromEntries(fieldMap) };
@@ -432,7 +437,7 @@ function assembleQueryDataSource(
   dsl: Record<string, unknown>,
   fields: Record<string, unknown>,
   input: DataSourceBuildInput,
-  resultScope: 'complete' | undefined,
+  resultScope?: 'complete',
 ): Record<string, unknown> {
   const queryObj: Record<string, unknown> = { language: 'dqe', body: { dsl_list: [dsl] } };
   if (input.filterBindings && Object.keys(input.filterBindings).length > 0) {
@@ -496,13 +501,11 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     };
   }
 
-  const { fields, fieldMap } = buildFieldsAndMap(declared, input.fieldHints, sampleRows);
+  const { fields, fieldMap } = buildFieldsAndMap(declared, sampleRows, input.fieldHints);
   const paginationMode = input.paginationMode ?? 'none';
   const { resultScope, tableHints } = applyPaginationToDsl(
     dsl,
-    paginationMode,
-    input.pageSize,
-    input.resultScope,
+    { paginationMode, pageSize: input.pageSize, requestedScope: input.resultScope },
     adjustments,
   );
   const dataSource = assembleQueryDataSource(dsl, fields, input, resultScope);

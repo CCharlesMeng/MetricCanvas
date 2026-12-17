@@ -65,15 +65,22 @@ function filterInput(
   const value = selected?.[leaf.part as 'from' | 'to'];
   return ready(value ?? null);
 }
-function periodModeInput(
-  declaration: FilterDeclaration,
-  mode: PeriodMode | undefined,
-): ConditionInput {
+function periodModeInput(declaration: FilterDeclaration, mode?: PeriodMode): ConditionInput {
   if (declaration.type !== 'timeRange' || declaration.display !== 'period') {
     return { status: 'error' };
   }
   return mode ? ready(mode) : { status: 'pending' };
 }
+function isValidReadyConditionInput(
+  leaf: ReturnType<typeof conditionLeaves>[number],
+  value: unknown,
+): boolean {
+  if (!isConditionValue(value)) {
+    return false;
+  }
+  return !('permission' in leaf) || typeof value === 'boolean';
+}
+
 function resolveInput(
   leaf: ReturnType<typeof conditionLeaves>[number],
   context: ConditionContext,
@@ -98,10 +105,7 @@ function resolveInput(
   if (input.filterRevision !== undefined && input.filterRevision !== context.filterRevision) {
     return { status: 'pending' };
   }
-  if (
-    input.status === 'ready' &&
-    (!isConditionValue(input.value) || ('permission' in leaf && typeof input.value !== 'boolean'))
-  ) {
+  if (input.status === 'ready' && !isValidReadyConditionInput(leaf, input.value)) {
     return { status: 'error' };
   }
   return input;
@@ -211,12 +215,16 @@ function compareConditionValue(
       return typeof value === 'number' && value < test.value;
     case 'lte':
       return typeof value === 'number' && value <= test.value;
+    default: {
+      const exhaustive: never = test;
+      throw new Error(`未处理的条件比较算子: ${String(exhaustive)}`);
+    }
   }
 }
 
 /** Resolve and type-check every input before boolean evaluation, including not/any. */
 export function evaluateCondition(
-  condition: Condition | undefined,
+  condition: Partial<Record<'value', Condition>>['value'],
   context: ConditionContext,
 ): ConditionResult {
   if (!condition) {

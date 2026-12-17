@@ -30,7 +30,7 @@ export interface SessionGatewaySetupInput {
   raw: unknown;
   loaded: Page;
   params: { values: PageParamValues; missing: string[] };
-  gatewayOverride: RuntimeDataGateway | undefined;
+  gatewayOverride?: RuntimeDataGateway;
   getDisplaySnapshot: () => DisplaySnapshot | undefined;
   getFilterRevision: () => number;
   getCandidateClock: () => Date;
@@ -45,8 +45,8 @@ export interface SessionDocumentPatch {
   capabilities: PageCapabilities;
   textBindings: readonly FilterTextValueUsage[];
   semanticSignature: string;
-  navigationAdapter: RuntimeNavigation | undefined;
-  emit: ((event: RuntimeViewEvent) => void) | undefined;
+  navigationAdapter?: RuntimeNavigation;
+  emit?: (event: RuntimeViewEvent) => void;
 }
 
 /**
@@ -58,23 +58,21 @@ export class ActivePageSession {
   private disposers: Array<() => void> = [];
   private disposedFlag = false;
   private gatewayValue: RuntimeDataGateway = inlineGateway;
-  private candidateSessionValue: ReturnType<typeof createSourceCandidateSession> | undefined;
+  private candidateSessionValue?: ReturnType<typeof createSourceCandidateSession>;
   private filterStateValue: RuntimeFilterState | null = null;
   private streamValue: PageSnapshotStream | null = null;
   private candidatesLoaderValue: ReturnType<typeof createDimensionValuesLoader> | null = null;
-  private tableControllerValue: ReturnType<typeof createTableController> | undefined;
-  private refreshPeriodFactsHandler:
-    | ((snapshot: DisplaySnapshot | undefined) => void)
-    | undefined;
+  private tableControllerValue?: ReturnType<typeof createTableController>;
+  private refreshPeriodFactsHandler?: (snapshot?: DisplaySnapshot) => void;
 
-  declarationPage: Page | undefined;
+  declarationPage?: Page;
   rawDocument: unknown;
-  resolvedParams: { values: PageParamValues; missing: string[] } | undefined;
-  capabilities: PageCapabilities | undefined;
+  resolvedParams?: { values: PageParamValues; missing: string[] };
+  capabilities?: PageCapabilities;
   textBindings: readonly FilterTextValueUsage[] = [];
-  semanticSignature: string | undefined;
-  navigationAdapter: RuntimeNavigation | undefined;
-  emit: ((event: RuntimeViewEvent) => void) | undefined;
+  semanticSignature?: string;
+  navigationAdapter?: RuntimeNavigation;
+  emit?: (event: RuntimeViewEvent) => void;
 
   constructor(
     readonly id: number,
@@ -144,25 +142,21 @@ export class ActivePageSession {
     this.candidatesLoaderValue = loader;
   }
 
-  attachTableController(
-    controller: ReturnType<typeof createTableController> | undefined,
-  ): void {
+  attachTableController(controller?: ReturnType<typeof createTableController>): void {
     this.tableControllerValue = controller;
   }
 
-  setRefreshPeriodFactsHandler(
-    handler: ((snapshot: DisplaySnapshot | undefined) => void) | undefined,
-  ): void {
+  setRefreshPeriodFactsHandler(handler?: (snapshot?: DisplaySnapshot) => void): void {
     this.refreshPeriodFactsHandler = handler;
   }
 
-  notifyDisplaySnapshot(snapshot: DisplaySnapshot | undefined): void {
+  notifyDisplaySnapshot(snapshot?: DisplaySnapshot): void {
     this.refreshPeriodFactsHandler?.(snapshot);
   }
 
   updateLiveNavigation(
-    adapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
+    adapter?: RuntimeNavigation,
+    emit?: (event: RuntimeViewEvent) => void,
   ): void {
     this.navigationAdapter = adapter;
     this.emit = emit;

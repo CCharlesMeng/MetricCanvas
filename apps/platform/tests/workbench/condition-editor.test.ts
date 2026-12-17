@@ -38,8 +38,8 @@ it('keeps table JSON properties independent and labels current column presentati
     }),
   ).toBe('区域 · 表格列');
   const control = controls.find(
-    (control): boolean =>
-      control.target.kind === 'presentation' && control.target.target.kind === 'tableColumn',
+    (candidate): boolean =>
+      candidate.target.kind === 'presentation' && candidate.target.target.kind === 'tableColumn',
   );
   if (!control) {
     throw Error('missing column presentation control');

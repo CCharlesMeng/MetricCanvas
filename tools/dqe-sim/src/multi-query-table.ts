@@ -63,14 +63,17 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
   }
   const dims = stringArray(item.output_dims);
   const metrics = stringArray(item.output_metrics);
-  if (
-    !dims?.every((v): boolean =>
-      ['rep_office_code', 'rep_office_name', 'region_dept_name'].includes(v),
-    ) ||
-    !metrics?.every((v): boolean => columns.includes(v)) ||
-    !isMonthlyFilter(item.filter) ||
-    !isRecord(item.order)
-  ) {
+  if (!dims || !metrics) {
+    return reject();
+  }
+  const validDims = dims.every((v): boolean =>
+    ['rep_office_code', 'rep_office_name', 'region_dept_name'].includes(v),
+  );
+  const validMetrics = metrics.every((v): boolean => columns.includes(v));
+  if (!validDims || !validMetrics) {
+    return reject();
+  }
+  if (!isMonthlyFilter(item.filter) || !isRecord(item.order)) {
     return reject();
   }
   const offices = rankedOfficeRows(item.filter.dims);
@@ -90,42 +93,73 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
 }
 
 function isMonthlyFilter(filter: unknown): filter is { dims: unknown[]; metrics: unknown[] } {
-  if (
-    !isRecord(filter) ||
-    !isRecord(filter.time) ||
-    String(filter.time.start).replaceAll('-', '') !== '202609' ||
-    String(filter.time.end).replaceAll('-', '') !== '202609' ||
-    !isInputArray(filter.dims) ||
-    !isInputArray(filter.metrics)
-  ) {
+  if (!isRecord(filter) || !isRecord(filter.time)) {
     return false;
   }
-  return true;
+  const start = String(filter.time.start).replaceAll('-', '');
+  const end = String(filter.time.end).replaceAll('-', '');
+  if (start !== '202609' || end !== '202609') {
+    return false;
+  }
+  return isInputArray(filter.dims) && isInputArray(filter.metrics);
+}
+
+function extractOfficeCodes(filterItem: unknown): unknown[] | undefined {
+  if (!isRecord(filterItem) || filterItem.dim_name !== 'rep_office_code') {
+    return undefined;
+  }
+  const values = filterItem.dim_value_list;
+  if (!isInputArray(values) || values.length === 0) {
+    return undefined;
+  }
+  const allKnown = values.every((v): boolean =>
+    fixture.some((row): boolean => row.rep_office_code === v),
+  );
+  return allKnown ? values : undefined;
 }
 
 function rankedOfficeRows(dimensions: unknown[]): RecordValue[] | undefined {
   let rows: RecordValue[] = fixture.map(
-    (row): typeof row & { bidding_rank: number | undefined } => ({
+    (row): typeof row & { bidding_rank?: number } => ({
       ...row,
       bidding_rank: biddingRanks.get(row.rep_office_code),
     }),
   );
   for (const f of dimensions) {
-    if (
-      !isRecord(f) ||
-      f.dim_name !== 'rep_office_code' ||
-      !isInputArray(f.dim_value_list) ||
-      !f.dim_value_list.length ||
-      !f.dim_value_list.every((v): boolean =>
-        fixture.some((row): boolean => row.rep_office_code === v),
-      )
-    ) {
+    const offices = extractOfficeCodes(f);
+    if (!offices) {
       return undefined;
     }
-    const offices = f.dim_value_list;
     rows = rows.filter((row): boolean => offices.includes(row.rep_office_code));
   }
   return rows;
+}
+
+interface ParsedMeasureFilter {
+  field: string;
+  operator: '>=' | '<=';
+  threshold: number;
+}
+
+function parseMeasureFilter(
+  filterItem: unknown,
+  metrics: unknown[],
+): ParsedMeasureFilter | undefined {
+  if (!isRecord(filterItem) || !metrics.includes(filterItem.metric_name)) {
+    return undefined;
+  }
+  if (filterItem.operator !== '>=' && filterItem.operator !== '<=') {
+    return undefined;
+  }
+  const values = filterItem.metric_value_list;
+  if (!isInputArray(values) || values.length !== 1 || typeof values[0] !== 'number') {
+    return undefined;
+  }
+  return {
+    field: String(filterItem.metric_name),
+    operator: filterItem.operator,
+    threshold: values[0],
+  };
 }
 
 function filterMeasures(
@@ -135,22 +169,15 @@ function filterMeasures(
 ): RecordValue[] | undefined {
   let rows = offices;
   for (const f of filters) {
-    if (
-      !isRecord(f) ||
-      !metrics.includes(f.metric_name) ||
-      !['>=', '<='].includes(String(f.operator)) ||
-      !isInputArray(f.metric_value_list) ||
-      f.metric_value_list.length !== 1 ||
-      typeof f.metric_value_list[0] !== 'number'
-    ) {
+    const parsed = parseMeasureFilter(f, metrics);
+    if (!parsed) {
       return undefined;
     }
-    const threshold = f.metric_value_list[0];
-    const field = String(f.metric_name);
     rows = rows.filter((row): boolean => {
-      const value = row[field];
+      const value = row[parsed.field];
       return (
-        typeof value === 'number' && (f.operator === '>=' ? value >= threshold : value <= threshold)
+        typeof value === 'number' &&
+        (parsed.operator === '>=' ? value >= parsed.threshold : value <= parsed.threshold)
       );
     });
   }

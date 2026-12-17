@@ -1,6 +1,10 @@
 import type { jsPDF } from 'jspdf';
 
-type NativePng = { width: number; height: number; data: Uint8Array<ArrayBuffer> };
+interface NativePng {
+  width: number;
+  height: number;
+  data: Uint8Array<ArrayBuffer>;
+}
 const optimizedStreams = new WeakMap<Uint8Array, NativePng>();
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -12,15 +16,13 @@ function readOpaqueIhdr(
 ): { width: number; height: number } | undefined {
   const width = view.getUint32(offset + 8);
   const height = view.getUint32(offset + 12);
-  const valid =
-    width > 0 &&
-    height > 0 &&
-    bytes[offset + 16] === 8 &&
-    bytes[offset + 17] === 2 &&
-    bytes[offset + 18] === 0 &&
-    bytes[offset + 19] === 0 &&
-    bytes[offset + 20] === 0;
-  return valid ? { width, height } : undefined;
+  if (width <= 0 || height <= 0) {
+    return undefined;
+  }
+  const isRgb8 = bytes[offset + 16] === 8 && bytes[offset + 17] === 2;
+  const isStandardEncoding =
+    bytes[offset + 18] === 0 && bytes[offset + 19] === 0 && bytes[offset + 20] === 0;
+  return isRgb8 && isStandardEncoding ? { width, height } : undefined;
 }
 
 function readOpaqueChunks(
@@ -35,27 +37,34 @@ function readOpaqueChunks(
   for (let offset = 8; offset + 12 <= bytes.length; ) {
     const size = view.getUint32(offset);
     if (size > bytes.length - offset - 12) {
-      return;
+      return undefined;
     }
     const kind = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
     if (kind === 'IHDR') {
       if (offset !== 8 || size !== 13) {
-        return;
+        return undefined;
       }
       const ihdr = readOpaqueIhdr(bytes, view, offset);
       if (!ihdr) {
-        return;
+        return undefined;
       }
       width = ihdr.width;
       height = ihdr.height;
-    } else if (offset === 8 || kind === 'tRNS') {
-      return;
-    } else if (kind === 'IDAT') {
+      offset += size + 12;
+      continue;
+    }
+    if (offset === 8 || kind === 'tRNS') {
+      return undefined;
+    }
+    if (kind === 'IDAT') {
       chunks.push(bytes.subarray(offset + 8, offset + 8 + size));
       total += size;
-    } else if (kind === 'IEND') {
+      offset += size + 12;
+      continue;
+    }
+    if (kind === 'IEND') {
       if (size !== 0 || offset + 12 !== bytes.length) {
-        return;
+        return undefined;
       }
       ended = true;
       break;
@@ -74,12 +83,12 @@ export function opaquePngStream(bytes: Uint8Array): NativePng | undefined {
     bytes.length < 45 ||
     !PNG_SIGNATURE.every((value, index): boolean => bytes[index] === value)
   ) {
-    return;
+    return undefined;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const parsed = readOpaqueChunks(bytes, view);
   if (!parsed) {
-    return;
+    return undefined;
   }
   const data = new Uint8Array(parsed.total);
   let offset = 0;
@@ -113,8 +122,8 @@ export async function prepareNativePng(bytes: Uint8Array): Promise<void> {
 
 export function reuseNativePng(pdf: jsPDF): void {
   const encoder = pdf as unknown as {
-    processPNG(bytes: Uint8Array, index: number, alias: string, compression: string): unknown;
-    __addimage__: { arrayBufferToBinaryString(bytes: Uint8Array): string };
+    processPNG: (bytes: Uint8Array, index: number, alias: string, compression: string) => unknown;
+    __addimage__: { arrayBufferToBinaryString: (bytes: Uint8Array) => string };
   };
   const original = encoder.processPNG;
   encoder.processPNG = function (bytes, index, alias, compression): unknown {

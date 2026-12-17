@@ -58,7 +58,7 @@ export function reusableInitialSnapshot(
   } else if (view != null && changedInitialView(view)) {
     return undefined;
   }
-  if (incompleteInitialWindow(source, initial, view, windowed)) {
+  if (incompleteInitialWindow(source, initial, windowed, view)) {
     return undefined;
   }
   return rawSnapshot(initial.rows, initial.totalCount, initial.cellFallbacks);
@@ -112,7 +112,7 @@ export function checkOrdinaryRange(
   if (
     diagnostics &&
     snapshot.totalCount !== undefined &&
-    totalCountMismatch(count, snapshot.totalCount, source.source.resultScope, diagnostics)
+    totalCountMismatch(count, snapshot.totalCount, diagnostics, source.source.resultScope)
   ) {
     debugWarn(
       '[MetricCanvas][TOTAL_COUNT_MISMATCH] 查询结果总数与返回行数不一致；继续使用已返回数据',
@@ -157,11 +157,10 @@ export function correctedPageIndex(
     return undefined;
   }
   const total = snapshot.totalCount;
-  if (
-    total === undefined ||
-    (total > 0 && query.pagination.offset < total) ||
-    (total === 0 && query.pagination.offset === 0)
-  ) {
+  if (total === undefined || (total === 0 && query.pagination.offset === 0)) {
+    return undefined;
+  }
+  if (total > 0 && query.pagination.offset < total) {
     return undefined;
   }
   return Math.max(0, Math.ceil(total / query.pagination.limit) - 1);
@@ -181,7 +180,7 @@ export async function fetchComplete(
     runner,
     scope,
     signal,
-  }: { runner: QueryRunner; scope: string; signal: AbortSignal | undefined },
+  }: { runner: QueryRunner; scope: string; signal?: AbortSignal },
   diagnostics: QueryDiagnosticContext,
   options: CompleteQueryOptions,
 ): Promise<DataSnapshot> {
@@ -208,11 +207,11 @@ export async function fetchComplete(
     const chunk = result.status === 'ready' ? result.rows : [];
     assertExportTotal(result.totalCount, expected, maxRows);
     expected ??= result.totalCount;
-    if (requiresPagedRead(paged, expected, chunk.length)) {
+    if (requiresPagedRead(paged, chunk.length, expected)) {
       paged = true;
       continue;
     }
-    assertExportChunk(paged, expected, chunk.length, limit);
+    assertExportChunk(paged, chunk.length, limit, expected);
     assertCompleteRowLimit(rows.length + chunk.length, maxRows);
     for (const row of chunk) {
       rows.push(row);
@@ -220,7 +219,7 @@ export async function fetchComplete(
     if (expected !== undefined && rows.length > expected) {
       return excessRows(chunk.length);
     }
-    assertExportCompleteness(paged, expected, !!trustedComplete);
+    assertExportCompleteness(paged, !!trustedComplete, expected);
     if (!paged || rows.length === expected) {
       return rawSnapshot(rows, rows.length);
     }
@@ -298,8 +297,8 @@ function changedInitialView(view: TableQueryView): boolean {
 function totalCountMismatch(
   count: number,
   total: number,
-  resultScope: 'complete' | undefined,
   diagnostics: QueryDiagnosticContext & { pagination?: EffectiveQuery['pagination'] },
+  resultScope?: 'complete',
 ): boolean {
   return (
     (count > 0 && total < (diagnostics.pagination?.offset ?? 0) + count) ||
@@ -320,11 +319,7 @@ function exportReadWindow(
     declared !== undefined || (options.batchSize !== undefined && !options.trustedComplete);
   return { frozen, initiallyPaged, limit };
 }
-function assertExportTotal(
-  total: number | undefined,
-  expected: number | undefined,
-  maxRows?: number,
-): void {
+function assertExportTotal(total?: number, expected?: number, maxRows?: number): void {
   if (total !== undefined && (!Number.isSafeInteger(total) || total < 0)) {
     throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '导出结果总数不合法');
   }
@@ -335,14 +330,14 @@ function assertExportTotal(
     throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '导出分页期间结果总数发生变化');
   }
 }
-function requiresPagedRead(paged: boolean, expected: number | undefined, count: number): boolean {
+function requiresPagedRead(paged: boolean, count: number, expected?: number): boolean {
   return !paged && expected !== undefined && expected > count;
 }
 function assertExportChunk(
   paged: boolean,
-  expected: number | undefined,
   count: number,
   limit: number,
+  expected?: number,
 ): void {
   if (paged && expected === undefined) {
     throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '完整导出分页需要 totalCount');
@@ -359,11 +354,7 @@ export function assertCompleteRowLimit(
     throw new SourceRangeError('EXPORT_ROW_LIMIT', `完整读取超过 ${maxRows} 行`);
   }
 }
-function assertExportCompleteness(
-  paged: boolean,
-  expected: number | undefined,
-  trusted: boolean,
-): void {
+function assertExportCompleteness(paged: boolean, trusted: boolean, expected?: number): void {
   if (!paged && expected === undefined && !trusted) {
     throw new SourceRangeError(
       'EXPORT_INCOMPLETE_DATA',
@@ -375,7 +366,7 @@ function assertExportCompleteness(
 function incompleteObjectSource(
   source: DataSource,
   count: number,
-  total: number | undefined,
+  total?: number,
   allowZeroTotal?: boolean,
 ): boolean {
   if (allowZeroTotal === true && total === 0 && count > 0) {
@@ -411,8 +402,8 @@ export function reportInitialWarnings(
 
 export function reportInitialSnapshotWarnings(
   source: DataSource,
-  snapshot: DataSnapshot | undefined,
   diagnostics: QueryDiagnosticContext,
+  snapshot?: DataSnapshot,
 ): void {
   if (source.source.type !== 'query' || snapshot?.status !== 'ready') {
     return;
@@ -425,8 +416,8 @@ export function reportInitialSnapshotWarnings(
 function incompleteInitialWindow(
   source: DataSource,
   initial: EmbeddedInitialRows,
-  view: TableQueryView | undefined,
   windowed: boolean,
+  view?: TableQueryView,
 ): boolean {
   const combined = source.source.type === 'pagedJoin' || source.source.type === 'pagedUnion';
   return !!(

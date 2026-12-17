@@ -57,7 +57,7 @@ class FakeElement {
       width: 800,
       x: 0,
       y: top,
-      toJSON: (): {} => ({}),
+      toJSON: (): Record<string, never> => ({}),
     } as DOMRect;
   }
 
@@ -144,7 +144,7 @@ class FakeElement {
 
 function makeScrollContainer(options: { clientHeight: number; scrollHeight: number }): {
   scroller: FakeElement;
-  calls: Array<{ top: number; behavior: ScrollBehavior | undefined }>;
+  calls: Array<{ top: number; behavior?: ScrollBehavior }>;
 } {
   const scroller = new FakeElement();
   scroller.style.overflowY = 'auto';
@@ -155,7 +155,7 @@ function makeScrollContainer(options: { clientHeight: number; scrollHeight: numb
     bottom: options.clientHeight,
     height: options.clientHeight,
   }));
-  const calls: Array<{ top: number; behavior: ScrollBehavior | undefined }> = [];
+  const calls: Array<{ top: number; behavior?: ScrollBehavior }> = [];
   (scroller as unknown as { scrollTo: (arg: ScrollToOptions) => void }).scrollTo = (arg): void => {
     const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
     scroller.scrollTop = Math.min(maxScroll, Math.max(0, arg.top ?? 0));

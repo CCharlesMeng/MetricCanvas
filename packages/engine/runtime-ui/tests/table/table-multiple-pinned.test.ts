@@ -17,19 +17,21 @@ import { tableLeafColumns, type DataSnapshot } from '@metriccanvas/page/internal
 import type { TableComponent } from '@metriccanvas/page/internal';
 import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
 
-type RegionRow = {
+interface RegionRow {
+  [key: string]: string | number;
   'region-id': string;
   'region-name': string;
   target: number;
   actual: number;
   rate: number;
-};
-type SummaryRow = {
+}
+interface SummaryRow {
+  [key: string]: string | number;
   'scope-name': string;
   'summary-target': number;
   'summary-actual': number;
   'summary-rate': number;
-};
+}
 interface PinnedFixture {
   schemaVersion: string;
   dataSources: { extra: typeof fixture.dataSources.summary };
@@ -48,7 +50,10 @@ function pinnedTable(value: PinnedFixture): PinnedTable {
     'table-pinned-summary',
   );
   const table = section.components[0];
-  if (!('pinnedTop' in table.props) || !table.props.pinnedTop || !('data' in table) || !table.data) {
+  if (!('pinnedTop' in table.props) || !table.props.pinnedTop) {
+    throw new Error('Missing pinned table');
+  }
+  if (!('data' in table) || !table.data) {
     throw new Error('Missing pinned table');
   }
   return { data: table.data, pinnedTop: table.props.pinnedTop, columns: table.props.columns };

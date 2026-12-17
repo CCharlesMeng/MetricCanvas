@@ -14,6 +14,25 @@ interface PeriodGroup {
   periods: Map<number, DataRow>;
 }
 
+function isValidCalendarDate(
+  date: Date,
+  year: number,
+  monthNumber: number,
+  day: number,
+): boolean {
+  if (year < 1 || date.getUTCFullYear() !== year) {
+    return false;
+  }
+  return date.getUTCMonth() === monthNumber - 1 && date.getUTCDate() === day;
+}
+
+function isValidGroupKeyScalar(value: unknown): value is string | number | boolean {
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return true;
+  }
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 function periodIndex(operator: TimeFillOperator, value: unknown): number {
   const month = operator.granularity === 'month';
 
@@ -40,12 +59,7 @@ function periodIndex(operator: TimeFillOperator, value: unknown): number {
   const date = new Date(0);
   date.setUTCFullYear(year, monthNumber - 1, day);
   date.setUTCHours(0, 0, 0, 0);
-  if (
-    year < 1 ||
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== monthNumber - 1 ||
-    date.getUTCDate() !== day
-  ) {
+  if (!isValidCalendarDate(date, year, monthNumber, day)) {
     throw new ComputationError('补齐时间字段包含非法日历日期');
   }
   return month ? (year * 12) + monthNumber - 1 : date.getTime() / 86400000;
@@ -116,11 +130,7 @@ function groupPeriods(
     const index = periodIndex(operator, row[operator.timeField]);
     const values = groupFields.map((field): string | number | boolean => {
       const value = row[field];
-      if (
-        value == null ||
-        Array.isArray(value) ||
-        (typeof value === 'number' && !Number.isFinite(value))
-      ) {
+      if (!isValidGroupKeyScalar(value)) {
         throw new ComputationError('补齐分组键缺失或不合法');
       }
       return value;

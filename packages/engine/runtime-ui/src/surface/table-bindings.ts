@@ -217,7 +217,7 @@ export class SurfaceTableBindings {
   tableDefaultExpansion(
     loaded: Page,
     table: TableComponent,
-    snapshot: DataSnapshot | undefined,
+    snapshot?: DataSnapshot,
   ): { row: Row; snapshot: Extract<DataSnapshot, { status: 'ready' }> } | undefined {
     if (snapshot?.status !== 'ready') {
       return undefined;
@@ -239,6 +239,7 @@ export class SurfaceTableBindings {
     if (row) {
       return { row, snapshot };
     }
+    return undefined;
   }
 
   tablePaginationState(
@@ -398,29 +399,30 @@ export class SurfaceTableBindings {
     event: MouseEvent,
     column?: TableColumn,
   ): void {
+    let targetRow = row;
     if (component.props.rowKey) {
       const current = resolvePresentationRow(component, this.visibleTableRows(component), row);
       if (!current) {
         event.preventDefault();
         return;
       }
-      row = current;
+      targetRow = current;
     }
-    if (column && !this.tableInteractionGate(component, row, column).enabled) {
+    if (column && !this.tableInteractionGate(component, targetRow, column).enabled) {
       event.preventDefault();
       return;
     }
-    const target = tableColumnNavigation(column, row);
-    if (target && this.deps.actionAllowed(component, target, row)) {
-      this.deps.urlSync.navigateTarget(target, row, event);
+    const target = tableColumnNavigation(column, targetRow);
+    if (target && this.deps.actionAllowed(component, target, targetRow)) {
+      this.deps.urlSync.navigateTarget(target, targetRow, event);
       return;
     }
-    if (column?.openDetail && this.deps.actionAllowed(component, column.openDetail, row)) {
+    if (column?.openDetail && this.deps.actionAllowed(component, column.openDetail, targetRow)) {
       event.preventDefault();
       this.deps.detailModal.openDetailFor(
         component,
         { on: 'click', openDetail: column.openDetail },
-        row,
+        targetRow,
         event.currentTarget as HTMLElement,
       );
       return;
@@ -430,7 +432,7 @@ export class SurfaceTableBindings {
         ? component.props.actions?.find((a): a is NavigateAction => 'navigate' in a)
         : undefined;
     if (action && 'navigate' in action) {
-      this.deps.urlSync.navigateTarget(action.navigate, row, event);
+      this.deps.urlSync.navigateTarget(action.navigate, targetRow, event);
       return;
     }
     // 没有 navigate 的链接列：点击进入页内详情（ADR-0087），不跳走。
@@ -440,7 +442,7 @@ export class SurfaceTableBindings {
       this.deps.detailModal.openDetailFor(
         component,
         detail,
-        row,
+        targetRow,
         event.currentTarget as HTMLElement,
       );
     }

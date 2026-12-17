@@ -85,6 +85,7 @@ function metricRowDefinitionIssue(
       return 'showDefinition: true 要求 valueField 的每个结果字段声明 metricCode';
     }
   }
+  return undefined;
 }
 
 /** A document can declare a text reference that only resolves at render time. */
@@ -101,6 +102,7 @@ export function metricCardTipAnchor(
   ) {
     return 'row';
   }
+  return undefined;
 }
 
 function hasTipLabel(value: unknown): boolean {

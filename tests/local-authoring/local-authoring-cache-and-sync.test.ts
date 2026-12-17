@@ -919,10 +919,11 @@ describe('local-authoring-finish-edit', (): void => {
     const base = baseline();
     edit();
     let captured = '';
-    const origLog = console.log;
-    console.log = (msg: string): void => {
-      captured = String(msg);
-    };
+    const stdoutWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string | Uint8Array): boolean => {
+      captured += String(chunk);
+      return true;
+    }) as typeof process.stdout.write;
     try {
       const code = await runFinishEditCli(
         [
@@ -956,7 +957,7 @@ describe('local-authoring-finish-edit', (): void => {
       expect(code).toBe(1);
       expect(receipt[mode === 'target' ? 'currentMatchesSnapshot' : 'snapshotIntact']).toBe(false);
     } finally {
-      console.log = origLog;
+      process.stdout.write = stdoutWrite;
     }
   });
   it('布尔true不与数值1视为相同的范围外数据', (): void => {

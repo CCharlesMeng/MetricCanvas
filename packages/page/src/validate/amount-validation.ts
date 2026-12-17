@@ -149,6 +149,34 @@ export function amountErrors(page: Page): TypedError[] {
   return errors;
 }
 
+function hasInvalidDictionaryDefaultFormat(
+  field: Page['dataSources'][string]['fields'][string],
+): boolean {
+  if (field.role === 'detail' || !isDictionaryValueFormat(field.defaultFormat)) {
+    return false;
+  }
+  return field.type !== 'string' && field.type !== 'number';
+}
+
+function moneyOperandFieldIds(
+  op: NonNullable<Page['dataSources'][string]['compute']>[number],
+): string[] {
+  switch (op.op) {
+    case 'sumFields':
+      return op.fields;
+    case 'selectField':
+      return Object.values(op.cases);
+    case 'delta':
+      return [op.minuend, op.subtrahend];
+    case 'ratio':
+      return [op.numerator, op.denominator];
+    case 'cagr':
+      return [op.beginning, op.ending];
+    default:
+      return [];
+  }
+}
+
 function validateSourceDefaultFormats(
   id: string,
   source: Page['dataSources'][string],
@@ -165,12 +193,7 @@ function validateSourceDefaultFormats(
         message: '金额格式必须匹配静态货币',
       });
     }
-    if (
-      field.role !== 'detail' &&
-      isDictionaryValueFormat(field.defaultFormat) &&
-      field.type !== 'string' &&
-      field.type !== 'number'
-    ) {
+    if (hasInvalidDictionaryDefaultFormat(field)) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: `/dataSources/${id}/fields/${fieldId}/defaultFormat`,
@@ -186,24 +209,7 @@ export function moneyComputeErrors(page: Page): TypedError[] {
   for (const [id, source] of Object.entries(page.dataSources)) {
     validateSourceDefaultFormats(id, source, errors);
     for (const [i, op] of (source.compute ?? []).entries()) {
-      let ids: string[] = [];
-      switch (op.op) {
-        case 'sumFields':
-          ids = op.fields;
-          break;
-        case 'selectField':
-          ids = Object.values(op.cases);
-          break;
-        case 'delta':
-          ids = [op.minuend, op.subtrahend];
-          break;
-        case 'ratio':
-          ids = [op.numerator, op.denominator];
-          break;
-        case 'cagr':
-          ids = [op.beginning, op.ending];
-          break;
-      }
+      const ids = moneyOperandFieldIds(op);
       const money = ids
         .map((fieldId): (typeof source.fields)[string] => source.fields[fieldId])
         .filter(

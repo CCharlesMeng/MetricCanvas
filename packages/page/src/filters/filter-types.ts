@@ -1,12 +1,9 @@
+// Pure leaf type definitions for filter declarations, period selections, time modes,
+// finalization defaults, and period comparisons.
+// Re-exported by `filter.ts`, `period-filter.ts`, `time-mode.ts`, `finalization-default.ts`,
+// and `period-comparison.ts`.
 import type { TextValue } from '../params/page-param-types';
 import type { Condition } from '../schema/condition';
-
-/*
- * Pure leaf type definitions for filter declarations, period selections, time modes,
- * finalization defaults, and period comparisons.
- * Re-exported by `filter.ts`, `period-filter.ts`, `time-mode.ts`, `finalization-default.ts`,
- * and `period-comparison.ts`.
- */
 
 export type TimeMode = 'day' | 'month' | 'isoWeek';
 

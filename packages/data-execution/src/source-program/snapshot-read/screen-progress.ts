@@ -64,8 +64,8 @@ export function ordinaryScreenProgress(
   );
   return progressSnapshot(
     rows,
-    raw.totalCount,
     [...outputs].filter((field): boolean => !available.has(field)),
+    raw.totalCount,
   );
 }
 

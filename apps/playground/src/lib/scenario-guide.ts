@@ -41,9 +41,13 @@ export function guideBlocks(markdown: string): GuideBlock[] {
       } else {
         code = [];
       }
-    } else if (code) {
+      continue;
+    }
+    if (code) {
       code.push(line);
-    } else if (line.trim()) {
+      continue;
+    }
+    if (line.trim()) {
       blocks.push({ kind: /^#+ /.test(line) ? 'heading' : 'text', text: line.replace(/^#+ /, '') });
     }
   }

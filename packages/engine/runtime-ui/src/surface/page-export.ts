@@ -1,6 +1,7 @@
 import {
   cloneSortOrders,
   cloneValueSets,
+  debugWarn,
   type SortOrders,
   supportsMembershipCandidates,
   type ValueSets,
@@ -68,7 +69,7 @@ interface ReportFileRequest {
   filename: string;
   scale: ReturnType<typeof reportExportScale>;
   generation: number;
-  locale: string | undefined;
+  locale?: string;
 }
 
 export interface SurfaceExportAdapters {
@@ -236,7 +237,7 @@ export class SurfaceExportController {
   private resolveExportedTable(
     component: TableComponent,
     page: Page,
-    tableController: ReturnType<typeof createTableController> | undefined,
+    tableController?: ReturnType<typeof createTableController>,
   ): { localizedPage: Page; exportedComponent: TableComponent } | null {
     tableController?.syncColumns(component);
     const projected = tableController?.project(component) ?? component;
@@ -263,13 +264,11 @@ export class SurfaceExportController {
     }
     const pageState = this.deps.getPageState();
     const stream = this.deps.getStream();
+    if (pageState.phase !== 'ready' || !stream) {
+      return;
+    }
     const exportPolicy = component.props.toolbar?.export;
-    if (
-      pageState.phase !== 'ready' ||
-      !stream ||
-      !exportPolicy ||
-      !this.deps.actionAllowed(component, exportPolicy)
-    ) {
+    if (!exportPolicy || !this.deps.actionAllowed(component, exportPolicy)) {
       return;
     }
     const resolved = this.resolveExportedTable(
@@ -396,7 +395,7 @@ export class SurfaceExportController {
     if (this.isReportBusy) {
       return Promise.resolve();
     }
-    // Button failures are already reflected in its status and console diagnostics.
+    // Button failures are already reflected in its status and structured diagnostics.
     return this.runReportDownload(props, button).catch((): undefined => undefined);
   }
 
@@ -523,6 +522,6 @@ export class SurfaceExportController {
         cause instanceof Error ? cause.message : engineUiMessages(locale).exportFailedRetry;
       this.publish({ reportExportError: localizeEngineErrorMessage(rawMessage, locale) });
     }
-    console.error('[MetricCanvas][REPORT_EXPORT_FAILED] 报告导出失败', cause);
+    debugWarn('[MetricCanvas][REPORT_EXPORT_FAILED] 报告导出失败', cause);
   }
 }

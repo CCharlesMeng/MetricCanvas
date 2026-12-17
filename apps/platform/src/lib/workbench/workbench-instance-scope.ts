@@ -1,3 +1,5 @@
+import { emitPlatformDiagnostic } from '../platform-diagnostics';
+
 export interface WorkbenchInstanceScope {
   isActive: () => boolean;
   getContainer: () => HTMLElement | undefined;
@@ -51,7 +53,7 @@ export function canAcceptWindowWorkbenchEvent(
   }
   if (!warnedAmbiguousEvents.has(event)) {
     warnedAmbiguousEvents.add(event);
-    console.warn('[MetricCanvas][AMBIGUOUS_WORKBENCH_EVENT]', {
+    emitPlatformDiagnostic('warn', '[MetricCanvas][AMBIGUOUS_WORKBENCH_EVENT]', {
       event: eventName,
       activeInstances: activeCount,
       message:
@@ -61,8 +63,11 @@ export function canAcceptWindowWorkbenchEvent(
   return false;
 }
 
-function containerContainsNode(container: HTMLElement | undefined, node: unknown): boolean {
-  if (!container || !node || typeof node !== 'object' || typeof container.contains !== 'function') {
+function containerContainsNode(node: unknown, container?: HTMLElement): boolean {
+  if (!container || typeof container.contains !== 'function') {
+    return false;
+  }
+  if (!node || typeof node !== 'object') {
     return false;
   }
   try {
@@ -85,7 +90,10 @@ export function canHandleWorkbenchShortcut(
   }
   const container = scope.getContainer();
   const activeElement = typeof document !== 'undefined' ? document.activeElement : null;
-  if (containerContainsNode(container, event.target) || containerContainsNode(container, activeElement)) {
+  if (
+    containerContainsNode(event.target, container) ||
+    containerContainsNode(activeElement, container)
+  ) {
     return true;
   }
   return countActiveWorkbenchInstances() <= 1;

@@ -31,12 +31,10 @@ type Plan = Window | { kind: 'complete'; reason: CompleteCandidateReason };
 /** Read the paging declaration at its owner. Keep complete consumers on their existing path. */
 export function inspectSourceCandidateWindow(page: Page, filter: DimensionFilterDeclaration): Plan {
   const spec = filter.candidates;
-  if (
-    !spec ||
-    Boolean(spec.parentField) ||
-    filter.hierarchy != null ||
-    (Boolean(filter.display) && filter.display !== 'select')
-  ) {
+  if (!spec || Boolean(spec.parentField) || filter.hierarchy != null) {
+    return complete('not-a-flat-dropdown');
+  }
+  if (Boolean(filter.display) && filter.display !== 'select') {
     return complete('not-a-flat-dropdown');
   }
   if (filter.candidateContext?.reconcile === 'intersection') {
@@ -85,17 +83,18 @@ function candidateQueryWindow(
     return complete('unsupported-query-shape');
   }
   const field = source.fields[spec.valueField];
-  if (
-    field?.type !== 'string' ||
-    field.role !== 'dimension' ||
-    !hasQueryFieldMapping(field) ||
-    (spec.labelField && spec.labelField !== spec.valueField)
-  ) {
+  if (field?.type !== 'string' || field.role !== 'dimension' || !hasQueryFieldMapping(field)) {
+    return complete('unsupported-value-field');
+  }
+  if (spec.labelField && spec.labelField !== spec.valueField) {
     return complete('unsupported-value-field');
   }
   const limit = declaredPaginationLimit(query);
   const item = query.body.dsl_list[0];
-  if (!item || !limit || !Number.isSafeInteger(limit) || !singleDimension(item, field.queryField)) {
+  if (!item || !limit || !Number.isSafeInteger(limit)) {
+    return complete('no-single-dimension-query-window');
+  }
+  if (!singleDimension(item, field.queryField)) {
     return complete('no-single-dimension-query-window');
   }
   return {
@@ -108,7 +107,7 @@ function candidateQueryWindow(
 }
 
 export function withSourceCandidateSelection(
-  page: Page | undefined,
+  page: Page | null = null,
   filter: DimensionFilterDeclaration,
   values: FilterValues,
   request: FilterCandidatesRequest,
@@ -128,12 +127,10 @@ export function withSourceCandidateSelection(
 
 function singleDimension(item: Record<string, unknown>, field: string): boolean {
   const { output_dims: dimensions, output_metrics: metrics, order } = item;
-  if (
-    !Array.isArray(dimensions) ||
-    dimensions.length !== 1 ||
-    dimensions[0] !== field ||
-    !Array.isArray(metrics)
-  ) {
+  if (!Array.isArray(dimensions) || dimensions.length !== 1 || dimensions[0] !== field) {
+    return false;
+  }
+  if (!Array.isArray(metrics)) {
     return false;
   }
   if (!order || typeof order !== 'object' || Array.isArray(order)) {

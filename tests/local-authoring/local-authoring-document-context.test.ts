@@ -778,7 +778,8 @@ describe('local-authoring-metric-tips', (): void => {
     frameworkExecution?: BusinessField;
   }
   interface BusinessRow { label: string; showDefinition?: boolean }
-  type BusinessPage = {
+  interface BusinessPage {
+    [key: string]: unknown;
     schemaVersion: string;
     dataSources: Record<
       string,
@@ -798,11 +799,11 @@ describe('local-authoring-metric-tips', (): void => {
         props: { rows: BusinessRow[]; secondaryRows: BusinessRow[]; tipCode?: string };
       }>;
     }>;
-  };
+  }
   interface CatalogItem {
     code: string;
     source: string;
-    queries: Array<{ queryField: string; dimensions: Record<string, string[]> | undefined }>;
+    queries: Array<{ queryField: string; dimensions?: Record<string, string[]> }>;
   }
 
   const businessResult = (): BusinessPage =>

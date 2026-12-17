@@ -50,7 +50,7 @@ interface UnionReader {
     signal: AbortSignal,
     complete?: boolean,
     maxRows?: number,
-  ) => Promise<{ snapshot: DataSnapshot; viewCorrection: TableQueryView | undefined }>;
+  ) => Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }>;
   clear: () => void;
 }
 
@@ -222,7 +222,7 @@ async function refill(
   }
   const raw = result.status === 'ready' ? result.rows : [];
   restoreCellFallbacks(raw, result.status === 'ready' ? result.cellFallbacks : undefined);
-  assertBatch(cursor, raw.length, result.totalCount, plan.batchSize);
+  assertBatch(cursor, raw.length, plan.batchSize, result.totalCount);
   cursor.total = result.totalCount;
   const rows = projectedRows(plan, cursor, raw);
   for (const [index, row] of rows.entries()) {
@@ -235,8 +235,8 @@ async function refill(
 function assertBatch(
   cursor: Cursor,
   length: number,
-  total: number | undefined,
   batchSize: number,
+  total?: number,
 ): asserts total is number {
   if (total === undefined || !Number.isSafeInteger(total) || total < 0) {
     throw unionError('来源未返回准确匹配总数');

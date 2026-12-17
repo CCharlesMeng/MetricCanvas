@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-type WindowRequest = {
+interface WindowRequest {
   kind: 'page' | 'selection';
   offset: number;
   limit: number;
   dataSourceIds?: string[];
-};
+}
 
 async function observeWindows(
   page: Page,

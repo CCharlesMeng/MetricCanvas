@@ -29,10 +29,13 @@ export function seedPageParamFilters(page: Page, values: PageParamValues): Page 
 function assertValidPageParams(page: Page, values: PageParamValues): void {
   for (const declaration of page.params ?? []) {
     const value = values.get(declaration.id);
-    if (
-      (value === undefined && declaration.required !== false) ||
-      (value !== undefined && !matchesParamDeclaration(value, declaration))
-    ) {
+    if (value === undefined) {
+      if (declaration.required !== false) {
+        throw new Error(`参数取值缺失或类型错误:${declaration.id}`);
+      }
+      continue;
+    }
+    if (!matchesParamDeclaration(value, declaration)) {
       throw new Error(`参数取值缺失或类型错误:${declaration.id}`);
     }
   }
@@ -43,18 +46,24 @@ function seedFilterFromParam(declaration: FilterDeclaration, values: PageParamVa
     return;
   }
   const value = values.get(declaration.initialParam);
-  if (declaration.type === 'dimension') {
-    seedDimensionFilterDefault(declaration, value);
-  } else if (declaration.type === 'timeRange') {
-    seedTimeRangeFilterDefault(declaration, value);
-  } else if (declaration.type === 'timePoint') {
-    seedTimePointFilterDefault(declaration, value);
+  switch (declaration.type) {
+    case 'dimension':
+      seedDimensionFilterDefault(declaration, value);
+      break;
+    case 'timeRange':
+      seedTimeRangeFilterDefault(declaration, value);
+      break;
+    case 'timePoint':
+      seedTimePointFilterDefault(declaration, value);
+      break;
+    default:
+      break;
   }
 }
 
 function seedDimensionFilterDefault(
   declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
-  value: PageParamValue | undefined,
+  value?: PageParamValue,
 ): void {
   if (value === undefined) {
     declaration.default = [];
@@ -68,7 +77,7 @@ function seedDimensionFilterDefault(
 
 function seedTimeRangeFilterDefault(
   declaration: Extract<FilterDeclaration, { type: 'timeRange' }>,
-  value: PageParamValue | undefined,
+  value?: PageParamValue,
 ): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return;
@@ -96,7 +105,7 @@ function seedTimeRangeFilterDefault(
 
 function seedTimePointFilterDefault(
   declaration: Extract<FilterDeclaration, { type: 'timePoint' }>,
-  value: PageParamValue | undefined,
+  value?: PageParamValue,
 ): void {
   // 单点 times 输入的两端相同，取哪一端都一样；缺值时不写初值＝不筛。
   const point = value as { start?: string } | undefined;

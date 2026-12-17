@@ -67,7 +67,8 @@ function mountCandidateMiddleware(middlewares: Connect.Server, waiting: Waiting)
   middlewares.use(candidateHttpRoot, (request, response, next): void => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (request.method !== 'POST') {
-      return next();
+      next();
+      return;
     }
     const token = url.searchParams.get('hold');
     if (url.pathname === '/release') {

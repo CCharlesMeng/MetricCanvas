@@ -9,7 +9,7 @@ const customerFilterIds = new Set(['customer-category', 'customer-type', 'na-typ
 /** IOC Header owns this business query name; display labels and page bindings cannot rename it. */
 export function iocHeaderQuery(
   query: DqeQueryDefinition,
-  page: Page | undefined,
+  page?: Page,
 ): DqeQueryDefinition {
   if (!page) {
     return query;
@@ -21,12 +21,10 @@ export function iocHeaderQuery(
   const claimed = new Set(header.filterIds);
   const filterBindings = { ...query.filterBindings };
   for (const [id, binding] of Object.entries(filterBindings)) {
-    if (
-      customerFilterIds.has(id) &&
-      claimed.has(id) &&
-      binding.target === 'dimension' &&
-      'queryField' in binding
-    ) {
+    if (!customerFilterIds.has(id) || !claimed.has(id)) {
+      continue;
+    }
+    if (binding.target === 'dimension' && 'queryField' in binding) {
       filterBindings[id] = { ...binding, queryField: '客户级别' };
     }
   }

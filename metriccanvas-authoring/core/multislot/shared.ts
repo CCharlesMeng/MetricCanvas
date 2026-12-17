@@ -432,16 +432,13 @@ function selectOperationVariant(schema: JsonRecord, value: unknown): JsonRecord 
   return branches.length === 1 ? branches[0] : schema;
 }
 
+const EXPECTED_SCHEMA_KEYWORDS = new Set(['type', 'enum', 'const', 'pattern']);
+
 function appendExpected(issue: JsonRecord, error: ErrorObject): void {
   if (error.keyword === 'required' && Array.isArray(error.schema) && isPlainObject(error.data)) {
     const data = error.data;
     issue.expected = error.schema.filter((key: string): boolean => !(key in data)).slice(0, 20);
-  } else if (
-    error.keyword === 'type' ||
-    error.keyword === 'enum' ||
-    error.keyword === 'const' ||
-    error.keyword === 'pattern'
-  ) {
+  } else if (EXPECTED_SCHEMA_KEYWORDS.has(error.keyword)) {
     issue.expected = clone(error.schema);
   }
 }
@@ -519,6 +516,13 @@ export function walkAllPageComponents(page: DraftPage): Component[] {
   return out;
 }
 
+function isFieldBindingLeaf(leaf: unknown): leaf is { data?: string; field: string } {
+  if (!isPlainObject(leaf) || typeof leaf.field !== 'string') {
+    return false;
+  }
+  return leaf.data === undefined || typeof leaf.data === 'string';
+}
+
 export function bindingKeys(binding: unknown): Array<readonly [string, string]> {
   const leaves =
     isPlainObject(binding) &&
@@ -532,11 +536,7 @@ export function bindingKeys(binding: unknown): Array<readonly [string, string]> 
     let pair: readonly [string, string];
     if (typeof leaf === 'string') {
       pair = ['main', leaf];
-    } else if (
-      isPlainObject(leaf) &&
-      (leaf.data === undefined || typeof leaf.data === 'string') &&
-      typeof leaf.field === 'string'
-    ) {
+    } else if (isFieldBindingLeaf(leaf)) {
       pair = [leaf.data ?? 'main', leaf.field];
     } else {
       continue;

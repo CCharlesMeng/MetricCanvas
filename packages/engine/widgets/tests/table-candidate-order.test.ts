@@ -28,8 +28,8 @@ function props(): ComponentProps<typeof TableComponent> {
 
 function optionLabels(input: ComponentProps<typeof TableComponent>): string[] {
   return [
-    ...render(Table, { props: input }).body.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/g),
-  ].map((match): string => match[1].replace(/<[^>]+>/g, '').trim());
+    ...render(Table, { props: input }).body.matchAll(/<label\b[^>]*>(?<content>[\s\S]*?)<\/label>/g),
+  ].map((match): string => (match.groups?.content ?? '').replace(/<[^>]+>/g, '').trim());
 }
 
 it('preserves ordinary option order, typed values and the original input', (): void => {

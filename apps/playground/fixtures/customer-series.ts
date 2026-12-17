@@ -2,11 +2,12 @@ import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine
 import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 import type { JsonObject } from '@metriccanvas/page/internal';
 
-type SeriesRow = {
+interface SeriesRow {
+  [key: string]: string | number;
   region: string;
   category: string;
   amount: number;
-};
+}
 
 const categories = ['卓越', '核心', '战略', '商业客户'];
 const groups = [

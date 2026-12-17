@@ -116,21 +116,20 @@ export function applyWorkbenchComponentEdit(
 
 export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: ReportDateEdit): void {
   const draft = store.currentDraft;
-  if (
-    draft &&
-    !store.previewOpen &&
-    !store.loading &&
-    (draft.pageDocument.layout === 'dashboard' || store.selectedComponent)
-  ) {
-    applyWorkbenchDocumentEdit(
-      store,
-      editReportDate(
-        draft,
-        draft.pageDocument.layout === 'dashboard' ? null : store.selectedComponent,
-        edit,
-      ),
-    );
+  if (!draft || store.previewOpen || store.loading) {
+    return;
   }
+  if (draft.pageDocument.layout !== 'dashboard' && !store.selectedComponent) {
+    return;
+  }
+  applyWorkbenchDocumentEdit(
+    store,
+    editReportDate(
+      draft,
+      draft.pageDocument.layout === 'dashboard' ? null : store.selectedComponent,
+      edit,
+    ),
+  );
 }
 
 function errorText(error: unknown): string {
@@ -157,6 +156,26 @@ export async function redoWorkbenchEdit(store: WorkbenchStore): Promise<void> {
   }
 }
 
+function isPublishTargetStale(
+  store: WorkbenchStore,
+  expectedScope: string,
+  expectedRevision?: string | null,
+): boolean {
+  return (
+    store.confirmationsClosed ||
+    expectedScope !== store.coordinator.scope() ||
+    expectedRevision !== store.baseRevisionId
+  );
+}
+
+function isPublishStateBlocked(store: WorkbenchStore): boolean {
+  return (
+    store.authoring.dirty ||
+    store.saveBlocked ||
+    store.authoring.sync?.phase === 'saving'
+  );
+}
+
 export async function directPublishWorkbench(store: WorkbenchStore): Promise<void> {
   if (store.directPublishing || store.confirmationsClosed) {
     return;
@@ -170,15 +189,7 @@ export async function directPublishWorkbench(store: WorkbenchStore): Promise<voi
       'publish',
       '发布当前页面？后续保存编辑会将当前记录改为草稿。',
     );
-    if (
-      !accepted ||
-      store.confirmationsClosed ||
-      scope !== store.coordinator.scope() ||
-      revision !== store.baseRevisionId ||
-      store.authoring.dirty ||
-      store.saveBlocked ||
-      store.authoring.sync?.phase === 'saving'
-    ) {
+    if (!accepted || isPublishTargetStale(store, scope, revision) || isPublishStateBlocked(store)) {
       return;
     }
     store.silentAutoSave = false;
@@ -195,7 +206,7 @@ export async function directPublishWorkbench(store: WorkbenchStore): Promise<voi
 }
 
 function formatSavedPreviewStatus(
-  isDraft: boolean | null | undefined,
+  isDraft?: boolean | null,
 ): '草稿' | '已发布' | '状态待核实' {
   if (isDraft === false) {
     return '已发布';
@@ -242,13 +253,13 @@ export function isWorkbenchCloudAgentBusy(store: WorkbenchStore): boolean {
 }
 
 export function isWorkbenchSaveGateBlocked(store: WorkbenchStore): boolean {
+  if (!store.currentDocument || !store.pageModel || store.saveBlocked) {
+    return true;
+  }
+  if (store.savePending || store.loading || store.directPublishing) {
+    return true;
+  }
   return (
-    !store.currentDocument ||
-    !store.pageModel ||
-    store.saveBlocked ||
-    store.savePending ||
-    store.loading ||
-    store.directPublishing ||
     store.authoring.languageLocked ||
     store.authoring.sync?.phase === 'saving' ||
     isWorkbenchCloudAgentBusy(store)
@@ -285,12 +296,9 @@ export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?
   const snapshot = store.coordinator.snapshot();
   const pageId =
     snapshot.ref?.pageId ?? String(snapshot.draft?.pageDocument.id ?? fallbackPageId ?? '');
-  const mustHardReload =
-    !pageId ||
-    snapshot.sync?.protection === 'failed' ||
-    (snapshot.sync?.pending ?? 0) > 0 ||
-    snapshot.save?.status === 'unknown';
-  if (mustHardReload) {
+  const hasUnsettledSync =
+    snapshot.sync?.protection === 'failed' || (snapshot.sync?.pending ?? 0) > 0;
+  if (!pageId || hasUnsettledSync || snapshot.save?.status === 'unknown') {
     window.location.reload();
     return;
   }
@@ -305,20 +313,30 @@ export async function handleWorkbenchNoticeAction(
   fallbackPageId?: string | null,
   navigateToManage?: () => unknown,
 ): Promise<void> {
-  if (kind === 'save') {
-    await executeWorkbenchSaveRevision(store);
-  } else if (kind === 'retry-sync') {
-    await store.coordinator.retrySync();
-  } else if (kind === 'reload-latest') {
-    await reloadWorkbenchPage(store, fallbackPageId);
-  } else if (kind === 'refresh-window') {
-    window.location.reload();
-  } else if (kind === 'go-manage') {
-    await navigateToManage?.();
-  } else if (kind === 'dismiss-edit') {
-    store.editError = '';
-  } else if (kind === 'dismiss-save') {
-    store.saveError = '';
+  switch (kind) {
+    case 'save':
+      await executeWorkbenchSaveRevision(store);
+      break;
+    case 'retry-sync':
+      await store.coordinator.retrySync();
+      break;
+    case 'reload-latest':
+      await reloadWorkbenchPage(store, fallbackPageId);
+      break;
+    case 'refresh-window':
+      window.location.reload();
+      break;
+    case 'go-manage':
+      await navigateToManage?.();
+      break;
+    case 'dismiss-edit':
+      store.editError = '';
+      break;
+    case 'dismiss-save':
+      store.saveError = '';
+      break;
+    default:
+      break;
   }
 }
 
@@ -332,19 +350,26 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
   if ((store.savePending && !store.flushingInput) || !draft) {
     return;
   }
-  if (intent.type === 'move_component') {
-    const result = moveComponent(draft, intent.locator, intent.destination);
-    applyWorkbenchDocumentEdit(store, result);
-    if (result.ok) {
-      store.selectedComponent = locatorOfComponent(
-        result.draft.canvasDocument,
-        intent.locator.componentId,
-      );
+  switch (intent.type) {
+    case 'move_component': {
+      const result = moveComponent(draft, intent.locator, intent.destination);
+      applyWorkbenchDocumentEdit(store, result);
+      if (result.ok) {
+        store.selectedComponent = locatorOfComponent(
+          result.draft.canvasDocument,
+          intent.locator.componentId,
+        );
+      }
+      break;
     }
-  } else if (intent.type === 'delete_component') {
-    applyWorkbenchDocumentEdit(store, deleteComponent(draft, intent.locator));
-  } else if (intent.type === 'edit_component') {
-    applyWorkbenchDocumentEdit(store, editComponent(draft, intent.locator, intent.edit));
+    case 'delete_component':
+      applyWorkbenchDocumentEdit(store, deleteComponent(draft, intent.locator));
+      break;
+    case 'edit_component':
+      applyWorkbenchDocumentEdit(store, editComponent(draft, intent.locator, intent.edit));
+      break;
+    default:
+      break;
   }
 }
 
@@ -352,7 +377,10 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
 export function changeWorkbenchComponentType(store: WorkbenchStore, type: string): void {
   const draft = store.currentDraft;
   const selected = store.selectedComponent;
-  if (store.savePending || !draft || !selected || !store.selectedView?.dataSourceId) {
+  if (store.savePending || !draft) {
+    return;
+  }
+  if (!selected || !store.selectedView?.dataSourceId) {
     return;
   }
   applyWorkbenchDocumentEdit(
@@ -375,7 +403,10 @@ export function applyWorkbenchPropertyEdit(
   edit: PropertyEdit,
 ): string | undefined {
   const draft = store.currentDraft;
-  if ((store.savePending && !store.flushingInput) || store.previewOpen || store.loading || !draft) {
+  if (!draft || store.previewOpen || store.loading) {
+    return '页面当前不可编辑。';
+  }
+  if (store.savePending && !store.flushingInput) {
     return '页面当前不可编辑。';
   }
   const selected = store.selectedComponent;
@@ -390,6 +421,7 @@ export function applyWorkbenchPropertyEdit(
   if (!result.ok) {
     return result.message;
   }
+  return undefined;
 }
 
 export function moveWorkbenchComponentFromList(
@@ -397,13 +429,16 @@ export function moveWorkbenchComponentFromList(
   intent: Extract<AuthoringIntent, { type: 'move_component' }>,
 ): void {
   const draft = store.currentDraft;
-  if (store.savePending || store.previewOpen || store.loading || !draft) {
+  if (!draft || store.savePending) {
+    return;
+  }
+  if (store.previewOpen || store.loading) {
     return;
   }
   applyWorkbenchDocumentEdit(store, moveComponent(draft, intent.locator, intent.destination));
 }
 
-function requiredDraftVersion(version: number | undefined): number {
+function requiredDraftVersion(version?: number): number {
   if (version === undefined || !Number.isInteger(version) || version < 1) {
     throw Error('必须选择草稿版本。');
   }

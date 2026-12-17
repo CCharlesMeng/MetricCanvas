@@ -47,8 +47,8 @@ export interface SessionRunContext {
   readonly initialPage: Page;
   readonly initialCapabilities: PageCapabilities;
   readonly search: string;
-  readonly revisionId: string | undefined;
-  readonly bootstrap: ExecutionBootstrap | undefined;
+  readonly revisionId?: string;
+  readonly bootstrap?: ExecutionBootstrap;
   readonly previousPageId?: string;
   readonly previousExplicitURLIds?: ReadonlySet<string>;
 }

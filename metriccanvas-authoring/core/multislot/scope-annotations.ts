@@ -39,12 +39,10 @@ function validStrings(value: unknown): value is string[] {
 }
 
 function validMember(value: unknown): value is Member {
-  if (
-    !isPlainObject(value) ||
-    typeof value.sourceId !== 'string' ||
-    !isPlainObject(value.source) ||
-    !isPlainObject(value.request)
-  ) {
+  if (!isPlainObject(value) || typeof value.sourceId !== 'string') {
+    return false;
+  }
+  if (!isPlainObject(value.source) || !isPlainObject(value.request)) {
     return false;
   }
   const { groupBy, filters } = value.request;

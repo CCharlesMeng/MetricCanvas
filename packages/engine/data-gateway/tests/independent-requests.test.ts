@@ -7,6 +7,14 @@ interface QueryItem {
   output_dims: string[];
 }
 
+function isRecordObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function hasStringCode(value: unknown): value is { code: string } {
+  return isRecordObject(value) && 'code' in value && typeof value.code === 'string';
+}
+
 function hasOutputDimensions(value: unknown): value is QueryItem {
   return (
     typeof value === 'object' &&
@@ -39,7 +47,7 @@ const query = (id: string): EffectiveQuery => ({
 const turn = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
 it('submits fifteen single-query HTTP requests before any response completes by default', async (): Promise<void> => {
-  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
+  const pending: Array<{ field: string; resolve: (response: Response) => void }> = [];
   const controller = new AbortController();
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
@@ -75,7 +83,7 @@ it('submits fifteen single-query HTTP requests before any response completes by 
 });
 
 it('releases a fast query while an independent slow query is still pending', async (): Promise<void> => {
-  const pending: Array<{ fields: string[]; resolve(response: Response): void }> = [];
+  const pending: Array<{ fields: string[]; resolve: (response: Response) => void }> = [];
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
       const body = queryBody(init);
@@ -113,7 +121,7 @@ it('releases a fast query while an independent slow query is still pending', asy
 });
 
 it('limits independent HTTP requests and skips a cancelled queued request', async (): Promise<void> => {
-  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
+  const pending: Array<{ field: string; resolve: (response: Response) => void }> = [];
   const gateway = createDqeGateway({
     maxConcurrentBatches: 2,
     fetchImpl: async (_url, init): Promise<Response> => {
@@ -130,7 +138,7 @@ it('limits independent HTTP requests and skips a cancelled queued request', asyn
   const third = gateway
     .fetchData(query('c'), undefined, cancelled.signal)
     .catch((cause: unknown): string => {
-      if (typeof cause !== 'object' || !cause || !('code' in cause) || typeof cause.code !== 'string') {
+      if (!hasStringCode(cause)) {
         throw cause;
       }
       return cause.code;

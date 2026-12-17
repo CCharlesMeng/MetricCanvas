@@ -41,9 +41,9 @@ function businessLimit(query: EffectiveQuery): number | undefined {
 
 function checkedTotal(
   result: DataGatewayResult,
-  expected: number | undefined,
   offset: number,
   limit: number,
+  expected?: number,
 ): number {
   const total = result.totalCount;
   if (total === undefined || !Number.isSafeInteger(total) || total < 0) {
@@ -86,7 +86,7 @@ function positiveSize(value: number, name: string): number {
   return value;
 }
 
-function assertWithinBudget(total: number, top: number | undefined, maxRows: number): void {
+function assertWithinBudget(total: number, maxRows: number, top?: number): void {
   if (Math.min(total, top ?? total) > maxRows) {
     throw Object.assign(
       new Error(
@@ -125,8 +125,8 @@ export async function fullQueryColumnCandidates(
     const limit = Math.min(batchSize, maxRows - offset, (top ?? maxRows) - offset);
     const result = await fetchData({ ...query, pagination: { offset, limit } }, context, signal);
     assertActive(signal);
-    total = checkedTotal(result, total, offset, limit);
-    assertWithinBudget(total, top, maxRows);
+    total = checkedTotal(result, offset, limit, total);
+    assertWithinBudget(total, maxRows, top);
     const previousSize = values.size;
     collectValues(values, result.rows, request.field, search);
     if (onProgress != null && request.offset === 0 && values.size > previousSize) {

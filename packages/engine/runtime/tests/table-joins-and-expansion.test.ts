@@ -52,7 +52,7 @@ describe('paged-join-session', (): void => {
     }
     return p.page;
   }
-  function keys(s: DataSnapshot | undefined): FieldValue[] {
+  function keys(s?: DataSnapshot): FieldValue[] {
     return s?.status === 'ready' ? s.rows.map((row): FieldValue => row['rep-office-code']) : [];
   }
   it('two tables share definitions and requests but commit independent views; ordinary graph stays complete', async (): Promise<void> => {
@@ -506,18 +506,19 @@ describe('record-join-query-params', (): void => {
 });
 
 describe('row-expansion', (): void => {
-  function expandedView(instance: RowTableInstance | undefined, id: string): TableQueryView {
+  function expandedView(id: string, instance?: RowTableInstance): TableQueryView {
     const row = requiredFixture(instance, 'expanded row');
     const stream = requiredFixture(row.stream, 'expanded row stream');
     return requiredFixture(stream.getQueryView(id), 'expanded table view');
   }
 
-  type Order = {
+  interface Order {
+    [key: string]: string | number;
     'customer-id': string;
     'order-id': string;
     product: string;
     amount: number;
-  };
+  }
   interface OrderPage {
     rows: Order[];
     totalCount: number;
@@ -632,7 +633,7 @@ describe('row-expansion', (): void => {
         offset: 10,
         limit: 10,
       });
-      expect(expandedView(second, second.table.data.main).pageIndex).toBe(0);
+      expect(expandedView(second.table.data.main, second).pageIndex).toBe(0);
       requiredFixture(first.stream, 'expanded row stream').setQuerySort(first.table.data.main, [
         { field: 'product', direction: 'desc' },
       ]);
@@ -649,7 +650,7 @@ describe('row-expansion', (): void => {
         status: 'ready',
         totalCount: 1,
       });
-      expect(expandedView(second, second.table.data.main).search).toBeUndefined();
+      expect(expandedView(second.table.data.main, second).search).toBeUndefined();
       requiredFixture(first.stream, 'expanded row stream').setQueryPageSize(
         first.table.data.main,
         20,
@@ -698,7 +699,7 @@ describe('row-expansion', (): void => {
       ).toBe('loading');
       pending[1].finish(result(pending[1].query));
       await flush();
-      expect(expandedView(controller.get(rows[0]), old.table.data.main).pageIndex).toBe(
+      expect(expandedView(old.table.data.main, controller.get(rows[0])).pageIndex).toBe(
         0,
       );
       controller.dispose();
@@ -754,7 +755,7 @@ describe('row-expansion', (): void => {
       fail = false;
       controller.retry(rows[0]);
       await flush();
-      expect(expandedView(instance, instance.table.data.main).pageIndex).toBe(1);
+      expect(expandedView(instance.table.data.main, instance).pageIndex).toBe(1);
       expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('ready');
       controller.dispose();
       const nested = fixture('inline');
@@ -860,7 +861,7 @@ describe('row-expansion', (): void => {
         control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(2);
-        expect(expandedView(control.get(rows[0]), child.table.data.main).pageIndex).toBe(1);
+        expect(expandedView(child.table.data.main, control.get(rows[0])).pageIndex).toBe(1);
         expect(
           requiredFixture(control.get(rows[0]), 'expanded row').snapshots.get(
             child.table.data.main,

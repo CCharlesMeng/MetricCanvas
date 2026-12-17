@@ -119,14 +119,14 @@ export function composeEffectiveQuery(
     }
     const value = values.get(filterId);
     const declaration = binding.filters?.find((filter): boolean => filter.id === filterId);
-    validateBindingValue(declaration, value, values, binding.now);
+    validateBindingValue({ declaration, value, values, now: binding.now });
     if (
       unrestrictedDimension(value, declaration) ||
       isUnrestrictedIocRegion(binding.page, filterId, value)
     ) {
       continue;
     }
-    filterValues.push(...bindingPredicates(target, value, values, binding));
+    filterValues.push(...bindingPredicates({ binding: target, value, values, context: binding }));
   }
   const tableFilters: EffectiveQuery['filterValues'] = [];
   // Header fields without queryField mappings cannot be pushed down.
@@ -208,12 +208,15 @@ function validateOverrideBindings(
   }
 }
 
-function bindingPredicates(
-  binding: FilterBinding,
-  value: FilterValue | undefined,
-  values: FilterValues,
-  context: QueryBinding,
-): Predicates {
+interface BindingPredicateInput {
+  readonly binding: FilterBinding;
+  readonly value?: FilterValue;
+  readonly values: FilterValues;
+  readonly context: QueryBinding;
+}
+
+function bindingPredicates(input: BindingPredicateInput): Predicates {
+  const { binding, value, values, context } = input;
   switch (binding.target) {
     case 'dimension': {
       if (value?.type !== 'dimension') {
@@ -234,7 +237,7 @@ function bindingPredicates(
       ];
     }
     case 'time':
-      return timePredicates(binding, value, context);
+      return timePredicates({ binding, value, context });
     case 'timePoint':
       return value?.type === 'timePoint'
         ? [
@@ -250,6 +253,10 @@ function bindingPredicates(
     case 'numberRange': {
       const metric = selectedMetric(binding, values);
       return value?.type === 'numberRange' ? metricRangePredicates(metric, value) : [];
+    }
+    default: {
+      const exhaustive: never = binding;
+      throw new Error(`未支持的查询筛选绑定类型: ${String(exhaustive)}`);
     }
   }
 }
@@ -267,13 +274,16 @@ function periodRangeDates(resolved: ResolvedPeriodQuery): { from: string; to: st
   return { from: first.from, to: last.to };
 }
 
-function timePredicates(
-  binding: Extract<FilterBinding, { target: 'time' }>,
-  value: FilterValue | undefined,
-  context: QueryBinding,
-): Predicates {
+interface TimePredicateInput {
+  readonly binding: Extract<FilterBinding, { target: 'time' }>;
+  readonly value?: FilterValue;
+  readonly context: QueryBinding;
+}
+
+function timePredicates(input: TimePredicateInput): Predicates {
+  const { binding, value, context } = input;
   if (binding.periodComparison) {
-    return comparisonPredicates(binding, binding.periodComparison, value, context);
+    return comparisonPredicates(binding, binding.periodComparison, context, value);
   }
   if (binding.periodPolicy) {
     if (value?.type !== 'timeRange' || !value.selection) {
@@ -315,7 +325,7 @@ function timePredicates(
 
 function booleanPredicates(
   binding: Extract<FilterBinding, { target: 'boolean' }>,
-  value: FilterValue | undefined,
+  value?: FilterValue,
 ): Predicates {
   if (value?.type !== 'boolean') {
     return [];
@@ -445,27 +455,45 @@ export function bindQueryResultValues(
     query.bindingValues = bind(query.bindingValues);
   }
 }
-function invalidBoundTime(
-  declaration: FilterDeclaration | undefined,
-  value: FilterValue | undefined,
-  now: Date | undefined,
-): boolean {
-  return (
-    !!declaration &&
-    (declaration.type === 'timeRange' || declaration.type === 'timePoint') &&
-    requiresTimeValidation(declaration) &&
-    !!value &&
-    (value.type === 'timeRange' || value.type === 'timePoint') &&
-    !!timeFilterBoundaryError(declaration, value, now)
-  );
+interface BoundTimeInput {
+  readonly declaration?: FilterDeclaration;
+  readonly value?: FilterValue;
+  readonly now?: Date;
 }
-function validateBindingValue(
-  declaration: FilterDeclaration | undefined,
-  value: FilterValue | undefined,
+
+function invalidBoundTime({ declaration, value, now }: BoundTimeInput): boolean {
+  if (!declaration || (declaration.type !== 'timeRange' && declaration.type !== 'timePoint')) {
+    return false;
+  }
+  if (!requiresTimeValidation(declaration)) {
+    return false;
+  }
+  if (!value || (value.type !== 'timeRange' && value.type !== 'timePoint')) {
+    return false;
+  }
+  return Boolean(timeFilterBoundaryError(declaration, value, now));
+}
+
+function hasNumberRangeBindingIssue(
+  declaration: Extract<FilterDeclaration, { type: 'numberRange' }>,
   values: FilterValues,
-  now: Date | undefined,
-): void {
-  if (invalidBoundTime(declaration, value, now)) {
+  value?: FilterValue,
+): boolean {
+  if (value?.type === 'numberRange' && numberRangeIssue(declaration, value)) {
+    return true;
+  }
+  return Boolean(rangeContextIssue(declaration, values));
+}
+
+interface BindingValidationInput {
+  readonly declaration?: FilterDeclaration;
+  readonly value?: FilterValue;
+  readonly values: FilterValues;
+  readonly now?: Date;
+}
+
+function validateBindingValue({ declaration, value, values, now }: BindingValidationInput): void {
+  if (invalidBoundTime({ declaration, value, now })) {
     throw Object.assign(new Error('日期或时间模式不符合声明'), { code: 'DQE_QUERY_REJECTED' });
   }
   if (
@@ -483,26 +511,26 @@ function validateBindingValue(
   }
   if (
     declaration?.type === 'numberRange' &&
-    ((value?.type === 'numberRange' && numberRangeIssue(declaration, value)) ||
-      rangeContextIssue(declaration, values))
+    hasNumberRangeBindingIssue(declaration, values, value)
   ) {
     throw Object.assign(new Error('金额范围或币种不符合声明'), { code: 'DQE_QUERY_REJECTED' });
   }
 }
+
 function unrestrictedDimension(
-  value: FilterValue | undefined,
-  declaration: FilterDeclaration | undefined,
+  value?: FilterValue,
+  declaration?: FilterDeclaration,
 ): boolean {
   if (value?.type === 'dimension' && !value.values.length) {
     return true;
   }
-  if (
-    value?.type !== 'dimension' ||
-    declaration?.type !== 'dimension' ||
-    declaration.selection?.mode !== 'multiple' ||
-    declaration.selection.allBehavior !== 'unrestricted' ||
-    !declaration.options
-  ) {
+  if (value?.type !== 'dimension' || declaration?.type !== 'dimension') {
+    return false;
+  }
+  const isUnrestrictedMultiSelect =
+    declaration.selection?.mode === 'multiple' &&
+    declaration.selection.allBehavior === 'unrestricted';
+  if (!isUnrestrictedMultiSelect || !declaration.options) {
     return false;
   }
   const enabled = declaration.options.filter((option): boolean => !option.disabled);
@@ -531,8 +559,8 @@ function selectedMetric(
 function comparisonPredicates(
   binding: Extract<FilterBinding, { target: 'time' }>,
   comparison: NonNullable<typeof binding.periodComparison>,
-  value: FilterValue | undefined,
   context: QueryBinding,
+  value?: FilterValue,
 ): Predicates {
   if (value?.type !== 'timeRange' || !value.selection) {
     throw Object.assign(new Error('期间比较需要已应用的期间选择'), { code: 'DQE_QUERY_REJECTED' });

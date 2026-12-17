@@ -88,14 +88,14 @@ export type {
 } from '@metriccanvas/engine/ui';
 
 interface EmbedRootExports {
-  update(input: RuntimeInput): void;
-  downloadReport(options?: ReportDownloadOptions): Promise<void>;
-  downloadReportPdf(): Promise<void>;
+  update: (input: RuntimeInput) => void;
+  downloadReport: (options?: ReportDownloadOptions) => Promise<void>;
+  downloadReportPdf: () => Promise<void>;
 }
 
 interface MountedInstance {
   handle: RuntimeHandle;
-  update(options: MountOptions): void;
+  update: (options: MountOptions) => void;
 }
 
 interface MountConfiguration {
@@ -116,11 +116,10 @@ const instances = new WeakMap<HTMLElement, MountedInstance>();
 const mountedContainers = new Set<WeakRef<HTMLElement>>();
 
 function isReportDownloadOptions(value: unknown): value is ReportDownloadOptions {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    (typeof Node !== 'undefined' && value instanceof Node)
-  ) {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  if (typeof Node !== 'undefined' && value instanceof Node) {
     return false;
   }
   const proto: object | null = Object.getPrototypeOf(value);
@@ -128,8 +127,8 @@ function isReportDownloadOptions(value: unknown): value is ReportDownloadOptions
 }
 
 function resolveReportInstance(
-  target: string | HTMLElement | undefined,
   label: string,
+  target?: string | HTMLElement,
 ): MountedInstance {
   let instance: MountedInstance | undefined;
   if (target === undefined) {
@@ -169,12 +168,12 @@ export async function downloadReport(
   const options = omitTarget
     ? ((targetOrOptions as ReportDownloadOptions | undefined) ?? maybeOptions)
     : maybeOptions;
-  return resolveReportInstance(target, '报告').handle.downloadReport(options);
+  return resolveReportInstance('报告', target).handle.downloadReport(options);
 }
 
 /** Download the mounted Report PDF, inferring the target only when one instance exists. */
 export async function downloadReportPdf(target?: string | HTMLElement): Promise<void> {
-  return resolveReportInstance(target, ' PDF ').handle.downloadReportPdf();
+  return resolveReportInstance(' PDF ', target).handle.downloadReportPdf();
 }
 
 function liveMountedContainers(): HTMLElement[] {
@@ -250,7 +249,7 @@ function createForwardedNavigation(
               ...args,
             );
   }
-  return browserNavigation(forwarded, browser);
+  return browserNavigation(browser, forwarded);
 }
 
 function readInput(input: RuntimeInput, configuration: MountConfiguration): RuntimeInput {
@@ -336,8 +335,7 @@ export function mount(target: string | HTMLElement, options: MountOptions): Runt
       props: {
         initialInput: readInput(options, configuration),
         onEvent: (event: RuntimeEvent): void => {
-          const { onEvent } = configuration;
-          onEvent?.(event);
+          configuration.onEvent?.(event);
         },
       },
     }) as EmbedRootExports;
@@ -386,7 +384,7 @@ function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation'
     onAuthRequired: input.onAuthRequired,
     exportHandler: input.exportHandler,
     navigation,
-    initialSearch: resolveInitialSearch(input.initialSearch, window.location),
+    initialSearch: resolveInitialSearch(window.location, input.initialSearch),
   };
   for (const key of OPTIONAL_INPUT_KEYS) {
     if (input[key] !== undefined) {

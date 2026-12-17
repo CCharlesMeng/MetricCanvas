@@ -112,9 +112,9 @@ test('exports all detail rows and aborts a pending request when the detail close
   const table = doc.detailViews[0].components[0];
   Object.assign(table.props, { toolbar: { export: { format: 'xlsx' } } });
   await page.goto('/examples/inline.html');
-  await page.evaluate((doc): void => {
+  await page.evaluate((pageDoc): void => {
     window.runtime.update({
-      document: doc,
+      document: pageDoc,
       dataGateway: {
         async fetchData(): Promise<{
           rows: Array<{ period: string; value: number }>;

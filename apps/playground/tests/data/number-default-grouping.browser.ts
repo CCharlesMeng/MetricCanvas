@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { ChartHost, NumberOptions } from '../echart-helper';
 import { expect, test } from '@playwright/test';
-// @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
 
+// @test-governance-allow-assertion-change: Wave T3 replaced regex lookup with Symbol.for (no tests removed).
 test('defaults to grouping and explicitly opts out across table, metric, chart, title and XLSX', async ({
   page,
 }, testInfo): Promise<void> => {

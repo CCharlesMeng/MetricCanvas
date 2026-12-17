@@ -46,6 +46,107 @@ import { applyPresentationOperation } from '../src/edit/presentation-operation';
 import { presentationTargets } from '../src/edit/presentation-edit';
 import { requiredFixture } from './fixtures/required-fixture';
 
+const TRAVERSAL_MESSAGES = {
+  组织: 'Organization',
+  地区部: 'Region Dept',
+  代表处: 'Rep Office',
+  作战看板: 'War Room',
+  筛选行标题: 'Filter Row Title',
+  代表处列: 'Office Column',
+  合计行: 'Total Row',
+  行详情弹窗: 'Row Detail Modal',
+  详情代表处: 'Detail Office',
+  子表时长: 'Child Duration',
+};
+
+const TRAVERSED_DISPLAY_PROPS = new Set([
+  'body', 'description', 'emptyLabel', 'label', 'missingText', 'note', 'text', 'title', 'unit',
+  'subtitle', 'placeholder', 'filename', 'hint', 'context', 'secondaryTitle', 'categoryLabel',
+  'metricLabel', 'generatedBy', 'badge',
+]);
+
+const NON_LOCALIZABLE_MACHINE_PROPS = new Set([
+  'anchor', 'anchorFact', 'back', 'beginning', 'capturedAt', 'categoryField', 'childLevel',
+  'compare', 'data', 'dataSource', 'default', 'defaultFormat', 'defaultLevel', 'defaultMode',
+  'defaultSectionGroup', 'defaultTab', 'defaultValue', 'denominator', 'dependsOn',
+  'descriptionField', 'dim_name', 'dimension', 'domainMember', 'end', 'ending', 'fact', 'feature',
+  'field', 'filter', 'filterId', 'finalizationName', 'foreign', 'format', 'from', 'groupBy',
+  'hierarchyFilter', 'href', 'id', 'in', 'initialParam', 'initialTabUrlParam', 'labelField',
+  'labelSuffix', 'level', 'levelField', 'local', 'main', 'matchValue', 'max', 'member', 'mergeBy',
+  'metric', 'metricCode', 'min', 'minuend', 'numerator', 'ordinalField', 'output', 'param',
+  'parentField', 'parentLevel', 'order', 'pattern', 'periods', 'permission', 'promptTemplate',
+  'query', 'queryField', 'raw', 'ring', 'row', 'rowKey', 'rowKindField', 'scrollTo',
+  'sectionGroupParam', 'sectionId', 'source', 'sourceField', 'start', 'subtrahend', 'sum', 'tabId',
+  'target', 'timeField', 'tipCode', 'titleField', 'to', 'value', 'valueField', 'view',
+  'writeFilter',
+]);
+
+const WILDCARD_PARENT_SEGMENTS = new Set(['dataSources', 'cases', 'dimensions', 'measures']);
+
+function isFreeStringSchema(val: unknown): boolean {
+  if (!val || typeof val !== 'object') {
+    return false;
+  }
+  const v = val as Record<string, unknown>;
+  if (v.enum || v.const) {
+    return false;
+  }
+  if (v.type === 'string') {
+    return true;
+  }
+  return (
+    Array.isArray(v.anyOf) &&
+    v.anyOf.some((x: unknown): boolean => (x as Record<string, unknown>)?.type === 'string')
+  );
+}
+
+function collectFreeStringSchemaProps(schema: {
+  definitions?: Record<string, unknown>;
+  properties?: Record<string, unknown>;
+}): Set<string> {
+  const defs = schema.definitions ?? {};
+  const discoveredProps = new Set<string>();
+  const walkRef = (ref: string, seen: Set<string>): void => {
+    const key = ref.replace(/^#\/definitions\//, '');
+    if (!seen.has(key)) {
+      walkSchema(defs[key], new Set([...seen, key]));
+    }
+  };
+  const walkSchema = (node: unknown, seen = new Set<string>()): void => {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+    const obj = node as Record<string, unknown>;
+    if (typeof obj.$ref === 'string') {
+      walkRef(obj.$ref, seen);
+      return;
+    }
+    for (const unionKey of ['anyOf', 'oneOf', 'allOf']) {
+      if (Array.isArray(obj[unionKey])) {
+        for (const sub of obj[unionKey] as readonly unknown[]) {
+          walkSchema(sub, seen);
+        }
+      }
+    }
+    if (obj.properties && typeof obj.properties === 'object') {
+      for (const [key, val] of Object.entries(obj.properties as Record<string, unknown>)) {
+        if (isFreeStringSchema(val)) {
+          discoveredProps.add(key);
+        }
+        walkSchema(val, seen);
+      }
+    }
+    if (obj.items) {
+      walkSchema(obj.items, seen);
+    }
+    if (obj.additionalProperties && typeof obj.additionalProperties === 'object') {
+      walkSchema(obj.additionalProperties, seen);
+    }
+  };
+  walkSchema(schema);
+  return discoveredProps;
+}
+
 describe('i18n', (): void => {
   interface LocaleField {
     type: string;
@@ -221,8 +322,8 @@ describe('i18n', (): void => {
       );
     });
 
-    it('traverses filterRows titles, hierarchy labels, rowExpansion columns, pinnedTop text, and column openDetail', (): void => {
-      const doc = samplePage({
+    const buildTraversalFixture = (): ReturnType<typeof samplePage> =>
+      samplePage({
         filters: [
           {
             id: 'org',
@@ -275,25 +376,10 @@ describe('i18n', (): void => {
             ],
           },
         ],
-        i18n: {
-          locales: {
-            'en-US': {
-              messages: {
-                组织: 'Organization',
-                地区部: 'Region Dept',
-                代表处: 'Rep Office',
-                作战看板: 'War Room',
-                筛选行标题: 'Filter Row Title',
-                代表处列: 'Office Column',
-                合计行: 'Total Row',
-                行详情弹窗: 'Row Detail Modal',
-                详情代表处: 'Detail Office',
-                子表时长: 'Child Duration',
-              },
-            },
-          },
-        },
+        i18n: { locales: { 'en-US': { messages: TRAVERSAL_MESSAGES } } },
       });
+
+    it('traverses filterRows titles, hierarchy labels, rowExpansion columns, pinnedTop text, and column openDetail', (): void => {
       interface OfficeTable {
         columns: Array<{
           pinnedTop: { text: string };
@@ -301,6 +387,7 @@ describe('i18n', (): void => {
         }>;
         rowExpansion: { table: { columns: unknown[] } };
       }
+      const doc = buildTraversalFixture();
       const localized = localizePageDocument(doc, 'en-US') as typeof doc & {
         filters: Array<{ hierarchy: Array<{ label: string }> }>;
         sections: Array<{
@@ -332,183 +419,10 @@ describe('i18n', (): void => {
         definitions?: Record<string, unknown>;
         properties?: Record<string, unknown>;
       };
-      const defs = schema.definitions ?? {};
-      const discoveredProps = new Set<string>();
-      const isFreeStringSchema = (val: unknown): boolean => {
-        if (!val || typeof val !== 'object') {
-          return false;
-        }
-        const v = val as Record<string, unknown>;
-        if (v.enum || v.const) {
-          return false;
-        }
-        if (v.type === 'string') {
-          return true;
-        }
-        return (
-          Array.isArray(v.anyOf) &&
-          v.anyOf.some((x: unknown): boolean => (x as Record<string, unknown>)?.type === 'string')
-        );
-      };
-      const walkRef = (ref: string, seen: Set<string>): void => {
-        const key = ref.replace(/^#\/definitions\//, '');
-        if (seen.has(key)) {
-          return;
-        }
-        walkSchema(defs[key], new Set([...seen, key]));
-      };
-      const walkProperties = (props: Record<string, unknown>, seen: Set<string>): void => {
-        for (const [key, val] of Object.entries(props)) {
-          if (isFreeStringSchema(val)) {
-            discoveredProps.add(key);
-          }
-          walkSchema(val, seen);
-        }
-      };
-      const walkSchema = (node: unknown, seen = new Set<string>()): void => {
-        if (!node || typeof node !== 'object') {
-          return;
-        }
-        const obj = node as Record<string, unknown>;
-        if (typeof obj.$ref === 'string') {
-          walkRef(obj.$ref, seen);
-          return;
-        }
-        for (const unionKey of ['anyOf', 'oneOf', 'allOf']) {
-          if (Array.isArray(obj[unionKey])) {
-            for (const sub of obj[unionKey] as readonly unknown[]) {
-              walkSchema(sub, seen);
-            }
-          }
-        }
-        if (obj.properties && typeof obj.properties === 'object') {
-          walkProperties(obj.properties as Record<string, unknown>, seen);
-        }
-        if (obj.items) {
-          walkSchema(obj.items, seen);
-        }
-        if (obj.additionalProperties && typeof obj.additionalProperties === 'object') {
-          walkSchema(obj.additionalProperties, seen);
-        }
-      };
-      walkSchema(schema);
-
-      const traversedDisplayProps = new Set([
-        'body',
-        'description',
-        'emptyLabel',
-        'label',
-        'missingText',
-        'note',
-        'text',
-        'title',
-        'unit',
-        'subtitle',
-        'placeholder',
-        'filename',
-        'hint',
-        'context',
-        'secondaryTitle',
-        'categoryLabel',
-        'metricLabel',
-        'generatedBy',
-        'badge',
-      ]);
-      const nonLocalizableMachineProps = new Set([
-        'anchor',
-        'anchorFact',
-        'back',
-        'beginning',
-        'capturedAt',
-        'categoryField',
-        'childLevel',
-        'compare',
-        'data',
-        'dataSource',
-        'default',
-        'defaultFormat',
-        'defaultLevel',
-        'defaultMode',
-        'defaultSectionGroup',
-        'defaultTab',
-        'defaultValue',
-        'denominator',
-        'dependsOn',
-        'descriptionField',
-        'dim_name',
-        'dimension',
-        'domainMember',
-        'end',
-        'ending',
-        'fact',
-        'feature',
-        'field',
-        'filter',
-        'filterId',
-        'finalizationName',
-        'foreign',
-        'format',
-        'from',
-        'groupBy',
-        'hierarchyFilter',
-        'href',
-        'id',
-        'in',
-        'initialParam',
-        'initialTabUrlParam',
-        'labelField',
-        'labelSuffix',
-        'level',
-        'levelField',
-        'local',
-        'main',
-        'matchValue',
-        'max',
-        'member',
-        'mergeBy',
-        'metric',
-        'metricCode',
-        'min',
-        'minuend',
-        'numerator',
-        'ordinalField',
-        'output',
-        'param',
-        'parentField',
-        'parentLevel',
-        'order',
-        'pattern',
-        'periods',
-        'permission',
-        'promptTemplate',
-        'query',
-        'queryField',
-        'raw',
-        'ring',
-        'row',
-        'rowKey',
-        'rowKindField',
-        'scrollTo',
-        'sectionGroupParam',
-        'sectionId',
-        'source',
-        'sourceField',
-        'start',
-        'subtrahend',
-        'sum',
-        'tabId',
-        'target',
-        'timeField',
-        'tipCode',
-        'titleField',
-        'to',
-        'value',
-        'valueField',
-        'view',
-        'writeFilter',
-      ]);
+      const discoveredProps = collectFreeStringSchemaProps(schema);
       const unclassified = [...discoveredProps].filter(
-        (key): boolean => !traversedDisplayProps.has(key) && !nonLocalizableMachineProps.has(key),
+        (key): boolean =>
+          !TRAVERSED_DISPLAY_PROPS.has(key) && !NON_LOCALIZABLE_MACHINE_PROPS.has(key),
       );
       expect(unclassified).toEqual([]);
     });
@@ -844,12 +758,7 @@ describe('i18n', (): void => {
             }
             continue;
           }
-          if (
-            prev === 'dataSources' ||
-            prev === 'cases' ||
-            prev === 'dimensions' ||
-            prev === 'measures'
-          ) {
+          if (prev !== undefined && WILDCARD_PARENT_SEGMENTS.has(prev)) {
             out.push('*');
             continue;
           }

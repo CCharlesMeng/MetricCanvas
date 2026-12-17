@@ -93,11 +93,11 @@ interface PageDetails {
 }
 
 interface PageAssetsClient extends PageAssets {
-  listPages(signal?: AbortSignal): Promise<{ pages: PageListItem[]; nextPageId: string | null }>;
-  getLatest(pageId: string, signal?: AbortSignal): Promise<PageRevision>;
-  getRevision(pageId: string, revisionId: string, signal?: AbortSignal): Promise<PageRevision>;
-  getDetails(pageId: string): Promise<PageDetails>;
-  saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision>;
+  listPages: (signal?: AbortSignal) => Promise<{ pages: PageListItem[]; nextPageId: string | null }>;
+  getLatest: (pageId: string, signal?: AbortSignal) => Promise<PageRevision>;
+  getRevision: (pageId: string, revisionId: string, signal?: AbortSignal) => Promise<PageRevision>;
+  getDetails: (pageId: string) => Promise<PageDetails>;
+  saveRevision: (pageId: string, command: SavePageRevision) => Promise<PageRevision>;
 }
 
 function checkedPayload(
@@ -179,13 +179,19 @@ function validatedSavePageId(command: SaveAsset): string {
   return pageId;
 }
 
+function hasSaveReceiptMismatch(revision: PageRevision, command: SaveAsset): boolean {
+  if (canonicalizeJson(revision.document) !== canonicalizeJson(command.document)) {
+    return true;
+  }
+  if (revision.isDraft !== (command.intent === 'saveDraft')) {
+    return true;
+  }
+  return command.target.kind === 'existing' && revision.revisionId === command.target.revisionId;
+}
+
 function verifySaveReceipt(revision: PageRevision, command: SaveAsset): void {
   assertDocument(revision.document);
-  if (
-    canonicalizeJson(revision.document) !== canonicalizeJson(command.document) ||
-    revision.isDraft !== (command.intent === 'saveDraft') ||
-    (command.target.kind === 'existing' && revision.revisionId === command.target.revisionId)
-  ) {
+  if (hasSaveReceiptMismatch(revision, command)) {
     throw new PageAssetsError(
       'PAGE_ASSETS_RESPONSE_ERROR',
       '保存回执与提交内容、状态或修订不匹配。',
@@ -378,14 +384,14 @@ export function createPageAssetsClient({
       const config = requireConfig();
       const collection = collectionUrl(config);
       if (command.baseRevisionId === null) {
-        const payload = await request('POST', collection, config, {
+        const createdPayload = await request('POST', collection, config, {
           body: {
             page_id: pageId,
             page_metadata_definition: command.document,
             is_draft: command.isDraft ?? true,
           },
         });
-        return revisionOf(payload, pageId);
+        return revisionOf(createdPayload, pageId);
       }
       const metadataId = command.resourceId ?? (await findRecord(pageId, config)).metadataId;
       const payload = await request(

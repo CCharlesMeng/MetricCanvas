@@ -61,7 +61,7 @@ interface TabFixture {
   type: 'tabContainer';
   layout: { span: number };
   props: {
-    tabs: Array<{ id: string; label: string; component: DemoComponent | TabFixture | undefined }>;
+    tabs: Array<{ id: string; label: string; component?: DemoComponent | TabFixture }>;
   };
 }
 interface SummaryFixture {

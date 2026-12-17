@@ -2,6 +2,13 @@ import { withAbortSignals } from '@metriccanvas/engine';
 import type { FilterCandidatesGateway } from '@metriccanvas/engine';
 import type { createPlatformSession } from './session';
 
+function isFilterCandidatesGateway(value: unknown): value is FilterCandidatesGateway {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  return 'fetchFilterCandidates' in value && typeof value.fetchFilterCandidates === 'function';
+}
+
 /** Trusted Adapter stays outside Page JSON; every receipt shares platform session lifetime. */
 export function platformFilterCandidates(
   input: unknown,
@@ -10,15 +17,10 @@ export function platformFilterCandidates(
   if (input === undefined) {
     return undefined;
   }
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    !('fetchFilterCandidates' in input) ||
-    typeof input.fetchFilterCandidates !== 'function'
-  ) {
+  if (!isFilterCandidatesGateway(input)) {
     throw Error('filterCandidates必须实现fetchFilterCandidates');
   }
-  const gateway = input as FilterCandidatesGateway;
+  const gateway = input;
   return {
     async fetchFilterCandidates(
       request,
