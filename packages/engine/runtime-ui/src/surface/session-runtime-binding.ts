@@ -1,7 +1,5 @@
-import type { Page, TypedError } from '@metriccanvas/page';
+import { canonicalizeJson, type Page, type TypedError } from '@metriccanvas/page';
 import {
-  type DimensionFilterDeclaration,
-  flattenPageComponents,
   IOC_REGION_FILTER_ID,
   resolvePageCompatibility,
   usesIocRegion,
@@ -13,8 +11,10 @@ import {
   type DisplaySnapshot,
   type FilterValues,
   orchestrate,
+  type PageDataSnapshots,
 } from '../../../runtime/src';
 import { collectDataErrors } from '../data-error-events';
+import { changedFilters } from '../filters/filter-changes';
 import { filterTextPage, periodFactPage } from '../filters/filter-text';
 import {
   enrichSharedRegionParentDept,
@@ -23,14 +23,13 @@ import {
 } from '../header-shared-adapt';
 import { recordHeaderFilterValues } from '../header-shared-state';
 import { pageFiltersReadOnly } from '../ioc-header/page-header';
-import { discardPreparingData } from './preparation-blocked';
 import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
-import { changedFilters } from '../filters/filter-changes';
 import type { RuntimeViewEvent } from '../types';
 import {
-  loadDimensionCandidates,
   loadSessionCandidates,
   publishCandidateReceipts,
+  readFilterCandidateContext,
+  reloadSessionDimensionCandidates,
   sourceFilterCandidates,
 } from './filter-candidates';
 import {
@@ -38,7 +37,6 @@ import {
   type FilterSearchTrigger,
   urlHasDeclaredFilterKeys,
 } from './filter-search-policy';
-import type { IocRegionSession } from './ioc-navigation-controller';
 import {
   applyPendingPeriodsToFilterState,
   collectPendingInitialFilters,
@@ -46,17 +44,25 @@ import {
   computePeriodFactKey,
   seedPendingInitialFilters,
 } from './initial-state/period-defaults';
-import type { RuntimeFilterState } from './types';
 import type { PreparedSessionFilters } from './initial-state/prepare-filters';
-import type { SessionBindingHost, SessionRunContext } from './session-context';
+import type { IocRegionSession } from './ioc-navigation-controller';
+import { discardPreparingData } from './preparation-blocked';
+import {
+  type SessionBindingHost,
+  type SessionRunContext,
+  sessionCapabilities,
+  sessionPage,
+} from './session-context';
+import type { RuntimeFilterState } from './types';
 import { initialSearchWithFinalization } from './url-param-sync';
 
 export function activateSessionFilterState(
   host: SessionBindingHost,
-  loaded: Page,
+  ctx: SessionRunContext,
   prepared: PreparedSessionFilters,
   emit: ((event: RuntimeViewEvent) => void) | undefined,
 ): RuntimeFilterState | undefined {
+  const loaded = sessionPage(ctx);
   let state: RuntimeFilterState;
   try {
     state = createFilterState(
@@ -72,7 +78,7 @@ export function activateSessionFilterState(
           host.getState().resolvedFinalizationDates,
         readOnly: (): boolean =>
           host.getFilterEditingReadOnly() === true ||
-          pageFiltersReadOnly(host.getDeclarationPage() ?? loaded),
+          pageFiltersReadOnly(ctx.session.declarationPage ?? loaded),
       },
     );
   } catch (cause) {
@@ -88,37 +94,17 @@ export function activateSessionFilterState(
   if (prepared.pendingRegion) {
     state.preparing(IOC_REGION_FILTER_ID, true);
   }
-  const sharedState = host.getHeaderSharedState?.();
-  if (sharedState != null && prepared.fromURL.size > 0) {
+  const sharedState = host.getHeaderSharedState();
+  if (prepared.fromURL.size > 0) {
     recordHeaderFilterValues(sharedState, loaded, {
       declarations: host.getState().declarations,
       values: prepared.fromURL,
       changedIds: new Set(prepared.fromURL.keys()),
     });
   }
-  host.setFilterState(state);
+  ctx.session.attachFilterState(state);
   host.publish({ initializing: false });
   return state;
-}
-
-export function loadOneDimensionCandidates(
-  host: SessionBindingHost,
-  loader: ReturnType<typeof createDimensionValuesLoader>,
-  declaration: DimensionFilterDeclaration,
-  values: FilterValues,
-  force: boolean,
-): void {
-  const state = host.getState();
-  loadDimensionCandidates({
-    loader,
-    declaration,
-    declarations: state.declarations,
-    preparingFilters: state.preparingFilters,
-    values,
-    candidateContext: host.filterCandidateContext(),
-    candidateSession: host.getCandidateSession(),
-    force,
-  });
 }
 
 interface SystemSyncScope {
@@ -155,37 +141,23 @@ interface FilterSyncSession {
 function executeFilterSearch(binding: FilterSyncSession, trigger: FilterSearchTrigger): void {
   const current = binding.host.getState();
   binding.host.urlSync.applyFilterSearch(decideFilterSearch(trigger), {
-    page: binding.ctx.loaded,
+    page: sessionPage(binding.ctx),
     declarations: current.declarations,
     preparingFilters: current.preparingFilters,
     state: binding.state,
-    navigationAdapter: binding.ctx.navigationAdapter,
-    emit: binding.ctx.emit,
+    navigationAdapter: binding.ctx.session.navigationAdapter,
+    emit: binding.ctx.session.emit,
   });
 }
 
-export function attachOrchestratorAndLoaders(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  state: RuntimeFilterState,
-  prepared: PreparedSessionFilters,
-): void {
-  const binding: FilterSyncSession = {
-    host,
-    ctx,
-    state,
-    prepared,
-    systemSync: createSystemSyncScope(),
-    systemAppliedIds: new Set<string>(prepared.sharedSeededIds),
-  };
-  const regionSession = host.iocNav.createRegionSession(
-    ctx.loaded,
-    ctx.search,
-    prepared.initialFilters,
-    !!ctx.bootstrap,
-    prepared.pendingRegion,
-    prepared.preparation.pending,
-  );
+function createCandidateHandlers(
+  binding: FilterSyncSession,
+  regionSession: IocRegionSession,
+): {
+  loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void;
+  receiveCandidates: (next: DimensionValuesSnapshots) => void;
+} {
+  const { host, ctx, state, prepared } = binding;
   const loadAll = (
     loader: ReturnType<typeof createDimensionValuesLoader>,
     values: FilterValues,
@@ -198,13 +170,13 @@ export function attachOrchestratorAndLoaders(
       values,
       localOptions: prepared.localOptions,
       waitingForRegionDefault: regionSession.waiting(),
-      candidateContext: host.filterCandidateContext(),
-      candidateSession: host.getCandidateSession(),
+      candidateContext: readFilterCandidateContext(current, host.getDisplaySnapshot()),
+      candidateSession: ctx.session.candidateSession,
     });
   };
   const receiveCandidates = (next: DimensionValuesSnapshots): void => {
     const current = host.getState();
-    const candidateContext = host.filterCandidateContext();
+    const candidateContext = readFilterCandidateContext(current, host.getDisplaySnapshot());
     publishCandidateReceipts(
       {
         declarations: current.declarations,
@@ -215,7 +187,7 @@ export function attachOrchestratorAndLoaders(
       next,
       state,
     );
-    const sharedState = host.getHeaderSharedState?.();
+    const sharedState = host.getHeaderSharedState();
     enrichSharedRegionParentDept(sharedState, current.filterValues, next);
     binding.systemSync.run((): void => {
       reconcileSharedHeaderCandidates({
@@ -241,9 +213,9 @@ export function attachOrchestratorAndLoaders(
         state,
         host.getState().filterValues,
         current.declarations,
-        host.filterCandidateContext(),
+        readFilterCandidateContext(host.getState(), host.getDisplaySnapshot()),
         (): void => {
-          const loader = host.getCandidatesLoader();
+          const loader = ctx.session.candidatesLoader;
           if (loader) {
             loadAll(loader, host.getState().filterValues);
           }
@@ -251,21 +223,49 @@ export function attachOrchestratorAndLoaders(
       );
     });
   };
+  return { loadAll, receiveCandidates };
+}
+
+export function attachOrchestratorAndLoaders(
+  host: SessionBindingHost,
+  ctx: SessionRunContext,
+  state: RuntimeFilterState,
+  prepared: PreparedSessionFilters,
+): void {
+  const loaded = sessionPage(ctx);
+  const capabilities = sessionCapabilities(ctx);
+  const binding: FilterSyncSession = {
+    host,
+    ctx,
+    state,
+    prepared,
+    systemSync: createSystemSyncScope(),
+    systemAppliedIds: new Set<string>(prepared.sharedSeededIds),
+  };
+  const regionSession = host.iocNav.createRegionSession(
+    loaded,
+    ctx.search,
+    prepared.initialFilters,
+    !!ctx.bootstrap,
+    prepared.pendingRegion,
+    prepared.preparation.pending,
+  );
+  const { loadAll, receiveCandidates } = createCandidateHandlers(binding, regionSession);
 
   subscribeFilterState(binding, regionSession, loadAll, receiveCandidates);
   const snapshot = host.getState();
   const initializedSearch = initialSearchWithFinalization(
-    ctx.loaded,
+    loaded,
     snapshot.declarations,
     snapshot.preparingFilters,
     state,
     prepared.preparation,
     ctx.search,
-    ctx.navigationAdapter,
+    ctx.session.navigationAdapter,
   );
   host.urlSync.setSessionSearch(initializedSearch);
-  host.syncTableState(ctx.loaded);
-  if (ctx.capabilities.filters && binding.systemAppliedIds.size > 0) {
+  host.syncTableState(loaded);
+  if (capabilities.filters && binding.systemAppliedIds.size > 0) {
     executeFilterSearch(binding, {
       kind: 'system-sync',
       changedIds: EMPTY_FILTER_IDS,
@@ -278,27 +278,26 @@ export function attachOrchestratorAndLoaders(
       phase: 'ready',
       page: periodFactPage(
         filterTextPage(
-          ctx.loaded,
-          ctx.textBindings,
+          loaded,
+          ctx.session.textBindings,
           host.getState().filterValues,
           state.preparation(),
         ),
         host.getDisplaySnapshot(),
         state.revision,
       ),
-      capabilities: ctx.capabilities,
+      capabilities,
     },
   });
   attachPageStream(host, ctx, state);
   attachFinalizationCompletion(host, ctx, state, prepared, binding.systemSync);
-  attachPeriodFactsRefresher(host, state, prepared, ctx.mySession, binding.systemSync);
-  if (ctx.capabilities.filters) {
-    attachCandidatesLoader(host, ctx.mySession, receiveCandidates, loadAll);
+  attachPeriodFactsRefresher(host, ctx, state, prepared, binding.systemSync);
+  if (capabilities.filters) {
+    attachCandidatesLoader(host, ctx, receiveCandidates, loadAll);
   }
 }
 
 interface FilterStateChange {
-  previous: FilterValues;
   values: FilterValues;
   changed: ReadonlySet<string>;
   revisionChanged: boolean;
@@ -309,12 +308,12 @@ function recordPendingRegionHeader(
   values: FilterValues,
   changed: ReadonlySet<string>,
 ): void {
-  const sharedState = binding.host.getHeaderSharedState?.();
-  if (!sharedState || !binding.prepared.pendingRegion || !changed.has(IOC_REGION_FILTER_ID)) {
+  const sharedState = binding.host.getHeaderSharedState();
+  if (!binding.prepared.pendingRegion || !changed.has(IOC_REGION_FILTER_ID)) {
     return;
   }
   const current = binding.host.getState();
-  recordHeaderFilterValues(sharedState, binding.ctx.loaded, {
+  recordHeaderFilterValues(sharedState, sessionPage(binding.ctx), {
     declarations: current.declarations,
     values,
     changedIds: new Set([IOC_REGION_FILTER_ID]),
@@ -323,19 +322,19 @@ function recordPendingRegionHeader(
   });
 }
 
-function syncPostFilterChange(binding: FilterSyncSession, change: FilterStateChange): void {
+function syncPostFilterChange(binding: FilterSyncSession, change: FilterStateChange): boolean {
   const { host, ctx, systemSync, systemAppliedIds } = binding;
-  if (!ctx.capabilities.filters) {
-    return;
+  if (!sessionCapabilities(ctx).filters) {
+    return false;
   }
   const isSystemSync = systemSync.active();
   if (change.changed.size > 0 && !isSystemSync) {
     systemAppliedIds.clear();
-    handleUserFilterChange(binding, change.previous, change.values, change.changed);
-    return;
+    handleUserFilterChange(binding, change.values, change.changed);
+    return true;
   }
   if (change.changed.size === 0 && !change.revisionChanged) {
-    return;
+    return false;
   }
   if (isSystemSync) {
     for (const id of change.changed) {
@@ -348,15 +347,36 @@ function syncPostFilterChange(binding: FilterSyncSession, change: FilterStateCha
       changedIds: change.changed,
       systemAppliedIds,
       urlHasChangedKeys: urlHasDeclaredFilterKeys(
-        ctx.loaded,
+        sessionPage(ctx),
         current.declarations,
         host.urlSync.getSessionSearch(),
         change.changed,
       ),
     });
-    return;
+    return false;
   }
   executeFilterSearch(binding, { kind: 'revision-sync', systemAppliedIds });
+  return false;
+}
+
+function reconcileTablesAfterFilterUpdate(
+  binding: FilterSyncSession,
+  loaded: Page,
+  changed: ReadonlySet<string>,
+  revisionChanged: boolean,
+  resetTables: boolean,
+): void {
+  const tableController = binding.ctx.session.tableController;
+  if (!tableController) {
+    return;
+  }
+  const needsCapture = tableController.reconcileFilterChange(loaded.sections, changed, {
+    resetTables,
+    revisionChanged,
+  });
+  if (needsCapture) {
+    binding.host.syncTableState(loaded);
+  }
 }
 
 function subscribeFilterState(
@@ -367,11 +387,15 @@ function subscribeFilterState(
 ): void {
   const { host, ctx, state } = binding;
   let primed = false;
-  host.addDisposer(
+  ctx.session.addDisposer(
     state.subscribe((values): void => {
+      const loaded = sessionPage(ctx);
+      const capabilities = sessionCapabilities(ctx);
       const previous = host.getState().filterValues;
       const previousRevision = host.getState().filterRevision;
-      regionSession.reconcileInitialization(previous, values, state);
+      const changed = changedFilters(previous, values);
+      const revisionChanged = state.revision !== previousRevision;
+      regionSession.reconcileInitialization(previous, values, state, changed);
       const preparing = [...state.preparation()];
       host.publish({
         filterValues: values,
@@ -382,60 +406,60 @@ function subscribeFilterState(
         preparingFilters: preparing,
       });
       discardPreparingData(
-        ctx.loaded,
+        loaded,
         preparing,
         values,
-        host.getStream()?.getSourceProgram(),
+        ctx.session.stream?.getSourceProgram(),
         host.retainedScreenData,
       );
-      host.cancelBlockedExports(ctx.loaded);
-      const changed = changedFilters(previous, values);
-      const revisionChanged = state.revision !== previousRevision;
-      const loader = host.getCandidatesLoader();
+      host.cancelBlockedExports(loaded);
+      const loader = ctx.session.candidatesLoader;
       if (loader != null && changed.size) {
         loadAll(loader, values);
         receiveCandidates(host.getState().dimensionCandidates);
       }
       const presentationPage = periodFactPage(
-        filterTextPage(ctx.loaded, ctx.textBindings, values, state.preparation()),
+        filterTextPage(loaded, ctx.session.textBindings, values, state.preparation()),
         host.getDisplaySnapshot(),
         state.revision,
       );
       host.publish({
         declarations: presentationPage.filters ?? [],
-        pageState: { phase: 'ready', page: presentationPage, capabilities: ctx.capabilities },
+        pageState: { phase: 'ready', page: presentationPage, capabilities },
       });
       if (primed) {
-        syncPostFilterChange(binding, { previous, values, changed, revisionChanged });
+        const didUserCommit = syncPostFilterChange(binding, {
+          values,
+          changed,
+          revisionChanged,
+        });
+        reconcileTablesAfterFilterUpdate(binding, loaded, changed, revisionChanged, didUserCommit);
       }
       primed = true;
-      host.syncTableState(ctx.loaded);
     }),
   );
 }
 
 function handleUserFilterChange(
   binding: FilterSyncSession,
-  previous: FilterValues,
   values: FilterValues,
   changed: ReadonlySet<string>,
 ): void {
   const { host, ctx, prepared } = binding;
+  const loaded = sessionPage(ctx);
   const current = host.getState();
   for (const id of changed) {
     prepared.sharedSeededIds.delete(id);
   }
-  host.addSessionExplicitURLFilterIds?.(changed);
-  const sharedState = host.getHeaderSharedState?.();
-  if (sharedState) {
-    recordHeaderFilterValues(sharedState, ctx.loaded, {
-      declarations: current.declarations,
-      values,
-      changedIds: changed,
-      resolveRegionParentDept: (office): string | undefined =>
-        resolveRegionOfficeParentDept(current.dimensionCandidates, office),
-    });
-  }
+  host.updateExplicitURLFilterIds(changed, 'add');
+  const sharedState = host.getHeaderSharedState();
+  recordHeaderFilterValues(sharedState, loaded, {
+    declarations: current.declarations,
+    values,
+    changedIds: changed,
+    resolveRegionParentDept: (office): string | undefined =>
+      resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+  });
   executeFilterSearch(binding, { kind: 'user-commit' });
   try {
     ctx.bootstrap?.recordFilters?.(values);
@@ -443,12 +467,38 @@ function handleUserFilterChange(
     warnRuntimeFallback('BOOTSTRAP_RECORD_FILTERS', '记录筛选快照失败（已忽略）', cause);
   }
   host.closeDetail(false);
-  const tableController = host.getTableController();
-  for (const component of flattenPageComponents({ sections: ctx.loaded.sections })) {
-    if (component.type === 'table') {
-      tableController?.reset(component, previous, values);
-    }
+}
+
+function snapshotsChanged(
+  previous: PageDataSnapshots | undefined,
+  next: PageDataSnapshots,
+): boolean {
+  if (!previous || previous.size !== next.size) {
+    return true;
   }
+  for (const [id, snap] of next) {
+    const prev = previous.get(id);
+    if (prev === snap) {
+      continue;
+    }
+    if (!prev || prev.status !== snap.status) {
+      return true;
+    }
+    if (snap.status === 'ready' && prev.status === 'ready') {
+      if (prev.rows !== snap.rows || prev.totalCount !== snap.totalCount) {
+        return true;
+      }
+      continue;
+    }
+    if (
+      (snap.status === 'empty' && prev.status === 'empty') ||
+      (snap.status === 'loading' && prev.status === 'loading')
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
 }
 
 function attachPageStream(
@@ -456,10 +506,11 @@ function attachPageStream(
   ctx: SessionRunContext,
   state: RuntimeFilterState,
 ): void {
+  const loaded = sessionPage(ctx);
   const pageStream = orchestrate(
-    ctx.loaded,
-    host.getActiveGateway(),
-    ctx.capabilities.filters ? state : undefined,
+    loaded,
+    ctx.session.gateway,
+    sessionCapabilities(ctx).filters ? state : undefined,
     ctx.revisionId !== undefined ? { pageRevisionId: ctx.revisionId } : undefined,
     ctx.bootstrap,
     {
@@ -467,22 +518,31 @@ function attachPageStream(
       filterRevision: (): number => state.revision,
       clock: (): Date => state.clock(),
       getLocale: host.getLocale,
-      candidateSession: ctx.nextCandidateSession,
+      candidateSession: ctx.session.candidateSession,
     },
     host.getState().tabSelections,
   );
-  host.setStream(pageStream);
+  ctx.session.attachStream(pageStream);
   const emittedDataErrors = new Map<string, string>();
-  host.addDisposer(
+  let previousSnapshots: PageDataSnapshots | undefined;
+  let previousViewsKey: string | undefined;
+  ctx.session.addDisposer(
     pageStream.subscribe((next): void => {
-      if (!host.isSessionCurrent(ctx.mySession)) {
+      if (!ctx.session.isCurrent()) {
         return;
       }
+      const nextViewsKey = canonicalizeJson([...pageStream.captureViews().entries()]);
+      const changed =
+        snapshotsChanged(previousSnapshots, next) || nextViewsKey !== previousViewsKey;
+      previousSnapshots = next;
+      previousViewsKey = nextViewsKey;
       host.publish({ snapshots: next });
-      host.syncTableState(ctx.loaded);
+      if (changed) {
+        host.syncTableState(sessionPage(ctx));
+      }
       // 结构化查询错误上抛为嵌入事件,宿主按分类决定重试或重登(issue #51)。
       for (const event of collectDataErrors(emittedDataErrors, next)) {
-        ctx.emit?.(event);
+        ctx.session.emit?.(event);
       }
     }),
   );
@@ -498,15 +558,16 @@ function attachFinalizationCompletion(
   void prepared.preparation
     .resolve()
     .then((dates): void => {
-      if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) {
+      if (!ctx.session.isCurrent() || ctx.session.signal.aborted) {
         return;
       }
+      const loaded = sessionPage(ctx);
       prepared.finalizationDates = dates;
       const current = host.getState();
       host.publish({ resolvedFinalizationDates: dates, chosenPendingPeriods: new Map() });
       applyPendingPeriodsToFilterState(
         state,
-        ctx.loaded,
+        loaded,
         dates,
         current.chosenPendingPeriods,
         current.initialPeriodModes,
@@ -514,25 +575,25 @@ function attachFinalizationCompletion(
       systemSync.run((): void => {
         state.completePreparation(prepared.preparation.values(dates, state.preparation()));
       });
-      ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });
+      ctx.session.emit?.({ type: 'ready', pageId: loaded.id });
     })
     .catch((cause: unknown): void => {
-      if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) {
+      if (!ctx.session.isCurrent() || ctx.session.signal.aborted) {
         return;
       }
       const errors: TypedError[] = [
         classifyRuntimeError(cause, '/filters', '定稿日期无法生成合法的时间默认值'),
       ];
       host.publish({ pageState: { phase: 'invalid', errors } });
-      ctx.emit?.({ type: 'invalid', errors });
+      ctx.session.emit?.({ type: 'invalid', errors });
     });
 }
 
 function attachPeriodFactsRefresher(
   host: SessionBindingHost,
+  ctx: SessionRunContext,
   state: RuntimeFilterState,
   prepared: PreparedSessionFilters,
-  mySession: number,
   systemSync: SystemSyncScope,
 ): void {
   const initialState = host.getState();
@@ -542,8 +603,8 @@ function attachPeriodFactsRefresher(
     prepared.fromURL,
   );
   let periodKey = computePeriodFactKey(host.getDisplaySnapshot());
-  host.setRefreshPeriodFactsHandler((next): void => {
-    if (!host.isSessionCurrent(mySession)) {
+  ctx.session.setRefreshPeriodFactsHandler((next): void => {
+    if (!ctx.session.isCurrent()) {
       return;
     }
     const key = computePeriodFactKey(next);
@@ -570,37 +631,35 @@ function attachPeriodFactsRefresher(
       });
     }
     state.refreshContext();
-    const loader = host.getCandidatesLoader();
-    if (!loader) {
-      return;
-    }
-    const after = host.getState();
-    for (const declaration of after.declarations) {
-      if (declaration.type === 'dimension' && declaration.candidateWindow) {
-        loadOneDimensionCandidates(host, loader, declaration, after.filterValues, false);
-      }
-    }
+    reloadSessionDimensionCandidates({
+      state: host.getState(),
+      displaySnapshot: host.getDisplaySnapshot(),
+      candidateSession: ctx.session.candidateSession,
+      loader: ctx.session.candidatesLoader,
+      onlyCandidateWindow: true,
+      force: false,
+    });
   });
-  host.addDisposer((): void => host.setRefreshPeriodFactsHandler(undefined));
+  ctx.session.addDisposer((): void => ctx.session.setRefreshPeriodFactsHandler(undefined));
 }
 
 function attachCandidatesLoader(
   host: SessionBindingHost,
-  mySession: number,
+  ctx: SessionRunContext,
   receiveCandidates: (next: DimensionValuesSnapshots) => void,
   loadAll: (loader: ReturnType<typeof createDimensionValuesLoader>, values: FilterValues) => void,
 ): void {
-  const loader = createDimensionValuesLoader(host.getActiveGateway(), host.getLocale);
-  host.setCandidatesLoader(loader);
-  host.addDisposer((): void => {
+  const loader = createDimensionValuesLoader(ctx.session.gateway, host.getLocale);
+  ctx.session.attachCandidatesLoader(loader);
+  ctx.session.addDisposer((): void => {
     loader.dispose();
-    if (host.getCandidatesLoader() === loader) {
-      host.setCandidatesLoader(null);
+    if (ctx.session.candidatesLoader === loader) {
+      ctx.session.attachCandidatesLoader(null);
     }
   });
-  host.addDisposer(
+  ctx.session.addDisposer(
     loader.subscribe((next): void => {
-      if (!host.isSessionCurrent(mySession)) {
+      if (!ctx.session.isCurrent()) {
         return;
       }
       host.publish({ dimensionCandidates: next });

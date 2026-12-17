@@ -5,7 +5,12 @@ import {
   type TimeRangeValue,
   validateCalendarTimeRange,
 } from '@metriccanvas/page/internal';
-import type { PageState, PresentationResult, RuntimeFilterState } from './types';
+import type {
+  PageState,
+  PresentationResult,
+  RuntimeFilterState,
+  SurfaceLifecycleSnapshot,
+} from './types';
 
 function filtersWritable(pageState: PageState): boolean {
   return pageState.phase === 'ready' && pageState.capabilities.filters;
@@ -131,4 +136,49 @@ export function writeSearchFilter(
     return;
   }
   filterState?.write(filterId, query.trim() === '' ? null : { type: 'search', query });
+}
+
+export interface FilterWriterAdapters {
+  writeDimension: (declaration: DimensionFilterDeclaration, values: string[], level?: string) => void;
+  writeTimeRange: (filterId: string, range: TimeRangeValue | null) => void;
+  writeTimePoint: (filterId: string, granularity: 'month' | 'date', value: string | null) => void;
+  writeBoolean: (filterId: string, checked: boolean) => void;
+  writeNumberRange: (filterId: string, range: NumberRangeValue | null) => void;
+  writeSearch: (filterId: string, query: string) => void;
+}
+
+export function createFilterWriters(read: {
+  getState: () => Pick<SurfaceLifecycleSnapshot, 'pageState' | 'declarations'>;
+  getFilterState: () => RuntimeFilterState | null;
+  getPresentation: () => PresentationResult | null;
+}): FilterWriterAdapters {
+  return {
+    writeDimension: (declaration, values, level): void =>
+      writeDimensionFilter(read.getState().pageState, read.getFilterState(), declaration, values, level),
+    writeTimeRange: (filterId, range): void => {
+      const state = read.getState();
+      writeTimeRangeFilter(state.pageState, state.declarations, read.getFilterState(), filterId, range);
+    },
+    writeTimePoint: (filterId, granularity, value): void => {
+      const state = read.getState();
+      writeTimePointFilter(state.pageState, state.declarations, read.getFilterState(), {
+        filterId,
+        granularity,
+        value,
+      });
+    },
+    writeBoolean: (filterId, checked): void => {
+      const state = read.getState();
+      writeBooleanFilter(state.pageState, state.declarations, {
+        presentation: read.getPresentation(),
+        filterState: read.getFilterState(),
+        filterId,
+        checked,
+      });
+    },
+    writeNumberRange: (filterId, range): void =>
+      writeNumberRangeFilter(read.getState().pageState, read.getFilterState(), filterId, range),
+    writeSearch: (filterId, query): void =>
+      writeSearchFilter(read.getState().pageState, read.getFilterState(), filterId, query),
+  };
 }

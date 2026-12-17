@@ -37,7 +37,9 @@ import {
   readSearchDraft,
   readSearchOption,
   readTableHeaders,
+  reconcileTablesAfterFilterChange,
   renderTableViewState,
+  resetTableForFilterChange,
   resetTableOnFilterChange,
   selectTableSearchOption,
   setTablePage,
@@ -82,6 +84,16 @@ type TableController = {
   sort: (table: TableComponent, sort: TableQueryView['sort']) => void;
   header: (table: TableComponent, field: string, value: TableHeaderFilterValue | null) => void;
   reset: (table: TableComponent, previous: FilterValues, next: FilterValues) => void;
+  resetForFilterChange: (
+    table: TableComponent,
+    changedIds: ReadonlySet<string>,
+    options?: { notify?: boolean },
+  ) => boolean;
+  reconcileFilterChange: (
+    sections: Page['sections'],
+    changedIds: ReadonlySet<string>,
+    options: { resetTables: boolean; revisionChanged: boolean },
+  ) => boolean;
   updatePage: (nextPage: Page) => void;
   dispose: () => void;
 };
@@ -148,6 +160,10 @@ export function createTableController(
     sort: (table, sort): void => applyTableSort(ctx, table, sort),
     header: (table, field, value): void => applyTableHeaderFilter(ctx, table, field, value),
     reset: (table, previous, next): void => resetTableOnFilterChange(ctx, table, previous, next),
+    resetForFilterChange: (table, changedIds, options): boolean =>
+      resetTableForFilterChange(ctx, table, changedIds, options?.notify ?? true),
+    reconcileFilterChange: (sections, changedIds, options): boolean =>
+      reconcileTablesAfterFilterChange(ctx, sections, changedIds, options),
     updatePage: (nextPage): void => updateTableControllerPage(ctx, nextPage),
     dispose: (): void => disposeTableController(ctx),
   };

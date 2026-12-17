@@ -29,7 +29,7 @@ import { cascadeConstraints, cascadeContext } from '../filters/cascade';
 import { hierarchyTreeSnapshot } from '../filters/hierarchy-tree';
 import { preparationBlocksFilter } from './preparation-blocked';
 import { warnRuntimeFallback } from '../runtime-errors';
-import type { RuntimeFilterState } from './types';
+import type { RuntimeFilterState, SurfaceLifecycleSnapshot } from './types';
 
 export interface CandidateTimeContext {
   displayInputs: DisplaySnapshot | undefined;
@@ -357,6 +357,104 @@ export function loadSessionCandidates(input: LoadSessionCandidatesInput): void {
       candidateContext: input.candidateContext,
       candidateSession: input.candidateSession,
       force: false,
+    });
+  }
+}
+
+export function readFilterCandidateContext(
+  state: Pick<SurfaceLifecycleSnapshot, 'filterRevision' | 'candidateClock' | 'pageState'>,
+  displaySnapshot: DisplaySnapshot | undefined,
+): FilterCandidateContext {
+  return {
+    displayInputs: displaySnapshot,
+    filterRevision: state.filterRevision,
+    now: state.candidateClock,
+    page: state.pageState.phase === 'ready' ? state.pageState.page : undefined,
+  };
+}
+
+export interface CandidateReaderAdapters {
+  sourceFilterCandidatesFor: (
+    declaration: DimensionFilterDeclaration,
+  ) => ReturnType<typeof sourceFilterCandidates>;
+  sourceFilterPaginationFor: (
+    declaration: DimensionFilterDeclaration,
+  ) => ReturnType<typeof sourceFilterPagination>;
+}
+
+export function createCandidateReaders(read: {
+  getState: () => SurfaceLifecycleSnapshot;
+  getCandidateContext: () => FilterCandidateContext;
+  getActiveGateway: () => RuntimeDataGateway;
+  getSession: () => number;
+  getDeclarationPage: () => Page | undefined;
+  getInitialSearch: () => string | undefined;
+}): CandidateReaderAdapters {
+  return {
+    sourceFilterCandidatesFor: (declaration): ReturnType<typeof sourceFilterCandidates> => {
+      const state = read.getState();
+      return sourceFilterCandidates(
+        declaration,
+        state.declarations,
+        state.filterValues,
+        state.dimensionCandidates,
+        read.getCandidateContext(),
+      );
+    },
+    sourceFilterPaginationFor: (declaration): ReturnType<typeof sourceFilterPagination> => {
+      const state = read.getState();
+      return sourceFilterPagination({
+        declaration,
+        declarations: state.declarations,
+        filterValues: state.filterValues,
+        candidateContext: read.getCandidateContext(),
+        activeGateway: read.getActiveGateway(),
+        initializing: state.initializing,
+        preparingFilters: state.preparingFilters,
+        session: read.getSession(),
+        declarationPage: read.getDeclarationPage(),
+        initialSearch: read.getInitialSearch(),
+      });
+    },
+  };
+}
+
+export interface ReloadSessionCandidatesInput {
+  state: SurfaceLifecycleSnapshot;
+  displaySnapshot: DisplaySnapshot | undefined;
+  candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined;
+  loader: ReturnType<typeof createDimensionValuesLoader> | null | undefined;
+  filterId?: string;
+  onlyCandidateWindow?: boolean;
+  force: boolean;
+}
+
+export function reloadSessionDimensionCandidates(input: ReloadSessionCandidatesInput): void {
+  const { loader, state, displaySnapshot, candidateSession, filterId, onlyCandidateWindow, force } =
+    input;
+  if (!loader) {
+    return;
+  }
+  const candidateContext = readFilterCandidateContext(state, displaySnapshot);
+  for (const declaration of state.declarations) {
+    if (declaration.type !== 'dimension') {
+      continue;
+    }
+    if (filterId !== undefined && declaration.id !== filterId) {
+      continue;
+    }
+    if (onlyCandidateWindow && !declaration.candidateWindow) {
+      continue;
+    }
+    loadDimensionCandidates({
+      loader,
+      declaration,
+      declarations: state.declarations,
+      preparingFilters: state.preparingFilters,
+      values: state.filterValues,
+      candidateContext,
+      candidateSession,
+      force,
     });
   }
 }
