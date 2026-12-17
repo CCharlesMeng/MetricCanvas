@@ -14,13 +14,22 @@ export interface AuthoringComponentPosition {
   index: number;
 }
 
+type AuthoringSectionTextReference =
+  | { readonly param: string; readonly format?: string }
+  | { readonly filter: string; readonly format?: string };
+
+type AuthoringSectionTitle =
+  | string
+  | AuthoringSectionTextReference
+  | { readonly parts: readonly (string | AuthoringSectionTextReference)[] };
+
 /**
  * 创作态内容分区排布。这里只携带稳定身份和组件顺序；组件实体仍取自
  * 已通过正式 Page Schema 的 Runtime document，避免草稿绕过数据编排校验。
  */
 export interface AuthoringDraftSection {
   id: string;
-  title?: string;
+  title?: AuthoringSectionTitle;
   container?: 'plain' | 'panel' | 'card';
   componentIds: readonly string[];
 }

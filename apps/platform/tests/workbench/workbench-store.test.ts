@@ -542,4 +542,128 @@ describe('工作台工作副本与保存状态', (): void => {
       vi.useRealTimers();
     }
   });
+
+  it('自动保存失败后复位 silentAutoSave 并有界退避重试，撤销回同内容且 dirty 时仍正常保存', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { coordinator, store, revision, unsubscribe } = setupStore();
+      await coordinator.load(revision.pageId);
+      const stop = startWorkbenchAutoSave({
+        store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        now: (): Date => new Date(2026, 11, 16, 18, 15, 0),
+      });
+
+      // 1. Auto-save throws twice -> silentAutoSave resets to false each time, bounded backoff skips 1 tick after 2nd failure, then recovers.
+      commitWorkbenchPageTitle(store, '标题 A');
+      const saveSpy = vi.spyOn(coordinator, 'save');
+      saveSpy
+        .mockRejectedValueOnce(new Error('transient error 1'))
+        .mockRejectedValueOnce(new Error('transient error 2'));
+
+      // Tick 1 (+30s): 1st failure -> silentAutoSave resets to false; retries on next cycle (cooldown=0).
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(store.authoring.dirty).toBe(true);
+      expect(store.silentAutoSave).toBe(false);
+
+      // Tick 2 (+60s): 2nd failure -> silentAutoSave resets to false; enters backoff (cooldown=1 skipped tick).
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(saveSpy).toHaveBeenCalledTimes(2);
+      expect(store.authoring.dirty).toBe(true);
+      expect(store.silentAutoSave).toBe(false);
+
+      // Tick 3 (+90s): skipped due to bounded backoff.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(saveSpy).toHaveBeenCalledTimes(2);
+
+      // Tick 4 (+120s): retries identical content A and succeeds (no permanent deadlock).
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(saveSpy).toHaveBeenCalledTimes(3);
+      expect(store.authoring.dirty).toBe(false);
+      expect(store.autoSavedLabel).toBe('已自动保存 18:15');
+
+      // 2. Auto-saved A -> edit to B -> undo back to A while dirty=true: must NOT be falsely skipped.
+      commitWorkbenchPageTitle(store, '标题 B');
+      expect(store.authoring.dirty).toBe(true);
+      commitWorkbenchPageTitle(store, '标题 A');
+      expect(store.authoring.dirty).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(saveSpy).toHaveBeenCalledTimes(4);
+      expect(store.authoring.dirty).toBe(false);
+
+      stop();
+      unsubscribe();
+      coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('自动保存受统一写操作闸门保护：cloudAgent 模式、unknown 忙碌态与非活动任务均跳过，保存前提交聚焦输入', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { coordinator, store, revision, port, unsubscribe } = setupStore();
+      await coordinator.load(revision.pageId);
+      let active = false;
+      const stop = startWorkbenchAutoSave({
+        store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        getActive: (): boolean => active,
+      });
+
+      commitWorkbenchPageTitle(store, '未保存草稿');
+      // Inactive task -> skipped
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).not.toHaveBeenCalled();
+
+      // Active but cloudAgent present -> skipped
+      active = true;
+      store.cloudAgent = {
+        start: vi.fn(),
+        applyPreview: vi.fn(),
+        applyPage: vi.fn(),
+        subscribe: (): (() => void) => (): void => {},
+        dispose: vi.fn(),
+      } as unknown as WorkbenchStore['cloudAgent'];
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).not.toHaveBeenCalled();
+
+      // CloudAgent removed, but cloudState phase is 'unknown' -> skipped
+      store.cloudAgent = null;
+      store.cloudState = {
+        phase: 'unknown',
+        message: '结果待核实',
+      } as unknown as WorkbenchStore['cloudState'];
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).not.toHaveBeenCalled();
+
+      // Normal active state with focused input inside workbench -> flushes active input before saving.
+      store.cloudState = null;
+      class FakeInput extends EventTarget {}
+      vi.stubGlobal('HTMLInputElement', FakeInput);
+      vi.stubGlobal('HTMLTextAreaElement', class FakeTextArea extends EventTarget {});
+      const focusedInput = new FakeInput();
+      const changeSpy = vi.fn();
+      focusedInput.addEventListener('change', changeSpy);
+      store.workbenchElement = {
+        contains: (node: unknown): boolean => node === focusedInput,
+      } as unknown as HTMLDivElement;
+      vi.stubGlobal('document', { activeElement: focusedInput });
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(changeSpy).toHaveBeenCalledTimes(1);
+      expect(port.saveRevision).toHaveBeenCalledTimes(1);
+      expect(store.authoring.dirty).toBe(false);
+
+      stop();
+      unsubscribe();
+      coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

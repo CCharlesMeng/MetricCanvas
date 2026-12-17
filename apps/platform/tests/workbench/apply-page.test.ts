@@ -163,3 +163,33 @@ it('applies previewJson without reading or saving and gives it precedence over p
   stop();
   coordinator.dispose();
 });
+
+it('rejects applyPreview when manualSave working copy has unsaved manual edits', async (): Promise<void> => {
+  const { port } = createApplyPageFixture(new EventTarget());
+  const revision = await port.getLatest('mock-page-001');
+  const coordinator = createAuthoringCoordinator({
+    manualSave: true,
+    port,
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
+  });
+  await coordinator.load('mock-page-001');
+  const current = requireFixtureValue(coordinator.snapshot().draft, '当前工作副本');
+  const editedDoc = structuredClone(current.pageDocument);
+  editedDoc.meta = { title: '本地未保存人工修改' };
+  const editedDraft = {
+    ...current,
+    canvasDocument: structuredClone(editedDoc),
+    pageDocument: editedDoc,
+  };
+  expect(coordinator.replaceDraft(editedDraft, '手工编辑')).toBe(true);
+  expect(coordinator.snapshot().dirty).toBe(true);
+
+  const incomingPreview = structuredClone(revision.document);
+  incomingPreview.meta = { title: '外部覆盖预览' };
+  expect((): boolean => coordinator.applyPreview(incomingPreview)).toThrow('未保存修改');
+  expect(coordinator.snapshot().dirty).toBe(true);
+  expect((coordinator.snapshot().draft?.pageDocument.meta as { title?: string })?.title).toBe(
+    '本地未保存人工修改',
+  );
+  coordinator.dispose();
+});

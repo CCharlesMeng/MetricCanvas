@@ -3,6 +3,8 @@ import PlatformRoot from '../PlatformRoot.svelte';
 import { createPlatformSession } from './session';
 import { createPlatformNavigation } from './navigation';
 import { createPlatformServices, type PlatformServices } from './services';
+import { DRAFT_SAVED_EVENT } from '../dialogue/port';
+import { APPLY_PAGE_EVENT } from '../workbench/ai-bridge/apply-page';
 import type { PlatformPortalProps } from './contract';
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
 
@@ -11,6 +13,8 @@ type PlatformInstance = {
   services: PlatformServices;
   navigation: PlatformServices['navigation'];
   updateRuntime: PlatformServices['updateRuntime'];
+  applyPage: (detail: { pageId: string } | { previewJson: unknown }) => void;
+  notifySavedDraft: (draftId: string) => void;
 };
 
 type PlatformProps = PlatformPortalProps<AuthoringIntegration>;
@@ -60,12 +64,34 @@ export async function mountPlatform(
       mode: props.routingMode,
       initialPath: props.initialPath,
     });
-    const services = createPlatformServices(session, navigation, { ...props, embedded });
+    const services = createPlatformServices(session, navigation, {
+      ...props,
+      embedded,
+      container,
+      eventTarget: container,
+    });
     releaseGuard = props.registerLeaveGuard?.(navigation.canLeave);
     component = mount(PlatformRoot, { target, props: { services } });
     await tick();
     props.onEvent?.({ code: 'ready', message: '平台已挂载；业务数据按需加载。' });
-    return { destroy, services, navigation, updateRuntime: services.updateRuntime };
+    const applyPage = (detail: { pageId: string } | { previewJson: unknown }): void => {
+      services.eventTarget.dispatchEvent(
+        new CustomEvent(APPLY_PAGE_EVENT, { detail, bubbles: false }),
+      );
+    };
+    const notifySavedDraft = (draftId: string): void => {
+      services.eventTarget.dispatchEvent(
+        new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId }, bubbles: false }),
+      );
+    };
+    return {
+      destroy,
+      services,
+      navigation,
+      updateRuntime: services.updateRuntime,
+      applyPage,
+      notifySavedDraft,
+    };
   } catch (error) {
     await destroy();
     throw error;

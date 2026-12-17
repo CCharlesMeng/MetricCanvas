@@ -39,7 +39,7 @@
   import {
     buildWorkbenchCoordinator,
     mountWorkbenchSession,
-  } from './workbench/session/mount-workbench';
+  } from './workbench/mount-workbench';
   import { getWorkbenchConfirmations } from './workbench/workbench-confirmations.svelte';
   import { WorkbenchStore } from './workbench/workbench-store.svelte';
 

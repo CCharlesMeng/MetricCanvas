@@ -1,10 +1,15 @@
-import { flushWorkbenchActiveInput } from './workbench-dom';
+import { executeWorkbenchSaveRevision } from './workbench-actions';
+import {
+  canHandleWorkbenchShortcut,
+  type WorkbenchInstanceScope,
+} from './workbench-instance-scope';
 import { isWorkbenchHistoryShortcutBlocked, resolveWorkbenchShortcut } from './workbench-shortcuts';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
 export interface WorkbenchShortcutBindingContext {
   store: WorkbenchStore;
   getActive: () => boolean;
+  getContainer?: () => HTMLElement | undefined;
 }
 
 async function runHistoryShortcutAction(
@@ -38,20 +43,8 @@ async function runSaveShortcutAction(
   if (isDisposed()) {
     return;
   }
-  if (store.cloudAgent) {
-    await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
-    return;
-  }
-  if (!store.currentDocument || !store.pageModel || store.saveBlocked) {
-    return;
-  }
-  flushWorkbenchActiveInput(store);
-  if (!store.authoring.dirty || store.authoring.sync?.phase === 'saving') {
-    return;
-  }
-  store.saveError = '';
   try {
-    await store.coordinator.save();
+    await executeWorkbenchSaveRevision(store, { requireDirty: true });
   } catch (error) {
     if (isDisposed()) {
       return;
@@ -74,8 +67,16 @@ export function registerWorkbenchShortcuts(
   ctx: WorkbenchShortcutBindingContext,
   isDisposed: () => boolean,
 ): () => void {
+  const scope: WorkbenchInstanceScope = {
+    isActive: ctx.getActive,
+    getContainer: (): HTMLElement | undefined => ctx.getContainer?.() ?? ctx.store.workbenchElement,
+  };
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (isDisposed() || ctx.store.confirmations.pending !== null) {
+    if (
+      isDisposed() ||
+      ctx.store.confirmations.pending !== null ||
+      !canHandleWorkbenchShortcut(scope, event)
+    ) {
       return;
     }
     const action = resolveWorkbenchShortcut(

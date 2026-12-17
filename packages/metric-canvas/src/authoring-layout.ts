@@ -44,6 +44,19 @@ function placeComponent(
   return { ...component, layout };
 }
 
+function resolveAuthoringSectionTitle(
+  draftTitle: AuthoringDraftSection['title'],
+  sourceSection: PageSection | undefined,
+): string | undefined {
+  if (draftTitle === undefined) {
+    return undefined;
+  }
+  if (typeof draftTitle === 'string') {
+    return draftTitle;
+  }
+  return sourceSection?.title;
+}
+
 /**
  * 以正式页面中的组件实体填充创作态 Section 排布。草稿只决定 Section
  * 身份与组件顺序；缺失、重复或漏组件时失败关闭，退回正式排布。
@@ -85,12 +98,13 @@ export function resolveAuthoringSections(
       seenComponents.add(componentId);
       components.push(placeComponent(placement, draftSection.id, components.at(-1)));
     }
+    const resolvedTitle = resolveAuthoringSectionTitle(draftSection.title, sourceSection);
     resolved.push({
       ...(sourceSection?.visibleWhen === undefined
         ? {}
         : { visibleWhen: sourceSection.visibleWhen }),
       id: draftSection.id,
-      ...(draftSection.title === undefined ? {} : { title: draftSection.title }),
+      ...(resolvedTitle === undefined ? {} : { title: resolvedTitle }),
       ...(draftSection.container === undefined ? {} : { container: draftSection.container }),
       ...(sourceSection?.columnTracks === undefined
         ? {}

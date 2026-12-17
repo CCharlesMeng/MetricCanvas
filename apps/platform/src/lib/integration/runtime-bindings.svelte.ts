@@ -120,10 +120,28 @@ function composeHostGateway(
   if (!hostGateway) {
     return undefined;
   }
-  if (!candidates || hostGateway.fetchFilterCandidates) {
+  if (!candidates || typeof hostGateway.fetchFilterCandidates === 'function') {
     return hostGateway;
   }
-  return { ...hostGateway, ...candidates };
+  const fetchFilterCandidates: FilterCandidatesGateway['fetchFilterCandidates'] = (
+    request,
+    options,
+  ) => candidates.fetchFilterCandidates(request, options);
+  return new Proxy(hostGateway, {
+    get(target, prop): unknown {
+      if (prop === 'fetchFilterCandidates') {
+        return fetchFilterCandidates;
+      }
+      const value: unknown = Reflect.get(target, prop, target);
+      return typeof value === 'function'
+        ? (...args: unknown[]): unknown =>
+            (value as (...params: unknown[]) => unknown).apply(target, args)
+        : value;
+    },
+    has(target, prop): boolean {
+      return prop === 'fetchFilterCandidates' || Reflect.has(target, prop);
+    },
+  });
 }
 
 function parseBindings(

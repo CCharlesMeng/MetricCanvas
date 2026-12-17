@@ -1,4 +1,4 @@
-import { validate } from '@metriccanvas/page';
+import { canonicalizeJson, validate } from '@metriccanvas/page';
 import { restoreCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import type { DurableAuthoringState } from './authoring-sync';
 import type { StorageScope, StoredRecord } from './authoring-storage';
@@ -9,17 +9,15 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 function keys(value: Record<string, unknown>, allowed: string[]): boolean {
   return Object.keys(value).every((key): boolean => allowed.includes(key));
 }
-function stable(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stable).join(',')}]`;
+function sameJson(left: unknown, right: unknown): boolean {
+  if (left === undefined || right === undefined) {
+    return left === right;
   }
-  if (record(value)) {
-    return `{${Object.entries(value)
-      .sort(([a], [b]): number => a.localeCompare(b))
-      .map(([key, child]): string => `${JSON.stringify(key)}:${stable(child)}`)
-      .join(',')}}`;
+  try {
+    return canonicalizeJson(left) === canonicalizeJson(right);
+  } catch {
+    return false;
   }
-  return JSON.stringify(value);
 }
 function ref(value: unknown, pageId: string): boolean {
   return (
@@ -70,7 +68,7 @@ export function validateAuthoringRecord(
   if (
     value.queue.length &&
     !value.localDirty &&
-    stable((value.queue.at(-1) as QueueOperation).document) !== stable(draft.pageDocument)
+    !sameJson((value.queue.at(-1) as QueueOperation).document, draft.pageDocument)
   ) {
     return invalidRecord();
   }
@@ -111,7 +109,7 @@ function validState(
     !record(value) ||
     !keys(value, ['format', 'scope', 'base', 'draft', 'queue', 'undoDraft', 'confirmed', 'localDirty']) ||
     !(value.format === 1 || value.format === 2 || value.format === 3) ||
-    stable(value.scope) !== stable(scope) ||
+    !sameJson(value.scope, scope) ||
     !ref(value.base, scope.pageId) ||
     !Array.isArray(value.queue)
   ) {
@@ -195,23 +193,20 @@ function validCommand(
       'intent',
     ]) ||
     command.pageId !== scope.pageId ||
-    stable(command.base) !== stable(base) ||
-    stable(command.document) !== stable(operation.document) ||
+    !sameJson(command.base, base) ||
+    !sameJson(command.document, operation.document) ||
     command.description !== operation.description ||
     command.retainDimensionValues !== operation.retainDimensionValues ||
     command.intent !== operation.intent
   ) {
     return false;
   }
-  return (
-    stable(command.context) ===
-    stable({
-      operationId: operation.operationId,
-      actorId: scope.actorId,
-      workspaceId: scope.workspaceId,
-      origin: { kind: 'manual' },
-    })
-  );
+  return sameJson(command.context, {
+    operationId: operation.operationId,
+    actorId: scope.actorId,
+    workspaceId: scope.workspaceId,
+    origin: { kind: 'manual' },
+  });
 }
 
 function validOutcome(outcome: unknown, operation: QueueOperation): boolean {

@@ -66,6 +66,7 @@ export function listenForSavedDrafts(options: {
   onerror(message: string): void;
   captureScope?(): unknown;
   captureIdentity?(): unknown;
+  shouldAccept?(event: Event): boolean;
 }): () => void {
   const state = createAnalysisPageState();
   const seen = new Map<string, { scope: unknown; status: 'pending' | 'accepted' }>();
@@ -73,6 +74,9 @@ export function listenForSavedDrafts(options: {
   let releasePending: (() => void) | null = null;
   let disposed = false;
   const listener = (event: Event): void => {
+    if (disposed || (options.shouldAccept && !options.shouldAccept(event))) {
+      return;
+    }
     const id = draftIdOf((event as CustomEvent<unknown>).detail);
     if (!id) {
       options.onerror('草稿通知无效：只接受非空的精确草稿 ID。');

@@ -1,34 +1,32 @@
 import { canonicalizeJson } from '@metriccanvas/page';
+import type { AuthoringSnapshot, SaveOutcome } from './session/authoring-coordinator';
 import type { StableSavePort } from './session/authoring-sync';
+import { isWorkbenchSaveGateBlocked } from './workbench-actions';
+import { flushWorkbenchActiveInput } from './workbench-dom';
 import type { WorkbenchStore } from './workbench-store.svelte';
 
 export const DEFAULT_AUTO_SAVE_INTERVAL_MS = 30_000;
+const MAX_AUTO_SAVE_COOLDOWN_TICKS = 7;
 
 export interface WorkbenchAutoSaveOptions {
   store: WorkbenchStore;
   stableSavePort: StableSavePort;
   isDisposed: () => boolean;
+  getActive?: () => boolean;
   intervalMs?: number;
   now?: () => Date;
+}
+
+interface AutoSaveBackoff {
+  shouldSkip(attemptKey: string): boolean;
+  recordFailure(attemptKey: string): void;
+  reset(): void;
 }
 
 function formatAutoSaveTime(date: Date): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${hours}:${minutes}`;
-}
-
-function isWorkbenchBusyForAutoSave(store: WorkbenchStore): boolean {
-  const cloudPhase = store.cloudState?.phase;
-  return (
-    store.saveBlocked ||
-    store.savePending ||
-    store.loading ||
-    store.directPublishing ||
-    store.authoring.languageLocked ||
-    cloudPhase === 'preparing' ||
-    cloudPhase === 'running'
-  );
 }
 
 function isSyncReadyForAutoSave(store: WorkbenchStore, stableSavePort: StableSavePort): boolean {
@@ -43,14 +41,95 @@ function isSyncReadyForAutoSave(store: WorkbenchStore, stableSavePort: StableSav
   return canDeliver && sync.phase !== 'saving' && sync.phase !== 'rejected';
 }
 
-function canRunSilentAutoSave(store: WorkbenchStore, stableSavePort: StableSavePort): boolean {
-  if (!store.currentDocument || !store.pageModel || !store.authoring.dirty) {
+function canRunSilentAutoSave(
+  store: WorkbenchStore,
+  stableSavePort: StableSavePort,
+  getActive: () => boolean,
+): boolean {
+  if (!getActive() || store.cloudAgent) {
     return false;
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
   }
-  return !isWorkbenchBusyForAutoSave(store) && isSyncReadyForAutoSave(store, stableSavePort);
+  return !isWorkbenchSaveGateBlocked(store) && isSyncReadyForAutoSave(store, stableSavePort);
+}
+
+function buildAutoSaveStateKey(
+  document: Record<string, unknown>,
+  revisionId: string | null,
+  dirty: boolean,
+): string {
+  return `${revisionId ?? ''}:${dirty ? 'dirty' : 'clean'}:${canonicalizeJson(document)}`;
+}
+
+function isSaveOutcomeConfirmed(
+  outcome: SaveOutcome | null,
+  snapshot: AuthoringSnapshot,
+): boolean {
+  if (snapshot.dirty) {
+    return false;
+  }
+  if (outcome !== null) {
+    return outcome.status === 'saved';
+  }
+  const phase = snapshot.sync?.phase;
+  return phase !== 'rejected' && phase !== 'unknown';
+}
+
+function createAutoSaveBackoff(): AutoSaveBackoff {
+  let failedAttemptKey = '';
+  let consecutiveFailures = 0;
+  let remainingCooldownTicks = 0;
+
+  const reset = (): void => {
+    failedAttemptKey = '';
+    consecutiveFailures = 0;
+    remainingCooldownTicks = 0;
+  };
+
+  return {
+    shouldSkip(attemptKey: string): boolean {
+      if (attemptKey !== failedAttemptKey) {
+        reset();
+        return false;
+      }
+      if (remainingCooldownTicks > 0) {
+        remainingCooldownTicks -= 1;
+        return true;
+      }
+      return false;
+    },
+    recordFailure(attemptKey: string): void {
+      failedAttemptKey = attemptKey;
+      consecutiveFailures += 1;
+      const exponent = Math.max(0, consecutiveFailures - 1);
+      remainingCooldownTicks = Math.min(2 ** exponent - 1, MAX_AUTO_SAVE_COOLDOWN_TICKS);
+    },
+    reset,
+  };
+}
+
+function resolveAutoSaveCandidate(
+  store: WorkbenchStore,
+  stableSavePort: StableSavePort,
+  getActive: () => boolean,
+  isDisposed: () => boolean,
+): { doc: Record<string, unknown>; attemptKey: string } | null {
+  if (!canRunSilentAutoSave(store, stableSavePort, getActive)) {
+    return null;
+  }
+  flushWorkbenchActiveInput(store);
+  const doc = store.currentDocument;
+  if (
+    isDisposed() ||
+    !doc ||
+    !store.authoring.dirty ||
+    !canRunSilentAutoSave(store, stableSavePort, getActive)
+  ) {
+    return null;
+  }
+  return { doc, attemptKey: buildAutoSaveStateKey(doc, store.baseRevisionId, true) };
 }
 
 /**
@@ -62,36 +141,43 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
     store,
     stableSavePort,
     isDisposed,
+    getActive = (): boolean => true,
     intervalMs = DEFAULT_AUTO_SAVE_INTERVAL_MS,
     now = (): Date => new Date(),
   } = options;
+  const backoff = createAutoSaveBackoff();
   let inFlight = false;
-  let lastAttemptedKey = '';
+  let lastSavedKey = '';
 
   const tick = async (): Promise<void> => {
-    if (isDisposed() || inFlight || !canRunSilentAutoSave(store, stableSavePort)) {
+    if (isDisposed() || inFlight) {
       return;
     }
-    const doc = store.currentDocument;
-    if (!doc) {
+    const candidate = resolveAutoSaveCandidate(store, stableSavePort, getActive, isDisposed);
+    if (!candidate || candidate.attemptKey === lastSavedKey || backoff.shouldSkip(candidate.attemptKey)) {
       return;
     }
-    const key = canonicalizeJson(doc);
-    if (key === lastAttemptedKey) {
-      return;
-    }
-    lastAttemptedKey = key;
     inFlight = true;
     store.silentAutoSave = true;
+    let confirmedSaved = false;
     try {
-      await store.coordinator.save();
-      if (!isDisposed() && !store.coordinator.snapshot().dirty) {
+      const outcome = await store.coordinator.save();
+      const after = store.coordinator.snapshot();
+      if (!isDisposed() && isSaveOutcomeConfirmed(outcome, after)) {
+        confirmedSaved = true;
+        lastSavedKey = buildAutoSaveStateKey(candidate.doc, after.ref?.revisionId ?? null, false);
+        backoff.reset();
         store.autoSavedLabel = `已自动保存 ${formatAutoSaveTime(now())}`;
+      } else {
+        backoff.recordFailure(candidate.attemptKey);
       }
     } catch {
-      // Keep unsaved work intact; user can continue editing or save manually.
+      backoff.recordFailure(candidate.attemptKey);
     } finally {
       inFlight = false;
+      if (!confirmedSaved) {
+        store.silentAutoSave = false;
+      }
     }
   };
 
