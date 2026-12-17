@@ -24,7 +24,7 @@ test('schema default, user edits, rolling period and drill-through share the app
   await expect(page.locator('[data-filter-id="period-filter"] [data-period-range]')).toHaveText(
     '25年11月~26年10月',
   );
-  // @test-governance-allow-assertion-change: navigation-target-capabilities is 6.143 with native async preparation; an explicit applied from/to range queries sales immediately without blocking on finalization (0 reads at query start)
+  // @test-governance-allow-assertion-change: 6.143 native async prep queries sales immediately for explicit from/to (0 reads)
   await expect(page.getByText('2025-11 至 2026-10；定稿查询 0 次', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

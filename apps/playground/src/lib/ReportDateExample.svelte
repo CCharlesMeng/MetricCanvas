@@ -3,17 +3,17 @@
   import { applyPageParamSelection, extractPageParams, resolvePageParams } from '@metriccanvas/page';
   import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
   import fixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
-  type DateSeries<Entry> = {
+  interface DateSeries<Entry> {
     fields: typeof fixture.dataSources.sales.fields;
     source: {
       type: string;
       query: { language: string; body: { dsl_list: Entry[] } };
     };
-  };
+  }
 
   let mode = $state('monthRange');
   let phase = $state<'draft' | 'candidate' | 'applied'>('applied');
-  function sourceFor(mode: string): unknown {
+  function sourceFor(selectedMode: string): unknown {
     const { params: _params, filters: _filters, ...p } = structuredClone(fixture);
     const [headerSection, detailSection] = p.sections;
     const [header] = headerSection.components;
@@ -29,8 +29,8 @@
       },
       detailSection,
     ];
-    const granularity = mode.startsWith('month') ? 'month' : 'date';
-    const range = mode.endsWith('Range');
+    const granularity = selectedMode.startsWith('month') ? 'month' : 'date';
+    const range = selectedMode.endsWith('Range');
     const start = granularity === 'month' ? '2026-01' : '2026-01-01';
     let end: string;
     if (range) {

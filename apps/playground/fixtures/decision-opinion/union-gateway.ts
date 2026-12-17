@@ -144,7 +144,7 @@ export function createUnionPreview(
 }
 
 /** Faults affect synthetic response rows only; page metadata and real adapters are unchanged. */
-function injectRowFailure(rows: Row[], failure: string | null | undefined): void {
+function injectRowFailure(rows: Row[], failure?: string | null): void {
   if (rows.length < 2 || !Object.hasOwn(rows[0], 'commercial-localRowId')) {
     return;
   }
@@ -164,6 +164,8 @@ function injectRowFailure(rows: Row[], failure: string | null | undefined): void
       break;
     case 'order':
       rows.reverse();
+      break;
+    default:
       break;
   }
 }

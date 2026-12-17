@@ -12,7 +12,7 @@
   } from './data-directory';
   import { dataTopics } from './scenario-directory';
 
-  let {
+  const {
     features,
     layout,
     topic,

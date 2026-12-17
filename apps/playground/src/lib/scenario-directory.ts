@@ -130,26 +130,30 @@ export function searchScenes(
   );
 }
 
+export interface CatalogHrefOptions {
+  scene?: string;
+  pageId?: string;
+  exampleSearch?: string;
+  feature?: string;
+}
+
 export function catalogHref(
   dimension: Dimension,
   topic: string,
-  scene?: string,
-  pageId?: string,
-  exampleSearch?: string,
-  feature?: string,
+  options?: CatalogHrefOptions,
 ): string {
   const params = new URLSearchParams();
-  if (scene) {
-    params.set('scene', scene);
+  if (options?.scene) {
+    params.set('scene', options.scene);
   }
-  if (pageId) {
-    params.set('example', pageId);
+  if (options?.pageId) {
+    params.set('example', options.pageId);
   }
-  if (exampleSearch !== undefined) {
-    params.set('exampleSearch', exampleSearch);
+  if (options?.exampleSearch !== undefined) {
+    params.set('exampleSearch', options.exampleSearch);
   }
-  if (feature) {
-    params.set('feature', feature);
+  if (options?.feature) {
+    params.set('feature', options.feature);
   }
   return `/catalog/${dimension}/${encodeURIComponent(topic)}${params.size ? `?${params}` : ''}`;
 }
@@ -161,7 +165,7 @@ export function exampleHref(pageId: string): string {
 
 export function sceneHomeHref(scene: Scene): string {
   const [dimension, topic] = scene.owner.split('/') as [Dimension, string];
-  return catalogHref(dimension, topic, scene.id);
+  return catalogHref(dimension, topic, { scene: scene.id });
 }
 
 export function sceneBreadcrumb(scene: Scene): string {
@@ -197,7 +201,7 @@ export function sceneRelations(
       }
       return {
         title: component.label,
-        href: catalogHref('components', id, scene.id, pageId, exampleSearch),
+        href: catalogHref('components', id, { scene: scene.id, pageId, exampleSearch }),
       };
     }),
     ...dataFeatures
@@ -209,7 +213,12 @@ export function sceneRelations(
       )
       .map((feature): { title: string; href: string } => ({
         title: feature.title,
-        href: catalogHref('data', feature.topic, scene.id, pageId, exampleSearch, feature.id),
+        href: catalogHref('data', feature.topic, {
+          scene: scene.id,
+          pageId,
+          exampleSearch,
+          feature: feature.id,
+        }),
       })),
   ];
 }

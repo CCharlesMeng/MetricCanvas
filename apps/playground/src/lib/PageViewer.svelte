@@ -80,11 +80,11 @@
 
   interface Props {
     pageId: string;
-    repository?: PageRepository & { has(id: string): boolean };
+    repository?: PageRepository & { has: (id: string) => boolean };
     routeBase?: string;
   }
 
-  let { pageId, repository = pageRepository, routeBase = '/pages' }: Props = $props();
+  const { pageId, repository = pageRepository, routeBase = '/pages' }: Props = $props();
 
   const sharedBindings = { 'key-office': 'key-office', region: 'region', mtime: 'mtime' };
   const framed = browser && window.self !== window.top;
@@ -151,20 +151,20 @@
 
   $effect((): (() => void) | undefined => {
     if (!browser || pageState.phase !== 'ready') {
-      return;
+      return undefined;
     }
     const hash = location.hash;
     if (hash.length <= 1) {
-      return;
+      return undefined;
     }
     const key = `${pageId}:${hash}`;
     if (scrolledHashKey === key) {
-      return;
+      return undefined;
     }
     const hashId = decodeURIComponent(hash.slice(1));
     if (scrollHashTarget(hashId)) {
       scrolledHashKey = key;
-      return;
+      return undefined;
     }
     const observer = new MutationObserver((): void => {
       if (!scrollHashTarget(hashId)) {
@@ -284,6 +284,7 @@
     if (input === 'period-aggregation') {
       return createPeriodAggregationPreview(state).dataGateway;
     }
+    return undefined;
   }
 
   function regionQueryGateway(input: ReturnType<typeof pageExternalInputs>): DataGateway | undefined {
@@ -296,6 +297,7 @@
     if (input === 'ioc-region' || input === 'ioc-region-dept') {
       return withIocRegionCandidates(dataGateway, input === 'ioc-region');
     }
+    return undefined;
   }
 
   const manualCandidatePreview = $derived(
@@ -391,6 +393,7 @@
         page.url.searchParams.get('nulls') ?? 'none',
       ).dataGateway;
     }
+    return undefined;
   }
 
   function l2GatewayOptions(state: string): L2PreviewOptions {
@@ -455,7 +458,7 @@
     const kind = pageExternalInputs(id);
     const state = page.url.searchParams.get('state') ?? 'ready';
     return (
-      createL2DataGateway(kind, l2GatewayOptions(state)) ??
+      createL2DataGateway(l2GatewayOptions(state), kind) ??
       queryTableGateway(kind) ??
       legacyPreviewGateway(kind, id)
     );
@@ -508,9 +511,9 @@
       }
       const rawDocument = await prepareCompositeKeyOfficePreview(
         source,
-        pageExternalInputs(id),
         page.url.searchParams.get('state') ?? 'ready',
         signal,
+        pageExternalInputs(id),
       );
       if (signal.aborted) {
         return;

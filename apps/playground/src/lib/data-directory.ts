@@ -86,10 +86,10 @@ export function resolveFeature(
   const feature =
     features.find((item): boolean => item.id === requested) ??
     features.find((item): boolean =>
-      item.entries.some((example): boolean => example.entry.id === params.get('example')),
+      item.entries.some((entry): boolean => entry.entry.id === params.get('example')),
     ) ??
     features.find((item): boolean =>
-      item.entries.some((example): boolean => example.scene.id === params.get('scene')),
+      item.entries.some((entry): boolean => entry.scene.id === params.get('scene')),
     ) ??
     features[0];
   const example =
@@ -107,7 +107,11 @@ export function featureHref(
   runtimeSearch?: string,
 ): string {
   const url = new URL(
-    catalogHref('data', feature.topic, example?.scene.id, example?.entry.id, runtimeSearch),
+    catalogHref('data', feature.topic, {
+      scene: example?.scene.id,
+      pageId: example?.entry.id,
+      exampleSearch: runtimeSearch,
+    }),
     'http://catalog.local',
   );
   url.searchParams.set('layout', layout);

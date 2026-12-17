@@ -39,7 +39,7 @@ test('selecting an office drills with the applied period and returns to the prio
   const query = new URL(page.url()).searchParams;
   expect(query.get('rep-office')).toBe('SAME');
   expect(query.get('period')).toBe('quarter:2026-Q2');
-  // @test-governance-allow-assertion-change: 370a37a59 stops automatic mount-time replaceSearch, so officeNavigate preserves explicit period-from/period-to query params
+  // @test-governance-allow-assertion-change: officeNavigate preserves explicit period-from/period-to params
   expect(query.get('period-from')).toMatch(/^2026-04/);
   expect(query.get('period-to')).toMatch(/^2026-06/);
   await expect(

@@ -1,5 +1,5 @@
 <script lang="ts">
-  let {
+  const {
     pageId,
     document,
     locale = 'zh-CN',

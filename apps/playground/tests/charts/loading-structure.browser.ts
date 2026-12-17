@@ -169,7 +169,13 @@ async function assertInitialLoadingState(
   expect(await canvasNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   await expect(chart.locator('.echart')).toHaveCSS('filter', 'none');
   expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
-  return { metricNode, chartNode, canvasNode, headingNode, pagerNode };
+  return {
+    metricNode,
+    chartNode,
+    canvasNode,
+    headingNode,
+    pagerNode,
+  };
 }
 
 async function assertPaginationAndFilterPersistence(
@@ -211,14 +217,17 @@ async function assertPaginationAndFilterPersistence(
   await expect(metricValue).toHaveText('20');
 }
 
-async function assertExpansionAndTabPersistence(
-  page: import('@playwright/test').Page,
-  lsd: Locator,
-  orders: Locator,
-  nodes: MountedLoadingNodes,
-  gate: DqeGate,
-  testInfo: import('@playwright/test').TestInfo,
-): Promise<void> {
+interface ExpansionTabContext {
+  page: import('@playwright/test').Page;
+  lsd: Locator;
+  orders: Locator;
+  nodes: MountedLoadingNodes;
+  gate: DqeGate;
+  testInfo: import('@playwright/test').TestInfo;
+}
+
+async function assertExpansionAndTabPersistence(context: ExpansionTabContext): Promise<void> {
+  const { page, lsd, orders, nodes, gate, testInfo } = context;
   const table = orders.locator('.table-widget');
   gate.hold();
   await table.getByRole('button', { name: '展开子表格', exact: true }).first().click();
@@ -271,41 +280,22 @@ test('native components stay mounted through initial loading, filtering, paginat
 
   const nodes = await assertInitialLoadingState(page, orders, gate, testInfo);
   await assertPaginationAndFilterPersistence(page, orders, nodes, gate);
-  await assertExpansionAndTabPersistence(page, lsd, orders, nodes, gate, testInfo);
+  await assertExpansionAndTabPersistence({
+    page,
+    lsd,
+    orders,
+    nodes,
+    gate,
+    testInfo,
+  });
   expect(errors).toEqual([]);
 });
 
-test('all component families share a replayable loading review without replacing their cells', async ({
-  page,
-}, testInfo): Promise<void> => {
-  const { flattenPageComponents } = await import('../../../../packages/page/src/components/component-walk');
-  const chartTypes = new Set(['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']);
-  const components = flattenPageComponents<import('@metriccanvas/page/internal').Component>(fixture).filter(
-    (component): boolean => 'data' in component && component.data?.main === 'lsd-gallery',
-  );
-  const errors: string[] = [];
-  page.on('pageerror', (error): number => errors.push(error.message));
-  let release: () => void = (): void => {};
-  let pending: Promise<void>;
-  function hold(): void {
-    pending = new Promise<void>((resolve): void => {
-      release = resolve;
-    });
-  }
-  hold();
-  await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
-    if (request.dsl_list.some(isLoadingItem)) {
-      await pending;
-    }
-    await route.fulfill({
-      json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) },
-    });
-  });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/loading-components-review');
-  const dashboard = page.locator('[data-review-surface="dashboard"]');
-  const report = page.locator('[data-review-surface="report"]');
+async function collectGalleryComponentCells(
+  dashboard: Locator,
+  components: readonly import('@metriccanvas/page/internal').Component[],
+  chartTypes: ReadonlySet<string>,
+): Promise<Array<Awaited<ReturnType<Locator['elementHandle']>>>> {
   const cells = [];
   for (const component of components) {
     let cell: Locator;
@@ -328,6 +318,25 @@ test('all component families share a replayable loading review without replacing
     }
     cells.push(await cell.elementHandle());
   }
+  return cells;
+}
+
+test('all component families share a replayable loading review without replacing their cells', async ({
+  page,
+}, testInfo): Promise<void> => {
+  const { flattenPageComponents } = await import('../../../../packages/page/src/components/component-walk');
+  const chartTypes = new Set(['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']);
+  const components = flattenPageComponents<import('@metriccanvas/page/internal').Component>(fixture).filter(
+    (component): boolean => 'data' in component && component.data?.main === 'lsd-gallery',
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (error): number => errors.push(error.message));
+  const gate = await installHeldLoadingRoute(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/loading-components-review');
+  const dashboard = page.locator('[data-review-surface="dashboard"]');
+  const report = page.locator('[data-review-surface="report"]');
+  const cells = await collectGalleryComponentCells(dashboard, components, chartTypes);
   // The gallery uses component-level placeholders through the first load and replay.
   await expect(dashboard.locator('.loading-spinner')).toHaveCount(0);
   await expect(report.locator('.ai-summary .loading-spinner')).toHaveCount(0);
@@ -339,7 +348,7 @@ test('all component families share a replayable loading review without replacing
     path: testInfo.outputPath('mc-loading-gallery-loading-wide.png'),
     fullPage: true,
   });
-  release();
+  gate.release();
   await expect(dashboard.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(report.locator('.ai-summary')).toHaveAttribute('aria-busy', 'false');
   await expect(report.locator('.ai-summary')).toContainText('本地 Mock 分析');
@@ -359,12 +368,12 @@ test('all component families share a replayable loading review without replacing
     path: testInfo.outputPath('mc-loading-gallery-ready-wide.png'),
     fullPage: true,
   });
-  hold();
+  gate.hold();
   await page.getByRole('button', { name: '重新播放全部加载', exact: true }).click();
   await expect(dashboard.locator('.loading-spinner')).toHaveCount(0);
   await expect(report.locator('.ai-summary .loading-spinner')).toHaveCount(0);
   await expect(report.locator('.ai-summary .text-skeleton')).toBeVisible();
-  release();
+  gate.release();
   await expect(page.locator('.loading-spinner')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect

@@ -82,12 +82,12 @@ for (const state of ['ready', 'empty', 'error'] as const) {
     const items = await responses(page, state);
     await page.goto(`/pages/governance-compliance?${search}&region-dept=全球`);
     for (const id of filters) {
-      const group = page.locator(`[data-filter-group="${id}"]`);
-      await expect(group.getByRole('button', { name: '中国区', exact: true })).toHaveAttribute(
+      const filterGroup = page.locator(`[data-filter-group="${id}"]`);
+      await expect(filterGroup.getByRole('button', { name: '中国区', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      await expect(group.getByRole('button', { name: '海外', exact: true })).toBeVisible();
+      await expect(filterGroup.getByRole('button', { name: '海外', exact: true })).toBeVisible();
     }
     await expect
       .poll(

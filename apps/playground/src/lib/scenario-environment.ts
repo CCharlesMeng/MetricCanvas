@@ -51,35 +51,44 @@ function l2ScenarioEnv(state: string, kind?: string): ScenarioEnvironment | unde
   if (kind === 'l2-data') {
     const comparison = createPeriodComparisonPreview(state);
     return {
-      dataGateway: createL2DataGateway(kind, {
-        baseGateway: dataGateway,
-        state,
-        origin: 'http://localhost',
-        catalogMode: true,
-        comparisonGateway: comparison.dataGateway,
-      }),
+      dataGateway: createL2DataGateway(
+        {
+          baseGateway: dataGateway,
+          state,
+          origin: 'http://localhost',
+          catalogMode: true,
+          comparisonGateway: comparison.dataGateway,
+        },
+        kind,
+      ),
       displayInputs: comparison.displayInputs,
     };
   }
   if (kind === 'l2-filters-controls' || kind === 'l2-report') {
     const visibility = createVisibilityDemoInputs();
     return {
-      dataGateway: createL2DataGateway(kind, {
-        baseGateway: dataGateway,
-        state,
-        origin: 'http://localhost',
-        catalogMode: true,
-      }),
+      dataGateway: createL2DataGateway(
+        {
+          baseGateway: dataGateway,
+          state,
+          origin: 'http://localhost',
+          catalogMode: true,
+        },
+        kind,
+      ),
       displayInputs: visibility.source,
       setFact: visibility.publish,
     };
   }
-  const l2 = createL2DataGateway(kind, {
-    baseGateway: dataGateway,
-    state,
-    origin: 'http://localhost',
-    catalogMode: true,
-  });
+  const l2 = createL2DataGateway(
+    {
+      baseGateway: dataGateway,
+      state,
+      origin: 'http://localhost',
+      catalogMode: true,
+    },
+    kind,
+  );
   return l2 ? { dataGateway: l2 } : undefined;
 }
 

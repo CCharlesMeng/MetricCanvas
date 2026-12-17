@@ -177,8 +177,8 @@ test('shows the selected month heading while finalization waits and fills slow d
       if (!row) {
         throw Error('缺少首个数据行');
       }
-      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
-        cell.textContent.includes('月环比变化'),
+      const index = Array.from(widget.querySelectorAll('thead th')).findIndex(
+        (headingCell): boolean => headingCell.textContent.includes('月环比变化'),
       );
       const cell = row.children[index];
       row.setAttribute('data-repro-row', '');
@@ -228,8 +228,8 @@ test('shows the selected month heading while finalization waits and fills slow d
       if (!row) {
         throw Error('缺少首个数据行');
       }
-      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
-        cell.textContent.includes('月环比变化'),
+      const index = Array.from(widget.querySelectorAll('thead th')).findIndex(
+        (headingCell): boolean => headingCell.textContent.includes('月环比变化'),
       );
       const cell = row.children[index];
       row.setAttribute('data-repro-row', '');

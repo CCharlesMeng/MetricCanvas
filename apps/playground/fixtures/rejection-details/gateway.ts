@@ -51,7 +51,9 @@ function valuesForQuery(query: EffectiveQuery, source: Row[]): Row[] {
     const field = mappedField(query, predicate.queryField);
     if (field) {
       rows = rows.filter((row): boolean => predicate.values.includes(row[field] as string));
-    } else if (predicate.queryField === 'region_dept_code') {
+      continue;
+    }
+    if (predicate.queryField === 'region_dept_code') {
       rows = rows.filter((row): boolean =>
         predicate.values.includes(row['region-dept-name'] === '测试东区' ? 'east' : 'west'),
       );

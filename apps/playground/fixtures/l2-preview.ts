@@ -81,9 +81,7 @@ interface ColumnRoute {
   gateway: RuntimeDataGateway;
 }
 
-function idsFrom(
-  context: { readonly dataSourceIds?: readonly string[] } | undefined,
-): readonly string[] {
+function idsFrom(context?: { readonly dataSourceIds?: readonly string[] }): readonly string[] {
   return context?.dataSourceIds ?? [];
 }
 
@@ -625,17 +623,17 @@ function isL2GatewayKind(kind: string): kind is L2GatewayKind {
 }
 
 export function createL2DataGateway(
-  kind: L2GatewayKind,
   opts: L2PreviewOptions,
+  kind: L2GatewayKind,
 ): RuntimeDataGateway;
 export function createL2DataGateway(
-  kind: string | undefined,
   opts: L2PreviewOptions,
+  kind?: string,
 ): RuntimeDataGateway | undefined;
 
 export function createL2DataGateway(
-  kind: string | undefined,
   opts: L2PreviewOptions,
+  kind?: string,
 ): RuntimeDataGateway | undefined {
   if (!kind || !isL2GatewayKind(kind)) {
     return undefined;
@@ -646,9 +644,9 @@ export function createL2DataGateway(
 /** Preserve non-priority kof/koft demo_key_office bindings while preparing IOC key-office sources. */
 export async function prepareCompositeKeyOfficePreview(
   document: unknown,
-  kind: string | undefined,
   state: string,
   signal: AbortSignal,
+  kind?: string,
 ): Promise<unknown> {
   if (!['key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(kind ?? '')) {
     return document;

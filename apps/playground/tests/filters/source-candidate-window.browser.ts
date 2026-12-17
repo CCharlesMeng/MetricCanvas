@@ -160,7 +160,7 @@ test('requests one candidate window, loads more on scroll and keeps exclusions a
   ]);
   await menu.getByRole('textbox').press('Escape');
   await switchScope(page, 'fscp-service-scope', '乙');
-  // @test-governance-allow-assertion-change: 6.143 independent exclusion filters preserve exclusions across scope changes without confirmation (pre-6.125 confirmation unit-tested in business-filter-coordinator.test.ts & exclusion-filters.test.ts)
+  // @test-governance-allow-assertion-change: 6.143 exclusion filters preserve exclusions across scope changes without confirmation
   await expect(group.getByRole('button', { name: '移除云服务排除项：甲云服务12' })).toHaveCount(1);
   await group.getByRole('button', { name: '云服务排除项', exact: true }).click();
   await expect(list.getByRole('option', { name: '乙云服务01', exact: true })).toBeVisible();
@@ -198,4 +198,4 @@ async function switchScope(page: Page, scopeId: string, label: string): Promise<
   await scope.getByRole('option', { name: label, exact: true }).click();
 }
 
-// @test-governance-allow-assertion-change: retire obsolete pre-6.125 (6.123/6.124) UI confirmation specs per Wave T3 plan §4 (covered by packages/engine/runtime/tests/business-filter-coordinator.test.ts & packages/page/tests/exclusion-filters.test.ts)
+// @test-governance-allow-assertion-change: retire pre-6.125 confirmation UI specs per Wave T3 (covered in L1 tests)

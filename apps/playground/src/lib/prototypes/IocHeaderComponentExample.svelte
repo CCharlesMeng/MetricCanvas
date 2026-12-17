@@ -13,29 +13,31 @@
   import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export/export-render-state';
   let mode = $state('custom');
   let backs = $state(0);
-  function documentFor(mode: string): unknown {
+  function documentFor(selectedMode: string): unknown {
     const examples = {
       custom: placement,
       'export-groups': grouped,
       'export-filter-rows': filterRows,
     };
-    const example = Object.hasOwn(examples, mode) ? examples[mode as keyof typeof examples] : sticky;
-    const document = structuredClone(example);
-    if (mode.includes('legacy')) {
-      document.schemaVersion = '6.80';
-      const header = document.sections[0].components.shift();
-      if (mode.includes('toolbar')) {
-        return { ...document, dashboardToolbar: { variant: 'compact' } };
+    const example = Object.hasOwn(examples, selectedMode)
+      ? examples[selectedMode as keyof typeof examples]
+      : sticky;
+    const clonedDocument = structuredClone(example);
+    if (selectedMode.includes('legacy')) {
+      clonedDocument.schemaVersion = '6.80';
+      const header = clonedDocument.sections[0].components.shift();
+      if (selectedMode.includes('toolbar')) {
+        return { ...clonedDocument, dashboardToolbar: { variant: 'compact' } };
       }
       if (!header) {
         throw new Error('页头示例缺少首个组件');
       }
-      return { ...document, iocHeader: header.props };
+      return { ...clonedDocument, iocHeader: header.props };
     }
-    if (mode === 'no-header') {
-      document.sections[0].components.shift();
+    if (selectedMode === 'no-header') {
+      clonedDocument.sections[0].components.shift();
     }
-    return document;
+    return clonedDocument;
   }
   const document = $derived(documentFor(mode));
   const navigation = {
@@ -56,8 +58,8 @@
       },
     };
   }
-  function exportState(document: unknown, hidden: boolean): ExportRenderState {
-    const parsed = parsePage(document);
+  function exportState(sourceDocument: unknown, hidden: boolean): ExportRenderState {
+    const parsed = parsePage(sourceDocument);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }

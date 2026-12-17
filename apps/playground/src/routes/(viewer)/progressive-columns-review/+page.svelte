@@ -41,7 +41,11 @@
   };
   import { createPagedJoinPreview } from '../../../../fixtures/query-join-gateway';
 
-  type Pending = { kind: 'selection' | 'supplement'; resolve(): void; reject(cause: Error): void };
+  interface Pending {
+    kind: 'selection' | 'supplement';
+    resolve: () => void;
+    reject: (cause: Error) => void;
+  }
   let waiting = $state.raw<Pending[]>([]);
   let holdSelection = $state(false);
   let lastNavigation = $state('');

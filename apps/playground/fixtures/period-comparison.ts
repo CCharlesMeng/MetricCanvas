@@ -72,6 +72,16 @@ export function comparisonRows(query: EffectiveQuery): Row[] {
     }),
   );
 }
+function shouldFailComparisonQuery(state: string, failed: boolean): boolean {
+  return state === 'error' || (state === 'retry' && !failed);
+}
+
+function targetsYearAgoSource(dataSourceIds?: readonly string[]): boolean {
+  return Boolean(
+    dataSourceIds?.some((id): boolean => id === 'year-ago' || id.endsWith('-year-ago')),
+  );
+}
+
 export function createPeriodComparisonPreview(state = 'ready'): {
   dataGateway: RuntimeDataGateway;
   displayInputs: DisplayInputs;
@@ -91,10 +101,7 @@ export function createPeriodComparisonPreview(state = 'ready'): {
     async fetchData(query, context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       requests.push(structuredClone(query));
-      if (
-        (state === 'error' || (state === 'retry' && !failed)) &&
-        context?.dataSourceIds?.some((id): boolean => id === 'year-ago' || id.endsWith('-year-ago'))
-      ) {
+      if (shouldFailComparisonQuery(state, failed) && targetsYearAgoSource(context?.dataSourceIds)) {
         failed = true;
         throw new Error('合成比较期查询失败');
       }

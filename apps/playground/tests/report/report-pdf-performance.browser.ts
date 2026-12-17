@@ -9,12 +9,12 @@ import reportDateFixture from '../../../../packages/page/fixtures/contract-valid
   type: 'json',
 };
 
-type ExportMetrics = {
+interface ExportMetrics {
   rows: number;
   maxLongTaskMs: number;
   bitmaps: Array<{ width: number; height: number; transfer: number }>;
   pageCount: number;
-};
+}
 
 test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats below 100ms across three runs', async ({
   page,
@@ -29,7 +29,10 @@ test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats
       target: HTMLElement,
       doc: unknown,
       gw: unknown,
-    ) => { dispose(): void; export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+    ) => {
+      dispose: () => void;
+      export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
+    };
     const host = document.createElement('div');
     host.id = 'performance-sdt';
     host.style.width = '1200px';
@@ -92,7 +95,7 @@ test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats
           const handle = (
             window as unknown as {
               __perfSdtHandle: {
-                export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }>;
+                export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
               };
             }
           ).__perfSdtHandle;
@@ -172,7 +175,7 @@ test('500-row report PDF slices within canvas area/edge limits and leaves clean 
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
       target: HTMLElement,
       input: unknown,
-    ) => { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+    ) => { export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }> };
     const host = document.createElement('div');
     host.id = 'pdf-long-500';
     host.style.width = '900px';
@@ -211,7 +214,9 @@ test('500-row report PDF slices within canvas area/edge limits and leaves clean 
     let rows = 0;
     const handle = (
       window as unknown as {
-        __longPdfHandle: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+        __longPdfHandle: {
+          export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
+        };
       }
     ).__longPdfHandle;
     const result = await handle.export((view): void => {

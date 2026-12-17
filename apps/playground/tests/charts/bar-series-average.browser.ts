@@ -1,7 +1,7 @@
 import type { ChartHost, ChartAxes } from '../echart-helper';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { type WorkbookReader, requireFixture } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
@@ -113,11 +113,7 @@ async function toggleMeanLegend(page: Page): Promise<void> {
   await canvas.click({ position: { x: point.x + 12, y: point.y } });
 }
 
-test('every office pairs its current bar with the same frontend mean', async ({
-  page,
-}, info): Promise<void> => {
-  const errors: string[] = [];
-  page.on('pageerror', (error): number => errors.push(error.message));
+async function installPairedAverageRecorder(page: Page): Promise<void> {
   await page.addInitScript((): void => {
     window.__pairedAveragePaints = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
@@ -134,6 +130,50 @@ test('every office pairs its current bar with the same frontend mean', async ({
       return fillText.apply(this, args);
     };
   });
+}
+
+async function expectNarrowAverageViewport(
+  page: Page,
+  chart: Locator,
+  info: TestInfo,
+): Promise<void> {
+  await page.evaluate((): void => {
+    window.__pairedAveragePaints = [];
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectPair(page, '合成代表处乙', 60, 90);
+  await page.clock.runFor(1500);
+  await page.mouse.move(0, 0);
+  await chart.screenshot({ path: info.outputPath('chart-paired-average-narrow.png') });
+  await expect
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+}
+
+async function expectExportedAverageWorkbook(
+  page: Page,
+  table: Locator,
+): Promise<void> {
+  await page.goto(`/pages/${fixture.id}?section=efficiency#efficiency`);
+  const downloaded = page.waitForEvent('download');
+  await table.getByRole('button', { name: '导出', exact: true }).click();
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(await (await downloaded).path());
+  const sheet = workbook.worksheets[0];
+  expect(sheet.rowCount).toBe(4);
+  expect(sheet.getCell('B2').value).toBe(120);
+  expect(sheet.getCell('C2').value).toBe(6.5);
+}
+
+test('every office pairs its current bar with the same frontend mean', async ({
+  page,
+}, info): Promise<void> => {
+  const errors: string[] = [];
+  page.on('pageerror', (error): number => errors.push(error.message));
+  await installPairedAverageRecorder(page);
   await page.clock.install({ time: new Date('2026-11-09T04:00:00Z') });
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(`/pages/${fixture.id}?section=efficiency#efficiency`);
@@ -160,36 +200,14 @@ test('every office pairs its current bar with the same frontend mean', async ({
   await page.clock.runFor(1500);
   await page.mouse.move(0, 0);
   await chart.screenshot({ path: info.outputPath('chart-paired-average-wide.png') });
-  await page.evaluate((): void => {
-    window.__pairedAveragePaints = [];
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expectPair(page, '合成代表处乙', 60, 90);
-  await page.clock.runFor(1500);
-  await page.mouse.move(0, 0);
-  await chart.screenshot({ path: info.outputPath('chart-paired-average-narrow.png') });
-  await expect
-    .poll(
-      (): Promise<boolean> =>
-        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
-    )
-    .toBe(true);
+  await expectNarrowAverageViewport(page, chart, info);
   await page.goto(`/pages/${fixture.id}?section=efficiency&state=missing`);
   await expectPair(page, '合成代表处乙', 55, 87.5);
   await page.goto(`/pages/${fixture.id}?section=efficiency&state=truncated`);
   await expect(table.getByRole('columnheader', { name: '代表处', exact: true })).toBeVisible();
   await expect(table).not.toContainText('合成代表处甲');
   await expect(chart.locator('.chart-semantics')).not.toContainText('合成代表处甲');
-
-  await page.goto(`/pages/${fixture.id}?section=efficiency#efficiency`);
-  const downloaded = page.waitForEvent('download');
-  await table.getByRole('button', { name: '导出', exact: true }).click();
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile(await (await downloaded).path());
-  const sheet = workbook.worksheets[0];
-  expect(sheet.rowCount).toBe(4);
-  expect(sheet.getCell('B2').value).toBe(120);
-  expect(sheet.getCell('C2').value).toBe(6.5);
+  await expectExportedAverageWorkbook(page, table);
   expect(errors).toEqual([]);
 });
 

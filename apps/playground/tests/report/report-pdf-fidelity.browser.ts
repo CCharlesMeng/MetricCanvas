@@ -11,24 +11,24 @@ import reportDateFixture from '../../../../packages/page/fixtures/contract-valid
 import { type FixtureResult, type FixtureRow, requireFixture } from '../fixture-values';
 
 type ExportBoxes = Array<{ id?: string; cells: Array<Record<string, number>> }>;
-type ReportBlock<Props> = {
+interface ReportBlock<Props> {
   id: string;
   type: string;
   layout: { span: number };
   data: { main: string };
   props: Props;
-};
-type ExportAppearance = {
+}
+interface ExportAppearance {
   liveBg: string;
   frozenCharts: Array<{ rows: number; bars: number }>;
   exportBackgrounds: string[];
   encodedImages: string[];
-};
+}
 
-type SectionBounds = {
-  id: string | undefined;
+interface SectionBounds {
+  id?: string;
   cells: Array<{ left: number; top: number; width: number; height: number }>;
-};
+}
 
 const markerFont = readFileSync(
   new URL('./fixtures/report-export-marker.woff', import.meta.url),
@@ -46,9 +46,9 @@ for (const [format, fontSource] of [
       (): boolean => typeof Reflect.get(window, '__mcMountPdfFixture') === 'function',
     );
     await page.evaluate(
-      async ({ font, format, fontSource }): Promise<void> => {
+      async ({ font, targetFormat, sourceKind }): Promise<void> => {
         // The original test font draws each 8 as a narrow solid bar with a 350/1000-em advance.
-        if (fontSource === 'FontFace') {
+        if (sourceKind === 'FontFace') {
           const bytes = Uint8Array.from(atob(font), (character): number => character.charCodeAt(0));
           document.fonts.add(
             await new FontFace('Report Export Marker', bytes, { weight: '700' }).load(),
@@ -81,7 +81,7 @@ for (const [format, fontSource] of [
                   layout: { span: 12 },
                   props: {
                     title: '8888',
-                    exportButtons: [{ format, filename: 'report-font-fidelity' }],
+                    exportButtons: [{ format: targetFormat, filename: 'report-font-fidelity' }],
                   },
                 },
               ],
@@ -94,12 +94,9 @@ for (const [format, fontSource] of [
           data: { kind?: string; bitmap?: ImageBitmap },
           ...args: unknown[]
         ): void {
-          if (
-            (data.kind === 'bitmap' || data.kind === 'single') &&
-            data.bitmap &&
-            !Reflect.has(window, '__reportFontInk')
-          ) {
-            const scale = format === 'pdf' ? 2 : 3;
+          const isBitmapFrame = data.kind === 'bitmap' || data.kind === 'single';
+          if (isBitmapFrame && data.bitmap && !Reflect.has(window, '__reportFontInk')) {
+            const scale = targetFormat === 'pdf' ? 2 : 3;
             const canvas = document.createElement('canvas');
             canvas.width = data.bitmap.width;
             canvas.height = Math.min(data.bitmap.height, 220 * scale);
@@ -130,7 +127,7 @@ for (const [format, fontSource] of [
           );
         };
       },
-      { font: markerFont, format, fontSource },
+      { font: markerFont, targetFormat: format, sourceKind: fontSource },
     );
 
     const title = page.locator('#font-fidelity h1');
@@ -167,22 +164,22 @@ async function mountRuntimeExportFixture(
 ): Promise<void> {
   await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(
-    ({ doc, width, id }): void => {
+    ({ targetDoc, containerWidth, hostId }): void => {
       const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (
         target: HTMLElement,
         input: unknown,
         gw?: unknown,
       ) => {
-        dispose(): void;
-        export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }>;
+        dispose: () => void;
+        export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
       };
-      const clone = structuredClone(doc) as {
+      const clone = structuredClone(targetDoc) as {
         sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
       };
       delete clone.sections[0].components[0].props.exportButtons;
       clone.sections[0].components[0].props.pdfExport = { label: '导出 PDF' };
       const host = document.createElement('div');
-      host.id = id;
+      host.id = hostId;
       const typed = clone as unknown as {
         dataSources?: Record<string, { fields?: Record<string, { type: string; label?: string }> }>;
       };
@@ -200,11 +197,11 @@ async function mountRuntimeExportFixture(
           return { rows: [row], totalCount: 1 };
         },
       };
-      host.style.width = `${width}px`;
+      host.style.width = `${containerWidth}px`;
       document.body.append(host);
       Object.assign(window, { __activePdfFixture: mountPdf(host, clone, gateway) });
     },
-    { doc, width, id },
+    { targetDoc: doc, containerWidth: width, hostId: id },
   );
   await expect(page.locator(`#${id} [data-report-pdf-download]`)).toBeVisible();
 }
@@ -221,7 +218,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
     const exportBackgrounds: string[] = [];
     const encodedImages: string[] = [];
     Object.assign(window, { __pdfAppear: { frozenCharts, exportBackgrounds, encodedImages } });
-    const listenFreeze = (doc: Document | null | undefined): void => {
+    const listenFreeze = (doc?: Document | null): void => {
       doc?.addEventListener(
         'metriccanvas:freeze-export-chart',
         (event): void => {
@@ -234,7 +231,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
           if (!drawing) {
             throw Error('缺少二维绘图上下文');
           }
-          const pixels = drawing.getImageData(0, 0, canvas.width, canvas.height).data;
+          const framePixels = drawing.getImageData(0, 0, canvas.width, canvas.height).data;
           let bars = 0;
           let previous = false;
           for (let x = 0; x < canvas.width; x++) {
@@ -242,9 +239,9 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
             for (let y = 30; y < canvas.height - 45; y++) {
               const i = ((y * canvas.width) + x) * 4;
               if (
-                pixels[i + 2] > pixels[i] + 60 &&
-                pixels[i + 2] > pixels[i + 1] + 30 &&
-                pixels[i + 3] > 200
+                framePixels[i + 2] > framePixels[i] + 60 &&
+                framePixels[i + 2] > framePixels[i + 1] + 30 &&
+                framePixels[i + 3] > 200
               ) {
                 colored = true;
                 break;
@@ -290,7 +287,9 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
             },
             true,
           );
-        } else if (frame?.tagName === 'IFRAME' && frame.hasAttribute('data-report-pdf-frame')) {
+          return;
+        }
+        if (frame?.tagName === 'IFRAME' && frame.hasAttribute('data-report-pdf-frame')) {
           const frameDoc = (frame as HTMLIFrameElement).contentDocument;
           listenFreeze(frameDoc);
           const view = frameDoc?.querySelector<HTMLElement>('[data-export-view]');
@@ -377,8 +376,12 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
         }
         view.dataset.injectedBg = '1';
         view.style.cssText = 'width:718px;padding:0;margin:0';
-        view.innerHTML =
-          '<style>.pdf-background-fixture{position:relative;width:718px;padding:40px 0;line-height:20px;isolation:isolate}.pdf-background-fixture::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#dbeafe,#22c55e);z-index:-1}</style><div class="pdf-background-fixture">背景</div>';
+        view.innerHTML = [
+          '<style>',
+          '.pdf-background-fixture{position:relative;width:718px;padding:40px 0;line-height:20px;isolation:isolate}',
+          '.pdf-background-fixture::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#dbeafe,#22c55e);z-index:-1}',
+          '</style><div class="pdf-background-fixture">背景</div>',
+        ].join('');
       }
     };
   });
@@ -387,7 +390,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
   const pixels = await page.evaluate(async (): Promise<{ left: number[]; right: number[] }> => {
     const handle = (
       window as unknown as {
-        __activePdfFixture: { export(cb: (v: HTMLElement) => void): Promise<unknown> };
+        __activePdfFixture: { export: (cb: (v: HTMLElement) => void) => Promise<unknown> };
       }
     ).__activePdfFixture;
     await handle.export((): void => {});
@@ -431,7 +434,10 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
       target: HTMLElement,
       doc: unknown,
       gw: unknown,
-    ) => { dispose(): void; export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+    ) => {
+      dispose: () => void;
+      export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
+    };
     const host = document.createElement('div');
     host.id = 'sdt-continuous';
     host.style.width = '1200px';
@@ -479,7 +485,9 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
     }> => {
       const handle = (
         window as unknown as {
-          __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+          __sdtContinuous: {
+            export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
+          };
         }
       ).__sdtContinuous;
       let facts: { width: number; height: number; sections: number; rows: number } | undefined;
@@ -576,7 +584,9 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
     async (): Promise<{ sourceRows: number; mismatch: number; pageCount: number }> => {
       const handle = (
         window as unknown as {
-          __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+          __sdtContinuous: {
+            export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
+          };
         }
       ).__sdtContinuous;
       const pdf = await handle.export((): void => {});
@@ -805,7 +815,7 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       const handle = (
         window as unknown as {
           __activePdfFixture: {
-            export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }>;
+            export: (cb: (v: HTMLElement) => void) => Promise<{ pageCount: number }>;
           };
         }
       ).__activePdfFixture;
