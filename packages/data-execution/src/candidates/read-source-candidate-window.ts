@@ -31,14 +31,15 @@ type SourceCandidateWindowReader = (
 
 /** The page-owned gateway keeps the latest successful dependency check for each filter. */
 export function createSourceCandidateWindowReader(page: Page): SourceCandidateWindowReader {
-  const verified = new Map<string, { key: string | undefined; passed: boolean }>();
+  const verified = new Map<string, { key: string | null; passed: boolean }>();
 
   async function verifyDependencies(sourceId: string, input: WindowContext): Promise<void> {
     const { context, conditions, filterId, gateway, signal } = input;
     signal.throwIfAborted();
     const key = verificationKey(context, conditions);
     const previous = verified.get(filterId);
-    const receipt = key !== undefined && previous?.key === key ? previous : { key, passed: false };
+    const receipt =
+      key !== undefined && previous?.key === key ? previous : { key: key ?? null, passed: false };
     if (receipt.passed) {
       return;
     }

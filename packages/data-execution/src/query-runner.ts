@@ -213,7 +213,7 @@ function prioritizeForeground(
     }
     release(slots, request);
     request.controller.abort();
-    for (const consumer of [...request.consumers]) {
+    for (const consumer of Array.from(request.consumers)) {
       consumer.detach();
       consumer.resolve(cancelled());
     }
@@ -278,13 +278,13 @@ export function createQueryRunner({
             if (!request.controller.signal.aborted && isCacheableResult(result)) {
               remember(cache, request.key, result);
             }
-            for (const consumer of [...request.consumers]) {
+            for (const consumer of Array.from(request.consumers)) {
               consumer.detach();
               consumer.resolve(result);
             }
           },
           (cause: unknown): void => {
-            for (const consumer of [...request.consumers]) {
+            for (const consumer of Array.from(request.consumers)) {
               consumer.detach();
               consumer.reject(cause);
             }
@@ -416,7 +416,7 @@ export function createQueryRunner({
       disposed = true;
       for (const request of pending.values()) {
         request.controller.abort();
-        for (const consumer of [...request.consumers]) {
+        for (const consumer of Array.from(request.consumers)) {
           consumer.detach();
           consumer.resolve(cancelled());
         }

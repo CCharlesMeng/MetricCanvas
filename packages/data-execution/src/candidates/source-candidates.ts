@@ -4,6 +4,7 @@ import {
   type DataSnapshot,
   type DimensionFilterDeclaration,
   type DisplayInputsSnapshot,
+  type FilterDeclaration,
   type Page,
   ownEntry,
   periodFact,
@@ -55,8 +56,8 @@ export function createSourceCandidateSession(
   base: RuntimeDataGateway,
   context: Context = {},
 ): SourceCandidateSession {
-  const native = createNativeIocPreparation(input, base);
-  const page = native.page;
+  const nativePreparation = createNativeIocPreparation(input, base);
+  const page = nativePreparation.page;
   const filters = new Map(
     page.filters?.flatMap(
       (filter): Array<readonly [string, DimensionFilterDeclaration]> =>
@@ -71,7 +72,7 @@ export function createSourceCandidateSession(
   let disposed = false;
 
   const session: SourceCandidateSession = {
-    native,
+    native: nativePreparation,
     gateway: gatewayWithContext((): FrozenContext => freezeContext(context)),
     capture(frozen): ReturnType<SourceCandidateSession['capture']> {
       const scope = scopeFor(frozen);
@@ -81,13 +82,13 @@ export function createSourceCandidateSession(
       active.pool.invalidate(request);
       const sourceId = filters.get(request.filterId)?.candidates?.dataSource;
       if (sourceId) {
-        native.retry(sourceId, candidateConditions(page, request));
+        nativePreparation.retry(sourceId, candidateConditions(page, request));
       }
     },
     dispose(): void {
       disposed = true;
       endPermissionScope(active);
-      native.dispose();
+      nativePreparation.dispose();
     },
   };
   return session;
@@ -133,7 +134,7 @@ export function createSourceCandidateSession(
             key,
             signal,
             async (shared): Promise<FilterCandidatesResult> => {
-              await native.ensure(plan.sourceId, conditions, shared);
+              await nativePreparation.ensure(plan.sourceId, conditions, shared);
               return scope.readWindow(plan, read, {
                 filterId: filter.id,
                 conditions,
@@ -168,7 +169,7 @@ export function createSourceCandidateSession(
     const revision = frozen.displayInputs?.permissionRevision;
     if (active.revision !== revision) {
       endPermissionScope(active);
-      native.reset();
+      nativePreparation.reset();
       active = permissionScope(page, revision);
     }
     return active;
@@ -328,17 +329,20 @@ function sourceReceiptScope(
     legacyRevision,
   ]);
 }
+function isLegacyDimensionCandidateFilter(filter: FilterDeclaration): boolean {
+  if (filter.type !== 'dimension' || filter.treeSelection === 'level') {
+    return false;
+  }
+  if (filter.options != null || filter.candidates != null) {
+    return false;
+  }
+  return filter.candidateContext == null && filter.candidateWindow == null;
+}
+
 function usesLegacyCandidateDependency(page: Page, conditions: FilterValues): boolean {
   return (
     page.filters?.some((filter): boolean => {
-      if (
-        filter.type !== 'dimension' ||
-        filter.options != null ||
-        filter.candidates != null ||
-        filter.candidateContext != null ||
-        filter.candidateWindow != null ||
-        filter.treeSelection === 'level'
-      ) {
+      if (!isLegacyDimensionCandidateFilter(filter)) {
         return false;
       }
       const value = conditions.get(filter.id);
@@ -527,11 +531,10 @@ function scalar(value: unknown): string | undefined {
   if (value === null || value === undefined || value === '') {
     return undefined;
   }
-  if (
-    typeof value === 'string' ||
-    typeof value === 'boolean' ||
-    (typeof value === 'number' && Number.isFinite(value))
-  ) {
+  if (typeof value === 'string' || typeof value === 'boolean') {
+    return String(value);
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
     return String(value);
   }
   throw Object.assign(new Error('候选输出必须是有限标量'), { code: 'DQE_ROW_CONTRACT_ERROR' });

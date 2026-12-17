@@ -28,7 +28,7 @@ function arrayRankMap(list: ReadonlyArray<string | number>): ReadonlyMap<string 
 
 /** Look up a finite numeric sort rank from a host-registered or derived named sort order. */
 export function lookupSortOrderRank(
-  orders: SortOrders | undefined,
+  orders: SortOrders | null,
   id: string,
   value: unknown,
 ): number | undefined {
@@ -54,7 +54,7 @@ export function lookupSortOrderRank(
 }
 
 /** Copy static order arrays while preserving pure rank functions for deferred export reads. */
-export function cloneSortOrders(orders: SortOrders | undefined): SortOrders | undefined {
+export function cloneSortOrders(orders?: SortOrders): SortOrders | undefined {
   if (!orders) {
     return undefined;
   }

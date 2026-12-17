@@ -2,12 +2,19 @@ import { rowCellFallback, type DataRow, type DistinctOperator } from '@metriccan
 import { ComputationError } from './error';
 import type { ComputationDiagnostics } from './key-rows';
 
+function isEmptyKeyValue(value: unknown): boolean {
+  if (value === null || value === undefined) {
+    return true;
+  }
+  return typeof value === 'string' && !value.trim();
+}
+
 function keyValue(row: DataRow, field: string): string | number | boolean {
   const value = row[field];
   if (rowCellFallback(row, field)) {
     throw new ComputationError(`去重键字段 ${field} 存在非法原始值`);
   }
-  if (value === null || value === undefined || (typeof value === 'string' && !value.trim())) {
+  if (isEmptyKeyValue(value)) {
     throw new ComputationError(`去重键字段 ${field} 不能为空`);
   }
   if (typeof value === 'string' || typeof value === 'boolean') {
@@ -19,11 +26,15 @@ function keyValue(row: DataRow, field: string): string | number | boolean {
   throw new ComputationError(`去重键字段 ${field} 类型不合法`);
 }
 
+function isObjectLike(value: unknown): value is object {
+  return value !== null && typeof value === 'object';
+}
+
 function sameValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) {
     return true;
   }
-  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
+  if (!isObjectLike(left) || !isObjectLike(right)) {
     return false;
   }
   return JSON.stringify(left) === JSON.stringify(right);

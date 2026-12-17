@@ -10,7 +10,7 @@ export function dimensionOnlyCandidates(
   return fetch;
 }
 
-export function supportsMembershipCandidates(gateway: RuntimeDataGateway | undefined): boolean {
+export function supportsMembershipCandidates(gateway?: RuntimeDataGateway): boolean {
   const fetch = gateway?.fetchFilterCandidates;
   return typeof fetch === 'function' && !withoutMembership.has(fetch);
 }

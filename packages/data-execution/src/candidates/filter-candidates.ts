@@ -225,7 +225,10 @@ function candidateNodeKey(value: string, level?: string): string {
 }
 
 function isValidCandidateNode(node: FilterCandidate, levels?: readonly string[]): boolean {
-  if (!node || typeof node.value !== 'string' || !node.value || typeof node.label !== 'string') {
+  if (!node || typeof node.value !== 'string' || !node.value) {
+    return false;
+  }
+  if (typeof node.label !== 'string') {
     return false;
   }
   return !levels || (!!node.level && levels.includes(node.level));

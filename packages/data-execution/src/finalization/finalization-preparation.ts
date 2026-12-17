@@ -44,9 +44,9 @@ export function createFinalizationPreparation(
   displayInputs?: DisplayInputsSnapshot,
   rollingInputs: ReadonlySet<string> = new Set(),
 ): FinalizationPreparation {
-  const native = supportsNativePreparation(page);
+  const nativePreparation = supportsNativePreparation(page);
   const configured = !!gateway.finalizationSource;
-  const asynchronous = native && configured;
+  const asynchronous = nativePreparation && configured;
   const declarations = page.filters ?? [];
   const immediate = new Map(explicit);
   const deferred = configured
@@ -63,7 +63,7 @@ export function createFinalizationPreparation(
   const unresolved = new Set(filters.map((filter): string => filter.id));
   const pending = new Set(asynchronous ? unresolved : []);
   const periodModes = pendingPeriodModes(filters, pending, deferred);
-  const lookupFilters = native
+  const lookupFilters = nativePreparation
     ? declarations.filter(
         (filter): boolean | ReturnType<typeof rollingFinalizationName> =>
           unresolved.has(filter.id) ||

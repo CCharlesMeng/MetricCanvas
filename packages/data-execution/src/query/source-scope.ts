@@ -33,6 +33,28 @@ function dependencies(page: Page, ids: Set<string>): Set<string> {
   return ids;
 }
 
+interface ScopeSets {
+  allLive: ReadonlySet<string>;
+  active: ReadonlySet<string>;
+  delayed: ReadonlySet<string>;
+  live: ReadonlySet<string>;
+  members: ReadonlySet<string>;
+}
+
+function isInitialQuerySource(
+  id: string,
+  source: Page['dataSources'][string],
+  { allLive, active, delayed, live, members }: ScopeSets,
+): boolean {
+  if (source.source.type === 'inline') {
+    return false;
+  }
+  if (allLive.has(id) && !active.has(id)) {
+    return false;
+  }
+  return (!delayed.has(id) && !members.has(id)) || live.has(id);
+}
+
 /** All declared sources except sources used exclusively by click-time query views. */
 export function initialQuerySourceIds(
   page: Page,
@@ -70,12 +92,14 @@ export function initialQuerySourceIds(
     delayed.add(id);
   }
   const members = new Set(Object.values(page.dataSources).flatMap(definitionSourceIds));
+  const scopes: ScopeSets = {
+    allLive,
+    active,
+    delayed,
+    live,
+    members,
+  };
   return Object.entries(page.dataSources).flatMap(([id, source]): string[] =>
-    source.source.type !== 'inline' &&
-    (!allLive.has(id) || active.has(id)) &&
-    (!delayed.has(id) || live.has(id)) &&
-    (!members.has(id) || live.has(id))
-      ? [id]
-      : [],
+    isInitialQuerySource(id, source, scopes) ? [id] : [],
   );
 }

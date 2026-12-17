@@ -40,7 +40,7 @@ it('aggregates each ready dependency once for the entire progressive row set', (
     ['b', { status: 'loading' }],
   ]);
   const progress = fixtureValue(
-    ordinaryScreenProgress(source, { status: 'ready', rows }, snapshots),
+    ordinaryScreenProgress(snapshots, source, { status: 'ready', rows }),
   );
   expect(progress.snapshot.rows).toHaveLength(200);
   expect(progress.snapshot.rows[0]).toMatchObject({ first: 10, second: null });
@@ -51,7 +51,7 @@ it('aggregates each ready dependency once for the entire progressive row set', (
 it('defers a raw domain with missing join keys or keys produced by another computation', (): void => {
   const snapshots = new Map<string, DataSnapshot>();
   expect(
-    ordinaryScreenProgress(source, { status: 'ready', rows: [{ key: null }] }, snapshots),
+    ordinaryScreenProgress(snapshots, source, { status: 'ready', rows: [{ key: null }] }),
   ).toBeUndefined();
   const derivedKey = structuredClone(source);
   if (derivedKey.compute?.[1].op !== 'joinAggregate') {
@@ -59,7 +59,7 @@ it('defers a raw domain with missing join keys or keys produced by another compu
   }
   derivedKey.compute[1].keys[0].local = 'first';
   expect(
-    ordinaryScreenProgress(derivedKey, { status: 'ready', rows: [{ key: 'A' }] }, snapshots),
+    ordinaryScreenProgress(snapshots, derivedKey, { status: 'ready', rows: [{ key: 'A' }] }),
   ).toBeUndefined();
 });
 
@@ -73,7 +73,7 @@ it('does not compute a scalar from a receipt that fails complete-count validatio
     ['a', { status: 'ready', rows: [{ amount: 10 }], totalCount: 2 }],
   ]);
   const progress = fixtureValue(
-    ordinaryScreenProgress(scalar, { status: 'ready', rows: [{ key: 'A' }] }, snapshots),
+    ordinaryScreenProgress(snapshots, scalar, { status: 'ready', rows: [{ key: 'A' }] }),
   );
   expect(progress.snapshot.rows[0].first).toBeNull();
 });

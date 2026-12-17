@@ -24,7 +24,7 @@ export interface DqeDiagnosticRecord {
   pageRevisionId?: string;
   /** 本次执行服务的页面数据源 id;生效查询去重后可能对应多个。 */
   dataSourceIds?: readonly string[];
-  sourceCandidates?: QueryDiagnosticContext['sourceCandidates'];
+  sourceCandidates?: NonNullable<QueryDiagnosticContext['sourceCandidates']>;
   startedAt: string;
   durationMs: number;
   status: DqeDiagnosticStatus;
@@ -36,13 +36,13 @@ export interface DqeDiagnosticRecord {
 }
 
 export interface DqeDiagnostics {
-  record(event: DqeDiagnosticRecord): void;
+  record: (event: DqeDiagnosticRecord) => void;
 }
 
 export interface InMemoryDqeDiagnostics extends DqeDiagnostics {
-  records(): readonly DqeDiagnosticRecord[];
-  clear(): void;
-  subscribe(run: (records: readonly DqeDiagnosticRecord[]) => void): () => void;
+  records: () => readonly DqeDiagnosticRecord[];
+  clear: () => void;
+  subscribe: (run: (records: readonly DqeDiagnosticRecord[]) => void) => () => void;
 }
 
 export interface DiagnosticCallMeta {
@@ -58,7 +58,7 @@ export interface ExecutionOutcome {
   requestId?: string;
   rowCount?: number;
   totalCount?: number;
-  errorCode?: DqeDiagnosticRecord['errorCode'];
+  errorCode?: NonNullable<DqeDiagnosticRecord['errorCode']>;
   warnings?: QueryRowNormalizationWarning[];
 }
 
@@ -76,9 +76,9 @@ export function diagnosticErrorCode(cause: unknown): NonNullable<DqeDiagnosticRe
 }
 
 export function recordDqeDiagnostic(
-  diagnostics: DqeDiagnostics | undefined,
   call: DiagnosticCallMeta,
   outcome: ExecutionOutcome,
+  diagnostics?: DqeDiagnostics,
 ): void {
   if (!diagnostics) {
     return;

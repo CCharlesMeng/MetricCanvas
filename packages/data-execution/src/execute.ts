@@ -120,7 +120,9 @@ function captureSourceInitial(
 ): void {
   if (source.type === 'query') {
     source.initial = initial;
-  } else if (source.type !== 'inline' && 'view' in initial) {
+    return;
+  }
+  if (source.type !== 'inline' && 'view' in initial) {
     source.initial = initial;
   }
 }

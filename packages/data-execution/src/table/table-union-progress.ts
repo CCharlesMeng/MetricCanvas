@@ -4,16 +4,21 @@ import { applyComputation } from '../compute';
 import { progressSnapshot, type ScreenProgress } from '../screen-progress';
 import { tableKeyUnions } from './table-key-union';
 
+function snapshotRows(snapshot?: DataSnapshot): readonly Row[] | undefined {
+  if (snapshot?.status === 'ready') {
+    return snapshot.rows;
+  }
+  if (snapshot?.status === 'empty') {
+    return [];
+  }
+  return undefined;
+}
+
 function readyDependencyRows(
   scalar: boolean,
   snapshot?: DataSnapshot,
 ): readonly Row[] | undefined {
-  let rows: readonly Row[] | undefined;
-  if (snapshot?.status === 'ready') {
-    rows = snapshot.rows;
-  } else if (snapshot?.status === 'empty') {
-    rows = [];
-  }
+  const rows = snapshotRows(snapshot);
   if (!rows || !snapshot) {
     return undefined;
   }

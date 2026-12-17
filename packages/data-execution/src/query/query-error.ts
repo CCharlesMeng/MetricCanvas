@@ -47,18 +47,21 @@ export function requestInterruptionCode(
   if ('cause' in cause && typeof cause.cause === 'string') {
     return requestInterruptionCode(cause.cause);
   }
+  return undefined;
+}
+
+function hasStringMessage(cause: unknown): cause is { message: string } {
+  if (!cause || typeof cause !== 'object') {
+    return false;
+  }
+  return 'message' in cause && typeof cause.message === 'string';
 }
 
 function extractErrorMessage(cause: unknown): string {
   if (cause instanceof Error) {
     return cause.message;
   }
-  if (
-    cause &&
-    typeof cause === 'object' &&
-    'message' in cause &&
-    typeof cause.message === 'string'
-  ) {
+  if (hasStringMessage(cause)) {
     return cause.message;
   }
   return cause == null ? '' : String(cause);

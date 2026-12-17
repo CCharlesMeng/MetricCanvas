@@ -1,9 +1,7 @@
-type SignalInput = AbortSignal | null | undefined;
-
 const noop = (): void => {};
 
 /** Owns the listeners for one operation when the browser lacks AbortSignal.any. */
-export function linkAbortSignals(inputs: readonly SignalInput[]): {
+export function linkAbortSignals(inputs: ReadonlyArray<AbortSignal | null | undefined>): {
   signal: AbortSignal;
   dispose: () => void;
 } {
@@ -38,7 +36,7 @@ export function linkAbortSignals(inputs: readonly SignalInput[]): {
 }
 
 export async function withAbortSignals<T>(
-  inputs: readonly SignalInput[],
+  inputs: ReadonlyArray<AbortSignal | null | undefined>,
   run: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   const linked = linkAbortSignals(inputs);

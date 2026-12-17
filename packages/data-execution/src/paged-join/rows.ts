@@ -170,7 +170,9 @@ function assertMemberRange({ count, total, maxRows, window }: MemberRangeCheck):
         `当前页没有收到完整数据或有效总行数。请检查查询分页结果。\n数量检查：${facts}，offset=${window.offset}，limit=${window.limit}`,
       );
     }
-  } else if (total !== undefined && total !== count) {
+    return;
+  }
+  if (total !== undefined && total !== count) {
     throw rowFailure(
       `只收到 ${count} 行数据，但查询报告共有 ${total} 行，无法完整合并。请检查查询是否被截断。\n数量检查：${facts}`,
     );

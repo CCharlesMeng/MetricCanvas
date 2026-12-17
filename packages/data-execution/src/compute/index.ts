@@ -82,22 +82,14 @@ function applyOperator(
       );
     case 'cagr':
       return rows.map((row): Row => {
-        const beginning = numeric(row[operator.beginning]);
-        const ending = numeric(row[operator.ending]);
-        const periods = numeric(row[operator.periods]);
         return copyRowFallbacks(row, {
           ...row,
-          [operator.output]:
-            beginning === undefined ||
-            beginning <= 0 ||
-            ending === undefined ||
-            ending < 0 ||
-            periods === undefined ||
-            periods <= 0
-              ? null
-              : finiteOrNull(
-                  (Math.pow(ending / beginning, 1 / periods) - 1) * (operator.scale ?? 1),
-                ),
+          [operator.output]: computeCagr({
+            beginning: numeric(row[operator.beginning]),
+            ending: numeric(row[operator.ending]),
+            periods: numeric(row[operator.periods]),
+            scale: operator.scale,
+          }),
         });
       });
     case 'ratio':
@@ -105,13 +97,14 @@ function applyOperator(
         (row): Row =>
           copyRowFallbacks(row, {
             ...row,
-            [operator.output]: ratio(
-              numeric(row[operator.numerator]),
-              numeric(row[operator.denominator]),
-              operator.onZeroDenominator,
-              operator.scale,
-              operator.scale === 100 && deltaBases.get(operator.numerator) === operator.denominator,
-            ),
+            [operator.output]: ratio({
+              numerator: numeric(row[operator.numerator]),
+              denominator: numeric(row[operator.denominator]),
+              onZeroDenominator: operator.onZeroDenominator,
+              scale: operator.scale,
+              growth:
+                operator.scale === 100 && deltaBases.get(operator.numerator) === operator.denominator,
+            }),
           }),
       );
     case 'delta':
@@ -166,19 +159,47 @@ function sumFields(
   return present || operator.onMissing === 'zero' ? finiteOrNull(total) : null;
 }
 
+interface CagrInputs {
+  readonly beginning?: number;
+  readonly ending?: number;
+  readonly periods?: number;
+  readonly scale?: number;
+}
+
+function computeCagr({ beginning, ending, periods, scale = 1 }: CagrInputs): number | null {
+  if (beginning === undefined || beginning <= 0) {
+    return null;
+  }
+  if (ending === undefined || ending < 0) {
+    return null;
+  }
+  if (periods === undefined || periods <= 0) {
+    return null;
+  }
+  return finiteOrNull((Math.pow(ending / beginning, 1 / periods) - 1) * scale);
+}
+
+interface RatioInputs {
+  readonly numerator?: number;
+  readonly denominator?: number;
+  readonly onZeroDenominator: 'null' | 'zero';
+  readonly scale?: RatioScale;
+  readonly growth: boolean;
+}
+
 /**
  * 分母为零或缺失时按声明的语义取空或取零;分子缺失一律取空。
  *
  * `scale` 只作用于真正算出来的商:取空与取零都是声明的替代取值,不是比值,
  * 刻度乘不到它们身上。缺省不乘,商与未声明刻度时逐值相同。
  */
-function ratio(
-  numerator: number | undefined,
-  denominator: number | undefined,
-  onZeroDenominator: 'null' | 'zero',
-  scale: RatioScale | undefined,
-  growth: boolean,
-): number | null {
+function ratio({
+  numerator,
+  denominator,
+  onZeroDenominator,
+  scale,
+  growth,
+}: RatioInputs): number | null {
   if (growth && (denominator === undefined || denominator <= 0)) {
     return null;
   }
@@ -362,7 +383,7 @@ function groupKey(values: ReadonlyArray<FieldValue | undefined>): string {
   return JSON.stringify(values.map((value): FieldValue => value ?? null));
 }
 
-function numeric(value: FieldValue | undefined): number | undefined {
+function numeric(value?: FieldValue): number | undefined {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : undefined;
   }
