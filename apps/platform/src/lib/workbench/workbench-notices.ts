@@ -53,7 +53,7 @@ export interface WorkbenchNoticeInput {
   saveNotice: string;
   saveError: string;
   editError: string;
-  stableSaveDelivery?: StableSavePort['delivery'];
+  stableSaveDelivery?: NonNullable<StableSavePort['delivery']>;
   suppressSavedNotice?: boolean;
 }
 
@@ -228,7 +228,7 @@ function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
 
 function buildSyncFailureNotice(
   sync: NonNullable<AuthoringSnapshot['sync']>,
-  stableSaveDelivery?: StableSavePort['delivery'],
+  stableSaveDelivery?: NonNullable<StableSavePort['delivery']>,
 ): WorkbenchNotice | null {
   if (sync.protection === 'failed') {
     if (!isCorruptedLocalRecord(sync.message)) {
@@ -289,7 +289,7 @@ function buildSyncFailureNotice(
 
 function buildSyncNotice(
   authoring: AuthoringSnapshot,
-  stableSaveDelivery?: StableSavePort['delivery'],
+  stableSaveDelivery?: NonNullable<StableSavePort['delivery']>,
   suppressSavedNotice = false,
 ): WorkbenchNotice | null {
   const sync = authoring.sync;

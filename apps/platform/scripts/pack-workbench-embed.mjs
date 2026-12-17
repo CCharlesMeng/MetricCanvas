@@ -102,8 +102,8 @@ const archive = resolve(
 execFileSync('tar', ['-czf', archive, '-C', dist, '.']);
 const sha256 = hash(readFileSync(archive));
 writeFileSync(`${archive}.sha256`, `${sha256}  ${relative(resolve(appRoot, 'dist'), archive)}\n`);
-console.log(
-  JSON.stringify(
+process.stdout.write(
+  `${JSON.stringify(
     {
       profile,
       archive,
@@ -113,5 +113,5 @@ console.log(
     },
     null,
     2,
-  ),
+  )}\n`,
 );

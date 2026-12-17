@@ -6,7 +6,7 @@
   import { usePlatformServices } from '../integration/services';
   import type { AssetRef, DraftHistoryEntry, PageRevision } from '../page-assets/contract';
   import { formatAssetViewError } from '../page-assets/error-guidance';
-  let {
+  const {
     asset,
     disabled = false,
     allowMutation = true,

@@ -2,7 +2,7 @@
   import { Button } from '@metriccanvas/ui';
   import type { DataSourceSummary } from './data-source-types';
 
-  let {
+  const {
     summary,
     onInspectSource,
   }: {

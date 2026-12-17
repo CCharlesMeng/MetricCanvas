@@ -522,9 +522,13 @@ export function removeDataSourceFilterCondition(
 function applySortLimit(
   order: Record<string, unknown>,
   ds: Record<string, unknown>,
-  limit: number | null | undefined,
+  limit?: number | null,
 ): string | null {
-  if (limit === null || limit === undefined || !Number.isFinite(limit) || limit <= 0) {
+  if (limit === null || limit === undefined) {
+    delete order.limit;
+    return null;
+  }
+  if (!Number.isFinite(limit) || limit <= 0) {
     delete order.limit;
     return null;
   }

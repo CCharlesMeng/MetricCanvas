@@ -55,18 +55,21 @@ const INITIAL_AUTHORING_SNAPSHOT: AuthoringSnapshot = {
   sync: null,
 };
 
+function readValidMetaTitle(meta: unknown): string | null {
+  if (!meta || typeof meta !== 'object' || !('title' in meta)) {
+    return null;
+  }
+  return typeof meta.title === 'string' ? meta.title : null;
+}
+
 export function readDisplayTitle(draft: CanvasAuthoringDraft | null): string {
-  const meta = draft?.pageDocument.meta;
-  return meta && typeof meta === 'object' && 'title' in meta && typeof meta.title === 'string'
-    ? meta.title
-    : String(draft?.pageDocument.id ?? '新建页面');
+  return (
+    readValidMetaTitle(draft?.pageDocument.meta) ?? String(draft?.pageDocument.id ?? '新建页面')
+  );
 }
 
 export function readMetaTitle(draft: CanvasAuthoringDraft | null): string {
-  const meta = draft?.pageDocument.meta;
-  return meta && typeof meta === 'object' && 'title' in meta && typeof meta.title === 'string'
-    ? meta.title
-    : '';
+  return readValidMetaTitle(draft?.pageDocument.meta) ?? '';
 }
 
 export function isDraftTitleBound(draft: CanvasAuthoringDraft | null): boolean {

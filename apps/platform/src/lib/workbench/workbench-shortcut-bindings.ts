@@ -57,7 +57,9 @@ function handleDeselectShortcut(store: WorkbenchStore, event: KeyboardEvent): vo
   if (store.mobilePanel) {
     event.preventDefault();
     store.closeMobilePanel();
-  } else if (store.selectedComponent) {
+    return;
+  }
+  if (store.selectedComponent) {
     event.preventDefault();
     store.selectedComponent = null;
   }

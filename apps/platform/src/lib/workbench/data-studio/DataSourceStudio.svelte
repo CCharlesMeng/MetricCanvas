@@ -19,7 +19,7 @@
     DocumentEditResult,
   } from '../editing/document-edit';
 
-  let {
+  const {
     open,
     draft,
     locator,
@@ -126,7 +126,10 @@
 
   async function runPreview(): Promise<void> {
     const signal = previewSignal;
-    if (!open || !summary || previewLoading || !signal || signal.aborted) {
+    if (!open || !summary || previewLoading) {
+      return;
+    }
+    if (!signal || signal.aborted) {
       return;
     }
     previewLoading = true;

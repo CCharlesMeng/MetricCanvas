@@ -84,27 +84,27 @@ describe('临时页面 id 命名规范', (): void => {
 
 describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', (): void => {
   it('同一文档内容在临时 id 与正式 id 下的页面解析结果一致', (): void => {
-    const transient = parsePage(pageDocument(TRANSIENT_ID));
+    const transientPage = parsePage(pageDocument(TRANSIENT_ID));
     const asset = parsePage(pageDocument(ASSET_ID));
-    if (!transient.ok || !asset.ok) {
+    if (!transientPage.ok || !asset.ok) {
       throw new Error('页面解析应当成功');
     }
 
     // 渲染输入(parsePage 产物)除 id 外逐字段一致:统一运行时只吃文档,
     // 不存在按 id 选择样式、组件或交互的输入差异。
-    expect({ ...transient.page, id: 'normalized' }).toEqual({
+    expect({ ...transientPage.page, id: 'normalized' }).toEqual({
       ...asset.page,
       id: 'normalized',
     });
   });
 
   it('工作台视图模型除徽标与修订归属闸门外不因 id 而不同', (): void => {
-    const transient = workbenchPageViewModel(pageDocument(TRANSIENT_ID));
+    const transientView = workbenchPageViewModel(pageDocument(TRANSIENT_ID));
     const asset = workbenchPageViewModel(pageDocument(ASSET_ID));
 
-    expect(transient.transient).toBe(true);
+    expect(transientView.transient).toBe(true);
     expect(asset.transient).toBe(false);
-    expect({ ...transient, pageId: 'normalized', transient: false }).toEqual({
+    expect({ ...transientView, pageId: 'normalized', transient: false }).toEqual({
       ...asset,
       pageId: 'normalized',
       transient: false,

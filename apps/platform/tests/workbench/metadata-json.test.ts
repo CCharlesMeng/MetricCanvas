@@ -6,96 +6,50 @@ import {
   metadataInitialSources,
 } from '../../src/lib/workbench/metadata-json';
 
+function makeMixedQuerySource(initial?: {
+  rows: Array<Record<string, unknown>>;
+  totalCount: number;
+}): Record<string, unknown> {
+  return {
+    fields: {
+      amount: { type: 'number', role: 'measure', queryField: 'amount' },
+    },
+    source: {
+      type: 'query',
+      ...(initial
+        ? {
+            initial: {
+              capturedAt: '2026-08-14T00:00:00.000Z',
+              rows: initial.rows,
+              totalCount: initial.totalCount,
+            },
+          }
+        : {}),
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: [],
+              output_metrics: ['amount'],
+              filter: { dims: [], metrics: [] },
+              order: {},
+            },
+          ],
+        },
+      },
+    },
+  };
+}
+
 function documentWithMixedSources(): Record<string, unknown> {
   return {
     schemaVersion: '6.5',
     id: 'ask-transient-metadata',
     dataSources: {
-      'query-with-rows': {
-        fields: {
-          amount: {
-            type: 'number',
-            role: 'measure',
-            queryField: 'amount',
-          },
-        },
-        source: {
-          type: 'query',
-          initial: {
-            capturedAt: '2026-08-14T00:00:00.000Z',
-            rows: [{ amount: 42 }],
-            totalCount: 1,
-          },
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'query-without-initial': {
-        fields: {
-          amount: {
-            type: 'number',
-            role: 'measure',
-            queryField: 'amount',
-          },
-        },
-        source: {
-          type: 'query',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
-      'query-with-empty-rows': {
-        fields: {
-          amount: {
-            type: 'number',
-            role: 'measure',
-            queryField: 'amount',
-          },
-        },
-        source: {
-          type: 'query',
-          initial: {
-            capturedAt: '2026-08-14T00:00:00.000Z',
-            rows: [],
-            totalCount: 0,
-          },
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      },
+      'query-with-rows': makeMixedQuerySource({ rows: [{ amount: 42 }], totalCount: 1 }),
+      'query-without-initial': makeMixedQuerySource(),
+      'query-with-empty-rows': makeMixedQuerySource({ rows: [], totalCount: 0 }),
       'inline-rows': {
         fields: { label: { type: 'string', role: 'dimension' } },
         source: { type: 'inline', rows: [{ label: '固定值' }] },

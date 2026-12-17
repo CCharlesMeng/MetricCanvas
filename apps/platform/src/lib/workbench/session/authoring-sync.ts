@@ -93,7 +93,7 @@ class AuthoringSyncController {
   private online: boolean;
   private attempts = 0;
   private retryBlocked = false;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private timer: ReturnType<typeof setTimeout> | null = null;
   private identityInvalidated = false;
   private historyBusy = false;
   private status: SyncSnapshot;
@@ -103,12 +103,11 @@ class AuthoringSyncController {
     this.options = options;
     this.delays = options.retryDelays ?? [1000, 3000, 10000];
     this.history = options.history ?? createMultiStepHistoryController();
-    this.state = normalizeInitialDurableState(
-      options.initial,
-      options.manualSave,
-      options.port.delivery,
-      options.restoredVersion,
-    );
+    this.state = normalizeInitialDurableState(options.initial, {
+      manualSave: options.manualSave,
+      delivery: options.port.delivery,
+      restoredVersion: options.restoredVersion,
+    });
     this.storageVersion = options.restoredVersion ?? 0;
     this.durable = options.restoredVersion !== undefined;
     this.online = options.online ?? true;
@@ -117,9 +116,9 @@ class AuthoringSyncController {
 
   private identityMatches(): boolean {
     const identity = this.options.identity();
+    const hasIdentity = Boolean(identity.actorId && identity.workspaceId);
     if (
-      !identity.actorId ||
-      !identity.workspaceId ||
+      !hasIdentity ||
       identity.actorId !== this.state.scope.actorId ||
       identity.workspaceId !== this.state.scope.workspaceId
     ) {
@@ -261,7 +260,7 @@ class AuthoringSyncController {
       return;
     }
     this.timer = setTimeout((): void => {
-      this.timer = undefined;
+      this.timer = null;
       this.attempts++;
       void this.retry(false);
     }, this.delays[this.attempts]);
@@ -274,7 +273,7 @@ class AuthoringSyncController {
     this.attempts = 0;
     if (this.timer) {
       clearTimeout(this.timer);
-      this.timer = undefined;
+      this.timer = null;
     }
   }
 
@@ -455,7 +454,7 @@ class AuthoringSyncController {
     this.online = value;
     if (!value && this.timer) {
       clearTimeout(this.timer);
-      this.timer = undefined;
+      this.timer = null;
     }
     if (reconnect) {
       this.attempts = 0;
@@ -557,7 +556,8 @@ class AuthoringSyncController {
   /** A direct metadata edit advances the remote base without sending local content. */
   async rebase(revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> {
     await this.serial;
-    if (this.disposed || this.running || this.state.queue.length || !this.identityMatches()) {
+    const cannotRebase = this.disposed || this.running || this.state.queue.length > 0;
+    if (cannotRebase || !this.identityMatches()) {
       throw Error('当前工作不能采用外部页面修订。');
     }
     if (revision.pageId !== this.state.scope.pageId || draft.pageDocument.id !== revision.pageId) {

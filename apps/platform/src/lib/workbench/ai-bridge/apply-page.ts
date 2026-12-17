@@ -34,11 +34,10 @@ export function listenForApplyPage(options: {
   const identity = options.captureIdentity();
   let disposed = false;
   const listener = (event: Event): void => {
-    if (
-      disposed ||
-      (options.shouldAccept && !options.shouldAccept(event)) ||
-      identity !== options.captureIdentity()
-    ) {
+    if (disposed || (options.shouldAccept && !options.shouldAccept(event))) {
+      return;
+    }
+    if (identity !== options.captureIdentity()) {
       return;
     }
     const detail = (event as CustomEvent<unknown>).detail;

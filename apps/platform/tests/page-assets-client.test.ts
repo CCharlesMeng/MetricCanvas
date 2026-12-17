@@ -182,7 +182,7 @@ describe('静态平台页面资产客户端', (): void => {
       client.saveRevision('report', { ...command, baseRevisionId: 'rev-1' }),
     ).resolves.toMatchObject({ revisionId: 'rev-2', revisionNumber: 2 });
 
-    expect(calls.map(({ url, init }): (string | undefined)[] => [init?.method, url])).toEqual([
+    expect(calls.map(({ url, init }): Array<string | undefined> => [init?.method, url])).toEqual([
       ['POST', `${config.pageMetadataBaseUrl}user-page-metadata`],
       [
         'GET',

@@ -4,7 +4,7 @@
   const { resolve } = services.navigation;
   import { onMount, untrack } from 'svelte';
 
-  let { children, path }: { children: import('svelte').Snippet; path: string } = $props();
+  const { children, path }: { children: import('svelte').Snippet; path: string } = $props();
   let work = $state(
     untrack((): ReturnType<typeof services.workSession.snapshot> => services.workSession.snapshot()),
   );

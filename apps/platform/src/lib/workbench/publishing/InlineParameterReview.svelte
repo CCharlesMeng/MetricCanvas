@@ -7,7 +7,7 @@
   import type { PlatformServices } from '../../integration/services';
   import type { createInlineParameterPublication } from './inline-parameter-publication';
 
-  let {
+  const {
     publication,
     dataGateway,
     aiSummary,

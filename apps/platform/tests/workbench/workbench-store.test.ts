@@ -67,7 +67,7 @@ function setupStore(options?: { settingsOpen?: boolean }): StoreFixture {
     capabilities: confirmedPageAssetCapabilities,
     getLatest: vi.fn(async (): Promise<PageRevision> => revision),
     getRevision: vi.fn(async (): Promise<PageRevision> => revision),
-    saveRevision: vi.fn(
+    saveRevision: vi.fn<AuthoringPort['saveRevision']>(
       async (_pageId, input): Promise<PageRevision> => ({
         ...fixtureRevision('r2', 2, true),
         document: structuredClone(input.document) as PageRevision['document'],
@@ -132,19 +132,7 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     coordinator.dispose();
   });
 
-  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async (): Promise<void> => {
-    const { store, coordinator, revision, unsubscribe } = setupStore();
-    await coordinator.load(revision.pageId);
-
-    const first = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
-    store.selectedComponent = { sectionId: 'main', componentId: first.componentId };
-    expect(store.selectedView?.componentId).toBe(first.componentId);
-    expect(store.selectedSpan).toBe(12);
-    expect(store.selectedColumnCount).toBe(12);
-    expect(store.selectedFieldRows.length).toBeGreaterThan(0);
-    expect(store.typeCandidates.length).toBeGreaterThan(0);
-    expect(store.inspectorProperties.length).toBeGreaterThan(0);
-
+  function verifyPreviewControls(store: WorkbenchStore): void {
     store.togglePreview();
     expect(store.previewOpen).toBe(true);
     expect(store.previewRef).toBeNull();
@@ -165,7 +153,9 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     store.exitPreview();
     expect(store.previewOpen).toBe(false);
     expect(store.previewRef).toBeNull();
+  }
 
+  function verifyPanelLayoutControls(store: WorkbenchStore): void {
     expect(store.chatCollapsed).toBe(false);
     expect(store.inspectorCollapsed).toBe(true);
     expect(store.chatWidth).toBe(CHAT_WIDTH_DEFAULT);
@@ -194,6 +184,23 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     expect(store.mobilePanel).toBe('inspector');
     store.closeMobilePanel();
     expect(store.mobilePanel).toBeNull();
+  }
+
+  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async (): Promise<void> => {
+    const { store, coordinator, revision, unsubscribe } = setupStore();
+    await coordinator.load(revision.pageId);
+
+    const first = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
+    store.selectedComponent = { sectionId: 'main', componentId: first.componentId };
+    expect(store.selectedView?.componentId).toBe(first.componentId);
+    expect(store.selectedSpan).toBe(12);
+    expect(store.selectedColumnCount).toBe(12);
+    expect(store.selectedFieldRows.length).toBeGreaterThan(0);
+    expect(store.typeCandidates.length).toBeGreaterThan(0);
+    expect(store.inspectorProperties.length).toBeGreaterThan(0);
+
+    verifyPreviewControls(store);
+    verifyPanelLayoutControls(store);
 
     store.dataStudioSlot = {
       slot: 'main',

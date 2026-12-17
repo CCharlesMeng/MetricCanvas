@@ -2,7 +2,7 @@
   import { Checkbox, Input, Textarea } from '@metriccanvas/ui';
   import type { PageInfoRecord } from '../integration/contract';
 
-  let {
+  const {
     value,
     disabled = false,
     onchange,

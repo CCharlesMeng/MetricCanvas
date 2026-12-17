@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import { Tag } from '@metriccanvas/ui';
   import ToolAction from './ToolAction.svelte';
-  let {
+  const {
     title,
     source,
     revision,

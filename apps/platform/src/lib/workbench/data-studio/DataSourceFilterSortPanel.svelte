@@ -9,7 +9,7 @@
   import type { DataSourceSummary } from './data-source-types';
   import type { CanvasAuthoringDraft, DocumentEditResult } from '../editing/document-edit';
 
-  let {
+  const {
     draft,
     summary,
     filterFieldCandidates,

@@ -7,7 +7,7 @@
   import { usePlatformServices } from './integration/services';
   const { pageAssets, runtime } = usePlatformServices();
 
-  let {
+  const {
     pageId,
     revisionId,
     readRevision = pageAssets.getRevision,
@@ -51,21 +51,26 @@
     return hasCapabilityDiagnostics ? { ok: true as const, document } : normalized;
   }
 
+  function matchesLoadedPreviewTarget(loaded: PageRevision, result: ExecutionBootstrap): boolean {
+    if (result.target.kind !== 'draft' || !loaded.resourceId) {
+      return false;
+    }
+    return (
+      result.target.ref.pageId === loaded.pageId &&
+      result.target.ref.revisionId === loaded.revisionId &&
+      result.target.ref.resourceId === loaded.resourceId
+    );
+  }
+
   function checkedPreviewDocument(
     loaded: PageRevision,
     baseline: PageDocument,
-    result: ExecutionBootstrap | undefined,
+    result?: ExecutionBootstrap,
   ): PageDocument {
     if (!result) {
       return baseline;
     }
-    if (
-      result.target.kind !== 'draft' ||
-      result.target.ref.pageId !== loaded.pageId ||
-      result.target.ref.revisionId !== loaded.revisionId ||
-      !loaded.resourceId ||
-      result.target.ref.resourceId !== loaded.resourceId
-    ) {
+    if (!matchesLoadedPreviewTarget(loaded, result)) {
       throw new Error('执行预览与已读精确修订不匹配');
     }
     const returned = comparableRevisionDocument(result.document);

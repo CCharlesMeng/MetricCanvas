@@ -47,7 +47,7 @@ export function resolveDefaultStylesheetUrl(moduleUrl: string): string {
  * Releases the injected `<link>` only when the last mounted workbench referencing it is destroyed.
  */
 export async function acquireWorkbenchStylesheet(
-  stylesheetUrl: string | false | undefined,
+  stylesheetUrl: string | false | null,
   moduleUrl: string,
   autoLoad: boolean,
 ): Promise<() => void> {

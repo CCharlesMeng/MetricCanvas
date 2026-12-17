@@ -46,8 +46,9 @@ export function packDeployment({ platform, adapter, output }) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [platform, adapter, output, ...extra] = process.argv.slice(2);
-  if (!platform || !adapter || !output || extra.length) {
+  const missingInputs = !platform || !adapter || !output;
+  if (missingInputs || extra.length) {
     throw Error('Usage: node pack-deployment.mjs PLATFORM_DIR ADAPTER_JS OUTPUT_DIR');
   }
-  console.log(JSON.stringify(packDeployment({ platform, adapter, output }), null, 2));
+  process.stdout.write(`${JSON.stringify(packDeployment({ platform, adapter, output }), null, 2)}\n`);
 }

@@ -206,7 +206,7 @@ async function handleRecord(
   reply: AssetReply,
 ): Promise<void> {
   const index = store.records.findIndex(
-    (record): boolean => record.page_metadata_id === decodeURIComponent(parts[0] ?? ''),
+    (entry): boolean => entry.page_metadata_id === decodeURIComponent(parts[0] ?? ''),
   );
   const record = store.records[index];
   if (parts.length && !record) {

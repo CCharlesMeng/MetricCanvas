@@ -3,7 +3,7 @@
   import { Button, Checkbox, Drawer } from '@metriccanvas/ui';
   import { copyMetadataJson, formatMetadataJson, metadataInitialSources } from './metadata-json';
 
-  let {
+  const {
     document,
     pageId,
     transient,

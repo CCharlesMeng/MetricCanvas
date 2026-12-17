@@ -25,13 +25,10 @@ export function validateInfo(record: PageInfoRecord): string {
     const url = new URL(rawPath, 'https://page.invalid');
     const pathBody = url.pathname.replace(/^\/+|\/+$/g, '');
     const hasParentSegment = /(?:^|\/)\.{1,2}(?:\/|$)/.test(rawPath.split(/[?#]/, 1)[0]);
-    if (
-      url.origin !== 'https://page.invalid' ||
-      !rawPath.startsWith('/') ||
-      rawPath.startsWith('//') ||
-      !pathBody ||
-      hasParentSegment
-    ) {
+    if (url.origin !== 'https://page.invalid' || !rawPath.startsWith('/') || rawPath.startsWith('//')) {
+      return '请填写以 / 开头且包含具体路径的站内访问路径，例如 /reports/monthly?pageId=页面ID。';
+    }
+    if (!pathBody || hasParentSegment) {
       return '请填写以 / 开头且包含具体路径的站内访问路径，例如 /reports/monthly?pageId=页面ID。';
     }
     const ids = [...url.searchParams.getAll('pageId'), ...url.searchParams.getAll('page')];

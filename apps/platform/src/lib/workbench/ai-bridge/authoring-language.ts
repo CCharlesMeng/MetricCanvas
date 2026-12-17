@@ -220,9 +220,13 @@ class AuthoringLanguageController {
   }
 
   private reportStartFailure(controller: AbortController, error: unknown): void {
-    if (!this.disposed && !controller.signal.aborted && (!this.active || this.isCurrent(this.active))) {
-      this.emit({ phase: this.active ? 'unknown' : 'failed', message: formatLanguageError(error) });
+    if (this.disposed || controller.signal.aborted) {
+      return;
     }
+    if (this.active && !this.isCurrent(this.active)) {
+      return;
+    }
+    this.emit({ phase: this.active ? 'unknown' : 'failed', message: formatLanguageError(error) });
   }
 
   private releasePreparation(controller: AbortController): void {

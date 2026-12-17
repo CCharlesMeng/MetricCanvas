@@ -14,7 +14,7 @@ const MIME_TYPES: Record<string, string> = {
 
 export interface StaticTestServer {
   origin: string;
-  close(): Promise<void>;
+  close: () => Promise<void>;
 }
 
 export async function startStaticTestServer(

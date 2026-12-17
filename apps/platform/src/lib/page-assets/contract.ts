@@ -71,26 +71,26 @@ export type MutationOutcome<T> =
   | { status: 'confirmed'; value: T }
   | { status: 'rejected'; code: string; message: string }
   | { status: 'unknown'; message: string };
-export type SaveAsset = {
+export interface SaveAsset {
   target:
     | { kind: 'new'; pageId: string }
     | { kind: 'existing'; asset: AssetRef; revisionId: string };
   document: PageDocument;
   intent: 'saveDraft' | 'publish';
   comment?: string;
-};
+}
 export interface PageAssets {
-  list(
+  list: (
     input: { state?: 'draft' | 'published'; page: number; pageSize: number },
     signal?: AbortSignal,
-  ): Promise<{ items: AssetSummary[]; total: number }>;
-  read(asset: AssetRef, signal?: AbortSignal): Promise<PageRevision>;
-  resolve(pageId: string, signal?: AbortSignal): Promise<AssetRef>;
-  save(command: SaveAsset): Promise<MutationOutcome<PageRevision>>;
-  history(asset: AssetRef, signal?: AbortSignal): Promise<DraftHistoryEntry[]>;
-  restore(command: {
+  ) => Promise<{ items: AssetSummary[]; total: number }>;
+  read: (asset: AssetRef, signal?: AbortSignal) => Promise<PageRevision>;
+  resolve: (pageId: string, signal?: AbortSignal) => Promise<AssetRef>;
+  save: (command: SaveAsset) => Promise<MutationOutcome<PageRevision>>;
+  history: (asset: AssetRef, signal?: AbortSignal) => Promise<DraftHistoryEntry[]>;
+  restore: (command: {
     asset: AssetRef;
     draftVersion: number;
-  }): Promise<MutationOutcome<PageRevision>>;
-  remove(asset: AssetRef): Promise<MutationOutcome<void>>;
+  }) => Promise<MutationOutcome<PageRevision>>;
+  remove: (asset: AssetRef) => Promise<MutationOutcome<void>>;
 }

@@ -492,8 +492,10 @@ class AuthoringPublicationController {
     try {
       await this.options.port.release(candidate.ref);
     } catch {
-      if (!this.disposed && expected === this.generation && !this.busy && !this.state.candidate) {
-        this.emit({ message: '本地评审已取消，服务租约释放未确认。' });
+      if (!this.disposed && expected === this.generation) {
+        if (!this.busy && !this.state.candidate) {
+          this.emit({ message: '本地评审已取消，服务租约释放未确认。' });
+        }
       }
     }
   }

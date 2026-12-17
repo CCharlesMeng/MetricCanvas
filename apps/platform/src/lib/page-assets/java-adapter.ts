@@ -265,7 +265,8 @@ export function createPageAssetsClient({
   ): Promise<ProviderPageMetadata[]> {
     const records: ProviderPageMetadata[] = [];
     let pageNo = 1;
-    while (true) {
+    let hasMore = true;
+    while (hasMore) {
       const query = new URLSearchParams({
         pageNo: String(pageNo),
         pageSize: String(PAGE_SIZE),
@@ -283,11 +284,10 @@ export function createPageAssetsClient({
       }
       records.push(...(payload.page_metadata_list as ProviderPageMetadata[]));
       const total = typeof payload.total === 'number' ? payload.total : records.length;
-      if (records.length >= total || payload.page_metadata_list.length < PAGE_SIZE) {
-        return records;
-      }
+      hasMore = records.length < total && payload.page_metadata_list.length >= PAGE_SIZE;
       pageNo += 1;
     }
+    return records;
   }
 
   async function findRecord(

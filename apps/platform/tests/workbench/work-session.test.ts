@@ -9,6 +9,7 @@ import {
   type StorageScope,
 } from '../../src/lib/workbench/session/authoring-storage';
 import { setPlatformDiagnosticSink } from '../../src/lib/platform-diagnostics';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const scope: StorageScope = {
   actorId: 'a',
   workspaceId: 'w',
@@ -286,13 +287,15 @@ describe('route recovery and redirect convergence', (): void => {
     expect(boundA).toContain('resource=res-a');
 
     // Applying a brand new preview page clears stale resourceId and allows reopening cleanly.
-    const boundB = await session.bind(url(boundA!), 'page-b');
+    const resolvedBoundA = requireFixtureValue(boundA, 'boundA URL');
+    const boundB = await session.bind(url(resolvedBoundA), 'page-b');
     expect(boundB).toContain('page=page-b');
     expect(boundB).not.toContain('resource=');
-    expect(await session.open(url(boundB!))).toBe(boundB);
+    const resolvedBoundB = requireFixtureValue(boundB, 'boundB URL');
+    expect(await session.open(url(resolvedBoundB))).toBe(resolvedBoundB);
 
     // Even if an incoming URL arrives with a newer pageId before bind completes, open accepts it.
-    const nextUrl = url(boundA!);
+    const nextUrl = url(resolvedBoundA);
     nextUrl.searchParams.set('page', 'page-c');
     nextUrl.searchParams.delete('resource');
     const openedC = await session.open(nextUrl);

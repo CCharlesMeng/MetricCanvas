@@ -13,7 +13,7 @@ import { refOf, sameCanonicalJson } from './coordinator-helpers';
 
 export interface CoordinatorLeaseHost {
   readonly port: AuthoringPort;
-  readonly manualSave: boolean | undefined;
+  readonly manualSave: boolean | null;
   readonly disposed: boolean;
   readonly state: AuthoringSnapshot;
   readonly sync: ReturnType<typeof createAuthoringSync> | null;
@@ -21,28 +21,28 @@ export interface CoordinatorLeaseHost {
   readonly retainDimensionValues: boolean;
   readonly languageLease: symbol | null;
   readonly preparation: symbol | null;
-  identity(): { actorId: string; workspaceId: string };
-  identityKey(): string;
-  scope(): string;
-  recoveryLocked(): boolean;
-  languageBlocked(): boolean;
-  setOwnerToCurrentIdentity(): void;
-  setFlushing(value: boolean): void;
-  setLanguageLease(token: symbol | null): void;
-  setPreparation(token: symbol | null): void;
-  patchState(patch: Partial<AuthoringSnapshot>): void;
-  emit(): void;
-  change(draft: CanvasAuthoringDraft): void;
-  adoptLoadedRevision(revision: PageRevision, pageId: string): void;
-  attachSync(
+  identity: () => { actorId: string; workspaceId: string };
+  identityKey: () => string;
+  scope: () => string;
+  recoveryLocked: () => boolean;
+  languageBlocked: () => boolean;
+  setOwnerToCurrentIdentity: () => void;
+  setFlushing: (value: boolean) => void;
+  setLanguageLease: (token: symbol | null) => void;
+  setPreparation: (token: symbol | null) => void;
+  patchState: (patch: Partial<AuthoringSnapshot>) => void;
+  emit: () => void;
+  change: (draft: CanvasAuthoringDraft) => void;
+  adoptLoadedRevision: (revision: PageRevision, pageId: string) => void;
+  attachSync: (
     prepared?: StoredRecord<DurableAuthoringState> | null,
     incoming?: boolean,
     receipt?: PageRevision,
     undoDraft?: CanvasAuthoringDraft,
-  ): Promise<void>;
-  acceptSavedDraft(draft: SavedDraft, lease?: symbol, newPage?: boolean): boolean;
-  save(preparationPermit?: symbol): Promise<SaveOutcome | null>;
-  beginLanguage(newPageId?: string, workingCopy?: boolean): LanguageLease;
+  ) => Promise<void>;
+  acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage?: boolean) => boolean;
+  save: (preparationPermit?: symbol) => Promise<SaveOutcome | null>;
+  beginLanguage: (newPageId?: string, workingCopy?: boolean) => LanguageLease;
 }
 
 export interface LanguageLease {
@@ -50,36 +50,36 @@ export interface LanguageLease {
   base: DraftRef | null;
   retainDimensionValues: boolean;
   input: Record<string, unknown> | null;
-  current(): boolean;
-  accept(draft: SavedDraft): boolean;
-  applyDocument(value: unknown): Promise<void>;
-  applyRevision(revision: PageRevision): Promise<void>;
-  release(): void;
+  current: () => boolean;
+  accept: (draft: SavedDraft) => boolean;
+  applyDocument: (value: unknown) => Promise<void>;
+  applyRevision: (revision: PageRevision) => Promise<void>;
+  release: () => void;
 }
 
 export interface PreparationLease {
-  current(): boolean;
-  flush(callback: () => void): void;
-  synchronize(): Promise<void>;
-  protectWorkingCopy(): Promise<{ document: Record<string, unknown> | null; ref: DraftRef | null }>;
-  rebaseTitle(revision: PageRevision, title: string): Promise<void>;
-  latest(signal: AbortSignal): Promise<PageRevision>;
-  adoptLatest(revision: PageRevision): Promise<void>;
-  acquire(newPageId?: string, workingCopy?: boolean): LanguageLease;
-  release(): void;
+  current: () => boolean;
+  flush: (callback: () => void) => void;
+  synchronize: () => Promise<void>;
+  protectWorkingCopy: () => Promise<{ document: Record<string, unknown> | null; ref: DraftRef | null }>;
+  rebaseTitle: (revision: PageRevision, title: string) => Promise<void>;
+  latest: (signal: AbortSignal) => Promise<PageRevision>;
+  adoptLatest: (revision: PageRevision) => Promise<void>;
+  acquire: (newPageId?: string, workingCopy?: boolean) => LanguageLease;
+  release: () => void;
 }
 
 class LanguageLeaseController {
   private readonly host: CoordinatorLeaseHost;
   private readonly token: symbol;
-  private readonly newPageId: string | undefined;
+  private readonly newPageId: string | null;
   private readonly workingCopy: boolean;
   private expected: string;
 
   constructor(
     host: CoordinatorLeaseHost,
     token: symbol,
-    newPageId: string | undefined,
+    newPageId: string | null,
     workingCopy: boolean,
   ) {
     this.host = host;
@@ -165,7 +165,7 @@ export function createLanguageLease(
   newPageId?: string,
   workingCopy = false,
 ): LanguageLease {
-  const controller = new LanguageLeaseController(host, token, newPageId, workingCopy);
+  const controller = new LanguageLeaseController(host, token, newPageId ?? null, workingCopy);
   return {
     identity: { ...identity },
     base: host.state.ref ? structuredClone(host.state.ref) : null,
@@ -219,7 +219,9 @@ class PreparationLeaseController {
     }
     if (this.host.sync) {
       await this.host.sync.retry();
-    } else if (this.host.state.dirty) {
+      return;
+    }
+    if (this.host.state.dirty) {
       // The private preparation token alone may drain the existing manual draft.
       await this.host.save(this.token);
     }

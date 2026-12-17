@@ -17,8 +17,12 @@ function htmlEntry(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'index.html',
-        source:
-          '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="./assets/platform.css"></head><body><div data-metriccanvas-root style="height:100%"></div><script src="./assets/platform.umd.js"></script></body></html>',
+        source: [
+          '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+          '<link rel="stylesheet" href="./assets/platform.css"></head>',
+          '<body><div data-metriccanvas-root style="height:100%"></div>',
+          '<script src="./assets/platform.umd.js"></script></body></html>',
+        ].join(''),
       });
     },
   };

@@ -116,11 +116,11 @@ describe('authoring coordination public boundary', (): void => {
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
   });
   it('pending duplicates and manual edits do not issue another request; identity change leaves an unknown result', async (): Promise<void> => {
-    let resolve!: (revision: PageRevision) => void;
+    let resolveSave!: (nextRevision: PageRevision) => void;
     const save = vi.fn(
       (): Promise<PageRevision> =>
         new Promise<PageRevision>((done): void => {
-          resolve = done;
+          resolveSave = done;
         }),
     );
     const { coordinator, identity, port } = setup(save);
@@ -134,7 +134,7 @@ describe('authoring coordination public boundary', (): void => {
       coordinator.replaceDraft(requireFixtureValue(coordinator.snapshot().draft, '当前工作副本')),
     ).toBe(false);
     identity();
-    resolve(revision('r2'));
+    resolveSave(revision('r2'));
     expect(await pending).toMatchObject({ status: 'unknown' });
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
     expect(save).toHaveBeenCalledTimes(1);
@@ -167,11 +167,11 @@ describe('authoring coordination public boundary', (): void => {
   it('a late load cannot replace manual changes and invalid pages keep the current document', async (): Promise<void> => {
     const { coordinator, port } = setup();
     await coordinator.load('p');
-    let resolve!: (revision: PageRevision) => void;
+    let resolveLoad!: (nextRevision: PageRevision) => void;
     port.getLatest = vi.fn(
       (): Promise<PageRevision> =>
         new Promise<PageRevision>((done): void => {
-          resolve = done;
+          resolveLoad = done;
         }),
     );
     const loading = coordinator.load('p');
@@ -182,7 +182,7 @@ describe('authoring coordination public boundary', (): void => {
       throw Error(parsed.message);
     }
     coordinator.replaceDraft(parsed.draft);
-    resolve(revision());
+    resolveLoad(revision());
     await loading;
     expect(JSON.stringify(coordinator.snapshot().draft)).toContain('手工标题');
     port.getLatest = async (): Promise<PageRevision> => ({

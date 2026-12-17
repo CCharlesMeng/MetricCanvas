@@ -197,19 +197,11 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     );
   });
 
-  it('edits metric table metrics, dimensions, fixed filters, and sort cleanly while keeping time page-scoped', (): void => {
-    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
-    const created = createCanvasAuthoringDraft(overview);
-    expect(created.ok).toBe(true);
-    if (!created.ok) {
-      return;
-    }
-
-    const beforeTime = (created.draft.pageDocument.dataSources as StudioQuerySources).regions.source
-      .query.body.dsl_list[0].filter.time;
-
+  function verifyMetricFilterAndSortEdits(
+    initialDraft: Parameters<typeof addMetricToDataSource>[0],
+  ): Parameters<typeof addMetricToDataSource>[0] | null {
     // Add & remove a metric
-    const addedMetric = addMetricToDataSource(created.draft, 'regions', {
+    const addedMetric = addMetricToDataSource(initialDraft, 'regions', {
       queryField: '合同总数',
       label: '合同总数',
       type: 'number',
@@ -217,7 +209,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     });
     expect(addedMetric.ok).toBe(true);
     if (!addedMetric.ok) {
-      return;
+      return null;
     }
     expect(validate(addedMetric.draft.pageDocument)).toEqual([]);
     const afterAddInfo = inspectDataSource(
@@ -234,7 +226,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     });
     expect(addedFilter.ok).toBe(true);
     if (!addedFilter.ok) {
-      return;
+      return null;
     }
     const withFilterInfo = inspectDataSource(
       addedFilter.draft.pageDocument as Record<string, unknown>,
@@ -250,11 +242,10 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     });
     expect(sorted.ok).toBe(true);
     if (!sorted.ok) {
-      return;
+      return null;
     }
     expect(
-      inspectDataSource(sorted.draft.pageDocument as Record<string, unknown>, 'regions')
-        ?.sortConfig,
+      inspectDataSource(sorted.draft.pageDocument as Record<string, unknown>, 'regions')?.sortConfig,
     ).toEqual({
       field: '合同总数',
       direction: 'desc',
@@ -267,7 +258,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const removedMetric = removeMetricFromDataSource(sorted.draft, 'regions', '合同总数');
     expect(removedMetric.ok).toBe(true);
     if (!removedMetric.ok) {
-      return;
+      return null;
     }
     expect(validate(removedMetric.draft.pageDocument)).toEqual([]);
     const afterRemoveInfo = inspectDataSource(
@@ -277,9 +268,27 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     expect(afterRemoveInfo?.metrics).not.toContain('合同总数');
     expect(afterRemoveInfo?.fields.some((f): boolean => f.queryField === '合同总数')).toBe(false);
     expect(afterRemoveInfo?.sortConfig.field).toBe('');
+    return removedMetric.draft;
+  }
+
+  it('edits metric table metrics, dimensions, fixed filters, and sort cleanly while keeping time page-scoped', (): void => {
+    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const created = createCanvasAuthoringDraft(overview);
+    expect(created.ok).toBe(true);
+    if (!created.ok) {
+      return;
+    }
+
+    const beforeTime = (created.draft.pageDocument.dataSources as StudioQuerySources).regions.source
+      .query.body.dsl_list[0].filter.time;
+
+    const afterMetricFlow = verifyMetricFilterAndSortEdits(created.draft);
+    if (!afterMetricFlow) {
+      return;
+    }
 
     // Add & remove dimension
-    const addedDim = addDimensionToDataSource(removedMetric.draft, 'regions', {
+    const addedDim = addDimensionToDataSource(afterMetricFlow, 'regions', {
       queryField: '代表处',
       label: '代表处',
     });
@@ -854,7 +863,9 @@ describe('数据源检查器在草稿不完整时保留已知信息', (): void =
       b: { source: 'details', projection: { income: 'amount' } },
       removed: { source: 'missing' },
     };
-    const ordering = { default: [{ field: 'income', direction: 'asc' }] };
+    const ordering: { default: Array<{ field: string; direction: string }> } = {
+      default: [{ field: 'income', direction: 'asc' }],
+    };
     const combined = {
       fields: { income: { label: '收入' } },
       source: { type: 'pagedUnion', members, ordering, pagination: { pageSize: 12 } },

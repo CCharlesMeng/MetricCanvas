@@ -52,7 +52,7 @@
     onToggleHistory: () => void;
     authoring: AuthoringSnapshot;
     pageModel: WorkbenchPageViewModel | null;
-    stableSaveDelivery: StableSavePort['delivery'] | undefined;
+    stableSaveDelivery?: NonNullable<StableSavePort['delivery']>;
     retainDimensionValues: boolean;
     onToggleRetainDimensionValues: (checked: boolean) => void;
     onRetrySync: () => void;

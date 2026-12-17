@@ -18,7 +18,7 @@
   import { verifyCandidateDraftWithGateway } from './data-source-verify';
   import type { CanvasAuthoringDraft, DocumentEditResult } from '../editing/document-edit';
 
-  let {
+  const {
     draft,
     summary,
     catalog,
@@ -306,7 +306,7 @@
     <div class="group-card">
       <h4>关联数据合并（{nonFormulaSteps.length}）</h4>
       <ul class="step-list">
-        {#each nonFormulaSteps as step, idx}
+        {#each nonFormulaSteps.entries() as [idx, step]}
           <li>
             <span class="step-tag">{idx + 1}. {step.label}</span>
             <span class="step-detail">{step.detail}</span>

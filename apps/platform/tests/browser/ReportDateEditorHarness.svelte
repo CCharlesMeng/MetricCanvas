@@ -32,7 +32,11 @@
     draft = result.draft;
     error = '';
   }
-  type DemoRow = { entry: string; amount: number };
+  interface DemoRow {
+    [key: string]: string | number;
+    entry: string;
+    amount: number;
+  }
   const gateway: RuntimeDataGateway = {
     async fetchData(query): Promise<{ rows: DemoRow[]; totalCount: number }> {
       const offset = query.pagination?.offset ?? 0;

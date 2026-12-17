@@ -14,7 +14,7 @@
   import PublicationReview from './publishing/PublicationReview.svelte';
   import type { ParameterInstanceViewState } from './workbench-store.svelte';
 
-  let {
+  const {
     active,
     previewOpen,
     previewRef,

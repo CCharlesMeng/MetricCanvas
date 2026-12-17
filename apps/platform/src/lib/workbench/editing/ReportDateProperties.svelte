@@ -15,7 +15,7 @@
   import type { DataSource, QueryPeriod, DqeFilterBinding, TimeWindow } from '../../page-bridge';
   import type { CanvasAuthoringDraft, ComponentLocator } from './document-edit';
   import { dateBindingChoices, type ReportDateEdit } from './report-date-edit';
-  let {
+  const {
     draft,
     locator,
     busy = false,
