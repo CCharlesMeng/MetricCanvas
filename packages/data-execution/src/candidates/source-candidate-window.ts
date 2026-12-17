@@ -107,7 +107,7 @@ function candidateQueryWindow(
 }
 
 export function withSourceCandidateSelection(
-  page: Page | null = null,
+  page: Page | null,
   filter: DimensionFilterDeclaration,
   values: FilterValues,
   request: FilterCandidatesRequest,

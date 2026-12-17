@@ -666,4 +666,218 @@ describe('工作台工作副本与保存状态', (): void => {
       vi.useRealTimers();
     }
   });
+
+  it('自动保存对在途请求不重入，遇到未知保存结果（unknown）不盲重试', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const { coordinator, store, revision, port, unsubscribe } = setupStore();
+      await coordinator.load(revision.pageId);
+      const stop = startWorkbenchAutoSave({
+        store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        getActive: (): boolean => true,
+        now: (): Date => new Date(2026, 11, 16, 19, 30, 0),
+      });
+      const flushMicrotasks = async (): Promise<void> => {
+        for (let i = 0; i < 6; i += 1) {
+          await Promise.resolve();
+        }
+      };
+
+      // 1. In-flight save must not re-enter on subsequent ticks.
+      let resolveFirstSave!: (value: typeof revision) => void;
+      vi.mocked(port.saveRevision).mockImplementationOnce(
+        (): Promise<typeof revision> =>
+          new Promise((resolve): void => {
+            resolveFirstSave = resolve;
+          }),
+      );
+      commitWorkbenchPageTitle(store, '在途防重入标题');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).toHaveBeenCalledTimes(1);
+
+      resolveFirstSave({
+        ...revision,
+        revisionId: 'rev-in-flight-1',
+        revisionNumber: 2,
+        document: { ...revision.document, meta: { title: '在途防重入标题' } },
+      });
+      await flushMicrotasks();
+      expect(store.authoring.dirty).toBe(false);
+      expect(store.autoSavedLabel).toBe('已自动保存 19:30');
+
+      // 2. Unknown save outcome (save.status='unknown') must NOT blindly retry.
+      commitWorkbenchPageTitle(store, '未知结果标题');
+      vi.mocked(port.saveRevision).mockRejectedValueOnce(
+        Object.assign(new Error('network timeout'), { code: 'UNKNOWN_SAVE_RESULT', ambiguous: true }),
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(port.saveRevision).toHaveBeenCalledTimes(2);
+      expect(store.authoring.save?.status).toBe('unknown');
+      expect(store.silentAutoSave).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(port.saveRevision).toHaveBeenCalledTimes(2);
+
+      stop();
+      unsubscribe();
+      coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('自动保存在任务失活或身份切换后收到旧回执时无副作用', async (): Promise<void> => {
+    vi.useFakeTimers();
+    const flushMicrotasks = async (): Promise<void> => {
+      for (let i = 0; i < 6; i += 1) {
+        await Promise.resolve();
+      }
+    };
+    try {
+      // 1. Task becomes inactive while save is in-flight: no late label or silentAutoSave leak.
+      const switchCase = setupStore();
+      await switchCase.coordinator.load(switchCase.revision.pageId);
+      let switchActive = true;
+      const stopSwitch = startWorkbenchAutoSave({
+        store: switchCase.store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        getActive: (): boolean => switchActive,
+        now: (): Date => new Date(2026, 11, 16, 19, 31, 0),
+      });
+      let resolveSwitchSave!: (value: typeof switchCase.revision) => void;
+      vi.mocked(switchCase.port.saveRevision).mockImplementationOnce(
+        (): Promise<typeof switchCase.revision> =>
+          new Promise((resolve): void => {
+            resolveSwitchSave = resolve;
+          }),
+      );
+      commitWorkbenchPageTitle(switchCase.store, '切换任务标题');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(switchCase.port.saveRevision).toHaveBeenCalledTimes(1);
+
+      switchActive = false;
+      resolveSwitchSave({
+        ...switchCase.revision,
+        revisionId: 'rev-switched-1',
+        revisionNumber: 2,
+        document: { ...switchCase.revision.document, meta: { title: '切换任务标题' } },
+      });
+      await flushMicrotasks();
+      expect(switchCase.store.autoSavedLabel).toBe('');
+      expect(switchCase.store.silentAutoSave).toBe(false);
+      stopSwitch();
+      switchCase.unsubscribe();
+      switchCase.coordinator.dispose();
+
+      // 2. Identity changes while save is in-flight: outcome becomes unknown with no label or retry leak.
+      let actorId = 'tester-a';
+      const idRevision = fixtureRevision();
+      let resolveIdentitySave!: (value: PageRevision) => void;
+      const idPort: AuthoringPort = {
+        capabilities: confirmedPageAssetCapabilities,
+        getLatest: vi.fn(async (): Promise<PageRevision> => idRevision),
+        getRevision: vi.fn(async (): Promise<PageRevision> => idRevision),
+        saveRevision: vi.fn(
+          (): Promise<PageRevision> =>
+            new Promise((resolve): void => {
+              resolveIdentitySave = resolve;
+            }),
+        ),
+      };
+      const idCoordinator = createAuthoringCoordinator({
+        port: idPort,
+        identity: (): { actorId: string; workspaceId: string } => ({
+          actorId,
+          workspaceId: 'ws-1',
+        }),
+        operationId: (): string => 'op-id-switch',
+      });
+      const idStore = new WorkbenchStore(idCoordinator);
+      const unsubId = idCoordinator.subscribe((snapshot): void => {
+        idStore.authoring = snapshot;
+      });
+      await idCoordinator.load(idRevision.pageId);
+      const stopIdSwitch = startWorkbenchAutoSave({
+        store: idStore,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => false,
+        getActive: (): boolean => true,
+        now: (): Date => new Date(2026, 11, 16, 19, 33, 0),
+      });
+      commitWorkbenchPageTitle(idStore, '切换身份修改');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(idPort.saveRevision).toHaveBeenCalledTimes(1);
+
+      actorId = 'tester-b';
+      resolveIdentitySave({
+        ...idRevision,
+        revisionId: 'rev-id-late',
+        revisionNumber: 2,
+        document: { ...idRevision.document, meta: { title: '切换身份修改' } },
+      });
+      await flushMicrotasks();
+      expect(idStore.authoring.save?.status).toBe('unknown');
+      expect(idStore.autoSavedLabel).toBe('');
+      expect(idStore.silentAutoSave).toBe(false);
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(idPort.saveRevision).toHaveBeenCalledTimes(1);
+      stopIdSwitch();
+      unsubId();
+      idCoordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('自动保存在销毁后收到旧回执时无副作用', async (): Promise<void> => {
+    vi.useFakeTimers();
+    try {
+      const disposeCase = setupStore();
+      await disposeCase.coordinator.load(disposeCase.revision.pageId);
+      let caseDisposed = false;
+      const stopDisposed = startWorkbenchAutoSave({
+        store: disposeCase.store,
+        stableSavePort: unavailableStableSave,
+        isDisposed: (): boolean => caseDisposed,
+        getActive: (): boolean => true,
+        now: (): Date => new Date(2026, 11, 16, 19, 32, 0),
+      });
+      let resolveDisposedSave!: (value: typeof disposeCase.revision) => void;
+      vi.mocked(disposeCase.port.saveRevision).mockImplementationOnce(
+        (): Promise<typeof disposeCase.revision> =>
+          new Promise((resolve): void => {
+            resolveDisposedSave = resolve;
+          }),
+      );
+      commitWorkbenchPageTitle(disposeCase.store, '销毁前标题');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(disposeCase.port.saveRevision).toHaveBeenCalledTimes(1);
+
+      caseDisposed = true;
+      stopDisposed();
+      disposeCase.store.silentAutoSave = true;
+      resolveDisposedSave({
+        ...disposeCase.revision,
+        revisionId: 'rev-disposed-1',
+        revisionNumber: 2,
+        document: { ...disposeCase.revision.document, meta: { title: '销毁前标题' } },
+      });
+      for (let i = 0; i < 6; i += 1) {
+        await Promise.resolve();
+      }
+      expect(disposeCase.store.autoSavedLabel).toBe('');
+      expect(disposeCase.store.silentAutoSave).toBe(true);
+
+      disposeCase.unsubscribe();
+      disposeCase.coordinator.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -8,7 +8,16 @@ import type {
   PageSnapshotStream,
   RuntimeDataGateway,
 } from '../../runtime/src';
+import * as filterNormalize from '../../runtime/src/filter-state/normalize';
 import * as filterChanges from '../src/filters/filter-changes';
+
+vi.mock('../../runtime/src/filter-state/normalize', async (importOriginal): Promise<typeof filterNormalize> => {
+  const actual = await importOriginal<typeof filterNormalize>();
+  return {
+    ...actual,
+    diffFilterValueIds: vi.fn(actual.diffFilterValueIds),
+  };
+});
 import { createHeaderSharedState } from '../src/header-shared-state';
 import { ActivePageSession } from '../src/surface/active-page-session';
 import { computeDataSemanticSignature } from '../src/surface/document-hot-patch';
@@ -29,7 +38,7 @@ type TableExportInput = Parameters<TableExportAdapter>[0];
 
 interface DeferredRequest {
   region: string;
-  signal: AbortSignal | undefined;
+  signal?: AbortSignal;
   resolve: (result: DataGatewayResult) => void;
 }
 
@@ -429,9 +438,11 @@ describe('P14 filter, table render state, and page export consistency', (): void
       tableController.page(unaffected1, 1);
 
       const diffSpy = vi.spyOn(filterChanges, 'changedFilters');
+      const rawDiffMock = vi.mocked(filterNormalize.diffFilterValueIds);
       const captureSpy = vi.spyOn(tableController, 'captureTables');
 
-      // 1) Filter affecting 0 tables: 1 diff, 0 recaptures, tableRevision unchanged.
+      // 1) Filter affecting 0 tables: 1 UI diff, 1 underlying raw diff, 0 recaptures, tableRevision unchanged.
+      rawDiffMock.mockClear();
       const revisionBeforeUnrelated = h.getState().tableRevision;
       filterState.write('unrelated', {
         type: 'dimension',
@@ -439,13 +450,15 @@ describe('P14 filter, table render state, and page export consistency', (): void
         values: ['线下'],
       });
       expect(diffSpy).toHaveBeenCalledTimes(1);
+      expect(rawDiffMock).toHaveBeenCalledTimes(1);
       expect(captureSpy).toHaveBeenCalledTimes(0);
       expect(h.getState().tableRevision).toBe(revisionBeforeUnrelated);
       expect(tableController.view(unaffected1).pageIndex).toBe(1);
       expect(tableController.view(salesTable).pageIndex).toBe(1);
 
-      // 2) Filter affecting 1 of 4 tables: 1 diff and single batched capture (not N+1 = 5).
+      // 2) Filter affecting 1 of 4 tables: 1 UI diff, 1 underlying raw diff, and single batched capture (not N+1 = 5).
       diffSpy.mockClear();
+      rawDiffMock.mockClear();
       captureSpy.mockClear();
       filterState.write('region', {
         type: 'dimension',
@@ -453,10 +466,35 @@ describe('P14 filter, table render state, and page export consistency', (): void
         values: ['华中'],
       });
       expect(diffSpy).toHaveBeenCalledTimes(1);
+      expect(rawDiffMock).toHaveBeenCalledTimes(1);
       // 1 from affected local table reset + 1 from stream loading emission = 2 max, never N+1 (5+).
       expect(captureSpy.mock.calls.length).toBeLessThanOrEqual(2);
       expect(tableController.view(salesTable).pageIndex).toBe(0);
       expect(tableController.view(unaffected1).pageIndex).toBe(1);
+
+      // 3) Undo back to 华北: still 1 UI diff and 1 underlying raw diff.
+      diffSpy.mockClear();
+      rawDiffMock.mockClear();
+      filterState.write('region', {
+        type: 'dimension',
+        dimension: 'region',
+        values: ['华北'],
+      });
+      expect(diffSpy).toHaveBeenCalledTimes(1);
+      expect(rawDiffMock).toHaveBeenCalledTimes(1);
+
+      // 4) No-op write (same value 华北): 0 UI notifications/diffs, 0 table recaptures.
+      diffSpy.mockClear();
+      rawDiffMock.mockClear();
+      captureSpy.mockClear();
+      filterState.write('region', {
+        type: 'dimension',
+        dimension: 'region',
+        values: ['华北'],
+      });
+      expect(diffSpy).toHaveBeenCalledTimes(0);
+      expect(rawDiffMock).toHaveBeenCalledTimes(1);
+      expect(captureSpy).toHaveBeenCalledTimes(0);
     } finally {
       h.lifecycle.destroy();
     }

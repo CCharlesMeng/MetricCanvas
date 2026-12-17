@@ -155,8 +155,8 @@ export function applyLinkedDefaults(
 }
 
 export function sameFilterValue(
-  a: FilterValue | undefined,
-  b: FilterValue | null | undefined,
+  a?: FilterValue,
+  b?: FilterValue | null,
 ): boolean {
   if (!a || !b) {
     return !a && !b;

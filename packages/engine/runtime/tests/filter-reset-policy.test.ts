@@ -1,6 +1,10 @@
 import type { Page, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
-import type { FilterValues } from '../src/filter-state';
+import {
+  createFilterState,
+  type FilterValues,
+  resolveFilterValueDiff,
+} from '../src/filter-state';
 import { diffFilterValueIds, sameFilterValues } from '../src/filter-state/normalize';
 import {
   isTableSourceFilterAffected,
@@ -329,5 +333,115 @@ describe('filter-reset-policy', (): void => {
       'sales',
     ]);
     expect([...filterPlan.pageResetSourceIds].sort()).toEqual(['downstream_detail', 'sales']);
+  });
+
+  it('resolveFilterValueDiff reuses same-session commit diff and never shares across sessions or mismatched snapshots', (): void => {
+    const initialA: FilterValues = new Map([
+      ['region', { type: 'dimension', dimension: 'region', values: ['华北'] }],
+    ]);
+    const initialB: FilterValues = new Map([
+      ['region', { type: 'dimension', dimension: 'region', values: ['华南'] }],
+    ]);
+    const sessionA = createFilterState(initialA);
+    const sessionB = createFilterState(initialB);
+
+    const historyA: FilterValues[] = [];
+    let observedInSub1: ReadonlySet<string> | undefined;
+    let observedInSub2: ReadonlySet<string> | undefined;
+    let prevSub1: FilterValues = new Map();
+    let prevSub2: FilterValues = new Map();
+
+    sessionA.subscribe((values): void => {
+      if (historyA.length > 0) {
+        observedInSub1 = resolveFilterValueDiff(prevSub1, values, sessionA);
+      }
+      prevSub1 = values;
+      historyA.push(values);
+    });
+    sessionA.subscribe((values): void => {
+      if (historyA.length > 1) {
+        const raw = resolveFilterValueDiff(prevSub2, values, sessionA);
+        observedInSub2 = raw;
+        // Expanding a copied set (as orchestrator does) must never mutate the shared readonly diff.
+        const expanded = new Set(raw);
+        expanded.add('extended_fact_filter');
+      }
+      prevSub2 = values;
+    });
+
+    sessionA.write('region', { type: 'dimension', dimension: 'region', values: ['华中'] });
+    expect(observedInSub1).toBeDefined();
+    expect(observedInSub1).toBe(observedInSub2);
+    expect([...(observedInSub1 ?? [])]).toEqual(['region']);
+
+    // Cross-session call with sessionB must NOT reuse sessionA's transition blindly; still computes exact diff.
+    const crossSessionDiff = resolveFilterValueDiff(historyA[0], historyA[1], sessionB);
+    expect(crossSessionDiff).not.toBe(observedInSub1);
+    expect([...crossSessionDiff]).toEqual(['region']);
+
+    // Mismatched snapshots on sessionA must recompute accurately for the given pair.
+    const unrelatedPrev: FilterValues = new Map([
+      ['region', { type: 'dimension', dimension: 'region', values: ['华中'] }],
+      ['channel', { type: 'dimension', dimension: 'channel', values: ['线上'] }],
+    ]);
+    const mismatchedDiff = resolveFilterValueDiff(unrelatedPrev, historyA[1], sessionA);
+    expect(mismatchedDiff).not.toBe(observedInSub1);
+    expect([...mismatchedDiff]).toEqual(['channel']);
+
+    // Preparation completion also transitions and computes exact diff for newly populated filters.
+    sessionA.preparing('channel', true);
+    const beforePrep = historyA.at(-1);
+    sessionA.completePreparation(
+      new Map([['channel', { type: 'dimension', dimension: 'channel', values: ['线上'] }]]),
+    );
+    const afterPrep = historyA.at(-1);
+    if (!beforePrep || !afterPrep) {
+      throw new Error('expected filter history snapshots');
+    }
+    expect([...resolveFilterValueDiff(beforePrep, afterPrep, sessionA)]).toEqual(['channel']);
+  });
+
+  it('resolveFilterValueDiff stays accurate under synchronous nested writes and candidate receipt updates', (): void => {
+    const state = createFilterState(
+      new Map([['region', { type: 'dimension', dimension: 'region', values: ['华北'] }]]),
+      [
+        { id: 'region', type: 'dimension', dimension: 'region', label: '区域' },
+        { id: 'channel', type: 'dimension', dimension: 'channel', label: '渠道' },
+      ],
+      new Map(),
+      { candidates: true },
+    );
+    let sub1Prev: FilterValues = new Map();
+    let sub2Prev: FilterValues = new Map();
+    const sub2Diffs: string[][] = [];
+    let triggeredNested = false;
+    let primed = false;
+
+    state.subscribe((values): void => {
+      if (primed && !triggeredNested) {
+        const diff = resolveFilterValueDiff(sub1Prev, values, state);
+        if (diff.has('region')) {
+          triggeredNested = true;
+          state.write('channel', { type: 'dimension', dimension: 'channel', values: ['线上'] });
+        }
+      }
+      sub1Prev = values;
+    });
+    state.subscribe((values): void => {
+      if (primed) {
+        sub2Diffs.push([...resolveFilterValueDiff(sub2Prev, values, state)].sort());
+      }
+      sub2Prev = values;
+    });
+    primed = true;
+
+    state.write('region', { type: 'dimension', dimension: 'region', values: ['华中'] });
+    expect(sub2Diffs[0]).toEqual(['channel', 'region']);
+    expect(sub2Diffs.slice(1).every((entry): boolean => entry.length === 0)).toBe(true);
+
+    // Candidate receipt changing blocked state (values unchanged) yields empty value diff.
+    sub2Diffs.length = 0;
+    state.candidate('region', 'ready', ['华中']);
+    expect(sub2Diffs).toEqual([[]]);
   });
 });

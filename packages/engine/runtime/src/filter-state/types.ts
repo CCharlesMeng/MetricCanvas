@@ -75,6 +75,12 @@ export interface CoordinatedFilterState extends FilterState, FilterCoordinator {
   candidate: (filterId: string, status: CandidateStatus, values?: readonly string[]) => void;
 }
 
+export interface FilterStateTransition {
+  readonly previous: FilterValues;
+  readonly next: FilterValues;
+  readonly changed: ReadonlySet<string>;
+}
+
 export interface FilterStoreContext {
   readonly declarations: readonly FilterDeclaration[];
   readonly byId: Map<string, FilterDeclaration>;
@@ -88,6 +94,7 @@ export interface FilterStoreContext {
   readonly intersections: Set<string>;
   readonly subscribers: Set<(values: FilterValues) => void>;
   current: Map<string, FilterValue>;
+  lastTransition: FilterStateTransition | null;
   exclusions: Set<string>;
   revision: number;
   operationClock: Date;

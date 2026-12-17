@@ -6,22 +6,38 @@ export type PlatformDiagnosticSink = (
   ...details: unknown[]
 ) => void;
 
-type HostDiagnosticWriter = (...args: unknown[]) => unknown;
-
 let activeSink: PlatformDiagnosticSink | null = null;
 
-function resolveHostDiagnosticWriter(
+function writeToHostConsole(
   level: PlatformDiagnosticLevel,
-): { host: object; writer: HostDiagnosticWriter } | null {
-  const host: unknown = Reflect.get(globalThis, 'console');
-  if (typeof host !== 'object' || host === null) {
-    return null;
+  tag: string,
+  details: readonly unknown[],
+): void {
+  if (typeof console === 'undefined') {
+    return;
   }
-  const writer: unknown = Reflect.get(host, level);
-  if (typeof writer !== 'function') {
-    return null;
+  switch (level) {
+    case 'debug':
+      console.debug(tag, ...details);
+      return;
+    case 'warn':
+      console.warn(tag, ...details);
+      return;
+    case 'error':
+      console.error(tag, ...details);
+      return;
+    default:
+      return;
   }
-  return { host, writer: writer as HostDiagnosticWriter };
+}
+
+function invokeDiagnosticSafely(action: () => void): void {
+  try {
+    action();
+  } catch {
+    // Diagnostic delivery is best-effort and must never abort committed business state or observer loops.
+    return;
+  }
 }
 
 /**
@@ -32,18 +48,25 @@ export function setPlatformDiagnosticSink(sink: PlatformDiagnosticSink | null): 
   activeSink = sink;
 }
 
+/**
+ * Emits a best-effort platform diagnostic record.
+ * Hosts may redirect output via `setPlatformDiagnosticSink`; when unset, this single centralized
+ * channel writes transparently to the host console (tracked under G.AOD.03 rather than obscured).
+ * Exceptions thrown by custom sinks or host console channels are isolated so callers never fail.
+ */
 export function emitPlatformDiagnostic(
   level: PlatformDiagnosticLevel,
   tag: string,
   ...details: unknown[]
 ): void {
   if (activeSink) {
-    activeSink(level, tag, ...details);
+    const sink = activeSink;
+    invokeDiagnosticSafely((): void => {
+      sink(level, tag, ...details);
+    });
     return;
   }
-  const channel = resolveHostDiagnosticWriter(level);
-  if (!channel) {
-    return;
-  }
-  Reflect.apply(channel.writer, channel.host, [tag, ...details]);
+  invokeDiagnosticSafely((): void => {
+    writeToHostConsole(level, tag, details);
+  });
 }

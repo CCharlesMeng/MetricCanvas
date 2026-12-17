@@ -110,7 +110,7 @@ function buildCandidateKey(
     now: model.context.now ?? new Date(),
   };
   const request = withSourceCandidateSelection(
-    model.page,
+    model.page ?? null,
     filter,
     values,
     filterCandidatesRequest(filter, model.declarations, values, level, frozen),

@@ -8,6 +8,7 @@ import { invalidateDependents } from './gates';
 import {
   acceptedDimensionOption,
   applyLinkedDefaults,
+  diffFilterValueIds,
   explicitDimensionClear,
   matchesDeclaration,
   normalizeWithFinalization,
@@ -17,7 +18,7 @@ import type { CommitIssue, FilterIntent, FilterStoreContext } from './types';
 
 export type CommitTransition =
   | { ok: false; issues: Array<CommitIssue> }
-  | { ok: true; changedIds: string[]; next?: Map<string, FilterValue> };
+  | { ok: true; changedIds: string[]; changed?: ReadonlySet<string>; next?: Map<string, FilterValue> };
 
 export function isEditIntent(intent: FilterIntent): boolean {
   return intent.type === 'set' || intent.type === 'clear' || intent.type === 'applyDraft';
@@ -74,14 +75,13 @@ export function applyCommitTransition(
     .filter(([id, value]): boolean => !sameFilterValue(ctx.current.get(id), value))
     .map(([id]): string => id);
   const gatesChanged = reconcileCommitGates(ctx, draft, changed, map);
-  const changedIds = [...new Set([...ctx.current.keys(), ...map.keys()])].filter(
-    (id): boolean => !sameFilterValue(ctx.current.get(id), map.get(id) ?? null),
-  );
+  const changedSet = diffFilterValueIds(ctx.current, map);
+  const changedIds = [...changedSet];
 
   if (changedIds.length > 0 || gatesChanged) {
     ctx.revision++;
     ctx.operationClock = now;
-    return { ok: true, changedIds, next: map };
+    return { ok: true, changedIds, changed: changedSet, next: map };
   }
   return { ok: true, changedIds };
 }

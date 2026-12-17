@@ -487,9 +487,10 @@ export function reconcileTablesAfterFilterChange(
   );
   let needsCapture = false;
   for (const table of tables) {
-    if (options.resetTables && resetTableForFilterChange(ctx, table, changedIds, false)) {
-      needsCapture = true;
-    } else if (tableNeedsPresentationSync(ctx, table, changedIds, options.revisionChanged)) {
+    if (
+      (options.resetTables && resetTableForFilterChange(ctx, table, changedIds, false)) ||
+      tableNeedsPresentationSync(ctx, table, changedIds, options.revisionChanged)
+    ) {
       needsCapture = true;
     }
   }

@@ -65,8 +65,8 @@ function hasChangedFieldSelection(
 }
 
 function isSourceComputeAffected(
-  source: Page['dataSources'][string] | undefined,
   changedFilterIds: ReadonlySet<string>,
+  source?: Page['dataSources'][string],
 ): boolean {
   return Boolean(
     source?.compute?.some(
@@ -92,7 +92,7 @@ export function isTableSourceFilterAffected(
     const source = page.dataSources[id];
     return (
       sourceFilterIds(source).some((filterId): boolean => changedFilterIds.has(filterId)) ||
-      isSourceComputeAffected(source, changedFilterIds)
+      isSourceComputeAffected(changedFilterIds, source)
     );
   });
   return (

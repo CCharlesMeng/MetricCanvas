@@ -19,7 +19,7 @@
 ## 关键不变量
 
 1. **单一写入真源**：筛选控件仅通过回调上抛已选值，不维护独立于 `FilterState` 的业务真相；`visible: false` 隐藏筛选器仍参与状态与查询，仅不渲染控件。
-2. **单一差异计算源**：`filter-changes.ts` 的 `changedFilters` 是 `runtime-ui` 比较筛选值快照差异的唯一实现，会话绑定与表格控制器复用同一份差异集合，避免重复全量序列化比对。
+2. **单一差异计算源**：`filter-changes.ts` 的 `changedFilters` 经 `resolveFilterValueDiff` 复用当次 `FilterState` 提交的只读原始差异，会话绑定、取数编排与表格控制器共享同一份原始差异（编排扩展失效集合前自行复制），避免同次提交重复计算。
 3. **文本投影一致性**：`filter-text.ts` 仅读取已应用筛选快照与期间事实，屏幕渲染与整页/表格导出共用同一投影结果，绝不消费输入草稿。
 4. **Embed Shadow DOM 样式隔离**：本目录全部 12 个 `.svelte` 控件均须首行声明 `<svelte:options css="injected" />`，样式不得向全局泄漏。
 5. **纯逻辑与渲染分离**：12 个 `.ts` 模块不依赖 Svelte，可直接由单元测试与 `../surface/`、`../table/` 复用。

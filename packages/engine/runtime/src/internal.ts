@@ -6,7 +6,7 @@ export { detailViewInput } from './detail-view';
 export { candidateScopeKey } from './dimension-values';
 export { withExportPermission } from './display-inputs';
 export { prepareExportSnapshots } from './export-snapshots';
-export { requestsRollingFinalization } from './filter-state';
+export { requestsRollingFinalization, resolveFilterValueDiff } from './filter-state';
 export { diffFilterValueIds, sameFilterValues } from './filter-state/normalize';
 export { filterInputIssue } from './navigation-inputs';
 export {

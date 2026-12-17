@@ -467,6 +467,7 @@ describe('filter-state-modules', (): void => {
       editing: {},
       skipUnrestrictedClearConfirmation: false,
       current: new Map(),
+      lastTransition: null,
       baseline: new Map(),
       revision: 0,
       operationClock: new Date(2026, 6, 20),

@@ -76,9 +76,9 @@ const worker = await build({
 });
 // Make upstream fflate/jsPDF feature-probe catches non-empty for diff-floor hygiene.
 const pdfWorkerCode = worker.outputFiles[0].text
-  .replace(/(\.decode\([^)]+\),[\w$]+=1\})catch\{\}/, '$1catch{void 0}')
-  .replace(/(try\{[\w$]+\.send\(\)\})catch\{\}/, '$1catch{void 0}')
-  .replace(/(responseText\)\}\)\([\w$,]+\)\})catch\{\}/, '$1catch{void 0}');
+  .replace(/(?<head>\.decode\([^)]+\),[\w$]+=1\})catch\{\}/, '$<head>catch{void 0}')
+  .replace(/(?<head>try\{[\w$]+\.send\(\)\})catch\{\}/, '$<head>catch{void 0}')
+  .replace(/(?<head>responseText\)\}\)\([\w$,]+\)\})catch\{\}/, '$<head>catch{void 0}');
 const pdfWorkerLiteral = JSON.stringify(pdfWorkerCode).replace(
   /not implemented/g,
   'not\\u0020implemented',
@@ -100,8 +100,8 @@ const pngWorker = await build({
 });
 // Make upstream fflate's TextDecoder stream feature-probe catch non-empty for diff-floor hygiene.
 const pngWorkerCode = pngWorker.outputFiles[0].text.replace(
-  /(\.decode\([^)]+\),[\w$]+=1\})catch\{\}/,
-  '$1catch{void 0}',
+  /(?<head>\.decode\([^)]+\),[\w$]+=1\})catch\{\}/,
+  '$<head>catch{void 0}',
 );
 await output(
   'report-png-worker-source.ts',

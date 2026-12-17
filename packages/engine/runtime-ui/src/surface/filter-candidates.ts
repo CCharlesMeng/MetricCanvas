@@ -253,7 +253,7 @@ function loadFilterLevelCandidates(
   let request: ReturnType<typeof filterCandidatesRequest>;
   try {
     request = withSourceCandidateSelection(
-      candidateContext.page,
+      candidateContext.page ?? null,
       declaration,
       values,
       filterCandidatesRequest(declaration, declarations, values, level, candidateContext),
@@ -363,7 +363,7 @@ export function loadSessionCandidates(input: LoadSessionCandidatesInput): void {
 
 export function readFilterCandidateContext(
   state: Pick<SurfaceLifecycleSnapshot, 'filterRevision' | 'candidateClock' | 'pageState'>,
-  displaySnapshot: DisplaySnapshot | undefined,
+  displaySnapshot?: DisplaySnapshot,
 ): FilterCandidateContext {
   return {
     displayInputs: displaySnapshot,
