@@ -107,14 +107,28 @@ test('sorts each chart independently and drills into the displayed row', async (
 test('previews a supported capability under an older declaration and reports actual field errors', async ({
   page,
 }): Promise<void> => {
+  const warnings: string[] = [];
+  await page.exposeFunction('__recordBarCategoryOrderWarning', (text: string): void => {
+    warnings.push(text);
+  });
+  await page.addInitScript((): void => {
+    window.addEventListener('metriccanvas:debug-warning', (event): void => {
+      const detail = (event as CustomEvent<{ message: string; details: unknown[] }>).detail;
+      const parts = [detail.message, ...detail.details.map((item): string => String(item))];
+      (
+        window as typeof window & { __recordBarCategoryOrderWarning?: (text: string) => void }
+      ).__recordBarCategoryOrderWarning?.(parts.join(' '));
+    });
+  });
+  page.on('console', (message): void => {
+    if (message.type() === 'warning') {
+      warnings.push(message.text());
+    }
+  });
   await page.goto('/preview', { waitUntil: 'domcontentloaded' });
   const input = { ...structuredClone(example), schemaVersion: '6.131' };
   const editor = page.getByRole('textbox', { name: 'Page JSON 编辑器' });
   await expect(editor).toBeVisible();
-  const diagnostic = page.waitForEvent('console', {
-    predicate: (message): boolean =>
-      message.type() === 'warning' && message.text().includes('PAGE_SCHEMA_CAPABILITY_FLOOR'),
-  });
   await editor.fill(JSON.stringify(input));
   await expect(page.getByText('可预览，发布前需修复')).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('文档声明的是 6.131');
@@ -123,7 +137,11 @@ test('previews a supported capability under an older declaration and reports act
   await expect
     .poll((): Promise<CategoryState> => chartState(stacked))
     .toMatchObject({ categories: descending });
-  await diagnostic;
+  await expect
+    .poll((): boolean =>
+      warnings.some((text): boolean => text.includes('PAGE_SCHEMA_CAPABILITY_FLOOR')),
+    )
+    .toBe(true);
   await expect(editor).toHaveValue(JSON.stringify(input));
 
   Object.assign(input.sections[0].components[0].props, {
