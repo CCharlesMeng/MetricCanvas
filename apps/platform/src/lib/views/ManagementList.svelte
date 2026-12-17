@@ -209,8 +209,8 @@
             {/if}
           </div>
         {:else if column.key === 'accessPath'}
-          <span class="directory-description" title={infoCache[page.resourceId]?.accessPath}>
-            {infoCache[page.resourceId]?.accessPath ?? '—'}
+          <span class="directory-description" title={infoCache[page.resourceId]?.accessPath || undefined}>
+            {infoCache[page.resourceId]?.accessPath || '—'}
           </span>
         {:else if column.key === 'state'}
           <Tag type={page.state === 'published' ? 'success' : 'info'}>

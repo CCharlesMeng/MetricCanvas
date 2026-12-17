@@ -26,6 +26,7 @@ interface ProviderPageMetadata {
   is_draft?: unknown;
   page_metadata_id?: unknown;
   page_id?: unknown;
+  page_url?: unknown;
   revision_id?: unknown;
   revision_number?: unknown;
   page_metadata_definition?: unknown;
@@ -135,6 +136,9 @@ function assetSummaryOf(item: Record<string, unknown>): AssetSummary {
   return {
     resourceId: requiredString(item.page_metadata_id, 'page_metadata_id'),
     pageId: requiredString(item.page_id, 'page_id'),
+    ...(typeof item.page_url === 'string' || item.page_url === null
+      ? { pageUrl: item.page_url }
+      : {}),
     revisionId: requiredString(item.revision_id, 'revision_id'),
     revisionNumber: providerRevisionNumber(item),
     state: draftState(item.is_draft),
@@ -184,7 +188,25 @@ function validatedSavePageId(command: SaveAsset): string {
 interface SaveReceiptFallback {
   document: PageDocument;
   isDraft: boolean;
+  pageUrl?: string | null;
   revisionId?: string;
+}
+
+function optionalPageUrl(pageUrl: string | null | undefined): { pageUrl?: string | null } {
+  return pageUrl === undefined ? {} : { pageUrl };
+}
+
+function optionalWirePageUrl(pageUrl: string | null | undefined): { page_url?: string | null } {
+  return pageUrl === undefined ? {} : { page_url: pageUrl };
+}
+
+function buildSaveFallback(command: SavePageRevision): SaveReceiptFallback {
+  return {
+    document: command.document as PageDocument,
+    isDraft: command.isDraft ?? true,
+    ...optionalPageUrl(command.pageUrl),
+    ...(command.baseRevisionId ? { revisionId: command.baseRevisionId } : {}),
+  };
 }
 
 /**
@@ -371,17 +393,14 @@ export function createPageAssetsClient({
     async saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision> {
       const config = requireConfig();
       const collection = collectionUrl(config);
-      const fallback: SaveReceiptFallback = {
-        document: command.document as PageDocument,
-        isDraft: command.isDraft ?? true,
-        ...(command.baseRevisionId ? { revisionId: command.baseRevisionId } : {}),
-      };
+      const fallback = buildSaveFallback(command);
       if (command.baseRevisionId === null) {
         const createdPayload = await request('POST', collection, config, {
           body: {
             page_id: pageId,
             page_metadata_definition: command.document,
             is_draft: fallback.isDraft,
+            ...optionalWirePageUrl(command.pageUrl),
           },
         });
         return revisionOf(createdPayload, pageId, undefined, fallback);
@@ -396,6 +415,7 @@ export function createPageAssetsClient({
             page_metadata_definition: command.document,
             base_revision_id: command.baseRevisionId,
             is_draft: fallback.isDraft,
+            ...optionalWirePageUrl(command.pageUrl),
             ...(command.comment === undefined ? {} : { comment: command.comment }),
           },
         },
@@ -463,6 +483,7 @@ export function createPageAssetsClient({
             command.target.kind === 'existing' ? command.target.asset.resourceId : undefined,
           isDraft: command.intent === 'saveDraft',
           comment: command.comment,
+          ...optionalPageUrl(command.pageUrl),
           idempotencyKey: '',
         });
       });
@@ -591,6 +612,11 @@ function revisionOf(
     ...resolveDraftFlag(payload.is_draft, fallback),
     resourceId,
     pageId,
+    ...(typeof payload.page_url === 'string' || payload.page_url === null
+      ? { pageUrl: payload.page_url }
+      : fallback?.pageUrl !== undefined
+        ? { pageUrl: fallback.pageUrl }
+        : {}),
     revisionId,
     revisionNumber: providerRevisionNumber(payload),
     document,
