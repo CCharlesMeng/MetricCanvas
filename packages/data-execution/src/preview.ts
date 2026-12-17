@@ -64,8 +64,8 @@ function targetPreviewViews(
   page: Page,
   targetSourceId: string,
   conditions: FilterValues,
-  displayInputs: DisplayInputsSnapshot | undefined,
   filterRevision: number,
+  displayInputs?: DisplayInputsSnapshot,
 ): Map<string, TableQueryView> {
   const compiled = compileSources(page);
   const initialized = initialTableViews(
@@ -87,8 +87,8 @@ function targetPreviewViews(
 
 function finalizePreviewSnapshot(
   targetSourceId: string,
-  snapshot: DataSnapshot | undefined,
-  maxRows: number | undefined,
+  snapshot?: DataSnapshot,
+  maxRows?: number,
 ): PageDataSourcePreviewResult {
   if (!snapshot || snapshot.status === 'loading') {
     return {
@@ -116,8 +116,8 @@ function finalizePreviewSnapshot(
 
 function raceWithAbort<T>(
   work: Promise<T>,
-  signal: AbortSignal | undefined,
   onAbort: () => T,
+  signal?: AbortSignal,
 ): Promise<T> {
   if (!signal) {
     return work;
@@ -175,8 +175,8 @@ export async function previewPageDataSource(
             now,
             signal,
           ),
-          signal,
           (): ReadonlyMap<string, string> => new Map(),
+          signal,
         )
       : new Map<string, string>();
   if (signal?.aborted) {
@@ -189,7 +189,7 @@ export async function previewPageDataSource(
     filterRevision,
     dates,
   );
-  const views = targetPreviewViews(page, targetSourceId, conditions, displayInputs, filterRevision);
+  const views = targetPreviewViews(page, targetSourceId, conditions, filterRevision, displayInputs);
   const program = createSourceProgram(page, {
     gateway,
     diagnostics: request.diagnostics,
@@ -221,7 +221,7 @@ export async function previewPageDataSource(
       : finalizePreviewSnapshot(targetSourceId, latest, maxRows);
   })().catch((cause: unknown): PageDataSourcePreviewResult => previewErrorResult(cause, signal));
   try {
-    return await raceWithAbort(readTask, signal, cancelledPreview);
+    return await raceWithAbort(readTask, cancelledPreview, signal);
   } finally {
     program.dispose();
   }

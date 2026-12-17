@@ -62,11 +62,11 @@ export function listenForSavedDrafts(options: {
   target: EventTarget;
   read: ReadSavedDraft;
   /** false means consumer rejected delivery; void preserves existing consumers. */
-  onpage(draft: SavedDraft): boolean | void;
-  onerror(message: string): void;
-  captureScope?(): unknown;
-  captureIdentity?(): unknown;
-  shouldAccept?(event: Event): boolean;
+  onpage: (draft: SavedDraft) => boolean | void;
+  onerror: (message: string) => void;
+  captureScope?: () => unknown;
+  captureIdentity?: () => unknown;
+  shouldAccept?: (event: Event) => boolean;
 }): () => void {
   const state = createAnalysisPageState();
   const seen = new Map<string, { scope: unknown; status: 'pending' | 'accepted' }>();

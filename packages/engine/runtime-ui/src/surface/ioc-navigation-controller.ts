@@ -233,7 +233,7 @@ export class IocNavigationController {
     return {
       waiting: (): boolean => regionDefault.waiting(),
       reconcileInitialization: (previous, values, state, changed): void => {
-        const diff = changed ?? changedFilters(previous, values);
+        const diff = changed ?? changedFilters(previous, values, state);
         regionDefault.cancel(primed, diff.has(IOC_REGION_FILTER_ID));
         if (!state.preparation().has(IOC_REGION_FILTER_ID)) {
           this.setRegionURLIssue('');

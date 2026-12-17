@@ -13,7 +13,7 @@ export function candidateView(view: TableQueryView, field: string): TableQueryVi
 export function candidateKey(value: string | number): string {
   return JSON.stringify([typeof value, value]);
 }
-function isValidCandidateItem(candidate: ColumnCandidate | undefined): boolean {
+function isValidCandidateItem(candidate?: ColumnCandidate): boolean {
   if (!candidate || typeof candidate.label !== 'string') {
     return false;
   }

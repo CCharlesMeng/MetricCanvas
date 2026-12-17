@@ -8,6 +8,7 @@ import {
   type AuthoringStorage,
   type StorageScope,
 } from '../../src/lib/workbench/session/authoring-storage';
+import { setPlatformDiagnosticSink } from '../../src/lib/platform-diagnostics';
 const scope: StorageScope = {
   actorId: 'a',
   workspaceId: 'w',
@@ -403,6 +404,114 @@ describe('route recovery and redirect convergence', (): void => {
     expect(observed.at(-1)).toBe(expectedKey);
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
+  });
+
+  it('写盘成功后观察者与默认诊断通道同时抛错时仍成功提交且不阻断后续观察者', async (): Promise<void> => {
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    let writeCalls = 0;
+    const abortController = new AbortController();
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        return structuredClone(records.get(JSON.stringify(key)) ?? null);
+      },
+      async write(key, version, value): Promise<number> {
+        writeCalls += 1;
+        records.set(JSON.stringify(key), { version: version + 1, value: structuredClone(value) });
+        abortController.abort();
+        return version + 1;
+      },
+    };
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation((): void => {
+      throw new Error('diagnostic failure');
+    });
+    try {
+      const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+      await session.restore();
+
+      let callCount = 0;
+      const observed: Array<string | null> = [];
+      session.subscribe((): void => {
+        callCount += 1;
+        if (callCount > 1) {
+          throw new Error('observer boom');
+        }
+      });
+      session.subscribe((value): void => {
+        observed.push(value.current);
+      });
+
+      await expect(
+        session.open(url('/create?page=committed&resource=res-1'), abortController.signal),
+      ).resolves.toBe('/create?page=committed&resource=res-1');
+      const expectedKey = JSON.stringify(['committed', 'res-1']);
+      expect(writeCalls).toBe(1);
+      expect(session.snapshot().current).toBe(expectedKey);
+      expect(records.get(JSON.stringify(scope))?.version).toBe(1);
+      expect(records.get(JSON.stringify(scope))?.value.current).toBe(expectedKey);
+      expect(observed.at(-1)).toBe(expectedKey);
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('写盘成功后观察者与自定义诊断 sink 同时抛错时仍隔离异常，且不吞掉真实写盘失败', async (): Promise<void> => {
+    const records = new Map<string, { version: number; value: WorkSessionState }>();
+    let writeCalls = 0;
+    let failWrite = false;
+    const port: AuthoringStorage<WorkSessionState> = {
+      async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
+        return structuredClone(records.get(JSON.stringify(key)) ?? null);
+      },
+      async write(key, version, value): Promise<number> {
+        writeCalls += 1;
+        if (failWrite) {
+          throw new Error('storage write failure');
+        }
+        records.set(JSON.stringify(key), { version: version + 1, value: structuredClone(value) });
+        return version + 1;
+      },
+    };
+    const sinkSpy = vi.fn((): void => {
+      throw new Error('sink failure');
+    });
+    setPlatformDiagnosticSink(sinkSpy);
+    try {
+      const session = createWorkSession({ scope, storage: port, base: '', origin: 'https://portal.test' });
+      await session.restore();
+
+      let callCount = 0;
+      const observed: Array<string | null> = [];
+      session.subscribe((): void => {
+        callCount += 1;
+        if (callCount > 1) {
+          throw new Error('observer boom');
+        }
+      });
+      session.subscribe((value): void => {
+        observed.push(value.current);
+      });
+
+      await expect(
+        session.open(url('/create?page=sink-committed&resource=res-2')),
+      ).resolves.toBe('/create?page=sink-committed&resource=res-2');
+      const expectedKey = JSON.stringify(['sink-committed', 'res-2']);
+      expect(writeCalls).toBe(1);
+      expect(session.snapshot().current).toBe(expectedKey);
+      expect(records.get(JSON.stringify(scope))?.version).toBe(1);
+      expect(records.get(JSON.stringify(scope))?.value.current).toBe(expectedKey);
+      expect(observed.at(-1)).toBe(expectedKey);
+      expect(sinkSpy).toHaveBeenCalledTimes(1);
+
+      // Real storage write failure must still reject and never be swallowed.
+      failWrite = true;
+      await expect(session.open(url('/create?page=failed-write&resource=res-3'))).rejects.toThrow(
+        'storage write failure',
+      );
+      expect(session.snapshot().current).toBe(expectedKey);
+    } finally {
+      setPlatformDiagnosticSink(null);
+    }
   });
 
   it('并发冲突重试遇到损坏存储记录时直接抛错中止，绝不覆盖损坏记录', async (): Promise<void> => {

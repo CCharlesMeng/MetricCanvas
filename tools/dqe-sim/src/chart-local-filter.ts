@@ -18,7 +18,7 @@ interface ValidChartFilter {
   metrics: unknown[];
 }
 
-function isValidChartFilter(filter: ChartFilterEnvelope | undefined): filter is ValidChartFilter {
+function isValidChartFilter(filter?: ChartFilterEnvelope): filter is ValidChartFilter {
   if (!filter || !Array.isArray(filter.dims) || filter.time !== undefined) {
     return false;
   }
@@ -26,8 +26,8 @@ function isValidChartFilter(filter: ChartFilterEnvelope | undefined): filter is 
 }
 
 function isValidChartDimension(
-  dimension: ChartFilter | undefined,
   filterableDims: readonly string[],
+  dimension?: ChartFilter,
 ): dimension is ChartFilter {
   if (!dimension || !filterableDims.includes(dimension.dim_name)) {
     return false;
@@ -89,7 +89,7 @@ function filteredChartRows(
 ): Array<Record<string, unknown>> | undefined {
   let rows: Array<Record<string, unknown>> = fixture.rows;
   for (const dimension of dimensions) {
-    if (!isValidChartDimension(dimension, fixture.filterableDims)) {
+    if (!isValidChartDimension(fixture.filterableDims, dimension)) {
       return undefined;
     }
     if (dimension.dim_value_list.length > 0) {

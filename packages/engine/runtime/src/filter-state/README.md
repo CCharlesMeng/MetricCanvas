@@ -6,7 +6,7 @@
 
 ## 入口与模块清单
 
-- `../filter-state.ts`：`createFilterState` 与 `filterBlockedIds`，对外提供 `subscribe`、`commit`、`write`/`writeMany`、`blocked`、`toURL`/`fromURL`。
+- `../filter-state.ts`：`createFilterState`、`filterBlockedIds` 与内部 `resolveFilterValueDiff`，对外提供 `subscribe`、`commit`、`write`/`writeMany`、`blocked`、`toURL`/`fromURL`，并在同次状态提交中复用只读原始差异。
 - `types.ts`：`FilterState`、`CoordinatedFilterState`、`FilterIntent`、`CommitResult` 与内部 `FilterStoreContext`。
 - `commit.ts`：`applyCommitTransition`，原子处理 `set`、`clear`、`applyDraft`、`initialize`、`restore`、`reset` 事务校验与基线回退。
 - `gates.ts`：维护候选回执与 `blocked()` 阻塞集合，执行 `invalidateDependents` 级联清理、交集重算与清空确认检查。

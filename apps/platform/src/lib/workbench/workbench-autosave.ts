@@ -55,12 +55,35 @@ function canRunSilentAutoSave(
   return !isWorkbenchSaveGateBlocked(store) && isSyncReadyForAutoSave(store, stableSavePort);
 }
 
-function buildAutoSaveStateKey(
+interface AutoSaveTarget {
+  pageId: string;
+  resourceId: string | null;
+}
+
+function buildAutoSaveAttemptKey(
   document: Record<string, unknown>,
   revisionId: string | null,
-  dirty: boolean,
+  resourceId: string | null,
 ): string {
-  return `${revisionId ?? ''}:${dirty ? 'dirty' : 'clean'}:${canonicalizeJson(document)}`;
+  return `${resourceId ?? ''}:${revisionId ?? ''}:${canonicalizeJson(document)}`;
+}
+
+function captureAutoSaveTarget(
+  snapshot: AuthoringSnapshot,
+  document: Record<string, unknown>,
+): AutoSaveTarget {
+  return {
+    pageId: snapshot.ref?.pageId ?? String(document.id ?? ''),
+    resourceId: snapshot.ref?.resourceId ?? null,
+  };
+}
+
+function isSameAutoSaveTarget(before: AutoSaveTarget, after: AuthoringSnapshot): boolean {
+  const afterPageId = after.ref?.pageId ?? String(after.draft?.pageDocument.id ?? '');
+  if (afterPageId !== before.pageId) {
+    return false;
+  }
+  return before.resourceId === null || after.ref?.resourceId === before.resourceId;
 }
 
 function isSaveOutcomeConfirmed(
@@ -115,7 +138,7 @@ function resolveAutoSaveCandidate(
   stableSavePort: StableSavePort,
   getActive: () => boolean,
   isDisposed: () => boolean,
-): { doc: Record<string, unknown>; attemptKey: string } | null {
+): { doc: Record<string, unknown>; attemptKey: string; target: AutoSaveTarget } | null {
   if (!canRunSilentAutoSave(store, stableSavePort, getActive)) {
     return null;
   }
@@ -127,7 +150,12 @@ function resolveAutoSaveCandidate(
   if (!store.authoring.dirty || !canRunSilentAutoSave(store, stableSavePort, getActive)) {
     return null;
   }
-  return { doc, attemptKey: buildAutoSaveStateKey(doc, store.baseRevisionId, true) };
+  const target = captureAutoSaveTarget(store.authoring, doc);
+  return {
+    doc,
+    target,
+    attemptKey: buildAutoSaveAttemptKey(doc, store.baseRevisionId, target.resourceId),
+  };
 }
 
 /**
@@ -145,14 +173,13 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
   } = options;
   const backoff = createAutoSaveBackoff();
   let inFlight = false;
-  let lastSavedKey = '';
 
   const tick = async (): Promise<void> => {
     if (isDisposed() || inFlight) {
       return;
     }
     const candidate = resolveAutoSaveCandidate(store, stableSavePort, getActive, isDisposed);
-    if (!candidate || candidate.attemptKey === lastSavedKey || backoff.shouldSkip(candidate.attemptKey)) {
+    if (!candidate || backoff.shouldSkip(candidate.attemptKey)) {
       return;
     }
     inFlight = true;
@@ -160,20 +187,35 @@ export function startWorkbenchAutoSave(options: WorkbenchAutoSaveOptions): () =>
     let confirmedSaved = false;
     try {
       const outcome = await store.coordinator.save();
+      if (isDisposed()) {
+        return;
+      }
       const after = store.coordinator.snapshot();
-      if (!isDisposed() && isSaveOutcomeConfirmed(outcome, after)) {
+      if (!isSameAutoSaveTarget(candidate.target, after)) {
+        backoff.reset();
+        return;
+      }
+      const saved = isSaveOutcomeConfirmed(outcome, after);
+      if (!getActive()) {
+        if (saved) {
+          backoff.reset();
+        }
+        return;
+      }
+      if (saved) {
         confirmedSaved = true;
-        lastSavedKey = buildAutoSaveStateKey(candidate.doc, after.ref?.revisionId ?? null, false);
         backoff.reset();
         store.autoSavedLabel = `已自动保存 ${formatAutoSaveTime(now())}`;
       } else {
         backoff.recordFailure(candidate.attemptKey);
       }
     } catch {
-      backoff.recordFailure(candidate.attemptKey);
+      if (!isDisposed() && getActive()) {
+        backoff.recordFailure(candidate.attemptKey);
+      }
     } finally {
       inFlight = false;
-      if (!confirmedSaved) {
+      if (!confirmedSaved && !isDisposed()) {
         store.silentAutoSave = false;
       }
     }

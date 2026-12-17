@@ -10,7 +10,7 @@ import {
   computeBlockedFilters,
   resolveUnrestrictedFilterClear,
 } from './filter-state/gates';
-import { initializeFilterValues } from './filter-state/normalize';
+import { diffFilterValueIds, initializeFilterValues } from './filter-state/normalize';
 import type {
   CandidateStatus,
   CommitResult,
@@ -19,6 +19,7 @@ import type {
   FilterIntent,
   FilterState,
   FilterStateEditingOptions,
+  FilterStateTransition,
   FilterStoreContext,
 } from './filter-state/types';
 import {
@@ -48,6 +49,9 @@ export {
   requestsRollingFinalization,
 };
 
+const EMPTY_CHANGED_IDS: ReadonlySet<string> = new Set();
+const transitionReaders = new WeakMap<FilterState, () => FilterStateTransition | null>();
+
 /**
  * 筛选状态 store:页面级共享的筛选条件集合,联动的唯一总线。
  * 筛选器写入它,query 页面数据源声明订阅它,图表点击回写它;组件间不直接连线。
@@ -61,7 +65,7 @@ export function createFilterState(
 ): CoordinatedFilterState {
   const ctx = createFilterStoreContext(initial, declarations, dimensionOptions, editing);
 
-  return {
+  const state: CoordinatedFilterState = {
     subscribe(run): () => void {
       return subscribeFilterState(ctx, run);
     },
@@ -111,6 +115,25 @@ export function createFilterState(
       restoreFilterStateFromURL(ctx, search, urlDeclarations);
     },
   };
+  transitionReaders.set(state, (): FilterStateTransition | null => ctx.lastTransition);
+  return state;
+}
+
+/**
+ * Returns the raw changed filter IDs between `previous` and `next`.
+ * Reuses the originating `FilterState` instance's precomputed readonly diff when both
+ * snapshots match its latest commit transition; never shares across sessions or mismatched snapshots.
+ */
+export function resolveFilterValueDiff(
+  previous: FilterValues,
+  next: FilterValues,
+  source?: FilterState,
+): ReadonlySet<string> {
+  const transition = source ? transitionReaders.get(source)?.() : null;
+  if (transition && transition.previous === previous && transition.next === next) {
+    return transition.changed;
+  }
+  return diffFilterValueIds(previous, next);
 }
 
 /** Internal gate seam; custom legacy FilterState implementations remain valid. */
@@ -135,6 +158,7 @@ function createFilterStoreContext(
     editing,
     skipUnrestrictedClearConfirmation: resolveUnrestrictedFilterClear(editing),
     current,
+    lastTransition: null,
     baseline,
     revision: 0,
     operationClock,
@@ -156,8 +180,15 @@ function notifySubscriber(run: (values: FilterValues) => void, values: FilterVal
   }
 }
 
-function replaceFilterState(ctx: FilterStoreContext, next: Map<string, FilterValue>): void {
+function replaceFilterState(
+  ctx: FilterStoreContext,
+  next: Map<string, FilterValue>,
+  precomputedChanged?: ReadonlySet<string>,
+): void {
   // 先构造新 Map 再整体替换:已推送出去的实例永不被原地修改,订阅方可安全持有与比较
+  const previous = ctx.current;
+  const changed = precomputedChanged ?? diffFilterValueIds(previous, next);
+  ctx.lastTransition = { previous, next, changed };
   ctx.current = next;
   for (const run of ctx.subscribers) {
     notifySubscriber(run, ctx.current);
@@ -181,14 +212,14 @@ function commitFilterIntent(ctx: FilterStoreContext, intent: FilterIntent): Comm
     return transition;
   }
   if (transition.next) {
-    replaceFilterState(ctx, transition.next);
+    replaceFilterState(ctx, transition.next, transition.changed);
   }
   return { ok: true, filterRevision: ctx.revision, changedIds: transition.changedIds };
 }
 
 function refreshFilterContext(ctx: FilterStoreContext): void {
   ctx.operationClock = ctx.editing.now?.() ?? new Date();
-  replaceFilterState(ctx, new Map(ctx.current));
+  replaceFilterState(ctx, new Map(ctx.current), EMPTY_CHANGED_IDS);
 }
 
 function completeFilterPreparation(ctx: FilterStoreContext, values: FilterValues): void {
@@ -222,7 +253,7 @@ function setFilterPreparing(ctx: FilterStoreContext, filterId: string, pending: 
     ctx.preparation.delete(filterId);
   }
   if (changed) {
-    replaceFilterState(ctx, new Map(ctx.current));
+    replaceFilterState(ctx, new Map(ctx.current), EMPTY_CHANGED_IDS);
   }
 }
 

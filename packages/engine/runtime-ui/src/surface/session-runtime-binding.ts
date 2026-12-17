@@ -393,7 +393,7 @@ function subscribeFilterState(
       const capabilities = sessionCapabilities(ctx);
       const previous = host.getState().filterValues;
       const previousRevision = host.getState().filterRevision;
-      const changed = changedFilters(previous, values);
+      const changed = changedFilters(previous, values, state);
       const revisionChanged = state.revision !== previousRevision;
       regionSession.reconcileInitialization(previous, values, state, changed);
       const preparing = [...state.preparation()];
@@ -470,8 +470,8 @@ function handleUserFilterChange(
 }
 
 function snapshotsChanged(
-  previous: PageDataSnapshots | undefined,
   next: PageDataSnapshots,
+  previous?: PageDataSnapshots,
 ): boolean {
   if (!previous || previous.size !== next.size) {
     return true;
@@ -533,7 +533,7 @@ function attachPageStream(
       }
       const nextViewsKey = canonicalizeJson([...pageStream.captureViews().entries()]);
       const changed =
-        snapshotsChanged(previousSnapshots, next) || nextViewsKey !== previousViewsKey;
+        snapshotsChanged(next, previousSnapshots) || nextViewsKey !== previousViewsKey;
       previousSnapshots = next;
       previousViewsKey = nextViewsKey;
       host.publish({ snapshots: next });

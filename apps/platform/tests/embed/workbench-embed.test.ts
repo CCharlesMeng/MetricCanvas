@@ -262,7 +262,9 @@ describe('host runtime bindings and hot updates', (): void => {
     session.destroy();
   });
 
-  it('preserves class-instance dataGateway prototype methods, this binding, private fields and abort signals when merged with filterCandidates', async (): Promise<void> => {
+  it(
+    'preserves class-instance dataGateway prototype methods, this binding, private fields and abort signals when merged with filterCandidates',
+    async (): Promise<void> => {
     vi.stubGlobal('location', { origin: 'https://om.host.test' });
     class ClassBasedGateway implements RuntimeDataGateway {
       readonly #secretPrefix: string;

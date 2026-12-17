@@ -20,7 +20,7 @@ interface HostApi {
   events: HostEvent[];
   subscribers: Set<() => void>;
   adapterCounters: { open: number; closed: number };
-  go(path: string): Promise<boolean>;
+  go: (path: string) => Promise<boolean>;
 }
 
 interface BundleSetup {

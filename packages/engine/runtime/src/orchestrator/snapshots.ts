@@ -41,7 +41,7 @@ export function notifySnapshotSubscriber(
   }
 }
 
-export function reusableSnapshot(snapshot: DataSnapshot | undefined): boolean {
+export function reusableSnapshot(snapshot?: DataSnapshot): boolean {
   return snapshot?.status === 'ready' || snapshot?.status === 'empty';
 }
 

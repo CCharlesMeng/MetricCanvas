@@ -4,8 +4,7 @@ import {
   comparisonFilterIds,
   type DataSnapshot,
 } from '@metriccanvas/page/internal';
-import { filterBlockedIds, type FilterValues } from '../filter-state';
-import { diffFilterValueIds } from '../filter-state/normalize';
+import { filterBlockedIds, type FilterValues, resolveFilterValueDiff } from '../filter-state';
 import {
   pinnedFollowSourceIds,
   resolvePageTableFilterReset,
@@ -304,7 +303,7 @@ export function handleFilterChange(ctx: OrchestratorSessionContext, next: Filter
     ctx.primed = true;
     return;
   }
-  const changed = diffFilterValueIds(ctx.values, next);
+  const changed = new Set(resolveFilterValueDiff(ctx.values, next, ctx.filters));
   if (changed.size > 0) {
     ctx.pendingInitial.clear();
   }

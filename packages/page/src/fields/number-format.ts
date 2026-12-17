@@ -1,5 +1,12 @@
 import type { ValueFormat } from './field';
 
+function parsePrecisionDigits(precision?: string): number | undefined {
+  if (precision === undefined) {
+    return undefined;
+  }
+  return precision === 'grouped' ? 3 : Number(precision);
+}
+
 /** Basic number presets share precision, grouping and signs across screen and XLSX. */
 export function basicNumberFormat(
   format?: ValueFormat,
@@ -15,14 +22,8 @@ export function basicNumberFormat(
     return undefined;
   }
   const { precision, ungrouped, signed } = match.groups;
-  let digits: number | undefined;
-  if (precision === 'grouped') {
-    digits = 3;
-  } else if (precision !== undefined) {
-    digits = Number(precision);
-  }
   return {
-    digits,
+    digits: parsePrecisionDigits(precision),
     grouped: !ungrouped,
     signed: Boolean(signed),
   };
