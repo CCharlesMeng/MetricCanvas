@@ -135,6 +135,52 @@ describe('platform instance boundary', (): void => {
     expect(events).toHaveBeenCalledWith(expect.objectContaining({ code: 'login-required' }));
     session.destroy();
   });
+  it('does not invalidate the session when authToken is momentarily empty and classifies missing config vs invalidated session', async (): Promise<void> => {
+    let current = { ...config };
+    const fetchImpl = vi.fn();
+    const events = vi.fn();
+    const session = createPlatformSession({
+      readConfig: (): typeof config => current,
+      fetchImpl,
+      onEvent: events,
+    });
+    const services = createPageAssetServices({
+      readConfig: session.readConfig,
+      fetchImpl: session.fetchImpl,
+      isSessionActive: session.isActive,
+    });
+    const doc = {
+      schemaVersion: '6.5',
+      layout: 'report',
+      id: 'p1',
+      dataSources: {},
+      sections: [],
+    } as unknown as Parameters<typeof services.pageAssets.save>[0]['document'];
+    current = { ...current, authToken: '' };
+    expect(session.readConfig()).toBeNull();
+    expect(session.isActive()).toBe(true);
+    expect(events).not.toHaveBeenCalled();
+    await expect(
+      services.pageAssets.save({
+        target: { kind: 'existing', revisionId: 'r1', asset: { pageId: 'p1', resourceId: 'm1' } },
+        document: doc,
+        intent: 'saveDraft',
+      }),
+    ).resolves.toMatchObject({ status: 'rejected', code: 'CONFIG_UNAVAILABLE' });
+    current = { ...current, authToken: 'token-3' };
+    expect(session.readConfig()?.authToken).toBe('token-3');
+    expect(session.isActive()).toBe(true);
+    current = { ...current, operatorId: 'b' };
+    await expect(
+      services.pageAssets.save({
+        target: { kind: 'existing', revisionId: 'r1', asset: { pageId: 'p1', resourceId: 'm1' } },
+        document: doc,
+        intent: 'saveDraft',
+      }),
+    ).resolves.toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
+    expect(session.isActive()).toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
   it('normalizes path prefixes and encodes opaque page identifiers', (): void => {
     expect(normalizeRouteBase('/metrics/')).toBe('/metrics');
     expect(isPlatformPath('/metrics-other', '/metrics')).toBe(false);

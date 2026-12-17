@@ -61,6 +61,7 @@ export function createPlatformServices(
   const assets = createPageAssetServices({
     readConfig: session.readConfig,
     fetchImpl: session.fetchImpl,
+    isSessionActive: session.isActive,
   });
   const dialogueAdapter =
     options.dialogueAdapter ??

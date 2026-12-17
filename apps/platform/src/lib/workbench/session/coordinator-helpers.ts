@@ -95,6 +95,7 @@ export interface AuthoringCoordinatorOptions {
   storageTarget?: () => string;
   localTaskId?: string;
   identity: () => { actorId: string; workspaceId: string };
+  isSessionActive?: () => boolean;
 }
 
 export type LocalWorkRecord = StoredRecord<DurableAuthoringState>;

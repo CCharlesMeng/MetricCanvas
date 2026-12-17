@@ -22,11 +22,20 @@ export function createPlatformSession(options: {
 }): PlatformSession {
   const lifetime = new AbortController();
   const listeners = new Set<() => void>();
-  const key = (value: ReturnType<typeof readPageAssetsRuntimeConfig>): string =>
-    JSON.stringify(
-      value && [value.operatorId, value.workspaceId, value.pageMetadataBaseUrl, value.dqeEndpoint],
-    );
-  const initial = key(readPageAssetsRuntimeConfig(options.readConfig));
+  const trimmed = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+  const bindingKey = (raw: ReturnType<RuntimeConfigSource>): string => {
+    if (!raw || typeof raw !== 'object') {
+      return 'null';
+    }
+    const operatorId = trimmed(raw.operatorId);
+    const workspaceId = trimmed(raw.workspaceId);
+    const pageMetadataBaseUrl = trimmed(raw.pageMetadataBaseUrl);
+    if (!operatorId || !workspaceId || !pageMetadataBaseUrl) {
+      return 'null';
+    }
+    return JSON.stringify([operatorId, workspaceId, pageMetadataBaseUrl, trimmed(raw.dqeEndpoint)]);
+  };
+  const initial = bindingKey(options.readConfig());
   let active = true;
   let unsubscribe: (() => void) | undefined;
   function invalidate(notify = true): void {
@@ -57,12 +66,12 @@ export function createPlatformSession(options: {
     if (!active) {
       return null;
     }
-    const value = readPageAssetsRuntimeConfig(options.readConfig);
-    if (key(value) !== initial) {
+    const raw = options.readConfig();
+    if (bindingKey(raw) !== initial) {
       invalidate();
       return null;
     }
-    return value;
+    return readPageAssetsRuntimeConfig((): ReturnType<RuntimeConfigSource> => raw);
   }
   const fetchImpl: typeof fetch = async (input, init): Promise<Response> => {
     if (!readConfig() || !active) {

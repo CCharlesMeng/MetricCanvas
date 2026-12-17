@@ -1,6 +1,7 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import { serializePlatformError } from '../../page-assets/error-guidance';
+import { MISSING_RUNTIME_CONFIG_MESSAGE } from '../../runtime-config';
 import { emitPlatformDiagnostic } from '../../platform-diagnostics';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import { validateHistoryPage, type RevisionHistoryPage } from './authoring-history';
@@ -497,6 +498,19 @@ async function executeDirectSave(
   }
 }
 
+function missingSaveIdentityOutcome(
+  context: OperationContext,
+  isSessionActive?: () => boolean,
+): SaveOutcome {
+  const invalidated = isSessionActive?.() === false;
+  return {
+    status: 'rejected',
+    context,
+    code: invalidated ? 'IDENTITY_CHANGED' : 'CONFIG_UNAVAILABLE',
+    message: invalidated ? '身份或服务目标已变化，请重新打开页面后保存。' : MISSING_RUNTIME_CONFIG_MESSAGE,
+  };
+}
+
 export async function runCoordinatorSave(
   host: CoordinatorIoHost,
   preparationPermit?: symbol,
@@ -522,15 +536,10 @@ export async function runCoordinatorSave(
     operationId: host.options.operationId?.() ?? crypto.randomUUID(),
   };
   if (!identity.actorId || !identity.workspaceId) {
-    const unauthOutcome: SaveOutcome = {
-      status: 'rejected',
-      context,
-      code: 'UNAUTHENTICATED',
-      message: '登录状态已失效，请刷新页面重新登录后再保存。',
-    };
-    host.patchState({ save: unauthOutcome });
+    const missingOutcome = missingSaveIdentityOutcome(context, host.options.isSessionActive);
+    host.patchState({ save: missingOutcome });
     host.emit();
-    return unauthOutcome;
+    return missingOutcome;
   }
   if (host.owner !== host.identityKey()) {
     const identityOutcome: SaveOutcome = {
