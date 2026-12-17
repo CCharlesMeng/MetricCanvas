@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let {
+  const {
     title,
     subtitle,
     showTools = false,

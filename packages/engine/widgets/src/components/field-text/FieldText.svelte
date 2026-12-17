@@ -20,7 +20,7 @@
     props: FieldTextProps;
   }
 
-  let { data, props }: Props = $props();
+  const { data, props }: Props = $props();
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
 
   const resolved = $derived(resolveField(props.field, data));

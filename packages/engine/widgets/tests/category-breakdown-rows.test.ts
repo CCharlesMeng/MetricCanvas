@@ -9,8 +9,8 @@ const fields = {
   amount: { type: 'number', role: 'measure', label: '预签金额', defaultFormat: 'compact-yi-1' },
 } as const;
 
-function slots(rows: MainDataSlots['main']['snapshot']['rows']): MainDataSlots {
-  return { main: { snapshot: { status: 'ready', rows }, fields: { ...fields } } };
+function slots(inputRows: MainDataSlots['main']['snapshot']['rows']): MainDataSlots {
+  return { main: { snapshot: { status: 'ready', rows: inputRows }, fields: { ...fields } } };
 }
 
 const rows = [

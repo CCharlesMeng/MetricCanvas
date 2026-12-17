@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Theme from '../../shared/Theme.svelte';
-  let {
+  const {
     children,
     type = 'info',
   }: { children: Snippet; type?: 'info' | 'success' | 'warning' | 'danger' } = $props();

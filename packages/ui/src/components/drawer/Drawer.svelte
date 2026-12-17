@@ -29,7 +29,7 @@
   import { useUiMessages } from '../../shared/messages';
   const readUi = useUiMessages();
 
-  let {
+  const {
     open,
     title,
     onclose,

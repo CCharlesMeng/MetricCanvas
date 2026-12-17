@@ -16,7 +16,7 @@
     onback?: () => void;
   }
 
-  let { props, onback }: Props = $props();
+  const { props, onback }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 </script>

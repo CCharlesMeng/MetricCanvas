@@ -21,7 +21,7 @@
     onclick?: () => void;
   }
 
-  let { data, props, onclick }: Props = $props();
+  const { data, props, onclick }: Props = $props();
 
   const readLocale = useRuntimeLocale();
   const locale = $derived(readLocale());

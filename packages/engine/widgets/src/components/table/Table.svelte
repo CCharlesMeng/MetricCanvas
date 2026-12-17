@@ -54,7 +54,7 @@
    * 固定列(left/right)以 sticky 实现;
    * 排序状态显示在列头(多列时带优先级序号);分页由壳传入页大小与总条数。
    */
-  let {
+  const {
     data,
     props,
     nested = false,
@@ -176,13 +176,13 @@
       ? 40
       : (readPixelLength(root, '--mc-table-header-row-height') ?? variantHeaderRowHeight),
   );
-  const preloadHandler = $derived(
-    interactive &&
-      !staticExport &&
-      (data.main.snapshot.status === 'ready' || data.main.snapshot.status === 'empty')
-      ? oncandidatepreloadvisible
-      : undefined,
-  );
+  function canPreloadCandidates(): boolean {
+    if (!interactive || staticExport) {
+      return false;
+    }
+    return data.main.snapshot.status === 'ready' || data.main.snapshot.status === 'empty';
+  }
+  const preloadHandler = $derived(canPreloadCandidates() ? oncandidatepreloadvisible : undefined);
   const filterSource = $derived<TableHeaderFilterSource>({
     columnCandidates,
     filterOptions,

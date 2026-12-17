@@ -15,7 +15,7 @@ function normalizeDisplayText(mapped: unknown): string | undefined {
 export function lookupDisplayDictionary(
   dictionaries: DisplayDictionaries | undefined,
   id: string,
-  value: FieldValue | undefined,
+  value?: FieldValue,
 ): string | undefined {
   if (!dictionaries || !Object.hasOwn(dictionaries, id)) {
     return undefined;
@@ -40,7 +40,7 @@ export function lookupDisplayDictionary(
 
 /** Freeze static maps while retaining pure function entries for deferred export queries. */
 export function cloneDisplayDictionaries(
-  dictionaries: DisplayDictionaries | undefined,
+  dictionaries?: DisplayDictionaries,
 ): DisplayDictionaries | undefined {
   if (!dictionaries) {
     return undefined;

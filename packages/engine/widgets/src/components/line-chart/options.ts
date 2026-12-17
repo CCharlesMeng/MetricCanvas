@@ -78,14 +78,18 @@ function buildLineEntries(
       return { categories: grouped.categories, entries: [], showLegend: false };
     }
     const field = resolveComponentValue(template, data, props.emptyBehavior);
-    const entries = grouped.series.map((item): LineSeriesEntry & { series: { label: string } } => ({
+    const groupedEntries = grouped.series.map((item): LineSeriesEntry & { series: { label: string } } => ({
       series: { ...template, label: item.name },
       field,
       values: item.rows.map((row): number | undefined =>
         row ? finiteNumber(field.read(row)) : undefined,
       ),
     }));
-    return { categories: grouped.categories, entries, showLegend: entries.length > 0 };
+    return {
+      categories: grouped.categories,
+      entries: groupedEntries,
+      showLegend: groupedEntries.length > 0,
+    };
   }
   const x = resolveField(props.xField, data);
   const categories = rows.map((row): string =>

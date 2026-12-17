@@ -107,7 +107,7 @@ function buildNestedDetails(
     return {};
   }
   const definition = resolved.definition?.type === 'recordList' ? resolved.definition : undefined;
-  const items = value.map((item): RankingDetailNestedItem => nestedItem(item, definition, props));
+  const items = value.map((item): RankingDetailNestedItem => nestedItem(item, props, definition));
   return {
     details: {
       defaultExpanded: props.defaultExpanded ?? false,
@@ -118,13 +118,12 @@ function buildNestedDetails(
 
 function nestedItem(
   item: DetailRecord,
-  definition: RecordListFieldDefinition | undefined,
   props: RecordListDetailsProps,
+  definition?: RecordListFieldDefinition,
 ): RankingDetailNestedItem {
   const slots = { main: { fields: definition?.items.fields ?? {} } };
-  const title = formatFieldValue(ownEntry(item, props.titleField), resolveField(props.titleField, slots));
-  const valueField = props.valueField;
-  const descriptionField = props.descriptionField;
+  const { titleField, valueField, descriptionField } = props;
+  const title = formatFieldValue(ownEntry(item, titleField), resolveField(titleField, slots));
   return {
     title,
     ...(valueField

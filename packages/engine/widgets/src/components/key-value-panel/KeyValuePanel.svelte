@@ -34,7 +34,7 @@
     props: KeyValuePanelProps;
   }
 
-  let { data, props }: Props = $props();
+  const { data, props }: Props = $props();
   const loading = $derived(!staticExport && data.main.sourceStatus === 'loading');
 
   const columns = $derived(props.columns ?? 3);

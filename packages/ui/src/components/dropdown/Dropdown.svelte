@@ -6,7 +6,7 @@
   import { useUiMessages } from '../../shared/messages';
   import type { UiOption } from '../../types';
   const readUi = useUiMessages();
-  let {
+  const {
     label,
     options,
     onselect,
@@ -57,6 +57,7 @@
     if (open) {
       return observePopover(anchor, place, popup);
     }
+    return undefined;
   });
   $effect((): void => {
     if (disabled && open) {

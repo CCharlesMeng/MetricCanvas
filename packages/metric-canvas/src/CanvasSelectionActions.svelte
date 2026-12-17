@@ -3,7 +3,7 @@
   import { formatUiMessage } from '@metriccanvas/page/internal';
   import { useUiMessages } from '@metriccanvas/engine/ui/composition';
   import { observeSelectionActions } from './selection-actions';
-  let {
+  const {
     target,
     title,
     componentId,

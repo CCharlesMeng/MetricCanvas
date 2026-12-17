@@ -2,7 +2,7 @@
 <script lang="ts">
   import { useUiMessages } from '../../shared/messages';
   const readUi = useUiMessages();
-  let { message }: { message?: string } = $props();
+  const { message }: { message?: string } = $props();
   const text = $derived(message ?? readUi().emptyData);
 </script>
 <div class="empty" role="status">{text}</div>

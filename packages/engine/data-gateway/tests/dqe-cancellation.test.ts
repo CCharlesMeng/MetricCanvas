@@ -34,8 +34,8 @@ function successItem(metric: string, value: number): JsonObject {
 
 interface UpstreamRequest {
   dslList: unknown[];
-  signal: AbortSignal | undefined;
-  respond(results: unknown[]): void;
+  signal?: AbortSignal;
+  respond: (results: unknown[]) => void;
 }
 
 /** 可控挂起的上游:登记每个 HTTP 请求,信号中止即按 AbortError 拒绝。 */

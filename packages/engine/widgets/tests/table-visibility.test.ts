@@ -12,11 +12,11 @@ it('waits for visibility and two animation frames, restarts after enablement, an
   vi.stubGlobal(
     'IntersectionObserver',
     class {
+      disconnect = disconnect;
       constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
         intersect = (visible): void => callback([{ isIntersecting: visible }]);
       }
       observe(): void {}
-      disconnect = disconnect;
     },
   );
   vi.stubGlobal('requestAnimationFrame', (work: () => void): number => {

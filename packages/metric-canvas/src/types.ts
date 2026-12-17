@@ -18,10 +18,12 @@ type AuthoringSectionTextReference =
   | { readonly param: string; readonly format?: string }
   | { readonly filter: string; readonly format?: string };
 
+type AuthoringSectionTitlePart = string | AuthoringSectionTextReference;
+
 type AuthoringSectionTitle =
   | string
   | AuthoringSectionTextReference
-  | { readonly parts: readonly (string | AuthoringSectionTextReference)[] };
+  | { readonly parts: readonly AuthoringSectionTitlePart[] };
 
 /**
  * 创作态内容分区排布。这里只携带稳定身份和组件顺序；组件实体仍取自
@@ -96,5 +98,5 @@ export interface AuthoringOptions {
   inlineControls?: boolean;
   /** 集成应用接管删除与撤销时显式启用；缺省不展示删除操作。 */
   allowDelete?: boolean;
-  onintent(intent: AuthoringIntent): void;
+  onintent: (intent: AuthoringIntent) => void;
 }

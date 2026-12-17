@@ -6,7 +6,7 @@
   import type { UiTreeNode } from '../../types';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     label,
     value,
     options,
@@ -30,14 +30,17 @@
   );
   let collapsed = $state<Record<string, boolean>>({});
   const selected = $derived(new Set(value));
+  function isNodeLocked(node: UiTreeNode): boolean {
+    if (disabled || loading || node.disabled) {
+      return true;
+    }
+    if (node.value === undefined) {
+      return true;
+    }
+    return required && value.length === 1 && selected.has(node.value);
+  }
   function toggle(node: UiTreeNode): void {
-    if (
-      disabled ||
-      loading ||
-      node.disabled ||
-      node.value === undefined ||
-      (required && value.length === 1 && selected.has(node.value))
-    ) {
+    if (isNodeLocked(node) || node.value === undefined) {
       return;
     }
     onchange(

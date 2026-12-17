@@ -21,8 +21,8 @@ import {
 
 /** Labels never replace raw values used by filtering, sorting or actions. */
 export function tableEnumLabel(
-  value: FieldValue | undefined,
-  values: TableColumn['enumValues'],
+  value?: FieldValue,
+  values?: NonNullable<TableColumn['enumValues']>,
 ): string | undefined {
   return values?.find((option): boolean => option.value === value)?.label;
 }
@@ -63,7 +63,7 @@ export function compatibleTableFormat(value: FieldValue, format: ValueFormat): b
 }
 /** Format-only mismatch retains the typed value; the current cell displays its original text. */
 export function formatTableCell(
-  value: FieldValue | undefined,
+  value?: FieldValue,
   format?: ValueFormat,
   missingText?: string,
   context?: ValueFormatContext,

@@ -10,14 +10,14 @@ const endpoint = '/finalization-progressive-dqe';
 const regionName = '示例地区';
 const selectedMonth = '2026-10';
 
-type QueryItem = {
+interface QueryItem {
   output_dims: string[];
   output_metrics: string[];
   filter?: {
     time?: { period?: string; start?: string; end?: string };
     dims?: Array<{ dim_name: string; dim_value_list: string[] }>;
   };
-};
+}
 
 interface QueryCalls {
   finalizations: number;

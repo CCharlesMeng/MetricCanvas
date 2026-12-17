@@ -40,15 +40,15 @@ function series(option: unknown): PieSeries {
 
 describe('pieOption · compactRing', (): void => {
   it('略过缺失数值而不伪造零扇区，真实零保留，全缺失时没有扇区', (): void => {
-    const withRows = (rows: MainDataSlots['main']['snapshot']['rows']): MainDataSlots => ({
-      main: { ...data.main, snapshot: { status: 'ready', rows } },
+    const withRows = (inputRows: MainDataSlots['main']['snapshot']['rows']): MainDataSlots => ({
+      main: { ...data.main, snapshot: { status: 'ready', rows: inputRows } },
     });
-    const rows = [
+    const sampleRows = [
       { region: '缺失', amount: null },
       { region: '真实零', amount: 0 },
       { region: '有效', amount: 12 },
     ];
-    expect(slices(pieOption(withRows(rows), props))).toEqual([
+    expect(slices(pieOption(withRows(sampleRows), props))).toEqual([
       { name: '真实零', value: 0 },
       { name: '有效', value: 12 },
     ]);

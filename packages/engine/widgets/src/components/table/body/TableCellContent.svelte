@@ -22,9 +22,9 @@
     row: AlignedTableRow;
     rowIndex: number;
     data: NamedDataSlots;
-    rawValue: FieldValue | undefined;
+    rawValue?: FieldValue;
     resolved: ResolvedField;
-    semanticPresentation: SemanticHtmlFieldPresentation | undefined;
+    semanticPresentation?: SemanticHtmlFieldPresentation;
     trendArrow: string;
     rateBarPercent: number;
     cellLoading: boolean;
@@ -49,7 +49,7 @@
     ) => void;
   }
 
-  let {
+  const {
     column,
     row,
     rowIndex,
@@ -91,12 +91,12 @@
     'data-tone-color': toneColor ? '' : undefined,
   });
 
+  function isTriggerLinkKey(key: string): boolean {
+    return key === 'Enter' || key === ' ';
+  }
+
   function handleLinkKeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }): void {
-    if (
-      actionEnabled &&
-      !linkHref?.(row.main, column) &&
-      (event.key === 'Enter' || event.key === ' ')
-    ) {
+    if (actionEnabled && !linkHref?.(row.main, column) && isTriggerLinkKey(event.key)) {
       event.preventDefault();
       event.currentTarget.click();
     }

@@ -50,7 +50,7 @@
     value: DateRangeValue | null;
     onchange: (value: DateRangeValue | null) => void;
   }
-  let {
+  const {
     label,
     precision,
     min,
@@ -80,9 +80,9 @@
   let top = $state(0);
   let clock = $state(new Date());
   function resolveMaxBound(
-    capValue: string | undefined,
     todayValue: string,
     limitFuture: boolean,
+    capValue?: string,
   ): string | undefined {
     if (capValue && (!limitFuture || capValue < todayValue)) {
       return capValue;
@@ -109,7 +109,7 @@
   const today = $derived(calendarValue(clock, precision));
   const cap = $derived(maximum ? calendarBound(maximum, precision, true) : undefined);
   const floor = $derived(min ? calendarBound(min, precision) : undefined);
-  const max = $derived(resolveMaxBound(cap, today, disableFuture));
+  const max = $derived(resolveMaxBound(today, disableFuture, cap));
   const boards = $derived.by((): CalendarView[] => {
     if (!range) {
       return [view];
@@ -333,8 +333,8 @@
   }
   function years(): CalendarCell[][] {
     const first = Math.floor(view.year / 10) * 10;
-    return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
-      Array.from({ length: 4 }, (_, col): CalendarCell => {
+    return Array.from({ length: 3 }, (_rowIdx, row): CalendarCell[] =>
+      Array.from({ length: 4 }, (_colIdx, col): CalendarCell => {
         const year = first + (row * 4) + col;
         return { value: String(year).padStart(4, '0'), label: year, adjacent: null };
       }),
@@ -399,11 +399,12 @@
     const enabledButtons = [
       ...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]'),
     ].filter(
-      (button): string | false | undefined => !button.disabled && button.dataset.calendarValue,
+      (candidateButton): string | false | undefined =>
+        !candidateButton.disabled && candidateButton.dataset.calendarValue,
     );
     const resolvedValue = resolveCalendarFocusTarget(
       targetValue,
-      enabledButtons.map((button): string => button.dataset.calendarValue ?? ''),
+      enabledButtons.map((candidateButton): string => candidateButton.dataset.calendarValue ?? ''),
       fallbackValue,
     );
     if (!resolvedValue) {
@@ -421,14 +422,18 @@
       show();
       await tick();
       await focusCell(active);
-    } else if (event.key === 'Enter') {
+      return;
+    }
+    if (event.key === 'Enter') {
       event.preventDefault();
       if (from) {
         submit();
       } else {
         show();
       }
-    } else if (event.key === 'Escape') {
+      return;
+    }
+    if (event.key === 'Escape') {
       resetDraft();
       close();
     }

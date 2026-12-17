@@ -2,10 +2,13 @@
 <script lang="ts">
   import { detailsPopover } from '../../shared/details-popover';
   import { formatUiTemplate, useUiMessages } from '../../shared/messages';
-  type Range = { from?: number; to?: number };
+  interface Range {
+    from?: number;
+    to?: number;
+  }
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {
+  const {
     label,
     value,
     unit = '',

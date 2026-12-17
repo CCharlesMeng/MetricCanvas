@@ -89,6 +89,10 @@ function listResult(item) {
   );
 }
 
+function isCandidateShape(dimensions, metrics) {
+  return Boolean(dimensions && dimensions.length === 1 && metrics && metrics.length === 0);
+}
+
 /**
  * 候选值查询：恰好一个输出维度、不取指标。取值域来自维度闭集夹具，级联
  * 约束按 parent/of 收窄；约束的维度不是登记过的上游就拒答，不忽略约束把
@@ -97,7 +101,7 @@ function listResult(item) {
 function candidatesResult(item) {
   const dimensions = stringArray(item.output_dims);
   const metrics = stringArray(item.output_metrics);
-  if (!dimensions || dimensions.length !== 1 || !metrics || metrics.length !== 0) {
+  if (!isCandidateShape(dimensions, metrics)) {
     return undefined;
   }
   const name = dimensions[0];

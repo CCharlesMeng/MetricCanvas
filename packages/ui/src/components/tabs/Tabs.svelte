@@ -4,7 +4,7 @@
   import { useUiMessages } from '../../shared/messages';
   import type { UiOption } from '../../types';
   const readUi = useUiMessages();
-  let {
+  const {
     options,
     value,
     onchange,

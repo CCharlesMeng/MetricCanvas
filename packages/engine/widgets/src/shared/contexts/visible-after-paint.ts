@@ -1,8 +1,8 @@
 /** Wait for actual visibility and a completed paint before allowing idle prefetch. */
 export function visibleAfterPaint(
   node: HTMLElement,
-  notify?: (visible: boolean) => void,
-): { update: (next?: (visible: boolean) => void) => void; destroy: () => void } {
+  notify?: (isVisible: boolean) => void,
+): { update: (nextCallback?: (isVisible: boolean) => void) => void; destroy: () => void } {
   let callback = notify;
   let visible = false;
   let disposed = false;
@@ -44,12 +44,12 @@ export function visibleAfterPaint(
   }
   connect();
   return {
-    update(next?: (visible: boolean) => void): void {
-      if (callback === next) {
+    update(nextCallback?: (isVisible: boolean) => void): void {
+      if (callback === nextCallback) {
         return;
       }
       callback?.(false);
-      callback = next;
+      callback = nextCallback;
       cancelFrame();
       observer?.disconnect();
       observer = undefined;

@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import Theme from '../../shared/Theme.svelte';
-  let {
+  const {
     value = '',
     oninput,
     oncommit,

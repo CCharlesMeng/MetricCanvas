@@ -26,9 +26,9 @@ export type TableFilterOptionStatus =
 
 export interface TableExpansionControl {
   id: string;
-  key(row: Row): string | undefined;
-  expanded(row: Row): boolean;
-  toggle(row: Row): void;
+  key: (row: Row) => string | undefined;
+  expanded: (row: Row) => boolean;
+  toggle: (row: Row) => void;
 }
 
 export interface TableInteractionCallbacks {

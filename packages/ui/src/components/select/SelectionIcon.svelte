@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   // OpenTiny TinyVue icons, MIT. Source: 465189f87db9555d0c6f4abde77774649e89046d.
-  let { name }: { name: string } = $props();
+  const { name }: { name: string } = $props();
   const paths: Record<string, Array<{ d: string; fill?: string }>> = {
     expand: [
       {

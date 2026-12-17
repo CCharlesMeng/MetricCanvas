@@ -12,7 +12,10 @@ import type { MapViewport } from './options';
 type Point = [number, number];
 export type Bounds = [Point, Point];
 export type MapFocus = MapViewport | { boundingCoords: Bounds };
-export type OrganizationSelection = { level: OrganizationLevel; value: string };
+export interface OrganizationSelection {
+  level: OrganizationLevel;
+  value: string;
+}
 
 function include(bounds: Bounds, [x, y]: Point): void {
   bounds[0][0] = Math.min(bounds[0][0], x);
@@ -147,4 +150,5 @@ export function automaticMapFocus(
   if (center) {
     return { center, zoom: 4 };
   }
+  return undefined;
 }

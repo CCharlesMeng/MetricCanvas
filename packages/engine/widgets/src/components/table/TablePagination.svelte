@@ -18,7 +18,7 @@
     onpagesize?: (pageSize: number) => void;
   }
 
-  let { pagination, pageIndex, loading, hasProgress, osTheme, onpage, onpagesize }: Props = $props();
+  const { pagination, pageIndex, loading, hasProgress, osTheme, onpage, onpagesize }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 

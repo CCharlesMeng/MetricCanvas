@@ -154,10 +154,10 @@ describe('all labels and persistent values', (): void => {
       try {
         chart.setOption({ ...frame.option, animation: false });
         const isPointValueText = (text: RegExpMatchArray): boolean =>
-          text[1].includes('font-size:12px') && text[1].includes('fill="#191919"');
-        const labels = [
-          ...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu),
-        ].filter(isPointValueText);
+          (text.groups?.attrs ?? '').includes('font-size:12px') &&
+          (text.groups?.attrs ?? '').includes('fill="#191919"');
+        const svgTextPattern = /<text(?<attrs>[^>]+)>(?<content>.*?)<\/text>/gu;
+        const labels = [...chart.renderToSVGString().matchAll(svgTextPattern)].filter(isPointValueText);
         const seriesCount = Array.isArray(option.series) ? option.series.length : 0;
         expect(labels).toHaveLength(30 * seriesCount);
         labels.forEach((label, i): void => {
@@ -168,12 +168,14 @@ describe('all labels and persistent values', (): void => {
             throw new Error('Expected numeric test value');
           }
           const point = chart.convertToPixel({ seriesIndex }, [index, value]) as number[];
-          const transform = /translate\([\d.-]+ ([\d.-]+)\)/u.exec(label[1]);
+          const transform = /translate\([\d.-]+ (?<y>[\d.-]+)\)/u.exec(label.groups?.attrs ?? '');
           expect(transform).not.toBeNull();
-          const gap = Math.abs(Number(requiredFixture(transform, 'label position')[1]) - point[1]);
+          const gap = Math.abs(
+            Number(requiredFixture(transform?.groups?.y, 'label position')) - point[1],
+          );
           expect(
             gap,
-            `series ${seriesIndex}, category ${index}, value ${label[2]}`,
+            `series ${seriesIndex}, category ${index}, value ${label.groups?.content ?? ''}`,
           ).toBeLessThanOrEqual(16);
         });
       } finally {
@@ -206,22 +208,24 @@ describe('all labels and persistent values', (): void => {
       try {
         chart.setOption({ ...frame.option, animation: false });
         const isPointValueText = (text: RegExpMatchArray): boolean =>
-          text[1].includes('font-size:12px') && text[1].includes('fill="#191919"');
-        const texts = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)];
+          (text.groups?.attrs ?? '').includes('font-size:12px') &&
+          (text.groups?.attrs ?? '').includes('fill="#191919"');
+        const svgTextPattern = /<text(?<attrs>[^>]+)>(?<content>.*?)<\/text>/gu;
+        const texts = [...chart.renderToSVGString().matchAll(svgTextPattern)];
         for (const row of data.main.snapshot.rows) {
-          expect(texts.some((text): boolean => text[2] === row.name)).toBe(true);
+          expect(texts.some((text): boolean => text.groups?.content === row.name)).toBe(true);
         }
         const valueLabels = texts.filter(isPointValueText);
         expect(valueLabels).toHaveLength(59 * (index === 2 ? 2 : 1));
-        expect(valueLabels.filter((text): boolean => text[2] === '0')).toHaveLength(
+        expect(valueLabels.filter((text): boolean => text.groups?.content === '0')).toHaveLength(
           index === 2 ? 2 : 1,
         );
         chart.resize({ width: 800, height: frame.minHeight });
-        const once = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)]
+        const once = [...chart.renderToSVGString().matchAll(svgTextPattern)]
           .filter(isPointValueText)
           .map((text): string => text[0]);
         chart.resize({ width: 800, height: frame.minHeight });
-        const twice = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)]
+        const twice = [...chart.renderToSVGString().matchAll(svgTextPattern)]
           .filter(isPointValueText)
           .map((text): string => text[0]);
         expect(twice).toEqual(once);
