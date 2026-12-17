@@ -22,37 +22,37 @@ import type { TableSession } from '../table/table-session';
 
 export type PageDataSnapshots = ReadonlyMap<string, DataSnapshot>;
 export interface Subscribable<T> {
-  subscribe(run: (value: T) => void): () => void;
+  subscribe: (run: (value: T) => void) => () => void;
 }
 export type { QueryHeaderFilters };
 
 export interface PageSnapshotStream extends Subscribable<PageDataSnapshots> {
-  captureProgress?(): ReadonlyMap<string, ScreenProgress>;
-  getScreenProgress?(sourceId: string): ScreenProgress | undefined;
-  syncPresentation?(): void;
-  setActiveTabs(selections: TabSelections): void;
-  captureRawSnapshots(): ReadonlyMap<string, DataSnapshot>;
-  captureQueries(): ReadonlyMap<string, EffectiveQuery>;
-  captureViews(): ReadonlyMap<string, TableQueryView>;
-  captureComputeYear(): number;
-  getQueryView(dataSourceId: string): TableQueryView | undefined;
-  getQueryPageSize(dataSourceId: string): number | undefined;
-  getSourceProgram(): ReturnType<typeof createSourceProgram> | undefined;
-  refreshQuery(dataSourceId: string): void;
-  refreshAllQueries?(): void;
-  setQueryPage(dataSourceId: string, pageIndex: number): void;
-  setQueryPageSize(dataSourceId: string, pageSize: number): void;
-  setQuerySort(
+  captureProgress?: () => ReadonlyMap<string, ScreenProgress>;
+  getScreenProgress?: (sourceId: string) => ScreenProgress | undefined;
+  syncPresentation?: () => void;
+  setActiveTabs: (selections: TabSelections) => void;
+  captureRawSnapshots: () => ReadonlyMap<string, DataSnapshot>;
+  captureQueries: () => ReadonlyMap<string, EffectiveQuery>;
+  captureViews: () => ReadonlyMap<string, TableQueryView>;
+  captureComputeYear: () => number;
+  getQueryView: (dataSourceId: string) => TableQueryView | undefined;
+  getQueryPageSize: (dataSourceId: string) => number | undefined;
+  getSourceProgram: () => ReturnType<typeof createSourceProgram> | undefined;
+  refreshQuery: (dataSourceId: string) => void;
+  refreshAllQueries?: () => void;
+  setQueryPage: (dataSourceId: string, pageIndex: number) => void;
+  setQueryPageSize: (dataSourceId: string, pageSize: number) => void;
+  setQuerySort: (
     dataSourceId: string,
     sort: ReadonlyArray<{ field: string; direction: 'asc' | 'desc' }>,
-  ): void;
-  setQueryHeaderFilters(dataSourceId: string, filters: QueryHeaderFilters, field?: string): void;
-  setQuerySearch(
+  ) => void;
+  setQueryHeaderFilters: (dataSourceId: string, filters: QueryHeaderFilters, field?: string) => void;
+  setQuerySearch: (
     dataSourceId: string,
     search: { fields: readonly string[]; query: string; match?: 'equals'; data?: string },
-  ): void;
-  resetQueryDefault?(dataSourceId: string, view: TableQueryView): void;
-  syncLocalTableView?(dataSourceId: string, view: TableQueryView): void;
+  ) => void;
+  resetQueryDefault?: (dataSourceId: string, view: TableQueryView) => void;
+  syncLocalTableView?: (dataSourceId: string, view: TableQueryView) => void;
 }
 
 export interface OrchestrateTimeContext {
@@ -100,7 +100,7 @@ export interface OrchestratorSessionContext {
   getSelections: () => TabSelections;
   unionProgress: ReturnType<typeof createTableUnionProgress>;
   progress: Map<string, ScreenProgress>;
-  progressTimer: ReturnType<typeof setTimeout> | undefined;
+  progressTimer?: ReturnType<typeof setTimeout>;
   program: ReturnType<typeof createSourceProgram>;
   tables: Map<string, TableSession>;
   localTableViews: Map<string, TableQueryView>;
@@ -119,7 +119,7 @@ export interface OrchestratorSessionContext {
   presentationIds: Set<string>;
   projectedKeys: Map<string, string | undefined>;
   resumed: Set<string>;
-  factKey: string | undefined;
+  factKey?: string;
   primed: boolean;
   unsubscribe?: () => void;
 }

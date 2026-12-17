@@ -156,6 +156,19 @@ interface CandidateLoadIdentity {
   key: string;
 }
 
+function resolveCandidateSlot(
+  dimension: string,
+  inputScope?: { filterId: string; level?: string; context?: string } | string,
+): string {
+  if (typeof inputScope === 'string') {
+    return candidateKey(dimension, inputScope);
+  }
+  if (inputScope) {
+    return candidateScopeKey(inputScope.filterId, dimension, inputScope.level);
+  }
+  return dimension;
+}
+
 function candidateLoadIdentity(
   dimension: string,
   constraints?: Readonly<Record<string, readonly string[]>>,
@@ -164,12 +177,7 @@ function candidateLoadIdentity(
   locale?: string,
 ): CandidateLoadIdentity {
   const scope = typeof inputScope === 'object' ? inputScope : undefined;
-  let slot = dimension;
-  if (typeof inputScope === 'string') {
-    slot = candidateKey(dimension, inputScope);
-  } else if (scope) {
-    slot = candidateScopeKey(scope.filterId, dimension, scope.level);
-  }
+  const slot = resolveCandidateSlot(dimension, inputScope);
   const contextSlot =
     scope?.context === undefined
       ? undefined

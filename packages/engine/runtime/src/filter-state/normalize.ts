@@ -21,14 +21,14 @@ export type ConditionalDimensionFilter = Extract<FilterDeclaration, { type: 'dim
 };
 
 export function isConditionalDimension(
-  filter: FilterDeclaration | undefined,
+  filter?: FilterDeclaration,
 ): filter is ConditionalDimensionFilter {
   return filter?.type === 'dimension' && filter.defaultWhen !== undefined;
 }
 
 export function explicitDimensionClear(
   value: FilterValue | null,
-  declaration: FilterDeclaration | undefined,
+  declaration?: FilterDeclaration,
 ): FilterValue | null {
   if (value === null && isConditionalDimension(declaration)) {
     return { type: 'dimension', dimension: declaration.dimension, values: [] };
@@ -39,7 +39,7 @@ export function explicitDimensionClear(
 export function acceptedDimensionOption(
   dimensionOptions: ReadonlyMap<string, readonly string[]>,
   id: string,
-  value: FilterValue | null | undefined,
+  value?: FilterValue | null,
 ): boolean {
   const options = dimensionOptions.get(id);
   return (
@@ -53,8 +53,8 @@ export function acceptedDimensionOption(
 
 export function finalizationIssue(
   editing: FilterStateEditingOptions,
-  declaration: FilterDeclaration | undefined,
-  value: FilterValue | null | undefined,
+  declaration?: FilterDeclaration,
+  value?: FilterValue | null,
   now?: Date,
 ): string | undefined {
   if (!editing.finalizationDates || value?.type !== 'timeRange') {
@@ -66,7 +66,7 @@ export function finalizationIssue(
 export function normalizeWithFinalization(
   editing: FilterStateEditingOptions,
   value: FilterValue | null,
-  declaration: FilterDeclaration | undefined,
+  declaration?: FilterDeclaration,
   now?: Date,
 ): FilterValue | null | undefined {
   const normalized = normalizeFilterValue(value, declaration, now);
@@ -88,7 +88,7 @@ export function normalizeFilterValue(
   if (declaration?.type === 'timeRange' && declaration.display === 'period') {
     return normalizePeriod(value, declaration, now);
   }
-  const accepted = normalizeDeclaredDate(value, declaration, now);
+  const accepted = normalizeDeclaredDate(value, now, declaration);
   if (accepted === undefined || accepted === null) {
     return accepted;
   }
@@ -99,11 +99,11 @@ export function normalizeFilterValue(
 }
 
 export function initializeFilterValues(
-  initial: FilterValues | undefined,
   declarations: readonly FilterDeclaration[],
   byId: ReadonlyMap<string, FilterDeclaration>,
   dimensionOptions: ReadonlyMap<string, readonly string[]>,
   editing: FilterStateEditingOptions,
+  initial?: FilterValues,
 ): Map<string, FilterValue> {
   const current = new Map<string, FilterValue>();
   for (const [id, value] of initial ?? []) {
@@ -269,8 +269,8 @@ function normalizePeriod(
 
 function normalizeDeclaredDate(
   value: FilterValue | null,
-  declaration: FilterDeclaration | undefined,
   now: Date,
+  declaration?: FilterDeclaration,
 ): FilterValue | null | undefined {
   if (declaration?.type === 'timePoint') {
     return normalizeBoundedPoint(value, declaration, now);
@@ -346,17 +346,13 @@ function normalizeNumberRange(
   if (value.from === undefined && value.to === undefined) {
     return null;
   }
-  if (
-    value.from !== undefined &&
-    value.to !== undefined &&
-    (value.from > value.to || !Number.isFinite(value.from) || !Number.isFinite(value.to))
-  ) {
-    return undefined;
-  }
   if (value.from !== undefined && !Number.isFinite(value.from)) {
     return undefined;
   }
   if (value.to !== undefined && !Number.isFinite(value.to)) {
+    return undefined;
+  }
+  if (value.from !== undefined && value.to !== undefined && value.from > value.to) {
     return undefined;
   }
   return value;
@@ -398,7 +394,7 @@ function normalizeDimension(
 
 function invalidDeclaredValue(
   value: FilterValue | null,
-  declaration: FilterDeclaration | undefined,
+  declaration?: FilterDeclaration,
 ): boolean {
   if (value != null && !validShape(value)) {
     return true;

@@ -47,6 +47,8 @@ interface ReadyFacts {
   values: { ready: { status: 'ready'; value: true } | { status: 'pending'; value?: undefined } };
 }
 
+type CandidateReadArgs = Parameters<Parameters<typeof createColumnCandidatesSession>[0]>;
+
 describe('column-candidates', (): void => {
   it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async (): Promise<void> => {
     const calls: Array<{
@@ -57,8 +59,10 @@ describe('column-candidates', (): void => {
     }> = [];
     let context = 'N';
     const session = createColumnCandidatesSession(
-      (_field, search, _offset, _signal, _preload, publish): Promise<ColumnCandidatesPage> =>
-        new Promise((resolve, reject): number => calls.push({ resolve, reject, search, publish })),
+      (...args: CandidateReadArgs): Promise<ColumnCandidatesPage> =>
+        new Promise((resolve, reject): number =>
+          calls.push({ resolve, reject, search: args[1], publish: args[5] }),
+        ),
       (): string => context,
       (): void => {},
     );
@@ -130,8 +134,8 @@ describe('column-candidates', (): void => {
       finish: (page: ColumnCandidatesPage) => void;
     }> = [];
     const session = createColumnCandidatesSession(
-      (_field, _search, _offset, _signal, _preload, publish): Promise<ColumnCandidatesPage> =>
-        new Promise((finish): number => calls.push({ publish, finish })),
+      (...args: CandidateReadArgs): Promise<ColumnCandidatesPage> =>
+        new Promise((finish): number => calls.push({ publish: args[5], finish })),
       (): string => 'same',
       (): void => {},
       { pageSize: 2 },

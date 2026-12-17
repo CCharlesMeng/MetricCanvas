@@ -19,7 +19,7 @@ export type CommitResult =
   | { ok: false; issues: Array<CommitIssue> };
 
 export interface FilterCoordinator {
-  commit(intent: FilterIntent): CommitResult;
+  commit: (intent: FilterIntent) => CommitResult;
 }
 
 export type CandidateStatus =
@@ -50,15 +50,15 @@ export interface FilterStateEditingOptions {
 export interface FilterState {
   readonly revision?: number;
   /** Bind page-owned predicate semantics before coordinating query consumers. */
-  configurePage?(page: Page): void;
-  subscribe(run: (values: FilterValues) => void): () => void;
-  write(filterId: string, value: FilterValue | null): void;
+  configurePage?: (page: Page) => void;
+  subscribe: (run: (values: FilterValues) => void) => () => void;
+  write: (filterId: string, value: FilterValue | null) => void;
   /** 原子写入多个筛选值，只向订阅方推送一次完整状态。 */
-  writeMany(updates: ReadonlyArray<readonly [string, FilterValue | null]>): void;
+  writeMany: (updates: ReadonlyArray<readonly [string, FilterValue | null]>) => void;
   /** 序列化为 URL 查询串(不含 '?'),筛选状态可分享 */
-  toURL(declarations?: readonly FilterDeclaration[]): string;
+  toURL: (declarations?: readonly FilterDeclaration[]) => string;
   /** 从 URL 查询串整体还原状态;只解析声明的查询键，忽略无关参数与畸形值 */
-  fromURL(search: string, declarations: readonly FilterDeclaration[]): void;
+  fromURL: (search: string, declarations: readonly FilterDeclaration[]) => void;
 }
 
 export interface CoordinatedFilterState extends FilterState, FilterCoordinator {

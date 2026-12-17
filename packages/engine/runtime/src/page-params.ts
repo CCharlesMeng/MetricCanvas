@@ -61,7 +61,9 @@ function resolveGroupedParam(
   const value = hasQuery ? readGroupedQueryValue(declaration, query) : declaration.value;
   if (matchesParamDeclaration(value, declaration)) {
     values.set(declaration.id, value);
-  } else if (value !== undefined || hasQuery || declaration.required) {
+    return;
+  }
+  if (value !== undefined || hasQuery || declaration.required) {
     missing.push(declaration.id);
   }
 }
@@ -91,7 +93,9 @@ function resolveFixedOrTimeRangeParam(
   const value = declaration.value;
   if (value !== undefined && matchesParamDeclaration(value, declaration)) {
     values.set(declaration.id, structuredClone(value));
-  } else if (value !== undefined || declaration.required !== false) {
+    return;
+  }
+  if (value !== undefined || declaration.required !== false) {
     missing.push(declaration.id);
   }
 }
@@ -112,7 +116,9 @@ function resolveTimePointParam(
   }
   if (matchesParamDeclaration(value, declaration)) {
     values.set(declaration.id, value);
-  } else if (value !== undefined || declaration.required !== false) {
+    return;
+  }
+  if (value !== undefined || declaration.required !== false) {
     missing.push(declaration.id);
   }
 }
@@ -144,7 +150,9 @@ function resolveScalarOrDimensionParam(
   const value = valid ?? declaration.default;
   if (value !== undefined) {
     values.set(declaration.id, value);
-  } else if (declaration.required !== false) {
+    return;
+  }
+  if (declaration.required !== false) {
     missing.push(declaration.id);
   }
 }

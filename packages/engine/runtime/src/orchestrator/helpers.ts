@@ -11,7 +11,7 @@ import {
 import type { FilterValue } from '../filter-state';
 import type { OrchestratorSessionContext } from './types';
 
-export function queryCondition(value: FilterValue | undefined): string | undefined {
+export function queryCondition(value?: FilterValue): string | undefined {
   return JSON.stringify(
     value?.type === 'timeRange'
       ? {
