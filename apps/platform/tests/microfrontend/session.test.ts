@@ -181,6 +181,31 @@ describe('platform instance boundary', (): void => {
     expect(session.isActive()).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
+  it('allows cftk-only config without operatorId or workspaceId and sends only cftk on Java requests', async (): Promise<void> => {
+    const captured: Headers[] = [];
+    const session = createPlatformSession({
+      readConfig: () => ({
+        pageMetadataBaseUrl: '/java',
+        cftk: 'om-cftk-1',
+      }),
+      fetchImpl: async (_input, init): Promise<Response> => {
+        captured.push(new Headers(init?.headers));
+        return Response.json({ retCode: 'CBC.0000', total: 0, page_metadata_list: [] });
+      },
+    });
+    const services = createPageAssetServices({
+      readConfig: session.readConfig,
+      fetchImpl: session.fetchImpl,
+      isSessionActive: session.isActive,
+    });
+    await services.pageAssets.list({ page: 1, pageSize: 20 });
+    expect(session.isActive()).toBe(true);
+    expect(captured).toHaveLength(1);
+    expect(captured[0]?.get('cftk')).toBe('om-cftk-1');
+    expect(captured[0]?.has('X-Auth-Token')).toBe(false);
+    expect(captured[0]?.has('X-Operator-Id')).toBe(false);
+    session.destroy();
+  });
   it('normalizes path prefixes and encodes opaque page identifiers', (): void => {
     expect(normalizeRouteBase('/metrics/')).toBe('/metrics');
     expect(isPlatformPath('/metrics-other', '/metrics')).toBe(false);

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import {
+  applyRuntimeAuthHeaders,
   createInjectedDqeGateway,
   installLocalDevRuntimeConfig,
   installRuntimeConfig,
@@ -9,6 +10,7 @@ import {
   readPageAssetsRuntimeConfig,
   readPageMetadataBaseUrl,
   readRuntimeConfig,
+  resolveRuntimeIdentity,
   RUNTIME_CONFIG_SOURCE_KEY,
   type InjectedRuntimeConfig,
 } from '../src/runtime-config';
@@ -100,6 +102,36 @@ describe('runtime-config readers and installers', (): void => {
     expect(rows).toHaveBeenCalledTimes(2);
   });
 
+  it('accepts cftk-only config without authToken, operatorId, or workspaceId and resolves default identity scope', (): void => {
+    const cftkOnly = (): Partial<InjectedRuntimeConfig> => ({
+      dqeEndpoint: ' https://dqe.om/run ',
+      pageMetadataBaseUrl: ' https://meta.om/v1 ',
+      cftk: ' om-cftk ',
+    });
+    expect(readPageAssetsRuntimeConfig(cftkOnly)).toEqual({
+      dqeEndpoint: 'https://dqe.om/run',
+      pageMetadataBaseUrl: 'https://meta.om/v1',
+      cftk: 'om-cftk',
+    });
+    expect(readRuntimeConfig(cftkOnly)).toEqual({
+      dqeEndpoint: 'https://dqe.om/run',
+      pageMetadataBaseUrl: 'https://meta.om/v1',
+      cftk: 'om-cftk',
+    });
+    expect(resolveRuntimeIdentity(readRuntimeConfig(cftkOnly))).toEqual({
+      actorId: 'default',
+      workspaceId: 'default',
+    });
+    expect(resolveRuntimeIdentity(null)).toEqual({ actorId: '', workspaceId: '' });
+
+    const headers = new Headers();
+    applyRuntimeAuthHeaders(headers, { cftk: 'om-cftk' });
+    expect(headers.get('cftk')).toBe('om-cftk');
+    expect(headers.has('X-Auth-Token')).toBe(false);
+    expect(headers.has('X-Operator-Id')).toBe(false);
+    expect(headers.has('X-Workspace-Id')).toBe(false);
+  });
+
   it('installs local dev defaults only when no runtime config is already present', (): void => {
     installLocalDevRuntimeConfig({ cftk: ' dev-cftk ', operatorId: ' custom-op ' });
     expect(readRuntimeConfig()).toMatchObject({
@@ -175,5 +207,19 @@ describe('createInjectedDqeGateway', (): void => {
     expect(new DqeGatewayError('DQE_CONFIG_ERROR', MISSING_RUNTIME_CONFIG_MESSAGE).code).toBe(
       'DQE_CONFIG_ERROR',
     );
+
+    current = {
+      dqeEndpoint: 'https://dqe.om/run',
+      pageMetadataBaseUrl: 'https://meta.om/v1',
+      cftk: 'om-cftk-live',
+    };
+    await gateway.fetchData(baseQuery);
+    const [, omInit] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    const omHeaders = new Headers(omInit.headers);
+    expect(omInit.credentials).toBe('include');
+    expect(omHeaders.get('cftk')).toBe('om-cftk-live');
+    expect(omHeaders.has('X-Auth-Token')).toBe(false);
+    expect(omHeaders.has('X-Operator-Id')).toBe(false);
+    expect(omHeaders.has('X-Workspace-Id')).toBe(false);
   });
 });

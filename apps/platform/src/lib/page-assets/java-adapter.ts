@@ -15,6 +15,7 @@ import { serializePlatformError } from './error-guidance';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import {
   MISSING_RUNTIME_CONFIG_MESSAGE,
+  applyRuntimeAuthHeaders,
   readPageAssetsRuntimeConfig,
   type InjectedRuntimeConfig,
 } from '../runtime-config';
@@ -249,14 +250,8 @@ export function createPageAssetsClient({
     config: InjectedRuntimeConfig,
     { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
   ): Promise<Record<string, unknown>> {
-    const headers = new Headers({
-      accept: 'application/json',
-      'X-Auth-Token': config.authToken,
-      'X-Operator-Id': config.operatorId,
-    });
-    if (config.cftk) {
-      headers.set('cftk', config.cftk);
-    }
+    const headers = new Headers({ accept: 'application/json' });
+    applyRuntimeAuthHeaders(headers, config, { includeWorkspace: false });
     if (body !== undefined) {
       headers.set('content-type', 'application/json');
     }

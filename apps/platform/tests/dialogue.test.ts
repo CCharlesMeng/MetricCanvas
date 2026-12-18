@@ -148,4 +148,20 @@ describe('dialogue seam', (): void => {
       ).not.toThrow();
     }
   });
+
+  it('supports optional sessionId/submit, getPageMetadataId, and updateContext on the dialogue contract', async (): Promise<void> => {
+    const updateContext = vi.fn();
+    const adapter: DialogueAdapter = {
+      mount: vi.fn(async (): Promise<() => void> => vi.fn()),
+      updateContext,
+    };
+    const context = { getPageMetadataId: (): string | undefined => 'meta-42' };
+    const stop = attachDialogue(adapter, createHost().element, vi.fn(), context);
+    await Promise.resolve();
+    expect(adapter.mount).toHaveBeenCalledWith(expect.anything(), context);
+    adapter.updateContext?.({ getPageMetadataId: (): string | undefined => 'meta-99' });
+    expect(updateContext).toHaveBeenCalledTimes(1);
+    expect(updateContext.mock.calls[0]?.[0]?.getPageMetadataId?.()).toBe('meta-99');
+    stop();
+  });
 });
