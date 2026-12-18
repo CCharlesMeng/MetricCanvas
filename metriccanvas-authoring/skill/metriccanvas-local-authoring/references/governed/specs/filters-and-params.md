@@ -58,6 +58,24 @@
 { "id": "caliber-btn", "type": "dimension", "dimension": "caliber", "label": "口径", "default": ["商务"] }
 ```
 
+- **页头币种切换筛选器（硬约束：必须用分段按钮 `display: "tabs"`，严禁生成下拉框；`scripts/cli.mjs lint` 会报 `CURRENCY_FILTER_DROPDOWN_FORBIDDEN`）**：
+
+```json
+{
+  "id": "currency",
+  "type": "dimension",
+  "dimension": "currency_code",
+  "label": "币种",
+  "display": "tabs",
+  "selection": { "mode": "single", "required": true },
+  "options": [
+    { "value": "CNY", "label": "人民币" },
+    { "value": "USD", "label": "美元" }
+  ],
+  "default": ["CNY"]
+}
+```
+
 ## 3. 全链路联动：5 类 `source.query.filterBindings` 标准写法
 
 页头筛选器必须在每个受控查询数据源的 `source.query.filterBindings` 中显式绑定，否则用户操作不会刷新对应图表/表格（`scripts/cli.mjs lint` 会报 `IOC_HEADER_FILTER_NO_CONSUMER` / `HIERARCHY_FILTER_MISSING_LEVEL_BINDING`）：
